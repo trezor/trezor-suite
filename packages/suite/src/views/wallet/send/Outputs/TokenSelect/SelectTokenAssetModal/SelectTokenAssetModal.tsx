@@ -1,25 +1,21 @@
 import { useCallback, useRef, useState } from 'react';
 
+import { AssetSearch, AssetsList, useListScrollReset } from '@suite/assets';
 import { Translation, useTranslation } from '@suite/intl';
 import { type TokenAddress } from '@suite-common/tokens';
 import { updateFiatRatesThunk } from '@suite-common/wallet-core';
 import { type Timestamp } from '@suite-common/wallet-types';
 import { type BaseCurrencyCode } from '@trezor/blockchain-link-types';
-import { Box, Divider } from '@trezor/components';
+import { Box, Modal } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
-import { SearchAsset } from '@trezor/product-components';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { AssetGroupsCard } from '#src/components/suite/asset-picker/components/AssetRow/AssetGroupsCard';
-import { AssetRowAccountWithBalance } from '#src/components/suite/asset-picker/components/AssetRow/AssetRowAccount/AssetRowAccountWithBalance';
-import { AssetRowToken } from '#src/components/suite/asset-picker/components/AssetRow/AssetRowToken/AssetRowToken';
+import { AssetPickerAssetRow } from '#src/components/suite/asset-picker/components/AssetRow/AssetPickerAssetRow';
 import { ExpandableAssetRowGroup } from '#src/components/suite/asset-picker/components/AssetRow/ExpandableAssetRowGroup/ExpandableAssetRowGroup';
-import { AssetsList } from '#src/components/suite/asset-picker/components/AssetsList/AssetsList';
 import { AssetsListEmpty } from '#src/components/suite/asset-picker/components/AssetsListEmpty/AssetsListEmpty';
-import { AssetsModal } from '#src/components/suite/asset-picker/components/AssetsModal/AssetsModal';
 import { useExpandableGroups } from '#src/components/suite/asset-picker/hooks/useExpandableGroups';
 import { useFilterAccountsWithTokens } from '#src/components/suite/asset-picker/hooks/useFilterAccountsWithTokens';
-import { useListScrollReset } from '#src/components/suite/asset-picker/hooks/useListScrollReset';
 import { type AssetPickerListItem } from '#src/components/suite/asset-picker/types';
 import { createTokenOption } from '#src/components/suite/asset-picker/utils/assetOptions';
 import { getAssetPickerItemHeight } from '#src/components/suite/asset-picker/utils/assetPickerItemHeights';
@@ -155,20 +151,19 @@ export function SelectTokenAssetModal({
             switch (item.type) {
                 case 'account':
                     return (
-                        <AssetRowAccountWithBalance
-                            dataTestId={`@asset-picker/send-token/option/${item.account.symbol}`}
-                            account={item.account}
+                        <AssetPickerAssetRow
+                            data-testid={`@asset-picker/send-token/option/${item.account.symbol}`}
+                            item={item}
                             onClick={handleAccountClick}
                         />
                     );
 
                 case 'token':
                     return (
-                        <AssetRowToken
-                            dataTestId={`@asset-picker/send-token/option/${item.account.symbol}/${item.token.symbol}`}
-                            token={item.token}
-                            account={item.account}
-                            onClick={handleSelectChange}
+                        <AssetPickerAssetRow
+                            data-testid={`@asset-picker/send-token/option/${item.account.symbol}/${item.token.symbol}`}
+                            item={item}
+                            onClick={() => handleSelectChange(item.token)}
                         />
                     );
 
@@ -183,10 +178,9 @@ export function SelectTokenAssetModal({
                                 )}
                                 renderItem={groupItem =>
                                     groupItem.type === 'token' && (
-                                        <AssetRowToken
-                                            token={groupItem.token}
-                                            account={groupItem.account}
-                                            onClick={handleSelectChange}
+                                        <AssetPickerAssetRow
+                                            item={groupItem}
+                                            onClick={() => handleSelectChange(groupItem.token)}
                                             isInsideGroup
                                         />
                                     )
@@ -210,9 +204,14 @@ export function SelectTokenAssetModal({
     );
 
     return (
-        <AssetsModal heading={<Translation id="TR_SELECT_TOKEN" />} onClose={onModalClose}>
-            <Box padding={{ horizontal: 16 }}>
-                <SearchAsset
+        <Modal
+            width={600}
+            padding={{ horizontal: 0, top: 16 }}
+            heading={<Translation id="TR_SELECT_TOKEN" />}
+            onCancel={onModalClose}
+        >
+            <Box padding={{ horizontal: 16, bottom: 8 }}>
+                <AssetSearch
                     searchPlaceholder={translationString('TR_SEARCH_TOKEN_IN_SEND_FORM_MODAL')}
                     search={search}
                     setSearch={setSearch}
@@ -220,8 +219,6 @@ export function SelectTokenAssetModal({
                     autoFocus
                 />
             </Box>
-
-            <Divider margin={{ top: 16 }} />
 
             <AssetsListEmpty
                 isEmpty={filteredOptions.length === 0}
@@ -237,6 +234,6 @@ export function SelectTokenAssetModal({
                     ref={listRef}
                 />
             </AssetsListEmpty>
-        </AssetsModal>
+        </Modal>
     );
 }

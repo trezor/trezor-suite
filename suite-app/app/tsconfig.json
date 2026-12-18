@@ -6,6 +6,7 @@
         { "path": "../app-modal" },
         { "path": "../apps-embedding-demo" },
         { "path": "../module-onboarding" },
+        { "path": "../networks" },
         { "path": "../suite-sync" },
         {
             "path": "../../suite-common/analytics-redux"
@@ -63,9 +64,6 @@
             "path": "../../suite-common/refer-a-friend"
         },
         {
-            "path": "../../suite-common/sign-verify"
-        },
-        {
             "path": "../../suite-common/suite-rbf-labels-migrations"
         },
         {
@@ -103,7 +101,6 @@
         {
             "path": "../../suite-common/walletconnect"
         },
-        { "path": "../../suite/account" },
         { "path": "../../suite/analytics" },
         {
             "path": "../../suite/authenticity-checks"
@@ -123,7 +120,6 @@
         },
         { "path": "../../suite/flags" },
         { "path": "../../suite/intl" },
-        { "path": "../../suite/locks" },
         { "path": "../../suite/macos" },
         { "path": "../../suite/message-system" },
         { "path": "../../suite/metadata" },
@@ -135,6 +131,7 @@
         { "path": "../../suite/regions" },
         { "path": "../../suite/router" },
         { "path": "../../suite/settings" },
+        { "path": "../../suite/suite-lifecycle" },
         { "path": "../../suite/suite-sync" },
         { "path": "../../suite/tor" },
         { "path": "../../suite/trading" },
@@ -147,31 +144,10 @@
         { "path": "../../packages/icons" },
         { "path": "../../packages/logger" },
         {
-            "path": "../../networks/bitcoin/network-bitcoin-suite"
-        },
-        {
-            "path": "../../networks/cardano/network-cardano-suite"
-        },
-        {
-            "path": "../../networks/ethereum/network-ethereum-suite"
-        },
-        {
             "path": "../../networks/network-module/suite/suite-types"
         },
         {
             "path": "../../networks/network-module/network-module-types"
-        },
-        {
-            "path": "../../networks/ripple/network-ripple-suite"
-        },
-        {
-            "path": "../../networks/solana/network-solana-suite"
-        },
-        {
-            "path": "../../networks/stellar/network-stellar-suite"
-        },
-        {
-            "path": "../../networks/tron/network-tron-suite"
         },
         {
             "path": "../../packages/product-components"
@@ -182,11 +158,15 @@
         { "path": "../../packages/urls" },
         { "path": "../../packages/utils" },
         {
+            "path": "../../suite-common/analytics"
+        },
+        {
             "path": "../../suite-common/test-utils"
         },
         {
             "path": "../../packages/bundler-security"
         },
+        { "path": "../../packages/device-utils" },
         { "path": "../../packages/type-utils" }
     ]
 }

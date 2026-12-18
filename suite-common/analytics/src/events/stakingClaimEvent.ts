@@ -4,7 +4,10 @@ import { EventType } from '../constants';
 import { type EarnDeviceStatus, deviceStatusAttribute } from '../earnAttributes';
 import type { AttributeDef, EventDef } from '../eventDefinition';
 
-export type StakingClaimStep = Extract<EarnAnalyticsStep, 'staking-dashboard' | 'claim-form-modal'>;
+export type StakingClaimStep = Extract<
+    EarnAnalyticsStep,
+    'staking-dashboard' | 'staking-position' | 'claim-form-modal'
+>;
 
 type Attributes = {
     action: AttributeDef<EarnModalAction>;
@@ -37,8 +40,11 @@ export const stakingClaimEvent: EventDef<Attributes, EventType.StakingClaim> = {
         },
         step: {
             description:
-                'The step in the claim flow: `staking-dashboard` for main dashboard or `claim-form-modal` for claim form',
-            changelog: [{ version: '25.4.0', notes: 'added' }],
+                'The step in the claim flow: `staking-dashboard` for the Earn dashboard, `staking-position` for the staking position page, or `claim-form-modal` for claim form',
+            changelog: [
+                { version: '25.4.0', notes: 'added' },
+                { version: '27.1.0', notes: 'added `staking-position` value (desktop)' },
+            ],
         },
         networkSymbol: {
             description:

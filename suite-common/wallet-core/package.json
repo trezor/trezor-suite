@@ -23,7 +23,6 @@
         "@suite-common/earn-staking-api": "workspace:*",
         "@suite-common/fiat-services": "workspace:*",
         "@suite-common/firmware": "workspace:*",
-        "@suite-common/legacy-network-config": "workspace:*",
         "@suite-common/metadata-types": "workspace:*",
         "@suite-common/networks": "workspace:*",
         "@suite-common/persistent-device-data": "workspace:*",
@@ -42,6 +41,7 @@
         "@suite-common/wallet-types": "workspace:*",
         "@suite-common/wallet-utils": "workspace:*",
         "@trezor/analytics-uploader": "workspace:*",
+        "@trezor/blockchain-core": "workspace:*",
         "@trezor/blockchain-link": "workspace:*",
         "@trezor/blockchain-link-types": "workspace:*",
         "@trezor/blockchain-link-utils": "workspace:*",
@@ -56,8 +56,10 @@
         "@trezor/network-cardano": "workspace:*",
         "@trezor/network-cardano-suite-common": "workspace:*",
         "@trezor/network-ethereum-suite-common": "workspace:*",
-        "@trezor/network-ripple": "workspace:*",
+        "@trezor/network-module-suite-common-types": "workspace:*",
+        "@trezor/network-module-types": "workspace:*",
         "@trezor/network-solana": "workspace:*",
+        "@trezor/network-solana-suite-common": "workspace:*",
         "@trezor/network-solana-types": "workspace:*",
         "@trezor/network-stellar": "workspace:*",
         "@trezor/network-tron": "workspace:*",
@@ -71,8 +73,7 @@
         "lodash": "^4.18.1",
         "react": "19.3.0",
         "react-hook-form": "^7.91.0",
-        "react-redux": "9.3.1",
-        "viem": "^2.57.16"
+        "react-redux": "9.3.1"
     },
     "devDependencies": {
         "@trezor/requirements": "workspace:*"

@@ -5,7 +5,7 @@ import { type CryptoId } from 'invity-api';
 
 import { mockNetworksState } from '@suite-common/networks/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { renderWithProviders } from '#src/support/test-utils/hooksHelper';
 

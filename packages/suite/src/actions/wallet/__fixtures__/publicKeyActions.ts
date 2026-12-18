@@ -2,7 +2,7 @@ import { MODAL_CLOSE, MODAL_OPEN_USER_CONTEXT, MODAL_PRESERVE } from '@suite/mod
 import { connectInitThunk } from '@suite-common/connect-init';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { notificationsActions } from '@suite-common/toast-notifications';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import * as publicKeyActions from '#src/actions/wallet/publicKeyActions';
 
@@ -30,8 +30,6 @@ export default [
                 { type: connectInitThunk.pending.type, payload: undefined },
                 { type: connectInitThunk.fulfilled.type, payload: undefined },
                 { type: MODAL_PRESERVE },
-                { type: '@suite/device/removeButtonRequests' },
-
                 { type: MODAL_OPEN_USER_CONTEXT },
             ],
         },
@@ -48,7 +46,6 @@ export default [
                 { type: connectInitThunk.pending.type, payload: undefined },
                 { type: connectInitThunk.fulfilled.type, payload: undefined },
                 { type: MODAL_PRESERVE },
-                { type: '@suite/device/removeButtonRequests' },
                 { type: MODAL_OPEN_USER_CONTEXT },
             ],
         },
@@ -125,8 +122,6 @@ export default [
                 { type: connectInitThunk.pending.type, payload: undefined },
                 { type: connectInitThunk.fulfilled.type, payload: undefined },
                 { type: MODAL_PRESERVE },
-                { type: '@suite/device/removeButtonRequests' },
-
                 { type: MODAL_CLOSE },
                 {
                     type: notificationsActions.addToast.type,
@@ -150,8 +145,6 @@ export default [
                 { type: connectInitThunk.pending.type, payload: undefined },
                 { type: connectInitThunk.fulfilled.type, payload: undefined },
                 { type: MODAL_PRESERVE },
-                { type: '@suite/device/removeButtonRequests' },
-
                 { type: MODAL_CLOSE },
             ],
         },

@@ -1,6 +1,6 @@
 import { AssetSymbol } from '@suite/assets';
 import { Translation } from '@suite/intl';
-import { type NetworkSymbol, type NetworkType } from '@suite-common/wallet-config';
+import { type NetworkType } from '@suite-common/wallet-config';
 import { isStakingNetworkType } from '@suite-common/wallet-utils';
 import {
     ArrowBendDoubleUpLeftIcon,
@@ -9,6 +9,7 @@ import {
     ScrollIcon,
     WalletIcon,
 } from '@trezor/icons';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { exhaustive } from '@trezor/type-utils';
 
 import {
@@ -19,7 +20,7 @@ import {
 interface StakingEarnInANutshellHighlightsProps {
     networkType: NetworkType;
     networkSymbol: NetworkSymbol;
-    unstakingPeriod?: number;
+    unstakingPeriod: number | null;
 }
 
 export const StakingEarnInANutshellHighlights = ({
@@ -55,12 +56,15 @@ export const StakingEarnInANutshellHighlights = ({
                     },
                     {
                         icon: ArrowBendDoubleUpLeftIcon,
-                        content: (
-                            <Translation
-                                id="TR_EARN_ETH_UNSTAKING_TAKES"
-                                values={{ count: unstakingPeriod }}
-                            />
-                        ),
+                        content:
+                            unstakingPeriod === null ? (
+                                <Translation id="TR_EARN_ETH_UNSTAKING_TAKES_WITHOUT_DAYS" />
+                            ) : (
+                                <Translation
+                                    id="TR_EARN_ETH_UNSTAKING_TAKES"
+                                    values={{ count: unstakingPeriod }}
+                                />
+                            ),
                     },
                 ];
             case 'solana':
@@ -85,12 +89,15 @@ export const StakingEarnInANutshellHighlights = ({
                     },
                     {
                         icon: ArrowBendDoubleUpLeftIcon,
-                        content: (
-                            <Translation
-                                id="TR_EARN_SOL_UNSTAKING_TAKES"
-                                values={{ count: unstakingPeriod }}
-                            />
-                        ),
+                        content:
+                            unstakingPeriod === null ? (
+                                <Translation id="TR_EARN_SOL_UNSTAKING_TAKES_WITHOUT_DAYS" />
+                            ) : (
+                                <Translation
+                                    id="TR_EARN_SOL_UNSTAKING_TAKES"
+                                    values={{ count: unstakingPeriod }}
+                                />
+                            ),
                     },
                 ];
             case 'cardano':

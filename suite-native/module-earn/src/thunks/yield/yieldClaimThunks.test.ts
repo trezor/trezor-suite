@@ -2,7 +2,6 @@ import { combineReducers, isFulfilled, isRejected } from '@reduxjs/toolkit';
 
 import { mockGetAccountSyncInterval } from '@suite-common/networks/mocks';
 import { type TestCompositionStore, createTestCompositionRoot } from '@suite-common/test-utils';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     type YieldClaimUnsignedTransaction,
     type YieldFlowCompleteRewardItem,
@@ -14,23 +13,24 @@ import {
     yieldActions,
     yieldReducer,
 } from '@suite-common/wallet-core';
-import {
-    type Account,
-    type FormState,
-    type PrecomposedTransactionFinal,
-} from '@suite-common/wallet-types';
+import { type Account, type FormState } from '@suite-common/wallet-types';
 import { mockAccountKey } from '@suite-common/wallet-types/mocks';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
-import TrezorConnect from '@trezor/connect';
+import { TrezorBlockchain } from '@trezor/blockchain-core';
 import { asGetter } from '@trezor/dependency-injection';
 import { type StaticSessionId } from '@trezor/device-utils';
+import { type PrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { type PushYieldClaimReviewThunkDeps, pushYieldClaimReviewThunk } from './yieldClaimThunks';
 
 jest.mock('@trezor/connect', () => ({
     __esModule: true,
     ...jest.requireActual('@trezor/connect'),
-    default: {
+    default: {},
+}));
+jest.mock('@trezor/blockchain-core', () => ({
+    TrezorBlockchain: {
         pushTransaction: jest.fn().mockResolvedValue({
             success: true,
             payload: { txid: '0xpushedtxid' },
@@ -121,7 +121,7 @@ const services = (): PushYieldClaimReviewThunkDeps['services'] => ({
     },
 });
 
-const pushTransactionMock = TrezorConnect.pushTransaction as jest.Mock;
+const pushTransactionMock = TrezorBlockchain.pushTransaction as jest.Mock;
 const synchronizeSentTransactionThunkMock = synchronizeSentTransactionThunk as unknown as jest.Mock;
 
 // Other thunk dependencies are mocked; only the yield reducer is needed for review-state assertions.
@@ -293,7 +293,7 @@ describe('pushYieldClaimReviewThunk', () => {
         prepareSignedClaimReview(store);
         pushTransactionMock.mockResolvedValue({
             success: false,
-            error: { message: 'could not replace existing tx' },
+            error: { code: 'Backend_Error', message: 'could not replace existing tx' },
         });
 
         const result = await dispatchPush(store);
@@ -302,6 +302,7 @@ describe('pushYieldClaimReviewThunk', () => {
             ok: false,
             error: {
                 error: 'push-transaction-pending-conflict',
+                errorCode: 'Backend_Error',
                 message: 'could not replace existing tx',
             },
         });

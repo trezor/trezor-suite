@@ -1,8 +1,8 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { mockAccountKey } from '@suite-common/wallet-types/mocks';
 import { getTranslation } from '@suite-native/intl';
 import { userEvent } from '@suite-native/test-utils-store';
 import { banxaCreditCardSellQuote, createPrecomposedTxFinal } from '@suite-native/trading-fixtures';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { SellCompletionConfirmButton } from './SellCompletionConfirmButton';
 import { renderWithTradingProvider } from '../../../test-utils/tradingTestUtils';

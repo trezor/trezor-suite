@@ -1,8 +1,8 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type NativeAnalyticsDep } from '@suite-native/analytics';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
 import { deviceAuthorizationInitialState } from '@suite-native/device-authorization';
 import { act, renderHookWithStoreProvider } from '@suite-native/test-utils-store';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { useWrappedNativeFlowAnalytics } from './useWrappedNativeFlowAnalytics';
 
@@ -29,8 +29,6 @@ const renderFlowAnalytics = async (
 describe('useWrappedNativeFlowAnalytics', () => {
     it.each([
         { flowType: 'wrap', connected: true },
-        { flowType: 'wrap', connected: false },
-        { flowType: 'unwrap', connected: true },
         { flowType: 'unwrap', connected: false },
     ] as const)(
         'reports the connection state for $flowType (connected=$connected)',

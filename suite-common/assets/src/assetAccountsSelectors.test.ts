@@ -9,13 +9,14 @@ import {
     mockStakingProductDescriptor,
 } from '@suite-common/earn-staking-common/mocks';
 import { type TokenAddress } from '@suite-common/tokens';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type WalletAssetKey, getWalletAssetKey } from '@suite-common/wallet-core';
 import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import { type StaticSessionId } from '@trezor/device-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {
     type AssetAccountsRootState,
+    selectAccountAssetCryptoBalance,
     selectAssetAccounts,
     selectHiddenAssetAccountKeys,
 } from './assetAccountsSelectors';
@@ -468,5 +469,39 @@ describe('what a write does not change', () => {
             assetAccounts,
         );
         expect(recomputations()).toBe(before);
+    });
+});
+
+describe('selectAccountAssetCryptoBalance', () => {
+    it('is the coin balance with the staked amount counted in', () => {
+        const account = mockAccount({ balance: '1' });
+        const state = createState({
+            accounts: [account],
+            stakingPositions: {
+                [account.key]: [
+                    mockStakingPosition({
+                        balances: balances({ staked: amount('2000000000000000000') }),
+                        unlocks: [],
+                    }),
+                ],
+            },
+        });
+
+        expect(selectAccountAssetCryptoBalance(state, account.key, undefined)).toBe('3');
+    });
+
+    it('is what the account holds of a token, and zero once it is emptied or never held', () => {
+        const holder = mockAccount({ tokens: [{ contract: USDC_ON_ETH, balance: '5' }] });
+        const emptied = mockAccount({
+            index: 1,
+            tokens: [{ contract: USDC_ON_ETH, balance: '0' }],
+        });
+        const state = createState({ accounts: [holder, emptied, mockAccount({ index: 2 })] });
+
+        expect(selectAccountAssetCryptoBalance(state, holder.key, USDC_ON_ETH)).toBe('5');
+        expect(selectAccountAssetCryptoBalance(state, emptied.key, USDC_ON_ETH)).toBe('0');
+        expect(
+            selectAccountAssetCryptoBalance(state, mockAccount({ index: 2 }).key, USDC_ON_ETH),
+        ).toBe('0');
     });
 });

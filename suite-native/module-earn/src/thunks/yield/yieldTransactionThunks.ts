@@ -6,13 +6,15 @@ import {
     selectIsMevProtectionFeatureEnabled,
 } from '@suite-common/mev';
 import {
+    type PushTransactionError,
     type SynchronizeSentTransactionThunkDeps,
     type SynchronizeSentTransactionThunkState,
     type WalletSettingsRootState,
     type YieldFlowDisplayToken,
     type YieldFlowResolvedData,
-    type YieldPositionFlowType,
+    type YieldPositionAction,
     type YieldRootState,
+    getPushTransactionError,
     isEarnSigningCancelled,
     isYieldSupported,
     isYieldTxReviewForFlow,
@@ -25,6 +27,7 @@ import {
     yieldActions,
 } from '@suite-common/wallet-core';
 import { type NativeAnalyticsDep } from '@suite-native/analytics';
+import { type SignTransactionError } from '@trezor/network-module-suite-common-types';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
 
 import { EARN_MODULE_PREFIX } from '../../constants';
@@ -39,25 +42,8 @@ const YIELD_TRANSACTION_THUNK_PREFIX = `${EARN_MODULE_PREFIX}/yield-transaction`
 type YieldActionReviewThunkPayload = {
     flowData: YieldFlowResolvedData;
     flowKey: string;
-    flowType: YieldPositionFlowType;
     reviewToken?: YieldFlowDisplayToken;
-};
-
-type YieldSignTransactionError = {
-    error: 'sign-transaction-failed';
-    errorCode?: string;
-    message?: string;
-};
-
-export type YieldPushTransactionError = {
-    error: 'push-transaction-failed' | 'push-transaction-pending-conflict';
-    message?: string;
-};
-
-export const getPushErrorType = (message: string): YieldPushTransactionError['error'] =>
-    message.includes('could not replace existing tx')
-        ? 'push-transaction-pending-conflict'
-        : 'push-transaction-failed';
+} & YieldPositionAction;
 
 export type SignYieldActionReviewThunkState = DeviceRootState &
     YieldRootState &
@@ -69,23 +55,27 @@ export const signYieldActionReviewThunk = createThunk<
     { serializedTx: string },
     YieldActionReviewThunkPayload,
     {
-        rejectValue: YieldSignTransactionError;
+        rejectValue: SignTransactionError;
         state: SignYieldActionReviewThunkState;
         extra: SignYieldActionReviewThunkDeps;
     }
 >(
     `${YIELD_TRANSACTION_THUNK_PREFIX}/signActionReview`,
-    async (
-        { flowData, flowKey, flowType, reviewToken },
-        { dispatch, getState, rejectWithValue, extra },
-    ) => {
+    async (payload, { dispatch, getState, rejectWithValue, extra }) => {
+        const { flowData, flowKey, flowType, reviewToken } = payload;
+        const withdrawOperation = payload.flowType === 'withdraw' ? payload.operation : undefined;
+        const transactionType = withdrawOperation ?? flowType;
         const session = selectYieldSession(getState(), flowType, flowKey);
         const {
             action: { review },
         } = session;
         const device = selectSelectedDevice(getState());
 
-        if (review?.type !== flowType || !device || flowData.account.networkType !== 'ethereum') {
+        if (
+            review?.type !== transactionType ||
+            !device ||
+            flowData.account.networkType !== 'ethereum'
+        ) {
             return rejectWithValue({
                 error: 'sign-transaction-failed',
                 message: 'Invalid input data.',
@@ -129,6 +119,7 @@ export const signYieldActionReviewThunk = createThunk<
                 accountKey: flowData.account.key,
                 flowKey,
                 flowType,
+                withdrawOperation,
             }),
         );
 
@@ -165,6 +156,7 @@ export const signYieldActionReviewThunk = createThunk<
                 accountKey: flowData.account.key,
                 flowKey,
                 flowType,
+                withdrawOperation,
             }) ||
             currentTxReview.precomposedForm !== formState ||
             currentTxReview.precomposedTx !== precomposedTransaction
@@ -200,13 +192,16 @@ export const pushYieldActionReviewThunk = createThunk<
     { txid: string },
     YieldActionReviewThunkPayload,
     {
-        rejectValue: YieldPushTransactionError;
+        rejectValue: PushTransactionError;
         state: PushYieldActionReviewThunkState;
         extra: PushYieldActionReviewThunkDeps;
     }
 >(
     `${YIELD_TRANSACTION_THUNK_PREFIX}/pushActionReview`,
-    async ({ flowData, flowKey, flowType }, { dispatch, getState, rejectWithValue, extra }) => {
+    async (payload, { dispatch, getState, rejectWithValue, extra }) => {
+        const { flowData, flowKey, flowType } = payload;
+        const withdrawOperation = payload.flowType === 'withdraw' ? payload.operation : undefined;
+        const transactionType = withdrawOperation ?? flowType;
         const session = selectYieldSession(getState(), flowType, flowKey);
         const txReview = selectYieldTxReview(getState());
         const { precomposedForm, precomposedTx, serializedTx } = txReview;
@@ -215,11 +210,12 @@ export const pushYieldActionReviewThunk = createThunk<
         } = session;
 
         if (
-            review?.type !== flowType ||
+            review?.type !== transactionType ||
             !isYieldTxReviewForFlow(txReview, {
                 accountKey: flowData.account.key,
                 flowKey,
                 flowType,
+                withdrawOperation,
             }) ||
             !serializedTx ||
             !precomposedForm ||
@@ -252,7 +248,7 @@ export const pushYieldActionReviewThunk = createThunk<
         dispatch(
             transactionsActions.transactionBroadcastStatus({
                 account: flowData.account,
-                flow: `yield-${flowType}`,
+                flow: `yield-${transactionType}`,
                 ...(pushResponse.success
                     ? ({ status: 'success', txid: pushResponse.payload.txid } as const)
                     : ({ status: 'error' } as const)),
@@ -260,10 +256,7 @@ export const pushYieldActionReviewThunk = createThunk<
         );
 
         if (!pushResponse.success) {
-            return rejectWithValue({
-                error: getPushErrorType(pushResponse.error.message),
-                message: pushResponse.error.message,
-            });
+            return rejectWithValue(getPushTransactionError(pushResponse.error));
         }
 
         dispatch(
@@ -280,7 +273,7 @@ export const pushYieldActionReviewThunk = createThunk<
                 flowType,
                 flowKey,
                 tx: {
-                    type: flowType,
+                    type: transactionType,
                     txid: pushResponse.payload.txid,
                     amount: review.amount,
                     fee: precomposedTx.fee,

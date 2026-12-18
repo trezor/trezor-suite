@@ -20,7 +20,9 @@ describe('createSolanaNativeDelegationDescriptor', () => {
         expect(stakingProductDescriptorSchema.safeParse(descriptor).success).toBe(true);
         expect(descriptor).toEqual({
             id,
+            name: 'Everstake Native Staking',
             networkSymbol: symbol,
+            networkType: 'solana',
             asset: { kind: 'native' },
             providerId: 'everstake',
             type: 'native',

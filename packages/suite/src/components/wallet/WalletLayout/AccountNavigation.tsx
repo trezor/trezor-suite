@@ -1,21 +1,27 @@
+import { useSelector } from 'react-redux';
+
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { DebugOnlyBadge, selectIsDebugModeActive } from '@suite/debug';
 import { Translation } from '@suite/intl';
-import { gotoThunk, selectRouterParams } from '@suite/router';
-import { type WalletParams } from '@suite/router';
+import { gotoThunk } from '@suite/router';
 import { selectIsNftSectionEnabled } from '@suite/settings';
-import { getNetworkOptional } from '@suite-common/wallet-config';
+import {
+    type StakingAccountProductRootState,
+    selectStakingAccountShownProductDescriptor,
+} from '@suite-common/earn-staking';
 import { type Account } from '@suite-common/wallet-types';
-import { hasNetworkFeatures } from '@suite-common/wallet-utils';
+import { hasNetworkFeatures, isTestnet } from '@suite-common/wallet-utils';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
+import { goToStakingPositionThunk } from '#src/actions/wallet/stake/goToStakingPositionThunk';
+import { useReportStakingNavigation } from '#src/components/earn/staking/useReportStakingNavigation';
 import { useGoToWithAnalytics } from '#src/components/suite/layouts/SuiteLayout/PageHeader/useGoToWithAnalytics';
 import {
     type NavigationItem,
     SubpageNavigation,
 } from '#src/components/suite/layouts/SuiteLayout/SubpageNavigation';
-import { useSelector } from '#src/hooks/suite/useSelector';
+import { useIsAssetFirstHome } from '#src/views/home/useIsAssetFirstHome';
 
 type AccountNavigationProps = {
     account?: Account;
@@ -23,10 +29,18 @@ type AccountNavigationProps = {
 
 export const AccountNavigation = ({ account }: AccountNavigationProps) => {
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
-    const routerParams = useSelector(selectRouterParams) as WalletParams;
+    const reportStakingNavigation = useReportStakingNavigation();
     const enabledNftSection = useSelector(selectIsNftSectionEnabled);
     const isDebugModeActive = useSelector(selectIsDebugModeActive);
-    const network = getNetworkOptional(routerParams?.symbol);
+    const isAssetFirstHome = useIsAssetFirstHome();
+
+    // The tab opens the account's staking position page, so it shows only when there is one to open.
+    const canOpenStakingPosition = useSelector(
+        (state: StakingAccountProductRootState) =>
+            account !== undefined &&
+            selectStakingAccountShownProductDescriptor(state, account.key) !== null,
+    );
+
     const goToWithAnalytics = useGoToWithAnalytics(account);
 
     const accountTabs: NavigationItem[] = [
@@ -45,7 +59,7 @@ export const AccountNavigation = ({ account }: AccountNavigationProps) => {
                 goToWithAnalytics({ routeName: 'wallet-tokens', preserveParams: true });
             },
             title: <Translation id="TR_NAV_TOKENS" />,
-            isHidden: !hasNetworkFeatures(account, 'tokens'),
+            isHidden: isAssetFirstHome || !hasNetworkFeatures(account, 'tokens'),
             activeRoutes: [
                 'wallet-tokens',
                 'wallet-tokens-hidden',
@@ -60,26 +74,26 @@ export const AccountNavigation = ({ account }: AccountNavigationProps) => {
                 goToWithAnalytics({ routeName: 'wallet-nfts', preserveParams: true });
             },
             title: <Translation id="TR_NAV_NFTS" />,
-            isHidden: !hasNetworkFeatures(account, 'nfts') || !enabledNftSection,
+            isHidden:
+                isAssetFirstHome || !hasNetworkFeatures(account, 'nfts') || !enabledNftSection,
             activeRoutes: ['wallet-nfts', 'wallet-nfts-hidden'],
             'data-testid': '@wallet/menu/wallet-nfts',
         },
         {
-            id: 'wallet-staking',
+            id: 'earn-staking-position',
             callback: () => {
-                goToWithAnalytics({ routeName: 'wallet-staking', preserveParams: true });
+                if (!account) return;
 
                 analytics.report({
-                    type: events.stakingNavigateEvent.name,
-                    payload: {
-                        action: 'navigate',
-                        from: 'account/navigation',
-                        networkSymbol: network?.symbol,
-                    },
+                    type: events.accountsActionsEvent.name,
+                    payload: { symbol: account.symbol, action: 'wallet-staking' },
                 });
+                reportStakingNavigation('account/navigation', account.symbol);
+                dispatch(goToStakingPositionThunk({ accountKey: account.key }));
             },
             title: <Translation id="TR_EARN_STAKING" />,
-            isHidden: !hasNetworkFeatures(account, 'staking'),
+            // The asset-first account overview has a Staking row in its Assets table instead.
+            isHidden: isAssetFirstHome || !canOpenStakingPosition,
             'data-testid': '@wallet/menu/staking',
         },
         {
@@ -112,7 +126,7 @@ export const AccountNavigation = ({ account }: AccountNavigationProps) => {
                     <Translation id="TR_NAV_TRADE" />
                 </DebugOnlyBadge>
             ),
-            isHidden: !isDebugModeActive,
+            isHidden: !isDebugModeActive || (!!account && isTestnet(account.symbol)),
             'data-testid': '@wallet/menu/wallet-trade',
         },
     ];

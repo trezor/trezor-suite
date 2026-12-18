@@ -1,8 +1,8 @@
 import { toTokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol, asNetworkSymbol } from '@suite-common/wallet-config';
 import { type StellarTokenInfo } from '@suite-common/wallet-types';
 import { Box, PressableOpacity } from '@suite-native/atoms';
 import { TokenIcon, TokenName, TokenSymbol } from '@suite-native/tokens';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
 type InactiveTokenListItemProps = {

@@ -1,5 +1,4 @@
 import { isStakingTransaction } from '@suite-common/wallet-core';
-import { type WalletAccountTransaction } from '@suite-common/wallet-types';
 import { isSwapTransaction } from '@suite-common/wallet-utils';
 import { type IconComponent } from '@trezor/components';
 import {
@@ -14,6 +13,7 @@ import {
     ShuffleIcon,
     XIcon,
 } from '@trezor/icons';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 
 export const getTransactionIcon = (
     transaction: WalletAccountTransaction,

@@ -1,7 +1,8 @@
 import { AssetSymbol } from '@suite/assets';
 import { Translation } from '@suite/intl';
-import { type NetworkSymbol, type StakingNetworkType } from '@suite-common/wallet-config';
+import { type StakingNetworkType } from '@suite-common/wallet-config';
 import { HandCoinsIcon, PiggyBankIcon, WalletIcon } from '@trezor/icons';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { exhaustive } from '@trezor/type-utils';
 
 import { useFormatApy } from '#src/hooks/earn/useFormatApy';

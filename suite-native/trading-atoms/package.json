@@ -32,6 +32,8 @@
         "@suite-native/link": "workspace:*",
         "@suite-native/tokens": "workspace:*",
         "@suite-native/trading-types": "workspace:*",
+        "@trezor/network-module-suite-common-types": "workspace:*",
+        "@trezor/network-module-types": "workspace:*",
         "@trezor/styles-native": "workspace:*",
         "@trezor/theme": "workspace:*",
         "@trezor/type-utils": "workspace:*",
@@ -52,6 +54,6 @@
         "@suite-native/test-utils-store": "workspace:*",
         "@suite-native/trading-fixtures": "workspace:*",
         "@trezor/requirements": "workspace:*",
-        "@types/invity-api": "^1.1.24"
+        "@types/invity-api": "^1.1.25"
     }
 }

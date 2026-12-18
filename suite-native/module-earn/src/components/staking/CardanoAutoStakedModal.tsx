@@ -1,4 +1,3 @@
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { AssetSymbol } from '@suite-native/assets';
 import {
     BottomSheetModal,
@@ -9,6 +8,7 @@ import {
 } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import { useOpenLink } from '@suite-native/link';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 import { HELP_CENTER_ADA_STAKING } from '@trezor/urls';
 

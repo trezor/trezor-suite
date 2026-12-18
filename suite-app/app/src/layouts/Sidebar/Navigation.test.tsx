@@ -21,12 +21,13 @@ import {
     routerReducer,
 } from '@suite/router';
 import { mockSuiteRouterHistory } from '@suite/router/mocks';
+import { mockGeolocationStateInCountry } from '@suite-common/geolocation/mocks';
 import { Feature } from '@suite-common/message-system';
 import { mockMessageSystemStateWithFeatureFlags } from '@suite-common/message-system/mocks';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { type TransactionNotification } from '@suite-common/toast-notifications';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices } from '@trezor/redux-utils';
 import { SIDEBAR_MIN_WIDTH } from '@trezor/suite';
 import {
@@ -88,6 +89,9 @@ const renderNavigation = ({
                   { [Feature.regions.presenceRestriction]: { countries: ['US'] } },
               )
             : mockInitialAppState.messageSystem,
+        geolocation: isRegionRestricted
+            ? mockGeolocationStateInCountry('US')
+            : mockInitialAppState.geolocation,
         flags: { ...flagsInitialState, seenNewContentIndicators },
         router: routerReducer(
             mockInitialAppState.router,

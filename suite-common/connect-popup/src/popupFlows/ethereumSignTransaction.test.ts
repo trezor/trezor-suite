@@ -1,8 +1,8 @@
 import { getNetwork } from '@suite-common/wallet-config';
 import { sendFormActions } from '@suite-common/wallet-core';
-import { type PrecomposedTransactionFinal } from '@suite-common/wallet-types';
 import { mockAccountToken } from '@suite-common/wallet-types/mocks';
 import TrezorConnect from '@trezor/connect';
+import { type PrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 
 import { type PopupFlowPayload } from './CommonPopupFlow';
 import { EthereumSignTransaction } from './ethereumSignTransaction';
@@ -25,7 +25,7 @@ const accountToken = mockAccountToken({ contract: TOKEN_CONTRACT.toLowerCase(), 
 jest.mock('@trezor/connect', () => ({
     ...jest.requireActual('@trezor/connect'),
     __esModule: true,
-    default: { ethereumGetAddress: jest.fn() },
+    default: { ethereumGetAddress: jest.fn(), ethereumDescribeTransaction: jest.fn() },
 }));
 
 jest.mock('@suite-common/device', () => ({
@@ -39,24 +39,25 @@ jest.mock('@suite-common/wallet-core', () => ({
 }));
 
 const mockedGetAddress = TrezorConnect.ethereumGetAddress as jest.Mock;
+const mockedDescribe = TrezorConnect.ethereumDescribeTransaction as jest.Mock;
 
 type RunPreCallParams = {
     payload: PopupFlowPayload<'ethereumSignTransaction'>;
     source: ConnectCallSource;
     dispatch: jest.Mock;
-    txSigningPrecomposed?: PrecomposedTransactionFinal;
 };
 
-const runPreCall = ({ payload, source, dispatch, txSigningPrecomposed }: RunPreCallParams) => {
+const runPreCall = ({ payload, source, dispatch }: RunPreCallParams) => {
     const flow = new EthereumSignTransaction(
         { method: 'ethereumSignTransaction', payload, source },
         {
             dispatch,
             getState: () => ({}),
+            signal: new AbortController().signal,
         },
     );
 
-    return flow['preCall'](txSigningPrecomposed);
+    return flow['preCall']();
 };
 
 const runSimulationPreCall = (chainId: number) => {
@@ -109,6 +110,7 @@ const contractCallPrecomposedTx: PrecomposedTransactionFinal = {
 
 const runTokenTransferPreCall = async () => {
     const dispatch = jest.fn(action => action);
+    mockedDescribe.mockResolvedValueOnce({ success: true, payload: contractCallPrecomposedTx });
 
     await runPreCall({
         payload: {
@@ -130,7 +132,6 @@ const runTokenTransferPreCall = async () => {
             manifest: { appName: 'app' },
         },
         dispatch,
-        txSigningPrecomposed: contractCallPrecomposedTx,
     });
 
     return dispatch.mock.calls
@@ -141,6 +142,7 @@ const runTokenTransferPreCall = async () => {
 describe('EthereumSignTransaction.preCall', () => {
     beforeEach(() => {
         mockedGetAddress.mockResolvedValue({ success: true, payload: { address: '0xabc' } });
+        mockedDescribe.mockResolvedValue({ success: false, payload: { error: 'Not decoded' } });
     });
 
     afterEach(() => {

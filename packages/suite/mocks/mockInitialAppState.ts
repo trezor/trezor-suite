@@ -6,18 +6,19 @@ import { initialState } from '@suite/device';
 import { initialState as featureFeedbackInitialState } from '@suite/feature-feedback';
 import { flagsInitialState } from '@suite/flags';
 import { type TranslationKey } from '@suite/intl';
-import { locksInitialState } from '@suite/locks';
 import { type State as ModalState } from '@suite/modal';
 import { type RecoveryState } from '@suite/recovery';
 import { type RouterState } from '@suite/router';
 import { suiteSettingsInitialState } from '@suite/settings';
+import { suiteLifecycleInitialState } from '@suite/suite-lifecycle';
 import { initialSuiteSyncDesktopState } from '@suite/suite-sync';
 import { type TorState, TorStatus } from '@suite/tor';
+import { tradingFlowReducer } from '@suite/trading';
 import { type AnalyticsState } from '@suite-common/analytics-redux';
 import { type ConnectPopupState } from '@suite-common/connect-popup';
 import { stakingInitialState } from '@suite-common/earn-staking';
 import { type FirmwareUpdateState } from '@suite-common/firmware';
-import { type GeolocationState } from '@suite-common/geolocation';
+import { geolocationInitialState } from '@suite-common/geolocation';
 import { type LogsSliceState } from '@suite-common/logger';
 import { messageSystemInitialState } from '@suite-common/message-system';
 import { type MetadataState } from '@suite-common/metadata-types';
@@ -51,6 +52,7 @@ const walletReducers = createWalletReducer(mockExtraDependenciesForReducers);
 export const mockInitialAppState = {
     networks: null as NetworksState,
     suite: suiteInitialState,
+    suiteLifecycle: suiteLifecycleInitialState,
     discreetMode: {
         isActive: false,
     },
@@ -61,7 +63,6 @@ export const mockInitialAppState = {
     suiteSettings: suiteSettingsInitialState,
     debug: debugInitialState,
     flags: flagsInitialState,
-    locks: locksInitialState,
     device: initialState,
     bluetooth: initialDesktopBluetoothState,
     thp: {
@@ -130,9 +131,8 @@ export const mockInitialAppState = {
     backup: {} as BackupState, // Todo: maybe one day, fix types
     desktop: null as DesktopState,
     tokenDefinitions: {} as Partial<TokenDefinitionsState>,
-    geolocation: {
-        countryCode: null,
-    } as GeolocationState,
+    tradingFlow: tradingFlowReducer(undefined, { type: '@@INIT' }),
+    geolocation: geolocationInitialState,
     logs: {
         logEntries: [],
     } as LogsSliceState,

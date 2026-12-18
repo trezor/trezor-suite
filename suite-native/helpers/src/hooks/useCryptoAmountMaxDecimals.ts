@@ -1,7 +1,7 @@
 import { useSelector } from 'react-redux';
 
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type WalletSettingsRootState, selectIsAmountInSats } from '@suite-common/wallet-core';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 export const useCryptoAmountMaxDecimals = (
     symbol: NetworkSymbol | undefined,

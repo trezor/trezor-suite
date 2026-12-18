@@ -1,12 +1,9 @@
 import { useCallback } from 'react';
 import { type UseFormReturn } from 'react-hook-form';
 
-import {
-    type Account,
-    type FormState,
-    type PrecomposedTransactionFinal,
-} from '@suite-common/wallet-types';
+import { type Account, type FormState } from '@suite-common/wallet-types';
 import { useServices } from '@trezor/dependency-injection';
+import { type PrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 import { useCurrentRef } from '@trezor/react-utils';
 import { injectDispatch } from '@trezor/redux-utils';
 

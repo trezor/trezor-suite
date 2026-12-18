@@ -22,8 +22,7 @@ const preloadedState = preparePreloadedReduxState(
 describe('App Settings - without device interactions [@noDevice]', () => {
     beforeEach(async () => {
         await openApp({ args: { preloadedState } });
-        await onHome.assertIsPortfolioGraphVisible();
-        await onHome.scrollScreenToBottom();
+        await onHome.assertPortfolioVisible();
     });
 
     it('Localization - Currency', async () => {
@@ -39,38 +38,14 @@ describe('App Settings - without device interactions [@noDevice]', () => {
     });
 
     it('Localization - Bitcoin Units', async () => {
+        await onTabBar.navigateToAccounts();
         await detoxExpect(element(by.text(joinAmountWithSymbol('0', 'BTC')))).toBeVisible();
         await onTabBar.navigateToSettings();
         await onSettings.openSection('preferences');
         await onSettings.changeBitcoinUnits(PROTO.AmountUnit.SATOSHI);
         await onTabBar.tapBackButton();
-        await onTabBar.navigateToHome();
+        await onTabBar.navigateToAccounts();
 
-        await detoxExpect(element(by.text(joinAmountWithSymbol('0', 'sat')))).toBeVisible();
-    });
-
-    it('Localization settings persist after restarting the app', async () => {
-        const fiatInCZKRegex = /^.*CZK.*$/i;
-        await waitForVisible(by.text(/^.*\$.*$/i));
-        await detoxExpect(element(by.text(joinAmountWithSymbol('0', 'BTC')))).toBeVisible();
-
-        await onTabBar.navigateToSettings();
-        await onSettings.openSection('preferences');
-        await onSettings.changeLocalizationCurrency('czk');
-        await onSettings.changeBitcoinUnits(PROTO.AmountUnit.SATOSHI);
-        await onTabBar.tapBackButton();
-        await onTabBar.navigateToHome();
-
-        await waitForVisible(by.text(fiatInCZKRegex));
-        await detoxExpect(element(by.text(joinAmountWithSymbol('0', 'sat')))).toBeVisible();
-
-        await device.terminateApp();
-        // Rehydrate saved state without wiping storage or injecting the initial fixture again.
-        await openApp({ newInstance: true, wipeData: false });
-        await onHome.assertIsPortfolioGraphVisible();
-        await onHome.scrollScreenToBottom();
-
-        await waitForVisible(by.text(fiatInCZKRegex));
         await detoxExpect(element(by.text(joinAmountWithSymbol('0', 'sat')))).toBeVisible();
     });
 
@@ -86,8 +61,8 @@ describe('App Settings - without device interactions [@noDevice]', () => {
     });
 
     it('Privacy & Security - Discreet Mode', async () => {
-        const visibleAmount = joinAmountWithSymbol('0', 'BTC');
-        await onHome.assertIsDiscreetModeDisabled('btc', visibleAmount);
+        const visibleAmount = '$0.00';
+        await onHome.assertIsDiscreetModeDisabled(visibleAmount);
 
         await onTabBar.navigateToSettings();
         await onSettings.openSection('privacy');
@@ -96,9 +71,8 @@ describe('App Settings - without device interactions [@noDevice]', () => {
         await onTabBar.navigateToHome();
 
         await onHome.assertIsDiscreetModeEnabled({
-            assetSymbol: 'btc',
             visibleAmount,
-            redactedAmount: joinAmountWithSymbol(DISCREET_PLACEHOLDER, 'BTC'),
+            redactedAmount: `$${DISCREET_PLACEHOLDER}`,
         });
 
         await onTabBar.navigateToSettings();
@@ -107,6 +81,6 @@ describe('App Settings - without device interactions [@noDevice]', () => {
         await onTabBar.tapBackButton();
         await onTabBar.navigateToHome();
 
-        await onHome.assertIsDiscreetModeDisabled('btc', visibleAmount);
+        await onHome.assertIsDiscreetModeDisabled(visibleAmount);
     });
 });

@@ -1,6 +1,7 @@
-import { type NetworkSymbol, type NetworkType } from '@suite-common/wallet-config';
+import { type NetworkType } from '@suite-common/wallet-config';
 import type { AccountKey, FeeLevelLabel, FormState } from '@suite-common/wallet-types';
 import { Text, VStack } from '@suite-native/atoms';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { CustomFee } from './CustomFee/CustomFee';
 import { FeeDescriptionTranslation } from './FeeDescriptionTranslation';

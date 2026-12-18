@@ -1,5 +1,9 @@
 import type { MessageTypes } from '@trezor/blockchain-link-types';
-import { RPC_MAX_SUPPORTED_TRANSACTION_VERSION } from '@trezor/network-solana/constants';
+import { getSuiteVersion } from '@trezor/env-utils';
+import {
+    RPC_COMMITMENT,
+    RPC_MAX_SUPPORTED_TRANSACTION_VERSION,
+} from '@trezor/network-solana/constants';
 import solana from '@trezor/network-solana/runtime';
 import type {
     ParsedTransactionWithMeta,
@@ -10,6 +14,8 @@ import type {
 import { type Cache, isNotNullOrUndefined } from '@trezor/utils';
 
 import type { SignatureWithSlot } from './types';
+
+export const getUserAgent = () => `Trezor Suite ${getSuiteVersion()}`;
 
 export const getAllSignatures = async (
     api: SolanaAPI,
@@ -26,6 +32,7 @@ export const getAllSignatures = async (
         const signaturesInfos = await api.rpc
             .getSignaturesForAddress(address(descriptor), {
                 before: lastSignature?.signature,
+                commitment: RPC_COMMITMENT,
                 limit: defaultValueLimit,
             })
             .send();
@@ -123,7 +130,7 @@ export const fetchTransactionPage = async (
                 .getTransaction(signature, {
                     encoding: 'jsonParsed',
                     maxSupportedTransactionVersion: RPC_MAX_SUPPORTED_TRANSACTION_VERSION,
-                    commitment: 'confirmed',
+                    commitment: RPC_COMMITMENT,
                 })
                 .send(),
         ),

@@ -1,6 +1,6 @@
 import type { YieldDtoV2 } from '@suite-common/earn-stablecoin-api';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { Calldata, asEvmAddress } from '@trezor/network-ethereum-suite-common';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import type { YieldPendingTransactionState } from '../yieldTypes';
 import {
@@ -10,12 +10,15 @@ import {
     buildYieldUnwrapTransactionData,
     buildYieldWithdrawCalldata,
     buildYieldWrapTransactionData,
+    canConvertOutputTokenBalanceToInputTokenAmount,
+    getConvertedOutputTokenBalanceToInputTokenAmount,
     getNextYieldFlowStep,
     getWrapReserveStatus,
     getWrappableNativeBalance,
     getYieldDepositAvailableBalance,
     getYieldDepositableBalance,
     getYieldFlowStepSequence,
+    getYieldVaultByOutputTokenAddress,
     getYieldVaultForOutputToken,
     getYieldVaultsForInputToken,
     hasYieldVaultPosition,
@@ -63,7 +66,7 @@ describe('yieldUtils', () => {
                 flowData,
                 ownerAddress: ACCOUNT_DESCRIPTOR,
                 receiverAddress: ACCOUNT_DESCRIPTOR,
-                flowType: 'withdraw',
+                operation: 'withdraw',
             });
 
             expect(Calldata.evm.erc4626.withdraw.decode(calldata)).toEqual({
@@ -79,7 +82,7 @@ describe('yieldUtils', () => {
                 flowData,
                 ownerAddress: ACCOUNT_DESCRIPTOR,
                 receiverAddress: ACCOUNT_DESCRIPTOR,
-                flowType: 'redeem',
+                operation: 'redeem',
             });
 
             expect(Calldata.evm.erc4626.redeem.decode(calldata)).toEqual({
@@ -89,19 +92,20 @@ describe('yieldUtils', () => {
             });
         });
 
-        it('throws when calldata cannot be encoded', () => {
-            expect(() =>
-                buildYieldWithdrawCalldata({
-                    amount: '10',
-                    flowData,
-                    ownerAddress: 'not-an-address' as unknown as Parameters<
-                        typeof buildYieldWithdrawCalldata
-                    >[0]['ownerAddress'],
-                    receiverAddress: ACCOUNT_DESCRIPTOR,
-                    flowType: 'withdraw',
-                }),
-            ).toThrow('Failed to encode withdraw calldata');
-        });
+        it.each(['withdraw', 'redeem'] as const)(
+            'rejects a different receiver for %s',
+            operation => {
+                expect(() =>
+                    buildYieldWithdrawCalldata({
+                        amount: '10',
+                        flowData,
+                        ownerAddress: ACCOUNT_DESCRIPTOR,
+                        receiverAddress: asEvmAddress(VAULT_ADDRESS),
+                        operation,
+                    }),
+                ).toThrow('NOT_SAME_AS_SENDER');
+            },
+        );
     });
 
     describe('getNextYieldFlowStep', () => {
@@ -111,20 +115,14 @@ describe('yieldUtils', () => {
             expect(getNextYieldFlowStep('deposit', 'action', true)).toBe('complete');
         });
 
-        it.each(['withdraw', 'redeem', 'claim'] as const)(
-            'advances %s from action to complete',
-            flowType => {
-                expect(getNextYieldFlowStep(flowType, 'action')).toBe('complete');
-            },
-        );
+        it.each(['withdraw', 'claim'] as const)('advances %s from action to complete', flowType => {
+            expect(getNextYieldFlowStep(flowType, 'action')).toBe('complete');
+        });
 
-        it.each(['withdraw', 'redeem'] as const)(
-            'advances wrapped-native %s through unwrap',
-            flowType => {
-                expect(getNextYieldFlowStep(flowType, 'action', true)).toBe('unwrap');
-                expect(getNextYieldFlowStep(flowType, 'unwrap', true)).toBe('complete');
-            },
-        );
+        it('advances wrapped-native withdraw through unwrap', () => {
+            expect(getNextYieldFlowStep('withdraw', 'action', true)).toBe('unwrap');
+            expect(getNextYieldFlowStep('withdraw', 'unwrap', true)).toBe('complete');
+        });
 
         it('stays on the last step of the flow', () => {
             expect(getNextYieldFlowStep('deposit', 'complete')).toBe('complete');
@@ -155,16 +153,11 @@ describe('yieldUtils', () => {
             ).toEqual(['wrap', 'approve', 'action', 'complete']);
         });
 
-        it.each(['withdraw', 'redeem'] as const)(
-            'includes the unwrap step in %s for a wrapped-native vault',
-            flowType => {
-                expect(getYieldFlowStepSequence({ flowType, isWrappedNativeVault: true })).toEqual([
-                    'action',
-                    'unwrap',
-                    'complete',
-                ]);
-            },
-        );
+        it('includes the unwrap step in withdraw for a wrapped-native vault', () => {
+            expect(
+                getYieldFlowStepSequence({ flowType: 'withdraw', isWrappedNativeVault: true }),
+            ).toEqual(['action', 'unwrap', 'complete']);
+        });
 
         it('keeps flows without optional steps unchanged', () => {
             expect(
@@ -182,17 +175,17 @@ describe('yieldUtils', () => {
             amount: '10',
         });
 
-        it('matches a redeem tx only for the redeem flow', () => {
+        it('shows a pending redemption in the withdrawal flow', () => {
             const redeemTx = mockPendingTx('redeem');
 
-            expect(splitYieldPendingTransaction(redeemTx, 'redeem')).toEqual({
+            expect(splitYieldPendingTransaction(redeemTx, 'withdraw')).toEqual({
                 approvalPendingTransaction: undefined,
                 actionPendingTransaction: redeemTx,
             });
         });
 
-        it('does not treat a redeem tx as a withdraw action', () => {
-            expect(splitYieldPendingTransaction(mockPendingTx('redeem'), 'withdraw')).toEqual({
+        it('does not treat a redemption as a deposit', () => {
+            expect(splitYieldPendingTransaction(mockPendingTx('redeem'), 'deposit')).toEqual({
                 approvalPendingTransaction: undefined,
                 actionPendingTransaction: undefined,
             });
@@ -831,5 +824,128 @@ describe('yieldUtils', () => {
                 ).toBeUndefined();
             });
         });
+
+        describe('getYieldVaultByOutputTokenAddress', () => {
+            it('finds the vault by its receipt token address regardless of letter case', () => {
+                const vault = createVaultFixture({
+                    tokenAddress: USDC_ADDRESS,
+                    outputTokenAddress: RECEIPT_ADDRESS.toUpperCase().replace('0X', '0x'),
+                });
+
+                expect(
+                    getYieldVaultByOutputTokenAddress({
+                        vaults: [vault],
+                        networkSymbol: ethSymbol,
+                        outputTokenAddress: RECEIPT_ADDRESS,
+                    }),
+                ).toBe(vault);
+            });
+
+            it('does not match a vault by its input token', () => {
+                const vault = createVaultFixture({
+                    tokenAddress: USDC_ADDRESS,
+                    outputTokenAddress: RECEIPT_ADDRESS,
+                });
+
+                expect(
+                    getYieldVaultByOutputTokenAddress({
+                        vaults: [vault],
+                        networkSymbol: ethSymbol,
+                        outputTokenAddress: USDC_ADDRESS,
+                    }),
+                ).toBeUndefined();
+            });
+
+            it('does not match a vault on another network', () => {
+                const vault = createVaultFixture({
+                    network: 'base',
+                    tokenAddress: USDC_ADDRESS,
+                    outputTokenAddress: RECEIPT_ADDRESS,
+                });
+
+                expect(
+                    getYieldVaultByOutputTokenAddress({
+                        vaults: [vault],
+                        networkSymbol: ethSymbol,
+                        outputTokenAddress: RECEIPT_ADDRESS,
+                    }),
+                ).toBeUndefined();
+            });
+
+            it('still matches a vault under maintenance, whose position has to stay reachable', () => {
+                const vault = createVaultFixture({
+                    tokenAddress: USDC_ADDRESS,
+                    outputTokenAddress: RECEIPT_ADDRESS,
+                    underMaintenance: true,
+                });
+
+                expect(
+                    getYieldVaultByOutputTokenAddress({
+                        vaults: [vault],
+                        networkSymbol: ethSymbol,
+                        outputTokenAddress: RECEIPT_ADDRESS,
+                    }),
+                ).toBe(vault);
+            });
+
+            it('does not match a vault without a receipt token', () => {
+                expect(
+                    getYieldVaultByOutputTokenAddress({
+                        vaults: [createVaultFixture({ tokenAddress: USDC_ADDRESS })],
+                        networkSymbol: ethSymbol,
+                        outputTokenAddress: RECEIPT_ADDRESS,
+                    }),
+                ).toBeUndefined();
+            });
+        });
+    });
+
+    describe('output token conversion', () => {
+        const token = {
+            address: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
+            symbol: 'USDC',
+            name: 'USD Coin',
+            decimals: 6,
+            network: 'ethereum',
+        } as YieldDtoV2['token'];
+        const outputToken = {
+            address: VAULT_ADDRESS,
+            symbol: 'trUSDC',
+            name: 'Vault USDC',
+            decimals: 18,
+            network: 'ethereum',
+        } as NonNullable<YieldDtoV2['outputToken']>;
+
+        const getParams = (price: string) => ({
+            networkSymbol: ethSymbol,
+            token,
+            outputToken,
+            pricePerShareState: { price, shareToken: outputToken, quoteToken: token },
+        });
+
+        it('converts the output token balance with a valid share price', () => {
+            expect(canConvertOutputTokenBalanceToInputTokenAmount(getParams('1.5'))).toBe(true);
+            expect(
+                getConvertedOutputTokenBalanceToInputTokenAmount({
+                    ...getParams('1.5'),
+                    outputTokenBalance: '2',
+                }),
+            ).toBe('3');
+        });
+
+        it.each(['not-a-price', '', 'Infinity', '0', '-1'])(
+            'treats the share price %p as unavailable',
+            price => {
+                expect(canConvertOutputTokenBalanceToInputTokenAmount(getParams(price))).toBe(
+                    false,
+                );
+                expect(
+                    getConvertedOutputTokenBalanceToInputTokenAmount({
+                        ...getParams(price),
+                        outputTokenBalance: '2',
+                    }),
+                ).toBe('0');
+            },
+        );
     });
 });

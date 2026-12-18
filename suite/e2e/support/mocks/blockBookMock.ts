@@ -16,12 +16,16 @@ type SupportedSymbols = 'ltc' | 'doge' | 'eth' | 'ada' | 'trx';
 
 type SendNewBlockNotificationParams = { height: number; hash: string };
 
+type AccountInfoRequest = { descriptor: string; details?: string };
+
 export class BlockbookMock {
     private _mockServer: BackendWebsocketServerMock | undefined;
     private accountState: any = null;
     private mockType: SupportedSymbols | null = null;
     private readonly newBlockSubscriptionIds = new Set<string>();
     private _lastBroadcastTxid: string | undefined;
+    lastBroadcastHex?: string;
+    private accountInfoRequests: AccountInfoRequest[] = [];
 
     get mockServer() {
         if (!this._mockServer) {
@@ -78,10 +82,17 @@ export class BlockbookMock {
         // The trx fixtures answer a broadcast with the txid of the broadcast transaction, as a real
         // backend does; remember it for post-send assertions.
         this.mockServer.on('blockbook_sendTransaction', (request: { params: { hex: string } }) => {
+            this.lastBroadcastHex = request.params.hex;
             if (mockType === 'trx') {
                 this._lastBroadcastTxid = deriveTrxTxid(request.params.hex);
             }
         });
+        this.mockServer.on(
+            'blockbook_getAccountInfo',
+            ({ params: { descriptor, details } }: { params: AccountInfoRequest }) => {
+                this.accountInfoRequests.push({ descriptor, details });
+            },
+        );
         this.mockType = mockType;
         const fixtures = this.selectFixture(mockType);
         this.mockServer.setFixtures(fixtures);
@@ -92,6 +103,42 @@ export class BlockbookMock {
         if (this._mockServer) {
             this._mockServer.stop();
         }
+    }
+
+    // Closes the client connections and keeps the server listening, as a backend that drops its
+    // clients and recovers. Suite reconnects each of its connections to it.
+    @step()
+    dropConnections() {
+        this.stop();
+    }
+
+    @step()
+    clearAccountInfoRequests() {
+        this.accountInfoRequests = [];
+    }
+
+    // Suite syncs an account with one request that skips the transaction history, and asks for
+    // the history ('txs') only when that request finds the account changed.
+    @step()
+    countAccountSyncRequests(): Record<string, number> {
+        return this.countAccountInfoRequests(request => request.details !== 'txs');
+    }
+
+    @step()
+    countTransactionHistoryRequests(): Record<string, number> {
+        return this.countAccountInfoRequests(request => request.details === 'txs');
+    }
+
+    private countAccountInfoRequests(
+        isCounted: (request: AccountInfoRequest) => boolean,
+    ): Record<string, number> {
+        return this.accountInfoRequests
+            .filter(isCounted)
+            .reduce<Record<string, number>>((counts, { descriptor }) => {
+                counts[descriptor] = (counts[descriptor] ?? 0) + 1;
+
+                return counts;
+            }, {});
     }
 
     @step()

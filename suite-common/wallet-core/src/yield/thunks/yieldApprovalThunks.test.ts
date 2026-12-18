@@ -2,11 +2,11 @@ import { combineReducers } from '@reduxjs/toolkit';
 
 import { type AnalyticsDep, type AnalyticsSharedEvents } from '@suite-common/analytics';
 import { type TestCompositionStore, createTestCompositionRoot } from '@suite-common/test-utils';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
-import { asAccountDescriptor } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { asAmountSubunit } from '@suite-common/wallet-utils';
 import { mockAnalytics } from '@trezor/analytics-uploader/mocks';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
 
@@ -158,7 +158,7 @@ describe('initYieldAllowanceThunk', () => {
         },
     );
 
-    it.each(['withdraw', 'redeem', 'claim'] as const)(
+    it.each(['withdraw', 'claim'] as const)(
         'does not report a deposit approval skip for the %s flow',
         async flowType => {
             jest.mocked(fetchAllowance).mockResolvedValue(toSubunits('0.3'));

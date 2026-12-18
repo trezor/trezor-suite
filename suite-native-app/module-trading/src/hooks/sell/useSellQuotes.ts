@@ -17,6 +17,7 @@ import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 import { noop } from '@trezor/utils';
 
+import { isAmountLimitError } from '../../utils/general/validationSchemes';
 import { tradingSellFormToTradingSellFormProps } from '../../utils/sell/quotesUtils';
 import { getQuotesRequestKey, useQuotesRequest } from '../general/useQuotesRequest';
 
@@ -58,10 +59,14 @@ export const useSellQuotes = ({ getValues, control }: SellFormType) => {
     const isLoading = useSelector(selectTradingSellIsLoading);
 
     const errorEntries = Object.entries(errors);
-    const isErrorCausedByQuote =
-        !amountInCrypto &&
-        errorEntries.every(([fieldName, { type }]) => isQuoteDerivedCryptoError(fieldName, type));
-    const isFormValidForQuotes = isValid || isErrorCausedByQuote;
+    const hasOnlyNonBlockingErrors =
+        errorEntries.length > 0 &&
+        errorEntries.every(
+            ([fieldName, { type }]) =>
+                isAmountLimitError(type) ||
+                (!amountInCrypto && isQuoteDerivedCryptoError(fieldName, type)),
+        );
+    const isFormValidForQuotes = isValid || hasOnlyNonBlockingErrors;
 
     const amount = amountInCrypto ? cryptoStringAmount : fiatStringAmount;
     const isFetchAllowed =

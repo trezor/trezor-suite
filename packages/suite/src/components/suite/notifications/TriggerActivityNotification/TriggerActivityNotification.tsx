@@ -3,10 +3,10 @@ import { useState } from 'react';
 import { useDevice } from '@suite/device';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { AUTH_DEVICE, notificationsActions } from '@suite-common/toast-notifications';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { Checkbox, Column } from '@trezor/components';
 import { DEVICE } from '@trezor/connect';
 import { useServices } from '@trezor/dependency-injection';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { SectionItem } from '@trezor/product-components';
 import { injectDispatch } from '@trezor/redux-utils';
 

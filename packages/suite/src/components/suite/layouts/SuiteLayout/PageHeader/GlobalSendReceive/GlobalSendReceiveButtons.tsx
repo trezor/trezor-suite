@@ -9,12 +9,14 @@ type GlobalSendReceiveButtonsProps = {
     onOpen: (modal: NonNullable<GlobalSendReceiveType>) => void;
     intent: NonNullable<ButtonProps['intent']>;
     priority: NonNullable<ButtonProps['priority']>;
+    isSendDisabled?: boolean;
 };
 
 export const GlobalSendReceiveButtons = ({
     onOpen,
     intent,
     priority,
+    isSendDisabled = false,
 }: GlobalSendReceiveButtonsProps) => (
     <ButtonGroup intent={intent} priority={priority}>
         <HeaderActionButton
@@ -30,6 +32,7 @@ export const GlobalSendReceiveButtons = ({
             key="wallet-send"
             icon={ArrowUpIcon}
             onClick={() => onOpen('send')}
+            isDisabled={isSendDisabled}
             data-testid="@wallet/menu/wallet-global-send"
         >
             <Translation id="TR_NAV_SEND" />

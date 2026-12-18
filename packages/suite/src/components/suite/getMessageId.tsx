@@ -103,6 +103,7 @@ export const getMessageId = ({
         'device-rebooting': { heading: 'TR_RESTARTING_TREZOR' }, // device is booting to normal mode
         'device-bootloader-locked': { heading: 'TR_NEEDS_ATTENTION_DEVICE_LOCKED' }, // device is  a) rebooting or b) its was rebooted to bootloader
         'device-hard-locked': { heading: 'TR_NEEDS_ATTENTION_DEVICE_LOCKED' }, // device is hard locked and will not respond to messages, unlock it
+        'device-pin-locked': { heading: 'TR_NEEDS_ATTENTION_DEVICE_LOCKED' },
         'device-disconnect-required': {
             heading: 'TR_INITIAL_RECONNECT_DEVICE_TITLE',
             description: 'TR_INITIAL_RECONNECT_DEVICE_DESCRIPTION',

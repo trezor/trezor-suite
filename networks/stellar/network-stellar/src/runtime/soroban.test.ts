@@ -8,6 +8,7 @@ import {
     xdr,
 } from '@stellar/stellar-sdk';
 
+import { contractDataEntry, contractInstanceEntry } from './rpc/__fixtures__/contractData.fixture';
 import {
     SorobanSimulationError,
     getContractTokenMetadata,
@@ -147,43 +148,11 @@ describe(readSep41Tokens.name, () => {
             },
         );
 
-    const contractDataEntry = (contract: string, key: xdr.ScVal, val: xdr.ScVal) =>
-        ({
-            key: xdr.LedgerKey.contractData(
-                new xdr.LedgerKeyContractData({
-                    contract: Address.fromString(contract).toScAddress(),
-                    durability: xdr.ContractDataDurability.persistent,
-                    key,
-                }),
-            ),
-            val: xdr.LedgerEntryData.contractData(
-                new xdr.ContractDataEntry({
-                    ext: xdr.ExtensionPoint.v0(),
-                    contract: Address.fromString(contract).toScAddress(),
-                    key,
-                    durability: xdr.ContractDataDurability.persistent,
-                    val,
-                }),
-            ),
-        }) as rpc.Api.LedgerEntryResult;
-
     const instanceEntry = (contract: string, metadata?: xdr.ScVal) =>
-        contractDataEntry(
+        contractInstanceEntry(
             contract,
-            xdr.ScVal.scvLedgerKeyContractInstance(),
-            xdr.ScVal.scvContractInstance(
-                new xdr.ScContractInstance({
-                    executable: xdr.ContractExecutable.contractExecutableWasm(Buffer.alloc(32, 1)),
-                    storage: metadata
-                        ? [
-                              new xdr.ScMapEntry({
-                                  key: xdr.ScVal.scvSymbol('METADATA'),
-                                  val: metadata,
-                              }),
-                          ]
-                        : [],
-                }),
-            ),
+            xdr.ContractExecutable.contractExecutableWasm(Buffer.alloc(32, 1)),
+            metadata,
         );
 
     const balanceEntry = (contract: string, val: xdr.ScVal) =>

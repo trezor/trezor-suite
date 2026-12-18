@@ -1,8 +1,8 @@
 import { memo, useCallback } from 'react';
 
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { Switch } from '@suite-native/atoms';
 import { useFormContext, useWatch } from '@suite-native/forms';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { type CoinEnablingFormValues, getEnabledCoinFieldName } from '../coinEnablingFormUtils';
 

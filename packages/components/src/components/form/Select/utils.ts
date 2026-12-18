@@ -14,7 +14,7 @@ type CreateSharedMenuStylesParams = {
 export const createSharedMenuStyles = <OptionType>({
     menuPortalZIndex,
     menuAlign = 'start',
-}: CreateSharedMenuStylesParams = {}): StylesConfig<OptionType, boolean> => ({
+}: CreateSharedMenuStylesParams = {}): StylesConfig<OptionType, false> => ({
     menuPortal: base => ({
         ...(base as Record<string, CSSObject>),
         zIndex: menuPortalZIndex ?? zIndices.selectMenu,

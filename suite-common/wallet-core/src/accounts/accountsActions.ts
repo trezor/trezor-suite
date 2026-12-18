@@ -1,13 +1,12 @@
 import { createAction } from '@reduxjs/toolkit';
 
-import { type NetworkSymbol, getNetwork } from '@suite-common/wallet-config';
+import { getNetwork } from '@suite-common/wallet-config';
 import {
     type Account,
     type AccountBackendSpecific,
     type AccountFailureSpecific,
     type AccountKey,
     type SelectedAccountStatus,
-    asAccountDescriptor,
     createAccountKey,
 } from '@suite-common/wallet-types';
 import {
@@ -18,6 +17,8 @@ import {
     getAccountSpecific,
 } from '@suite-common/wallet-utils';
 import { type AccountInfo, type StaticSessionId } from '@trezor/connect';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { isArrayMember } from '@trezor/utils';
 
 import { ACCOUNTS_MODULE_PREFIX } from './accountsConstants';
@@ -133,7 +134,7 @@ const updateAccount = createAction(
     (
         account: Account,
         accountInfo: AccountInfo | null = null,
-    ): { payload: { account: Account } } => {
+    ): { payload: { account: Account; hasRefreshedTokens?: boolean } } => {
         if (accountInfo) {
             return {
                 payload: {
@@ -160,6 +161,7 @@ const updateAccount = createAction(
                             storedAccount: account,
                         }),
                     },
+                    hasRefreshedTokens: true,
                 },
             };
         }

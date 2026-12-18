@@ -1,5 +1,5 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { asBaseCurrencyAmount } from '@suite-common/wallet-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
 import { getYieldClaimRewardsSnapshot } from './yieldClaimRewards';

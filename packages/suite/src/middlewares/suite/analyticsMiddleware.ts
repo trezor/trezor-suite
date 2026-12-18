@@ -8,7 +8,11 @@ import {
     selectRouteName,
     selectRouterUrl,
 } from '@suite/router';
-import { onSuiteReady } from '@suite/suite-lifecycle';
+import {
+    type SuiteLifecycleRootState,
+    onSuiteReady,
+    selectSuiteLifecycleStatus,
+} from '@suite/suite-lifecycle';
 import { deviceActions, selectDevices, selectDevicesCount } from '@suite-common/device';
 import { firmwareUpdateThunk } from '@suite-common/firmware';
 import { UNIT_ABBREVIATIONS } from '@suite-common/suite-constants';
@@ -16,7 +20,11 @@ import {
     getIsDeviceDescriptorApiTypeBluetooth,
     getPhysicalDeviceCount,
 } from '@suite-common/suite-utils';
-import { changeCoinVisibilityEvent, setBitcoinAmountUnits } from '@suite-common/wallet-core';
+import {
+    applyDeviceStatesThunk,
+    changeCoinVisibilityEvent,
+    setBitcoinAmountUnits,
+} from '@suite-common/wallet-core';
 import { TRANSPORT, isTransportEventOfType } from '@trezor/connect';
 import {
     getBootloaderHash,
@@ -29,7 +37,6 @@ import {
 } from '@trezor/device-utils';
 import { type WithServices, createMiddlewareWithExtraDeps } from '@trezor/redux-utils';
 
-import { type SuiteRootState } from '#src/reducers/suite/suiteReducer';
 import {
     type GetSuiteReadyPayloadState,
     getSuiteReadyPayload,
@@ -46,9 +53,8 @@ import {
 export type PrepareAnalyticsMiddlewareDeps = WithServices<DesktopAnalyticsDep>;
 
 type AnalyticsMiddlewareState = GetSuiteReadyPayloadState &
-    RouterRootState & {
-        suite: Pick<SuiteRootState['suite'], 'lifecycle'>;
-    };
+    RouterRootState &
+    SuiteLifecycleRootState;
 
 const createAnalyticsMiddleware = createMiddlewareWithExtraDeps<
     PrepareAnalyticsMiddlewareDeps,
@@ -88,11 +94,11 @@ export const prepareAnalyticsMiddleware = createAnalyticsMiddleware(
             }
         }
 
-        if (deviceActions.addAuthorizedDevice.match(action)) {
+        if (applyDeviceStatesThunk.fulfilled.match(action)) {
             analytics.report({
-                type: events.selectWalletTypeEvent.name,
+                type: events.walletCreateEvent.name,
                 payload: {
-                    type: action.payload.device.walletNumber ? 'hidden' : 'standard',
+                    type: action.payload.device.useEmptyPassphrase ? 'standard' : 'hidden',
                 },
             });
         } else if (onSuiteReady.match(action)) {
@@ -157,8 +163,8 @@ export const prepareAnalyticsMiddleware = createAnalyticsMiddleware(
             });
         } else if (routerLocationChange.match(action)) {
             if (
-                state.suite.lifecycle.status !== 'initial' &&
-                state.suite.lifecycle.status !== 'loading'
+                selectSuiteLifecycleStatus(state) !== 'initial' &&
+                selectSuiteLifecycleStatus(state) !== 'loading'
             ) {
                 analytics.report({
                     type: events.routerLocationChangeEvent.name,

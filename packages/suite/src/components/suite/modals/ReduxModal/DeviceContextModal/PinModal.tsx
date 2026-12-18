@@ -1,6 +1,6 @@
 import { Translation } from '@suite/intl';
 import { selectModalRequestId } from '@suite/modal';
-import { selectDeviceButtonRequests, usePin } from '@suite-common/device';
+import { selectDeviceButtonRequestsByPath, usePin } from '@suite-common/device';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { Modal } from '@trezor/components';
 import { ConfirmOnDevicePill } from '@trezor/product-components';
@@ -14,7 +14,9 @@ type PinModalProps = {
 
 export const PinModal = ({ device }: PinModalProps) => {
     const requestId = useSelector(selectModalRequestId);
-    const buttonRequests = useSelector(selectDeviceButtonRequests);
+    const buttonRequests = useSelector(state =>
+        selectDeviceButtonRequestsByPath(state, device.path),
+    );
     const {
         isSettingNewPin,
         isSettingNewWipeCode,

@@ -1,7 +1,6 @@
 import { type ActionCreatorWithPayload, type ActionCreatorWithoutPayload } from '@reduxjs/toolkit';
 
 import { type RequestEnableTorResponse } from '@suite-common/suite-config';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import {
     type Account,
     type AccountKey,
@@ -10,6 +9,7 @@ import {
     type FeeLevelLabel,
 } from '@suite-common/wallet-types';
 import { type UI_EVENTS } from '@trezor/connect';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { type Deferred } from '@trezor/utils';
 
 import { type TrezorDevice } from './device';
@@ -144,7 +144,7 @@ export type UserContextPayload =
           flow: EarnFlow.Stake | EarnFlow.UpdateProvider;
           provider: EarnProvider;
           account: Account;
-          analyticsStep: Extract<EarnAnalyticsStep, 'staking-dashboard'>;
+          analyticsStep: Extract<EarnAnalyticsStep, 'staking-dashboard' | 'staking-position'>;
           actionType?: EarnModalAction;
           yieldContext?: EarnYieldContext;
       }
@@ -155,7 +155,7 @@ export type UserContextPayload =
           account: Account;
           analyticsStep: Extract<
               EarnAnalyticsStep,
-              'earn-dashboard' | 'yield-deposit' | 'yield-withdraw'
+              'earn-dashboard' | 'vault-detail' | 'yield-deposit' | 'yield-withdraw'
           >;
           actionType?: EarnModalAction;
           yieldContext?: EarnYieldContext;
@@ -196,6 +196,7 @@ export type UserContextPayload =
       }
     | {
           type: 'change-delegate';
+          account: Account;
       }
     | {
           type: 'copy-address';
@@ -237,7 +238,7 @@ export type UserContextPayload =
           type: 'connect-popup-tx-simulation';
       }
     | {
-          type: 'earn-yield-tx-simulation';
+          type: 'earn-tx-simulation';
           data: unknown;
           decision: Deferred<
               | {

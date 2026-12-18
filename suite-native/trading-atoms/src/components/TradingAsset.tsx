@@ -1,10 +1,11 @@
 import { type ReactNode } from 'react';
 
 import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol, getNetwork } from '@suite-common/wallet-config';
+import { getNetwork } from '@suite-common/wallet-config';
 import { AssetName, AssetSymbol } from '@suite-native/assets';
 import { Box, HStack, Text, VStack } from '@suite-native/atoms';
 import { TokenIcon } from '@suite-native/tokens';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 import { type NativeSpacing, type NativeTypographyStyle } from '@trezor/theme';
 

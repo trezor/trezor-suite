@@ -10,12 +10,17 @@ import {
 import { type NetworksRootState } from '@suite-common/networks';
 import { mockNetworksState } from '@suite-common/networks/mocks';
 import { type SuiteSyncDataRootState, initialSuiteSyncDataState } from '@suite-common/suite-sync';
+import { mockTradingQueryClient } from '@suite-common/trading/mocks';
 import { mockGetSupportedNetworks } from '@suite-common/wallet-config/mocks';
 import {
     type AccountsRootState,
+    type ExplorerState,
     type FiatRatesRootState,
     type SendRootState,
+    type TransactionsRootState,
     type WalletSettingsRootState,
+    explorerInitialState,
+    transactionsInitialState,
 } from '@suite-common/wallet-core';
 import { type FeatureFlagsRootState, featureFlagsInitialState } from '@suite-native/feature-flags';
 import { type LocaleSliceRootState, localeInitialState } from '@suite-native/intl';
@@ -26,7 +31,13 @@ import {
     mergePreloadedState,
     renderWithStoreProvider,
 } from '@suite-native/test-utils-store';
-import { getWalletState } from '@suite-native/trading-fixtures';
+import {
+    getBuyCatalog,
+    getExchangeCatalog,
+    getInfoCatalog,
+    getSellCatalog,
+    getWalletState,
+} from '@suite-native/trading-fixtures';
 import { type TradingRootState } from '@suite-native/trading-state';
 
 export type { PreloadedStatePartial } from '@suite-native/test-utils-store';
@@ -42,6 +53,8 @@ const createBaseTradingPreloadedState = (): TradingTestPreloadedState => ({
     suiteSyncData: initialSuiteSyncDataState,
     wallet: {
         ...getWalletState({ tradeType: 'buy' }),
+        transactions: transactionsInitialState,
+        explorer: explorerInitialState,
     },
 });
 
@@ -57,7 +70,9 @@ export type TradingTestPreloadedState = NetworksRootState &
     AccountsRootState &
     WalletSettingsRootState &
     FiatRatesRootState &
-    SendRootState;
+    SendRootState &
+    TransactionsRootState &
+    ExplorerState;
 
 export const createTradingPreloadedState = ({
     overrides = {},
@@ -76,8 +91,17 @@ type RenderWithTradingProviderOptions<TServices extends object> = TradingProvide
 export const renderWithTradingHistoryProvider = <TServices extends object>(
     element: ReactElement,
     { overrides, ...options }: RenderWithTradingProviderOptions<TServices> = {},
-): Promise<RenderResult> =>
-    renderWithStoreProvider(element, {
+): Promise<RenderResult> => {
+    const queryClient = mockTradingQueryClient({
+        infoCatalog: getInfoCatalog(),
+        buyCatalog: getBuyCatalog(),
+        sellCatalog: getSellCatalog(),
+        exchangeCatalog: getExchangeCatalog(),
+    });
+
+    return renderWithStoreProvider(element, {
         preloadedState: createTradingPreloadedState({ overrides }),
         ...options,
+        services: { queryClient, ...options.services },
     });
+};

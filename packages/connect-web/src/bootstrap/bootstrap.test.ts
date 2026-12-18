@@ -58,7 +58,10 @@ beforeEach(() => {
 const POPUP_URL = 'https://suite.trezor.io/connect-popup/';
 const OWNER_ORIGIN = 'https://thirdparty.example.com';
 
-const startHandshake = (origin: string = OWNER_ORIGIN) => {
+const startHandshake = (
+    origin: string = OWNER_ORIGIN,
+    source: MessageEventSource | null = window.parent,
+) => {
     window.dispatchEvent(
         new MessageEvent('message', {
             data: {
@@ -69,6 +72,7 @@ const startHandshake = (origin: string = OWNER_ORIGIN) => {
                 },
             },
             origin,
+            source,
         }),
     );
 };
@@ -83,6 +87,12 @@ describe('bootstrap (popup mode)', () => {
         jest.isolateModules(() => {
             ({ bootstrap } = require('./bootstrap'));
         });
+    });
+
+    beforeEach(() => {
+        // A popup without an opener reports null, which jsdom leaves undefined, and a test may
+        // give the popup an opener.
+        Object.defineProperty(window, 'opener', { value: null, configurable: true });
     });
 
     it('creates BroadcastChannel and redirects on successful handshake', async () => {
@@ -132,6 +142,30 @@ describe('bootstrap (popup mode)', () => {
         jest.advanceTimersByTime(2000);
         expect(window.location.href).toContain('connect-popup-req=abc123');
         expect(window.location.href).not.toContain('connect-popup-err');
+    });
+
+    it('ignores a handshake error reported by a window other than its opener', () => {
+        const opener = {} as Window;
+        const reportError = (source: MessageEventSource | null) =>
+            window.dispatchEvent(
+                new MessageEvent('message', {
+                    data: { type: 'channel-handshake-error', error: BootstrapError.ORIGIN_MISSING },
+                    source,
+                }),
+            );
+
+        void bootstrap();
+
+        // Without an opener no window may report it, nor a message without a source.
+        reportError(null);
+        expect(window.location.href).not.toContain('connect-popup-err');
+
+        Object.defineProperty(window, 'opener', { value: opener, configurable: true });
+        reportError(window);
+        expect(window.location.href).not.toContain('connect-popup-err');
+
+        reportError(opener);
+        expect(window.location.href).toContain('connect-popup-err=origin-missing');
     });
 
     it('redirects with handshake-timeout error on handshake timeout', async () => {
@@ -259,6 +293,30 @@ describe('bootstrap (iframe mode)', () => {
             expect.objectContaining({ type: 'channel-handshake-confirm' }),
             OWNER_ORIGIN,
         );
+    });
+
+    it('ignores a handshake request from a window other than its parent', async () => {
+        const fakeBc = new MockBroadcastChannel('test');
+        const requestStorageAccess = jest.fn().mockResolvedValue({
+            BroadcastChannel: () => fakeBc,
+        });
+        (document as any).requestStorageAccess = requestStorageAccess;
+        const anotherWindow = {} as Window;
+
+        bootstrap();
+        startHandshake(OWNER_ORIGIN, anotherWindow);
+
+        await jest.advanceTimersByTimeAsync(0);
+
+        expect(requestStorageAccess).not.toHaveBeenCalled();
+        expect(mockParentWindow.postMessage).not.toHaveBeenCalled();
+
+        // The page that embedded the iframe can still hand its channel over.
+        startHandshake();
+
+        await jest.advanceTimersByTimeAsync(0);
+
+        expect(requestStorageAccess).toHaveBeenCalledTimes(1);
     });
 
     it('handles requestStorageAccess failure', async () => {

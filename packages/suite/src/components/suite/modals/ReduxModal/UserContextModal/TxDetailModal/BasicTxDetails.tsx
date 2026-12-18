@@ -1,18 +1,11 @@
 import styled from 'styled-components';
 
 import { useExternalLink } from '@suite/external-links';
+import { FeeRate } from '@suite/fees';
 import { Translation } from '@suite/intl';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import { type Network } from '@suite-common/wallet-config';
-import { type WalletAccountTransaction } from '@suite-common/wallet-types';
-import {
-    type PendingEvmNonceStatus,
-    fromWei,
-    getEffectiveGasPrice,
-    getFeeRate,
-    isEip1559,
-    isPending,
-} from '@suite-common/wallet-utils';
+import { type PendingEvmNonceStatus, getFeeRate, isPending } from '@suite-common/wallet-utils';
 import {
     BlurUrls,
     Card,
@@ -41,12 +34,13 @@ import {
     TagIcon,
     WarningIcon,
 } from '@trezor/icons';
+import { fromWei, getEffectiveGasPrice, isEip1559 } from '@trezor/network-ethereum-suite-common';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { TokenIcon } from '@trezor/product-components';
 import { injectDispatch } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
 
 import { FormattedDateWithBullet } from '#src/components/suite/FormattedDateWithBullet';
-import { FeeRate } from '#src/components/wallet/Fees/FeeRate';
 import { TransactionHeader } from '#src/components/wallet/TransactionItem/TransactionHeader';
 import { useLayoutSize } from '#src/hooks/suite/useLayoutSize';
 import { getTransactionIcon } from '#src/utils/wallet/transactionIconUtils';

@@ -36,6 +36,9 @@ export const allowedBoxFrameProps = [
     'userSelect',
     'pointerEvents',
     'display',
+    'transition',
+    'transform',
+    'transformOrigin',
 ] as const satisfies FramePropsKeys[];
 type AllowedFrameProps = Pick<FrameProps, (typeof allowedBoxFrameProps)[number]>;
 
@@ -44,7 +47,8 @@ const Container = styled.div<
         $borderWidth?: BorderWidth;
         $borderOffset?: number;
         $backgroundColor?: Color;
-        $backgroundColorOnInteraction?: Color;
+        $backgroundColorOnHover?: Color;
+        $backgroundColorOnPress?: Color;
         $borderColor?: Color;
         $shadow?: BoxShadow;
     }
@@ -77,12 +81,19 @@ const Container = styled.div<
             background: ${theme[$backgroundColor]};
         `}
 
-    ${({ $backgroundColorOnInteraction, theme }) =>
-        $backgroundColorOnInteraction &&
+    ${({ $backgroundColorOnHover, theme }) =>
+        $backgroundColorOnHover &&
         css`
-            &:hover,
-            &:focus {
-                background: ${theme[$backgroundColorOnInteraction]};
+            &:hover {
+                background: ${theme[$backgroundColorOnHover]};
+            }
+        `}
+
+    ${({ $backgroundColorOnPress, theme }) =>
+        $backgroundColorOnPress &&
+        css`
+            &:active:not(:disabled) {
+                background: ${theme[$backgroundColorOnPress]};
             }
         `}
 
@@ -101,14 +112,22 @@ const Container = styled.div<
 
 export type BoxProps = Pick<
     HTMLProps<HTMLElement>,
-    'onClick' | 'onMouseEnter' | 'onMouseLeave' | 'tabIndex' | 'type' | 'aria-label'
+    | 'onClick'
+    | 'onMouseEnter'
+    | 'onMouseLeave'
+    | 'tabIndex'
+    | 'type'
+    | 'disabled'
+    | 'aria-label'
+    | 'aria-current'
 > &
     AllowedFrameProps & {
         children?: React.ReactNode;
         borderWidth?: BorderWidth;
         borderOffset?: number;
         backgroundColor?: Color;
-        backgroundColorOnInteraction?: Color;
+        backgroundColorOnHover?: Color;
+        backgroundColorOnPress?: Color;
         borderColor?: Color;
         shadow?: BoxShadow;
         'data-testid'?: string;
@@ -123,13 +142,15 @@ export const Box = ({
     borderWidth,
     borderOffset,
     backgroundColor,
-    backgroundColorOnInteraction,
+    backgroundColorOnHover,
+    backgroundColorOnPress,
     borderColor,
     shadow,
     'data-testid': dataTestId,
     'data-component': dataComponent = 'Box',
     'aria-hidden': ariaHidden,
     'aria-label': ariaLabel,
+    'aria-current': ariaCurrent,
     as = 'div',
     onClick,
     onMouseEnter,
@@ -137,6 +158,7 @@ export const Box = ({
     tabIndex,
     ref,
     type,
+    disabled,
     ...rest
 }: BoxProps) => {
     const frameProps = pickAndPrepareFrameProps(rest, allowedBoxFrameProps);
@@ -148,10 +170,12 @@ export const Box = ({
             data-component={dataComponent}
             aria-hidden={ariaHidden}
             aria-label={ariaLabel}
+            aria-current={ariaCurrent}
             $borderWidth={borderWidth}
             $borderOffset={borderOffset}
             $backgroundColor={backgroundColor}
-            $backgroundColorOnInteraction={backgroundColorOnInteraction}
+            $backgroundColorOnHover={backgroundColorOnHover}
+            $backgroundColorOnPress={backgroundColorOnPress}
             $borderColor={borderColor}
             onClick={onClick}
             onMouseEnter={onMouseEnter}
@@ -160,6 +184,7 @@ export const Box = ({
             tabIndex={tabIndex}
             ref={ref}
             type={type}
+            disabled={disabled}
             {...frameProps}
         >
             {children}

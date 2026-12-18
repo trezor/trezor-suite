@@ -1,4 +1,3 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type YieldClaimAccountItem } from '@suite-common/wallet-core';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { type NativeAnalyticsDep } from '@suite-native/analytics';
@@ -8,6 +7,7 @@ import { getTranslation } from '@suite-native/intl';
 import { fireEvent } from '@suite-native/test-utils';
 import { renderWithStoreProvider } from '@suite-native/test-utils-store';
 import { mock } from '@trezor/dependency-injection';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { YieldClaimRewardsSummaryCard } from './YieldClaimRewardsSummaryCard';
 

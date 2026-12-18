@@ -1,3 +1,12 @@
+import {
+    type EventStatus,
+    type ValidateEventNameError,
+    validateAnalyticsEventName,
+} from '@suite-common/analytics';
+
+const DEPRECATED_EVENT_JSDOC =
+    '/** @deprecated The app no longer reports this event. Kept to document historical data. */';
+
 /**
  * Escapes a string for safe inclusion in a single-quoted TypeScript/JavaScript string literal.
  * Escapes backslashes first, then single quotes.
@@ -33,6 +42,18 @@ const PLATFORM_TO_PACKAGE_DIR: Record<string, string> = {
     desktop: 'suite/analytics',
     mobile: 'suite-native/analytics',
     shared: 'suite-common/analytics',
+};
+
+/**
+ * Validates the event name; an unchanged name of an edited event is accepted, so legacy events remain editable.
+ */
+export const getEventNameValidationError = (
+    eventName: string,
+    originalEventName?: string,
+): ValidateEventNameError | null => {
+    if (!eventName || eventName === originalEventName) return null;
+
+    return validateAnalyticsEventName(eventName);
 };
 
 /**
@@ -199,6 +220,7 @@ export type EventFormState = {
     descriptionTrigger: string;
     description: string;
     possibleImprovements: string;
+    status: EventStatus;
     changelog: EventFormChangelogEntry[];
     attributes: EventFormAttribute[];
 };
@@ -209,6 +231,7 @@ export type EventDocLike = {
     descriptionTrigger?: string;
     description?: string;
     possibleImprovements?: string;
+    status?: EventStatus;
     changelog?: { entries?: Array<{ version: string; notes: string }> };
     attributes?: Record<
         string,
@@ -229,6 +252,7 @@ export const eventDocToFormState = (doc: EventDocLike): EventFormState => ({
     descriptionTrigger: doc.descriptionTrigger ?? '',
     description: doc.description ?? '',
     possibleImprovements: doc.possibleImprovements ?? '',
+    status: doc.status ?? 'active',
     changelog: (doc.changelog?.entries ?? [{ version: '', notes: '' }]).map(e => ({
         version: withDefaultVersion(e.version),
         notes: e.notes ?? '',
@@ -254,6 +278,7 @@ export const createEmptyFormState = (): EventFormState => ({
     descriptionTrigger: '',
     description: '',
     possibleImprovements: '',
+    status: 'active',
     changelog: [{ version: getDefaultVersion(), notes: '' }],
     attributes: [],
 });
@@ -285,6 +310,7 @@ export const getEventContextForAI = ({
         '## Event identity',
         `- **Platform:** ${formState.platform} (desktop | mobile | shared)`,
         `- **Event name:** \`${formState.eventName}\` (format: domain/event-name in kebab-case)`,
+        `- **Status:** ${formState.status} (active | deprecated; a deprecated event also needs a \`@deprecated\` JSDoc on its export)`,
         '',
         '## Descriptions',
         `- **Trigger description (when the event fires):** ${formState.descriptionTrigger || '(empty)'}`,
@@ -429,14 +455,18 @@ export const generateEventFileContent = (state: EventFormState): string => {
 
     const eventTypeRef = `EventType.${enumKey}`;
     const exportName = fileBaseName;
+    const isDeprecated = state.status === 'deprecated';
+    const hasExplicitStatus = state.status !== 'active';
 
     const lines = [
         imports,
         '',
         attributesType,
         '',
+        ...(isDeprecated ? [DEPRECATED_EVENT_JSDOC] : []),
         `export const ${exportName}: EventDef<Attributes, ${eventTypeRef}> = {`,
         `    name: ${eventTypeRef},`,
+        ...(hasExplicitStatus ? [`    status: '${state.status}',`] : []),
         `    ${eventDesc}${descriptionLine}${possibleImprovementsLine}`,
         `    ${changelogBlock}`,
         ...(hasAttributes ? ['', '    attributes: {', attributesBlock || '', '    },'] : []),

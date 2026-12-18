@@ -8,7 +8,6 @@ import { type TrezorDevice } from '@suite-common/suite-types';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { tokenDefinitionsInitialState } from '@suite-common/token-definitions';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type DiscoveryStatus } from '@suite-common/wallet-types';
 import { mockGetTradedAccountKeys } from '@suite-common/wallet-types/mocks';
 import { mockAnalytics } from '@trezor/analytics-uploader/mocks';
@@ -17,6 +16,7 @@ import TrezorConnect, {
     UI_EVENTS,
     asDeviceUniquePath,
 } from '@trezor/connect';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { createMockDispatch, mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 
 import { updateDiscoveryMatcher } from './discoveryStateThunks';
@@ -30,12 +30,21 @@ import {
     runAdditionalDiscoveryThunk,
     runDiscoveryThunk,
 } from './discoveryThunks';
+import { reportWalletBalanceDebounced } from '../accounts/accountBalanceAnalytics';
 import { accountsActions } from '../accounts/accountsActions';
 import { blockchainInitialState } from '../blockchain/blockchainReducer';
 import {
     type WalletSettingsRootState,
     initialWalletSettingsState,
 } from '../settings/walletSettingsReducer';
+import { stellarContractTokensInitialState } from '../token/stellarContractTokensSlice';
+import { transactionsInitialState } from '../transactions/transactionsReducer';
+
+// The account sync reports the wallet balance through a five-minute debounce. Leaving its trailing
+// timer armed keeps the test worker alive long after the last test has finished.
+afterEach(() => {
+    reportWalletBalanceDebounced.cancel();
+});
 
 jest.mock('@trezor/connect', () => {
     const actual = jest.requireActual('@trezor/connect');
@@ -176,6 +185,8 @@ const createState = (
         blockchain: blockchainInitialState,
         discovery: { [devicePath]: discovery },
         settings: initialWalletSettingsState,
+        stellarContractTokens: stellarContractTokensInitialState,
+        transactions: transactionsInitialState,
     },
     device: {
         devices: [existingWallet, statelessDevice],
@@ -185,6 +196,7 @@ const createState = (
     persistentDeviceData: persistentDeviceDataInitialState,
     tokenDefinitions: tokenDefinitionsInitialState,
     networks: mockNetworksState([asNetworkSymbol('btc')]),
+    notifications: [],
 });
 
 const createExtra = (): RunDiscoveryThunkDeps => ({
@@ -317,13 +329,16 @@ describe('runAdditionalDiscoveryThunk', () => {
     });
 });
 
-describe('runAdditionalDiscoveryThunk failed accounts', () => {
+describe('runAdditionalDiscoveryThunk accounts', () => {
     afterEach(() => {
         jest.restoreAllMocks();
     });
 
-    it('keeps the error code of an account that failed to load', async () => {
-        const state = createState({ status: 'progress', total: 2, progress: 1 }, existingWallet);
+    // Rediscovers the existing wallet, in which Connect finds the given account.
+    const discoverAccount = async (
+        account: object,
+        state = createState({ status: 'progress', total: 1, progress: 0 }, existingWallet),
+    ) => {
         let onBundleProgress: ((event: unknown) => void) | undefined;
         jest.spyOn(TrezorConnect, 'on').mockImplementation(((
             event: string,
@@ -331,29 +346,20 @@ describe('runAdditionalDiscoveryThunk failed accounts', () => {
         ) => {
             if (event === UI_EVENTS.BUNDLE_PROGRESS) onBundleProgress = listener;
         }) as typeof TrezorConnect.on);
-        jest.spyOn(TrezorConnect, 'off').mockImplementation(jest.fn());
         jest.mocked(TrezorConnect.getDeviceState).mockResolvedValue({
             success: true,
             payload: { state: { staticSessionId: existingWalletState } },
         });
         jest.spyOn(TrezorConnect, 'discoverAccounts').mockImplementation(() => {
             onBundleProgress?.({
-                progress: 2,
-                total: 2,
-                response: {
-                    index: 0,
-                    symbol: 'btc',
-                    type: 'normal',
-                    path: "m/84'/0'/0'",
-                    failed: true,
-                    error: 'All backends are down',
-                    code: 'blockchain_link/connect',
-                },
+                progress: 1,
+                total: 1,
+                response: { descriptor: 'xpub', history: {}, ...account },
             });
 
             return Promise.resolve({
                 success: true,
-                payload: { empty: 0, nonempty: 0, failed: 1 },
+                payload: { empty: 0, nonempty: 1, failed: 0 },
             });
         });
         const { actions, dispatch } = createMockDispatch({
@@ -365,17 +371,33 @@ describe('runAdditionalDiscoveryThunk failed accounts', () => {
             runAdditionalDiscoveryThunk({ staticSessionId: existingWalletState, trigger: 'retry' }),
         );
 
-        expect(actions).toContainEqual(
-            expect.objectContaining({
-                type: accountsActions.createAccount.type,
-                payload: expect.objectContaining({
-                    account: expect.objectContaining({
-                        failed: true,
-                        errorCode: 'blockchain_link/connect',
-                    }),
-                }),
-            }),
-        );
+        return actions.find(accountsActions.createAccount.match)?.payload.account;
+    };
+
+    it('gives a discovered account the type of the custom backend', async () => {
+        const eth = asNetworkSymbol('eth');
+        const state = createState({ status: 'progress', total: 1, progress: 0 }, existingWallet);
+        state.wallet.blockchain = {
+            ...blockchainInitialState,
+            [eth]: {
+                ...blockchainInitialState[eth]!,
+                backends: { selected: 'evm-rpc' },
+            },
+        };
+
+        expect(await discoverAccount({ symbol: 'eth' }, state)).toMatchObject({
+            backendType: 'evm-rpc',
+        });
+    });
+
+    it("gives a discovered account the type of the network's default backend", async () => {
+        expect(await discoverAccount({ symbol: 'xrp' })).toMatchObject({ backendType: 'ripple' });
+    });
+
+    it('keeps the error code of an account that failed to load', async () => {
+        expect(
+            await discoverAccount({ symbol: 'btc', failed: true, code: 'blockchain_link/connect' }),
+        ).toMatchObject({ failed: true, errorCode: 'blockchain_link/connect' });
     });
 });
 

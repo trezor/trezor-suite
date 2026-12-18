@@ -6,7 +6,7 @@ import { selectDeviceStaticSessionId } from '@suite-common/device';
 import { selectIsSuiteSyncEnabled } from '@suite-common/suite-sync';
 import { injectTurnOffSuiteSync, injectTurnOnSuiteSync } from '@suite-common/suite-sync-types';
 import { useAlert } from '@suite-native/alerts';
-import { injectNativeAnalytics, events as nativeEvents } from '@suite-native/analytics';
+import { injectNativeAnalytics } from '@suite-native/analytics';
 import { TouchableSwitchRow } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import { StorageContext } from '@suite-native/storage';
@@ -49,7 +49,7 @@ export const ToggleSuiteSyncCard = () => {
         });
     };
 
-    const toggleSuiteSync = async (value: boolean) => {
+    const toggleSuiteSync = async () => {
         if (isSuiteSyncEnabled) {
             showSuiteSyncDisableConfirmationAlert();
         } else {
@@ -70,11 +70,6 @@ export const ToggleSuiteSyncCard = () => {
                 handleSuiteSyncError(result.error);
             }
         }
-
-        analytics.report({
-            type: nativeEvents.settingsToggleExperimentalFeatureEvent.name,
-            payload: { feature: 'suite-sync', value },
-        });
     };
 
     return (

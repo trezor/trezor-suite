@@ -2,7 +2,6 @@ import { type AssetsRootState } from '@suite-common/assets';
 import { deviceInitialState } from '@suite-common/device';
 import { fetchCurrentFiatRates } from '@suite-common/fiat-services';
 import { commonQueryKeys, useQuery } from '@suite-common/react-query';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     type BlockchainRootState,
     type WalletSettingsRootState,
@@ -16,6 +15,7 @@ import {
     renderHookWithStoreProvider,
     waitFor,
 } from '@suite-native/test-utils-store';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { useRefreshAssetPrice } from './useRefreshAssetPrice';
 

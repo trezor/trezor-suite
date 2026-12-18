@@ -1,24 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
 
 import { Translation } from '@suite/intl';
+import { TradingFormSelectRow } from '@suite/trading';
 import {
     type OtcProviderType,
     type TradingCountryCode,
     getOtcProvidersByCountry,
     useFetchOtc,
 } from '@suite-common/trading';
-import {
-    Banner,
-    CardList,
-    Column,
-    GhostContainer,
-    Icon,
-    Modal,
-    Row,
-    Skeleton,
-    Text,
-} from '@trezor/components';
-import { CaretRightIcon, WarningIcon } from '@trezor/icons';
+import { Banner, CardList, Column, Modal, Skeleton, Text } from '@trezor/components';
+import { WarningIcon } from '@trezor/icons';
 
 type TradingConciergeProviderInputProps = {
     provider: OtcProviderType | null;
@@ -74,36 +65,14 @@ export const TradingConciergeProviderInput = ({
 
     return (
         <>
-            <GhostContainer
+            <TradingFormSelectRow
+                label={<Translation id="TR_TRADING_PROVIDER" />}
                 onClick={() => setIsModalOpen(true)}
                 isDisabled={isLoading}
-                borderRadius={0}
+                data-testid="@trading/concierge/provider-select"
             >
-                <Row justifyContent="space-between" padding={20}>
-                    <Text typographyStyle="body-md" align="start">
-                        <Translation id="TR_TRADING_PROVIDER" />
-                    </Text>
-                    {isLoading ? (
-                        <Skeleton animate />
-                    ) : (
-                        <Row gap={10}>
-                            <Text
-                                typographyStyle="body-md"
-                                data-testid="@trading/concierge/provider-select/value"
-                            >
-                                {provider?.name}
-                            </Text>
-
-                            <Icon
-                                as={CaretRightIcon}
-                                size={20}
-                                intent="neutral"
-                                priority="secondary"
-                            />
-                        </Row>
-                    )}
-                </Row>
-            </GhostContainer>
+                {isLoading ? <Skeleton animate /> : provider?.name}
+            </TradingFormSelectRow>
             {isModalOpen && (
                 <Modal
                     onCancel={() => setIsModalOpen(false)}

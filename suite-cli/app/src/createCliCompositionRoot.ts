@@ -37,11 +37,11 @@ export const createCliCompositionRoot = (deps: CliCompositionRootDeps): CliCompo
         networkModules: [
             createBitcoinSuiteCommonNetworkModule(deps),
             createEthereumSuiteCommonNetworkModule(deps),
-            createRippleSuiteCommonNetworkModule(),
+            createRippleSuiteCommonNetworkModule(deps),
             createCardanoSuiteCommonNetworkModule(deps),
-            createSolanaSuiteCommonNetworkModule(),
-            createStellarSuiteCommonNetworkModule(),
-            createTronSuiteCommonNetworkModule(),
+            createSolanaSuiteCommonNetworkModule(deps),
+            createStellarSuiteCommonNetworkModule(deps),
+            createTronSuiteCommonNetworkModule(deps),
         ],
     });
     const getNetworkConfig = createGetNetworkConfig({ networkModuleRepository });

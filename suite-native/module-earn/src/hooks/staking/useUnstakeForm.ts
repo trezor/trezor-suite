@@ -4,27 +4,28 @@ import { useSelector } from 'react-redux';
 import {
     formatStakingAmount,
     isStakingOperationAvailable,
+    useApproximateInstantUnstakeAmount,
     useStakingAccountPosition,
 } from '@suite-common/earn-staking';
 import { getNetwork } from '@suite-common/wallet-config';
 import {
     type AccountsRootState,
-    UNSTAKE_INTERCHANGES,
     WALLET_SDK_SOURCE_MOBILE,
-    buildUnstakeData,
-    getEthereumStakingAddressByType,
-    getStakingLimitsByNetworkSymbol,
     selectAccountByKey,
 } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
-import { fromEther, isPositiveBalance } from '@suite-common/wallet-utils';
+import { isPositiveBalance } from '@suite-common/wallet-utils';
 import { useForm, useWatch } from '@suite-native/forms';
 import { useTranslate } from '@suite-native/intl';
-import { BigNumber } from '@trezor/utils';
+import {
+    UNSTAKE_INTERCHANGES,
+    buildUnstakeData,
+    fromEther,
+    getEthereumStakingAddressByType,
+} from '@trezor/network-ethereum-suite-common';
 
-import { useApproximateInstantUnstakeAmount } from './useApproximateInstantUnstakeAmount';
-import { NETWORK_FEE_WARNING_MULTIPLIER } from '../../constants';
 import { type EarnFormValues } from '../../utils/earn/earnFormSchema';
+import { isNetworkFeeAboveAmount } from '../../utils/earn/isNetworkFeeAboveAmount';
 import { buildEarnComposeFormState } from '../../utils/earn/utils';
 import { unstakeFormValidationSchema } from '../../utils/staking/unstakeFormSchema';
 import { useComposeEarnFees } from '../earn/useComposeEarnFees';
@@ -91,22 +92,19 @@ export const useUnstakeForm = (accountKey: AccountKey) => {
         formDraftPrefix: 'unstake',
     });
 
-    const approximatedInstantEthAmount = useApproximateInstantUnstakeAmount(
-        accountKey,
-        amountValue,
-    );
+    const approximatedInstantEthAmount = useApproximateInstantUnstakeAmount({
+        account,
+        amount: amountValue,
+        source: WALLET_SDK_SOURCE_MOBILE,
+    });
 
     if (!account) return null;
 
-    const limits = getStakingLimitsByNetworkSymbol(account.symbol);
-    const networkFeeWarningThreshold = limits?.MIN_BALANCE_FOR_FEE_BUFFER.times(
-        NETWORK_FEE_WARNING_MULTIPLIER,
-    );
-    const showNetworkFeeWarning =
-        !!networkFeeWarningThreshold &&
-        !!amountValue &&
-        new BigNumber(amountValue).gt(0) &&
-        new BigNumber(amountValue).lt(networkFeeWarningThreshold);
+    const showNetworkFeeWarning = isNetworkFeeAboveAmount({
+        amount: amountValue,
+        feeInBaseUnits: fees.feeInBaseUnits,
+        networkSymbol: account.symbol,
+    });
 
     return {
         form,

@@ -1,70 +1,55 @@
-import styled from 'styled-components';
-
-import { HiddenPlaceholder } from '@suite/discreet-mode';
+import { BaseCurrencyValue } from '@suite/amount';
+import { UNAVAILABLE_ASSET_VALUE } from '@suite/assets';
 import { Translation } from '@suite/intl';
 import type { TokenAddress } from '@suite-common/tokens';
-import type { NetworkSymbol } from '@suite-common/wallet-config';
-import { LastUpdateTooltip } from '@trezor/product-components';
-import { typography } from '@trezor/theme';
-
-import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
-
-import { NoRatesTooltip } from './NoRatesTooltip';
-
-const FiatRateWrapper = styled.span`
-    ${typography['body-sm-strong']}
-    display: flex;
-    align-items: center;
-    color: ${({ theme }) => theme.contentPrimary};
-`;
-
-const Empty = styled.div`
-    ${typography['body-sm-strong']}
-    color: ${({ theme }) => theme.contentSecondary};
-`;
+import { Text, Tooltip } from '@trezor/components';
+import type { NetworkSymbol } from '@trezor/network-module-types';
+import { RelativeTime } from '@trezor/product-components';
 
 interface PriceTickerProps {
     symbol: NetworkSymbol;
     contractAddress?: TokenAddress;
-    noEmptyStateTooltip?: boolean;
     showLoadingSkeleton?: boolean;
 }
 
 export const PriceTicker = ({
     symbol,
     contractAddress,
-    noEmptyStateTooltip,
     showLoadingSkeleton = true,
-}: PriceTickerProps) => {
-    const emptyStateComponent = noEmptyStateTooltip ? <Empty>—</Empty> : <NoRatesTooltip />;
-
-    return (
-        <HiddenPlaceholder>
-            <BaseCurrencyValue
-                amount="1"
-                symbol={symbol}
-                tokenAddress={contractAddress}
-                showLoadingSkeleton={showLoadingSkeleton}
-                fiatRateFormatterOptions={{
-                    minimumFractionDigits: 0,
-                    maximumFractionDigits: 4,
-                }}
-            >
-                {({ rate, timestamp }) =>
-                    rate && timestamp ? (
-                        <LastUpdateTooltip
-                            timestamp={timestamp}
-                            renderTooltipContent={relativeTime => (
-                                <Translation id="TR_LAST_UPDATE" values={{ value: relativeTime }} />
-                            )}
-                        >
-                            <FiatRateWrapper>{rate}</FiatRateWrapper>
-                        </LastUpdateTooltip>
-                    ) : (
-                        emptyStateComponent
-                    )
-                }
-            </BaseCurrencyValue>
-        </HiddenPlaceholder>
-    );
-};
+}: PriceTickerProps) => (
+    // A market price is public, so discreet mode does not hide it.
+    <BaseCurrencyValue
+        amount="1"
+        symbol={symbol}
+        tokenAddress={contractAddress}
+        showLoadingSkeleton={showLoadingSkeleton}
+        disableHiddenPlaceholder
+        fiatRateFormatterOptions={{
+            minimumFractionDigits: 0,
+            maximumFractionDigits: 4,
+        }}
+    >
+        {({ rate, timestamp }) =>
+            rate && timestamp ? (
+                <Tooltip
+                    maxWidth={285}
+                    placement="top"
+                    content={
+                        <Translation
+                            id="TR_LAST_UPDATE"
+                            values={{ value: <RelativeTime timestamp={timestamp} /> }}
+                        />
+                    }
+                >
+                    <Text typographyStyle="body-md" intent="neutral">
+                        {rate}
+                    </Text>
+                </Tooltip>
+            ) : (
+                <Text typographyStyle="body-md" intent="neutral">
+                    {UNAVAILABLE_ASSET_VALUE}
+                </Text>
+            )
+        }
+    </BaseCurrencyValue>
+);

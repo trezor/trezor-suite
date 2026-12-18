@@ -5,7 +5,7 @@ import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { Translation } from '@suite/intl';
 import { closeModal } from '@suite/modal';
 import { selectRouteName } from '@suite/router';
-import type { DeviceRootState } from '@suite-common/device';
+import { type DeviceRootState, selectDevicePath } from '@suite-common/device';
 import {
     type SerializedTx,
     type WalletCoreCompoundRootState,
@@ -16,7 +16,6 @@ import {
 import {
     type Account,
     type FormState,
-    type GeneralPrecomposedTransactionFinal,
     type StakeType,
     type TransactionReviewOutput,
     type YieldClaimReward,
@@ -25,12 +24,13 @@ import {
     getDecreaseOutputId,
     getStakeType,
     isDeviceReviewOnlyTransaction,
-    isEvmApprovalTx,
     isRbfBumpFeeTransaction,
     isRbfCancelTransaction,
 } from '@suite-common/wallet-utils';
 import { Modal, Row } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
+import { isEvmApprovalTx } from '@trezor/network-ethereum-suite-common';
+import { type GeneralPrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 import { injectDispatch } from '@trezor/redux-utils';
 import { type Deferred } from '@trezor/utils';
 
@@ -42,7 +42,7 @@ import { TransactionReviewModalConfirmOnDevice } from './TransactionReviewOutput
 import { TransactionReviewModalContent } from './TransactionReviewOutputList/TransactionReviewModalContent';
 import { TransactionReviewOutputTimer } from './TransactionReviewOutputList/TransactionReviewOutputTimer';
 import { TransactionReviewSummary } from './TransactionReviewSummary';
-import { type TxInfoState } from './utils';
+import { type TransactionReview } from './utils';
 
 export const hasTxValidityExpired = (deadline: number) => deadline <= Date.now();
 
@@ -79,7 +79,7 @@ export type TransactionReviewModalBodyInnerProps = {
     outputs: TransactionReviewOutput[];
     account: Account;
     decision: Deferred<boolean, string | number | undefined> | undefined;
-    txInfoState: TxInfoState;
+    review: TransactionReview;
     tryAgainSignTx: () => void;
     cancelSignTx: () => void;
     precomposedForm: FormState;
@@ -101,7 +101,7 @@ export const TransactionReviewModalBodyInner = ({
     decision,
     handleTryAgain,
     precomposedTx,
-    txInfoState,
+    review,
     isRbfConfirmedError,
     cancelSignTx,
     precomposedForm,
@@ -117,7 +117,7 @@ export const TransactionReviewModalBodyInner = ({
     const [areDetailsVisible, setAreDetailsVisible] = useState(false);
     const { symbol, networkType } = account;
     const { options } = precomposedForm;
-    const { serializedTx } = txInfoState;
+    const { serializedTx } = review.txInfoState;
     const routeName = useSelector(selectRouteName);
 
     const isApprovalTx = isEvmApprovalTx(precomposedForm.transactionData);
@@ -134,14 +134,20 @@ export const TransactionReviewModalBodyInner = ({
 
     const decreaseOutputId = getDecreaseOutputId(precomposedTx, precomposedForm);
 
+    const devicePath = useSelector(selectDevicePath);
     const buttonRequestsCount = useSelector((state: DeviceRootState) =>
-        selectSendFormReviewButtonRequestsCount(state, account?.symbol, decreaseOutputId),
+        selectSendFormReviewButtonRequestsCount(
+            state,
+            devicePath,
+            account?.symbol,
+            decreaseOutputId,
+        ),
     );
 
     const lastButtonRequestCount = useRef(buttonRequestsCount);
 
     const lastButtonRequestCode = useSelector((state: DeviceRootState) =>
-        selectSendFormReviewLastButtonCode(state, symbol),
+        selectSendFormReviewLastButtonCode(state, devicePath, symbol),
     );
 
     const [reviewStep, setReviewStep] = useState(0);
@@ -295,7 +301,7 @@ export const TransactionReviewModalBodyInner = ({
                             onSend={setIsSending}
                             onCancel={onCancel}
                             handleTryAgain={handleTryAgain}
-                            txInfoState={txInfoState}
+                            review={review}
                             actionTranslation={actionTranslation('button')}
                             hasTxReviewExpired={hasTxReviewExpired}
                             deadline={deadline}

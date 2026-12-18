@@ -2,6 +2,7 @@ import { type StakingProductId, stakingProviderIdSchema } from '@suite-common/ea
 import {
     mockStakingPosition,
     mockStakingProductDescriptor,
+    mockStakingProvider,
 } from '@suite-common/earn-staking-common/mocks';
 import { mockAccountKey } from '@suite-common/wallet-types/mocks';
 import { asNetworkSymbol } from '@trezor/network-module-types';
@@ -18,6 +19,7 @@ import {
     selectStakingProductDescriptor,
     selectStakingProductDescriptors,
     selectStakingProductDescriptorsBySymbol,
+    selectStakingProvider,
 } from './stakingSelectors';
 import { mockStakingState } from '../../mocks';
 
@@ -48,6 +50,13 @@ const state: StakingRootState = {
 const empty: StakingRootState = { earn: { staking: mockStakingState({ descriptors: [] }) } };
 
 describe('staking selectors', () => {
+    it('selects a registered provider by id', () => {
+        const everstake = mockStakingProvider();
+
+        expect(selectStakingProvider(state, everstake.id)).toEqual(everstake);
+        expect(selectStakingProvider(state, stakingProviderIdSchema.parse('unknown'))).toBeNull();
+    });
+
     it('selects the platform', () => {
         expect(selectStakingPlatform(state)).toBe('mobile');
         expect(selectStakingPlatform(empty)).toBe('desktop');

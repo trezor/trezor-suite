@@ -6,6 +6,7 @@ export type StakingNavigateFrom =
     | 'account/navigation'
     | 'account/banner'
     | 'asset-detail/banner'
+    | 'earn-positions'
     | 'account/tradebox'
     | 'dashboard/assets'
     | 'dashboard/staking-dashboard/staking-outdated-provider'
@@ -28,7 +29,7 @@ type Attributes = {
 export const stakingNavigateEvent: EventDef<Attributes, EventType.StakingNavigate> = {
     name: EventType.StakingNavigate,
     descriptionTrigger:
-        'fired when the user navigates from any staking button to the staking dashboard',
+        'Fired when the user navigates to staking, opens a staking position or dismisses a staking entry point.',
     changelog: [
         { version: '25.4.0', notes: 'added' },
         {
@@ -77,9 +78,10 @@ export const stakingNavigateEvent: EventDef<Attributes, EventType.StakingNavigat
                     version: '26.11.0',
                     notes: 'added asset-detail/banner value (desktop)',
                 },
+                { version: '27.1.0', notes: 'Added `earn-positions` on desktop.' },
             ],
             description:
-                'Navigation origin. Shared dashboard states use dashboard/staking-dashboard/* on both platforms. Native sheet cancellations use choose-account-sheet and enable-network-sheet; successful network activation also uses enable-network-sheet. Mobile staking rows use account/navigation. Unknown means the state could not be classified. Desktop also has sidebar, account and asset-detail/banner (staking banner on the Home asset detail) origins.',
+                'Navigation origin. Shared dashboard states use dashboard/staking-dashboard/* on both platforms. Native sheet cancellations use choose-account-sheet and enable-network-sheet; successful network activation also uses enable-network-sheet. Mobile staking rows use account/navigation. Unknown means the state could not be classified. Desktop also has sidebar, account and asset-detail/banner (staking banner on the Home asset detail) origins. `earn-positions` identifies a staking card opened from My positions on desktop.',
         },
         networkSymbol: {
             changelog: [{ version: '25.4.0', notes: 'added' }],

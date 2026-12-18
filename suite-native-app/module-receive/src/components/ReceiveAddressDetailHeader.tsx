@@ -1,10 +1,10 @@
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { formatNetworkAmount } from '@suite-common/wallet-utils';
 import { HStack, Text } from '@suite-native/atoms';
 import { ExactCryptoAmountFormatter } from '@suite-native/formatters';
 import { Translation } from '@suite-native/intl';
 import { ScreenHeader } from '@suite-native/navigation';
 import { type AccountAddress } from '@trezor/connect';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 type ReceiveAddressDetailHeaderProps = {
     address: AccountAddress;

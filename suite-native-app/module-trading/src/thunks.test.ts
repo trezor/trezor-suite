@@ -10,16 +10,14 @@ import {
 } from '@suite-common/trading';
 import { getNetwork } from '@suite-common/wallet-config';
 import { type SendFormError } from '@suite-common/wallet-core';
-import {
-    type Account,
-    type FormState,
-    type GeneralPrecomposedTransactionFinal,
-} from '@suite-common/wallet-types';
+import { type Account, type FormState } from '@suite-common/wallet-types';
 import { getFormDraftKey } from '@suite-common/wallet-utils';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
 import { selectAccountTokenInfo } from '@suite-native/tokens';
 import { eth1NormalAccount, invityDexQuote } from '@suite-native/trading-fixtures';
+import { tradingActions } from '@suite-native/trading-state';
 import { asGetter, createMockDeps, mock } from '@trezor/dependency-injection';
+import { type GeneralPrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 import { type ReduxStoreWithThunk } from '@trezor/redux-utils';
 import { createMockDispatch } from '@trezor/redux-utils/mocks';
 import { type Ok, ok } from '@trezor/type-utils';
@@ -27,6 +25,7 @@ import { type Ok, ok } from '@trezor/type-utils';
 import { createTradingTestStore } from './test-utils/tradingTestUtils';
 import {
     type ComposeEvmApprovalFeeLevelsThunkState,
+    type ComposeTradingTransactionThunkDeps,
     type ComposeTradingTransactionThunkState,
     type SignAndPushSendFormTransactionThunkDeps,
     type SignAndPushSendFormTransactionThunkState,
@@ -39,12 +38,6 @@ import {
 jest.mock('@trezor/connect', () => ({
     ...jest.requireActual('@trezor/connect'),
     default: {
-        blockchainEstimateFee: jest.fn().mockResolvedValue({
-            success: true,
-            payload: {
-                levels: [{ feeLimit: '52000' }],
-            },
-        }),
         composeTransaction: jest.fn().mockResolvedValue({
             success: true,
             payload: [
@@ -192,6 +185,15 @@ describe('thunks', () => {
                 tradingExchangeActions.setLastErrorMessage(undefined),
             );
             expect(dispatch).toHaveBeenCalledWith(tradingBuyActions.setLastErrorMessage(undefined));
+        });
+
+        it('should clear the exchange flow approval status', async () => {
+            const thunk = clearTradingStateThunk();
+            await thunk(dispatch, getState, extra);
+
+            expect(dispatch).toHaveBeenCalledWith(
+                tradingActions.setExchangeFlowApprovalStatus(undefined),
+            );
         });
     });
 
@@ -434,7 +436,7 @@ describe('thunks', () => {
             // Blockchain state is only read by the mocked compose thunk.
             const thunkStore = store as unknown as ReduxStoreWithThunk<
                 ComposeTradingTransactionThunkState,
-                Record<never, never>
+                ComposeTradingTransactionThunkDeps
             >;
 
             const result = await thunkStore.dispatch(
@@ -484,7 +486,7 @@ describe('thunks', () => {
             // Blockchain state is only read by the mocked compose thunk.
             const thunkStore = store as unknown as ReduxStoreWithThunk<
                 ComposeTradingTransactionThunkState,
-                Record<never, never>
+                ComposeTradingTransactionThunkDeps
             >;
 
             const result = await thunkStore.dispatch(
@@ -547,7 +549,8 @@ describe('signAndPushSendFormTransactionThunk', () => {
                 analytics: mockNativeAnalytics(),
                 networks: createMockDeps<
                     SignAndPushSendFormTransactionThunkDeps['services']['networks']
-                >({ getAccountSyncInterval: null }),
+                >({ getAccountSyncInterval: null, signTransaction: null }),
+                getDebugSettings: asGetter(() => ({})),
                 getIsWindowVisible: asGetter(() => true),
                 getTradedAccountKeys: asGetter(() => []),
                 suiteSync: mockSuiteSync(),

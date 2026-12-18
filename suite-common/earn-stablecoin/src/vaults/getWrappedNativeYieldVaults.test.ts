@@ -1,5 +1,5 @@
 import { type YieldDtoV2 } from '@suite-common/earn-stablecoin-api';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { getWrappedNativeYieldVaults } from './getWrappedNativeYieldVaults';
 

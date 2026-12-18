@@ -1,5 +1,5 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type FormState } from '@suite-common/wallet-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { getFeeSelectorFormValues } from './feeSelectorFormValues';
 import { createFeeLevel } from '../../__fixtures__/feeLevels';

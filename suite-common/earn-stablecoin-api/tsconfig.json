@@ -14,6 +14,15 @@
             "path": "../../packages/blockchain-link-types"
         },
         { "path": "../../packages/env-utils" },
+        {
+            "path": "../../networks/ethereum/network-ethereum-suite-common"
+        },
+        {
+            "path": "../../networks/network-module/suite-common/suite-common-types"
+        },
+        {
+            "path": "../../networks/network-module/network-module-types"
+        },
         { "path": "../../packages/react-utils" },
         { "path": "../../packages/utils" },
         { "path": "../../packages/zod" }

@@ -1,5 +1,6 @@
 import { type NetworkModuleRepositoryDep } from '@suite-common/networks';
 import { mockNetworkIcon, mockNetworkModuleRepository } from '@suite-common/networks/mocks';
+import { type QueryClientDep } from '@suite-common/react-query';
 import { type NativeAnalyticsDep } from '@suite-native/analytics';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
 import { Form } from '@suite-native/forms';
@@ -22,6 +23,7 @@ import { useExchangeForm } from '../../hooks/exchange/useExchangeForm';
 import {
     createTradingFeatureFlags,
     createTradingPreloadedState,
+    createTradingTestQueryClient,
 } from '../../test-utils/tradingTestUtils';
 
 jest.mock('../../hooks/general/useFocusedValueWatch', () =>
@@ -34,9 +36,10 @@ jest.mock('@react-navigation/native', () => ({
     useRoute: () => ({ params: {} }),
 }));
 
-const services: NativeAnalyticsDep & { networks: NetworkModuleRepositoryDep } = {
+const services: NativeAnalyticsDep & QueryClientDep & { networks: NetworkModuleRepositoryDep } = {
     analytics: mockNativeAnalytics(),
     networks: { networkModuleRepository: mockNetworkModuleRepository() },
+    queryClient: createTradingTestQueryClient(),
 };
 
 describe('ExchangeForm', () => {

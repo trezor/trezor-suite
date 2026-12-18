@@ -2,6 +2,7 @@ import {
     type BrowserWindow,
     type Event,
     type IpcRenderer,
+    type Session,
     type WebContents,
     app as baseElectronApp,
     ipcRenderer as baseIpcRenderer,
@@ -15,6 +16,13 @@ export type StrictIpcRenderer = desktopApi.StrictIpcRenderer<
 >;
 
 export type StrictBrowserWindow = desktopApi.StrictBrowserWindow<BrowserWindow, WebContents>;
+
+type PermissionRequestHandler = NonNullable<Parameters<Session['setPermissionRequestHandler']>[0]>;
+type PermissionCheckHandler = NonNullable<Parameters<Session['setPermissionCheckHandler']>[0]>;
+
+// Electron declares these only inline in the handler signatures.
+export type ElectronPermission = Parameters<PermissionRequestHandler>[1];
+export type ElectronPermissionCheckDetails = Parameters<PermissionCheckHandler>[3];
 
 export const app = baseElectronApp;
 

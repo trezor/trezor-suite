@@ -14,7 +14,6 @@ import {
     Input,
     KEYBOARD_CODE,
     Paragraph,
-    Row,
 } from '@trezor/components';
 import { CaretLeftIcon, DotOutlineFilledIcon, PasswordIcon } from '@trezor/icons';
 import { HELP_CENTER_PIN_URL } from '@trezor/urls';
@@ -150,6 +149,7 @@ export const PinMatrix = ({
         <Column gap={16} maxWidth={380}>
             <ExplanationBanner explanation={explanation} />
             <Card
+                type="contrast"
                 header={
                     showLabel ? (
                         <H4>
@@ -157,8 +157,9 @@ export const PinMatrix = ({
                         </H4>
                     ) : undefined
                 }
+                paddingType="none"
             >
-                <Column gap={40} padding={16} data-testid="@pin" alignItems="center">
+                <Column gap={20} padding={20} data-testid="@pin" alignItems="stretch">
                     <Grid columns={3} gap={20}>
                         {
                             // Order follows standard numeric keypad layout
@@ -178,23 +179,17 @@ export const PinMatrix = ({
                             ))
                         }
                     </Grid>
-                    <Row gap={16} width="100%">
-                        <Input
-                            width="100%"
-                            disabled
-                            value={pin.replace(/[0-9]/g, '●')}
-                            size="small"
-                        />
-                        <Button
-                            intent="neutral"
-                            priority="secondary"
-                            onClick={onPinBackspace}
-                            iconLeft={CaretLeftIcon}
-                            isDisabled={isDisabled}
-                        >
-                            <Translation id="TR_BACKSPACE" />
-                        </Button>
-                    </Row>
+                    <Button
+                        intent="neutral"
+                        priority="secondary"
+                        onClick={onPinBackspace}
+                        iconLeft={CaretLeftIcon}
+                        isDisabled={isDisabled}
+                        width="100%"
+                    >
+                        <Translation id="TR_BACKSPACE" />
+                    </Button>
+                    <Input width="100%" disabled value={pin.replace(/[0-9]/g, '●')} size="small" />
                 </Column>
             </Card>
         </Column>

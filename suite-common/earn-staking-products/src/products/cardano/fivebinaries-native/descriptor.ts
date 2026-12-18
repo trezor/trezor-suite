@@ -20,7 +20,9 @@ export const createCardanoFivebinariesNativeProductDescriptor = ({
     messageSystemFeatures,
 }: CreateCardanoFivebinariesNativeProductDescriptorParams): StakingProductDescriptor => {
     const product = {
+        name: 'FiveBinaries Native Staking',
         networkSymbol,
+        networkType: 'cardano',
         asset: { kind: 'native' },
         providerId: provider.id,
         type: 'native',

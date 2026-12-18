@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from 'fs';
 import { join } from 'path';
 
+import { findLeakedCredential, formatCredentialWarning } from '@trezor/perf-e2e';
 import type { FlowDocument, PerfHistoryFile } from '@trezor/perf-e2e';
 
 /**
@@ -27,8 +28,17 @@ const write = (
     const filePath = join(directory, fileName);
 
     try {
+        const body = `${JSON.stringify(contents, null, 2)}\n`;
+        const leakedCredential = findLeakedCredential(body);
+
+        if (leakedCredential) {
+            log(formatCredentialWarning(leakedCredential, fileName));
+
+            return;
+        }
+
         mkdirSync(directory, { recursive: true });
-        writeFileSync(filePath, `${JSON.stringify(contents, null, 2)}\n`);
+        writeFileSync(filePath, body);
         log(describe(filePath));
     } catch (error) {
         log(

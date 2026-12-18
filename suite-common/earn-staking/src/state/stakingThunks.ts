@@ -1,6 +1,8 @@
 import {
     type GetPositionParams,
+    type GetTransactionsParams,
     type StakingPosition,
+    type StakingPositionTransaction,
     type StakingProductAdapter,
     type StakingProductId,
     assertStakingPosition,
@@ -18,6 +20,7 @@ import type { NetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
 
 import type { StakingDep } from '../stakingServices';
+import type { StakingAccountTransactions } from './stakingPositionsReducer';
 import {
     getCachedStakingProductInfo,
     getStakingProductInfoQueryOptions,
@@ -48,6 +51,45 @@ const getAdapterPosition = (
     }
 };
 
+const getAdapterTransactions = (
+    adapter: StakingProductAdapter,
+    params: GetTransactionsParams,
+): readonly StakingPositionTransaction[] => {
+    try {
+        return adapter.getTransactions(params).transactions;
+    } catch (error) {
+        const reason = error instanceof Error ? error.name : 'unknown error';
+
+        console.warn(`Staking transactions for ${adapter.descriptor.id} failed: ${reason}`);
+
+        return [];
+    }
+};
+
+const revalidationTimers = new Map<AccountKey, ReturnType<typeof setTimeout>>();
+
+const MAX_REVALIDATION_DELAY_MS = 2 ** 31 - 1;
+const MIN_REVALIDATION_DELAY_MS = 1000;
+
+const clearPositionsRevalidation = (accountKey: AccountKey) => {
+    const timer = revalidationTimers.get(accountKey);
+
+    if (timer === undefined) return;
+
+    clearTimeout(timer);
+    revalidationTimers.delete(accountKey);
+};
+
+const getPositionsRevalidateAt = (positions: readonly StakingPosition[]): number | null => {
+    const times = positions.flatMap(({ revalidateAt }) =>
+        revalidateAt === null ? [] : [revalidateAt],
+    );
+
+    if (times.length === 0) return null;
+
+    return Math.min(...times);
+};
+
 type SyncStakingPositionsParams = {
     accountKey: AccountKey;
 };
@@ -65,6 +107,8 @@ export const syncStakingPositionsThunk = createThunk<
 >(
     `${STAKING_MODULE_PREFIX}/syncStakingPositions`,
     ({ accountKey }, { dispatch, getState, extra }) => {
+        clearPositionsRevalidation(accountKey);
+
         const account = selectAccountByKey(getState(), accountKey);
 
         if (!account) return;
@@ -92,7 +136,42 @@ export const syncStakingPositionsThunk = createThunk<
             return [position];
         });
 
-        dispatch(stakingActions.positionsSynced({ accountKey, positions }));
+        // A product reads the history its own contracts wrote, so an account in two products of a
+        // network, as Ethereum with Everstake and Lido, keeps one list per product.
+        const stakingTransactions: StakingAccountTransactions = {};
+
+        adapters.forEach(adapter => {
+            const adapterTransactions = getAdapterTransactions(adapter, { transactions });
+
+            if (adapterTransactions.length > 0) {
+                stakingTransactions[adapter.descriptor.id] = adapterTransactions;
+            }
+        });
+
+        dispatch(
+            stakingActions.positionsSynced({
+                accountKey,
+                positions,
+                transactions: stakingTransactions,
+            }),
+        );
+
+        const revalidateAt = getPositionsRevalidateAt(positions);
+
+        if (revalidateAt !== null) {
+            const delay = Math.min(
+                Math.max(revalidateAt - Date.now(), MIN_REVALIDATION_DELAY_MS),
+                MAX_REVALIDATION_DELAY_MS,
+            );
+
+            revalidationTimers.set(
+                accountKey,
+                setTimeout(() => {
+                    revalidationTimers.delete(accountKey);
+                    dispatch(syncStakingPositionsThunk({ accountKey }));
+                }, delay),
+            );
+        }
     },
 );
 
@@ -120,7 +199,7 @@ export const syncAllStakingPositionsThunk = createThunk<
     );
 });
 
-type RefreshStakingProductInfoParams = {
+export type RefreshStakingProductInfoParams = {
     force?: boolean;
 };
 

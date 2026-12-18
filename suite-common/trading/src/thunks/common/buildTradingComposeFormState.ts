@@ -8,9 +8,10 @@ import {
     type FormState,
     type FormStateTrading,
 } from '@suite-common/wallet-types';
-import { isEvmApprovalTx } from '@suite-common/wallet-utils';
+import { isEvmApprovalTx } from '@trezor/network-ethereum-suite-common';
 
 import { type TradingComposedTransactionInfo } from '../../reducers/tradingCommonReducer';
+import { getTradingReusableFeePerUnit } from '../../utils/tradingFeeUtils';
 
 export type BuildTradingComposeFormStateParams = {
     account: Account;
@@ -67,7 +68,7 @@ export const buildTradingComposeFormState = ({
                   ],
         setMaxOutputId: !composed.token?.contract ? setMaxOutputId : undefined,
         selectedFee,
-        feePerUnit: composed.feePerByte,
+        feePerUnit: getTradingReusableFeePerUnit(account.networkType, composed),
         feeLimit: composed.feeLimit ?? '',
         estimatedFeeLimit: composed.estimatedFeeLimit,
         maxFeePerGas: composed.maxFeePerGas,

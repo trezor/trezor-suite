@@ -1,6 +1,5 @@
 import { type UnknownAction, combineReducers } from 'redux';
 
-import { type LocksState, locksInitialState, locksReducer } from '@suite/locks';
 import {
     type RouterState,
     getRoute,
@@ -14,6 +13,7 @@ import {
     prepareSuiteSettingsReducer,
     suiteSettingsInitialState,
 } from '@suite/settings';
+import { updateOnlineStatus } from '@suite/suite-lifecycle';
 import {
     type DeviceReducerState,
     deviceActions,
@@ -85,7 +85,6 @@ const persistentDeviceDataReducer = preparePersistentDeviceDataReducer({
 
 type State = {
     device: DeviceReducerState;
-    locks: LocksState;
     messageSystem: MessageSystemState;
     router: RouterState;
     suiteSettings: SuiteSettingsState;
@@ -96,7 +95,6 @@ type State = {
 
 type FixtureState = {
     device?: Partial<DeviceReducerState>;
-    locks?: Partial<LocksState>;
     router?: RouterStateOverrides;
     thp?: Partial<ThpState>;
     discovery?: Discovery;
@@ -458,16 +456,30 @@ const fixtures: Fixture[] = [
             },
         ],
     },
+    {
+        description: 'starts discovery when going online',
+        state: {
+            device: { selectedDevice },
+            router: { app: 'dashboard' },
+        },
+        steps: [
+            {
+                action: updateOnlineStatus(false),
+                expectedCallCount: 0,
+            },
+            {
+                action: updateOnlineStatus(true),
+                expectedCallCount: 1,
+                expectedTrigger: 'reconnect',
+            },
+        ],
+    },
 ];
 
 const getInitialState = (state: FixtureState = {}): State => ({
     device: {
         ...deviceReducerInitialState,
         ...state.device,
-    },
-    locks: {
-        ...locksInitialState,
-        ...state.locks,
     },
     messageSystem: messageSystemInitialState,
     router: createRouterStateMock(state.router),
@@ -489,7 +501,6 @@ const initStore = (state?: FixtureState) =>
         middleware: [prepareDiscoveryMiddleware(() => ({}))],
         reducer: {
             device: deviceReducer,
-            locks: locksReducer,
             messageSystem: messageSystemReducer,
             router: routerReducer,
             suiteSettings: suiteSettingsReducer,

@@ -3,9 +3,9 @@ import React from 'react';
 import { type Store } from '@reduxjs/toolkit';
 import type { ExchangeTrade } from 'invity-api';
 
+import { type QueryClientDep } from '@suite-common/react-query';
 import { tradingExchangeActions } from '@suite-common/trading';
 import { type AccountsRootState } from '@suite-common/wallet-core';
-import { asAccountDescriptor } from '@suite-common/wallet-types';
 import { type NativeAnalyticsDep, events, injectNativeAnalytics } from '@suite-native/analytics';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
 import { act, renderHookWithStoreProvider } from '@suite-native/test-utils-store';
@@ -17,13 +17,21 @@ import {
     invityDexQuote,
     mercuryoFixedBestQuote,
 } from '@suite-native/trading-fixtures';
-import { type TradingRootState } from '@suite-native/trading-state';
+import {
+    type TradingRootState,
+    selectExchangeFlowApprovalStatus,
+    tradingActions,
+} from '@suite-native/trading-state';
 import { type ExchangeFormType } from '@suite-native/trading-types';
 import { useServices } from '@trezor/dependency-injection';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 
 import { useExchangeForm } from './useExchangeForm';
 import { useExchangeSelectQuote } from './useExchangeSelectQuote';
-import { createTradingTestStore } from '../../test-utils/tradingTestUtils';
+import {
+    createTradingTestQueryClient,
+    createTradingTestStore,
+} from '../../test-utils/tradingTestUtils';
 
 type State = TradingRootState & AccountsRootState;
 
@@ -51,8 +59,9 @@ jest.mock('@react-navigation/native', () => ({
 
 type ReportSpy = jest.SpyInstance;
 
-const services: NativeAnalyticsDep = {
+const services: NativeAnalyticsDep & QueryClientDep = {
     analytics: mockNativeAnalytics(),
+    queryClient: createTradingTestQueryClient(),
 };
 
 const useExchangeSelectQuoteWithReportSpy = (exchangeForm: ExchangeFormType) => {
@@ -503,6 +512,8 @@ describe('useExchangeSelectQuote', () => {
                 exchangeForm.setValue('quote', quote);
             });
 
+            // A status left over from a previous flow must not leak into this one.
+            store.dispatch(tradingActions.setExchangeFlowApprovalStatus('needs_approval'));
             const dispatchSpy = jest.spyOn(store, 'dispatch');
             const { result } = await renderUseExchangeSelectQuote();
             dispatchSpy.mockClear();
@@ -525,6 +536,7 @@ describe('useExchangeSelectQuote', () => {
                 screen: 'TradingExchangePreview',
                 params: {},
             });
+            expect(selectExchangeFlowApprovalStatus(store.getState())).toBe(undefined);
             expect(dispatchSpy).toHaveBeenCalledWith({
                 type: '@trading-exchange/saveSelectedQuote',
                 payload: quote,
@@ -597,6 +609,7 @@ describe('useExchangeSelectQuote', () => {
                 screen: 'TradingExchangeApproval',
                 params: {},
             });
+            expect(selectExchangeFlowApprovalStatus(store.getState())).toBe('needs_approval');
             expect(dispatchSpy).toHaveBeenCalledWith({
                 type: '@trading-exchange/saveSelectedQuote',
                 payload: quote,
@@ -640,6 +653,7 @@ describe('useExchangeSelectQuote', () => {
                     shouldIncreaseLimit: true,
                 },
             });
+            expect(selectExchangeFlowApprovalStatus(store.getState())).toBe('needs_increase');
             expect(dispatchSpy).toHaveBeenCalledWith({
                 type: '@trading-exchange/saveSelectedQuote',
                 payload: quote,
@@ -685,6 +699,7 @@ describe('useExchangeSelectQuote', () => {
                     shouldIncreaseLimit: true,
                 },
             });
+            expect(selectExchangeFlowApprovalStatus(store.getState())).toBe('needs_revoke');
             expect(dispatchSpy).toHaveBeenCalledWith({
                 type: '@trading-exchange/saveSelectedQuote',
                 payload: quote,
@@ -701,6 +716,8 @@ describe('useExchangeSelectQuote', () => {
                 exchangeForm.setValue('quote', quote);
             });
 
+            // A status left over from a previous flow must not leak into this one.
+            store.dispatch(tradingActions.setExchangeFlowApprovalStatus('needs_approval'));
             const dispatchSpy = jest.spyOn(store, 'dispatch');
             const { result } = await renderUseExchangeSelectQuote();
             dispatchSpy.mockClear();
@@ -725,6 +742,7 @@ describe('useExchangeSelectQuote', () => {
                     shouldIncreaseLimit: false,
                 },
             });
+            expect(selectExchangeFlowApprovalStatus(store.getState())).toBe(undefined);
             expect(dispatchSpy).toHaveBeenCalledWith({
                 type: '@trading-exchange/saveSelectedQuote',
                 payload: quote,

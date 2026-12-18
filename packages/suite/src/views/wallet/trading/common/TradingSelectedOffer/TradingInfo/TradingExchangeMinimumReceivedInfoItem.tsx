@@ -1,10 +1,9 @@
 import { type CryptoId } from 'invity-api';
 
+import { FormattedCryptoAmount } from '@suite/amount';
 import { Translation } from '@suite/intl';
 import { cryptoIdToNetworkSymbolAndContractAddress } from '@suite-common/trading';
 import { InfoItem, Text } from '@trezor/components';
-
-import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 
 type TradingExchangeMinimumReceivedInfoItemProps = {
     cryptoId: CryptoId | undefined;

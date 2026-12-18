@@ -2,17 +2,15 @@ import { useMemo } from 'react';
 import { useSelector } from 'react-redux';
 
 import { commonQueryKeys, useQuery } from '@suite-common/react-query';
-import {
-    type AccountWithNetworkType,
-    type WalletAccountTransaction,
-} from '@suite-common/wallet-types';
+import { type AccountWithNetworkType } from '@suite-common/wallet-types';
+import { tryGetAccountIdentity } from '@suite-common/wallet-utils';
+import { TrezorBlockchain } from '@trezor/blockchain-core';
+import { asCoinSymbol } from '@trezor/connect-common';
 import {
     getEvmNonceInfo,
     getEvmNonceInfoFromConfirmedNonce,
-    tryGetAccountIdentity,
-} from '@suite-common/wallet-utils';
-import TrezorConnect from '@trezor/connect';
-import { asCoinSymbol } from '@trezor/connect-common';
+} from '@trezor/network-ethereum-suite-common';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 
 import { type AccountsRootState } from '../accounts/accountsReducer';
 import type { TransactionsRootState } from '../transactions/transactionsReducerTypes';
@@ -32,7 +30,7 @@ type UseEvmNonceInfoOptions = {
  * pending-tx list to derive the next available nonce (see `getEvmNonceInfo`). This is a
  * point-in-time display value, not a live guarantee — the authoritative check that actually gates
  * signing happens again, independently, right before broadcasting (`resolveEthereumNonce`'s
- * `fetchConfirmedNonce` inside `signEthereumSendFormTransactionThunk`).
+ * `fetchConfirmedNonce` inside `createEthereumSignTransaction`).
  *
  * `account` may be `undefined` (e.g. a non-ethereum account, or not yet resolved) — the query is
  * then disabled and this returns `{ nonceInfo: undefined, isLoading: false }`, so callers that
@@ -62,7 +60,7 @@ export const useEvmNonceInfo = (
             // Unreachable while disabled — `enabled` below is false whenever `account` is undefined.
             if (!account) throw new Error('useEvmNonceInfo: missing account');
 
-            const response = await TrezorConnect.getAccountInfo({
+            const response = await TrezorBlockchain.getAccountInfo({
                 coin: asCoinSymbol(account.symbol),
                 descriptor: account.descriptor,
                 identity: tryGetAccountIdentity(account),

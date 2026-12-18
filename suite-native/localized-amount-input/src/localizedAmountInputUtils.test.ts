@@ -68,10 +68,26 @@ describe('localizedAmountInputUtils', () => {
         });
 
         it.each([
-            ['de-DE', '1.23', '123'],
+            ['en-US', '1', '1,5'],
+            ['en-US', '1', '1.5'],
+            ['cs-CZ', '1', '1,5'],
+            ['cs-CZ', '1', '1.5'],
+            ['de-DE', '1', '1.5'],
+        ])(
+            'should treat a separator typed together with digits in %s (%s -> %s) as decimal',
+            (locale, previousRawAmount, nextDisplayedAmount) => {
+                expect(editAmount(locale, previousRawAmount, nextDisplayedAmount)).toBe('1.5');
+            },
+        );
+
+        it.each([
+            ['de-DE', '1.23', '1.23'],
             ['de-DE', '1,23', '1.23'],
-            ['en-US', '1,23', '123'],
-        ])('should parse %s pasted text %s by the locale', (locale, pastedText, expected) => {
+            ['en-US', '1,23', '1.23'],
+            ['en-US', '1,234.56', '1234.56'],
+            ['de-DE', '1.234,56', '1234.56'],
+            ['cs-CZ', '1 234,5', '1234.5'],
+        ])('should parse %s pasted text %s', (locale, pastedText, expected) => {
             expect(editAmount(locale, '', pastedText)).toBe(expected);
         });
 

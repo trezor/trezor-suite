@@ -24,7 +24,6 @@ export function SolanaTxSimulationAssetLogo({
             contractAddress={asset.address}
             size={size}
             placeholder={asset.name || asset.symbol}
-            customLogoUrl={asset.logo ?? undefined}
         />
     );
 }

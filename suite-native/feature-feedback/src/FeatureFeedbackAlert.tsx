@@ -5,14 +5,14 @@ import { type NavigationProp, useNavigation } from '@react-navigation/native';
 import { AnimatedBannerFull } from '@suite-native/atoms';
 import { Translation, type TxKeyPath } from '@suite-native/intl';
 import { type RootStackParamList, RootStackRoutes } from '@suite-native/navigation';
-import { type ExperimentalFeature } from '@suite-native/settings';
+import { type FeedbackFeatureName } from '@suite-native/settings';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { feedbackDismissed } from './featureFeedbackSlice';
 
 type FeatureFeedbackAlertProps = {
-    pendingFeature: ExperimentalFeature;
+    pendingFeature: FeedbackFeatureName;
     featureTitleKey: TxKeyPath;
 };
 
@@ -35,7 +35,6 @@ export const FeatureFeedbackAlert = ({
 
     return (
         <AnimatedBannerFull
-            marginHorizontal="sp16"
             iconName="smiley"
             title={
                 <Translation

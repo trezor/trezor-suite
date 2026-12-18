@@ -2,21 +2,15 @@ import { G } from '@mobily/ts-belt';
 import { isRejected } from '@reduxjs/toolkit';
 
 import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
+import { type SignTransactionDep } from '@suite-common/networks';
 import { type OnModalCancelDep } from '@suite-common/suite-types';
 import { notificationsActions } from '@suite-common/toast-notifications';
-import { type NetworkSymbol, getNetwork } from '@suite-common/wallet-config';
+import { getNetwork } from '@suite-common/wallet-config';
 import {
     type Account,
     type AccountKey,
     type ComposeActionContext,
     type FormState,
-    type GeneralPrecomposedTransactionFinal,
-    type PrecomposedLevels,
-    type PrecomposedLevelsCardano,
-    type PrecomposedTransactionFinal,
-    type PrecomposedTransactionFinalBumpFeeRbf,
-    type PrecomposedTransactionFinalCancelRbf,
-    type PrecomposedTransactionFinalCardano,
 } from '@suite-common/wallet-types';
 import {
     asAmountSubunit,
@@ -24,20 +18,18 @@ import {
     convertAmountUnitsToSubunits,
     formatNetworkAmount,
     getAccountDecimals,
-    getEvmTransactionTextSignature,
     getPendingAccount,
     getStakeType,
     hasNetworkFeatures,
     isAllowanceUnlimited,
     isCardanoTx,
-    isEvmApprovalTxByTextSignature,
-    isEvmYieldTxByTextSignature,
     isExchangeTradingForm,
     isRbfCancelTransaction,
     isRbfTransaction,
     subunitsToUnits,
     tryGetAccountIdentity,
 } from '@suite-common/wallet-utils';
+import { TrezorBlockchain, normalizeBlockchainError } from '@trezor/blockchain-core';
 import { type BlockbookTransaction } from '@trezor/blockchain-link-types';
 import TrezorConnect, { type PROTO } from '@trezor/connect';
 import {
@@ -49,30 +41,39 @@ import {
 import { getSolanaTokenDefinition } from '@trezor/connect-core/src/api/solana/solanaDefinitions';
 import { type Getter } from '@trezor/dependency-injection';
 import { getFirmwareVersionArray } from '@trezor/device-utils';
-import { Calldata } from '@trezor/network-ethereum-suite-common';
-import { type ActionsFromAsyncThunk, createThunk } from '@trezor/redux-utils';
-import { type Ok, exhaustive } from '@trezor/type-utils';
+import {
+    Calldata,
+    getEvmTransactionTextSignature,
+    isEvmApprovalTxByTextSignature,
+    isEvmYieldTxByTextSignature,
+} from '@trezor/network-ethereum-suite-common';
+import {
+    type GeneralPrecomposedTransactionFinal,
+    type PrecomposedLevels,
+    type PrecomposedLevelsCardano,
+    type PrecomposedTransactionFinal,
+    type PrecomposedTransactionFinalBumpFeeRbf,
+    type PrecomposedTransactionFinalCancelRbf,
+    type PrecomposedTransactionFinalCardano,
+    type SignTransactionError,
+    type SignTransactionResult,
+} from '@trezor/network-module-suite-common-types';
+import { type NetworkSymbol } from '@trezor/network-module-types';
+import { type ActionsFromAsyncThunk, type WithServices, createThunk } from '@trezor/redux-utils';
+import { type Ok, err, exhaustive } from '@trezor/type-utils';
 import { BigNumber, cloneObject, typedObjectEntries } from '@trezor/utils';
 
 import { sendFormActions } from './sendFormActions';
-import {
-    composeBitcoinTransactionFeeLevelsThunk,
-    signBitcoinSendFormTransactionThunk,
-} from './sendFormBitcoinThunks';
-import {
-    composeCardanoTransactionFeeLevelsThunk,
-    signCardanoSendFormTransactionThunk,
-} from './sendFormCardanoThunks';
+import { composeBitcoinTransactionFeeLevelsThunk } from './sendFormBitcoinThunks';
+import { composeCardanoTransactionFeeLevelsThunk } from './sendFormCardanoThunks';
 import { SEND_MODULE_PREFIX } from './sendFormConstants';
+import { getPushTransactionError } from './sendFormErrorUtils';
 import {
+    type ComposeEthereumTransactionFeeLevelsThunkState,
     composeEthereumTransactionFeeLevelsThunk,
-    signEthereumSendFormTransactionThunk,
 } from './sendFormEthereumThunks';
 import { type SendRootState } from './sendFormReducer';
-import {
-    composeRippleStellarTransactionFeeLevelsThunk,
-    signRippleStellarSendFormTransactionThunk,
-} from './sendFormRippleStellarThunks';
+import { composeRippleStellarTransactionFeeLevelsThunk } from './sendFormRippleStellarThunks';
 import {
     selectPrecomposedSendForm,
     selectResolvedEthereumNonce,
@@ -80,15 +81,11 @@ import {
     selectSendPrecomposedTx,
     selectSendSerializedTx,
 } from './sendFormSelectors';
-import {
-    composeSolanaTransactionFeeLevelsThunk,
-    signSolanaSendFormTransactionThunk,
-} from './sendFormSolanaThunks';
+import { composeSolanaTransactionFeeLevelsThunk } from './sendFormSolanaThunks';
 import {
     type ComposeFeeLevelsError,
     type EnhanceTransactionError,
     type PushTransactionError,
-    type SignTransactionError,
     type SignTransactionTimeoutError,
 } from './sendFormTypes';
 import { accountsActions } from '../accounts/accountsActions';
@@ -111,7 +108,6 @@ import {
     selectIsNetworkReserveEnabled,
 } from '../settings/walletSettingsReducer';
 import { transactionsActions } from '../transactions/transactionsActions';
-import { type TransactionsRootState } from '../transactions/transactionsReducerTypes';
 import {
     addFakePendingCardanoTxThunk,
     addFakePendingEvmTxThunk,
@@ -121,10 +117,7 @@ import {
     addFakePendingTronSendTxThunk,
     addFakePendingTxThunk,
 } from '../transactions/transactionsThunks';
-import {
-    composeTronTransactionFeeLevelsThunk,
-    signTronSendFormTransactionThunk,
-} from './tron/sendFormTronThunks';
+import { composeTronTransactionFeeLevelsThunk } from './tron/sendFormTronThunks';
 
 type ConvertSendFormDraftsBtcAmountUnitsThunkParams = {
     selectedAccountKey?: AccountKey;
@@ -198,7 +191,8 @@ type CoinSpecificComposeResponse = ActionsFromAsyncThunk<
 
 export type ComposeSendFormTransactionFeeLevelsThunkState = BlockchainRootState &
     DeviceRootState &
-    WalletSettingsRootState;
+    WalletSettingsRootState &
+    ComposeEthereumTransactionFeeLevelsThunkState;
 
 export const composeSendFormTransactionFeeLevelsThunk = createThunk<
     PrecomposedLevels | PrecomposedLevelsCardano,
@@ -386,13 +380,13 @@ export const synchronizeSentTransactionThunk = createThunk<
                 // EVM cancel/bump: when the precomposed tx replaces a prior pending tx (identified by
                 // prevTxid), evict the old tx from the store immediately. The backend notification is
                 // delayed, and keeping the replaced tx visible would show the user a stale pending entry.
-                // blockchainGetTransactions is called to confirm the old tx is truly gone from the
+                // TrezorBlockchain.getTransactions is called to confirm the old tx is truly gone from the
                 // mempool before the local removal takes effect; its response is not awaited because we
                 // dispatch removeTransaction optimistically and the backend will correct any discrepancy
                 // on the next account sync.
                 if ('prevTxid' in precomposedTransaction && precomposedTransaction.prevTxid) {
                     const { prevTxid } = precomposedTransaction;
-                    void TrezorConnect.blockchainGetTransactions({
+                    void TrezorBlockchain.getTransactions({
                         txs: [prevTxid],
                         coin: asCoinSymbol(selectedAccount.symbol),
                     });
@@ -409,7 +403,7 @@ export const synchronizeSentTransactionThunk = createThunk<
                 // per-symbol sync is the guaranteed path from pending to confirmed — make sure it
                 // is running now that a pending tx exists. The fake pending tx added above carries
                 // a deadline, so the immediate fetch keeps it until the backend picks up the real tx.
-                dispatch(syncAccountsWithBlockchainThunk(selectedAccount.symbol));
+                dispatch(syncAccountsWithBlockchainThunk({ symbol: selectedAccount.symbol }));
                 break;
             case 'tron':
                 dispatch(
@@ -420,7 +414,7 @@ export const synchronizeSentTransactionThunk = createThunk<
                     }),
                 );
 
-                dispatch(syncAccountsWithBlockchainThunk(selectedAccount.symbol));
+                dispatch(syncAccountsWithBlockchainThunk({ symbol: selectedAccount.symbol }));
                 break;
             case 'solana': {
                 // Solana backends only report a tx once it is confirmed and indexed, so without a
@@ -446,14 +440,14 @@ export const synchronizeSentTransactionThunk = createThunk<
                     );
                 }
 
-                dispatch(syncAccountsWithBlockchainThunk(selectedAccount.symbol));
+                dispatch(syncAccountsWithBlockchainThunk({ symbol: selectedAccount.symbol }));
                 break;
             }
             case 'cardano':
             case 'ripple':
                 // there is no point in fetching account data right after tx submit
                 //  as the account will update only after the tx is confirmed
-                dispatch(syncAccountsWithBlockchainThunk(selectedAccount.symbol));
+                dispatch(syncAccountsWithBlockchainThunk({ symbol: selectedAccount.symbol }));
                 break;
             case 'stellar':
                 // RPC has applied the transaction before the submit resolves; Horizon lists it later.
@@ -465,7 +459,7 @@ export const synchronizeSentTransactionThunk = createThunk<
                         account: selectedAccount,
                     }),
                 );
-                dispatch(syncAccountsWithBlockchainThunk(selectedAccount.symbol));
+                dispatch(syncAccountsWithBlockchainThunk({ symbol: selectedAccount.symbol }));
                 break;
             default:
                 exhaustive(networkType);
@@ -515,12 +509,12 @@ export const pushSendFormTransactionThunk = createThunk<
                 message: 'Transaction not found.',
             });
 
-        const pushTxResponse = await TrezorConnect.pushTransaction({
+        const pushTxResponse = await TrezorBlockchain.pushTransaction({
             tx: serializedTx.tx,
             coin: asCoinSymbol(serializedTx.symbol),
             identity: tryGetAccountIdentity(selectedAccount),
             disableAlternativeRPC: !isMevProtectionEnabled,
-        });
+        }).catch((error: unknown) => err(normalizeBlockchainError(error)));
 
         // close modal regardless result
         dispatch(onModalCancel());
@@ -622,7 +616,7 @@ export const pushSendFormTransactionThunk = createThunk<
         } else {
             dispatch(
                 notificationsActions.addToast({
-                    type: 'sign-tx-error',
+                    type: 'broadcast-tx-error',
                     error: pushTxResponse.error.message,
                 }),
             );
@@ -632,17 +626,7 @@ export const pushSendFormTransactionThunk = createThunk<
             return fulfillWithValue(pushTxResponse);
         }
 
-        const isPendingConflict = pushTxResponse.error.message.includes(
-            'could not replace existing tx',
-        );
-
-        return rejectWithValue({
-            error: isPendingConflict
-                ? 'push-transaction-pending-conflict'
-                : 'push-transaction-failed',
-            errorCode: pushTxResponse.error.code,
-            message: pushTxResponse.error.message,
-        });
+        return rejectWithValue(getPushTransactionError(pushTxResponse.error));
     },
 );
 
@@ -670,7 +654,7 @@ export const pushSendFormRawTransactionThunk = createThunk<
 >(
     `${SEND_MODULE_PREFIX}/pushSendFormRawTransactionThunk`,
     async (payload, { dispatch, getState, fulfillWithValue, rejectWithValue }) => {
-        const sentTx = await TrezorConnect.pushTransaction({
+        const sentTx = await TrezorBlockchain.pushTransaction({
             tx: payload.tx,
             coin: asCoinSymbol(payload.symbol),
             identity: payload.identity,
@@ -688,7 +672,7 @@ export const pushSendFormRawTransactionThunk = createThunk<
                     style: { maxWidth: 'auto' },
                 }),
             );
-            dispatch(syncAccountsWithBlockchainThunk(payload.symbol));
+            dispatch(syncAccountsWithBlockchainThunk({ symbol: payload.symbol }));
 
             return fulfillWithValue(true);
         } else {
@@ -696,7 +680,7 @@ export const pushSendFormRawTransactionThunk = createThunk<
 
             dispatch(
                 notificationsActions.addToast({
-                    type: 'sign-tx-error',
+                    type: 'broadcast-tx-error',
                     error: sentTx.error.message,
                 }),
             );
@@ -706,15 +690,6 @@ export const pushSendFormRawTransactionThunk = createThunk<
     },
 );
 
-type CoinSpecificSignResponse = ActionsFromAsyncThunk<
-    | typeof signBitcoinSendFormTransactionThunk
-    | typeof signCardanoSendFormTransactionThunk
-    | typeof signEthereumSendFormTransactionThunk
-    | typeof signRippleStellarSendFormTransactionThunk
-    | typeof signSolanaSendFormTransactionThunk
-    | typeof signTronSendFormTransactionThunk
->;
-
 type SignTransactionThunkParams = {
     formState: FormState;
     precomposedTransaction: PrecomposedTransactionFinal | PrecomposedTransactionFinalCardano;
@@ -722,11 +697,9 @@ type SignTransactionThunkParams = {
     paymentRequests?: PROTO.PaymentRequest[];
 };
 
-export type SignTransactionThunkState = AccountsRootState &
-    BlockchainRootState &
-    DeviceRootState &
-    TransactionsRootState &
-    WalletSettingsRootState;
+export type SignTransactionThunkState = DeviceRootState;
+
+export type SignTransactionThunkDeps = WithServices<{ networks: SignTransactionDep }>;
 
 export const signTransactionThunk = createThunk<
     { serializedTx: string; signedTx?: BlockbookTransaction },
@@ -734,12 +707,13 @@ export const signTransactionThunk = createThunk<
     {
         rejectValue: SignTransactionError | SignTransactionTimeoutError | undefined;
         state: SignTransactionThunkState;
+        extra: SignTransactionThunkDeps;
     }
 >(
     `${SEND_MODULE_PREFIX}/signTransactionThunk`,
     async (
         { formState, precomposedTransaction, selectedAccount, paymentRequests },
-        { dispatch, rejectWithValue, getState },
+        { dispatch, rejectWithValue, getState, extra },
     ) => {
         const device = selectSelectedDevice(getState());
 
@@ -749,46 +723,22 @@ export const signTransactionThunk = createThunk<
                 message: 'Invalid input data.',
             });
 
-        let response: CoinSpecificSignResponse | undefined;
-
-        // Type guard to differentiate between PrecomposedTransactionFinal and PrecomposedTransactionFinalCardano
-        if (isCardanoTx(selectedAccount, precomposedTransaction)) {
-            response = await dispatch(
-                signCardanoSendFormTransactionThunk({
-                    precomposedTransaction,
-                    device,
-                    selectedAccount,
-                    paymentRequests,
-                }),
-            );
-        } else {
-            const { networkType } = selectedAccount;
-            const thunkArguments = {
+        let result: SignTransactionResult | undefined;
+        try {
+            result = await extra.services.networks.signTransaction(selectedAccount.symbol, {
                 formState,
                 precomposedTransaction,
                 selectedAccount,
                 device,
                 paymentRequests,
-            };
-
-            if (networkType === 'bitcoin') {
-                response = await dispatch(signBitcoinSendFormTransactionThunk(thunkArguments));
-            } else if (networkType === 'ethereum') {
-                response = await dispatch(signEthereumSendFormTransactionThunk(thunkArguments));
-            } else if (networkType === 'solana') {
-                response = await dispatch(signSolanaSendFormTransactionThunk(thunkArguments));
-            } else if (['ripple', 'stellar'].includes(networkType)) {
-                response = await dispatch(
-                    signRippleStellarSendFormTransactionThunk(thunkArguments),
-                );
-            } else if (networkType === 'tron') {
-                response = await dispatch(signTronSendFormTransactionThunk(thunkArguments));
-            }
+            });
+        } catch {
+            // Preserve prior inner-thunk rejection handling (toast + rejectWithValue(undefined)).
         }
 
-        if (isRejected(response) || !response?.payload) {
+        if (!result?.success) {
             // catch manual error from TransactionReviewModal
-            const message = response?.payload?.message ?? 'unknown-error';
+            const message = result?.error.message ?? 'unknown-error';
             if (message === 'tx-timeout') {
                 return rejectWithValue({
                     error: 'sign-transaction-timeout',
@@ -811,17 +761,13 @@ export const signTransactionThunk = createThunk<
                 }),
             );
 
-            return rejectWithValue(response?.payload);
+            return rejectWithValue(result?.error);
         }
 
-        const { serializedTx } = response.payload;
-        const signedTx =
-            'signedTransaction' in response.payload
-                ? response.payload.signedTransaction
-                : undefined;
+        const { serializedTx, signedTransaction: signedTx } = result.payload;
 
-        if (response?.payload?.serializedTx)
-            // store serializedTx in reducer (TrezorConnect.pushTransaction params) to be used in TransactionReviewModal and pushTransaction method
+        if (serializedTx)
+            // store serializedTx in reducer (TrezorBlockchain.pushTransaction params) to be used in TransactionReviewModal and pushTransaction method
             dispatch(
                 sendFormActions.storeSignedTransaction({
                     serializedTx: {

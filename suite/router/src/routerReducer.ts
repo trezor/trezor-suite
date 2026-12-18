@@ -1,8 +1,7 @@
 import { type PayloadAction, type Reducer, createAction, createSlice } from '@reduxjs/toolkit';
 
-import { type LocksRootState, selectIsRouterOrUiLocked } from '@suite/locks';
 import { type ModalRootState, selectHasActiveModal } from '@suite/modal';
-import { createWeakMapSelector } from '@trezor/redux-utils';
+import { lruMemoize } from '@trezor/redux-utils';
 
 import { type AnchorType } from './anchors';
 import { type RouterPath, type RouterPathOptional } from './router';
@@ -20,13 +19,14 @@ const ACCOUNT_TABS = [
     'wallet-tokens-hidden',
     'wallet-tokens-inactive',
     'wallet-tokens-defi',
-    'wallet-staking',
 ];
 
 const ROUTER_PREFIX = 'router';
 
 export type RouterState = RouterPath & {
     loaded: boolean;
+    // A foreground app is open: only `gotoThunk` and `closeModalAppThunk` may leave it.
+    locked: boolean;
     settingsBackRoute: SettingsBackRoute; // TODO: Probably not needed with the new router
     anchor?: AnchorType;
 } & RouterAppWithParams;
@@ -40,8 +40,6 @@ export type LocationChangePayload = RouterPathOptional & {
     settingsBackRoute?: SettingsBackRoute;
 } & RouterAppWithParams;
 
-const createMemoizedSelector = createWeakMapSelector.withTypes<RouterRootState>();
-
 // This action is meant only as an event. Actually no state changes here, it's used as an event and middlewares react to it throughout suite packages.
 export const routerAppChanged = createAction(
     '@router/appChanged',
@@ -52,6 +50,7 @@ export const routerAppChanged = createAction(
 
 const initialState: RouterState = {
     loaded: false,
+    locked: false,
     pathname: '/',
     hash: '',
     search: '',
@@ -81,28 +80,40 @@ const routerSlice = createSlice({
         anchorChange: (state: RouterState, action: PayloadAction<AnchorType | undefined>) => {
             state.anchor = action.payload;
         },
+        lockRouter: (state: RouterState, action: PayloadAction<boolean>) => {
+            state.locked = action.payload;
+        },
     },
 });
 
 // [typescript-performance]: Keep this explicit type to prevent TypeScript from expanding the
 // inferred type in the emitted declaration.
 export const routerReducer: Reducer<RouterState> = routerSlice.reducer;
-export const { routerLocationChange, anchorChange } = routerSlice.actions;
+export const { routerLocationChange, anchorChange, lockRouter } = routerSlice.actions;
 
 export const selectRouter = (state: RouterRootState) => state.router;
 export const selectRouterLoaded = (state: RouterRootState) => state.router.loaded;
+export const selectIsRouterLocked = (state: RouterRootState) => state.router.locked;
 export const selectRouterHash = (state: RouterRootState) => state.router.hash;
 export const selectRouterAnchor = (state: RouterRootState) => state.router.anchor;
 export const selectRoute = (state: RouterRootState): RouterState['route'] => state.router.route;
 export const selectRouterParams = (state: RouterRootState) => state.router.params;
 export const selectRouteName = (state: RouterRootState) => state.router.route?.name;
 export const selectSettingsBackRoute = (state: RouterRootState) => state.router.settingsBackRoute;
+
+export const selectIsOnboardingSettings = (state: RouterRootState) =>
+    state.router.app === 'settings' && state.router.settingsBackRoute.name === 'onboarding-index';
 export const selectRouterUrl = (state: RouterRootState) =>
     `${state.router.pathname}${state.router.search}${state.router.hash}`;
-export const selectURLSearchParams = createMemoizedSelector(
-    [state => state.router.search],
-    (search): URLSearchParams | null => (search ? new URLSearchParams(search) : null),
-);
+// Only the current search is read, so one cached instance is enough.
+const toURLSearchParams = lruMemoize((search: string) => new URLSearchParams(search));
+
+export const selectURLSearchParams = (state: RouterRootState): URLSearchParams | null =>
+    state.router.search ? toURLSearchParams(state.router.search) : null;
+
+// A string compares by value; any two `URLSearchParams` look equal to `shallowEqual`.
+export const selectURLSearchParamByName = (state: RouterRootState, name: string): string | null =>
+    selectURLSearchParams(state)?.get(name) ?? null;
 
 export const isAccountTabRoute = (routeName: string | undefined): boolean =>
     routeName !== undefined && ACCOUNT_TABS.includes(routeName);
@@ -111,16 +122,16 @@ export const selectIsAccountTabPage = (state: RouterRootState) =>
     isAccountTabRoute(selectRouteName(state));
 
 export const selectRouterApp = (state: RouterRootState) => state.router.app;
-export const selectHasRoute = (state: RouterRootState) => state.router.route !== undefined;
+export const selectHasRoute = (state: RouterRootState) => selectRoute(state) !== undefined;
 export const selectIsForegroundApp = (state: RouterRootState) =>
-    state.router.route?.isForegroundApp === true;
+    selectRoute(state)?.isForegroundApp === true;
 export const selectIsFullscreenApp = (state: RouterRootState) =>
-    state.router.route?.isFullscreenApp === true;
+    selectRoute(state)?.isFullscreenApp === true;
 export const selectForegroundAppParams = (state: RouterRootState) =>
-    state.router.route?.isForegroundApp === true ? state.router.params : undefined;
+    selectRoute(state)?.isForegroundApp === true ? selectRouterParams(state) : undefined;
 
-export const selectCanNavigate = (state: LocksRootState & ModalRootState) =>
-    !selectIsRouterOrUiLocked(state) && !selectHasActiveModal(state);
+export const selectCanNavigate = (state: RouterRootState & ModalRootState) =>
+    !selectIsRouterLocked(state) && !selectHasActiveModal(state);
 
 /**
  * Under normal circumstances, after device is disconnected we want suite to select another existing device (either remembered or physically connected)

@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 
-import { type Account, type WalletAccountTransaction } from '@suite-common/wallet-types';
+import { type Account } from '@suite-common/wallet-types';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 
 import { MultiAccountTransactionList } from './MultiAccountTransactionList';
 

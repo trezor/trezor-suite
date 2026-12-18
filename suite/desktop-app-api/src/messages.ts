@@ -138,7 +138,6 @@ export type ConnectPopupCall = {
     method: string;
     payload: any;
     sourceType?: string;
-    silent?: boolean;
     process?: {
         name: string;
         warning: boolean;
@@ -244,3 +243,5 @@ export type InAppBrowserHostEvent =
           outcome: 'denied' | 'opened-in-app';
       }
     | { type: 'navigation-blocked'; url: string };
+
+export type SystemLocale = { regionCode: string | null; preferredLanguages: string[] };

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
 
-import { gotoThunk } from '@suite/router';
+import { leaveTradingFlowThunk } from '@suite/trading';
 import {
     type TradingFormAccountRootState,
     selectTradingExchangeApprovalFlow,
@@ -13,8 +13,8 @@ import {
     useTradingExchangeAllowance,
     useTradingExchangeWatchApproval,
 } from '@suite-common/trading';
-import { getErc20ApproveSpender } from '@suite-common/wallet-utils';
 import { useServices } from '@trezor/dependency-injection';
+import { getErc20ApproveSpender } from '@trezor/network-ethereum-suite-common';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { selectExchangeQuoteThunk } from '#src/actions/wallet/trading/exchange/selectExchangeQuoteThunk';
@@ -51,7 +51,11 @@ export const useTradingExchangeApprovalFlow = () => {
 
     useEffect(() => {
         if (isFlowMissing) {
-            dispatch(gotoThunk({ routeName: 'wallet-trading-exchange' }));
+            dispatch(
+                leaveTradingFlowThunk({
+                    fallback: { routeName: 'wallet-trading-exchange' },
+                }),
+            );
         }
     }, [isFlowMissing, dispatch]);
 

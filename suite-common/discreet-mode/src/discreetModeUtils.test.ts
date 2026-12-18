@@ -1,4 +1,8 @@
-import { DISCREET_PLACEHOLDER, redactNumericalSubstring } from './discreetModeUtils';
+import {
+    DISCREET_PLACEHOLDER,
+    redactNumericalSubstring,
+    splitNumericalSubstrings,
+} from './discreetModeUtils';
 
 describe('redactNumericalSubstring', () => {
     it.each([
@@ -45,5 +49,38 @@ describe('redactNumericalSubstring', () => {
         expect(redactNumericalSubstring('Selling 0.001234 BTC yields 123 CZK')).toBe(
             `Selling ${DISCREET_PLACEHOLDER} BTC yields ${DISCREET_PLACEHOLDER} CZK`,
         );
+    });
+});
+
+describe('splitNumericalSubstrings', () => {
+    const text = (value: string) => ({ text: value, isNumerical: false });
+    const number = (value: string) => ({ text: value, isNumerical: true });
+
+    it.each([
+        [
+            '1 vote left. Vote to earn rewards.',
+            [number('1'), text(' vote left. Vote to earn rewards.')],
+        ],
+        ['All 1,234 votes assigned', [text('All '), number('1,234'), text(' votes assigned')]],
+        ['+6543 energy', [text('+'), number('6543'), text(' energy')]],
+        ['-321 bandwidth', [number('-321'), text(' bandwidth')]],
+        ['12 / 34', [number('12'), text(' / '), number('34')]],
+        ['Energy', [text('Energy')]],
+        ['', []],
+    ])('splits %s', (value, expected) => {
+        expect(splitNumericalSubstrings(value)).toEqual(expected);
+    });
+
+    it.each([
+        '1 234 567,89 Kč',
+        '-.,𝟙𝟚𝟛 BTC',
+        'foo---bar,,,',
+        'Selling 0.001234 BTC yields 123 CZK',
+    ])('redacts %s the same way as redactNumericalSubstring', value => {
+        const redacted = splitNumericalSubstrings(value)
+            .map(part => (part.isNumerical ? DISCREET_PLACEHOLDER : part.text))
+            .join('');
+
+        expect(redacted).toBe(redactNumericalSubstring(value));
     });
 });

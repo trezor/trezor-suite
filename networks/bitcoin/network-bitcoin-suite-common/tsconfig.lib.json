@@ -1,30 +1,32 @@
 {
     "extends": "../../../tsconfig.lib.json",
-    "compilerOptions": {
-        "outDir": "./lib"
-    },
+    "compilerOptions": { "outDir": "./lib" },
     "include": ["./src"],
     "references": [
         {
+            "path": "../../../suite-common/suite-constants"
+        },
+        {
+            "path": "../../../suite-common/wallet-constants"
+        },
+        {
+            "path": "../../../packages/blockchain-core"
+        },
+        {
             "path": "../../../packages/connect-common"
         },
-        {
-            "path": "../network-bitcoin-assets"
-        },
-        {
-            "path": "../network-bitcoin-types"
-        },
+        { "path": "../network-bitcoin-assets" },
+        { "path": "../network-bitcoin-types" },
         {
             "path": "../../network-module/suite-common/suite-common-types"
         },
         {
+            "path": "../../network-module/network-module-types"
+        },
+        { "path": "../../../packages/protobuf" },
+        {
             "path": "../../../packages/type-utils"
         },
-        {
-            "path": "../../../packages/utils"
-        },
-        {
-            "path": "../../../packages/dependency-injection"
-        }
+        { "path": "../../../packages/utils" }
     ]
 }

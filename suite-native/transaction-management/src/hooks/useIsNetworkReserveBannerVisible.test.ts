@@ -1,6 +1,5 @@
 import { type Store, combineReducers } from '@reduxjs/toolkit';
 
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     type WalletSettingsRootState,
     initialWalletSettingsState,
@@ -11,6 +10,7 @@ import {
     createStaticReducer,
     renderHookWithStoreProvider,
 } from '@suite-native/test-utils-store';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { useIsNetworkReserveBannerVisible } from './useIsNetworkReserveBannerVisible';
 

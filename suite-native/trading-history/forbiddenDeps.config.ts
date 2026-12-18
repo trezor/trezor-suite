@@ -1,6 +1,10 @@
 import type { ForbiddenDepsConfig } from '@trezor/requirements';
 
-const allowedConsumers = ['@suite-native/trading-.*', '@suite-native-app/module-trading'];
+const allowedConsumers = [
+    '@suite-native/trading-.*',
+    '@suite-native-app/module-trading',
+    '@suite-native-app/module-settings',
+];
 
 export const forbiddenDepsConfig: ForbiddenDepsConfig = {
     'forbidden-in': {

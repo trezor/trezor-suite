@@ -4,7 +4,7 @@ import { Translation } from '@suite/intl';
 import { gotoThunk } from '@suite/router';
 import { Banner } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
-import { isWeb } from '@trezor/env-utils';
+import { isMacOs, isWeb } from '@trezor/env-utils';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { useLocalNetworkAccessPermission } from '#src/hooks/suite/useLocalNetworkAccessPermission';
@@ -15,8 +15,12 @@ const LEGACY_BRIDGE_PROBE_TIMEOUT_MS = 5_000;
 /**
  * Detects whether legacy standalone trezord-go (port 21325) is running on the system.
  *
- * On Suite Desktop the probe always runs. On Suite Web the probe only runs when the
- * Local Network Access permission is already `granted` — issuing a `fetch` against
+ * The probe never runs on macOS. The uninstall.pkg shipped with Bridge 2.0.24–2.0.29
+ * fails on macOS 10.15 and later ("The installation failed"), so the banner would send
+ * users to an uninstaller that does not work.
+ *
+ * Elsewhere, Suite Desktop always runs the probe. On Suite Web the probe only runs when
+ * the Local Network Access permission is already `granted` — issuing a `fetch` against
  * `127.0.0.1` under Chrome's Private Network Access rules would otherwise trigger a
  * permission prompt, and prompting the user just to surface a deprecation banner is
  * the wrong tradeoff. If the user later grants LNA for the main transport, the
@@ -34,7 +38,7 @@ const LEGACY_BRIDGE_PROBE_TIMEOUT_MS = 5_000;
 export const useLegacyBridgeDetection = () => {
     const [detected, setDetected] = useState(false);
     const { localNetworkAccessPermission } = useLocalNetworkAccessPermission();
-    const shouldProbe = !isWeb() || localNetworkAccessPermission === 'granted';
+    const shouldProbe = !isMacOs() && (!isWeb() || localNetworkAccessPermission === 'granted');
 
     useEffect(() => {
         if (!shouldProbe) return;

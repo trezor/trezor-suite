@@ -1,5 +1,5 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { TestStream } from '@trezor/e2e-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber, localizeNumber } from '@trezor/utils';
 
 import { formatAddressWithNewlines } from '../../support/common';
@@ -21,13 +21,13 @@ const maxPriorityFeePerGasRounded = new BigNumber(maxPriorityFeePerGas).decimalP
 );
 
 test.describe('Send Eth', { tag: ['@T3W1', '@T3T1'] }, () => {
-    test.use({ deviceSetup: { mnemonic: 'mnemonic_academic', passphrase_protection: true } });
+    test.use({ deviceSetup: { mnemonic: 'mnemonic_secret', passphrase_protection: true } });
 
     test.beforeEach(async ({ onboardingPage, dashboardPage, walletPage, settingsPage }) => {
         await onboardingPage.completeOnboarding();
         await settingsPage.changeNetworks({ enableNetworks: [asNetworkSymbol('eth')] });
         await dashboardPage.deviceSwitchingOpenButton.click();
-        await dashboardPage.addHiddenWallet(process.env.PASSPHRASE!);
+        await dashboardPage.addHiddenWallet(process.env.E2E_TEST_PASSPHRASE!);
         await walletPage.openAccount({
             symbol: asNetworkSymbol('eth'),
             type: 'normal',
@@ -37,7 +37,7 @@ test.describe('Send Eth', { tag: ['@T3W1', '@T3T1'] }, () => {
 
     test(
         'User can initiate ethereum sending',
-        { annotation: createTestAnnotation({ stream: TestStream.Wallet }) },
+        { annotation: createTestAnnotation({ stream: TestStream.Network }) },
         async ({ device, devicePrompt, walletPage, tradingPage }) => {
             await test.step('Fill in a Send form', async () => {
                 await walletPage.openSendFormButton.click();

@@ -5,13 +5,13 @@ import {
     type TradingComposedTransactionInfo,
 } from '@suite-common/trading';
 import { selectAccountByKey } from '@suite-common/wallet-core';
+import { type Account } from '@suite-common/wallet-types';
+import { isErc4626, isZero } from '@suite-common/wallet-utils';
 import {
-    type Account,
     type BaseCurrencyOption,
     type PrecomposedLevels,
     type PrecomposedLevelsCardano,
-} from '@suite-common/wallet-types';
-import { isErc4626, isZero } from '@suite-common/wallet-utils';
+} from '@trezor/network-module-suite-common-types';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { useTradingFiatValues } from '#src/hooks/wallet/trading/form/common/useTradingFiatValues';

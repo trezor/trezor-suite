@@ -1,10 +1,5 @@
 import { type PayloadAction, createSlice } from '@reduxjs/toolkit';
-import {
-    type CryptoId,
-    type SellFiatTrade,
-    type SellFiatTradeQuoteRequest,
-    type SellProviderInfo,
-} from 'invity-api';
+import { type SellFiatTrade, type SellFiatTradeQuoteRequest } from 'invity-api';
 
 import { type AccountKey } from '@suite-common/wallet-types';
 import { cloneObject } from '@trezor/utils';
@@ -12,22 +7,11 @@ import { cloneObject } from '@trezor/utils';
 import { TRADING_SELL_PREFIX } from '../constants';
 import {
     type TradingAmountLimitProps,
-    type TradingCountryCode,
     type TradingSellFormProps,
     type TradingSellStepType,
 } from '../types';
 
-export interface SellInfo {
-    providerInfos: { [name: string]: SellProviderInfo };
-    supportedFiatCurrencies: string[];
-    supportedCryptoCurrencies: CryptoId[];
-    country: TradingCountryCode;
-    countrySubdivision?: string;
-    suggestedFiatCurrency?: string;
-}
-
 export type TradingSellState = {
-    sellInfo?: SellInfo;
     quotesRequest?: SellFiatTradeQuoteRequest;
     formValues?: TradingSellFormProps;
     quotes: SellFiatTrade[];
@@ -43,7 +27,6 @@ export type TradingSellState = {
 };
 
 export const sellInitialState: TradingSellState = {
-    sellInfo: undefined,
     quotesRequest: undefined,
     formValues: undefined,
     quotes: [],
@@ -60,9 +43,6 @@ const tradingSellSlice = createSlice({
     name: TRADING_SELL_PREFIX,
     initialState: sellInitialState,
     reducers: {
-        saveSellInfo(state: TradingSellState, action: PayloadAction<SellInfo>) {
-            state.sellInfo = action.payload;
-        },
         saveTransactionId(state: TradingSellState, action: PayloadAction<string | undefined>) {
             state.transactionId = action.payload;
         },

@@ -1,5 +1,5 @@
-import type { NetworkSymbol } from '@suite-common/networks';
 import { type Protocol, asProtocol } from '@trezor/network-module-suite-common-types';
+import type { NetworkSymbol } from '@trezor/network-module-types';
 import { err, ok } from '@trezor/type-utils';
 import { safeParseUrl } from '@trezor/utils';
 

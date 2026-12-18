@@ -1,8 +1,8 @@
 import styled from 'styled-components';
 
 import { Translation, type TranslationKey } from '@suite/intl';
-import { type WalletAccountTransaction } from '@suite-common/wallet-types';
 import { Column, InfoItem, Paragraph } from '@trezor/components';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 
 import { StellarContractCallRows } from './StellarContractCallRows';
 

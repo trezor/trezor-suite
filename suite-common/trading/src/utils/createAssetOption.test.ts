@@ -1,7 +1,8 @@
 import { type CryptoId } from 'invity-api';
 
 import { mockNetworkMetadata } from '@suite-common/networks/mocks';
-import { asNetworkSymbol, getNetwork } from '@suite-common/wallet-config';
+import { getNetwork } from '@suite-common/wallet-config';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { createAssetOption } from './createAssetOption';
 import coins from '../__fixtures__/coins.json';

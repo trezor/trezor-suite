@@ -41,6 +41,13 @@ export const webComponents: Record<PageName, LazyExoticComponent<ComponentType>>
             }),
         ),
     ),
+    'earn-positions': lazy(() =>
+        import(
+            /* webpackChunkName: "earn" */ '@suite-app/module-earn/pages/EarnPositionsPage'
+        ).then(({ EarnPositionsPage }) => ({
+            default: EarnPositionsPage,
+        })),
+    ),
     'earn-yield-deposit': lazy(() =>
         import(/* webpackChunkName: "earn" */ '@suite-app/module-earn/pages/EarnDepositPage').then(
             ({ EarnDepositPage }) => ({
@@ -75,6 +82,20 @@ export const webComponents: Record<PageName, LazyExoticComponent<ComponentType>>
                 default: EarnWrapPage,
             }),
         ),
+    ),
+    'earn-yield-vault': lazy(() =>
+        import(
+            /* webpackChunkName: "earn" */ '@suite-app/module-earn/pages/EarnYieldVaultPage'
+        ).then(({ EarnYieldVaultPage }) => ({
+            default: EarnYieldVaultPage,
+        })),
+    ),
+    'earn-staking-position': lazy(() =>
+        import(
+            /* webpackChunkName: "earn" */ '@suite-app/module-earn/pages/EarnStakingPositionPage'
+        ).then(({ EarnStakingPositionPage }) => ({
+            default: EarnStakingPositionPage,
+        })),
     ),
     'earn-tron': lazy(() =>
         import(
@@ -137,8 +158,8 @@ export const webComponents: Record<PageName, LazyExoticComponent<ComponentType>>
     // wallet
     'wallet-index': lazy(() =>
         import(
-            /* webpackChunkName: "wallet" */ '@suite-app/module-transactions/pages/TransactionsPage'
-        ).then(({ TransactionsPage }) => ({ default: TransactionsPage })),
+            /* webpackChunkName: "wallet" */ '@suite-app/module-transactions/pages/AccountOverviewPage'
+        ).then(({ AccountOverviewPage }) => ({ default: AccountOverviewPage })),
     ),
     'wallet-receive': lazy(() =>
         import(/* webpackChunkName: "wallet" */ '@suite-app/module-receive/pages/ReceivePage').then(
@@ -172,11 +193,6 @@ export const webComponents: Record<PageName, LazyExoticComponent<ComponentType>>
         import(/* webpackChunkName: "wallet" */ '@suite-app/module-send/pages/WalletSendPage').then(
             ({ WalletSendPage }) => ({ default: WalletSendPage }),
         ),
-    ),
-    'wallet-staking': lazy(() =>
-        import(
-            /* webpackChunkName: "wallet" */ '@suite-app/module-earn/pages/WalletStakingPage'
-        ).then(({ WalletStakingPage }) => ({ default: WalletStakingPage })),
     ),
     'wallet-sign-verify': lazy(() =>
         import(

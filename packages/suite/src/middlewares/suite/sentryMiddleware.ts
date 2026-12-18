@@ -11,6 +11,7 @@ import { torActions } from '@suite/tor';
 import { analyticsActions } from '@suite-common/analytics-redux';
 import { deviceActions } from '@suite-common/device';
 import { discreetModeActions } from '@suite-common/discreet-mode';
+import { redactAuthenticityResult } from '@suite-common/logger';
 import { persistentDeviceDataActions } from '@suite-common/persistent-device-data';
 import {
     WALLET_SETTINGS,
@@ -71,6 +72,7 @@ const breadcrumbActions = new Set<UnknownAction['type']>([
     updateOnlineStatus.type,
     deviceActions.addButtonRequest.type,
     deviceActions.removeButtonRequests.type,
+    deviceActions.deviceCallEnd.type,
     PROTOCOL.SAVE_COIN_PROTOCOL,
     MODAL_OPEN_USER_CONTEXT,
 ]);
@@ -130,7 +132,7 @@ const sentryMiddleware =
                     scope.setTag('deviceAuthenticityError', error);
                     scope.setExtra('errorDetails', errorDetails);
                     captureSentryMessage(
-                        `Device authenticity invalid! ${JSON.stringify(result, null, 2)}`,
+                        `Device authenticity invalid! ${JSON.stringify(redactAuthenticityResult(result), null, 2)}`,
                         scope,
                     );
                 });

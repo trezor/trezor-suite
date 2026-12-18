@@ -56,9 +56,10 @@ const variantToMaxFontSizeMultiplier = {
     'body-xs': TEXT_MAX_FONT_MULTIPLIER,
 } as const satisfies Record<NativeTypographyStyle, number>;
 
-const getAccessibilityFontScale = (variant?: NativeTypographyStyle) => {
-    const fontScale = PixelRatio.getFontScale();
-
+export const getAccessibilityFontScale = (
+    variant?: NativeTypographyStyle,
+    fontScale = PixelRatio.getFontScale(),
+) => {
     const maxFontScale = variant
         ? variantToMaxFontSizeMultiplier[variant]
         : TEXT_MAX_FONT_MULTIPLIER;

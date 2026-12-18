@@ -123,6 +123,7 @@ export const useYieldWrappedNativeStep = ({
         account,
         flowKey,
         flowType,
+        withdrawOperation: session?.withdrawOperation,
         isScreenFocused: isFocused,
         pendingTransaction,
         vault,

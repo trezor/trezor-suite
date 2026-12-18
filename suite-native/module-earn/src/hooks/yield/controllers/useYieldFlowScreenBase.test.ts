@@ -47,29 +47,17 @@ describe('useYieldFlowScreenBase', () => {
         useYieldSessionMock.mockReturnValue(session);
     });
 
-    it('keeps the withdraw message-system key for the redeem flow', async () => {
-        await renderHookWithBasicProvider(() =>
-            useYieldFlowScreenBase({
-                flowType: 'redeem',
-                routeParams,
-            }),
-        );
+    it.each(['deposit', 'withdraw'] as const)(
+        'uses the %s flow for the session and message-system key',
+        async flowType => {
+            await renderHookWithBasicProvider(() =>
+                useYieldFlowScreenBase({ flowType, routeParams }),
+            );
 
-        expect(useYieldSessionMock).toHaveBeenCalledWith(
-            expect.objectContaining({ flowType: 'redeem' }),
-        );
-        expect(useMessageSystemYieldMock).toHaveBeenCalledWith('withdraw', {
-            vaultContractAddress,
-        });
-    });
-
-    it('keeps the flow type as the message-system key for the deposit flow', async () => {
-        await renderHookWithBasicProvider(() =>
-            useYieldFlowScreenBase({ flowType: 'deposit', routeParams }),
-        );
-
-        expect(useMessageSystemYieldMock).toHaveBeenCalledWith('deposit', {
-            vaultContractAddress,
-        });
-    });
+            expect(useYieldSessionMock).toHaveBeenCalledWith(expect.objectContaining({ flowType }));
+            expect(useMessageSystemYieldMock).toHaveBeenCalledWith(flowType, {
+                vaultContractAddress,
+            });
+        },
+    );
 });

@@ -12,6 +12,7 @@ export type FeedbackCategory =
     | 'trade'
     | 'experimental'
     | 'feature'
+    | 'earn'
     | 'yield'
     | 'staking'
     | 'other';

@@ -5,14 +5,11 @@ import { fireEvent, screen } from '@testing-library/react';
 import { type DesktopAnalyticsDep } from '@suite/analytics';
 import { mockDesktopAnalytics } from '@suite/analytics/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
-import {
-    type FormState,
-    type PrecomposedTransactionFinal,
-    type TransactionReviewOutput,
-} from '@suite-common/wallet-types';
+import { type FormState, type TransactionReviewOutput } from '@suite-common/wallet-types';
 import { mockAccountToken, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { mock } from '@trezor/dependency-injection';
+import { type PrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices } from '@trezor/redux-utils';
 import { createDeferred } from '@trezor/utils';
 
@@ -23,6 +20,7 @@ import {
     type MockSuiteState,
     mockInitialAppState,
 } from '../../../../../../../mocks/mockInitialAppState';
+import { type TransactionReview } from '../utils';
 
 type RenderReviewParams = {
     txType?: 'yield';
@@ -53,6 +51,11 @@ const renderReview = ({ txType, tokenSymbol, outputs }: RenderReviewParams) => {
         hasCoinControlBeenOpened: false,
         selectedUtxos: [],
     };
+    const txInfoState = { precomposedTx, serializedTx: { tx: 'private-signed-tx', symbol } };
+    const review: TransactionReview =
+        txType === 'yield'
+            ? { source: 'yield', txInfoState }
+            : { source: 'send', txInfoState: { ...txInfoState, drafts: {} } };
     const analytics = mockDesktopAnalytics(mock<DesktopAnalyticsDep['analytics']['report']>());
     const { services } = createTestCompositionRoot<
         WithServices<DesktopAnalyticsDep>,
@@ -78,7 +81,7 @@ const renderReview = ({ txType, tokenSymbol, outputs }: RenderReviewParams) => {
             onSend={mock()}
             onCancel={mock()}
             handleTryAgain={mock()}
-            txInfoState={{ precomposedTx, serializedTx: { tx: 'private-signed-tx', symbol } }}
+            review={review}
             actionTranslation={{ id: 'SEND_TRANSACTION' }}
             hasTxReviewExpired={false}
             deadline={0}

@@ -4,10 +4,10 @@ import { type BottomSheetModalMethods } from '@gorhom/bottom-sheet/lib/typescrip
 
 import { TokenMetadataProvider, useTokenMetadataSources } from '@suite-common/token';
 import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol, asNetworkSymbol } from '@suite-common/wallet-config';
 import { BottomSheetModal, Button, HStack, Text, VStack } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import { TokenIcon, TokenName, TokenSymbol } from '@suite-native/tokens';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
 type TokenDetailBottomSheetProps = {
     bottomSheetRef: RefObject<BottomSheetModalMethods | null>;

@@ -8,11 +8,11 @@ import {
 import { bitcoinValidator } from './addressValidator/bitcoinAddressValidator';
 import { getAccountSyncInterval, getNetworkConfig } from './networkConfig';
 import {
-    type BitcoinSignVerifyDeps,
-    createBitcoinSignVerify,
-} from './signVerify/createBitcoinSignVerify';
+    type BitcoinSignTransactionDeps,
+    createBitcoinSignTransaction,
+} from './send/signBitcoinTransaction';
 
-export type BitcoinSuiteCommonNetworkModuleDeps = BitcoinSignVerifyDeps;
+export type BitcoinSuiteCommonNetworkModuleDeps = BitcoinSignTransactionDeps;
 
 export type BitcoinSuiteCommonNetworkModule = SuiteCommonNetworkModule;
 
@@ -24,5 +24,5 @@ export const createBitcoinSuiteCommonNetworkModule = (
         addressValidator: bitcoinValidator,
         getNetworkConfig,
         getAccountSyncInterval,
-        signVerify: createBitcoinSignVerify(deps),
+        signTransaction: createBitcoinSignTransaction(deps),
     });

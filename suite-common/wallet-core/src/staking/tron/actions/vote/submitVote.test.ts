@@ -3,14 +3,16 @@ import { captureException, withScope } from '@sentry/core';
 import { type AnalyticsDep, type AnalyticsSharedEvents } from '@suite-common/analytics';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { type TestCompositionStore, createTestCompositionRoot } from '@suite-common/test-utils';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import { mockAnalytics } from '@trezor/analytics-uploader/mocks';
+import { TrezorBlockchain } from '@trezor/blockchain-core';
 import TrezorConnect from '@trezor/connect';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices } from '@trezor/redux-utils';
 import { createDeferred } from '@trezor/utils';
 
 import { submitTronVoteThunk } from './submitVote';
+import { type NotifyEarnTransactionBroadcastThunkState } from '../../../../earn/earnTransactionsThunks';
 import { transactionsActions } from '../../../../transactions/transactionsActions';
 import {
     type AddFakePendingTronTxThunkState,
@@ -34,10 +36,12 @@ jest.mock('@trezor/connect', () => {
         default: {
             ...actual.default,
             tronComposeTransaction: jest.fn(),
-            pushTransaction: jest.fn(),
         },
     };
 });
+jest.mock('@trezor/blockchain-core', () => ({
+    TrezorBlockchain: { getInfo: jest.fn(), pushTransaction: jest.fn() },
+}));
 jest.mock('../../shared/reportTronVoteTxId', () => ({ reportTronVoteTxId: jest.fn() }));
 jest.mock('../../shared/signTronContract', () => ({ signTronContract: jest.fn() }));
 
@@ -60,7 +64,7 @@ const captureExceptionMock = jest.mocked(captureException);
 const reportTronVoteTxIdMock = jest.mocked(reportTronVoteTxId);
 const signTronContractMock = jest.mocked(signTronContract);
 const tronComposeTransactionMock = TrezorConnect.tronComposeTransaction as jest.Mock;
-const pushTransactionMock = TrezorConnect.pushTransaction as jest.Mock;
+const pushTransactionMock = TrezorBlockchain.pushTransaction as jest.Mock;
 const scope = { setTag: jest.fn(), setExtra: jest.fn(), setLevel: jest.fn() };
 
 const device = {
@@ -88,8 +92,11 @@ const buildAccount = (overrides?: Partial<Account>): Account =>
         ...overrides,
     }) as unknown as Account;
 
+type SubmitTronTestState = AddFakePendingTronTxThunkState &
+    NotifyEarnTransactionBroadcastThunkState;
+
 const initStore = () =>
-    createTestCompositionRoot<WithServices<AnalyticsDep>, AddFakePendingTronTxThunkState>({
+    createTestCompositionRoot<WithServices<AnalyticsDep>, SubmitTronTestState>({
         services: () => ({ analytics }),
         preloadedState: {
             wallet: {
@@ -102,7 +109,7 @@ const initStore = () =>
 const ALLOCATIONS = [{ address: REPRESENTATIVE_ADDRESS, count: 10 }];
 
 const submitVote = (
-    store: TestCompositionStore<AddFakePendingTronTxThunkState, WithServices<AnalyticsDep>>,
+    store: TestCompositionStore<SubmitTronTestState, WithServices<AnalyticsDep>>,
     account = buildAccount(),
     requestPushApproval = () => Promise.resolve(true),
 ) =>
@@ -117,7 +124,7 @@ const submitVote = (
     );
 
 const getSubmitFinishedActions = (
-    store: TestCompositionStore<AddFakePendingTronTxThunkState, WithServices<AnalyticsDep>>,
+    store: TestCompositionStore<SubmitTronTestState, WithServices<AnalyticsDep>>,
 ) => store.getActions().filter(tronStakeActions.submitFinished.match);
 
 beforeEach(() => {
@@ -387,13 +394,53 @@ describe('submitTronVoteThunk', () => {
     });
 });
 
+it('finishes a Tron unstake after transaction preparation rejects and permits a retry', async () => {
+    const actualSignTronContract = jest.requireActual<{
+        signTronContract: typeof signTronContract;
+    }>('../../shared/signTronContract').signTronContract;
+    const getBlockchainInfo = jest.spyOn(TrezorBlockchain, 'getInfo');
+    getBlockchainInfo.mockRejectedValueOnce(new Error('Backend account data'));
+    signTronContractMock.mockImplementationOnce(actualSignTronContract);
+    const store = initStore();
+    const requestPushApproval = jest.fn().mockResolvedValue(false);
+    const onSettled = jest.fn();
+    const unstake = () =>
+        submitTronUnstakeThunk({
+            account: buildAccount(),
+            device,
+            amount: '1',
+            resourceType: 'bandwidth',
+            requestPushApproval,
+            onSettled,
+        });
+
+    try {
+        await expect(store.dispatch(unstake()).unwrap()).resolves.toBeUndefined();
+        expect(getSubmitFinishedActions(store)).toEqual([
+            tronStakeActions.submitFinished({
+                accountKey: ACCOUNT_KEY,
+                flow: 'unstake',
+                error: { kind: 'sign-failed' },
+            }),
+        ]);
+        expect(onSettled).toHaveBeenCalledTimes(1);
+        expect(requestPushApproval).not.toHaveBeenCalled();
+        expect(pushTransactionMock).not.toHaveBeenCalled();
+
+        await expect(store.dispatch(unstake()).unwrap()).resolves.toBeUndefined();
+        expect(requestPushApproval).toHaveBeenCalledTimes(1);
+    } finally {
+        getBlockchainInfo.mockRestore();
+    }
+});
+
 describe('Tron signing cancellation analytics', () => {
     const submissions = [
         [
             'vote',
-            () =>
+            (account = buildAccount()) =>
                 submitTronVoteThunk({
-                    account: buildAccount(),
+                    account,
                     device,
                     flow: FLOW,
                     allocations: ALLOCATIONS,
@@ -402,9 +449,9 @@ describe('Tron signing cancellation analytics', () => {
         ],
         [
             'stake',
-            () =>
+            (account = buildAccount()) =>
                 submitTronFreezeThunk({
-                    account: buildAccount(),
+                    account,
                     device,
                     amount: '1',
                     resourceType: 'energy',
@@ -413,9 +460,9 @@ describe('Tron signing cancellation analytics', () => {
         ],
         [
             'unstake',
-            () =>
+            (account = buildAccount()) =>
                 submitTronUnstakeThunk({
-                    account: buildAccount(),
+                    account,
                     device,
                     amount: '1',
                     resourceType: 'bandwidth',
@@ -424,23 +471,43 @@ describe('Tron signing cancellation analytics', () => {
         ],
         [
             'claim',
-            () =>
+            (account = buildAccount()) =>
                 submitTronClaimThunk({
-                    account: buildAccount(),
+                    account,
                     device,
                     requestPushApproval: jest.fn(),
                 }),
         ],
         [
             'withdraw',
-            () =>
+            (account = buildAccount()) =>
                 submitTronWithdrawThunk({
-                    account: buildAccount(),
+                    account,
                     device,
                     requestPushApproval: jest.fn(),
                 }),
         ],
     ] as const;
+
+    it.each(submissions.filter(([flow]) => flow !== 'stake'))(
+        'blocks %s signing when bandwidth cannot be paid',
+        async (_, submit) => {
+            const account = buildAccount({ availableBalance: '0' });
+            if (account.networkType === 'tron' && account.misc.tronResources) {
+                account.misc.tronResources.availableFreeBandwidth = 0;
+            }
+            const store = initStore();
+
+            await store.dispatch(submit(account));
+
+            expect(signTronContractMock).not.toHaveBeenCalled();
+            expect(getSubmitFinishedActions(store)).toEqual([
+                expect.objectContaining({
+                    payload: expect.objectContaining({ error: { kind: 'compose-failed' } }),
+                }),
+            ]);
+        },
+    );
 
     it.each(submissions)('reports a signing cancellation once for %s', async (_, submit) => {
         signTronContractMock.mockResolvedValue({ error: { kind: 'cancelled' } });

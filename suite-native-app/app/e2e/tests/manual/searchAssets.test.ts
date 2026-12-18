@@ -9,7 +9,7 @@ describe.skip('Manual', () => {
             testCase: 'Search assets',
             prerequisites: ['An app with an account BTC already imported'],
             steps: [
-                'Navigate to My assets and click the search (🔍) icon',
+                'Navigate to Accounts and click the search (🔍) icon',
                 'Verify Search assets title and search field are rendered and cancel search via Cancel button',
                 'Open search again, enter text included in at least one account name and verify accounts are filtered',
             ],

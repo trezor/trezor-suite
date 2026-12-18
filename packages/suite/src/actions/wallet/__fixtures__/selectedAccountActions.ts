@@ -1,8 +1,8 @@
 import { routerLocationChange } from '@suite/router';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type SelectedAccountStatus, type WalletParams } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { type StaticSessionId } from '@trezor/connect';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { type DeepPartial } from '@trezor/type-utils';
 
 const DEVICE_STATE: StaticSessionId = '1stTestnetAddress@device_id:0';

@@ -1,10 +1,10 @@
-import { type WalletAccountTransaction } from '@suite-common/wallet-types';
 import {
     isFunctionSelectorMatchesSearch,
     isNativeDisplaySymbolSearch,
     isNativeTransferMatchesSearch,
     isTokenTransferMatchesSearch,
 } from '@suite-common/wallet-utils';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { BigNumber, typedObjectKeys } from '@trezor/utils';
 
 import { getTargetAmounts } from './getTargetAmounts';

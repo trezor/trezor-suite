@@ -8,139 +8,169 @@ import { hideBin } from 'yargs/helpers';
 
 import { getPrettierConfig } from './utils/getPrettierConfig';
 import { getWorkspacesList } from './utils/getWorkspacesList';
+import {
+    PlanTSConfigFileDeps,
+    PlannedFile,
+    ProjectReference,
+    TSConfig,
+    TSConfigPlan,
+    planTSConfigFile,
+} from './utils/planTSConfigFile';
+
+const rootPath = process.cwd();
+
+// Paths are written to the tsconfigs with forward slashes, regardless of the OS.
+const getRelativePath = (from: string, to: string) => path.relative(from, to).replaceAll('\\', '/');
+
+const getDisplayPath = (filePath: string) => getRelativePath(rootPath, filePath);
+
+const describeChange = ({
+    currentContent,
+    currentReferences,
+    nextReferences,
+}: PlannedFile): string => {
+    if (currentContent === null) {
+        return 'file is missing';
+    }
+
+    const currentPaths = currentReferences.map(reference => reference.path);
+    const nextPaths = nextReferences.map(reference => reference.path);
+    const missingPaths = nextPaths.filter(nextPath => !currentPaths.includes(nextPath));
+    const extraPaths = currentPaths.filter(currentPath => !nextPaths.includes(currentPath));
+    const changes = [
+        ...missingPaths.map(missingPath => `missing reference ${missingPath}`),
+        ...extraPaths.map(extraPath => `extra reference ${extraPath}`),
+    ];
+
+    return changes.length > 0 ? changes.join(', ') : 'order or formatting differs';
+};
 
 /**
+ * Plans the tsconfig.json (and tsconfig.lib.json, if present) of every workspace so that their
+ * project references match package.json#dependencies. The fix mode writes the planned files,
+ * the test mode only reports those that differ, so both modes always agree.
+ *
  * Example usage:
- *      yarn update-project-references --read-only 1 2 3 --test true
- *      yarn update-project-references --ignore *\/firmware
+ *      yarn update-project-references --test
+ *      yarn update-project-references --ignore "*\/firmware"
+ *
+ * Workspaces matching --ignore globs are skipped in both modes.
  */
 (async () => {
-    const { argv } = yargs(hideBin(process.argv))
-        .array('read-only')
-        .array('ignore')
-        .boolean('test') as any;
+    const argv = await yargs(hideBin(process.argv))
+        .option('ignore', { type: 'string', array: true, default: [] })
+        .option('test', {
+            type: 'boolean',
+            default: false,
+            describe: 'Report outdated files instead of writing them',
+        })
+        .strict()
+        .parseAsync();
 
-    const readOnlyGlobs: string[] = argv.readOnly || [];
-    const ignoreGlobs: string[] = argv.ignore || [];
-
-    const isTesting = argv.test || false;
+    const ignoreGlobs = argv.ignore;
+    const isTesting = argv.test;
 
     const prettierConfig = await getPrettierConfig();
+    const serializeConfig = (config: TSConfig) =>
+        prettier.format(JSON.stringify(config), prettierConfig);
 
-    const serializeConfig = (config: any, stringifySpaces?: number) => {
-        try {
-            return prettier.format(
-                JSON.stringify(config, null, stringifySpaces).replace(/\\\\/g, '/'),
-                prettierConfig,
-            );
-        } catch (error) {
-            console.error(error);
-            process.exit(1);
-        }
+    const planFileDeps: PlanTSConfigFileDeps = {
+        existsSync: fs.existsSync,
+        readFileSync: filePath => fs.readFileSync(filePath, 'utf8'),
+        serializeConfig,
     };
+    const plans: TSConfigPlan[] = [];
 
-    const parseTSConfigFile = (configPath: string) => {
-        try {
-            return fs.existsSync(configPath)
-                ? JSON.parse(fs.readFileSync(configPath).toString())
-                : null;
-        } catch {
-            console.error(chalk.bold.red('Error while parsing file: '), configPath);
-            process.exit(1);
-        }
-    };
+    const workspaces = Object.values(getWorkspacesList())
+        .filter(workspace => workspace.location !== '.')
+        .filter(workspace => !ignoreGlobs.some(glob => minimatch(workspace.location, glob)))
+        .toSorted((a, b) => a.location.localeCompare(b.location));
 
-    const isDiffInConfig = async (actualConfig: any[] = [], expectedConfig: any[] = []) =>
-        (await serializeConfig(actualConfig)) !== (await serializeConfig(expectedConfig));
+    // Planning is sequential, so that the files and errors are listed in a stable order.
+    for (const workspace of workspaces) {
+        const workspacePath = path.resolve(rootPath, workspace.location);
+        const references: ProjectReference[] = [];
 
-    const workspaces = getWorkspacesList();
-
-    // NOTE: Workspace keys must be sorted due to file systems being a part of the equation...
-    Object.entries(workspaces)
-        .sort(([a], [b]) => a.localeCompare(b))
-        .forEach(async ([_workspaceName, workspace]) => {
-            if (workspace.location === '.') {
-                // Skip root workspace
-                return;
-            }
-
-            if (ignoreGlobs.some((path: string) => minimatch(workspace.location, path))) {
-                return;
-            }
-
-            const workspacePath = path.resolve(process.cwd(), workspace.location);
-            const workspaceConfigPath = path.resolve(workspacePath, 'tsconfig.json');
-            const workspaceLibConfigPath = path.resolve(workspacePath, 'tsconfig.lib.json');
-
-            const defaultWorkspaceConfig = {
-                extends: path.relative(workspacePath, path.resolve(process.cwd(), 'tsconfig.json')),
-                compilerOptions: { outDir: './libDev' },
-                include: ['.'],
-            };
-
-            // parse tsconfig.json, which should exist, so if it doesn't, assign default config to have it created
-            const workspaceConfig =
-                parseTSConfigFile(workspaceConfigPath) ?? defaultWorkspaceConfig;
-
-            // parse tsconfig.lib.json, which may not exist, and shall not be created
-            const workspaceLibConfig = parseTSConfigFile(workspaceLibConfigPath);
-
-            // actual references of the workspace from parsed package.json (assigned later)
-            const nextWorkspaceReferences: Array<{ path: string }> = [];
-
-            Object.values(workspace.workspaceDependencies).forEach(dependencyLocation => {
-                const dependencyPath = path.resolve(process.cwd(), dependencyLocation);
-                const relativeDependencyPath = path.relative(workspacePath, dependencyPath);
-
-                if (relativeDependencyPath) {
-                    nextWorkspaceReferences.push({ path: relativeDependencyPath });
-                } else {
-                    console.warn(
-                        chalk.yellow(
-                            `${dependencyLocation} might be referencing itself in package.json#dependencies.`,
-                        ),
-                    );
-                }
-            });
-
-            const expectedReferences = nextWorkspaceReferences;
-            const expectedLibReferences = nextWorkspaceReferences.filter(
-                // Don't include reference to schema-utils due to issues with the @sinclair/typebox library
-                // When using a reference it results in incorrect imports
-                ({ path }) => path !== '../schema-utils',
+        Object.values(workspace.workspaceDependencies).forEach(dependencyLocation => {
+            const relativeDependencyPath = getRelativePath(
+                workspacePath,
+                path.resolve(rootPath, dependencyLocation),
             );
 
-            if (isTesting) {
-                const isConfigDiff = await isDiffInConfig(
-                    workspaceConfig.references,
-                    expectedReferences,
+            if (relativeDependencyPath) {
+                references.push({ path: relativeDependencyPath });
+            } else {
+                console.warn(
+                    chalk.yellow(
+                        `${dependencyLocation} might be referencing itself in package.json#dependencies.`,
+                    ),
                 );
-
-                const isConfigLibDiff =
-                    workspaceLibConfig !== null &&
-                    (await isDiffInConfig(workspaceLibConfig.references, expectedLibReferences));
-
-                if (isConfigDiff || isConfigLibDiff) {
-                    console.error(
-                        chalk.red(
-                            `TypeScript project references in ${workspace.location} are inconsistent with package.json#dependencies.`,
-                        ),
-                        chalk.red.bold(`Run "yarn update-project-references" to fix them.`),
-                    );
-                    process.exit(1);
-                }
-
-                return;
-            }
-
-            if (readOnlyGlobs.some((path: string) => minimatch(workspace.location, path))) return;
-
-            workspaceConfig.references = expectedReferences;
-            fs.writeFileSync(workspaceConfigPath, await serializeConfig(workspaceConfig));
-
-            if (workspaceLibConfig !== null) {
-                workspaceLibConfig.references = expectedLibReferences;
-                fs.writeFileSync(workspaceLibConfigPath, await serializeConfig(workspaceLibConfig));
             }
         });
+
+        // tsconfig.json must exist, so a missing one is planned from a default config.
+        const configPlan = await planTSConfigFile(
+            {
+                filePath: path.resolve(workspacePath, 'tsconfig.json'),
+                defaultConfig: {
+                    extends: getRelativePath(
+                        workspacePath,
+                        path.resolve(rootPath, 'tsconfig.json'),
+                    ),
+                    compilerOptions: { outDir: './libDev' },
+                    include: ['.'],
+                },
+                references,
+            },
+            planFileDeps,
+        );
+
+        // tsconfig.lib.json exists only in published packages, so a missing one is skipped.
+        const libConfigPlan = await planTSConfigFile(
+            {
+                filePath: path.resolve(workspacePath, 'tsconfig.lib.json'),
+                defaultConfig: null,
+                references: references.filter(
+                    // A reference to schema-utils results in incorrect imports from the
+                    // @sinclair/typebox library.
+                    reference => reference.path !== '../schema-utils',
+                ),
+            },
+            planFileDeps,
+        );
+
+        plans.push(configPlan, libConfigPlan);
+    }
+
+    const plannedFiles = plans.flatMap(plan => plan.files);
+    const unparsableFilePaths = plans.flatMap(plan => plan.unparsableFilePaths);
+    const outdatedFiles = plannedFiles.filter(file => file.currentContent !== file.nextContent);
+
+    if (isTesting) {
+        outdatedFiles.forEach(file => {
+            console.error(chalk.red(`${getDisplayPath(file.filePath)}: ${describeChange(file)}`));
+        });
+    } else {
+        outdatedFiles.forEach(file => {
+            fs.writeFileSync(file.filePath, file.nextContent);
+            console.log(`Updated ${getDisplayPath(file.filePath)}: ${describeChange(file)}`);
+        });
+    }
+
+    unparsableFilePaths.forEach(filePath =>
+        console.error(chalk.bold.red(`Error while parsing file: ${getDisplayPath(filePath)}`)),
+    );
+
+    if (isTesting && outdatedFiles.length > 0) {
+        console.error(
+            chalk.red(
+                `TypeScript project references in ${outdatedFiles.length} file(s) are inconsistent with package.json#dependencies.`,
+            ),
+            chalk.red.bold(`Run "yarn update-project-references" to fix them.`),
+        );
+    }
+
+    if (unparsableFilePaths.length > 0 || (isTesting && outdatedFiles.length > 0)) {
+        process.exit(1);
+    }
 })();

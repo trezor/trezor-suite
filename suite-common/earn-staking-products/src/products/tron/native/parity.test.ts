@@ -4,6 +4,7 @@ import {
     type StakingPosition,
     type StakingProductInfo,
     assertStakingPosition,
+    getStakingPositionRate,
 } from '@suite-common/earn-staking-common';
 import { mockStakingAccount } from '@suite-common/earn-staking-common/mocks';
 import {
@@ -80,22 +81,6 @@ const readPosition = async (account: StakingAccount): Promise<TronReading> => {
 const getTronStaking = (position: StakingPosition | null) =>
     position?.details?.kind === 'tron-staking' ? position.details : null;
 
-// getTronVotedApr: the APR of the rated representatives weighted by their votes.
-const getVotedApr = ({ position, productInfo }: TronReading): number | null => {
-    const ratedVotes = (position?.targets ?? []).flatMap(({ address, amount }) => {
-        const rate = productInfo.targets.find(target => target.address === address)?.rate;
-
-        return rate === undefined || rate === null ? [] : [{ rate, amount: new BigNumber(amount) }];
-    });
-
-    if (ratedVotes.length === 0) return null;
-
-    const totalVotes = BigNumber.sum(...ratedVotes.map(({ amount }) => amount));
-    const weightedRate = BigNumber.sum(...ratedVotes.map(({ rate, amount }) => amount.times(rate)));
-
-    return weightedRate.div(totalVotes).toNumber();
-};
-
 type LegacyReading = {
     hasStaking: boolean;
     isStakePending: boolean;
@@ -132,7 +117,7 @@ const toLegacyReading = ({ account, reading }: ToLegacyReadingParams): LegacyRea
         isStakePending: isPositive(pending),
         isStakeConfirming:
             position?.pendingTransactions.some(({ operation }) => operation === 'stake') ?? false,
-        apy: getVotedApr(reading) ?? productInfo.rate,
+        apy: getStakingPositionRate({ position, productInfo }),
         staked: fromSun(staked),
         unstakable: fromSun(staked),
         rewards: fromSun(balances?.rewards ?? '0'),
@@ -446,6 +431,12 @@ describe('tron curated product parity with the P0.1 snapshots', () => {
             expect(toLegacyReading({ account, reading })).toEqual(expected);
             expect(toLegacyDetailsReading(reading)).toEqual(expectedDetails);
             expect(toLegacyUtilsReading(reading)).toEqual(expectedUtils);
+
+            if (expected.hasStaking) {
+                expect(reading.position).toMatchObject({ activations: [] });
+            } else {
+                expect(reading.position).toBeNull();
+            }
         },
     );
 
@@ -528,12 +519,6 @@ describe('tron curated product parity with the P0.1 snapshots', () => {
     });
 
     describe('read-side contract additions', () => {
-        it.each(SCENARIOS)('$scenario has no activations', async ({ scenario }) => {
-            const { position } = await readPosition(mockTronStakingAccount(scenario));
-
-            expect(position?.activations ?? []).toEqual([]);
-        });
-
         // isTronClaimSupported: WithdrawBalanceContract needs firmware 2.12.2.
         it('pays claimable rewards and gates the claim on firmware', () => {
             expect({

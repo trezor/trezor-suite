@@ -13,6 +13,7 @@ import {
 } from '@suite-native/navigation';
 import { eth1NormalAccount, mercuryoFixedWorstQuote } from '@suite-native/trading-fixtures';
 import { type TradingRootState } from '@suite-native/trading-state';
+import { FEE_SELECTOR_ROW_TEST_ID } from '@suite-native/transaction-management';
 
 import { TradingExchangeRevokeScreen } from './TradingExchangeRevokeScreen';
 import { REVOKE_CONTINUE_BUTTON_TEST_ID } from '../components/exchange/Approval/ApprovalButton';
@@ -136,18 +137,22 @@ describe('TradingExchangeRevokeScreen', () => {
         );
     });
 
-    it('should render the revoke screen with quote details', async () => {
-        const { getByText } = await renderScreen();
+    it('should render a standalone revoke as a single step', async () => {
+        const { getByTestId, queryByTestId, queryByText } = await renderScreen();
 
-        expect(getByText('ETH Account #1')).toBeOnTheScreen();
-        expect(getByText('Mercuryo')).toBeOnTheScreen();
+        expect(getByTestId('@step-cards/current')).toHaveTextContent(
+            getTranslation('moduleTrading.tradingExchangeFlowScreen.revokeStep.title') +
+                getTranslation('moduleTrading.tradingExchangeFlowScreen.revokeStep.description', {
+                    symbol: 'USDC',
+                }),
+            { exact: false },
+        );
+        expect(getByTestId('ExchangeApproval/LimitRevoke')).toBeOnTheScreen();
+        expect(getByTestId(FEE_SELECTOR_ROW_TEST_ID)).toBeOnTheScreen();
+        expect(queryByTestId('@step-cards/finished')).toBeNull();
+        expect(queryByTestId('@step-cards/next')).toBeNull();
+        expect(queryByText('ETH Account #1')).toBeNull();
         expect(errorSpy).not.toHaveBeenCalled();
-    });
-
-    it('should display provider information correctly', async () => {
-        const { getByText } = await renderScreen();
-
-        expect(getByText('Mercuryo')).toBeOnTheScreen();
     });
 
     it('should render continue button', async () => {
@@ -180,7 +185,7 @@ describe('TradingExchangeRevokeScreen', () => {
         ).toBeOnTheScreen();
         expect(queryByText(getTranslation('generic.buttons.continue'))).toBeNull();
         expect(errorSpy).toHaveBeenCalledTimes(1);
-        expect(errorSpy).toHaveBeenCalledWith('No quote to revoke approval');
+        expect(errorSpy).toHaveBeenCalledWith('No quote to confirm approval');
     });
 
     it.each(['GO_BACK', 'POP'])('should clear selected quote on %s', async actionType => {
@@ -199,14 +204,57 @@ describe('TradingExchangeRevokeScreen', () => {
         ]);
     });
 
-    it('should render low limit info alert when shouldIncreaseLimit is true', async () => {
-        const { getByText } = await renderScreen({ shouldIncreaseLimit: true });
+    it.each([{}, { shouldIncreaseLimit: true }])(
+        'should render alert when no account is selected for %o',
+        async params => {
+            store.dispatch(tradingExchangeActions.setTradingAccountKey(undefined));
 
-        expect(
-            getByText(
-                getTranslation('moduleTrading.tradingExchangeRevokeScreen.lowLimitInfoAlert'),
-            ),
-        ).toBeOnTheScreen();
+            const { getByText, queryByTestId } = await renderScreen(params);
+
+            expect(
+                getByText(
+                    getTranslation('moduleTrading.tradingExchangeRevokeScreen.revokeErrorAlert'),
+                ),
+            ).toBeOnTheScreen();
+            expect(queryByTestId('@step-cards/current')).toBeNull();
+            expect(errorSpy).toHaveBeenCalledWith(
+                'No account selected for exchange revoke details',
+            );
+        },
+    );
+
+    describe('when shouldIncreaseLimit is true', () => {
+        it('should render the revoke as the first step with the approval and swap as next steps', async () => {
+            const { getByText, getByTestId, getAllByTestId, queryByText, queryByTestId } =
+                await renderScreen({ shouldIncreaseLimit: true });
+
+            expect(
+                getByText(
+                    getTranslation('moduleTrading.tradingExchangeFlowScreen.revokeStep.title'),
+                ),
+            ).toBeOnTheScreen();
+            expect(getByTestId('ExchangeApproval/LimitRevoke')).toBeOnTheScreen();
+            expect(getByTestId(FEE_SELECTOR_ROW_TEST_ID)).toBeOnTheScreen();
+            expect(queryByText('ETH Account #1')).toBeNull();
+            expect(queryByText('Mercuryo')).toBeNull();
+            expect(queryByTestId('@step-cards/finished')).toBeNull();
+
+            const nextStepCards = getAllByTestId('@step-cards/next');
+            expect(nextStepCards).toHaveLength(2);
+            expect(nextStepCards[0]).toHaveTextContent(
+                getTranslation('stepCards.stepper', { stepNumber: 2, stepCount: 3 }) +
+                    getTranslation(
+                        'moduleTrading.tradingExchangeFlowScreen.approveStep.nextStepTitle',
+                    ),
+            );
+            expect(nextStepCards[1]).toHaveTextContent(
+                getTranslation('stepCards.stepper', { stepNumber: 3, stepCount: 3 }) +
+                    getTranslation(
+                        'moduleTrading.tradingExchangeFlowScreen.swapStep.nextStepTitle',
+                    ),
+                { exact: false },
+            );
+        });
     });
 
     describe('analytics', () => {

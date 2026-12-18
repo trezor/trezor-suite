@@ -1,11 +1,15 @@
 import { events } from '@suite-common/analytics';
 import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
 import {
+    type FetchAndUpdateAccountThunkDeps,
+    type FetchAndUpdateAccountThunkState,
     type ResolveSolanaStakingContextState,
     WALLET_SDK_SOURCE_MOBILE,
     type WalletSettingsRootState,
     applySolanaStakingSignature,
+    fetchAndUpdateAccountThunk,
     isEarnSigningCancelled,
+    isSolanaStakingBalanceChangedErrorCode,
     prepareSolanaStakingSignContext,
     selectAddressDisplayType,
     sendFormActions,
@@ -14,11 +18,11 @@ import {
     type AccountKey,
     AddressDisplayOptions,
     type BaseStakeType,
-    type PrecomposedTransactionFinal,
 } from '@suite-common/wallet-types';
 import { type NativeAnalyticsDep } from '@suite-native/analytics';
 import { requestPrioritizedDeviceAccess } from '@suite-native/device-mutex';
 import TrezorConnect from '@trezor/connect';
+import { type PrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
 
 import { EARN_MODULE_PREFIX } from '../../constants';
@@ -28,9 +32,11 @@ const SIGN_LOG_PREFIX = 'signSolanaStakingTransactionThunk';
 
 export type SignSolanaStakingTransactionThunkState = ResolveSolanaStakingContextState &
     DeviceRootState &
-    WalletSettingsRootState;
+    WalletSettingsRootState &
+    FetchAndUpdateAccountThunkState;
 
-type SignSolanaStakingTransactionThunkDeps = WithServices<NativeAnalyticsDep>;
+export type SignSolanaStakingTransactionThunkDeps = WithServices<NativeAnalyticsDep> &
+    FetchAndUpdateAccountThunkDeps;
 
 export const signSolanaStakingTransactionThunk = createThunk<
     void,
@@ -57,7 +63,18 @@ export const signSolanaStakingTransactionThunk = createThunk<
                 precomposedTransaction,
                 source: WALLET_SDK_SOURCE_MOBILE,
             });
-            if (!prepared.ok) return rejectWithValue(prepared.error);
+            if (!prepared.ok) {
+                if (!isSolanaStakingBalanceChangedErrorCode(prepared.preparationErrorCode)) {
+                    return rejectWithValue({ error: 'stake-preparation-failed' });
+                }
+
+                await dispatch(fetchAndUpdateAccountThunk({ accountKey, forceFullRefresh: true }));
+
+                return rejectWithValue({
+                    error: 'stake-live-state-invalid',
+                    message: prepared.error.message ?? '',
+                });
+            }
 
             const { account, txData, formState } = prepared.context;
 

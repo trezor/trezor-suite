@@ -11,13 +11,15 @@ import {
     selectCurrentFiatRatesByFiatRateKeys,
     sumEarnFiatValuations,
 } from '@suite-common/wallet-core';
-import type { CryptoBaseCurrencyPair, TickerId } from '@suite-common/wallet-types';
+import type { CryptoBaseCurrencyPair } from '@suite-common/wallet-types';
 import { getFiatRateKey } from '@suite-common/wallet-utils';
+import type { NetworkSymbol } from '@trezor/network-module-types';
 import {
     createWeakMapSelector,
     returnStableArrayIfEmpty,
     weakMapMemoize,
 } from '@trezor/redux-utils';
+import { weakRefMemoize } from '@trezor/utils';
 
 import {
     type StakingDeviceRootState,
@@ -29,12 +31,16 @@ export type StakingFiatRootState = StakingDeviceRootState &
     FiatRatesRootState &
     WalletSettingsRootState;
 
-const createStableFiatPosition = weakMapMemoize(
+const createStableFiatPosition = weakRefMemoize(
     (
-        tickerId: TickerId,
+        networkSymbol: NetworkSymbol,
         fiatRateKey: CryptoBaseCurrencyPair,
         balance: string,
-    ): EarnFiatPosition => ({ tickerId, fiatRateKey, balance }),
+    ): EarnFiatPosition => ({
+        tickerId: createStableTickerId(networkSymbol),
+        fiatRateKey,
+        balance,
+    }),
 );
 
 const createStableFiatPositions = weakMapMemoize((...positions: EarnFiatPosition[]) => positions);
@@ -46,7 +52,7 @@ export const selectDeviceStakingFiatPositions = createWeakMapSelector(
             createStableFiatPositions(
                 ...entries.map(({ position, descriptor: { networkSymbol } }) =>
                     createStableFiatPosition(
-                        createStableTickerId(networkSymbol),
+                        networkSymbol,
                         getFiatRateKey(networkSymbol, baseCurrency),
                         formatStakingAmount({
                             amount: getStakingPositionAmount(position),

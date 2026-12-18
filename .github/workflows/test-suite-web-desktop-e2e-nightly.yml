@@ -48,8 +48,30 @@ jobs:
       lighthouse: ${{ vars.E2E_NIGHTLY_LIGHTHOUSE != 'false' && 'true' || 'false' }}
     secrets:
       currents-record-key: ${{ secrets.CURRENTS_RECORD_KEY }}
-      e2e-passphrase: ${{ secrets.E2E_TEST_PASSPHRASE }}
-      e2e-passphrase-live: ${{ secrets.E2E_TEST_PASSPHRASE_LIVE }}
+      E2E_TEST_PASSPHRASE: ${{ secrets.E2E_TEST_PASSPHRASE }}
+      E2E_TEST_MNEMONIC: ${{ secrets.E2E_TEST_MNEMONIC }}
+      E2E_TEST_PASSPHRASE_LIVE: ${{ secrets.E2E_TEST_PASSPHRASE_LIVE }}
+
+  # The @perf tests again without Lighthouse: the baseline pull requests are compared against has
+  # to be measured the way they measure, and tracing inflates in-page numbers. With Lighthouse off the
+  # main desktop job already measures them untraced.
+  run-e2e-suite-desktop-perf-tests:
+    if: github.repository == 'trezor/trezor-suite' && vars.E2E_NIGHTLY_LIGHTHOUSE != 'false'
+    needs:
+      - build-app
+    uses: ./.github/workflows/template-suite-run-e2e.yml
+    with:
+      target: "desktop"
+      pw-config: "./playwright-config/playwright-desktop-nightly-perf.config.ts"
+      test-group: "perf"
+      fail-fast: "false"
+      currents-project-id: "4ytF0E"
+      # Its own build id: machines sharing one draw from the same orchestration queue.
+      currents-ci-build-id: "nightly-desktop-perf-run-${{ github.run_id }}-${{ github.run_attempt }}"
+      download-artifact-name: "desktop-app-build-e2e"
+      lighthouse: "false"
+    secrets:
+      currents-record-key: ${{ secrets.CURRENTS_RECORD_KEY }}
 
   run-e2e-suite-desktop-windows-tests:
     if: github.repository == 'trezor/trezor-suite'
@@ -61,7 +83,6 @@ jobs:
       currents-ci-build-id: "nightly-windows-run-${{ github.run_id }}-${{ github.run_attempt }}"
     secrets:
       currents-record-key: ${{ secrets.CURRENTS_RECORD_KEY }}
-      e2e-passphrase: ${{ secrets.E2E_TEST_PASSPHRASE }}
 
   # ── Web ────────────────────────────────────────────────────────────────────
 
@@ -102,8 +123,9 @@ jobs:
       download-artifact-name: "connect-explorer-webextension-dev.suite.sldev.cz"
     secrets:
       currents-record-key: ${{ secrets.CURRENTS_RECORD_KEY }}
-      e2e-passphrase: ${{ secrets.E2E_TEST_PASSPHRASE }}
-      e2e-passphrase-live: ${{ secrets.E2E_TEST_PASSPHRASE_LIVE }}
+      E2E_TEST_PASSPHRASE: ${{ secrets.E2E_TEST_PASSPHRASE }}
+      E2E_TEST_MNEMONIC: ${{ secrets.E2E_TEST_MNEMONIC }}
+      E2E_TEST_PASSPHRASE_LIVE: ${{ secrets.E2E_TEST_PASSPHRASE_LIVE }}
 
   build-and-publish-coverage-map:
     if: ${{ !cancelled() && github.repository == 'trezor/trezor-suite' && github.ref == 'refs/heads/develop' && needs.run-e2e-suite-web-tests.result != 'skipped' }}
@@ -123,7 +145,7 @@ jobs:
           aws-region: "eu-central-1"
 
       - name: Setup Node.js
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v6
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v6
         with:
           node-version-file: ".nvmrc"
 
@@ -131,7 +153,7 @@ jobs:
         uses: ./.github/actions/restore-yarn-cache
 
       - name: Install SafeDep PMG
-        uses: safedep/pmg@961499c36c98afbafec10a257ff27fb464073c86 # v0.30.0
+        uses: safedep/pmg@ee9c6ccfb8c7cc31280fb91f1fa5031ec1c6ff18 # v0.34.0
         continue-on-error: true
         with:
           version: v0.32.0
@@ -141,7 +163,7 @@ jobs:
         run: yarn workspaces focus @trezor/e2e-utils
 
       - name: Download per-test coverage map artifacts
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           pattern: coverage-map-group-*
           merge-multiple: true
@@ -176,6 +198,7 @@ jobs:
     if: ${{ !cancelled() && github.repository == 'trezor/trezor-suite' && (contains(needs.*.result, 'success') || contains(needs.*.result, 'failure')) }}
     needs:
       - run-e2e-suite-desktop-tests
+      - run-e2e-suite-desktop-perf-tests
       - run-e2e-suite-web-tests
     permissions:
       id-token: write # to assume the dev-deploy role

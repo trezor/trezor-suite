@@ -34,18 +34,138 @@ export {
 } from './calldata/clearSigningSwap';
 
 export {
-    createSignEthereumMessage,
-    injectSignEthereumMessage,
-    type SignEthereumMessage,
-    type SignEthereumMessageDep,
-    type SignEthereumMessageDeps,
-    type SignEthereumMessageParams,
-} from './signVerify/createSignEthereumMessage';
+    createEthereumSign,
+    type EthereumSign,
+    type EthereumSignContext,
+    type EthereumSignDep,
+    type EthereumSignDeps,
+    type EthereumSignParams,
+    type EthereumSignResult,
+} from './signVerify/createEthereumSign';
 export {
-    createVerifyEthereumMessage,
-    injectVerifyEthereumMessage,
-    type VerifyEthereumMessage,
-    type VerifyEthereumMessageDep,
-    type VerifyEthereumMessageDeps,
-    type VerifyEthereumMessageParams,
-} from './signVerify/createVerifyEthereumMessage';
+    createEthereumVerify,
+    type EthereumVerify,
+    type EthereumVerifyContext,
+    type EthereumVerifyDep,
+    type EthereumVerifyDeps,
+    type EthereumVerifyParams,
+    type EthereumVerifyResult,
+} from './signVerify/createEthereumVerify';
+export { ethereumValidator } from './addressValidator/ethereumAddressValidator';
+export {
+    type EvmNonceInfo,
+    getEvmNonceInfo,
+    getEvmNonceInfoFromConfirmedNonce,
+    getOwnEvmNonceSets,
+    isSignedByAccount,
+} from './send/evmNonce';
+export {
+    type ResolveEthereumNonce,
+    type ResolveEthereumNonceDeps,
+    type ResolveEthereumNonceParams,
+    type ResolveEthereumNonceResult,
+    createResolveEthereumNonce,
+} from './send/resolveEthereumNonce';
+export {
+    fromBigInt,
+    fromEther,
+    fromGwei,
+    fromHex,
+    fromIntegerString,
+    fromWei,
+} from './ethConverter';
+export type { DecimalString, Ether, Gwei, HexString, IntegerString, Wei } from './ethereumUnits';
+export {
+    type EvmApprovalPurpose,
+    type EvmTransactionPurpose,
+    ensureHexPrefix,
+    getEffectiveGasPrice,
+    getErc20ApproveSpender,
+    getEvmTransactionPurpose,
+    getEvmTransactionTextSignature,
+    getNativeWrapTxKind,
+    getPrecomposedTxWithAccountToken,
+    getUnwrapAmountByEthereumDataHex,
+    getWalletEvmTransactionPurpose,
+    getWrappedNativeTxTarget,
+    hasEip1559MaxPriorityFee,
+    isEip1559,
+    isEvmApprovalTx,
+    isEvmApprovalTxByTextSignature,
+    isEvmYieldTxByTextSignature,
+    isUnwrapNativeTx,
+    isWrapNativeTx,
+    isYieldVaultTx,
+    padLeftEven,
+    sanitizeHex,
+    strip,
+} from './ethUtils';
+export {
+    EARN_YIELD_CLAIM_PROVIDER,
+    getEarnYieldClaimContractAddress,
+    isEarnYieldClaimSupported,
+} from './earnRewardsProvider';
+export {
+    ETH_NETWORK_ADDRESSES,
+    type EthNetworkAddresses,
+} from './staking/ethereumNetworkAddresses';
+export {
+    type EthereumStakingLiveStateReason,
+    type EthereumStakingLiveStateValidation,
+    type EthereumStakingPoolLiveState,
+    buildClaimWithdrawRequestData,
+    buildStakeData,
+    buildUnstakeData,
+    claimWithdrawRequest,
+    getAdjustedGasLimitConsumption,
+    getChangedInternalTx,
+    getEthNetworkForWalletSdk,
+    getEthereumStakingAddressByType,
+    getEthereumStakingLiveStateErrorMessage,
+    getInstantStakeType,
+    getStakeFormsDefaultValues,
+    getStakeTxGasLimit,
+    getUnstakeAmountFromCalldata,
+    prepareClaimEthTx,
+    prepareStakeEthTx,
+    prepareUnstakeEthTx,
+    simulateUnstake,
+    stake,
+    transformTx,
+    unstake,
+    validateEthereumClaimLiveState,
+    validateEthereumUnstakeLiveState,
+    verifyEthereumStakingCalldata,
+    verifyEthereumStakingLiveState,
+} from './staking/ethereumStaking';
+export {
+    MAX_ETH_AMOUNT_FOR_STAKING,
+    MIN_ETH_AMOUNT_FOR_STAKING,
+    MIN_ETH_BALANCE_FOR_STAKING,
+    MIN_ETH_FOR_WITHDRAWALS,
+    MIN_THOD_AMOUNT_FOR_STAKING,
+    MIN_THOD_BALANCE_FOR_STAKING,
+    STAKE_GAS_LIMIT_RESERVE,
+    UNSTAKE_INTERCHANGES,
+} from './staking/ethereumStakingConstants';
+export {
+    getSignatureByEthereumDataHex,
+    getTxStakeNameByDataHex,
+    getUnstakeAmountByEthereumDataHex,
+    isClaimTx,
+    isStakeTx,
+    isStakeTypeTx,
+    isSupportedEthStakingNetworkSymbol,
+    isUnstakeTx,
+    signatureToStakeTypeMap,
+} from './staking/ethereumStakingUtils';
+export type {
+    EthNetwork,
+    GetStakeFormsDefaultValuesParams,
+    GetStakeTxGasLimitParams,
+    PrepareClaimEthTxParams,
+    PrepareStakeEthTxParams,
+    PrepareUnstakeEthTxParams,
+    StakeTxBaseArgs,
+    VerifyEthereumStakingLiveStateParams,
+} from './staking/types';

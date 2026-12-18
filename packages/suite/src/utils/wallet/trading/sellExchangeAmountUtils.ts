@@ -1,9 +1,9 @@
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import {
     asAmountUnit,
     getCryptoAmountWithReserve,
     unitsToSubunits,
 } from '@suite-common/wallet-utils';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
 type CalcRatioAmountParams = {

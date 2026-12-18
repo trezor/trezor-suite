@@ -1,17 +1,18 @@
 import { getFiatRatesForTimestamps } from '@suite-common/fiat-services';
 import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol, isNetworkSymbol } from '@suite-common/wallet-config';
+import { isNetworkSymbol } from '@suite-common/wallet-config';
 import {
     type CryptoBaseCurrencyPair,
     type RatesByTimestamps,
     type TickerId,
     type TickerResult,
     type Timestamp,
-    type WalletAccountTransaction,
     asCryptoBaseCurrencyCode,
     asTimestamp,
 } from '@suite-common/wallet-types';
 import type { BaseCurrencyCode } from '@trezor/blockchain-link-types';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { typedObjectKeys, unique } from '@trezor/utils';
 
 const ONE_HOUR_IN_SECONDS = 60 * 60;

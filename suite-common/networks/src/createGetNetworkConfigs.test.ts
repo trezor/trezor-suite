@@ -1,6 +1,6 @@
 import { createMockDeps } from '@trezor/dependency-injection';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
-import { type NetworkSymbol, asNetworkSymbol } from './NetworkModules';
 import { type GetNetworkConfigsDeps, createGetNetworkConfigs } from './createGetNetworkConfigs';
 import { getMockNetworkMetadata, mockNetworkMetadata } from '../mocks/mockNetworkMetadata';
 

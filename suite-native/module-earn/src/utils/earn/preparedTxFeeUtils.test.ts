@@ -1,5 +1,5 @@
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type FeeInfo, type FormState } from '@suite-common/wallet-types';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import {
     buildPreparedTxFeeDraftState,

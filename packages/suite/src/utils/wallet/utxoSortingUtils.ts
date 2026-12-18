@@ -1,5 +1,6 @@
-import { type UtxoSorting, type WalletAccountTransaction } from '@suite-common/wallet-types';
+import { type UtxoSorting } from '@suite-common/wallet-types';
 import type { AccountUtxo } from '@trezor/connect';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { BigNumber } from '@trezor/utils';
 
 type UtxoSortingFunction = (a: AccountUtxo, b: AccountUtxo) => number;

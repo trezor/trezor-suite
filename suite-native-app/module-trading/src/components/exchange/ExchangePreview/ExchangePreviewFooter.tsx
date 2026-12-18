@@ -13,13 +13,18 @@ import { useCloseTradingFlow } from '../../../hooks/general/useCloseTradingFlow'
 
 export type ExchangePreviewFooterProps = {
     isContinueDisabled: boolean;
+    isContinueLoading?: boolean;
     onSignTransactionNavigation: () => void;
 };
 
 const BACK_TO_TRADE_FORM_BUTTON_TEST_ID = '@trading/exchange-preview/back-to-form-button';
 
 export const ExchangePreviewFooter = memo(
-    ({ isContinueDisabled, onSignTransactionNavigation }: ExchangePreviewFooterProps) => {
+    ({
+        isContinueDisabled,
+        isContinueLoading = false,
+        onSignTransactionNavigation,
+    }: ExchangePreviewFooterProps) => {
         const closeTradingFlow = useCloseTradingFlow();
         const reportToAnalytics = useExchangeAnalyticsStepReport('transaction-preview');
 
@@ -49,6 +54,7 @@ export const ExchangePreviewFooter = memo(
         return (
             <ExchangePreviewContinueButton
                 isDisabled={isContinueDisabled}
+                isLoading={isContinueLoading}
                 onSignTransactionNavigation={onSignTransactionNavigation}
             />
         );

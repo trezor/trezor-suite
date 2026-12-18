@@ -11,7 +11,6 @@ import {
     selectDeepCopyOfFormDraft,
     selectFormDraftKeys,
 } from '@suite-common/wallet-core';
-import type { Output } from '@suite-common/wallet-types';
 import {
     convertAmountSubunitsToUnits,
     convertAmountUnitsToSubunits,
@@ -20,6 +19,7 @@ import {
     parseFormDraftKey,
 } from '@suite-common/wallet-utils';
 import { PROTO } from '@trezor/connect';
+import type { Output } from '@trezor/network-module-suite-common-types';
 import { type WithServices } from '@trezor/redux-utils';
 
 import { submitRequestForm as envSubmitRequestForm } from '#src/utils/suite/env';

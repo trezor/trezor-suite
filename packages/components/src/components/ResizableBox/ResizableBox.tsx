@@ -54,12 +54,6 @@ type ResizerHandlersProps = {
 
 type ResizersProps = TransientProps<AllowedResizableBoxFrameProps> &
     ResizerHandlersProps & {
-        $width?: number;
-        $minWidth?: number;
-        $maxWidth?: number;
-        $height?: number;
-        $minHeight?: number;
-        $maxHeight?: number;
         $isResizing?: boolean;
     };
 
@@ -81,12 +75,6 @@ const getPageCoords = (e: ResizePointerEvent) => {
 };
 
 const Resizers = styled.div<ResizersProps>`
-    width: ${({ $width }) => ($width ? `${$width}px` : 'auto')};
-    min-width: ${({ $minWidth }) => ($minWidth ? `${$minWidth}px` : 'auto')};
-    max-width: ${({ $maxWidth }) => ($maxWidth ? `${$maxWidth}px` : '100%')};
-    height: ${({ $height }) => ($height ? `${$height}px` : 'auto')};
-    min-height: ${({ $minHeight }) => ($minHeight ? `${$minHeight}px` : 'auto')};
-    max-height: ${({ $maxHeight }) => ($maxHeight ? `${$maxHeight}px` : '100%')};
     box-sizing: border-box;
     position: relative;
     ${({ $isResizing }) =>
@@ -195,7 +183,9 @@ const RightHandler = styled.div<ResizerHandlersProps>(
 const Child = styled(Resizers)`
     position: relative;
     width: 100%;
+    max-width: 100%;
     height: 100%;
+    max-height: 100%;
 `;
 
 const ensureMinimalSize = (size: number): number =>
@@ -500,12 +490,14 @@ export const ResizableBox = ({
     return (
         <Resizers
             data-component="ResizableBox"
-            $width={collapse ? minWidth : effectiveWidth}
-            $minWidth={minWidth}
-            $maxWidth={maxWidth}
-            $height={showTop || showBottom ? heightState : undefined}
-            $minHeight={minHeight}
-            $maxHeight={maxHeight}
+            style={{
+                width: (collapse ? minWidth : effectiveWidth) || 'auto',
+                minWidth: minWidth || 'auto',
+                maxWidth: maxWidth || '100%',
+                height: (showTop || showBottom) && heightState ? heightState : 'auto',
+                minHeight: minHeight || 'auto',
+                maxHeight: maxHeight || '100%',
+            }}
             ref={resizableBoxRef}
             $highlightDirection={highlightDirection}
             $isResizing={isResizing}

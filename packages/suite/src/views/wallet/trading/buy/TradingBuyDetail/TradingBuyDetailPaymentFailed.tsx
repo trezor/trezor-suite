@@ -1,7 +1,7 @@
 import { type BuyProviderInfo, type BuyTrade } from 'invity-api';
 
 import { Translation } from '@suite/intl';
-import { gotoThunk } from '@suite/router';
+import { leaveTradingFlowThunk } from '@suite/trading';
 import { tradingThunks } from '@suite-common/trading';
 import { Button, Illustration } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
@@ -23,7 +23,11 @@ export const TradingBuyDetailPaymentFailed = ({
 
     const handleClick = () => {
         dispatch(tradingThunks.clearQuotesAndParamsByTradingTypeThunk({ tradingType: 'buy' }));
-        dispatch(gotoThunk({ routeName: 'wallet-trading-buy' }));
+        dispatch(
+            leaveTradingFlowThunk({
+                fallback: { routeName: 'wallet-trading-buy' },
+            }),
+        );
     };
 
     return (

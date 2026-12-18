@@ -5,7 +5,6 @@ import { type UnknownAction, combineReducers } from '@reduxjs/toolkit';
 
 import { selectSelectedDevice } from '@suite-common/device';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     feesActions,
     feesReducer,
@@ -26,6 +25,7 @@ import {
 } from '@suite-native/test-utils-store';
 import { prepareSendFormReducer } from '@suite-native/transaction-management';
 import TrezorConnect from '@trezor/connect';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 import { createDeferred } from '@trezor/utils';
 
@@ -35,14 +35,14 @@ import { type useEarnTransactionReview } from '../../hooks/earn/useEarnTransacti
 import { useYieldWithdrawFees } from '../../hooks/yield/useYieldWithdrawFees';
 import { useYieldWithdrawReview } from '../../hooks/yield/useYieldWithdrawReview';
 
+const eth = asNetworkSymbol('eth');
 const mockData = mockResolvedYieldFlowData({
     account: mockWalletAccount({
-        symbol: asNetworkSymbol('eth'),
+        symbol: eth,
         availableBalance: '1000000000000000000',
     }),
 });
 const mockNavigation = { navigate: jest.fn(), replace: jest.fn(), goBack: jest.fn() };
-let mockFlowType: 'withdraw' | 'redeem' = 'withdraw';
 let mockSignAction: Parameters<typeof useEarnTransactionReview>[0]['signAction'];
 const unsignedTransaction = JSON.stringify({
     from: '0x1111111111111111111111111111111111111111',
@@ -66,7 +66,7 @@ const feeInfo: FeeInfo = {
 jest.mock('@react-navigation/native', () => ({
     ...jest.requireActual('@react-navigation/native'),
     useNavigation: () => mockNavigation,
-    useRoute: () => ({ params: { withdrawFlowType: mockFlowType } }),
+    useRoute: () => ({ params: {} }),
 }));
 jest.mock('@suite-common/device', () => ({
     ...jest.requireActual('@suite-common/device'),
@@ -106,11 +106,10 @@ jest.mock('../../components/yield/YieldWithdrawReviewContent', () => ({
     },
 }));
 
-describe.each(['withdraw', 'redeem'] as const)('%s Review fee snapshot', flowType => {
+describe.each(['withdraw', 'redeem'] as const)('%s Review fee snapshot', operation => {
     beforeEach(() => {
         jest.useFakeTimers();
         jest.clearAllMocks();
-        mockFlowType = flowType;
         jest.mocked(selectSelectedDevice).mockReturnValue(
             mockSuiteDevice({}, { major_version: 2, minor_version: 13, patch_version: 0 }),
         );
@@ -126,7 +125,9 @@ describe.each(['withdraw', 'redeem'] as const)('%s Review fee snapshot', flowTyp
                     settings: createStaticReducer({ localCurrency: 'usd', bitcoinAmountUnit: 0 }),
                     stablecoinYield: yieldReducer,
                     fees: (
-                        state: FeesState = { eth: { status: 'loaded', data: feeInfo } },
+                        state: FeesState = {
+                            [eth]: { status: 'loaded' as const, data: feeInfo },
+                        },
                         action: UnknownAction,
                     ) => feesReducer(state, action),
                     formDrafts: formDraftReducer,
@@ -140,18 +141,21 @@ describe.each(['withdraw', 'redeem'] as const)('%s Review fee snapshot', flowTyp
         const services = { store, analytics: mockNativeAnalytics() };
         // The form remains mounted below Review in the native navigation stack.
         const { result } = await renderHookWithStoreProvider(useYieldWithdrawFees, {
-            initialProps: { ...mockData, amount: '1', flowType, isEnabled: true },
+            initialProps: { ...mockData, amount: '1', operation, isEnabled: true },
             services,
         });
         await act(() => jest.advanceTimersByTimeAsync(300));
         const prepared = result.current.preparedAction!;
         expect(prepared).not.toBeNull();
-        store.dispatch(yieldActions.initSession({ flowType, flowKey: mockData.flowKey }));
+        store.dispatch(
+            yieldActions.initSession({ flowType: 'withdraw', flowKey: mockData.flowKey }),
+        );
         store.dispatch(
             yieldActions.storeActionReviewData({
                 ...prepared,
                 receiptAmount: '0.4',
-                flowType,
+                flowType: 'withdraw',
+                operation,
                 flowKey: mockData.flowKey,
             }),
         );
@@ -174,8 +178,8 @@ describe.each(['withdraw', 'redeem'] as const)('%s Review fee snapshot', flowTyp
         await act(() => {
             store.dispatch(
                 feesActions.updateMultipleFees({
-                    eth: {
-                        status: 'loaded',
+                    [eth]: {
+                        status: 'loaded' as const,
                         data: {
                             ...feeInfo,
                             levels: [{ label: 'normal', blocks: 1, feePerUnit: '20000000000' }],

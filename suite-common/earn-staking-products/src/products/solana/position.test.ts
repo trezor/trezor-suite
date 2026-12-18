@@ -77,7 +77,9 @@ const pendingStakeOperation = (txid: string, type: 'stake' | 'unstake' | 'claim'
 
 describe('getSolanaProductPosition', () => {
     it('derives the Everstake position of an active stake', () => {
-        expect(getEverstakePosition({ account: mockSolanaStakingAccount('active') })).toEqual({
+        const position = getEverstakePosition({ account: mockSolanaStakingAccount('active') });
+
+        expect(stakingPositionSchema.parse(position)).toEqual({
             productId: 'sol:sol:everstake:native',
             status: 'active',
             lockup: 'locked',
@@ -112,7 +114,9 @@ describe('getSolanaProductPosition', () => {
     });
 
     it('counts inactive stake as unstaking and unlocks it with the deactivating stake', () => {
-        const position = getEverstakePosition({ account: mockSolanaStakingAccount('mixed') });
+        const position = stakingPositionSchema.parse(
+            getEverstakePosition({ account: mockSolanaStakingAccount('mixed') }),
+        );
 
         expect(position).toMatchObject({
             status: 'active',
@@ -128,7 +132,7 @@ describe('getSolanaProductPosition', () => {
             operations: ['stake', 'unstake', 'withdraw'],
         });
         const stakeAccounts =
-            position?.details?.kind === 'solana-stake-accounts'
+            position.details?.kind === 'solana-stake-accounts'
                 ? position.details.stakeAccounts
                 : [];
 
@@ -139,6 +143,28 @@ describe('getSolanaProductPosition', () => {
             'deactivated',
             'inactive',
         ]);
+    });
+
+    it('keeps locked deactivated stake in the position without enabling withdrawal', () => {
+        const account = mockStakingAccount({
+            symbol: asNetworkSymbol('sol'),
+            misc: {
+                solStakingAccounts: [
+                    {
+                        status: 'deactivated',
+                        stake: `1${SOL}`,
+                        rentExemptReserve: '2282880',
+                        voterPubkey: MOCK_SOLANA_EVERSTAKE_VALIDATOR,
+                        isClaimable: false,
+                    },
+                ],
+            },
+        });
+
+        expect(getEverstakePosition({ account })).toMatchObject({
+            balances: balances({ unstaking: `1${SOL}` }),
+            operations: ['stake'],
+        });
     });
 
     it.each([
@@ -221,9 +247,9 @@ describe('getSolanaProductPosition', () => {
             },
         },
     ])('derives the Everstake position of the $scenario scenario', ({ scenario, expected }) => {
-        expect(getEverstakePosition({ account: mockSolanaStakingAccount(scenario) })).toMatchObject(
-            expected,
-        );
+        const position = getEverstakePosition({ account: mockSolanaStakingAccount(scenario) });
+
+        expect(stakingPositionSchema.parse(position)).toMatchObject(expected);
     });
 
     it.each<SolanaStakingScenario>(['none', 'externalOnly'])(
@@ -243,12 +269,12 @@ describe('getSolanaProductPosition', () => {
     });
 
     it('derives a read-only external position from stake with other validators', () => {
-        expect(
-            getExternalPosition({
-                account: mockSolanaStakingAccount('everstakeAndExternal'),
-                transactions: [pendingStakeOperation('pending-stake', 'stake')],
-            }),
-        ).toEqual({
+        const position = getExternalPosition({
+            account: mockSolanaStakingAccount('everstakeAndExternal'),
+            transactions: [pendingStakeOperation('pending-stake', 'stake')],
+        });
+
+        expect(stakingPositionSchema.parse(position)).toEqual({
             productId: 'sol:sol:external:native',
             status: 'active',
             lockup: 'locked',
@@ -332,7 +358,7 @@ describe('getSolanaProductPosition', () => {
         });
     });
 
-    it('lists the pending Solana stake operations on the Everstake position', () => {
+    it('lists the Solana stake operations, the pending ones apart, on the Everstake position', () => {
         const transactions = [
             pendingStakeOperation('pending-stake', 'stake'),
             pendingStakeOperation('pending-unstake', 'unstake'),
@@ -347,31 +373,50 @@ describe('getSolanaProductPosition', () => {
             mockStakingTransaction({ txid: 'pending-transfer', blockHeight: undefined }),
         ];
 
-        expect(
-            getEverstakePosition({ account: mockSolanaStakingAccount('active'), transactions })
-                ?.pendingTransactions,
-        ).toEqual([
+        const position = getEverstakePosition({
+            account: mockSolanaStakingAccount('active'),
+            transactions,
+        });
+        expect(position?.pendingTransactions).toEqual([
             { txid: 'pending-stake', operation: 'stake' },
             { txid: 'pending-unstake', operation: 'unstake' },
             { txid: 'pending-claim', operation: 'withdraw' },
         ]);
     });
 
-    it.each<SolanaStakingScenario>([
-        'activating',
-        'active',
-        'deactivating',
-        'deactivated',
-        'mixed',
-        'externalOnly',
-        'everstakeAndExternal',
-    ])('matches the position contract in the %s scenario', scenario => {
-        const account = mockSolanaStakingAccount(scenario);
+    it('derives an activating position for a first stake that is still pending, on the Everstake product alone', () => {
+        const transactions = [pendingStakeOperation('pending-stake', 'stake')];
 
-        [getEverstakePosition({ account }), getExternalPosition({ account })].forEach(position => {
-            if (position !== null) {
-                expect(stakingPositionSchema.safeParse(position).success).toBe(true);
-            }
+        const position = getEverstakePosition({
+            account: mockSolanaStakingAccount('none'),
+            transactions,
         });
+
+        expect(position).toMatchObject({
+            status: 'activating',
+            balances: balances({}),
+            targets: [],
+            pendingTransactions: [{ txid: 'pending-stake', operation: 'stake' }],
+        });
+        expect(
+            getExternalPosition({ account: mockSolanaStakingAccount('none'), transactions }),
+        ).toBeNull();
+    });
+
+    it('lists the staking history on the external position, which owns no pending operation', () => {
+        const position = getExternalPosition({
+            account: mockSolanaStakingAccount('externalOnly'),
+            transactions: [
+                pendingStakeOperation('pending-stake', 'stake'),
+                mockStakingTransaction({
+                    txid: 'confirmed-stake',
+                    solanaSpecific: {
+                        status: 'confirmed',
+                        stakeOperation: { type: 'stake', amount: `1${SOL}` },
+                    },
+                }),
+            ],
+        });
+        expect(stakingPositionSchema.parse(position).pendingTransactions).toEqual([]);
     });
 });

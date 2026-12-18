@@ -8,9 +8,10 @@ import {
     selectIsYieldFeatureDisabled,
 } from '@suite-common/message-system';
 import { type TokenAddress, type TokenSymbol } from '@suite-common/tokens';
-import { type NetworkSymbol, getNetworkType } from '@suite-common/wallet-config';
+import { getNetworkType } from '@suite-common/wallet-config';
 import { getYieldVaultsForInputToken } from '@suite-common/wallet-core';
 import { getApyPercent } from '@suite-common/wallet-utils';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { getWrappedNativeYieldVaults } from './getWrappedNativeYieldVaults';
 import { selectBestEnabledYieldVault } from './yieldVaultSelectors';

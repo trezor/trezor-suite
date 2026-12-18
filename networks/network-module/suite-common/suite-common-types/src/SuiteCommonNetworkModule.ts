@@ -5,7 +5,7 @@ import type { IsWrappedNativeToken } from './IsWrappedNativeToken';
 import type { SuiteCommonNetworkConfig } from './SuiteCommonNetworkConfig';
 import type { AddressValidator } from './addressValidator/AddressValidator';
 import type { NamedAddressResolver } from './namedAddressResolver/NamedAddressResolver';
-import type { NetworkSignVerify } from './signVerify/NetworkSignVerify';
+import type { SignTransaction } from './send/SignTransaction';
 
 /** @serviceContract */
 export type SuiteCommonNetworkModule = {
@@ -18,9 +18,9 @@ export type SuiteCommonNetworkModule = {
 
     getSupportedNetworks: () => readonly NetworkSymbol[];
 
-    getNetworkConfig(symbol: NetworkSymbol): SuiteCommonNetworkConfig;
+    getNetworkConfig: (networkSymbol: NetworkSymbol) => SuiteCommonNetworkConfig;
 
-    getAccountSyncInterval(symbol: NetworkSymbol): number;
+    getAccountSyncInterval: (networkSymbol: NetworkSymbol) => number;
 
-    signVerify?: NetworkSignVerify<NetworkSymbol>;
+    signTransaction: SignTransaction<NetworkSymbol>;
 };

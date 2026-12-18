@@ -1,14 +1,26 @@
-import { type NetworkSymbol, asNetworkSymbol, getNetwork } from '@suite-common/wallet-config';
+import { getNetwork } from '@suite-common/wallet-config';
 import { selectConsensusBranchId } from '@suite-common/wallet-core';
-import { type FormOptions, type PrecomposedTransactionFinal } from '@suite-common/wallet-types';
+import { type FormOptions } from '@suite-common/wallet-types';
+import { TrezorBlockchain } from '@trezor/blockchain-core';
 import TrezorConnect from '@trezor/connect';
 import { getOriginalTxids, getPreviousTxids } from '@trezor/connect-common';
+import { type PrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
 import { AbstractSignTransactionFlow } from './AbstractSignTransactionFlow';
 import { type PopupFlowPayload, type PopupFlowResponse } from './CommonPopupFlow';
+import {
+    describeCall,
+    getBitcoinCoinInfo,
+    getCoinPermissions,
+    getNetworkLabel,
+} from '../methodInfo';
 
-const fetchRefTransactions = async (payload: PopupFlowPayload<'signTransaction'>) => {
-    const { coin, refTxs, account, inputs, outputs, identity, version, callId } = payload;
+const fetchRefTransactions = async (
+    payload: PopupFlowPayload<'signTransaction'>,
+    signal: AbortSignal,
+) => {
+    const { coin, refTxs, account, inputs, outputs, identity, version } = payload;
 
     if (!refTxs?.length && !account?.transactions?.length) {
         const prevTxids = getPreviousTxids(inputs, coin, { version });
@@ -19,14 +31,7 @@ const fetchRefTransactions = async (payload: PopupFlowPayload<'signTransaction'>
             return;
         }
 
-        const hexOnly = true;
-        const res = await TrezorConnect.blockchainGetTransactions({
-            coin,
-            txs,
-            identity,
-            hexOnly,
-            callId,
-        });
+        const res = await TrezorBlockchain.getRawTransactions({ coin, txs, identity }, { signal });
 
         if (res.success) {
             return res.payload;
@@ -38,13 +43,36 @@ const fetchRefTransactions = async (payload: PopupFlowPayload<'signTransaction'>
 };
 
 export class SignTransaction extends AbstractSignTransactionFlow<'signTransaction'> {
-    protected async preCall(txSigningPrecomposed?: PrecomposedTransactionFinal) {
+    protected getMethodInfo = async () => {
+        const { push, preauthorized } = this.payload;
+        const coinInfo = await getBitcoinCoinInfo(this.payload);
+
+        return describeCall(
+            getNetworkLabel('Sign #NETWORK transaction', coinInfo),
+            getCoinPermissions('sign', [coinInfo]).concat(
+                push ? getCoinPermissions('push_tx', [coinInfo]) : [],
+                // Preauthorized signing runs under the coinjoin authorization of the device session.
+                preauthorized ? getCoinPermissions('internal', [coinInfo]) : [],
+            ),
+        );
+    };
+
+    private composedTx?: PrecomposedTransactionFinal;
+
+    // A transaction composed before the call is reviewed as it was composed.
+    process(composedTx?: PrecomposedTransactionFinal) {
+        this.composedTx = composedTx;
+
+        return super.process();
+    }
+
+    protected async preCall() {
         const [transactions] = await Promise.all([
-            fetchRefTransactions(this.payload).catch(error => {
+            fetchRefTransactions(this.payload, this.signal).catch(error => {
                 if (error?.code === 'Method_Cancel') throw error;
                 console.error('Error in Connect Popup %s hook:', this.method, error);
             }),
-            super.preCall(txSigningPrecomposed),
+            super.preCall(),
         ]);
         const { account, coin, branchId } = this.payload;
         // Of Suite's networks, only Zcash takes a branch ID; firmware rejects it for the others.
@@ -62,7 +90,8 @@ export class SignTransaction extends AbstractSignTransactionFlow<'signTransactio
         };
     }
 
-    protected prepareSigning(txSigningPrecomposed?: PrecomposedTransactionFinal) {
+    protected async prepareSigning() {
+        const txSigningPrecomposed = this.composedTx ?? (await this.describeTransaction());
         if (!txSigningPrecomposed) return;
 
         const network = getNetwork(this.payload.coin as NetworkSymbol);
@@ -91,16 +120,21 @@ export class SignTransaction extends AbstractSignTransactionFlow<'signTransactio
         });
     }
 
+    private async describeTransaction() {
+        const described = await TrezorConnect.describeTransaction(this.payload);
+
+        return described.success ? described.payload : undefined;
+    }
+
     protected async postCall(response: PopupFlowResponse<'signTransaction'>) {
-        const { push, coin, identity, callId } = this.payload;
+        const { push, coin, identity } = this.payload;
 
         if (push && response.success && response.payload.serializedTx) {
-            const res = await TrezorConnect.pushTransaction({
-                coin,
-                identity,
-                tx: response.payload.serializedTx,
-                callId,
-            });
+            const tx = response.payload.serializedTx;
+            const res = await TrezorBlockchain.pushTransaction(
+                { coin, identity, tx },
+                { signal: this.signal },
+            );
 
             if (!res.success) {
                 // Fails the call the same way as if the signing itself failed

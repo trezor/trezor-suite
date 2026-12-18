@@ -25,6 +25,7 @@ export const TronUnstake = ({ account }: TronUnstakeProps) => {
                         <TronStakeComplete
                             account={account}
                             flow="unstake"
+                            productId={context.actions.productId}
                             heading={<Translation id="TR_EARN_TRON_UNSTAKE_COMPLETE" />}
                             description={
                                 <Translation

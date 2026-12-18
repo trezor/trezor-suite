@@ -32,6 +32,9 @@
         },
         { "path": "../../packages/env-utils" },
         {
+            "path": "../../networks/ethereum/network-ethereum-suite-common"
+        },
+        {
             "path": "../../networks/network-module/suite-common/suite-common-types"
         },
         {
@@ -42,6 +45,7 @@
         },
         { "path": "../../packages/redux-utils" },
         { "path": "../../packages/type-utils" },
+        { "path": "../../packages/urls" },
         { "path": "../../packages/utils" },
         { "path": "../../packages/zod" },
         { "path": "../test-utils" }

@@ -2,7 +2,6 @@ import { type Store } from '@reduxjs/toolkit';
 import type { CryptoId } from 'invity-api';
 
 import { tradingSellActions } from '@suite-common/trading';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type AccountsRootState, type WalletSettingsRootState } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { type NativeAnalyticsDep } from '@suite-native/analytics';
@@ -12,26 +11,29 @@ import { type SectionListData } from '@suite-native/trading-atoms';
 import { ethAsset, getBtcAccount, getEthAccount } from '@suite-native/trading-fixtures';
 import {
     type TradingRootState,
-    selectAccountsWithTokensToSellSectionListByTradingType,
+    selectAccountsWithTokensToSellSectionList,
     selectSellSelectedSendAccount,
     selectTradingFormResetRequestedFor,
     tradingActions,
 } from '@suite-native/trading-state';
 import { type MyAsset } from '@suite-native/trading-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { useSellForm } from './useSellForm';
 import { useSellFormDefaultAssets } from './useSellFormDefaultAssets';
-import { createTradingTestStore } from '../../test-utils/tradingTestUtils';
+import {
+    createTradingTestQueryClient,
+    createTradingTestStore,
+} from '../../test-utils/tradingTestUtils';
 
 type State = TradingRootState & AccountsRootState & WalletSettingsRootState;
 
 jest.mock('@suite-native/trading-state', () => ({
     ...jest.requireActual('@suite-native/trading-state'),
-    selectAccountsWithTokensToSellSectionListByTradingType: jest.fn(),
+    selectAccountsWithTokensToSellSectionList: jest.fn(),
 }));
 
-const mockedSelectMyAssets =
-    selectAccountsWithTokensToSellSectionListByTradingType as unknown as jest.Mock;
+const mockedSelectMyAssets = selectAccountsWithTokensToSellSectionList as unknown as jest.Mock;
 
 const reportMock = jest.fn();
 const services: NativeAnalyticsDep = {
@@ -71,7 +73,7 @@ describe('useSellFormDefaultAssets', () => {
 
                 return form;
             },
-            { services: { ...services, store } },
+            { services: { ...services, store, queryClient: createTradingTestQueryClient() } },
         );
 
     const mockMyAssets = (myAssets: SectionListData<MyAsset, Account>) =>

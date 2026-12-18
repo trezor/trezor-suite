@@ -14,6 +14,9 @@
             "path": "../../suite-common/message-system"
         },
         { "path": "../../suite-common/mev" },
+        {
+            "path": "../../suite-common/react-query"
+        },
         { "path": "../../suite-common/tokens" },
         { "path": "../../suite-common/trading" },
         {
@@ -43,6 +46,12 @@
         { "path": "../trading-state" },
         {
             "path": "../../packages/dependency-injection"
+        },
+        {
+            "path": "../../networks/network-module/suite-common/suite-common-types"
+        },
+        {
+            "path": "../../networks/network-module/network-module-types"
         },
         { "path": "../../packages/redux-utils" },
         {

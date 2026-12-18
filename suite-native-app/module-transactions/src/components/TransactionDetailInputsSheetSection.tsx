@@ -4,7 +4,6 @@ import { A, G } from '@mobily/ts-belt';
 
 import { useTokenMetadata } from '@suite-common/token';
 import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { Box, Card, Text } from '@suite-native/atoms';
 import { ClipboardCopyMenu } from '@suite-native/clipboard';
 import {
@@ -15,6 +14,7 @@ import {
 } from '@suite-native/formatters';
 import { Icon } from '@suite-native/icons';
 import { type TransactionTranfer } from '@suite-native/transactions';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
 type TransferAmountProps = {

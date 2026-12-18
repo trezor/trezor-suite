@@ -9,17 +9,18 @@ import {
     mockStakingProductDescriptor,
 } from '@suite-common/earn-staking-common/mocks';
 import { type TokenAddress } from '@suite-common/tokens';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { getWalletAssetKey } from '@suite-common/wallet-core';
 import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import { type StaticSessionId } from '@trezor/device-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {
     selectWalletAssetAccounts,
     selectWalletAssetHasSpendableBalance,
+    selectWalletAssetHoldingAccountKeys,
     selectWalletAssetUnstakedAccounts,
 } from './assetDetailSelectors';
-import { type HomeAssetTableState } from './homeAssetTableSelectors';
+import { type AssetTableState } from './homeAssetTableSelectors';
 
 const ALICE = 'aliceWallet@device:0' as StaticSessionId;
 
@@ -91,7 +92,7 @@ type MockStateParams = {
     stakingPositions?: Partial<Record<AccountKey, readonly StakingPosition[]>>;
 };
 
-const createState = ({ accounts, stakingPositions = {} }: MockStateParams): HomeAssetTableState =>
+const createState = ({ accounts, stakingPositions = {} }: MockStateParams): AssetTableState =>
     ({
         earn: {
             staking: mockStakingState({
@@ -113,7 +114,7 @@ const createState = ({ accounts, stakingPositions = {} }: MockStateParams): Home
             [ETH]: { coin: { data: [USDC_ON_ETH, DAI_ON_ETH], hide: [], show: [] } },
         },
         networks: {},
-    }) as unknown as HomeAssetTableState;
+    }) as unknown as AssetTableState;
 
 const bitcoin = getWalletAssetKey({
     deviceState: ALICE,
@@ -156,6 +157,41 @@ describe('the accounts the asset is on', () => {
         expect(selectWalletAssetAccounts(state, bitcoin)).toBe(
             selectWalletAssetAccounts(state, bitcoin),
         );
+    });
+});
+
+describe('the keys of the accounts the asset is on', () => {
+    const state = createState({
+        accounts: [
+            mockAccount({ symbol: BTC, index: 0, balance: '0.5' }),
+            mockAccount({ symbol: BTC, index: 1, balance: '0.2' }),
+            mockAccount({ symbol: ETH, index: 2 }),
+        ],
+    });
+
+    it('lists the key of every account of the coin', () => {
+        expect(selectWalletAssetHoldingAccountKeys(state, bitcoin)).toEqual([
+            `descriptor0-btc-${ALICE}`,
+            `descriptor1-btc-${ALICE}`,
+        ]);
+    });
+
+    it('hands the same keys back when one of the accounts changes', () => {
+        const changedState = createState({
+            accounts: [
+                mockAccount({ symbol: BTC, index: 0, balance: '0.7' }),
+                mockAccount({ symbol: BTC, index: 1, balance: '0.2' }),
+                mockAccount({ symbol: ETH, index: 2 }),
+            ],
+        });
+
+        expect(selectWalletAssetHoldingAccountKeys(changedState, bitcoin)).toBe(
+            selectWalletAssetHoldingAccountKeys(state, bitcoin),
+        );
+    });
+
+    it('lists none before the asset on screen is known', () => {
+        expect(selectWalletAssetHoldingAccountKeys(state, undefined)).toEqual([]);
     });
 });
 
@@ -215,7 +251,7 @@ describe('whether an asset can be sent', () => {
 });
 
 describe('the accounts the staking banner speaks for', () => {
-    const keysOf = (state: HomeAssetTableState) =>
+    const keysOf = (state: AssetTableState) =>
         selectWalletAssetUnstakedAccounts(state, cardano).map(({ key }) => key);
 
     it('lists every account of the coin, the one holding the most first', () => {
@@ -264,7 +300,7 @@ describe('the accounts the staking banner speaks for', () => {
 });
 
 describe('the ether accounts the staking banner speaks for', () => {
-    const keysOf = (state: HomeAssetTableState) =>
+    const keysOf = (state: AssetTableState) =>
         selectWalletAssetUnstakedAccounts(state, ethereum).map(({ key }) => key);
 
     const idle = mockAccount({ symbol: ETH, index: 0 });

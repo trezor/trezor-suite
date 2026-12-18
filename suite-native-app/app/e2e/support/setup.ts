@@ -2,6 +2,7 @@ import { expect as jestExpect } from '@jest/globals';
 import fetch from 'cross-fetch';
 import { resolveConfig } from 'detox/internals';
 
+import { messageSystemInitialState } from '@suite-common/message-system';
 import { LaunchArguments } from '@suite-native/config';
 import { PreloadedState } from '@suite-native-app/state';
 import { mockInitialAppState } from '@suite-native-app/state/mocks';
@@ -31,8 +32,9 @@ const INITIAL_LAUNCH_ARGS: LaunchArguments = {
     isDebugKeysAllowed: true,
     isTradingBuyEnabled: true,
     areDebugOnlyNetworksEnabled: true,
-    isTradingResidenceWhitelistRequired: false,
 };
+
+const localMessageSystemState = { ...messageSystemInitialState, configSource: 'local' } as const;
 
 const MODEL_NAMES: Record<Model, string> = {
     [Model.T1B1]: 'Model One',
@@ -130,6 +132,7 @@ export const openApp = async ({
 }) => {
     const launchArgs = {
         ...INITIAL_LAUNCH_ARGS,
+        preloadedState: JSON.stringify({ messageSystem: localMessageSystemState }),
         ...args,
     };
 
@@ -160,20 +163,30 @@ export const openApp = async ({
         await onDeviceOnboarding.enterTHPPairingCode();
     }
 
-    if (waitForAppLoaded ?? Boolean(launchArgs.preloadedState)) {
+    if (waitForAppLoaded ?? Boolean(args.preloadedState)) {
         // wait for preloaded state to be applied
         await appIsFullyLoaded();
     }
 };
 
 const getFwVersion = (model: Model, version: string | undefined) => {
-    const modelSupportedFirmwares = TrezorUserEnvLink?.firmwares?.[model] || [];
-    const defaultLatestVersion = model === Model.T1B1 ? '1-latest' : '2-latest';
+    // `n-latest` aliases are resolved by trezor-user-env and are not part of the firmwares list
+    if (!version || version === '1-latest' || version === '2-latest') {
+        return model === Model.T1B1 ? '1-latest' : '2-latest';
+    }
 
-    return (
-        (version && modelSupportedFirmwares.find(v => v.replace('-arm', '') === version)) ||
-        defaultLatestVersion
+    const modelSupportedFirmwares = TrezorUserEnvLink?.firmwares?.[model] ?? [];
+    const fwVersion = modelSupportedFirmwares.find(
+        v => v === version || v.replace('-arm', '') === version,
     );
+
+    if (!fwVersion) {
+        throw new Error(
+            `Firmware ${version} is not available for ${model} in trezor-user-env. Available: ${modelSupportedFirmwares.join(', ')}`,
+        );
+    }
+
+    return fwVersion;
 };
 
 export const prepareTrezorEmulator = async ({
@@ -210,7 +223,11 @@ export const prepareTrezorEmulator = async ({
  * Be mindful about the order of the fragments, as the later fragments will always override the earlier ones!
  */
 export const preparePreloadedReduxState = (...stateFragments: PreloadedState[]): string => {
-    const initialStateAndFragments = [mockInitialAppState(), ...stateFragments];
+    const initialStateAndFragments = [
+        mockInitialAppState(),
+        { messageSystem: localMessageSystemState },
+        ...stateFragments,
+    ];
     const definedFragments = initialStateAndFragments.filter(
         (fragment): fragment is NonNullable<typeof fragment> => fragment != null,
     );

@@ -19,7 +19,9 @@ export type ForgetDeviceThunkParams = {
     deviceId?: TrezorDevice['id'];
 };
 
-type SuiteForgetDeviceThunkState = ForgetDeviceThunkState;
+type SuiteForgetDeviceThunkState = ForgetDeviceThunkState &
+    storageActions.ForgetDeviceThunkState &
+    storageActions.SavePersistentDeviceDataThunkState;
 
 type SuiteForgetDeviceThunkDeps = ForgetDeviceThunkDeps & WithServices<DbDep>;
 

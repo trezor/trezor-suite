@@ -5,7 +5,11 @@ import type { BuyTrade, CryptoId } from 'invity-api';
 
 import { joinAmountWithSymbol } from '@suite-common/formatters';
 import { type TokenAddress } from '@suite-common/tokens';
-import { selectTradingProviderMetadata, tradingBuyActions } from '@suite-common/trading';
+import {
+    selectTradingBuyAmountLimits,
+    selectTradingProviderMetadata,
+    tradingBuyActions,
+} from '@suite-common/trading';
 import {
     type AccountsRootState,
     type WalletSettingsRootState,
@@ -26,16 +30,15 @@ import {
     mercuryoApplePayBuyQuote,
     mercuryoCreditCardBuyQuote,
 } from '@suite-native/trading-fixtures';
-import {
-    type TradingRootState,
-    selectBuyAmountLimits,
-    selectTradingResidenceCountry,
-} from '@suite-native/trading-state';
+import { type TradingRootState, selectTradingResidenceCountry } from '@suite-native/trading-state';
 import { type BuyFormType, type TradeableAsset } from '@suite-native/trading-types';
 import { PROTO } from '@trezor/connect';
 
 import { useBuyForm } from './useBuyForm';
-import { createTradingTestStore } from '../../test-utils/tradingTestUtils';
+import {
+    createTradingTestQueryClient,
+    createTradingTestStore,
+} from '../../test-utils/tradingTestUtils';
 
 type State = TradingRootState & AccountsRootState & WalletSettingsRootState;
 
@@ -54,7 +57,9 @@ const accountDeviceState = btc1NormalAccount.deviceState;
 
 describe('useBuyForm', () => {
     const renderUseTradingBuyForm = (store: Store<State>) =>
-        renderHookWithStoreProvider(() => useBuyForm(), { services: { store } });
+        renderHookWithStoreProvider(() => useBuyForm(), {
+            services: { store, queryClient: createTradingTestQueryClient() },
+        });
 
     const getInitializedStore = (amountInSats = false) => {
         const tradingState = getInitializedTradingState();
@@ -726,7 +731,7 @@ describe('useBuyForm', () => {
             const { result } = await renderUseTradingBuyForm(store);
 
             expect(result.current.getValues('fiatCurrency')).toBe('usd');
-            expect(selectBuyAmountLimits(store.getState())).toBeDefined();
+            expect(selectTradingBuyAmountLimits(store.getState())).toBeDefined();
         });
 
         it('should update fiatCurrency to the new base currency', async () => {
@@ -748,7 +753,7 @@ describe('useBuyForm', () => {
                 store.dispatch(setBaseCurrency('eur'));
             });
 
-            expect(selectBuyAmountLimits(store.getState())).toBeUndefined();
+            expect(selectTradingBuyAmountLimits(store.getState())).toBeUndefined();
         });
     });
 });

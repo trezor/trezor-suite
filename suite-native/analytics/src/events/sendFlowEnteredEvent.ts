@@ -1,10 +1,10 @@
 import type { AttributeDef, EventDef } from '@suite-common/analytics';
 import { type TokenAddress, type TokenSymbol } from '@suite-common/tokens';
-import type { NetworkSymbol } from '@suite-common/wallet-config';
+import type { NetworkSymbol } from '@trezor/network-module-types';
 
 import { EventType } from '../constants';
 
-type SendFlowLocation = 'dashboard' | 'accountDetail';
+type SendFlowLocation = 'dashboard';
 
 type Attributes = {
     location: AttributeDef<SendFlowLocation>;
@@ -19,9 +19,11 @@ export const sendFlowEnteredEvent: EventDef<Attributes, EventType.SendFlowEntere
     changelog: [{ version: '25.5.1', notes: 'added' }],
     attributes: {
         location: {
-            changelog: [{ version: '25.5.1', notes: 'added' }],
-            description:
-                'Where the send flow was initiated: `dashboard` from the main dashboard, `accountDetail` from an account detail page',
+            changelog: [
+                { version: '25.5.1', notes: 'added' },
+                { version: '27.1.1', notes: 'removed `accountDetail` value' },
+            ],
+            description: 'Where the send flow was initiated: `dashboard` from the main dashboard',
         },
         assetSymbol: {
             changelog: [

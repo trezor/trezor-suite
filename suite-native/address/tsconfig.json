@@ -8,12 +8,6 @@
         {
             "path": "../../suite-common/suite-sync-types"
         },
-        {
-            "path": "../../suite-common/wallet-config"
-        },
-        {
-            "path": "../../suite-common/wallet-types"
-        },
         { "path": "../atoms" },
         { "path": "../feature-feedback" },
         { "path": "../labeling" },
@@ -21,6 +15,12 @@
         { "path": "../../packages/connect" },
         {
             "path": "../../packages/dependency-injection"
+        },
+        {
+            "path": "../../networks/network-module/suite-common/suite-common-types"
+        },
+        {
+            "path": "../../networks/network-module/network-module-types"
         },
         { "path": "../../packages/redux-utils" }
     ]

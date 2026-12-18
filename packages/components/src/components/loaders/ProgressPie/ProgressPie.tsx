@@ -17,7 +17,6 @@ type TransientAllowedFrameProps = TransientProps<AllowedFrameProps>;
 
 const Container = styled.div<
     TransientAllowedFrameProps & {
-        $valueInPercents: number;
         $size: number;
         $color?: string;
         $backgroundColor?: string;
@@ -29,8 +28,8 @@ const Container = styled.div<
     width: ${({ $size }) => `${$size}px`};
     height: ${({ $size }) => `${$size}px`};
     border-radius: 50%;
-    background: ${({ theme, $valueInPercents, $color, $backgroundColor }) =>
-        `conic-gradient(${$color || theme.contentBrand} ${3.6 * $valueInPercents}deg, ${
+    background: ${({ theme, $color, $backgroundColor }) =>
+        `conic-gradient(${$color || theme.contentBrand} var(--progress-angle), ${
             $backgroundColor || theme.borderNeutral
         } 0)`};
 
@@ -59,7 +58,7 @@ export const ProgressPie = ({
         <Container
             data-component="ProgressPie"
             $size={size}
-            $valueInPercents={valueInPercents}
+            style={{ '--progress-angle': `${3.6 * valueInPercents}deg` }}
             $backgroundColor={backgroundColor}
             $color={color}
             {...frameProps}

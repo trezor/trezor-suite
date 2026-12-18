@@ -5,6 +5,7 @@ import {
     type NetworksState,
     networksReducer,
 } from '@suite-common/networks';
+import { type QueryClientDep, QueryClientProvider } from '@suite-common/react-query';
 import {
     type RenderHookOptions,
     createTestCompositionRoot,
@@ -15,7 +16,13 @@ import {
     type WalletSettingsState,
     initialWalletSettingsState,
 } from '@suite-common/wallet-core';
+import { type WithServices } from '@trezor/redux-utils';
 
+import { mockTradingQueryClient } from '../../mocks';
+import { type BuyCatalog } from '../queries/catalogs/useBuyCatalogQuery';
+import { type TradingExchangeCatalog } from '../queries/catalogs/useTradingExchangeCatalogQuery';
+import { type TradingInfoCatalog } from '../queries/catalogs/useTradingInfoCatalogQuery';
+import { type TradingSellCatalog } from '../queries/catalogs/useTradingSellCatalogQuery';
 import {
     type TradingState,
     initialState,
@@ -55,6 +62,10 @@ type State = {
 type RenderHookWithTradingStoreOptions<Props> = RenderHookOptions<Props> & {
     preloadedState?: (Partial<TradingTestStateWithWalletSettings> | Partial<TradingTestState>) &
         Partial<NetworksRootState>;
+    infoCatalog?: TradingInfoCatalog;
+    buyCatalog?: BuyCatalog;
+    sellCatalog?: TradingSellCatalog;
+    exchangeCatalog?: TradingExchangeCatalog;
 };
 
 /**
@@ -98,52 +109,52 @@ export const createTestStateWithWalletSettings = (
 });
 
 /**
- * Creates a partial BuyInfo state for testing.
+ * Creates a partial buy catalog for testing.
  *
  * @param providerInfos - Map of provider name to BuyProviderInfo (or Partial for testing)
- * @returns BuyInfo-like object for testing (with any type for flexibility)
+ * @returns A buy catalog for testing (with any type for flexibility)
  *
  * @example
  * ```ts
- * const buyInfo = createBuyInfoState({
+ * const buyCatalog = createBuyCatalog({
  *   changenow: getProviderMetadataFixture('changenow') as any
  * });
  * ```
  */
-export const createBuyInfoState = (providerInfos: Record<string, any> = {}): any => ({
+export const createBuyCatalog = (providerInfos: Record<string, any> = {}): any => ({
     buyInfo: {
         country: regional.UNKNOWN_COUNTRY,
-        providers: [],
-        defaultAmountsOfFiatCurrencies: {} as any,
+        providers: Object.values(providerInfos),
+        defaultAmountsOfFiatCurrencies: new Map(),
     },
     providerInfos,
-    supportedCryptoCurrencies: [],
-    supportedFiatCurrencies: [],
+    supportedCryptoCurrencies: new Set(),
+    supportedFiatCurrencies: new Set(),
 });
 
 /**
- * Creates a partial ExchangeInfo state for testing.
+ * Creates a partial exchange catalog for testing.
  *
  * @param providerInfos - Map of provider name to ExchangeProviderInfo (or Partial for testing)
- * @returns ExchangeInfo-like object for testing (with any type for flexibility)
+ * @returns An exchange catalog for testing (with any type for flexibility)
  */
-export const createExchangeInfoState = (providerInfos: Record<string, any> = {}): any => ({
+export const createExchangeCatalog = (providerInfos: Record<string, any> = {}): any => ({
     providerInfos,
-    buyCryptoIds: [],
-    sellCryptoIds: [],
+    buyCryptoIds: new Set(),
+    sellCryptoIds: new Set(),
 });
 
 /**
- * Creates a partial SellInfo state for testing.
+ * Creates a partial sell catalog for testing.
  *
  * @param providerInfos - Map of provider name to SellProviderInfo (or Partial for testing)
- * @returns SellInfo-like object for testing (with any type for flexibility)
+ * @returns A sell catalog for testing (with any type for flexibility)
  */
-export const createSellInfoState = (providerInfos: Record<string, any> = {}): any => ({
+export const createSellCatalog = (providerInfos: Record<string, any> = {}): any => ({
     country: regional.UNKNOWN_COUNTRY,
     providerInfos,
-    supportedCryptoCurrencies: [],
-    supportedFiatCurrencies: [],
+    supportedCryptoCurrencies: new Set(),
+    supportedFiatCurrencies: new Set(),
 });
 
 /**
@@ -168,17 +179,12 @@ export const createSellInfoState = (providerInfos: Record<string, any> = {}): an
  *   () => useMyHook('buy')
  * );
  *
- * // With preloaded state
+ * // With the buy catalog in the query cache
  * const { result, services } = renderHookWithTradingStore(
  *   () => useProviderMetadataChangeEffect('buy', 'changenow', true),
  *   {
- *     preloadedState: createTradingTestState({
- *       buy: {
- *         ...initialState.buy,
- *         buyInfo: createBuyInfoState({
- *           changenow: mockProvider as BuyProviderInfo
- *         })
- *       }
+ *     buyCatalog: createBuyCatalog({
+ *       changenow: mockProvider as BuyProviderInfo
  *     })
  *   }
  * );
@@ -197,9 +203,24 @@ export const createSellInfoState = (providerInfos: Record<string, any> = {}): an
  */
 export const renderHookWithTradingStore = <Result, Props = unknown>(
     callback: (props: Props) => Result,
-    { preloadedState, ...options }: RenderHookWithTradingStoreOptions<Props> = {},
+    {
+        preloadedState,
+        infoCatalog,
+        buyCatalog,
+        sellCatalog,
+        exchangeCatalog,
+        wrapper: Wrapper,
+        ...options
+    }: RenderHookWithTradingStoreOptions<Props> = {},
 ) => {
-    const { services } = createTestCompositionRoot<void, State>({
+    const queryClient = mockTradingQueryClient({
+        infoCatalog,
+        buyCatalog,
+        sellCatalog,
+        exchangeCatalog,
+    });
+
+    const { services } = createTestCompositionRoot<WithServices<QueryClientDep>, State>({
         reducer: combineReducers({
             networks: networksReducer,
             wallet: combineReducers({
@@ -215,11 +236,18 @@ export const renderHookWithTradingStore = <Result, Props = unknown>(
             }),
         }),
         preloadedState: preloadedState || createTradingTestState(),
+        // The same client as the provider below, so that thunks and hooks share one cache.
+        services: () => ({ queryClient }),
     });
 
     return {
         ...renderHookWithStoreProvider(callback, {
             services,
+            wrapper: ({ children }) => (
+                <QueryClientProvider client={queryClient}>
+                    {Wrapper ? <Wrapper>{children}</Wrapper> : children}
+                </QueryClientProvider>
+            ),
             ...options,
         }),
         services,

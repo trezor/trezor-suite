@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 
 import { events } from '@suite-common/analytics';
-import { type YieldWithdrawFlowType } from '@suite-common/wallet-core';
+import { type YieldWithdrawOperation } from '@suite-common/wallet-core';
 import { injectNativeAnalytics } from '@suite-native/analytics';
 import { useServices } from '@trezor/dependency-injection';
 import { exhaustive } from '@trezor/type-utils';
@@ -10,7 +10,7 @@ type UseYieldReviewAnalyticsParams = {
     flow: 'deposit' | 'withdraw' | 'claim';
     networkSymbol: string | undefined;
     vaultId?: string;
-    operation?: YieldWithdrawFlowType;
+    operation?: YieldWithdrawOperation;
 };
 
 type YieldReviewOutcome = { action: 'cancel' } | { errorMessage: string };

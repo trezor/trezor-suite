@@ -6,7 +6,7 @@ import type { AttributeDef, EventDef } from '../eventDefinition';
 
 export type StakingUnstakeStep = Extract<
     EarnAnalyticsStep,
-    'staking-dashboard' | 'unstake-form-modal' | 'withdraw-form-modal'
+    'staking-dashboard' | 'staking-position' | 'unstake-form-modal' | 'withdraw-form-modal'
 >;
 
 type Attributes = {
@@ -25,6 +25,10 @@ export const stakingUnstakeEvent: EventDef<Attributes, EventType.StakingUnstake>
     changelog: [
         { version: '25.4.0', notes: 'added' },
         { version: '26.11.0', notes: 'Shared event definition for mobile and desktop.' },
+        {
+            version: '27.1.0',
+            notes: 'desktop reports the Tron withdrawal of an unfrozen balance under this event too, from the staking position page with step `staking-position`, as the Tron withdraw form already did with `withdraw-form-modal`',
+        },
     ],
 
     attributes: {
@@ -47,9 +51,10 @@ export const stakingUnstakeEvent: EventDef<Attributes, EventType.StakingUnstake>
                     version: '26.7.0',
                     notes: 'added `withdraw-form-modal` value for the Tron withdraw-expired-unstake form',
                 },
+                { version: '27.1.0', notes: 'added `staking-position` value (desktop)' },
             ],
             description:
-                'The current step in the unstaking flow: `staking-dashboard` when initiated from dashboard, `unstake-form-modal` when in the unstaking form, `withdraw-form-modal` when in the Tron withdraw form',
+                'The current step in the unstaking flow: `staking-dashboard` when initiated from the Earn dashboard, `staking-position` when initiated from the staking position page (on Tron both also for the withdrawal of an unfrozen balance, which the Tron withdraw form continues under `withdraw-form-modal`), `unstake-form-modal` when in the unstaking form, `withdraw-form-modal` when in the Tron withdraw form',
         },
         networkSymbol: {
             changelog: [{ version: '25.4.0', notes: 'added' }],

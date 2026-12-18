@@ -1,5 +1,5 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { TestStream } from '@trezor/e2e-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { AccountLabelId } from '../../../support/enums/accountLabelId';
 import { expect, test } from '../../../support/fixtures';
@@ -27,6 +27,7 @@ test.describe(
                 onboardingPage,
                 metadataPage,
                 settingsPage,
+                sidebarBannersSection,
                 metadataMock,
                 walletPage,
             }) => {
@@ -35,6 +36,7 @@ test.describe(
                     await settingsPage.changeNetworks({ enableNetworks: [asNetworkSymbol('btc')] });
                     await metadataMock.start(MetadataProvider.DROPBOX);
                     await metadataPage.enableLegacyLabeling(MetadataProvider.DROPBOX);
+                    await sidebarBannersSection.closeLegacyNotification();
                     await walletPage.openAccount();
                     await expect(page.getByTestId('@account-menu/btc/normal/0/label')).toHaveText(
                         defaultLabel,

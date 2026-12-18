@@ -1,5 +1,4 @@
 import { useFormatters } from '@suite-common/formatters';
-import { type NetworkSymbol } from '@suite-common/networks';
 import { AssetSymbol } from '@suite-native/assets';
 import {
     type AlertBoxIntent,
@@ -9,6 +8,7 @@ import {
     intentToColorMap,
 } from '@suite-native/atoms';
 import { Translation, type TxKeyPath } from '@suite-native/intl';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 type FeeReserveBannerProps = BoxProps & {
     networkSymbol: NetworkSymbol;

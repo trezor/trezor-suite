@@ -6,6 +6,7 @@
         {
             "path": "../../suite-common/analytics"
         },
+        { "path": "../../suite-common/assets" },
         { "path": "../../suite-common/device" },
         { "path": "../../suite-common/earn" },
         {
@@ -33,10 +34,10 @@
         { "path": "../../suite-common/mev" },
         { "path": "../../suite-common/networks" },
         {
-            "path": "../../suite-common/react-query"
+            "path": "../../suite-common/suite-types"
         },
         {
-            "path": "../../suite-common/suite-types"
+            "path": "../../suite-common/suite-utils"
         },
         {
             "path": "../../suite-common/test-utils"
@@ -87,6 +88,9 @@
         { "path": "../transactions" },
         { "path": "../tx-simulation" },
         {
+            "path": "../../packages/blockchain-core"
+        },
+        {
             "path": "../../packages/blockchain-link-types"
         },
         { "path": "../../packages/connect" },
@@ -104,6 +108,9 @@
             "path": "../../networks/network-module/suite-common/suite-common-types"
         },
         {
+            "path": "../../networks/network-module/network-module-types"
+        },
+        {
             "path": "../../networks/solana/network-solana"
         },
         { "path": "../../packages/react-utils" },
@@ -115,6 +122,9 @@
         { "path": "../../packages/type-utils" },
         { "path": "../../packages/urls" },
         { "path": "../../packages/utils" },
+        {
+            "path": "../../suite-common/geolocation"
+        },
         { "path": "../test-utils-store" },
         { "path": "../../packages/requirements" }
     ]

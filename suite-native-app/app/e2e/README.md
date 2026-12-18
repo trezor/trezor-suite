@@ -69,9 +69,11 @@ Some tests use Trezor-user-env to simulate the Trezor device. To make these test
 
 ### Running trading tests locally
 
-To run trading tests, you need to have passphrase wallet on `mnemonic_academic` with some ETH for fees and at least 10 USDC on Ethereum.
+To run trading tests, you need the private trading seed and its passphrase wallet with some ETH for fees and at least 10 USDC on Ethereum. Both are CI secrets.
 
-Specify passphrase in the `suite-native-app/app/e2e/.env` as `TRADING_ACADEMIC_SEED_WALLET_PASSPHRASE` env variable.
+Specify them in the `suite-native-app/app/e2e/.env` as `E2E_TEST_MNEMONIC` and `E2E_TEST_PASSPHRASE` env variables.
+
+The passphrase is a secret: pass it only to `onPassphrase.openPassphraseWallet()`, which enters it on the device. Never type it in the app (`entry: 'app'` is for throwaway passphrases): Detox writes every typed text into the device log that is attached to Currents. The runner also redacts the value of `TRADING_ACADEMIC_SEED_WALLET_PASSPHRASE` from the `.log` artifacts before the upload.
 
 ### Device model and FW version
 
@@ -119,6 +121,20 @@ export type LaunchArguments = {
 
 - if you want to set a default value for the argument, update `INITIAL_LAUNCH_ARGS` in [e2e setup file](./support/setup.ts)
 
+## Message system
+
+Like desktop E2E, the tests do not load the remote message system config. `openApp` and `preparePreloadedReduxState` switch the config source to `local`, and E2E builds replace the bundled local config with an empty one (see [metro.config.js](../metro.config.js)). By default, the config contains no banners or experiments, and every feature uses the default value defined in code (see `selectIsFeatureEnabled`). These defaults can differ from the production config.
+
+A test that needs message system content signs its own config with the development key in [messageSystem.ts](./support/messageSystem.ts) and passes it as a launch argument:
+
+```
+const messageSystemConfigJws = prepareMessageSystemConfigJws({ actions: [myBannerAction] });
+
+await openApp({ args: { messageSystemConfigJws } });
+```
+
+To load the remote develop config instead, pass the `{ messageSystem: { configSource: 'remote' } }` fragment to `preparePreloadedReduxState`.
+
 ## Working with E2E-Specific Files
 
 - If you need to render different components or screens in the E2E tests, use `e2e` suffix, e.g `MyComponent.e2e.tsx`. This file will be used only in the `E2E` tests and will not affect the production code.
@@ -127,26 +143,11 @@ export type LaunchArguments = {
 
 To make the tests as much standalone and independent on third party services as possible, we are mocking some parts of the app. The mocks are located in the `/mocks` folder.
 
-## Performance metrics
-
-Screens instrumented with `@suite-native/performance-metrics` log one `__TREZOR_PERF__` line per
-measurement. Those lines end up in the Detox device log artifacts
-(`artifacts/<configuration>.<timestamp>/<test name>/device.log`), and at the end of a run the custom
-runner reduces them to one report in `artifacts/performance/perf-report.json` and prints a table.
-
-- Multiple visits of one screen are reduced to a median per metric; the report records how many
-  samples each screen had.
-- Thresholds live in [support/performance/budgets.ts](./support/performance/budgets.ts), keyed by screen. They start
-  from react-native-lighthouse's own "poor" boundaries, not from numbers measured on our emulators.
-  The printed table ends with a block to paste into `BASELINES` once a run has recorded real numbers.
-- Going over a limit is printed loudly and recorded in the report. It never fails a test or the run,
-  and neither does a failure anywhere in the collection itself.
-
 ## GitHub CI
 
 Android E2E tests run on pull requests that change paths selected by the [Android E2E workflow](../../../.github/workflows/test-suite-native-e2e-android.yml), on `release-native/*` pushes, and when manually dispatched.
 
-For easier debugging of failing tests on the CI, the screenshots, screen recording and device log of every test attempt are attached to the test results in Currents, so you can see how the app behaved and what went wrong. The logs of the Docker test environment (trezor-user-env, regtest, quota-db, suite-sync) are attached to the run once per CI machine, as `test-env-logs-android-group-<N>.zip` on the run's Attachments tab. The CI wallet passphrase is supplied through `TEST_ENV_LOG_PASSPHRASE` to [redact-test-env-logs.ts](../../../scripts/ci/redact-test-env-logs.ts), which replaces its text, escaped and hex representations with `<redacted>` in all environment logs. Public test mnemonics, PINs and other diagnostic data are retained. Upload is skipped if redaction fails.
+For easier debugging of failing tests on the CI, the screenshots, screen recording and device log of every test attempt are attached to the test results in Currents, so you can see how the app behaved and what went wrong. The logs of the Docker test environment (trezor-user-env, regtest, quota-db, suite-sync) are attached to the run once per CI machine, as `test-env-logs-android-group-<N>.zip` on the run's Attachments tab. The CI wallet passphrase is supplied through `E2E_TEST_PASSPHRASE` to [redact-test-env-logs.ts](../../../scripts/ci/redact-test-env-logs.ts), which replaces its text, escaped and hex representations with `<redacted>` in all environment logs. Public test mnemonics, PINs and other diagnostic data are retained. Upload is skipped if redaction fails.
 
 ## FAQ
 

@@ -1,6 +1,7 @@
 import { useSelector } from 'react-redux';
 
-import { Translation } from '@suite-native/intl';
+import { selectDeviceHasTradingTrades } from '@suite-common/trading';
+import { Translation, type TxKeyPath } from '@suite-native/intl';
 import {
     selectIsTradingCountrySet,
     selectIsTradingResidenceSelectionAvailable,
@@ -13,21 +14,39 @@ export type TradingSettingsCardProps = {
     testID?: string;
 };
 
-export const TradingSettingsCard = (props: TradingSettingsCardProps) => {
-    const shouldDisplayTradingSettings = useSelector(selectIsTradingResidenceSelectionAvailable);
-    const isTradingCountrySet = useSelector(selectIsTradingCountrySet);
+const getSubtitleId = (
+    isResidenceSelectionAvailable: boolean,
+    hasTradingTrades: boolean,
+): TxKeyPath => {
+    if (!isResidenceSelectionAvailable) {
+        return 'moduleSettings.items.general.trading.subtitleExport';
+    }
 
-    if (!shouldDisplayTradingSettings) {
+    if (hasTradingTrades) {
+        return 'moduleSettings.items.general.trading.subtitleResidenceAndExport';
+    }
+
+    return 'moduleSettings.items.general.trading.subtitle';
+};
+
+export const TradingSettingsCard = (props: TradingSettingsCardProps) => {
+    const isResidenceSelectionAvailable = useSelector(selectIsTradingResidenceSelectionAvailable);
+    const isTradingCountrySet = useSelector(selectIsTradingCountrySet);
+    const hasTradingTrades = useSelector(selectDeviceHasTradingTrades);
+
+    if (!isResidenceSelectionAvailable && !hasTradingTrades) {
         return null;
     }
 
-    if (isTradingCountrySet) {
+    if (isResidenceSelectionAvailable && !isTradingCountrySet) {
         return (
             <AppSettingsCardWithIconLayout
-                title={<Translation id="moduleSettings.items.general.trading.title" />}
-                subtitle={<Translation id="moduleSettings.items.general.trading.subtitle" />}
+                title={<Translation id="moduleSettings.items.general.trading.titleInactive" />}
+                subtitle={
+                    <Translation id="moduleSettings.items.general.trading.subtitleInactive" />
+                }
                 icon="arrowsLeftRight"
-                variant="normal"
+                variant="primary"
                 {...props}
             />
         );
@@ -35,10 +54,12 @@ export const TradingSettingsCard = (props: TradingSettingsCardProps) => {
 
     return (
         <AppSettingsCardWithIconLayout
-            title={<Translation id="moduleSettings.items.general.trading.titleInactive" />}
-            subtitle={<Translation id="moduleSettings.items.general.trading.subtitleInactive" />}
+            title={<Translation id="moduleSettings.items.general.trading.title" />}
+            subtitle={
+                <Translation id={getSubtitleId(isResidenceSelectionAvailable, hasTradingTrades)} />
+            }
             icon="arrowsLeftRight"
-            variant="primary"
+            variant="normal"
             {...props}
         />
     );

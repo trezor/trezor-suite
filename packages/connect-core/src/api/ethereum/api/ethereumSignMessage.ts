@@ -1,10 +1,6 @@
 // origin: https://github.com/trezor/connect/blob/develop/src/js/core/methods/EthereumSignMessage.js
 
-import type {
-    DeviceButtonRequestCode,
-    EthereumNetworkInfo,
-    PermissionRequest,
-} from '@trezor/connect-common';
+import type { DeviceButtonRequestCode, EthereumNetworkInfo } from '@trezor/connect-common';
 import { EthereumSignMessage as EthereumSignMessageSchema } from '@trezor/connect-common';
 import type { MessagesSchema as PROTO } from '@trezor/protobuf';
 import { Assert } from '@trezor/schema-utils';
@@ -14,7 +10,6 @@ import { AbstractMethod } from '../../../core/AbstractMethod';
 import { getEthereumNetwork } from '../../../data/coinInfo';
 import { validateModelOneMessageSize } from '../../../device/validateMessageSize';
 import { getDefinitionsVersion } from '../../../utils/definitionsUtils';
-import { getNetworkLabel } from '../../../utils/ethereumUtils';
 import { hexToText, messageToHex } from '../../../utils/formatUtils';
 import { getSerializedPath, getSlip44ByPath, validatePath } from '../../../utils/pathUtils';
 import { getEthereumDefinitions } from '../ethereumDefinitions';
@@ -48,18 +43,11 @@ export default class EthereumSignMessage extends AbstractMethod<'ethereumSignMes
         this.requiredDeviceCapabilities = ['Capability_Ethereum'];
     }
 
-    get requiredPermissions(): PermissionRequest[] {
-        return this.coinPerms('sign', this.requiredFirmwareCoins);
-    }
-
-    get info() {
-        return getNetworkLabel('Sign #NETWORK message', this.params.network);
-    }
-
     getButtonRequestData(code: DeviceButtonRequestCode, name?: string) {
         if (code === 'ButtonRequest_Other' && name === 'sign_message') {
             return {
                 type: 'message' as const,
+                requestType: 'ethereumSignMessage' as const,
                 coin: this.params.network?.shortcut ?? 'ETH',
                 serializedPath: getSerializedPath(this.params.proto.address_n),
                 message: this.params.readableMessage,

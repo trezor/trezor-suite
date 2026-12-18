@@ -1,6 +1,7 @@
 import { mockStakingPosition, mockStakingProductInfo } from '../../mocks';
 import { stakingAmountSchema } from '../stakingAmount';
 import {
+    getStakingEarningAmount,
     getStakingPositionAmount,
     getStakingPositionAmountOutsideBalance,
     getStakingPositionPrincipal,
@@ -39,6 +40,26 @@ describe('getStakingPositionAmount', () => {
 
     it('is zero for an empty position', () => {
         expect(getStakingPositionAmount(mockStakingPosition({ balances: balances({}) }))).toBe('0');
+    });
+});
+
+describe('getStakingEarningAmount', () => {
+    it('adds the staked and pending amounts and leaves the unstaking and withdrawable ones out', () => {
+        expect(
+            getStakingEarningAmount(
+                balances({
+                    staked: amount('2000000000000000000'),
+                    pending: amount('250000000000000000'),
+                    unstaking: amount('500000000000000000'),
+                    withdrawable: amount('100000000000000000'),
+                    rewards: amount('12000000000000000'),
+                }),
+            ),
+        ).toBe('2250000000000000000');
+    });
+
+    it('is zero for empty balances', () => {
+        expect(getStakingEarningAmount(balances({}))).toBe('0');
     });
 });
 
@@ -228,11 +249,26 @@ describe('getStakingPositionRate', () => {
     it.each([
         { name: 'has no targets', targets: [] },
         { name: 'has no rated target', targets: [outside] },
-        { name: 'has rated targets without an amount', targets: [{ ...p2p, amount: amount('0') }] },
     ])('is the product rate when the position $name', ({ targets }) => {
         const position = mockStakingPosition({ targets });
 
         expect(getStakingPositionRate({ position, productInfo })).toBe(3.3);
+    });
+
+    it.each([
+        { name: 'its one target', targets: [{ ...p2p, amount: amount('0') }], rate: 3.6 },
+        {
+            name: 'its targets evenly',
+            targets: [
+                { ...luganodes, amount: amount('0') },
+                { ...p2p, amount: amount('0') },
+            ],
+            rate: 3.4,
+        },
+    ])('is rated on $name while the position holds nothing', ({ targets, rate }) => {
+        const position = mockStakingPosition({ targets });
+
+        expect(getStakingPositionRate({ position, productInfo })).toBe(rate);
     });
 
     it('is unknown when neither the targets nor the product are rated', () => {

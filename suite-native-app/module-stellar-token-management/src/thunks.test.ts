@@ -1,5 +1,4 @@
 import { type TokenAddress } from '@suite-common/tokens';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     composeSendFormTransactionFeeLevelsThunk,
     selectAccountByKey,
@@ -9,6 +8,7 @@ import {
 import { type FeeInfo } from '@suite-common/wallet-types';
 import { mockAccountKey } from '@suite-common/wallet-types/mocks';
 import { createStoreFromPreloadedState } from '@suite-native/test-utils-store';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { composeStellarTrustlineFeesThunk } from './thunks';
 

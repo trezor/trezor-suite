@@ -14,13 +14,14 @@ import {
     type SendStackRoutes,
     type StackProps,
 } from '@suite-native/navigation';
-import { ScreenPerformanceRoot } from '@suite-native/performance-metrics';
+import { SendOutputsScreenFooter } from '@suite-native/send';
+import { useServices } from '@trezor/dependency-injection';
+import { injectHasCoinControl } from '@trezor/network-module-suite-native-types';
 
 import { AccountBalanceScreenHeader } from '../components/AccountBalanceScreenHeader';
 import { SwitchCoinControlButton } from '../components/CoinControl/SwitchCoinControlButton';
 import { SendFeeSection } from '../components/SendFeeSection';
 import { SendOutputFields } from '../components/SendOutputFields';
-import { SendOutputsScreenFooter } from '../components/SendOutputsScreenFooter';
 import { useSendForm } from '../hooks/useSendForm';
 import { useShowDeviceDisconnectedAlert } from '../hooks/useShowDeviceDisconnectedAlert';
 import { useUtxoSelection } from '../hooks/useUtxoSelection';
@@ -36,6 +37,7 @@ export const SendOutputsScreen = ({
 }: StackProps<SendStackParamList, SendStackRoutes.SendOutputs>) => {
     const { accountKey, tokenContract, postNavigationAction, initialAddress, initialAmount } =
         params;
+    const { hasCoinControl } = useServices(injectHasCoinControl);
     const sendForm = useSendForm(accountKey, tokenContract);
     const { totalSelectedAmount, selectedUtxos } = useUtxoSelection(accountKey);
     const isCardanoTokenSendAdaInsufficient = useSelector((state: CardanoTokenSendRootState) =>
@@ -88,64 +90,52 @@ export const SendOutputsScreen = ({
         selectedUtxos.length > 0 && amount && totalSelectedAmount.isLessThan(amount);
 
     return (
-        <ScreenPerformanceRoot screen="send" isReady>
-            <Screen
-                header={
-                    <AccountBalanceScreenHeader
-                        accountKey={accountKey}
-                        tokenContract={tokenContract}
-                    />
-                }
-            >
-                <>
-                    <AccountDetailsCard accountKey={accountKey} tokenContract={tokenContract} />
+        <Screen
+            header={
+                <AccountBalanceScreenHeader accountKey={accountKey} tokenContract={tokenContract} />
+            }
+        >
+            <AccountDetailsCard accountKey={accountKey} tokenContract={tokenContract} />
 
-                    <Box marginTop="sp32">
-                        <Form form={form}>
-                            <SendOutputFields
-                                accountKey={accountKey}
-                                tokenContract={tokenContract}
-                                maxAmount={maxSpendableAmount}
-                                maxAmountForReserve={maxAmountForReserve}
-                            />
-                            {network?.networkType === 'bitcoin' && (
-                                <Box flexDirection="row" justifyContent="center" marginTop="sp24">
-                                    <SwitchCoinControlButton
-                                        amount={amount}
-                                        accountKey={accountKey}
-                                    />
-                                </Box>
-                            )}
-                        </Form>
-                    </Box>
-                    <SendFeeSection
+            <Box marginTop="sp32">
+                <Form form={form}>
+                    <SendOutputFields
                         accountKey={accountKey}
                         tokenContract={tokenContract}
-                        isFormValid={isValid && !isCardanoTokenSendAdaInsufficient}
+                        maxAmount={maxSpendableAmount}
+                        maxAmountForReserve={maxAmountForReserve}
                     />
-                    {isMissingUtxos ? (
-                        <AnimatedView entering={FadeInDown} exiting={FadeOutDown}>
-                            <Box padding="sp16">
-                                <BannerInline
-                                    intent="warning"
-                                    title={
-                                        <Translation id="moduleSend.coinControl.notEnoughCoins" />
-                                    }
-                                />
-                            </Box>
-                        </AnimatedView>
-                    ) : (
-                        isValid &&
-                        isFeeReady &&
-                        !isResolvingNamedAddress && (
-                            <SendOutputsScreenFooter
-                                isSubmitting={isSubmitting}
-                                handleNavigateToReviewScreen={handleSubmitSendForm}
-                            />
-                        )
+                    {network && hasCoinControl(network.symbol) && (
+                        <Box flexDirection="row" justifyContent="center" marginTop="sp24">
+                            <SwitchCoinControlButton amount={amount} accountKey={accountKey} />
+                        </Box>
                     )}
-                </>
-            </Screen>
-        </ScreenPerformanceRoot>
+                </Form>
+            </Box>
+            <SendFeeSection
+                accountKey={accountKey}
+                tokenContract={tokenContract}
+                isFormValid={isValid && !isCardanoTokenSendAdaInsufficient}
+            />
+            {isMissingUtxos ? (
+                <AnimatedView entering={FadeInDown} exiting={FadeOutDown}>
+                    <Box padding="sp16">
+                        <BannerInline
+                            intent="warning"
+                            title={<Translation id="moduleSend.coinControl.notEnoughCoins" />}
+                        />
+                    </Box>
+                </AnimatedView>
+            ) : (
+                isValid &&
+                isFeeReady &&
+                !isResolvingNamedAddress && (
+                    <SendOutputsScreenFooter
+                        isSubmitting={isSubmitting}
+                        handleNavigateToReviewScreen={handleSubmitSendForm}
+                    />
+                )
+            )}
+        </Screen>
     );
 };

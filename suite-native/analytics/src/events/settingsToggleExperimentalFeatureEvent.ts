@@ -26,6 +26,7 @@ export const settingsToggleExperimentalFeatureEvent: EventDef<
                 { version: '26.6.1', notes: 'removed `tron-view-only` value' },
                 { version: '26.7.1', notes: 'removed `testnet-networks` value' },
                 { version: '26.10.1', notes: 'added `slip24` value' },
+                { version: '27.1.1', notes: 'removed `suite-sync` value' },
             ],
             description: 'The identifier of the experimental feature being toggled',
         },

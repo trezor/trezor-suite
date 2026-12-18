@@ -1,11 +1,11 @@
 import { type Store } from '@reduxjs/toolkit';
 
-import { type NetworkSymbol, asNetworkSymbol } from '@suite-common/wallet-config';
 import { type FeesRootState } from '@suite-common/wallet-core';
 import {
     createStoreFromPreloadedState,
     renderHookWithStoreProvider,
 } from '@suite-native/test-utils-store';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
 import { useFeesFetching } from './useFeesFetching';
 import { getWalletState } from '../../__fixtures__/walletState';
@@ -25,14 +25,15 @@ const mockUseFetchFeesOnce = jest.requireMock('@suite-common/wallet-core').useFe
 const mockUseRefetchFees = jest.requireMock('@suite-common/wallet-core').useRefetchFees;
 const mockSelectAreFeesLoading = jest.requireMock('@suite-common/wallet-core').selectAreFeesLoading;
 const btcSymbol = asNetworkSymbol('btc');
+const ethSymbol = asNetworkSymbol('eth');
 
 describe('useFeesFetching', () => {
     const createMockState = (overrides: Partial<State> = {}): State => ({
         wallet: {
             ...getWalletState(),
             fees: {
-                btc: { status: 'loaded' },
-                eth: { status: 'loaded' },
+                [btcSymbol]: { status: 'loaded' as const },
+                [ethSymbol]: { status: 'loaded' as const },
             },
         },
         ...overrides,

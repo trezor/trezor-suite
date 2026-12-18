@@ -1,9 +1,10 @@
 import { getTxsPerPage } from '@suite-common/suite-utils';
 import { type TokenAddress } from '@suite-common/tokens';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
-import { type Account, type AccountKey, asAccountDescriptor } from '@suite-common/wallet-types';
+import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { asGetter, createMockDeps } from '@trezor/dependency-injection';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { type TransactionsState } from '../transactionsReducerTypes';
 import { type AccountsTransactions } from './accountsTransactionsSelectors';

@@ -10,7 +10,7 @@ import { type Account } from '@suite-common/wallet-types';
 import { createBitcoinSuiteCommonNetworkModule } from '@trezor/network-bitcoin-suite-common';
 import { createCardanoSuiteCommonNetworkModule } from '@trezor/network-cardano-suite-common';
 import { createEthereumSuiteCommonNetworkModule } from '@trezor/network-ethereum-suite-common';
-import { mockGetTrezorConnect } from '@trezor/network-module-suite-common-types/mocks';
+import { mockNetworkSuiteCommonModuleApi } from '@trezor/network-module-suite-common-types/mocks';
 import { createRippleSuiteCommonNetworkModule } from '@trezor/network-ripple-suite-common';
 import { createSolanaSuiteCommonNetworkModule } from '@trezor/network-solana-suite-common';
 import { createStellarSuiteCommonNetworkModule } from '@trezor/network-stellar-suite-common';
@@ -32,16 +32,17 @@ type TranslationValues = Record<string, string | number | RegExp>;
 const DISPLAY_CHAR_LIMIT_T3T1 = 18;
 const STRING_UP_TO_T3T1_DISPLAY_LIMIT = new RegExp(`.{1,${DISPLAY_CHAR_LIMIT_T3T1}}`, 'g');
 
-const networkModuleDeps = { getTrezorConnect: mockGetTrezorConnect };
+const networkModuleDeps = mockNetworkSuiteCommonModuleApi();
+
 const networkModuleRepository = createNetworkModuleRepository({
     networkModules: [
         createBitcoinSuiteCommonNetworkModule(networkModuleDeps),
         createEthereumSuiteCommonNetworkModule(networkModuleDeps),
-        createRippleSuiteCommonNetworkModule(),
+        createRippleSuiteCommonNetworkModule(networkModuleDeps),
         createCardanoSuiteCommonNetworkModule(networkModuleDeps),
-        createSolanaSuiteCommonNetworkModule(),
-        createStellarSuiteCommonNetworkModule(),
-        createTronSuiteCommonNetworkModule(),
+        createSolanaSuiteCommonNetworkModule(networkModuleDeps),
+        createStellarSuiteCommonNetworkModule(networkModuleDeps),
+        createTronSuiteCommonNetworkModule(networkModuleDeps),
     ],
 });
 const addressValidator = createAddressValidator({ networkModuleRepository });
@@ -340,7 +341,7 @@ export const expect = baseExpect.extend({
         const stripped = text.replace(/\s/g, '');
 
         return {
-            pass: addressValidator.isAddressValid(stripped, symbol),
+            pass: addressValidator.isAddressValid(symbol, stripped),
             message: () =>
                 `expected locator text to be a valid '${symbol}' address, but got '${text}' (stripped: '${stripped}')`,
         };

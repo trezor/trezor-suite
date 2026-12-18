@@ -29,7 +29,9 @@ export type EarnAnalyticsStep =
     | 'stake-form-modal'
     | 'stake-in-a-nutshell-modal'
     | 'staking-dashboard'
+    | 'staking-position'
     | 'yield-deposit'
     | 'yield-withdraw'
     | 'unstake-form-modal'
+    | 'vault-detail'
     | 'withdraw-form-modal';

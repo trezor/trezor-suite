@@ -7,7 +7,7 @@ import { events } from '@suite-common/analytics';
 import { getClaimFeeWarning } from '@suite-common/earn-stablecoin';
 import { Context } from '@suite-common/message-system';
 import { TokenMetadataProvider } from '@suite-common/token';
-import { asNetworkSymbol, getNetwork } from '@suite-common/wallet-config';
+import { getNetwork } from '@suite-common/wallet-config';
 import {
     type AccountsRootState,
     getYieldClaimRewardsSnapshot,
@@ -31,6 +31,7 @@ import {
 } from '@suite-native/navigation';
 import { TokenIcon } from '@suite-native/tokens';
 import { useServices } from '@trezor/dependency-injection';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { EarnFeeSection } from '../../components/earn/EarnFeeSection';
@@ -121,7 +122,7 @@ export const YieldClaimScreen = () => {
         isEnabled: !!account && isFocused && !isClaimPending,
     });
     const feeFiatAmount = useFiatFromCryptoValue({
-        cryptoValue: claimFee.feePreview?.fee ?? null,
+        cryptoValue: claimFee.feeInBaseUnits,
         symbol: account?.symbol ?? asNetworkSymbol('eth'),
         isBalance: false,
     });

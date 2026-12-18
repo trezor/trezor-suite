@@ -25,7 +25,6 @@
         "@suite-native/trading-atoms": "workspace:*",
         "@suite-native/trading-state": "workspace:*",
         "@trezor/dependency-injection": "workspace:*",
-        "@trezor/styles-native": "workspace:*",
         "@trezor/urls": "workspace:*",
         "@trezor/utils": "workspace:*",
         "react": "19.3.0",
@@ -39,6 +38,6 @@
         "@suite-native/trading-fixtures": "workspace:*",
         "@trezor/redux-utils": "workspace:*",
         "@trezor/requirements": "workspace:*",
-        "@types/invity-api": "^1.1.24"
+        "@types/invity-api": "^1.1.25"
     }
 }

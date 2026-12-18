@@ -1,19 +1,19 @@
 import {
-    type HomeAssetTableState,
+    type AssetTableState,
     selectCappedAssetKeysByNetwork,
     selectDisplayedNetworkSymbols,
     selectDisplayedWalletAssetKeys,
     selectHomeAssetGrouping,
 } from '@suite-common/assets';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type WalletAssetKey } from '@suite-common/wallet-core';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { createWeakMapSelector } from '@trezor/redux-utils';
 import { exhaustive } from '@trezor/type-utils';
 
 export type PortfolioAssetListEntry =
     { type: 'network'; symbol: NetworkSymbol } | { type: 'asset'; assetKey: WalletAssetKey };
 
-const createMemoizedSelector = createWeakMapSelector.withTypes<HomeAssetTableState>();
+const createMemoizedSelector = createWeakMapSelector.withTypes<AssetTableState>();
 
 const toAssetEntries = (assetKeys: readonly WalletAssetKey[]): PortfolioAssetListEntry[] =>
     assetKeys.map(assetKey => ({ type: 'asset', assetKey }));

@@ -1,27 +1,15 @@
 /* eslint-disable no-console */
 import { uploadToCurrents } from './currentsUpload';
 import { runProjectSafely } from './detox';
-import { findNewDetoxArtifactsRootDir, listDetoxArtifactsRootDirs } from './detoxArtifacts';
+import {
+    findNewDetoxArtifactsRootDir,
+    listDetoxArtifactsRootDirs,
+    redactLogArtifacts,
+} from './detoxArtifacts';
 import { processJUnitReport } from './junitReport';
 import type { Action } from './quarantine';
 import { readTestAttempts } from './testAttempts';
 import type { ProjectConfig } from './types';
-
-/**
- * Performance metrics are a by-product of the run and must never change its verdict. The module is
- * loaded lazily so that a broken import in the collection pipeline cannot take the runner down
- * before a single test has started.
- */
-const collectPerformanceSafely = async (projects: ProjectConfig[]): Promise<void> => {
-    try {
-        const { collectPerformanceReport } =
-            await import('../support/performance/collectPerformance');
-
-        collectPerformanceReport(projects.map(project => project.target));
-    } catch (error) {
-        console.warn('Failed to collect the performance report, continuing:', error);
-    }
-};
 
 export const runAllProjects = async (
     projects: ProjectConfig[],
@@ -38,6 +26,9 @@ export const runAllProjects = async (
             project.target,
             previousArtifactsRootDirs,
         );
+        if (artifactsRootDir) {
+            redactLogArtifacts(artifactsRootDir);
+        }
         const hasRemainingFailures = await processJUnitReport({
             projectName: project.projectName,
             detoxFailed,
@@ -54,8 +45,6 @@ export const runAllProjects = async (
             failedProjects.push(project.projectName);
         }
     }
-
-    await collectPerformanceSafely(projects);
 
     if (failedProjects.length > 0) {
         console.error('\nThe following projects failed:');

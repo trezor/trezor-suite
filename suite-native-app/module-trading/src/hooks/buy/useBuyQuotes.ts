@@ -4,12 +4,11 @@ import { selectNetworkConfigs } from '@suite-common/networks';
 import { invariant } from '@suite-common/suite-utils';
 import {
     type HandleBuyRequestThunkProps,
-    type TradingRootState,
     buyThunks,
     cryptoIdToNetwork,
     selectTradingBuyIsLoading,
-    selectTradingCoinInfoByCryptoId,
-    selectTradingPlatformByCryptoId,
+    useTradingCoinInfo,
+    useTradingInfoCatalogQuery,
 } from '@suite-common/trading';
 import { type WalletSettingsRootState, selectIsAmountInSats } from '@suite-common/wallet-core';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
@@ -51,12 +50,10 @@ export const useBuyQuotes = (form: BuyFormType) => {
     const shouldSendInSats = useSelector((state: WalletSettingsRootState) =>
         selectIsAmountInSats(state, getSymbolFromTradeableAsset(asset)),
     );
-    const coinInfo = useSelector((state: TradingRootState) =>
-        selectTradingCoinInfoByCryptoId(state, asset?.cryptoId),
-    );
-    const platformInfo = useSelector((state: TradingRootState) =>
-        selectTradingPlatformByCryptoId(state, asset?.cryptoId),
-    );
+    const coinInfo = useTradingCoinInfo(asset?.cryptoId);
+    const { data: platformInfo } = useTradingInfoCatalogQuery({
+        select: ({ platforms }) => (asset ? platforms[asset.cryptoId] : undefined),
+    });
     const quotes = useSelector(selectValidTradingBuyQuotesNative);
     const isLoading = useSelector(selectTradingBuyIsLoading);
     const networkConfigs = useSelector(selectNetworkConfigs);

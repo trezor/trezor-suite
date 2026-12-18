@@ -21,7 +21,12 @@ const Item = styled.button<{ $isSelected: boolean }>`
     background: ${({ $isSelected, theme }) =>
         $isSelected ? theme.elementFillContrast : theme.elementFillNeutralSoft};
 
-    &:hover {
+    &:disabled {
+        cursor: not-allowed;
+        opacity: 0.5;
+    }
+
+    &:hover:not(:disabled) {
         background: ${({ $isSelected, theme }) =>
             $isSelected ? theme.elementFillContrastHovered : theme.elementFillNeutralSoftHovered};
     }
@@ -40,6 +45,7 @@ export type EmojiRatingSelectorProps<TValue extends string> = {
     value: TValue | undefined;
     options: ReadonlyArray<EmojiRatingSelectorOption<TValue>>;
     onChange: (value: TValue) => void;
+    isDisabled?: boolean;
     'data-testid'?: string;
 };
 
@@ -47,6 +53,7 @@ export const EmojiRatingSelector = <TValue extends string>({
     value,
     options,
     onChange,
+    isDisabled = false,
     'data-testid': dataTestId,
 }: EmojiRatingSelectorProps<TValue>) => (
     <Row gap={8} flexWrap="wrap" data-testid={dataTestId}>
@@ -56,6 +63,7 @@ export const EmojiRatingSelector = <TValue extends string>({
                 $isSelected={value === id}
                 data-testid={dataTestId && `${dataTestId}/${id}`}
                 onClick={() => onChange(id)}
+                disabled={isDisabled}
                 type="button"
             >
                 {emoji}

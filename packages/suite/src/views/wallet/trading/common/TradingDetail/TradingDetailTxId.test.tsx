@@ -6,10 +6,13 @@ import { type DesktopAnalyticsDep } from '@suite/analytics';
 import { mockDesktopAnalytics } from '@suite/analytics/mocks';
 import { openModal } from '@suite/modal';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { transactionsInitialState } from '@suite-common/wallet-core';
-import { type WalletAccountTransaction, asAccountDescriptor } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import {
+    type WalletAccountTransaction,
+    asAccountDescriptor,
+} from '@trezor/network-module-suite-common-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices } from '@trezor/redux-utils';
 
 import { renderWithProviders } from '#src/support/test-utils/hooksHelper';
@@ -42,7 +45,12 @@ const getInitialState = (): MockSuiteState => ({
                 [receiveAccount.key]: [
                     { txid: payoutTxid, symbol: receiveAccount.symbol } as WalletAccountTransaction,
                 ],
-                [sendAccount.key]: [],
+                [sendAccount.key]: [
+                    {
+                        txid: 'signedSendTxid',
+                        symbol: sendAccount.symbol,
+                    } as WalletAccountTransaction,
+                ],
             },
         },
     },

@@ -6,7 +6,6 @@ import {
 } from '@suite-common/earn-staking-common/mocks';
 import { mockNetworksState } from '@suite-common/networks/mocks';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     selectYieldClaimListItems,
     selectYieldListItems,
@@ -19,6 +18,7 @@ import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
 import { renderWithStoreProvider } from '@suite-native/test-utils-store';
 import { mock } from '@trezor/dependency-injection';
 import { type StaticSessionId } from '@trezor/device-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { EarnScreenHeader } from './EarnScreenHeader';
 import { selectStakingPromoListDescriptors } from '../../earnScreenSelectors';
@@ -72,7 +72,7 @@ const fivebinaries = mockStakingProductDescriptor({
     platforms: { desktop: { access: 'manage' }, mobile: { access: 'read-only' } },
 });
 const ethAccount = mockWalletAccount({ symbol: eth, deviceState });
-const adaAccount = mockWalletAccount({ symbol: ada, deviceState });
+const adaAccount = mockWalletAccount({ symbol: ada, deviceState, availableBalance: '5000000' });
 
 const fivebinariesPosition = mockStakingPosition({
     productId: fivebinaries.id,

@@ -7,16 +7,16 @@ import { DEVICE_MODULE_PREFIX } from './deviceConstants';
 import { type DeviceRootState } from './deviceReducer';
 import { selectSelectedDevice } from './deviceSelectors';
 
-/**
- * Called from <AcquireDevice /> component
- * Fetch device features without asking for pin/passphrase
- */
 type AcquireDeviceThunkParams = {
     requestedDevice?: TrezorDevice | null;
 };
 
 type AcquireDeviceThunkState = DeviceRootState;
 
+/**
+ * Reads the device features. It never asks for a passphrase, but a locked device may ask for
+ * the PIN, and a THP device may ask to be paired.
+ */
 export const acquireDeviceThunk = createThunk<
     void,
     AcquireDeviceThunkParams,

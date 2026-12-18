@@ -3,19 +3,24 @@
     "compilerOptions": { "outDir": "libDev" },
     "references": [
         { "path": "../earn-staking" },
+        { "path": "../earn-staking-api" },
         { "path": "../wallet-core" },
+        {
+            "path": "../../networks/network-module/suite-common/suite-common-types"
+        },
         { "path": "../../packages/redux-utils" },
+        { "path": "../../packages/utils" },
         { "path": "../earn-stablecoin-api" },
         { "path": "../earn-staking-common" },
         { "path": "../networks" },
         { "path": "../suite-types" },
+        { "path": "../test-utils" },
         { "path": "../tokens" },
         { "path": "../wallet-types" },
         { "path": "../wallet-utils" },
         {
             "path": "../../networks/network-module/network-module-types"
         },
-        { "path": "../../packages/requirements" },
-        { "path": "../../packages/utils" }
+        { "path": "../../packages/requirements" }
     ]
 }

@@ -1,3 +1,4 @@
+export { selectTradedAccountKeys } from '@suite-common/trading';
 export {
     migrateTradingAddTradeApiInstallSalt,
     prepareTradingLastErrorSentryMiddleware,
@@ -8,7 +9,6 @@ export {
     selectIsTradingExchangeEnabled,
     selectIsTradingResidenceSelectionAvailable,
     selectShouldDisplayTradingResidenceOnboarding,
-    selectTradedAccountKeys,
     selectTradingEnvironment,
     tradingActions,
     tradingInitialState,

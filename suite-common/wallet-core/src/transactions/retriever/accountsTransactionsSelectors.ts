@@ -2,12 +2,13 @@ import { shallowEqual } from 'react-redux';
 
 import { type TokenAddress } from '@suite-common/tokens';
 import { getNetworkType } from '@suite-common/wallet-config';
-import { type AccountKey, type WalletAccountTransaction } from '@suite-common/wallet-types';
+import { type AccountKey } from '@suite-common/wallet-types';
 import {
     isPending,
     isTrezorConnectBackendType,
     sortByBlockHeight,
 } from '@suite-common/wallet-utils';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { createWeakMapSelector, returnStableArrayIfEmpty } from '@trezor/redux-utils';
 import { isNotNullOrUndefined } from '@trezor/utils';
 

@@ -10,7 +10,7 @@ import {
     selectNetworkTokenDefinitions,
 } from '@suite-common/token-definitions';
 import { type TokenAddress } from '@suite-common/tokens';
-import { type AccountType, type NetworkSymbol, getNetworkType } from '@suite-common/wallet-config';
+import { type AccountType, getNetworkType, isNetworkWithTokens } from '@suite-common/wallet-config';
 import {
     type AccountsRootState,
     type BlockchainRootState,
@@ -20,17 +20,18 @@ import {
     selectNetworkBlockchainInfo,
     updateFiatRatesThunk,
 } from '@suite-common/wallet-core';
-import { type Timestamp } from '@suite-common/wallet-types';
+import { type Account, type Timestamp } from '@suite-common/wallet-types';
 import {
     getAccountIdentity,
     getBackendFromSettings,
     shouldUseIdentities,
 } from '@suite-common/wallet-utils';
-import { isNetworkWithTokens } from '@suite-native/tokens';
+import { TrezorBlockchain } from '@trezor/blockchain-core';
 import type { BaseCurrencyCode } from '@trezor/blockchain-link-types';
-import TrezorConnect, { type AccountInfo } from '@trezor/connect';
+import { type AccountInfo } from '@trezor/connect';
 import { asCoinSymbol } from '@trezor/connect-common';
 import type { Bip43Path } from '@trezor/crypto-utils';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
 import { convertTaprootXpub } from '@trezor/utils';
 import { getXpubOrDescriptorInfo } from '@trezor/utxo-lib';
@@ -63,6 +64,9 @@ const getImportedAccountBackendType = (state: BlockchainRootState, symbol: Netwo
 
     return type === 'coinjoin' ? undefined : type;
 };
+
+export const getNextImportedAccountIndex = (accounts: readonly Account[]) =>
+    Math.max(-1, ...accounts.map(account => account.index)) + 1;
 
 export type ImportAccountThunkState = AccountsRootState &
     BlockchainRootState &
@@ -102,11 +106,13 @@ export const importAccountThunk = createThunk<
         } else {
             const accountType = getAccountTypeFromDescriptor(accountInfo.descriptor, symbol);
             const imported = true;
+            const nextIndex = getNextImportedAccountIndex(deviceNetworkAccounts);
+
             dispatch(
                 accountsActions.createAccount(
                     {
                         deviceState,
-                        index: deviceNetworkAccounts.length, // indexed from 0
+                        index: nextIndex,
                         path: (accountInfo?.path ?? '') as Bip43Path,
                         accountType,
                         symbol,
@@ -141,7 +147,7 @@ export const getAccountInfoThunk = createThunk<
 
         try {
             const [fetchedAccountInfo] = await Promise.all([
-                TrezorConnect.getAccountInfo({
+                TrezorBlockchain.getAccountInfo({
                     coin: asCoinSymbol(symbol),
                     identity: shouldUseIdentities(symbol)
                         ? getAccountIdentity({

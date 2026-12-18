@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 
-import { type NetworkSymbol, getNetworkType } from '@suite-common/wallet-config';
+import { getNetworkType } from '@suite-common/wallet-config';
 import { useAlert } from '@suite-native/alerts';
 import { type IconName } from '@suite-native/icons';
 import {
@@ -9,6 +9,7 @@ import {
     type RootStackParamList,
     type StackToStackCompositeNavigationProps,
 } from '@suite-native/navigation';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 type AlertError = 'invalidXpub' | 'invalidReceiveAddress' | 'networkError' | 'unknownError';
 type AlertErrorOptions = {

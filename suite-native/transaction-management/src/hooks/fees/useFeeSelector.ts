@@ -4,11 +4,11 @@ import { useSelector } from 'react-redux';
 import type { TokenAddress } from '@suite-common/tokens';
 import { type FeesRootState, selectNetworkFeeLevel } from '@suite-common/wallet-core';
 import type { AccountKey, FeeLevelLabel, FormState } from '@suite-common/wallet-types';
-import { isFinalPrecomposedTransaction } from '@suite-common/wallet-types';
 import { useBottomSheetModal } from '@suite-native/atoms';
 import { useWatch } from '@suite-native/forms';
 import { useTranslate } from '@suite-native/intl';
 import { useServices } from '@trezor/dependency-injection';
+import { isFinalPrecomposedTransaction } from '@trezor/network-module-suite-common-types';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { getFeeAvailability } from './feeAvailability';
@@ -52,12 +52,13 @@ export const useFeeSelector = ({
         form,
         feeLevels,
         selectedFeeLevel,
-        areFeesLoading,
+        areFeesLoading: areNetworkFeesLoading,
         isSubmittable,
         symbol,
         account,
         handleFeeLevelChange,
         handleCustomFeeSet,
+        handleTrc20FeeLimitSet,
     } = useFeesManagement({
         accountKey,
         tokenContract,
@@ -78,6 +79,10 @@ export const useFeeSelector = ({
     const isTrc20 = networkType === 'tron' && !!tokenContract;
     const confirmedSelection = selectedFee ?? selectedFeeLevel;
     const confirmedFeeLevel = feeLevels[confirmedSelection];
+    // A composed Solana fee comes from transaction simulation, independently of the network table.
+    const areFeesLoading =
+        areNetworkFeesLoading &&
+        !(networkType === 'solana' && isFinalPrecomposedTransaction(confirmedFeeLevel));
     const referenceFeeLevel = getReferenceFeeLevel(feeLevels);
     const networkFeeLevel = useSelector((state: FeesRootState) =>
         selectNetworkFeeLevel(state, symbol, confirmedSelection),
@@ -143,13 +148,21 @@ export const useFeeSelector = ({
                 if (isTrc20) {
                     if (!customParams.customFeeLimit) return;
 
-                    await dispatch(
-                        updateFeeLimitThunk({
-                            accountKey,
-                            tokenContract,
+                    if (formDraftKey) {
+                        await handleTrc20FeeLimitSet({
                             feeLimit: customParams.customFeeLimit,
-                        }),
-                    );
+                            estimatedFeeLimit: referenceFeeLevel?.estimatedFeeLimit,
+                            feePerUnit: formDraft?.feePerUnit ?? '',
+                        });
+                    } else {
+                        await dispatch(
+                            updateFeeLimitThunk({
+                                accountKey,
+                                tokenContract,
+                                feeLimit: customParams.customFeeLimit,
+                            }),
+                        );
+                    }
                 } else {
                     await handleCustomFeeSet(customParams);
                 }
@@ -161,6 +174,10 @@ export const useFeeSelector = ({
         },
         [
             isTrc20,
+            formDraftKey,
+            referenceFeeLevel?.estimatedFeeLimit,
+            formDraft?.feePerUnit,
+            handleTrc20FeeLimitSet,
             accountKey,
             tokenContract,
             dispatch,
@@ -171,7 +188,9 @@ export const useFeeSelector = ({
     );
 
     const customFeeLimit = useWatch({ control: form.control, name: 'customFeeLimit' });
-    const feeLimitSunOverride = isTrc20 ? customFeeLimit || undefined : undefined;
+    const feeLimitSunOverride = isTrc20
+        ? (selectedFee === 'custom' ? formDraft?.feeLimit : customFeeLimit) || undefined
+        : undefined;
 
     return {
         form,

@@ -29,7 +29,7 @@ describe('PortfolioAssetsSmallBalancesEmptyState', () => {
 
         expect(report).toHaveBeenCalledWith({
             type: events.dashboardAssetListMenuEvent.name,
-            payload: { type: 'show-small-balances', value: true },
+            payload: { type: 'show-small-balances', value: true, from: 'dashboard' },
         });
         expect(onShowSmallBalancesPress).toHaveBeenCalledTimes(1);
     });

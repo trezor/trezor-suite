@@ -1,13 +1,13 @@
 import { type ReactNode, useMemo } from 'react';
 import { useSelector } from 'react-redux';
 
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { isTestnet } from '@suite-common/wallet-utils';
 import { SelectableNetworkItem } from '@suite-native/accounts';
 import { HeaderedCard, VStack } from '@suite-native/atoms';
 import { selectDiscoveryNetworkSymbols } from '@suite-native/discovery';
 import { Translation } from '@suite-native/intl';
 import { selectAreTestnetsEnabled } from '@suite-native/settings';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { arrayPartition } from '@trezor/utils';
 
 type SelectableAssetListProps = {

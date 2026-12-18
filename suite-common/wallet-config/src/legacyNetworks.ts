@@ -1,13 +1,14 @@
-import { getLegacyNetworkConfigs } from '@suite-common/networks';
+import { networks as legacyNetworks } from '@suite-common/legacy-network-config';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { typedObjectEntries } from '@trezor/utils';
 
-import { type NetworkFeature, type NetworkSymbol } from './networkTypes';
+import { type NetworkFeature } from './networkTypes';
 
 /**
  * @deprecated TODO: Replace with a networks store selector or a DI service
  * when network configurations are modularized.
  */
-export const networks = getLegacyNetworkConfigs();
+export const networks = legacyNetworks;
 
 type NetworksConfigs = typeof networks;
 
@@ -32,16 +33,12 @@ export type StakingNetworkSymbol = NetworkWithFeature<'staking'>['symbol'];
 
 export type StakingNetworkType = NetworksConfigs[StakingNetworkSymbol]['networkType'];
 
-export const [STAKING_SYMBOLS, STAKING_TYPES, PROD_STAKING_SYMBOLS] = typedObjectEntries(
-    networks,
-).reduce<[StakingNetworkSymbol[], StakingNetworkType[], StakingNetworkSymbol[]]>(
-    (acc, [symbol, { features, networkType, testnet }]) => {
+export const [STAKING_SYMBOLS, STAKING_TYPES] = typedObjectEntries(networks).reduce<
+    [StakingNetworkSymbol[], StakingNetworkType[]]
+>(
+    (acc, [symbol, { features, networkType }]) => {
         if ((features as readonly string[]).includes('staking')) {
             acc[0].push(symbol as StakingNetworkSymbol);
-
-            if (!testnet) {
-                acc[2].push(symbol as StakingNetworkSymbol);
-            }
 
             const t = networkType as StakingNetworkType;
             if (!acc[1].includes(t)) acc[1].push(t);
@@ -49,9 +46,5 @@ export const [STAKING_SYMBOLS, STAKING_TYPES, PROD_STAKING_SYMBOLS] = typedObjec
 
         return acc;
     },
-    [[], [], []],
-) as readonly [
-    readonly StakingNetworkSymbol[],
-    readonly StakingNetworkType[],
-    readonly (StakingNetworkSymbol & NetworkConfigWithoutTestnets['symbol'])[],
-];
+    [[], []],
+) as readonly [readonly StakingNetworkSymbol[], readonly StakingNetworkType[]];

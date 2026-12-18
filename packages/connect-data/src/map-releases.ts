@@ -13,6 +13,7 @@ import t1b1_bitcoinonly_t1b1_1_12_1_bitcoinonly from '../files/firmware/t1b1/bit
 import t1b1_bitcoinonly_t1b1_1_13_0_bitcoinonly from '../files/firmware/t1b1/bitcoinonly/t1b1-1.13.0-bitcoinonly.json';
 import t1b1_bitcoinonly_t1b1_1_13_1_bitcoinonly from '../files/firmware/t1b1/bitcoinonly/t1b1-1.13.1-bitcoinonly.json';
 import t1b1_bitcoinonly_t1b1_1_14_0_bitcoinonly from '../files/firmware/t1b1/bitcoinonly/t1b1-1.14.0-bitcoinonly.json';
+import t1b1_bitcoinonly_t1b1_1_15_0_bitcoinonly from '../files/firmware/t1b1/bitcoinonly/t1b1-1.15.0-bitcoinonly.json';
 import t1b1_bitcoinonly_t1b1_1_8_3_bitcoinonly from '../files/firmware/t1b1/bitcoinonly/t1b1-1.8.3-bitcoinonly.json';
 import t1b1_bitcoinonly_t1b1_1_9_0_bitcoinonly from '../files/firmware/t1b1/bitcoinonly/t1b1-1.9.0-bitcoinonly.json';
 import t1b1_bitcoinonly_t1b1_1_9_1_bitcoinonly from '../files/firmware/t1b1/bitcoinonly/t1b1-1.9.1-bitcoinonly.json';
@@ -31,6 +32,7 @@ import t1b1_universal_t1b1_1_12_1_universal from '../files/firmware/t1b1/univers
 import t1b1_universal_t1b1_1_13_0_universal from '../files/firmware/t1b1/universal/t1b1-1.13.0-universal.json';
 import t1b1_universal_t1b1_1_13_1_universal from '../files/firmware/t1b1/universal/t1b1-1.13.1-universal.json';
 import t1b1_universal_t1b1_1_14_0_universal from '../files/firmware/t1b1/universal/t1b1-1.14.0-universal.json';
+import t1b1_universal_t1b1_1_15_0_universal from '../files/firmware/t1b1/universal/t1b1-1.15.0-universal.json';
 import t1b1_universal_t1b1_1_3_6_universal from '../files/firmware/t1b1/universal/t1b1-1.3.6-universal.json';
 import t1b1_universal_t1b1_1_4_0_universal from '../files/firmware/t1b1/universal/t1b1-1.4.0-universal.json';
 import t1b1_universal_t1b1_1_4_1_universal from '../files/firmware/t1b1/universal/t1b1-1.4.1-universal.json';
@@ -233,6 +235,7 @@ const generatedFirmwareAssets: GeneratedFirmwareAssetsMap = {
             't1b1-1.13.0-bitcoinonly': t1b1_bitcoinonly_t1b1_1_13_0_bitcoinonly,
             't1b1-1.13.1-bitcoinonly': t1b1_bitcoinonly_t1b1_1_13_1_bitcoinonly,
             't1b1-1.14.0-bitcoinonly': t1b1_bitcoinonly_t1b1_1_14_0_bitcoinonly,
+            't1b1-1.15.0-bitcoinonly': t1b1_bitcoinonly_t1b1_1_15_0_bitcoinonly,
             't1b1-1.8.3-bitcoinonly': t1b1_bitcoinonly_t1b1_1_8_3_bitcoinonly,
             't1b1-1.9.0-bitcoinonly': t1b1_bitcoinonly_t1b1_1_9_0_bitcoinonly,
             't1b1-1.9.1-bitcoinonly': t1b1_bitcoinonly_t1b1_1_9_1_bitcoinonly,
@@ -253,6 +256,7 @@ const generatedFirmwareAssets: GeneratedFirmwareAssetsMap = {
             't1b1-1.13.0-universal': t1b1_universal_t1b1_1_13_0_universal,
             't1b1-1.13.1-universal': t1b1_universal_t1b1_1_13_1_universal,
             't1b1-1.14.0-universal': t1b1_universal_t1b1_1_14_0_universal,
+            't1b1-1.15.0-universal': t1b1_universal_t1b1_1_15_0_universal,
             't1b1-1.3.6-universal': t1b1_universal_t1b1_1_3_6_universal,
             't1b1-1.4.0-universal': t1b1_universal_t1b1_1_4_0_universal,
             't1b1-1.4.1-universal': t1b1_universal_t1b1_1_4_1_universal,

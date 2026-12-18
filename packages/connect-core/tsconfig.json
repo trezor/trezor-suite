@@ -10,7 +10,6 @@
         ]
     },
     "references": [
-        { "path": "../blockchain-link" },
         { "path": "../blockchain-link-types" },
         { "path": "../connect-common" },
         { "path": "../connect-data" },
@@ -18,6 +17,9 @@
         { "path": "../device-authenticity" },
         { "path": "../device-utils" },
         { "path": "../logger" },
+        {
+            "path": "../../networks/bitcoin/network-bitcoin"
+        },
         {
             "path": "../../networks/cardano/network-cardano"
         },

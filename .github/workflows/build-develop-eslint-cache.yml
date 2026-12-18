@@ -1,15 +1,16 @@
 name: "[Build] develop ESLint cache"
 
 # GitHub lets a workflow run restore only the cache entries saved on its own branch or on the
-# default branch. "[Check] Validation" does not run on `develop`, so without this workflow every
-# pull request's first lint run starts from an empty ESLint cache and only its later pushes reuse
-# one. Each push to `develop` runs the basic lint job here with the same cache key as the
-# validation workflow and saves the result under the default branch's scope; the type-aware run is
-# never cached (see its job in check-code-validation.yml). A run restores the newest `develop`
-# entry for the same toolchain and lints the projects affected since the commit that entry was
-# saved for, so the entry accumulates across pushes. Without such an entry, after a toolchain
-# change or an eviction, it lints every project, which fills the new key in one run. Unlike the
-# Yarn cache, no schedule is needed: develop is pushed often enough to outlive eviction.
+# default branch. "[Check] Validation" only restores the ESLint cache on `develop` (it lints only
+# the projects affected by the push), so this workflow is the sole writer under the default
+# branch's scope and keeps every pull request's first lint run warm. Each push to `develop` runs
+# the basic lint job here with the same cache key as the validation workflow and saves the result;
+# the type-aware run is never cached (see its job in check-code-validation.yml). A run restores
+# the newest `develop` entry for the same toolchain and lints the projects affected since the
+# commit that entry was saved for, so the entry accumulates across pushes. Without such an entry,
+# after a toolchain change or an eviction, it lints every project, which fills the new key in one
+# run. Unlike the Yarn cache, no schedule is needed: develop is pushed often enough to outlive
+# eviction.
 
 permissions:
   contents: read
@@ -21,7 +22,9 @@ on:
   workflow_dispatch:
 
 env:
-  NX_CLOUD_ACCESS_TOKEN: ${{ secrets.NX_CLOUD_GHACTIONS_TOKEN }}
+  # workflow_dispatch can run on any branch; only develop may write to the shared remote cache.
+  NX_CLOUD_ACCESS_TOKEN: ${{ github.ref == 'refs/heads/develop' && secrets.NX_CLOUD_GHACTIONS_TOKEN_WRITE || secrets.NX_CLOUD_GHACTIONS_TOKEN }}
+  NX_NO_CLOUD: ${{ vars.NX_NO_CLOUD || 'false' }}
 
 concurrency:
   # Runs queue instead of cancelling each other: a cancelled run saves nothing, and on a busy day

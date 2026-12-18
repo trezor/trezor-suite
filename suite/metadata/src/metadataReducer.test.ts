@@ -1,12 +1,13 @@
 import { suiteSettingsInitialState } from '@suite/settings';
+import { suiteLifecycleInitialState } from '@suite/suite-lifecycle';
 import { deviceInitialState } from '@suite-common/device';
 import { type MetadataProvider } from '@suite-common/metadata-types';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type Account } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { type StaticSessionId } from '@trezor/connect';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { ENCRYPTION_VERSION } from './metadataLabelingConstants';
 import {
@@ -73,7 +74,7 @@ const mockState = ({
             selectedDevice: wallet,
         },
         suiteSettings: suiteSettingsInitialState,
-        suite: { online: true },
+        suiteLifecycle: suiteLifecycleInitialState,
     };
 };
 

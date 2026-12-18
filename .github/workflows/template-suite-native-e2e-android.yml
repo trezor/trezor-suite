@@ -34,6 +34,8 @@ on:
         required: true
       E2E_TEST_PASSPHRASE:
         required: true
+      E2E_TEST_MNEMONIC:
+        required: true
 
 jobs:
   run_android_e2e_tests:
@@ -72,7 +74,7 @@ jobs:
         background: true
 
       - name: Install node and yarn
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v6
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v6
         with:
           node-version-file: ".nvmrc"
 
@@ -89,11 +91,12 @@ jobs:
           key: node_modules-native-full-${{ hashFiles('yarn.lock') }}
 
       - name: Install SafeDep PMG
-        uses: safedep/pmg@961499c36c98afbafec10a257ff27fb464073c86 # v0.30.0
+        uses: safedep/pmg@ee9c6ccfb8c7cc31280fb91f1fa5031ec1c6ff18 # v0.34.0
         continue-on-error: true
         with:
           version: v0.32.0
           config-file: .github/pmg-config.yml
+          enforce: "false"
       - name: Disable Yarn hardened mode
         run: |
           echo -e "\nenableHardenedMode: false" >> .yarnrc.yml
@@ -108,7 +111,7 @@ jobs:
 
       - name: Generate GitHub App token
         id: trezor-bot-token
-        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3
         with:
           client-id: ${{ secrets.TREZOR_BOT_APP_ID }}
           private-key: ${{ secrets.TREZOR_BOT_PRIVATE_KEY }}
@@ -134,7 +137,7 @@ jobs:
         run: docker compose up --detach trezor-user-env-unix trezor-user-env-regtest quota-db suite-sync
 
       - name: Download Android build artifact
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: android-test-build-${{ github.run_id }}
           path: suite-native-app/app/android/app/build/
@@ -145,6 +148,27 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
+      # trezor-user-env downloads Python dependencies on start and exits when a download fails.
+      # Restart it once, otherwise fail fast instead of letting every test time out.
+      - name: Wait for trezor-user-env
+        timeout-minutes: 6
+        env:
+          COMPOSE_FILE: ./docker/docker-compose.suite-native-ci.yml
+        run: |
+          wait_for_tenv() {
+            timeout 120 bash -c 'until (exec 3<>/dev/tcp/127.0.0.1/9001) 2>/dev/null; do sleep 2; done'
+          }
+
+          wait_for_tenv && exit 0
+          docker compose logs trezor-user-env-unix
+          echo "::warning::trezor-user-env is not listening on port 9001, restarting it."
+          docker compose restart trezor-user-env-unix
+
+          wait_for_tenv && exit 0
+          docker compose logs trezor-user-env-unix
+          echo "::error::trezor-user-env is not listening on port 9001 after a restart."
+          exit 1
+
       - name: Run Detox E2E Android tests
         timeout-minutes: 50
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
@@ -153,16 +177,16 @@ jobs:
           GITHUB_TOKEN: ${{ steps.trezor-bot-token.outputs.token }}
           RELEASE_BUILD: ${{ env.release_build }}
           PUBLISH_RESULTS_TO_GITHUB: ${{ inputs.publish_results_to_github == true }}
-          TRADING_ACADEMIC_SEED_WALLET_PASSPHRASE: ${{ secrets.E2E_TEST_PASSPHRASE }}
+          E2E_TEST_PASSPHRASE: ${{ secrets.E2E_TEST_PASSPHRASE }}
+          E2E_TEST_MNEMONIC: ${{ secrets.E2E_TEST_MNEMONIC }}
           GITHUB_ACTION: true
           CURRENTS_RECORD_KEY: ${{ secrets.CURRENTS_RECORD_KEY }}
           CURRENTS_API_KEY: ${{ secrets.CURRENTS_API_KEY }}
           CURRENTS_TAG: ${{ inputs.currents_tags }}
           COMMIT_INFO_BRANCH: ${{ github.head_ref }}
-          # On a pull request GITHUB_SHA is the ephemeral merge commit, not what was pushed.
-          PERF_COMMIT_ID: ${{ github.event.pull_request.head.sha || github.sha }}
         with:
           api-level: 34
+          emulator-build: "16740729" # 37.2.13
           profile: pixel_6
           arch: x86_64
           working-directory: suite-native-app/app
@@ -176,7 +200,13 @@ jobs:
           disable-animations: true
           cores: 4
           heap-size: 512M
+          # Scrub the emulator environment at the SDK entry point so neither the initial
+          # emulator nor a replacement launched by Detox inherits secrets or runner tokens.
+          pre-emulator-launch-script: |
+            mv "$ANDROID_HOME/emulator/emulator" "$ANDROID_HOME/emulator/emulator.real"
+            install -m 755 "$GITHUB_WORKSPACE/scripts/ci/android-emulator.sh" "$ANDROID_HOME/emulator/emulator"
           script: |
+            cmp -s "$GITHUB_WORKSPACE/scripts/ci/android-emulator.sh" "$ANDROID_HOME/emulator/emulator" || { echo "::error::The emulator environment wrapper is not installed."; exit 1; }
             yarn test:e2e --config=${{ inputs.runner_config }} --shard=${{ matrix.TEST_GROUP }} --totalShards=5 --headless --quarantine
 
       - name: Post Currents link
@@ -193,7 +223,8 @@ jobs:
         env:
           COMPOSE_FILE: ./docker/docker-compose.suite-native-ci.yml
           CURRENTS_RECORD_KEY: ${{ secrets.CURRENTS_RECORD_KEY }}
-          TEST_ENV_LOG_PASSPHRASE: ${{ secrets.E2E_TEST_PASSPHRASE }}
+          E2E_TEST_PASSPHRASE: ${{ secrets.E2E_TEST_PASSPHRASE }}
+          E2E_TEST_MNEMONIC: ${{ secrets.E2E_TEST_MNEMONIC }}
         with:
           destination: currents
           currents-workspace: "@suite-native-app/app"
@@ -205,44 +236,28 @@ jobs:
           set -euo pipefail
           LOG_DIR="suite-native-app/app/crash-reports"
           mkdir -p "$LOG_DIR/tombstones"
-          # Crashpad databases also exist on healthy runs; only collect those with crash dumps.
-          find /tmp "$HOME/.android/avd" -name "emu-crash*.db" -print0 2>/dev/null \
-            | while IFS= read -r -d '' db; do
-              if [[ -d "$db" && -z "$(find "$db" -type f -name '*.dmp' -print -quit)" ]]; then
-                continue
-              fi
-              cp -r "$db" "$LOG_DIR/$(basename "$db")" || true
-              if [[ -f "$db" ]]; then
-                sqlite3 "$db" "SELECT * FROM Crash;" > "$LOG_DIR/$(basename "$db" .db)-report.txt" 2>&1 || true
-              fi
-            done || true
+          # Fail closed if the pre-launch hook did not install the env-scrubbing wrapper.
+          if cmp -s "$GITHUB_WORKSPACE/scripts/ci/android-emulator.sh" "$ANDROID_HOME/emulator/emulator"; then
+            # Crashpad databases also exist on healthy runs; only collect those with crash dumps.
+            find /tmp "$HOME/.android/avd" -name "emu-crash*.db" -print0 2>/dev/null \
+              | while IFS= read -r -d '' db; do
+                if [[ -d "$db" && -z "$(find "$db" -type f -name '*.dmp' -print -quit)" ]]; then
+                  continue
+                fi
+                cp -r "$db" "$LOG_DIR/$(basename "$db")" || true
+                if [[ -f "$db" ]]; then
+                  sqlite3 "$db" "SELECT * FROM Crash;" > "$LOG_DIR/$(basename "$db" .db)-report.txt" 2>&1 || true
+                fi
+              done || true
+          fi
           # Android tombstones (only available if the emulator is still reachable via ADB)
           adb shell ls /data/tombstones/ 2>/dev/null \
             && adb pull /data/tombstones/. "$LOG_DIR/tombstones" \
             || true
 
-      - name: Summarize performance report
-        if: always()
-        continue-on-error: true
-        shell: bash
-        env:
-          # Absolute: `yarn workspace … exec` runs inside suite-native-app/app.
-          PERF_REPORT: ${{ github.workspace }}/suite-native-app/app/artifacts/performance/perf-report.json
-          SHARD: ${{ matrix.TEST_GROUP }}
-        run: yarn workspace @suite-native-app/app exec tsx e2e/support/performance/summarize.ts
-
-      - name: "Store performance report"
-        if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
-        with:
-          name: android-perf-report-${{ matrix.TEST_GROUP }}
-          path: suite-native-app/app/artifacts/performance/perf-report.json
-          if-no-files-found: ignore
-          retention-days: 14
-
       - name: "Store emulator crash reports"
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: android-emulator-crashes-${{ matrix.TEST_GROUP }}
           path: suite-native-app/app/crash-reports

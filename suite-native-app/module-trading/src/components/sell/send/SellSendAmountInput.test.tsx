@@ -1,5 +1,4 @@
 import { type TokenAddress } from '@suite-common/tokens';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type Account } from '@suite-common/wallet-types';
 import { mockAccountKey } from '@suite-common/wallet-types/mocks';
 import { Form } from '@suite-native/forms';
@@ -8,6 +7,7 @@ import { act, userEvent } from '@suite-native/test-utils-store';
 import { btcAsset, usdcAsset } from '@suite-native/trading-fixtures';
 import { type SellFormType } from '@suite-native/trading-types';
 import { PROTO } from '@trezor/connect';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { SellSendAmountInput, type SellSendAmountInputProps } from './SellSendAmountInput';
 import { useSellForm } from '../../../hooks/sell/useSellForm';

@@ -1,5 +1,5 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { TestStream } from '@trezor/e2e-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { localizeNumber } from '@trezor/utils';
 
 import { sellStatusFlow } from '../../fixtures/trading/statusFlow';
@@ -20,7 +20,7 @@ const accountLabel = 'Solana #4';
 const depositAddress = 'ENk2eeP4umP6cjAGRsVG4NEVKEVQmRn6JEpN8hubv2Hf';
 
 test.describe('Trading - Sell Solana', { tag: ['@T3W1', '@T3T1'] }, () => {
-    test.use({ deviceSetup: { mnemonic: 'mnemonic_academic', passphrase_protection: true } });
+    test.use({ deviceSetup: { mnemonic: 'mnemonic_secret', passphrase_protection: true } });
 
     test.beforeEach(
         async ({
@@ -42,7 +42,7 @@ test.describe('Trading - Sell Solana', { tag: ['@T3W1', '@T3T1'] }, () => {
                 enableNetworks: [{ symbol: solSymbol, backend: solBackend }],
             });
             await dashboardPage.deviceSwitchingOpenButton.click();
-            await dashboardPage.addHiddenWallet(process.env.PASSPHRASE!);
+            await dashboardPage.addHiddenWallet(process.env.E2E_TEST_PASSPHRASE!);
             await walletPage.openTrading({ symbol: solSymbol, atIndex: 3 });
             await tradingPage.sellTabButton.click();
         },
@@ -224,9 +224,7 @@ test.describe('Trading - Sell Solana', { tag: ['@T3W1', '@T3T1'] }, () => {
 
             await test.step('Pick an offer other than the best one', async () => {
                 await tradingPage.quotes.chooseDifferentOfferIfAvailable();
-                comparedProviderName = (
-                    await tradingPage.quotes.selectedProviderName.innerText()
-                ).trim();
+                comparedProviderName = await tradingPage.quotes.selectedProviderName.innerText();
             });
 
             await test.step('Verify the trade is created with the picked provider', async () => {

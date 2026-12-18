@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
 
+import { useBitcoinAmountUnit } from '@suite/amount';
+import { selectIsFeeRefetchBlockedByModal } from '@suite/fees';
 import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
 import {
     type TradingComposedTransactionInfo,
@@ -11,10 +13,10 @@ import {
     hasEip712SignDataType,
     selectTradingComposedTransactionInfo,
     selectTradingExchangeActiveTrade,
-    selectTradingExchangeProviders,
     selectTradingExchangeReceiveAccountKey,
     selectTradingExchangeSelectedQuote,
     tradingActions,
+    useTradingExchangeProviders,
 } from '@suite-common/trading';
 import {
     type FeesRootState,
@@ -26,9 +28,7 @@ import { type Account } from '@suite-common/wallet-types';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
-import { selectIsFeeRefetchBlockedByModal } from '#src/components/wallet/Fees/feeSelectors';
 import { useTradingAssetDecimals } from '#src/hooks/wallet/trading/form/common/useTradingAssetDecimals';
-import { useBitcoinAmountUnit } from '#src/hooks/wallet/useBitcoinAmountUnit';
 
 export const useTradingExchangeConfirmFees = (account: Account | undefined) => {
     const { dispatch } = useServices(injectDispatch);
@@ -39,7 +39,7 @@ export const useTradingExchangeConfirmFees = (account: Account | undefined) => {
         selectConvertedNetworkFeeInfo(state, account?.symbol),
     );
     const device = useSelector((state: DeviceRootState) => selectSelectedDevice(state));
-    const providers = useSelector(selectTradingExchangeProviders);
+    const providers = useTradingExchangeProviders();
     const receiveAccountKey = useSelector(selectTradingExchangeReceiveAccountKey);
     const { composed, selectedFee } = useSelector(selectTradingComposedTransactionInfo);
 
@@ -56,21 +56,39 @@ export const useTradingExchangeConfirmFees = (account: Account | undefined) => {
 
     const { sendAddress } = selectedTrade ?? {};
     const dexTransactionData = selectedQuote?.dexTx?.data;
+    const feeTransactionKey = dexTransactionData ?? sendAddress ?? '';
 
     const composeRequestRef = useRef<{ abort: () => void } | null>(null);
+    const [composableFeeLevels, setComposableFeeLevels] = useState<string[]>();
+    const [composedFeeTransactionKey, setComposedFeeTransactionKey] = useState<string>();
+    const [hasComposeFailed, setHasComposeFailed] = useState(false);
 
     const compose = useCallback(
         (composeAccount: Account) => {
             composeRequestRef.current?.abort();
-            composeRequestRef.current = dispatch(
+            const request = dispatch(
                 exchangeThunks.composeTradeFeeLevelsThunk({
                     account: composeAccount,
                     decimals,
                     shouldSendInSats,
                 }),
             );
+            composeRequestRef.current = request;
+
+            request.then(result => {
+                if (composeRequestRef.current !== request) {
+                    return;
+                }
+
+                const isFulfilled =
+                    exchangeThunks.composeTradeFeeLevelsThunk.fulfilled.match(result);
+
+                setComposedFeeTransactionKey(isFulfilled ? feeTransactionKey : undefined);
+                setHasComposeFailed(!isFulfilled);
+                setComposableFeeLevels(isFulfilled ? result.payload : undefined);
+            });
         },
-        [dispatch, decimals, shouldSendInSats],
+        [dispatch, decimals, shouldSendInSats, feeTransactionKey],
     );
 
     useEffect(() => {
@@ -135,8 +153,24 @@ export const useTradingExchangeConfirmFees = (account: Account | undefined) => {
         }
 
         dispatch(tradingActions.saveComposedTransactionInfo(composedTransactionInfo));
+        setComposableFeeLevels(undefined);
         compose(account);
     };
 
-    return { feeInfo, composeFormState, applySelectedFee };
+    const retryNetworkFee = () => {
+        if (account) {
+            setHasComposeFailed(false);
+            compose(account);
+        }
+    };
+
+    return {
+        feeInfo,
+        composeFormState,
+        applySelectedFee,
+        composableFeeLevels,
+        isNetworkFeeLoading: composedFeeTransactionKey !== feeTransactionKey,
+        hasNetworkFeeFailed: hasComposeFailed,
+        retryNetworkFee,
+    };
 };

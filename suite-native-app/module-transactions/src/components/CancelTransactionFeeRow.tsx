@@ -1,6 +1,6 @@
-import { type WalletAccountTransaction } from '@suite-common/wallet-types';
 import { Box } from '@suite-native/atoms';
 import { CryptoToFiatAmountFormatter, ExactCryptoAmountFormatter } from '@suite-native/formatters';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 
 import { TransactionDetailRow } from './TransactionDetailRow';
 

@@ -40,7 +40,7 @@ describe('fetchCardanoProductInfo', () => {
     it('lists the provider pools and promotes the least saturated one', async () => {
         await expect(fetchEverstakeInfo(createDeps())).resolves.toEqual({
             rate: 2.06,
-            entryPeriodDays: null,
+            entryPeriodDays: 10,
             exitPeriodDays: 5,
             rewardPeriodDays: 5,
             nextRewardAt: null,
@@ -61,6 +61,20 @@ describe('fetchCardanoProductInfo', () => {
                 },
             ],
         });
+    });
+
+    it('drops a pool the target schema rejects and keeps the rest', async () => {
+        const info = await fetchEverstakeInfo(
+            createDeps({
+                pools: [
+                    { apy: 2.4, saturation: -1, id: MOCK_CARDANO_EVERSTAKE_OTHER_POOL },
+                    { apy: 2.06, saturation: 62.64, id: MOCK_CARDANO_EVERSTAKE_POOL },
+                ],
+            }),
+        );
+
+        expect(info.rate).toBe(2.06);
+        expect(info.targets.map(({ address }) => address)).toEqual([MOCK_CARDANO_EVERSTAKE_POOL]);
     });
 
     it('leaves out a pool the provider does not own', async () => {
@@ -152,10 +166,10 @@ describe('fetchCardanoProductInfo', () => {
 });
 
 describe('CARDANO_UNMANAGED_PRODUCT_INFO', () => {
-    it('knows only the exit period', () => {
+    it('knows the periods and no rate', () => {
         expect(stakingProductInfoSchema.parse(CARDANO_UNMANAGED_PRODUCT_INFO)).toEqual({
             rate: null,
-            entryPeriodDays: null,
+            entryPeriodDays: 10,
             exitPeriodDays: 5,
             rewardPeriodDays: 5,
             nextRewardAt: null,

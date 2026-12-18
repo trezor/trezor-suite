@@ -1,8 +1,9 @@
+import { Fees } from '@suite/fees';
 import { Form } from '@suite/form';
 import { type StakeModalFlow } from '@suite-common/suite-types/src/staking';
 import { Card, Column } from '@trezor/components';
 
-import { Fees } from '#src/components/wallet/Fees/Fees';
+import { StakePreparationError } from '#src/components/earn/forms/StakePreparationError';
 import { useStakeFormContext } from '#src/hooks/earn/useStakeForm';
 
 import { CardanoStakeWarningBanner } from './CardanoStakeWarningBanner';
@@ -26,13 +27,19 @@ export const StakeForm = ({ flow }: StakeFormProps) => {
         changeFeeLevel,
         feeInfo,
         composedLevels,
-        isStakingDisabled,
+        hasComposeError,
+        retryCompose,
+        selectedFee,
         methods,
     } = useStakeFormContext();
 
     const { formattedBalance, symbol, networkType } = account;
     const isCardanoNetwork = networkType === 'cardano';
 
+    const selectedPlan = composedLevels?.[selectedFee];
+    const hasInsufficientBalance =
+        account.availableBalance === '0' ||
+        (selectedPlan?.type === 'error' && selectedPlan.error === 'AMOUNT_NOT_ENOUGH_CURRENCY_FEE');
     const { formState } = methods;
 
     return (
@@ -70,11 +77,12 @@ export const StakeForm = ({ flow }: StakeFormProps) => {
                     />
                 </Card>
 
-                {isCardanoNetwork && (
-                    <CardanoStakeWarningBanner
-                        account={account}
-                        isCardanoStakingDisabled={isStakingDisabled}
-                    />
+                {hasComposeError && !(isCardanoNetwork && hasInsufficientBalance) && (
+                    <StakePreparationError onRetry={retryCompose} />
+                )}
+
+                {isCardanoNetwork && hasInsufficientBalance && (
+                    <CardanoStakeWarningBanner account={account} />
                 )}
             </Column>
         </Form>

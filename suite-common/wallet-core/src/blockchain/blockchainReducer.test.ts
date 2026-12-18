@@ -1,6 +1,5 @@
-import { type LegacyNetworkSymbol } from '@suite-common/legacy-network-config';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type BackendSettings } from '@suite-common/wallet-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 
 import { type SetBackendPayload, blockchainActions } from './blockchainActions';
@@ -52,13 +51,13 @@ describe('blockchain reducer', () => {
                     blockchainReducer(
                         {
                             ...blockchainInitialState,
-                            [payload.symbol as LegacyNetworkSymbol]: {
-                                ...blockchainInitialState[payload.symbol as LegacyNetworkSymbol],
+                            [payload.symbol]: {
+                                ...blockchainInitialState[payload.symbol]!,
                                 backends,
                             },
                         },
                         { type: blockchainActions.setBackend.type, payload },
-                    )[payload.symbol as LegacyNetworkSymbol].backends,
+                    )[payload.symbol]?.backends,
                 ).toEqual(next);
             });
         });

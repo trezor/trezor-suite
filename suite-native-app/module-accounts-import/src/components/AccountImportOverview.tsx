@@ -1,6 +1,6 @@
 import { type Control } from 'react-hook-form';
 
-import { type NetworkSymbol, getNetwork } from '@suite-common/wallet-config';
+import { getNetwork } from '@suite-common/wallet-config';
 import { useDisplayBaseCurrency } from '@suite-common/wallet-core';
 import {
     type AccountFormValues,
@@ -16,6 +16,7 @@ import {
 import { TextInputField } from '@suite-native/forms';
 import { TokenIcon } from '@suite-native/icons';
 import { useTranslate } from '@suite-native/intl';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { AccountImportOverviewCard } from './AccountImportOverviewCard';
 

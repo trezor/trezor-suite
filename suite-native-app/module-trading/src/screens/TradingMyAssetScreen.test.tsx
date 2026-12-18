@@ -2,7 +2,7 @@ import { type RouteProp } from '@react-navigation/native';
 import type { CryptoId } from 'invity-api';
 
 import { mockNetworksServices } from '@suite-common/networks/mocks';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
+import { mockTradingQueryClient } from '@suite-common/trading/mocks';
 import { asBaseCurrencyAmount } from '@suite-common/wallet-types';
 import {
     AppTabsRoutes,
@@ -11,9 +11,15 @@ import {
     TradingStackRoutes,
 } from '@suite-native/navigation';
 import { fireEvent } from '@suite-native/test-utils-store';
-import { btc1NormalAccount } from '@suite-native/trading-fixtures';
-import { selectAccountsWithTokensToSellSectionListByTradingType } from '@suite-native/trading-state';
+import {
+    btc1NormalAccount,
+    getExchangeCatalog,
+    getInfoCatalog,
+    getSellCatalog,
+} from '@suite-native/trading-fixtures';
+import { selectAccountsWithTokensToSellSectionList } from '@suite-native/trading-state';
 import { type MyAsset } from '@suite-native/trading-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
 import { TradingMyAssetScreen, type TradingMyAssetScreenProps } from './TradingMyAssetScreen';
@@ -44,7 +50,7 @@ jest.mock('@react-navigation/native', () => ({
 
 jest.mock('@suite-native/trading-state', () => ({
     ...jest.requireActual('@suite-native/trading-state'),
-    selectAccountsWithTokensToSellSectionListByTradingType: jest.fn(),
+    selectAccountsWithTokensToSellSectionList: jest.fn(),
 }));
 
 jest.mock('@suite-common/trading', () => ({
@@ -67,9 +73,7 @@ describe('TradingMyAssetScreen', () => {
 
     beforeEach(() => {
         jest.clearAllMocks();
-        jest.mocked(selectAccountsWithTokensToSellSectionListByTradingType).mockReturnValue(
-            sections,
-        );
+        jest.mocked(selectAccountsWithTokensToSellSectionList).mockReturnValue(sections);
     });
 
     it.each(['sell', 'exchange'] as const)(
@@ -80,15 +84,31 @@ describe('TradingMyAssetScreen', () => {
                 {
                     services: {
                         networks: mockNetworksServices(),
+                        // The swap lists only bitcoin, so each section is seen to send its own list.
+                        queryClient: mockTradingQueryClient({
+                            infoCatalog: getInfoCatalog(),
+                            sellCatalog: getSellCatalog(),
+                            exchangeCatalog: {
+                                ...getExchangeCatalog(),
+                                sellCryptoIds: new Set(['bitcoin' as CryptoId]),
+                            },
+                        }),
                     },
                 },
             );
 
             await fireEvent.press(getByText('BTC'));
 
-            expect(selectAccountsWithTokensToSellSectionListByTradingType).toHaveBeenCalledWith(
+            expect(selectAccountsWithTokensToSellSectionList).toHaveBeenCalledWith(
                 expect.anything(),
-                tradingType,
+                // The ids its own catalog lists that the coin info has on a supported network.
+                tradingType === 'sell'
+                    ? [
+                          'bitcoin',
+                          'ethereum',
+                          'ethereum--0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
+                      ]
+                    : ['bitcoin'],
             );
             expect(navigation.popTo).toHaveBeenCalledWith(RootStackRoutes.AppTabs, {
                 screen: AppTabsRoutes.Trading,

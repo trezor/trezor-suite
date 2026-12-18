@@ -3,6 +3,12 @@
     "compilerOptions": { "outDir": "libDev" },
     "references": [
         { "path": "../geolocation" },
-        { "path": "../message-system" }
+        { "path": "../message-system" },
+        { "path": "../suite-types" },
+        { "path": "../suite-utils" },
+        { "path": "../../packages/redux-utils" },
+        {
+            "path": "../../packages/dependency-injection"
+        }
     ]
 }

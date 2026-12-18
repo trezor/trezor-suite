@@ -1,6 +1,7 @@
 import { combineReducers } from '@reduxjs/toolkit';
 import { type CryptoId, type ExchangeTrade } from 'invity-api';
 
+import { mockAddressValidator } from '@suite-common/address/mocks';
 import { type TestCompositionStore, createTestCompositionRoot } from '@suite-common/test-utils';
 import { type Account } from '@suite-common/wallet-types';
 import { mockActionType } from '@trezor/redux-utils/mocks';
@@ -9,6 +10,7 @@ import {
     type ConfirmApprovalThunkDeps,
     type ConfirmApprovalThunkState,
 } from './confirmApprovalThunk';
+import { mockTradingQueryClient } from '../../../mocks';
 import { MIN_MAX_QUOTES_OK } from '../../__fixtures__/exchangeUtils';
 import { accountBtc } from '../../__fixtures__/utils';
 import { type TradingExchangeState } from '../../reducers/exchangeReducer';
@@ -38,8 +40,6 @@ describe('confirmApprovalThunk', () => {
     afterEach(() => {
         jest.clearAllMocks();
     });
-
-    tradeApi.setServersEnvironment = () => {};
 
     const getMocks = (initialExchangeState?: Partial<TradingExchangeState>) => {
         const quoteNotTyped = MIN_MAX_QUOTES_OK[0];
@@ -77,13 +77,13 @@ describe('confirmApprovalThunk', () => {
                 },
             },
             services: () => ({
+                queryClient: mockTradingQueryClient(),
                 networks: {
-                    addressValidator: {
-                        getAddressType: jest.fn(),
+                    addressValidator: mockAddressValidator({
                         isAddressValid: jest.fn(
-                            (address, symbol) => address === RECEIVE_ADDRESS && symbol === 'btc',
+                            (symbol, address) => address === RECEIVE_ADDRESS && symbol === 'btc',
                         ),
-                    },
+                    }),
                 },
             }),
         }).services;
@@ -388,6 +388,57 @@ describe('confirmApprovalThunk', () => {
                 approvalType: 'ZERO',
                 approvalSendTxHash: '0xtxid',
             });
+        });
+
+        it('should keep the preapproved amount the response omits', async () => {
+            const { store, receiveAddress, account, trade, mockProcessResponseData } = getMocks();
+            const sentTrade: ExchangeTrade = {
+                ...trade,
+                status: 'APPROVAL_REQ',
+                preapprovedStringAmount: '10',
+            };
+            const tradeResponse: ExchangeTrade = {
+                ...trade,
+                status: 'APPROVAL_REQ',
+                orderId: 'orderId',
+            };
+
+            tradeApi.doExchangeTrade = () => Promise.resolve(tradeResponse);
+
+            await dispatchThunk(store, {
+                receiveAddress,
+                account,
+                trade: sentTrade,
+                processResponseData: mockProcessResponseData,
+            });
+
+            expect(getExchangeState(store).selectedQuote?.preapprovedStringAmount).toBe('10');
+        });
+
+        it('should prefer the preapproved amount of the response', async () => {
+            const { store, receiveAddress, account, trade, mockProcessResponseData } = getMocks();
+            const sentTrade: ExchangeTrade = {
+                ...trade,
+                status: 'APPROVAL_REQ',
+                preapprovedStringAmount: '10',
+            };
+            const tradeResponse: ExchangeTrade = {
+                ...trade,
+                status: 'APPROVAL_REQ',
+                orderId: 'orderId',
+                preapprovedStringAmount: '20',
+            };
+
+            tradeApi.doExchangeTrade = () => Promise.resolve(tradeResponse);
+
+            await dispatchThunk(store, {
+                receiveAddress,
+                account,
+                trade: sentTrade,
+                processResponseData: mockProcessResponseData,
+            });
+
+            expect(getExchangeState(store).selectedQuote?.preapprovedStringAmount).toBe('20');
         });
     });
 

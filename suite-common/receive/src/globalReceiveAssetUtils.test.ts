@@ -4,8 +4,9 @@ import {
     type TradingAssetOption,
     getCryptoId,
 } from '@suite-common/trading';
-import { asNetworkSymbol, getMainnets } from '@suite-common/wallet-config';
+import { getMainnets } from '@suite-common/wallet-config';
 import { asBaseCurrencyAmount } from '@suite-common/wallet-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber, getIndexOrThrow } from '@trezor/utils';
 
 import {

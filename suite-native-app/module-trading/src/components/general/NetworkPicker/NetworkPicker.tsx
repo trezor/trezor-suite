@@ -1,6 +1,5 @@
 import { useSelector } from 'react-redux';
 
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { Button, Text, useBottomSheetControls } from '@suite-native/atoms';
 import {
     type DiscoveryRootState,
@@ -9,6 +8,7 @@ import {
 } from '@suite-native/discovery';
 import { NetworkIcon } from '@suite-native/icons';
 import { useTranslate } from '@suite-native/intl';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
 import { NetworksSheet } from './NetworksSheet';

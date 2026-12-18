@@ -1,4 +1,4 @@
-import { asAccountDescriptor } from '@suite-common/wallet-types';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { createMockDispatch } from '@trezor/redux-utils/mocks';
 
 import { type SetTradeApiKeyThunkState, setTradeApiKeyThunk } from './setTradeApiKeyThunk';

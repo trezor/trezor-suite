@@ -15,7 +15,7 @@
         "type-check": "yarn g:tsc --build"
     },
     "dependencies": {
-        "@storybook/react-native": "^10.6.2",
+        "@storybook/react-native": "^10.7.2",
         "@suite-native/atoms": "workspace:*",
         "@suite-native/icons": "workspace:*",
         "@suite-native/intl": "workspace:*",

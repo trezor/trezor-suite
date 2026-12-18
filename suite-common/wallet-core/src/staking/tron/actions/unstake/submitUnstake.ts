@@ -2,14 +2,17 @@ import { type AnalyticsDep, events } from '@suite-common/analytics';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { getNetwork } from '@suite-common/wallet-config';
 import { asAmountUnit, getAccountIdentity, unitsToSubunits } from '@suite-common/wallet-utils';
-import TrezorConnect from '@trezor/connect';
+import { TrezorBlockchain } from '@trezor/blockchain-core';
 import { asCoinSymbol } from '@trezor/connect-common';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
 
 import { type UnstakeThunkArguments, composeTronUnstakeFeeLevelsThunk } from './composeUnstake';
 import { buildUnstakeContract, buildUnstakeReviewForm } from './unstakeContract';
-import { notifyEarnTransactionBroadcastThunk } from '../../../../earn/earnTransactionsThunks';
+import {
+    type NotifyEarnTransactionBroadcastThunkState,
+    notifyEarnTransactionBroadcastThunk,
+} from '../../../../earn/earnTransactionsThunks';
 import { transactionsActions } from '../../../../transactions/transactionsActions';
 import {
     type AddFakePendingTronTxThunkState,
@@ -27,7 +30,8 @@ interface SubmitUnstakeThunkArguments extends UnstakeThunkArguments {
     onSettled?: () => void;
 }
 
-type SubmitTronUnstakeThunkState = AddFakePendingTronTxThunkState;
+type SubmitTronUnstakeThunkState = AddFakePendingTronTxThunkState &
+    NotifyEarnTransactionBroadcastThunkState;
 
 type SubmitTronUnstakeThunkDeps = WithServices<AnalyticsDep>;
 
@@ -151,7 +155,7 @@ export const submitTronUnstakeThunk = createThunk<
                 return;
             }
 
-            const pushResult = await TrezorConnect.pushTransaction({
+            const pushResult = await TrezorBlockchain.pushTransaction({
                 tx: signResult.serializedTx,
                 coin: asCoinSymbol(account.symbol),
                 identity: getAccountIdentity(account),

@@ -1,6 +1,6 @@
 import { type EventInstance, events } from '@suite-common/analytics';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type EvmPendingTxStatus, type WrappedNativeFlowType } from '@suite-common/wallet-core';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 export type WrappedNativeFlowPayload = EventInstance<typeof events.yieldWrapEvent>['payload'];
 

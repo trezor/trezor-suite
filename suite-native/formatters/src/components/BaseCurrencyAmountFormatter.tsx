@@ -1,10 +1,10 @@
 import React from 'react';
 
 import { useFormatters } from '@suite-common/formatters';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type BaseCurrencyAmount } from '@suite-common/wallet-types';
 import { isTestnet } from '@suite-common/wallet-utils';
 import { type TextProps } from '@suite-native/atoms';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { type DiscreetMode, type FormatterProps } from '../types';
 import { DiscreetAmountText } from './DiscreetAmountText';

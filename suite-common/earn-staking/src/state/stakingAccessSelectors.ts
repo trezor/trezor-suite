@@ -13,6 +13,7 @@ import {
     type MessageSystemRootState,
     selectFeatureMessageContent,
     selectIsFeatureDisabled,
+    selectMessageSystem,
 } from '@suite-common/message-system';
 import { type NetworksRootState, selectSupportedNetworkSymbols } from '@suite-common/networks';
 import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
@@ -29,14 +30,17 @@ import { type VersionArray, versionUtils } from '@trezor/utils';
 import {
     selectCountedStakingPositionEntriesByAccount,
     selectStakingAccountPositionEntry,
+    selectStakingPositionEntriesByAccount,
 } from './stakingAccountSelectors';
 import type { StakingRootState } from './stakingReducer';
 import {
     selectStakingPlatform,
+    selectStakingPosition,
     selectStakingProductDescriptor,
     selectStakingProductDescriptors,
     selectStakingProductDescriptorsBySymbol,
 } from './stakingSelectors';
+import { isStakingPositionDelegatedOutside } from '../utils/isStakingPositionDelegatedOutside';
 
 export type StakingDisabledOperationReason =
     | { kind: 'message-system'; feature: string }
@@ -78,8 +82,6 @@ const toFeatureDomain = (feature: string) => feature as FeatureDomain;
 
 const selectProductDescriptorParam = (state: StakingRootState, productId: StakingProductId) =>
     selectStakingProductDescriptor(state, productId);
-
-const selectMessageSystem = (state: MessageSystemRootState) => state.messageSystem;
 
 const selectAreTestnetsEnabledParam = (_state: StakingRootState, areTestnetsEnabled: boolean) =>
     areTestnetsEnabled;
@@ -233,9 +235,9 @@ export const selectIsStakingManageableSymbol = (
     );
 };
 
-// The product a rate or a period is asked for: the position's own while it is delegated somewhere,
-// else the one the network stakes on, which legacy promoted to a stake key without a pool.
-export const selectStakingAccountProductDescriptor = (
+// The product an account is quoted a rate or a period on: the position's own while it is delegated
+// somewhere, else the one the network stakes on, which legacy promoted to a stake key without a pool.
+export const selectStakingAccountRateProductDescriptor = (
     state: StakingAccountProductRootState,
     accountKey: AccountKey,
 ): StakingProductDescriptor | null => {
@@ -254,15 +256,60 @@ export const selectStakingAccountProductDescriptor = (
     return selectStakeableStakingProductDescriptorBySymbol(state, account.symbol);
 };
 
-// Delegated to an operator Suite does not offer: the position targets one and its product takes no
-// new stake, on any platform. A registered stake key without a pool is delegated nowhere.
+// The product the staking of an account is shown on. Navigation asks for none and the position page
+// for the one its link names, so both read the same rules and a page opened by navigation stays on
+// its product. Without a product asked for, it is the counted position's, else the one the account
+// is rated on, so an account without a position lands on the first stake. A product asked for stays
+// while the account holds it. Products that exclude each other on an account lead to the one the
+// account holds, so a link outlives a change of the provider; a product that holds nothing and takes
+// no new stake leads to the one the network stakes on, so the page can still offer the first stake.
+export const selectStakingAccountShownProductDescriptor = (
+    state: StakingAccountProductRootState,
+    accountKey: AccountKey,
+    productId: StakingProductId | null = null,
+): StakingProductDescriptor | null => {
+    if (productId === null) {
+        return (
+            selectStakingAccountPositionEntry(state, accountKey)?.descriptor ??
+            selectStakingAccountRateProductDescriptor(state, accountKey)
+        );
+    }
+
+    const descriptor = selectStakingProductDescriptor(state, productId);
+
+    if (descriptor === null || selectStakingPosition(state, accountKey, productId) !== null) {
+        return descriptor;
+    }
+
+    if (descriptor.exclusivity === 'account') {
+        const heldEntry = selectStakingPositionEntriesByAccount(state, accountKey).find(
+            entry =>
+                entry.descriptor.exclusivity === 'account' &&
+                entry.descriptor.networkSymbol === descriptor.networkSymbol,
+        );
+
+        if (heldEntry !== undefined) {
+            return heldEntry.descriptor;
+        }
+    }
+
+    if (isStakeableOnPlatform(descriptor, selectStakingPlatform(state))) {
+        return descriptor;
+    }
+
+    return (
+        selectStakeableStakingProductDescriptorBySymbol(state, descriptor.networkSymbol) ??
+        descriptor
+    );
+};
+
+// Any counted position of the account is delegated to an operator Suite does not offer.
 export const selectIsStakingAccountDelegatedOutside = (
     state: StakingRootState,
     accountKey: AccountKey,
 ): boolean =>
     selectCountedStakingPositionEntriesByAccount(state, accountKey).some(
-        ({ position, descriptor }) =>
-            position.targets.length > 0 && !descriptor.operations.includes('stake'),
+        isStakingPositionDelegatedOutside,
     );
 
 export const STAKING_PROMOTION_SCOPES = ['offered', 'manageable'] as const;

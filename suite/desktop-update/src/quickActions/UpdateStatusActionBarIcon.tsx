@@ -12,6 +12,7 @@ import { injectDispatch } from '@trezor/redux-utils';
 import { UpdateTooltip } from './UpdateTooltip';
 import { selectUpdateStatus } from './selectUpdateStatus';
 import {
+    isSuiteUpdateInstallable,
     mapDeviceUpdateToClick,
     mapSuiteUpdateToClick,
     mapUpdateStatusToIcon,
@@ -30,10 +31,13 @@ export const UpdateStatusActionBarIcon = ({
 
     const { updateStatus, updateStatusDevice, updateStatusSuite } = useSelector(selectUpdateStatus);
     const displayDeviceUpdateStatusBar = !discoveryInProgress;
+    // Must match `selectShouldShowUpdateNotificationBanner`, as the banner replaces the tooltip.
     const hideUpdateQuickAction =
         !isSidebarCollapsed &&
-        (updateStatusSuite !== 'up-to-date' ||
+        (isSuiteUpdateInstallable(updateStatusSuite) ||
             !['up-to-date', 'disconnected'].includes(updateStatusDevice));
+    const isSuiteUpdateStatusShown =
+        isSuiteUpdateInstallable(updateStatusSuite) || updateStatus === 'os-not-supported';
 
     const device = useSelector(selectSelectedDevice);
     const { dispatch } = useServices(injectDispatch);
@@ -51,7 +55,7 @@ export const UpdateStatusActionBarIcon = ({
     const deviceOnClickHandler = deviceOnClick ? () => deviceOnClick({ dispatch }) : undefined;
 
     const handleClick = () => {
-        if (updateStatusSuite !== 'up-to-date') {
+        if (isSuiteUpdateStatusShown) {
             suiteOnClickHandler?.();
         } else if (updateStatusDevice !== 'up-to-date') {
             deviceOnClickHandler?.();
@@ -81,7 +85,7 @@ export const UpdateStatusActionBarIcon = ({
                 ),
             }}
             icon={
-                updateStatusSuite !== 'up-to-date' || !device?.features
+                isSuiteUpdateStatusShown || !device?.features
                     ? TrezorLogoIcon
                     : mapTrezorModelToIcon[device.features.internal_model]
             }

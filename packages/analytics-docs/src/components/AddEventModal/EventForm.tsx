@@ -1,4 +1,8 @@
-import { ANALYTICS_ALLOWED_DOMAINS, validateAnalyticsEventName } from '@suite-common/analytics';
+import {
+    ANALYTICS_ALLOWED_DOMAINS,
+    EVENT_STATUSES,
+    type ValidateEventNameError,
+} from '@suite-common/analytics';
 import {
     Badge,
     Banner,
@@ -19,17 +23,28 @@ import { isArrayMember } from '@trezor/utils';
 import { AttributeEditor } from './AttributeEditor';
 import { ChangelogEntriesEditor } from './ChangelogEntriesEditor';
 import { defaultAttribute, platformOptions } from './constants';
+import { statusLabels } from '../../statusConfig';
 import type { EventFormState, getChangelogErrorMessage } from '../../utils/eventFileUtils';
 
 type EventFormProps = {
     formState: EventFormState;
     setFormState: React.Dispatch<React.SetStateAction<EventFormState>>;
     eventChangelogError: ReturnType<typeof getChangelogErrorMessage> | null;
+    eventNameValidationError: ValidateEventNameError | null;
 };
 
 const domainOptions = ANALYTICS_ALLOWED_DOMAINS.map(d => ({ value: d, label: d }));
+const statusOptions = EVENT_STATUSES.map(status => ({
+    value: status,
+    label: statusLabels[status],
+}));
 
-export const EventForm = ({ formState, setFormState, eventChangelogError }: EventFormProps) => {
+export const EventForm = ({
+    formState,
+    setFormState,
+    eventChangelogError,
+    eventNameValidationError,
+}: EventFormProps) => {
     const domainFromEventName = formState.eventName.includes('/')
         ? formState.eventName.split('/')[0]
         : formState.eventName.trim();
@@ -45,10 +60,6 @@ export const EventForm = ({ formState, setFormState, eventChangelogError }: Even
         domainFromEventName && isArrayMember(domainFromEventName, ANALYTICS_ALLOWED_DOMAINS)
             ? (domainOptions.find(o => o.value === domainFromEventName) ?? domainOptions[0])
             : domainOptions[0];
-    const eventNameTrimmed = formState.eventName.trim();
-    const eventNameValidationError = eventNameTrimmed
-        ? validateAnalyticsEventName(eventNameTrimmed)
-        : null;
 
     return (
         <>
@@ -99,10 +110,10 @@ export const EventForm = ({ formState, setFormState, eventChangelogError }: Even
                     placeholder="Example: `tokens-status` (kebab-case)"
                 />
             </Row>
-            {eventNameValidationError && eventNameTrimmed && (
+            {eventNameValidationError && (
                 <Text typographyStyle="body-sm" color="contentCritical">
                     {eventNameValidationError.messageId === 'invalidFormat' &&
-                        "Event has to be in form 'domain/event' (Example: settings/app-log-exported)."}
+                        "Event has to be in form 'domain/event' with exactly one '/' (Example: settings/app-log-exported)."}
                     {eventNameValidationError.messageId === 'invalidDomain' &&
                         `Invalid domain '${eventNameValidationError.data?.domain}'. Use one of these: ${ANALYTICS_ALLOWED_DOMAINS.join(', ')}.`}
                     {eventNameValidationError.messageId === 'notKebabCase' &&
@@ -122,6 +133,24 @@ export const EventForm = ({ formState, setFormState, eventChangelogError }: Even
                     placeholder="Example: User confirms THP connection"
                     rows={2}
                 />
+            </Column>
+            <Column gap={4}>
+                <Select
+                    size="small"
+                    labelLeft="Status"
+                    options={statusOptions}
+                    value={
+                        statusOptions.find(option => option.value === formState.status) ??
+                        statusOptions[0]
+                    }
+                    onChange={option =>
+                        option && setFormState(s => ({ ...s, status: option.value }))
+                    }
+                />
+                <Text typographyStyle="body-xs" intent="neutral" priority="secondary">
+                    When the app stops reporting an event, set it to Deprecated and add a changelog
+                    entry for that version.
+                </Text>
             </Column>
 
             <Column gap={8}>

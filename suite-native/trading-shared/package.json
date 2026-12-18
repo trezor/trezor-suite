@@ -12,6 +12,7 @@
         "type-check": "yarn g:tsc --build"
     },
     "dependencies": {
+        "@suite-common/trading": "workspace:*",
         "@suite-native/trading-state": "workspace:*",
         "@suite-native/trading-types": "workspace:*"
     },

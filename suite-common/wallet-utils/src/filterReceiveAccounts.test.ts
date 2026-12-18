@@ -1,8 +1,8 @@
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
-import { type NetworkSymbol, asNetworkSymbol } from '@suite-common/wallet-config';
 import { mockGetSupportedNetworks } from '@suite-common/wallet-config/mocks';
 import { type Account } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
 import { filterReceiveAccounts, isDebugOnlyAccountType } from './filterReceiveAccounts';
 

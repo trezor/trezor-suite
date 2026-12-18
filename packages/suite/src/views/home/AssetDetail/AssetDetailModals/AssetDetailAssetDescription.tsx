@@ -1,8 +1,8 @@
 import { Translation } from '@suite/intl';
 import { TokenName } from '@suite/token';
 import {
-    selectWalletAssetContractAddress,
-    selectWalletAssetNetworkSymbol,
+    selectListedWalletAssetContractAddress,
+    selectListedWalletAssetNetworkSymbol,
 } from '@suite-common/assets';
 import { useFormatters } from '@suite-common/formatters';
 import { type WalletAssetKey } from '@suite-common/wallet-core';
@@ -15,8 +15,12 @@ type AssetDetailAssetDescriptionProps = {
 
 export const AssetDetailAssetDescription = ({ assetKey }: AssetDetailAssetDescriptionProps) => {
     const { NetworkNameFormatter } = useFormatters();
-    const networkSymbol = useSelector(state => selectWalletAssetNetworkSymbol(state, assetKey));
-    const contractAddress = useSelector(state => selectWalletAssetContractAddress(state, assetKey));
+    const networkSymbol = useSelector(state =>
+        selectListedWalletAssetNetworkSymbol(state, assetKey),
+    );
+    const contractAddress = useSelector(state =>
+        selectListedWalletAssetContractAddress(state, assetKey),
+    );
 
     if (networkSymbol === undefined) {
         return null;

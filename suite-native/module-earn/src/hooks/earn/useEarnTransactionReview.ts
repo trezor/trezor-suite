@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
 
 import { selectIsDeviceConnected } from '@suite-common/device';
+import { type PushTransactionError } from '@suite-common/wallet-core';
 import { requestPrioritizedDeviceAccess } from '@suite-native/device-mutex';
 
 import { useHandleEarnReviewError } from './useHandleEarnReviewError';
@@ -37,10 +38,6 @@ const isRejectedThunkResult = <TFulfilled, TRejected>(
     result: FulfilledThunkResult<TFulfilled> | RejectedThunkResult<TRejected>,
 ): result is RejectedThunkResult<TRejected> => result.meta.requestStatus === 'rejected';
 
-export type EarnReviewPushErrorPayload = {
-    error: 'push-transaction-failed' | 'push-transaction-pending-conflict';
-};
-
 type UseEarnTransactionReviewParams<TSigned, TPushed> = {
     formType: ReviewFormType;
     networkSymbol: string;
@@ -55,7 +52,7 @@ type UseEarnTransactionReviewParams<TSigned, TPushed> = {
     /** Dispatches the sign thunk; the hook runs it under prioritized device access. */
     signAction: () => EarnReviewThunkResult<TSigned, EarnReviewErrorPayload>;
     /** Dispatches the push thunk; `null` when the signed payload is unexpectedly missing. */
-    pushAction: () => EarnReviewThunkResult<TPushed, EarnReviewPushErrorPayload> | null;
+    pushAction: () => EarnReviewThunkResult<TPushed, PushTransactionError> | null;
 };
 
 /**

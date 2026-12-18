@@ -1,4 +1,4 @@
-import { selectDeviceButtonRequests } from '@suite-common/device';
+import { selectDeviceButtonRequestsByPath } from '@suite-common/device';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import TrezorConnect, { UI_EVENT, UI_EVENTS, UI_REQUEST, UI_REQUESTS } from '@trezor/connect';
 import type { PopupEventMessage, UiEventMessage, UiRequestMessage } from '@trezor/connect-common';
@@ -6,6 +6,7 @@ import { createThunk } from '@trezor/redux-utils';
 
 import { DISCOVERY_MODULE_PREFIX, discoveryActions } from './discoveryActions';
 import { isDiscoveryInProgress, selectDiscoveryByDevicePath } from './discoverySelectors';
+import { updateDiscoveryThunk } from './discoveryStateThunks';
 import {
     type RunDiscoveryThunkDeps,
     type RunDiscoveryThunkState,
@@ -49,8 +50,18 @@ export const runPassphraseWalletAddingDiscoveryThunk = createThunk<
             if (action.callId !== callId) return;
 
             if (action.type === UI_REQUESTS.REQUEST_PASSPHRASE) {
+                const discovery = selectDiscoveryByDevicePath(getState(), device.path);
+                if (isDiscoveryInProgress(discovery)) {
+                    dispatch(
+                        updateDiscoveryThunk({
+                            status: { ...discovery, passphraseRequestId: action.requestId },
+                            path: device.path,
+                        }),
+                    );
+                }
+
                 // Closing the global UI window allows the PassphraseModal to be visible.
-                const buttonRequests = selectDeviceButtonRequests(getState());
+                const buttonRequests = selectDeviceButtonRequestsByPath(getState(), device.path);
                 if (buttonRequests.length > 0) {
                     dispatch({ type: UI_EVENTS.CLOSE_UI_WINDOW });
                 }

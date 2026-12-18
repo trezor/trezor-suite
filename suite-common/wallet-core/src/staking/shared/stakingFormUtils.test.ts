@@ -1,6 +1,6 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type ExternalOutput } from '@suite-common/wallet-types';
 import { type FeeLevel } from '@trezor/connect';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { calculateStakeFormTransaction } from './stakingFormUtils';
 

@@ -1,5 +1,5 @@
 import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { createWeakMapSelector } from '@trezor/redux-utils';
 
 import { type FeesRootState, selectConvertedNetworkFeeInfo } from '../fees/feesReducer';
@@ -17,6 +17,7 @@ import {
     type YieldApproveModalState,
     type YieldFlowType,
     type YieldGasReserve,
+    type YieldWithdrawOperation,
 } from './yieldTypes';
 
 const createFeesMemoizedSelector = createWeakMapSelector.withTypes<FeesRootState>();
@@ -38,6 +39,12 @@ export const selectYieldSessionByFlowKey = (
     return selectYield(state)[flowType][getYieldSessionKey(flowKey)] ?? null;
 };
 
+export const selectYieldWithdrawOperation = (
+    state: YieldRootState,
+    flowKey: string | null,
+): YieldWithdrawOperation =>
+    selectYieldSessionByFlowKey(state, 'withdraw', flowKey)?.withdrawOperation ?? 'withdraw';
+
 export const selectYieldSession = (
     state: YieldRootState,
     flowType: YieldFlowType,
@@ -46,6 +53,9 @@ export const selectYieldSession = (
 
 export const selectYieldTxReview = (state: YieldRootState): YieldTxReviewState =>
     state.wallet.stablecoinYield.txReview;
+
+export const selectYieldTxReviewAccountKey = (state: YieldRootState) =>
+    selectYieldTxReview(state).accountKey;
 
 /**
  * The send form handles both trading and yield approvals. The open yield modal identifies

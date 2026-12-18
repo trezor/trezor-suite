@@ -1,11 +1,7 @@
-import { type NetworkSymbol } from '@suite-common/wallet-config';
-import {
-    type AccountKey,
-    type FeeLevelLabel,
-    type FormState,
-    type GeneralPrecomposedLevels,
-} from '@suite-common/wallet-types';
+import { type AccountKey, type FeeLevelLabel, type FormState } from '@suite-common/wallet-types';
 import { type CustomFeeParams, FeesContent } from '@suite-native/transaction-management';
+import { type GeneralPrecomposedLevels } from '@trezor/network-module-suite-common-types';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 type FeeOptionsSectionProps = {
     accountKey: AccountKey;

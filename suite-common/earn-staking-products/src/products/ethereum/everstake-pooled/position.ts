@@ -6,32 +6,41 @@ import {
 
 import {
     findEverstakePoolByAccount,
+    getEverstakeInstantFills,
     getEverstakeLatestTxBlockTimeByOperation,
-    getEverstakePendingTransactions,
+    getEverstakeOperation,
     getEverstakePoolBalances,
     getPeriodEnd,
     getPositionActivations,
     getPositionOperations,
-    getPositionStatus,
     getPositionTargets,
     getPositionUnlocks,
-    isStakingOperationPending,
+    isEverstakeStakeQueued,
 } from './utils';
+import { getStakingPositionStatus } from '../../../utils/getStakingPositionStatus';
+import { getStakingPositionTransactions } from '../../../utils/getStakingPositionTransactions';
+import { isStakingOperationPending } from '../../../utils/isStakingOperationPending';
 
 export type GetEthereumEverstakePooledPositionParams = GetPositionParams & {
     productId: StakingProductId;
     poolAddress: string;
+    withdrawTreasuryAddress: string;
 };
 
 export const getEthereumEverstakePooledProductPosition = ({
     productId,
     poolAddress,
+    withdrawTreasuryAddress,
     account,
     productInfo,
     transactions,
 }: GetEthereumEverstakePooledPositionParams): StakingPosition | null => {
     const pool = findEverstakePoolByAccount(account);
-    const pendingTransactions = getEverstakePendingTransactions(transactions);
+
+    const { pendingTransactions } = getStakingPositionTransactions({
+        transactions,
+        getOperation: getEverstakeOperation,
+    });
 
     const isStakePending = isStakingOperationPending({ operation: 'stake', pendingTransactions });
 
@@ -40,7 +49,7 @@ export const getEthereumEverstakePooledProductPosition = ({
     }
 
     const balances = getEverstakePoolBalances({ pool });
-    const status = getPositionStatus({ balances, isStakePending });
+    const status = getStakingPositionStatus({ balances, isStakePending });
 
     const operations = getPositionOperations({ balances, pendingTransactions });
 
@@ -52,7 +61,7 @@ export const getEthereumEverstakePooledProductPosition = ({
 
     const activations = getPositionActivations({
         balances,
-        startedAt: stakeStartedAt,
+        startedAt: pool !== undefined && isEverstakeStakeQueued(pool) ? stakeStartedAt : null,
         availableAt: getPeriodEnd({
             startedAt: stakeStartedAt,
             periodDays: productInfo?.entryPeriodDays ?? null,
@@ -72,6 +81,13 @@ export const getEthereumEverstakePooledProductPosition = ({
 
     const targets = getPositionTargets({ pool, poolAddress, balances });
 
+    const instantFills = getEverstakeInstantFills({
+        transactions,
+        accountAddress: account.descriptor,
+        poolAddress,
+        withdrawTreasuryAddress,
+    });
+
     return {
         productId,
         status,
@@ -83,7 +99,7 @@ export const getEthereumEverstakePooledProductPosition = ({
         operations,
         pendingTransactions,
         warnings: [],
-        details: null,
+        details: { kind: 'everstake-pooled', instantFills },
         revalidateAt: null,
     };
 };

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { CORE_CALL, CORE_CALL_CANCEL, POPUP } from '@trezor/connect';
 import { WEBEXTENSION_SUITE_WEB_CHANNEL } from '@trezor/connect-common';
 
 import {
@@ -37,15 +38,55 @@ const postMessageToExtension = (message: ConnectPopupOutgoingMessage, extensionI
     chrome.runtime.sendMessage(extensionId, message);
 };
 
+// A Chromium extension id is 32 letters a-p: its scheme keeps it apart from a website origin, and a
+// malformed id would let a caller take another one's place. Suite Web cannot answer a Firefox one.
+const CHROMIUM_EXTENSION_ID_PATTERN = /^[a-p]{32}$/;
+
+// What the extension stamps on every message.
+type ExtensionMessage = {
+    type?: unknown;
+    id?: unknown;
+    channel?: { here?: unknown; peer?: unknown };
+};
+
+const isMessageFromExtension = (message: ExtensionMessage) =>
+    message.channel?.here === webextChannel.peer && message.channel?.peer === webextChannel.here;
+
+// The types of the shared popup protocol.
+const isConnectPopupMessage = (message: ExtensionMessage): message is ConnectPopupMessage =>
+    message.type === 'channel-handshake-request' ||
+    message.type === POPUP.HANDSHAKE ||
+    message.type === POPUP.CLOSED ||
+    message.type === CORE_CALL_CANCEL ||
+    message.type === CORE_CALL;
+
 const getUrlHashParams = () => new URLSearchParams(window.location.hash.replace('#', '?'));
+
+const getExtensionId = (hashParams: URLSearchParams): string | null => {
+    const extensionId = hashParams.get('extension-id');
+
+    return extensionId !== null && CHROMIUM_EXTENSION_ID_PATTERN.test(extensionId)
+        ? extensionId
+        : null;
+};
+
+// `URLSearchParams` has decoded the hash already; a second pass would turn `%41` into `A`.
+const parseHashMessage = (hashMessage: string): ExtensionMessage | null => {
+    try {
+        return JSON.parse(hashMessage);
+    } catch {
+        // Malformed message in hash — ignore.
+        return null;
+    }
+};
 
 const clearUrlHash = () =>
     window.history.replaceState(null, '', window.location.pathname + window.location.search);
 
 export const useConnectPopupWebextension = () => {
     // Read once, so later hash writes cannot change which extension the popup answers.
-    const [extensionId] = useState(() => getUrlHashParams().get('extension-id'));
-    const lastProcessedMessageIdRef = useRef<number | undefined>(undefined);
+    const [extensionId] = useState(() => getExtensionId(getUrlHashParams()));
+    const lastProcessedMessageIdRef = useRef<string | undefined>(undefined);
     const [incomingMessages, setIncomingMessages] = useState<ConnectPopupMessage[]>([]);
 
     const popupLink = useMemo<ConnectPopupLink | null>(() => {
@@ -86,26 +127,22 @@ export const useConnectPopupWebextension = () => {
             return;
         }
 
-        let parsedMessage: ConnectPopupMessage | null = null;
-        if (message) {
-            try {
-                parsedMessage = JSON.parse(decodeURIComponent(message));
-            } catch {
-                // Malformed message in hash — ignore.
-                return;
-            }
-        }
+        const parsedMessage = message ? parseHashMessage(message) : null;
 
         if (parsedMessage) {
-            // Deduplicate using the numeric message id assigned by AbstractMessageChannel.
-            // channel-handshake-request has no id (usePromise: false) and passes through
-            // unconditionally — that's fine since it's idempotent by design.
-            const msgId = (parsedMessage as { id?: number }).id;
-            const isDuplicate = msgId !== undefined && msgId === lastProcessedMessageIdRef.current;
+            // Deduplicate by the wire id (a handshake request has none), read before the type guard
+            // narrows the message. Released callers send UUID strings.
+            const msgId = typeof parsedMessage.id === 'string' ? parsedMessage.id : undefined;
 
-            if (!isDuplicate) {
-                lastProcessedMessageIdRef.current = msgId;
-                setIncomingMessages(prev => [...prev, parsedMessage]);
+            // Pass on only what the extension sent over its own channel and the popup handles.
+            if (isMessageFromExtension(parsedMessage) && isConnectPopupMessage(parsedMessage)) {
+                const isDuplicate =
+                    msgId !== undefined && msgId === lastProcessedMessageIdRef.current;
+
+                if (!isDuplicate) {
+                    lastProcessedMessageIdRef.current = msgId;
+                    setIncomingMessages(prev => [...prev, parsedMessage]);
+                }
             }
             // Clean hash after reading to prevent browser history pollution.
             clearUrlHash();

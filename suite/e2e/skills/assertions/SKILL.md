@@ -1,6 +1,6 @@
 ---
 name: assertions
-description: 'Assertion rules for Suite E2E tests: custom matchers, translation validation, display assertions. Use every time you write an expect() call or wait for a condition.'
+description: 'Use every time you write or review an expect() call or wait for a condition in Suite E2E tests. Covers custom matchers, translation validation and web-first assertions.'
 ---
 
 # Assertions Strategy - AI Instructions

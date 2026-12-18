@@ -1,4 +1,5 @@
-import { type NetworkSymbol, getNetworkByEvmChainId } from '@suite-common/wallet-config';
+import { getNetworkByEvmChainId } from '@suite-common/wallet-config';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { safeParseUrl } from '@trezor/utils';
 
 /**

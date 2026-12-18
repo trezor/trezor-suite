@@ -19,7 +19,6 @@ import {
     type Version,
 } from '@suite-common/suite-types';
 import { getBrowserName, getBrowserVersion } from '@suite-common/suite-utils';
-import type { NetworkSymbol } from '@suite-common/wallet-config';
 import type { TransportInfo } from '@trezor/connect';
 import {
     getBootloaderVersion,
@@ -33,6 +32,7 @@ import {
     getOsName,
     getSuiteVersion,
 } from '@trezor/env-utils';
+import type { NetworkSymbol } from '@trezor/network-module-types';
 import { exhaustive } from '@trezor/type-utils';
 
 import { getCachedOsVersion } from './cachedEnvData';

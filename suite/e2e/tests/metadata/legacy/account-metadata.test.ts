@@ -1,5 +1,5 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { TestStream } from '@trezor/e2e-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { AccountLabelId } from '../../../support/enums/accountLabelId';
 import { expect, test } from '../../../support/fixtures';
@@ -20,10 +20,19 @@ test.describe('Account metadata', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () =>
     test(
         'dropbox provider',
         { annotation: createTestAnnotation({ stream: TestStream.Wallet }) },
-        async ({ page, onboardingPage, dashboardPage, metadataPage, settingsPage, walletPage }) => {
+        async ({
+            page,
+            onboardingPage,
+            dashboardPage,
+            metadataPage,
+            settingsPage,
+            walletPage,
+            sidebarBannersSection,
+        }) => {
             await onboardingPage.completeOnboarding();
             await settingsPage.changeNetworks({ enableNetworks: [btcSymbol] });
             await metadataPage.enableLegacyLabeling(MetadataProvider.DROPBOX);
+            await sidebarBannersSection.closeLegacyNotification();
 
             await test.step('Open account and initialize metadata flow', async () => {
                 await walletPage

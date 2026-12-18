@@ -11,6 +11,8 @@ import {
     EarnClaimPage,
     EarnDepositPage,
     EarnPage,
+    EarnPositionsPage,
+    EarnStakingPositionPage,
     EarnTronClaimPage,
     EarnTronRedirectPage,
     EarnTronStakePage,
@@ -20,7 +22,7 @@ import {
     EarnUnwrapPage,
     EarnWithdrawPage,
     EarnWrapPage,
-    WalletStakingPage,
+    EarnYieldVaultPage,
 } from '@suite-app/module-earn';
 import { DashboardPage, HiddenTokensPage } from '@suite-app/module-home';
 import { PasswordManagerPage } from '@suite-app/module-password-manager';
@@ -52,7 +54,7 @@ import {
     TradingTransactionsPage,
     WalletTradePage,
 } from '@suite-app/module-trading';
-import { TransactionsPage } from '@suite-app/module-transactions';
+import { AccountOverviewPage } from '@suite-app/module-transactions';
 
 /*
  Note 1: Currently, this list contains the same components as webComponents.ts, but there could be Desktop-specific
@@ -75,12 +77,15 @@ export const desktopComponents: Record<PageName, ComponentType> = {
     'suite-hidden-tokens': HiddenTokensPage,
     'suite-asset': AssetDetailPage,
     'suite-earn': EarnPage,
+    'earn-positions': EarnPositionsPage,
     'suite-refer-a-friend': ReferAFriendPage,
     'earn-yield-deposit': EarnDepositPage,
     'earn-yield-withdraw': EarnWithdrawPage,
     'earn-yield-claim': EarnClaimPage,
     'earn-yield-unwrap': EarnUnwrapPage,
     'earn-yield-wrap': EarnWrapPage,
+    'earn-yield-vault': EarnYieldVaultPage,
+    'earn-staking-position': EarnStakingPositionPage,
     'earn-tron': EarnTronRedirectPage,
     'earn-tron-stake': EarnTronStakePage,
     'earn-tron-vote': EarnTronVotePage,
@@ -91,13 +96,12 @@ export const desktopComponents: Record<PageName, ComponentType> = {
     'suite-connect-popup': ConnectPopupPage,
     'notifications-index': NotificationPage,
 
-    'wallet-index': TransactionsPage,
+    'wallet-index': AccountOverviewPage,
     'wallet-receive': ReceivePage,
     'wallet-details': WalletDetailsPage,
     // Debug only: trading form embed preview
     'wallet-trade': WalletTradePage,
     'wallet-send': WalletSendPage,
-    'wallet-staking': WalletStakingPage,
     'wallet-sign-verify': SignVerifyPage,
     'wallet-anonymize': WalletAnonymizePage,
     'wallet-coinjoin': WalletCoinjoinPage,

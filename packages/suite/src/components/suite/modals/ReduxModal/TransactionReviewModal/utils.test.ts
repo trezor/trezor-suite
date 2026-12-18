@@ -1,6 +1,16 @@
 import { type ExchangeTrade } from 'invity-api';
 
-import { getTransactionReviewDeadline } from './utils';
+import {
+    type YieldRootState,
+    getYieldSessionKey,
+    initialStablecoinYieldState,
+    initialStablecoinYieldTxReviewState,
+} from '@suite-common/wallet-core';
+import { mockYieldSessionState } from '@suite-common/wallet-core/mocks';
+import { type AllowanceTransactionType, type FormState } from '@suite-common/wallet-types';
+import { type PrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
+
+import { getTransactionReviewDeadline, selectTxType } from './utils';
 
 const SELECTED_QUOTE_TIMESTAMP = new Date('2026-10-23T10:00:00Z').getTime();
 const CREATED_TX_TIMESTAMP = SELECTED_QUOTE_TIMESTAMP + 20_000;
@@ -72,5 +82,85 @@ describe('getTransactionReviewDeadline', () => {
                 selectedQuoteTimestamp: SELECTED_QUOTE_TIMESTAMP,
             }).shouldCheckTxTimeValidity,
         ).toBe(false);
+    });
+});
+
+describe('selectTxType', () => {
+    const precomposedForm: FormState = {
+        outputs: [],
+        feePerUnit: '20',
+        feeLimit: '21000',
+        options: ['broadcast'],
+        isCoinControlEnabled: false,
+        hasCoinControlBeenOpened: false,
+        selectedUtxos: [],
+    };
+    const precomposedTx: PrecomposedTransactionFinal = {
+        type: 'final',
+        fee: '420000',
+        feePerByte: '20',
+        feeLimit: '21000',
+        totalSpent: '420000',
+        bytes: 0,
+        inputs: [],
+        outputs: [],
+        outputsPermutation: [],
+    };
+
+    const createState = (isYieldInReview: boolean): YieldRootState => ({
+        wallet: {
+            stablecoinYield: {
+                ...initialStablecoinYieldState,
+                txReview: isYieldInReview
+                    ? { ...initialStablecoinYieldTxReviewState, precomposedTx }
+                    : initialStablecoinYieldTxReviewState,
+            },
+        },
+    });
+
+    it('names a staking review from the stake and the Tron stake sources', () => {
+        expect(selectTxType(createState(false), 'stake', precomposedForm)).toBe('stake');
+        expect(selectTxType(createState(false), 'tronStake', precomposedForm)).toBe('stake');
+    });
+
+    it('names a yield review from the yield state', () => {
+        expect(selectTxType(createState(true), 'yield', precomposedForm)).toBe('yield');
+    });
+
+    it.each<AllowanceTransactionType>(['approve', 'revoke'])(
+        'names a vault %s reviewed through the send form as yield',
+        txType => {
+            const state: YieldRootState = {
+                wallet: {
+                    stablecoinYield: {
+                        ...initialStablecoinYieldState,
+                        deposit: {
+                            [getYieldSessionKey('deposit')]: mockYieldSessionState({
+                                approval: {
+                                    modalState: {
+                                        amount: '100',
+                                        contractAddress: '0xtoken',
+                                        spender: '0xvault',
+                                        txType,
+                                    },
+                                },
+                            }),
+                        },
+                    },
+                },
+            };
+
+            expect(selectTxType(state, 'send', precomposedForm)).toBe('yield');
+        },
+    );
+
+    it('names a trade from the form and leaves a plain send unnamed', () => {
+        expect(
+            selectTxType(createState(false), 'send', {
+                ...precomposedForm,
+                trading: { activeSection: 'exchange', isSlip24Active: false },
+            }),
+        ).toBe('trade');
+        expect(selectTxType(createState(false), 'send', precomposedForm)).toBeUndefined();
     });
 });

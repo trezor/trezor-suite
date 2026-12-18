@@ -1,5 +1,5 @@
 import { type TrezorDevice } from '@suite-common/suite-types';
-import { getSelectedDevice, sortByTimestamp } from '@suite-common/suite-utils';
+import { getSelectedDevice, isSelectedDevice, sortByTimestamp } from '@suite-common/suite-utils';
 import { type Device } from '@trezor/connect';
 import { isNative } from '@trezor/env-utils';
 import { createThunk } from '@trezor/redux-utils';
@@ -7,7 +7,7 @@ import { createThunk } from '@trezor/redux-utils';
 import { deviceActions } from './deviceActions';
 import { DEVICE_MODULE_PREFIX } from './deviceConstants';
 import { type DeviceRootState } from './deviceReducer';
-import { selectDevices, selectIsSameOrNewDevice } from './deviceSelectors';
+import { selectDevices, selectSelectedDevice } from './deviceSelectors';
 
 type SelectDeviceThunkParams = {
     device: Device | TrezorDevice | undefined;
@@ -60,9 +60,15 @@ export const selectNewlyConnectedDeviceThunk = createThunk<
 >(
     `${DEVICE_MODULE_PREFIX}/selectNewlyConnectedDevice`,
     ({ device }, { dispatch, getState, rejectWithValue }) => {
-        if (!isNative() && !selectIsSameOrNewDevice(getState(), device)) {
-            // Select automatically when it is the first known device (none selected),
-            // or when we connected physical device corresponding to a selected remembered wallet.
+        const selectedDevice = selectSelectedDevice(getState());
+
+        // Select automatically when it is the first known device (none selected), or when we
+        // connected the physical device of a selected remembered wallet.
+        if (
+            !isNative() &&
+            selectedDevice !== undefined &&
+            !isSelectedDevice(selectedDevice, device)
+        ) {
             return rejectWithValue('no-need-to-select');
         }
 

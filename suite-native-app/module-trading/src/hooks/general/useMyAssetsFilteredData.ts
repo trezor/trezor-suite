@@ -6,9 +6,9 @@ import {
     groupTradeableAssetsByTradability,
     usePreferredCurrencyUsdThreshold,
 } from '@suite-common/trading';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type Account } from '@suite-common/wallet-types';
 import { type MyAsset } from '@suite-native/trading-types';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { useTradingMyAssets } from './useTradingMyAssets';
 
@@ -42,7 +42,7 @@ const getSortWeight = (asset: MyAsset, normalizedFilterValue: string): number =>
     return 6;
 };
 
-export const useMyAssetsFilteredData = (tradingType: TradingType) => {
+export const useMyAssetsFilteredData = (tradingType: Exclude<TradingType, 'buy'>) => {
     const sections = useTradingMyAssets(tradingType);
     const preferredCurrencyUsdThreshold = usePreferredCurrencyUsdThreshold();
     const [filterSymbol, setFilterSymbol] = useState<NetworkSymbol | undefined>(undefined);

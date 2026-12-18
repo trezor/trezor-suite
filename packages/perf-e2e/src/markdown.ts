@@ -37,8 +37,8 @@ const DASHBOARD_URL = 'https://dev.suite.sldev.cz/e2e/perf/v1/dashboard/index.ht
 
 /**
  * Kept low-key until the numbers are trusted: the comment points at where the detail lives rather
- * than repeating it. A pull request's own runs are not on the dashboard, which reads the rolling
- * index of a branch, so it links the develop trend to compare against.
+ * than repeating it. It links the develop trend to compare against; the publish job adds a link to
+ * the pull request's own runs once it has published some.
  */
 const PERF_REPORT_NOTE = [
     '> [!NOTE]',
@@ -295,6 +295,22 @@ const overLimitSummary = (overLimit: readonly ReportedMeasurement[]) => {
     return `🔴 <strong>Over limit</strong> — ${listed.join('; ')} — reported only, the run is not failed.`;
 };
 
+/** Web has no limits of its own yet: "within limits" would claim a verdict nobody set. */
+const NO_LIMITS_SUMMARY = '⚪️ <strong>Following e2e flows have no limits set</strong>:';
+
+const hasNoLimits = (measurements: readonly ReportedMeasurement[]) =>
+    measurements.length > 0 && measurements.every(measurement => measurement.report.unlimited);
+
+const reportSummary = (measurements: readonly ReportedMeasurement[]) => {
+    const overLimit = measurements.filter(measurement => measurement.report.overLimit);
+
+    if (overLimit.length > 0) {
+        return overLimitSummary(overLimit);
+    }
+
+    return hasNoLimits(measurements) ? NO_LIMITS_SUMMARY : WITHIN_LIMITS_SUMMARY;
+};
+
 /**
  * Reads the table for anyone who has not seen this report before. Each clause is added only when the
  * table actually contains what it explains, so a passing run stays one sentence.
@@ -325,7 +341,7 @@ export const formatMarkdownReport = (
         // Folded away when there is nothing to answer for, so a pull request carrying several of
         // these reads as a list of verdicts; unfolded the moment one is asking for a decision.
         overLimit.length > 0 ? '<details open>' : '<details>',
-        `<summary>${overLimit.length > 0 ? overLimitSummary(overLimit) : WITHIN_LIMITS_SUMMARY}</summary>`,
+        `<summary>${reportSummary(measurements)}</summary>`,
         '',
         `<sub>${legend(measurements)}</sub>`,
         '',
@@ -344,11 +360,36 @@ export const formatCommentSection = (
 ): string => {
     const withinLimits = measurements.filter(measurement => !measurement.report.overLimit).length;
     const title = runUrl ? `[${heading}](${runUrl})` : heading;
+    const verdict = hasNoLimits(measurements)
+        ? `${measurements.length} flow${measurements.length === 1 ? '' : 's'} measured, no limits set`
+        : `${withinLimits}/${measurements.length} flows within limits`;
 
-    return [
-        `- ${title}: ${withinLimits}/${measurements.length} flows within limits`,
-        encodeMeasurements(measurements),
-    ].join('\n');
+    return [`- ${title}: ${verdict}`, encodeMeasurements(measurements)].join('\n');
+};
+
+export type DashboardSectionParams = {
+    platform: string;
+    measurementCount: number;
+    dashboardUrl: string;
+    commitId: string;
+    runUrl?: string;
+};
+
+/**
+ * One line per platform, pointing at every run of this pull request on the dashboard rather than at
+ * this run alone: the page is where a later push can be compared with an earlier one.
+ */
+export const formatDashboardSection = ({
+    platform,
+    measurementCount,
+    dashboardUrl,
+    commitId,
+    runUrl,
+}: DashboardSectionParams): string => {
+    const commit = `\`${commitId.slice(0, 9)}\``;
+    const source = runUrl ? `[${commit}](${runUrl})` : commit;
+
+    return `- 📊 **${escapeHtml(platform)}**: [this pull request on the dashboard](${dashboardUrl}) — ${measurementCount} measurement(s) from ${source}`;
 };
 
 export const perfReportSection = ({

@@ -9,12 +9,11 @@ import {
     composeSendFormTransactionFeeLevelsThunk,
     selectConvertedNetworkFeeInfo,
 } from '@suite-common/wallet-core';
+import { type Account, type FormState, type FormStateTrading } from '@suite-common/wallet-types';
 import {
-    type Account,
-    type FormState,
-    type FormStateTrading,
+    type GeneralPrecomposedLevels,
     type GeneralPrecomposedTransactionFinal,
-} from '@suite-common/wallet-types';
+} from '@trezor/network-module-suite-common-types';
 import { createThunk } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
 
@@ -23,6 +22,11 @@ import { TRADING_THUNK_PREFIX } from '../../constants';
 import { type TradingRootState } from '../../reducers/tradingCommonReducer';
 import { selectTradingComposedTransactionInfo } from '../../selectors/tradingSelectors';
 import type { TradingError, TradingErrorCause } from '../../types';
+
+const getComposableFeeLevels = (levels: GeneralPrecomposedLevels | undefined) =>
+    Object.entries(levels ?? {})
+        .filter(([, level]) => level.type === 'final' || level.type === 'nonfinal')
+        .map(([label]) => label);
 
 export type ComposeTradingTransactionThunkProps = {
     account: Account;
@@ -132,6 +136,7 @@ export const composeTradingTransactionThunk = createThunk<
                     cause: getPrecomposeCause(
                         normalLevel?.type === 'error' ? normalLevel.errorMessage : undefined,
                     ),
+                    composableFeeLevels: getComposableFeeLevels(normalLevels.payload),
                 });
             }
 
@@ -170,11 +175,12 @@ export const composeTradingTransactionThunk = createThunk<
                         ? precomposedToSign.errorMessage
                         : undefined,
                 ),
+                composableFeeLevels: getComposableFeeLevels(composedLevels.payload),
             });
         }
 
         if (network.networkType === 'tron') {
-            formState.feeLimit = precomposedToSign.estimatedFeeLimit ?? precomposedToSign.fee ?? '';
+            formState.feeLimit = precomposedToSign.feeLimit ?? precomposedToSign.fee ?? '';
         }
 
         return fulfillWithValue({ formState, precomposedTransaction: precomposedToSign });

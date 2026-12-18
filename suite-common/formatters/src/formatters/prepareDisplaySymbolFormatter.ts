@@ -1,9 +1,6 @@
 import { UNIT_ABBREVIATIONS } from '@suite-common/suite-constants';
-import {
-    type NetworkSymbol,
-    getNetwork,
-    getNetworkDisplaySymbol,
-} from '@suite-common/wallet-config';
+import { getNetwork, getNetworkDisplaySymbol } from '@suite-common/wallet-config';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { makeFormatter } from '../makeFormatter';
 import { type FormatterConfig } from '../types';

@@ -1,20 +1,20 @@
-import { parseEarnParams, selectRouterParams } from '@suite/router';
-import { selectDeviceStaticSessionId } from '@suite-common/device';
-import { selectDeviceAccounts } from '@suite-common/wallet-core';
+import { parseEarnParams } from '@suite/router';
 import type { Account, WalletParams } from '@suite-common/wallet-types';
 
-import { useSelector } from '#src/hooks/suite/useSelector';
-import { getSelectedAccount } from '#src/utils/wallet/accountUtils';
+import { useBackgroundRouteParams } from '#src/hooks/suite/useBackgroundRouteParams';
+import { type EarnRouteAccountFailure } from '#src/types/earn/earnLayout';
+
+import { useRouteParamsAccount } from './useRouteParamsAccount';
 
 export type UseEarnRouteAccountResult = {
     account?: Account;
     routeParams: ReturnType<typeof parseEarnParams>;
+    failure: EarnRouteAccountFailure | null;
 };
 
 export const useEarnRouteAccount = (): UseEarnRouteAccountResult => {
-    const routeParams = parseEarnParams(useSelector(selectRouterParams));
-    const deviceStaticSessionId = useSelector(selectDeviceStaticSessionId);
-    const accounts = useSelector(selectDeviceAccounts);
+    const routeParams = parseEarnParams(useBackgroundRouteParams());
+
     const accountParams: WalletParams = routeParams
         ? {
               symbol: routeParams.symbol,
@@ -23,10 +23,7 @@ export const useEarnRouteAccount = (): UseEarnRouteAccountResult => {
           }
         : undefined;
 
-    const account = getSelectedAccount(deviceStaticSessionId ?? undefined, accounts, accountParams);
+    const { account, failure } = useRouteParamsAccount(accountParams);
 
-    return {
-        routeParams,
-        account: account ?? undefined,
-    };
+    return { routeParams, account, failure };
 };

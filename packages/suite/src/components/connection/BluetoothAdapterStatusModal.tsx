@@ -2,8 +2,7 @@ import { useState } from 'react';
 
 import { injectBluetooth } from '@suite/bluetooth';
 import { Translation, type TranslationKey } from '@suite/intl';
-import { selectAdapterStatus } from '@suite-common/bluetooth';
-import { type BluetoothAdapterStatus } from '@suite-common/bluetooth/src/types';
+import { type BluetoothAdapterStatus, selectAdapterStatus } from '@suite-common/bluetooth';
 import { Banner, Modal, Paragraph } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 

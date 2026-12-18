@@ -12,13 +12,18 @@ type Attributes = {
     question: AttributeDef<DemoAccountQuestionnaireQuestion>;
 };
 
+/** @deprecated The app no longer reports this event. Kept to document historical data. */
 export const demoAccountQuestionnaireQuestionEvent: EventDef<
     Attributes,
     EventType.DemoAccountQuestionnaireQuestion
 > = {
     name: EventType.DemoAccountQuestionnaireQuestion,
+    status: 'deprecated',
     descriptionTrigger: 'User selects one of the options and clicks continue or clicks None',
-    changelog: [{ version: '25.12.1', notes: 'added' }],
+    changelog: [
+        { version: '25.12.1', notes: 'added' },
+        { version: '27.1.1', notes: 'deprecated; the demo account questionnaire was removed' },
+    ],
     attributes: {
         option: {
             changelog: [{ version: '25.12.1', notes: 'added' }],

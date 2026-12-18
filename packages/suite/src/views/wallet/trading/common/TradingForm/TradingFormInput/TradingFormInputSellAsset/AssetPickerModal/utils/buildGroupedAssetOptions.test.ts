@@ -1,16 +1,16 @@
 import { type CryptoId } from 'invity-api';
 
 import { toTokenAddress } from '@suite-common/tokens';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     type Account,
     type RatesByKey,
-    asAccountDescriptor,
     asBaseCurrencyAmount,
     asTimestamp,
 } from '@suite-common/wallet-types';
 import { mockAccountToken, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { getFiatRateKey } from '@suite-common/wallet-utils';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
 import { getAssetGroupKey } from '#src/components/suite/asset-picker/utils/assetGroupKey';
@@ -138,7 +138,7 @@ describe('buildGroupedAssetOptions', () => {
         const account = createEthAccount('richEthAccount', '1');
         const tokenRow = createTokenOption(
             account,
-            createToken({ fiatRate: undefined, fiatValue: new BigNumber('0') }),
+            createToken({ fiatRate: undefined, fiatValue: null }),
         );
 
         expect(buildOptions({ assetRows: [tokenRow] })).toEqual([tokenRow]);

@@ -1,11 +1,5 @@
-import { MetadataProviderModal } from '@suite/metadata';
 import { type MODAL_CONTEXT_USER, closeModal as closeModalAction } from '@suite/modal';
 import { isOnionUrl } from '@suite/tor';
-import {
-    DisableTorModal,
-    DisableTorStopCoinjoinModal,
-    RequestEnableTorModal,
-} from '@suite/tor-desktop';
 import { blockchainActions, selectCustomBackends } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { UI_EVENTS } from '@trezor/connect';
@@ -33,17 +27,21 @@ import {
     CopyAddressModal,
     CriticalCoinjoinPhaseModal,
     DeviceAuthenticityOptOutModal,
+    DisableTorModal,
+    DisableTorStopCoinjoinModal,
     EarnClaimModal,
     EarnInANutshellModal,
     EarnProviderConsentModal,
-    EarnYieldTxSimulationModal,
+    EarnTxSimulationModal,
     FirmwareRevisionOptOutModal,
     ImportTransactionModal,
+    MetadataProviderModal,
     MoreRoundsNeededModal,
     PinInvalidModal,
     PinMismatchModal,
     QrScannerModal,
     type ReduxModalProps,
+    RequestEnableTorModal,
     SafetyChecksModal,
     StakeChangeDelegateModal,
     StakeModal,
@@ -185,7 +183,7 @@ export const UserContextModal = ({ payload }: ReduxModalProps<typeof MODAL_CONTE
         case 'claim':
             return <EarnClaimModal onCancel={onCancel} account={payload.account} />;
         case 'change-delegate':
-            return <StakeChangeDelegateModal onCancel={onCancel} />;
+            return <StakeChangeDelegateModal onCancel={onCancel} account={payload.account} />;
         case 'copy-address':
             return (
                 <CopyAddressModal
@@ -215,9 +213,9 @@ export const UserContextModal = ({ payload }: ReduxModalProps<typeof MODAL_CONTE
             return <AutoStartBeforeQuitModal />;
         case 'connect-popup-tx-simulation':
             return <ConnectPopupTxSimulationModal />;
-        case 'earn-yield-tx-simulation':
+        case 'earn-tx-simulation':
             return (
-                <EarnYieldTxSimulationModal
+                <EarnTxSimulationModal
                     decision={payload.decision}
                     data={payload.data}
                     closeModal={onCancel}

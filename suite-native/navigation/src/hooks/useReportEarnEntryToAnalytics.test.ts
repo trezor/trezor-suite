@@ -90,7 +90,7 @@ describe('Earn entry analytics', () => {
         });
     });
 
-    it.each([undefined, 'Home', 'AccountDetail', 'YieldDepositComplete'])(
+    it.each([undefined, 'Home', 'AssetDetail', 'YieldDepositComplete'])(
         'reports entry from %s with the same event as desktop',
         async previousRouteName => {
             const services: NativeAnalyticsDep = {

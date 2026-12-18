@@ -1,4 +1,4 @@
-import { type Network } from '@suite-common/wallet-config';
+import { type Network } from '@trezor/network-module-suite-common-types';
 
 import { type Account, type WalletParams } from './account';
 

@@ -1,18 +1,34 @@
 import '@suite-common/test-utils/globalOverrides';
 
-import { act, fireEvent, screen } from '@testing-library/react';
+import { type ReactNode } from 'react';
 
-import { type DesktopAnalyticsDep } from '@suite/analytics';
+import { type UnknownAction } from '@reduxjs/toolkit';
+import { act, fireEvent, screen, within } from '@testing-library/react';
+
+import { type DesktopAnalyticsDep, events as desktopEvents } from '@suite/analytics';
 import { mockDesktopAnalytics } from '@suite/analytics/mocks';
+import { prepareDebugReducer } from '@suite/debug';
 import { type DesktopApiDep } from '@suite/desktop-app-api';
 import { type DesktopDeviceState } from '@suite/device';
-import { type RouterState, type SuiteRouterHistoryDep } from '@suite/router';
-import { mockSuiteRouterHistory } from '@suite/router/mocks';
+import { closeModal, modalReducer, openModal } from '@suite/modal';
+import {
+    type RouterState,
+    type SuiteRouterHistoryDep,
+    gotoThunk,
+    routerMiddleware,
+    routerReducer,
+} from '@suite/router';
+import { createRouterStateMockForRoute, mockSuiteRouterHistory } from '@suite/router/mocks';
+import { type SuiteLifecycleState } from '@suite/suite-lifecycle';
+import { events } from '@suite-common/analytics';
 import { type AnalyticsState } from '@suite-common/analytics-redux';
+import { deviceActions } from '@suite-common/device';
+import { type FirmwareRootState, firmwareInitialState } from '@suite-common/firmware';
 import { mockNetworkIcon } from '@suite-common/networks/mocks';
 import {
     type PersistentDeviceDataState,
     persistentDeviceDataInitialState,
+    preparePersistentDeviceDataReducer,
 } from '@suite-common/persistent-device-data';
 import {
     type AcquiredDevice,
@@ -32,9 +48,17 @@ import {
 import { isDeviceAcquired } from '@suite-common/suite-utils';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { type TransportInfo } from '@trezor/connect';
+import { mock } from '@trezor/dependency-injection';
+import { DeviceModelInternal } from '@trezor/device-utils';
 import { isLinux } from '@trezor/env-utils';
 import { type WithServices } from '@trezor/redux-utils';
-import { type SuiteState } from '@trezor/suite';
+import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
+import {
+    type OnboardingState,
+    SettingsLayout,
+    type SuiteState,
+    onboardingReducers,
+} from '@trezor/suite';
 import {
     type MockSuiteState,
     findByTestId,
@@ -107,33 +131,45 @@ const compromisedDevice: AcquiredDevice = {
 
 type GetInitialStateProps = {
     suite?: Partial<SuiteState>;
+    suiteLifecycle?: Partial<SuiteLifecycleState>;
     router?: Partial<RouterState>;
     // I am not happy about `DeepPartial` here, but it would be hell to fix all the fixtures
     device?: DeepPartial<DesktopDeviceState>;
     analytics?: Partial<AnalyticsState>;
     persistentDeviceData?: PersistentDeviceDataState;
+    onboarding?: Partial<OnboardingState>;
+    modal?: MockSuiteState['modal'];
 };
 
 const getInitialState = ({
     suite,
+    suiteLifecycle,
     router,
     device,
     analytics,
     // Manual Device Check already passed by default, so that InteractiveDeviceChecksFlow is not displayed
     persistentDeviceData = { devices: [matchingDevicePersistentData] },
+    onboarding,
+    modal = mockInitialAppState.modal,
 }: GetInitialStateProps = {}): MockSuiteState => ({
     ...mockInitialAppState,
     router: { ...mockInitialAppState.router, ...router } as unknown as RouterState,
     device: { ...mockInitialAppState.device, ...device } as DesktopDeviceState,
     analytics: { ...mockInitialAppState.analytics, ...analytics },
     persistentDeviceData,
+    onboarding: { ...onboardingReducers(undefined, { type: 'init' }), ...onboarding },
+    modal,
     suite: {
         ...mockInitialAppState.suite,
+        transport: { transports: [] },
+        ...suite,
+    },
+    suiteLifecycle: {
+        ...mockInitialAppState.suiteLifecycle,
         lifecycle: {
             status: 'ready',
         },
-        transport: { transports: [] },
-        ...suite,
+        ...suiteLifecycle,
     },
     wallet: {
         ...mockInitialAppState.wallet,
@@ -171,6 +207,83 @@ const createServices = (): PreloaderTestServices => ({
 
 const Index = ({ app }: any) => <Preloader>{app || 'foo'}</Preloader>;
 
+const notInitializedDevice = mockSuiteDevice(
+    { mode: 'initialize', connected: true, available: true, firmware: 'valid' },
+    { initialized: false },
+);
+
+const persistentDeviceDataReducer = preparePersistentDeviceDataReducer({
+    actionTypes: { storageLoad: mockActionType('storageLoad') },
+    reducers: { storageLoadPersistentDeviceData: mockReducer() },
+});
+
+const debugReducer = prepareDebugReducer({
+    actionTypes: { storageLoad: mockActionType('storageLoad') },
+});
+
+// The real device reducer follows Connect device events; these tests only swap the selected device.
+const selectedDeviceReducer = (
+    state: DesktopDeviceState,
+    action: UnknownAction,
+): DesktopDeviceState => {
+    if (deviceActions.deviceDisconnect.match(action)) {
+        return { ...state, selectedDevice: undefined };
+    }
+
+    if (
+        deviceActions.selectDevice.match(action) ||
+        deviceActions.updateSelectedDevice.match(action)
+    ) {
+        return { ...state, selectedDevice: action.payload };
+    }
+
+    return state;
+};
+
+type RenderPreloaderParams = GetInitialStateProps & {
+    children?: ReactNode;
+    firmwareStatus?: FirmwareRootState['firmware']['status'];
+};
+
+// Renders Preloader over the reducers that onboarding entry, navigation and device checks change.
+const renderPreloader = ({
+    children = 'foo',
+    suite,
+    firmwareStatus = firmwareInitialState.status,
+    ...stateProps
+}: RenderPreloaderParams = {}) => {
+    const initialState: MockSuiteState = {
+        ...getInitialState({
+            ...stateProps,
+            suite: {
+                transport: { transports: [createTransportInfo({ type: 'BridgeTransport' })] },
+                ...suite,
+            },
+        }),
+        firmware: { ...firmwareInitialState, status: firmwareStatus },
+    };
+    const { services } = createTestCompositionRoot<PreloaderTestDeps, MockSuiteState>({
+        preloadedState: initialState,
+        middleware: [routerMiddleware(() => ({}))],
+        reducer: (state = initialState, action) => ({
+            ...state,
+            router: routerReducer(state.router, action),
+            debug: debugReducer(state.debug, action),
+            modal: modalReducer(state.modal, action),
+            onboarding: onboardingReducers(state.onboarding, action),
+            persistentDeviceData: persistentDeviceDataReducer(state.persistentDeviceData, action),
+            device: selectedDeviceReducer(state.device, action),
+        }),
+        services: createServices,
+    });
+    const { unmount } = renderWithProviders(
+        { ...services, networks: { networkIcon } },
+        <Preloader>{children}</Preloader>,
+    );
+
+    return { services, unmount };
+};
+
 describe(`${Preloader.name} component`, () => {
     beforeAll(() => {
         const originalWarn = console.warn;
@@ -197,7 +310,7 @@ describe(`${Preloader.name} component`, () => {
     it('Loading: suite is loading', () => {
         const { services } = createTestCompositionRoot<PreloaderTestDeps, MockSuiteState>({
             preloadedState: getInitialState({
-                suite: {
+                suiteLifecycle: {
                     lifecycle: {
                         status: 'loading',
                     },
@@ -210,6 +323,31 @@ describe(`${Preloader.name} component`, () => {
             <Index app={services.store.getState().router.app} />,
         );
         expect(findByTestId('@suite/loading')).not.toBeNull();
+
+        unmount();
+    });
+
+    it('Ready: a link to a page Suite no longer has, as the retired staking tab, shows the 404 page', () => {
+        const { services } = createTestCompositionRoot<PreloaderTestDeps, MockSuiteState>({
+            preloadedState: getInitialState({
+                router: {
+                    pathname: '/accounts/staking' as RouterState['pathname'],
+                    hash: '#/eth/0/normal',
+                    app: 'unknown',
+                    route: undefined,
+                    params: undefined,
+                },
+            }),
+            services: createServices,
+        });
+        const { queryByText, unmount } = renderWithProviders(
+            { ...services, networks: { networkIcon } },
+            <Index app={services.store.getState().router.app} />,
+        );
+
+        expect(findByTestId('TR_404_TITLE')).not.toBeNull();
+        expect(findByTestId('TR_404_GO_TO_DASHBOARD')).not.toBeNull();
+        expect(queryByText('foo')).not.toBeInTheDocument();
 
         unmount();
     });
@@ -287,7 +425,7 @@ describe(`${Preloader.name} component`, () => {
     });
 
     it('Remembered device is in the reducer', () => {
-        const device = mockSuiteDevice({ firmware: 'required' });
+        const device = mockSuiteDevice({ firmware: 'required', connected: true });
         const transport = createTransportInfo({ type: 'BridgeTransport', initialDeviceCount: 1 });
         const { services } = createTestCompositionRoot<PreloaderTestDeps, MockSuiteState>({
             preloadedState: getInitialState({
@@ -320,6 +458,44 @@ describe(`${Preloader.name} component`, () => {
         expect(findByTestId('TR_NO_TRANSPORT')).not.toBeNull();
 
         unmount();
+    });
+
+    it('marks suite:interactive once the loading screen made way for the app', () => {
+        const performanceMark = mock<Performance['mark']>();
+        performance.mark = performanceMark;
+        performance.measure = mock<Performance['measure']>();
+
+        const loading = createTestCompositionRoot<PreloaderTestDeps, MockSuiteState>({
+            preloadedState: getInitialState({
+                suiteLifecycle: { lifecycle: { status: 'loading' } },
+            }),
+            services: createServices,
+        });
+        const { unmount: unmountLoading } = renderWithProviders(
+            { ...loading.services, networks: { networkIcon } },
+            <Index app={loading.services.store.getState().router.app} />,
+        );
+
+        expect(findByTestId('@suite/loading')).not.toBeNull();
+        expect(performanceMark).not.toHaveBeenCalled();
+
+        unmountLoading();
+
+        const { services } = createTestCompositionRoot<PreloaderTestDeps, MockSuiteState>({
+            preloadedState: getInitialState(),
+            services: createServices,
+        });
+        const { unmount } = renderWithProviders(
+            { ...services, networks: { networkIcon } },
+            <Index app={services.store.getState().router.app} />,
+        );
+
+        expect(screen.queryByTestId('@suite/loading')).toBeNull();
+        expect(performanceMark).toHaveBeenCalledWith('suite:interactive');
+
+        unmount();
+        delete (performance as { mark?: Performance['mark'] }).mark;
+        delete (performance as { measure?: Performance['measure'] }).measure;
     });
 
     it('Bridge transport, no device', () => {
@@ -619,28 +795,481 @@ describe(`${Preloader.name} component`, () => {
         unmount();
     });
 
-    // Fresh or factory-reset device always needs Manual Device Check, regardless of persistent device data
-    it('Bootloader device without firmware', () => {
-        const { services } = createTestCompositionRoot<PreloaderTestDeps, MockSuiteState>({
-            preloadedState: getInitialState({
-                suite: {
-                    transport: { transports: [createTransportInfo({ type: 'BridgeTransport' })] },
-                },
-                device: {
-                    selectedDevice: mockSuiteDevice(
-                        { mode: 'bootloader', connected: true },
-                        { firmware_present: false, bootloader_mode: true, initialized: false },
-                    ),
-                },
-            }),
-            services: createServices,
+    it('shows the onboarding checklist once the blocking modal closes', () => {
+        const { services, unmount } = renderPreloader({
+            device: { selectedDevice: notInitializedDevice },
+            persistentDeviceData: persistentDeviceDataInitialState,
+            modal: modalReducer(undefined, openModal({ type: 'application-log' })),
         });
-        const { unmount } = renderWithProviders(
-            { ...services, networks: { networkIcon } },
-            <Index app={services.store.getState().router.app} />,
+
+        expect(screen.queryByTestId('@onboarding/device-check/setup-button')).toBeNull();
+
+        act(() => {
+            services.store.dispatch(closeModal());
+        });
+
+        expect(screen.getByTestId('@onboarding/device-check/setup-button')).toBeVisible();
+        expect(screen.getByTestId('@onboarding/stepper')).toBeVisible();
+
+        unmount();
+    });
+
+    it('shows connection prerequisites on a direct onboarding route without a device', () => {
+        const { services, unmount } = renderPreloader({
+            router: createRouterStateMockForRoute('onboarding-index'),
+            device: { selectedDevice: undefined },
+        });
+
+        expect(screen.getByTestId('@connect-device-prompt')).not.toBeNull();
+        expect(services.store.getState().onboarding.isActive).toBe(false);
+        expect(screen.queryByTestId('@onboarding/stepper')).toBeNull();
+
+        unmount();
+    });
+
+    it('retries direct onboarding entry after acquisition on the same path', () => {
+        const path = 'onboarding-acquisition-device';
+        const { services, unmount } = renderPreloader({
+            router: createRouterStateMockForRoute('onboarding-index'),
+            device: {
+                selectedDevice: mockSuiteDevice({
+                    type: 'unacquired',
+                    connected: true,
+                    transportSessionOwner: undefined,
+                    path,
+                }),
+            },
+            persistentDeviceData: { devices: [] },
+        });
+
+        expect(services.store.getState().onboarding.isActive).toBe(false);
+        expect(screen.queryByTestId('@onboarding/stepper')).toBeNull();
+
+        expect(services.analytics.report).not.toHaveBeenCalledWith(
+            expect.objectContaining({ type: events.onboardingStepViewedEvent.name }),
         );
 
-        expect(findByTestId('@onboarding/device-check/setup-button')).not.toBeNull();
+        act(() => {
+            services.store.dispatch(
+                deviceActions.updateSelectedDevice(
+                    mockSuiteDevice(
+                        {
+                            mode: 'initialize',
+                            connected: true,
+                            available: true,
+                            firmware: 'valid',
+                            path,
+                        },
+                        { initialized: false },
+                    ),
+                ),
+            );
+        });
+
+        expect(services.store.getState().onboarding.isActive).toBe(true);
+        expect(services.store.getState().onboarding.activeStepId).toBe('security-check');
+        expect(screen.getByTestId('@onboarding/device-check/setup-button')).not.toBeNull();
+
+        unmount();
+    });
+
+    it('detects a device swap before the manual check can be completed and restarts using the new device history', () => {
+        const firstDevice = mockSuiteDevice(
+            { mode: 'initialize', connected: true, available: true, firmware: 'valid' },
+            { initialized: false },
+        );
+        const secondDevice = mockSuiteDevice(
+            {
+                id: 'second-device',
+                mode: 'initialize',
+                connected: true,
+                available: true,
+                firmware: 'valid',
+            },
+            { device_id: 'second-device', initialized: false },
+        );
+        const { services, unmount } = renderPreloader({
+            device: { selectedDevice: firstDevice },
+            persistentDeviceData: {
+                devices: [{ ...matchingDevicePersistentData, device_id: 'second-device' }],
+            },
+        });
+
+        expect(screen.getByTestId('@onboarding/device-check/setup-button')).not.toBeNull();
+
+        act(() => {
+            services.store.dispatch(deviceActions.deviceDisconnect(firstDevice));
+            services.store.dispatch(deviceActions.selectDevice(secondDevice));
+        });
+
+        expect(screen.queryByTestId('@onboarding/device-check/setup-button')).toBeNull();
+        fireEvent.click(
+            screen.getByTestId('@onboarding/unexpected-state/is-same/start-over-button'),
+        );
+        expect(services.store.getState().onboarding.activeStepId).toBe('firmware');
+        expect(services.store.getState().onboarding.prevDeviceId).toBeNull();
+        expect(screen.queryByTestId('@onboarding/device-check/setup-button')).toBeNull();
+
+        unmount();
+    });
+
+    it('shows the normal sidebar with the device switcher for a disconnected remembered device', () => {
+        const { services, unmount } = renderPreloader({
+            router: createRouterStateMockForRoute('onboarding-index'),
+            device: { selectedDevice: mockSuiteDevice({ connected: false, available: false }) },
+            onboarding: { isActive: true, activeStepId: 'set-pin' },
+        });
+
+        expect(screen.queryByTestId('@onboarding/stepper')).toBeNull();
+        expect(screen.getByTestId('@suite/menu/suite-index')).toBeVisible();
+        expect(screen.getByTestId('@suite/menu/settings')).toBeVisible();
+        expect(screen.getByTestId('@guide/button-open')).toBeVisible();
+
+        fireEvent.click(screen.getByTestId('@menu/switch-device'));
+
+        expect(services.store.getState().router.route?.name).toBe('suite-switch-device');
+        expect(services.store.getState().onboarding.activeStepId).toBe('set-pin');
+
+        unmount();
+    });
+
+    it('restores the onboarding sidebar at the same step when the device reconnects in bootloader mode', () => {
+        const device = mockSuiteDevice(
+            { mode: 'initialize', connected: true, available: true, firmware: 'valid' },
+            { initialized: false, internal_model: DeviceModelInternal.T1B1, major_version: 1 },
+        );
+        const { services, unmount } = renderPreloader({
+            router: createRouterStateMockForRoute('onboarding-index'),
+            device: { selectedDevice: device },
+            persistentDeviceData: {
+                devices: [
+                    { ...matchingDevicePersistentData, internal_model: DeviceModelInternal.T1B1 },
+                ],
+            },
+            onboarding: { isActive: true, activeStepId: 'firmware' },
+        });
+
+        expect(screen.getByTestId('@onboarding/stepper')).not.toBeNull();
+
+        act(() => {
+            services.store.dispatch(deviceActions.deviceDisconnect(device));
+        });
+
+        expect(screen.queryByTestId('@onboarding/stepper')).toBeNull();
+        expect(screen.getByTestId('@suite/menu/suite-index')).toBeVisible();
+
+        act(() => {
+            services.store.dispatch(
+                deviceActions.selectDevice(
+                    mockSuiteDevice(
+                        { mode: 'bootloader', connected: true, available: true },
+                        {
+                            internal_model: DeviceModelInternal.T1B1,
+                            initialized: false,
+                            firmware_present: true,
+                            major_version: 1,
+                        },
+                    ),
+                ),
+            );
+        });
+
+        expect(screen.queryByTestId('@suite/menu/suite-index')).toBeNull();
+        expect(screen.getByTestId('@onboarding/stepper')).not.toBeNull();
+        expect(services.store.getState().onboarding.activeStepId).toBe('firmware');
+
+        unmount();
+    });
+
+    // The device reboots during the installation, so the user must not be offered a way out of it.
+    it.each([
+        { firmwareStatus: 'started', route: 'onboarding-index' },
+        { firmwareStatus: 'thp-pairing', route: 'settings-coins' },
+    ] as const)(
+        'keeps the onboarding sidebar and its progress while the device reboots during a firmware installation on $route ($firmwareStatus)',
+        ({ firmwareStatus, route }) => {
+            const device = mockSuiteDevice(
+                { mode: 'initialize', connected: true, available: true, firmware: 'valid' },
+                { initialized: false, internal_model: DeviceModelInternal.T1B1, major_version: 1 },
+            );
+            const { services, unmount } = renderPreloader({
+                router: {
+                    ...createRouterStateMockForRoute(route),
+                    settingsBackRoute: { name: 'onboarding-index' },
+                },
+                device: {
+                    selectedDevice: device,
+                    devices: [
+                        device,
+                        mockSuiteDevice({
+                            id: 'remembered-device',
+                            connected: false,
+                            remember: true,
+                        }),
+                    ],
+                },
+                persistentDeviceData: {
+                    devices: [
+                        {
+                            ...matchingDevicePersistentData,
+                            internal_model: DeviceModelInternal.T1B1,
+                        },
+                    ],
+                },
+                onboarding: { isActive: true, activeStepId: 'firmware' },
+                firmwareStatus,
+            });
+
+            act(() => {
+                services.store.dispatch(deviceActions.deviceDisconnect(device));
+            });
+
+            expect(screen.getByTestId('@onboarding/stepper/device')).toHaveAttribute(
+                'aria-current',
+                'step',
+            );
+            expect(screen.queryByTestId('@suite/menu/suite-index')).toBeNull();
+            expect(screen.getAllByTestId('@guide/button-open')).toHaveLength(1);
+
+            unmount();
+        },
+    );
+
+    it('keeps the onboarding sidebar in Settings and returns to the same onboarding step', () => {
+        const { services, unmount } = renderPreloader({
+            router: createRouterStateMockForRoute('onboarding-index'),
+            device: { selectedDevice: notInitializedDevice },
+            persistentDeviceData: { devices: [] },
+            children: <SettingsLayout>Settings content</SettingsLayout>,
+        });
+        const { activeStepId, onboardingAnalytics } = services.store.getState().onboarding;
+
+        const stepViews = () =>
+            jest
+                .mocked(services.analytics.report)
+                .mock.calls.filter(
+                    ([event]) => event.type === events.onboardingStepViewedEvent.name,
+                );
+        expect(stepViews()).toHaveLength(1);
+
+        fireEvent.click(screen.getByTestId('@suite/menu/settings'));
+
+        expect(services.store.getState().router.route?.name).toBe('settings-index');
+        expect(screen.queryByTestId('@onboarding-layout/body')).toBeNull();
+        expect(screen.getByTestId('@onboarding/stepper')).toBeVisible();
+        expect(screen.queryByTestId('@suite/menu/suite-index')).toBeNull();
+        expect(screen.getAllByTestId('@guide/button-open')).toHaveLength(1);
+        expect(screen.getByTestId('@suite/menu/settings')).toHaveAttribute('aria-current', 'page');
+
+        expect(screen.getByTestId('@settings/menu/general')).toBeVisible();
+        expect(screen.queryByTestId('@settings/menu/device')).toBeNull();
+        expect(screen.queryByTestId('@settings/menu/connected-apps')).toBeNull();
+        expect(screen.queryByTestId('@settings/menu/debug')).toBeNull();
+        fireEvent.click(screen.getByTestId('@settings/menu/wallet'));
+
+        expect(services.store.getState().router.route?.name).toBe('settings-coins');
+        expect(screen.getByTestId('@onboarding/stepper')).toBeVisible();
+
+        fireEvent.click(screen.getByTestId('@settings/back'));
+
+        expect(services.store.getState().router.route?.name).toBe('onboarding-index');
+        expect(services.store.getState().onboarding.activeStepId).toBe(activeStepId);
+        expect(services.store.getState().onboarding.onboardingAnalytics.startTime).toBe(
+            onboardingAnalytics.startTime,
+        );
+        expect(screen.getByTestId('@onboarding/device-check/setup-button')).toBeVisible();
+
+        expect(stepViews()).toHaveLength(1);
+
+        unmount();
+    });
+
+    it('guards restricted routes and restores all tabs while debug mode is active', () => {
+        const { services, unmount } = renderPreloader({
+            router: createRouterStateMockForRoute('onboarding-index'),
+            device: { selectedDevice: notInitializedDevice },
+            children: <SettingsLayout>Settings content</SettingsLayout>,
+        });
+
+        for (const routeName of [
+            'settings-device',
+            'settings-connected-apps',
+            'settings-debug',
+        ] as const) {
+            act(() => {
+                services.store.dispatch(gotoThunk({ routeName }));
+            });
+            expect(services.store.getState().router.route?.name).toBe('settings-index');
+        }
+
+        const toggleDebug = () => {
+            for (let click = 0; click < 5; click++) {
+                fireEvent.click(
+                    within(screen.getByTestId('@settings/menu/title')).getByText('TR_SETTINGS'),
+                );
+            }
+        };
+        toggleDebug();
+        expect(screen.getByTestId('@settings/menu/device')).toBeVisible();
+        expect(screen.getByTestId('@settings/menu/connected-apps')).toBeVisible();
+        fireEvent.click(screen.getByTestId('@settings/menu/debug'));
+        expect(services.store.getState().router.route?.name).toBe('settings-debug');
+
+        toggleDebug();
+        expect(services.store.getState().router.route?.name).toBe('settings-index');
+        expect(screen.queryByTestId('@settings/menu/debug')).toBeNull();
+        fireEvent.click(screen.getByTestId('@settings/back'));
+        expect(services.store.getState().router.route?.name).toBe('onboarding-index');
+        unmount();
+    });
+
+    it('continues to PIN after returning from Settings with a completed backup', () => {
+        const { services, unmount } = renderPreloader({
+            router: createRouterStateMockForRoute('onboarding-index'),
+            device: { selectedDevice: defaultDevice },
+            onboarding: {
+                isActive: true,
+                activeStepId: 'security',
+                path: ['create'],
+                securityStepStatus: 'finished',
+            },
+            children: <SettingsLayout>Settings content</SettingsLayout>,
+        });
+
+        expect(screen.getByTestId('@onboarding/continue-button')).toBeVisible();
+        fireEvent.click(screen.getByTestId('@suite/menu/settings'));
+        fireEvent.click(screen.getByTestId('@settings/back'));
+        fireEvent.click(screen.getByTestId('@onboarding/continue-button'));
+        expect(services.store.getState().onboarding.activeStepId).toBe('set-pin');
+
+        unmount();
+    });
+
+    it('keeps the normal Settings sidebar when an earlier onboarding is still active', () => {
+        const { unmount } = renderPreloader({
+            router: createRouterStateMockForRoute('settings-index'),
+            device: { selectedDevice: defaultDevice },
+            onboarding: { isActive: true },
+            children: <SettingsLayout>Settings content</SettingsLayout>,
+        });
+
+        expect(screen.getByTestId('@settings/menu/title')).toBeVisible();
+        expect(screen.getByTestId('@settings/menu/device')).toBeVisible();
+        expect(screen.getByTestId('@settings/menu/connected-apps')).toBeVisible();
+        expect(screen.getByTestId('@suite/menu/suite-index')).toBeVisible();
+        expect(screen.queryByTestId('@onboarding/stepper')).toBeNull();
+        expect(screen.queryByTestId('@settings/back')).toBeNull();
+
+        unmount();
+    });
+
+    it('keeps Settings accessible after the device disconnects at the end of onboarding', () => {
+        const { services, unmount } = renderPreloader({
+            router: createRouterStateMockForRoute('onboarding-index'),
+            device: { selectedDevice: undefined },
+            onboarding: { isActive: true, activeStepId: 'final' },
+            children: <SettingsLayout>Settings content</SettingsLayout>,
+        });
+
+        expect(services.store.getState().router.app).toBe('onboarding');
+        fireEvent.click(screen.getByTestId('@suite/menu/settings'));
+
+        expect(services.store.getState().router.route?.name).toBe('settings-index');
+        expect(screen.queryByTestId('@onboarding-layout/body')).toBeNull();
+        expect(screen.queryByTestId('@onboarding/stepper')).toBeNull();
+        expect(screen.getByTestId('@suite/menu/suite-index')).toBeVisible();
+        expect(screen.getAllByTestId('@guide/button-open')).toHaveLength(1);
+        fireEvent.click(screen.getByTestId('@settings/back'));
+        expect(services.store.getState().router.route?.name).toBe('onboarding-index');
+        expect(services.store.getState().onboarding.activeStepId).toBe('final');
+
+        unmount();
+    });
+
+    it.each([false, null, undefined])(
+        'opens manual inspection inside onboarding for a factory-reset device (initialized=%s)',
+        async initialized => {
+            const { services, unmount } = renderPreloader({
+                device: {
+                    selectedDevice: mockSuiteDevice(
+                        { mode: 'bootloader', firmware: 'none', connected: true, available: true },
+                        {
+                            device_id: null,
+                            firmware_present: false,
+                            initialized,
+                            internal_model: DeviceModelInternal.T3B1,
+                        },
+                    ),
+                },
+                persistentDeviceData: persistentDeviceDataInitialState,
+            });
+
+            await screen.findByTestId('@onboarding/device-check/setup-button');
+            expect(services.store.getState().router.app).toBe('onboarding');
+            expect(screen.getByTestId('@onboarding/stepper/device')).toHaveAttribute(
+                'aria-current',
+                'step',
+            );
+            expect(services.analytics.report).toHaveBeenCalledWith({
+                type: events.onboardingStepViewedEvent.name,
+                payload: { stepName: 'security-check', stepIndex: 1, platform: 'desktop' },
+            });
+            expect(services.analytics.report).toHaveBeenCalledWith(
+                {
+                    type: desktopEvents.deviceSetupStartedEvent.name,
+                    payload: { deviceModel: DeviceModelInternal.T3B1 },
+                },
+                { force: true },
+            );
+
+            const navigate = jest.spyOn(services.suiteRouterHistory, 'navigate');
+            fireEvent.click(screen.getByTestId('@menu/switch-device'));
+            expect(navigate).not.toHaveBeenCalled();
+
+            screen.getAllByRole('checkbox').forEach(checkbox => fireEvent.click(checkbox));
+            fireEvent.click(screen.getByTestId('@onboarding/device-check/setup-button'));
+
+            expect(services.store.getState().onboarding.activeStepId).toBe('firmware');
+            expect(services.analytics.report).toHaveBeenCalledWith({
+                type: events.onboardingStepViewedEvent.name,
+                payload: { stepName: 'firmware', stepIndex: 2, platform: 'desktop' },
+            });
+            const starts = jest
+                .mocked(services.analytics.report)
+                .mock.calls.filter(
+                    ([event]) => event.type === desktopEvents.deviceSetupStartedEvent.name,
+                );
+            expect(starts).toHaveLength(1);
+
+            unmount();
+        },
+    );
+
+    it('runs a pending Device Authenticity check inside onboarding when manual inspection already passed', async () => {
+        const device = mockSuiteDevice(
+            { mode: 'initialize', connected: true, available: true, firmware: 'valid' },
+            { initialized: false, internal_model: DeviceModelInternal.T3B1 },
+        );
+        const { services, unmount } = renderPreloader({
+            device: { selectedDevice: device },
+            persistentDeviceData: {
+                devices: [
+                    {
+                        ...matchingDevicePersistentData,
+                        internal_model: DeviceModelInternal.T3B1,
+                    },
+                ],
+            },
+        });
+
+        await screen.findByTestId('@firmware/continue-button');
+        expect(services.store.getState().onboarding.activeStepId).toBe('firmware');
+        expect(screen.getByTestId('TR_FIRMWARE_IS_UP_TO_DATE')).not.toBeNull();
+
+        fireEvent.click(screen.getByTestId('@firmware/continue-button'));
+
+        expect(services.store.getState().onboarding.activeStepId).toBe('authenticate-device');
+        expect(screen.getByTestId('@authenticity-check/start-button')).toBeVisible();
 
         unmount();
     });
@@ -662,30 +1291,57 @@ describe(`${Preloader.name} component`, () => {
         );
 
         expect(findByTestId('@onboarding/complete-onboarding')).not.toBeNull();
+        expect(screen.queryByTestId('@onboarding/stepper')).toBeNull();
 
         unmount();
     });
 
-    it('Not initialized device missing in persistent device data', () => {
-        const { services } = createTestCompositionRoot<PreloaderTestDeps, MockSuiteState>({
-            preloadedState: getInitialState({
-                suite: {
-                    transport: { transports: [createTransportInfo({ type: 'BridgeTransport' })] },
-                },
+    it.each([true, false])(
+        'opens the appropriate standalone check for a configured Safe device (manual check passed: %s)',
+        isManualCheckPassed => {
+            const { services, unmount } = renderPreloader({
                 device: {
                     selectedDevice: mockSuiteDevice(
-                        { mode: 'initialize', connected: true },
-                        { initialized: false },
+                        { connected: true, available: true },
+                        { initialized: true, internal_model: DeviceModelInternal.T3B1 },
                     ),
                 },
-                persistentDeviceData: persistentDeviceDataInitialState,
-            }),
-            services: createServices,
+                persistentDeviceData: {
+                    devices: isManualCheckPassed
+                        ? [
+                              {
+                                  ...defaultDevicePersistentData,
+                                  internal_model: DeviceModelInternal.T3B1,
+                              },
+                          ]
+                        : [],
+                },
+            });
+
+            if (isManualCheckPassed) {
+                expect(screen.getByTestId('TR_LETS_CHECK_YOUR_DEVICE')).not.toBeNull();
+                expect(screen.queryByTestId('@onboarding/complete-onboarding')).toBeNull();
+            } else {
+                expect(screen.getByTestId('TR_USED_TREZOR_BEFORE')).not.toBeNull();
+                expect(screen.getByTestId('@onboarding/complete-onboarding')).not.toBeNull();
+            }
+            expect(screen.queryByTestId('@onboarding/stepper')).toBeNull();
+            expect(services.store.getState().onboarding.isActive).toBe(false);
+
+            unmount();
+        },
+    );
+
+    it('Not initialized device missing in persistent device data', () => {
+        const { unmount } = renderPreloader({
+            device: {
+                selectedDevice: mockSuiteDevice(
+                    { mode: 'initialize', connected: true },
+                    { initialized: false },
+                ),
+            },
+            persistentDeviceData: persistentDeviceDataInitialState,
         });
-        const { unmount } = renderWithProviders(
-            services,
-            <Index app={services.store.getState().router.app} />,
-        );
 
         expect(findByTestId('@onboarding/device-check/setup-button')).not.toBeNull();
 
@@ -714,7 +1370,9 @@ describe(`${Preloader.name} component`, () => {
                 suite: {
                     transport: { transports: [createTransportInfo({ type: 'BridgeTransport' })] },
                 },
-                device: { selectedDevice: mockSuiteDevice({ firmware: 'required' }) },
+                device: {
+                    selectedDevice: mockSuiteDevice({ firmware: 'required', connected: true }),
+                },
             }),
             services: createServices,
         });

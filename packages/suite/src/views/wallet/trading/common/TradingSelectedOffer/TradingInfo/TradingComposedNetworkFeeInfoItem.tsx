@@ -1,11 +1,10 @@
 import { useSelector } from 'react-redux';
 
+import { getFeeTooltipTextId } from '@suite/fees';
 import { selectTradingComposedTransactionInfo } from '@suite-common/trading';
 import { type Account } from '@suite-common/wallet-types';
 import { asAmountSubunit, subunitsToUnits } from '@suite-common/wallet-utils';
 import { BigNumber } from '@trezor/utils';
-
-import { getFeeTooltipTextId } from '#src/components/wallet/Fees/feeUtils';
 
 import {
     TradingNetworkFeeInfoItem,
@@ -13,12 +12,14 @@ import {
 } from './TradingNetworkFeeInfoItem';
 
 type TradingComposedNetworkFeeInfoItemProps = {
+    isLoading?: boolean;
     account: Account;
     fee: string | undefined;
     edit?: TradingNetworkFeeInfoItemProps['edit'];
 };
 
 export const TradingComposedNetworkFeeInfoItem = ({
+    isLoading,
     account,
     fee,
     edit,
@@ -32,11 +33,13 @@ export const TradingComposedNetworkFeeInfoItem = ({
 
     return (
         <TradingNetworkFeeInfoItem
+            isLoading={isLoading}
             amount={amount}
             symbol={account.symbol}
             tooltipTextId={getFeeTooltipTextId({
                 networkType: account.networkType,
                 isTronAccountActivation: !!composed?.accountActivationFee,
+                isTokenTransfer: !!composed?.token,
             })}
             edit={edit}
         />

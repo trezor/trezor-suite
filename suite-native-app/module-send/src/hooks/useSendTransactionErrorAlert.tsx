@@ -2,7 +2,6 @@ import { useCallback } from 'react';
 
 import { useNavigation } from '@react-navigation/native';
 
-import { ExperimentId, useIsExperimentVariantActive } from '@suite-common/message-system';
 import { type TokenAddress } from '@suite-common/tokens';
 import { type Account } from '@suite-common/wallet-types';
 import { useAlert } from '@suite-native/alerts';
@@ -17,7 +16,7 @@ import { cleanupSendFormThunk } from '@suite-native/send';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
-import { getSendFlowExitDestination, navigateOutOfSendFlowAction } from '../utils';
+import { navigateOutOfSendFlowAction } from '../utils';
 
 type NavigationProps = StackToStackCompositeNavigationProps<
     SendStackParamList,
@@ -37,10 +36,6 @@ export const useSendTransactionErrorAlert = ({
     const { showAlert } = useAlert();
     const { dispatch } = useServices(injectDispatch);
     const navigation = useNavigation<NavigationProps>();
-    const isAssetsFirstEnabled = useIsExperimentVariantActive({
-        experimentId: ExperimentId.assetFirstHomeTableMobile,
-        variant: 'B',
-    });
 
     const handleRetryAfterExpiry = useCallback(() => {
         if (!account) return;
@@ -88,24 +83,13 @@ export const useSendTransactionErrorAlert = ({
                     navigateOutOfSendFlowAction({
                         accountKey,
                         tokenContract,
-                        destination: getSendFlowExitDestination({
-                            isAssetsFirstEnabled,
-                            networkSymbol: account.symbol,
-                        }),
+                        networkSymbol: account.symbol,
                     }),
                 );
             },
             secondaryButtonColorProps: { intent: 'critical', priority: 'secondary' },
         });
-    }, [
-        account,
-        tokenContract,
-        dispatch,
-        navigation,
-        showAlert,
-        handleRetryAfterExpiry,
-        isAssetsFirstEnabled,
-    ]);
+    }, [account, tokenContract, dispatch, navigation, showAlert, handleRetryAfterExpiry]);
 
     return { show };
 };

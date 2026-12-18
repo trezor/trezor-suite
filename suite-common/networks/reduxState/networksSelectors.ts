@@ -1,11 +1,10 @@
 import type { Protocol } from '@trezor/network-module-suite-common-types';
-import { asNetworkSymbol } from '@trezor/network-module-types';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 import { createWeakMapSelector } from '@trezor/redux-utils';
 import { typedObjectFromEntries, typedObjectValues } from '@trezor/utils';
 
 import type { NetworkMetadata } from './NetworkMetadata';
 import type { NetworksRootState } from './networksReducer';
-import type { NetworkSymbol } from '../src/NetworkModules';
 
 const createMemoizedSelector = createWeakMapSelector.withTypes<NetworksRootState>();
 

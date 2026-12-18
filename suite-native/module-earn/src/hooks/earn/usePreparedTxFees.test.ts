@@ -1,13 +1,7 @@
 import { type UnknownAction, combineReducers, createAction } from '@reduxjs/toolkit';
 
-import { type NetworkSymbol, asNetworkSymbol } from '@suite-common/wallet-config';
 import { type EarnTransactionFlow, formDraftReducer } from '@suite-common/wallet-core';
-import {
-    type FeesState,
-    type FormState,
-    type GeneralPrecomposedLevels,
-    type PrecomposedTransactionFinal,
-} from '@suite-common/wallet-types';
+import { type FeesState, type FormState } from '@suite-common/wallet-types';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
 import {
     act,
@@ -16,6 +10,11 @@ import {
     renderHookWithStoreProvider,
 } from '@suite-native/test-utils-store';
 import { prepareSendFormReducer } from '@suite-native/transaction-management';
+import {
+    type GeneralPrecomposedLevels,
+    type PrecomposedTransactionFinal,
+} from '@trezor/network-module-suite-common-types';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 import { createDeferred } from '@trezor/utils';
 
@@ -75,10 +74,12 @@ const FEES_STATE = {
     },
 } as unknown as FeesState;
 
+const eth = asNetworkSymbol('eth');
+
 const composeReady = (unsignedTransaction = BASE_UNSIGNED_TX) => ({
     type: 'ready' as const,
     transaction: {
-        symbol: asNetworkSymbol('eth'),
+        symbol: eth,
         token: { contractAddress: null, decimals: 18, symbol: 'ETH' },
         unsignedTransaction,
     } satisfies ComposedTxBase,
@@ -130,7 +131,7 @@ const createProps = (overrides: Partial<HookProps> = {}): HookProps => ({
     formDraftKey: FORM_DRAFT_KEY,
     hasInvalidContext: false,
     isEnabled: true,
-    symbol: asNetworkSymbol('eth'),
+    symbol: eth,
     fallbackReason: 'fee-estimation-failed',
     ...overrides,
 });
@@ -361,10 +362,10 @@ describe('usePreparedTxFees', () => {
         expect(result.current.preparedTx?.transaction.unsignedTransaction).toBe('0xfresh');
     });
 
-    it('clears the stored draft and its own fee levels when the context turns invalid', async () => {
+    it('clears its own fee levels but keeps the stored draft when the context turns invalid', async () => {
         const composeTransaction = jest.fn().mockResolvedValue(composeReady());
         const props = createProps({ composeTransaction });
-        const { rerender, store } = await renderPreparedTxFees(props);
+        const { result, rerender, store } = await renderPreparedTxFees(props);
 
         await settleDebounce();
 
@@ -374,7 +375,33 @@ describe('usePreparedTxFees', () => {
         await rerender({ ...props, amount: undefined, hasInvalidContext: true });
 
         expect(store.getState().wallet.send.feeLevels).toEqual({});
-        expect(store.getState().wallet.formDrafts[FORM_DRAFT_KEY]).toBeUndefined();
+        expect(store.getState().wallet.formDrafts[FORM_DRAFT_KEY]).toEqual(FORM_DRAFT);
+        expect(result.current.formDraft).toBeUndefined();
+    });
+
+    it('keeps the stored draft after a failed compose so a retry starts from the confirmed fee', async () => {
+        const composeTransaction = jest
+            .fn()
+            .mockResolvedValueOnce(composeReady())
+            .mockResolvedValueOnce({ type: 'error' })
+            .mockResolvedValue(composeReady());
+        const props = createProps({ composeTransaction });
+        const { result, rerender, store } = await renderPreparedTxFees(props);
+
+        await settleDebounce();
+        await rerender({ ...props, amount: '2' });
+        await settleDebounce();
+
+        expect(result.current.hasFeeEstimationError).toBe(true);
+        expect(store.getState().wallet.formDrafts[FORM_DRAFT_KEY]).toEqual(FORM_DRAFT);
+
+        await act(() => result.current.retryFeeEstimation());
+        await settleDebounce();
+
+        expect(result.current.hasFeeEstimationError).toBe(false);
+        expect(buildFeeDraftStateMock).toHaveBeenLastCalledWith(
+            expect.objectContaining({ amount: '2', currentFormDraft: FORM_DRAFT }),
+        );
     });
 
     it('keeps the fee store intact when only isEnabled turns false', async () => {
@@ -499,10 +526,10 @@ describe('usePreparedTxFees', () => {
             store.dispatch(
                 setFeeInfo({
                     ...FEES_STATE,
-                    eth: {
-                        ...FEES_STATE.eth!,
+                    [eth]: {
+                        ...FEES_STATE[eth]!,
                         data: {
-                            ...FEES_STATE.eth!.data!,
+                            ...FEES_STATE[eth]!.data!,
                             levels: [{ label: 'normal', feePerUnit, blocks: 1 }],
                         },
                     },

@@ -2,7 +2,11 @@ import { outputDecomposition } from './outputDecomposition';
 import { outputRegistration } from './outputRegistration';
 import { createServer } from '../../../mocks/server';
 import { createInput } from '../../__fixtures__/input.fixture';
-import { createCoinjoinRound } from '../../__fixtures__/round.fixture';
+import {
+    ROUND_CREATION_EVENT,
+    createCoinjoinRound,
+    createInputAddedEvent,
+} from '../../__fixtures__/round.fixture';
 
 // mock random delay function
 jest.mock('@trezor/utils', () => {
@@ -19,6 +23,15 @@ jest.mock('./outputDecomposition', () => ({
     ...jest.requireActual('./outputDecomposition'),
     outputDecomposition: jest.fn(jest.requireActual('./outputDecomposition').outputDecomposition),
 }));
+
+const OWN_OUTPOINT = 'a00000000000000000000000000000000000000000000000000000000000000001000000';
+const OTHER_OUTPOINT = 'B00000000000000000000000000000000000000000000000000000000000000002000000';
+
+// CoinjoinState with the RoundCreated event and the given registered inputs.
+const createCoinjoinState = (registeredOutpoints: string[]) => ({
+    Type: '',
+    Events: [ROUND_CREATION_EVENT, ...registeredOutpoints.map(createInputAddedEvent)],
+});
 
 describe('outputRegistration', () => {
     let server: Awaited<ReturnType<typeof createServer>>;
@@ -38,10 +51,11 @@ describe('outputRegistration', () => {
 
     it('errors on joining credentials (missing data in input)', async () => {
         const response = await outputRegistration(
-            createCoinjoinRound([createInput('account-A', 'A1')], {
+            createCoinjoinRound([createInput('account-A', OWN_OUTPOINT)], {
                 ...server?.requestOptions,
                 round: {
                     phase: 3,
+                    coinjoinState: createCoinjoinState([OWN_OUTPOINT, OTHER_OUTPOINT]),
                 },
             }),
             [],
@@ -79,10 +93,11 @@ describe('outputRegistration', () => {
             ]),
         );
 
-        const round = createCoinjoinRound([createInput('account-A', 'A1')], {
+        const round = createCoinjoinRound([createInput('account-A', OWN_OUTPOINT)], {
             ...server?.requestOptions,
             round: {
                 phase: 3,
+                coinjoinState: createCoinjoinState([OWN_OUTPOINT, OTHER_OUTPOINT]),
             },
         });
 

@@ -1,13 +1,12 @@
 import { memo, useCallback, useState } from 'react';
 
+import { ASSET_ITEM_HEIGHT, AssetItem } from '@suite/assets';
 import { Translation, type TranslationKey } from '@suite/intl';
+import { TradingAssetSearch } from '@suite/trading';
 import { type TradingAssetOption } from '@suite-common/trading';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
-import { Column } from '@trezor/components';
+import { Column, Modal } from '@trezor/components';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
-import { AssetRowAsset } from '#src/components/suite/asset-picker/components/AssetRow/AssetRowAsset/AssetRowAsset';
-import { AssetsModal } from '#src/components/suite/asset-picker/components/AssetsModal/AssetsModal';
-import { ASSET_ROW_HEIGHT } from '#src/components/suite/asset-picker/constants';
 import { useSearchFilter } from '#src/components/suite/asset-picker/hooks/useSearchFilter';
 
 import {
@@ -15,9 +14,8 @@ import {
     useBuildTradingAssetOptions,
 } from './hooks/useBuildTradingAssetOptions';
 import { AssetListWrapper } from '../../TradingFormInputAssetPicker/AssetListWrapper/AssetListWrapper';
-import { AssetPickerSearchHeader } from '../../TradingFormInputAssetPicker/AssetPickerSearchHeader/AssetPickerSearchHeader';
 
-const getItemHeight = () => ASSET_ROW_HEIGHT;
+const getItemHeight = () => ASSET_ITEM_HEIGHT;
 
 export type AssetPickerModalProps = {
     closeModal: () => void;
@@ -48,28 +46,31 @@ export const AssetPickerModal = memo(function AssetPickerModalInner({
 
     const renderItem = useCallback(
         (item: TradingAssetListItem) => (
-            <AssetRowAsset
-                asset={item.asset}
+            <AssetItem
+                networkSymbol={item.asset.networkSymbol}
+                contractAddress={item.asset.isNativeToken ? undefined : item.asset.contractAddress}
                 balance={item.balance}
-                onClick={handleAssetClick}
-                dataTestId={`@asset-picker/buy/option/asset/${item.asset.id}`}
+                onClick={() => handleAssetClick(item.asset)}
+                data-testid={`@asset-picker/buy/option/asset/${item.asset.id}`}
             />
         ),
         [handleAssetClick],
     );
 
     return (
-        <AssetsModal onClose={closeModal} heading={<Translation id={heading} />} width={480}>
+        <Modal
+            onCancel={closeModal}
+            heading={<Translation id={heading} />}
+            width={480}
+            padding={{ horizontal: 0, top: 16 }}
+        >
             <Column gap={8}>
-                <AssetPickerSearchHeader
-                    placeholder="TR_ASSET_PICKER_SEARCH_PLACEHOLDER"
+                <TradingAssetSearch
                     search={search}
                     setSearch={setSearch}
-                    networkFilter={networkSymbol}
-                    setNetworkFilter={setNetworkSymbol}
                     networks={networks}
-                    // eslint-disable-next-line jsx-a11y/no-autofocus
-                    autoFocus
+                    selectedNetwork={networkSymbol}
+                    onNetworkChange={setNetworkSymbol}
                 />
 
                 <AssetListWrapper
@@ -79,6 +80,6 @@ export const AssetPickerModal = memo(function AssetPickerModalInner({
                     resetScrollTrigger={`${networkSymbol}${throttledSearch}${listItems.length}`}
                 />
             </Column>
-        </AssetsModal>
+        </Modal>
     );
 });

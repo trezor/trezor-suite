@@ -14,6 +14,7 @@ import {
     type EthereumEverstakePooledProductInfoDeps,
     fetchEthereumEverstakePooledProductInfo,
 } from './productInfo';
+import { getEthereumEverstakePooledProductTransactions } from './utils';
 import { createUnimplementedStakingOperations } from '../../unimplementedStakingOperations';
 
 export type EthereumEverstakePooledProductDeps = EthereumEverstakePooledProductInfoDeps;
@@ -33,7 +34,7 @@ export const createEthereumEverstakePooledProduct = ({
         deployment,
     });
 
-    const { poolAddress } = deployment;
+    const { poolAddress, withdrawTreasuryAddress } = deployment;
 
     const fetchProductInfo = (params: FetchProductInfoParams) =>
         fetchEthereumEverstakePooledProductInfo(deps, { ...params, networkSymbol });
@@ -42,6 +43,7 @@ export const createEthereumEverstakePooledProduct = ({
         getEthereumEverstakePooledProductPosition({
             productId: descriptor.id,
             poolAddress,
+            withdrawTreasuryAddress,
             ...params,
         });
 
@@ -50,5 +52,12 @@ export const createEthereumEverstakePooledProduct = ({
 
     const operations = createUnimplementedStakingOperations();
 
-    return { descriptor, fetchProductInfo, getPosition, getAmountBounds, ...operations };
+    return {
+        descriptor,
+        fetchProductInfo,
+        getPosition,
+        getTransactions: getEthereumEverstakePooledProductTransactions,
+        getAmountBounds,
+        ...operations,
+    };
 };

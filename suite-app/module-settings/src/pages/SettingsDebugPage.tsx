@@ -26,6 +26,7 @@ import {
     DebugDevkit,
     DebugEarnStakingApi,
     DebugEarnYieldApi,
+    DebugFirmwareExperimentalFeatures,
     DebugFirmwareUpdateEnvironmentSelect,
     DebugFlags,
     DebugForgetAllDevicesButton,
@@ -54,6 +55,7 @@ import {
 } from '@trezor/suite';
 import { breakpoints } from '@trezor/theme';
 
+import { PresenceDetection } from '../SettingsDebug/PresenceDetection';
 import { ReduxLogger } from '../SettingsDebug/ReduxLogger';
 
 export const SettingsDebugPage = () => {
@@ -94,6 +96,12 @@ export const SettingsDebugPage = () => {
             <SettingsSection hasVerticalLayout={hasContentBelowTabletWidth} title="Trade">
                 <DebugTradeApi />
             </SettingsSection>
+            <SettingsSection
+                hasVerticalLayout={hasContentBelowTabletWidth}
+                title="Presence detection"
+            >
+                <PresenceDetection />
+            </SettingsSection>
             <SettingsSection hasVerticalLayout={hasContentBelowTabletWidth} title="Apps embedding">
                 <AppsEmbeddingSwitch />
             </SettingsSection>
@@ -103,9 +111,6 @@ export const SettingsDebugPage = () => {
             </SettingsSection>
             <SettingsSection hasVerticalLayout={hasContentBelowTabletWidth} title="OAuth">
                 <DebugOAuthApi />
-            </SettingsSection>
-            <SettingsSection hasVerticalLayout={hasContentBelowTabletWidth} title="Refer a Friend">
-                <DebugReferAFriendApi />
             </SettingsSection>
             <SettingsSection hasVerticalLayout={hasContentBelowTabletWidth} title="Coinjoin">
                 <DebugCoinjoinApi />
@@ -117,6 +122,7 @@ export const SettingsDebugPage = () => {
                 <DebugClearDevicePersistentData />
                 <DebugN4w1Backup />
                 <DebugPingDevice />
+                <DebugFirmwareExperimentalFeatures />
             </SettingsSection>
             <SettingsSection hasVerticalLayout={hasContentBelowTabletWidth} title="Testing">
                 <DebugThrowTestingError />
@@ -184,6 +190,7 @@ export const SettingsDebugPage = () => {
             </SettingsSection>
             <SuiteSyncSettings onError={handleWipeSuiteSyncLabelsError} />
             <DebugQuotaManagerSettings />
+            <DebugReferAFriendApi />
             <DebugPlatformEncryption />
         </SettingsLayout>
     );

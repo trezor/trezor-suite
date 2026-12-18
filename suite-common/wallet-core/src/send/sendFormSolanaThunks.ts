@@ -1,11 +1,8 @@
 import { getNetworkDisplaySymbol } from '@suite-common/wallet-config';
 import {
     type Account,
-    AddressDisplayOptions,
     type ComposeActionContext,
     type ExternalOutput,
-    type PrecomposedLevels,
-    type PrecomposedTransaction,
 } from '@suite-common/wallet-types';
 import {
     asAmountSubunit,
@@ -14,35 +11,30 @@ import {
     calculateTotal,
     convertAmountSubunitsToUnits,
     convertAmountUnitsToSubunits,
-    getAccountIdentity,
     getCryptoMaxAmountWithReserve,
     getExternalComposeOutput,
     subunitsToUnits,
     unitsToSubunits,
 } from '@suite-common/wallet-utils';
+import { TrezorBlockchain } from '@trezor/blockchain-core';
 import type { TokenInfo } from '@trezor/blockchain-link-types';
-import { solanaUtils } from '@trezor/blockchain-link-utils';
 import TrezorConnect, { type FeeLevel } from '@trezor/connect';
 import { asCoinSymbol } from '@trezor/connect-common';
+import {
+    type PrecomposedLevels,
+    type PrecomposedTransaction,
+} from '@trezor/network-module-suite-common-types';
 import { SOL_COMPUTE_UNIT_LIMIT } from '@trezor/network-solana/constants';
+import { getTokenTransferInfo } from '@trezor/network-solana-suite-common';
 import { createThunk } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
 
 import { SEND_MODULE_PREFIX } from './sendFormConstants';
-import {
-    type ComposeFeeLevelsError,
-    type ComposeTransactionThunkArguments,
-    type SignTransactionError,
-    type SignTransactionThunkArguments,
-} from './sendFormTypes';
+import { type ComposeFeeLevelsError, type ComposeTransactionThunkArguments } from './sendFormTypes';
 import {
     type BlockchainRootState,
     selectBlockchainBlockInfoBySymbol,
 } from '../blockchain/blockchainReducer';
-import {
-    type WalletSettingsRootState,
-    selectAddressDisplayType,
-} from '../settings/walletSettingsReducer';
 
 const calculate = (
     availableBalance: string,
@@ -161,50 +153,6 @@ const calculate = (
     return payloadData;
 };
 
-const getTokenTransferInfo = async (
-    account: Account,
-    tokenInfo: TokenInfo | undefined,
-    descriptor: string | undefined,
-    serialized: boolean,
-) => {
-    if (!tokenInfo) {
-        return { success: true as const, payload: undefined };
-    }
-
-    const payload: Parameters<typeof TrezorConnect.solanaComposeTransaction>[0]['tokenTransfer'] = {
-        mint: tokenInfo.contract,
-        program: solanaUtils.tokenStandardToTokenProgramName(tokenInfo.standard),
-        decimals: tokenInfo.decimals,
-        accounts: tokenInfo.accounts ?? [],
-        recipientAccountOwner: null,
-        recipientTokenAccounts: [],
-    };
-
-    if (!descriptor || serialized) {
-        return { success: true as const, payload };
-    }
-
-    const recipientAccountInfo = await TrezorConnect.getAccountInfo({
-        descriptor,
-        coin: asCoinSymbol(account.symbol),
-        identity: getAccountIdentity(account),
-    });
-
-    if (!recipientAccountInfo.success) {
-        return recipientAccountInfo;
-    }
-
-    const recipientAccountOwner = recipientAccountInfo.payload.misc?.owner ?? null;
-    const recipientTokenAccounts =
-        recipientAccountInfo.payload.tokens?.find(t => t.contract === tokenInfo.contract)
-            ?.accounts ?? [];
-
-    return {
-        success: true as const,
-        payload: { ...payload, recipientAccountOwner, recipientTokenAccounts },
-    };
-};
-
 function assertIsSolanaAccount(
     account: Account,
 ): asserts account is Extract<Account, { networkType: 'solana' }> {
@@ -264,6 +212,8 @@ export const composeSolanaTransactionFeeLevelsThunk = createThunk<
         const toAddress = firstOutput.address || (tokenInfo ? '' : account.descriptor);
         const serializedTx = formState.transactionData;
         const tokenTransferInfo = await getTokenTransferInfo(
+            { getTrezorBlockchain: () => TrezorBlockchain },
+            account.symbol,
             account,
             tokenInfo,
             toAddress,
@@ -304,7 +254,7 @@ export const composeSolanaTransactionFeeLevelsThunk = createThunk<
             });
         }
 
-        const estimatedFee = await TrezorConnect.blockchainEstimateFee({
+        const estimatedFee = await TrezorBlockchain.estimateFee({
             coin: asCoinSymbol(account.symbol),
             request: {
                 specific: {
@@ -326,7 +276,7 @@ export const composeSolanaTransactionFeeLevelsThunk = createThunk<
             fetchedFeePerUnit = feeLevel.feePerUnit;
             fetchedFeeLimit = feeLevel.feeLimit;
         } else {
-            // Error fetching fee, fall back on default values defined in `/packages/connect-core/src/data/defaultFeeLevels.ts`
+            // Error fetching fee, fall back on default values defined in `/packages/blockchain-core/src/data/defaultFeeLevels.ts`
             console.warn('Error fetching fee, using default values.', estimatedFee.error.message);
         }
 
@@ -382,127 +332,5 @@ export const composeSolanaTransactionFeeLevelsThunk = createThunk<
         });
 
         return resultLevels;
-    },
-);
-
-type SignSolanaSendFormTransactionThunkState = WalletSettingsRootState;
-
-export const signSolanaSendFormTransactionThunk = createThunk<
-    { serializedTx: string },
-    SignTransactionThunkArguments,
-    {
-        rejectValue: SignTransactionError;
-        state: SignSolanaSendFormTransactionThunkState;
-    }
->(
-    `${SEND_MODULE_PREFIX}/signSolanaSendFormTransactionThunk`,
-    async (
-        { formState, precomposedTransaction, selectedAccount, device, paymentRequests },
-        { getState, rejectWithValue },
-    ) => {
-        if (precomposedTransaction.feeLimit == null)
-            return rejectWithValue({
-                error: 'sign-transaction-failed',
-                message: 'Fee limit missing.',
-            });
-
-        if (selectedAccount.networkType !== 'solana')
-            return rejectWithValue({
-                error: 'sign-transaction-failed',
-                message: 'Invalid network type.',
-            });
-        const { token } = precomposedTransaction;
-
-        const blockchainInfo = await TrezorConnect.blockchainGetInfo({
-            coin: asCoinSymbol(selectedAccount.symbol),
-            identity: getAccountIdentity(selectedAccount),
-        });
-        if (!blockchainInfo.success) {
-            return rejectWithValue({
-                error: 'sign-transaction-failed',
-                message: 'Failed to fetch blockchain info.',
-            });
-        }
-        const { blockHash, blockHeight: lastValidBlockHeight } = blockchainInfo.payload;
-
-        if (token && !token.accounts)
-            rejectWithValue({
-                error: 'sign-transaction-failed',
-                message: 'Missing token accounts.',
-            });
-
-        const { outputs: signOutputs } = formState;
-        // @ts-expect-error: indexing with noUncheckedIndexedAccess
-        const firstSignOutput: (typeof signOutputs)[number] = signOutputs[0];
-
-        const toAddress = firstSignOutput.address;
-        const serializedTx = formState.transactionData;
-        const tokenTransferInfo = await getTokenTransferInfo(
-            selectedAccount,
-            token,
-            toAddress,
-            !!serializedTx,
-        );
-
-        if (!tokenTransferInfo.success) {
-            return rejectWithValue({
-                error: 'sign-transaction-failed',
-                message: tokenTransferInfo.error.message,
-            });
-        }
-
-        const transaction = await TrezorConnect.solanaComposeTransaction({
-            fromAddress: selectedAccount.descriptor,
-            toAddress,
-            amount: firstSignOutput.amount,
-            tokenTransfer: tokenTransferInfo.payload,
-            blockHash,
-            lastValidBlockHeight,
-            memo: formState.destinationTag || undefined,
-            priorityFees: {
-                computeUnitPrice: precomposedTransaction.feePerByte,
-                computeUnitLimit: precomposedTransaction.feeLimit,
-            },
-            serializedTx,
-        });
-
-        if (!transaction.success) {
-            return rejectWithValue({
-                error: 'sign-transaction-failed',
-                message: transaction.error.message,
-            });
-        }
-
-        const payment_req = paymentRequests?.[0];
-
-        const response = await TrezorConnect.solanaSignTransaction({
-            device: {
-                path: device.path,
-                instance: device.instance,
-                state: device.state,
-                useEmptyPassphrase: device.useEmptyPassphrase,
-            },
-            path: selectedAccount.path,
-            serializedTx: transaction.payload.serializedTx,
-            payment_req,
-            serialize: true,
-            additionalInfo: transaction.payload.additionalInfo.tokenAccountInfo
-                ? {
-                      tokenAccountsInfos: [transaction.payload.additionalInfo.tokenAccountInfo],
-                  }
-                : undefined,
-            chunkify: selectAddressDisplayType(getState()) === AddressDisplayOptions.CHUNKED,
-        });
-
-        if (!response.success) {
-            // catch manual error from TransactionReviewModal
-            return rejectWithValue({
-                error: 'sign-transaction-failed',
-                errorCode: response.error.code,
-                message: response.error.message,
-            });
-        }
-
-        return { serializedTx: response.payload.serializedTx! };
     },
 );

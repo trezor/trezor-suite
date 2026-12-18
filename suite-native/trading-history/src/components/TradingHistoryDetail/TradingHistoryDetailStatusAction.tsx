@@ -1,13 +1,10 @@
-import { useSelector } from 'react-redux';
-
 import { useNavigation } from '@react-navigation/native';
 
 import {
-    type TradingRootState,
     type TradingTransactionStatus,
     type TradingType,
     isFinalStatus,
-    selectTradingProviderByNameAndTradeType,
+    useTradingProviderByNameAndTradeType,
 } from '@suite-common/trading';
 import { AnimatedBox, Button } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
@@ -65,9 +62,7 @@ export const TradingHistoryDetailStatusAction = ({
 }: TradingHistoryDetailStatusActionProps) => {
     const navigation = useNavigation<NavigationProp>();
     const openLink = useOpenLink();
-    const provider = useSelector((state: TradingRootState) =>
-        selectTradingProviderByNameAndTradeType(state, providerName, tradeType),
-    );
+    const provider = useTradingProviderByNameAndTradeType(providerName, tradeType);
     const isSuccessStatus = status === 'SUCCESS';
     const isKYCStatus = status === 'KYC';
     const isFinalStatusAvailable = isFinalStatus(tradeType, status);

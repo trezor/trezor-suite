@@ -1,7 +1,7 @@
 import { type ExchangeProviderInfo, type ExchangeTrade } from 'invity-api';
 
 import { Translation } from '@suite/intl';
-import { gotoThunk } from '@suite/router';
+import { leaveTradingFlowThunk } from '@suite/trading';
 import { tradingThunks } from '@suite-common/trading';
 import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import { Button } from '@trezor/components';
@@ -29,7 +29,11 @@ export const TradingExchangeDetailPaymentReturned = ({
 
     const handleClick = () => {
         dispatch(tradingThunks.clearQuotesAndParamsByTradingTypeThunk({ tradingType: 'exchange' }));
-        dispatch(gotoThunk({ routeName: 'wallet-trading-exchange' }));
+        dispatch(
+            leaveTradingFlowThunk({
+                fallback: { routeName: 'wallet-trading-exchange' },
+            }),
+        );
     };
 
     return (

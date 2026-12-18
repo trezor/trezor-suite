@@ -1,9 +1,9 @@
 import { type TokenDefinitionsState } from '@suite-common/token-definitions';
 import { isSellableAccount } from '@suite-common/trading';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type RatesByKey } from '@suite-common/wallet-types';
 import { filterAccountsByNetworkSymbol, isStellarContractToken } from '@suite-common/wallet-utils';
 import { type BaseCurrencyCode } from '@trezor/blockchain-link-types';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
 import {

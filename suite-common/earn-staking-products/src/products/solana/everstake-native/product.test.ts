@@ -1,13 +1,5 @@
 import type { EthOrSolStats } from '@suite-common/earn-staking-api';
-import {
-    STAKING_OPERATION_ERROR_CODES,
-    StakingAdapterError,
-} from '@suite-common/earn-staking-common';
-import {
-    mockStakingAccount,
-    mockStakingPlan,
-    mockStakingStep,
-} from '@suite-common/earn-staking-common/mocks';
+import { mockStakingAccount } from '@suite-common/earn-staking-common/mocks';
 import {
     MOCK_SOLANA_EVERSTAKE_VALIDATOR,
     mockSolanaStakingAccount,
@@ -142,16 +134,5 @@ describe('createSolanaEverstakeNativeProduct', () => {
                 options: {},
             }),
         ).toEqual({ min: '1000000000', max: '995000000' });
-    });
-
-    it('has no operations yet', async () => {
-        await expect(
-            createEverstakeProduct().composeStep({
-                account: mockStakingAccount({ symbol: asNetworkSymbol('sol') }),
-                plan: mockStakingPlan(),
-                step: mockStakingStep(),
-                customFee: null,
-            }),
-        ).rejects.toEqual(new StakingAdapterError(STAKING_OPERATION_ERROR_CODES.notImplemented));
     });
 });

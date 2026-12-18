@@ -1,4 +1,9 @@
-import { type ResolvedYieldFlowData } from '@suite-common/wallet-core';
+import {
+    type ResolvedYieldFlowData,
+    type YieldWithdrawOperation,
+    getYieldSessionKey,
+    initialStablecoinYieldState,
+} from '@suite-common/wallet-core';
 import { mockResolvedYieldFlowData, mockYieldSessionState } from '@suite-common/wallet-core/mocks';
 import { type NativeAnalyticsDep } from '@suite-native/analytics';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
@@ -12,11 +17,7 @@ import { mockYieldWrappedNativeStepResult } from '../../../../mocks/mockYieldWra
 import { useYieldWrappedNativeStep } from '../useYieldWrappedNativeStep';
 
 const mockReplace = jest.fn();
-const mockRouteParams: {
-    accountKey: string;
-    tokenContract: string;
-    withdrawFlowType?: 'withdraw' | 'redeem';
-} = { accountKey: 'account-key', tokenContract: '0xtoken', withdrawFlowType: 'redeem' };
+const mockRouteParams = { accountKey: 'account-key', tokenContract: '0xtoken' };
 
 jest.mock('@react-navigation/native', () => ({
     ...jest.requireActual('@react-navigation/native'),
@@ -45,7 +46,7 @@ const buildUnwrapStep = (
         ...overrides,
     });
 
-const renderUnwrapController = async () => {
+const renderUnwrapController = async (operation: YieldWithdrawOperation = 'redeem') => {
     const services: NativeAnalyticsDep = { analytics: mockNativeAnalytics(jest.fn()) };
 
     const view = await renderHookWithStoreProvider(useYieldWithdrawUnwrapController, {
@@ -53,6 +54,17 @@ const renderUnwrapController = async () => {
         preloadedState: {
             deviceAuthorization: deviceAuthorizationInitialState,
             device: { selectedDevice: { connected: true } },
+            wallet: {
+                stablecoinYield: {
+                    ...initialStablecoinYieldState,
+                    withdraw: {
+                        [getYieldSessionKey(resolvedYieldFlowData.flowKey)]: mockYieldSessionState({
+                            step: 'unwrap',
+                            withdrawOperation: operation,
+                        }),
+                    },
+                },
+            },
         },
     });
 
@@ -60,35 +72,30 @@ const renderUnwrapController = async () => {
 };
 
 describe('useYieldWithdrawUnwrapController', () => {
-    it.each(['withdraw', 'redeem'] as const)(
-        'attributes an unwrap compose error to %s',
-        async operation => {
-            mockRouteParams.withdrawFlowType = operation;
-            const { analytics } = await renderUnwrapController();
+    it('attributes an unwrap compose error to the withdraw operation', async () => {
+        const { analytics } = await renderUnwrapController('withdraw');
 
-            await act(() =>
-                useYieldWrappedNativeStepMock.mock.calls
-                    .at(-1)?.[0]
-                    .onComposeError('fee-estimation-failed'),
-            );
+        await act(() =>
+            useYieldWrappedNativeStepMock.mock.calls
+                .at(-1)?.[0]
+                .onComposeError('fee-estimation-failed'),
+        );
 
-            expect(analytics.report).toHaveBeenCalledWith({
-                type: 'yield/withdraw',
-                payload: {
-                    type: 'error',
-                    action: 'continue',
-                    operation,
-                    networkSymbol: resolvedYieldFlowData.account.symbol,
-                    vaultId: resolvedYieldFlowData.vault.id,
-                    errorMessage: 'unwrap-fee-estimation-failed',
-                },
-            });
-        },
-    );
+        expect(analytics.report).toHaveBeenCalledWith({
+            type: 'yield/withdraw',
+            payload: {
+                type: 'error',
+                action: 'continue',
+                operation: 'withdraw',
+                networkSymbol: resolvedYieldFlowData.account.symbol,
+                vaultId: resolvedYieldFlowData.vault.id,
+                errorMessage: 'unwrap-fee-estimation-failed',
+            },
+        });
+    });
 
     beforeEach(() => {
         jest.clearAllMocks();
-        mockRouteParams.withdrawFlowType = 'redeem';
         useYieldFlowDataMock.mockReturnValue(resolvedYieldFlowData);
         useYieldWrappedNativeStepMock.mockReturnValue(buildUnwrapStep());
         useMessageSystemWrappedNativeMock.mockReturnValue({
@@ -98,15 +105,9 @@ describe('useYieldWithdrawUnwrapController', () => {
         } as ReturnType<typeof useMessageSystemWrappedNative>);
     });
 
-    it.each([
-        { operation: 'withdraw', action: 'continue' },
-        { operation: 'withdraw', action: 'cancel' },
-        { operation: 'redeem', action: 'continue' },
-        { operation: 'redeem', action: 'cancel' },
-    ] as const)(
-        'reports an unwrap simulation decision ($operation, $action)',
-        async ({ operation, action }) => {
-            mockRouteParams.withdrawFlowType = operation;
+    it.each(['continue', 'cancel'] as const)(
+        'reports an unwrap simulation decision (%s)',
+        async action => {
             const step = buildUnwrapStep();
             step.simulation.preparedTx = {
                 amount: '1',
@@ -126,7 +127,7 @@ describe('useYieldWithdrawUnwrapController', () => {
                 payload: {
                     action,
                     type: 'tx-simulation-modal',
-                    operation,
+                    operation: 'redeem',
                     networkSymbol: resolvedYieldFlowData.account.symbol,
                     vaultId: resolvedYieldFlowData.vault.id,
                 },
@@ -163,17 +164,14 @@ describe('useYieldWithdrawUnwrapController', () => {
         expect(result.current.pendingModal?.pendingTransaction).not.toBe(step.pendingTransaction);
     });
 
-    it('replaces the screen with the withdraw step carrying the flow type', async () => {
+    it('replaces the screen with the withdraw step when the session is on action', async () => {
         useYieldWrappedNativeStepMock.mockReturnValue(
             buildUnwrapStep({ session: mockYieldSessionState({ step: 'action' }) }),
         );
 
         await renderUnwrapController();
 
-        expect(mockReplace).toHaveBeenCalledWith(YieldStackRoutes.YieldWithdraw, {
-            ...mockRouteParams,
-            withdrawFlowType: 'redeem',
-        });
+        expect(mockReplace).toHaveBeenCalledWith(YieldStackRoutes.YieldWithdraw, mockRouteParams);
     });
 
     it('defers the step navigation while the pending sheet is dismissing', async () => {

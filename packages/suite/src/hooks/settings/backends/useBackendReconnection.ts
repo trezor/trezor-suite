@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { reconnectBlockchainThunk } from '@suite-common/wallet-core';
 import { useServices } from '@trezor/dependency-injection';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { injectDispatch } from '@trezor/redux-utils';
 
 export const useBackendReconnection = (

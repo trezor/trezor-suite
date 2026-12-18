@@ -13,7 +13,11 @@ import { TradeInfoRow } from '@suite-native/trading-atoms';
 import { hasPreapprovedLimit } from '../../../utils/exchange/quotesUtils';
 import { TradingCoinAmountFormatter } from '../../general/TradingCoinAmountFormatter';
 
-export const OriginalLimit = () => {
+type OriginalLimitProps = {
+    isCompact?: boolean;
+};
+
+export const OriginalLimit = ({ isCompact }: OriginalLimitProps) => {
     const { cryptoIdToCoinSymbol, cryptoIdToCoinName } = useTradingUtils();
     const quote = useSelector(selectTradingExchangeSelectedQuote);
 
@@ -25,7 +29,7 @@ export const OriginalLimit = () => {
     const { network, contractAddress } = cryptoIdToNetworkAndContractAddress(send);
 
     return (
-        <TradeInfoRow testID="ExchangeApproval/OriginalLimit">
+        <TradeInfoRow isCompact={isCompact} testID="ExchangeApproval/OriginalLimit">
             <Text variant="body-sm" color="contentSecondary">
                 <Translation id="moduleTrading.tradingExchangeApprovalScreen.currentLimitLabel" />
             </Text>

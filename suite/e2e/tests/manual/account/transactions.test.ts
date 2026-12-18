@@ -105,7 +105,7 @@ test.describe.skip('Account transactions', { tag: ['@group=manual'] }, () => {
                 ],
                 category: TestCategory.Accounts,
                 priority: TestPriority.Critical,
-                stream: TestStream.Wallet,
+                stream: TestStream.Network,
             }),
         },
         async () => {},

@@ -21,7 +21,7 @@
         "@trezor/suite": "workspace:*",
         "@trezor/theme": "workspace:*",
         "react": "19.3.0",
-        "styled-components": "^6.5.3"
+        "styled-components": "^6.6.0"
     },
     "devDependencies": {
         "@trezor/requirements": "workspace:*"

@@ -9,7 +9,7 @@ import type {
     StakingPlan,
     StakingStep,
 } from './stakingPlan';
-import type { StakingPosition } from './stakingPosition';
+import type { StakingPosition, StakingPositionTransaction } from './stakingPosition';
 import type { StakingProductDescriptor } from './stakingProductDescriptor';
 import type { StakingProductInfo } from './stakingProductInfo';
 import { type StakingTransaction } from './stakingTransaction';
@@ -22,6 +22,15 @@ export type GetPositionParams = {
     account: StakingAccount;
     productInfo: StakingProductInfo | null;
     transactions: readonly StakingTransaction[];
+};
+
+export type GetTransactionsParams = {
+    transactions: readonly StakingTransaction[];
+};
+
+export type StakingProductTransactions = {
+    transactions: readonly StakingPositionTransaction[];
+    pendingTransactions: readonly StakingPositionTransaction[];
 };
 
 /**
@@ -68,6 +77,7 @@ export type StakingProductAdapter = {
     descriptor: StakingProductDescriptor;
     fetchProductInfo: (params: FetchProductInfoParams) => Promise<StakingProductInfo>;
     getPosition: (params: GetPositionParams) => StakingPosition | null;
+    getTransactions: (params: GetTransactionsParams) => StakingProductTransactions;
     getAmountBounds: (params: GetAmountBoundsParams) => StakingAmountBounds;
     planOperation: (params: PlanOperationParams) => Promise<StakingPlan>;
     composeStep: (params: ComposeStepParams) => Promise<ComposedStakingStep>;

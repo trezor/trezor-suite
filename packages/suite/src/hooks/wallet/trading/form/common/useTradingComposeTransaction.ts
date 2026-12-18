@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { type UseFormReturn, useWatch } from 'react-hook-form';
 
+import { useBitcoinAmountUnit } from '@suite/amount';
+import { useFees } from '@suite/fees';
 import { isTranslationKey, useTranslation } from '@suite/intl';
 import { selectSelectedDevice } from '@suite-common/device';
 import {
     TRADING_EXCHANGE_FROM_ADDRESS,
+    TRADING_FEE_LEVEL_PRIORITY,
     TRADING_FORM_FEE_PER_UNIT,
     TRADING_FORM_OUTPUT_ADDRESS,
     TRADING_FORM_OUTPUT_AMOUNT,
@@ -12,10 +15,10 @@ import {
     type TradingExchangeFormProps,
     type TradingSellFormProps,
     deriveBitcoinSwapFromAddresses,
-    selectTradingBtcSwapComposeTemplate,
+    getTradingBtcSwapComposeTemplate,
     tradingActions,
+    useTradingInfoCatalogQuery,
 } from '@suite-common/trading';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { COMPOSE_ERROR_TYPES } from '@suite-common/wallet-constants';
 import {
     deriveTronColdRecipient,
@@ -23,19 +26,20 @@ import {
     selectAddressDisplayType,
     selectRawNetworkFeeInfo,
 } from '@suite-common/wallet-core';
-import { type AccountDescriptor, AddressDisplayOptions } from '@suite-common/wallet-types';
+import { AddressDisplayOptions } from '@suite-common/wallet-types';
 import {
     asAmountSubunit,
     getConvertedOrDefaultFeeInfo,
     subunitsToUnits,
 } from '@suite-common/wallet-utils';
 import { useServices } from '@trezor/dependency-injection';
+import { type AccountDescriptor } from '@trezor/network-module-suite-common-types';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { injectDispatch } from '@trezor/redux-utils';
 import { BigNumber, noop } from '@trezor/utils';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { useCompose } from '#src/hooks/wallet/form/useCompose';
-import { useFees } from '#src/hooks/wallet/form/useFees';
 import {
     type TradingSellExchangeFormProps,
     type TradingUseComposeTransactionProps,
@@ -43,8 +47,6 @@ import {
     type TradingUseComposeTransactionStateProps,
 } from '#src/types/trading/tradingForm';
 import { getComposeAddressPlaceholder } from '#src/utils/wallet/trading/tradingUtils';
-
-import { useBitcoinAmountUnit } from '../../../useBitcoinAmountUnit';
 
 type BitcoinSwapFromAddressInputKeyParams = {
     symbol: NetworkSymbol;
@@ -89,7 +91,9 @@ export const useTradingComposeTransaction = <T extends TradingSellExchangeFormPr
     const accounts = useSelector(selectAccounts);
     const device = useSelector(selectSelectedDevice);
     const addressDisplayType = useSelector(selectAddressDisplayType);
-    const btcSwapComposeTemplate = useSelector(selectTradingBtcSwapComposeTemplate);
+    const { data: btcSwapComposeTemplate } = useTradingInfoCatalogQuery({
+        select: getTradingBtcSwapComposeTemplate,
+    });
     const { translationString } = useTranslation();
     const { shouldSendInSats } = useBitcoinAmountUnit(account?.symbol);
 
@@ -129,6 +133,10 @@ export const useTradingComposeTransaction = <T extends TradingSellExchangeFormPr
     const [feeEstimationRecipient, setFeeEstimationRecipient] = useState<string | undefined>(
         undefined,
     );
+
+    useEffect(() => {
+        dispatch(tradingActions.saveComposedTransactionInfo({}));
+    }, [account?.key, dispatch]);
 
     useEffect(() => {
         if (networkType !== 'tron' || !account || !network) {
@@ -181,6 +189,7 @@ export const useTradingComposeTransaction = <T extends TradingSellExchangeFormPr
     // sub-hook, Composing transaction
     const {
         isLoading: isComposing,
+        hasComposeFailed,
         composeRequest,
         composedLevels,
         onFeeLevelChange,
@@ -322,13 +331,22 @@ export const useTradingComposeTransaction = <T extends TradingSellExchangeFormPr
                 account?.networkType === 'bitcoin' &&
                 !!btcSwapComposeTemplate;
 
-            if (typeof setMaxOutputId === 'number' && composed.max && !isBtcExchangeSwap) {
+            const maxAmount =
+                type === 'exchange'
+                    ? (TRADING_FEE_LEVEL_PRIORITY.map(label => {
+                          const level = composedLevels[label];
+
+                          return level?.type === 'error' ? undefined : level?.max;
+                      }).find(Boolean) ?? composed.max)
+                    : composed.max;
+
+            if (typeof setMaxOutputId === 'number' && maxAmount && !isBtcExchangeSwap) {
                 const currentBN = new BigNumber(currentOutputAmount || '0');
-                const composedMaxBN = new BigNumber(composed.max);
+                const composedMaxBN = new BigNumber(maxAmount);
 
                 if (!currentBN.isEqualTo(composedMaxBN)) {
                     setShowReserveBanner(true);
-                    setValue(TRADING_FORM_OUTPUT_AMOUNT, composed.max, {
+                    setValue(TRADING_FORM_OUTPUT_AMOUNT, maxAmount, {
                         shouldValidate: true,
                         shouldDirty: true,
                     });
@@ -475,6 +493,7 @@ export const useTradingComposeTransaction = <T extends TradingSellExchangeFormPr
     return {
         ...state,
         isComposing,
+        hasComposeFailed,
         composedLevels,
         feeInfo,
         changeFeeLevel,

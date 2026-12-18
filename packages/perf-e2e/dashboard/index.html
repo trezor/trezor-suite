@@ -6,8 +6,8 @@
         <title>Suite performance history</title>
         <!--
             Served from the store itself, at <prefix>/dashboard/index.html, so every URL below is
-            relative and same-origin: no CORS, no credentials, no backend. Deployed by the
-            `Publish performance history` job; see docs/tests/perf-history.md.
+            relative and same-origin: no CORS, no credentials, no backend. Deployed from develop by
+            build-perf-dashboard.yml; see docs/tests/perf-history.md.
         -->
         <style>
             :root {
@@ -180,13 +180,15 @@
                     <select id="platform">
                         <option value="web">web</option>
                         <option value="desktop">desktop</option>
-                        <option value="android">android</option>
-                        <option value="ios">ios</option>
                     </select>
                 </label>
                 <label
                     >Branch
                     <input id="branch" value="develop" spellcheck="false" />
+                </label>
+                <label
+                    >Pull request
+                    <input id="pr" inputmode="numeric" placeholder="—" spellcheck="false" />
                 </label>
                 <label
                     >Metric
@@ -199,16 +201,22 @@
 
         <script>
             const $ = id => document.getElementById(id);
+            // GitHub's number, which the store keys a pull request's index by: no leading zero.
+            const isPrNumber = value => /^[1-9]\d*$/.test(value);
             const params = new URLSearchParams(location.search);
             const state = {
                 platform: params.get('platform') || 'web',
                 branch: params.get('branch') || 'develop',
                 metric: params.get('metric') || '',
+                pr: isPrNumber(params.get('pr') ?? '') ? params.get('pr') : '',
                 rows: [],
             };
 
+            // A pull request keeps one index of every run of it, beside the branch indexes.
             const indexUrl = () =>
-                `../index/${encodeURIComponent(state.platform)}/${state.branch.replace(/\//g, '__')}/index.ndjson`;
+                state.pr
+                    ? `../index/${encodeURIComponent(state.platform)}/pr/${state.pr}/index.ndjson`
+                    : `../index/${encodeURIComponent(state.platform)}/${state.branch.replace(/\//g, '__')}/index.ndjson`;
 
             /** A line the file holds that we cannot parse is dropped, never allowed to blank the page. */
             const parse = text =>
@@ -333,37 +341,62 @@
                     : [plot, axis];
             };
 
-            const metricRow = (metric, last) =>
+            const metricRow = (metric, source) =>
                 el('tr', {}, [
                     el('td', { text: metric }),
-                    el('td', { class: 'n', text: fmt(last.metrics[metric]) }),
+                    el('td', {
+                        class: 'n',
+                        // `lh:` numbers exist only traced; any other traced number must say so.
+                        text:
+                            fmt(source.metrics[metric]) +
+                            (source.profiled === true && !metric.startsWith('lh:')
+                                ? ' (profiled)'
+                                : ''),
+                    }),
                     el(
                         'td',
                         {},
                         // The key is a path under this prefix, never a whole URL, so a stored value
                         // cannot choose the scheme.
-                        last.blob
-                            ? [el('a', { href: `../${last.blob.key}`, text: last.blob.kind })]
+                        source.blob
+                            ? [el('a', { href: `../${source.blob.key}`, text: source.blob.kind })]
                             : [],
                     ),
                 ]);
 
-            const card = (name, rows) => {
-                const points = rows.map(r => ({
+            const card = (name, rows, isReplaced) => {
+                const plotted = rows.filter(r => !isReplaced(r));
+                const points = plotted.map(r => ({
                     value: r.metrics?.[state.metric] ?? null,
                     commitId: r.commitId ?? '',
                     run: r.run ?? '',
                     profiled: r.profiled === true,
                 }));
-                const last = rows.at(-1);
-                const metrics = Object.keys(last.metrics ?? {});
+                // The latest run may have a traced and an untraced row: the table shows both, the
+                // untraced number unless only the traced row has a value, each linked to its own
+                // artifact.
+                const latestRun = rows.at(-1).run;
+                const latest = [
+                    ...rows.filter(r => r.run === latestRun && r.profiled === true),
+                    ...rows.filter(r => r.run === latestRun && r.profiled !== true),
+                ];
+                const last = latest.at(-1);
+                const sourceOf = new Map();
+                for (const r of latest) {
+                    for (const [metric, value] of Object.entries(r.metrics ?? {})) {
+                        if (value != null || sourceOf.get(metric)?.metrics[metric] == null) {
+                            sourceOf.set(metric, r);
+                        }
+                    }
+                }
+                const metrics = [...sourceOf.keys()].sort();
                 const when = ((last.ts ?? '').slice(0, 19) || '?').replace('T', ' ');
 
                 return el('section', { class: 'card' }, [
                     el('h2', { text: name }),
                     el('p', {
                         class: 'meta',
-                        text: `${rows.length} run(s) · last ${when}Z · ${last.samples ?? '?'} sample(s) · shard ${last.shard ?? '?'}`,
+                        text: `${new Set(plotted.map(r => r.run)).size} run(s) · last ${when}Z · ${last.samples ?? '?'} sample(s) · shard ${last.shard ?? '?'}`,
                     }),
                     ...chart(points),
                     el('table', {}, [
@@ -372,7 +405,7 @@
                             el('th', { style: 'text-align:right', text: 'latest' }),
                             el('th'),
                         ]),
-                        ...metrics.map(metric => metricRow(metric, last)),
+                        ...metrics.map(metric => metricRow(metric, sourceOf.get(metric))),
                     ]),
                 ]);
             };
@@ -385,13 +418,34 @@
                         el('p', { class: 'empty' }, [
                             'No history at ',
                             el('code', { text: indexUrl() }),
-                            ' yet. A branch gets an index once a run on it publishes; pull request runs write per-run files instead.',
+                            ' yet. A branch or pull request gets an index once a run on it publishes.',
                         ]),
                     );
 
                     return;
                 }
 
+                // The desktop nightly measures a scenario traced and again untraced in one run; one
+                // point per run, the untraced one, keeps the trend from zig-zagging between them.
+                // Only for a metric the untraced row carries: `lh:` numbers exist only traced.
+                // An untraced row without the metric gives way to the traced one that has it.
+                const runKey = row => `${row.run}\u0000${key(row)}`;
+                const runsWith = traced =>
+                    new Set(
+                        state.rows
+                            .filter(
+                                row =>
+                                    (row.profiled === true) === traced &&
+                                    row.metrics?.[state.metric] != null,
+                            )
+                            .map(runKey),
+                    );
+                const untracedRuns = runsWith(false);
+                const tracedRuns = runsWith(true);
+                const isReplaced = row =>
+                    row.profiled === true
+                        ? untracedRuns.has(runKey(row))
+                        : row.metrics?.[state.metric] == null && tracedRuns.has(runKey(row));
                 const groups = new Map();
                 for (const row of state.rows) {
                     const k = key(row);
@@ -399,7 +453,7 @@
                 }
 
                 out.replaceChildren(
-                    ...[...groups.entries()].map(([name, rows]) => card(name, rows)),
+                    ...[...groups.entries()].map(([name, rows]) => card(name, rows, isReplaced)),
                 );
             };
 
@@ -431,8 +485,17 @@
                 state.platform = e.target.value;
                 load();
             });
+            $('pr').value = state.pr;
             $('branch').addEventListener('change', e => {
                 state.branch = e.target.value;
+                state.pr = '';
+                $('pr').value = '';
+                load();
+            });
+            $('pr').addEventListener('change', e => {
+                const pr = e.target.value.trim();
+                state.pr = isPrNumber(pr) ? pr : '';
+                e.target.value = state.pr;
                 load();
             });
             $('metric').addEventListener('change', e => {

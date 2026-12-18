@@ -5,7 +5,6 @@
     "references": [
         { "path": "../address" },
         { "path": "../fiat-services" },
-        { "path": "../legacy-network-config" },
         { "path": "../locale" },
         { "path": "../suite-constants" },
         { "path": "../suite-types" },
@@ -16,10 +15,10 @@
         { "path": "../wallet-constants" },
         { "path": "../wallet-types" },
         {
-            "path": "../../packages/blockchain-link-types"
+            "path": "../../packages/blockchain-core"
         },
         {
-            "path": "../../packages/blockchain-link-utils"
+            "path": "../../packages/blockchain-link-types"
         },
         { "path": "../../packages/connect" },
         {
@@ -32,6 +31,12 @@
         },
         {
             "path": "../../networks/ethereum/network-ethereum-suite-common"
+        },
+        {
+            "path": "../../networks/network-module/suite-common/suite-common-types"
+        },
+        {
+            "path": "../../networks/network-module/network-module-types"
         },
         {
             "path": "../../networks/solana/network-solana"

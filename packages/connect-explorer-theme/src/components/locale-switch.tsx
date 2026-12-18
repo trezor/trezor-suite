@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 
 import { addBasePath } from 'next/dist/client/add-base-path';
 import { useRouter } from 'next/router';
@@ -7,6 +7,8 @@ import { GlobeIcon } from 'nextra/icons';
 import { Select } from '@trezor/components';
 
 import { useThemeConfig } from '../contexts/theme-config';
+
+type LocaleOption = { value: string; label: ReactNode };
 
 interface LocaleSwitchProps {
     lite?: boolean;
@@ -42,7 +44,7 @@ export function LocaleSwitch({ lite, className }: LocaleSwitchProps): ReactEleme
                     </span>
                 ),
             }}
-            options={options.map(l => ({
+            options={options.map((l): LocaleOption => ({
                 value: l.locale,
                 label: l.name,
             }))}

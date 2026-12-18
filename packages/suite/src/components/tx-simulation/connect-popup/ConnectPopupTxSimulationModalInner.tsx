@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { Fees } from '@suite/fees';
 import { Form } from '@suite/form';
 import {
     TxSimulationError,
@@ -26,7 +27,6 @@ import { injectDispatch } from '@trezor/redux-utils';
 
 import { ConnectCallSource } from '#src/components/suite/ConnectCallSource';
 import { ConnectModalBackdrop } from '#src/components/suite/ConnectModalBackdrop';
-import { Fees } from '#src/components/wallet/Fees/Fees';
 
 import { TxSimulationDisclaimer } from '../common/components/TxSimulationDisclaimer';
 import { TxSimulationErrorBoundary } from '../common/components/TxSimulationErrorBoundary';
@@ -55,6 +55,8 @@ export function ConnectPopupTxSimulationModalInner({
         changeFeeLevel,
         feeInfo,
         composedLevels,
+        hasCustomFeeErrors,
+        validateCustomFee,
         handleTxSimulationResult,
         getSelectedFee,
     } = useEvmTxSimulationFeesForm({
@@ -91,7 +93,9 @@ export function ConnectPopupTxSimulationModalInner({
         setAcceptedDisclaimerKey(isAccepted ? disclaimerKey : null);
     }
 
-    function confirm() {
+    async function confirm() {
+        if (!(await validateCustomFee())) return;
+
         const selectedFee = getSelectedFee();
 
         if (areTxSimulationMethods(TX_METHODS_WITH_FEES, action) && selectedFee) {
@@ -125,7 +129,8 @@ export function ConnectPopupTxSimulationModalInner({
     const isConfirmDisabled = Boolean(
         txSimulationQuery.isLoading ||
         (txSimulationQuery.data?.payload?.needsDisclaimer && !disclaimerAccepted) ||
-        (hasRenderFailure && !renderFailureAccepted),
+        (hasRenderFailure && !renderFailureAccepted) ||
+        hasCustomFeeErrors,
     );
 
     const { formState } = form;

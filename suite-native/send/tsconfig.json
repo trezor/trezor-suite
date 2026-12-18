@@ -9,6 +9,9 @@
         { "path": "../../suite-common/mev" },
         { "path": "../../suite-common/tokens" },
         {
+            "path": "../../suite-common/wallet-config"
+        },
+        {
             "path": "../../suite-common/wallet-core"
         },
         {
@@ -17,24 +20,39 @@
         {
             "path": "../../suite-common/wallet-utils"
         },
+        { "path": "../alerts" },
         { "path": "../analytics" },
+        { "path": "../atoms" },
         { "path": "../device-mutex" },
+        { "path": "../icons" },
+        { "path": "../intl" },
+        { "path": "../labeling" },
+        { "path": "../link" },
+        { "path": "../qr-code" },
         { "path": "../tokens" },
         { "path": "../transaction-management" },
         {
             "path": "../../packages/blockchain-link-types"
         },
+        {
+            "path": "../../networks/network-module/suite-common/suite-common-types"
+        },
         { "path": "../../packages/redux-utils" },
+        {
+            "path": "../../packages/styles-native"
+        },
+        { "path": "../../packages/theme" },
         { "path": "../../packages/type-utils" },
         { "path": "../../packages/utils" },
         {
             "path": "../../suite-common/test-utils"
         },
-        {
-            "path": "../../suite-common/wallet-config"
-        },
+        { "path": "../../packages/connect" },
         {
             "path": "../../packages/dependency-injection"
+        },
+        {
+            "path": "../../networks/network-module/network-module-types"
         }
     ]
 }

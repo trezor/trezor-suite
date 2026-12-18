@@ -20,7 +20,6 @@ export { FlowStep, type FlowStepProps, type FlowStepState } from './components/F
 export { FlowStepList } from './components/FlowStep/FlowStepList';
 export { InputWithOptions } from './components/InputWithOptions/InputWithOptions';
 export * from './components/JsonlReader/JsonlReader';
-export { LastUpdateTooltip } from './components/LastUpdateTooltip/LastUpdateTooltip';
 export { NetworkIcon, type NetworkIconProps } from './components/NetworkIcon/NetworkIcon';
 export * from './components/NetworkIconSet/NetworkIconSet';
 export { ExchangeInfoNotification } from './components/Notifications/ExchangeInfoNotification';
@@ -28,6 +27,11 @@ export type { TransactionNotificationType } from './components/Notifications/not
 export { TransactionNotification } from './components/Notifications/TransactionNotification';
 export type { TransactionNotificationProps } from './components/Notifications/TransactionNotification';
 export { NumberInput } from './components/NumberInput/NumberInput';
+export { NumberInputField } from './components/NumberInput/NumberInputField';
+export {
+    NumberInputBase,
+    type NumberInputBaseProps,
+} from './components/NumberInput/NumberInputBase';
 export { PasswordStrengthIndicator } from './components/PasswordStrengthIndicator/PasswordStrengthIndicator';
 export {
     PendingTransactionInfo,
@@ -42,7 +46,6 @@ export { QrCode, type QrCodeProps } from './components/QrCode/QrCode';
 export { QuickActionButton } from './components/QuickActionButton/QuickActionButton';
 export { RelativeTime } from './components/RelativeTime/RelativeTime';
 export { RotateDeviceImage } from './components/RotateDeviceImage/RotateDeviceImage';
-export { SearchAsset } from './components/SearchAsset/SearchAsset';
 export { OutlineHighlight, type Offset } from './components/OutlineHighlight/OutlineHighlight';
 export { SectionItem } from './components/Settings/SectionItem';
 export { SettingsSection } from './components/Settings/SettingsSection';
@@ -58,6 +61,7 @@ export * from './components/TokenIconSet/TokenIconSet';
 export { TooltipRow } from './components/TooltipRow/TooltipRow';
 export * from './components/TopAssets/TopAssets';
 export { TrezorLogo } from './components/TrezorLogo/TrezorLogo';
+export { useNetworkIconOptions } from './network-display/useNetworkIconOptions';
 export type { NetworkConfig } from './network-display/NetworkConfig';
 export { selectShouldShowNetworkIcon } from './network-display/networkDisplaySelectors';
 export { getLargeModelImagePath, getModelFrontColor } from './utils/getModelFrontColor';

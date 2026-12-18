@@ -1,6 +1,6 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { CARDANO_STAKING_REGISTRATION_DEPOSIT } from '@suite-common/wallet-constants';
 import { TestCategory, TestPriority, TestStream, createTestAnnotation } from '@trezor/e2e-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { toADA } from '../../../support/common';
 import { expect, test } from '../../../support/fixtures';
@@ -18,44 +18,55 @@ const finalBalanceFormatted = toADA(finalBalance);
 test.describe('Staking - Cardano', { tag: ['@T3W1', '@T3T1'] }, () => {
     test.use({ deviceSetup: { mnemonic: 'mnemonic_academic' } });
 
-    test.beforeEach(async ({ onboardingPage, settingsPage, blockbookMock }) => {
-        await onboardingPage.completeOnboarding();
+    test.beforeEach(
+        async ({
+            onboardingPage,
+            settingsPage,
+            blockbookMock,
+            earnStakingApiMock: _earnStakingApiMock,
+        }) => {
+            await onboardingPage.completeOnboarding();
 
-        await test.step('Enable Cardano and set mocked backend', async () => {
-            await settingsPage.navigateTo('coins');
-            await blockbookMock.start('ada', 'blockfrost');
-            // staked account
-            blockbookMock.updateAccountState({
-                availableBalance: startingBalance.toString(),
-                balance: startingBalance.toString(),
-                misc: {
-                    staking: {
-                        address: 'stake1uytalm0k75njyj7v8z580ajs09v5v4lz6yp9akh8cgty43qunjqys',
-                        rewards: '0',
-                        isActive: true,
-                        poolId: 'pool1n0uxgs5qfk5n9xl7qvq9jt8zuu02cntrsjnjayjlqtejyffnemj',
-                        drep: {
-                            drep_id: 'drep1yt8p080ajks6zdnxd9z6a6q60p9sm9j5rl7tc63mfna8r6cnp4wr3',
-                            hex: '22ce179dfd95a1a136666945aee81a784b0d96541ffcbc6a3b4cfa71eb',
-                            amount: startingBalance.toString(),
-                            active: true,
-                            active_epoch: 573,
-                            has_script: false,
-                            retired: false,
-                            expired: false,
-                            last_active_epoch: 601,
+            await test.step('Enable Cardano and set mocked backend', async () => {
+                await settingsPage.navigateTo('coins');
+                await blockbookMock.start('ada', 'blockfrost');
+                // staked account
+                blockbookMock.updateAccountState({
+                    availableBalance: startingBalance.toString(),
+                    balance: startingBalance.toString(),
+                    misc: {
+                        staking: {
+                            address: 'stake1uytalm0k75njyj7v8z580ajs09v5v4lz6yp9akh8cgty43qunjqys',
+                            rewards: '0',
+                            isActive: true,
+                            poolId: 'pool1n0uxgs5qfk5n9xl7qvq9jt8zuu02cntrsjnjayjlqtejyffnemj',
+                            drep: {
+                                drep_id:
+                                    'drep1yt8p080ajks6zdnxd9z6a6q60p9sm9j5rl7tc63mfna8r6cnp4wr3',
+                                hex: '22ce179dfd95a1a136666945aee81a784b0d96541ffcbc6a3b4cfa71eb',
+                                amount: startingBalance.toString(),
+                                active: true,
+                                active_epoch: 573,
+                                has_script: false,
+                                retired: false,
+                                expired: false,
+                                last_active_epoch: 601,
+                            },
                         },
                     },
-                },
-            });
+                });
 
-            await settingsPage.changeNetworks({
-                enableNetworks: [
-                    { symbol: adaSymbol, backend: { type: 'blockfrost', url: blockbookMock.url } },
-                ],
+                await settingsPage.changeNetworks({
+                    enableNetworks: [
+                        {
+                            symbol: adaSymbol,
+                            backend: { type: 'blockfrost', url: blockbookMock.url },
+                        },
+                    ],
+                });
             });
-        });
-    });
+        },
+    );
 
     test(
         'Unstake Cardano',
@@ -84,29 +95,31 @@ test.describe('Staking - Cardano', { tag: ['@T3W1', '@T3T1'] }, () => {
 
             await test.step('Verify staked account', async () => {
                 await walletPage.openAccount({ symbol: adaSymbol, type: 'normal', atIndex: 0 });
-                await stakingSection.stakingTabButton.click();
-                await expect(stakingSection.claimRewardsButton).toBeDisabled();
-                await expect(stakingSection.unstakeToClaimButton).toBeEnabled();
                 await expect(walletPage.discoveryWarning).toBeHidden();
-                await expect(stakingSection.startStakingButton).toBeHidden();
                 await expect(walletPage.topPanelBalanceWithSymbol).toHaveText(
                     startingBalanceFormatted,
                 );
-                await expect(stakingSection.cardanoRewardAmount).toHaveText('0 ADA');
+                await stakingSection.openStakingPosition({ symbol: adaSymbol });
+                await expect(stakingSection.unstakeButton).toBeEnabled();
+                await expect(stakingSection.stakeButton).toBeHidden();
+                // The claim card shows only while there are rewards to claim.
+                await expect(stakingSection.claimCard).toBeHidden();
+                // The rewards are the claim card's alone, so the info card lists no total.
+                await expect(stakingSection.rewardsAmount).toBeHidden();
                 await expect(stakingSection.cardanoStakedFullBalanceText).toHaveTranslation(
-                    'TR_STAKE_FULL_BALANCE',
+                    'TR_EARN_STAKING_DETAIL_STAKED_IN_FULL_AUTOMATICALLY',
                 );
             });
 
             await test.step('Initiate unstaking', async () => {
-                await stakingSection.unstakeToClaimButton.click();
+                await stakingSection.unstakeButton.click();
                 await expect(page.modalHeader).toHaveTranslation('TR_STAKE_UNSTAKE_TOKEN', {
                     values: { symbol: 'ADA' },
                 });
                 await expect(feeSection.maxFeeWithSymbol).toHaveText(
                     toADA(feeAmount, { maxDecimals: 4 }),
                 );
-                await stakingSection.unstakeButton.click();
+                await stakingSection.modalUnstakeButton.click();
             });
 
             await test.step('Confirm claim on device', async () => {
@@ -170,15 +183,19 @@ test.describe('Staking - Cardano', { tag: ['@T3W1', '@T3T1'] }, () => {
 
             await test.step('Verify unstaked account', async () => {
                 await stakingSection.verifyStakingToast({ type: 'unstaked' });
+                // A deregistered stake key holds no position, so the page welcomes a new stake.
+                await expect(stakingSection.stakingEmptyCard).toBeVisible();
+                await expect(stakingSection.balanceCard).toBeHidden();
+                await expect(stakingSection.startStakingButton).toBeEnabled();
+                await expect(stakingSection.startStakingButton).toHaveTranslation(
+                    'TR_STAKING_CARD_START_STAKING',
+                );
+                await expect(stakingAccountItemInLeftSection).toBeHidden();
+                // The staking position page has no account balance, so the account shows it.
+                await walletPage.openAccount({ symbol: adaSymbol, type: 'normal', atIndex: 0 });
                 await expect(walletPage.topPanelBalanceWithSymbol).toHaveText(
                     finalBalanceFormatted,
                 );
-                await expect(stakingSection.startStakingButton).toBeEnabled();
-                await expect(stakingSection.claimRewardsButton).toBeHidden();
-                await expect(stakingSection.unstakeToClaimButton).toBeHidden();
-                await expect(stakingAccountItemInLeftSection).toBeHidden();
-                await expect(stakingSection.cardanoRewardAmount).toBeHidden();
-                await expect(stakingSection.cardanoStakedFullBalanceText).toBeHidden();
             });
         },
     );

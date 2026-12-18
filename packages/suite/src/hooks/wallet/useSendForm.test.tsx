@@ -14,10 +14,15 @@ import { type SuiteRouterHistoryDep } from '@suite/router';
 import { mockSuiteRouterHistory } from '@suite/router/mocks';
 import { suiteSettingsInitialState } from '@suite/settings';
 import { mockAddressValidator, mockGetNamedAddressSupport } from '@suite-common/address/mocks';
+import { type StakingDep } from '@suite-common/earn-staking';
+import { mockStakingServices } from '@suite-common/earn-staking/mocks';
 import {
     type AddressValidatorDep,
     type GetNamedAddressSupportDep,
     type NetworkModuleRepositoryDep,
+    type SignTransactionDep,
+    createNetworkModuleRepository,
+    createSignTransaction,
     networksActions,
     networksReducer,
 } from '@suite-common/networks';
@@ -46,11 +51,16 @@ import {
     type SelectedAccountLoaded,
 } from '@suite-common/wallet-types';
 import { mockGetTradedAccountKeys } from '@suite-common/wallet-types/mocks';
+import { TrezorBlockchain } from '@trezor/blockchain-core';
 import { type PROTO } from '@trezor/connect';
+import { createBitcoinSuiteCommonNetworkModule } from '@trezor/network-bitcoin-suite-common';
+import { createEthereumSuiteCommonNetworkModule } from '@trezor/network-ethereum-suite-common';
 import { asProtocol } from '@trezor/network-module-suite-common-types';
+import { createRippleSuiteCommonNetworkModule } from '@trezor/network-ripple-suite-common';
 import { type WithServices } from '@trezor/redux-utils';
 
 import { type ProtocolState } from '#src/reducers/suite/protocolState';
+import { createTestNetworkSuiteCommonModuleApi } from '#src/support/test-utils/createTestNetworkSuiteCommonModuleApi';
 import {
     type UserAction,
     actionSequence,
@@ -121,11 +131,15 @@ type SendFormTestServices = SuiteRouterHistoryDep &
     GetIsWindowVisibleDep &
     GetTradedAccountKeysDep &
     MigrateSuiteSyncLabelsForRbfTransactionDep &
+    StakingDep &
     SuiteSyncDep & {
-        networks: AddressValidatorDep & GetNamedAddressSupportDep & NetworkModuleRepositoryDep;
+        networks: AddressValidatorDep &
+            GetNamedAddressSupportDep &
+            NetworkModuleRepositoryDep &
+            SignTransactionDep;
     };
 
-const extraServices: SendFormTestServices = {
+const extraServices = {
     suiteRouterHistory: mockSuiteRouterHistory(),
     analytics: mockDesktopAnalytics(),
     getIsWindowVisible: mockGetIsWindowVisible(),
@@ -133,11 +147,13 @@ const extraServices: SendFormTestServices = {
     migrateSuiteSyncLabelsForRbfTransaction: mockMigrateSuiteSyncLabelsForRbfTransaction(),
     networks: {
         addressValidator: mockAddressValidator({
-            isAddressValid: address => address !== '' && address !== 'X' && address !== 'FOO',
+            isAddressValid: (_symbol, address) =>
+                address !== '' && address !== 'X' && address !== 'FOO',
         }),
         getNamedAddressSupport: mockGetNamedAddressSupport(),
         networkModuleRepository: mockNetworkModuleRepository({ get: () => mockNetworkModule() }),
     },
+    staking: mockStakingServices(),
     suiteSync: mockSuiteSync(),
 };
 const extraActions: OnModalCancelDep = { onModalCancel: closeModal };
@@ -180,7 +196,29 @@ const createTestServices = ({
         preloadedState,
         // NOTE: this action contains `decision` callback which is not serializable
         serializableCheck: { ignoredActions: ['@modal/open-user-context'] },
-        services: () => extraServices,
+        services: store => {
+            const networkModuleDeps = createTestNetworkSuiteCommonModuleApi(store, {
+                getTrezorConnect: () => TrezorConnect,
+                getTrezorBlockchain: () => TrezorBlockchain,
+            });
+            const signTransaction = createSignTransaction({
+                networkModuleRepository: createNetworkModuleRepository({
+                    networkModules: [
+                        createBitcoinSuiteCommonNetworkModule(networkModuleDeps),
+                        createEthereumSuiteCommonNetworkModule(networkModuleDeps),
+                        createRippleSuiteCommonNetworkModule(networkModuleDeps),
+                    ],
+                }),
+            });
+
+            return {
+                ...extraServices,
+                networks: {
+                    ...extraServices.networks,
+                    signTransaction,
+                },
+            };
+        },
     }).services;
 };
 
@@ -242,10 +280,10 @@ const actionCallback = (
         );
     }
     if (typeof result.estimateFeeCalls === 'number') {
-        expect(TrezorConnect.blockchainEstimateFee).toHaveBeenCalledTimes(result.estimateFeeCalls);
+        expect(TrezorBlockchain.estimateFee).toHaveBeenCalledTimes(result.estimateFeeCalls);
     }
     if (typeof result.getAccountInfoCalls === 'number') {
-        expect(TrezorConnect.getAccountInfo).toHaveBeenCalledTimes(result.getAccountInfoCalls);
+        expect(TrezorBlockchain.getAccountInfo).toHaveBeenCalledTimes(result.getAccountInfoCalls);
     }
 
     // validate '@trezor/connect' params
@@ -257,12 +295,12 @@ const actionCallback = (
         expect(composeTransactionsParams).toMatchObject(result.composeTransactionParams);
     }
     if (result.estimateFeeParams) {
-        expect(TrezorConnect.blockchainEstimateFee).toHaveBeenLastCalledWith(
+        expect(TrezorBlockchain.estimateFee).toHaveBeenLastCalledWith(
             expect.objectContaining(result.estimateFeeParams),
         );
     }
     if (result.getAccountInfoParams) {
-        expect(TrezorConnect.getAccountInfo).toHaveBeenLastCalledWith(
+        expect(TrezorBlockchain.getAccountInfo).toHaveBeenLastCalledWith(
             expect.objectContaining(result.getAccountInfoParams),
         );
     }
@@ -418,25 +456,18 @@ describe('useSendForm hook', () => {
                         <Component callback={callback} />
                     </SendFormWrapper>,
                 );
-                console.log('renderWithProviders');
                 // wait for first render
                 await waitForLoader();
-                console.log('waitForLoader');
-                console.log('waitForOutputsRender');
-                const renderedOutputs = await waitForOutputsRender();
+                await waitForOutputsRender();
 
-                console.log('waitForOutputsRender', renderedOutputs);
                 // execute user actions sequence
                 if (f.actions) {
-                    console.log('actionSequence');
                     await actionSequence(f.actions, a => actionCallback(callback, a));
                 }
 
-                console.log('actionCallback');
                 // validate finalResult
                 actionCallback(callback, { result: f.finalResult });
 
-                console.log('unmount');
                 unmount();
             },
             TEST_TIMEOUT,

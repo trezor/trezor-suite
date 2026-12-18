@@ -2,6 +2,8 @@ import { useMemo } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { useSelector } from 'react-redux';
 
+import { useBitcoinAmountUnit } from '@suite/amount';
+import { useIsFeeRefetchDisabled } from '@suite/fees';
 import { Translation } from '@suite/intl';
 import { useFormatters } from '@suite-common/formatters';
 import { type TokenAddress } from '@suite-common/tokens';
@@ -13,19 +15,16 @@ import {
     type TradingExchangeFormProps,
     type TradingExchangeType,
     type TradingFormAccountRootState,
-    selectTradingExchangeBuyCryptoIds,
-    selectTradingExchangeSellCryptoIds,
-    selectTradingLoadingAndTimestamp,
     selectTradingSendAccount,
+    useTradingExchangeBuySupportedCryptoIds,
+    useTradingExchangeSellSupportedCryptoIds,
 } from '@suite-common/trading';
 import { useFetchFees } from '@suite-common/wallet-core';
 import { Box, Column, Row, Skeleton, Text, Tooltip } from '@trezor/components';
 
-import { useIsFeeRefetchDisabled } from '#src/components/wallet/Fees/CollapsibleFees/hooks/useIsFeeRefetchDisabled';
 import { useSelectedTradingAsset } from '#src/hooks/wallet/trading/form/common/useSelectedTradingAsset';
 import { useTradingAssetDecimals } from '#src/hooks/wallet/trading/form/common/useTradingAssetDecimals';
 import { useTradingFormContext } from '#src/hooks/wallet/trading/form/useTradingCommonForm';
-import { useBitcoinAmountUnit } from '#src/hooks/wallet/useBitcoinAmountUnit';
 import { TradingFormInputBaseCurrencyAmount } from '#src/views/wallet/trading/common/TradingForm/TradingFormInput/TradingFormInputFiatCrypto/TradingFormInputBaseCurrencyAmount';
 import { TradingFormInputCryptoAmount } from '#src/views/wallet/trading/common/TradingForm/TradingFormInput/TradingFormInputFiatCrypto/TradingFormInputCryptoAmount';
 import { useTradingQuoteAmounts } from '#src/views/wallet/trading/common/hooks/useTradingQuoteAmounts';
@@ -49,13 +48,12 @@ import {
     TRADING_BASE_CURRENCY_SKELETON_WIDTH,
     getTradingAmountInputStyle,
 } from './tradingFormInputsUtils';
+import { useTradingAmountLimitFill } from './useTradingAmountLimitFill';
 import { useTradingExchangeAssetSelect } from './useTradingExchangeAssetSelect';
 import { TradingReceiveAddress } from '../TradingSelectedOffer/TradingReceiveAddress/TradingReceiveAddress';
 
 export const TradingExchangeFormInputs = () => {
     const context = useTradingFormContext<TradingExchangeType>();
-
-    const { isLoading } = useSelector(selectTradingLoadingAndTimestamp);
 
     const {
         type,
@@ -125,15 +123,25 @@ export const TradingExchangeFormInputs = () => {
             setAmountLimits,
         });
 
-    const exchangeBuySupportedCryptoIds = useSelector(selectTradingExchangeBuyCryptoIds);
-    const exchangeSellSupportedCryptoIds = useSelector(selectTradingExchangeSellCryptoIds);
+    const exchangeBuySupportedCryptoIds = useTradingExchangeBuySupportedCryptoIds();
+    const exchangeSellSupportedCryptoIds = useTradingExchangeSellSupportedCryptoIds();
+
+    const sendAmountError = errors.outputs?.[0]?.amount;
+    const fillSendAmountLimit = useTradingAmountLimitFill({
+        errorType: sendAmountError?.type,
+        cryptoInputName: TRADING_FORM_OUTPUT_AMOUNT,
+        fiatInputName: TRADING_FORM_OUTPUT_FIAT,
+        isInSats: shouldSendInSats,
+        cryptoDecimals: sendAssetDecimals,
+    });
 
     return (
         <Column gap={20}>
             <TradingFormCard>
                 <TradingFormSection
                     title={<Translation id="TR_TRADING_YOU_PAY" />}
-                    errorMessage={errors.outputs?.[0]?.amount?.message}
+                    errorMessage={sendAmountError?.message}
+                    onErrorClick={fillSendAmountLimit}
                     data-testid="@trading/form/you-pay"
                 >
                     <Row gap={12} alignItems="center">
@@ -262,7 +270,7 @@ export const TradingExchangeFormInputs = () => {
 
             {receiveCryptoSelect && (
                 <TradingFormCard>
-                    {!isLoading && <TradingReceiveAddress />}
+                    <TradingReceiveAddress />
                     <TradingSelectedOfferProvider />
                     <TradingExchangeAllowanceDebug />
                 </TradingFormCard>

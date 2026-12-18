@@ -1,6 +1,5 @@
 import { type UnknownAction, combineReducers } from '@reduxjs/toolkit';
 
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { feesReducer, formDraftActions, formDraftReducer } from '@suite-common/wallet-core';
 import { mockResolvedYieldFlowData } from '@suite-common/wallet-core/mocks';
 import { type FeeInfo, type FeesState } from '@suite-common/wallet-types';
@@ -14,6 +13,7 @@ import {
 } from '@suite-native/test-utils-store';
 import { prepareSendFormReducer } from '@suite-native/transaction-management';
 import { mock } from '@trezor/dependency-injection';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 
 import { useWrappedNativeTokenFees } from './useWrappedNativeTokenFees';
@@ -121,11 +121,12 @@ describe.each(flows)('$name prepared fee affordability', flowCase => {
     ])(
         'checks $feeType Custom value plus fee at balance difference $balanceDifference',
         async ({ feeType, balanceDifference, isAffordable }) => {
+            const eth = asNetworkSymbol('eth');
             const isEip1559 = feeType === 'eip1559';
             const availableBalance = (flowCase.requiredBalance + balanceDifference).toString();
             const flow = mockResolvedYieldFlowData({
                 account: mockWalletAccount({
-                    symbol: asNetworkSymbol('eth'),
+                    symbol: eth,
                     availableBalance,
                 }),
             });
@@ -180,7 +181,12 @@ describe.each(flows)('$name prepared fee affordability', flowCase => {
                             bitcoinAmountUnit: 0,
                         }),
                         fees: (
-                            state: FeesState = { eth: { status: 'loaded', data: feeInfo } },
+                            state: FeesState = {
+                                [eth]: {
+                                    status: 'loaded' as const,
+                                    data: feeInfo,
+                                },
+                            },
                             action: UnknownAction,
                         ) => feesReducer(state, action),
                         formDrafts: formDraftReducer,

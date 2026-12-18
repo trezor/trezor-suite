@@ -6,13 +6,22 @@ import {
     type StakingCardanoPoolDelegationPayload,
     events,
 } from '@suite/analytics';
-import { closeModal, openDeferredModal, openModal, preserveModal } from '@suite/modal';
+import {
+    type ModalRootState,
+    closeModal,
+    openDeferredModal,
+    openModal,
+    preserveModal,
+    selectIsTransactionReviewActive,
+} from '@suite/modal';
 import { getTransactionCreatedEventPayload } from '@suite-common/analytics';
 import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
+import { type StakingRootState } from '@suite-common/earn-staking';
 import {
     type MevProtectionRootState,
     selectIsMevProtectionFeatureEnabled,
 } from '@suite-common/mev';
+import { type QueryClientDep } from '@suite-common/react-query';
 import { EarnFlow } from '@suite-common/suite-types/src/staking';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import {
@@ -25,8 +34,8 @@ import {
     type WalletSettingsRootState,
     addFakePendingCardanoTxThunk,
     addFakePendingSolanaStakeTxThunk,
+    isEarnSigningCancelled,
     isSupportedAdaStakingNetworkSymbol,
-    isSupportedEthStakingNetworkSymbol,
     isSupportedSolStakingNetworkSymbol,
     notifyEarnTransactionBroadcastThunk,
     replaceTransactionThunk,
@@ -34,6 +43,7 @@ import {
     selectIsMevProtectionEnabled,
     selectStake,
     selectStakeAccount,
+    selectStakePrecomposedForm,
     stakeActions,
     syncAccountsWithBlockchainThunk,
     transactionsActions,
@@ -42,21 +52,23 @@ import {
     type Account,
     type AccountKey,
     type ComposeActionContext,
-    type PrecomposedTransactionFinal,
     type StakeFormState,
     type StakeType,
-    type WalletAccountTransaction,
 } from '@suite-common/wallet-types';
 import {
     isCardanoTx,
     isRbfBumpFeeTransaction,
     tryGetAccountIdentity,
 } from '@suite-common/wallet-utils';
+import { TrezorBlockchain } from '@trezor/blockchain-core';
 import TrezorConnect from '@trezor/connect';
 import { asCoinSymbol } from '@trezor/connect-common';
-import { type SerializedError } from '@trezor/connect-common/src/constants/errors';
+import { isSupportedEthStakingNetworkSymbol } from '@trezor/network-ethereum-suite-common';
+import {
+    type PrecomposedTransactionFinal,
+    type WalletAccountTransaction,
+} from '@trezor/network-module-suite-common-types';
 import { type WithServices } from '@trezor/redux-utils';
-import { type Err } from '@trezor/type-utils';
 
 import * as stakeFormCardanoActions from './stake/stakeFormCardanoActions';
 import * as stakeFormEthereumActions from './stake/stakeFormEthereumActions';
@@ -64,9 +76,11 @@ import * as stakeFormSolanaActions from './stake/stakeFormSolanaActions';
 
 type ComposeTransactionThunkState = BlockchainRootState &
     StakeRootState &
+    StakingRootState &
     stakeFormSolanaActions.ComposeTransactionThunkState;
 
-type ComposeTransactionThunkDeps = stakeFormSolanaActions.ComposeTransactionThunkDeps;
+type ComposeTransactionThunkDeps = stakeFormSolanaActions.ComposeTransactionThunkDeps &
+    WithServices<QueryClientDep>;
 
 export const composeTransaction =
     (formValues: StakeFormState, formState: ComposeActionContext) =>
@@ -103,7 +117,7 @@ const openStakingModal = (stakeType: StakeType, account: Account) => {
         case 'claim':
             return openModal({ type: stakeType, account });
         case 'change-delegate':
-            return openModal({ type: stakeType });
+            return openModal({ type: stakeType, account });
     }
 };
 
@@ -113,7 +127,8 @@ type CancelSignTxThunkState = StakeRootState;
 export const cancelSignTxThunk =
     (isSuccessTx?: boolean, account?: Account) =>
     (dispatch: Dispatch<UnknownAction>, getState: () => CancelSignTxThunkState) => {
-        const { serializedTx, precomposedForm } = selectStake(getState());
+        const { serializedTx } = selectStake(getState());
+        const precomposedForm = selectStakePrecomposedForm(getState());
         dispatch(stakeActions.requestSignTransaction());
         dispatch(stakeActions.requestPushTransaction());
         // if transaction is not signed yet interrupt signing in TrezorConnect
@@ -157,7 +172,7 @@ const pushTransactionThunk =
 
         if (!serializedTx || !precomposedTx || !account) return;
 
-        const sentTx = await TrezorConnect.pushTransaction({
+        const sentTx = await TrezorBlockchain.pushTransaction({
             tx: serializedTx.tx,
             coin: asCoinSymbol(account.symbol),
             identity: tryGetAccountIdentity(account),
@@ -256,7 +271,7 @@ const pushTransactionThunk =
 
             // there is no point in fetching account data right after tx submit
             //  as the account will update only after the tx is confirmed
-            dispatch(syncAccountsWithBlockchainThunk(account.symbol));
+            dispatch(syncAccountsWithBlockchainThunk({ symbol: account.symbol }));
         } else {
             dispatch(
                 transactionsActions.transactionBroadcastStatus({
@@ -268,7 +283,7 @@ const pushTransactionThunk =
             );
             dispatch(
                 notificationsActions.addToast({
-                    type: 'sign-tx-error',
+                    type: 'broadcast-tx-error',
                     error: sentTx.error.message,
                 }),
             );
@@ -280,15 +295,17 @@ const pushTransactionThunk =
         return sentTx;
     };
 
-export type SignTransactionThunkState = DeviceRootState &
+export type SignTransactionThunkState = ModalRootState &
+    DeviceRootState &
     EthereumGetCurrentNonceThunkState &
     MevProtectionRootState &
     ReplaceTransactionThunkState &
     StakeRootState &
+    StakingRootState &
     SyncAccountsWithBlockchainThunkState &
     WalletSettingsRootState;
 
-export type SignTransactionThunkDeps = PushTransactionThunkDeps;
+export type SignTransactionThunkDeps = PushTransactionThunkDeps & WithServices<QueryClientDep>;
 
 export type SignTransactionThunkParams = {
     accountKey: AccountKey;
@@ -327,48 +344,67 @@ export const signTransactionThunk =
         dispatch(preserveModal());
 
         // signTransaction by Trezor
-        let serializedTx: undefined | string | Err<SerializedError>;
-        if (isSupportedEthStakingNetworkSymbol(account.symbol)) {
-            serializedTx = await dispatch(
-                stakeFormEthereumActions.signTransactionThunk({
-                    account,
-                    formValues,
-                    transactionInfo: enhancedTxInfo,
-                }),
-            );
-        }
-
-        if (isSupportedSolStakingNetworkSymbol(account.symbol)) {
-            serializedTx = await dispatch(
-                stakeFormSolanaActions.signTransactionThunk({
-                    account,
-                    formValues,
-                    transactionInfo: enhancedTxInfo,
-                }),
-            );
-        }
-
+        let signResult: string | { message: string; code?: string } | undefined;
         let cardanoPoolDelegation: StakingCardanoPoolDelegationPayload | undefined;
-        if (isSupportedAdaStakingNetworkSymbol(account.symbol)) {
-            const signResult = await dispatch(
-                stakeFormCardanoActions.signTransactionThunk({
-                    account,
-                    formValues,
-                    transactionInfo: enhancedTxInfo,
-                }),
-            );
-
-            if (signResult && 'serializedTx' in signResult) {
-                serializedTx = signResult.serializedTx;
-                cardanoPoolDelegation = signResult.poolDelegation;
-            } else {
-                serializedTx = signResult;
+        try {
+            if (isSupportedEthStakingNetworkSymbol(account.symbol)) {
+                signResult = await dispatch(
+                    stakeFormEthereumActions.signTransactionThunk({
+                        account,
+                        formValues,
+                        transactionInfo: enhancedTxInfo,
+                    }),
+                );
             }
+
+            if (isSupportedSolStakingNetworkSymbol(account.symbol)) {
+                signResult = await dispatch(
+                    stakeFormSolanaActions.signTransactionThunk({
+                        account,
+                        formValues,
+                        transactionInfo: enhancedTxInfo,
+                    }),
+                );
+            }
+
+            if (isSupportedAdaStakingNetworkSymbol(account.symbol)) {
+                const cardanoResult = await dispatch(
+                    stakeFormCardanoActions.signTransactionThunk({
+                        account,
+                        formValues,
+                        transactionInfo: enhancedTxInfo,
+                    }),
+                );
+
+                if (cardanoResult && 'serializedTx' in cardanoResult) {
+                    signResult = cardanoResult.serializedTx;
+                    cardanoPoolDelegation = cardanoResult.poolDelegation;
+                } else {
+                    signResult = cardanoResult;
+                }
+            }
+        } catch {
+            signResult = { message: 'TR_STAKE_TX_PREPARATION_FAILED' };
         }
 
-        if (typeof serializedTx !== 'string') {
-            if (serializedTx?.error?.message === 'tx-timeout') {
-                return;
+        const signError = typeof signResult === 'string' ? undefined : signResult;
+        if (signError && isEarnSigningCancelled(signError)) {
+            extra.services.analytics.report({
+                type: events.transactionCancelEvent.name,
+                payload: { txType: 'stake', networkSymbol: account.symbol, stage: 'signing' },
+            });
+        }
+
+        if (typeof signResult !== 'string') {
+            if (signError?.message === 'tx-timeout') return;
+
+            if (signError && signError.message !== 'tx-cancelled') {
+                dispatch(
+                    notificationsActions.addToast({
+                        type: 'sign-tx-error',
+                        error: signError.message,
+                    }),
+                );
             }
             dispatch(stakeActions.requestSignTransaction());
             // close modal manually since UI_EVENTS.CLOSE_UI_WINDOW was blocked
@@ -382,10 +418,10 @@ export const signTransactionThunk =
             return;
         }
 
-        // store serializedTx in reducer (TrezorConnect.pushTransaction params) to be used in TransactionReviewModal and pushTransaction method
+        // store serializedTx in reducer (TrezorBlockchain.pushTransaction params) to be used in TransactionReviewModal and pushTransaction method
         dispatch(
             stakeActions.requestPushTransaction({
-                tx: serializedTx,
+                tx: signResult,
                 symbol: account.symbol,
             }),
         );
@@ -406,10 +442,25 @@ export const signTransactionThunk =
         }
 
         // Open a deferred modal and get the decision
-        const decision = await dispatch(openDeferredModal({ type: 'review-transaction' }));
-        if (decision) {
-            // push tx to the network
-            return dispatch(pushTransactionThunk(formValues.stakeType));
+        const reviewDecision = dispatch(
+            openDeferredModal(
+                { type: 'review-transaction' },
+                {
+                    devicePath: device.path,
+                    cancelWith: false,
+                    onDisconnect: () => dispatch(stakeActions.dispose()),
+                },
+            ),
+        );
+        if (await reviewDecision) {
+            try {
+                return await dispatch(pushTransactionThunk(formValues.stakeType));
+            } finally {
+                // A rejected transport or a wallet forgotten before push can leave this review open.
+                if (selectIsTransactionReviewActive(getState(), reviewDecision)) {
+                    dispatch(closeModal());
+                }
+            }
         }
 
         extra.services.analytics.report({

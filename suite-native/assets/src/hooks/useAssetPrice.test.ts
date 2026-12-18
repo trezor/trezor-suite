@@ -1,9 +1,9 @@
 import { getFiatRatesForTimestamps } from '@suite-common/fiat-services';
 import { useQueryClient } from '@suite-common/react-query';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { asTimestamp } from '@suite-common/wallet-types';
 import { getFiatRateKey } from '@suite-common/wallet-utils';
 import { act, renderHookWithStoreProvider, waitFor } from '@suite-native/test-utils-store';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { useAssetPrice } from './useAssetPrice';
 

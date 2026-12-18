@@ -1,53 +1,39 @@
 import { type DeviceRootState } from '@suite-common/device';
 import { type ChainRewardsWithFiat, type YieldDtoV2 } from '@suite-common/earn-stablecoin-api';
-import {
-    type NetworksRootState,
-    asNetworkSymbol,
-    selectSupportedNetworkSymbols,
-} from '@suite-common/networks';
+import { type NetworksRootState, selectSupportedNetworkSymbols } from '@suite-common/networks';
 import {
     type TokenAddress,
     type TokenSymbol,
     toTokenAddress,
     toTokenSymbol,
 } from '@suite-common/tokens';
-import {
-    type NetworkSymbol,
-    PROD_STAKING_SYMBOLS,
-    STAKING_SYMBOLS,
-    getNetworkByYieldXyzId,
-    isEarnYieldClaimSupported,
-} from '@suite-common/wallet-config';
+import { getNetworkByYieldXyzId } from '@suite-common/wallet-config';
 import {
     type Account,
     type AccountKey,
     type BaseCurrencyAmount,
     type CryptoBaseCurrencyPair,
     type RatesByKey,
-    type TickerId,
 } from '@suite-common/wallet-types';
 import {
     asAmountSubunit,
     compareEarnByApyDesc,
     compareEarnByNetworkTokenOrder,
-    getAccountTotalStakingBalance,
-    getContractAddressForNetworkSymbol,
     getFiatRateKey,
-    isStakingSymbol,
-    sortByCoin,
     subunitsToUnits,
 } from '@suite-common/wallet-utils';
 import { type BaseCurrencyCode } from '@trezor/blockchain-link-types';
+import { isEarnYieldClaimSupported } from '@trezor/network-ethereum-suite-common';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import {
     createWeakMapSelector,
     returnStableArrayIfEmpty,
     weakMapMemoize,
 } from '@trezor/redux-utils';
-import { BigNumber, isNotNull } from '@trezor/utils';
+import { BigNumber, isNotNull, weakRefMemoize } from '@trezor/utils';
 
 import { hasPositiveContractTokenBalance } from './contractTokenBalanceUtils';
 import {
-    type StakingListItem,
     type YieldClaimAccountItem,
     type YieldClaimListItem,
     type YieldClaimRewardToken,
@@ -63,6 +49,7 @@ import {
     type EarnFiatPosition,
     type EarnFiatValuation,
     getEarnPositionFiatAmount,
+    getYieldPositionFiatTokenAddress,
     sumEarnFiatValuations,
 } from './earnDepositsFiatUtils';
 import { type AccountsRootState } from '../accounts/accountsReducer';
@@ -77,7 +64,6 @@ import {
     type WalletSettingsRootState,
     selectBaseCurrency,
 } from '../settings/walletSettingsReducer';
-import { isCardanoStakedWithFiveBinaries } from '../staking/cardano/cardanoStakingUtils';
 import {
     getAccountChainRewards,
     getChainsRewardsByAccountKey,
@@ -85,7 +71,10 @@ import {
     getTotalFiatAmountFromClaimableRewards,
     sumBaseCurrencyAmounts,
 } from '../yield/utils/yieldClaimSummaryUtils';
-import { getConvertedOutputTokenBalanceToInputTokenAmount } from '../yield/utils/yieldUtils';
+import {
+    canConvertOutputTokenBalanceToInputTokenAmount,
+    getConvertedOutputTokenBalanceToInputTokenAmount,
+} from '../yield/utils/yieldUtils';
 
 export type EarnListRootState = AccountsRootState &
     DeviceRootState &
@@ -96,73 +85,6 @@ export type EarnListRootState = AccountsRootState &
 const createMemoizedSelector = createWeakMapSelector.withTypes<EarnListRootState>();
 
 const createStableArray = weakMapMemoize(<T>(...items: T[]) => items);
-
-const createStakingListItem = weakMapMemoize(
-    (symbol: NetworkSymbol, accountKey: AccountKey, balance: string): StakingListItem => ({
-        symbol,
-        accountKey,
-        balance,
-    }),
-);
-
-const getStakingPositionBalance = (account: Account): string | null => {
-    const stakingBalance = getAccountTotalStakingBalance(account);
-
-    if (stakingBalance === null || new BigNumber(stakingBalance).isZero()) return null;
-
-    return stakingBalance;
-};
-
-const selectStakingSymbolAccounts = createMemoizedSelector(
-    [selectVisibleDeviceAccounts, selectSupportedNetworkSymbols],
-    (accounts, supportedNetworks): Account[] =>
-        returnStableArrayIfEmpty(
-            createStableArray(
-                ...sortByCoin(
-                    accounts.filter(account => isStakingSymbol(account.symbol)),
-                    supportedNetworks,
-                ),
-            ),
-        ),
-);
-
-export const selectStakingListItems = createMemoizedSelector(
-    [selectStakingSymbolAccounts],
-    (stakingSymbolAccounts): StakingListItem[] =>
-        returnStableArrayIfEmpty(
-            createStableArray(
-                ...stakingSymbolAccounts.flatMap(account => {
-                    const balance = getStakingPositionBalance(account);
-
-                    if (balance === null) return [];
-
-                    return [createStakingListItem(account.symbol, account.key, balance)];
-                }),
-            ),
-        ),
-);
-
-const shouldShowFiveBinariesBanner = (account: Account) =>
-    isCardanoStakedWithFiveBinaries(account) && new BigNumber(account.balance).gt(0);
-
-export const selectCardanoAccountForFiveBinariesBanner = createMemoizedSelector(
-    [selectVisibleDeviceAccounts],
-    accounts => accounts.find(shouldShowFiveBinariesBanner) ?? null,
-);
-
-export const selectCardanoStakedWithFiveBinariesAccountKey = createMemoizedSelector(
-    [selectStakingSymbolAccounts],
-    (stakingSymbolAccounts): AccountKey | null =>
-        stakingSymbolAccounts.find(shouldShowFiveBinariesBanner)?.key ?? null,
-);
-
-export const selectStakingListSymbols = createMemoizedSelector(
-    [selectStakingListItems],
-    (stakingItems): NetworkSymbol[] =>
-        returnStableArrayIfEmpty(
-            createStableArray(...new Set(stakingItems.map(stakingItem => stakingItem.symbol))),
-        ),
-);
 
 export const selectYieldClaimAccounts = createMemoizedSelector(
     [selectVisibleDeviceAccounts],
@@ -186,7 +108,7 @@ const createYieldListItem = weakMapMemoize(
         receiptTokenContract: TokenAddress,
         accountKey: AccountKey,
         contractAddress: TokenAddress,
-        tokenBalance: string,
+        tokenBalance: string | null,
     ): YieldListItem => ({
         id: `${vault.id}-${accountKey}`,
         yieldId: vault.id,
@@ -252,6 +174,13 @@ export const selectYieldListItems = createMemoizedSelector(
             const receiptTokenContract = toTokenAddress(vault.outputToken.address);
             const outputTokenAddress = receiptTokenContract.toLowerCase();
 
+            const isTokenBalanceAvailable = canConvertOutputTokenBalanceToInputTokenAmount({
+                networkSymbol: network.symbol,
+                token: vault.token,
+                outputToken: vault.outputToken,
+                pricePerShareState: vault.state?.pricePerShareState,
+            });
+
             for (const account of accounts) {
                 if (
                     account.symbol !== network.symbol ||
@@ -274,13 +203,15 @@ export const selectYieldListItems = createMemoizedSelector(
                         receiptTokenContract,
                         account.key,
                         toTokenAddress(outputToken.contract),
-                        getConvertedOutputTokenBalanceToInputTokenAmount({
-                            networkSymbol: network.symbol,
-                            token: vault.token,
-                            outputToken: vault.outputToken,
-                            outputTokenBalance: outputToken.balance,
-                            pricePerShareState: vault.state?.pricePerShareState,
-                        }),
+                        isTokenBalanceAvailable
+                            ? getConvertedOutputTokenBalanceToInputTokenAmount({
+                                  networkSymbol: network.symbol,
+                                  token: vault.token,
+                                  outputToken: vault.outputToken,
+                                  outputTokenBalance: outputToken.balance,
+                                  pricePerShareState: vault.state?.pricePerShareState,
+                              })
+                            : null,
                     ),
                     account,
                 });
@@ -554,18 +485,14 @@ export const selectYieldClaimAccountItems = createMemoizedSelector(
         ),
 );
 
-export const getStakingPromoListSymbols = weakMapMemoize(
-    (areTestnetsEnabled: boolean): NetworkSymbol[] =>
-        (areTestnetsEnabled ? STAKING_SYMBOLS : PROD_STAKING_SYMBOLS).map(asNetworkSymbol),
-);
-
-const createStableEarnFiatPosition = weakMapMemoize(
+const createStableEarnFiatPosition = weakRefMemoize(
     (
-        tickerId: TickerId,
+        symbol: NetworkSymbol,
+        contractAddress: TokenAddress | undefined,
         fiatRateKey: CryptoBaseCurrencyPair,
         balance: string,
     ): EarnFiatPosition => ({
-        tickerId,
+        tickerId: createStableTickerId(symbol, contractAddress),
         fiatRateKey,
         balance,
     }),
@@ -587,7 +514,8 @@ const createEarnFiatPosition = ({
     if (new BigNumber(balance).isZero()) return null;
 
     return createStableEarnFiatPosition(
-        createStableTickerId(symbol, contractAddress),
+        symbol,
+        contractAddress,
         getFiatRateKey(symbol, baseCurrency, contractAddress),
         balance,
     );
@@ -596,48 +524,62 @@ const createEarnFiatPosition = ({
 const createStableEarnFiatPositions = (positions: (EarnFiatPosition | null)[]) =>
     returnStableArrayIfEmpty(createStableArray(...positions.filter(isNotNull)));
 
-export const selectStakingFiatPositions = createMemoizedSelector(
-    [selectStakingListItems, selectBaseCurrency],
-    (stakingPositions, baseCurrency): EarnFiatPosition[] =>
-        createStableEarnFiatPositions(
-            stakingPositions.map(({ symbol, balance }) =>
-                createEarnFiatPosition({ symbol, balance, baseCurrency }),
-            ),
-        ),
-);
+const createYieldFiatPosition = (
+    { networkSymbol, tokenContractAddress, tokenBalance }: YieldListItem,
+    baseCurrency: BaseCurrencyCode,
+): EarnFiatPosition | null =>
+    tokenBalance === null
+        ? null
+        : createEarnFiatPosition({
+              symbol: networkSymbol,
+              contractAddress: getYieldPositionFiatTokenAddress(
+                  networkSymbol,
+                  tokenContractAddress,
+              ),
+              balance: tokenBalance,
+              baseCurrency,
+          });
 
 export const selectYieldFiatPositions = createMemoizedSelector(
     [selectYieldListItems, selectBaseCurrency],
     (yieldPositions, baseCurrency): EarnFiatPosition[] =>
         createStableEarnFiatPositions(
-            yieldPositions.map(({ networkSymbol, tokenContractAddress, tokenBalance }) =>
-                createEarnFiatPosition({
-                    symbol: networkSymbol,
-                    contractAddress: toTokenAddress(
-                        getContractAddressForNetworkSymbol(networkSymbol, tokenContractAddress),
-                    ),
-                    balance: tokenBalance,
-                    baseCurrency,
-                }),
-            ),
+            yieldPositions.map(position => createYieldFiatPosition(position, baseCurrency)),
         ),
+);
+
+/**
+ * Memoized per item, so the position stays held while the item is.
+ * `createStableEarnFiatPosition` only keeps the instance stable while something holds it.
+ */
+const selectYieldListItemFiatPosition = createMemoizedSelector(
+    [(_state: EarnListRootState, item: YieldListItem) => item, selectBaseCurrency],
+    createYieldFiatPosition,
+);
+
+const selectYieldListItemCurrentFiatRates = (state: EarnListRootState, item: YieldListItem) => {
+    const position = selectYieldListItemFiatPosition(state, item);
+
+    if (!position) return undefined;
+
+    const fiatRateKeys = createStableFiatRateKeys(position.fiatRateKey);
+
+    return selectCurrentFiatRatesByFiatRateKeys(state, fiatRateKeys);
+};
+
+export const selectYieldListItemFiatAmount = createMemoizedSelector(
+    [selectYieldListItemFiatPosition, selectYieldListItemCurrentFiatRates],
+    (position, currentFiatRates): BaseCurrencyAmount | null =>
+        position ? getEarnPositionFiatAmount(position, currentFiatRates) : null,
 );
 
 const getStableEarnFiatRateKeys = (positions: readonly EarnFiatPosition[]) =>
     createStableFiatRateKeys(...new Set(positions.map(({ fiatRateKey }) => fiatRateKey)));
 
-export const selectStakingFiatRateKeys = createMemoizedSelector(
-    [selectStakingFiatPositions],
-    getStableEarnFiatRateKeys,
-);
-
 export const selectYieldFiatRateKeys = createMemoizedSelector(
     [selectYieldFiatPositions],
     getStableEarnFiatRateKeys,
 );
-
-export const selectStakingCurrentFiatRates = (state: EarnListRootState) =>
-    selectCurrentFiatRatesByFiatRateKeys(state, selectStakingFiatRateKeys(state));
 
 export const selectYieldCurrentFiatRates = (
     state: EarnListRootState,
@@ -656,19 +598,9 @@ const createEarnFiatValuations = (
         })),
     );
 
-export const selectStakingFiatValuations = createMemoizedSelector(
-    [selectStakingFiatPositions, selectStakingCurrentFiatRates],
-    createEarnFiatValuations,
-);
-
 export const selectYieldFiatValuations = createMemoizedSelector(
     [selectYieldFiatPositions, selectYieldCurrentFiatRates],
     createEarnFiatValuations,
-);
-
-export const selectStakingTotalFiatAmount = createMemoizedSelector(
-    [selectStakingFiatValuations],
-    sumEarnFiatValuations,
 );
 
 export const selectYieldTotalFiatAmount = createMemoizedSelector(
@@ -676,9 +608,9 @@ export const selectYieldTotalFiatAmount = createMemoizedSelector(
     sumEarnFiatValuations,
 );
 
-export const selectStakingPositionsCount = createMemoizedSelector(
-    [selectStakingListItems],
-    stakingPositions => stakingPositions.length,
+export const selectHasUnavailableYieldBalance = createMemoizedSelector(
+    [selectYieldListItems],
+    (yieldPositions): boolean => yieldPositions.some(({ tokenBalance }) => tokenBalance === null),
 );
 
 export const selectYieldPositionsCount = createMemoizedSelector(

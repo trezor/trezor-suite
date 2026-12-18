@@ -1,20 +1,23 @@
 import {
     type Explorer,
-    type NetworkSymbol,
     type NetworkSymbolExtended,
     type NetworkType,
     getExplorerUrl,
     getNetworkDisplaySymbol,
     getNetworkType,
 } from '@suite-common/wallet-config';
-import { type WalletAccountTransaction } from '@suite-common/wallet-types';
 import {
     type EthereumSpecific,
     type TokenInfo,
     type TokenStandard,
     type TokenTransfer,
 } from '@trezor/blockchain-link-types';
-import { parseAsset } from '@trezor/blockchain-link-utils/src/blockfrost';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
+import { type NetworkSymbol } from '@trezor/network-module-types';
+import { BigNumber } from '@trezor/utils';
+
+import { asAmountSubunit } from './AmountTypes';
+import { subunitsToUnits } from './amountUtils';
 
 export const getContractAddressForNetworkSymbol = (
     symbol: NetworkSymbolExtended,
@@ -25,11 +28,6 @@ export const getContractAddressForNetworkSymbol = (
     switch (networkType) {
         case 'ethereum':
             return contractAddress.toLowerCase();
-        case 'cardano': {
-            const { policyId } = parseAsset(contractAddress);
-
-            return policyId.toLowerCase();
-        }
         default:
             return contractAddress;
     }
@@ -146,6 +144,50 @@ const PRESERVE_TOKEN_SYMBOL_CASE_STANDARDS: ReadonlySet<TokenStandard> = new Set
 
 export const shouldUppercaseTokenSymbol = (token: Partial<Pick<TokenInfo, 'standard'>>) =>
     token.standard ? !PRESERVE_TOKEN_SYMBOL_CASE_STANDARDS.has(token.standard) : true;
+
+type GetReceivedTokenAmountParams = {
+    networkSymbol: NetworkSymbol;
+    transaction: Pick<WalletAccountTransaction, 'tokens'>;
+    token: { contract: string; decimals: number };
+};
+
+/**
+ * The amount of a token the transaction credited to the account, in token units: its incoming
+ * transfers of the contract summed, e.g. the shares a vault minted for a deposit. Returns `null`
+ * when the transaction lists no incoming transfer of the token, e.g. when the backend reports no
+ * token transfers at all.
+ */
+export const getReceivedTokenAmount = ({
+    networkSymbol,
+    transaction,
+    token,
+}: GetReceivedTokenAmountParams): string | null => {
+    const contract = getContractAddressForNetworkSymbol(networkSymbol, token.contract);
+
+    const receivedTransfers = transaction.tokens.filter(
+        transfer =>
+            transfer.type === 'recv' &&
+            getContractAddressForNetworkSymbol(networkSymbol, transfer.contract) === contract,
+    );
+
+    if (receivedTransfers.length === 0) {
+        return null;
+    }
+
+    const receivedSubunits = receivedTransfers.reduce(
+        (sum, transfer) => sum.plus(transfer.amount),
+        new BigNumber(0),
+    );
+
+    if (!receivedSubunits.isFinite()) {
+        return null;
+    }
+
+    return subunitsToUnits({
+        value: asAmountSubunit(receivedSubunits),
+        decimals: token.decimals,
+    }).toFixed();
+};
 
 export const isErc4626 = (token?: TokenInfo | null) =>
     !!token && (token.protocols?.includes('erc4626') ?? false);

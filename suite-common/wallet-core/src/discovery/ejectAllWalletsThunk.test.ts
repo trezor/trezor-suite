@@ -1,10 +1,24 @@
+import { type AnalyticsSharedEvents } from '@suite-common/analytics';
+import { mockNetworksState } from '@suite-common/networks/mocks';
+import { persistentDeviceDataInitialState } from '@suite-common/persistent-device-data';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
+import { tokenDefinitionsInitialState } from '@suite-common/token-definitions';
 import { type DiscoveryStatus, type DiscoveryTrigger } from '@suite-common/wallet-types';
+import { mockGetTradedAccountKeys } from '@suite-common/wallet-types/mocks';
+import { mockAnalytics } from '@trezor/analytics-uploader/mocks';
 import { type Device, asDeviceUniquePath } from '@trezor/connect';
 import { createMockDispatch } from '@trezor/redux-utils/mocks';
 
-import { type EjectAllWalletsThunkState, ejectAllWalletsThunk } from './ejectAllWalletsThunk';
+import {
+    type EjectAllWalletsThunkDeps,
+    type EjectAllWalletsThunkState,
+    ejectAllWalletsThunk,
+} from './ejectAllWalletsThunk';
+import { blockchainInitialState } from '../blockchain/blockchainReducer';
+import { initialWalletSettingsState } from '../settings/walletSettingsReducer';
+import { stellarContractTokensInitialState } from '../token/stellarContractTokensSlice';
+import { transactionsInitialState } from '../transactions/transactionsReducer';
 
 type ForgetDisconnectedDevicesParams = {
     device: Device | TrezorDevice;
@@ -54,18 +68,36 @@ const device = mockSuiteDevice({ path: devicePath });
 
 const createState = (discoveryStatus: DiscoveryStatus['status']): EjectAllWalletsThunkState => ({
     wallet: {
+        accounts: [],
+        blockchain: blockchainInitialState,
         discovery: { [devicePath]: { status: discoveryStatus } as DiscoveryStatus },
+        settings: initialWalletSettingsState,
+        stellarContractTokens: stellarContractTokensInitialState,
+        transactions: transactionsInitialState,
     },
     device: {
         devices: [device],
         selectedDevice: device,
         buttonRequestsByPath: {},
     },
+    persistentDeviceData: persistentDeviceDataInitialState,
+    tokenDefinitions: tokenDefinitionsInitialState,
+    networks: mockNetworksState([]),
+    notifications: [],
 });
+
+const extra: EjectAllWalletsThunkDeps = {
+    services: {
+        analytics: mockAnalytics<AnalyticsSharedEvents>(),
+        getTradedAccountKeys: mockGetTradedAccountKeys(),
+        reportSecurityCheck: jest.fn(),
+    },
+    thunks: { fetchAndSaveMetadata: jest.fn() },
+};
 
 const runThunk = async (state: EjectAllWalletsThunkState) => {
     const getState = () => state;
-    const { dispatch } = createMockDispatch({ getState, extra: {} });
+    const { dispatch } = createMockDispatch({ getState, extra });
 
     await dispatch(ejectAllWalletsThunk({ device }));
 };

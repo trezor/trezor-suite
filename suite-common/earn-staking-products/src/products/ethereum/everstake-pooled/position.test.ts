@@ -27,6 +27,8 @@ type EthereumParsedData = NonNullable<StakingTransaction['ethereumSpecific']>['p
 
 const ETH_POOL_ADDRESS = '0xD523794C879D9eC028960a231F866758e405bE34';
 const THOD_POOL_ADDRESS = '0x7967AcFc9EB46cA2d20076B61B05e224F2d0B8b3';
+const ETH_TREASURY_ADDRESS = '0x19449f0f696703Aa3b1485DfA2d855F33659397a';
+const THOD_TREASURY_ADDRESS = '0xCDd543223b6ef6CE26E7f80F7837c5C1A88aF683';
 
 const createDescriptor = (symbol: string) => {
     const networkSymbol = asNetworkSymbol(symbol);
@@ -66,7 +68,7 @@ const emptyPosition: StakingPosition = {
     operations: ['stake'],
     pendingTransactions: [],
     warnings: [],
-    details: null,
+    details: { kind: 'everstake-pooled', instantFills: [] },
     revalidateAt: null,
 };
 
@@ -86,6 +88,7 @@ const readPosition = (scenario: EthereumStakingScenario) =>
     getEthereumEverstakePooledProductPosition({
         productId: eth.id,
         poolAddress: ETH_POOL_ADDRESS,
+        withdrawTreasuryAddress: ETH_TREASURY_ADDRESS,
         account: mockEthereumStakingAccount(scenario),
         productInfo: null,
         transactions: [],
@@ -188,6 +191,7 @@ describe('getEthereumEverstakePooledProductPosition', () => {
         const position = getEthereumEverstakePooledProductPosition({
             productId: thod.id,
             poolAddress: THOD_POOL_ADDRESS,
+            withdrawTreasuryAddress: THOD_TREASURY_ADDRESS,
             account: mockEthereumStakingAccount('active', { symbol: asNetworkSymbol('thod') }),
             productInfo: null,
             transactions: [],
@@ -204,6 +208,7 @@ describe('getEthereumEverstakePooledProductPosition', () => {
         const position = getEthereumEverstakePooledProductPosition({
             productId: eth.id,
             poolAddress: ETH_POOL_ADDRESS,
+            withdrawTreasuryAddress: ETH_TREASURY_ADDRESS,
             account: mockEthereumStakingAccount('none'),
             productInfo: null,
             transactions: [stakingTransaction('0x3a29dbae', undefined)],
@@ -228,6 +233,7 @@ describe('getEthereumEverstakePooledProductPosition', () => {
                 getEthereumEverstakePooledProductPosition({
                     productId: eth.id,
                     poolAddress: ETH_POOL_ADDRESS,
+                    withdrawTreasuryAddress: ETH_TREASURY_ADDRESS,
                     account: {
                         ...account,
                         misc: { ...account.misc, stakingPools: [{ ...pool!, claimableAmount }] },
@@ -244,6 +250,7 @@ describe('getEthereumEverstakePooledProductPosition', () => {
             getEthereumEverstakePooledProductPosition({
                 productId: eth.id,
                 poolAddress: ETH_POOL_ADDRESS,
+                withdrawTreasuryAddress: ETH_TREASURY_ADDRESS,
                 account: mockEthereumStakingAccount('none'),
                 productInfo: null,
                 transactions: [
@@ -254,10 +261,11 @@ describe('getEthereumEverstakePooledProductPosition', () => {
         ).toBeNull();
     });
 
-    it('lists the pending stake, unstake and withdraw transactions and nothing else', () => {
+    it('lists the stake, unstake and withdraw transactions, the pending ones apart', () => {
         const position = getEthereumEverstakePooledProductPosition({
             productId: eth.id,
             poolAddress: ETH_POOL_ADDRESS,
+            withdrawTreasuryAddress: ETH_TREASURY_ADDRESS,
             account: mockEthereumStakingAccount('active'),
             productInfo: null,
             transactions: [
@@ -269,7 +277,6 @@ describe('getEthereumEverstakePooledProductPosition', () => {
                 mockStakingTransaction({ txid: 'plain-pending', blockHeight: undefined }),
             ],
         });
-
         expect(position?.pendingTransactions).toEqual([
             { txid: '0x3a29dbae-pending', operation: 'stake' },
             { txid: '0x76EC871C-0', operation: 'unstake' },
@@ -296,6 +303,7 @@ describe('getEthereumEverstakePooledProductPosition', () => {
             getEthereumEverstakePooledProductPosition({
                 productId: eth.id,
                 poolAddress: ETH_POOL_ADDRESS,
+                withdrawTreasuryAddress: ETH_TREASURY_ADDRESS,
                 account: mockEthereumStakingAccount('active'),
                 productInfo: null,
                 transactions: [transaction],
@@ -308,6 +316,7 @@ describe('getEthereumEverstakePooledProductPosition', () => {
             getEthereumEverstakePooledProductPosition({
                 productId: eth.id,
                 poolAddress: ETH_POOL_ADDRESS,
+                withdrawTreasuryAddress: ETH_TREASURY_ADDRESS,
                 account: mockEthereumStakingAccount('none'),
                 productInfo: null,
                 transactions: [
@@ -324,6 +333,7 @@ describe('getEthereumEverstakePooledProductPosition', () => {
             const position = getEthereumEverstakePooledProductPosition({
                 productId: eth.id,
                 poolAddress: ETH_POOL_ADDRESS,
+                withdrawTreasuryAddress: ETH_TREASURY_ADDRESS,
                 account: mockEthereumStakingAccount('active'),
                 productInfo: null,
                 transactions: [stakingTransaction(methodId, undefined)],
@@ -338,6 +348,7 @@ describe('getEthereumEverstakePooledProductPosition', () => {
             getEthereumEverstakePooledProductPosition({
                 productId: eth.id,
                 poolAddress: ETH_POOL_ADDRESS,
+                withdrawTreasuryAddress: ETH_TREASURY_ADDRESS,
                 account: mockEthereumStakingAccount('claimable'),
                 productInfo: null,
                 transactions: [stakingTransaction(methodId, undefined)],
@@ -345,6 +356,107 @@ describe('getEthereumEverstakePooledProductPosition', () => {
 
         expect(readOperations('0x33986ffa')).toEqual(['stake']);
         expect(readOperations('0x3a29dbae')).toEqual(['stake', 'withdraw']);
+    });
+
+    describe('instant fills', () => {
+        const ACCOUNT_ADDRESS = mockEthereumStakingAccount('active').descriptor;
+
+        type Transfer = { from: string; to: string; amount?: string };
+
+        const sentTransaction = (
+            txid: string,
+            transfers: Transfer[],
+            type: StakingTransaction['type'] = 'sent',
+        ) =>
+            mockStakingTransaction({
+                txid,
+                type,
+                internalTransfers: transfers.map(({ from, to, amount: value = '1' }) => ({
+                    type: 'external',
+                    from,
+                    to,
+                    amount: value,
+                })),
+            });
+
+        const readFills = (transactions: StakingTransaction[]) =>
+            getEthereumEverstakePooledProductPosition({
+                productId: eth.id,
+                poolAddress: ETH_POOL_ADDRESS,
+                withdrawTreasuryAddress: ETH_TREASURY_ADDRESS,
+                account: mockEthereumStakingAccount('active'),
+                productInfo: null,
+                transactions,
+            })?.details;
+
+        it('reads an instant stake from the pool paying its treasury', () => {
+            expect(
+                readFills([
+                    sentTransaction('0xstake', [
+                        { from: ACCOUNT_ADDRESS, to: ETH_TREASURY_ADDRESS, amount: '3' },
+                        { from: ETH_POOL_ADDRESS, to: ETH_TREASURY_ADDRESS, amount: '2' },
+                    ]),
+                ]),
+            ).toEqual({
+                kind: 'everstake-pooled',
+                instantFills: [{ txid: '0xstake', operation: 'stake', amount: '2' }],
+            });
+        });
+
+        it('reads an instant unstake from the pool paying the account', () => {
+            expect(
+                readFills([
+                    sentTransaction('0xunstake', [
+                        { from: ETH_POOL_ADDRESS, to: ACCOUNT_ADDRESS, amount: '5' },
+                    ]),
+                ]),
+            ).toMatchObject({
+                instantFills: [{ txid: '0xunstake', operation: 'unstake', amount: '5' }],
+            });
+        });
+
+        it('reads a fill whatever the case of the addresses', () => {
+            expect(
+                readFills([
+                    sentTransaction('0xstake', [
+                        {
+                            from: ETH_POOL_ADDRESS.toLowerCase(),
+                            to: ETH_TREASURY_ADDRESS.toLowerCase(),
+                            amount: '2',
+                        },
+                    ]),
+                    sentTransaction('0xunstake', [
+                        {
+                            from: ETH_POOL_ADDRESS.toLowerCase(),
+                            to: ACCOUNT_ADDRESS.toLowerCase(),
+                            amount: '5',
+                        },
+                    ]),
+                ]),
+            ).toMatchObject({
+                instantFills: [
+                    { txid: '0xstake', operation: 'stake', amount: '2' },
+                    { txid: '0xunstake', operation: 'unstake', amount: '5' },
+                ],
+            });
+        });
+
+        it('reads no fill from a claim, a transfer elsewhere or a received transaction', () => {
+            expect(
+                readFills([
+                    sentTransaction('0xclaim', [
+                        { from: ETH_TREASURY_ADDRESS, to: ACCOUNT_ADDRESS },
+                    ]),
+                    sentTransaction('0xother', [{ from: ETH_POOL_ADDRESS, to: '0xsomeone' }]),
+                    sentTransaction(
+                        '0xreceived',
+                        [{ from: ETH_POOL_ADDRESS, to: ACCOUNT_ADDRESS }],
+                        'recv',
+                    ),
+                    sentTransaction('0xplain', []),
+                ]),
+            ).toMatchObject({ instantFills: [] });
+        });
     });
 
     describe('activation and unlock times', () => {
@@ -372,6 +484,7 @@ describe('getEthereumEverstakePooledProductPosition', () => {
             const position = getEthereumEverstakePooledProductPosition({
                 productId: eth.id,
                 poolAddress: ETH_POOL_ADDRESS,
+                withdrawTreasuryAddress: ETH_TREASURY_ADDRESS,
                 account: mockEthereumStakingAccount(scenario),
                 productInfo: info,
                 transactions,
@@ -393,21 +506,25 @@ describe('getEthereumEverstakePooledProductPosition', () => {
             ).toEqual({ activatesAt: [1_700_100_000 * 1000 + 4 * DAY_MS], unlocksAt: [] });
         });
 
-        it('starts the activation at the latest mined stake', () => {
-            const position = getEthereumEverstakePooledProductPosition({
+        const readStartedAt = (scenario: EthereumStakingScenario) =>
+            getEthereumEverstakePooledProductPosition({
                 productId: eth.id,
                 poolAddress: ETH_POOL_ADDRESS,
-                account: mockEthereumStakingAccount('pending'),
+                withdrawTreasuryAddress: ETH_TREASURY_ADDRESS,
+                account: mockEthereumStakingAccount(scenario),
                 productInfo,
                 transactions: [
                     minedTransaction('0x3a29dbae', 1_700_000_000),
                     minedTransaction('0x3a29dbae', 1_700_100_000),
                 ],
-            });
+            })?.activations.map(({ startedAt }) => startedAt);
 
-            expect(position?.activations.map(({ startedAt }) => startedAt)).toEqual([
-                1_700_100_000 * 1000,
-            ]);
+        it('starts the queue wait at the latest mined stake once the pool has deposited it', () => {
+            expect(readStartedAt('pendingDeposited')).toEqual([1_700_100_000 * 1000]);
+        });
+
+        it('leaves the queue wait unstarted while the pool still collects the stake', () => {
+            expect(readStartedAt('pending')).toEqual([null]);
         });
 
         it('dates the unlock from the latest mined unstake and the exit period', () => {

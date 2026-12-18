@@ -1,10 +1,8 @@
 import { type EvmAssetDiff, type EvmAssetExposure } from '@suite-common/tx-simulation';
 import { type Network } from '@suite-common/wallet-config';
-import { Row } from '@trezor/components';
 
-import { TxSimulationAssetLogo } from './TxSimulationAssetLogo';
+import { EvmTxSimulationAssetRow } from './EvmTxSimulationAssetRow';
 import { TxSimulationSummary } from './TxSimulationSummary';
-import { TxSimulationAssetRow } from '../../../common';
 
 type TxSimulationAssetProps = {
     assetDiff?: EvmAssetDiff;
@@ -17,68 +15,62 @@ export const EvmTxSimulationAsset = ({
     assetExposure,
     network,
 }: TxSimulationAssetProps) => {
-    const asset = (assetDiff || assetExposure)?.asset;
-    const assetType = (assetDiff || assetExposure)?.asset_type;
+    const assetChange = assetDiff ?? assetExposure;
+    const assetLogoProps = {
+        asset: assetChange?.asset,
+        assetType: assetChange?.asset_type,
+        network,
+    };
 
     return (
-        <Row columnGap={8} padding={{ horizontal: 16, vertical: 12 }}>
-            <TxSimulationAssetLogo asset={asset} assetType={assetType} network={network} />
-
+        <>
             {assetDiff?.in.map((inAmount, inIndex) => (
-                <TxSimulationAssetRow
+                <EvmTxSimulationAssetRow
                     key={`in-${inIndex}`}
+                    {...assetLogoProps}
                     intent="brand"
                     fiatAmount={
                         inAmount.usd_price
-                            ? {
-                                  prefix: '+',
-                                  value: inAmount.usd_price,
-                                  currency: 'USD',
-                              }
+                            ? { prefix: '+', value: inAmount.usd_price, currency: 'USD' }
                             : undefined
                     }
                     dataTestId={`@sign-message-modal/tx-simulation-in-${inIndex}`}
                 >
                     <TxSimulationSummary amount={inAmount} assetDiff={assetDiff} />
-                </TxSimulationAssetRow>
+                </EvmTxSimulationAssetRow>
             ))}
             {assetDiff?.out.map((outAmount, outIndex) => (
-                <TxSimulationAssetRow
+                <EvmTxSimulationAssetRow
                     key={`out-${outIndex}`}
+                    {...assetLogoProps}
                     intent="critical"
                     fiatAmount={
                         outAmount.usd_price
-                            ? {
-                                  prefix: '-',
-                                  value: outAmount.usd_price,
-                                  currency: 'USD',
-                              }
+                            ? { prefix: '-', value: outAmount.usd_price, currency: 'USD' }
                             : undefined
                     }
                     dataTestId={`@sign-message-modal/tx-simulation-out-${outIndex}`}
                 >
                     <TxSimulationSummary amount={outAmount} assetDiff={assetDiff} />
-                </TxSimulationAssetRow>
+                </EvmTxSimulationAssetRow>
             ))}
             {assetExposure?.spenders &&
                 Object.values(assetExposure.spenders).map((spender, index) => (
-                    <TxSimulationAssetRow
+                    <EvmTxSimulationAssetRow
                         key={`spender-${index}`}
+                        {...assetLogoProps}
                         intent="neutral"
                         priority="secondary"
                         fiatAmount={
                             spender.exposure.usd_price
-                                ? {
-                                      value: spender.exposure.usd_price,
-                                      currency: 'USD',
-                                  }
+                                ? { value: spender.exposure.usd_price, currency: 'USD' }
                                 : undefined
                         }
                         dataTestId={`@sign-message-modal/tx-simulation-spender-${index}`}
                     >
                         <TxSimulationSummary amount={spender} assetDiff={assetDiff} />
-                    </TxSimulationAssetRow>
+                    </EvmTxSimulationAssetRow>
                 ))}
-        </Row>
+        </>
     );
 };

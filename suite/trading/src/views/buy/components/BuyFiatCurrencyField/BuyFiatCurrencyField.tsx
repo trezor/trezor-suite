@@ -1,0 +1,33 @@
+import { useSelector } from 'react-redux';
+
+import { buildTradingFiatOption, selectBuyFormFiatCurrency } from '@suite-common/trading';
+
+import { useBuyFiatCurrencyOptions } from './useBuyFiatCurrencyOptions';
+import { CurrencyPicker } from '../../../../components/CurrencyPicker/CurrencyPicker';
+import {
+    mapCurrenciesToCurrencyPickerOptions,
+    mapCurrencyToCurrencyPickerOption,
+} from '../../../../components/CurrencyPicker/currencyPickerMapper';
+import { useBuyFormActions } from '../../hooks/useBuyFormActions';
+
+export const BuyFiatCurrencyField = () => {
+    const fiatCurrency = useSelector(selectBuyFormFiatCurrency);
+    const fiatCurrencies = useBuyFiatCurrencyOptions();
+    const { changeFiatCurrency } = useBuyFormActions();
+
+    const fiatOptions = fiatCurrencies.map(buildTradingFiatOption);
+
+    return (
+        <CurrencyPicker
+            value={mapCurrencyToCurrencyPickerOption(buildTradingFiatOption(fiatCurrency))}
+            options={mapCurrenciesToCurrencyPickerOptions(fiatOptions)}
+            onSelect={option => {
+                const nextOption = fiatOptions.find(({ value }) => value === option.value);
+
+                if (nextOption) {
+                    changeFiatCurrency(nextOption.value);
+                }
+            }}
+        />
+    );
+};

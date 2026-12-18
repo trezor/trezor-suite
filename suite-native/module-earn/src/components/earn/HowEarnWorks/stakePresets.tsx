@@ -1,17 +1,20 @@
-import { type NetworkSymbol, getNetworkType } from '@suite-common/wallet-config';
+import { getNetworkType } from '@suite-common/wallet-config';
 import { isApyAvailable } from '@suite-common/wallet-utils';
 import { AssetSymbol } from '@suite-native/assets';
 import { useFormattedEarnRate } from '@suite-native/earn';
 import { Translation } from '@suite-native/intl';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { SOLANA_EPOCH_DAYS } from '@trezor/network-solana/constants';
 
 import { type HowEarnWorksScreenPreset } from './types';
+import { ApyDottedUnderline } from '../ApyDottedUnderline';
 
 interface UseHowStakeWorksPresetProps {
     symbol: NetworkSymbol;
     entryPeriodInDays: number | null;
     unstakingPeriodInDays: number | null;
     apy: number | null;
+    onRatePress?: () => void;
 }
 
 export const useHowStakeWorksPreset = ({
@@ -19,6 +22,7 @@ export const useHowStakeWorksPreset = ({
     entryPeriodInDays,
     unstakingPeriodInDays,
     apy,
+    onRatePress,
 }: UseHowStakeWorksPresetProps): HowEarnWorksScreenPreset => {
     const apyFormatted = useFormattedEarnRate(apy);
 
@@ -137,6 +141,13 @@ export const useHowStakeWorksPreset = ({
                                 values={{ apy: apyFormatted }}
                             />
                         ),
+                        renderDescription: onRatePress
+                            ? description => (
+                                  <ApyDottedUnderline onPress={onRatePress}>
+                                      {description}
+                                  </ApyDottedUnderline>
+                              )
+                            : undefined,
                     },
                 ],
             },

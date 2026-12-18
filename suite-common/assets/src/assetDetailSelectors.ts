@@ -2,26 +2,23 @@ import { shallowEqual } from 'react-redux';
 
 import { selectIsStakingAccountActive } from '@suite-common/earn-staking';
 import { type WalletAssetKey, selectAccounts } from '@suite-common/wallet-core';
-import { type Account } from '@suite-common/wallet-types';
+import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import { hasAccountOrTokenSpendableBalance } from '@suite-common/wallet-utils';
 import { createWeakMapSelector, returnStableArrayIfEmpty } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
 
 import { selectDeviceAssetAccounts } from './assetAccountsSelectors';
-import {
-    type HomeAssetTableState,
-    selectWalletAssetContractAddress,
-} from './homeAssetTableSelectors';
+import { type AssetTableState, selectWalletAssetContractAddress } from './homeAssetTableSelectors';
 
-const createMemoizedSelector = createWeakMapSelector.withTypes<HomeAssetTableState>();
+const createMemoizedSelector = createWeakMapSelector.withTypes<AssetTableState>();
 
-const selectState = (state: HomeAssetTableState) => state;
+const selectState = (state: AssetTableState) => state;
 
 export const selectWalletAssetAccounts = createMemoizedSelector(
     [
         selectDeviceAssetAccounts,
         selectAccounts,
-        (_state: HomeAssetTableState, assetKey: WalletAssetKey | undefined) => assetKey,
+        (_state: AssetTableState, assetKey: WalletAssetKey | undefined) => assetKey,
     ],
     (assetAccounts, accounts, assetKey): readonly Account[] => {
         const accountKeys = new Set(
@@ -32,6 +29,13 @@ export const selectWalletAssetAccounts = createMemoizedSelector(
 
         return returnStableArrayIfEmpty(accounts.filter(account => accountKeys.has(account.key)));
     },
+    { memoizeOptions: { resultEqualityCheck: shallowEqual } },
+);
+
+export const selectWalletAssetHoldingAccountKeys = createMemoizedSelector(
+    [selectWalletAssetAccounts],
+    (accounts): readonly AccountKey[] =>
+        returnStableArrayIfEmpty(accounts.map(account => account.key)),
     { memoizeOptions: { resultEqualityCheck: shallowEqual } },
 );
 

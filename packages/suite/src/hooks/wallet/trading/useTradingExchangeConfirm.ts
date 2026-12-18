@@ -1,13 +1,12 @@
 import { useEffect } from 'react';
 
-import { gotoThunk } from '@suite/router';
+import { leaveTradingFlowThunk } from '@suite/trading';
 import {
     selectTradingExchangeActiveTrade,
     selectTradingExchangeIsFromRedirect,
     selectTradingExchangeQuotesRequest,
     selectTradingExchangeTransactionId,
     tradingExchangeActions,
-    tradingThunks,
 } from '@suite-common/trading';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
@@ -23,12 +22,12 @@ export const useTradingExchangeConfirm = () => {
     const transactionId = useSelector(selectTradingExchangeTransactionId);
 
     useEffect(() => {
-        dispatch(tradingThunks.loadInitialDataThunk({ activeSection: 'exchange' }));
-    }, [dispatch]);
-
-    useEffect(() => {
         if (!quotesRequest) {
-            dispatch(gotoThunk({ routeName: 'wallet-trading-exchange' }));
+            dispatch(
+                leaveTradingFlowThunk({
+                    fallback: { routeName: 'wallet-trading-exchange' },
+                }),
+            );
         }
     }, [quotesRequest, dispatch]);
 

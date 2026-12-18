@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-native';
 
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { HStack, IconButton, Text } from '@suite-native/atoms';
 import { TokenIcon } from '@suite-native/icons';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { ScreenHeader as ScreenHeaderComponent } from '../../components/ScreenHeader';
 

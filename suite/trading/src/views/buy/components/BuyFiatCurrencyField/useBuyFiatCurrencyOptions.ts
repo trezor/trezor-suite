@@ -1,0 +1,11 @@
+import { type FiatCurrencyCode } from 'invity-api';
+
+import { useBuySupportedFiatCurrencies } from '@suite-common/trading';
+
+const EMPTY_FIAT_CURRENCIES: FiatCurrencyCode[] = [];
+
+export const useBuyFiatCurrencyOptions = () => {
+    const supportedFiatCurrencies = useBuySupportedFiatCurrencies();
+
+    return supportedFiatCurrencies ? Array.from(supportedFiatCurrencies) : EMPTY_FIAT_CURRENCIES;
+};

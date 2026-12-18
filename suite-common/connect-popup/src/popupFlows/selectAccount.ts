@@ -1,12 +1,8 @@
-import {
-    type AccountType,
-    type NetworkSymbol,
-    getNetwork,
-    isNetworkSymbol,
-} from '@suite-common/wallet-config';
+import { type AccountType, getNetwork, isNetworkSymbol } from '@suite-common/wallet-config';
 import { getAvailableAccountTypes } from '@suite-common/wallet-utils';
 import { TypedError } from '@trezor/connect-common/src/constants/errors';
 import { type SelectionType } from '@trezor/connect-common/src/types/api/selectAccount';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import {
     CommonPopupFlow,
@@ -24,6 +20,46 @@ import {
     type SelectAccountTypeTab,
     isUtxoNetwork,
 } from '../connectPopupTypes';
+import {
+    describeCall,
+    getCoinInfoOrThrow,
+    getCoinPermissions,
+    getNetworkLabel,
+} from '../methodInfo';
+
+// Built-in types a 3rd party may request; others, like coinjoin, stay out of the picker.
+const REQUESTABLE_ACCOUNT_TYPES = ['normal', 'taproot', 'segwit', 'legacy', 'ledger'];
+const ADDRESS_SELECTIONS = ['fullAccount', 'firstFresh', 'manual'];
+
+const isAccountCount = (value: unknown) =>
+    value == null || (Number.isInteger(value) && Number(value) >= 1);
+
+const isSelectionType = (value: unknown) => {
+    if (value === 'single' || value === 'multi') return true;
+    if (typeof value !== 'object' || value === null) return false;
+
+    const minCount = 'minCount' in value ? value.minCount : undefined;
+    const maxCount = 'maxCount' in value ? value.maxCount : undefined;
+
+    // Inverted bounds would open the picker with a Connect button that can never enable.
+    return (
+        isAccountCount(minCount) &&
+        isAccountCount(maxCount) &&
+        !(Number(minCount) > Number(maxCount))
+    );
+};
+
+const isRequestedAccountType = (value: unknown) =>
+    (typeof value === 'string' && REQUESTABLE_ACCOUNT_TYPES.includes(value)) ||
+    (typeof value === 'object' &&
+        value !== null &&
+        'bip43Path' in value &&
+        typeof value.bip43Path === 'string' &&
+        'label' in value &&
+        typeof value.label === 'string');
+
+const isAddressSelection = (value: unknown) =>
+    typeof value === 'string' && ADDRESS_SELECTIONS.includes(value);
 
 // Resolves one of the network's built-in types (bypassing the "publicly available" filter that
 // getAvailableAccountTypes applies) — an app explicitly requesting a debug-only type, e.g.
@@ -110,7 +146,7 @@ export const buildOptions = (payload: PopupFlowPayload<'selectAccount'>): Select
 // Shows the account picker, either fresh or as it was left, and resolves to its state once the user
 // has confirmed the selection. A cancel rejects instead, which the call flow maps to Method_Cancel.
 export const pickAccounts = async (
-    { dispatch, getState }: PopupFlowThunkApi,
+    { dispatch, getState }: Pick<PopupFlowThunkApi, 'dispatch' | 'getState'>,
     options: SelectAccountOptions,
     previousPicker?: ConnectPopupCallWithState<'select-account'>,
 ) => {
@@ -138,8 +174,25 @@ export const pickAccounts = async (
 };
 
 export class SelectAccount extends CommonPopupFlow<'selectAccount'> {
+    protected getMethodInfo = async () => {
+        const coinInfo = await getCoinInfoOrThrow(this.payload);
+        // UTXO coins share the whole account as an xpub unless the host picks its addresses.
+        const isUtxoBased =
+            coinInfo.type === 'bitcoin' ||
+            coinInfo.shortcut === 'ADA' ||
+            coinInfo.shortcut === 'tADA';
+        const { addressSelection } = this.payload;
+        const isFullAccount = addressSelection === undefined || addressSelection === 'fullAccount';
+        const permission = isUtxoBased && isFullAccount ? 'read_xpub' : 'read_address';
+
+        return describeCall(
+            getNetworkLabel('Select #NETWORK account', coinInfo),
+            getCoinPermissions(permission, [coinInfo]),
+        );
+    };
+
     // Reject a coin Suite cannot render before the permissions modal, so the user isn't asked to
-    // grant access to a coin that would only crash buildOptions afterwards. Connect's `__info` call
+    // grant access to a coin that would only crash buildOptions afterwards. The method info has
     // already rejected unknown/typo'd coins with Method_UnknownCoin, so a non-network symbol here is
     // a Connect-valid coin this host cannot render — hence a distinct code the caller can act on.
     protected validate() {
@@ -147,15 +200,27 @@ export class SelectAccount extends CommonPopupFlow<'selectAccount'> {
         if (!isNetworkSymbol(symbol)) {
             throw TypedError('Method_UnsupportedCoinForHost');
         }
+
+        const { selectionType, accountType, addressSelection } = this.payload;
+        if (selectionType != null && !isSelectionType(selectionType)) {
+            throw TypedError('Method_InvalidParameter', 'Invalid parameter "selectionType"');
+        }
+        if (
+            accountType != null &&
+            !(Array.isArray(accountType) && accountType.every(isRequestedAccountType))
+        ) {
+            throw TypedError('Method_InvalidParameter', 'Invalid parameter "accountType"');
+        }
+        if (addressSelection != null && !isAddressSelection(addressSelection)) {
+            throw TypedError('Method_InvalidParameter', 'Invalid parameter "addressSelection"');
+        }
     }
 
-    // Drives the `selectAccount` picker. The Connect method itself is a no-op that returns
-    // immediately, so by the time the picker shows the call has already returned — which is what
-    // makes it safe for the picker to fire nested Connect calls (deriving new indices, verifying
-    // addresses on device) without colliding with an in-flight call.
-    protected async callMethod(payload: PopupFlowPayload<'selectAccount'>) {
-        const response = await super.callMethod(payload);
-        if (!response.success) return response;
+    // Drives the `selectAccount` picker. No Connect call is in flight while it shows, so the picker
+    // can fire nested Connect calls (deriving new indices, verifying addresses on device).
+    protected async callMethod() {
+        const device = this.getSelectedDevice();
+        this.dispatch(connectPopupActions.setCallDevicePath(device.path));
 
         const options = buildOptions(this.payload);
         const { dispatch, getState } = this;

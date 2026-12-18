@@ -2,7 +2,7 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
-import { type NetworkSymbol, getNetwork } from '@suite-common/wallet-config';
+import { getNetwork } from '@suite-common/wallet-config';
 import { selectIsNetworkReserveEnabled } from '@suite-common/wallet-core';
 import { getNetworkReserve } from '@suite-common/wallet-utils';
 import { BannerInline } from '@suite-native/atoms';
@@ -13,6 +13,7 @@ import {
     SettingsStackRoutes,
     type StackNavigationProps,
 } from '@suite-native/navigation';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 type NavigationProps = StackNavigationProps<RootStackParamList, RootStackRoutes>;
 

@@ -1,6 +1,5 @@
 import { type Store } from '@reduxjs/toolkit';
 
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { getTranslation } from '@suite-native/intl';
 import { type CombinedLabelingState } from '@suite-native/labeling';
 import {
@@ -10,6 +9,7 @@ import {
 } from '@suite-native/test-utils-store';
 import { btc1NormalAccount } from '@suite-native/trading-fixtures';
 import { type TradingRootState } from '@suite-native/trading-state';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { ReceiveAccountPicker, type ReceiveAccountPickerProps } from './ReceiveAccountPicker';
 import { createTradingTestStore } from '../../../test-utils/tradingTestUtils';

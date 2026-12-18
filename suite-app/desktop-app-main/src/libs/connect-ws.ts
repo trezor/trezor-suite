@@ -5,34 +5,33 @@ import {
     CORE_CALL_CANCEL,
     type CoreCallCancelMessage,
     type CoreCallMessage,
-    type Manifest,
+    type HostMethodKeys,
     POPUP,
-    type PermissionRequest,
     type PopupClosedMessage,
     type PopupHandshake,
 } from '@trezor/connect';
 import { ERRORS } from '@trezor/connect-common';
-import { parseManifest, parseVersion } from '@trezor/connect-common/src/data/connectSettings';
 import { isLinux } from '@trezor/env-utils';
-import { type ProcessInfo, findProcessFromIncomingPort } from '@trezor/node-utils';
-import { createDeferred, resolveAfter } from '@trezor/utils';
+import { findProcessFromIncomingPort } from '@trezor/node-utils';
 
-import { addMessage, deleteMessage, rejectMessage, setAppInit } from './connect-popup-messages';
+import {
+    addMessage,
+    deleteMessage,
+    rejectMessage,
+    waitForRendererReady,
+} from './connect-popup-messages';
+import { createConnectionSession } from './createConnectionSession';
+import { createProcessLookup } from './createProcessLookup';
 import { type createHttpReceiver } from './http-receiver';
 import { getProcessIcon } from './process-icon';
 import { type Dependencies } from '../modules';
 
 const LOG_PREFIX = 'connect-ws';
-export const HANDSHAKE_TIMEOUT_MS = 10000;
-// Deadline of the process lookup run by the handshake. It is not the client's budget for the
-// handshake itself: connect-web abandons that after 3 s, so a lookup slower than 3 s has already
-// failed the call. This deadline only guarantees that the idle timeout is re-armed and that the
-// child process of an abandoned lookup is killed.
-export const PROCESS_LOOKUP_TIMEOUT_MS = 10000;
-export const IDLE_CONNECTION_TIMEOUT_MS = 60000;
 export const MAX_CONCURRENT_CONNECTIONS = 50;
 export const MAX_CONNECTIONS_PER_ORIGIN = 5;
 const MAX_MESSAGE_SIZE = 2 * 1024 * 1024; // 2 MB
+// How long a call waits for the renderer to say it listens before the caller gets an error.
+const RENDERER_READY_TIMEOUT_MS = 10000;
 
 // A failed call that the main process answers on its own, in the shape the renderer answers with:
 // Connect 10 clients read `error`, Connect 9 clients show `payload.error` and decide about their
@@ -51,7 +50,7 @@ let connectionCounter = 0;
  * allowed message from connect-in-suite-desktop implementation
  */
 type IncomingMessage =
-    | (CoreCallMessage & { id: string })
+    | (CoreCallMessage<HostMethodKeys> & { id: string })
     | (PopupHandshake & { id: string })
     | (PopupClosedMessage & { id: string })
     | (CoreCallCancelMessage & { id: string })
@@ -110,6 +109,10 @@ export const exposeConnectWs = ({
     const connectionsByOrigin = new Map<string, number>();
     const getActiveConnections = () =>
         Array.from(connectionsByOrigin.values()).reduce((acc, val) => acc + val, 0);
+    const connectionSession = createConnectionSession({
+        logger,
+        processLookup: createProcessLookup({ findProcessFromIncomingPort, logger }),
+    });
 
     const wss = new WebSocketServer({
         noServer: true,
@@ -151,36 +154,20 @@ export const exposeConnectWs = ({
             `new connection from ${ip}:${port} (${activeConnections + 1}/${MAX_CONCURRENT_CONNECTIONS})`,
         );
 
-        let processOnPort: ProcessInfo | undefined;
-
-        let manifest: Manifest | undefined;
-        let version: string | undefined;
-        let requestedPermissions: PermissionRequest[] | undefined;
-        let isHandshakeDone = false;
-        let idleTimeout: ReturnType<typeof setTimeout> | undefined;
-
-        // Releases the slot of a client that has stopped making calls. Pings do not restart it:
-        // the client pings on its own, so the connection would never expire.
-        const startIdleTimeout = () => {
-            clearTimeout(idleTimeout);
-            if (req.socket.destroyed) return;
-            idleTimeout = setTimeout(() => {
-                logger.info(LOG_PREFIX, `connection closed: idle timeout from ${ip}:${port}`);
-                // A close frame rather than a destroyed socket: an idle expiry is routine and must
-                // not reach the client as an abnormal closure. The client reconnects on its next
-                // call; only a call that starts while this frame is in flight fails its handshake
-                // and is served by the web popup.
-                ws.close(1000, 'idle timeout');
-            }, IDLE_CONNECTION_TIMEOUT_MS);
-        };
-
-        // Close connection if handshake is not received within timeout
-        const handshakeTimeout = setTimeout(() => {
-            if (!isHandshakeDone) {
-                logger.warn(LOG_PREFIX, `connection closed: handshake timeout from ${ip}:${port}`);
-                req.socket.destroy();
-            }
-        }, HANDSHAKE_TIMEOUT_MS);
+        const session = connectionSession({
+            ip,
+            port,
+            originKey,
+            connection: req.socket,
+            sendHandshakeAck: id =>
+                ws.send(JSON.stringify({ id, type: POPUP.HANDSHAKE, payload: 'ok' })),
+            // A close frame rather than a destroyed socket: an idle expiry is routine and must not
+            // reach the client as an abnormal closure. The client reconnects on its next call; only
+            // a call that starts while this frame is in flight fails its handshake and is served by
+            // the web popup.
+            closeConnection: () => ws.close(1000, 'idle timeout'),
+            hasPendingCalls: () => connectionPendingMessages.size > 0,
+        });
 
         logger.info(LOG_PREFIX, `origin: ${origin}`);
 
@@ -208,72 +195,13 @@ export const exposeConnectWs = ({
                 return;
             }
 
-            if (!isHandshakeDone && message.type !== POPUP.HANDSHAKE) {
+            if (!session.isHandshakeDone() && message.type !== POPUP.HANDSHAKE) {
                 logger.warn(LOG_PREFIX, `${message.type} rejected: handshake not completed`);
 
                 return;
             }
             if (message.type === POPUP.HANDSHAKE) {
-                // A call without a valid manifest is dropped without a response, so acknowledging
-                // the handshake would leave the client waiting and hold the connection slot.
-                const handshakeManifest = parseManifest(message.payload.settings.manifest);
-                if (!handshakeManifest) {
-                    logger.warn(
-                        LOG_PREFIX,
-                        `connection closed: invalid handshake manifest from ${ip}:${port} (origin: ${originKey})`,
-                    );
-                    req.socket.destroy();
-
-                    return;
-                }
-
-                const filterSelf = !process.env.PLAYWRIGHT_RUN; // ignore own process, unless testing
-                // The client handshakes before every call, so expiring the connection during the
-                // lookup would fail that call and make the client fall back to the web popup.
-                clearTimeout(idleTimeout);
-                const lookupDeadline = new AbortController();
-                processOnPort = await Promise.race([
-                    findProcessFromIncomingPort(port, filterSelf, req.socket, lookupDeadline.signal)
-                        .catch(error => {
-                            // An abort is reported by the deadline branch below.
-                            if (!lookupDeadline.signal.aborted) {
-                                logger.error(
-                                    LOG_PREFIX,
-                                    `findProcessFromIncomingPort failed: ${error}`,
-                                );
-                            }
-
-                            return undefined;
-                        })
-                        .finally(() => lookupDeadline.abort()),
-                    // The lookup spawns a child process and has no deadline of its own. Without
-                    // this bound a hung spawn would leave the idle timeout disarmed for good,
-                    // because the handshake timeout is already cleared on an established
-                    // connection, and the connection would hold its slot forever.
-                    resolveAfter<ProcessInfo | undefined>(
-                        PROCESS_LOOKUP_TIMEOUT_MS,
-                        lookupDeadline.signal,
-                    ).then(
-                        value => {
-                            logger.error(LOG_PREFIX, 'findProcessFromIncomingPort timed out');
-                            // Kills the child of the abandoned lookup, which would otherwise
-                            // survive together with the promise and the closure it captures.
-                            lookupDeadline.abort();
-
-                            return value;
-                        },
-                        () => undefined, // aborted: the lookup won, nothing to report
-                    ),
-                ]);
-                manifest = handshakeManifest;
-                version = parseVersion(message.payload.settings.version);
-                requestedPermissions = message.payload.settings.requestedPermissions;
-                isHandshakeDone = true;
-                clearTimeout(handshakeTimeout);
-                ws.send(JSON.stringify({ id: message.id, type: POPUP.HANDSHAKE, payload: 'ok' }));
-                if (connectionPendingMessages.size === 0) {
-                    startIdleTimeout();
-                }
+                await session.handleHandshake(message);
             } else if (message.type === POPUP.CLOSED) {
                 mainWindowProxy.getInstance()?.webContents.send('connect-popup/cancel', {
                     error: message.payload?.error,
@@ -289,6 +217,9 @@ export const exposeConnectWs = ({
                     connectionId,
                 });
             } else if (message.type === CORE_CALL) {
+                const { manifest, version, requestedPermissions, processOnPort } =
+                    session.getContext();
+
                 if (!processOnPort) {
                     // The lookup can legitimately miss, so log both endpoints of the connection:
                     // it tells an lsof or netstat format difference apart from a lookup that
@@ -348,26 +279,31 @@ export const exposeConnectWs = ({
                 const deferred = addMessage(storeId);
                 connectionPendingMessages.add(storeId);
                 // The user can take longer than the idle timeout to confirm a pending call.
-                clearTimeout(idleTimeout);
+                session.clearIdleTimeout();
 
                 try {
-                    // check window exists, if not wait for it to be created
+                    // The renderer registers its listener only after it mounts and then calls
+                    // connect-popup/ready. A call that arrives before that is held here instead of
+                    // being sent to a renderer that cannot receive it.
                     if (!mainWindowProxy.getInstance()) {
                         mainThreadEmitter.emit('app/show');
                         logger.info(LOG_PREFIX, 'waiting for window to start');
-                        const appInitDeferred = createDeferred<void>();
-                        setAppInit(appInitDeferred);
-                        // todo: do we actually need to clean this timeout?
-                        const appInitTimeout = resolveAfter(10000);
-                        await Promise.race([appInitDeferred.promise, appInitTimeout]);
-                        setAppInit(undefined);
                     }
 
+                    // Looked up before the checks below, because nothing may be awaited between
+                    // them and the send: the connection could close in between.
+                    const processIcon = processOnPort
+                        ? await getProcessIcon({ path: processOnPort.fullPath, logger })
+                        : undefined;
+                    const isRendererReady = await waitForRendererReady(RENDERER_READY_TIMEOUT_MS);
+                    // The connection may have closed while the call waited. Its cancel went out
+                    // before the call, so the renderer would show a popup nobody answers.
+                    if (!connectionPendingMessages.has(storeId)) return;
                     const mainWindow = mainWindowProxy.getInstance();
-                    if (!mainWindow) {
+                    if (!mainWindow || !isRendererReady) {
                         logger.error(
                             LOG_PREFIX,
-                            'Main window not available after initialization timeout',
+                            'Main window not ready after initialization timeout',
                         );
                         deleteMessage(storeId);
                         connectionPendingMessages.delete(storeId);
@@ -375,7 +311,9 @@ export const exposeConnectWs = ({
                             stringifyCallFailure(
                                 message.id,
                                 'Failure_UnknownCode',
-                                'Main window not available',
+                                isRendererReady
+                                    ? 'Main window not available'
+                                    : 'Trezor Suite is not ready to handle the call',
                             ),
                         );
 
@@ -396,10 +334,7 @@ export const exposeConnectWs = ({
                                   name: processOnPort.name,
                                   fullPath: processOnPort.fullPath,
                                   warning: !!processOnPort.warning,
-                                  icon: await getProcessIcon({
-                                      path: processOnPort.fullPath,
-                                      logger,
-                                  }),
+                                  icon: processIcon,
                               }
                             : undefined,
                         manifest: {
@@ -427,14 +362,13 @@ export const exposeConnectWs = ({
                 } finally {
                     connectionPendingMessages.delete(storeId);
                     if (connectionPendingMessages.size === 0) {
-                        startIdleTimeout();
+                        session.startIdleTimeout();
                     }
                 }
             }
         });
         ws.on('close', () => {
-            clearTimeout(handshakeTimeout);
-            clearTimeout(idleTimeout);
+            session.dispose();
             const currentOriginCount = connectionsByOrigin.get(originKey) ?? 1;
             if (currentOriginCount <= 1) {
                 connectionsByOrigin.delete(originKey);

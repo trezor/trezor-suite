@@ -1,17 +1,19 @@
 import { AddressFormatter } from '@suite-common/formatters';
-import { asNetworkSymbol } from '@suite-common/networks';
 import { TestStream } from '@trezor/e2e-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
-import ETH_BASE_TX from '../../fixtures/staking/eth-base-tx.json';
-import ETH_STAKE_CONFIRMED_TX from '../../fixtures/staking/eth-stake-confirmed-tx.json';
 import { expect, test } from '../../support/fixtures';
-import { ETH_MOCKED_ACCOUNT } from '../../support/mocks/eth-endpoints';
 import {
     YIELD_NEW_BLOCK,
     YIELD_VAULTS,
-    YIELD_WETH_TOKEN,
-    YIELD_WETH_VAULT_SHARE_TOKEN,
+    YIELD_WETH_VAULT_DISPLAY_NAME,
+    YIELD_WETH_VAULT_DISPLAY_NAME_T3T1,
 } from '../../support/mocks/yieldMock';
+import {
+    confirmWethUnwrap,
+    confirmWethWithdrawal,
+    wethPosition,
+} from '../../support/mocks/yieldSettlement';
 import { createTestAnnotation } from '../../support/reporters/annotations';
 
 const { wethPrime } = YIELD_VAULTS;
@@ -20,31 +22,11 @@ const WITHDRAW_AMOUNT_FORMATTED = '5.00';
 // The dashboard shows the deposited position compactly: 8 shares at pricePerShare 1.25 = 10.
 const YIELD_WETH_DEPOSITED_AMOUNT_COMPACT = '10.00';
 const YIELD_WETH_REMAINING_AMOUNT_COMPACT = '5.00';
-const YIELD_WETH_VAULT_DISPLAY_NAME = ['Trezor Steakhouse', '\n', 'ETH Prime Vault'];
-const YIELD_WETH_VAULT_DISPLAY_NAME_T3T1 = ['Trezor Steakhouse ETH', '\n', 'Prime Vault'];
 const WITHDRAW_MAX_FEE = '0.00010840280031 ETH';
 const UNWRAP_MAX_FEE = '0.00010840280031 ETH';
-const BALANCE_AFTER_WITHDRAW = '1233999891597199690000';
-const BALANCE_AFTER_UNWRAP = '1238999783194399380000';
 
 const WITHDRAW_TXID = '0x5b8e3d2a70c1f6b49e27d05a8c31f7e604b92d5c1a8f4e7b3062c9d1e5a48f07';
 const UNWRAP_TXID = '0x7d2f9b4c1a6e8305f4d2c7b9e1a35608bf6d2c40a9e8b7f5013c4e6d2a5b7f93';
-
-const buildEthAccountTokens = ({
-    wethBalance,
-    shareBalance,
-    shareTransfers = 1,
-}: {
-    wethBalance?: string;
-    shareBalance: string;
-    shareTransfers?: number;
-}) => [
-    ...ETH_MOCKED_ACCOUNT.tokens,
-    ...(wethBalance !== undefined
-        ? [{ ...YIELD_WETH_TOKEN, balance: wethBalance, transfers: 2 }]
-        : []),
-    { ...YIELD_WETH_VAULT_SHARE_TOKEN, balance: shareBalance, transfers: shareTransfers },
-];
 
 test.describe('eth yield withdrawal with unwrap', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
     test.use({
@@ -56,14 +38,7 @@ test.describe('eth yield withdrawal with unwrap', { tag: ['@webOnly', '@T3W1', '
     test.beforeEach(async ({ onboardingPage, settingsPage, blockbookMock, yieldMock }) => {
         await onboardingPage.completeOnboarding();
         await blockbookMock.start('eth');
-        blockbookMock.updateAccountState({
-            txs: 3,
-            nonce: '2',
-            transactions: [ETH_STAKE_CONFIRMED_TX, ETH_BASE_TX],
-            tokens: buildEthAccountTokens({
-                shareBalance: YIELD_WETH_VAULT_SHARE_TOKEN.balance,
-            }),
-        });
+        blockbookMock.updateAccountState(wethPosition);
         await yieldMock.start();
         await settingsPage.changeNetworks({
             enableNetworks: [
@@ -126,7 +101,7 @@ test.describe('eth yield withdrawal with unwrap', { tag: ['@webOnly', '@T3W1', '
                 await expect(yieldFlowSection.withdrawButton).toBeDisabled();
             });
 
-            await test.step(`Withdraw ${WITHDRAW_AMOUNT} WETH from the vault`, async () => {
+            const withdrawal = await test.step('Withdraw WETH from the vault', async () => {
                 await page.clock.install();
                 await yieldMock.mockWethWithdraw();
                 blockbookMock.setBroadcastTxid(WITHDRAW_TXID);
@@ -205,22 +180,15 @@ test.describe('eth yield withdrawal with unwrap', { tag: ['@webOnly', '@T3W1', '
                     AddressFormatter.format(WITHDRAW_TXID, { format: 'long', isChunked: false }),
                 );
 
-                blockbookMock.updateAccountState({
-                    txs: 4,
-                    nonce: '3',
-                    balance: BALANCE_AFTER_WITHDRAW,
-                    transactions: [
-                        { ...ETH_STAKE_CONFIRMED_TX, txid: WITHDRAW_TXID },
-                        ETH_STAKE_CONFIRMED_TX,
-                        ETH_BASE_TX,
-                    ],
-                    tokens: buildEthAccountTokens({
-                        wethBalance: '5000000000000000000',
-                        shareBalance: '4000000000000000000',
-                        shareTransfers: 2,
-                    }),
+                const withdrawalResult = confirmWethWithdrawal(blockbookMock, {
+                    txid: WITHDRAW_TXID,
+                    method: 'withdraw',
+                    shares: '4',
+                    payout: WITHDRAW_AMOUNT,
                 });
                 await page.clock.fastForward('01:00');
+
+                return withdrawalResult;
             });
 
             await test.step('Unwrap the withdrawn WETH to ETH', async () => {
@@ -313,22 +281,7 @@ test.describe('eth yield withdrawal with unwrap', { tag: ['@webOnly', '@T3W1', '
                     AddressFormatter.format(UNWRAP_TXID, { format: 'long', isChunked: false }),
                 );
 
-                blockbookMock.updateAccountState({
-                    txs: 5,
-                    nonce: '4',
-                    balance: BALANCE_AFTER_UNWRAP,
-                    transactions: [
-                        { ...ETH_STAKE_CONFIRMED_TX, txid: UNWRAP_TXID },
-                        { ...ETH_STAKE_CONFIRMED_TX, txid: WITHDRAW_TXID },
-                        ETH_STAKE_CONFIRMED_TX,
-                        ETH_BASE_TX,
-                    ],
-                    tokens: buildEthAccountTokens({
-                        wethBalance: '0',
-                        shareBalance: '4000000000000000000',
-                        shareTransfers: 2,
-                    }),
-                });
+                confirmWethUnwrap(blockbookMock, UNWRAP_TXID, withdrawal);
                 await page.clock.fastForward('01:00');
 
                 await expect(yieldFlowSection.flowCompleteHeading).toHaveTranslation(
@@ -338,7 +291,7 @@ test.describe('eth yield withdrawal with unwrap', { tag: ['@webOnly', '@T3W1', '
                     'TR_EARN_YIELD_COMPLETED',
                 );
                 await expect(yieldFlowSection.flowCompleteTransferInputAmount).toHaveText(
-                    '4 trSHWETHp',
+                    '4.00 trSHWETHp',
                 );
                 await expect(yieldFlowSection.flowCompleteTransferOutputAmount).toHaveText(
                     `${WITHDRAW_AMOUNT} ETH`,

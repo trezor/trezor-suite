@@ -1,6 +1,6 @@
 import { getCryptoId } from '@suite-common/trading';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { TestStream } from '@trezor/e2e-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { localizeNumber } from '@trezor/utils';
 
 import { expect, test } from '../../support/fixtures';
@@ -22,14 +22,14 @@ test.describe(
         test.describe.configure({ retries: 0 });
         test.setTimeout(tenMinutes);
         test.use({
-            deviceSetup: { mnemonic: 'mnemonic_academic', passphrase_protection: true },
+            deviceSetup: { mnemonic: 'mnemonic_secret', passphrase_protection: true },
         });
 
         test.beforeEach(async ({ onboardingPage, dashboardPage, walletPage, settingsPage }) => {
             await onboardingPage.completeOnboarding();
             await settingsPage.changeNetworks({ enableNetworks: [solSymbol, baseSymbol] });
             await dashboardPage.deviceSwitchingOpenButton.click();
-            await dashboardPage.addHiddenWallet(process.env.PASSPHRASE_LIVE!);
+            await dashboardPage.addHiddenWallet(process.env.E2E_TEST_PASSPHRASE_LIVE!);
 
             await walletPage.openSwapTrading({ symbol: solSymbol, atIndex: 0 });
         });

@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useSelector } from 'react-redux';
 
-import { gotoThunk } from '@suite/router';
+import { leaveTradingFlowThunk } from '@suite/trading';
 import {
     selectTradingSellActiveTrade,
     selectTradingSellIsFromRedirect,
@@ -10,18 +10,14 @@ import {
     selectTradingSellSelectedQuote,
     selectTradingSellTransactionId,
     tradingSellActions,
-    tradingThunks,
 } from '@suite-common/trading';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { requestSellTradeThunk } from '#src/actions/wallet/trading/sell/requestSellTradeThunk';
-import { useServerEnvironment } from '#src/hooks/wallet/trading/useServerEnviroment';
 
 export const useTradingSellConfirm = () => {
     const { dispatch } = useServices(injectDispatch);
-
-    useServerEnvironment();
 
     const trade = useSelector(selectTradingSellActiveTrade);
     const quotesRequest = useSelector(selectTradingSellQuotesRequest);
@@ -31,12 +27,12 @@ export const useTradingSellConfirm = () => {
     const isLoading = useSelector(selectTradingSellIsLoading);
 
     useEffect(() => {
-        dispatch(tradingThunks.loadInitialDataThunk({ activeSection: 'sell' }));
-    }, [dispatch]);
-
-    useEffect(() => {
         if (!quotesRequest) {
-            dispatch(gotoThunk({ routeName: 'wallet-trading-sell' }));
+            dispatch(
+                leaveTradingFlowThunk({
+                    fallback: { routeName: 'wallet-trading-sell' },
+                }),
+            );
         }
     }, [quotesRequest, dispatch]);
 

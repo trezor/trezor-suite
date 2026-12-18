@@ -2,13 +2,19 @@ import { useWatch } from 'react-hook-form';
 
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { useDevice } from '@suite/device';
+import { HiddenPlaceholder } from '@suite/discreet-mode';
 import { Translation } from '@suite/intl';
+import {
+    selectStakeableStakingProductDescriptorBySymbol,
+    useStakingAccess,
+} from '@suite-common/earn-staking';
 import { getTotalVotes, selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { Button, Tooltip } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { InfoIcon } from '@trezor/icons';
 
 import { useEarnDeviceStatus } from '#src/hooks/earn/useEarnDeviceStatus';
+import { useTronFirmwareUpgradeModal } from '#src/hooks/earn/useTronFirmwareUpgradeModal';
 import { useMessageSystemStaking } from '#src/hooks/suite/useMessageSystemStaking';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
@@ -28,9 +34,17 @@ export const TronVoteSubmitButton = () => {
     const { isSubmitting, pendingTxid, submitAction } = actions;
     const { control } = form.methods;
 
+    const { openFirmwareModal, firmwareModal } = useTronFirmwareUpgradeModal();
+
     const { isVotingDisabled, votingMessageContent } = useMessageSystemStaking(account.symbol);
 
-    const hasInsufficientFunds = fees.composedLevels?.normal?.type === 'error';
+    const productId = useSelector(
+        state => selectStakeableStakingProductDescriptorBySymbol(state, account.symbol)?.id ?? null,
+    );
+    const access = useStakingAccess(productId);
+    const isVoteFirmwareOutdated = access.disabled.vote?.kind === 'firmware';
+
+    const isFeeReady = fees.composedLevels?.normal?.type === 'final';
 
     const allocations = useWatch({ control, name: 'voteAllocations' });
     const parsedAllocations = parseVoteAllocations(allocations);
@@ -45,7 +59,10 @@ export const TronVoteSubmitButton = () => {
 
         if (isOverAllocated) {
             return (
-                <Translation id="TR_EARN_TRON_VOTES_EXCEED_TOTAL" values={{ total: totalVotes }} />
+                <Translation
+                    id="TR_EARN_TRON_VOTES_EXCEED_TOTAL"
+                    values={{ total: <HiddenPlaceholder value={totalVotes} /> }}
+                />
             );
         }
 
@@ -60,6 +77,12 @@ export const TronVoteSubmitButton = () => {
 
     const handleClick = () => {
         if (isVotingDisabled) {
+            return;
+        }
+
+        if (isVoteFirmwareOutdated) {
+            openFirmwareModal('TR_EARN_TRON_VOTE');
+
             return;
         }
 
@@ -81,26 +104,30 @@ export const TronVoteSubmitButton = () => {
     };
 
     return (
-        <Tooltip content={tooltipContent}>
-            <Button
-                iconLeft={tooltipContent ? InfoIcon : undefined}
-                size="large"
-                width="100%"
-                onClick={handleClick}
-                data-testid="@staking/tron-vote/continue-button"
-                isDisabled={
-                    isVotingDisabled ||
-                    !hasVotesToSubmit ||
-                    isOverAllocated ||
-                    isSubmitting ||
-                    isDeviceLocked ||
-                    hasInsufficientFunds ||
-                    !!pendingTxid
-                }
-                isLoading={isSubmitting || isDiscoveryRunning}
-            >
-                <Translation id="TR_CONTINUE" />
-            </Button>
-        </Tooltip>
+        <>
+            {firmwareModal}
+
+            <Tooltip content={tooltipContent}>
+                <Button
+                    iconLeft={tooltipContent ? InfoIcon : undefined}
+                    size="large"
+                    width="100%"
+                    onClick={handleClick}
+                    data-testid="@staking/tron-vote/continue-button"
+                    isDisabled={
+                        isVotingDisabled ||
+                        !hasVotesToSubmit ||
+                        isOverAllocated ||
+                        isSubmitting ||
+                        isDeviceLocked ||
+                        !isFeeReady ||
+                        !!pendingTxid
+                    }
+                    isLoading={isSubmitting || isDiscoveryRunning}
+                >
+                    <Translation id="TR_CONTINUE" />
+                </Button>
+            </Tooltip>
+        </>
     );
 };

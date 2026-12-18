@@ -1,11 +1,13 @@
 import { useStore } from 'react-redux';
 
 import { type TranslationFunction, useTranslation } from '@suite/intl';
+import { useMutation, useQueryClient } from '@suite-common/react-query';
 import { triggerWebDownloadFile } from '@suite-common/suite-utils';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import {
     type TradingHistoryCsvColumnLabels,
     type TradingRootStateWithDeviceAndAccounts,
+    fetchTradingHistoryCsvCatalogs,
     prepareTradingHistoryCsv,
     selectDeviceTradingTradesOrderedByDate,
 } from '@suite-common/trading';
@@ -44,27 +46,33 @@ export const useTradingHistoryExport = () => {
     const store = useStore<TradingRootStateWithDeviceAndAccounts>();
     const { dispatch } = useServices(injectDispatch);
     const { translationString } = useTranslation();
+    const queryClient = useQueryClient();
 
-    return () => {
-        try {
-            const state = store.getState();
-            const trades = selectDeviceTradingTradesOrderedByDate(state);
-            const csvContent = prepareTradingHistoryCsv(getCsvColumnLabels(translationString))(
-                state,
-                trades,
-            );
+    const exportTradeHistory = async () => {
+        const trades = selectDeviceTradingTradesOrderedByDate(store.getState());
+        const catalogs = await fetchTradingHistoryCsvCatalogs(queryClient, trades);
+        const csvContent = prepareTradingHistoryCsv(getCsvColumnLabels(translationString))(
+            trades,
+            catalogs,
+        );
 
-            triggerWebDownloadFile(
-                new Blob([csvContent], { type: CSV_MIME_TYPE }),
-                getExportedFileName(CSV_FILE_NAME, 'csv'),
-            );
-        } catch {
-            dispatch(
-                notificationsActions.addToast({
-                    type: 'error',
-                    error: translationString('TR_EXPORT_FAIL'),
-                }),
-            );
-        }
+        triggerWebDownloadFile(
+            new Blob([csvContent], { type: CSV_MIME_TYPE }),
+            getExportedFileName(CSV_FILE_NAME, 'csv'),
+        );
     };
+
+    const showExportFailedToast = () =>
+        dispatch(
+            notificationsActions.addToast({
+                type: 'error',
+                error: translationString('TR_EXPORT_FAIL'),
+            }),
+        );
+
+    return useMutation({
+        mutationFn: exportTradeHistory,
+        onError: showExportFailedToast,
+        retry: false,
+    });
 };

@@ -1,14 +1,14 @@
 import { useSelector } from 'react-redux';
 
 import {
-    type HomeAssetTableState,
+    type AssetTableState,
     selectNetworkFiatValue,
     selectNetworkName,
 } from '@suite-common/assets';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { asBaseCurrencyAmount } from '@suite-common/wallet-types';
 import { HStack, Text } from '@suite-native/atoms';
 import { BaseCurrencyAmountFormatter } from '@suite-native/formatters';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
 type PortfolioAssetNetworkHeaderProps = {
@@ -16,8 +16,8 @@ type PortfolioAssetNetworkHeaderProps = {
 };
 
 export const PortfolioAssetNetworkHeader = ({ symbol }: PortfolioAssetNetworkHeaderProps) => {
-    const name = useSelector((state: HomeAssetTableState) => selectNetworkName(state, symbol));
-    const fiatValue = useSelector((state: HomeAssetTableState) =>
+    const name = useSelector((state: AssetTableState) => selectNetworkName(state, symbol));
+    const fiatValue = useSelector((state: AssetTableState) =>
         selectNetworkFiatValue(state, symbol),
     );
 

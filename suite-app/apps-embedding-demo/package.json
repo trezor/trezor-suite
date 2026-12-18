@@ -29,6 +29,6 @@
         "@trezor/utils": "workspace:*",
         "react": "19.3.0",
         "react-redux": "9.3.1",
-        "styled-components": "^6.5.3"
+        "styled-components": "^6.6.0"
     }
 }

@@ -1,8 +1,9 @@
 import { Page } from '@playwright/test';
-import type { CryptoId } from 'invity-api';
+import type { ExchangeTrade } from 'invity-api';
 
 import { getSimulatedReceiveAmount } from '@suite-common/trading';
-import type { BackendType, NetworkSymbol } from '@suite-common/wallet-config';
+import type { BackendType } from '@suite-common/wallet-config';
+import type { NetworkSymbol } from '@trezor/network-module-types';
 
 import { TradingChainBackend, createTradingChainBackend } from './tradingChainBackend';
 import { tradeEndpoint } from '../../../fixtures/trading';
@@ -43,9 +44,9 @@ const mockProviderStatusPageHtml = (orderId: string) =>
     `<!DOCTYPE html><html><head><title>Mocked Provider Support</title></head><body><h1>Mocked Provider Support Page</h1><p>Order ID: ${orderId}</p></body></html>`;
 
 const assertPassphraseEnv = () => {
-    if (!process.env.PASSPHRASE) {
+    if (!process.env.E2E_TEST_PASSPHRASE) {
         throw new Error(
-            'PASSPHRASE not provided in env variables. Check suite/e2e/docs/e2e-playwright-suite.md.',
+            'E2E_TEST_PASSPHRASE not provided in env variables. Check suite/e2e/docs/e2e-playwright-suite.md.',
         );
     }
 };
@@ -136,14 +137,14 @@ export class TradingMock {
 
     // Amount the last captured simulation credits, derived the same way the confirm step derives
     // the amount it renders. A re-quote refetches the scan, so read this at assertion time.
-    simulatedReceiveAmount(receive: CryptoId): string {
+    simulatedReceiveAmount(quote: Pick<ExchangeTrade, 'send' | 'receive'>): string {
         if (!this.capturedTxSimulation) {
             throw new Error(
                 'No tx simulation captured - is captureTxSimulation() set up in beforeEach?',
             );
         }
 
-        const amount = getSimulatedReceiveAmount(this.capturedTxSimulation, receive);
+        const amount = getSimulatedReceiveAmount(this.capturedTxSimulation, quote);
 
         if (!amount) {
             throw new Error(

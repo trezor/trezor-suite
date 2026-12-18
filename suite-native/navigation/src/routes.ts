@@ -40,7 +40,6 @@ export enum RootStackRoutes {
     BackupFailedModal = 'BackupFailedModal',
     BootloaderMode = 'BootloaderMode',
     TradingLocationModal = 'TradingLocationModal',
-    DemoAccountQuestionnaireStack = 'DemoAccountQuestionnaireStack',
     Storybook = 'Storybook',
     PassphraseStack = 'PassphraseStack',
     StellarManageTokenStack = 'StellarManageTokenStack',
@@ -48,10 +47,11 @@ export enum RootStackRoutes {
     UnstakeFlow = 'UnstakeFlow',
     TradingStack = 'TradingStack',
     ActivityCenterStack = 'ActivityCenterStack',
+    ReferAFriendStack = 'ReferAFriendStack',
 }
 
+// TODO: Move AccountSettings to the root stack next to AccountOverview and remove this stack (https://github.com/trezor/trezor-suite/issues/35820).
 export enum AccountDetailStackRoutes {
-    AccountDetail = 'AccountDetail',
     AccountSettings = 'AccountSettings',
 }
 
@@ -236,13 +236,6 @@ export enum HomeStackRoutes {
     Home = 'Home',
 }
 
-export enum DemoAccountQuestionnaireStackRoutes {
-    Intro = 'Intro',
-    Reason = 'Reason',
-    SuiteAction = 'SuiteAction',
-    Success = 'Success',
-}
-
 export enum AccountsStackRoutes {
     Accounts = 'Accounts',
 }
@@ -341,6 +334,7 @@ export enum SettingsStackRoutes {
     TurnOffDeviceAuthenticityCheck = 'TurnOffDeviceAuthenticityCheck',
     TurnOffFirmwareAuthenticityCheck = 'TurnOffFirmwareAuthenticityCheck',
     SettingsTradingLocation = 'SettingsTradingLocation',
+    SettingsTrading = 'SettingsTrading',
 }
 
 export enum TradingStackRoutes {
@@ -370,4 +364,14 @@ export enum StellarManageTokenStackRoutes {
     ManualTokenInput = 'ManualTokenInput',
     ActivationFee = 'ActivationFee',
     DeactivationFee = 'DeactivationFee',
+}
+
+export enum ReferAFriendStackRoutes {
+    ReferAFriend = 'ReferAFriend',
+    JoinReferAFriendStack = 'JoinReferAFriendStack',
+}
+
+export enum JoinReferAFriendStackRoutes {
+    DeviceConnectionGuard = 'DeviceConnectionGuard',
+    ContinueOnTrezor = 'ContinueOnTrezor',
 }

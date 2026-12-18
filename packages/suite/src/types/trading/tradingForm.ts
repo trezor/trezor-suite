@@ -5,6 +5,7 @@ import { type UnknownAction } from '@reduxjs/toolkit';
 import type { BuyTrade, ExchangeTrade, FiatCurrencyCode } from 'invity-api';
 import { type ThunkDispatch } from 'redux-thunk';
 
+import { type AmountLimitProps, type CryptoAmountLimitProps } from '@suite/amount';
 import type { TranslationKey } from '@suite/intl';
 import { type OpenModalDep } from '@suite-common/suite-types';
 import type {
@@ -33,13 +34,12 @@ import {
     type ConfirmAddressOnDeviceThunkState,
     type WalletSettingsRootState,
 } from '@suite-common/wallet-core';
+import { type Account, type FeeInfo } from '@suite-common/wallet-types';
+import { type FeeLevel } from '@trezor/connect';
 import {
-    type Account,
-    type FeeInfo,
     type PrecomposedLevels,
     type PrecomposedLevelsCardano,
-} from '@suite-common/wallet-types';
-import { type FeeLevel } from '@trezor/connect';
+} from '@trezor/network-module-suite-common-types';
 
 import { type useTradingReceiveAddress } from '#src/hooks/wallet/trading/form/useTradingReceiveAddress';
 import {
@@ -48,11 +48,6 @@ import {
     type TradingTradeSellExchangeType,
 } from '#src/types/trading/trading';
 import { type SendContextValues } from '#src/types/wallet/sendForm';
-import { type AmountLimitProps, type CryptoAmountLimitProps } from '#src/utils/suite/validation';
-
-export interface TradingBuyFormDefaultValuesProps {
-    defaultValues: TradingBuyFormProps;
-}
 
 export type TradingBuySellFormProps = TradingBuyFormProps | TradingSellFormProps;
 export type TradingSellExchangeFormProps = TradingSellFormProps | TradingExchangeFormProps;
@@ -114,6 +109,7 @@ export interface TradingSellFormContextProps
         TradingCommonFormBuySellProps {
     type: TradingSellType;
     isComposing: boolean;
+    hasComposeFailed: boolean;
     composedLevels?: PrecomposedLevels | PrecomposedLevelsCardano;
     feeInfo: FeeInfo;
     // form - additional helpers for form
@@ -151,6 +147,7 @@ export interface TradingExchangeFormContextProps
 
     amountLimits?: CryptoAmountLimitProps;
     isComposing: boolean;
+    hasComposeFailed: boolean;
     composedLevels?: PrecomposedLevels | PrecomposedLevelsCardano;
     receiveAccount?: Account;
     verifiedAddress: TradingVerifiedAddress;
@@ -242,6 +239,7 @@ export interface TradingUseComposeTransactionStateProps {
 
 export interface TradingUseComposeTransactionReturnProps extends TradingUseComposeTransactionStateProps {
     isComposing: boolean;
+    hasComposeFailed: boolean;
     composedLevels: PrecomposedLevels | PrecomposedLevelsCardano | undefined;
     feeInfo: FeeInfo;
     changeFeeLevel: (level: FeeLevel['label']) => void;
@@ -274,5 +272,4 @@ export interface TradingSelectedOfferInfoProps extends TradingOfferCommonProps {
     receiveAddress?: string;
     receiveExtraField?: string;
     networkFee?: ReactNode;
-    bankAccount?: ReactNode;
 }

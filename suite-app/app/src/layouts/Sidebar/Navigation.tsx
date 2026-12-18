@@ -8,33 +8,24 @@ import {
     selectIsNewContentIndicatorVisible,
 } from '@suite/flags';
 import { selectIsRegionRestricted } from '@suite/regions';
-import { type Route, isTradingRoute, selectRouteName } from '@suite/router';
+import { type Route, isTradingRoute, selectRouteName, suiteRoutes } from '@suite/router';
 import { selectIsAppsEmbeddingAvailable } from '@suite-app/apps-embedding-demo';
 import { selectHasBitcoinOnlyFirmware } from '@suite-common/device';
-import { ExperimentId, useIsExperimentVariantActive } from '@suite-common/message-system';
 import { selectHasUnseenTransactionNotifications } from '@suite-common/toast-notifications';
 import { Column } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { AppWindowIcon, BellIcon, HouseIcon, PiggyBankIcon, RepeatIcon } from '@trezor/icons';
 import { injectDispatch } from '@trezor/redux-utils';
-import { useResponsiveContext } from '@trezor/suite';
+import { useIsAssetFirstHome, useResponsiveContext } from '@trezor/suite';
 
 import { NavigationItem, type NavigationItemProps } from './NavigationItem';
 
-const EARN_ROUTES: Route['name'][] = [
-    'suite-earn',
-    'earn-yield-deposit',
-    'earn-yield-withdraw',
-    'earn-yield-claim',
-    'earn-yield-unwrap',
-    'earn-yield-wrap',
-    'earn-tron',
-    'earn-tron-stake',
-    'earn-tron-vote',
-    'earn-tron-unstake',
-    'earn-tron-withdraw',
-    'earn-tron-claim',
-];
+// Every page of Earn keeps the item highlighted, whichever of its apps the page belongs to.
+const EARN_APPS: readonly Route['app'][] = ['earn', 'earn-yield', 'earn-staking'];
+
+const EARN_ROUTES: Route['name'][] = suiteRoutes
+    .filter(({ app }) => EARN_APPS.includes(app))
+    .map(({ name }) => name);
 
 const SWAP_ROUTES: Route['name'][] = [
     'wallet-trading-exchange',
@@ -55,10 +46,7 @@ export const Navigation = ({ children }: NavigationProps) => {
 
     const startRoute: Route['name'] = 'suite-index';
 
-    const isHomeTableActive = useIsExperimentVariantActive({
-        experimentId: ExperimentId.assetFirstHomeTable,
-        variant: 'B',
-    });
+    const isHomeTableActive = useIsAssetFirstHome();
     const isBtcOnly = useSelector(selectHasBitcoinOnlyFirmware);
     const isRegionRestricted = useSelector(selectIsRegionRestricted);
     const isAppsEmbeddingAvailable = useSelector(selectIsAppsEmbeddingAvailable);

@@ -9,7 +9,6 @@ import {
     REQUEST_RETRY_BASE_DELAY_MS,
     REQUEST_RETRY_MAX_DELAY_MS,
     REQUEST_TIMEOUT_MS,
-    STELLAR_EXPERT_URL,
     STELLAR_HORIZON_URL,
 } from '../constants';
 
@@ -25,8 +24,8 @@ const lastRequestAt = new Map<string, number>();
 
 /**
  * Keep a gap between requests to one host. The definitions are built by walking tens of thousands
- * of coins in sequence, which is fast enough to exhaust the rate limit of an API such as
- * StellarExpert within a few seconds.
+ * of coins in sequence, which is fast enough to exhaust the rate limit of an API such as Horizon
+ * within a few seconds.
  */
 const paceRequestsPerHost: NonNullable<ApiClientOptions['onRequest']> = async ({ url }) => {
     const { host } = new URL(url);
@@ -116,8 +115,6 @@ export const getCoinGeckoHeaders = () => {
 
     return { 'x-cg-pro-api-key': apiKey };
 };
-
-export const stellarExpertApi = createApiClient({ baseUrl: STELLAR_EXPERT_URL });
 
 export const stellarHorizonApi = createApiClient({ baseUrl: STELLAR_HORIZON_URL });
 

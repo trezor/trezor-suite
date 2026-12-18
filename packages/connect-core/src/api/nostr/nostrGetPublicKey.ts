@@ -22,18 +22,11 @@ export default class NostrGetPublicKey extends AbstractMethod<
 
         const params = {
             address_n: validatePath(payload.path),
+            show_display: payload.showOnTrezor,
         };
 
         super(message, params);
         this.requiredFirmwareCoins = [getMiscNetwork('nostr')];
-    }
-
-    get requiredPermissions() {
-        return this.coinPerms('read_xpub', this.requiredFirmwareCoins);
-    }
-
-    get info() {
-        return 'Export Nostr public key';
     }
 
     async run() {

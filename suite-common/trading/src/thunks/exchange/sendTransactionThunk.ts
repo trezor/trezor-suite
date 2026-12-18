@@ -5,15 +5,17 @@ import { createThunk } from '@trezor/redux-utils';
 
 import { tradingThunks } from '../common';
 import {
+    type SendDexTransactionThunkDeps,
     type SendDexTransactionThunkProps,
+    type SendDexTransactionThunkState,
     sendDexTransactionThunk,
 } from './sendDexTransactionThunk';
 import { TRADING_EXCHANGE_THUNK_PREFIX } from '../../constants';
+import { getCachedTradingExchangeProviders } from '../../queries/catalogs/useTradingExchangeCatalogQuery';
 import { tradingExchangeActions } from '../../reducers/exchangeReducer';
 import { type TradingRootState, tradingActions } from '../../reducers/tradingCommonReducer';
 import {
     selectTradingExchangeAccountKey,
-    selectTradingExchangeProviders,
     selectTradingExchangeReceiveAccountKey,
     selectTradingExchangeSelectedQuote,
 } from '../../selectors/tradingSelectors';
@@ -22,6 +24,7 @@ import { type TradingError } from '../../types';
 import { getTradingFormState } from '../../utils';
 import { toSendTransactionTradingError } from '../../utils/tradingErrorUtils';
 import { buildRecomposeInputsFromTrade } from '../common/buildRecomposeInputsFromTrade';
+import { type RecomposeAndSignTxThunkState } from '../common/recomposeAndSignTxThunk';
 
 export type SendTransactionThunkProps = {
     trade: ExchangeTrade | undefined;
@@ -30,7 +33,11 @@ export type SendTransactionThunkProps = {
     isSlip24Active?: boolean;
 } & SendDexTransactionThunkProps;
 
-export type SendTransactionThunkState = TradingRootState;
+export type SendTransactionThunkState = TradingRootState &
+    SendDexTransactionThunkState &
+    RecomposeAndSignTxThunkState;
+
+export type SendTransactionThunkDeps = SendDexTransactionThunkDeps;
 
 export const sendTransactionThunk = createThunk<
     undefined,
@@ -38,6 +45,7 @@ export const sendTransactionThunk = createThunk<
     {
         rejectValue: TradingError;
         state: SendTransactionThunkState;
+        extra: SendTransactionThunkDeps;
     }
 >(
     `${TRADING_EXCHANGE_THUNK_PREFIX}/sendTransaction`,
@@ -55,13 +63,13 @@ export const sendTransactionThunk = createThunk<
             triggerAnalyticsTradeConfirmation,
             signAndPushSendFormTransaction,
         },
-        { dispatch, getState, rejectWithValue },
+        { dispatch, getState, rejectWithValue, extra },
     ) => {
         const selectedQuote = selectTradingExchangeSelectedQuote(getState());
         const sendAccountKey = selectTradingExchangeAccountKey(getState());
         const receiveAccountKey = selectTradingExchangeReceiveAccountKey(getState());
         const selectedTrade = trade ?? selectedQuote;
-        const providers = selectTradingExchangeProviders(getState());
+        const providers = getCachedTradingExchangeProviders(extra.services.queryClient);
         const apiKey = tradeApi.getCurrentApiKey();
         // sendAddress may be set by useTradingWatchTrade hook to the trade object
         const sendAddress = selectedTrade?.sendAddress;

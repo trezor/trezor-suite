@@ -1,6 +1,5 @@
 import { createAction } from '@reduxjs/toolkit';
 
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import {
     type AddressDisplayOptions,
     type HomeAssetsTableGrouping,
@@ -8,6 +7,7 @@ import {
 } from '@suite-common/wallet-types';
 import type { BaseCurrencyCode } from '@trezor/blockchain-link-types';
 import { type PROTO } from '@trezor/connect';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { WALLET_SETTINGS } from './walletSettingsConstants';
 

@@ -1,7 +1,7 @@
 import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type TextProps } from '@suite-native/atoms';
 import { TokenName } from '@suite-native/tokens';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { NativeTokenName } from './NativeTokenName';
 

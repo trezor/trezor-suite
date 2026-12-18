@@ -1,8 +1,9 @@
 import { getNativeAssetIconSymbol } from '@suite-common/icons';
-import { type NetworkSymbol, getRepresentativeAssets } from '@suite-common/wallet-config';
+import { getRepresentativeAssets } from '@suite-common/wallet-config';
 import { Box, Text } from '@suite-native/atoms';
 import { TokenIcon } from '@suite-native/icons';
 import { Translation } from '@suite-native/intl';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
 export type CryptoIconSetProps = {

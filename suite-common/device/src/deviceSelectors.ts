@@ -21,7 +21,7 @@ import {
     getSortedDevicesWithoutInstances,
     getStatus,
 } from '@suite-common/suite-utils';
-import { type Device, type DeviceState, type StaticSessionId } from '@trezor/connect';
+import { type DeviceState, type DeviceUniquePath, type StaticSessionId } from '@trezor/connect';
 import {
     DeviceModelInternal,
     type WalletDescriptor,
@@ -40,13 +40,17 @@ import {
     PORTFOLIO_TRACKER_DEVICE_ID,
 } from './deviceConstants';
 import { type DeviceRootState } from './deviceReducer';
-import { isTrezorDeviceWithState } from './deviceUtils';
+import {
+    getDeviceLabelOrName,
+    getHasPassphraseEntryCapability,
+    isTrezorDeviceWithState,
+} from './deviceUtils';
 
 const createMemoizedSelector = createWeakMapSelector.withTypes<DeviceRootState>();
 
 export const selectDevices = (state: DeviceRootState) => state.device?.devices;
 
-export const selectDevicesCount = (state: DeviceRootState) => state.device?.devices?.length;
+export const selectDevicesCount = (state: DeviceRootState) => selectDevices(state)?.length;
 
 export const selectSelectedDevice = (state: DeviceRootState) => state.device.selectedDevice;
 
@@ -161,18 +165,15 @@ export const selectSupportedDeviceLanguages = createMemoizedSelector(
     },
 );
 
-export const selectDeviceButtonRequestsByPath = (state: DeviceRootState) =>
-    state.device.buttonRequestsByPath;
-
-// Only the selected device's requests are shown; requests of other devices stay stored.
-export const selectDeviceButtonRequests = createMemoizedSelector(
-    [selectSelectedDevice, selectDeviceButtonRequestsByPath],
-    (device, buttonRequestsByPath) =>
-        returnStableArrayIfEmpty(device?.path ? buttonRequestsByPath[device.path] : undefined),
-);
+// A button request belongs to a physical device, which all of its wallets share by path. There is
+// no selected device fallback, so each flow names the device it runs on.
+export const selectDeviceButtonRequestsByPath = (
+    state: DeviceRootState,
+    path: DeviceUniquePath | undefined,
+) => returnStableArrayIfEmpty(path ? state.device.buttonRequestsByPath[path] : undefined);
 
 export const selectDeviceButtonRequestsCodes = createMemoizedSelector(
-    [selectDeviceButtonRequests],
+    [selectDeviceButtonRequestsByPath],
     buttonRequests =>
         pipe(
             buttonRequests.map(r => r.code),
@@ -287,9 +288,14 @@ export const selectDeviceUnavailableCapabilities = createMemoizedSelector(
     device => device?.unavailableCapabilities,
 );
 
+export const selectIsDeviceEntropyCheckSupported = createMemoizedSelector(
+    [selectDeviceUnavailableCapabilities],
+    unavailableCapabilities => !!unavailableCapabilities && !unavailableCapabilities.entropyCheck,
+);
+
 export const selectHasDevicePassphraseEntryCapability = createMemoizedSelector(
-    [selectDeviceCapabilities],
-    capabilities => !!capabilities?.includes('Capability_PassphraseEntry'),
+    [selectSelectedDevice],
+    getHasPassphraseEntryCapability,
 );
 
 export const selectDeviceStatus = createMemoizedSelector(
@@ -305,28 +311,6 @@ export const selectIsDeviceThpLocked = createMemoizedSelector(
 export const selectDeviceById = createMemoizedSelector(
     [state => state.device.devices, (_state, deviceId: TrezorDevice['id']) => deviceId],
     (devices, deviceId) => devices.find(device => device.id === deviceId),
-);
-
-/**
- * Selects a discovered standard wallet session, or null if it doesn't exist / exists without `staticSessionId`.
- */
-export const selectStandardWalletByDeviceId = createMemoizedSelector(
-    [selectDevices, (_state, deviceId: string | undefined) => deviceId],
-    (devices, deviceId): TrezorDeviceWithState | null =>
-        devices.find(
-            (instance): instance is TrezorDeviceWithState =>
-                instance.id === deviceId &&
-                instance.useEmptyPassphrase === true &&
-                isTrezorDeviceWithState(instance),
-        ) ?? null,
-);
-
-export const selectStandardWalletDescriptorByDeviceId = createMemoizedSelector(
-    [selectStandardWalletByDeviceId],
-    (standardWallet): WalletDescriptor | null =>
-        standardWallet === null
-            ? null
-            : parseStaticSessionId(standardWallet.state.staticSessionId).walletDescriptor,
 );
 
 export const selectIsFirmwareAuthenticityCheckDismissed = createMemoizedSelector(
@@ -371,22 +355,62 @@ export const selectDeviceName = createMemoizedSelector(
 );
 
 export const selectDeviceLabelOrNameById = createMemoizedSelector(
-    [state => state.device.devices, (_state, id: TrezorDevice['id']) => id],
-    (devices, id) => {
-        const device = devices.find(d => d.id === id);
-
-        return device?.features?.label || device?.name || '';
-    },
+    [selectDeviceById],
+    getDeviceLabelOrName,
 );
 
 export const selectSelectedDeviceLabelOrName = createMemoizedSelector(
     [selectSelectedDevice],
-    selectedDevice => selectedDevice?.features?.label || selectedDevice?.name || '',
+    getDeviceLabelOrName,
 );
 
 export const selectDeviceId = createMemoizedSelector(
     [selectSelectedDevice],
     selectedDevice => selectedDevice?.id ?? null,
+);
+
+const findStandardWallet = (
+    devices: TrezorDevice[],
+    deviceId: TrezorDevice['id'],
+): TrezorDeviceWithState | null =>
+    devices.find(
+        (instance): instance is TrezorDeviceWithState =>
+            instance.id === deviceId &&
+            instance.useEmptyPassphrase === true &&
+            isTrezorDeviceWithState(instance),
+    ) ?? null;
+
+const getStandardWalletDescriptor = (
+    standardWallet: TrezorDeviceWithState | null,
+): WalletDescriptor | null =>
+    standardWallet === null
+        ? null
+        : parseStaticSessionId(standardWallet.state.staticSessionId).walletDescriptor;
+
+/**
+ * Selects a discovered standard wallet session. Returns null if it doesn't exist, or exists without state.
+ */
+export const selectStandardWalletByDeviceId = createMemoizedSelector(
+    [selectDevices, (_state, deviceId: string | undefined) => deviceId],
+    findStandardWallet,
+);
+
+/**
+ * Selects a discovered standard wallet session of currently selected device. Returns null if it doesn't exist, or exists without state.
+ */
+export const selectStandardWallet = createMemoizedSelector(
+    [selectDevices, selectDeviceId],
+    findStandardWallet,
+);
+
+export const selectStandardWalletDescriptorByDeviceId = createMemoizedSelector(
+    [selectStandardWalletByDeviceId],
+    getStandardWalletDescriptor,
+);
+
+export const selectStandardWalletDescriptor = createMemoizedSelector(
+    [selectStandardWallet],
+    getStandardWalletDescriptor,
 );
 
 export const selectDeviceModelById = createMemoizedSelector(
@@ -432,19 +456,6 @@ export const selectPhysicalDeviceWallets = createMemoizedSelector([selectDevices
         A.filter(device => device.id !== PORTFOLIO_TRACKER_DEVICE_ID),
         returnStableArrayIfEmpty,
     ),
-);
-
-export const selectHasSetUpTrezorWallet = createMemoizedSelector(
-    [selectPhysicalDeviceWallets],
-    devices =>
-        devices.some(
-            device =>
-                !!device.state &&
-                getIsDeviceInitialized({
-                    deviceMode: device.mode,
-                    deviceFeatures: device.features,
-                }),
-        ),
 );
 
 export const selectIsNoPhysicalDeviceConnected = createMemoizedSelector(
@@ -557,22 +568,26 @@ export const selectHasBitcoinOnlyFirmware = createMemoizedSelector([selectSelect
     hasBitcoinOnlyFirmware(device),
 );
 
-export const selectShouldOfferUpdateFirmware = createMemoizedSelector(
+/**
+ * Whether a newer firmware release exists and this version of Suite native supports it, regardless of its staged rollout.
+ */
+export const selectIsFirmwareUpdateAvailableInSuiteNative = createMemoizedSelector(
     [selectFirmwareReleaseConfig],
     firmwareReleaseConfig => {
         if (!firmwareReleaseConfig) return false;
-        const { releaseConditions } = firmwareReleaseConfig;
-        const { environment } = releaseConditions;
+        const { environment } = firmwareReleaseConfig.releaseConditions;
         const isValidSuiteNativeVersion = environment?.min_suite_native_version
             ? versionUtils.isNewerOrEqual(getSuiteVersion(), environment?.min_suite_native_version)
             : false;
 
-        return (
-            firmwareReleaseConfig?.isNewer &&
-            isValidSuiteNativeVersion &&
-            releaseConditions.shouldBeOffered
-        );
+        return firmwareReleaseConfig.isNewer && isValidSuiteNativeVersion;
     },
+);
+
+export const selectShouldOfferUpdateFirmware = createMemoizedSelector(
+    [selectIsFirmwareUpdateAvailableInSuiteNative, selectFirmwareReleaseConfig],
+    (isFirmwareUpdateAvailable, firmwareReleaseConfig) =>
+        isFirmwareUpdateAvailable && !!firmwareReleaseConfig?.releaseConditions.shouldBeOffered,
 );
 
 export const selectDeviceUpdateFirmwareVersion = (state: DeviceRootState) => {
@@ -612,11 +627,6 @@ export const selectDeviceDefaultBackupType = createMemoizedSelector(
 
         return deviceModel ? defaultBackupTypeMap[deviceModel] : 'shamir-single';
     },
-);
-
-export const selectIsSameOrNewDevice = createMemoizedSelector(
-    [selectSelectedDevice, (_state, device: Device | TrezorDevice | undefined) => device],
-    (selectedDevice, device) => selectedDevice === undefined || device?.id === selectedDevice.id,
 );
 
 export const selectDeviceFirmwareRevision = createMemoizedSelector([selectSelectedDevice], device =>

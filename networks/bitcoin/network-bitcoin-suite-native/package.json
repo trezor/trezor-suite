@@ -8,13 +8,53 @@
     "scripts": {
         "depcheck": "yarn g:depcheck",
         "lint:js": "yarn g:eslint '**/*.{ts,tsx,js}'",
-        "type-check": "yarn g:tsc --build"
+        "type-check": "yarn g:tsc --build",
+        "test:unit": "yarn g:jest:native"
     },
     "exports": {
         ".": "./src/index.ts"
     },
     "dependencies": {
+        "@hookform/resolvers": "^5.9.2",
+        "@react-navigation/native": "7.1.31",
+        "@shopify/flash-list": "2.3.2",
+        "@suite-common/formatters": "workspace:*",
+        "@suite-common/sign-verify": "workspace:*",
+        "@suite-common/suite-sync": "workspace:*",
+        "@suite-common/transaction-search": "workspace:*",
+        "@suite-common/wallet-core": "workspace:*",
+        "@suite-common/wallet-types": "workspace:*",
+        "@suite-common/wallet-utils": "workspace:*",
+        "@suite-native/address": "workspace:*",
+        "@suite-native/alerts": "workspace:*",
+        "@suite-native/atoms": "workspace:*",
+        "@suite-native/formatters": "workspace:*",
+        "@suite-native/intl": "workspace:*",
+        "@suite-native/labeling": "workspace:*",
+        "@suite-native/navigation": "workspace:*",
+        "@suite-native/sign-verify": "workspace:*",
+        "@suite-native/transactions": "workspace:*",
+        "@trezor/blockchain-link-types": "workspace:*",
+        "@trezor/dependency-injection": "workspace:*",
+        "@trezor/device-utils": "workspace:*",
         "@trezor/network-bitcoin-suite-common": "workspace:*",
-        "@trezor/network-module-suite-native-types": "workspace:*"
+        "@trezor/network-bitcoin-types": "workspace:*",
+        "@trezor/network-module-suite-common-types": "workspace:*",
+        "@trezor/network-module-suite-native-types": "workspace:*",
+        "@trezor/network-module-types": "workspace:*",
+        "@trezor/redux-utils": "workspace:*",
+        "@trezor/styles-native": "workspace:*",
+        "@trezor/utils": "workspace:*",
+        "@trezor/zod": "workspace:*",
+        "react": "19.3.0",
+        "react-hook-form": "^7.91.0",
+        "react-native": "0.88.1",
+        "react-native-reanimated": "4.7.1",
+        "react-redux": "9.3.1"
+    },
+    "devDependencies": {
+        "@suite-native/test-utils": "workspace:*",
+        "@suite-native/test-utils-store": "workspace:*",
+        "@types/react": "19.3.0"
     }
 }

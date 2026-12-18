@@ -50,6 +50,10 @@ const fixtures: [DesktopUpdateReducerAction, Partial<DesktopUpdateState>][] = [
         desktopUpdateActions.notAvailable(createUpdateInfo('b')),
         { state: UpdateState.NotAvailable, latest: createUpdateInfo('b') },
     ],
+    [
+        desktopUpdateActions.notSupported(createUpdateInfo('d')),
+        { state: UpdateState.NotSupported, latest: createUpdateInfo('d') },
+    ],
     [desktopUpdateActions.download(), { state: UpdateState.Downloading }],
     [desktopUpdateActions.downloading({ percent: 42 }), { progress: { percent: 42 } }],
     [

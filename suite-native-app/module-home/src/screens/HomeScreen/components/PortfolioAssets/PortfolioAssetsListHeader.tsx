@@ -1,3 +1,5 @@
+import { AccountsRediscoveryNeededWarning } from '@suite-native/discovery';
+
 import { PortfolioAssetsHeader } from './PortfolioAssetsHeader';
 import { PortfolioAssetsNewBanner } from './PortfolioAssetsNewBanner';
 import { PortfolioAssetsSectionHeader } from './PortfolioAssetsSectionHeader';
@@ -14,6 +16,7 @@ export const PortfolioAssetsListHeader = ({
     <>
         <PortfolioAssetsHeader />
         <PortfolioAssetsSectionHeader onViewOptionsPress={onViewOptionsPress} />
+        <AccountsRediscoveryNeededWarning marginBottom="sp16" />
         {isNewBannerVisible && <PortfolioAssetsNewBanner />}
     </>
 );

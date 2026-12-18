@@ -6,8 +6,8 @@ import { type YieldDtoV2 } from '@suite-common/earn-stablecoin-api';
 import {
     type YieldFlowType,
     type YieldPendingTransactionState,
-    type YieldWithdrawFlowType,
-    isYieldWithdrawFlow,
+    type YieldWithdrawOperation,
+    isYieldActionForFlow,
     selectYieldSession,
     useYieldPendingTxStatus,
     yieldActions,
@@ -29,7 +29,7 @@ type ResolutionEventType =
       }
     | {
           type: 'withdraw';
-          operation: YieldWithdrawFlowType;
+          operation: YieldWithdrawOperation;
           successType: 'unwrap-success' | 'success';
       }
     | { type: 'claim'; successType: 'success' };
@@ -37,6 +37,7 @@ type ResolutionEventType =
 const getResolutionEventType = (
     pendingTxType: YieldPendingTransactionState['type'],
     flowType: YieldFlowType,
+    withdrawOperation: YieldWithdrawOperation,
 ): ResolutionEventType | null => {
     switch (pendingTxType) {
         case 'approve':
@@ -46,16 +47,19 @@ const getResolutionEventType = (
         case 'deposit':
             return { type: 'deposit', successType: 'success' };
         case 'withdraw':
-            return { type: 'withdraw', operation: 'withdraw', successType: 'success' };
         case 'redeem':
-            return { type: 'withdraw', operation: 'redeem', successType: 'success' };
+            return { type: 'withdraw', operation: pendingTxType, successType: 'success' };
         case 'claim':
             return flowType === 'claim' ? { type: 'claim', successType: 'success' } : null;
         case 'wrap':
             return flowType === 'deposit' ? { type: 'deposit', successType: 'wrap-success' } : null;
         case 'unwrap':
-            return isYieldWithdrawFlow(flowType)
-                ? { type: 'withdraw', operation: flowType, successType: 'unwrap-success' }
+            return flowType === 'withdraw'
+                ? {
+                      type: 'withdraw',
+                      operation: withdrawOperation,
+                      successType: 'unwrap-success',
+                  }
                 : null;
         default:
             return null;
@@ -197,14 +201,16 @@ export const useYieldPendingTransactionTracking = ({
         injectDispatch,
         injectGetState,
     );
-    const pendingTransaction = useSelector(
-        state => selectYieldSession(state, flowType, flowKey).action.pendingTransaction,
-    );
-    const pendingTxStatus = useYieldPendingTxStatus({
+    const {
+        action: { pendingTransaction },
+        withdrawOperation,
+    } = useSelector(state => selectYieldSession(state, flowType, flowKey));
+    const { status: pendingTxStatus, confirmedReceiptAmount } = useYieldPendingTxStatus({
         account,
         flowType,
         flowKey,
         pendingTransaction,
+        receiptToken: vault?.outputToken,
     });
 
     const isCurrentlyPending = pendingTxStatus === 'pending';
@@ -224,6 +230,7 @@ export const useYieldPendingTransactionTracking = ({
         isCurrentlyPending,
         pendingTransaction,
         flowType,
+        withdrawOperation,
         vault,
         networkSymbol: account.symbol,
     });
@@ -248,7 +255,11 @@ export const useYieldPendingTransactionTracking = ({
             reportedClaimTransactions.set(analytics, reported);
         }
 
-        const resolution = getResolutionEventType(pendingTransaction.type, flowType);
+        const resolution = getResolutionEventType(
+            pendingTransaction.type,
+            flowType,
+            withdrawOperation,
+        );
         const durationMs = getPendingDurationMs(pendingTransaction, pendingStartRef.current);
         const context: ReportContext = {
             networkSymbol: account.symbol,
@@ -306,13 +317,16 @@ export const useYieldPendingTransactionTracking = ({
             return;
         }
 
-        if (pendingTransaction.type === flowType) {
+        if (isYieldActionForFlow(pendingTransaction.type, flowType)) {
             const completeAction = () => {
                 dispatch(
                     yieldActions.completeAction({
                         flowType,
                         flowKey,
                         amount: pendingTransaction.amount,
+                        ...(confirmedReceiptAmount !== null && {
+                            receiptAmount: confirmedReceiptAmount,
+                        }),
                     }),
                 );
             };
@@ -348,12 +362,14 @@ export const useYieldPendingTransactionTracking = ({
         flowType,
         pendingTransaction,
         pendingTxStatus,
+        confirmedReceiptAmount,
         dispatch,
         analytics,
         account.symbol,
         vault,
         waitForMerklToResolveClaim,
         getState,
+        withdrawOperation,
     ]);
 
     // Emit `leftPending` if the component unmounts while a tx is still unresolved.
@@ -365,6 +381,7 @@ export const useYieldPendingTransactionTracking = ({
             const resolution = getResolutionEventType(
                 snapshot.pendingTransaction.type,
                 snapshot.flowType,
+                snapshot.withdrawOperation,
             );
             if (!resolution) return;
 

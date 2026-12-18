@@ -9,6 +9,7 @@ import {
     forwardRef,
     isValidElement,
     useContext,
+    useEffect,
     useMemo,
     useRef,
     useState,
@@ -161,12 +162,25 @@ export const TooltipContext = createContext<ContextType | null>(null);
 export const useTooltipState = (): ContextType =>
     useContext(TooltipContext) ?? throwError('Tooltip components must be wrapped in <Tooltip />');
 
-type TooltipFloatingUiProps = { children: ReactNode } & TooltipOptions;
+type TooltipFloatingUiProps = TooltipOptions & {
+    children: ReactNode;
+    onVisibilityChange?: (open: boolean) => void;
+};
 
-export const TooltipFloatingUi = ({ children, ...options }: TooltipFloatingUiProps) => {
+export const TooltipFloatingUi = ({
+    children,
+    onVisibilityChange,
+    ...options
+}: TooltipFloatingUiProps) => {
     // This can accept any props as options, e.g. `placement`,
     // or other positioning options.
     const tooltip = useTooltip(options);
+    useEffect(() => {
+        if (!tooltip.open || !onVisibilityChange) return;
+        onVisibilityChange(true);
+
+        return () => onVisibilityChange(false);
+    }, [tooltip.open, onVisibilityChange]);
 
     return <TooltipContext.Provider value={tooltip}>{children}</TooltipContext.Provider>;
 };

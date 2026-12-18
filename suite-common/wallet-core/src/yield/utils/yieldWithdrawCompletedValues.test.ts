@@ -1,4 +1,4 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { type YieldFlowDisplayToken, type YieldFlowToken } from '../yieldTypes';
 import { getYieldWithdrawCompletedValues } from './yieldWithdrawCompletedValues';
@@ -34,73 +34,65 @@ const base = {
     token,
     receiptToken,
     pricePerShareState,
-} satisfies Omit<Params, 'flowType' | 'completedAmount' | 'unwrappedAmount'>;
+} satisfies Omit<Params, 'operation' | 'completedAmount' | 'unwrappedAmount'>;
 
 describe('getYieldWithdrawCompletedValues', () => {
-    it('redeem without unwrap: sends the trSHETHp shares entered, receives WETH', () => {
-        const { input, output } = getYieldWithdrawCompletedValues({
+    it('preserves the requested WETH amount when the share price is unavailable', () => {
+        const result = getYieldWithdrawCompletedValues({
             ...base,
-            flowType: 'redeem',
-            completedAmount: '2', // shares
+            operation: 'withdraw',
+            completedAmount: '2.1',
+            pricePerShareState: undefined,
             unwrappedAmount: null,
         });
 
-        expect(input).toEqual({ token: receiptToken, amount: '2' });
-        expect(output).toEqual({ token, amount: '2.1' }); // 2 shares * 1.05
-    });
-
-    it('redeem with unwrap: sends the trSHETHp shares, receives native ETH', () => {
-        const { input, output } = getYieldWithdrawCompletedValues({
-            ...base,
-            flowType: 'redeem',
-            completedAmount: '2', // shares
-            unwrappedAmount: '2.1', // ETH received after unwrap
+        expect(result).toEqual({
+            input: { token: receiptToken, amount: '2.1' },
+            output: { token, amount: '2.1' },
         });
-
-        expect(input).toEqual({ token: receiptToken, amount: '2' });
-        expect(output.token.symbol).toBe('ETH');
-        expect(output.amount).toBe('2.1');
     });
 
-    it('withdraw (asset unit) without unwrap: derives the trSHETHp shares sent, receives WETH', () => {
-        const { input, output } = getYieldWithdrawCompletedValues({
-            ...base,
-            flowType: 'withdraw',
-            completedAmount: '2.1', // WETH
-            unwrappedAmount: null,
-        });
-
-        // 2.1 WETH / 1.05 = 2 trSHETHp shares burned.
-        expect(input).toEqual({ token: receiptToken, amount: '2' });
-        expect(output).toEqual({ token, amount: '2.1' });
-    });
-
-    it('withdraw (asset unit) with unwrap: derives the trSHETHp shares sent, receives native ETH', () => {
-        const { input, output } = getYieldWithdrawCompletedValues({
-            ...base,
-            flowType: 'withdraw',
-            completedAmount: '2.1', // WETH
-            unwrappedAmount: '2.1', // ETH received after unwrap
-        });
-
-        expect(input).toEqual({ token: receiptToken, amount: '2' });
-        expect(output.token.symbol).toBe('ETH');
-        expect(output.amount).toBe('2.1');
-    });
-
-    it.each(['redeem', 'withdraw'] as const)(
-        '%s without a known price per share: falls back to the completed amount for both legs',
-        flowType => {
-            const { input, output } = getYieldWithdrawCompletedValues({
+    it.each([
+        { operation: 'redeem', completedAmount: '2' },
+        { operation: 'withdraw', completedAmount: '2.1' },
+    ] as const)(
+        'shows receipt shares sent and WETH received for $operation',
+        ({ operation, completedAmount }) => {
+            const result = getYieldWithdrawCompletedValues({
                 ...base,
-                pricePerShareState: undefined,
-                flowType,
-                completedAmount: '2.1',
+                operation,
+                completedAmount,
                 unwrappedAmount: null,
             });
 
-            expect(input).toEqual({ token: receiptToken, amount: '2.1' });
-            expect(output).toEqual({ token, amount: '2.1' });
+            expect(result).toEqual({
+                input: { token: receiptToken, amount: '2' },
+                output: { token, amount: '2.1' },
+            });
+        },
+    );
+
+    it.each([
+        { operation: 'redeem', completedAmount: '2', price: undefined },
+        { operation: 'withdraw', completedAmount: '2.1', price: pricePerShareState },
+    ] as const)(
+        'shows the actual unwrapped ETH after $operation',
+        ({ operation, completedAmount, price }) => {
+            const result = getYieldWithdrawCompletedValues({
+                ...base,
+                operation,
+                completedAmount,
+                pricePerShareState: price,
+                unwrappedAmount: '2.08',
+            });
+
+            expect(result).toEqual({
+                input: { token: receiptToken, amount: '2' },
+                output: {
+                    token: { networkSymbol: ethSymbol, symbol: 'ETH', decimals: 18 },
+                    amount: '2.08',
+                },
+            });
         },
     );
 });

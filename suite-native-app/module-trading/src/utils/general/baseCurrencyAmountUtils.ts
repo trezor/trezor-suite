@@ -1,9 +1,9 @@
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import {
     parseBaseCurrencyToFormattedCrypto,
     parseCryptoToFormattedBaseCurrency,
 } from '@suite-common/wallet-utils';
 import { type BaseCurrencyCode } from '@trezor/blockchain-link-types';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
 type GetBaseCurrencyAmountFromCryptoParams = {

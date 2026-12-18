@@ -1,14 +1,20 @@
 import { type NetworkModuleRepositoryDep } from '@suite-common/networks';
 import { mockNetworkIcon, mockNetworkModuleRepository } from '@suite-common/networks/mocks';
+import { type QueryClient } from '@suite-common/react-query';
+import { mockTradingQueryClient } from '@suite-common/trading/mocks';
 import { type NativeAnalyticsDep } from '@suite-native/analytics';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
 import { getTranslation } from '@suite-native/intl';
 import { act, screen, userEvent } from '@suite-native/test-utils-store';
+import { getInfoCatalog, getSellCatalog } from '@suite-native/trading-fixtures';
+import { createDeferred } from '@trezor/utils';
 
 import { SellTabContent } from './SellTabContent';
-import { renderWithTradingProvider } from '../../test-utils/tradingTestUtils';
+import {
+    createTradingTestQueryClient,
+    renderWithTradingProvider,
+} from '../../test-utils/tradingTestUtils';
 
-let mockUseSellData: jest.Mock;
 const services: NativeAnalyticsDep & { networks: NetworkModuleRepositoryDep } = {
     analytics: mockNativeAnalytics(),
     networks: { networkModuleRepository: mockNetworkModuleRepository() },
@@ -19,9 +25,6 @@ jest.mock('@react-navigation/native', () => ({
     useRoute: () => ({ params: {} }),
 }));
 
-jest.mock('../../hooks/sell/useSellData', () => ({
-    useSellData: (...params: unknown[]) => mockUseSellData(...params),
-}));
 jest.mock('@suite-native/trading-state', () => ({
     ...jest.requireActual('@suite-native/trading-state'),
     selectIsTradingSellEnabled: () => true,
@@ -33,21 +36,26 @@ jest.mock('../concierge/ConciergeAlert', () => ({
 
 describe('SellTabContent', () => {
     beforeEach(() => {
-        mockUseSellData = jest.fn(() => ({
-            isLoading: false,
-            lastLoadedTimestamp: 0,
-            isFullyLoaded: false,
-        }));
+        jest.restoreAllMocks();
     });
 
-    const renderSellTabContent = () =>
+    const renderSellTabContent = (queryClient: QueryClient = createTradingTestQueryClient()) =>
         renderWithTradingProvider(<SellTabContent />, {
             services: {
                 ...services,
                 networks: { networkIcon: mockNetworkIcon(), ...services.networks },
+                queryClient,
             },
             tradeType: 'sell',
         });
+
+    const getFetchedPaths = () =>
+        jest.mocked(global.fetch).mock.calls.map(([url]) => new URL(url as string).pathname);
+
+    const failFetch = () => {
+        jest.spyOn(console, 'error').mockImplementation(() => {});
+        global.fetch = jest.fn(() => Promise.reject(new Error('offline')));
+    };
 
     const expectSkeleton = () => {
         expect(screen.getAllByTestId('BoxSkeleton').length).toBeGreaterThan(0);
@@ -59,77 +67,47 @@ describe('SellTabContent', () => {
         ).toBeOnTheScreen();
     };
 
-    const expectServerOffline = () => {
+    const expectServerOffline = async () => {
         expect(
-            screen.getByText(getTranslation('tradingAtoms.error.serverOfflineTitle')),
+            await screen.findByText(getTranslation('tradingAtoms.error.serverOfflineTitle')),
         ).toBeOnTheScreen();
     };
 
-    it('should render Sell skeleton when isLoading is true', async () => {
-        mockUseSellData.mockReturnValue({
-            isLoading: true,
-            lastLoadedTimestamp: 1,
-            isFullyLoaded: false,
-        });
+    it('should render Sell skeleton while the sell catalog loads', async () => {
+        global.fetch = jest.fn(() => createDeferred<Response>().promise);
 
-        await renderSellTabContent();
+        await renderSellTabContent(mockTradingQueryClient({ infoCatalog: getInfoCatalog() }));
 
         expectSkeleton();
     });
 
-    it('should render Sell skeleton when lastLoadedTimestamp is 0', async () => {
-        mockUseSellData.mockReturnValue({
-            isLoading: false,
-            lastLoadedTimestamp: 0,
-            isFullyLoaded: false,
-        });
-
-        await renderSellTabContent();
-
-        expectSkeleton();
-    });
-
-    it('should render Sell form when isLoading is false, lastLoadedTimestamp is greater than 0 and isFullyLoaded true', async () => {
-        mockUseSellData.mockReturnValue({
-            isLoading: false,
-            lastLoadedTimestamp: 1,
-            isFullyLoaded: true,
-        });
-
+    it('should render Sell form once both catalogs load', async () => {
         await renderSellTabContent();
 
         expectSellForm();
     });
 
-    it('should render server error info when isLoading is false, lastLoadedTimestamp is greater than 0 and isFullyLoaded false', async () => {
-        mockUseSellData.mockReturnValue({
-            isLoading: false,
-            lastLoadedTimestamp: 1,
-            isFullyLoaded: false,
-        });
+    it('should render server error info when the coin info fails', async () => {
+        failFetch();
 
-        await renderSellTabContent();
+        await renderSellTabContent(mockTradingQueryClient({ sellCatalog: getSellCatalog() }));
 
-        expectServerOffline();
+        await expectServerOffline();
     });
 
-    it('should reload data when server error info is displayed and user presses "Try again" button', async () => {
-        const refetch = jest.fn();
-        mockUseSellData.mockReturnValue({
-            isLoading: false,
-            lastLoadedTimestamp: 1,
-            isFullyLoaded: false,
-            refetch,
-        });
-
-        const { getByText } = await renderSellTabContent();
-
-        const reloadButton = getByText(getTranslation('tradingAtoms.error.serverOfflineRetry'));
+    it('should refetch the failed catalog and show the skeleton when user presses "Try again" button', async () => {
+        failFetch();
+        await renderSellTabContent(mockTradingQueryClient({ infoCatalog: getInfoCatalog() }));
+        await expectServerOffline();
+        global.fetch = jest.fn(() => createDeferred<Response>().promise);
 
         await act(async () => {
-            await userEvent.press(reloadButton);
+            await userEvent.press(
+                screen.getByText(getTranslation('tradingAtoms.error.serverOfflineRetry')),
+            );
         });
 
-        expect(refetch).toHaveBeenCalledTimes(1);
+        expectSkeleton();
+        expect(getFetchedPaths()).toEqual(['/api/v3/sell/list']);
     });
 });

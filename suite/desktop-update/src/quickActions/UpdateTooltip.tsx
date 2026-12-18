@@ -8,7 +8,7 @@ import { isDesktop } from '@trezor/env-utils';
 import { TrezorLogoIcon } from '@trezor/icons';
 import { TooltipRow, mapTrezorModelToIcon } from '@trezor/product-components';
 
-import { type DesktopUpdateRootState } from '../desktopUpdateReducer';
+import { type DesktopUpdateRootState, selectDesktopUpdate } from '../desktopUpdateReducer';
 import {
     type UpdateStatus,
     type UpdateStatusDevice,
@@ -23,6 +23,7 @@ const mapUpdateStatusToTranslation: Record<UpdateStatus, TranslationKey> = {
     'update-downloaded-auto-restart-to-update': 'TR_QUICK_ACTION_TOOLTIP_RESTART_TO_UPDATE',
     'up-to-date': 'TR_QUICK_ACTION_TOOLTIP_UP_TO_DATE',
     'update-available': 'TR_QUICK_ACTION_TOOLTIP_UPDATE_AVAILABLE',
+    'os-not-supported': 'TR_QUICK_ACTION_TOOLTIP_OS_NOT_SUPPORTED',
 };
 
 type DeviceRowProps = {
@@ -66,8 +67,7 @@ type SuiteRowProps = {
 
 const SuiteRow = ({ updateStatus, onClick }: SuiteRowProps) => {
     const suiteNewVersion = useSelector(
-        // eslint-disable-next-line no-restricted-syntax
-        (state: DesktopUpdateRootState) => state.desktopUpdate.latest?.version,
+        (state: DesktopUpdateRootState) => selectDesktopUpdate(state).latest?.version,
     );
     const suiteCurrentVersion = process.env.VERSION || '';
 

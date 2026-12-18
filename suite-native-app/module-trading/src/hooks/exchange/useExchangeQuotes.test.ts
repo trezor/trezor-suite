@@ -1,6 +1,7 @@
 import { type Store } from '@reduxjs/toolkit';
 import { type BtcSwapComposeTemplate, type CryptoId } from 'invity-api';
 
+import { type QueryClientDep } from '@suite-common/react-query';
 import {
     type HandleExchangeRequestThunkProps,
     type MinimalExchangeFormProps,
@@ -19,6 +20,7 @@ import {
     eth1NormalAccount,
     ethAsset,
     exchangeQuotes,
+    getInfoCatalog,
     getInitializedTradingState,
     usdtAsset,
 } from '@suite-native/trading-fixtures';
@@ -28,13 +30,17 @@ import { PROTO } from '@trezor/connect';
 
 import { useExchangeForm } from './useExchangeForm';
 import { useExchangeQuotes } from './useExchangeQuotes';
-import { createTradingTestStore } from '../../test-utils/tradingTestUtils';
+import {
+    createTradingTestQueryClient,
+    createTradingTestStore,
+} from '../../test-utils/tradingTestUtils';
 
 type State = TradingRootState & AccountsRootState & WalletSettingsRootState;
 
 const mockReport = jest.fn();
-const services: NativeAnalyticsDep = {
+const services: NativeAnalyticsDep & QueryClientDep = {
     analytics: mockNativeAnalytics(mockReport),
+    queryClient: createTradingTestQueryClient(),
 };
 
 jest.mock('@trezor/react-utils', () => {
@@ -64,23 +70,12 @@ const BTC_SWAP_COMPOSE_TEMPLATE: BtcSwapComposeTemplate = {
 };
 
 describe('useExchangeQuotes', () => {
-    const getInitializedStore = (
-        bitcoinAmountUnit = PROTO.AmountUnit.BITCOIN,
-        btcSwapComposeTemplate?: BtcSwapComposeTemplate,
-    ) =>
+    const getInitializedStore = (bitcoinAmountUnit = PROTO.AmountUnit.BITCOIN) =>
         createTradingTestStore({
             tradeType: 'exchange',
             overrides: {
                 wallet: {
-                    trading: btcSwapComposeTemplate
-                        ? {
-                              ...getInitializedTradingState(),
-                              info: {
-                                  ...getInitializedTradingState().info,
-                                  config: { btcSwapComposeTemplate },
-                              },
-                          }
-                        : getInitializedTradingState(),
+                    trading: getInitializedTradingState(),
                     accounts: [btc1NormalAccount, eth1NormalAccount],
                     settings: {
                         bitcoinAmountUnit,
@@ -89,7 +84,10 @@ describe('useExchangeQuotes', () => {
             },
         });
 
-    const renderUseExchangeQuotes = (store: Store<State>) =>
+    const renderUseExchangeQuotes = (
+        store: Store<State>,
+        btcSwapComposeTemplate?: BtcSwapComposeTemplate,
+    ) =>
         renderHookWithStoreProvider(
             () => {
                 const form = useExchangeForm();
@@ -97,7 +95,20 @@ describe('useExchangeQuotes', () => {
 
                 return { form };
             },
-            { services: { ...services, store } },
+            {
+                services: {
+                    ...services,
+                    store,
+                    ...(btcSwapComposeTemplate && {
+                        queryClient: createTradingTestQueryClient({
+                            infoCatalog: {
+                                ...getInfoCatalog(),
+                                config: { btcSwapComposeTemplate },
+                            },
+                        }),
+                    }),
+                },
+            },
         );
 
     beforeEach(() => {
@@ -226,6 +237,46 @@ describe('useExchangeQuotes', () => {
             }),
         );
     });
+
+    it.each([
+        ['minimum', { minCrypto: '0.001' }, '0.0005'],
+        ['maximum', { maxCrypto: '0.002' }, '0.003'],
+    ])(
+        'should query quotes and keep the error when amount is outside the %s limit',
+        async (_, limits, amount) => {
+            const store = getInitializedStore();
+            const dispatchSpy = jest.spyOn(store, 'dispatch');
+            const { result } = await renderUseExchangeQuotes(store);
+            const { form } = result.current;
+
+            await act(async () => {
+                store.dispatch(tradingExchangeActions.setTradingAccountKey(btc1NormalAccount.key));
+                store.dispatch(
+                    tradingExchangeActions.setAmountLimits({ currency: 'BTC', ...limits }),
+                );
+                form.setValue('sendAsset', btcAsset);
+                form.setValue('receiveAsset', ethAsset);
+                form.setValue('sendCryptoAmount', '0.0015');
+                await form.trigger();
+            });
+            dispatchSpy.mockClear();
+
+            await act(async () => {
+                form.setValue('sendCryptoAmount', amount);
+                await form.trigger();
+            });
+
+            expect(form.getFieldState('sendCryptoAmount').invalid).toBe(true);
+            expect(dispatchSpy).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    type: 'handleRequestThunkMock',
+                    payload: expect.objectContaining({
+                        formValues: expect.objectContaining({ outputs: [{ amount }] }),
+                    }),
+                }),
+            );
+        },
+    );
 
     it('should clear exchange state on unmount', async () => {
         const store = getInitializedStore();
@@ -452,9 +503,9 @@ describe('useExchangeQuotes', () => {
             addresses: ['input-address-1', 'input-address-2'],
             amount: '100000',
         });
-        const store = getInitializedStore(PROTO.AmountUnit.BITCOIN, BTC_SWAP_COMPOSE_TEMPLATE);
+        const store = getInitializedStore();
         const dispatchSpy = jest.spyOn(store, 'dispatch');
-        const { result } = await renderUseExchangeQuotes(store);
+        const { result } = await renderUseExchangeQuotes(store, BTC_SWAP_COMPOSE_TEMPLATE);
         const { form } = result.current;
 
         await act(async () => {

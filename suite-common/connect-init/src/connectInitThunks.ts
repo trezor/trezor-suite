@@ -1,7 +1,7 @@
 import { type ThunkDispatch, type UnknownAction } from '@reduxjs/toolkit';
 
 import { type AnalyticsDep, events as sharedEvents } from '@suite-common/analytics';
-import { type DeviceRootState, deviceActions, selectDevices } from '@suite-common/device';
+import { type DeviceRootState, selectDevices } from '@suite-common/device';
 import { type FirmwareRootState, selectEffectiveFirmwareChannel } from '@suite-common/firmware';
 import {
     Feature,
@@ -13,11 +13,12 @@ import {
     type ConnectInitDeviceEventHooksDep,
     type GetAllowPrereleaseDep,
     type GetBinFilesBaseUrlDep,
-    type LockDeviceDep,
 } from '@suite-common/suite-types';
 import { type GetThpSettingsDep, type ThpHostNameDep } from '@suite-common/thp';
 import {
     type DefaultTrezorUIEventHandlerThunkDeps,
+    type DeviceConnectThunkDeps,
+    type DeviceConnectThunkState,
     type WalletSettingsRootState,
     defaultTrezorUIEventHandlerThunk,
     deviceConnectThunk,
@@ -25,8 +26,6 @@ import {
     selectEnabledNetworks,
 } from '@suite-common/wallet-core';
 import TrezorConnect, {
-    BLOCKCHAIN_EVENT,
-    type CallMethodPayload,
     DEVICE,
     DEVICE_EVENT,
     TRANSPORT_EVENT,
@@ -36,9 +35,7 @@ import TrezorConnect, {
 import { asCoinSymbol } from '@trezor/connect-common';
 import type { CreateLoggerDep } from '@trezor/logger';
 import { createThunk } from '@trezor/redux-utils';
-import { getSynchronize, isArrayMember } from '@trezor/utils';
 
-import { blacklist } from './blacklist';
 import {
     type ConnectInitSettingsDep,
     type GetDebugSettingsDep,
@@ -54,7 +51,8 @@ const CONNECT_INIT_MODULE = '@common/connect-init';
 export type ConnectInitThunkState = DeviceRootState &
     FirmwareRootState &
     MessageSystemRootState &
-    WalletSettingsRootState;
+    WalletSettingsRootState &
+    DeviceConnectThunkState;
 
 export type ConnectInitThunkDeps = {
     services: {
@@ -66,10 +64,10 @@ export type ConnectInitThunkDeps = {
         GetBinFilesBaseUrlDep &
         GetDebugSettingsDep &
         GetThpSettingsDep &
-        LockDeviceDep &
         ThpHostNameDep &
         TransportsDep;
-} & DefaultTrezorUIEventHandlerThunkDeps;
+} & DefaultTrezorUIEventHandlerThunkDeps &
+    DeviceConnectThunkDeps;
 
 export type ConnectInitThunkDispatch = ThunkDispatch<
     ConnectInitThunkState,
@@ -94,7 +92,6 @@ export const connectInitThunk = createThunk<
             getBinFilesBaseUrl,
             getDebugSettings,
             getThpSettings,
-            lockDevice,
         },
     } = extra;
 
@@ -148,30 +145,6 @@ export const connectInitThunk = createThunk<
         // dispatch event as action
         dispatch(action);
     });
-
-    TrezorConnect.on(BLOCKCHAIN_EVENT, ({ event: _, ...action }) => {
-        // dispatch event as action
-        dispatch(action);
-    });
-
-    const synchronize = getSynchronize();
-
-    const original = TrezorConnect.call.bind(TrezorConnect);
-    TrezorConnect.call = async (params: CallMethodPayload) => {
-        if (isArrayMember(params.method, blacklist)) {
-            return original(params);
-        }
-
-        lockDevice(true);
-
-        const response = await synchronize(() => original(params));
-
-        lockDevice(false);
-        const path = response.device?.path ?? params.device?.path;
-        dispatch(deviceActions.removeButtonRequests({ path }));
-
-        return response;
-    };
 
     const binFilesBaseUrl = getBinFilesBaseUrl();
 

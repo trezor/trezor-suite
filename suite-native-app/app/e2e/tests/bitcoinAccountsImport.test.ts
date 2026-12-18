@@ -1,7 +1,7 @@
 import { onboardingCompletedState } from '../fixtures/onboardingCompletedState';
 import { xpubs } from '../fixtures/xpubs';
 import { onAccountImport } from '../pageObjects/accountImportActions';
-import { onMyAssets } from '../pageObjects/myAssetsActions';
+import { onAccounts } from '../pageObjects/accountsActions';
 import { onTabBar } from '../pageObjects/tabBarActions';
 import { openApp, preparePreloadedReduxState } from '../support/setup';
 
@@ -10,8 +10,8 @@ const preloadedState = preparePreloadedReduxState(onboardingCompletedState);
 describe('Import Bitcoin network accounts. [@noDevice]', () => {
     beforeEach(async () => {
         await openApp({ args: { preloadedState } });
-        await onTabBar.navigateToMyAssets();
-        await onMyAssets.addAccount();
+        await onTabBar.navigateToAccounts();
+        await onAccounts.addAccount();
     });
 
     it('Import BTC SegWit account', async () => {

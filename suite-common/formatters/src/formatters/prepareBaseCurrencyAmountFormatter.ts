@@ -3,11 +3,11 @@ import { type IntlShape } from 'react-intl';
 import { type FormatNumberOptions } from '@formatjs/intl';
 
 import { redactNumericalSubstring } from '@suite-common/discreet-mode';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type BaseCurrencyAmount, asBaseCurrencyAmount } from '@suite-common/wallet-types';
 import { asAmountUnit, isBaseCurrencyWithSats, unitsToSubunits } from '@suite-common/wallet-utils';
 import { type BaseCurrencyCode } from '@trezor/blockchain-link-types';
 import { PROTO } from '@trezor/connect';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
 import { makeFormatter } from '../makeFormatter';

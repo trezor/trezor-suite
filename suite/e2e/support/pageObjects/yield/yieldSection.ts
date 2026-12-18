@@ -28,14 +28,10 @@ export class YieldSection {
         this.yieldTitle = this.dashboardContainer.getByTestId(
             '@dashboard/dashboard-section/heading',
         );
-        this.apyBreakdownSymbols = this.page.getByTestId('@earn/dashboard/apy-breakdown/symbol');
-        this.apyBreakdownDescriptions = this.page.getByTestId(
-            '@earn/dashboard/apy-breakdown/description',
-        );
-        this.apyBreakdownRates = this.page.getByTestId(
-            '@earn/dashboard/apy-breakdown/rate-percent',
-        );
-        this.apyBreakdownFooter = this.page.getByTestId('@earn/dashboard/apy-breakdown/footer');
+        this.apyBreakdownSymbols = this.page.getByTestId('@earn/rate-breakdown/symbol');
+        this.apyBreakdownDescriptions = this.page.getByTestId('@earn/rate-breakdown/description');
+        this.apyBreakdownRates = this.page.getByTestId('@earn/rate-breakdown/rate-percent');
+        this.apyBreakdownFooter = this.page.getByTestId('@earn/rate-breakdown/footer');
         this.claimRewardsButton = this.page.getByTestId('@earn/dashboard/claim-rewards-button');
         this.claimRewardsAmount = this.page.getByTestId('@earn/dashboard/claim-rewards-amount');
         this.claimSelectAccountModal = this.page.getByTestId('@modal/earn-claim-select-account');

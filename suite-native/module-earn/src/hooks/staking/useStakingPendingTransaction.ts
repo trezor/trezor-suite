@@ -33,17 +33,14 @@ import { useEarnPendingTransactionSheet } from '../earn/useEarnPendingTransactio
 
 type NavigationProps = StackNavigationProps<RootStackParamList, RootStackRoutes>;
 
-type NavigateToPushedTransactionActionParams = {
-    accountKey: AccountKey;
-    amountInBaseUnits: string;
-    failedTxid?: string;
-    stakeType: EarnFormDraftPrefix;
-};
+type NavigateToPushedTransactionActionParams =
+    RootStackParamList[RootStackRoutes.StakingTransactionComplete] & { failedTxid?: string };
 
 const navigateToPushedTransactionAction = ({
     accountKey,
     amountInBaseUnits,
     failedTxid,
+    productId,
     stakeType,
 }: NavigateToPushedTransactionActionParams) =>
     CommonActions.reset({
@@ -73,7 +70,7 @@ const navigateToPushedTransactionAction = ({
                   }
                 : {
                       name: RootStackRoutes.StakingTransactionComplete,
-                      params: { stakeType, accountKey, amountInBaseUnits },
+                      params: { stakeType, accountKey, amountInBaseUnits, productId },
                   },
         ],
     });
@@ -97,8 +94,7 @@ export const useStakingPendingTransaction = ({
     const { dispatch } = useServices(injectDispatch);
     const navigation = useNavigation<NavigationProps>();
 
-    const txid = pendingTransaction?.txid;
-    const amountInBaseUnits = pendingTransaction?.amountInBaseUnits;
+    const { txid, amountInBaseUnits, productId } = pendingTransaction ?? {};
 
     const networkSymbol = useSelector((state: AccountsRootState) =>
         selectAccountNetworkSymbol(state, accountKey),
@@ -133,6 +129,7 @@ export const useStakingPendingTransaction = ({
                 accountKey,
                 amountInBaseUnits,
                 failedTxid: isTransactionFailed ? txid : undefined,
+                productId,
                 stakeType,
             }),
         );
@@ -142,6 +139,7 @@ export const useStakingPendingTransaction = ({
         isTransactionConfirmed,
         isTransactionFailed,
         navigation,
+        productId,
         stakeType,
         txid,
     ]);

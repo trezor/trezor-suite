@@ -3,12 +3,13 @@ import { useSelector } from 'react-redux';
 
 import { selectHasBitcoinOnlyFirmware } from '@suite-common/device';
 import { type TradingAssetOption, selectTradeableAssetBalances } from '@suite-common/trading';
-import { type NetworkSymbol, getMainnets } from '@suite-common/wallet-config';
+import { getMainnets } from '@suite-common/wallet-config';
 import {
     selectAllAccountsToList,
     selectDeviceSupportedNetworks,
     selectTransactions,
 } from '@suite-common/wallet-core';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { useRankedTokenDefinitions } from './useRankedTokenDefinitions';
 import { getGlobalReceiveAssetIdsWithHistory } from '../getGlobalReceiveAssetIdsWithHistory';

@@ -26,6 +26,7 @@
         "@trezor/blockchain-link-types": "workspace:*",
         "@trezor/components": "workspace:*",
         "@trezor/icons": "workspace:*",
+        "@trezor/network-module-types": "workspace:*",
         "@trezor/product-components": "workspace:*",
         "@trezor/redux-utils": "workspace:*",
         "@trezor/theme": "workspace:*",

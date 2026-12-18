@@ -12,9 +12,9 @@ import {
 } from '@suite-common/earn-staking-common/mocks';
 import { messageSystemInitialState } from '@suite-common/message-system';
 import { mockNetworksState } from '@suite-common/networks/mocks';
-import { type NetworkSymbol, asNetworkSymbol, getNetwork } from '@suite-common/wallet-config';
+import { getNetwork } from '@suite-common/wallet-config';
 import { transactionsInitialState } from '@suite-common/wallet-core';
-import { type Account, type AccountKey, asAccountDescriptor } from '@suite-common/wallet-types';
+import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { type NativeAnalyticsDep } from '@suite-native/analytics';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
@@ -28,6 +28,8 @@ import {
     screen,
 } from '@suite-native/test-utils-store';
 import { mock } from '@trezor/dependency-injection';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
 import { AssetDetailStakingBanner } from './AssetDetailStakingBanner';
 
@@ -295,7 +297,7 @@ describe('AssetDetailStakingBanner', () => {
         });
     });
 
-    it('stays visible while one of the accounts is not staking', async () => {
+    it('stays hidden when any account of the asset is already staking', async () => {
         const delegating = mockCardanoAccount('delegatingAda');
 
         await renderStakingBanner({
@@ -303,7 +305,7 @@ describe('AssetDetailStakingBanner', () => {
             stakingPositions: { [delegating.key]: [mockDelegation()] },
         });
 
-        expect(screen.getByText(exploreButtonLabel)).toBeTruthy();
+        expect(screen.queryByText(exploreButtonLabel)).toBeNull();
     });
 
     it('stays hidden once every account is staking', async () => {

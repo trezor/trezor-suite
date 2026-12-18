@@ -1,6 +1,7 @@
 import React, { type ReactNode, useState } from 'react';
 
 import { TrezorLink } from '@suite/external-links';
+import { InputError } from '@suite/form';
 import { Translation, type TranslationKey, useTranslation } from '@suite/intl';
 import {
     type VotingDelegationOption,
@@ -32,7 +33,6 @@ import { injectDispatch } from '@trezor/redux-utils';
 import { exhaustive } from '@trezor/type-utils';
 import { HELP_CENTER_ADA_STAKING } from '@trezor/urls';
 
-import { InputError } from '#src/components/wallet/InputError';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 export type VotingPreferenceOption = {
@@ -64,6 +64,8 @@ const getVotingOption = (type: VotingDelegationOption['type']): VotingDelegation
     switch (type) {
         case 'abstain':
             return { type: 'abstain' };
+        case 'no_confidence':
+            return { type: 'no_confidence' };
         case 'everstake':
             return { type: 'everstake' };
         case 'another_drep':

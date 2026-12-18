@@ -12,7 +12,7 @@ export { AccountEvoluId } from './data/accountTable';
 export { AddressEvoluId } from './data/addressTable';
 export { OutputEvoluId } from './data/outputTable';
 export { WalletLabelId } from './data/walletTable';
-export { createEvoluErrorHandler } from './createEvoluErrorHandler';
+export { subscribeEvoluErrors } from './subscribeEvoluErrors';
 
 // Useful in e2e to easily create fixtures
 export { WalletEvoluSchema } from './data/walletTable';

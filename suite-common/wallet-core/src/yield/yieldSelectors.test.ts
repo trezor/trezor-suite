@@ -5,9 +5,9 @@ import {
 } from '@suite-common/device';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type FeesState } from '@suite-common/wallet-types';
 import { DeviceModelInternal } from '@trezor/device-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {
     type YieldRootState,
@@ -98,7 +98,6 @@ describe('selectYieldGasReserve', () => {
 
     it('sizes the reserve from the normal fee level', () => {
         expect(selectYieldGasReserve(loadedFees, ethSymbol, true, WETH_ADDRESS)).toEqual({
-            minimum: '0.001',
             recommended: '0.005',
         });
     });

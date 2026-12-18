@@ -7,10 +7,10 @@ import {
 } from '@suite-common/suite-types';
 import { mockConnectDevice } from '@suite-common/suite-types/mocks';
 import { testMocks } from '@suite-common/test-utils';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { FirmwareType, type TransportInfo } from '@trezor/connect';
 import { DeviceModelInternal } from '@trezor/device-utils';
 import { type EnvUtils } from '@trezor/env-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { type Options } from '../messageSystemUtils';
 

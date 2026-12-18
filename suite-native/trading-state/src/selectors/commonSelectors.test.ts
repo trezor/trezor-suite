@@ -1,6 +1,7 @@
 import type { CryptoId } from 'invity-api';
 
 import { type DeviceReducerState, deviceInitialState } from '@suite-common/device';
+import { mockGeolocationStateInCountry } from '@suite-common/geolocation/mocks';
 import { type MessageSystemState } from '@suite-common/message-system';
 import { type NetworksRootState } from '@suite-common/networks';
 import { mockNetworksState } from '@suite-common/networks/mocks';
@@ -18,17 +19,10 @@ import {
     type TradingType,
     selectTradingProviderMetadata,
 } from '@suite-common/trading';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { mockGetSupportedNetworks } from '@suite-common/wallet-config/mocks';
 import { type AccountsRootState } from '@suite-common/wallet-core';
-import {
-    type Account,
-    type AccountKey,
-    type CurrentRatesByKey,
-    asAccountDescriptor,
-} from '@suite-common/wallet-types';
+import { type Account, type AccountKey, type CurrentRatesByKey } from '@suite-common/wallet-types';
 import { featureFlagsInitialState } from '@suite-native/feature-flags';
-import { localeInitialState } from '@suite-native/intl';
 import { appSettingsInitialState } from '@suite-native/settings';
 import {
     btcAsset,
@@ -37,18 +31,21 @@ import {
     getBuyTrade,
     getCardanoAccount,
     getEthAccount,
+    getExchangeCatalog,
     getExchangeTrade,
     getInitializedTradingState,
-    getSellTrade,
+    getSellCatalog,
     getWalletState,
     usdcAsset,
 } from '@suite-native/trading-fixtures';
 import { type StaticSessionId } from '@trezor/device-utils';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { type TradingRootState, tradingInitialState } from '../reducers';
 import {
     selectAccountLabelWithNetworkFallback,
-    selectAccountsWithTokensToSellSectionListByTradingType,
+    selectAccountsWithTokensToSellSectionList,
     selectActiveTradingType,
     selectEnabledTradingTypes,
     selectFiatRateByTradeableAsset,
@@ -63,7 +60,6 @@ import {
     selectIsTradingTxSimulationEnabled,
     selectTradeToBeOpened,
     selectTradesToWatchByAccount,
-    selectTradingAccountKeyByOrderId,
     selectTradingEnvironment,
     selectTradingFormResetRequestedFor,
     selectTradingProviderConfirmationStatus,
@@ -179,7 +175,7 @@ const getPreloadedState = ({
 
     return {
         featureFlags: featureFlagsInitialState,
-        locale: localeInitialState,
+        geolocation: mockGeolocationStateInCountry('US'),
         messageSystem: {
             config: {
                 version: 1,
@@ -517,32 +513,6 @@ describe('commonSelectors', () => {
         });
     });
 
-    describe('selectTradingAccountKeyByOrderId', () => {
-        const buyTrade = getBuyTrade({ status: 'SUBMITTED' });
-        const sellTrade = getSellTrade({ status: 'SEND_CRYPTO' });
-        const exchangeTrade = getExchangeTrade({ status: 'CONVERTING' });
-        const state = {
-            wallet: {
-                trading: {
-                    ...tradingInitialState,
-                    trades: [buyTrade, sellTrade, exchangeTrade],
-                },
-            },
-        } as TradingRootState;
-
-        it.each([
-            [buyTrade.data.orderId, buyTrade.selectedAccountKey],
-            [sellTrade.data.orderId, sellTrade.sendAccountKey],
-            [exchangeTrade.data.orderId, exchangeTrade.sendAccountKey],
-        ])('should select the associated account for order %s', (orderId, accountKey) => {
-            expect(selectTradingAccountKeyByOrderId(state, orderId)).toBe(accountKey);
-        });
-
-        it('should return undefined for an unknown order', () => {
-            expect(selectTradingAccountKeyByOrderId(state, 'unknown-order')).toBeUndefined();
-        });
-    });
-
     describe('selectIsAmountInputActive', () => {
         it('should correctly select trading.isAmountInputActive state', () => {
             expect(
@@ -652,7 +622,7 @@ describe('commonSelectors', () => {
         });
     });
 
-    describe('selectAccountsWithTokensToSellSectionListByTradingType', () => {
+    describe('selectAccountsWithTokensToSellSectionList', () => {
         let state: TradingRootState & AccountsRootState & NetworksRootState;
 
         beforeEach(() => {
@@ -670,7 +640,9 @@ describe('commonSelectors', () => {
             } as any;
 
             expect(
-                selectAccountsWithTokensToSellSectionListByTradingType(stateWithDevice, 'exchange'),
+                selectAccountsWithTokensToSellSectionList(stateWithDevice, [
+                    ...getExchangeCatalog().sellCryptoIds,
+                ]),
             ).toEqual([]);
         });
 
@@ -697,10 +669,9 @@ describe('commonSelectors', () => {
                 featureFlags: featureFlagsInitialState,
             } as any;
 
-            const result = selectAccountsWithTokensToSellSectionListByTradingType(
-                stateWithDevice,
-                'exchange',
-            );
+            const result = selectAccountsWithTokensToSellSectionList(stateWithDevice, [
+                ...getExchangeCatalog().sellCryptoIds,
+            ]);
 
             expect(result.length).toBeGreaterThan(0);
             expect(result[0]).toEqual(
@@ -738,7 +709,9 @@ describe('commonSelectors', () => {
             } as any;
 
             expect(
-                selectAccountsWithTokensToSellSectionListByTradingType(stateWithDevice, 'exchange'),
+                selectAccountsWithTokensToSellSectionList(stateWithDevice, [
+                    ...getExchangeCatalog().sellCryptoIds,
+                ]),
             ).toEqual([]);
         });
 
@@ -800,10 +773,9 @@ describe('commonSelectors', () => {
                 fiat: { rates: {}, current: 'usd' },
             } as any;
 
-            const result = selectAccountsWithTokensToSellSectionListByTradingType(
-                stateWithDevice,
-                'sell',
-            );
+            const result = selectAccountsWithTokensToSellSectionList(stateWithDevice, [
+                ...getSellCatalog().supportedCryptoCurrencies,
+            ]);
 
             expect(result.length).toBe(1);
             expect(result[0]?.data.length).toBe(2); // Account + 2 tokens with positive balance
@@ -858,10 +830,9 @@ describe('commonSelectors', () => {
                 fiat: { rates: {}, current: 'usd' },
             } as any;
 
-            const result = selectAccountsWithTokensToSellSectionListByTradingType(
-                stateWithDevice,
-                'exchange',
-            );
+            const result = selectAccountsWithTokensToSellSectionList(stateWithDevice, [
+                ...getExchangeCatalog().sellCryptoIds,
+            ]);
 
             expect(result.length).toBe(1);
             expect(result[0]?.data.length).toBe(1); // Only token, no account asset
@@ -914,10 +885,9 @@ describe('commonSelectors', () => {
                 fiat: { rates: {}, current: 'usd' },
             } as any;
 
-            const result = selectAccountsWithTokensToSellSectionListByTradingType(
-                stateWithDevice,
-                'sell',
-            );
+            const result = selectAccountsWithTokensToSellSectionList(stateWithDevice, [
+                ...getSellCatalog().supportedCryptoCurrencies,
+            ]);
 
             expect(result).toEqual([]); // No sections with assets
         });
@@ -958,47 +928,13 @@ describe('commonSelectors', () => {
                 fiat: { rates: {}, current: 'usd' },
             } as any;
 
-            const result = selectAccountsWithTokensToSellSectionListByTradingType(
-                stateWithDevice,
-                'exchange',
-            );
+            const result = selectAccountsWithTokensToSellSectionList(stateWithDevice, [
+                ...getExchangeCatalog().sellCryptoIds,
+            ]);
 
             expect(result.length).toBe(1);
             expect(result[0]?.data.length).toBe(1); // Only account asset, no tokens
             expect(result[0]?.data[0]?.symbol).toBe('eth');
-        });
-
-        it('should return empty array for buy trading type', () => {
-            const testDeviceState: StaticSessionId = 'testDevice@x:0';
-            const btcAccount = {
-                ...getBtcAccount(),
-                balance: '100000000', // 1 BTC
-                formattedBalance: '1',
-                visible: true,
-                deviceState: testDeviceState,
-            };
-            const cleanState = getInitializedTradingState('buy');
-
-            const stateWithDevice = {
-                networks,
-                featureFlags: featureFlagsInitialState,
-                wallet: {
-                    trading: cleanState,
-                    accounts: [btcAccount],
-                    settings: { localCurrency: 'usd', enabledNetworks: ['btc'] },
-                    transactions: { transactions: {} },
-                },
-                device: { selectedDevice: { state: { staticSessionId: testDeviceState } } },
-                tokenDefinitions: {},
-                fiat: { rates: {}, current: 'usd' },
-            } as any;
-
-            const result = selectAccountsWithTokensToSellSectionListByTradingType(
-                stateWithDevice,
-                'buy',
-            );
-
-            expect(result).toEqual([]);
         });
 
         it('should return sections for sell trading type', () => {
@@ -1026,10 +962,9 @@ describe('commonSelectors', () => {
                 fiat: { rates: {}, current: 'usd' },
             } as any;
 
-            const result = selectAccountsWithTokensToSellSectionListByTradingType(
-                stateWithDevice,
-                'exchange',
-            );
+            const result = selectAccountsWithTokensToSellSectionList(stateWithDevice, [
+                ...getExchangeCatalog().sellCryptoIds,
+            ]);
 
             expect(result.length).toBe(1);
             expect(result[0]).toEqual(
@@ -1055,10 +990,9 @@ describe('commonSelectors', () => {
                 fiat: { rates: {}, current: 'usd' },
             } as any;
 
-            const result = selectAccountsWithTokensToSellSectionListByTradingType(
-                stateWithDevice,
-                'exchange',
-            );
+            const result = selectAccountsWithTokensToSellSectionList(stateWithDevice, [
+                ...getExchangeCatalog().sellCryptoIds,
+            ]);
 
             const accountAsset = result[3]?.data[0];
             expect(accountAsset?.symbol).toBe('base');
@@ -1099,10 +1033,9 @@ describe('commonSelectors', () => {
                 featureFlags: featureFlagsInitialState,
             } as any;
 
-            const result = selectAccountsWithTokensToSellSectionListByTradingType(
-                stateWithDevice,
-                'exchange',
-            );
+            const result = selectAccountsWithTokensToSellSectionList(stateWithDevice, [
+                ...getExchangeCatalog().sellCryptoIds,
+            ]);
 
             expect(result.length).toBe(1);
             expect(result[0]?.sectionData.symbol).toBe('btc');
@@ -1154,10 +1087,9 @@ describe('commonSelectors', () => {
                 fiat: { rates: {}, current: 'usd' },
             } as any;
 
-            const result = selectAccountsWithTokensToSellSectionListByTradingType(
-                stateWithDevice,
-                'exchange',
-            );
+            const result = selectAccountsWithTokensToSellSectionList(stateWithDevice, [
+                ...getExchangeCatalog().sellCryptoIds,
+            ]);
 
             expect(result.length).toBe(1);
             expect(result[0]?.data.length).toBe(2); // Account + 2 tokens with positive balance
@@ -1221,9 +1153,9 @@ describe('commonSelectors', () => {
                     eth: {
                         coin: {
                             data: [
-                                // presented in selectTradingSupportedSymbols
+                                // presented in the exchange catalog
                                 '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
-                                // not presented in selectTradingSupportedSymbols
+                                // not presented in the exchange catalog
                                 '0x12123123123123123123123123123123123123',
                                 '0xabcabcabcabcabcabcabcabcabcabcabcabcabca',
                             ],
@@ -1237,10 +1169,9 @@ describe('commonSelectors', () => {
                 fiat: { rates: {}, current: 'usd' },
             } as any;
 
-            const result = selectAccountsWithTokensToSellSectionListByTradingType(
-                stateWithDevice,
-                'exchange',
-            );
+            const result = selectAccountsWithTokensToSellSectionList(stateWithDevice, [
+                ...getExchangeCatalog().sellCryptoIds,
+            ]);
 
             expect(result.length).toBe(1);
             expect(result[0]?.data).toEqual([
@@ -1287,7 +1218,7 @@ describe('commonSelectors', () => {
                     eth: {
                         coin: {
                             data: [
-                                // presented in selectTradingSupportedSymbols
+                                // presented in the exchange catalog
                                 '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
                             ],
                             error: false,
@@ -1300,10 +1231,9 @@ describe('commonSelectors', () => {
                 fiat: { rates: {}, current: 'usd' },
             } as any;
 
-            const result = selectAccountsWithTokensToSellSectionListByTradingType(
-                stateWithDevice,
-                'exchange',
-            );
+            const result = selectAccountsWithTokensToSellSectionList(stateWithDevice, [
+                ...getExchangeCatalog().sellCryptoIds,
+            ]);
 
             expect(result.length).toBe(1);
             expect(result[0]?.data).toEqual([

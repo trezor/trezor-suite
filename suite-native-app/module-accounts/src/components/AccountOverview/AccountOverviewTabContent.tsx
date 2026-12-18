@@ -3,13 +3,11 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
-import { ExperimentId, useIsExperimentVariantActive } from '@suite-common/message-system';
 import { type AccountsRootState, selectAccountNetworkSymbol } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
 import { Box, useScrollDivider } from '@suite-native/atoms';
 import {
-    AccountDetailStackRoutes,
     AssetsStackRoutes,
     type RootStackParamList,
     RootStackRoutes,
@@ -117,15 +115,12 @@ export const AccountOverviewTabContent = ({
     const networkSymbol = useSelector((state: AccountsRootState) =>
         selectAccountNetworkSymbol(state, accountKey),
     );
-    const isAssetDetailFeatureEnabled = useIsExperimentVariantActive({
-        experimentId: ExperimentId.assetFirstHomeTableMobile,
-        variant: 'B',
-    });
 
     const handleSelect = useCallback<OnSelectAsset>(
         ({ tokenContract, tokenSymbol }) => {
+            if (!networkSymbol) return;
+
             if (flowType === 'send') {
-                if (!networkSymbol) return;
                 analytics.report({
                     type: events.sendFlowEnteredEvent.name,
                     payload: {
@@ -139,9 +134,7 @@ export const AccountOverviewTabContent = ({
                     screen: SendStackRoutes.SendOutputs,
                     params: { accountKey, tokenContract },
                 });
-            } else if (isAssetDetailFeatureEnabled) {
-                if (!networkSymbol) return;
-
+            } else {
                 navigation.navigate(RootStackRoutes.AssetsStack, {
                     screen: AssetsStackRoutes.AssetDetail,
                     params: {
@@ -149,18 +142,9 @@ export const AccountOverviewTabContent = ({
                         tokenContract,
                     },
                 });
-            } else {
-                navigation.navigate(RootStackRoutes.AccountDetailStack, {
-                    screen: AccountDetailStackRoutes.AccountDetail,
-                    params: {
-                        accountKey,
-                        tokenContract,
-                        closeActionType: 'back',
-                    },
-                });
             }
         },
-        [flowType, isAssetDetailFeatureEnabled, networkSymbol, analytics, navigation, accountKey],
+        [flowType, networkSymbol, analytics, navigation, accountKey],
     );
 
     return (

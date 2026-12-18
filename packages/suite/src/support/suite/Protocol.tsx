@@ -1,7 +1,7 @@
 import { useCallback, useEffect } from 'react';
 
 import { injectDesktopApi } from '@suite/desktop-app-api';
-import { selectURLSearchParams } from '@suite/router';
+import { selectURLSearchParamByName } from '@suite/router';
 import { useServices } from '@trezor/dependency-injection';
 import { isDesktop, isWeb } from '@trezor/env-utils';
 import { injectDispatch } from '@trezor/redux-utils';
@@ -19,20 +19,13 @@ const Protocol = () => {
         [dispatch],
     );
 
-    const searchParams = useSelector(selectURLSearchParams);
-
-    const processSearch = useCallback(() => {
-        if (searchParams) {
-            const uri = searchParams.get('uri');
-            if (uri) {
-                handleProtocolRequestThunk(uri);
-            }
-        }
-    }, [handleProtocolRequestThunk, searchParams]);
+    const uri = useSelector(state => selectURLSearchParamByName(state, 'uri'));
 
     useEffect(() => {
-        processSearch();
-    }, [processSearch, searchParams]);
+        if (uri) {
+            handleProtocolRequestThunk(uri);
+        }
+    }, [handleProtocolRequestThunk, uri]);
 
     useEffect(() => {
         if (isWeb() && navigator.registerProtocolHandler) {

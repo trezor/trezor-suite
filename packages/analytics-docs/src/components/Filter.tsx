@@ -1,4 +1,6 @@
+import { EVENT_STATUSES, type EventStatus } from '@suite-common/analytics';
 import {
+    Badge,
     Box,
     Card,
     Column,
@@ -15,6 +17,7 @@ import { FunnelIcon, MagnifyingGlassIcon } from '@trezor/icons';
 import { zIndices } from '@trezor/theme';
 
 import { platforms, sorting } from '../constants';
+import { statusLabels } from '../statusConfig';
 import { type SearchField, type Sort, searchFields as allSearchFields } from '../types';
 
 const menuPortalTarget = typeof document !== 'undefined' ? document.body : undefined;
@@ -37,6 +40,9 @@ type FilterProps = {
     version: string;
     setVersion: (version: string) => void;
     versions: string[];
+    statuses: readonly EventStatus[];
+    setStatuses: (statuses: readonly EventStatus[]) => void;
+    statusCounts: Record<EventStatus, number>;
     searchFields: readonly SearchField[];
     setSearchFields: (fields: readonly SearchField[]) => void;
 };
@@ -51,6 +57,9 @@ export const Filter = ({
     version,
     setVersion,
     versions,
+    statuses,
+    setStatuses,
+    statusCounts,
     searchFields,
     setSearchFields,
 }: FilterProps) => {
@@ -132,6 +141,34 @@ export const Filter = ({
                                 options={versionOptions}
                                 menuPosition="absolute"
                             />
+                            <Text typographyStyle="body-sm-strong">Status</Text>
+                            {EVENT_STATUSES.map(status => {
+                                const isChecked = statuses.includes(status);
+
+                                return (
+                                    <Switch
+                                        key={status}
+                                        isChecked={isChecked}
+                                        isDisabled={isChecked && statuses.length === 1}
+                                        onChange={isNextChecked =>
+                                            setStatuses(
+                                                isNextChecked
+                                                    ? [...statuses, status]
+                                                    : statuses.filter(item => item !== status),
+                                            )
+                                        }
+                                        label={
+                                            <Row gap={8} alignItems="center">
+                                                {statusLabels[status]}
+                                                <Badge intent="neutral" size="small">
+                                                    {statusCounts[status]}
+                                                </Badge>
+                                            </Row>
+                                        }
+                                        size="small"
+                                    />
+                                );
+                            })}
                         </Column>
                     </Card>
                 }

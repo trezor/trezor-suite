@@ -7,6 +7,7 @@ import type { AttributeDef, EventDef } from '../eventDefinition';
 export type StakingStakeStep = Extract<
     EarnAnalyticsStep,
     | 'staking-dashboard'
+    | 'staking-position'
     | 'stake-in-a-nutshell-modal'
     | 'funds-maintained-modal'
     | 'stake-form-modal'
@@ -45,9 +46,12 @@ export const stakingStakeEvent: EventDef<Attributes, EventType.StakingStake> = {
                 'User action in the staking flow: `continue` to proceed, `cancel` to abort, `close` to exit the modal',
         },
         step: {
-            changelog: [{ version: '25.4.0', notes: 'added' }],
+            changelog: [
+                { version: '25.4.0', notes: 'added' },
+                { version: '27.1.0', notes: 'added `staking-position` value (desktop)' },
+            ],
             description:
-                'Current step in the staking flow: `staking-dashboard`, `stake-in-a-nutshell-modal`, `funds-maintained-modal`, `stake-form-modal`, or `entry-period-stake-modal`',
+                'Current step in the staking flow: `staking-dashboard` (the Earn dashboard), `staking-position` (the staking position page), `stake-in-a-nutshell-modal`, `funds-maintained-modal`, `stake-form-modal`, or `entry-period-stake-modal`',
         },
         networkSymbol: {
             changelog: [{ version: '25.4.0', notes: 'added' }],

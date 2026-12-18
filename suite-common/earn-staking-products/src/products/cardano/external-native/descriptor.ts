@@ -18,7 +18,9 @@ export const createCardanoExternalNativeProductDescriptor = ({
     messageSystemFeatures,
 }: CreateCardanoExternalNativeProductDescriptorParams): StakingProductDescriptor => {
     const product = {
+        name: 'External Native Staking',
         networkSymbol,
+        networkType: 'cardano',
         asset: { kind: 'native' },
         providerId: externalProvider.id,
         type: 'native',

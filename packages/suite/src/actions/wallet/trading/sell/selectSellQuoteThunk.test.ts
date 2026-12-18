@@ -1,31 +1,37 @@
 import {
     type CryptoId,
-    type SellFiatFlowType,
     type SellFiatTrade,
     type SellFiatTradeQuoteRequest,
+    type SellProviderInfo,
 } from 'invity-api';
 
 import { type DesktopAnalytics, type DesktopAnalyticsDep } from '@suite/analytics';
 import { mockDesktopAnalytics } from '@suite/analytics/mocks';
-import { locksReducer } from '@suite/locks';
 import { modalReducer } from '@suite/modal';
 import { type GotoThunkDeps, routerLocationChange, routerReducer } from '@suite/router';
 import { mockSuiteRouterHistory } from '@suite/router/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
-import { initialState as tradingInitialState, tradingSellActions } from '@suite-common/trading';
-import { mockBankAccount } from '@suite-common/trading/mocks';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
-import { type Account, asAccountDescriptor } from '@suite-common/wallet-types';
+import {
+    type SelectSellQuoteThunkDeps as SelectCommonSellQuoteThunkDeps,
+    initialState as tradingInitialState,
+    tradingSellActions,
+} from '@suite-common/trading';
+import { mockTradingInfoCatalog, mockTradingQueryClient } from '@suite-common/trading/mocks';
+import { type Account } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import type { StaticSessionId } from '@trezor/connect';
 import { mock } from '@trezor/dependency-injection';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices } from '@trezor/redux-utils';
 
 import { type SelectSellQuoteThunkState, selectSellQuoteThunk } from './selectSellQuoteThunk';
 
 const DEVICE_STATE: StaticSessionId = '1stTestnetAddress@device_id:0';
 
-type SelectSellQuoteThunkDeps = GotoThunkDeps & WithServices<DesktopAnalyticsDep>;
+type SelectSellQuoteThunkDeps = GotoThunkDeps &
+    SelectCommonSellQuoteThunkDeps &
+    WithServices<DesktopAnalyticsDep>;
 
 const ACCOUNT: Account = mockWalletAccount({
     symbol: asNetworkSymbol('eth'),
@@ -48,17 +54,14 @@ const DEFAULT_QUOTES_REQUEST: SellFiatTradeQuoteRequest = {
 
 type BuildStoreParams = {
     quotesRequest?: SellFiatTradeQuoteRequest;
-    flow?: SellFiatFlowType;
     report?: jest.MockedFunction<DesktopAnalytics['report']>;
 };
 
 const buildStore = (params: BuildStoreParams = {}) => {
     const quotesRequest = 'quotesRequest' in params ? params.quotesRequest : DEFAULT_QUOTES_REQUEST;
-    const flow = params.flow ?? 'PAYMENT_GATE';
 
     return createTestCompositionRoot<SelectSellQuoteThunkDeps, SelectSellQuoteThunkState>({
         preloadedState: {
-            locks: locksReducer(undefined, { type: 'test-init' }),
             modal: modalReducer(undefined, { type: 'test-init' }),
             router: routerReducer(undefined, { type: 'test-init' }),
             device: { selectedDevice: { state: { staticSessionId: DEVICE_STATE } } },
@@ -67,15 +70,8 @@ const buildStore = (params: BuildStoreParams = {}) => {
                 accounts: [ACCOUNT],
                 trading: {
                     ...tradingInitialState,
-                    info: {
-                        ...tradingInitialState.info,
-                        coins: { ethereum: { name: 'Ethereum', symbol: 'eth' } },
-                    },
                     sell: {
                         ...tradingInitialState.sell,
-                        sellInfo: {
-                            providerInfos: { testExchange: { flow } },
-                        },
                         quotesRequest,
                     },
                 },
@@ -84,6 +80,24 @@ const buildStore = (params: BuildStoreParams = {}) => {
         services: () => ({
             analytics: mockDesktopAnalytics(params.report),
             suiteRouterHistory: mockSuiteRouterHistory(),
+            queryClient: mockTradingQueryClient({
+                infoCatalog: mockTradingInfoCatalog({
+                    coins: {
+                        ethereum: {
+                            name: 'Ethereum',
+                            symbol: 'eth',
+                            coingeckoId: 'ethereum',
+                            services: { buy: true, sell: true, exchange: true },
+                        },
+                    },
+                }),
+                sellCatalog: {
+                    providerInfos: { testExchange: { flow: 'PAYMENT_GATE' } as SellProviderInfo },
+                    supportedCryptoCurrencies: new Set(),
+                    supportedFiatCurrencies: new Set(),
+                    country: 'CZ',
+                },
+            }),
         }),
     }).services.store;
 };
@@ -112,33 +126,10 @@ describe('selectSellQuoteThunk', () => {
         );
     });
 
-    it('opens the preview step for a payment gate provider', async () => {
-        const store = buildStore({ flow: 'PAYMENT_GATE' });
+    it('opens the preview step', async () => {
+        const store = buildStore();
 
         await store.dispatch(selectSellQuoteThunk({ quote: QUOTE }));
-
-        expect(store.getActions()).toContainEqual(tradingSellActions.setFormStep('PREVIEW'));
-    });
-
-    it('opens the bank account step when the bank account provider knows a verified account', async () => {
-        const store = buildStore({ flow: 'BANK_ACCOUNT' });
-
-        await store.dispatch(
-            selectSellQuoteThunk({
-                quote: {
-                    ...QUOTE,
-                    bankAccounts: [mockBankAccount()],
-                },
-            }),
-        );
-
-        expect(store.getActions()).toContainEqual(tradingSellActions.setFormStep('BANK_ACCOUNT'));
-    });
-
-    it('opens the preview step when the bank account provider requests a login first', async () => {
-        const store = buildStore({ flow: 'BANK_ACCOUNT' });
-
-        await store.dispatch(selectSellQuoteThunk({ quote: { ...QUOTE, quoteId: undefined } }));
 
         expect(store.getActions()).toContainEqual(tradingSellActions.setFormStep('PREVIEW'));
     });

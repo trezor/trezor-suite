@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { EVENT_STATUSES } from '@suite-common/analytics';
 import type { SuiteThemeColors } from '@trezor/components';
 import {
     Button,
@@ -75,12 +76,15 @@ export const App = ({ theme }: AppProps) => {
         setSort,
         setPlatform,
         setVersion,
+        setStatuses,
         setSearchFields,
         clearAll,
         query,
         platform,
         sort,
         version,
+        statuses,
+        statusCounts,
         searchFields,
         availableVersions,
         debouncedQuery,
@@ -102,6 +106,7 @@ export const App = ({ theme }: AppProps) => {
         platform !== 'all' ||
         sort !== 'az' ||
         version !== 'all' ||
+        statuses.length !== EVENT_STATUSES.length ||
         searchFields.length !== allSearchFields.length;
 
     const versionsWithEvents = useMemo(
@@ -358,6 +363,9 @@ export const App = ({ theme }: AppProps) => {
                                     version={version}
                                     setVersion={setVersion}
                                     versions={availableVersions}
+                                    statuses={statuses}
+                                    setStatuses={setStatuses}
+                                    statusCounts={statusCounts}
                                     searchFields={searchFields}
                                     setSearchFields={setSearchFields}
                                 />

@@ -1,11 +1,7 @@
-import {
-    type AccountKey,
-    type FormState,
-    type GeneralPrecomposedTransactionFinal,
-    type SendFormDraftKey,
-} from '@suite-common/wallet-types';
+import { type AccountKey, type FormState, type SendFormDraftKey } from '@suite-common/wallet-types';
 import { getSendFormDraftKey } from '@suite-common/wallet-utils';
 import { type BlockbookTransaction } from '@trezor/blockchain-link-types';
+import { type GeneralPrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 import {
     type ActionTypesDep,
     type ReducersDep,
@@ -28,7 +24,7 @@ export type SendState = {
     precomposedTx?: GeneralPrecomposedTransactionFinal;
     precomposedForm?: FormState; // Used to pass the form state to the review modal. Holds similar data as drafts, but drafts are not used in RBF form.
     signedTx?: BlockbookTransaction;
-    serializedTx?: SerializedTx; // Hexadecimal representation of signed transaction (payload for TrezorConnect.pushTransaction).
+    serializedTx?: SerializedTx; // Hexadecimal representation of signed transaction (payload for TrezorBlockchain.pushTransaction).
     accountKey?: AccountKey; // Account key for the transaction being processed.
     resolvedEthereumNonce?: string; // EVM nonce resolved at signing time, shown in the review modal.
 };

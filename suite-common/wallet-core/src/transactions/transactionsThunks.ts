@@ -3,42 +3,42 @@ import {
     type Account,
     type AccountKey,
     type FormState,
-    type PrecomposedTransactionCardanoFinal,
-    type PrecomposedTransactionFinal,
-    type PrecomposedTransactionFinalBumpFeeRbf,
     type StakeType,
-    type Timestamp,
-    type WalletAccountTransaction,
 } from '@suite-common/wallet-types';
 import {
     calculateTronFeeBreakdown,
     enhanceTransaction,
-    ensureHexPrefix,
     findAccountsByAddress,
     findTransactions,
-    fromGwei,
     getAccountAddresses,
-    getEvmTransactionTextSignature,
     getPendingAccount,
     getRbfParams,
     getTronResources,
     getUtxoOutpoint,
-    isEip1559,
-    isEvmYieldTxByTextSignature,
     isRbfBumpFeeTransaction,
     isTrezorConnectBackendType,
     replaceEthereumSpecific,
     tryGetAccountIdentity,
 } from '@suite-common/wallet-utils';
+import { TrezorBlockchain } from '@trezor/blockchain-core';
 import { type TokenInfo } from '@trezor/blockchain-link-types';
 import { blockbookUtils } from '@trezor/blockchain-link-utils';
-import TrezorConnect, {
-    type AccountInfo,
-    type AccountTransaction,
-    type TokenTransfer,
-} from '@trezor/connect';
+import { type AccountInfo, type AccountTransaction, type TokenTransfer } from '@trezor/connect';
 import { asCoinSymbol } from '@trezor/connect-common';
 import { LOVELACE_UNIT } from '@trezor/network-cardano/constants';
+import {
+    ensureHexPrefix,
+    fromGwei,
+    getEvmTransactionTextSignature,
+    isEip1559,
+    isEvmYieldTxByTextSignature,
+} from '@trezor/network-ethereum-suite-common';
+import {
+    type PrecomposedTransactionCardanoFinal,
+    type PrecomposedTransactionFinal,
+    type PrecomposedTransactionFinalBumpFeeRbf,
+    type WalletAccountTransaction,
+} from '@trezor/network-module-suite-common-types';
 import {
     SOLANA_BLOCKHASH_VALIDITY_BLOCKS,
     SOLANA_SLOT_TIME_MS,
@@ -50,8 +50,6 @@ import { TRANSACTIONS_MODULE_PREFIX, transactionsActions } from './transactionsA
 import { type TransactionsRootState } from './transactionsReducerTypes';
 import {
     selectAccountTransactions,
-    selectAccountTransactionsFromNowUntilTimestamp,
-    selectAreAllAccountTransactionsLoadedFromNowUntilTimestamp,
     selectAreAllTransactionsLoaded,
     selectIsPageAlreadyFetched,
     selectTransactions,
@@ -1067,7 +1065,7 @@ export const fetchTransactionsPageThunk = createThunk<
         }
 
         const { marker, stellarCursor } = account;
-        const result = await TrezorConnect.getAccountInfo({
+        const result = await TrezorBlockchain.getAccountInfo({
             coin: asCoinSymbol(account.symbol),
             identity: tryGetAccountIdentity(account),
             descriptor: account.descriptor,
@@ -1171,7 +1169,7 @@ export const fetchUtxoTransactionsForAccountThunk = createSingleInstanceThunk<
             return selectAccountTransactions(getState(), accountKey);
         }
 
-        const result = await TrezorConnect.blockchainGetTransactions({
+        const result = await TrezorBlockchain.getTransactions({
             coin: asCoinSymbol(account.symbol),
             txs: account.utxo.map(utxo => utxo.txid),
             descriptor: account.descriptor,
@@ -1284,95 +1282,5 @@ export const fetchAllTransactionsForAccountThunk = createSingleInstanceThunk<
         }
 
         return selectAccountTransactions(getState(), accountKey);
-    },
-);
-
-type FetchTransactionsFromNowUntilTimestampParams = {
-    accountKey: AccountKey;
-    timestamp: Timestamp | null;
-};
-
-export type FetchTransactionsFromNowUntilTimestampThunkState = AccountsRootState &
-    TransactionsRootState &
-    FetchAllTransactionsForAccountThunkState &
-    FetchTransactionsPageThunkState;
-
-export const fetchTransactionsFromNowUntilTimestampThunk = createSingleInstanceThunk<
-    FetchTransactionsFromNowUntilTimestampParams,
-    WalletAccountTransaction[],
-    { state: FetchTransactionsFromNowUntilTimestampThunkState }
->(
-    `${TRANSACTIONS_MODULE_PREFIX}/fetchTransactionsForAccount`,
-    async ({ accountKey, timestamp }, { dispatch, getState }) => {
-        if (!timestamp) {
-            return dispatch(fetchAllTransactionsForAccountThunk({ accountKey })).unwrap();
-        }
-        const account = selectAccountByKey(getState(), accountKey);
-        if (!account) {
-            throw new Error(`Account not found: ${accountKey}`);
-        }
-
-        const areTransactionsAlreadyFetched =
-            selectAreAllAccountTransactionsLoadedFromNowUntilTimestamp(
-                getState(),
-                accountKey,
-                timestamp,
-            );
-
-        if (areTransactionsAlreadyFetched) {
-            return selectAccountTransactionsFromNowUntilTimestamp(
-                getState(),
-                accountKey,
-                timestamp,
-            );
-        }
-
-        let page = 1;
-        let marker: AccountInfo['marker'] | undefined;
-        let totalPages = 0;
-        // Some reasonable number of transactions per page, that user could have in given time period.
-        // If necessary this could be improved for example by checking how many transactions account has in total etc, how far in past is the timestamp etc.
-        const perPage = 7;
-
-        while (true) {
-            const result = await dispatch(
-                fetchTransactionsPageThunk({
-                    accountKey,
-                    page,
-                    perPage,
-                    // Loading here MUST be always disabled, because loading is handled by this thunk a not by fetchTransactionsPageThunk
-                    noLoading: true,
-                    ...(marker ? { marker } : {}), // set marker only if it is not undefined (ripple), otherwise it fails on marker validation
-                }),
-            ).unwrap();
-
-            const areNowTransactionsAlreadyFetched =
-                selectAreAllAccountTransactionsLoadedFromNowUntilTimestamp(
-                    getState(),
-                    accountKey,
-                    timestamp,
-                );
-
-            if (areNowTransactionsAlreadyFetched) {
-                break;
-            }
-
-            if (result === 'ALREADY_FETCHED') {
-                page += 1;
-                continue;
-            }
-
-            totalPages = result.page?.total || totalPages;
-
-            if (!hasTransactionsPageAfter(result, page, totalPages)) {
-                // This should never happen because of previous checks, but just it won't hurt to have it here as a safety net.
-                break;
-            }
-
-            marker = result.marker;
-            page += 1;
-        }
-
-        return selectAccountTransactionsFromNowUntilTimestamp(getState(), accountKey, timestamp);
     },
 );

@@ -1,9 +1,10 @@
 import { combineReducers } from '@reduxjs/toolkit';
 
 import { createTestCompositionRoot } from '@suite-common/test-utils';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
-import { type FeeInfo, asAccountDescriptor } from '@suite-common/wallet-types';
+import { type FeeInfo } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {
     type ComposeYieldEvmTransactionThunkState,

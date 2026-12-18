@@ -1,8 +1,9 @@
 import { Translation } from '@suite/intl';
 import {
+    TradingTokenMetadataProvider,
     selectTradingExchangeApprovalFlow,
     selectTradingExchangeSelectedQuote,
-    selectTradingProviderByNameAndTradeType,
+    useTradingExchangeProvider,
 } from '@suite-common/trading';
 import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { Column } from '@trezor/components';
@@ -19,9 +20,7 @@ import {
 export const TradingExchangeConfirmPage = () => {
     useTradingExchangeConfirm();
     const selectedQuote = useSelector(selectTradingExchangeSelectedQuote);
-    const provider = useSelector(state =>
-        selectTradingProviderByNameAndTradeType(state, selectedQuote?.exchange, 'exchange'),
-    );
+    const provider = useTradingExchangeProvider(selectedQuote?.exchange);
     const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
     const approvalFlow = useSelector(selectTradingExchangeApprovalFlow);
     const stepLabel = approvalFlow && (
@@ -33,7 +32,7 @@ export const TradingExchangeConfirmPage = () => {
     useTradingPageHeader();
 
     return (
-        <>
+        <TradingTokenMetadataProvider>
             {isDiscoveryRunning && (
                 <Column margin={{ bottom: 16 }}>
                     <DiscoveryWarning />
@@ -53,6 +52,6 @@ export const TradingExchangeConfirmPage = () => {
                 </FlowStepList>
             </Column>
             <TradingFooter provider={provider} />
-        </>
+        </TradingTokenMetadataProvider>
     );
 };

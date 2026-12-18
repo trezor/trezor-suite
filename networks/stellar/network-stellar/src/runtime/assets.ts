@@ -61,3 +61,16 @@ export const parseClassicAssetContract = (contract: string): StellarAssetRef | u
 
     return { assetCode, assetIssuer };
 };
+
+/**
+ * Reads a classic asset from the identifiers other services publish: the `CODE-ISSUER` key,
+ * Horizon's `CODE:ISSUER`, and `CODE-ISSUER-TYPE`, whose numeric suffix is the asset type.
+ */
+export const parseStellarAssetIdentifier = (identifier: string): StellarAssetRef | undefined => {
+    const [, assetCode, assetIssuer] = /^([^:-]+)[-:]([^:-]+)(?:-\d+)?$/.exec(identifier) ?? [];
+    if (!assetCode || !assetIssuer) return undefined;
+
+    return isValidAssetCode(assetCode) && isValidAddress(assetIssuer)
+        ? { assetCode, assetIssuer }
+        : undefined;
+};

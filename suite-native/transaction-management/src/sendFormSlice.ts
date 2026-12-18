@@ -13,7 +13,7 @@ import {
 import type {
     GeneralPrecomposedLevels,
     GeneralPrecomposedTransactionFinal,
-} from '@suite-common/wallet-types';
+} from '@trezor/network-module-suite-common-types';
 import { createSliceWithExtraDeps } from '@trezor/redux-utils';
 
 type NativeSendState = CommonSendState & {

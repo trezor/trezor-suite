@@ -1,8 +1,8 @@
 import fs from 'fs';
 
 import { mnemonic12Fixtures } from '@suite-common/e2e-evolu-client';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { TestStream } from '@trezor/e2e-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { AccountLabelId } from '../../../support/enums/accountLabelId';
 import { expect, test } from '../../../support/fixtures';
@@ -41,7 +41,7 @@ test.describe('Suite Sync - Labelling', { tag: ['@T3W1', '@T3T1'] }, () => {
     test(
         'Create new labels',
         { annotation: createTestAnnotation({ stream: TestStream.Wallet }) },
-        async ({ evoluClient, dashboardPage, walletPage, metadataPage }) => {
+        async ({ evoluClient, dashboardPage, walletPage, metadataPage, sidebarBannersSection }) => {
             await test.step('Change account label', async () => {
                 await walletPage.openAccount({ symbol: btcSymbol, type: 'normal', atIndex: 0 });
                 await metadataPage.account.changeLabel({
@@ -78,6 +78,7 @@ test.describe('Suite Sync - Labelling', { tag: ['@T3W1', '@T3T1'] }, () => {
                 await expect
                     .soft(metadataPage.address.label(expectedAddress.address))
                     .toHaveText(expectedAddress.label);
+                await sidebarBannersSection.closeSuiteSyncNotification();
             });
 
             await test.step('Change output label', async () => {
@@ -108,7 +109,7 @@ test.describe('Suite Sync - Labelling', { tag: ['@T3W1', '@T3T1'] }, () => {
     test(
         'Import and export BIP329 address and output labels',
         { tag: ['@webOnly'], annotation: createTestAnnotation({ stream: TestStream.Wallet }) },
-        async ({ walletPage, metadataPage, page }) => {
+        async ({ walletPage, metadataPage, page, sidebarBannersSection }) => {
             await test.step('Create labels to export', async () => {
                 await walletPage.openAccount({ symbol: btcSymbol, type: 'normal', atIndex: 0 });
                 await metadataPage.output.changeLabel({
@@ -165,6 +166,7 @@ test.describe('Suite Sync - Labelling', { tag: ['@T3W1', '@T3T1'] }, () => {
                 await expect(metadataPage.address.label(expectedAddress.address)).toHaveText(
                     'Changed address label',
                 );
+                await sidebarBannersSection.closeSuiteSyncNotification();
                 await walletPage.openAccount({ symbol: btcSymbol, type: 'normal', atIndex: 0 });
                 await metadataPage.output.changeLabel({
                     outputId: expectedOutput.txId,

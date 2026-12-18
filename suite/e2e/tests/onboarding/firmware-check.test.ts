@@ -29,13 +29,21 @@ test.describe('Firmware - update availability', { tag: ['@T3W1'] }, () => {
                 stream: TestStream.Growth,
             }),
         },
-        async ({ onboardingPage, analyticsSection, dashboardPage, firmwareReleaseConfigMock }) => {
+        async ({
+            onboardingPage,
+            analyticsSection,
+            dashboardPage,
+            sidebarBannersSection,
+            firmwareReleaseConfigMock,
+            devicePrompt,
+        }) => {
             await firmwareReleaseConfigMock.start(currentVersion);
             await onboardingPage.disableNecessaryFirmwareChecks();
 
             await test.step('Pass through onboarding', async () => {
                 await analyticsSection.continueButton.click();
-                await onboardingPage.pairTHP();
+                await devicePrompt.allowConnectToTrezor();
+                await onboardingPage.enterTHPPairingCode();
                 await onboardingPage.passDeviceCheck();
                 await firmwareReleaseConfigMock.expectReleaseConfigServed();
 
@@ -49,7 +57,7 @@ test.describe('Firmware - update availability', { tag: ['@T3W1'] }, () => {
             await test.step('Land in Suite without an update notification', async () => {
                 await expect(onboardingPage.suiteLoadedIndicator).toBeVisible({ timeout: 30_000 });
                 await dashboardPage.verifyDiscoveryEmpty();
-                await expect(dashboardPage.updateNotificationBanner).toBeHidden();
+                await expect(sidebarBannersSection.updateNotificationBanner).toBeHidden();
             });
         },
     );
@@ -65,13 +73,21 @@ test.describe('Firmware - update availability', { tag: ['@T3W1'] }, () => {
                 stream: TestStream.Growth,
             }),
         },
-        async ({ onboardingPage, analyticsSection, dashboardPage, firmwareReleaseConfigMock }) => {
+        async ({
+            onboardingPage,
+            analyticsSection,
+            dashboardPage,
+            sidebarBannersSection,
+            firmwareReleaseConfigMock,
+            devicePrompt,
+        }) => {
             await firmwareReleaseConfigMock.start(MOCKED_FIRMWARE_UPDATE_VERSION);
             await onboardingPage.disableNecessaryFirmwareChecks();
 
             await test.step('Skip the offered update and pass through onboarding', async () => {
                 await analyticsSection.continueButton.click();
-                await onboardingPage.pairTHP();
+                await devicePrompt.allowConnectToTrezor();
+                await onboardingPage.enterTHPPairingCode();
                 await onboardingPage.passDeviceCheck();
                 await firmwareReleaseConfigMock.expectReleaseConfigServed();
 
@@ -89,9 +105,9 @@ test.describe('Firmware - update availability', { tag: ['@T3W1'] }, () => {
             await test.step('Land in Suite with an update notification', async () => {
                 await expect(onboardingPage.suiteLoadedIndicator).toBeVisible({ timeout: 30_000 });
                 await dashboardPage.verifyDiscoveryEmpty();
-                await expect(dashboardPage.updateNotificationBannerHeading).toHaveTranslation(
-                    'TR_QUICK_ACTION_UPDATE_POPOVER_TREZOR_UPDATE_AVAILABLE',
-                );
+                await expect(
+                    sidebarBannersSection.updateNotificationBannerHeading,
+                ).toHaveTranslation('TR_QUICK_ACTION_UPDATE_POPOVER_TREZOR_UPDATE_AVAILABLE');
             });
         },
     );

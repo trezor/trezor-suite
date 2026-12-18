@@ -1,7 +1,8 @@
+import type { NetworkSymbol } from '@trezor/network-module-types';
 import { exhaustive } from '@trezor/type-utils';
 import { isUrlWithQuery, parseElectrumUrl } from '@trezor/utils';
 
-import type { NetworkSymbol, ServerType } from './networkTypes';
+import type { ServerType } from './networkTypes';
 
 export const getServerAddressExample = (networkSymbol: NetworkSymbol, serverType: ServerType) => {
     switch (serverType) {

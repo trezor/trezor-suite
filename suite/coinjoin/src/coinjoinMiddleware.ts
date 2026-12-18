@@ -2,15 +2,20 @@ import { isAnyOf } from '@reduxjs/toolkit';
 import type { MiddlewareAPI, Dispatch as ReduxDispatch, UnknownAction } from 'redux';
 
 import { type SelectedAccountRootState } from '@suite/account';
-import { type LocksRootState, lockDevice, selectIsDeviceOrUiLocked } from '@suite/locks';
-import { type ModalRootState } from '@suite/modal';
+import { type DeviceLockRootState, selectIsDeviceLocked } from '@suite/device';
+import { type ModalRootState, selectModal } from '@suite/modal';
 import {
     type RouterRootState,
     routerLocationChange,
     selectRouteName,
     selectSettingsBackRoute,
 } from '@suite/router';
-import { onSuiteInit, onSuiteReady, updateOnlineStatus } from '@suite/suite-lifecycle';
+import {
+    type SuiteLifecycleRootState,
+    onSuiteInit,
+    onSuiteReady,
+    updateOnlineStatus,
+} from '@suite/suite-lifecycle';
 import { type TorRootState, selectIsTorEnabled, torActions } from '@suite/tor';
 import { type DeviceRootState, deviceActions } from '@suite-common/device';
 import {
@@ -27,20 +32,22 @@ import {
     blockchainActions,
     discoveryActions,
     selectAccountByKey,
+    selectAccounts,
     transactionsActions,
 } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { RoundPhase, SessionPhase } from '@trezor/coinjoin';
 import { UI_EVENTS, isUiEventOfType } from '@trezor/connect';
 import { type Dispatch } from '@trezor/redux-utils';
-import { arrayDistinct, typedObjectKeys } from '@trezor/utils';
+import { typedObjectKeys, unique } from '@trezor/utils';
 
 import * as coinjoinAccountActions from './coinjoinAccountActions';
 import * as coinjoinClientActions from './coinjoinClientActions';
 import {
     type CoinjoinRootState,
-    type SuiteOnlineRootState,
     selectCoinjoinAccountByKey,
+    selectCoinjoinAccounts,
+    selectCoinjoinConfig,
     selectCoinjoinSessionBlockerByAccountKey,
     selectIsAccountWithSessionInCriticalPhaseByAccountKey,
     selectIsAnySessionInCriticalPhase,
@@ -51,12 +58,12 @@ import { isCoinjoinSupportedSymbol } from './coinjoinUtils';
 type CoinjoinMiddlewareState = AccountsRootState &
     CoinjoinRootState &
     DeviceRootState &
-    LocksRootState &
+    DeviceLockRootState &
     MessageSystemRootState &
     ModalRootState &
     RouterRootState &
     SelectedAccountRootState &
-    SuiteOnlineRootState &
+    SuiteLifecycleRootState &
     TorRootState;
 
 export const coinjoinMiddleware =
@@ -69,7 +76,7 @@ export const coinjoinMiddleware =
         }
 
         // do not close success and critical phase modals when they are open, similar to discovery middleware
-        const { modal } = api.getState();
+        const modal = selectModal(api.getState());
         const allowedModals = ['coinjoin-success', 'more-rounds-needed', 'critical-coinjoin-phase'];
 
         if (
@@ -94,15 +101,15 @@ export const coinjoinMiddleware =
         next(action);
 
         if (accountsActions.removeAccount.match(action)) {
-            action.payload
-                .filter(({ accountType }) => accountType === 'coinjoin')
-                .map(({ symbol }) => symbol)
-                .filter(arrayDistinct)
-                .forEach(
-                    symbol =>
-                        isCoinjoinSupportedSymbol(symbol) &&
-                        api.dispatch(coinjoinAccountActions.clearCoinjoinInstancesThunk(symbol)),
-                );
+            unique(
+                action.payload
+                    .filter(({ accountType }) => accountType === 'coinjoin')
+                    .map(({ symbol }) => symbol),
+            ).forEach(
+                symbol =>
+                    isCoinjoinSupportedSymbol(symbol) &&
+                    api.dispatch(coinjoinAccountActions.clearCoinjoinInstancesThunk(symbol)),
+            );
         }
 
         // catch broadcasted transactions and create prepending transaction(s) for each account
@@ -152,7 +159,7 @@ export const coinjoinMiddleware =
             const isCoinjoinBlockedByTor = !selectIsTorEnabled(state);
             if (!isCoinjoinBlockedByTor) {
                 // find all coinjoin accounts (for specific network when initiating action is network-specific)
-                const coinjoinAccounts = state.wallet.accounts.filter(
+                const coinjoinAccounts = selectAccounts(state).filter(
                     a => a.accountType === 'coinjoin' && (!symbol || a.symbol === symbol),
                 );
                 coinjoinAccounts.forEach(a =>
@@ -230,11 +237,10 @@ export const coinjoinMiddleware =
         }
 
         // Pause/restore coinjoin session depending on current route.
-        // Device may be locked by another connect call, so check on LOCK_DEVICE action as well.
-        if (routerLocationChange.match(action) || lockDevice.match(action)) {
+        // Device may be locked by another connect call, so check when a call frees it as well.
+        if (routerLocationChange.match(action) || deviceActions.deviceCallEnd.match(action)) {
             const state = api.getState();
-            const isDeviceOrUiLocked = selectIsDeviceOrUiLocked(state);
-            if (!isDeviceOrUiLocked) {
+            if (!selectIsDeviceLocked(state)) {
                 const previousRoute = selectSettingsBackRoute(state).name;
                 if (previousRoute === 'wallet-send') {
                     api.dispatch(coinjoinAccountActions.restorePausedCoinjoinSessionsThunk());
@@ -262,7 +268,7 @@ export const coinjoinMiddleware =
             const incomingConfig = selectFeatureConfig(state, Feature.coinjoin);
 
             if (incomingConfig) {
-                const { config } = state.wallet.coinjoin;
+                const config = selectCoinjoinConfig(state);
                 const updatedConfig: Partial<typeof config> = {};
 
                 // Iterate over existing config and replace the value from remote config only if it's valid number.
@@ -309,10 +315,9 @@ export const coinjoinMiddleware =
 
         if (coinjoinClientActions.clientSessionPhase.match(action)) {
             const { accountKeys } = action.payload;
-            const isAlreadyPaused = api
-                .getState()
-                .wallet.coinjoin.accounts.find(({ key }) => key === accountKeys[0])
-                ?.session?.paused;
+            const isAlreadyPaused = selectCoinjoinAccounts(api.getState()).find(
+                ({ key }) => key === accountKeys[0],
+            )?.session?.paused;
 
             if (action.payload.phase === SessionPhase.CriticalError && !isAlreadyPaused) {
                 action.payload.accountKeys.forEach((key: string) =>

@@ -52,7 +52,6 @@ export function TxSimulationCrossChainAsset({ assetDiff }: TxSimulationCrossChai
                     contractAddress={'address' in asset ? asset.address : undefined}
                     size={32}
                     placeholder={asset.name ?? asset.symbol}
-                    customLogoUrl={asset.logo_url}
                 />
             ) : (
                 <IconCircle icon={CoinsIcon} size={32} intent="neutral" />

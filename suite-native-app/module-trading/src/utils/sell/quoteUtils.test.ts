@@ -7,6 +7,7 @@ import { type SellFormType } from '@suite-native/trading-types';
 
 import { tradingSellFormToTradingSellFormProps } from './quotesUtils';
 import { useSellForm } from '../../hooks/sell/useSellForm';
+import { createTradingTestQueryClient } from '../../test-utils/tradingTestUtils';
 
 describe('quoteUtils', () => {
     let form: SellFormType;
@@ -14,6 +15,7 @@ describe('quoteUtils', () => {
     const renderUseTradingSellForm = () =>
         renderHookWithStoreProvider(() => useSellForm(), {
             preloadedState: { wallet: getWalletState({ tradeType: 'sell' }) },
+            services: { queryClient: createTradingTestQueryClient() },
         });
 
     beforeEach(async () => {

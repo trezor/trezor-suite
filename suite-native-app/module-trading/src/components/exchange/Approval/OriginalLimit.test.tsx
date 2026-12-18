@@ -6,6 +6,7 @@ import { renderWithStoreProvider } from '@suite-native/test-utils-store';
 import { getWalletState } from '@suite-native/trading-fixtures';
 
 import { OriginalLimit } from './OriginalLimit';
+import { createTradingTestQueryClient } from '../../../test-utils/tradingTestUtils';
 
 const mockSelectTradingExchangeSelectedQuote = jest.fn();
 
@@ -23,7 +24,10 @@ describe('OriginalLimit', () => {
                     tradeType: 'exchange',
                 }),
             },
-            services: { networks: mockNetworksServices() },
+            services: {
+                networks: mockNetworksServices(),
+                queryClient: createTradingTestQueryClient(),
+            },
         });
 
     beforeEach(() => {

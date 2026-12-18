@@ -13,11 +13,12 @@ import {
     createAssetNativeTokenOption,
     createAssetTokenOption,
 } from '@suite-common/trading';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
-import { type CurrentRate, type Timestamp, asAccountDescriptor } from '@suite-common/wallet-types';
+import { type CurrentRate, type Timestamp } from '@suite-common/wallet-types';
 import { mockAccountToken, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { getFiatRateKey } from '@suite-common/wallet-utils';
 import { type StaticSessionId } from '@trezor/device-utils';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { renderWithProviders } from '#src/support/test-utils/hooksHelper';
 
@@ -26,6 +27,12 @@ import {
     type MockSuiteState,
     mockInitialAppState,
 } from '../../../../../../../../../mocks/mockInitialAppState';
+
+global.ResizeObserver = class MockedResizeObserver {
+    observe = jest.fn();
+    unobserve = jest.fn();
+    disconnect = jest.fn();
+};
 
 const DEVICE_STATE = '1stTestnetAddress@device_id:0' as StaticSessionId;
 const ETH = asNetworkSymbol('eth');
@@ -156,5 +163,6 @@ describe('an account in the receive list', () => {
         const { container } = renderListItem();
 
         expect(container).toHaveTextContent('$2,250');
+        expect(container).not.toHaveTextContent('1.00 ETH');
     });
 });

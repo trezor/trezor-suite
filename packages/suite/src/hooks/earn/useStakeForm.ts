@@ -2,10 +2,12 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { useForm, useWatch } from 'react-hook-form';
 import { useDebounce } from 'react-use';
 
+import type { AmountLimitProps } from '@suite/amount';
+import { useFees } from '@suite/fees';
+import { selectIsStakingOperationPending } from '@suite-common/earn-staking';
 import { getNetwork } from '@suite-common/wallet-config';
 import {
     getMaxStakeAmount,
-    getStakeFormsDefaultValues,
     getStakingContractAddress,
     getStakingLimitsByNetworkSymbol,
     selectBaseCurrency,
@@ -17,12 +19,12 @@ import {
 import { type Account, type StakeFormState } from '@suite-common/wallet-types';
 import {
     fromBaseCurrencyToCryptoUnit,
-    fromWei,
     getConvertedOrDefaultFeeInfo,
     getFiatRateKey,
     toFiatCurrency,
 } from '@suite-common/wallet-utils';
 import { useServices } from '@trezor/dependency-injection';
+import { fromWei, getStakeFormsDefaultValues } from '@trezor/network-ethereum-suite-common';
 import { useCurrentRef } from '@trezor/react-utils';
 import { injectDispatch } from '@trezor/redux-utils';
 import { isChanged, throwError } from '@trezor/utils';
@@ -31,11 +33,8 @@ import { BigNumber } from '@trezor/utils/src/bigNumber';
 import { signTransactionThunk } from '#src/actions/wallet/stakeActions';
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { CRYPTO_INPUT, FIAT_INPUT, OUTPUT_AMOUNT } from '#src/types/earn/earnFormFields';
-import type { AmountLimitProps } from '#src/utils/suite/validation';
 
-import { useCardanoStaking } from './useCardanoStaking';
 import { type StakeContextValues } from '../../components/earn/forms/StakeFormContext';
-import { useFees } from '../wallet/form/useFees';
 import { useStakeCompose } from '../wallet/form/useStakeCompose';
 
 export const StakeFormContext = createContext<StakeContextValues | null>(null);
@@ -129,6 +128,7 @@ export const useStakeForm = ({ account }: UseStakeFormProps): StakeContextValues
 
     const {
         isLoading: isComposing,
+        hasComposeError,
         composeRequest,
         composedLevels,
         onFeeLevelChange,
@@ -388,7 +388,10 @@ export const useStakeForm = ({ account }: UseStakeFormProps): StakeContextValues
                 // `onSubmit`. Handling the rejection here keeps it from being reported verbatim by
                 // Sentry's global unhandled-rejection handler. Only the error name, never its
                 // message, is safe to log.
-                console.warn('Stake signing failed', error instanceof Error ? error.name : error);
+                console.warn(
+                    'Stake signing failed',
+                    error instanceof Error ? error.name : 'UnknownError',
+                );
             } finally {
                 setIsLoading(false);
             }
@@ -408,11 +411,10 @@ export const useStakeForm = ({ account }: UseStakeFormProps): StakeContextValues
         }
     };
 
-    const { isStakingDisabled, calculateFeeAndDeposit } = useCardanoStaking({ account });
-
-    useEffect(() => {
-        calculateFeeAndDeposit('delegate');
-    }, [calculateFeeAndDeposit]);
+    const hasPendingStake = useSelector(state =>
+        selectIsStakingOperationPending(state, account.key),
+    );
+    const isStakingDisabled = account.availableBalance === '0' || hasPendingStake;
 
     return {
         ...methods,
@@ -429,6 +431,8 @@ export const useStakeForm = ({ account }: UseStakeFormProps): StakeContextValues
         onFiatAmountChange,
         baseCurrencyCode,
         composedLevels,
+        hasComposeError,
+        retryCompose: () => composeRequest(),
         isComposing,
         stakingLimits,
         setMax,

@@ -4,10 +4,10 @@ import { useFormatters } from '@suite-common/formatters';
 import { type SignValue } from '@suite-common/suite-types';
 import { useTokenMetadata } from '@suite-common/token';
 import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { selectIsTokenFiatRateDisallowed } from '@suite-common/wallet-core';
 import { type TextProps } from '@suite-native/atoms';
 import { type TokensRootState } from '@suite-native/tokens';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { useFiatFromCryptoValue } from '../hooks/useFiatFromCryptoValue';
 import { type DiscreetMode, type FormatterProps } from '../types';

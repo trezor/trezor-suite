@@ -1,10 +1,14 @@
 import { type RouteProp } from '@react-navigation/native';
 import { type Store } from '@reduxjs/toolkit';
-import type { ExchangeTrade } from 'invity-api';
+import type {
+    ExchangeBridgeSpeedOption,
+    ExchangeTrade,
+    ExchangeTradeQuoteRequest,
+} from 'invity-api';
 
 import { mockNetworksServices } from '@suite-common/networks/mocks';
+import { tradeApi } from '@suite-common/trading';
 import { type AccountsRootState } from '@suite-common/wallet-core';
-import { type GeneralPrecomposedLevels, asAccountDescriptor } from '@suite-common/wallet-types';
 import { type NativeAnalyticsDep, events } from '@suite-native/analytics';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
 import { getTranslation } from '@suite-native/intl';
@@ -25,8 +29,12 @@ import {
     mercuryoFixedWorstQuote,
     oneInchFusionPlusWithEip712SignDataQuote,
 } from '@suite-native/trading-fixtures';
-import { type TradingRootState } from '@suite-native/trading-state';
+import { type TradingRootState, tradingActions } from '@suite-native/trading-state';
 import { FEE_SELECTOR_ROW_TEST_ID } from '@suite-native/transaction-management';
+import {
+    type GeneralPrecomposedLevels,
+    asAccountDescriptor,
+} from '@trezor/network-module-suite-common-types';
 
 import {
     TradingExchangePreviewScreen,
@@ -34,9 +42,16 @@ import {
 } from './TradingExchangePreviewScreen';
 import { useDexExchangeTxSimulation } from '../hooks/exchange/useDexExchangeTxSimulation';
 import { useExchangeIssue } from '../hooks/exchange/useExchangeIssue';
-import { createTradingTestStore } from '../test-utils/tradingTestUtils';
+import {
+    createTradingTestQueryClient,
+    createTradingTestStore,
+} from '../test-utils/tradingTestUtils';
 
 type State = TradingRootState & AccountsRootState;
+
+const HOW_TRADING_WORKS = getTranslation(
+    'moduleTrading.tradingScreen.footer.howTradingWorksSheet.title',
+);
 
 let mockFocusHandlers = new Set<() => void>();
 
@@ -124,7 +139,11 @@ jest.mock('../hooks/general/useCloseTradingFlow', () => ({
 }));
 const mockNavigate = jest.fn();
 
-const createStore = (quote?: ExchangeTrade, feeLevels: GeneralPrecomposedLevels = {}) =>
+const createStore = (
+    quote?: ExchangeTrade,
+    feeLevels: GeneralPrecomposedLevels = {},
+    quotesRequest?: ExchangeTradeQuoteRequest,
+) =>
     createTradingTestStore({
         tradeType: 'exchange',
         overrides: {
@@ -136,6 +155,7 @@ const createStore = (quote?: ExchangeTrade, feeLevels: GeneralPrecomposedLevels 
                         receiveAccountKey: btc1Account.key,
                         receiveAddress: btc1Account.addresses?.used[0]?.address,
                         selectedQuote: quote ?? mercuryoFixedWorstQuote,
+                        quotesRequest,
                     },
                 },
                 send: {
@@ -185,6 +205,7 @@ describe('TradingExchangePreviewScreen', () => {
                     ...services,
                     store: testStore,
                     networks: mockNetworksServices(),
+                    queryClient: createTradingTestQueryClient(),
                 },
             },
         );
@@ -234,24 +255,96 @@ describe('TradingExchangePreviewScreen', () => {
         const { result } = await renderTradingExchangePreviewScreen();
 
         expect(
-            result.getByText(getTranslation('moduleTrading.tradingExchangePreviewScreen.title')),
+            result.getByText(getTranslation('moduleTrading.tradingExchangeFlowScreen.screenTitle')),
         ).toBeOnTheScreen();
     });
 
-    it('should render from and to account labels', async () => {
+    it('should render the swap review as the only step when not approved', async () => {
         const { result } = await renderTradingExchangePreviewScreen();
 
-        expect(
-            result.getByText(
-                getTranslation('moduleTrading.tradingExchangePreviewScreen.fromAccount'),
-            ),
-        ).toBeOnTheScreen();
-        expect(
-            result.getByText(
-                getTranslation('moduleTrading.tradingExchangePreviewScreen.toAccount'),
-            ),
-        ).toBeOnTheScreen();
+        expect(result.getByTestId('@step-cards/current')).toHaveTextContent(
+            getTranslation('moduleTrading.tradingExchangeFlowScreen.swapStep.title'),
+            { exact: false },
+        );
+        expect(result.queryByTestId('@step-cards/finished')).toBeNull();
+        expect(result.queryByTestId('@step-cards/next')).toBeNull();
     });
+
+    it('should render the swap as the last step with the approval as the finished step when approved', async () => {
+        const { result } = await renderTradingExchangePreviewScreen(true);
+
+        expect(
+            result.getByText(
+                getTranslation('moduleTrading.tradingExchangeFlowScreen.swapStep.title'),
+            ),
+        ).toBeOnTheScreen();
+        expect(
+            within(result.getByTestId('@step-cards/finished')).getByText(
+                getTranslation('moduleTrading.tradingExchangeFlowScreen.approveStep.nextStepTitle'),
+            ),
+        ).toBeOnTheScreen();
+        expect(result.getByTestId('@step-cards/current')).toHaveTextContent(
+            getTranslation('stepCards.stepper', { stepNumber: 2, stepCount: 2 }),
+            { exact: false },
+        );
+        expect(result.queryByTestId('@step-cards/next')).toBeNull();
+        expect(result.getByText(getTranslation('generic.buttons.continue'))).toBeOnTheScreen();
+    });
+
+    it.each([
+        ['needs_approval', 2],
+        ['needs_increase', 2],
+        ['needs_revoke', 3],
+    ] as const)(
+        'should render the swap as the last step for the stored %s flow',
+        async (flowApprovalStatus, stepCount) => {
+            store.dispatch(tradingActions.setExchangeFlowApprovalStatus(flowApprovalStatus));
+
+            const { result } = await renderTradingExchangePreviewScreen(true);
+
+            expect(result.getByTestId('@step-cards/current')).toHaveTextContent(
+                getTranslation('stepCards.stepper', { stepNumber: stepCount, stepCount }),
+                { exact: false },
+            );
+            expect(
+                within(result.getByTestId('@step-cards/finished')).getByText(
+                    getTranslation(
+                        'moduleTrading.tradingExchangeFlowScreen.approveStep.nextStepTitle',
+                    ),
+                ),
+            ).toBeOnTheScreen();
+        },
+    );
+
+    it('should render the step cards for a stored flow status even without isApproved', async () => {
+        store.dispatch(tradingActions.setExchangeFlowApprovalStatus('needs_approval'));
+
+        const { result } = await renderTradingExchangePreviewScreen(false);
+
+        expect(result.getByTestId('@step-cards/current')).toBeOnTheScreen();
+    });
+
+    it.each([false, true])(
+        'should render the you pay and you get rows when isApproved is %s',
+        async isApproved => {
+            const { result } = await renderTradingExchangePreviewScreen(isApproved);
+
+            expect(result.getByTestId('@trading/history/detail/info/pay')).toBeOnTheScreen();
+            expect(result.getByTestId('@trading/history/detail/info/get')).toBeOnTheScreen();
+        },
+    );
+
+    it.each([false, true])(
+        'should render the provider footer outside of the step card when approved is %s',
+        async isApproved => {
+            const { result } = await renderTradingExchangePreviewScreen(isApproved);
+
+            expect(result.getByText(HOW_TRADING_WORKS)).toBeOnTheScreen();
+            expect(
+                within(result.getByTestId('@step-cards/current')).queryByText(HOW_TRADING_WORKS),
+            ).toBeNull();
+        },
+    );
 
     it('should render transaction details section', async () => {
         const {
@@ -708,5 +801,152 @@ describe('TradingExchangePreviewScreen', () => {
                 }),
             }),
         );
+    });
+
+    it('should render the slippage picker skeleton while the trade is being confirmed', async () => {
+        let resolveConfirmTrade: (success: boolean) => void = () => {};
+        mockConfirmTrade.mockReturnValueOnce(
+            new Promise<boolean>(resolve => {
+                resolveConfirmTrade = resolve;
+            }),
+        );
+        const testStore = createStore({ ...mercuryoDexQuote, swapSlippage: '0.5' });
+        const { result } = await renderTradingExchangePreviewScreen(false, testStore);
+        const slippagePicker = () =>
+            within(result.getByTestId('@trading/exchange/slippage-picker'));
+        const loadingLabel = getTranslation('tradingAtoms.quotesLoadingLabel');
+
+        expect(slippagePicker().getByLabelText(loadingLabel)).toBeOnTheScreen();
+
+        await act(() => {
+            resolveConfirmTrade(false);
+        });
+
+        expect(slippagePicker().queryByLabelText(loadingLabel)).toBeNull();
+        expect(slippagePicker().getByText('0.5%')).toBeOnTheScreen();
+    });
+
+    it('should hide the slippage picker skeleton when the trade confirmation fails', async () => {
+        mockConfirmTrade.mockRejectedValueOnce(new Error('Confirmation failed'));
+        const testStore = createStore({ ...mercuryoDexQuote, swapSlippage: '0.5' });
+        const { result } = await renderTradingExchangePreviewScreen(false, testStore);
+
+        await waitFor(() => {
+            expect(mockShowAlert).toHaveBeenCalled();
+        });
+        expect(
+            within(result.getByTestId('@trading/exchange/slippage-picker')).getByText('0.5%'),
+        ).toBeOnTheScreen();
+    });
+
+    describe('switching the bridge speed', () => {
+        const bridgeSpeeds: ExchangeBridgeSpeedOption[] = [
+            { speed: 'fast', feePercent: 0.01, forwardFee: '0.2' },
+            { speed: 'standard', feePercent: 0, forwardFee: '0.1' },
+        ];
+        const standardQuote: ExchangeTrade = {
+            ...mercuryoDexQuote,
+            swapSlippage: '0.5',
+            bridgeSpeed: 'standard',
+            bridgeSpeeds,
+        };
+        const quotesRequest: ExchangeTradeQuoteRequest = {
+            send: standardQuote.send!,
+            receive: standardQuote.receive!,
+            sendStringAmount: standardQuote.sendStringAmount!,
+            dex: 'enable',
+            bridgeSpeed: 'standard',
+        };
+        const loadingLabel = getTranslation('tradingAtoms.quotesLoadingLabel');
+
+        const renderAndSwitchToFast = async (quotesResult: Promise<ExchangeTrade[]>) => {
+            jest.spyOn(tradeApi, 'getExchangeQuotes').mockReturnValue(quotesResult);
+            const { result } = await renderTradingExchangePreviewScreen(
+                false,
+                createStore(standardQuote, {}, quotesRequest),
+            );
+
+            await waitFor(() => {
+                expect(mockConfirmTrade).toHaveBeenCalledTimes(1);
+            });
+            await userEvent.press(result.getByTestId('@trading/exchange/bridge-speed-option-fast'));
+
+            return {
+                ...result,
+                bridgeSpeedPicker: () =>
+                    within(result.getByTestId('@trading/exchange/bridge-speed-picker')),
+                slippagePicker: () =>
+                    within(result.getByTestId('@trading/exchange/slippage-picker')),
+            };
+        };
+
+        afterEach(() => {
+            jest.restoreAllMocks();
+        });
+
+        it('should lock both pickers until the refreshed quote is confirmed', async () => {
+            let resolveQuotes: (quotes: ExchangeTrade[]) => void = () => {};
+            const { bridgeSpeedPicker, slippagePicker, getByTestId } = await renderAndSwitchToFast(
+                new Promise(resolve => {
+                    resolveQuotes = resolve;
+                }),
+            );
+
+            expect(bridgeSpeedPicker().getByLabelText(loadingLabel)).toBeOnTheScreen();
+            expect(slippagePicker().getByLabelText(loadingLabel)).toBeOnTheScreen();
+            expect(getByTestId('@trading/exchange-preview/continue-button')).toBeDisabled();
+
+            await act(() => {
+                resolveQuotes([{ ...standardQuote, bridgeSpeed: 'fast' }]);
+            });
+
+            expect(mockConfirmTrade).toHaveBeenCalledTimes(2);
+            expect(mockConfirmTrade).toHaveBeenLastCalledWith(
+                expect.objectContaining({
+                    trade: expect.objectContaining({ bridgeSpeed: 'fast' }),
+                }),
+            );
+            expect(bridgeSpeedPicker().getByText('Fast')).toBeOnTheScreen();
+            expect(slippagePicker().queryByLabelText(loadingLabel)).toBeNull();
+        });
+
+        it('should keep both pickers locked until the transaction is composed', async () => {
+            let resolveCompose: () => void = () => {};
+            // the first confirmation runs on focus, the second one after the speed change
+            mockConfirmTrade.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+            mockComposeTradingTransaction.mockReturnValueOnce(
+                new Promise<void>(resolve => {
+                    resolveCompose = resolve;
+                }),
+            );
+            const { bridgeSpeedPicker, slippagePicker } = await renderAndSwitchToFast(
+                Promise.resolve([{ ...standardQuote, bridgeSpeed: 'fast' }]),
+            );
+
+            await waitFor(() => {
+                expect(mockComposeTradingTransaction).toHaveBeenCalledTimes(1);
+            });
+            expect(bridgeSpeedPicker().getByLabelText(loadingLabel)).toBeOnTheScreen();
+            expect(slippagePicker().getByLabelText(loadingLabel)).toBeOnTheScreen();
+
+            await act(() => {
+                resolveCompose();
+            });
+
+            expect(bridgeSpeedPicker().getByText('Fast')).toBeOnTheScreen();
+            expect(slippagePicker().queryByLabelText(loadingLabel)).toBeNull();
+        });
+
+        it('should keep the previous speed without confirming when the refresh fails', async () => {
+            const { bridgeSpeedPicker, slippagePicker } = await renderAndSwitchToFast(
+                Promise.resolve([]),
+            );
+
+            await waitFor(() => {
+                expect(bridgeSpeedPicker().getByText('Standard')).toBeOnTheScreen();
+            });
+            expect(mockConfirmTrade).toHaveBeenCalledTimes(1);
+            expect(slippagePicker().queryByLabelText(loadingLabel)).toBeNull();
+        });
     });
 });

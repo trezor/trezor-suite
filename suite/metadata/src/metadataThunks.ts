@@ -3,6 +3,7 @@ import { type StaticSessionId } from '@trezor/connect';
 import { createThunk } from '@trezor/redux-utils';
 
 import * as metadataLabelingActions from './metadataLabelingActions';
+import { type InitMetadataDeps } from './metadataLabelingActions';
 import * as METADATA_LABELING from './metadataLabelingConstants';
 import { type MetadataRootState, selectIsMetadataEnabled } from './metadataReducer';
 
@@ -10,10 +11,15 @@ export * from './metadataDataThunks';
 
 type InitNewDeviceStateMetadataThunkState = MetadataRootState;
 
+type InitNewDeviceStateMetadataThunkDeps = InitMetadataDeps;
+
 export const initNewDeviceStateMetadataThunk = createThunk<
     void,
     StaticSessionId,
-    { state: InitNewDeviceStateMetadataThunkState }
+    {
+        state: InitNewDeviceStateMetadataThunkState;
+        extra: InitNewDeviceStateMetadataThunkDeps;
+    }
 >(
     '@suite/metadata/initNewDeviceStateMetadataThunk',
     async (staticSessionId, { getState, dispatch }) => {

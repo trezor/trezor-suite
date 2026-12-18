@@ -1,31 +1,39 @@
 import { type Dispatch } from '@reduxjs/toolkit';
 
+import { type AnalyticsSharedEvents } from '@suite-common/analytics';
 import { type PlatformEncryptionDep } from '@suite-common/platform-encryption';
+import { type Analytics } from '@trezor/analytics-uploader';
 import { type GetTrezorConnectDep } from '@trezor/connect-common';
-import { type WalletDescriptor } from '@trezor/device-utils';
+import { toGetter } from '@trezor/dependency-injection';
 import { type FetchDep } from '@trezor/type-utils';
 
-import { type ReferralApiFetch, createReferralApiFetch } from './api/createReferralApiFetch';
-import { type LoadReferralKey, createLoadReferralKey } from './key/createLoadReferralKey';
-import { createReferralKeySessionCache } from './key/createReferralKeySessionCache';
+import { type ReferralApiFetchDep, createReferralApiFetch } from './api/createReferralApiFetch';
+import { type LoadReferralKeyDep, createLoadReferralKey } from './key/createLoadReferralKey';
 import {
-    type RetrieveReferralKeyFromDevice,
+    type ReferralKeySessionCache,
+    createReferralKeySessionCache,
+} from './key/createReferralKeySessionCache';
+import {
+    type RetrieveReferralKeyFromDeviceDep,
     createRetrieveReferralKeyFromDevice,
 } from './key/createRetrieveReferralKeyFromDevice';
-import { type SaveReferralKey, createSaveReferralKey } from './key/createSaveReferralKey';
-import { type ReferAFriendRootState, selectEncryptedReferralKey } from './referAFriendSlice';
-import { selectReferAFriendApiUrl } from './referAFriendUrl';
+import { type SaveReferralKeyDep, createSaveReferralKey } from './key/createSaveReferralKey';
+import {
+    selectEncryptedReferralKeyByWalletDescriptor,
+    selectReferAFriendApiUrl,
+} from './referAFriendSelectors';
+import { type ReferAFriendRootState } from './referAFriendSlice';
 
-export type ReferAFriend = {
-    referralApiFetch: ReferralApiFetch;
-    retrieveReferralKeyFromDevice: RetrieveReferralKeyFromDevice;
-    loadReferralKey: LoadReferralKey;
-    saveReferralKey: SaveReferralKey;
-    removeReferralKeyFromSession: (walletDescriptor: WalletDescriptor) => void;
-};
+export type ReferAFriend = ReferralApiFetchDep &
+    RetrieveReferralKeyFromDeviceDep &
+    LoadReferralKeyDep &
+    SaveReferralKeyDep & {
+        removeReferralKeyFromSession: ReferralKeySessionCache['remove'];
+    };
 
 export type ReferAFriendDep = {
     referAFriend: ReferAFriend;
+    analytics: Analytics<AnalyticsSharedEvents>;
 };
 
 export type ReferAFriendCompositionRootDeps = {
@@ -44,16 +52,19 @@ export const createReferAFriendCompositionRoot = (
     return {
         referralApiFetch: createReferralApiFetch({
             fetch: deps.fetch,
-            getReferAFriendApiUrl: () =>
-                selectReferAFriendApiUrl(deps.getState(), deps.getIsTorEnabled()),
+            getReferAFriendApiUrl: toGetter(deps.getState, state =>
+                selectReferAFriendApiUrl(state, deps.getIsTorEnabled()),
+            ),
         }),
         retrieveReferralKeyFromDevice: createRetrieveReferralKeyFromDevice({
             getTrezorConnect: deps.getTrezorConnect,
         }),
         loadReferralKey: createLoadReferralKey({
             dispatch: deps.dispatch,
-            getEncryptedReferralKey: walletDescriptor =>
-                selectEncryptedReferralKey(deps.getState(), walletDescriptor),
+            getEncryptedReferralKey: toGetter(
+                deps.getState,
+                selectEncryptedReferralKeyByWalletDescriptor,
+            ),
             platformEncryption: deps.platformEncryption,
             referralKeySessionCache,
         }),

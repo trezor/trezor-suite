@@ -25,7 +25,7 @@ describe('TradeApi', () => {
     beforeEach(() => {
         global.fetch = jest.fn();
 
-        tradeApi.setServersEnvironment('production');
+        tradeApi.setServerEnvironmentGetter(() => 'production');
     });
 
     afterEach(() => {
@@ -86,7 +86,6 @@ describe('TradeApi', () => {
         });
 
         const info = await tradeApi.getInfo();
-        expect(consoleSpy).not.toHaveBeenCalledWith('[getInfo]', expect.anything());
         expect(info).toEqual({ ...fetchError, config: {} });
     });
 
@@ -100,9 +99,7 @@ describe('TradeApi', () => {
                 }),
         });
 
-        const info = await tradeApi.getInfo();
-        expect(consoleSpy).toHaveBeenCalled();
-        expect(info).toBeUndefined();
+        await expect(tradeApi.getInfo()).rejects.toThrow('Request rejected with status 500');
     });
 
     describe('getInfo', () => {
@@ -144,53 +141,31 @@ describe('TradeApi', () => {
             );
         });
 
-        it('should handle fetch info when the response is undefined', async () => {
-            (global.fetch as jest.Mock).mockRejectedValueOnce({
-                ok: true,
-                json: () => Promise.resolve(undefined),
-            });
-
-            const info = await tradeApi.getInfo();
-            expect(info).toBeUndefined();
-        });
-
-        it('should handle fetch info when there is error', async () => {
+        it('rejects when the request fails', async () => {
             (global.fetch as jest.Mock).mockRejectedValueOnce(error);
 
-            const info = await tradeApi.getInfo();
-            expect(consoleSpy).toHaveBeenCalledWith('[getInfo]', error);
-            expect(info).toBeUndefined();
+            await expect(tradeApi.getInfo()).rejects.toBe(error);
         });
     });
 
     describe.each([
-        ['getBuyList' as const, 'buy', tradeApiFixtures.buyList, undefined],
-        ['getSellList' as const, 'sell', tradeApiFixtures.sellList, undefined],
-        ['getExchangeList' as const, 'exchange', tradeApiFixtures.exchangeList, []],
-    ])('%s', (method, service, listFixture, returnValue) => {
+        ['getBuyList' as const, 'buy', tradeApiFixtures.buyList],
+        ['getSellList' as const, 'sell', tradeApiFixtures.sellList],
+        ['getExchangeList' as const, 'exchange', tradeApiFixtures.exchangeList],
+    ])('%s', (method, service, listFixture) => {
         it(`should get ${service} list`, async () => {
             (global.fetch as jest.Mock).mockResolvedValueOnce({
                 ok: true,
                 json: () => Promise.resolve(listFixture),
             });
 
-            const list = await tradeApi[method]();
-            expect(list).toEqual(listFixture);
+            await expect(tradeApi[method]()).resolves.toEqual(listFixture);
         });
 
-        it(`should handle get ${service} list when the response is undefined`, async () => {
+        it('should reject when the request fails', async () => {
             (global.fetch as jest.Mock).mockRejectedValueOnce(error);
 
-            const list = await tradeApi[method]();
-            expect(list).toEqual(returnValue);
-        });
-
-        it(`should handle get ${service} list when there is error`, async () => {
-            (global.fetch as jest.Mock).mockRejectedValueOnce(error);
-
-            const list = await tradeApi[method]();
-            expect(consoleSpy).toHaveBeenCalledWith(`[${method}]`, error);
-            expect(list).toEqual(returnValue);
+            await expect(tradeApi[method]()).rejects.toBe(error);
         });
     });
 
@@ -481,10 +456,10 @@ describe('TradeApi', () => {
         );
     });
 
-    it('setServersEnvironment', () => {
-        tradeApi.setServersEnvironment('localhost');
+    it('reads the server environment through the getter', () => {
+        tradeApi.setServerEnvironmentGetter(() => 'localhost');
 
-        expect((tradeApi as any).serverEnvironment).toEqual('localhost');
+        expect(tradeApi.getApiServerUrl()).toEqual('http://localhost:3330');
     });
 
     it('getApiServerUrl', () => {
@@ -494,8 +469,13 @@ describe('TradeApi', () => {
     });
 
     describe('headers', () => {
-        it('should provide X-Suite-Platform header', () => {
-            tradeApi.getInfo();
+        it('should provide X-Suite-Platform header', async () => {
+            (global.fetch as jest.Mock).mockResolvedValueOnce({
+                ok: true,
+                json: () => Promise.resolve({}),
+            });
+
+            await tradeApi.getInfo();
 
             expect(fetch).toHaveBeenCalledWith(
                 expect.any(String),

@@ -10,6 +10,10 @@ export const mockStakingProductAdapter = (
     fetchProductInfo:
         mockNotExpected<StakingProductAdapter['fetchProductInfo']>('fetchProductInfo'),
     getPosition: mock<StakingProductAdapter['getPosition']>(() => null),
+    getTransactions: mock<StakingProductAdapter['getTransactions']>(() => ({
+        transactions: [],
+        pendingTransactions: [],
+    })),
     getAmountBounds: mockNotExpected<StakingProductAdapter['getAmountBounds']>('getAmountBounds'),
     planOperation: mockNotExpected<StakingProductAdapter['planOperation']>('planOperation'),
     composeStep: mockNotExpected<StakingProductAdapter['composeStep']>('composeStep'),

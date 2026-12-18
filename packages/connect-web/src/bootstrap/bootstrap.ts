@@ -178,6 +178,12 @@ const bootstrapPopup = async (): Promise<void> => {
     // This works only on limited setups: same origin or localhost.
     // Triggered by ../web.ts handshake (if iframe fails early then redirect early).
     window.addEventListener('message', event => {
+        // Only the page that opened the popup may report a handshake error. A popup without an
+        // opener takes it from nobody: a message without a source would otherwise match it.
+        if (!window.opener || event.source !== window.opener) {
+            return;
+        }
+
         if (event.data?.type === HANDSHAKE_ERR) {
             redirectToSuite(event.data.error);
         }
@@ -321,6 +327,11 @@ const bootstrapIframe = (): Promise<void> => {
     return new Promise<void>(resolve => {
         // Handle 3rd party window -> iframe.
         window.addEventListener('message', async (event: MessageEvent) => {
+            // Only the page that embedded this iframe may hand its channel over.
+            if (event.source !== window.parent) {
+                return;
+            }
+
             if (event.data.channel?.here !== PEERS.WEB || event.data.channel?.peer !== PEERS.HERE) {
                 return;
             }

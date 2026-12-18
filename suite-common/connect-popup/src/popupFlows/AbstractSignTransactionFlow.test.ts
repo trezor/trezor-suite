@@ -1,5 +1,5 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { accountsActions } from '@suite-common/wallet-core';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { AbstractSignTransactionFlow } from './AbstractSignTransactionFlow';
 
@@ -8,6 +8,8 @@ const SECOND_PATH = "m/44'/60'/1'/0/0";
 
 // A hidden network is never looked up among real accounts, so a placeholder is always created.
 class PlaceholderSignFlow extends AbstractSignTransactionFlow<'ethereumSignTransaction'> {
+    protected getMethodInfo = () => ({ info: '', requiredPermissions: [] });
+
     protected prepareSigning() {
         this.selectSigningAccount(this.payload.path, {
             symbol: asNetworkSymbol('eth'),
@@ -37,6 +39,7 @@ const createFlow = (path: string, dispatch: jest.Mock) =>
         {
             dispatch,
             getState: () => ({ networks: null }),
+            signal: new AbortController().signal,
         },
     );
 

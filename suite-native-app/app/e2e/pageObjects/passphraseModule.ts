@@ -5,6 +5,12 @@ import { Model, TrezorUserEnvLink } from '@trezor/trezor-user-env-link';
 import { onDeviceManager } from './deviceManagerActions';
 import { getModelFromEnv, waitForVisible } from '../support/utils';
 
+type OpenPassphraseWalletOptions = {
+    // Typing in the app puts the passphrase into the device log attached to Currents, so only non-secret ones.
+    entry?: 'device' | 'app';
+    dismissDuplicatePassphraseAlert?: boolean;
+};
+
 class PassphraseModule {
     public async openNewPassphraseFlow() {
         await onDeviceManager.tapDeviceSwitch();
@@ -25,6 +31,12 @@ class PassphraseModule {
         await passphraseInput.tap();
         await passphraseInput.replaceText(passphrase);
         await element(by.id('@passphrase/confirmButton')).tap();
+    }
+
+    public async enterPassphraseOnTrezor(passphrase: string) {
+        await element(by.id('@passphrase/enterOnTrezorButton')).tap();
+        await waitForVisible(by.id('@screen/PassphraseEnterOnTrezor'));
+        await TrezorUserEnvLink.inputEmu(passphrase);
     }
 
     public async allowPassphraseOnEmu() {
@@ -77,17 +89,17 @@ class PassphraseModule {
         await detoxExpect(element(by.id(subheaderTestID))).toHaveText(expectedText);
     }
 
-    public async openPassphraseWallet(
-        passphrase: string,
-        options?: { dismissDuplicatePassphraseAlert: boolean },
-    ) {
+    public async openPassphraseWallet(passphrase: string, options?: OpenPassphraseWalletOptions) {
         await this.openNewPassphraseFlow();
-
         await this.expectEnterPassphraseScreen();
-        await this.enterPassphrase(passphrase);
 
-        await this.expectConfirmPassphraseOnDeviceRequest();
-        await this.confirmPassphraseOnEmu();
+        if (options?.entry === 'app') {
+            await this.enterPassphrase(passphrase);
+            await this.expectConfirmPassphraseOnDeviceRequest();
+            await this.confirmPassphraseOnEmu();
+        } else {
+            await this.enterPassphraseOnTrezor(passphrase);
+        }
 
         if (options?.dismissDuplicatePassphraseAlert) {
             await waitForVisible(by.text('Passphrase duplicate'));

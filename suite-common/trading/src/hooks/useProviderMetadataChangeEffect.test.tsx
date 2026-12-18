@@ -1,10 +1,9 @@
 import { useProviderMetadataChangeEffect } from './useProviderMetadataChangeEffect';
 import { getProviderMetadataFixture } from '../reducers/__fixtures__/providerMetadata';
-import { initialState } from '../reducers/tradingCommonReducer';
 import {
-    createBuyInfoState,
-    createExchangeInfoState,
-    createSellInfoState,
+    createBuyCatalog,
+    createExchangeCatalog,
+    createSellCatalog,
     createTradingTestState,
     renderHookWithTradingStore,
 } from '../test-utils/testUtils';
@@ -15,8 +14,9 @@ const mockProviderMetadataSideShift = getProviderMetadataFixture('sideshift');
 
 describe('useProviderMetadataChangeEffect', () => {
     it('should return undefined when no provider metadata is set', () => {
-        const { result } = renderHookWithTradingStore(() =>
-            useProviderMetadataChangeEffect('buy', undefined, true),
+        const { result } = renderHookWithTradingStore(
+            () => useProviderMetadataChangeEffect('buy', undefined, true),
+            { buyCatalog: createBuyCatalog() },
         );
 
         expect(result.current).toBeUndefined();
@@ -30,12 +30,7 @@ describe('useProviderMetadataChangeEffect', () => {
             ({ tradingType, quoteName, areProviderChangesAllowed }) =>
                 useProviderMetadataChangeEffect(tradingType, quoteName, areProviderChangesAllowed),
             {
-                preloadedState: createTradingTestState({
-                    buy: {
-                        ...initialState.buy,
-                        buyInfo: createBuyInfoState({ changenow: mockProviderMetadataChangeNow }),
-                    },
-                }),
+                buyCatalog: createBuyCatalog({ changenow: mockProviderMetadataChangeNow }),
                 initialProps: {
                     tradingType: 'buy' as TradingType,
                     quoteName: 'changenow',
@@ -61,14 +56,9 @@ describe('useProviderMetadataChangeEffect', () => {
             ({ tradingType, quoteName, areProviderChangesAllowed }) =>
                 useProviderMetadataChangeEffect(tradingType, quoteName, areProviderChangesAllowed),
             {
-                preloadedState: createTradingTestState({
-                    buy: {
-                        ...initialState.buy,
-                        buyInfo: createBuyInfoState({
-                            changenow: mockProviderMetadataChangeNow,
-                            sideshift: mockProviderMetadataSideShift,
-                        }),
-                    },
+                buyCatalog: createBuyCatalog({
+                    changenow: mockProviderMetadataChangeNow,
+                    sideshift: mockProviderMetadataSideShift,
                 }),
                 initialProps: {
                     tradingType: 'buy' as TradingType,
@@ -91,13 +81,8 @@ describe('useProviderMetadataChangeEffect', () => {
         const { result } = renderHookWithTradingStore(
             () => useProviderMetadataChangeEffect('exchange', 'exchangeProvider', true),
             {
-                preloadedState: createTradingTestState({
-                    exchange: {
-                        ...initialState.exchange,
-                        exchangeInfo: createExchangeInfoState({
-                            exchangeProvider: mockProviderMetadataChangeNow,
-                        }),
-                    },
+                exchangeCatalog: createExchangeCatalog({
+                    exchangeProvider: mockProviderMetadataChangeNow,
                 }),
             },
         );
@@ -108,13 +93,8 @@ describe('useProviderMetadataChangeEffect', () => {
         const { result } = renderHookWithTradingStore(
             () => useProviderMetadataChangeEffect('sell', 'sellProvider', true),
             {
-                preloadedState: createTradingTestState({
-                    sell: {
-                        ...initialState.sell,
-                        sellInfo: createSellInfoState({
-                            sellProvider: mockProviderMetadataChangeNow,
-                        }),
-                    },
+                sellCatalog: createSellCatalog({
+                    sellProvider: mockProviderMetadataChangeNow,
                 }),
             },
         );
@@ -127,13 +107,8 @@ describe('useProviderMetadataChangeEffect', () => {
             {
                 preloadedState: createTradingTestState({
                     currentProviderMetadata: mockProviderMetadataChangeNow,
-                    buy: {
-                        ...initialState.buy,
-                        buyInfo: createBuyInfoState({
-                            changenow: mockProviderMetadataChangeNow,
-                        }),
-                    },
                 }),
+                buyCatalog: createBuyCatalog({ changenow: mockProviderMetadataChangeNow }),
             },
         );
 

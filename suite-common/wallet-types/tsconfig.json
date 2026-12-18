@@ -2,10 +2,8 @@
     "extends": "../../tsconfig.base.json",
     "compilerOptions": { "outDir": "libDev" },
     "references": [
-        { "path": "../legacy-network-config" },
         { "path": "../metadata-types" },
         { "path": "../tokens" },
-        { "path": "../wallet-config" },
         { "path": "../wallet-constants" },
         {
             "path": "../../packages/blockchain-link-types"
@@ -17,10 +15,19 @@
         },
         { "path": "../../packages/device-utils" },
         {
+            "path": "../../networks/network-module/suite-common/suite-common-types"
+        },
+        {
+            "path": "../../networks/network-module/network-module-types"
+        },
+        {
             "path": "../../networks/solana/network-solana-types"
         },
         {
             "path": "../../networks/stellar/network-stellar-types"
+        },
+        {
+            "path": "../../networks/tron/network-tron-types"
         },
         { "path": "../../packages/type-utils" },
         { "path": "../../packages/utils" }

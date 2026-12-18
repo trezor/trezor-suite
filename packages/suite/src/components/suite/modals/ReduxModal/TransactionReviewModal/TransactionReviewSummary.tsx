@@ -1,5 +1,6 @@
 import { AccountLabel, selectSelectedAccountKey } from '@suite/account';
 import { DebugOnlyBadge, selectIsDebugModeActive } from '@suite/debug';
+import { FeeRate } from '@suite/fees';
 import { Translation } from '@suite/intl';
 import { selectConnectPopupCall } from '@suite-common/connect-popup';
 import { formatDurationStrict } from '@suite-common/suite-utils';
@@ -8,18 +9,17 @@ import { selectRawNetworkFeeInfo, selectSendFormDrafts } from '@suite-common/wal
 import {
     type Account,
     type FeeInfo,
-    type GeneralPrecomposedTransactionFinal,
     type SendFormDraftKey,
     type StakeType,
 } from '@suite-common/wallet-types';
 import { asAmountUnit, getFee, unitsToSubunits } from '@suite-common/wallet-utils';
 import { Box, IconButton, Note, Row, Text } from '@trezor/components';
 import { BroadcastIcon, ClockIcon, ComputerTowerIcon, InfoIcon, ReceiptIcon } from '@trezor/icons';
+import { type GeneralPrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 import { TokenIcon } from '@trezor/product-components';
 import { BigNumber } from '@trezor/utils';
 
 import { ConnectCallSource } from '#src/components/suite/ConnectCallSource';
-import { FeeRate } from '#src/components/wallet/Fees/FeeRate';
 import { useConnectedDateFnsLocale } from '#src/hooks/suite/useConnectedDateFnsLocale';
 import { useSelector } from '#src/hooks/suite/useSelector';
 

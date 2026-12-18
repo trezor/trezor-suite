@@ -1,14 +1,12 @@
 import { type TokenAddress, toTokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import {
     type YieldAllowanceStatus,
     type YieldFlowDisplayToken,
     type YieldFlowStepId,
     type YieldFlowToken,
     type YieldPositionFlowType,
-    type YieldWithdrawFlowType,
+    type YieldWithdrawOperation,
     getConvertedOutputTokenBalanceToInputTokenAmount,
-    isYieldWithdrawFlow,
 } from '@suite-common/wallet-core';
 import {
     fromBaseCurrencyToCryptoUnit,
@@ -16,6 +14,7 @@ import {
     toFiatCurrency,
 } from '@suite-common/wallet-utils';
 import type { StepListItemState } from '@trezor/components';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { exhaustive } from '@trezor/type-utils';
 import { BigNumber } from '@trezor/utils';
 
@@ -83,7 +82,7 @@ export const getYieldStepEntryAmount = ({
 };
 
 type YieldUnwrapDefaultAmountParams = {
-    flowType: YieldWithdrawFlowType;
+    operation: YieldWithdrawOperation;
     /** Amount just withdrawn, in the flow's input unit — assets for `withdraw`, shares for `redeem`. */
     withdrawnAmount: string;
     /** Vault asset token being unwrapped (the wrapped-native token, e.g. WETH). */
@@ -106,7 +105,7 @@ type YieldUnwrapDefaultAmountParams = {
  * failing that the field stays empty (trezor/trezor-suite#30893).
  */
 export const getYieldUnwrapDefaultAmount = ({
-    flowType,
+    operation,
     withdrawnAmount,
     token,
     receiptToken,
@@ -114,7 +113,7 @@ export const getYieldUnwrapDefaultAmount = ({
     persistedAssetAmount,
 }: YieldUnwrapDefaultAmountParams): string => {
     const withdrawnAssetAmount =
-        flowType === 'redeem'
+        operation === 'redeem'
             ? getConvertedOutputTokenBalanceToInputTokenAmount({
                   networkSymbol: token.networkSymbol,
                   token,
@@ -200,7 +199,7 @@ export const getYieldFiatRateToken = ({
         return { symbol: accountSymbol };
     }
 
-    if (isYieldWithdrawFlow(flowType)) {
+    if (flowType === 'withdraw') {
         return null;
     }
 

@@ -9,16 +9,18 @@ import {
     goToStep,
     removePath,
     resetOnboarding,
+    setSecurityStepStatus,
     updateAnalytics,
     updateBackupMedium,
     updateBackupType,
 } from '#src/actions/onboarding/onboardingActions';
 import * as STEP from '#src/constants/onboarding/steps';
+import { selectOnboarding } from '#src/selectors/onboarding/onboardingSelectors';
 import type { AnyPath } from '#src/types/onboarding';
 
 import { type OnboardingRootState, type OnboardingState } from './onboardingState';
 
-const initialState: OnboardingState = {
+export const onboardingInitialState: OnboardingState = {
     isActive: false,
     // todo: prevDevice is now used to solve two different things and it cant work
     // would be better to implement field "isMatchingPrevDevice" along with prevDevice
@@ -31,6 +33,7 @@ const initialState: OnboardingState = {
     onboardingAnalytics: {},
     backupType: 'shamir-single',
     backupMedium: null,
+    securityStepStatus: 'initial',
 };
 
 const addPathToState = (path: AnyPath, state: OnboardingState) => {
@@ -50,7 +53,7 @@ const ALLOWED_ACTION_TYPES = new Set<UnknownAction['type']>([
     updateAnalytics.type,
 ]);
 
-const onboarding = (state: OnboardingState = initialState, action: UnknownAction) => {
+const onboarding = (state: OnboardingState = onboardingInitialState, action: UnknownAction) => {
     if (!state.isActive && !ALLOWED_ACTION_TYPES.has(action.type)) {
         return state;
     }
@@ -70,14 +73,17 @@ const onboarding = (state: OnboardingState = initialState, action: UnknownAction
             draft.onboardingAnalytics = { ...state.onboardingAnalytics, ...action.payload };
         } else if (updateBackupType.match(action)) {
             draft.backupType = action.payload;
+        } else if (setSecurityStepStatus.match(action)) {
+            draft.securityStepStatus = action.payload;
         } else if (updateBackupMedium.match(action)) {
             draft.backupMedium = action.payload;
         } else if (resetOnboarding.match(action)) {
-            return initialState;
+            return onboardingInitialState;
         }
     });
 };
 
-export const selectIsOnboardingActive = (state: OnboardingRootState) => state.onboarding.isActive;
+export const selectIsOnboardingActive = (state: OnboardingRootState) =>
+    selectOnboarding(state).isActive;
 
 export default onboarding;

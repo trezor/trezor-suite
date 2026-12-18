@@ -6,6 +6,7 @@ import {
     mockStakingProductAdapter,
     mockStakingProductDescriptor,
     mockStakingProductInfo,
+    mockStakingProvider,
 } from '@suite-common/earn-staking-common/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import {
@@ -19,14 +20,14 @@ import {
     transactionsActions,
     transactionsInitialState,
 } from '@suite-common/wallet-core';
+import type { AccountKey } from '@suite-common/wallet-types';
+import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { mock } from '@trezor/dependency-injection';
 import type {
-    AccountKey,
     PrecomposedTransactionFinalBumpFeeRbf,
     PrecomposedTransactionFinalCancelRbf,
     WalletAccountTransaction,
-} from '@suite-common/wallet-types';
-import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
-import { mock } from '@trezor/dependency-injection';
+} from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {
@@ -140,6 +141,7 @@ const initStore = (
             const staking = createStakingCompositionRoot({
                 platform: 'desktop',
                 adapters: [adapter],
+                providers: [mockStakingProvider()],
                 deviceAccess: mockStakingDeviceAccess(),
                 dispatch: store.dispatch,
             });
@@ -232,6 +234,19 @@ describe('prepareStakingMiddleware', () => {
             productInfo: mockStakingProductInfo(),
             transactions: [],
         });
+    });
+
+    it('refreshes the product info on a network change within its maximum age', async () => {
+        const { store, staking, adapter } = initStore();
+
+        staking.loadStakingProducts();
+        await flushThunks();
+        jest.mocked(adapter.fetchProductInfo).mockClear();
+
+        store.dispatch(changeNetworks([asNetworkSymbol('eth')], [asNetworkSymbol('eth')]));
+        await flushThunks();
+
+        expect(adapter.fetchProductInfo).toHaveBeenCalledTimes(1);
     });
 
     describe('confirmation', () => {

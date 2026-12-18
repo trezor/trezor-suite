@@ -24,14 +24,14 @@ export const YieldFlowCompleteWithdraw = ({
                 values={{ displaySymbol: output.token.symbol }}
             />
         }
-        vaultId={vaultId}
-        showFeedback
+        feedbackContext={{ feature: 'yield', vaultId }}
     >
         <YieldFlowTransferRow
             inputLabelId="TR_EARN_YIELD_WITHDRAWN"
             outputLabelId="TR_RECEIVED"
             input={input}
             output={output}
+            receiptTokenSide="input"
         />
     </YieldFlowComplete>
 );

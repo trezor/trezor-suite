@@ -8,7 +8,6 @@ import {
     tradingExchangeActions,
 } from '@suite-common/trading';
 import { type AccountsRootState, type WalletSettingsRootState } from '@suite-common/wallet-core';
-import { asAccountDescriptor } from '@suite-common/wallet-types';
 import { getTranslation } from '@suite-native/intl';
 import { act, renderHookWithStoreProvider, waitFor } from '@suite-native/test-utils-store';
 import {
@@ -31,9 +30,13 @@ import {
 import { type TradingRootState } from '@suite-native/trading-state';
 import { type ExchangeFormType } from '@suite-native/trading-types';
 import { PROTO } from '@trezor/connect';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 
 import { useExchangeForm } from './useExchangeForm';
-import { createTradingTestStore } from '../../test-utils/tradingTestUtils';
+import {
+    createTradingTestQueryClient,
+    createTradingTestStore,
+} from '../../test-utils/tradingTestUtils';
 
 type State = TradingRootState & AccountsRootState & WalletSettingsRootState;
 
@@ -85,7 +88,9 @@ describe('useExchangeForm', () => {
     let store: Store<State>;
 
     const renderUseExchangeForm = () =>
-        renderHookWithStoreProvider(() => useExchangeForm(), { services: { store } });
+        renderHookWithStoreProvider(() => useExchangeForm(), {
+            services: { store, queryClient: createTradingTestQueryClient() },
+        });
 
     const getInitializedStore = (bitcoinAmountUnit = PROTO.AmountUnit.BITCOIN) =>
         createTradingTestStore({
@@ -464,8 +469,9 @@ describe('useExchangeForm', () => {
     describe('validations', () => {
         it.each([
             ['0.00001', `Minimum is ${joinAmountWithSymbol('0.0001', 'BTC')}`],
-            ['100', `Maximum is ${joinAmountWithSymbol('50', 'BTC')}`],
+            ['0.008', `Maximum is ${joinAmountWithSymbol('0.005', 'BTC')}`],
             ['1', 'Insufficient funds'],
+            ['100', 'Insufficient funds'],
         ])('should display error for crypto amount %s BTC', async (amount, expectedValue) => {
             const { result } = await renderUseExchangeForm();
 
@@ -475,7 +481,7 @@ describe('useExchangeForm', () => {
                 store.dispatch(
                     tradingExchangeActions.setAmountLimits({
                         minCrypto: '0.0001',
-                        maxCrypto: '50',
+                        maxCrypto: '0.005',
                         currency: 'BTC',
                     }),
                 );
@@ -492,8 +498,9 @@ describe('useExchangeForm', () => {
 
         it.each([
             ['100', `Minimum is ${joinAmountWithSymbol('10,000', 'sat')}`],
-            ['10000000000', `Maximum is ${joinAmountWithSymbol('5,000,000,000', 'sat')}`],
+            ['800000', `Maximum is ${joinAmountWithSymbol('500,000', 'sat')}`],
             ['10000000', 'Insufficient funds'],
+            ['10000000000', 'Insufficient funds'],
         ])('should display error for crypto amount %s SATS', async (amount, expectedValue) => {
             store = getInitializedStore(PROTO.AmountUnit.SATOSHI);
             const { result } = await renderUseExchangeForm();
@@ -504,7 +511,7 @@ describe('useExchangeForm', () => {
                 store.dispatch(
                     tradingExchangeActions.setAmountLimits({
                         minCrypto: '0.0001',
-                        maxCrypto: '50',
+                        maxCrypto: '0.005',
                         currency: 'BTC',
                     }),
                 );

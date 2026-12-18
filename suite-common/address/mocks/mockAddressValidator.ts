@@ -5,5 +5,6 @@ export const mockAddressValidator = (
 ): AddressValidator => ({
     isAddressValid: () => false,
     getAddressType: () => undefined,
+    autocorrectAddress: (_symbol, address) => ({ address, type: 'unchanged' }),
     ...overrides,
 });

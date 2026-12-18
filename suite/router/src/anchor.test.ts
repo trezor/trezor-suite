@@ -1,4 +1,4 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import * as fixtures from './__fixtures__/anchor';
 import * as anchorUtils from './anchorUtils';

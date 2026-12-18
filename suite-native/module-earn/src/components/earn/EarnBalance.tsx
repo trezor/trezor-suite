@@ -42,7 +42,7 @@ export const EarnBalance = () => {
                 </Text>
             ) : (
                 <HStack spacing="sp4" alignItems="center">
-                    {isFiatTotalIncomplete && <Text variant="headline-md">~</Text>}
+                    {isFiatTotalIncomplete && <Text variant="headline-md">≈</Text>}
                     <DiscreetTextTrigger>
                         <Discreet textVariant="headline-md">
                             <BaseCurrencyAmountFormatter

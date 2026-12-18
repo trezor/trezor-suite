@@ -1,11 +1,11 @@
 import { type ReactNode } from 'react';
 
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type YieldFlowCompleteRewardItem } from '@suite-common/wallet-core';
 import { Box, HStack, Text, VStack } from '@suite-native/atoms';
 import { Icon } from '@suite-native/icons';
 import { Translation } from '@suite-native/intl';
 import { TokenIcon } from '@suite-native/tokens';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { YieldClaimRewardRow, getYieldClaimRewardFiatAmount } from './YieldClaimRewardRow';
 import { YieldFormattedAmount, type YieldFormattedAmountValue } from './YieldFormattedAmount';

@@ -1,11 +1,10 @@
 import { AccountLabel } from '@suite/account';
 import { Address } from '@suite/address';
+import { AssetItemIdentityLayout, AssetItemLayout } from '@suite/assets';
 import { type TradingAssetOption, getUnusedAddressFromAccount } from '@suite-common/trading';
 import { type Account } from '@suite-common/wallet-types';
-import { CardList, Column, Row, Text } from '@trezor/components';
+import { CardList } from '@trezor/components';
 import { TokenIcon } from '@trezor/product-components';
-
-import { ItemClickableContainer } from '#src/components/suite/asset-picker/components/AssetRow/ItemClickableContainer';
 
 import { GlobalReceiveAccountAssetAmount } from './GlobalReceiveAccountAssetAmount';
 import { GlobalReceiveAccountTotalAmount } from './GlobalReceiveAccountTotalAmount';
@@ -31,17 +30,17 @@ export const GlobalReceiveAccountListItem = ({
 
     const content = (
         <>
-            <Row data-testid={dataTestId} gap={12} alignItems="center" overflow="hidden" flex="1">
-                <TokenIcon networkSymbol={account.symbol} size={iconSize} />
-                <Column overflow="hidden" alignItems="flex-start">
-                    <Text typographyStyle="body-md" as="div" maxWidth="100%">
-                        <AccountLabel
-                            account={account}
-                            accountTypeBadgeSize="small"
-                            showAccountTypeBadge
-                        />
-                    </Text>
-                    {address !== undefined && (
+            <AssetItemIdentityLayout
+                icon={<TokenIcon networkSymbol={account.symbol} size={iconSize} />}
+                primaryContent={
+                    <AccountLabel
+                        account={account}
+                        accountTypeBadgeSize="small"
+                        showAccountTypeBadge
+                    />
+                }
+                secondaryContent={
+                    address === undefined ? undefined : (
                         <Address
                             value={address}
                             intent="neutral"
@@ -49,9 +48,9 @@ export const GlobalReceiveAccountListItem = ({
                             typographyStyle="body-sm"
                             isTruncated
                         />
-                    )}
-                </Column>
-            </Row>
+                    )
+                }
+            />
             {asset === undefined ? (
                 <GlobalReceiveAccountTotalAmount account={account} />
             ) : (
@@ -62,11 +61,15 @@ export const GlobalReceiveAccountListItem = ({
 
     if (variant === 'plain') {
         return (
-            <ItemClickableContainer onClick={() => onClick(account)}>
+            <AssetItemLayout data-testid={dataTestId} onClick={() => onClick(account)}>
                 {content}
-            </ItemClickableContainer>
+            </AssetItemLayout>
         );
     }
 
-    return <CardList.Item onClick={() => onClick(account)}>{content}</CardList.Item>;
+    return (
+        <CardList.Item data-testid={dataTestId} onClick={() => onClick(account)}>
+            {content}
+        </CardList.Item>
+    );
 };

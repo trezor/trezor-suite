@@ -29,9 +29,6 @@
         {
             "path": "../../suite-common/geolocation"
         },
-        {
-            "path": "../../suite-common/legacy-network-config"
-        },
         { "path": "../../suite-common/logger" },
         {
             "path": "../../suite-common/message-system"
@@ -49,9 +46,6 @@
         { "path": "../../suite-common/receive" },
         {
             "path": "../../suite-common/refer-a-friend"
-        },
-        {
-            "path": "../../suite-common/sign-verify"
         },
         {
             "path": "../../suite-common/suite-rbf-labels-migrations"
@@ -75,15 +69,14 @@
         {
             "path": "../../suite-common/token-definitions"
         },
-        {
-            "path": "../../suite-common/wallet-config"
-        },
+        { "path": "../../suite-common/trading" },
         {
             "path": "../../suite-common/wallet-core"
         },
         {
             "path": "../../suite-common/walletconnect"
         },
+        { "path": "../networks" },
         { "path": "../suite-sync" },
         {
             "path": "../../suite-native/analytics"
@@ -118,12 +111,11 @@
             "path": "../../suite-native/feature-flags"
         },
         { "path": "../../suite-native/firmware" },
-        { "path": "../../suite-native/graph" },
         { "path": "../../suite-native/intl" },
         {
             "path": "../../suite-native/message-system"
         },
-        { "path": "../../suite-native/send" },
+        { "path": "../../suite-native/regions" },
         { "path": "../../suite-native/sentry" },
         { "path": "../../suite-native/settings" },
         { "path": "../../suite-native/storage" },
@@ -139,28 +131,10 @@
         },
         { "path": "../../packages/env-utils" },
         {
-            "path": "../../networks/bitcoin/network-bitcoin-suite-native"
-        },
-        {
-            "path": "../../networks/cardano/network-cardano-suite-native"
-        },
-        {
-            "path": "../../networks/ethereum/network-ethereum-suite-native"
-        },
-        {
             "path": "../../networks/network-module/suite-native/suite-native-types"
         },
         {
-            "path": "../../networks/ripple/network-ripple-suite-native"
-        },
-        {
-            "path": "../../networks/solana/network-solana-suite-native"
-        },
-        {
-            "path": "../../networks/stellar/network-stellar-suite-native"
-        },
-        {
-            "path": "../../networks/tron/network-tron-suite-native"
+            "path": "../../networks/network-module/network-module-types"
         },
         { "path": "../../packages/redux-utils" },
         {

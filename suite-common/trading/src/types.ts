@@ -20,20 +20,18 @@ import type {
 } from 'invity-api';
 
 import { type CountryCode } from '@suite-common/geolocation';
-import { type Network } from '@suite-common/networks';
 import { type TokenAddress } from '@suite-common/tokens';
 import { type SendFormError } from '@suite-common/wallet-core';
-import {
-    type Account,
-    type AccountKey,
-    type BaseCurrencyOption,
-    type FormState,
-    type GeneralPrecomposedTransactionFinal,
-    type PrecomposedTransactionError,
-} from '@suite-common/wallet-types';
+import { type Account, type AccountKey, type FormState } from '@suite-common/wallet-types';
 import { type PROTO, type TokenInfo } from '@trezor/connect';
 import { type ERRORS } from '@trezor/connect-common';
-import { type SuiteCommonNetworkConfig } from '@trezor/network-module-suite-common-types';
+import {
+    type BaseCurrencyOption,
+    type GeneralPrecomposedTransactionFinal,
+    type Network,
+    type PrecomposedTransactionError,
+    type SuiteCommonNetworkConfig,
+} from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { type Err, type Ok } from '@trezor/type-utils';
 
@@ -321,6 +319,7 @@ export type TradingError = {
         type: TType;
         code: TradingErrorCode;
         cause?: TradingErrorCause;
+        composableFeeLevels?: string[];
     };
 }[TradingErrorType];
 
@@ -376,6 +375,7 @@ export type HandleExchangeRequestThunkProps = {
     shouldSendInSats: boolean | undefined;
     composeRequestCallback: () => void;
     resolveFromAddress?: () => Promise<string | undefined>;
+    isDexOnly?: boolean;
 };
 
 export type HandleSellRequestThunkProps = {

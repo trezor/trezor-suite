@@ -106,7 +106,7 @@ export const initBackground: ModuleInitBackground = ({
         // Initialize the shared connect-popup response handler. This must be called
         // before any connect-popup calls are made, regardless of whether WS is enabled,
         // so that MCP and other transports can also use the connect-popup flow.
-        initConnectPopupResponseHandler(logger);
+        initConnectPopupResponseHandler(logger, mainWindowProxy);
 
         if (connectPopupEnabled()) {
             exposeConnectWs({

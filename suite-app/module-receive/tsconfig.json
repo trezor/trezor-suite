@@ -5,6 +5,7 @@
     "references": [
         { "path": "../../suite-common/device" },
         { "path": "../../suite/account" },
+        { "path": "../../suite/amount" },
         { "path": "../../suite/device" },
         { "path": "../../suite/receive" },
         { "path": "../../packages/components" },

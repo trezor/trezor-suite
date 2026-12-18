@@ -2,7 +2,10 @@ import { type ReactNode, createContext, useContext, useState } from 'react';
 import { type LayoutChangeEvent } from 'react-native';
 import { useSelector } from 'react-redux';
 
-import { TokenMetadataProvider } from '@suite-common/token';
+import {
+    TokenMetadataProvider,
+    transactionReviewOutputsToTokenMetadataSources,
+} from '@suite-common/token';
 import { type TokenAddress } from '@suite-common/tokens';
 import {
     type AccountsRootState,
@@ -15,11 +18,9 @@ import {
     type AccountKey,
     type TransactionReviewStatefulOutput,
     type TransactionReviewSummaryOutput,
-    type WalletAccountTransaction,
 } from '@suite-common/wallet-types';
 import { type TxKeyPath } from '@suite-native/intl';
-
-import { transactionReviewOutputsToTokenMetadataSources } from '../transactionReviewOutputsToTokenMetadataSources';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 
 interface TransactionReviewRenderSummaryItemProps {
     onLayout: (event: LayoutChangeEvent) => void;

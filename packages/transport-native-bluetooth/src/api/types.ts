@@ -1,3 +1,5 @@
+import { type DeviceId } from 'react-native-ble-plx';
+
 export type DeviceConnectionStatus =
     | { type: 'disconnected' }
     | { type: 'pairing' }
@@ -9,24 +11,26 @@ export type DeviceConnectionStatus =
     | { type: 'connection-error'; error: string };
 
 export type DeviceConnectionStatusChangeEvent = {
-    deviceId: string;
+    deviceId: DeviceId;
     connectionStatus: DeviceConnectionStatus;
 };
 
 export type DevicePushNotificationEvent = {
-    deviceId: string;
+    deviceId: DeviceId;
     data: number[];
 };
 
 export type DeviceBatteryLevelChangeEvent = {
-    deviceId: string;
+    deviceId: DeviceId;
     data: number[];
 };
 
 export interface BluetoothDevice {
-    id: string;
+    id: DeviceId;
     name: string;
     manufacturerData: number[];
     lastUpdatedTimestamp: number;
     connectionStatus: DeviceConnectionStatus;
 }
+
+export type IsKnownDevice = (id: DeviceId) => boolean;

@@ -1,5 +1,14 @@
-import { type EthOrSolStats } from '@suite-common/earn-staking-api';
-import { stakingProductDescriptorSchema } from '@suite-common/earn-staking-common';
+import {
+    type EthOrSolStats,
+    defaultEarnStakingWorkerBaseUrl,
+    earnStakingWorkerBaseUrl,
+} from '@suite-common/earn-staking-api';
+import {
+    STAKING_OPERATION_ERROR_CODES,
+    StakingAdapterError,
+    stakingProductDescriptorSchema,
+} from '@suite-common/earn-staking-common';
+import { createQueryClient } from '@suite-common/react-query';
 import {
     type CardanoStakingScenario,
     mockCardanoStakingAccount,
@@ -17,8 +26,11 @@ import {
 import { createSolanaExternalNativeProduct } from './products/solana/external-native/product';
 import { everstakeProvider } from './providers/everstake';
 
+const createAdapters = (queryClient = createQueryClient({ shouldRefetchOnEvents: false })) =>
+    createStakingProductsCompositionRoot({ queryClient });
+
 describe('createStakingProductsCompositionRoot', () => {
-    const adapters = createStakingProductsCompositionRoot();
+    const adapters = createAdapters();
 
     it('registers the Ethereum, Solana, Cardano and Tron products for mainnet testnet networks', () => {
         expect(adapters.map(adapter => adapter.descriptor.id)).toEqual([
@@ -33,6 +45,25 @@ describe('createStakingProductsCompositionRoot', () => {
             'ada:ada:external:native',
             'trx:trx:curated:native',
         ]);
+    });
+
+    it('gives each product the network type of its kit', () => {
+        expect(
+            Object.fromEntries(
+                adapters.map(({ descriptor }) => [descriptor.id, descriptor.networkType]),
+            ),
+        ).toEqual({
+            'eth:eth:everstake:pooled': 'ethereum',
+            'thod:thod:everstake:pooled': 'ethereum',
+            'sol:sol:everstake:native': 'solana',
+            'sol:sol:external:native': 'solana',
+            'dsol:dsol:everstake:native': 'solana',
+            'dsol:dsol:external:native': 'solana',
+            'ada:ada:everstake:native': 'cardano',
+            'ada:ada:fivebinaries:native': 'cardano',
+            'ada:ada:external:native': 'cardano',
+            'trx:trx:curated:native': 'tron',
+        });
     });
 
     it('gives each Everstake pool the minimum stake of its own deployment', () => {
@@ -50,6 +81,44 @@ describe('createStakingProductsCompositionRoot', () => {
         adapters.forEach(adapter => {
             expect(stakingProductDescriptorSchema.safeParse(adapter.descriptor).success).toBe(true);
         });
+    });
+});
+
+describe('product info requests', () => {
+    const ENDPOINT_RESPONSES: Record<string, unknown> = {
+        '/eth/stats': { symbol: 'eth', apy: 3.08, nextRewardPayout: 0 },
+        '/eth/validators-queue': { activationTime: 86_400 },
+        '/sol/stats': { symbol: 'sol', apy: 6.24 },
+        '/ada/pools?limit=1000': { pools: [{ id: 'pool1', apy: 2.5, saturation: 40 }] },
+        '/trx/stats': [
+            { address: 'TAddress', name: 'LugaNodes', url: 'https://luganodes.com', apr: 4 },
+        ],
+    };
+
+    const getPath = (input: RequestInfo | URL) =>
+        new Request(input).url.replace(defaultEarnStakingWorkerBaseUrl, '');
+
+    afterEach(() => {
+        jest.restoreAllMocks();
+    });
+
+    it('fetches each staking endpoint once while every product refreshes its info', async () => {
+        earnStakingWorkerBaseUrl.set(defaultEarnStakingWorkerBaseUrl);
+        const fetchSpy = jest
+            .spyOn(globalThis, 'fetch')
+            .mockImplementation(input =>
+                Promise.resolve(Response.json(ENDPOINT_RESPONSES[getPath(input)])),
+            );
+
+        await Promise.all(createAdapters().map(adapter => adapter.fetchProductInfo({})));
+
+        expect(fetchSpy.mock.calls.map(([input]) => getPath(input)).toSorted()).toEqual([
+            '/ada/pools?limit=1000',
+            '/eth/stats',
+            '/eth/validators-queue',
+            '/sol/stats',
+            '/trx/stats',
+        ]);
     });
 });
 
@@ -116,7 +185,7 @@ describe('Solana products', () => {
 });
 
 describe('Cardano products', () => {
-    const cardanoProducts = createStakingProductsCompositionRoot().filter(
+    const cardanoProducts = createAdapters().filter(
         product => product.descriptor.networkSymbol === 'ada',
     );
 
@@ -140,6 +209,53 @@ describe('Cardano products', () => {
             },
         ]);
     });
+
+    it.each([
+        {
+            scenario: 'everstake',
+            provider: 'everstake',
+            unstake: { min: '1005250000', max: '1005250000' },
+            claim: { min: '5250000', max: '5250000' },
+        },
+        {
+            scenario: 'fiveBinaries',
+            provider: 'fivebinaries',
+            unstake: { min: '1001000000', max: '1001000000' },
+            claim: { min: '1000000', max: '1000000' },
+        },
+        // This account must vote for a DRep before it can unstake or claim.
+        {
+            scenario: 'externalPool',
+            provider: 'external',
+            unstake: { min: '1', max: '0' },
+            claim: { min: '1', max: '0' },
+        },
+    ] as const)(
+        'respects operation bounds on the $provider product',
+        ({ scenario, provider, unstake, claim }) => {
+            const product = cardanoProducts.find(
+                ({ descriptor }) => descriptor.providerId === provider,
+            );
+            if (!product) throw new Error(`Missing Cardano product for ${provider}`);
+
+            const account = mockCardanoStakingAccount(scenario);
+            const position = product.getPosition({ account, productInfo: null, transactions: [] });
+            const params = { account, position, options: {} };
+
+            expect(position?.productId).toBe(product.descriptor.id);
+            expect(product.getAmountBounds({ ...params, operation: 'unstake' })).toEqual(unstake);
+            expect(product.getAmountBounds({ ...params, operation: 'claim' })).toEqual(claim);
+            expect(product.getAmountBounds({ ...params, operation: 'vote' })).toEqual({
+                min: '0',
+                max: '0',
+            });
+            for (const operation of ['withdraw', 'redelegate'] as const) {
+                expect(() => product.getAmountBounds({ ...params, operation })).toThrow(
+                    new StakingAdapterError(STAKING_OPERATION_ERROR_CODES.notSupported),
+                );
+            }
+        },
+    );
 
     it.each<{ scenario: CardanoStakingScenario; owner: string | null }>([
         { scenario: 'notDelegated', owner: null },
@@ -170,7 +286,7 @@ describe('Cardano products', () => {
 describe('mobile platform support', () => {
     it('manages the Everstake Ethereum and Solana products and shows every other one read-only', () => {
         const supportByProduct = Object.fromEntries(
-            createStakingProductsCompositionRoot().map(
+            createAdapters().map(
                 ({ descriptor }) => [descriptor.id, descriptor.platforms.mobile] as const,
             ),
         );

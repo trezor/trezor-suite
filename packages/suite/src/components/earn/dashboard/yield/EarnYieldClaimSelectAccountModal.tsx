@@ -1,11 +1,9 @@
 import styled from 'styled-components';
 
 import { AccountLabel } from '@suite/account';
-import { injectDesktopAnalytics } from '@suite/analytics';
 import { DebugOnlyBadge, selectIsDebugModeActive } from '@suite/debug';
 import { HiddenPlaceholder } from '@suite/discreet-mode';
 import { Translation } from '@suite/intl';
-import { events } from '@suite-common/analytics';
 import {
     type YieldAccountRewards,
     type YieldAccountsRewards,
@@ -20,13 +18,14 @@ import {
     subunitsToUnits,
 } from '@suite-common/wallet-utils';
 import { CardList, Column, Icon, Modal, Row, Text, Tooltip } from '@trezor/components';
-import { useServices } from '@trezor/dependency-injection';
 import { CaretRightIcon } from '@trezor/icons';
 import { TokenIcon } from '@trezor/product-components';
 import { typography } from '@trezor/theme';
 import { BigNumber } from '@trezor/utils';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
+
+import { useReportYieldNavigation } from '../../yield/hooks/useReportYieldNavigation';
 
 const getRewardTokenAmounts = ({ rewards }: YieldAccountRewards) => {
     const tokenAmounts = new Map<string, { amount: BigNumber; decimals: number; symbol: string }>();
@@ -145,7 +144,7 @@ export const EarnYieldClaimSelectAccountModal = ({
     onSelect,
     onClose,
 }: EarnYieldClaimSelectAccountModalProps) => {
-    const { analytics } = useServices(injectDesktopAnalytics);
+    const reportYieldNavigation = useReportYieldNavigation();
     const { BaseCurrencyAmountFormatter } = useFormatters();
     const isDebugModeActive = useSelector(selectIsDebugModeActive);
     const baseCurrency = useSelector(selectBaseCurrency);
@@ -156,27 +155,21 @@ export const EarnYieldClaimSelectAccountModal = ({
     );
 
     const handleOnSelect = (account: YieldAccountsRewards[number]) => {
-        analytics.report({
-            type: events.yieldNavigateEvent.name,
-            payload: {
-                action: 'continue',
-                from: 'claim-select-account-modal',
-                to: 'claim-form',
-                networkSymbol: account.account.symbol,
-            },
+        reportYieldNavigation({
+            action: 'continue',
+            from: 'claim-select-account-modal',
+            to: 'claim-form',
+            networkSymbol: account.account.symbol,
         });
 
         onSelect(account);
     };
 
     const handleOnCancel = () => {
-        analytics.report({
-            type: events.yieldNavigateEvent.name,
-            payload: {
-                action: 'cancel',
-                from: 'claim-select-account-modal',
-                to: 'claim-select-account-modal',
-            },
+        reportYieldNavigation({
+            action: 'cancel',
+            from: 'claim-select-account-modal',
+            to: 'claim-select-account-modal',
         });
 
         onClose();

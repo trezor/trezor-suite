@@ -1,7 +1,7 @@
 import { A } from '@mobily/ts-belt';
 
 import { type DeviceRootState, selectHasBitcoinOnlyFirmware } from '@suite-common/device';
-import { type NetworkSymbol, asNetworkSymbol, getNetwork } from '@suite-common/wallet-config';
+import { getNetwork } from '@suite-common/wallet-config';
 import {
     AddressDisplayOptions,
     type SuspiciousTransactionsFilter,
@@ -9,6 +9,7 @@ import {
 } from '@suite-common/wallet-types';
 import { isBaseCurrencyWithSats } from '@suite-common/wallet-utils';
 import { PROTO } from '@trezor/connect';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 import {
     type ActionTypesDep,
     type ReducersDep,

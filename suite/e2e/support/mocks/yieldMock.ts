@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { formatUnits, parseUnits, toHex } from 'viem';
 
 import { step } from '../common';
 
@@ -37,15 +38,17 @@ export const YIELD_VAULTS = {
 
 const YIELD_API_PATTERN = /\/yieldxyz\/v2\/yields/;
 const YIELD_DETAIL_API_PATTERN = /\/yieldxyz\/v2\/yields\/(?<vaultId>[^/?]+)/;
-const VAULT_ADDRESS_API_PATTERN = /\/vaults\/v1\//;
 const MERKL_API_PATTERN = /\/merkl\/v1\/users\/rewards/;
 const BLOCKAID_API_PATTERN = /\/evm\/json-rpc\/scan/;
 
-const USDC_CONTRACT = '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48';
+export const USDC_CONTRACT = '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48';
 // Trezor Steakhouse USDC Prime Vault
-const YIELD_USDC_VAULT_ADDRESS = '0xde6c23E561F3e55846207EC45A91b777e0F7C889';
+export const YIELD_USDC_VAULT_ADDRESS = '0xde6c23E561F3e55846207EC45A91b777e0F7C889';
+export const YIELD_USDC_VAULT_DISPLAY_NAME = ['Trezor Steakhouse', '\n', 'USDC Prime Vault'];
 const USDC_VAULT = YIELD_USDC_VAULT_ADDRESS.toLowerCase();
 
+export const YIELD_WETH_VAULT_DISPLAY_NAME = ['Trezor Steakhouse', '\n', 'ETH Prime Vault'];
+export const YIELD_WETH_VAULT_DISPLAY_NAME_T3T1 = ['Trezor Steakhouse ETH', '\n', 'Prime Vault'];
 const WETH_CONTRACT = '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2';
 
 const YIELD_WETH_VAULT_ADDRESS = '0x704cFb08969048a8DFf298B214F959791d8Da509';
@@ -270,6 +273,7 @@ const createBlockaidBenignResponse = ({ sent, received }: CreateBlockaidBenignRe
     },
 });
 
+const usdcSharesMinted = BigInt(YIELD_USDC_VAULT_SHARE_TOKEN.balance);
 const BLOCKAID_DEPOSIT_RESPONSE = createBlockaidBenignResponse({
     sent: {
         asset: USDC_ASSET,
@@ -280,8 +284,8 @@ const BLOCKAID_DEPOSIT_RESPONSE = createBlockaidBenignResponse({
     },
     received: {
         asset: USDC_VAULT_SHARE_ASSET,
-        rawValue: '0x8a01083041395266',
-        value: '9.944238455556494216',
+        rawValue: toHex(usdcSharesMinted),
+        value: formatUnits(usdcSharesMinted, USDC_VAULT_SHARE_ASSET.decimals),
         usdPrice: '9.996535861217905605',
         summary: 'Receiving 9.944 trSHUSDCp',
     },
@@ -304,23 +308,7 @@ const BLOCKAID_WITHDRAW_RESPONSE = createBlockaidBenignResponse({
     },
 });
 
-// Redemption of 3 trSHUSDCp shares pays out 3 × pricePerShare = 3.016822 USDC.
-const BLOCKAID_REDEEM_RESPONSE = createBlockaidBenignResponse({
-    sent: {
-        asset: USDC_VAULT_SHARE_ASSET,
-        rawValue: '0x29a2241af62c0000',
-        value: '3.0',
-        usdPrice: '3.015781224726041',
-        summary: 'Sending 3 trSHUSDCp',
-    },
-    received: {
-        asset: USDC_ASSET,
-        rawValue: '0x2e0876',
-        value: '3.016822',
-        usdPrice: '3.015781224726041',
-        summary: 'Receiving 3.016822 USDC',
-    },
-});
+type UsdcRedeemParams = { shares: string; payout: string };
 
 // Wrapping calls WETH deposit() with the amount as native value: 10 ETH out, 10 WETH in.
 const BLOCKAID_WRAP_RESPONSE = createBlockaidBenignResponse({
@@ -405,6 +393,11 @@ const BLOCKAID_CLAIM_RESPONSE = createBlockaidBenignResponse({
     },
 });
 
+export const YIELD_MERKL_PROOFS = [
+    '0x8e18f5e7ec457f26c11ed8659eda26b740a0dbe125e1276c675f89b9916cee5a',
+    '0x6da49a874e58d9268789b2c5d7fda203407321b8f2b985cc31cc83d07e683591',
+] as const;
+
 const createMerklRewardsResponse = (
     entries: { chainId: number; address: string }[],
     reward: YieldMerklClaimReward,
@@ -419,10 +412,7 @@ const createMerklRewardsResponse = (
                 claimed: '0',
                 pending: '0',
                 token: reward.token,
-                proofs: [
-                    '0x8e18f5e7ec457f26c11ed8659eda26b740a0dbe125e1276c675f89b9916cee5a',
-                    '0x6da49a874e58d9268789b2c5d7fda203407321b8f2b985cc31cc83d07e683591',
-                ],
+                proofs: YIELD_MERKL_PROOFS,
                 claimable: reward.claimable,
             },
         ],
@@ -690,17 +680,6 @@ export class YieldMock {
             return vault ? route.fulfill({ json: vault }) : route.continue();
         });
         await this.page.route(MERKL_API_PATTERN, route => route.fulfill({ json: [] }));
-        // Vault address lookup (getYieldVault, `/vaults/v1/:networkSymbol/:vaultId`) used when
-        // composing transactions targeting the vault contract.
-        await this.page.route(VAULT_ADDRESS_API_PATTERN, route => {
-            const isWethVault = route.request().url().includes(YIELD_VAULTS.wethPrime.id);
-
-            return route.fulfill({
-                json: {
-                    address: isWethVault ? YIELD_WETH_VAULT_ADDRESS : YIELD_USDC_VAULT_ADDRESS,
-                },
-            });
-        });
     }
 
     @step()
@@ -746,10 +725,25 @@ export class YieldMock {
     }
 
     @step()
-    async mockUsdcRedeem() {
-        await this.page.route(BLOCKAID_API_PATTERN, route =>
-            route.fulfill({ json: BLOCKAID_REDEEM_RESPONSE }),
-        );
+    async mockUsdcRedeem({ shares, payout }: UsdcRedeemParams) {
+        const response = createBlockaidBenignResponse({
+            sent: {
+                asset: USDC_VAULT_SHARE_ASSET,
+                rawValue: toHex(parseUnits(shares, USDC_VAULT_SHARE_ASSET.decimals)),
+                value: shares,
+                usdPrice: payout,
+                summary: `Sending ${shares} trSHUSDCp`,
+            },
+            received: {
+                asset: USDC_ASSET,
+                rawValue: toHex(parseUnits(payout, USDC_ASSET.decimals)),
+                value: payout,
+                usdPrice: payout,
+                summary: `Receiving ${payout} USDC`,
+            },
+        });
+
+        await this.page.route(BLOCKAID_API_PATTERN, route => route.fulfill({ json: response }));
     }
 
     // Serves claimable Merkl rewards for every queried account. Once Suite polls with

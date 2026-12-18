@@ -1,26 +1,22 @@
-import { injectDesktopAnalytics } from '@suite/analytics';
 import { AssetSymbol } from '@suite/assets';
 import { TrezorLink } from '@suite/external-links';
 import { Translation } from '@suite/intl';
-import { events } from '@suite-common/analytics';
 import {
     EarnFlow,
     type EarnProvider,
     type EarnYieldContext,
 } from '@suite-common/suite-types/src/staking';
-import { selectTradingCoinSymbolByCryptoId, toTokenCryptoId } from '@suite-common/trading';
+import { toTokenCryptoId, useTradingCoinSymbol } from '@suite-common/trading';
 import { type Account } from '@suite-common/wallet-types';
 import { getContractAddressForNetworkSymbol } from '@suite-common/wallet-utils';
-import { useServices } from '@trezor/dependency-injection';
 import { isWrappedNativeToken } from '@trezor/network-ethereum-suite-common';
 import { MORPHO_DISCLAIMER_URL, TREZOR_SUITE_TOS_URL } from '@trezor/urls';
-
-import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { EarnProviderConsentModalLayout } from './components/EarnProviderConsentModalLayout';
 import { YieldProviderConsentBanners } from './components/YieldProviderConsentBanners';
 import { useEarnProviderConsentActions } from './hooks/useEarnProviderConsentActions';
 import { getEarnProviderName } from '../../utils/getEarnProviderName';
+import { useReportYieldNavigation } from '../../yield/hooks/useReportYieldNavigation';
 
 interface YieldEarnProviderConsentModalProps {
     account: Account;
@@ -35,7 +31,7 @@ export const YieldEarnProviderConsentModal = ({
     provider,
     yieldContext,
 }: YieldEarnProviderConsentModalProps) => {
-    const { analytics } = useServices(injectDesktopAnalytics);
+    const reportYieldNavigation = useReportYieldNavigation();
 
     const tokenContractAddress = yieldContext?.tokenContractAddress;
     const normalizedTokenContractAddress = tokenContractAddress
@@ -54,9 +50,7 @@ export const YieldEarnProviderConsentModal = ({
         ? toTokenCryptoId(account.symbol, normalizedTokenContractAddress)
         : undefined;
 
-    const tokenSymbolFromTrading = useSelector(state =>
-        selectTradingCoinSymbolByCryptoId(state, tokenCryptoId),
-    );
+    const tokenSymbolFromTrading = useTradingCoinSymbol(tokenCryptoId);
     const { proceedToEarnFlow, onCancelClick } = useEarnProviderConsentActions({
         flow: EarnFlow.Yield,
         onCancel,
@@ -72,30 +66,24 @@ export const YieldEarnProviderConsentModal = ({
     const providerName = getEarnProviderName(provider);
 
     const handleOnConfirm = () => {
-        analytics.report({
-            type: events.yieldNavigateEvent.name,
-            payload: {
-                action: 'continue',
-                from: 'deposit-legal-modal',
-                to: 'deposit-form',
-                networkSymbol: account.symbol,
-                vaultId: yieldContext?.id,
-            },
+        reportYieldNavigation({
+            action: 'continue',
+            from: 'deposit-legal-modal',
+            to: 'deposit-form',
+            networkSymbol: account.symbol,
+            vaultId: yieldContext?.id,
         });
 
         proceedToEarnFlow();
     };
 
     const handleOnCancel = () => {
-        analytics.report({
-            type: events.yieldNavigateEvent.name,
-            payload: {
-                action: 'cancel',
-                from: 'deposit-legal-modal',
-                to: 'deposit-legal-modal',
-                networkSymbol: account.symbol,
-                vaultId: yieldContext?.id,
-            },
+        reportYieldNavigation({
+            action: 'cancel',
+            from: 'deposit-legal-modal',
+            to: 'deposit-legal-modal',
+            networkSymbol: account.symbol,
+            vaultId: yieldContext?.id,
         });
 
         onCancelClick();

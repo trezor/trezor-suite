@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
-import { useDeviceAuthenticityCheck } from '@suite-native/device';
+import { ContinueOnTrezorScreen, useDeviceAuthenticityCheck } from '@suite-native/device';
 import {
     DeviceConnectionGuardScreen,
     useDeviceConnectionGuard,
@@ -19,7 +19,6 @@ import {
     stackNavigationOptionsConfig,
 } from '@suite-native/navigation';
 
-import { ContinueOnTrezorScreen } from '../screens/ContinueOnTrezorScreen';
 import { DeviceAuthenticitySuccessScreen } from '../screens/DeviceAuthenticitySuccessScreen';
 
 const DeviceAuthenticityStack = createNativeStackNavigator<DeviceAuthenticityStackParamList>();

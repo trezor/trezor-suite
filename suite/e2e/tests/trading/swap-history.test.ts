@@ -1,7 +1,8 @@
 import { messages } from '@suite/intl';
 import { cryptoIdToNetworkSymbol } from '@suite-common/trading';
-import { type NetworkSymbol, asNetworkSymbol, getNetwork } from '@suite-common/wallet-config';
+import { getNetwork } from '@suite-common/wallet-config';
 import { TestStream } from '@trezor/e2e-utils';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 import { localizeNumber } from '@trezor/utils';
 
 import { tradeEndpoint } from '../../fixtures/trading';

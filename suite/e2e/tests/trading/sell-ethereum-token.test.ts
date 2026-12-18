@@ -1,5 +1,5 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { TestStream } from '@trezor/e2e-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { localizeNumber } from '@trezor/utils';
 
 import { sellStatusFlow } from '../../fixtures/trading/statusFlow';
@@ -23,7 +23,7 @@ const accountLabel = 'Ethereum #3';
 const depositAddress = '0xF93b32f856d44B7E4AcFa209862f43b8f49bAb67';
 
 test.describe('Trading - Sell ETH token', { tag: ['@T3W1', '@T3T1'] }, () => {
-    test.use({ deviceSetup: { mnemonic: 'mnemonic_academic', passphrase_protection: true } });
+    test.use({ deviceSetup: { mnemonic: 'mnemonic_secret', passphrase_protection: true } });
 
     test.beforeEach(
         async ({ onboardingPage, dashboardPage, settingsPage, walletPage, tradingMock }) => {
@@ -38,7 +38,7 @@ test.describe('Trading - Sell ETH token', { tag: ['@T3W1', '@T3T1'] }, () => {
                 enableNetworks: [{ symbol: ethSymbol, backend: ethBackend }],
             });
             await dashboardPage.deviceSwitchingOpenButton.click();
-            await dashboardPage.addHiddenWallet(process.env.PASSPHRASE!);
+            await dashboardPage.addHiddenWallet(process.env.E2E_TEST_PASSPHRASE!);
             await walletPage.openSellTradingOfToken({
                 symbol: ethSymbol,
                 atIndex: 2,
@@ -125,7 +125,7 @@ test.describe('Trading - Sell ETH token', { tag: ['@T3W1', '@T3T1'] }, () => {
                 );
                 // The token transfer pays its fee in ETH at the live estimate, so the modal value is
                 // the source of truth and the device only has to agree with it.
-                const reviewFee = (await devicePrompt.cryptoAmountOf('fee').innerText())?.trim();
+                const reviewFee = await devicePrompt.cryptoAmountOf('fee').innerText();
                 if (!reviewFee) {
                     throw new Error(
                         'Review fee amount was not displayed on the confirmation modal',

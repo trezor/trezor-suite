@@ -1,6 +1,6 @@
 import { type StakingProductAccess } from '@suite-common/earn-staking-common';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type Account } from '@suite-common/wallet-types';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 type ResolveStakingPromoAccountsParams = {
     symbol: NetworkSymbol;

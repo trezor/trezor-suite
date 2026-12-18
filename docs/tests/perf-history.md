@@ -3,7 +3,7 @@
 A performance report tells you what one run measured; it cannot tell you whether that is worse than
 last week. The history lives as plain objects in the S3 bucket CI already writes to — **no server,
 no database, nothing to operate** — and it is shared by every platform we measure: the web and
-desktop e2e runs and the mobile Detox runs.
+desktop e2e runs.
 
 ## Layout
 
@@ -11,12 +11,13 @@ desktop e2e runs and the mobile Detox runs.
 s3://dev.suite.sldev.cz/e2e/perf/v1/
 ├── runs/<platform>/<branch>/<commit-id>/<run>-<attempt>/shard-<n>/<artifact>.json
 ├── index/<platform>/<branch>/index.ndjson        ← one line per measurement per run
-├── index/<platform>/pr/<number>/<run>-<attempt>-<shard>.ndjson
-└── baseline/<platform>/<branch>/latest.json      ← what later runs compare against
+├── index/<platform>/pr/<number>/index.ndjson     ← the same, for every run of one pull request
+├── baseline/<platform>/<branch>/latest.json      ← what later runs compare against
+└── dashboard/index.html                          ← the page that reads all of the above
 ```
 
-`<platform>` is `web`, `desktop`, `android` or `ios`. It sits high in the key so retention can differ
-per platform, and so a merged view is a concatenation of index files.
+`<platform>` is `web` or `desktop`. It sits high in the key so retention can differ per platform,
+and so a merged view is a concatenation of index files.
 
 Every object is world-readable over `https://dev.suite.sldev.cz/e2e/perf/v1/<key>`, so **reading the history
 needs no credentials** — fetch the index, and download an artifact only when you want the detail
@@ -26,33 +27,34 @@ behind a point. Writing uses the `gh_actions_trezor_suite_dev_deploy` role CI al
 
 Unified is the envelope: identity, index row, key scheme, baseline document and upload bundle, all
 in `@trezor/perf-e2e`. Platform-specific is the artifact, stored as produced and labelled with a
-`kind`, because a Lighthouse report and a Detox report are not the same document and flattening them
-would throw away what makes each one worth opening.
+`kind`, because a Lighthouse report and our comparison report are not the same document and
+flattening them would throw away what makes each one worth opening.
 
 | `blob.kind`          | Written by        | Opened with                                               |
 | -------------------- | ----------------- | --------------------------------------------------------- |
 | `browser-report`     | web & desktop e2e | the numbers in the row; the document holds the comparison |
-| `native-report`      | Android/iOS Detox | same                                                      |
 | `lhr`, `flow-result` | Lighthouse runs   | Lighthouse's own `generateReport(lhr, 'html')`, offline   |
 
 Metric keys are namespaced by the instrument, never the platform: `browser:` for our in-page
-instrumentation (which also runs inside Electron), `rn:` for the React Native numbers, `lh:` for
-Lighthouse audits. Nothing can accidentally compare a mobile time-to-interactive with a web total
-blocking time, while one trend query and one delta implementation serve all of them.
+instrumentation (which also runs inside Electron), `lh:` for Lighthouse audits. Nothing can
+accidentally compare a Lighthouse audit with an in-page number, while one trend query and one delta
+implementation serve all of them.
 
 ## How a run publishes
 
-Shards never write to the store. Each one leaves an artifact — `perf-history-<target>-<group>` for
-the browser platforms, `android-perf-report-<shard>` for mobile — and a single `Publish performance
-history` job per workflow downloads them, maps them through the adapter for that platform and uploads
-the bundle.
+Shards never write to the store. Each one leaves a `perf-history-<target>-<group>` artifact, and a
+single `Publish performance history` job per workflow downloads them, maps them through the
+adapter for that platform and uploads the bundle.
 
 Three properties keep this correct without a database:
 
-- **One writer per run**, so no two shards touch an object. Branch runs, which append to one rolling
-  index, are additionally serialized by the job's concurrency group.
-- **A re-run replaces its own lines.** Index lines are keyed by platform, run, attempt, shard and
-  measurement, so re-running corrects a point instead of doubling it.
+- **One writer per run**, so no two shards touch an object. Every run appends to one rolling index —
+  its branch's, or its pull request's — and the job's concurrency group, keyed by the ref, serializes
+  the runs that share one.
+- **A re-run replaces its own lines**, where they stood. Each shard of a run replaces all of that
+  shard's earlier lines, from any attempt, because a re-run's publish job republishes the shards
+  attempt 1 already measured. Re-running corrects a point instead of doubling it or moving it after
+  later runs.
 - **Artifacts upload before the lines that reference them**, in two passes, so a reader never meets
   an index line pointing at an object that is not there yet.
 
@@ -60,15 +62,26 @@ Publishing never gates a run: a missing artifact, an unset environment or an unk
 end in a printed status and exit 0. An index that cannot be read back is left as it is, with a
 warning on the job, rather than rewritten with only this run's lines.
 
+The job downloads the artifacts before anything else, and a run that measured nothing — most web and
+desktop pull requests, which select no `@perf` test — stops there, without installing dependencies.
+When it does install, it skips the Playwright browsers: publishing only reads JSON.
+
+The job summary names what was published and links it on the dashboard, or says that nothing was —
+only tests that call `perf.measure` record history, so most pull request runs publish nothing. When a
+pull request's run did publish, the job also adds a line per platform to the pull request's
+`Performance report (alpha)` comment, starting the comment if no e2e job has yet, pointing at that
+pull request on the dashboard. The caller grants the job `pull-requests: write` for this.
+
 ## Reading it back
 
 A page is served from the store itself, so it needs nothing installed and no credentials:
 
-**<https://dev.suite.sldev.cz/e2e/perf/v1/dashboard/index.html>** — pick a platform, a branch and a
-metric; each scenario gets its own trend and links through to the artifact behind its latest point.
-It reads the same rolling index described above, with relative URLs, and is redeployed whenever a
-run publishes. A branch with no run yet simply reports that its index does not exist. Points from
-profiled runs are drawn hollow.
+**<https://dev.suite.sldev.cz/e2e/perf/v1/dashboard/index.html>** — pick a platform, a branch or a
+pull request (`?pr=<number>`) and a metric; each scenario gets its own trend and links through to the
+artifact behind its latest point. It reads the same rolling index described above, with relative
+URLs, and is deployed from `develop` by `build-perf-dashboard.yml` whenever a change to it merges. A
+branch with no run yet simply reports that its index does not exist. Points from profiled runs are
+drawn hollow.
 
 For anything else, the rows are plain text:
 
@@ -145,14 +158,23 @@ a test that could not attach was not traced:
   number into `budgets.ts` would raise the limit by the overhead and leave every later untraced run
   comfortably under it.
 
-The desktop baseline the nightly seals therefore holds traced `browser:` numbers for the profiled
-scenarios, while a pull request measures them untraced; compare such points through the index rows'
-`profiled` flag, not against the sealed baseline. `budgets.ts` was recorded without a tracer;
-refresh it from an unprofiled run.
+So while Lighthouse is on, the desktop nightly runs the `@perf` tests a second time without it, in
+the `run-e2e-suite-desktop-perf-tests` job (`playwright-desktop-nightly-perf.config.ts`, shard
+`desktop-perf`). Its untraced rows are what develop's baseline compares pull requests against, and
+for a metric both rows carry, the dashboard draws a run's untraced point in place of its traced one.
+`budgets.ts` was recorded without a tracer; refresh it from an unprofiled run.
 
 The browser history document and its mapping live in `packages/perf-e2e/src/browserHistory.ts`, the
 flow-result stripping in `lighthouseFlow.ts`, and the web/desktop adapter in
 `suite/e2e/performance/publishPerformance.ts`.
+
+## Web
+
+The `@perf` tests set `measurePerf`, which installs the instrumentation on desktop and web alike.
+A coverage-instrumented build, such as the web nightly's, is not measured: its counters inflate every
+number, so `perf.measure` logs why and runs the interaction unmeasured. Web is reported without
+limits, because `budgets.ts` holds desktop numbers: a web measurement is never over a limit and never
+lands in the budgets paste, until web has numbers of its own.
 
 ## Baselines
 
@@ -160,6 +182,22 @@ Only a run on `develop` seals `baseline/<platform>/<branch>/latest.json`
 (`PERF_SEAL_BASELINE`), which `mergeStoredBaseline` lets win over the numbers committed in a
 `budgets.ts`. Until the first baseline is sealed, `fetchBaselineDocument` reports `absent` and the
 committed values stand — as they do whenever the object cannot be read.
+
+A baseline holds only untraced measurements, the way pull requests measure. A publish that measured
+nothing untraced on a platform leaves that platform's previous baseline in place.
+
+## Wallet credentials
+
+The e2e runs hold wallet credentials in their environment (`PASSPHRASE`, `PASSPHRASE_LIVE`, …), and
+everything performance code writes leaves the runner: S3 is public, and the per-scenario report and
+the Lighthouse report are attached to the test in Currents. So every writer passes its output
+through `findLeakedCredential` (`packages/perf-e2e/src/credentialGuard.ts`) first: the history and
+flow files, the per-scenario attachment, the Lighthouse report, the desktop job summary and the pull
+request comment.
+An output holding the value of any variable named like a passphrase or a mnemonic,
+raw or JSON-, URL- or HTML-encoded, is dropped with a `::warning` that names the variable, never the
+value. Base64 payloads such as screenshots are not searched. The publish job holds no
+credentials, so it cannot check; the writers are the only gate.
 
 ## Where things live
 

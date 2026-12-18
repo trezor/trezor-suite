@@ -1,30 +1,13 @@
 import { type PayloadAction, createSlice } from '@reduxjs/toolkit';
-import {
-    type BuyListResponse,
-    type BuyProviderInfo,
-    type BuyTrade,
-    type BuyTradeQuoteRequest,
-    type CryptoId,
-    type FiatCurrencyCode,
-} from 'invity-api';
+import { type BuyTrade, type BuyTradeQuoteRequest } from 'invity-api';
 
 import { type AccountKey } from '@suite-common/wallet-types';
-import { cloneObject } from '@trezor/utils';
 
 import { TRADING_BUY_PREFIX } from '../constants';
-import { type TradingAmountLimitProps, type TradingBuyFormProps } from '../types';
+import { type TradingAmountLimitProps } from '../types';
 
-export interface BuyInfo {
-    buyInfo: BuyListResponse;
-    providerInfos: { [name: string]: BuyProviderInfo };
-    supportedFiatCurrencies: FiatCurrencyCode[];
-    supportedCryptoCurrencies: CryptoId[];
-}
-
-export interface TradingBuyState {
-    buyInfo?: BuyInfo;
+export type TradingBuyState = {
     quotesRequest?: BuyTradeQuoteRequest;
-    formValues?: TradingBuyFormProps;
     quotes: BuyTrade[];
     selectedQuote: BuyTrade | undefined;
     tradingAccountKey?: AccountKey;
@@ -35,13 +18,13 @@ export interface TradingBuyState {
     amountLimits: TradingAmountLimitProps | undefined;
     transactionId?: string;
     lastErrorMessage?: string;
-}
+};
+
+type BuyReceiveInfo = Pick<TradingBuyState, 'receiveAccountKey' | 'receiveAddress' | 'extraField'>;
 
 export const buyInitialState: TradingBuyState = {
     transactionId: undefined,
-    buyInfo: undefined,
     quotesRequest: undefined,
-    formValues: undefined,
     selectedQuote: undefined,
     quotes: [],
     tradingAccountKey: undefined,
@@ -56,14 +39,8 @@ const tradingBuySlice = createSlice({
     name: TRADING_BUY_PREFIX,
     initialState: buyInitialState,
     reducers: {
-        saveBuyInfo(state: TradingBuyState, action: PayloadAction<BuyInfo>) {
-            state.buyInfo = action.payload;
-        },
         saveQuoteRequest(state: TradingBuyState, action: PayloadAction<BuyTradeQuoteRequest>) {
             state.quotesRequest = action.payload;
-        },
-        saveFormValues(state: TradingBuyState, action: PayloadAction<TradingBuyFormProps>) {
-            state.formValues = cloneObject(action.payload);
         },
         saveTransactionId(state: TradingBuyState, action: PayloadAction<string | undefined>) {
             state.transactionId = action.payload;
@@ -97,10 +74,14 @@ const tradingBuySlice = createSlice({
             if (action.payload === undefined) {
                 state.quotes = [];
                 state.quotesRequest = undefined;
-                state.formValues = undefined;
                 state.selectedQuote = undefined;
             }
             state.tradingAccountKey = action.payload;
+        },
+        setReceiveInfo(state: TradingBuyState, action: PayloadAction<BuyReceiveInfo>) {
+            state.receiveAccountKey = action.payload.receiveAccountKey;
+            state.receiveAddress = action.payload.receiveAddress;
+            state.extraField = action.payload.extraField;
         },
         setReceiveAccountKey(
             state: TradingBuyState,
@@ -108,19 +89,12 @@ const tradingBuySlice = createSlice({
         ) {
             state.receiveAccountKey = action.payload;
         },
-        setReceiveAddress(state: TradingBuyState, action: PayloadAction<string | undefined>) {
-            state.receiveAddress = action.payload;
-        },
-        setExtraField(state: TradingBuyState, action: PayloadAction<string | undefined>) {
-            state.extraField = action.payload;
-        },
         setLastErrorMessage(state: TradingBuyState, action: PayloadAction<string | undefined>) {
             state.lastErrorMessage = action.payload;
         },
         clearQuotesAndParams(state: TradingBuyState) {
             state.quotes = [];
             state.quotesRequest = undefined;
-            state.formValues = undefined;
             state.selectedQuote = undefined;
             state.amountLimits = undefined;
         },

@@ -12,7 +12,7 @@ import { getTronNativeProductAmountBounds } from './amountBounds';
 import { createTronNativeProductDescriptor } from './descriptor';
 import { getTronNativeProductPosition } from './position';
 import { type TronNativeProductInfoDeps, fetchTronNativeProductInfo } from './productInfo';
-import { getTronSuperRepresentatives } from './utils';
+import { getTronNativeProductTransactions, getTronSuperRepresentatives } from './utils';
 import { createUnimplementedStakingOperations } from '../../unimplementedStakingOperations';
 
 export type TronNativeProductDeps = TronNativeProductInfoDeps;
@@ -48,5 +48,12 @@ export const createTronNativeProduct = ({
 
     const operations = createUnimplementedStakingOperations();
 
-    return { descriptor, fetchProductInfo, getPosition, getAmountBounds, ...operations };
+    return {
+        descriptor,
+        fetchProductInfo,
+        getPosition,
+        getTransactions: getTronNativeProductTransactions,
+        getAmountBounds,
+        ...operations,
+    };
 };

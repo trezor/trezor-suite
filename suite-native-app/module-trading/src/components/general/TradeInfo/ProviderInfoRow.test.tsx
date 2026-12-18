@@ -3,6 +3,7 @@ import { renderWithStoreProvider } from '@suite-native/test-utils-store';
 import { getWalletState } from '@suite-native/trading-fixtures';
 
 import { ProviderInfoRow, type ProviderInfoRowProps } from './ProviderInfoRow';
+import { createTradingTestQueryClient } from '../../../test-utils/tradingTestUtils';
 
 describe('ProviderInfoRow', () => {
     const renderProviderInfoRow = (props: Partial<ProviderInfoRowProps> = {}) => {
@@ -16,6 +17,7 @@ describe('ProviderInfoRow', () => {
             <ProviderInfoRow exchange="mercuryo" tradingType="exchange" {...props} />,
             {
                 preloadedState,
+                services: { queryClient: createTradingTestQueryClient() },
             },
         );
     };

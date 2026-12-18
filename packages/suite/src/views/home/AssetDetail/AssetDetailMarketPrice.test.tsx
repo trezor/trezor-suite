@@ -17,7 +17,7 @@ import { type TokenAddress } from '@suite-common/tokens';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { type WithServices } from '@trezor/redux-utils';
 
-import { renderWithProviders } from '#src/support/test-utils/hooksHelper';
+import { renderWithProviders, settlePendingUpdates } from '#src/support/test-utils/hooksHelper';
 
 import { AssetDetailMarketPrice } from './AssetDetailMarketPrice';
 import { ETH, type PendingRateStatus, getEthAssetState } from './assetDetailTestState';
@@ -108,10 +108,12 @@ describe('the market price on the asset screen', () => {
         mockUseAssetPriceHistoryQuery.mockReturnValue(historyQuery(PRICE_HISTORY));
     });
 
-    it('says what one unit of the asset costs', () => {
+    it('says what one unit of the asset costs', async () => {
         renderMarketPrice(getInitialState({ ethRate: 3000 }));
 
         expect(screen.getByTestId('@asset-detail/market-price')).toHaveTextContent('$3,000');
+        // The chart is lazy()-loaded; let the import resolve inside act().
+        await settlePendingUpdates();
     });
 
     it('shows a price with every decimal it has', () => {

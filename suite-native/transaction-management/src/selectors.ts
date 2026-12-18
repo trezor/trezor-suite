@@ -1,6 +1,6 @@
 import { A, pipe } from '@mobily/ts-belt';
 
-import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDevicePath, selectSelectedDevice } from '@suite-common/device';
 import type { TokenAddress } from '@suite-common/tokens';
 import {
     type AccountsRootState,
@@ -18,7 +18,6 @@ import type {
     FeeLevelLabel,
     FormDraftWithSendKeyPrefix,
     FormState,
-    GeneralPrecomposedTransaction,
     TransactionReviewOutputState,
     TransactionReviewStatefulOutput,
     TransactionReviewSummaryOutput,
@@ -31,6 +30,7 @@ import {
     getTransactionReviewOutputState,
     isClearSignedEvmTradingSwapTransaction,
 } from '@suite-common/wallet-utils';
+import type { GeneralPrecomposedTransaction } from '@trezor/network-module-suite-common-types';
 import { createWeakMapSelector } from '@trezor/redux-utils';
 import { BigNumber, isNotNullOrUndefined } from '@trezor/utils';
 
@@ -92,7 +92,12 @@ const selectSendReviewButtonRequestsCount = (
 
     const decreaseOutputId = getDecreaseOutputId(precomposedTx, precomposedForm);
 
-    return selectSendFormReviewButtonRequestsCount(state, account?.symbol, decreaseOutputId);
+    return selectSendFormReviewButtonRequestsCount(
+        state,
+        selectDevicePath(state),
+        account?.symbol,
+        decreaseOutputId,
+    );
 };
 
 export const selectTransactionReviewOutputs = createSendMemoizedSelector(

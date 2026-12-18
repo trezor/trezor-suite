@@ -1,14 +1,24 @@
-import { type CryptoId, type ExchangeTrade, type ExchangeTradeQuoteRequest } from 'invity-api';
+import {
+    type CryptoId,
+    type ExchangeProviderInfo,
+    type ExchangeTrade,
+    type ExchangeTradeQuoteRequest,
+} from 'invity-api';
 
 import { type DesktopAnalyticsDep } from '@suite/analytics';
 import { type GotoThunkDeps } from '@suite/router';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
-import { initialState as tradingInitialState } from '@suite-common/trading';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
-import { type Account, asAccountDescriptor } from '@suite-common/wallet-types';
+import {
+    type SelectExchangeQuoteThunkDeps as SelectCommonExchangeQuoteThunkDeps,
+    initialState as tradingInitialState,
+} from '@suite-common/trading';
+import { mockTradingInfoCatalog, mockTradingQueryClient } from '@suite-common/trading/mocks';
+import { type Account } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { mockAnalytics } from '@trezor/analytics-uploader/mocks';
 import type { StaticSessionId } from '@trezor/connect';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices } from '@trezor/redux-utils';
 
 import {
@@ -37,7 +47,9 @@ jest.mock('@suite-common/trading', () => ({
 
 const DEVICE_STATE: StaticSessionId = '1stTestnetAddress@device_id:0';
 
-type SelectExchangeQuoteThunkDeps = GotoThunkDeps & WithServices<DesktopAnalyticsDep>;
+type SelectExchangeQuoteThunkDeps = GotoThunkDeps &
+    SelectCommonExchangeQuoteThunkDeps &
+    WithServices<DesktopAnalyticsDep>;
 
 const ACCOUNT: Account = mockWalletAccount({
     symbol: asNetworkSymbol('eth'),
@@ -74,18 +86,8 @@ const buildStore = (
                 accounts: [ACCOUNT],
                 trading: {
                     ...tradingInitialState,
-                    info: {
-                        ...tradingInitialState.info,
-                        coins: {
-                            ethereum: { name: 'Ethereum', symbol: 'eth' },
-                            bitcoin: { name: 'Bitcoin', symbol: 'btc' },
-                        },
-                    },
                     exchange: {
                         ...tradingInitialState.exchange,
-                        exchangeInfo: {
-                            providerInfos: { testExchange: { companyName: 'Test Exchange' } },
-                        },
                         quotesRequest,
                     },
                 },
@@ -96,8 +98,35 @@ const buildStore = (
             suiteRouterHistory: {
                 getLocation: jest.fn(),
                 navigate: jest.fn(),
+                replace: jest.fn(),
+                back: jest.fn(() => false),
                 listen: jest.fn(() => jest.fn()),
             },
+            queryClient: mockTradingQueryClient({
+                infoCatalog: mockTradingInfoCatalog({
+                    coins: {
+                        ethereum: {
+                            name: 'Ethereum',
+                            symbol: 'eth',
+                            coingeckoId: 'ethereum',
+                            services: { buy: true, sell: true, exchange: true },
+                        },
+                        bitcoin: {
+                            name: 'Bitcoin',
+                            symbol: 'btc',
+                            coingeckoId: 'bitcoin',
+                            services: { buy: true, sell: true, exchange: true },
+                        },
+                    },
+                }),
+                exchangeCatalog: {
+                    providerInfos: {
+                        testExchange: { companyName: 'Test Exchange' } as ExchangeProviderInfo,
+                    },
+                    buyCryptoIds: new Set(),
+                    sellCryptoIds: new Set(),
+                },
+            }),
         }),
     }).services.store;
 

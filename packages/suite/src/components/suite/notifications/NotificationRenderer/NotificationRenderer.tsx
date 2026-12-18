@@ -2,17 +2,15 @@ import { type JSX } from 'react';
 
 import { type ErrorCode } from 'invity-api';
 
+import { WALLET_MISMATCH_ERROR_CODE } from '@suite/device';
 import { type ExtendedMessageDescriptor, Translation, useTranslation } from '@suite/intl';
 import { TRADING_ERROR_MESSAGE } from '@suite/trading';
-import { selectSelectedDeviceLabelOrName } from '@suite-common/device';
 import { AUTH_DEVICE, type NotificationEntry } from '@suite-common/toast-notifications';
 import { getTradingErrorDisplay } from '@suite-common/trading';
 import { DEVICE } from '@trezor/connect';
 import { ERRORS } from '@trezor/connect-common';
 import { ArrowDownIcon, ArrowUpIcon, CheckIcon, GearIcon, TorBrowserIcon } from '@trezor/icons';
 import { exhaustive } from '@trezor/type-utils';
-
-import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { ActionRenderer } from './ActionRenderer';
 import { AutoEjectRenderer } from './AutoEjectRenderer';
@@ -32,12 +30,21 @@ type RenderConfig = {
 };
 
 // Connect uses the default Device_InvalidState message only for a passphrase that does not match the wallet.
-const getErrorValue = (error: string) =>
-    error === ERRORS.ERROR_CODES.Device_InvalidState ? (
-        <Translation id="TOAST_PASSPHRASE_MISMATCH_ERROR" />
-    ) : (
-        error
-    );
+const getErrorValue = (error: string) => {
+    if (error === 'TR_STAKE_TX_PREPARATION_FAILED') {
+        return <Translation id="TR_STAKE_TX_PREPARATION_FAILED" />;
+    }
+
+    if (error === ERRORS.ERROR_CODES.Device_InvalidState) {
+        return <Translation id="TOAST_PASSPHRASE_MISMATCH_ERROR" />;
+    }
+
+    if (error === WALLET_MISMATCH_ERROR_CODE) {
+        return <Translation id="TR_DEVICE_WALLET_MISMATCH" />;
+    }
+
+    return error;
+};
 
 /**
  * Renders a notification with the provided configuration.
@@ -69,7 +76,6 @@ export const NotificationRenderer = ({
     notification,
     render,
 }: NotificationRendererProps): JSX.Element => {
-    const deviceLabel = useSelector(selectSelectedDeviceLabelOrName);
     const { translationString } = useTranslation();
 
     const { type } = notification;
@@ -195,6 +201,13 @@ export const NotificationRenderer = ({
                 variant: 'error',
                 message: 'TR_ERROR_CARDANO_WITHDRAWAL',
                 values: { error: getErrorValue(notification.error) },
+            });
+
+        case 'broadcast-tx-error':
+            return renderNotificationView(render, notification, {
+                variant: 'error',
+                message: 'TOAST_BROADCAST_TX_ERROR',
+                values: { error: notification.error },
             });
 
         case 'sign-tx-error':
@@ -365,6 +378,13 @@ export const NotificationRenderer = ({
             return renderNotificationView(render, notification, {
                 variant: 'info',
                 message: 'TOAST_AUTO_UPDATER_NEW_VERSION_FIRST_RUN',
+                values: { version: notification.version },
+            });
+
+        case 'auto-updater-os-not-supported':
+            return renderNotificationView(render, notification, {
+                variant: 'warning',
+                message: 'TOAST_AUTO_UPDATER_OS_NOT_SUPPORTED',
                 values: { version: notification.version },
             });
 
@@ -581,7 +601,9 @@ export const NotificationRenderer = ({
                     notification={notification}
                     variant="info"
                     message="EVENT_DEVICE_CONNECT"
-                    messageValues={{ label: deviceLabel }}
+                    messageValues={{
+                        label: notification.device.features?.label || notification.device.name,
+                    }}
                 />
             );
 

@@ -30,6 +30,7 @@ const log =
                 desktopUpdateActions.checking,
                 desktopUpdateActions.available,
                 desktopUpdateActions.notAvailable,
+                desktopUpdateActions.notSupported,
                 closeModal,
             )(action) ||
             metadataActions.enableMetadata.match(action) ||

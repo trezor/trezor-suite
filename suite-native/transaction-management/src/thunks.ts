@@ -13,13 +13,12 @@ import {
     selectSendFormDraftByKey,
     sendFormActions,
 } from '@suite-common/wallet-core';
+import type { AccountKey, FormState } from '@suite-common/wallet-types';
 import type {
-    AccountKey,
-    FormState,
     GeneralPrecomposedTransactionFinal,
     PrecomposedLevels,
     PrecomposedLevelsCardano,
-} from '@suite-common/wallet-types';
+} from '@trezor/network-module-suite-common-types';
 import { createThunk } from '@trezor/redux-utils';
 
 import { type FeeLevelsMaxAmount, type UpdateFeeLimitThunkParams } from './types';

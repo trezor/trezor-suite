@@ -3,10 +3,10 @@
 import {
     type BitcoinNetworkInfo,
     DEFAULT_SORTING_STRATEGY,
-    type PermissionRequest,
     type PrecomposeParams,
     type PrecomposedResult,
 } from '@trezor/connect-common';
+import { getAccountType } from '@trezor/network-bitcoin/constants';
 import type { ComposeOutput } from '@trezor/utxo-lib';
 
 import type { MethodMessage } from '../core/AbstractMethod';
@@ -70,21 +70,13 @@ export default class ComposeTransaction extends AbstractMethod<'composeTransacti
         this.requiredFirmwareCoins = [coinInfo];
     }
 
-    get requiredPermissions(): PermissionRequest[] {
-        return [];
-    }
-
-    get info() {
-        return `Compose transaction`;
-    }
-
     run(): Promise<PrecomposedResult[]> {
         const { coinInfo, outputs, baseFee, sortingStrategy, path, utxo, feeLevels } = this.params;
         const { changeAddress } = this.params;
         const address_n = pathUtils.validatePath(path);
 
         const compose = createComposer({
-            txType: pathUtils.getAccountType(address_n),
+            txType: getAccountType(address_n),
             changeAddress,
             utxos: utxo,
             coinInfo,

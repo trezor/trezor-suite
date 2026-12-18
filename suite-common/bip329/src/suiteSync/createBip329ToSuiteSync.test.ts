@@ -1,5 +1,5 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { err, ok } from '@trezor/type-utils';
 
 import { createBip329ToSuiteSync } from './createBip329ToSuiteSync';

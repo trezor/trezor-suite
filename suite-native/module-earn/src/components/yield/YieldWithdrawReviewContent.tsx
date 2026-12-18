@@ -1,7 +1,7 @@
 import {
     type YieldFlowDisplayToken,
     type YieldFlowResolvedData,
-    type YieldWithdrawFlowType,
+    type YieldWithdrawOperation,
 } from '@suite-common/wallet-core';
 import { TransactionReviewScreen } from '@suite-native/transaction-review';
 
@@ -22,7 +22,7 @@ import {
 type YieldWithdrawReviewContentProps = {
     flowData: YieldFlowResolvedData;
     flowKey: string;
-    flowType: YieldWithdrawFlowType;
+    operation: YieldWithdrawOperation;
     preview: YieldReviewPreview;
     reviewToken: YieldFlowDisplayToken;
 };
@@ -30,7 +30,7 @@ type YieldWithdrawReviewContentProps = {
 export const YieldWithdrawReviewContent = ({
     flowData,
     flowKey,
-    flowType,
+    operation,
     preview,
     reviewToken,
 }: YieldWithdrawReviewContentProps) => {
@@ -50,7 +50,7 @@ export const YieldWithdrawReviewContent = ({
     const review = useYieldWithdrawReview({
         flowData,
         flowKey,
-        flowType,
+        operation,
         onReviewLeave: markReviewLeave,
         reviewToken,
     });
@@ -95,7 +95,7 @@ export const YieldWithdrawReviewContent = ({
             titleTranslationId="earn.yieldWithdrawReviewScreen.title"
             summaryTranslationId="transactionManagement.review.outputs.summary.label"
             sendButtonTranslationId={
-                flowType === 'redeem'
+                operation === 'redeem'
                     ? 'earn.yieldWithdrawReviewScreen.redeemSubmitButton'
                     : 'earn.yieldWithdrawReviewScreen.submitButton'
             }

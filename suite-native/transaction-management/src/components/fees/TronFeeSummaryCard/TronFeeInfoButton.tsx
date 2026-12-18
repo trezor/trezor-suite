@@ -1,8 +1,9 @@
-import { asNetworkSymbol, getNetworkDisplaySymbol } from '@suite-common/wallet-config';
+import { getNetworkDisplaySymbol } from '@suite-common/wallet-config';
 import { useAlert } from '@suite-native/alerts';
 import { PressableOpacity, Text } from '@suite-native/atoms';
 import { Icon } from '@suite-native/icons';
 import { Translation, useTranslate } from '@suite-native/intl';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 type TronFeeInfoButtonProps = {
     isAccountActivation: boolean;

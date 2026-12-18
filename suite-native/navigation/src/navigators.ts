@@ -4,18 +4,19 @@ import { type RequireAllOrNone } from 'type-fest';
 import { type BackupType } from '@suite-common/suite-types';
 import { type TokenAddress } from '@suite-common/tokens';
 import { type TradingAssetOption, type TradingType } from '@suite-common/trading';
-import { type AccountType, type NetworkSymbol } from '@suite-common/wallet-config';
+import { type AccountType } from '@suite-common/wallet-config';
 import {
     type Account,
     type AccountKey,
     type AllowanceLimitType,
     type AllowanceTransactionType,
-    type GeneralPrecomposedTransactionFinal,
     type XpubAddress,
 } from '@suite-common/wallet-types';
-import { type ExperimentalFeature } from '@suite-native/settings';
+import { type FeedbackFeatureName } from '@suite-native/settings';
 import { type AccountInfo } from '@trezor/connect';
 import { type DeviceModelInternal } from '@trezor/device-utils';
+import { type GeneralPrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import {
     type AccountDetailStackRoutes,
@@ -26,7 +27,6 @@ import {
     type AppTabsRoutes,
     type AssetsStackRoutes,
     type AuthorizeDeviceStackRoutes,
-    type DemoAccountQuestionnaireStackRoutes,
     type DeviceAuthenticityStackRoutes,
     type DeviceAutoConnectStackRoutes,
     type DeviceCheckBackupStackRoutes,
@@ -40,11 +40,13 @@ import {
     type FirmwareUpdateStackRoutes,
     type ForgetDeviceStackRoutes,
     type HomeStackRoutes,
+    type JoinReferAFriendStackRoutes,
     type OnboardingStackRoutes,
     type PassphraseStackRoutes,
     type ReceiveAddressVerificationSource,
     type ReceiveAddressVerificationStackRoutes,
     type ReceiveStackRoutes,
+    type ReferAFriendStackRoutes,
     type RootStackRoutes,
     type SendStackRoutes,
     type SettingsStackRoutes,
@@ -82,7 +84,7 @@ type DeviceCompromisedModalFailedCheck =
     | 'entropy-discovery'
     | 'firmware-authenticity';
 
-type AccountDetailParams = {
+type ReceiveAddressParams = {
     accountKey?: AccountKey;
     tokenContract?: TokenAddress;
     closeActionType: CloseActionType;
@@ -98,7 +100,6 @@ export type AccountsStackParamList = {
 };
 
 export type AccountDetailStackParamList = {
-    [AccountDetailStackRoutes.AccountDetail]: AccountDetailParams;
     [AccountDetailStackRoutes.AccountSettings]: { accountKey: AccountKey };
 };
 
@@ -135,6 +136,7 @@ export type YieldClaimParams = {
 export type WrappedNativeTokenPendingTxParams = {
     amount: string;
     fee?: string;
+    nonce: number;
     submittedAt: number;
     txid: string;
 };
@@ -142,6 +144,7 @@ export type WrappedNativeTokenPendingTxParams = {
 export type StakingPendingTxParams = {
     amountInBaseUnits: string;
     fee?: string;
+    productId?: string;
     submittedAt: number;
     txid: string;
 };
@@ -161,10 +164,6 @@ export type YieldDepositRevokeReviewParams = YieldFlowParams & {
     isAmountUnlimited: boolean;
 };
 
-export type YieldWithdrawParams = YieldFlowParams & {
-    withdrawFlowType?: 'withdraw' | 'redeem';
-};
-
 export type YieldStackParamList = {
     [YieldStackRoutes.HowYieldWorks]: YieldFlowParams & { isInfoOnly?: boolean };
     [YieldStackRoutes.YieldConsents]: YieldFlowParams;
@@ -177,15 +176,15 @@ export type YieldStackParamList = {
     [YieldStackRoutes.YieldDeposit]: YieldFlowParams;
     [YieldStackRoutes.YieldDepositNoBalance]: YieldFlowParams;
     [YieldStackRoutes.YieldDepositRevoke]: YieldDepositRevokeParams;
-    [YieldStackRoutes.YieldWithdraw]: YieldWithdrawParams;
+    [YieldStackRoutes.YieldWithdraw]: YieldFlowParams;
     [YieldStackRoutes.YieldDepositApprovalReview]: YieldDepositApprovalReviewParams;
     [YieldStackRoutes.YieldDepositRevokeReview]: YieldDepositRevokeReviewParams;
     [YieldStackRoutes.YieldDepositReview]: YieldFlowParams;
-    [YieldStackRoutes.YieldWithdrawUnwrap]: YieldWithdrawParams;
-    [YieldStackRoutes.YieldWithdrawUnwrapReview]: YieldWithdrawParams;
-    [YieldStackRoutes.YieldWithdrawReview]: YieldWithdrawParams;
+    [YieldStackRoutes.YieldWithdrawUnwrap]: YieldFlowParams;
+    [YieldStackRoutes.YieldWithdrawUnwrapReview]: YieldFlowParams;
+    [YieldStackRoutes.YieldWithdrawReview]: YieldFlowParams;
     [YieldStackRoutes.YieldDepositComplete]: YieldFlowParams;
-    [YieldStackRoutes.YieldWithdrawComplete]: YieldWithdrawParams;
+    [YieldStackRoutes.YieldWithdrawComplete]: YieldFlowParams;
 };
 
 type WrappedNativeTokenFormParams = {
@@ -217,13 +216,6 @@ export type HomeStackParamList = {
     [HomeStackRoutes.Home]: undefined;
 };
 
-export type DemoAccountQuestionnaireStackParamList = {
-    [DemoAccountQuestionnaireStackRoutes.Intro]: undefined;
-    [DemoAccountQuestionnaireStackRoutes.Reason]: undefined;
-    [DemoAccountQuestionnaireStackRoutes.SuiteAction]: undefined;
-    [DemoAccountQuestionnaireStackRoutes.Success]: undefined;
-};
-
 export type SettingsStackParamList = {
     [SettingsStackRoutes.SettingsPreferences]: undefined;
     [SettingsStackRoutes.SettingsPrivacy]: undefined;
@@ -242,6 +234,7 @@ export type SettingsStackParamList = {
     [SettingsStackRoutes.TurnOffDeviceAuthenticityCheck]: undefined;
     [SettingsStackRoutes.TurnOffFirmwareAuthenticityCheck]: undefined;
     [SettingsStackRoutes.SettingsTradingLocation]: undefined;
+    [SettingsStackRoutes.SettingsTrading]: undefined;
 };
 
 export type ReceiveStackParamList = {
@@ -251,7 +244,7 @@ export type ReceiveStackParamList = {
         asset: TradingAssetOption;
         closeActionType: CloseActionType;
     };
-    [ReceiveStackRoutes.ReceiveAddress]: AccountDetailParams;
+    [ReceiveStackRoutes.ReceiveAddress]: ReceiveAddressParams;
     [ReceiveStackRoutes.ReceiveAddressVerification]: {
         accountKey: AccountKey;
         addressPath: string;
@@ -552,7 +545,6 @@ export type RootStackParamList = {
     [RootStackRoutes.DeviceOnboardingStack]: NavigatorScreenParams<DeviceOnboardingStackParamList>;
     [RootStackRoutes.AuthorizeDeviceStack]: NavigatorScreenParams<AuthorizeDeviceStackParamList>;
     [RootStackRoutes.AccountsImport]: NavigatorScreenParams<AccountsImportStackParamList>;
-    [RootStackRoutes.DemoAccountQuestionnaireStack]: NavigatorScreenParams<DemoAccountQuestionnaireStackParamList>;
     [RootStackRoutes.SignVerify]: { accountKey: AccountKey };
     [RootStackRoutes.SignVerifyStack]: undefined;
     [RootStackRoutes.TransactionDetailStack]: NavigatorScreenParams<TransactionDetailStackParamList>;
@@ -585,6 +577,7 @@ export type RootStackParamList = {
     };
     [RootStackRoutes.StakingTransactionComplete]: {
         accountKey: AccountKey;
+        productId?: string;
         stakeType: 'stake' | 'unstake' | 'claim';
         amountInBaseUnits: string;
     };
@@ -619,8 +612,9 @@ export type RootStackParamList = {
     [RootStackRoutes.Storybook]: undefined;
     [RootStackRoutes.PassphraseStack]: NavigatorScreenParams<PassphraseStackParamList>;
     [RootStackRoutes.StellarManageTokenStack]: NavigatorScreenParams<StellarManageTokenStackParamList>;
-    [RootStackRoutes.FeatureFeedbackModal]: { feature: ExperimentalFeature };
+    [RootStackRoutes.FeatureFeedbackModal]: { feature: FeedbackFeatureName };
     [RootStackRoutes.ActivityCenterStack]: NavigatorScreenParams<ActivityCenterStackParamList>;
+    [RootStackRoutes.ReferAFriendStack]: NavigatorScreenParams<ReferAFriendStackParamList>;
 };
 
 export type ActivityCenterStackParamList = {
@@ -657,7 +651,8 @@ export type TradingStackParamList = {
     };
     [TradingStackRoutes.TradingExchangeApproval]: {
         shouldIncreaseLimit?: boolean;
-        isRevoked?: boolean;
+        // The approval follows a finished revoke step of a revoke-and-approve flow.
+        isAfterRevoke?: boolean;
     };
     [TradingStackRoutes.TradingExchangeRevoke]: {
         shouldIncreaseLimit?: boolean;
@@ -710,4 +705,14 @@ export type StellarManageTokenStackParamList = {
         accountKey: AccountKey;
         tokenContract: TokenAddress;
     };
+};
+
+export type ReferAFriendStackParamList = {
+    [ReferAFriendStackRoutes.ReferAFriend]: undefined;
+    [ReferAFriendStackRoutes.JoinReferAFriendStack]: undefined;
+};
+
+export type JoinReferAFriendStackParamList = {
+    [JoinReferAFriendStackRoutes.DeviceConnectionGuard]: undefined;
+    [JoinReferAFriendStackRoutes.ContinueOnTrezor]: undefined;
 };

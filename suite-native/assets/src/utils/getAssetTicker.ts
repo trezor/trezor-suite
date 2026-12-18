@@ -1,6 +1,6 @@
 import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type TickerId } from '@suite-common/wallet-types';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 type GetAssetTickerParams = {
     networkSymbol: NetworkSymbol;

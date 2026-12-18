@@ -1,4 +1,4 @@
-export const connectManagementMethods = [
+export const connectPrivilegedMethods = [
     'getFirmwareHash',
     'resetDevice',
     'loadDevice',
@@ -25,13 +25,31 @@ export const connectManagementMethods = [
     'evoluGetNode',
     'evoluSignRegistrationRequest',
     'evoluGetDelegatedIdentityKey',
+    // Suite's own firmware update, discovery and coinjoin authorization.
+    'firmwareUpdate',
+    'discoverAccounts',
+    'authorizeCoinjoin',
+    'cancelCoinjoinAuthorization',
+    // Suite's own Bitcoin transactions.
+    'describeTransaction',
+    // Suite's own Solana transactions.
+    'solanaDescribeTransaction',
+    // Suite's own Ethereum transactions.
+    'ethereumDescribeTransaction',
 ] as const;
 
-const connectPublicCallableMethodGroups = {
+// Served by Trezor Suite itself, see TrezorConnectPopup.
+export const connectPopupMethods = [
+    'pushTransaction',
+    'getAccountInfo',
+    'sendTransaction',
+    'selectAccount',
+] as const;
+
+const connectCallableMethodGroups = {
     device: [
         'getFeatures',
         'getDeviceState',
-        'firmwareUpdate',
         'showDeviceTutorial',
         'requestLogin',
         'cipherKeyValue',
@@ -39,42 +57,8 @@ const connectPublicCallableMethodGroups = {
         'getOwnershipId',
         'getOwnershipProof',
     ],
-    blockchain: [
-        'blockchainSubscribe',
-        'blockchainUnsubscribe',
-        'blockchainDisconnect',
-        'blockchainSetCustomBackend',
-        'blockchainGetInfo',
-        'blockchainEvmRpcGetChainId',
-        'blockchainEstimateFee',
-        'blockchainGetAccountBalanceHistory',
-        'blockchainGetTransactions',
-        'blockchainEvmRpcCall',
-        'blockchainGetCurrentFiatRates',
-        'blockchainGetContractInfo',
-        'blockchainGetFiatRatesForTimestamps',
-        'blockchainSubscribeFiatRates',
-        'blockchainUnsubscribeFiatRates',
-        'pushTransaction',
-    ],
-    account: [
-        'getAddress',
-        'getPublicKey',
-        'getAccountInfo',
-        'discoverAccounts',
-        'selectAccount',
-        'signMessage',
-        'verifyMessage',
-        'getCoinInfo',
-    ],
-    bitcoin: [
-        'sendTransaction',
-        'signTransaction',
-        'composePsbt',
-        'composeTransaction',
-        'authorizeCoinjoin',
-        'cancelCoinjoinAuthorization',
-    ],
+    account: ['getAddress', 'getPublicKey', 'signMessage', 'verifyMessage', 'getCoinInfo'],
+    bitcoin: ['signTransaction', 'composePsbt', 'composeTransaction'],
     ethereum: [
         'ethereumGetAddress',
         'ethereumGetPublicKey',
@@ -110,9 +94,11 @@ const connectPublicCallableMethodGroups = {
     nostr: ['nostrGetPublicKey', 'nostrSignEvent'],
 } as const;
 
-export const connectPublicCallableMethods = Object.values(connectPublicCallableMethodGroups).flat();
+// Implemented by Connect core for every API, see TrezorConnectCallable.
+export const connectCallableMethods = Object.values(connectCallableMethodGroups).flat();
 
-export const connectCallableMethods = [
-    ...connectPublicCallableMethods,
-    ...connectManagementMethods,
-];
+// The methods hosts call, see TrezorConnectHostMethods.
+export const connectHostMethods = [...connectCallableMethods, ...connectPopupMethods];
+
+// The methods Connect core implements, see TrezorConnectCoreMethods.
+export const connectCoreMethods = [...connectCallableMethods, ...connectPrivilegedMethods];

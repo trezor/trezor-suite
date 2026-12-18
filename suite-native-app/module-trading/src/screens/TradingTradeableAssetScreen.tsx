@@ -8,13 +8,11 @@ import {
     ScreenHeader,
     type TradingStackRoutes,
 } from '@suite-native/navigation';
-import {
-    selectBuyTradeableAssets,
-    selectExchangeBuyTradeableAssets,
-} from '@suite-native/trading-state';
 import { type TradeableAsset, type TradingStackScreenProps } from '@suite-native/trading-types';
 
 import { TradeableAssetList } from '../components/general/TradeableAssetList/TradeableAssetList';
+import { useBuyTradeableAssets } from '../hooks/buy/useBuyCatalogSelectors';
+import { useExchangeBuyTradeableAssets } from '../hooks/exchange/useExchangeCatalogSelectors';
 import { useTradingTradeableAssetsFilteredData } from '../hooks/general/useTradingTradeableAssetsFilteredData';
 
 export type TradingTradeableAssetScreenProps =
@@ -25,6 +23,7 @@ type TradeableAssetScreenListProps = {
 };
 
 const BuyTradeableAssetList = ({ onAssetSelect }: TradeableAssetScreenListProps) => {
+    const buyAssets = useBuyTradeableAssets();
     const {
         filteredData,
         filterSymbol,
@@ -32,7 +31,7 @@ const BuyTradeableAssetList = ({ onAssetSelect }: TradeableAssetScreenListProps)
         setFilterValue,
         setFilterSymbol,
         assetBalances,
-    } = useTradingTradeableAssetsFilteredData(selectBuyTradeableAssets);
+    } = useTradingTradeableAssetsFilteredData(buyAssets);
 
     return (
         <TradeableAssetList
@@ -49,6 +48,7 @@ const BuyTradeableAssetList = ({ onAssetSelect }: TradeableAssetScreenListProps)
 };
 
 const ExchangeTradeableAssetList = ({ onAssetSelect }: TradeableAssetScreenListProps) => {
+    const exchangeBuyAssets = useExchangeBuyTradeableAssets();
     const {
         filteredData,
         filterSymbol,
@@ -56,7 +56,7 @@ const ExchangeTradeableAssetList = ({ onAssetSelect }: TradeableAssetScreenListP
         setFilterValue,
         setFilterSymbol,
         assetBalances,
-    } = useTradingTradeableAssetsFilteredData(selectExchangeBuyTradeableAssets);
+    } = useTradingTradeableAssetsFilteredData(exchangeBuyAssets);
 
     return (
         <TradeableAssetList

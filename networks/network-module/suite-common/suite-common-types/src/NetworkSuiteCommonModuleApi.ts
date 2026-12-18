@@ -1,15 +1,32 @@
+import type { GetTrezorBlockchainDep } from '@trezor/blockchain-core';
 import type { GetTrezorConnectDep } from '@trezor/connect-common';
 
-/**
- * Application capabilities injected into suite-common network modules.
- * Apps choose their Connect implementation; modules must not import its runtime themselves.
- */
-export type NetworkSuiteCommonModuleApi = GetTrezorConnectDep<
-    | 'getAccountInfo'
-    | 'blockchainEvmRpcCall'
-    | 'signMessage'
-    | 'verifyMessage'
-    | 'ethereumSignMessage'
-    | 'ethereumVerifyMessage'
-    | 'cardanoSignMessage'
->;
+import type {
+    GetAccountTransactionsDep,
+    GetBitcoinAmountUnitDep,
+    GetBlockchainUrlDep,
+    GetConsensusBranchIdDep,
+    GetIsAddressChunkifiedDep,
+    StoreResolvedEthereumNonceDep,
+} from './send/SignTransaction';
+
+export type NetworkSuiteCommonModuleApi = GetTrezorBlockchainDep<
+    'getAccountInfo' | 'getInfo' | 'getRawTransactions' | 'evmRpcCall'
+> &
+    GetTrezorConnectDep<
+        | 'signTransaction'
+        | 'cardanoSignTransaction'
+        | 'ethereumSignTransaction'
+        | 'rippleSignTransaction'
+        | 'solanaComposeTransaction'
+        | 'solanaSignTransaction'
+        | 'stellarSignTransaction'
+        | 'tronComposeTransaction'
+        | 'tronSignTransaction'
+    > &
+    GetIsAddressChunkifiedDep &
+    GetBitcoinAmountUnitDep &
+    GetConsensusBranchIdDep &
+    GetAccountTransactionsDep &
+    GetBlockchainUrlDep &
+    StoreResolvedEthereumNonceDep;

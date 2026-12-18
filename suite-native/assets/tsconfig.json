@@ -8,9 +8,6 @@
             "path": "../../suite-common/earn-staking"
         },
         {
-            "path": "../../suite-common/earn-staking-common"
-        },
-        {
             "path": "../../suite-common/fiat-services"
         },
         {
@@ -42,7 +39,6 @@
         },
         { "path": "../accounts" },
         { "path": "../atoms" },
-        { "path": "../discovery" },
         { "path": "../earn" },
         { "path": "../formatters" },
         { "path": "../icons" },
@@ -52,6 +48,12 @@
         { "path": "../transactions" },
         {
             "path": "../../packages/dependency-injection"
+        },
+        {
+            "path": "../../networks/network-module/suite-common/suite-common-types"
+        },
+        {
+            "path": "../../networks/network-module/network-module-types"
         },
         { "path": "../../packages/redux-utils" },
         {

@@ -18,8 +18,8 @@ import {
 import { ETH_CONTRACT_CALL_BACKUP_GAS_LIMIT } from '@suite-common/wallet-constants';
 import { ETHEREUM_ADJUST_GAS_LIMIT, updateFeeInfoThunk } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
-import { getEvmTransactionTextSignature } from '@suite-common/wallet-utils';
 import { useServices } from '@trezor/dependency-injection';
+import { getEvmTransactionTextSignature } from '@trezor/network-ethereum-suite-common';
 import { useCurrentRef } from '@trezor/react-utils';
 import { injectDispatch } from '@trezor/redux-utils';
 

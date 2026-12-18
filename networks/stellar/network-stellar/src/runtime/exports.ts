@@ -6,6 +6,7 @@ export * from './horizon/account';
 export * from './horizon/effects';
 export * from './horizon/history';
 export * from './rpc/account';
+export * from './rpc/contractAssets';
 export * from './rpc/decode';
 export * from './rpc/events';
 export * from './rpc/fees';

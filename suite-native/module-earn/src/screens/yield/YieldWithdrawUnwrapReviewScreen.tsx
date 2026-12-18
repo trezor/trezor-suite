@@ -5,7 +5,6 @@ import { type RouteProp, useNavigation, useRoute } from '@react-navigation/nativ
 
 import {
     type YieldRootState,
-    type YieldWithdrawFlowType,
     selectYieldSessionByFlowKey,
     yieldActions,
 } from '@suite-common/wallet-core';
@@ -34,27 +33,25 @@ export const YieldWithdrawUnwrapReviewScreen = () => {
     const navigation = useNavigation<NavigationProps>();
     const { dispatch } = useServices(injectDispatch);
 
-    const flowType: YieldWithdrawFlowType = route.params.withdrawFlowType ?? 'withdraw';
-
     const yieldFlowData = useYieldFlowData(route.params);
     const { account, flowKey, resolutionStatus, vault } = yieldFlowData;
     const { reportWithdraw } = useYieldFlowAnalytics({
         networkSymbol: account?.symbol,
         vaultId: vault?.id,
     });
+    const session = useSelector((state: YieldRootState) =>
+        selectYieldSessionByFlowKey(state, 'withdraw', flowKey),
+    );
+    const operation = session?.withdrawOperation ?? 'withdraw';
     const handleReviewError = useCallback(
         (errorMessage: 'submit-failed' | 'push-failed') =>
             reportWithdraw({
                 action: 'continue',
                 type: 'error',
-                operation: flowType,
+                operation,
                 errorMessage: `unwrap-${errorMessage}`,
             }),
-        [flowType, reportWithdraw],
-    );
-
-    const session = useSelector((state: YieldRootState) =>
-        selectYieldSessionByFlowKey(state, flowType, flowKey),
+        [operation, reportWithdraw],
     );
 
     const actionReview = session?.action.review;
@@ -78,27 +75,28 @@ export const YieldWithdrawUnwrapReviewScreen = () => {
     }, [navigation, resolutionStatus, review, route.params, session?.step]);
 
     const handleBroadcast = useCallback(
-        ({ txid, fee }: YieldBroadcastTransaction) => {
+        ({ txid, fee, nonce }: YieldBroadcastTransaction) => {
             if (!flowKey || !review) {
                 return;
             }
 
             dispatch(
                 yieldActions.setPendingTx({
-                    flowType,
+                    flowType: 'withdraw',
                     flowKey,
                     tx: {
                         type: 'unwrap',
                         txid,
                         amount: review.amount,
                         fee,
+                        nonce,
                         submittedAt: Date.now(),
                     },
                 }),
             );
             navigation.popTo(YieldStackRoutes.YieldWithdrawUnwrap, route.params);
         },
-        [dispatch, flowKey, flowType, navigation, review, route.params],
+        [dispatch, flowKey, navigation, review, route.params],
     );
 
     if (resolutionStatus !== 'resolved' || !account || !spentToken || !review || !preview) {

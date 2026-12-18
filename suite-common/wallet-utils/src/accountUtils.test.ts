@@ -1,22 +1,31 @@
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkFeature, asNetworkSymbol } from '@suite-common/wallet-config';
+import { type NetworkFeature } from '@suite-common/wallet-config';
 import { mockGetSupportedNetworks } from '@suite-common/wallet-config/mocks';
 import {
     type Account,
     type CurrentRate,
     type RatesByKey,
-    type WalletAccountTransaction,
-    asAccountDescriptor,
     asTimestamp,
     createAccountKey,
 } from '@suite-common/wallet-types';
-import { mockAccountToken, mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import {
+    mockAccountToken,
+    mockSolanaStakingAccount,
+    mockWalletAccount,
+} from '@suite-common/wallet-types/mocks';
+import type { AccountInfo } from '@trezor/connect';
+import {
+    type WalletAccountTransaction,
+    asAccountDescriptor,
+} from '@trezor/network-module-suite-common-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import * as fixtures from './__fixtures__/accountUtils';
 import {
     accountSearchFn,
     enhanceAddresses,
+    findAccountAddressByPath,
     findAccountDevice,
     findAccountsByAddress,
     findTransactionSenderAccount,
@@ -172,6 +181,55 @@ describe('account utils', () => {
 
         expect(findAccountsByAddress(ethSymbol, '0xAccountAddress', [account])).toEqual([account]);
         expect(findAccountsByAddress(ethSymbol, '0xOtherAddress', [account])).toEqual([]);
+    });
+
+    describe(findAccountAddressByPath.name, () => {
+        const mockAddress = (address: string, path: string) => ({
+            address,
+            path,
+            transfers: 0,
+            balance: '0',
+            sent: '0',
+            received: '0',
+        });
+        const btcAccount = mockWalletAccount({
+            symbol: btcSymbol,
+            path: "m/84'/0'/0'",
+            addresses: {
+                unused: [mockAddress('bc1unused', "m/84'/0'/0'/0/0")],
+                used: [mockAddress('bc1used', "m/84'/0'/0'/0/1")],
+                change: [mockAddress('bc1change', "m/84'/0'/0'/1/0")],
+            },
+        });
+        const ethAccount = mockWalletAccount({
+            symbol: ethSymbol,
+            path: "m/44'/60'/0'/0/0",
+            descriptor: asAccountDescriptor('0xEthereumAddress'),
+        });
+        const accounts = [btcAccount, ethAccount];
+
+        it.each([
+            ["m/84'/0'/0'/0/0", 'bc1unused'],
+            ["m/84'/0'/0'/0/1", 'bc1used'],
+            ["m/84'/0'/0'/1/0", 'bc1change'],
+        ])('finds the address at %s in the address list', (path, address) => {
+            expect(findAccountAddressByPath(path, accounts)).toEqual({
+                account: btcAccount,
+                address,
+            });
+        });
+
+        it('finds the descriptor of an account without an address list at the account path', () => {
+            expect(findAccountAddressByPath("m/44'/60'/0'/0/0", accounts)).toEqual({
+                account: ethAccount,
+                address: '0xEthereumAddress',
+            });
+        });
+
+        it('finds nothing for an unknown or a missing path', () => {
+            expect(findAccountAddressByPath("m/84'/0'/0'/9/9", accounts)).toBeUndefined();
+            expect(findAccountAddressByPath(undefined, accounts)).toBeUndefined();
+        });
     });
 
     describe('findTransactionSenderAccount', () => {
@@ -581,6 +639,42 @@ describe('account utils', () => {
         account.addresses = enhanceAddresses(accountInfo, account);
         expect(account.addresses.change).toEqual([]);
     });
+
+    it('enhanceAddresses: count each pending tx once per address', () => {
+        const getAddr = (address: string, transfers: number) => ({ address, transfers });
+        const account: Pick<Account, 'networkType' | 'index' | 'addresses'> = {
+            networkType: 'bitcoin',
+            index: 0,
+            addresses: undefined,
+        };
+        const accountInfo = {
+            addresses: {
+                change: [getAddr('A', 0), getAddr('B', 0), getAddr('C', 0)],
+            },
+            history: {
+                transactions: [
+                    // A is in an input and twice in the outputs of one tx
+                    {
+                        blockHeight: 0,
+                        details: {
+                            vin: [{ addresses: ['A'] }, {}],
+                            vout: [{ addresses: ['A', 'B'] }, { addresses: ['A'] }],
+                        },
+                    },
+                    { blockHeight: -1, details: { vin: [{ addresses: ['B', 'B'] }], vout: [] } },
+                    // confirmed, not counted
+                    { blockHeight: 1, details: { vin: [{ addresses: ['C'] }], vout: [] } },
+                ],
+            },
+            page: { index: 1 },
+        } as Partial<AccountInfo> as AccountInfo;
+
+        expect(enhanceAddresses(accountInfo, account)?.change).toEqual([
+            getAddr('A', 1),
+            getAddr('B', 2),
+            getAddr('C', 0),
+        ]);
+    });
 });
 
 describe(haveTokenBalancesChanged.name, () => {
@@ -715,6 +809,59 @@ describe(getDirectRpcHistoryState.name, () => {
 });
 
 describe(isAccountOutdated.name, () => {
+    it('detects a changed external stake balance in the same epoch', () => {
+        const account = mockSolanaStakingAccount('everstakeAndExternal');
+        const externalStakes = account.misc?.solExternalStakingAccounts ?? [];
+        expect(externalStakes).toHaveLength(2);
+
+        expect(
+            isAccountOutdated(account, {
+                ...account,
+                misc: {
+                    ...account.misc,
+                    solExternalStakingAccounts: externalStakes.map(stake => ({
+                        ...stake,
+                        stake: '1',
+                    })),
+                },
+            }),
+        ).toBe(true);
+    });
+
+    it('ignores reordered Solana stake accounts while still detecting changed balances', () => {
+        const account = mockSolanaStakingAccount('mixed');
+        const stakes = account.misc?.solStakingAccounts ?? [];
+        expect(stakes.length).toBeGreaterThan(1);
+        const reordered = [...stakes].reverse();
+        const changed = reordered.map((stake, index) =>
+            index === 0 ? { ...stake, stake: '1' } : stake,
+        );
+
+        expect(
+            isAccountOutdated(account, {
+                ...account,
+                misc: { ...account.misc, solStakingAccounts: reordered },
+            }),
+        ).toBe(false);
+        expect(
+            isAccountOutdated(account, {
+                ...account,
+                misc: { ...account.misc, solStakingAccounts: changed },
+            }),
+        ).toBe(true);
+    });
+
+    it('refreshes withdrawn Solana stake even when epoch and wallet history are unchanged', () => {
+        const account = mockSolanaStakingAccount('deactivated');
+        const freshInfo = { ...account, misc: { ...account.misc, solStakingAccounts: [] } };
+
+        expect(isAccountOutdated(account, account)).toBe(false);
+        expect(isAccountOutdated(account, freshInfo)).toBe(true);
+        const withoutStakeSnapshot = { ...account, misc: { solEpoch: account.misc?.solEpoch } };
+        expect(isAccountOutdated(account, withoutStakeSnapshot)).toBe(false);
+        expect(isAccountOutdated(withoutStakeSnapshot, freshInfo)).toBe(false);
+    });
+
     fixtures.isAccountOutdated.forEach(f => {
         it(f.description, () => {
             expect(isAccountOutdated(f.account, f.freshInfo)).toBe(f.result);

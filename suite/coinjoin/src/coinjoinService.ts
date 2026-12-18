@@ -1,4 +1,3 @@
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import {
     type CoinjoinBackend,
     type CoinjoinClient,
@@ -6,6 +5,7 @@ import {
 } from '@trezor/coinjoin';
 import { isDesktop } from '@trezor/env-utils';
 import { createIpcProxy } from '@trezor/ipc-proxy';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import type { CoinjoinNetworksConfig, CoinjoinSymbol } from './config';
 import { getCoinjoinConfig } from './config';

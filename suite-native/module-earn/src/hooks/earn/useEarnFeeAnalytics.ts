@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef } from 'react';
 
 import { type EventInstance, events } from '@suite-common/analytics';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type EarnTransactionFlow } from '@suite-common/wallet-core';
 import { injectNativeAnalytics } from '@suite-native/analytics';
 import { useServices } from '@trezor/dependency-injection';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 type FeeEventElement = Extract<
     EventInstance<typeof events.yieldInteractionEvent>['payload']['element'],

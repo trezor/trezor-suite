@@ -12,10 +12,10 @@ import {
     type AllowanceLimitType,
     type AllowanceTransactionType,
     type FormState,
-    isFinalPrecomposedTransaction,
 } from '@suite-common/wallet-types';
 import { buildApprovalTransactionData } from '@suite-common/wallet-utils';
 import { type NativeSendRootState, selectFeeLevels } from '@suite-native/transaction-management';
+import { isFinalPrecomposedTransaction } from '@trezor/network-module-suite-common-types';
 import { createThunk } from '@trezor/redux-utils';
 import { exhaustive } from '@trezor/type-utils';
 

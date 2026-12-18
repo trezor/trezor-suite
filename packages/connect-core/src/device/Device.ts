@@ -21,6 +21,7 @@ import {
     DeviceModelInternal,
     getFirmwareOrBootloaderVersionArray,
     getFirmwareVersionArray,
+    getThpColorVariant,
     models,
 } from '@trezor/device-utils';
 import type { CreateLogger, Logger } from '@trezor/logger';
@@ -187,6 +188,10 @@ export class Device extends TypedEmitter<DeviceEvents> implements IDevice {
     private lastEmittedMessage?: DeviceTyped;
 
     private sessionDfd?: Deferred<Session | null>;
+
+    // A disconnected instance has no transport listeners left, so an acquire would wait forever
+    // for a session change. Callers that held it across a disconnect must not start a new run.
+    private disconnected = false;
 
     constructor({ id, transport, descriptor, createLogger }: DeviceParams) {
         super();
@@ -358,6 +363,11 @@ export class Device extends TypedEmitter<DeviceEvents> implements IDevice {
 
     // call only once, right after device creation
     async handshake() {
+        // The handshake may wait in DeviceList's queue past a disconnect. Returning true would
+        // register this stale instance.
+        if (this.disconnected) {
+            return false;
+        }
         if (this.isUsedElsewhere()) {
             return true;
         }
@@ -395,7 +405,9 @@ export class Device extends TypedEmitter<DeviceEvents> implements IDevice {
     private async updateDescriptor(descriptor: Descriptor) {
         this.sessionDfd?.resolve(descriptor.session);
 
-        await Promise.all([this.acquirePromise, this.releasePromise]);
+        // Nothing awaits this event handler, and a failed acquire is already handled by the run,
+        // so only wait for the pending operations to settle.
+        await Promise.allSettled([this.acquirePromise, this.releasePromise]);
 
         // TODO improve these conditions
 
@@ -446,6 +458,9 @@ export class Device extends TypedEmitter<DeviceEvents> implements IDevice {
 
     // TODO empty fn variant can be split/removed
     run(fn?: () => Promise<void>, options: RunOptions = {}) {
+        if (this.disconnected) {
+            throw ERRORS.TypedError('Device_Disconnected');
+        }
         if (this.runPromise) {
             this.logger.warn('Previous call is still running');
             throw ERRORS.TypedError('Device_CallInProgress');
@@ -518,7 +533,7 @@ export class Device extends TypedEmitter<DeviceEvents> implements IDevice {
         options: RunOptions,
         abortSignal: AbortSignal,
     ): Promise<void> {
-        // typically when using cancel/override, device might be releasing
+        // typically when using cancel, device might be releasing
         // note: I am tempted to do this check at the beginning of device.acquire but on the other hand I would like
         // to have methods as atomic as possible and shift responsibility for deciding when to call them on the caller
         if (this.releasePromise) {
@@ -527,6 +542,9 @@ export class Device extends TypedEmitter<DeviceEvents> implements IDevice {
 
         const acquireNeeded = !this.isUsedHere() || this.currentSession?.isDisposed();
         if (acquireNeeded) {
+            // An aborted run keeps executing while it waits for the previous release, and a session
+            // acquired after its catch handler already ran would never be released.
+            if (abortSignal.aborted) throw abortSignal.reason;
             // acquire session
             await this.acquire();
         }
@@ -894,7 +912,7 @@ export class Device extends TypedEmitter<DeviceEvents> implements IDevice {
     private updateNameAndColor() {
         const { internal_model, model_variant } = this.thp?.properties ?? {};
         const internalModel = this._features?.internal_model ?? internal_model;
-        const unitColor = this._features?.unit_color ?? (model_variant ?? 0) % 256;
+        const unitColor = this._features?.unit_color ?? getThpColorVariant(model_variant);
 
         const deviceInfo = models[internalModel] ?? {
             name: `Unknown ${internalModel}`,
@@ -951,6 +969,7 @@ export class Device extends TypedEmitter<DeviceEvents> implements IDevice {
     private disconnect() {
         this.logger.debug('Disconnect cleanup');
 
+        this.disconnected = true;
         this.transport.off(TRANSPORT.STOPPED, this.onTransportStopped);
         this.transport.deviceEvents.off(this.descriptor.path, this.onTransportDeviceEvent);
         this.removeAllListeners();

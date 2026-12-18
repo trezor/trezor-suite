@@ -1,4 +1,3 @@
-import { type LocksRootState, lockRouter, selectIsRouterLocked } from '@suite/locks';
 import { type ModalRootState } from '@suite/modal';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
 
@@ -15,11 +14,14 @@ import {
 import {
     type RouterRootState,
     anchorChange,
+    lockRouter,
     routerLocationChange,
     selectCanNavigate,
+    selectIsRouterLocked,
     selectRouter,
     selectRouterApp,
     selectRouterHash,
+    selectRouterLoaded,
 } from './routerReducer';
 import { type RouteParams } from './routes';
 import { type SuiteRouterHistoryDep } from './suiteRouterHistory';
@@ -32,7 +34,7 @@ type OnLocationChangeThunkParams = RouterPathOptional & {
     anchor?: AnchorType;
 };
 
-type OnLocationChangeThunkState = LocksRootState & ModalRootState & RouterRootState;
+type OnLocationChangeThunkState = ModalRootState & RouterRootState;
 
 export const onLocationChangeThunk = createThunk<
     ReturnType<typeof routerLocationChange> | null | undefined,
@@ -41,7 +43,7 @@ export const onLocationChangeThunk = createThunk<
 >('@router/onLocationChange', (location, { dispatch, getState }) => {
     const unlocked = selectCanNavigate(getState());
     const router = selectRouter(getState());
-    if (!unlocked && router.loaded) return;
+    if (!unlocked && selectRouterLoaded(getState())) return;
 
     if (isEqualLocation(router, location) && router.app !== 'unknown') {
         return null;
@@ -57,7 +59,7 @@ export const onLocationChangeThunk = createThunk<
  * Dispatch initial url
  * Called from `@suite-middlewares/suiteMiddleware`
  */
-type RouterInitThunkState = LocksRootState & ModalRootState & RouterRootState;
+type RouterInitThunkState = ModalRootState & RouterRootState;
 
 type RouterInitThunkDeps = WithServices<SuiteRouterHistoryDep>;
 
@@ -73,14 +75,16 @@ export const routerInitThunk = createThunk<
     }
 });
 
-type GotoPayload = {
+export type GotoPayload = {
     routeName: Route['name'];
     params?: RouteParams;
     preserveParams?: boolean;
     anchor?: AnchorType;
+    /** Swaps the current history entry instead of adding one, as a redirect does. */
+    replace?: boolean;
 };
 
-export type GotoThunkState = LocksRootState & ModalRootState & RouterRootState;
+export type GotoThunkState = ModalRootState & RouterRootState;
 
 export type GotoThunkDeps = WithServices<SuiteRouterHistoryDep>;
 
@@ -90,7 +94,7 @@ export const gotoThunk = createThunk<
     { state: GotoThunkState; extra: GotoThunkDeps }
 >(
     '@router/goto',
-    ({ routeName, params, preserveParams, anchor }, { dispatch, getState, extra }) => {
+    ({ routeName, params, preserveParams, anchor, replace }, { dispatch, getState, extra }) => {
         const hasRouterLock = selectIsRouterLocked(getState());
 
         if (hasRouterLock) {
@@ -132,12 +136,39 @@ export const gotoThunk = createThunk<
             return;
         }
 
-        extra.services.suiteRouterHistory.navigate({
-            pathname,
-            hash,
-        });
+        if (replace) {
+            extra.services.suiteRouterHistory.replace({ pathname, hash });
+        } else {
+            extra.services.suiteRouterHistory.navigate({ pathname, hash });
+        }
     },
 );
+
+type GoBackPayload = {
+    fallback: GotoPayload;
+};
+
+type GoBackThunkState = GotoThunkState;
+
+type GoBackThunkDeps = GotoThunkDeps;
+
+/**
+ * Goes one entry back in the navigation history, so the previous page is restored exactly
+ * as the user left it; the router picks the new location up through RouterHandler.
+ * An entry opened directly (a bookmark, an external link) has no Suite page behind it, so the
+ * fallback route is opened instead.
+ */
+export const goBackThunk = createThunk<
+    void,
+    GoBackPayload,
+    { state: GoBackThunkState; extra: GoBackThunkDeps }
+>('@router/goBack', ({ fallback }, { dispatch, getState, extra }) => {
+    if (!selectCanNavigate(getState())) return;
+
+    if (!extra.services.suiteRouterHistory.back()) {
+        dispatch(gotoThunk(fallback));
+    }
+});
 
 /**
  * Used only in application modal.

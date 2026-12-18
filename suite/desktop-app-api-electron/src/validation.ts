@@ -29,6 +29,7 @@ const validChannels: Array<keyof RendererChannels> = [
     'update/checking',
     'update/available',
     'update/not-available',
+    'update/not-supported',
     'update/error',
     'update/downloading',
     'update/downloaded',

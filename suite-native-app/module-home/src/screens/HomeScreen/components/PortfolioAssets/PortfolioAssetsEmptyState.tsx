@@ -13,10 +13,7 @@ import {
 import { selectIsTradingBuyEnabled, selectIsTradingEnabled } from '@suite-native/trading-shared';
 
 import { PortfolioAssetsEmptyStateContainer } from './PortfolioAssetsEmptyStateContainer';
-import { AssetsGetSvg } from '../../../../assets/AssetsGetSvg';
 import { useReceiveNavigation } from '../../useReceiveNavigation';
-
-const ILLUSTRATION_SIZE = 120;
 
 export const PortfolioAssetsEmptyState = () => {
     const { isReceiveAvailable, navigateToReceive } = useReceiveNavigation();
@@ -35,11 +32,11 @@ export const PortfolioAssetsEmptyState = () => {
 
     return (
         <PortfolioAssetsEmptyStateContainer testID="@home/portfolio-assets/empty-state">
-            <AssetsGetSvg width={ILLUSTRATION_SIZE} height={ILLUSTRATION_SIZE} />
             <CenteredTitleHeader
                 title={<Translation id="moduleHome.assets.emptyState.title" />}
                 subtitle={<Translation id="moduleHome.assets.emptyState.subtitle" />}
                 subtitleVariant="body-sm"
+                titleSpacing="sp4"
             />
             <HStack spacing="sp12">
                 {isReceiveAvailable && (

@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 import { LinearTransition } from 'react-native-reanimated';
 
 import { type Rating, ratingOptions } from '@suite-common/feedback';
@@ -20,6 +20,7 @@ import { FeedbackFormSheet } from './FeedbackFormSheet';
 import { FeedbackSuccessMessage } from './FeedbackSuccessMessage';
 
 type FeedbackCardView = 'form' | 'success';
+type FeedbackCardState = FeedbackCardView | 'sending' | 'failed';
 
 const ratingRowStyle = prepareNativeStyle(() => ({
     width: '100%',
@@ -34,7 +35,7 @@ export type FeedbackCardProps = {
     successHeading: ReactNode;
     successDescription: ReactNode;
     closeLabel: ReactNode;
-    onSubmit: (rating: Rating, description: string) => void;
+    onSubmit: (rating: Rating, description: string) => void | Promise<void>;
     onRatingSelect?: (rating: Rating) => void;
     defaultView?: FeedbackCardView;
     onDismiss?: () => void;
@@ -56,10 +57,14 @@ export const FeedbackCard = ({
     const { applyStyle } = useNativeStyles();
     const [rating, setRating] = useState<Rating | undefined>();
     const [feedbackText, setFeedbackText] = useState('');
-    const [view, setView] = useState<FeedbackCardView>(defaultView);
+    const [state, setState] = useState<FeedbackCardState>(defaultView);
+    const submissionPending = useRef(false);
+    const keepDraftOnDismiss = useRef<boolean | undefined>(undefined);
     const { bottomSheetRef, openModal, closeModal } = useBottomSheetModal({ isNestedSheet: true });
 
     const selectRating = (selectedRating: Rating) => {
+        if (submissionPending.current || selectedRating === rating) return;
+
         setRating(selectedRating);
         onRatingSelect?.(selectedRating);
     };
@@ -71,18 +76,39 @@ export const FeedbackCard = ({
 
     const isFormValid = rating !== undefined && feedbackText.trim().length > 0;
 
-    const handleSubmit = () => {
-        if (!isFormValid) {
-            return;
-        }
+    const handleSubmit = async () => {
+        if (!isFormValid || submissionPending.current) return;
 
-        onSubmit(rating, feedbackText);
-        setView('success');
+        submissionPending.current = true;
+        setState('sending');
+
+        try {
+            await onSubmit(rating, feedbackText);
+            setState('success');
+        } catch {
+            setState('failed');
+        } finally {
+            submissionPending.current = false;
+        }
+    };
+
+    const handleSheetClosingChange = (isClosing: boolean) => {
+        if (isClosing) {
+            keepDraftOnDismiss.current ??= submissionPending.current;
+        } else {
+            keepDraftOnDismiss.current = undefined;
+        }
     };
 
     const handleSheetDismiss = () => {
+        // The submission may settle before the closing animation finishes.
+        const shouldKeepDraft = keepDraftOnDismiss.current ?? submissionPending.current;
+        keepDraftOnDismiss.current = undefined;
+        if (shouldKeepDraft || state === 'success') return;
+
         setRating(undefined);
         setFeedbackText('');
+        setState('form');
     };
 
     const dismissButton = onDismiss && <FeedbackCardDismissButton onPress={onDismiss} />;
@@ -90,7 +116,7 @@ export const FeedbackCard = ({
     return (
         <Card>
             <AnimatedBox layout={LinearTransition}>
-                {view === 'success' ? (
+                {state === 'success' ? (
                     <HStack spacing="sp12" alignItems="flex-start">
                         <Box flex={1}>
                             <FeedbackSuccessMessage
@@ -133,13 +159,16 @@ export const FeedbackCard = ({
                 successHeading={successHeading}
                 successDescription={successDescription}
                 closeLabel={closeLabel}
-                isSuccessDisplayed={view === 'success'}
+                isSuccessDisplayed={state === 'success'}
+                isSubmitting={state === 'sending'}
+                hasSubmissionError={state === 'failed'}
                 rating={rating}
                 feedbackText={feedbackText}
                 onRatingSelect={selectRating}
                 onFeedbackTextChange={setFeedbackText}
-                onSubmit={handleSubmit}
+                onSubmit={() => void handleSubmit()}
                 onClose={closeModal}
+                onClosingChange={handleSheetClosingChange}
                 onDismiss={handleSheetDismiss}
             />
         </Card>

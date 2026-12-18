@@ -3,7 +3,6 @@ import { useEffect, useRef } from 'react';
 import { injectDesktopAnalytics } from '@suite/analytics';
 import { openModal } from '@suite/modal';
 import { gotoThunk } from '@suite/router';
-import { events } from '@suite-common/analytics';
 import {
     type EarnAnalyticsStep,
     EarnFlow,
@@ -28,6 +27,7 @@ import { StakingEarnInANutshellModal } from './StakingEarnInANutshellModal';
 import { UpdateEarnInANutshellModal } from './UpdateEarnInANutshellModal';
 import { YieldEarnInANutshellModal } from './YieldEarnInANutshellModal';
 import { getEarnRouteParams } from '../../utils/getEarnRouteParams';
+import { useReportYieldNavigation } from '../../yield/hooks/useReportYieldNavigation';
 
 type EarnInANutshellBaseProps = {
     provider: EarnProvider;
@@ -39,14 +39,14 @@ type EarnInANutshellBaseProps = {
 
 type StakingEarnInANutshellModalProps = EarnInANutshellBaseProps & {
     flow: EarnFlow.Stake | EarnFlow.UpdateProvider;
-    analyticsStep: Extract<EarnAnalyticsStep, 'staking-dashboard'>;
+    analyticsStep: Extract<EarnAnalyticsStep, 'staking-dashboard' | 'staking-position'>;
 };
 
 type YieldEarnInANutshellModalProps = EarnInANutshellBaseProps & {
     flow: EarnFlow.Yield;
     analyticsStep: Extract<
         EarnAnalyticsStep,
-        'earn-dashboard' | 'yield-deposit' | 'yield-withdraw'
+        'earn-dashboard' | 'vault-detail' | 'yield-deposit' | 'yield-withdraw'
     >;
 };
 
@@ -62,6 +62,7 @@ export const EarnInANutshellModal = ({
     onCancel,
 }: EarnInANutshellModalProps) => {
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
+    const reportYieldNavigation = useReportYieldNavigation();
 
     const opportunity =
         flow === EarnFlow.Yield
@@ -83,15 +84,12 @@ export const EarnInANutshellModal = ({
         onCancel();
 
         if (flow === EarnFlow.Yield && yieldContext?.vaultAddress) {
-            analytics.report({
-                type: events.yieldNavigateEvent.name,
-                payload: {
-                    action: 'continue',
-                    from: 'deposit-in-a-nutshell-modal',
-                    to: 'deposit-form',
-                    networkSymbol: account.symbol,
-                    vaultId: yieldContext.id,
-                },
+            reportYieldNavigation({
+                action: 'continue',
+                from: 'deposit-in-a-nutshell-modal',
+                to: 'deposit-form',
+                networkSymbol: account.symbol,
+                vaultId: yieldContext.id,
             });
             dispatch(
                 gotoThunk({
@@ -113,13 +111,15 @@ export const EarnInANutshellModal = ({
         onCancel,
         account,
         dispatch,
-        analytics,
+        reportYieldNavigation,
     ]);
 
     useEffect(() => {
         switch (flow) {
             case EarnFlow.Stake:
             case EarnFlow.UpdateProvider:
+                if (actionType === 'close') break;
+
                 analytics.report({
                     type: earnFlowToEventTypeMap[flow],
                     payload: {
@@ -135,7 +135,7 @@ export const EarnInANutshellModal = ({
             default:
                 exhaustive(flow);
         }
-    }, [account.symbol, analytics, analyticsStep, flow]);
+    }, [account.symbol, actionType, analytics, analyticsStep, flow]);
 
     if (shouldSkip) return null;
 

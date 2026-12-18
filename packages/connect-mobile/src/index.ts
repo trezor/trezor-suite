@@ -1,4 +1,4 @@
-import { connectPublicCallableMethods } from '@trezor/connect-common/src/callableMethods';
+import { connectHostMethods } from '@trezor/connect-common/src/callableMethods';
 import { ERRORS } from '@trezor/connect-common/src/constants';
 import { corsValidator, parseManifest } from '@trezor/connect-common/src/data';
 import {
@@ -110,7 +110,7 @@ export class TrezorConnectDeeplink implements TrezorConnectCore<ConnectMobileSet
     }
 
     public call(params: CallMethodPayload) {
-        if (!isArrayMember(params.method, connectPublicCallableMethods)) {
+        if (!isArrayMember(params.method, connectHostMethods)) {
             return Promise.resolve(
                 createErrorMessage(
                     ERRORS.TypedError(

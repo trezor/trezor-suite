@@ -1,16 +1,16 @@
 import { A, F, G, pipe } from '@mobily/ts-belt';
 
 import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
-import { type AccountType, type Network, type NetworkSymbol } from '@suite-common/wallet-config';
+import { type AccountType, isNetworkWithTokens } from '@suite-common/wallet-config';
 import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import { isTestnet, isUtxoBased } from '@suite-common/wallet-utils';
 import { type DeviceState, type StaticSessionId } from '@trezor/connect';
 import type { Bip43Path } from '@trezor/crypto-utils';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { createWeakMapSelector, returnStableArrayIfEmpty } from '@trezor/redux-utils';
 
 import { getFormattedAccountType, getFormattedAccountTypeWithDefault } from './accountsConstants';
 import { type AccountsRootState } from './accountsReducer';
-import { isCardanoStakingActive } from '../staking/cardano/cardanoStakingUtils';
 
 const createMemoizedSelector = createWeakMapSelector.withTypes<
     AccountsRootState & DeviceRootState
@@ -33,10 +33,13 @@ export const getAccountsByDeviceState = (
 export const selectAccountsByDeviceState = createMemoizedSelector(
     [
         selectAccounts,
-        (_state: AccountsRootState, deviceState: StaticSessionId | DeviceState) => deviceState,
+        (_state: AccountsRootState, deviceState: StaticSessionId | DeviceState | undefined) =>
+            deviceState,
     ],
     (accounts, deviceState) =>
-        pipe(getAccountsByDeviceState(accounts, deviceState), returnStableArrayIfEmpty),
+        deviceState
+            ? pipe(getAccountsByDeviceState(accounts, deviceState), returnStableArrayIfEmpty)
+            : EMPTY_STABLE_ACCOUNTS_ARRAY,
 );
 
 export const selectAccountsByDeviceStateAndNetworkSymbol = createMemoizedSelector(
@@ -44,8 +47,8 @@ export const selectAccountsByDeviceStateAndNetworkSymbol = createMemoizedSelecto
         selectAccountsByDeviceState,
         (
             _state: AccountsRootState & DeviceRootState,
-            _deviceState: StaticSessionId | DeviceState,
-            networkSymbol: NetworkSymbol,
+            _deviceState: StaticSessionId | DeviceState | undefined,
+            networkSymbol: NetworkSymbol | undefined,
         ) => networkSymbol,
     ],
     (accounts, networkSymbol) =>
@@ -128,16 +131,6 @@ export const selectDeviceAccountKeyForNetworkSymbolAndAccountTypeWithIndex = cre
     account => account?.key,
 );
 
-export const selectDeviceMainnetAccounts = createMemoizedSelector(
-    [selectDeviceAccounts],
-    accounts =>
-        pipe(
-            accounts,
-            A.filter(account => !isTestnet(account.symbol)),
-            returnStableArrayIfEmpty,
-        ),
-);
-
 export const selectAccountByKey = createMemoizedSelector(
     [selectAccounts, (_state: AccountsRootState, accountKey?: AccountKey | null) => accountKey],
     (accounts, accountKey) => {
@@ -145,6 +138,12 @@ export const selectAccountByKey = createMemoizedSelector(
 
         return accounts.find(account => account.key === accountKey) ?? null;
     },
+);
+
+/** Whether the account's network has tokens at all; Bitcoin and the like do not. */
+export const selectAreTokensSupportedByAccount = createMemoizedSelector(
+    [selectAccountByKey],
+    account => !!account && isNetworkWithTokens(account.symbol),
 );
 
 // CAUTION!: This selector does not work for XRP accounts! It should be used only for Bitcoin-like accounts.
@@ -179,11 +178,6 @@ export const selectVisibleDeviceAccountsByNetworkSymbol = createMemoizedSelector
             A.filter(account => account.visible),
             returnStableArrayIfEmpty,
         ),
-);
-
-export const selectVisibleDeviceAccountsCountByNetworkSymbol = createMemoizedSelector(
-    [selectVisibleDeviceAccountsByNetworkSymbol],
-    accounts => accounts.length,
 );
 
 export const selectVisibleNonEmptyDeviceAccountsByNetworkSymbol = createMemoizedSelector(
@@ -303,75 +297,7 @@ export const selectDeviceAccountByDescriptorAndNetworkSymbol = createMemoizedSel
     },
 );
 
-export const selectAccountsSymbols = createMemoizedSelector([selectAccounts], accounts =>
-    pipe(
-        accounts,
-        A.map(a => a.symbol),
-        A.uniq,
-        returnStableArrayIfEmpty,
-    ),
-);
-
 export const selectIsDeviceAccountless = createMemoizedSelector(
     [selectVisibleDeviceAccounts],
     accounts => accounts.length === 0,
-);
-
-export const selectSolAccountHasStaked = createMemoizedSelector([selectAccountByKey], account => {
-    if (!account?.misc || account.networkType !== 'solana') return false;
-
-    return !!account.misc.solStakingAccounts?.length;
-});
-
-export const selectHasSolExternalStakingAccounts = createMemoizedSelector(
-    [selectAccountByKey],
-    account => {
-        if (!account?.misc || account.networkType !== 'solana') return false;
-
-        return (account.misc.solExternalStakingAccounts?.length ?? 0) > 0;
-    },
-);
-
-export const selectSolExternalStakingAccountsTotalStaked = createMemoizedSelector(
-    [selectAccountByKey],
-    account => {
-        if (!account?.misc || account.networkType !== 'solana') return '0';
-
-        const totalLamports = (account.misc.solExternalStakingAccounts ?? []).reduce(
-            (sum, { stake }) => sum + BigInt(stake ?? '0'),
-            0n,
-        );
-
-        return totalLamports.toString();
-    },
-);
-
-export const selectAdaAccountHasStaked = createMemoizedSelector([selectAccountByKey], account =>
-    isCardanoStakingActive(account),
-);
-
-export const selectAddressByNetworkAndPath = createMemoizedSelector(
-    [
-        selectDeviceAccounts,
-        (_state: AccountsRootState, network?: Network) => network,
-        (_state: AccountsRootState, _network?: Network, path?: string) => path,
-    ],
-    (accounts, network, path) => {
-        if (!network || !path) return undefined;
-
-        const networkAccounts = accounts.filter(a => a.symbol === network.symbol);
-        for (const account of networkAccounts) {
-            if (account.addresses) {
-                const address = account.addresses.unused
-                    .concat(account.addresses.used)
-                    .concat(account.addresses.change)
-                    .find(a => a.path === path);
-                if (address) return address.address;
-            } else {
-                if (account.path === path) return account.descriptor;
-            }
-        }
-
-        return undefined;
-    },
 );

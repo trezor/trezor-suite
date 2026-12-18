@@ -1,6 +1,5 @@
 import { combineReducers } from '@reduxjs/toolkit';
 
-import { type GeneralPrecomposedLevels } from '@suite-common/wallet-types';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
 import {
     act,
@@ -8,6 +7,7 @@ import {
     createStaticReducer,
     renderHookWithStoreProvider,
 } from '@suite-native/test-utils-store';
+import { type GeneralPrecomposedLevels } from '@trezor/network-module-suite-common-types';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 
 import { useFeeSelection } from './useFeeSelection';

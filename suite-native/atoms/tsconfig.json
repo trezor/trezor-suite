@@ -17,6 +17,9 @@
         { "path": "../icons" },
         { "path": "../intl" },
         { "path": "../../packages/env-utils" },
+        {
+            "path": "../../networks/network-module/network-module-types"
+        },
         { "path": "../../packages/react-utils" },
         {
             "path": "../../packages/styles-native"

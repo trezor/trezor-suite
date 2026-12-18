@@ -1,8 +1,9 @@
-import { type NetworkSymbol, type NetworkType, getNetworkType } from '@suite-common/wallet-config';
+import { type NetworkType, getNetworkType } from '@suite-common/wallet-config';
 import {
     type FetchAndUpdateAccountThunkState,
     selectDeviceAccountsByNetworkSymbol,
 } from '@suite-common/wallet-core';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { createWeakMapSelector } from '@trezor/redux-utils';
 
 const createMemoizedSelector = createWeakMapSelector.withTypes<FetchAndUpdateAccountThunkState>();

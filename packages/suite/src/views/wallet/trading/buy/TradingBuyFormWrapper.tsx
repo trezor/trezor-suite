@@ -1,22 +1,20 @@
-import { Form } from '@suite/form';
+import { TradingBuyForm } from '@suite/trading';
+import { useBuyCatalogQuery, useTradingInfoCatalogQuery } from '@suite-common/trading';
 
-import { useTradingBuyForm } from '#src/hooks/wallet/trading/form/buy/useTradingBuyForm';
-import { TradingFormContext } from '#src/hooks/wallet/trading/form/useTradingCommonForm';
-import { TradingBuyFormInputs } from '#src/views/wallet/trading/common/TradingForm/TradingBuyFormInputs';
-import { TradingFormLayout } from '#src/views/wallet/trading/common/TradingForm/TradingFormLayout';
+import { useGuideOpenNode } from '#src/hooks/guide/useGuideOpenNode';
+import { DESTINATION_TAG_GUIDE_PATH } from '#src/views/wallet/send/Options/MiscNetworkOptions/DestinationTag';
+import { TradingCatalogBoundary } from '#src/views/wallet/trading/common/TradingCatalogBoundary/TradingCatalogBoundary';
 
 export const TradingBuyFormWrapper = () => {
-    const tradingBuyContextValues = useTradingBuyForm();
-
-    const { formState } = tradingBuyContextValues.methods;
+    const { openNodeById } = useGuideOpenNode();
+    const infoCatalogQuery = useTradingInfoCatalogQuery();
+    const buyCatalogQuery = useBuyCatalogQuery();
 
     return (
-        <TradingFormContext.Provider value={tradingBuyContextValues}>
-            <Form form={tradingBuyContextValues.methods} formState={formState}>
-                <TradingFormLayout>
-                    <TradingBuyFormInputs />
-                </TradingFormLayout>
-            </Form>
-        </TradingFormContext.Provider>
+        <TradingCatalogBoundary catalogQueries={[infoCatalogQuery, buyCatalogQuery]}>
+            <TradingBuyForm
+                onOpenDestinationTagGuide={() => openNodeById(DESTINATION_TAG_GUIDE_PATH)}
+            />
+        </TradingCatalogBoundary>
     );
 };

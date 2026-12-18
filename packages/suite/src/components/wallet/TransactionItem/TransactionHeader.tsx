@@ -3,19 +3,16 @@ import { Translation, type TranslationKey, useTranslation } from '@suite/intl';
 import { redactNumericalSubstring, useDiscreetMode } from '@suite-common/discreet-mode';
 import { isNetworkSymbol } from '@suite-common/wallet-config';
 import { type TronTxContractType } from '@suite-common/wallet-constants';
-import {
-    isCardanoStakingTx,
-    isSupportedEthStakingNetworkSymbol,
-    isSupportedSolStakingNetworkSymbol,
-} from '@suite-common/wallet-core';
-import { type StakeType, type WalletAccountTransaction } from '@suite-common/wallet-types';
-import {
-    getNativeWrapTxKind,
-    getTxHeaderSymbol,
-    hasValueMovement,
-} from '@suite-common/wallet-utils';
+import { isCardanoStakingTx, isSupportedSolStakingNetworkSymbol } from '@suite-common/wallet-core';
+import { type StakeType } from '@suite-common/wallet-types';
+import { getTxHeaderSymbol, hasValueMovement } from '@suite-common/wallet-utils';
 import { BlurUrls } from '@trezor/components';
 import { type AccountTransaction } from '@trezor/connect';
+import {
+    getNativeWrapTxKind,
+    isSupportedEthStakingNetworkSymbol,
+} from '@trezor/network-ethereum-suite-common';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import {
     type StellarOperationLabel,
     getStellarOperationLabel,
@@ -150,7 +147,11 @@ export const TransactionHeader = ({ transaction, isPending }: TransactionHeaderP
     const { isDiscreetMode } = useDiscreetMode();
 
     if (isPending && (transaction.ethereumSpecific || transaction.cardanoSpecific)) {
-        return <Translation id="TR_UNCONFIRMED_TX_LONG" />;
+        return (
+            <span data-testid="@wallet/transaction/unconfirmed-heading">
+                {translationString('TR_UNCONFIRMED_TX_LONG')}
+            </span>
+        );
     }
 
     if (transaction.type === 'failed') {

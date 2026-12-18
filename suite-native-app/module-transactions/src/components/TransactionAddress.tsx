@@ -1,12 +1,11 @@
 import { useSelector } from 'react-redux';
 
 import { type DeviceRootState } from '@suite-common/device';
-import type { NetworkSymbol } from '@suite-common/wallet-config';
 import {
     type AccountsRootState,
     selectDeviceAccountByDescriptorAndNetworkSymbol,
 } from '@suite-common/wallet-core';
-import { type AccountDescriptor, type TxTargetId } from '@suite-common/wallet-types';
+import { type TxTargetId } from '@suite-common/wallet-types';
 import { isUtxoBased } from '@suite-common/wallet-utils';
 import { AddressLabel } from '@suite-native/address';
 import { HStack, Text, VStack } from '@suite-native/atoms';
@@ -16,6 +15,8 @@ import { AddressFormatter } from '@suite-native/formatters';
 import { selectIsLabellingAllowed } from '@suite-native/labeling';
 import { TransactionOutputLabelEditable } from '@suite-native/transactions';
 import type { StaticSessionId } from '@trezor/connect';
+import { type AccountDescriptor } from '@trezor/network-module-suite-common-types';
+import type { NetworkSymbol } from '@trezor/network-module-types';
 
 type TransactionAddressProps = {
     address: string;

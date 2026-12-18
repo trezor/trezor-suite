@@ -10,9 +10,6 @@
         },
         { "path": "../../suite-common/tokens" },
         {
-            "path": "../../suite-common/wallet-config"
-        },
-        {
             "path": "../../suite-common/wallet-core"
         },
         {
@@ -26,6 +23,9 @@
             "path": "../../packages/dependency-injection"
         },
         { "path": "../../packages/icons" },
+        {
+            "path": "../../networks/network-module/network-module-types"
+        },
         { "path": "../../packages/redux-utils" },
         { "path": "../../packages/utils" }
     ]

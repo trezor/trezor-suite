@@ -4,16 +4,16 @@ import { type DesktopAnalyticsDep } from '@suite/analytics';
 import { mockDesktopAnalytics } from '@suite/analytics/mocks';
 import { type DesktopApiDep } from '@suite/desktop-app-api';
 import { mockGetHttpReceiverAddress } from '@suite/desktop-app-api/mocks';
-import { locksReducer } from '@suite/locks';
 import { modalReducer } from '@suite/modal';
 import { type GotoThunkState, type SuiteRouterHistoryDep, routerReducer } from '@suite/router';
 import { mockSuiteRouterHistory } from '@suite/router/mocks';
+import { type TradingFlowRootState, tradingFlowReducer } from '@suite/trading';
 import { createTestCompositionRoot, renderHookWithStoreProvider } from '@suite-common/test-utils';
 import { type TradingRootState, initialState as tradingInitialState } from '@suite-common/trading';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type AccountsRootState } from '@suite-common/wallet-core';
 import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { useTradingBuyConfirm } from './useTradingBuyConfirm';
 
@@ -76,8 +76,7 @@ const DEFAULTS = {
     accounts: [ACCOUNT],
 } satisfies StateOverrides;
 
-// The hook reads trading and account selectors in addition to dispatching gotoThunk.
-type State = GotoThunkState & TradingRootState & AccountsRootState;
+type State = GotoThunkState & TradingRootState & TradingFlowRootState & AccountsRootState;
 
 const buildState = (overrides: StateOverrides = {}): Pick<State, 'wallet'> => {
     const {
@@ -106,7 +105,6 @@ const buildState = (overrides: StateOverrides = {}): Pick<State, 'wallet'> => {
                     isLoading,
                     tradingAccountKey: accountKey,
                     receiveAccountKey,
-                    buyInfo: undefined,
                 },
             },
         },
@@ -127,9 +125,9 @@ const renderConfirm = (overrides?: StateOverrides) => {
         preloadedState: state,
         reducer: {
             router: routerReducer,
-            locks: locksReducer,
             modal: modalReducer,
             wallet: (wallet = state.wallet) => wallet,
+            tradingFlow: tradingFlowReducer,
         },
         services: () => ({
             analytics: mockDesktopAnalytics(),

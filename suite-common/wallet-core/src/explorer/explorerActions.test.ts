@@ -1,7 +1,7 @@
 import { combineReducers } from '@reduxjs/toolkit';
 
 import { createTestCompositionRoot } from '@suite-common/test-utils';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 
 import { explorerActions } from './explorerActions';
@@ -47,7 +47,7 @@ describe('setExplorer', () => {
             }),
         );
 
-        expect(store.getState().wallet.explorer.btc.custom).toEqual(explorer);
+        expect(store.getState().wallet.explorer[btcSymbol]?.custom).toEqual(explorer);
     });
 
     test('removes stored custom explorer', () => {
@@ -60,7 +60,7 @@ describe('setExplorer', () => {
 
         store.dispatch(explorerActions.setExplorer({ symbol: btcSymbol }));
 
-        expect(store.getState().wallet.explorer.btc.custom).toEqual(undefined);
+        expect(store.getState().wallet.explorer[btcSymbol]?.custom).toEqual(undefined);
     });
 
     test.each([
@@ -78,6 +78,6 @@ describe('setExplorer', () => {
             }),
         );
 
-        expect(store.getState().wallet.explorer.btc.custom).toEqual(undefined);
+        expect(store.getState().wallet.explorer[btcSymbol]?.custom).toEqual(undefined);
     });
 });

@@ -4,6 +4,9 @@
     "references": [
         { "path": "../../suite-common/device" },
         {
+            "path": "../../suite-common/geolocation"
+        },
+        {
             "path": "../../suite-common/message-system"
         },
         { "path": "../../suite-common/networks" },
@@ -31,9 +34,7 @@
             "path": "../../suite-common/wallet-utils"
         },
         { "path": "../accounts" },
-        { "path": "../config" },
         { "path": "../feature-flags" },
-        { "path": "../intl" },
         { "path": "../labeling" },
         { "path": "../regions" },
         { "path": "../sentry" },
@@ -43,9 +44,14 @@
         { "path": "../trading-consts" },
         { "path": "../trading-types" },
         { "path": "../../packages/device-utils" },
+        {
+            "path": "../../networks/network-module/suite-common/suite-common-types"
+        },
+        {
+            "path": "../../networks/network-module/network-module-types"
+        },
         { "path": "../../packages/redux-utils" },
         { "path": "../../packages/type-utils" },
-        { "path": "../../packages/utils" },
         { "path": "../trading-fixtures" },
         { "path": "../../packages/requirements" }
     ],

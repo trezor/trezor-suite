@@ -1,17 +1,18 @@
-import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useState } from 'react';
 
+import { useBitcoinAmountUnit } from '@suite/amount';
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { selectIsDebugModeActive } from '@suite/debug';
 import { useDevice } from '@suite/device';
+import { InputError, type InputErrorProps } from '@suite/form';
 import { Translation, type TranslationKey, useTranslation } from '@suite/intl';
 import { Labeling } from '@suite/labeling';
 import { selectIsMetadataEnabled } from '@suite/metadata';
 import { openDeferredModal } from '@suite/modal';
 import { RecipientHistoryNote, useRecipientHistoryNote } from '@suite/recipient-history';
+import { selectIsSuiteOnline } from '@suite/suite-lifecycle';
 import { selectDesktopSuiteSyncInteraction } from '@suite/suite-sync';
 import {
-    type AddressCorrection,
-    autocorrectAddress,
     checkAddressChecksum,
     isAddressDeprecated,
     isEvmAddress,
@@ -31,21 +32,25 @@ import {
     getResolveNamedAddressQueryOptions,
     useResolveNamedAddress,
 } from '@suite-common/wallet-core';
-import type { Output } from '@suite-common/wallet-types';
 import {
     checkIsAddressNotUsedNotChecksummed,
     convertAmountSubunitsToUnits,
+    convertAmountUnitsToSubunits,
     isProgramDerivedAccount,
     tryGetAccountIdentity,
 } from '@suite-common/wallet-utils';
+import { TrezorBlockchain } from '@trezor/blockchain-core';
 import { BottomText, Column, Icon, IconButton, Input, Link, Row, Text } from '@trezor/components';
-import TrezorConnect from '@trezor/connect';
 import { asCoinSymbol } from '@trezor/connect-common';
 import { useServices } from '@trezor/dependency-injection';
 import { CheckIcon, InfoIcon, QrCodeIcon, WarningCircleIcon, XIcon } from '@trezor/icons';
+import type {
+    AddressCorrectionType,
+    AppliedAddressCorrection,
+    Output,
+} from '@trezor/network-module-suite-common-types';
 import { TokenIcon } from '@trezor/product-components';
 import { injectDispatch, injectGetState } from '@trezor/redux-utils';
-import { type TimerId } from '@trezor/type-utils';
 import {
     ALL_URLS,
     HELP_CENTER_EVM_ADDRESS_CHECKSUM,
@@ -55,19 +60,17 @@ import {
 import { capitalizeFirstLetter } from '@trezor/utils';
 
 import { AccountLabelForOwnAddress } from '#src/components/suite/labeling/AccountLabelForOwnAddress';
-import { InputError } from '#src/components/wallet/InputError';
-import { type InputErrorProps } from '#src/components/wallet/InputError';
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { useReportEnsResolutionToAnalytics } from '#src/hooks/wallet/useReportEnsResolutionToAnalytics';
 import { useSendFormContext } from '#src/hooks/wallet/useSendForm';
-import { selectIsSuiteOnline } from '#src/selectors/suite/suiteSelectors';
 import { captureSentryMessage } from '#src/utils/suite/sentry';
 
 import { DevAddressBook } from './DevAddressBook';
 
-const autocorrectTranslationKeys: Record<NonNullable<AddressCorrection>['type'], TranslationKey> = {
+const autocorrectTranslationKeys: Record<AddressCorrectionType, TranslationKey> = {
     lowercase: 'TR_CONVERTED_TO_LOWERCASE',
     bchPrefix: 'TR_ADDED_BITCOINCASH_PREFIX',
+    hexPrefix: 'TR_CONVERTED_HEX_PREFIX_TO_LOWERCASE',
 };
 
 type AddressProps = {
@@ -77,14 +80,21 @@ type AddressProps = {
 };
 
 export const Address = ({ output, outputId, outputsCount }: AddressProps) => {
+    // React Compiler: `watch` and `getDefaultValue` keep one identity for the form's whole life, so
+    // a compiled render-time read of them freezes on the first render. Remove once these reads move
+    // to `useWatch` or out of render.
+    'use no memo';
+
     const [addressDeprecatedUrl, setAddressDeprecatedUrl] =
         useState<ReturnType<typeof isAddressDeprecated>>(undefined);
     const [hasAddressChecksummed, setHasAddressChecksummed] = useState<boolean | undefined>();
-    const [autocorrectMessage, setAutocorrectMessage] = useState<string | undefined>();
-    const autocorrectTimeout = useRef<TimerId>(null);
+    const [addressCorrection, setAddressCorrection] = useState<AppliedAddressCorrection | null>(
+        null,
+    );
     const { device } = useDevice();
     const {
         account,
+        network,
         removeOutput,
         composeTransaction,
         register,
@@ -106,6 +116,7 @@ export const Address = ({ output, outputId, outputsCount }: AddressProps) => {
         injectGetNamedAddressSupport,
     );
     const { descriptor, networkType, symbol } = account;
+    const { shouldSendInSats } = useBitcoinAmountUnit(symbol);
     // Every backend call below rides the sending account's connection, so a recipient lookup
     // cannot be correlated across accounts through the shared default one.
     const identity = tryGetAccountIdentity(account);
@@ -221,7 +232,7 @@ export const Address = ({ output, outputId, outputsCount }: AddressProps) => {
                 return;
             }
 
-            if (addressValidator.isAddressValid(uri, symbol)) {
+            if (addressValidator.isAddressValid(symbol, uri)) {
                 setValue(inputName, uri, { shouldValidate: true });
 
                 composeTransaction(inputName);
@@ -268,7 +279,11 @@ export const Address = ({ output, outputId, outputsCount }: AddressProps) => {
             }
         } else {
             if (result.payload.amount) {
-                setValue(amountInputName, result.payload.amount, { shouldValidate: true });
+                // BIP-21 amounts are always in whole coins; the field follows the sats setting.
+                const amount = shouldSendInSats
+                    ? convertAmountUnitsToSubunits(result.payload.amount, network.decimals)
+                    : result.payload.amount;
+                setValue(amountInputName, amount, { shouldValidate: true });
             }
             if (result.payload.label) {
                 setValue(`outputs.${outputId}.label`, result.payload.label, {
@@ -285,8 +300,10 @@ export const Address = ({ output, outputId, outputsCount }: AddressProps) => {
         composeTransaction,
         dispatch,
         inputName,
+        network.decimals,
         outputId,
         setValue,
+        shouldSendInSats,
         symbol,
         addressValidator,
         getState,
@@ -377,28 +394,12 @@ export const Address = ({ output, outputId, outputsCount }: AddressProps) => {
         }
     };
 
-    const setAutocorrectMessageWithTimeout = (message: string) => {
-        setAutocorrectMessage(message);
-
-        if (autocorrectTimeout.current) {
-            clearTimeout(autocorrectTimeout.current);
-        }
-
-        autocorrectTimeout.current = setTimeout(() => {
-            setAutocorrectMessage(undefined);
-        }, 3000);
-    };
-
     const { ref: inputRef, ...inputField } = register(inputName, {
         onChange: () => {
             composeTransaction(amountInputName);
             setHasAddressChecksummed(false);
-            setAutocorrectMessage(undefined);
+            setAddressCorrection(null);
             setValue(resolvedAddressInputName, undefined);
-
-            if (autocorrectTimeout.current) {
-                clearTimeout(autocorrectTimeout.current);
-            }
         },
         required: translationString('RECIPIENT_IS_NOT_SET'),
         validate: {
@@ -411,28 +412,31 @@ export const Address = ({ output, outputId, outputsCount }: AddressProps) => {
                 }
             },
             addressCorrection: (value: string) => {
-                const correction = autocorrectAddress({ addressValidator, address: value, symbol });
-                if (correction) {
-                    setValue(inputName, correction.corrected, { shouldValidate: true });
-                    composeTransaction();
-                    setAutocorrectMessageWithTimeout(
-                        translationString(autocorrectTranslationKeys[correction.type]),
-                    );
+                const correction = addressValidator.autocorrectAddress(symbol, value);
+                if (correction.type === 'unchanged') return;
 
-                    return true;
-                }
+                // The rules below still get the uncorrected value and skip it; `shouldValidate`
+                // runs them again on the corrected one.
+                setValue(inputName, correction.address, { shouldValidate: true });
+                composeTransaction();
+                setAddressCorrection(correction);
+
+                return true;
             },
             valid: (value: string) => {
+                if (getValues(inputName) !== value) return;
+
                 // Named inputs (e.g. ENS) are validated asynchronously in evmChecks
                 if (namedAddress.isSupported && namedAddress.isNameLike(value)) {
                     return;
                 }
-                if (!addressValidator.isAddressValid(value, symbol)) {
+                if (!addressValidator.isAddressValid(symbol, value)) {
                     return translationString('RECIPIENT_IS_NOT_VALID');
                 }
             },
             evmChecks: async (checkedAddress: string) => {
                 if (networkType !== 'ethereum' && networkType !== 'tron') return;
+                if (getValues(inputName) !== checkedAddress) return;
 
                 // Every check below reads `checkedAddress`, never the `address` watch value:
                 // `watch` is scoped to the last render, while validation runs with the value the
@@ -474,7 +478,7 @@ export const Address = ({ output, outputId, outputsCount }: AddressProps) => {
                     return translationString('TR_ENS_RESOLVE_FAILED');
                 }
 
-                const result = await TrezorConnect.getAccountInfo({
+                const result = await TrezorBlockchain.getAccountInfo({
                     descriptor: resolvedAddress ?? checkedAddress,
                     coin: asCoinSymbol(symbol),
                     identity,
@@ -531,7 +535,7 @@ export const Address = ({ output, outputId, outputsCount }: AddressProps) => {
                         return translationString('TR_ADDRESS_CANT_VERIFY_HISTORY');
                     }
 
-                    const result = await TrezorConnect.getAccountInfo({
+                    const result = await TrezorBlockchain.getAccountInfo({
                         descriptor: value,
                         coin: asCoinSymbol(symbol),
                         identity,
@@ -594,13 +598,6 @@ export const Address = ({ output, outputId, outputsCount }: AddressProps) => {
             };
         }
 
-        if (autocorrectMessage) {
-            return {
-                text: autocorrectMessage,
-                icon: <Icon as={InfoIcon} size={16} intent="info" />,
-            };
-        }
-
         if (isResolvingNamedAddress) {
             return { text: <Translation id="TR_ENS_RESOLVING" /> };
         }
@@ -630,6 +627,15 @@ export const Address = ({ output, outputId, outputsCount }: AddressProps) => {
                 text: (
                     <Translation id="TR_ENS_PRIMARY_NAME" values={{ name: reverseResolvedName }} />
                 ),
+            };
+        }
+
+        // Shown until the address changes, so the user has time to read it; the hints above
+        // say more about the recipient.
+        if (addressCorrection?.address === address) {
+            return {
+                text: <Translation id={autocorrectTranslationKeys[addressCorrection.type]} />,
+                icon: <Icon as={InfoIcon} size={16} intent="info" />,
             };
         }
 

@@ -1,8 +1,8 @@
 import { type CryptoId, type ExchangeTrade } from 'invity-api';
 
 import { testMocks } from '@suite-common/test-utils';
-import { type WalletAccountTransaction } from '@suite-common/wallet-types';
 import { buildApprovalTransactionData } from '@suite-common/wallet-utils';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 
 import {
     type ApprovalFlowStepType,

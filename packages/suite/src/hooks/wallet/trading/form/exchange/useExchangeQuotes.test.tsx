@@ -1,10 +1,11 @@
-import { useForm } from 'react-hook-form';
+import { type Resolver, useForm } from 'react-hook-form';
 
 import { act, waitFor } from '@testing-library/react';
 import { type CryptoId, type ExchangeTrade } from 'invity-api';
 
 import { type DesktopAnalyticsDep, events } from '@suite/analytics';
 import { mockDesktopAnalytics } from '@suite/analytics/mocks';
+import { mockAddressValidator } from '@suite-common/address/mocks';
 import { type AddressValidatorDep } from '@suite-common/networks';
 import { createTestCompositionRoot, renderHookWithStoreProvider } from '@suite-common/test-utils';
 import { toTokenAddress } from '@suite-common/tokens';
@@ -15,14 +16,13 @@ import {
     type TradingAssetSellOption,
     type TradingExchangeFormProps,
 } from '@suite-common/trading';
-import {
-    type Network,
-    type NetworkSymbol,
-    getNetwork,
-    toNetworkSymbolNonTestnet,
-} from '@suite-common/wallet-config';
+import { type Network, getNetwork, toNetworkSymbolNonTestnet } from '@suite-common/wallet-config';
 import { mockAccountKey } from '@suite-common/wallet-types/mocks';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices } from '@trezor/redux-utils';
+
+import { settlePendingUpdates } from '#src/support/test-utils/hooksHelper';
+import { TRADING_CRYPTO_LIMITS_RULE } from '#src/views/wallet/trading/common/TradingForm/TradingFormInput/TradingFormInputFiatCrypto/tradingFormInputFiatCryptoRules';
 
 import { useExchangeQuotes } from './useExchangeQuotes';
 import { type MockSuiteState } from '../../../../../../mocks/mockInitialAppState';
@@ -55,10 +55,7 @@ const mockHandleRequest = jest.fn((payload: unknown) => {
     return Object.assign(thunk, { payload });
 });
 const mockSaveSelectedQuote = jest.fn();
-const mockAddressValidator = {
-    getAddressType: jest.fn(),
-    isAddressValid: jest.fn(() => true),
-};
+const addressValidator = mockAddressValidator({ isAddressValid: jest.fn(() => true) });
 
 jest.mock('@suite-common/trading', () => {
     const actual = jest.requireActual('@suite-common/trading');
@@ -165,13 +162,12 @@ const VALID_DEFAULTS: TradingExchangeFormProps = {
     selectedUtxos: [],
 };
 
+// The quote request is debounced by half a second; advancing fake timers keeps these tests from
+// sleeping through every debounce they exercise.
 const wait = (ms: number) =>
-    act(
-        () =>
-            new Promise<void>(resolve => {
-                setTimeout(resolve, ms);
-            }),
-    );
+    act(() => {
+        jest.advanceTimersByTime(ms);
+    });
 
 const renderExchangeQuotes = (
     defaultValues: TradingExchangeFormProps,
@@ -182,6 +178,8 @@ const renderExchangeQuotes = (
         receiveAccountKey?: ReturnType<typeof mockAccountKey>;
         receiveAccountSymbol?: NetworkSymbol;
         quotes?: ExchangeTrade[];
+        resolver?: Resolver<TradingExchangeFormProps>;
+        isDexOnly?: boolean;
     } = {},
 ) => {
     const {
@@ -190,6 +188,8 @@ const renderExchangeQuotes = (
         receiveAccountKey,
         receiveAccountSymbol,
         quotes = [],
+        resolver,
+        isDexOnly,
     } = options;
     const network = 'network' in options ? options.network : getNetwork(btcSymbol);
     const report = jest.fn();
@@ -206,7 +206,7 @@ const renderExchangeQuotes = (
             },
         },
         services: () => ({
-            networks: { addressValidator: mockAddressValidator },
+            networks: { addressValidator },
             analytics: mockDesktopAnalytics(report),
         }),
     });
@@ -216,6 +216,7 @@ const renderExchangeQuotes = (
             const methods = useForm<TradingExchangeFormProps>({
                 mode: 'onChange',
                 defaultValues,
+                resolver,
             });
 
             const quotes = useExchangeQuotes({
@@ -227,6 +228,7 @@ const renderExchangeQuotes = (
                 receiveAccountKey: currentReceiveAccountKey,
                 receiveAccountSymbol,
                 composeRequestCallback: jest.fn(),
+                isDexOnly,
             });
 
             return { methods, quotes };
@@ -245,9 +247,14 @@ const renderExchangeQuotes = (
 
 describe('useExchangeQuotes', () => {
     beforeEach(() => {
+        jest.useFakeTimers();
         mockHandleRequest.mockClear();
         mockAbort.mockClear();
         mockSaveSelectedQuote.mockClear();
+    });
+
+    afterEach(() => {
+        jest.useRealTimers();
     });
 
     it('dispatches a quotes request after the debounce when the form is valid', async () => {
@@ -266,6 +273,26 @@ describe('useExchangeQuotes', () => {
                 shouldSendInSats: false,
             }),
         );
+    });
+
+    it('fetches while the amount has only an amount limit error', async () => {
+        const limitResolver: Resolver<TradingExchangeFormProps> = () => ({
+            values: {},
+            errors: {
+                outputs: [{ amount: { type: TRADING_CRYPTO_LIMITS_RULE, message: 'minimum' } }],
+            },
+        });
+        const { result } = renderExchangeQuotes(VALID_DEFAULTS, {
+            receiveAddress: '0xreceive',
+            resolver: limitResolver,
+        });
+
+        await act(async () => {
+            await result.current.methods.trigger();
+        });
+
+        await waitFor(() => expect(mockHandleRequest).toHaveBeenCalledTimes(1), { timeout: 1500 });
+        expect(result.current.methods.getFieldState('outputs.0.amount').invalid).toBe(true);
     });
 
     it('sends the account sender address even when the form has none', async () => {
@@ -313,11 +340,13 @@ describe('useExchangeQuotes', () => {
 
         expect(mockSaveSelectedQuote).not.toHaveBeenCalled();
 
-        act(() => {
+        await act(async () => {
             result.current.methods.setValue('receiveCryptoSelect', {
                 ...RECEIVE_CRYPTO_SELECT,
                 id: 'solana' as CryptoId,
             });
+            // Let the change's revalidation and quote request land inside this act().
+            await Promise.resolve();
         });
 
         await waitFor(() => expect(mockSaveSelectedQuote).toHaveBeenCalledWith(undefined));
@@ -435,60 +464,100 @@ describe('useExchangeQuotes', () => {
         await waitFor(() => expect(mockHandleRequest).toHaveBeenCalledTimes(1), { timeout: 1500 });
     });
 
-    it('switches a DEX selection to CEX when only CEX quotes are available for an ERC-20 send asset', () => {
+    it('switches a DEX selection with a provider to CEX when only CEX quotes are available', async () => {
         const { result } = renderExchangeQuotes(
             {
                 ...VALID_DEFAULTS,
-                sendCryptoSelect: USDT_SEND_CRYPTO_SELECT,
+                provider: DEX_QUOTE.exchange,
                 exchangeType: TRADING_EXCHANGE_FORM_DEX,
             },
-            { network: getNetwork(ethSymbol), quotes: [CEX_QUOTE] },
+            { quotes: [CEX_QUOTE] },
         );
 
         expect(result.current.methods.getValues('exchangeType')).toBe(TRADING_EXCHANGE_FORM_CEX);
+
+        await settlePendingUpdates();
     });
 
-    it('preselects DEX when the first quote is DEX for a non-EVM send asset', () => {
+    it('preselects DEX when the first quote is DEX for a non-EVM send asset', async () => {
         const { result } = renderExchangeQuotes(VALID_DEFAULTS, {
             quotes: [DEX_QUOTE, CEX_QUOTE],
         });
 
         expect(result.current.methods.getValues('exchangeType')).toBe(TRADING_EXCHANGE_FORM_DEX);
+
+        await settlePendingUpdates();
     });
 
-    it('preselects CEX when the first quote is CEX for a non-EVM send asset', () => {
+    it('preselects CEX when the first quote is CEX for a non-EVM send asset', async () => {
         const { result } = renderExchangeQuotes(
             { ...VALID_DEFAULTS, exchangeType: TRADING_EXCHANGE_FORM_DEX },
             { quotes: [CEX_QUOTE, DEX_QUOTE] },
         );
 
         expect(result.current.methods.getValues('exchangeType')).toBe(TRADING_EXCHANGE_FORM_CEX);
+
+        await settlePendingUpdates();
     });
 
-    it('preselects DEX when the first quote is DEX for a native EVM send asset', () => {
+    it('preselects DEX when the first quote is DEX for a native EVM send asset', async () => {
         const { result } = renderExchangeQuotes(
             { ...VALID_DEFAULTS, sendCryptoSelect: ETH_SEND_CRYPTO_SELECT },
             { network: getNetwork(ethSymbol), quotes: [DEX_QUOTE, CEX_QUOTE] },
         );
 
         expect(result.current.methods.getValues('exchangeType')).toBe(TRADING_EXCHANGE_FORM_DEX);
+
+        await settlePendingUpdates();
     });
 
-    it('keeps CEX for an ERC-20 send asset when the first quote is DEX', () => {
+    it('preselects DEX when the first quote is DEX for an ERC-20 send asset', async () => {
         const { result } = renderExchangeQuotes(
             { ...VALID_DEFAULTS, sendCryptoSelect: USDT_SEND_CRYPTO_SELECT },
             { network: getNetwork(ethSymbol), quotes: [DEX_QUOTE, CEX_QUOTE] },
         );
 
-        expect(result.current.methods.getValues('exchangeType')).toBe(TRADING_EXCHANGE_FORM_CEX);
+        expect(result.current.methods.getValues('exchangeType')).toBe(TRADING_EXCHANGE_FORM_DEX);
+
+        await settlePendingUpdates();
     });
 
-    it('keeps the exchange type of an explicitly selected provider when the first quote is of the other type', () => {
+    it('keeps the exchange type of an explicitly selected provider when the first quote is of the other type', async () => {
         const { result } = renderExchangeQuotes(
             { ...VALID_DEFAULTS, provider: CEX_QUOTE.exchange },
             { quotes: [DEX_QUOTE, CEX_QUOTE] },
         );
 
         expect(result.current.methods.getValues('exchangeType')).toBe(TRADING_EXCHANGE_FORM_CEX);
+
+        await settlePendingUpdates();
+    });
+
+    it('passes the DEX-only preset to the quotes request', async () => {
+        const { result } = renderExchangeQuotes(VALID_DEFAULTS, {
+            receiveAddress: '0xreceive',
+            isDexOnly: true,
+        });
+
+        await act(async () => {
+            await result.current.methods.trigger();
+        });
+
+        await waitFor(() => expect(mockHandleRequest).toHaveBeenCalledTimes(1), { timeout: 1500 });
+
+        expect(mockHandleRequest).toHaveBeenCalledWith(
+            expect.objectContaining({ isDexOnly: true }),
+        );
+    });
+
+    it('keeps DEX without falling back to CEX when DEX-only finds no quotes', async () => {
+        const { result } = renderExchangeQuotes(
+            { ...VALID_DEFAULTS, exchangeType: TRADING_EXCHANGE_FORM_DEX },
+            { isDexOnly: true },
+        );
+
+        expect(result.current.methods.getValues('exchangeType')).toBe(TRADING_EXCHANGE_FORM_DEX);
+
+        await settlePendingUpdates();
     });
 });

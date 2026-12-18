@@ -3,7 +3,12 @@ import { useSelector } from 'react-redux';
 
 import { StackActions, useNavigation } from '@react-navigation/native';
 
-import { type StakingRootState, selectStakingAccountTotals } from '@suite-common/earn-staking';
+import {
+    type StakingRootState,
+    selectStakeableStakingProductDescriptorBySymbol,
+    selectStakingAccountPositionEntry,
+    selectStakingAccountTotals,
+} from '@suite-common/earn-staking';
 import { getNetworkType } from '@suite-common/wallet-config';
 import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
 import { type AccountKey, type TransactionReviewStatefulOutput } from '@suite-common/wallet-types';
@@ -88,6 +93,15 @@ export const StakingTransactionDataReviewContent = ({
 
     const isReadyToContinue = isTransactionAlreadySigned && !!account;
 
+    const productId = useSelector((state: StakingRootState) => {
+        if (stakeType !== 'stake') {
+            return selectStakingAccountPositionEntry(state, accountKey)?.position.productId;
+        }
+
+        return networkSymbol
+            ? selectStakeableStakingProductDescriptorBySymbol(state, networkSymbol)?.id
+            : undefined;
+    });
     const withdrawableAmount = useSelector(
         (state: StakingRootState) => selectStakingAccountTotals(state, accountKey).withdrawable,
     );
@@ -168,6 +182,7 @@ export const StakingTransactionDataReviewContent = ({
             pendingTransaction: {
                 amountInBaseUnits: pendingAmountInBaseUnits,
                 fee: precomposedFee,
+                productId,
                 submittedAt: Date.now(),
                 txid: pushedTxid,
             },
@@ -185,6 +200,7 @@ export const StakingTransactionDataReviewContent = ({
         networkSymbol,
         pendingAmountInBaseUnits,
         precomposedFee,
+        productId,
         stakeType,
     ]);
 

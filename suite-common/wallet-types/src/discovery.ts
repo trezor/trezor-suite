@@ -23,6 +23,8 @@ type CommonDiscoveryStatus = {
     passphraseOnDevice?: boolean;
     startTimestamp?: number;
     passphraseSubmitted?: boolean;
+    // Connect's pending passphrase request in a scoped flow. Connect drops a passphrase sent before it.
+    passphraseRequestId?: string;
     useScopedCallIds?: boolean;
 };
 

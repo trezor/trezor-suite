@@ -1,27 +1,26 @@
 ### 🚀 New features
 
-- Suite now warns you before you send funds to an address you’ve never transacted with, helping you catch addresses copied from phishing transactions.
-- You can now sign Solana v1 format transactions with your Trezor (running firmware 2.13.1 or later).
-- The asset screen now charts the asset’s price history, with a range picker from 1D to All.
-- The asset screen now has an activity feed showing recent transactions for that asset across every account that holds it.
-- Selecting an asset on desktop now opens a new asset screen showing its total balance and fiat value, which network it’s on, and a per-account breakdown.
-- The asset table now has a “Show small balances” switch to hide holdings under $1 without changing your portfolio total.
-- Home’s asset table now lists one row per asset per network, with tokens as their own rows. Each row shows the price with 7-day change and your balance, and there’s an option to group by network.
-- You can now switch the “You pay” and “You get” input fields in the Swap form with a single click. Suite switches the accounts too.
-- New “Earning balance” component added to the top of the Earn dashboard.
-- Home now shows your NFTs grouped by collection in a new section below your assets.
+- New Earn dashboard and vault details make it easy to explore all your Earn positions in one place, with dedicated vault pages showing position details and potential rewards.
+- Festive designs added to the homescreen gallery, to help get you in the Christmas spirit.
+- Blockaid transaction simulation for Arc, helping you review potential outcomes and security risks before signing transactions.
+- MEV Protection for Solana, protecting your transactions against front-running and sandwich attacks, powered by Blink Labs.
 
 ### 🎨 Improvements
 
-- Added security checks during device setup to help verify packaging and confirm it hasn't been tampered with.
-- TRX staking transaction history added to the staking detail screen.
-- Earn signing flow improvements on Model One, with the contract address now shown in the first step.
-- Tron unstaking counter is now dynamic, instead of showing an approximate fixed value.
-- Cardano DRep IDs in the legacy format are now converted automatically to the newer CIP-129 format.
-- Zcash transactions now use the standard ZIP 317 fee formula.
+- Updated Refer-A-Friend program with a simpler referral experience, replacing the old integration.
+- Custom backends can now be saved, so you don’t have to enter them when switching server.
+- Simplified account overview lets you view your balances, tokens, and staking information in a cleaner layout, with fewer tabs and a more streamlined account sidebar.
+- Trade limits are now clickable, so you can automatically fill in the amount instead of entering it manually.
+- A redesigned token approval flow makes it easier to review and manage token allowances when swapping crypto, including increasing or resetting existing approvals.
+- Reduced unnecessary warnings when sending funds to your own addresses, while retaining security checks for unfamiliar recipients.
+- Improved Solana compatibility with updated transaction handling to align with Solana’s latest network finality changes.
 
 ### 🔧 Bug fixes
 
-- Stellar transaction signing supports smart contract creation and delegated authorization.
-- Signing EIP-712 messages (for example, logging in to OpenSea) with an empty account no longer shows a “minimum balance” warning, since signing a message costs nothing.
+- Fixed an issue where native coins appeared unnecessarily alongside matching tokens when searching for assets to send.
+- Updated Zcash signing compatibility and corrected transaction time estimates following the NU7 network upgrade.
+- Corrected an issue where very small transaction amounts could incorrectly appear as negative fiat values in transaction simulations.
+- Fixed an issue that allowed transactions to proceed with invalid custom fees.
+- Improved Bluetooth connectivity on Linux since Suite no longer scans and connects at the same time.
+- Resolved an issue where a PIN prompt could remain open and prevent users from entering their passphrase when accessing a hidden wallet.
 - Minor bugs have been resolved, along with general usability enhancements for a more reliable and seamless experience.

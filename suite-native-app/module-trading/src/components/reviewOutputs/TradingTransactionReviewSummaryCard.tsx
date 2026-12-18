@@ -2,7 +2,7 @@ import { type LayoutChangeEvent, View } from 'react-native';
 import { useSelector } from 'react-redux';
 
 import { type TokenAddress, toTokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol, getNetwork } from '@suite-common/wallet-config';
+import { getNetwork } from '@suite-common/wallet-config';
 import { type SendRootState, selectSendPrecomposedTx } from '@suite-common/wallet-core';
 import { type AccountKey, type TransactionReviewSummaryOutput } from '@suite-common/wallet-types';
 import { VStack } from '@suite-native/atoms';
@@ -17,6 +17,7 @@ import {
     TransactionReviewOutputItemValues,
     isNonCardanoNetworkWithTokens,
 } from '@suite-native/transaction-review';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
 export interface TradingTransactionReviewSummaryCardProps {

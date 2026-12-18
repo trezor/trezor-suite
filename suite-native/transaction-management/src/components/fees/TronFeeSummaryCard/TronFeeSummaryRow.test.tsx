@@ -1,6 +1,6 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { getTranslation } from '@suite-native/intl';
 import { renderWithStoreProvider } from '@suite-native/test-utils-store';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { TronFeeSummaryRow, type TronFeeSummaryRowProps } from './TronFeeSummaryRow';
 import { getWalletState } from '../../../__fixtures__/walletState';
@@ -13,14 +13,28 @@ const defaultProps: TronFeeSummaryRowProps = {
     supportsAdjustableFees: false,
     trxBurned: '1000000',
     areFeesLoading: false,
-    resourceLabel: '',
+    resourceParts: [],
+    hasComposeError: false,
     isAccountActivation: false,
 };
 
 describe('TronFeeSummaryRow', () => {
-    const getPreloadedState = () => ({
-        wallet: getWalletState(),
-    });
+    const getPreloadedState = () => {
+        const walletState = getWalletState();
+
+        return {
+            wallet: {
+                ...walletState,
+                fiat: {
+                    ...walletState.fiat,
+                    current: {
+                        ...walletState.fiat.current,
+                        'trx-usd': { rate: 0.3, usdRate: 0.3 },
+                    },
+                },
+            },
+        };
+    };
 
     const renderRow = (props: Partial<TronFeeSummaryRowProps> = {}) =>
         renderWithStoreProvider(<TronFeeSummaryRow {...defaultProps} {...props} />, {
@@ -57,15 +71,34 @@ describe('TronFeeSummaryRow', () => {
         ).toBeOnTheScreen();
     });
 
-    it('should render the resource coverage line when trxBurned and a resourceLabel are present', async () => {
-        const { getByText } = await renderRow({ resourceLabel: '120 Energy' });
+    it('should render the resource coverage line when trxBurned and resource parts are present', async () => {
+        const { getByText } = await renderRow({ resourceParts: ['120 Energy'] });
 
         expect(getByText('+ 120 Energy')).toBeOnTheScreen();
     });
 
     it('should NOT render the resource coverage line when trxBurned is null', async () => {
-        const { queryByText } = await renderRow({ trxBurned: null, resourceLabel: '120 Energy' });
+        const { queryByText } = await renderRow({
+            trxBurned: null,
+            resourceParts: ['120 Energy'],
+        });
 
         expect(queryByText('+ 120 Energy')).toBeNull();
+    });
+
+    it('should render fee in both crypto and base currency by default', async () => {
+        const { getByTestId } = await renderRow();
+
+        expect(getByTestId('@transactionManagement/tron-fee-crypto-amount')).toBeOnTheScreen();
+        expect(getByTestId('@transactionManagement/tron-fee-base-amount')).toBeOnTheScreen();
+    });
+
+    it('should render only base currency value when baseValueOnly is true', async () => {
+        const { getByTestId, queryByTestId } = await renderRow({ baseValueOnly: true });
+
+        expect(getByTestId('@transactionManagement/tron-fee-base-amount')).toBeOnTheScreen();
+        expect(
+            queryByTestId('@transactionManagement/tron-fee-crypto-amount'),
+        ).not.toBeOnTheScreen();
     });
 });

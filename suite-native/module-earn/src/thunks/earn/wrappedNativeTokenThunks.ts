@@ -6,11 +6,13 @@ import {
     selectIsMevProtectionFeatureEnabled,
 } from '@suite-common/mev';
 import {
+    type PushTransactionError,
     type SynchronizeSentTransactionThunkDeps,
     type SynchronizeSentTransactionThunkState,
     type WalletSettingsRootState,
     type WrappedNativeFlowType,
     type YieldFlowDisplayToken,
+    getPushTransactionError,
     isEarnSigningCancelled,
     isWrappedNativeFlowSupported,
     selectAddressDisplayType,
@@ -19,12 +21,12 @@ import {
     trackWrappedNativeTokenThunk,
     transactionsActions,
 } from '@suite-common/wallet-core';
-import {
-    type Account,
-    type FormState,
-    type PrecomposedTransactionFinal,
-} from '@suite-common/wallet-types';
+import { type Account, type FormState } from '@suite-common/wallet-types';
 import { type NativeAnalyticsDep } from '@suite-native/analytics';
+import {
+    type PrecomposedTransactionFinal,
+    type SignTransactionError,
+} from '@trezor/network-module-suite-common-types';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
 
 import { EARN_MODULE_PREFIX } from '../../constants';
@@ -33,26 +35,15 @@ import {
     signYieldTransactionOnDevice,
 } from '../../utils/earn/deviceTransactionUtils';
 import { reportTransactionCreated } from '../../utils/earn/earnAnalyticsUtils';
-import { getPushErrorType } from '../yield/yieldTransactionThunks';
 
 const WRAPPED_NATIVE_TOKEN_THUNK_PREFIX = `${EARN_MODULE_PREFIX}/wrapped-native-token`;
-
-export type WrappedNativeTokenSignError = {
-    error: 'sign-transaction-failed';
-    errorCode?: string;
-    message?: string;
-};
-
-export type WrappedNativeTokenPushError = {
-    error: 'push-transaction-failed' | 'push-transaction-pending-conflict';
-    message?: string;
-};
 
 /** Everything the push phase needs, returned by the sign thunk and held by the review screen. */
 export type SignedWrappedNativeTokenTransaction = {
     serializedTx: string;
     precomposedTransaction: PrecomposedTransactionFinal;
     formState: FormState;
+    nonce: number;
 };
 
 type SignWrappedNativeTokenPayload = {
@@ -83,7 +74,7 @@ export const signWrappedNativeTokenThunk = createThunk<
     SignedWrappedNativeTokenTransaction,
     SignWrappedNativeTokenPayload,
     {
-        rejectValue: WrappedNativeTokenSignError;
+        rejectValue: SignTransactionError;
         state: SignWrappedNativeTokenThunkState;
         extra: SignWrappedNativeTokenThunkDeps;
     }
@@ -156,6 +147,7 @@ export const signWrappedNativeTokenThunk = createThunk<
 
         return {
             serializedTx: signingResponse.payload.serializedTx,
+            nonce: parseInt(transactionForSigning.nonce, 16),
             precomposedTransaction,
             formState,
         };
@@ -173,7 +165,7 @@ export const pushWrappedNativeTokenThunk = createThunk<
     { txid: string },
     PushWrappedNativeTokenPayload,
     {
-        rejectValue: WrappedNativeTokenPushError;
+        rejectValue: PushTransactionError;
         state: PushWrappedNativeTokenThunkState;
         extra: PushWrappedNativeTokenThunkDeps;
     }
@@ -210,10 +202,7 @@ export const pushWrappedNativeTokenThunk = createThunk<
         );
 
         if (!pushResponse.success) {
-            return rejectWithValue({
-                error: getPushErrorType(pushResponse.error.message),
-                message: pushResponse.error.message,
-            });
+            return rejectWithValue(getPushTransactionError(pushResponse.error));
         }
 
         dispatch(
@@ -222,6 +211,7 @@ export const pushWrappedNativeTokenThunk = createThunk<
                 precomposedTransaction: signedTransaction.precomposedTransaction,
                 precomposedForm: signedTransaction.formState,
                 txid: pushResponse.payload.txid,
+                ethereumNonce: signedTransaction.nonce.toString(),
             }),
         );
 

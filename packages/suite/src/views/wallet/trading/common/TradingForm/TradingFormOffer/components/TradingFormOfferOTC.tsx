@@ -1,5 +1,6 @@
 import { type FiatCurrencyCode } from 'invity-api';
 
+import { useBitcoinAmountUnit } from '@suite/amount';
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { Translation } from '@suite/intl';
 import { gotoThunk } from '@suite/router';
@@ -10,23 +11,22 @@ import {
     getOtcProvidersByCountry,
     useFetchOtc,
 } from '@suite-common/trading';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
-import { selectBaseCurrency } from '@suite-common/wallet-core';
+import { selectBaseCurrency, selectFiatFromCryptoValue } from '@suite-common/wallet-core';
 import { asAmountSubunit, subunitsToUnits } from '@suite-common/wallet-utils';
 import { Banner, Column, Text } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { injectDispatch } from '@trezor/redux-utils';
 import { BigNumber, localizeNumber } from '@trezor/utils';
 
-import { useFiatFromCryptoValue } from '#src/hooks/suite/useFiatFromCryptoValue';
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { useTradingFormContext } from '#src/hooks/wallet/trading/form/useTradingCommonForm';
-import { useBitcoinAmountUnit } from '#src/hooks/wallet/useBitcoinAmountUnit';
 import {
     isTradingBuyContext,
     isTradingSellContext,
 } from '#src/utils/wallet/trading/tradingTypingUtils';
 
+// TODO: delete with the old sell form, the rebuilt forms use OtcBanner from @suite/trading.
 export const TradingFormOfferOTC = () => {
     // React Compiler: `getValues` keeps one identity for the form's whole life, so a compiled
     // render-time read of it freezes on the first render. Remove once these reads move to
@@ -86,12 +86,15 @@ export const TradingFormOfferOTC = () => {
               }).toFixed()
             : cryptoAmount;
 
-    const { fiatAmount: fiatAmountConverted } = useFiatFromCryptoValue({
-        amount: cryptoAmountInUnits || '0',
-        symbol: network?.symbol || asNetworkSymbol('btc'),
-        tokenAddress: contractAddress,
-        rateType: 'current',
-    });
+    const fiatAmountConverted = useSelector(state =>
+        selectFiatFromCryptoValue(
+            state,
+            cryptoAmountInUnits || '0',
+            network?.symbol || asNetworkSymbol('btc'),
+            contractAddress,
+            'current',
+        ),
+    );
 
     const fiatAmount = amountInCrypto ? fiatAmountConverted : fiatInput;
 

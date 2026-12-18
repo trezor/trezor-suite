@@ -1,6 +1,7 @@
 import React from 'react';
 import { useSelector } from 'react-redux';
 
+import { injectQueryClient, tradingQueryKeys } from '@suite-common/react-query';
 import { type TradeServerEnvironment, tradeApi } from '@suite-common/trading';
 import { Select, type SelectItemType } from '@suite-native/atoms';
 import { selectTradingEnvironment, tradingActions } from '@suite-native/trading-shared';
@@ -16,10 +17,12 @@ const tradingEnvironmentItems: SelectItemType<TradeServerEnvironment>[] = Object
 
 export const TradingEnvironmentSelect = () => {
     const selectedTradingEnvironment = useSelector(selectTradingEnvironment);
-    const { dispatch } = useServices(injectDispatch);
+    const { dispatch, queryClient } = useServices(injectDispatch, injectQueryClient);
 
     const handleSelectEnvironment = (environment: TradeServerEnvironment) => {
+        queryClient.cancelQueries({ queryKey: tradingQueryKeys.all() });
         dispatch(tradingActions.setTradingEnvironment(environment));
+        queryClient.resetQueries({ queryKey: tradingQueryKeys.all() });
     };
 
     return (

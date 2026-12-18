@@ -1,13 +1,6 @@
 import { toChecksumAddress } from '@suite-common/address';
 import { type AccountInfo } from '@trezor/blockchain-link-types';
 
-// Re-export address functions from their new home for backwards compatibility.
-export {
-    hasBitcoinCashAddressPrefix,
-    isBitcoinCashAddressUppercase,
-    isBech32AddressUppercase,
-} from '@suite-common/address';
-
 export const isDecimalsValid = (value: string, decimals: number) => {
     const DECIMALS_RE = new RegExp(
         `^(0|0\\.([0-9]{0,${decimals}})?|[1-9][0-9]*\\.?([0-9]{0,${decimals}})?)$`,

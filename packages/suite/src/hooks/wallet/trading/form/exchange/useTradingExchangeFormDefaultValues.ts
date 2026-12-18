@@ -21,12 +21,12 @@ import {
     buildTradingFiatOption,
     getCryptoId,
     getSupportedFiatCurrencyWithFallback,
-    selectTradingCoins,
     useTradingAssets,
 } from '@suite-common/trading';
 import { DEFAULT_PAYMENT, DEFAULT_VALUES } from '@suite-common/wallet-constants';
 import { selectBaseCurrency, selectVisibleDeviceAccounts } from '@suite-common/wallet-core';
-import { type AccountKey, type FormState, type Output } from '@suite-common/wallet-types';
+import { type AccountKey, type FormState } from '@suite-common/wallet-types';
+import { type Output } from '@trezor/network-module-suite-common-types';
 
 import { resolveAddressAndToken } from '#src/utils/wallet/trading/tradingUtils';
 
@@ -35,6 +35,7 @@ import { useTradingDefaultSellAsset } from '../common/useTradingDefaultSellAsset
 export const useTradingExchangeFormDefaultValues = (
     accountKey: AccountKey | undefined,
     cryptoId: CryptoId | undefined,
+    receiveCryptoId: CryptoId | undefined,
 ) => {
     const baseCurrencyCode = useSelector(selectBaseCurrency);
 
@@ -49,7 +50,6 @@ export const useTradingExchangeFormDefaultValues = (
     const { address, token } = resolveAddressAndToken(account, defaultAsset?.contractAddress);
 
     const { createAssetOptionFromCryptoId } = useTradingAssets();
-    const coins = useSelector(selectTradingCoins);
     const hasDefaultReceiveAccount = useSelector(
         (state: Parameters<typeof selectVisibleDeviceAccounts>[0]) =>
             selectVisibleDeviceAccounts(state).some(
@@ -57,7 +57,13 @@ export const useTradingExchangeFormDefaultValues = (
             ),
     );
     const defaultReceiveAsset = useMemo(() => {
-        void coins;
+        if (receiveCryptoId !== undefined && receiveCryptoId !== defaultAsset?.id) {
+            const receiveAsset = createAssetOptionFromCryptoId(receiveCryptoId);
+
+            if (receiveAsset.id === receiveCryptoId) {
+                return receiveAsset;
+            }
+        }
 
         const defaultReceiveCryptoId = getCryptoId(TRADING_DEFAULT_CRYPTO_CURRENCY);
 
@@ -66,7 +72,12 @@ export const useTradingExchangeFormDefaultValues = (
         }
 
         return createAssetOptionFromCryptoId(defaultReceiveCryptoId);
-    }, [coins, createAssetOptionFromCryptoId, defaultAsset?.id, hasDefaultReceiveAccount]);
+    }, [
+        createAssetOptionFromCryptoId,
+        defaultAsset?.id,
+        hasDefaultReceiveAccount,
+        receiveCryptoId,
+    ]);
 
     const defaultPayment: Output = useMemo(
         () => ({

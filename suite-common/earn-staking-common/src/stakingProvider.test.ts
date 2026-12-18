@@ -40,6 +40,23 @@ describe('stakingProviderSchema', () => {
         expect(stakingProviderSchema.parse(provider)).toEqual(provider);
     });
 
+    it('accepts a provider without a name', () => {
+        const provider = {
+            id: stakingProviderIdSchema.parse('curated'),
+            status: 'curated',
+            identities: {},
+        };
+
+        expect(stakingProviderSchema.parse(provider)).toEqual(provider);
+    });
+
+    it('rejects an empty provider name', () => {
+        const result = stakingProviderSchema.safeParse({ ...mockStakingProvider(), name: '' });
+
+        expect(result.success).toBe(false);
+        expect(result.error?.issues[0]?.path).toEqual(['name']);
+    });
+
     it('rejects an active provider without a website', () => {
         const result = stakingProviderSchema.safeParse({ ...mockStakingProvider(), links: {} });
 

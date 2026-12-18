@@ -9,10 +9,11 @@ import {
 } from '@suite-common/wallet-core';
 import { type Account, type AccountKey, createAccountKey } from '@suite-common/wallet-types';
 import { isTrezorConnectBackendType, tryGetAccountIdentity } from '@suite-common/wallet-utils';
-import TrezorConnect from '@trezor/connect';
+import { TrezorBlockchain } from '@trezor/blockchain-core';
 import { asCoinSymbol } from '@trezor/connect-common';
 import { createThunk } from '@trezor/redux-utils';
 
+import { selectGraph } from '#src/selectors/wallet/graphSelectors';
 import {
     type AccountHistoryWithBalance,
     type GraphData,
@@ -46,7 +47,6 @@ const selectAccountGraphData = (state: GraphRootState, account: Account) =>
             d.account.descriptor === account.descriptor &&
             d.account.symbol === account.symbol,
     )?.data;
-const selectGraph = (state: GraphRootState) => state.wallet.graph;
 
 export const accountGraphSuccess = createAction<GraphData>(ACCOUNT_GRAPH_SUCCESS);
 export const accountGraphFail = createAction<Omit<GraphData, 'data'>>(ACCOUNT_GRAPH_FAIL);
@@ -89,7 +89,7 @@ const fetchAccountGraphDataThunk =
         // recomputed, regardless of how backend bucket boundaries align with the local timezone
         const lastCachedPoint = cachedData && cachedData.length > 2 ? cachedData.at(-1) : undefined;
 
-        const response = await TrezorConnect.blockchainGetAccountBalanceHistory({
+        const response = await TrezorBlockchain.getAccountBalanceHistory({
             coin: asCoinSymbol(account.symbol),
             identity: tryGetAccountIdentity(account),
             descriptor: account.descriptor,

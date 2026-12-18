@@ -8,7 +8,7 @@ import type {
     PrecomposedTransaction,
     PrecomposedTransactionError,
     PrecomposedTransactionFinal,
-} from '@suite-common/wallet-types';
+} from '@trezor/network-module-suite-common-types';
 
 const toPrecomposedTransaction = (
     level: StakingFeeLevel,

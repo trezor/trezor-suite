@@ -1,5 +1,4 @@
 import {
-    BLOCKCHAIN_EVENT,
     CORE_CALL,
     DEVICE_EVENT,
     RESPONSE_EVENT,
@@ -10,9 +9,10 @@ import {
     createErrorMessage,
 } from '@trezor/connect-common';
 import type {
-    CallMethodPayload,
+    CallMethodParams,
     ConnectSettings,
     CoreEventMessage,
+    CoreMethodKeys,
     CoreRequestMessage,
     MethodResponseMessage,
     TrezorConnectCore,
@@ -31,10 +31,9 @@ import { type Logger, noopLogger } from '@trezor/logger';
 import { type AbstractTransportParams, TRANSPORT, type Transport } from '@trezor/transport-common';
 import { cloneObject } from '@trezor/utils';
 
-import { updateProxy } from '../backend/BlockchainLink';
 import { initCoreState } from '../core';
 
-export abstract class CoreInModule implements TrezorConnectCore<ConnectSettings> {
+export abstract class CoreInModule implements TrezorConnectCore<ConnectSettings, CoreMethodKeys> {
     private readonly eventEmitter = new ConnectEmitter();
 
     public on: ConnectEmitter['on'] = this.eventEmitter.on.bind(this.eventEmitter);
@@ -111,11 +110,6 @@ export abstract class CoreInModule implements TrezorConnectCore<ConnectSettings>
                 this.eventEmitter.emit(type, payload);
                 break;
 
-            case BLOCKCHAIN_EVENT:
-                this.eventEmitter.emit(event, message);
-                this.eventEmitter.emit(type, payload);
-                break;
-
             case UI_EVENT:
                 this.eventEmitter.emit(event, message);
                 this.eventEmitter.emit(type, payload);
@@ -156,21 +150,8 @@ export abstract class CoreInModule implements TrezorConnectCore<ConnectSettings>
         await this.coreManager.getOrInit(this.settings, this.boundOnCoreEvent);
     }
 
-    // Default proxy handling delegates to the blockchain backends. Web overrides this to reject
-    // (proxy is unsupported in a browser); node, native and the platform-neutral local root all
-    // share this implementation.
-    protected async updateProxy(proxy: UpdateConnectSettings['proxy']) {
-        await updateProxy(proxy);
-    }
-
     public async updateConnectSettings(params: UpdateConnectSettings) {
-        const { proxy, transports: newTransports, enabledNetworks } = params;
-
-        try {
-            await this.updateProxy(proxy);
-        } catch (err) {
-            return Promise.resolve(createErrorMessage(err));
-        }
+        const { transports: newTransports, enabledNetworks } = params;
 
         // Mirror `call`: if init() is in progress but not yet complete, wait for it. Otherwise a
         // settings update issued during the init window hits the empty-Core window and
@@ -203,7 +184,7 @@ export abstract class CoreInModule implements TrezorConnectCore<ConnectSettings>
         return { success: true as const, payload: { message: 'success' } } as const;
     }
 
-    public async call(params: CallMethodPayload) {
+    public async call(params: CallMethodParams<CoreMethodKeys>) {
         try {
             if (!this.settings.manifest) {
                 throw ERRORS.TypedError('Init_ManifestMissing');
@@ -231,10 +212,17 @@ export abstract class CoreInModule implements TrezorConnectCore<ConnectSettings>
     }
 
     public uiResponse(response: UiResponseEvent) {
+        // A response can arrive after dispose(), e.g. a backend answer finishing during a page
+        // reload. The Core that requested it is gone, so there is nobody to receive it.
+        if (!this.coreManager.get()) return;
+
         this.handleCoreMessage(response);
     }
 
     public cancel(params?: CancelParams) {
+        // A screen can close while init() is still pending. There is no Core to receive cancel yet.
+        if (!this.coreManager.get()) return;
+
         this.handleCoreMessage(createCoreCallCancelMessage(params));
     }
 

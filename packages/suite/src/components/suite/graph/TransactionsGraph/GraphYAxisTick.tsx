@@ -2,10 +2,9 @@ import { useLayoutEffect, useRef } from 'react';
 
 import { useTheme } from 'styled-components';
 
+import { FormattedCryptoAmount } from '@suite/amount';
 import { useFormatters } from '@suite-common/formatters';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
-
-import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 interface CommonProps {
     setWidth: (n: number) => void;

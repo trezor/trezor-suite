@@ -1,5 +1,5 @@
-import { type NetworkSymbol, asNetworkSymbol } from '@suite-common/wallet-config';
 import { TestStream } from '@trezor/e2e-utils';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
 import { T3T1_FIRST_PAGE_KEY_LENGTH } from '../../support/common';
 import { expect, test } from '../../support/fixtures';

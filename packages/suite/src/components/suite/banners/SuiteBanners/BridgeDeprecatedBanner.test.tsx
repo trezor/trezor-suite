@@ -11,6 +11,7 @@ jest.mock('@suite/intl', () => ({
 jest.mock('@trezor/env-utils', () => ({
     ...jest.requireActual('@trezor/env-utils'),
     isWeb: jest.fn(() => false),
+    isMacOs: jest.fn(() => false),
 }));
 
 jest.mock('#src/hooks/suite/useLocalNetworkAccessPermission', () => ({

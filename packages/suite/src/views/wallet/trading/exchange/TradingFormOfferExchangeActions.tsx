@@ -5,6 +5,7 @@ import type { ExchangeTrade } from 'invity-api';
 
 import { Translation } from '@suite/intl';
 import { gotoThunk } from '@suite/router';
+import { useStartTradingFlow } from '@suite/trading';
 import {
     type TradingFormAccountRootState,
     type TradingRootState,
@@ -28,11 +29,14 @@ import { useTradingStellarActivation } from '#src/hooks/wallet/trading/useTradin
 import { getTradingFirstOutput } from '#src/utils/wallet/trading/tradingUtils';
 import { TradingFormApproval } from '#src/views/wallet/trading/common/TradingForm/TradingFormApproval';
 import { TradingFormOfferConfirmButton } from '#src/views/wallet/trading/common/TradingForm/TradingFormOffer/components/TradingFormOfferConfirmButton';
+import { TradingFormOfferFeeEstimateError } from '#src/views/wallet/trading/common/TradingForm/TradingFormOffer/components/TradingFormOfferFeeEstimateError';
+import { getTradingFormOfferAction } from '#src/views/wallet/trading/common/TradingForm/TradingFormOffer/getTradingFormOfferAction';
 import { useTradingFormOfferCommon } from '#src/views/wallet/trading/common/TradingForm/TradingFormOffer/hooks/useTradingFormOfferCommon';
 import { useReceiveAddressModalControls } from '#src/views/wallet/trading/common/TradingSelectedOffer/TradingReceiveAddress/useReceiveAddressModalControls';
 
 export const TradingFormOfferExchangeActions = () => {
     const { dispatch } = useServices(injectDispatch);
+    const startTradingFlow = useStartTradingFlow();
     const context = useTradingFormContext<'exchange'>();
     const {
         watch,
@@ -43,6 +47,8 @@ export const TradingFormOfferExchangeActions = () => {
         setIsLoadingQuote,
         confirmTrade,
         isComposing,
+        hasComposeFailed,
+        fetchFeesAndCompose,
         refreshQuotes,
         form: { state, helpers },
     } = context;
@@ -95,13 +101,14 @@ export const TradingFormOfferExchangeActions = () => {
         ? state.isFormLoading || isLoadingQuote || isQuoteOutdated
         : state.isFormLoading || isLoadingQuote;
 
-    const isButtonDisabled =
-        !account ||
-        isBaseButtonDisabled ||
-        amountTooHigh ||
-        isNetworkFeeMissing ||
-        isComposing ||
-        isLoading;
+    const isReadyExceptNetworkFee =
+        !!account && !isBaseButtonDisabled && !amountTooHigh && !isComposing && !isLoading;
+    const offerAction = getTradingFormOfferAction({
+        isReadyExceptNetworkFee,
+        isNetworkFeeMissing,
+        hasComposeFailed,
+    });
+    const isButtonDisabled = offerAction !== 'confirm';
 
     useEffect(() => {
         const initConfirmTrade = async () => {
@@ -134,6 +141,7 @@ export const TradingFormOfferExchangeActions = () => {
     ]);
 
     const selectQuote = (trade: ExchangeTrade) => {
+        startTradingFlow();
         dispatch(tradingExchangeActions.saveFormValues(getValues()));
         dispatch(
             selectExchangeQuoteThunk({
@@ -146,6 +154,7 @@ export const TradingFormOfferExchangeActions = () => {
     };
 
     const startApprovalFlow = (trade: ExchangeTrade) => {
+        startTradingFlow();
         dispatch(tradingExchangeActions.saveFormValues(getValues()));
         dispatch(
             tradingExchangeActions.startApprovalFlow(getApprovalFlowSteps(trade, chainAllowance)),
@@ -154,6 +163,7 @@ export const TradingFormOfferExchangeActions = () => {
     };
 
     const onManageApproval = () => {
+        startTradingFlow();
         dispatch(tradingExchangeActions.saveFormValues(getValues()));
         dispatch(
             gotoThunk({ routeName: 'wallet-trading-exchange-allowance', preserveParams: true }),
@@ -179,7 +189,20 @@ export const TradingFormOfferExchangeActions = () => {
         modalControls.open('accountModal');
     };
 
+    const onRetryFeeEstimate = () => {
+        fetchFeesAndCompose();
+    };
+
+    const feeEstimateError =
+        offerAction === 'fee-estimate-error' ? (
+            <TradingFormOfferFeeEstimateError onRetry={onRetryFeeEstimate} />
+        ) : null;
+
     const renderActionButton = () => {
+        if (feeEstimateError) {
+            return feeEstimateError;
+        }
+
         if (!isReceiveAddressSelected && quote) {
             return isButtonDisabled ? null : (
                 <Button

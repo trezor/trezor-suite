@@ -1,10 +1,10 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { explorerInitialState } from '@suite-common/wallet-core';
 import { mockAccountKey } from '@suite-common/wallet-types/mocks';
 import { type NativeAnalyticsDep } from '@suite-native/analytics';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
 import { act, renderHookWithStoreProvider } from '@suite-native/test-utils-store';
 import { mockTransaction } from '@suite-native/tokens';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { useYieldPendingTransactionDetails } from './useYieldPendingTransactionDetails';
 
@@ -61,28 +61,6 @@ describe('useYieldPendingTransactionDetails', () => {
             payload: { element: 'pending-tx-open', value: 'deposit', networkSymbol, vaultId },
         });
     });
-
-    it.each(['approve', 'revoke', 'withdraw', 'redeem', 'claim', 'wrap', 'unwrap'] as const)(
-        'preserves the pending transaction type %s without inventing a vault context',
-        async transactionType => {
-            const { result, analytics } = await renderDetails({
-                transactionType,
-                vaultId: undefined,
-            });
-
-            await act(() => result.current.openInBlockchain());
-
-            expect(analytics.report).toHaveBeenCalledWith({
-                type: 'yield/interaction',
-                payload: {
-                    element: 'pending-tx-open',
-                    value: transactionType,
-                    networkSymbol,
-                    vaultId: undefined,
-                },
-            });
-        },
-    );
 
     it('does not report an unavailable explorer', async () => {
         const { result, analytics } = await renderDetails({ txid: null });

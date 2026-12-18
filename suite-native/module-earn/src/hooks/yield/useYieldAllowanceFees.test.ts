@@ -2,7 +2,7 @@ import { type ThunkDispatch, type UnknownAction, combineReducers } from '@reduxj
 
 import { formDraftActions, formDraftReducer } from '@suite-common/wallet-core';
 import { mockResolvedYieldFlowData } from '@suite-common/wallet-core/mocks';
-import { type FeesState, type FormState, type PrecomposedLevels } from '@suite-common/wallet-types';
+import { type FeesState, type FormState } from '@suite-common/wallet-types';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
 import {
     act,
@@ -11,6 +11,7 @@ import {
     renderHookWithStoreProvider,
 } from '@suite-native/test-utils-store';
 import { prepareSendFormReducer } from '@suite-native/transaction-management';
+import { type PrecomposedLevels } from '@trezor/network-module-suite-common-types';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 import { createDeferred } from '@trezor/utils';
 

@@ -1,5 +1,3 @@
-import { type JSX } from 'react';
-
 import { ListItemSkeleton, VStack } from '@suite-native/atoms';
 
 import { TransactionsEmptyState } from './TransactionsEmptyState';
@@ -8,14 +6,12 @@ type TransactionListEmptyStateProps = {
     isLoading: boolean;
     isDeferred: boolean;
     isRecentWindowEmpty: boolean;
-    renderEmptyComponent?: (state: { isRecentWindowEmpty: boolean }) => JSX.Element;
 };
 
 export const TransactionListEmptyState = ({
     isLoading,
     isDeferred,
     isRecentWindowEmpty,
-    renderEmptyComponent,
 }: TransactionListEmptyStateProps) => {
     if (isLoading) {
         return (
@@ -31,9 +27,5 @@ export const TransactionListEmptyState = ({
         return null;
     }
 
-    return (
-        renderEmptyComponent?.({ isRecentWindowEmpty }) ?? (
-            <TransactionsEmptyState isRecentWindowEmpty={isRecentWindowEmpty} />
-        )
-    );
+    return <TransactionsEmptyState isRecentWindowEmpty={isRecentWindowEmpty} />;
 };

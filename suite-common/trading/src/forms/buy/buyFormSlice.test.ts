@@ -1,0 +1,164 @@
+import { type CryptoId } from 'invity-api';
+
+import { type AccountKey } from '@suite-common/wallet-types';
+
+import { buyFormActions as actions, buyFormReducer as reduce } from './buyFormSlice';
+import { tradingBuyActions } from '../../reducers/buyReducer';
+
+const accountKey = 'test-account' as AccountKey;
+
+it('replaces the external address and extra field when selecting a Suite account', () => {
+    const external = { address: 'external', extraField: '123' };
+    const state = reduce(undefined, actions.externalReceiveAddressChanged(external));
+    expect(state.receive).toEqual({ type: 'external', ...external });
+    expect(reduce(state, actions.receiveAccountChanged({ accountKey })).receive).toEqual({
+        type: 'account',
+        accountKey,
+    });
+});
+
+it('keeps the address after an amount edit but clears it on an asset switch', () => {
+    const destination = { accountKey, address: 'selected' };
+    const selected = reduce(undefined, actions.receiveAccountAddressChanged(destination));
+    const amount = { amount: '2', amountInput: 'crypto' } as const;
+    const edited = reduce(selected, actions.amountChanged(amount));
+    expect(edited).toMatchObject({ ...amount, receive: { type: 'account', ...destination } });
+
+    const switched = reduce(
+        edited,
+        actions.assetChanged({ cryptoId: 'bitcoin' as CryptoId, cryptoDecimals: 8 }),
+    );
+    expect(switched).toMatchObject({ cryptoId: 'bitcoin', receive: undefined });
+});
+
+it('rounds the crypto amount down to the decimals of the new asset', () => {
+    const amount = reduce(
+        undefined,
+        actions.amountChanged({ amount: '1.123456789', amountInput: 'crypto' }),
+    );
+    expect(
+        reduce(
+            amount,
+            actions.assetChanged({ cryptoId: 'cardano' as CryptoId, cryptoDecimals: 6 }),
+        ),
+    ).toMatchObject({ amount: '1.123456', amountInput: 'crypto' });
+});
+
+it.each(['fiat', 'base-currency'] as const)(
+    'keeps the %s amount when the asset changes',
+    amountInput => {
+        const amount = reduce(undefined, actions.amountChanged({ amount: '1.123', amountInput }));
+        expect(
+            reduce(
+                amount,
+                actions.assetChanged({ cryptoId: 'cardano' as CryptoId, cryptoDecimals: 6 }),
+            ).amount,
+        ).toBe('1.123');
+    },
+);
+
+it('converts a units amount to whole sats when the asset changes to bitcoin', () => {
+    const units = reduce(
+        undefined,
+        actions.amountChanged({ amount: '0.001500009', amountInput: 'crypto' }),
+    );
+    expect(
+        reduce(
+            units,
+            actions.assetChanged({
+                cryptoId: 'bitcoin' as CryptoId,
+                cryptoDecimals: 0,
+                amountUnitChange: { isAmountInSats: true, networkDecimals: 8 },
+            }),
+        ).amount,
+    ).toBe('150000');
+});
+
+it.each([
+    { isAmountInSats: true, amount: '0.0015', converted: '150000' },
+    { isAmountInSats: false, amount: '150000', converted: '0.0015' },
+])(
+    'converts the crypto amount $amount when the bitcoin unit changes',
+    ({ isAmountInSats, amount, converted }) => {
+        const typed = reduce(undefined, actions.amountChanged({ amount, amountInput: 'crypto' }));
+        expect(
+            reduce(typed, actions.cryptoAmountUnitChanged({ isAmountInSats, networkDecimals: 8 }))
+                .amount,
+        ).toBe(converted);
+    },
+);
+
+it.each(['fiat', 'base-currency'] as const)(
+    'keeps the %s amount when the bitcoin unit changes',
+    amountInput => {
+        const typed = reduce(undefined, actions.amountChanged({ amount: '100', amountInput }));
+        expect(
+            reduce(
+                typed,
+                actions.cryptoAmountUnitChanged({ isAmountInSats: true, networkDecimals: 8 }),
+            ).amount,
+        ).toBe('100');
+    },
+);
+
+it('keeps an empty crypto amount when the asset changes', () => {
+    const amount = reduce(undefined, actions.amountChanged({ amount: '', amountInput: 'crypto' }));
+    expect(
+        reduce(amount, actions.assetChanged({ cryptoId: 'cardano' as CryptoId, cryptoDecimals: 6 }))
+            .amount,
+    ).toBe('');
+});
+
+it('clears the pending quote request when the form closes', () => {
+    const opened = reduce(undefined, actions.opened());
+    const fetching = reduce(opened, actions.quotesFetchStarted());
+    expect(fetching).toMatchObject({ isOpen: true, isFetchingQuotes: true });
+    expect(reduce(fetching, actions.closed())).toMatchObject({
+        isOpen: false,
+        isFetchingQuotes: false,
+    });
+});
+
+it.each([
+    { name: 'the quotes and params are cleared', action: tradingBuyActions.clearQuotesAndParams() },
+    {
+        name: 'the buy trading account is unset',
+        action: tradingBuyActions.setTradingAccountKey(undefined),
+    },
+])('resets the form when $name', ({ action }) => {
+    const filled = [
+        actions.opened(),
+        actions.amountChanged({ amount: '100', amountInput: 'crypto' }),
+        actions.assetChanged({ cryptoId: 'ethereum' as CryptoId, cryptoDecimals: 18 }),
+        actions.fiatCurrencyChanged({ fiatCurrency: 'czk' }),
+        actions.countrySubdivisionChanged({ country: 'US', countrySubdivision: 'CA' }),
+        actions.externalReceiveAddressChanged({ address: 'external', extraField: '123' }),
+        actions.providerChanged({ provider: 'provider' }),
+    ].reduce(reduce, undefined);
+
+    expect(reduce(filled, action)).toEqual(reduce(undefined, actions.opened()));
+});
+
+it('keeps the form when the buy trading account is set', () => {
+    const typed = reduce(undefined, actions.amountChanged({ amount: '100', amountInput: 'fiat' }));
+
+    expect(reduce(typed, tradingBuyActions.setTradingAccountKey(accountKey))).toBe(typed);
+});
+
+it('clears the subdivision when the country changes', () => {
+    const subdivision = { country: 'US', countrySubdivision: 'CA' } as const;
+    const selected = reduce(undefined, actions.countrySubdivisionChanged(subdivision));
+    expect(selected).toMatchObject(subdivision);
+    expect(reduce(selected, actions.countryChanged({ country: 'CZ' }))).toMatchObject({
+        country: 'CZ',
+        countrySubdivision: undefined,
+    });
+});
+
+it('clears the selected provider when the payment method changes', () => {
+    const selected = reduce(undefined, actions.providerChanged({ provider: 'banxa' }));
+    expect(selected.provider).toBe('banxa');
+    expect(
+        reduce(selected, actions.paymentMethodChanged({ paymentMethod: 'applePay' })),
+    ).toMatchObject({ paymentMethod: 'applePay', provider: undefined });
+});

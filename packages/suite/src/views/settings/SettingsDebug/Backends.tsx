@@ -2,11 +2,19 @@ import styled from 'styled-components';
 
 import { Translation } from '@suite/intl';
 import { openModal } from '@suite/modal';
-import { type NetworkSymbol, getNetwork } from '@suite-common/wallet-config';
-import { selectEnabledNetworks, selectNetworkBlockchainInfo } from '@suite-common/wallet-core';
+import { getNetwork } from '@suite-common/wallet-config';
+import {
+    selectBlockchainError,
+    selectBlockchainIdentityConnections,
+    selectBlockchainReconnectionTime,
+    selectBlockchainUrlBySymbol,
+    selectEnabledNetworks,
+    selectNetworkBlockchainInfo,
+} from '@suite-common/wallet-core';
 import { type ConnectionStatus } from '@suite-common/wallet-types';
 import { Button } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { SectionItem, TokenIcon } from '@trezor/product-components';
 import { injectDispatch } from '@trezor/redux-utils';
 import { typography } from '@trezor/theme';
@@ -121,9 +129,13 @@ const BackendItem = ({
 };
 
 const CoinItem = ({ symbol }: CoinItemProps) => {
-    const { url, error, connected, reconnectionTime, identityConnections } = useSelector(state =>
-        selectNetworkBlockchainInfo(state, symbol),
+    const { connected } = useSelector(state => selectNetworkBlockchainInfo(state, symbol));
+    const error = useSelector(state => selectBlockchainError(state, symbol));
+    const reconnectionTime = useSelector(state => selectBlockchainReconnectionTime(state, symbol));
+    const identityConnections = useSelector(state =>
+        selectBlockchainIdentityConnections(state, symbol),
     );
+    const url = useSelector(state => selectBlockchainUrlBySymbol(state, symbol));
 
     const { dispatch } = useServices(injectDispatch);
 
@@ -173,6 +185,15 @@ const CoinItem = ({ symbol }: CoinItemProps) => {
 
 export const Backends = () => {
     const enabledNetworks = useSelector(selectEnabledNetworks);
+
+    if (enabledNetworks.length === 0) {
+        return (
+            <SectionItem
+                title="No networks enabled"
+                description="Enable a network in Settings > Networks to see its backend connections here."
+            />
+        );
+    }
 
     return enabledNetworks.map(symbol => <CoinItem key={symbol} symbol={symbol} />);
 };

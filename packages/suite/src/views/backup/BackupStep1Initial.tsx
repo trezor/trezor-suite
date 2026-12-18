@@ -4,8 +4,8 @@ import {
     type ConfirmKey,
     backupDeviceThunk,
 } from '@suite/backup';
+import { selectIsDeviceLocked } from '@suite/device';
 import { Translation } from '@suite/intl';
-import { selectIsDeviceLocked } from '@suite/locks';
 import { selectSelectedDevice } from '@suite-common/device';
 import { Badge, Column, Modal, Paragraph } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';

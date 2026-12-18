@@ -1,12 +1,31 @@
 import type { FormState as ReactHookFormState, UseFormReturn } from 'react-hook-form';
 
-import {
-    type AmountLimitsString,
-    type BaseStakeContextValues,
-    type Rate,
-    type StakeFormState,
-    type StakingLimits,
+import type { AmountLimitProps } from '@suite/amount';
+import type {
+    Account,
+    FeeInfo,
+    Rate,
+    StakeFormState,
+    StakingLimits,
 } from '@suite-common/wallet-types';
+import type { BaseCurrencyCode } from '@trezor/blockchain-link-types';
+import type { FeeLevel } from '@trezor/connect';
+import type { Network, PrecomposedLevels } from '@trezor/network-module-suite-common-types';
+
+export interface BaseStakeContextValues {
+    account: Account;
+    network: Network;
+    baseCurrencyCode: BaseCurrencyCode;
+    composedLevels?: PrecomposedLevels;
+    hasComposeError: boolean;
+    retryCompose: () => Promise<void>;
+    isComposing: boolean;
+    clearForm: () => void;
+    signTx: () => Promise<void>;
+    selectedFee: FeeLevel['label'];
+    feeInfo: FeeInfo;
+    changeFeeLevel: (level: FeeLevel['label']) => void;
+}
 
 export type StakeContextValues = UseFormReturn<StakeFormState> &
     BaseStakeContextValues & {
@@ -14,7 +33,7 @@ export type StakeContextValues = UseFormReturn<StakeFormState> &
         formState: ReactHookFormState<StakeFormState>;
         removeDraft: (key: string) => void;
         isDraft: boolean;
-        amountLimits?: AmountLimitsString;
+        amountLimits?: AmountLimitProps;
         isAmountForWithdrawalWarningShown: boolean;
         isLessAmountForWithdrawalWarningShown: boolean;
         showAdviceBanner: boolean;

@@ -1,8 +1,9 @@
 import { type ReactNode } from 'react';
 import { type AccessibilityRole } from 'react-native';
 
-import { type NetworkSymbol, getNetwork } from '@suite-common/wallet-config';
+import { getNetwork } from '@suite-common/wallet-config';
 import { Box, Card, PressableOpacity } from '@suite-native/atoms';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
 import { MainnetNetworkListItemContent } from './MainnetNetworkListItemContent';

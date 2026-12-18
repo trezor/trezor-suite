@@ -1,14 +1,10 @@
 import { selectFullSelectedAccount } from '@suite/account';
+import { FormattedCryptoAmount } from '@suite/amount';
 import { useDevice } from '@suite/device';
 import { ReceiveContent } from '@suite/receive';
 import { selectSelectedDevice } from '@suite-common/device';
 import { Column } from '@trezor/components';
-import {
-    ConfirmEvmExplanationModal,
-    FormattedCryptoAmount,
-    WalletLayout,
-    useSelector,
-} from '@trezor/suite';
+import { ConfirmEvmExplanationModal, WalletLayout, useSelector } from '@trezor/suite';
 
 export const ReceivePage = () => {
     const selectedAccount = useSelector(selectFullSelectedAccount);

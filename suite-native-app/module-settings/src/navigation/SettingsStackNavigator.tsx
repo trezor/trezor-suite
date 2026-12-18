@@ -19,6 +19,7 @@ import { SettingsPrivacyScreen } from '../screens/SettingsPrivacyScreen';
 import { SettingsSecurityScreen } from '../screens/SettingsSecurityScreen';
 import { SettingsSuiteSyncScreen } from '../screens/SettingsSuiteSyncScreen';
 import { SettingsSupportScreen } from '../screens/SettingsSupportScreen';
+import { SettingsTradingScreen } from '../screens/SettingsTradingScreen';
 import { TurnOffDeviceAuthenticityCheckScreen } from '../screens/TurnOffDeviceAuthenticityCheckScreen';
 import { TurnOffFirmwareAuthenticityCheckScreen } from '../screens/TurnOffFirmwareAuthenticityCheckScreen';
 
@@ -93,6 +94,10 @@ export const SettingsStackNavigator = () => (
             options={{ title: SettingsStackRoutes.SettingsTradingLocation }}
             name={SettingsStackRoutes.SettingsTradingLocation}
             component={SettingsTradingLocationScreen}
+        />
+        <SettingsStack.Screen
+            name={SettingsStackRoutes.SettingsTrading}
+            component={SettingsTradingScreen}
         />
     </SettingsStack.Navigator>
 );

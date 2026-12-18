@@ -65,8 +65,6 @@ export const PortfolioAssetsFeedback = () => {
     return (
         <CollapsibleBox
             isCollapsed={isClosed && !isSubmitted}
-            paddingHorizontal="sp16"
-            paddingTop="sp12"
             testID="@home/portfolio-assets/feedback"
         >
             <FeedbackCard

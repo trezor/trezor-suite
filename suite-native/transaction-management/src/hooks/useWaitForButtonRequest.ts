@@ -1,12 +1,17 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 
-import { type DeviceRootState, selectDeviceButtonRequestsCodes } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceButtonRequestsCodes,
+    selectDevicePath,
+} from '@suite-common/device';
 
 export const useWaitForButtonRequest = (onButtonRequest: () => void) => {
     const [waitingForButtonRequests, setWaitingForButtonRequests] = useState(false);
     const buttonRequestCount = useSelector(
-        (state: DeviceRootState) => selectDeviceButtonRequestsCodes(state).length,
+        (state: DeviceRootState) =>
+            selectDeviceButtonRequestsCodes(state, selectDevicePath(state)).length,
     );
 
     useEffect(() => {

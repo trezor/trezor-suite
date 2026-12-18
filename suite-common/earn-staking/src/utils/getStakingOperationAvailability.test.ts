@@ -48,9 +48,26 @@ describe('getStakingOperationAvailability', () => {
         ).toBe('unavailable');
     });
 
-    it('is unavailable without a position', () => {
+    it('offers a first stake without a position, by access alone', () => {
         expect(
             getStakingOperationAvailability({ position: null, access: manage, operation: 'stake' }),
+        ).toBe('available');
+        expect(
+            getStakingOperationAvailability({
+                position: null,
+                access: readOnly,
+                operation: 'stake',
+            }),
+        ).toBe('unavailable');
+    });
+
+    it('offers nothing but a stake without a position', () => {
+        expect(
+            getStakingOperationAvailability({
+                position: null,
+                access: manage,
+                operation: 'unstake',
+            }),
         ).toBe('unavailable');
     });
 });

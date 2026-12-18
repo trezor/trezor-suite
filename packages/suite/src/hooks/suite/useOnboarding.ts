@@ -10,7 +10,10 @@ import { injectDispatch } from '@trezor/redux-utils';
 
 import * as onboardingActions from '#src/actions/onboarding/onboardingActions';
 import { type GoToSuiteOptions } from '#src/actions/onboarding/onboardingActions';
-import { selectOnboarding } from '#src/selectors/onboarding/onboardingSelectors';
+import {
+    selectOnboarding,
+    selectOnboardingActiveStepId,
+} from '#src/selectors/onboarding/onboardingSelectors';
 import { type AnyPath, type AnyStepId, type BackupMedium } from '#src/types/onboarding';
 
 import { parseStepId } from '../../utils/onboarding/steps';
@@ -25,13 +28,9 @@ export const useOnboarding = () => {
 
     const actions = useMemo(
         () => ({
-            goToStep: (stepId: AnyStepId) => dispatch(onboardingActions.goToStep(stepId)),
             goToNextStep: (stepId?: AnyStepId) =>
                 dispatch(onboardingActions.goToNextStepThunk(stepId)),
             goToPreviousStep: () => dispatch(onboardingActions.goToPreviousStepThunk()),
-            resetOnboarding: () => dispatch(onboardingActions.resetOnboarding()),
-            enableOnboardingReducer: (enabled: boolean) =>
-                dispatch(onboardingActions.enableOnboardingReducer(enabled)),
             rerun: () => dispatch(onboardingActions.rerunRecoveryThunk()),
             updateAnalytics: (payload: Partial<OnboardingAnalytics>) =>
                 dispatch(onboardingActions.updateAnalytics(payload)),
@@ -48,14 +47,19 @@ export const useOnboarding = () => {
         [dispatch],
     );
 
-    const { activeStepId } = onboarding;
+    const activeStepId = useSelector(selectOnboardingActiveStepId);
     const { activeStep, activeStepCategory } = useMemo(
         () => parseStepId(activeStepId),
         [activeStepId],
     );
 
     return {
-        ...onboarding,
+        isActive: onboarding.isActive,
+        prevDeviceId: onboarding.prevDeviceId,
+        activeStepId,
+        backupType: onboarding.backupType,
+        backupMedium: onboarding.backupMedium,
+        securityStepStatus: onboarding.securityStepStatus,
         ...actions,
         activeStep,
         activeStepCategory,

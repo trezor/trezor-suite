@@ -1,8 +1,8 @@
 import { AddressFormatter } from '@suite-common/formatters';
 import { getCryptoId } from '@suite-common/trading';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
-import { getErc20ApproveSpender } from '@suite-common/wallet-utils';
 import { TestStream } from '@trezor/e2e-utils';
+import { getErc20ApproveSpender } from '@trezor/network-ethereum-suite-common';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { expect, test } from '../../support/fixtures';
 import { getAddressProviderName } from '../../support/helpers/ethereumDefinitions';
@@ -22,7 +22,7 @@ const approvalFees = {
 test.describe('Trading - DEX swap approval (LI.FI)', { tag: ['@T3T1', '@T3W1'] }, () => {
     test.use({
         deviceSetup: {
-            mnemonic: 'mnemonic_academic',
+            mnemonic: 'mnemonic_secret',
             passphrase_protection: true,
         },
     });
@@ -37,7 +37,7 @@ test.describe('Trading - DEX swap approval (LI.FI)', { tag: ['@T3T1', '@T3W1'] }
                 enableNetworks: [{ symbol: ethSymbol, backend: ethBackend }],
             });
             await dashboardPage.deviceSwitchingOpenButton.click();
-            await dashboardPage.addHiddenWallet(process.env.PASSPHRASE!);
+            await dashboardPage.addHiddenWallet(process.env.E2E_TEST_PASSPHRASE!);
             await walletPage.openSwapTrading({ symbol: ethSymbol, atIndex: 2 });
         },
     );

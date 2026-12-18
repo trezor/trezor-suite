@@ -25,7 +25,7 @@ export const CardListItem = ({
         as="div"
         borderRadius={0}
         padding={paddingMap[paddingType]}
-        backgroundColorOnInteraction={onClick ? 'elementFillElevatedHovered' : undefined}
+        backgroundColorOnHover={onClick ? 'elementFillElevatedHovered' : undefined}
         onClick={onClick}
         isDisabled={!onClick}
         {...rest}

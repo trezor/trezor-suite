@@ -27,14 +27,6 @@ jest.mock('@suite-common/device', () => ({
     selectIsPortfolioTrackerDevice: () => mockIsPortfolioTrackerDevice,
 }));
 
-jest.mock('../../hooks/sell/useSellData', () => ({
-    useSellData: () => ({
-        isLoading: false,
-        lastLoadedTimestamp: 1,
-        isFullyLoaded: true,
-    }),
-}));
-
 jest.mock('../concierge/ConciergeAlert', () => ({
     ConciergeAlert: () => null,
 }));

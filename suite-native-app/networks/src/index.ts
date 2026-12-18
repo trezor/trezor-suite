@@ -1,5 +1,5 @@
 export {
-    type SuiteNativeNetworkModuleRepository,
-    type SuiteNativeNetworkModuleRepositoryDeps,
-    createSuiteNativeNetworkModuleRepository,
-} from './SuiteNativeNetworkModuleRepository';
+    type SuiteNativeNetworksCompositionRoot,
+    type SuiteNativeNetworksCompositionRootDeps,
+    createSuiteNativeNetworksCompositionRoot,
+} from './createSuiteNativeNetworksCompositionRoot';

@@ -2,8 +2,9 @@ import { getUnixTime, subWeeks } from 'date-fns';
 
 import { getFiatRatesForTimestamps } from '@suite-common/fiat-services';
 import { type TokenAddress } from '@suite-common/tokens';
-import { type BackendType, type NetworkSymbol } from '@suite-common/wallet-config';
+import { type BackendType } from '@suite-common/wallet-config';
 import { type WalletSettings } from '@suite-common/wallet-types';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 type FetchLastWeekAssetPriceParams = {
     networkSymbol: NetworkSymbol;

@@ -4,11 +4,17 @@ import { commonQueryKeys, skipToken, useQuery } from '@suite-common/react-query'
 export type StakingProductInfoResult = {
     productInfo: StakingProductInfo | null;
     isPending: boolean;
+    /** The last fetch failed; `productInfo` keeps what an earlier one cached. */
+    isError: boolean;
 };
 
 type StakingProductInfoQueryKey = ReturnType<typeof commonQueryKeys.stakingProductInfo>;
 
-const NO_PRODUCT_INFO: StakingProductInfoResult = { productInfo: null, isPending: false };
+const NO_PRODUCT_INFO: StakingProductInfoResult = {
+    productInfo: null,
+    isPending: false,
+    isError: false,
+};
 
 // A row without a product still calls the hook; it then watches a key no product has and never pends.
 const NO_PRODUCT_KEY = 'none';
@@ -18,7 +24,7 @@ const NO_PRODUCT_KEY = 'none';
 export const useStakingProductInfo = (
     productId: StakingProductId | null,
 ): StakingProductInfoResult => {
-    const { data, isPending } = useQuery<
+    const { data, isPending, isError } = useQuery<
         StakingProductInfo,
         Error,
         StakingProductInfo,
@@ -33,5 +39,5 @@ export const useStakingProductInfo = (
         return NO_PRODUCT_INFO;
     }
 
-    return { productInfo: data ?? null, isPending };
+    return { productInfo: data ?? null, isPending, isError };
 };

@@ -2,7 +2,7 @@
 
 ## Description
 
-<!--- Describe your changes in detail -->
+<!--- What was wrong or missing and why, then what the change does. A few sentences. No file lists, validation checklists or extra headings. -->
 
 ## Notes for QA
 

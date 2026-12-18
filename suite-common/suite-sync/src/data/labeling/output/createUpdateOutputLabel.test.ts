@@ -1,8 +1,9 @@
 import { type UpdateOutputLabelParams } from '@suite-common/suite-sync-types';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
-import { asAccountDescriptor, asTxTargetId } from '@suite-common/wallet-types';
+import { asTxTargetId } from '@suite-common/wallet-types';
 import type { StaticSessionId } from '@trezor/connect';
 import { createMockDeps, mock } from '@trezor/dependency-injection';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { err, ok } from '@trezor/type-utils';
 
 import { type UpdateOutputLabelDeps, createUpdateOutputLabel } from './createUpdateOutputLabel';

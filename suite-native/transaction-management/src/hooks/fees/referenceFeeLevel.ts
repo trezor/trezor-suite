@@ -3,7 +3,7 @@ import { D } from '@mobily/ts-belt';
 import {
     type GeneralPrecomposedLevels,
     isFinalPrecomposedTransaction,
-} from '@suite-common/wallet-types';
+} from '@trezor/network-module-suite-common-types';
 
 // Custom gas is user input, so it cannot establish the minimum gas required by a transaction.
 export const getReferenceFeeLevel = (feeLevels: GeneralPrecomposedLevels) =>

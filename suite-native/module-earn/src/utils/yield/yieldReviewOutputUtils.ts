@@ -8,22 +8,22 @@ import {
     type YieldActionReviewState,
     type YieldFlowDisplayToken,
     type YieldFlowResolvedData,
-    type YieldWithdrawFlowType,
+    type YieldWithdrawOperation,
 } from '@suite-common/wallet-core';
 import {
     type Account,
     type AllowanceTransactionType,
-    type EvmTransactionPurpose,
     type FormState,
-    type PrecomposedTransactionFinal,
     type TransactionReviewOutput,
     type TransactionReviewOutputState,
     type YieldClaimReward,
 } from '@suite-common/wallet-types';
+import { constructTransactionReviewOutputs } from '@suite-common/wallet-utils';
 import {
-    constructTransactionReviewOutputs,
+    type EvmTransactionPurpose,
     getEvmTransactionTextSignature,
-} from '@suite-common/wallet-utils';
+} from '@trezor/network-ethereum-suite-common';
+import { type PrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 import { exhaustive } from '@trezor/type-utils';
 
 import { buildYieldClaimRewards } from './yieldClaimReviewUtils';
@@ -33,7 +33,7 @@ type YieldActionReview = Extract<
     { type: 'deposit' | 'withdraw' | 'redeem' }
 >;
 type YieldDepositReview = YieldActionReview & { type: 'deposit' };
-type YieldWithdrawScreenReview = YieldActionReview & { type: YieldWithdrawFlowType };
+type YieldWithdrawScreenReview = YieldActionReview & { type: YieldWithdrawOperation };
 type YieldClaimReview = Extract<YieldActionReviewState, { type: 'claim' }>;
 
 export type YieldReviewEvmTransactionPurpose = Extract<

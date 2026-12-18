@@ -27,9 +27,7 @@ export const createWebApp =
     async container => {
         logXssWarning();
 
-        if (!window.Playwright) {
-            initSentry();
-        }
+        initSentry();
 
         // render simple loader with theme provider without redux, wait for indexedDB
         const root = createRoot(container);

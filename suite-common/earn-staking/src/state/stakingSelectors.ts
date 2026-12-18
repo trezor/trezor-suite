@@ -4,6 +4,8 @@ import {
     type StakingPositionBalances,
     type StakingProductDescriptor,
     type StakingProductId,
+    type StakingProvider,
+    type StakingProviderId,
     getStakingPositionAmountOutsideBalance,
     stakingAmountSchema,
 } from '@suite-common/earn-staking-common';
@@ -43,6 +45,11 @@ export const selectStakingProductDescriptor = (
     state: StakingRootState,
     productId: StakingProductId,
 ): StakingProductDescriptor | null => selectStakingState(state).products[productId] ?? null;
+
+export const selectStakingProvider = (
+    state: StakingRootState,
+    providerId: StakingProviderId,
+): StakingProvider | null => selectStakingState(state).providers[providerId] ?? null;
 
 export const selectIsStakingSupportedSymbol = (
     state: StakingRootState,

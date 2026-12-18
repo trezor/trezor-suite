@@ -1,11 +1,7 @@
 import { type PayloadAction, createSlice } from '@reduxjs/toolkit';
 
-import {
-    type AccountKey,
-    type FormState,
-    type PrecomposedTransactionFinal,
-    type TronResourceType,
-} from '@suite-common/wallet-types';
+import { type AccountKey, type FormState, type TronResourceType } from '@suite-common/wallet-types';
+import { type PrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 
 import {
     TRON_FLOWS,

@@ -11,9 +11,17 @@ export type CurrentStepCardProps = PropsWithChildren<{
 
 export const CurrentStepCard = ({ stepNumber, stepCount, children }: CurrentStepCardProps) => (
     <Card noPadding testID="@step-cards/current">
-        <Box padding="sp16" paddingBottom="sp8">
-            <StepCardStepper stepNumber={stepNumber} stepCount={stepCount} color="contentBrand" />
-        </Box>
+        {stepCount > 1 ? (
+            <Box padding="sp16" paddingBottom="sp8">
+                <StepCardStepper
+                    stepNumber={stepNumber}
+                    stepCount={stepCount}
+                    color="contentBrand"
+                />
+            </Box>
+        ) : (
+            <Box paddingTop="sp16" />
+        )}
         {children}
     </Card>
 );

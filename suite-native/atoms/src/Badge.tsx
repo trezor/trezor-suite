@@ -1,7 +1,8 @@
 import { type ReactElement, type ReactNode } from 'react';
 
-import { type NetworkSymbol, isNetworkSymbol } from '@suite-common/wallet-config';
+import { isNetworkSymbol } from '@suite-common/wallet-config';
 import { Icon, type IconName, type IconSize, TokenIcon, icons } from '@suite-native/icons';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 import { type Color } from '@trezor/theme';
 

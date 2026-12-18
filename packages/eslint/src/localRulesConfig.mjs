@@ -12,6 +12,7 @@ const publishableTrezorPackages = [
     '@trezor/blockchain-link',
     '@trezor/blockchain-link-types',
     '@trezor/blockchain-link-utils',
+    '@trezor/network-bitcoin',
     '@trezor/network-cardano',
     '@trezor/network-ethereum',
     '@trezor/network-ripple',
@@ -103,6 +104,14 @@ export const localRulesConfig = [
                 },
             ],
             'local-rules/analytics-event-name': 'error',
+        },
+    },
+    {
+        files: [allRoots.suite, allRoots.suiteCommon, allRoots.suiteNative].map(
+            root => `${root}/analytics/src/events/**/*.ts`,
+        ),
+        rules: {
+            'local-rules/analytics-event-status': 'error',
         },
     },
     {

@@ -15,6 +15,9 @@
         { "path": "../../suite-common/mev" },
         { "path": "../../suite-common/networks" },
         {
+            "path": "../../suite-common/react-query"
+        },
+        {
             "path": "../../suite-common/suite-sync"
         },
         {
@@ -94,6 +97,9 @@
         },
         { "path": "../../suite-native/regions" },
         { "path": "../../suite-native/settings" },
+        {
+            "path": "../../suite-native/step-cards"
+        },
         { "path": "../../suite-native/tokens" },
         {
             "path": "../../suite-native/trading-analytics"
@@ -147,6 +153,12 @@
         {
             "path": "../../networks/ethereum/network-ethereum-suite-common"
         },
+        {
+            "path": "../../networks/network-module/suite-common/suite-common-types"
+        },
+        {
+            "path": "../../networks/network-module/network-module-types"
+        },
         { "path": "../../packages/react-utils" },
         { "path": "../../packages/redux-utils" },
         {
@@ -166,9 +178,6 @@
             "path": "../../suite-common/suite-types"
         },
         {
-            "path": "../../suite-common/test-utils"
-        },
-        {
             "path": "../../suite-common/toast-notifications"
         },
         {
@@ -185,9 +194,6 @@
         },
         {
             "path": "../../suite-native/trading-fixtures"
-        },
-        {
-            "path": "../../networks/network-module/network-module-types"
         },
         { "path": "../../packages/requirements" }
     ]

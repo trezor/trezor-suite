@@ -4,11 +4,6 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
-import {
-    Feature,
-    type MessageSystemRootState,
-    selectIsFeatureEnabled,
-} from '@suite-common/message-system';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
 import {
     AnimatedVStack,
@@ -28,7 +23,6 @@ import { useConnectDeviceHandler } from '@suite-native/device';
 import { Translation, type TxKeyPath } from '@suite-native/intl';
 import {
     AccountsImportStackRoutes,
-    DemoAccountQuestionnaireStackRoutes,
     type HomeStackParamList,
     type HomeStackRoutes,
     type RootStackParamList,
@@ -65,23 +59,12 @@ type NavigationProps = StackToStackCompositeNavigationProps<
     RootStackParamList
 >;
 
-type SecondaryCardConfig = {
-    titleTranslationId: TxKeyPath;
-    descriptionTranslationId: TxKeyPath;
-    buttonTranslationId: TxKeyPath;
-    onPress: () => void;
-    testID: string;
-};
-
 export const EmptyPortfolioCrossroads = () => {
     const { analytics } = useServices(injectNativeAnalytics);
     const navigation = useNavigation<NavigationProps>();
     const { applyStyle } = useNativeStyles();
 
     const { onConnectDevicePress } = useConnectDeviceHandler();
-    const isQuestionnaireEnabled = useSelector((state: MessageSystemRootState) =>
-        selectIsFeatureEnabled(state, Feature.demoAccountQuestionnaire, true),
-    );
     const isGetTrezorBannerClosed = useSelector(selectIsGetTrezorBannerClosed);
     const areGetTrezorPromoBannersDisabled = useSelector(selectAreGetTrezorPromoBannersDisabled);
 
@@ -102,30 +85,6 @@ export const EmptyPortfolioCrossroads = () => {
             payload: { action: 'syncCoins' },
         });
     };
-
-    const handleOpenQuestionnaire = () => {
-        navigation.navigate(RootStackRoutes.DemoAccountQuestionnaireStack, {
-            screen: DemoAccountQuestionnaireStackRoutes.Intro,
-        });
-        analytics.report({ type: events.demoAccountQuestionnaireDashboardEvent.name });
-    };
-
-    const secondaryCardConfig: SecondaryCardConfig = isQuestionnaireEnabled
-        ? {
-              titleTranslationId: 'moduleHome.emptyState.demoAccountQuestionnaire.title',
-              descriptionTranslationId:
-                  'moduleHome.emptyState.demoAccountQuestionnaire.description',
-              buttonTranslationId: 'moduleHome.emptyState.demoAccountQuestionnaire.button',
-              onPress: handleOpenQuestionnaire,
-              testID: '@home/portfolio/open-demo-questionnaire-button',
-          }
-        : {
-              titleTranslationId: 'moduleHome.emptyState.syncCoins.title',
-              descriptionTranslationId: 'moduleHome.emptyState.syncCoins.description',
-              buttonTranslationId: 'moduleHome.emptyState.syncCoins.syncButton',
-              onPress: handleSyncMyCoins,
-              testID: '@home/portfolio/sync-coins-button',
-          };
 
     return (
         <AnimatedVStack spacing="sp16" flex={1} layout={LinearTransition}>
@@ -157,20 +116,20 @@ export const EmptyPortfolioCrossroads = () => {
                     <VStack spacing="sp24" justifyContent="center" alignItems="center">
                         <VStack alignItems="center">
                             <Text variant="headline-sm" textAlign="center">
-                                <Translation id={secondaryCardConfig.titleTranslationId} />
+                                <Translation id="moduleHome.emptyState.syncCoins.title" />
                             </Text>
                             <Text color="contentSecondary" textAlign="center">
-                                <Translation id={secondaryCardConfig.descriptionTranslationId} />
+                                <Translation id="moduleHome.emptyState.syncCoins.description" />
                             </Text>
                         </VStack>
                         <View style={applyStyle(buttonWrapperStyle)}>
                             <Button
-                                onPress={secondaryCardConfig.onPress}
+                                onPress={handleSyncMyCoins}
                                 intent="neutral"
                                 priority="secondary"
-                                testID={secondaryCardConfig.testID}
+                                testID="@home/portfolio/sync-coins-button"
                             >
-                                <Translation id={secondaryCardConfig.buttonTranslationId} />
+                                <Translation id="moduleHome.emptyState.syncCoins.syncButton" />
                             </Button>
                         </View>
                     </VStack>

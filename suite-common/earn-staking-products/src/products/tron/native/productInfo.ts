@@ -37,7 +37,7 @@ export const fetchTronNativeProductInfo = async (
                 {
                     address,
                     providerId: provider.id,
-                    name: provider.name,
+                    ...(provider.name === undefined ? {} : { name: provider.name }),
                     rate: apr,
                     saturation: null,
                 },

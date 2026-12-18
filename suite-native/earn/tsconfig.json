@@ -27,9 +27,6 @@
         {
             "path": "../../suite-common/suite-types"
         },
-        {
-            "path": "../../suite-common/token-definitions"
-        },
         { "path": "../../suite-common/tokens" },
         {
             "path": "../../suite-common/wallet-config"
@@ -46,31 +43,23 @@
         { "path": "../alerts" },
         { "path": "../analytics" },
         { "path": "../atoms" },
-        { "path": "../formatters" },
         { "path": "../icons" },
         { "path": "../intl" },
+        { "path": "../link" },
         { "path": "../navigation" },
-        { "path": "../storage" },
-        { "path": "../tokens" },
-        {
-            "path": "../../packages/blockchain-link-types"
-        },
         {
             "path": "../../packages/dependency-injection"
         },
         {
-            "path": "../../networks/ethereum/network-ethereum-suite-common"
+            "path": "../../networks/network-module/network-module-types"
         },
-        { "path": "../../packages/redux-utils" },
         {
             "path": "../../packages/styles-native"
         },
-        { "path": "../../packages/type-utils" },
+        { "path": "../../packages/urls" },
         { "path": "../../packages/utils" },
-        { "path": "../../suite-common/networks" },
         { "path": "../test-utils" },
         { "path": "../test-utils-store" },
-        { "path": "../../packages/device-utils" },
         {
             "path": "../../networks/ethereum/network-ethereum"
         }

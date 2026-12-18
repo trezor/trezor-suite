@@ -1,7 +1,9 @@
 import { useIntl } from 'react-intl';
 
+import { injectDesktopAnalytics } from '@suite/analytics';
 import { Translation, type TranslationKey, useTranslation } from '@suite/intl';
-import { type ReferralVoucher } from '@suite-common/refer-a-friend';
+import { events } from '@suite-common/analytics';
+import { type ReferralVoucher, getDaysUntil } from '@suite-common/refer-a-friend';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import {
     Badge,
@@ -51,11 +53,6 @@ const voucherStates = {
     },
 } as const satisfies Record<ReferralVoucher['status'], VoucherState>;
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-const getDaysUntil = (date: string) =>
-    Math.max(0, Math.ceil((new Date(date).getTime() - Date.now()) / DAY_MS));
-
 const getVoucherTooltip = (voucher: ReferralVoucher, formatExpiry: (date: string) => string) => {
     switch (voucher.status) {
         case 'pending':
@@ -91,7 +88,7 @@ type ReferralVoucherRowProps = {
 };
 
 export const ReferralVoucherRow = ({ voucher, voucherNumber, amount }: ReferralVoucherRowProps) => {
-    const { dispatch } = useServices(injectDispatch);
+    const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
     const { translationString } = useTranslation();
     const { formatDate } = useIntl();
     const config = voucherStates[voucher.status];
@@ -102,6 +99,11 @@ export const ReferralVoucherRow = ({ voucher, voucherNumber, amount }: ReferralV
     const tooltip = getVoucherTooltip(voucher, formatExpiry);
 
     const copyCode = async (code: string) => {
+        analytics.report({
+            type: events.promoReferAFriendEvent.name,
+            payload: { action: 'copy-voucher' },
+        });
+
         const result = await copyToClipboard(code);
         dispatch(
             notificationsActions.addToast(

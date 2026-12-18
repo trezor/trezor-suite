@@ -1,11 +1,12 @@
 import {
     type StakingAmount,
     type StakingProductLimits,
+    ZERO_STAKING_AMOUNT,
     stakingAmountSchema,
 } from '@suite-common/earn-staking-common';
 import { BigNumber } from '@trezor/utils';
 
-const ZERO_STAKING_AMOUNT = stakingAmountSchema.parse('0');
+import { getStakeableBalance } from './getStakeableBalance';
 
 export type PotentialStakingRewardsAccount = {
     availableBalance: string;
@@ -33,10 +34,7 @@ export const getPotentialStakingRewards = ({
             return sum;
         }
 
-        const stakeable = BigNumber.max(
-            new BigNumber(availableBalance).minus(limits.registrationDeposit),
-            0,
-        );
+        const stakeable = new BigNumber(getStakeableBalance({ availableBalance, limits }));
 
         return sum.plus(stakeable.times(rate).div(100));
     }, new BigNumber(0));

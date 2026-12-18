@@ -1,4 +1,3 @@
-import { type NetworkSymbol, asNetworkSymbol } from '@suite-common/wallet-config';
 import type {
     CurrentRate,
     CurrentRatesByKey,
@@ -7,6 +6,7 @@ import type {
 } from '@suite-common/wallet-types';
 import { getFiatRateKey } from '@suite-common/wallet-utils';
 import { PROTO } from '@trezor/connect';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
 // In dollars, the dollar rate is the rate itself.
 export const createMockRate = (rate: number, symbol: NetworkSymbol): CurrentRate => ({

@@ -1,9 +1,7 @@
-import { type Dispatch, type UnknownAction } from '@reduxjs/toolkit';
+import { type UnknownAction } from '@reduxjs/toolkit';
 import { type ThunkDispatch } from 'redux-thunk';
 
-import { type DesktopAnalyticsDep, events } from '@suite/analytics';
 import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
-import { notificationsActions } from '@suite-common/toast-notifications';
 import {
     type BlockchainRootState,
     type FetchAndUpdateAccountThunkDeps,
@@ -13,8 +11,8 @@ import {
     composeSolanaStakingTransaction,
     fetchAndUpdateAccountThunk,
     getSolanaStakingUserAgent,
-    hasStakedBalanceChangedError,
-    isEarnSigningCancelled,
+    hasSolanaStakingBalanceChangedError,
+    isSolanaStakingBalanceChangedErrorCode,
     isSupportedSolStakingNetworkSymbol,
     prepareSolanaStakeTxData,
     selectAddressDisplayType,
@@ -24,11 +22,11 @@ import {
     type Account,
     AddressDisplayOptions,
     type ComposeActionContext,
-    type PrecomposedTransactionFinal,
     type StakeFormState,
 } from '@suite-common/wallet-types';
 import TrezorConnect from '@trezor/connect';
-import { type WithServices } from '@trezor/redux-utils';
+import { type PrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
+import { type Dispatch as AppDispatch } from '@trezor/redux-utils';
 
 export type ComposeTransactionThunkState = BlockchainRootState & FetchAndUpdateAccountThunkState;
 
@@ -57,16 +55,19 @@ export const composeTransactionThunk =
             userAgent: getSolanaStakingUserAgent(),
         });
 
-        if (hasStakedBalanceChangedError(composedLevels)) {
-            dispatch(fetchAndUpdateAccountThunk({ accountKey: account.key }));
+        if (hasSolanaStakingBalanceChangedError(composedLevels)) {
+            await dispatch(
+                fetchAndUpdateAccountThunk({ accountKey: account.key, forceFullRefresh: true }),
+            );
         }
 
         return composedLevels;
     };
 
-type SignTransactionThunkState = BlockchainRootState & DeviceRootState & WalletSettingsRootState;
-
-type SignTransactionThunkDeps = WithServices<DesktopAnalyticsDep>;
+type SignTransactionThunkState = BlockchainRootState &
+    DeviceRootState &
+    WalletSettingsRootState &
+    FetchAndUpdateAccountThunkState;
 
 type SignTransactionThunkParams = {
     account: Account;
@@ -76,11 +77,7 @@ type SignTransactionThunkParams = {
 
 export const signTransactionThunk =
     ({ account, formValues, transactionInfo }: SignTransactionThunkParams) =>
-    async (
-        dispatch: Dispatch<UnknownAction>,
-        getState: () => SignTransactionThunkState,
-        extra: SignTransactionThunkDeps,
-    ) => {
+    async (dispatch: AppDispatch, getState: () => SignTransactionThunkState) => {
         const device = selectSelectedDevice(getState());
         if (!device || transactionInfo?.type !== 'final') {
             return;
@@ -95,14 +92,7 @@ export const signTransactionThunk =
 
         const blockchainUrl = selectBlockchainUrlBySymbol(getState(), account.symbol);
         if (!blockchainUrl) {
-            dispatch(
-                notificationsActions.addToast({
-                    type: 'sign-tx-error',
-                    error: `Blockchain backend URL not found for ${account.symbol}.`,
-                }),
-            );
-
-            return;
+            return { message: `Blockchain backend URL not found for ${account.symbol}.` };
         }
 
         const addressDisplayType = selectAddressDisplayType(getState());
@@ -122,25 +112,17 @@ export const signTransactionThunk =
         });
 
         if (!txData) {
-            dispatch(
-                notificationsActions.addToast({
-                    type: 'sign-tx-error',
-                    error: 'Unknown stake action',
-                }),
-            );
-
-            return;
+            return { message: 'Unknown stake action' };
         }
 
         if (!txData.success) {
-            dispatch(
-                notificationsActions.addToast({
-                    type: 'sign-tx-error',
-                    error: txData.errorMessage,
-                }),
-            );
+            if (isSolanaStakingBalanceChangedErrorCode(txData.errorCode)) {
+                await dispatch(
+                    fetchAndUpdateAccountThunk({ accountKey: account.key, forceFullRefresh: true }),
+                );
+            }
 
-            return;
+            return { message: txData.errorMessage };
         }
 
         const signedTx = await TrezorConnect.solanaSignTransaction({
@@ -155,34 +137,7 @@ export const signTransactionThunk =
             chunkify: addressDisplayType === AddressDisplayOptions.CHUNKED,
         });
 
-        if (!signedTx.success) {
-            if (isEarnSigningCancelled(signedTx.error)) {
-                extra.services.analytics.report({
-                    type: events.transactionCancelEvent.name,
-                    payload: {
-                        txType: 'stake',
-                        networkSymbol: account.symbol,
-                        stage: 'signing',
-                    },
-                });
-            }
-
-            // catch manual error from TransactionReviewModal
-            if (signedTx.error.message === 'tx-cancelled') {
-                return;
-            }
-
-            if (signedTx.error.message !== 'tx-timeout') {
-                dispatch(
-                    notificationsActions.addToast({
-                        type: 'sign-tx-error',
-                        error: signedTx.error.message,
-                    }),
-                );
-            }
-
-            return signedTx;
-        }
+        if (!signedTx.success) return signedTx.error;
 
         return applySolanaStakingSignature({
             txShim: txData.txShim,

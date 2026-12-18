@@ -5,13 +5,14 @@ import type {
     ComposePsbtResult,
 } from '@trezor/connect-common';
 import { TypedError } from '@trezor/connect-common/src/constants/errors';
+import { getOutputScriptType, getScriptType } from '@trezor/network-bitcoin/constants';
 import type { MessagesSchema as PROTO } from '@trezor/protobuf';
 import { bufferUtils } from '@trezor/utils';
 import { Psbt } from '@trezor/utxo-lib';
 
 import { parseOutputScript } from './outputs';
-import { getTransactionVbytes } from './transactionBytes';
-import { getHDPath, getOutputScriptType, getScriptType } from '../../utils/pathUtils';
+import { summarizeTransaction } from './summarizeTransaction';
+import { getHDPath } from '../../utils/pathUtils';
 
 type ParsePsbtParams = {
     psbtTransactionData: string;
@@ -40,10 +41,6 @@ export const parsePsbt = ({
 
     const inputs: PROTO.TxInputType[] = [];
     const outputs: PROTO.TxOutputType[] = [];
-
-    let totalSpent = BigInt(0);
-    let sumOfInputs = BigInt(0);
-    let sumOfOutputs = BigInt(0);
 
     for (const [index, input] of psbt.unsignedTx.ins.entries()) {
         const txid = bufferUtils.reverseBuffer(input.hash).toString('hex');
@@ -76,8 +73,6 @@ export const parsePsbt = ({
             script_type,
             sequence: input.sequence,
         });
-
-        sumOfInputs += BigInt(utxo.amount);
     }
 
     const knownAddresses = addresses.used.concat(addresses.unused).concat(addresses.change);
@@ -99,10 +94,7 @@ export const parsePsbt = ({
                     address: outputScript.address,
                     amount: output.value,
                 });
-                totalSpent += BigInt(output.value);
             }
-
-            sumOfOutputs += BigInt(output.value);
         } else if (outputScript.type === 'data') {
             if (typeof outputScript.data !== 'string') {
                 throw TypedError(
@@ -123,8 +115,6 @@ export const parsePsbt = ({
                 amount: '0',
                 op_return_data: outputScript.data,
             });
-            totalSpent += BigInt(output.value);
-            sumOfOutputs += BigInt(output.value);
         } else {
             throw TypedError(
                 'Method_InvalidParameter',
@@ -133,26 +123,10 @@ export const parsePsbt = ({
         }
     }
 
-    const fee = sumOfInputs - sumOfOutputs;
-    if (fee <= 0n) {
-        throw TypedError('Method_InvalidParameter', 'parsePsbt: Transaction fee is non-positive');
-    }
-    const bytes = getTransactionVbytes(inputs, outputs, coinInfo);
-    if (!bytes) {
-        throw TypedError('Method_InvalidParameter', 'parsePsbt: Invalid transaction size');
-    }
-    const feePerByte = Number(fee) / bytes;
-
     return {
         type: 'final',
         version: psbt.unsignedTx.version,
         locktime: psbt.unsignedTx.locktime,
-        totalSpent: (totalSpent + fee).toString(),
-        fee: fee.toString(),
-        feePerByte: feePerByte.toString(),
-        bytes,
-        inputs,
-        outputs,
-        outputsPermutation: Array.from(outputs.keys()),
+        ...summarizeTransaction({ inputs, outputs, coinInfo }),
     };
 };

@@ -1,19 +1,19 @@
+import { Sign } from '@suite/amount';
 import { HiddenPlaceholder, RedactNumericalValue } from '@suite/discreet-mode';
 import { TrezorLink } from '@suite/external-links';
 import { Translation, useTranslation } from '@suite/intl';
 import { TokenUrlBlur } from '@suite/token';
 import { type SignValue } from '@suite-common/suite-types';
 import { toTokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol, getExplorerUrl, getNetworkType } from '@suite-common/wallet-config';
+import { getExplorerUrl, getNetworkType } from '@suite-common/wallet-config';
 import { selectExplorer } from '@suite-common/wallet-core';
 import { isNftMultitokenTransfer } from '@suite-common/wallet-utils';
-import { Box, Column, Row, Text } from '@trezor/components';
+import { Column, Row, Text } from '@trezor/components';
 import { type TokenTransfer } from '@trezor/connect';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { type TypographyStyle } from '@trezor/theme';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
-
-import { Sign } from './Sign';
 
 export interface FormattedNftAmountProps {
     transfer: TokenTransfer;
@@ -21,7 +21,7 @@ export interface FormattedNftAmountProps {
     signValue?: SignValue;
     signGrayscale?: boolean;
     isWithLink?: boolean;
-    alignMultitoken?: 'flex-end' | 'flex-start';
+    alignNft?: 'flex-end' | 'flex-start';
     linkTypographyStyle?: TypographyStyle;
 }
 
@@ -31,7 +31,7 @@ export const FormattedNftAmount = ({
     signValue,
     signGrayscale,
     isWithLink,
-    alignMultitoken = 'flex-end',
+    alignNft = 'flex-end',
     linkTypographyStyle,
 }: FormattedNftAmountProps) => {
     const { translationString } = useTranslation();
@@ -40,6 +40,7 @@ export const FormattedNftAmount = ({
 
     const symbolComponent = transfer.symbol ? (
         <Text ellipsisLineCount={1}>
+            &nbsp;
             <TokenUrlBlur
                 networkSymbol={networkSymbol}
                 tokenContract={toTokenAddress(transfer.contract)}
@@ -54,7 +55,7 @@ export const FormattedNftAmount = ({
         const tokens = transfer.multiTokenValues;
 
         return (
-            <Column alignItems={alignMultitoken}>
+            <Column alignItems={alignNft}>
                 {tokens?.map((token, index) => (
                     <Row key={`${token.id}-${index}`} gap={4}>
                         <Row>
@@ -97,42 +98,37 @@ export const FormattedNftAmount = ({
         );
     }
 
-    return (
+    const tokenDetails = (
         <Row>
+            <Text maxWidth={145} ellipsisLineCount={1} intent={isWithLink ? 'brand' : undefined}>
+                <HiddenPlaceholder>
+                    <RedactNumericalValue value={transfer.amount} />
+                </HiddenPlaceholder>
+            </Text>
+            {symbolComponent}
+        </Row>
+    );
+
+    return (
+        <Row justifyContent={alignNft}>
             {signValue ? <Sign value={signValue} grayscale={signGrayscale} /> : null}
-            <Box margin={{ right: 4 }}>
+            <Row gap={4}>
                 <Translation id="TR_TOKEN_ID_COLON" />
-            </Box>
-            {isWithLink ? (
-                <TrezorLink
-                    href={
-                        networkType === 'ethereum'
-                            ? `${getExplorerUrl(explorer, 'nft')}${transfer.contract}/${transfer.amount}`
-                            : undefined
-                    }
-                    typographyStyle={linkTypographyStyle}
-                >
-                    <Row gap={0}>
-                        <Text maxWidth={145} ellipsisLineCount={1} intent="brand">
-                            <HiddenPlaceholder>
-                                <RedactNumericalValue value={transfer.amount} />
-                            </HiddenPlaceholder>
-                            &nbsp;
-                        </Text>
-                        {symbolComponent}
-                    </Row>
-                </TrezorLink>
-            ) : (
-                <Row padding={{ horizontal: 4 }}>
-                    <Text maxWidth={145} ellipsisLineCount={1}>
-                        <HiddenPlaceholder>
-                            <RedactNumericalValue value={transfer.amount} />
-                        </HiddenPlaceholder>
-                        &nbsp;
-                    </Text>
-                    {symbolComponent}
-                </Row>
-            )}
+                {isWithLink ? (
+                    <TrezorLink
+                        href={
+                            networkType === 'ethereum'
+                                ? `${getExplorerUrl(explorer, 'nft')}${transfer.contract}/${transfer.amount}`
+                                : undefined
+                        }
+                        typographyStyle={linkTypographyStyle}
+                    >
+                        {tokenDetails}
+                    </TrezorLink>
+                ) : (
+                    tokenDetails
+                )}
+            </Row>
         </Row>
     );
 };

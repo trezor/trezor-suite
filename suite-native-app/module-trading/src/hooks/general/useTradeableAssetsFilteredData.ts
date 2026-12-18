@@ -8,9 +8,10 @@ import {
     filterTradeableAssetsBySearch,
     orderTradeableAssetsByOwnership,
 } from '@suite-common/trading';
-import { type NetworkSymbol, getNetworkByCoingeckoId } from '@suite-common/wallet-config';
+import { getNetworkByCoingeckoId } from '@suite-common/wallet-config';
 import { type BaseCurrencyAmount } from '@suite-common/wallet-types';
 import { type TradeableAsset } from '@suite-native/trading-types';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 const EMPTY_ASSET_BALANCES: TradeableAssetBalances = new Map();
 

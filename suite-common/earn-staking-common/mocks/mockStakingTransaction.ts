@@ -7,5 +7,6 @@ export const mockStakingTransaction = (
     type: 'sent',
     blockHeight: 21_000_000,
     blockTime: 1_777_000_000,
+    internalTransfers: [],
     ...overrides,
 });

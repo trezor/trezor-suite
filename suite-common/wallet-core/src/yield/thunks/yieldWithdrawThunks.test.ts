@@ -1,9 +1,11 @@
 import { combineReducers } from '@reduxjs/toolkit';
 
 import { createTestCompositionRoot } from '@suite-common/test-utils';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
-import { type FeeInfo, asAccountDescriptor } from '@suite-common/wallet-types';
+import { type FeeInfo } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { Calldata } from '@trezor/network-ethereum-suite-common';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {
     type ComposeYieldWithdrawTransactionThunkState,
@@ -110,23 +112,34 @@ describe(composeYieldWithdrawTransactionThunk.name, () => {
         });
     });
 
-    it('sends the withdraw to the vault the receipt token identifies', async () => {
-        const result = await composeWithdraw({
-            flowData: buildFlowData(),
-            amount: '1',
-            flowType: 'withdraw',
-        });
+    it.each([
+        { operation: 'withdraw', expected: { assets: 1_000_000n } },
+        { operation: 'redeem', expected: { shares: 1_000_000_000_000_000_000n } },
+    ] as const)(
+        'composes $operation in the correct units for the owner',
+        async ({ operation, expected }) => {
+            const result = await composeWithdraw({
+                flowData: buildFlowData(),
+                amount: '1',
+                operation,
+            });
 
-        expect(result.type).toBe('action-ready');
+            expect(result.type).toBe('action-ready');
+            if (result.type !== 'action-ready') return;
 
-        if (result.type === 'action-ready') {
-            expect(JSON.parse(result.unsignedTransaction)).toMatchObject({
+            const transaction = JSON.parse(result.unsignedTransaction);
+            expect(transaction).toMatchObject({
                 to: RECEIPT_TOKEN_ADDRESS,
                 gasLimit: '0xb71b0',
                 nonce: 5,
             });
-        }
-    });
+            expect(Calldata.evm.erc4626[operation].decode(transaction.data)).toEqual({
+                ...expected,
+                owner: OWNER_ADDRESS.toLowerCase(),
+                receiver: OWNER_ADDRESS.toLowerCase(),
+            });
+        },
+    );
 
     it('falls back to the vault output token when the receipt token has no contract address', async () => {
         const result = await composeWithdraw({
@@ -139,7 +152,7 @@ describe(composeYieldWithdrawTransactionThunk.name, () => {
                 },
             }),
             amount: '1',
-            flowType: 'withdraw',
+            operation: 'withdraw',
         });
 
         expect(result.type).toBe('action-ready');
@@ -161,7 +174,7 @@ describe(composeYieldWithdrawTransactionThunk.name, () => {
                 },
             }),
             amount: '1',
-            flowType: 'withdraw',
+            operation: 'withdraw',
         });
 
         expect(result).toEqual({ type: 'error', reason: 'missing-vault-address' });
@@ -178,7 +191,7 @@ describe(composeYieldWithdrawTransactionThunk.name, () => {
                 },
             }),
             amount: '1',
-            flowType: 'withdraw',
+            operation: 'withdraw',
         });
 
         expect(result).toEqual({ type: 'error', reason: 'vault-chain-mismatch' });
@@ -194,7 +207,7 @@ describe(composeYieldWithdrawTransactionThunk.name, () => {
         const result = await composeWithdraw({
             flowData: buildFlowData({ account: bitcoinAccount }),
             amount: '1',
-            flowType: 'withdraw',
+            operation: 'withdraw',
         });
 
         expect(result).toEqual({ type: 'error', reason: 'unsupported-network' });
@@ -209,32 +222,9 @@ describe(composeYieldWithdrawTransactionThunk.name, () => {
         const result = await composeWithdraw({
             flowData: buildFlowData(),
             amount: '1',
-            flowType: 'withdraw',
+            operation: 'withdraw',
         });
 
         expect(result).toEqual({ type: 'error', reason: 'fee-estimation-failed' });
-    });
-
-    it('encodes redeem against the share amount, not the asset amount', async () => {
-        const withdrawResult = await composeWithdraw({
-            flowData: buildFlowData(),
-            amount: '1',
-            flowType: 'withdraw',
-        });
-        const redeemResult = await composeWithdraw({
-            flowData: buildFlowData(),
-            amount: '1',
-            flowType: 'redeem',
-        });
-
-        expect(withdrawResult.type).toBe('action-ready');
-        expect(redeemResult.type).toBe('action-ready');
-
-        if (withdrawResult.type === 'action-ready' && redeemResult.type === 'action-ready') {
-            const withdrawData = JSON.parse(withdrawResult.unsignedTransaction).data;
-            const redeemData = JSON.parse(redeemResult.unsignedTransaction).data;
-
-            expect(withdrawData).not.toBe(redeemData);
-        }
     });
 });

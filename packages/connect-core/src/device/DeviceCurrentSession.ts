@@ -3,7 +3,7 @@
 import { DEVICE, normalizeButtonRequestPayload } from '@trezor/connect-common';
 import { ERRORS } from '@trezor/connect-common/src/constants';
 import type { Logger } from '@trezor/logger';
-import { MessagesSchema as Messages } from '@trezor/protobuf';
+import { MessagesSchema as Messages, redactMessage } from '@trezor/protobuf';
 import { Assert } from '@trezor/schema-utils';
 import {
     type MessageResponse,
@@ -16,17 +16,6 @@ import { scheduleAction } from '@trezor/utils';
 
 import type { IDevice } from '../types/idevice';
 import type { TypedCallProvider } from '../types/typed-call-provider';
-
-const blacklist: Record<string, string[] | true> = {
-    PassphraseAck: ['passphrase'],
-    PinMatrixAck: ['pin'],
-    WordAck: ['word'],
-    CipheredKeyValue: ['value'],
-    GetPublicKey: ['address_n'],
-    PublicKey: ['node', 'xpub'],
-    DecryptedMessage: ['message', 'address'],
-    Features: true,
-};
 
 type AbortableOptions = {
     timeout?: number;
@@ -53,11 +42,6 @@ const allowedCallsBeforeInitialize: Messages.MessageKey[] = [
     'WipeDevice',
     // There are other, which are allowed by firmware (ApplySettings,...) but we do not use them this way in connect.
 ];
-
-const filterForLog = (type: string, msg: any) =>
-    blacklist[type] === true
-        ? '(redacted...)'
-        : (blacklist[type] ?? []).reduce((prev, cur) => ({ ...prev, [cur]: '(redacted...)' }), msg);
 
 const isExpectedResponse = <Key extends Messages.MessageKey | Messages.MessageKey[]>(
     response: Pick<MessageResponse, 'type'>,
@@ -302,7 +286,7 @@ export class DeviceCurrentSession implements TypedCallProvider {
     async call(name: string, data: Record<string, unknown>, options: AbortableOptions = {}) {
         if (this.disposed) return Promise.resolve(nestedError(this.disposed));
 
-        this.logger.debug('Sending', name, filterForLog(name, data));
+        this.logger.debug('Sending', name, redactMessage(name, data));
 
         const result = await this.transport.call({
             name,
@@ -315,7 +299,7 @@ export class DeviceCurrentSession implements TypedCallProvider {
 
         if (result.success) {
             const { type, message } = result.payload;
-            this.logger.debug('Received', type, filterForLog(type, message));
+            this.logger.debug('Received', type, redactMessage(type, message));
         } else {
             // result.error.message is not propagated to higher levels, only logged here. webusb/node-bridge may return message with additional information
             this.logger.warn('Received transport error', result.error.code, result.error.message);

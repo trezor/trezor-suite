@@ -1,14 +1,11 @@
 import { useCallback, useRef } from 'react';
 
 import type { TokenAddress } from '@suite-common/tokens';
-import type {
-    AccountKey,
-    FeeLevelLabel,
-    GeneralPrecomposedLevels,
-} from '@suite-common/wallet-types';
-import { isFinalPrecomposedTransaction } from '@suite-common/wallet-types';
+import type { AccountKey, FeeLevelLabel } from '@suite-common/wallet-types';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
 import { useServices } from '@trezor/dependency-injection';
+import { isFinalPrecomposedTransaction } from '@trezor/network-module-suite-common-types';
+import type { GeneralPrecomposedLevels } from '@trezor/network-module-suite-common-types';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { transactionManagementActions } from '../../sendFormSlice';
@@ -27,6 +24,12 @@ export type CustomFeeParams = {
     customFeeLimit?: string;
     customMaxFeePerGas?: string;
     customMaxPriorityFeePerGas?: string;
+};
+
+type Trc20FeeLimitParams = {
+    feeLimit: string;
+    estimatedFeeLimit: string | undefined;
+    feePerUnit: string;
 };
 
 export const useFeeSelection = ({
@@ -109,6 +112,28 @@ export const useFeeSelection = ({
         [handleFeeLevelChange],
     );
 
+    const handleTrc20FeeLimitSet = useCallback(
+        async ({ feeLimit, estimatedFeeLimit, feePerUnit }: Trc20FeeLimitParams) => {
+            if (feeLimit === estimatedFeeLimit) {
+                await handleFeeLevelChange('normal');
+
+                return;
+            }
+
+            await dispatch(
+                updateThunk({
+                    accountKey,
+                    tokenContract,
+                    feeLevelLabel: 'custom',
+                    feePerUnit,
+                    feeLimit,
+                    formDraftKey,
+                }),
+            );
+        },
+        [handleFeeLevelChange, dispatch, updateThunk, accountKey, tokenContract, formDraftKey],
+    );
+
     const hasDispatchedDefaultFee = useRef(false);
 
     // pre-select default 'normal' fee level without analytics if fee is not already set
@@ -128,5 +153,10 @@ export const useFeeSelection = ({
         );
     }, [dispatch, updateThunk, accountKey, tokenContract, formDraftKey]);
 
-    return { handleFeeLevelChange, handleCustomFeeSet, dispatchDefaultFee };
+    return {
+        handleFeeLevelChange,
+        handleCustomFeeSet,
+        handleTrc20FeeLimitSet,
+        dispatchDefaultFee,
+    };
 };

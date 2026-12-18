@@ -4,6 +4,7 @@ import type {
     StakingPlatform,
     StakingProductDescriptor,
     StakingProductId,
+    StakingProvider,
 } from '@suite-common/earn-staking-common';
 
 export type StakingProductsState = Partial<Record<StakingProductId, StakingProductDescriptor>>;
@@ -11,6 +12,7 @@ export type StakingProductsState = Partial<Record<StakingProductId, StakingProdu
 type ProductsRegisteredPayload = {
     platform: StakingPlatform;
     descriptors: readonly StakingProductDescriptor[];
+    providers: readonly StakingProvider[];
 };
 
 export const stakingProductsInitialState: StakingProductsState = {};

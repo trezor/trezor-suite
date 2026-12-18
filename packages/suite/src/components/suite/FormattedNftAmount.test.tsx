@@ -3,18 +3,20 @@ import '@suite-common/test-utils/globalOverrides';
 import { screen } from '@testing-library/react';
 
 import { createTestCompositionRoot } from '@suite-common/test-utils';
-import { asNetworkSymbol, getNetwork } from '@suite-common/wallet-config';
+import { getNetwork } from '@suite-common/wallet-config';
 import { getExplorerUrl } from '@suite-common/wallet-config/src/getExplorerUrls';
 import { explorerInitialState } from '@suite-common/wallet-core';
-import { asAccountDescriptor } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { type TokenTransfer } from '@trezor/connect';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { renderWithProviders } from '#src/support/test-utils/hooksHelper';
 
 import { FormattedNftAmount } from './FormattedNftAmount';
 import { type MockSuiteState, mockInitialAppState } from '../../../mocks/mockInitialAppState';
 
+const polSymbol = asNetworkSymbol('pol');
 const ethereumAccount = mockWalletAccount({
     symbol: asNetworkSymbol('eth'),
     descriptor: asAccountDescriptor('ethDescriptor'),
@@ -53,15 +55,14 @@ describe('FormattedNftAmount', () => {
 
         renderWithProviders(
             services,
-            <FormattedNftAmount
-                transfer={nftTransfer}
-                networkSymbol={asNetworkSymbol('pol')}
-                isWithLink
-            />,
+            <FormattedNftAmount transfer={nftTransfer} networkSymbol={polSymbol} isWithLink />,
         );
 
-        const polygonNftUrl = getExplorerUrl(explorerInitialState.pol.default, 'nft');
-        const ethereumNftUrl = getExplorerUrl(explorerInitialState.eth.default, 'nft');
+        const polygonNftUrl = getExplorerUrl(explorerInitialState[polSymbol]?.default, 'nft');
+        const ethereumNftUrl = getExplorerUrl(
+            explorerInitialState[ethereumAccount.symbol]?.default,
+            'nft',
+        );
 
         expect(polygonNftUrl).not.toBe(ethereumNftUrl);
         expect(screen.getByRole('link')).toHaveAttribute(

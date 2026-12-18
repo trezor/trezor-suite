@@ -1,8 +1,5 @@
-import { type AsyncThunkAction } from '@reduxjs/toolkit';
-
 import { type AnalyticsDep, events } from '@suite-common/analytics';
-import { type DeviceRootState, deviceActions, selectSelectedDevice } from '@suite-common/device';
-import { type LockDeviceDep } from '@suite-common/suite-types';
+import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
 import { getNetwork } from '@suite-common/wallet-config';
 import {
     type AccountsRootState,
@@ -14,7 +11,7 @@ import {
     getPublicKeyForNetworkType,
     prepareNewAccountPayload,
 } from '@suite-common/wallet-utils';
-import TrezorConnect, { type CallMethodKeys } from '@trezor/connect';
+import TrezorConnect, { type HostMethodKeys } from '@trezor/connect';
 import { sanitizeName } from '@trezor/connect-common';
 import { TypedError, serializeError } from '@trezor/connect-common/src/constants/errors';
 import { DEEPLINK_VERSION } from '@trezor/connect-common/src/data/version';
@@ -28,7 +25,8 @@ import {
 import { createThunk } from '@trezor/redux-utils';
 
 import { connectPopupActions } from './connectPopupActions';
-import { getPermissionDeferred, getPopupCallDeferred } from './connectPopupPromiseManager';
+import { answerPopupCall, getPendingPopupCall } from './connectPopupCallQueue';
+import { getPermissionDeferred } from './connectPopupPromiseManager';
 import { type ConnectPopupStateRootState, selectConnectPopupCall } from './connectPopupReducer';
 import {
     CALL_SOURCE_DEEPLINK,
@@ -38,12 +36,13 @@ import {
     isDeviceReconnectError,
     isUtxoNetwork,
 } from './connectPopupTypes';
-import { type PopupFlowParams } from './popupFlows/CommonPopupFlow';
-import { createPopupFlow } from './popupFlows/createPopupFlow';
+import { type PopupFlow, type PopupFlowParams } from './popupFlows/CommonPopupFlow';
+import { createPopupFlow, isHostMethod } from './popupFlows/createPopupFlow';
 import {
     applyRequestCompatibility,
     applyResponseCompatibility,
 } from './popupFlows/utils/compatibility';
+import { type RequestPopupCallDep } from './requestPopupCallTypes';
 
 const CONNECT_POPUP_MODULE = '@common/connect-popup';
 
@@ -54,7 +53,7 @@ const getCallParamNames = (payload: unknown): string[] =>
         : [];
 
 // Reported with the params as requested by the caller, before applyRequestCompatibility.
-const getCallAttributes = ({ method, payload, source }: PopupFlowParams<CallMethodKeys>) => ({
+const getCallAttributes = ({ method, payload, source }: PopupFlowParams<HostMethodKeys>) => ({
     method,
     origin: source.origin,
     appName: source.manifest.appName,
@@ -85,23 +84,28 @@ const sanitizeCallSource = (source: ConnectCallSource): ConnectCallSource => {
 export type ConnectPopupCallInnerThunkState = DeviceRootState & ConnectPopupStateRootState;
 
 export type ConnectPopupCallInnerThunkDeps = {
-    services: AnalyticsDep & LockDeviceDep;
+    services: AnalyticsDep;
 };
 
-export type ConnectPopupCallThunkState = ConnectPopupCallInnerThunkState;
-
-export type ConnectPopupCallThunkDeps = ConnectPopupCallInnerThunkDeps;
-
+// Runs a call which is in the queue, started by `requestPopupCall`. Dispatched again, with the call
+// as stored, to retry a call which is not answered yet (a reconnected or switched device).
 export const connectPopupCallInnerThunk = createThunk<
     void,
-    PopupFlowParams<CallMethodKeys>,
+    PopupFlowParams<HostMethodKeys>,
     { state: ConnectPopupCallInnerThunkState; extra: ConnectPopupCallInnerThunkDeps }
 >(`${CONNECT_POPUP_MODULE}/callThunk`, async (declaredParams, { dispatch, getState, extra }) => {
+    // Nobody waits for a call which is not in the queue, e.g. one cancelled before its retry.
+    const call = getPendingPopupCall(declaredParams.callId);
+    if (!call) return;
+
+    const { signal } = call.abortController;
     const params = { ...declaredParams, source: sanitizeCallSource(declaredParams.source) };
-    const paramsCompat = applyRequestCompatibility(params);
-    const flow = createPopupFlow(paramsCompat, { dispatch, getState });
+    let flow: PopupFlow | undefined;
 
     try {
+        // Created here, so that a call which cannot even be created is answered as well. A call
+        // without an answer would keep every later call waiting.
+        flow = createPopupFlow(applyRequestCompatibility(params), { dispatch, getState, signal });
         const responseOriginal = await flow.run();
         const response = applyResponseCompatibility(params, responseOriginal);
 
@@ -112,22 +116,28 @@ export const connectPopupCallInnerThunk = createThunk<
 
         // Not returned from the thunk, the response may hold confidential data which would then pass
         // through Redux.
-        getPopupCallDeferred().resolve(response);
+        answerPopupCall(call.id, response);
     } catch (error) {
         console.error('connectPopupCallThunk', error);
         if (error?.error === 'switching-device') {
             // Do nothing, call will be restarted after device switch
             return;
-        } else if (
-            error?.code === 'Method_Cancel' ||
-            error?.code === 'Method_Unsupported' // handled by fallback mechanism in connect-web
-        ) {
-            dispatch(connectPopupActions.finishCall());
-        } else {
-            dispatch(connectPopupActions.setError(serializeError(error)));
+        }
 
-            // don't return error, allow user to reconnect device
-            if (isDeviceReconnectError(error?.code)) return;
+        // The cancel has closed the popup of a cancelled call already. By now the popup may show
+        // the next call, which this one must not touch.
+        if (!signal.aborted) {
+            if (
+                error?.code === 'Method_Cancel' ||
+                error?.code === 'Method_Unsupported' // handled by fallback mechanism in connect-web
+            ) {
+                dispatch(connectPopupActions.finishCall());
+            } else {
+                dispatch(connectPopupActions.setError(serializeError(error)));
+
+                // don't return error, allow user to reconnect device
+                if (isDeviceReconnectError(error?.code)) return;
+            }
         }
 
         extra.services.analytics.report({
@@ -135,39 +145,25 @@ export const connectPopupCallInnerThunk = createThunk<
             payload: { ...getCallAttributes(params), error: error?.code },
         });
 
-        getPopupCallDeferred().resolve({
-            success: false,
-            error: serializeError(error),
-        });
+        answerPopupCall(call.id, { success: false, error: serializeError(error) });
     } finally {
         // Only after the error handling above, so the active call never refers to a removed
         // placeholder account.
-        flow.cleanup();
-        extra.services.lockDevice(false);
+        flow?.cleanup();
     }
 });
-
-// Typed thunk that takes the method as a generic parameter
-// Original thunk is exposed as well for using .fulfilled, .rejected, etc.
-export const connectPopupCallThunk = <M extends CallMethodKeys>(
-    params: PopupFlowParams<M>,
-): AsyncThunkAction<
-    void,
-    PopupFlowParams<M>,
-    { state: ConnectPopupCallThunkState; extra: ConnectPopupCallThunkDeps }
-> => connectPopupCallInnerThunk(params) as any;
 
 type ConnectPopupDeeplinkThunkState = DeviceRootState & ConnectPopupStateRootState;
 
 type ConnectPopupDeeplinkThunkDeps = {
-    services: AnalyticsDep & LockDeviceDep;
+    services: RequestPopupCallDep;
 };
 
 export const connectPopupDeeplinkThunk = createThunk<
     void,
     { url: string },
     { state: ConnectPopupDeeplinkThunkState; extra: ConnectPopupDeeplinkThunkDeps }
->(`${CONNECT_POPUP_MODULE}/deeplinkThunk`, async ({ url }, { dispatch }) => {
+>(`${CONNECT_POPUP_MODULE}/deeplinkThunk`, async ({ url }, { dispatch, extra }) => {
     let parsedUrl;
     try {
         parsedUrl = new URL(url);
@@ -189,7 +185,7 @@ export const connectPopupDeeplinkThunk = createThunk<
         typeof queryParams?.params !== 'string' ||
         typeof queryParams?.method !== 'string' ||
         typeof queryParams?.callback !== 'string' ||
-        !Object.prototype.hasOwnProperty.call(TrezorConnect, queryParams?.method)
+        !isHostMethod(queryParams?.method)
     ) {
         dispatch(
             connectPopupActions.setError(serializeError(TypedError('Method_InvalidParameter'))),
@@ -219,21 +215,18 @@ export const connectPopupDeeplinkThunk = createThunk<
         return;
     }
 
-    dispatch(
-        connectPopupCallThunk({
-            source: {
-                type: CALL_SOURCE_DEEPLINK,
-                origin: `${callbackUrl.protocol}//${callbackUrl.host}`,
-                manifest: {
-                    appName: queryParams.appName ?? '',
-                    appIcon: queryParams.appIcon ?? '',
-                },
+    const response = await extra.services.requestPopupCall({
+        source: {
+            type: CALL_SOURCE_DEEPLINK,
+            origin: `${callbackUrl.protocol}//${callbackUrl.host}`,
+            manifest: {
+                appName: queryParams.appName ?? '',
+                appIcon: queryParams.appIcon ?? '',
             },
-            method: method as CallMethodKeys,
-            payload,
-        }),
-    );
-    const response = await getPopupCallDeferred(true).promise;
+        },
+        method,
+        payload,
+    });
     callbackUrl.searchParams.set('response', JSON.stringify(response));
     dispatch(
         connectPopupActions.deeplinkCallback({
@@ -244,80 +237,70 @@ export const connectPopupDeeplinkThunk = createThunk<
 
 type ConnectPopupVerifyAddressThunkState = DeviceRootState & ConnectPopupStateRootState;
 
-type ConnectPopupVerifyAddressThunkDeps = {
-    services: LockDeviceDep;
-};
-
 export const connectPopupVerifyAddressThunk = createThunk<
     void,
     { index: number },
     {
         state: ConnectPopupVerifyAddressThunkState;
-        extra: ConnectPopupVerifyAddressThunkDeps;
     }
->(
-    `${CONNECT_POPUP_MODULE}/verifyAddressThunk`,
-    async ({ index }, { dispatch, getState, extra }) => {
-        // Unlock device access from previous call
-        extra.services.lockDevice(false);
+>(`${CONNECT_POPUP_MODULE}/verifyAddressThunk`, async ({ index }, { dispatch, getState }) => {
+    const device = selectSelectedDevice(getState());
+    const call = selectConnectPopupCall(getState());
+    if (!device || call?.state !== 'address-confirmation') return;
+    // Device is busy with a previous verification. A second call would wait for it and clear
+    // the loading state of the running one meanwhile.
+    if (call.addresses.some(({ loading }) => loading)) return;
 
-        const device = selectSelectedDevice(getState());
-        const call = selectConnectPopupCall(getState());
-        if (!device || call?.state !== 'address-confirmation') return;
-        // Device is busy with a previous verification. A second call fails with
-        // Device_CallInProgress and clears the loading state of the running one.
-        if (call.addresses.some(({ loading }) => loading)) return;
+    // Update loading state of addresses
+    dispatch(
+        connectPopupActions.confirmAddresses({
+            exported: call.exported,
+            addresses: call.addresses?.map((address, i) => ({
+                ...address,
+                loading: i === index,
+            })),
+        }),
+    );
 
-        // Update loading state of addresses
+    try {
+        // @ts-expect-error: method is dynamic
+        const res = await TrezorConnect[call.method]({
+            device: {
+                path: device.path,
+                instance: device.instance,
+                state: device.state,
+                useEmptyPassphrase: device.useEmptyPassphrase,
+            },
+            ...call.addresses?.[index]?.validatePayload,
+            showOnTrezor: true,
+            chunked: false,
+            callId: call.callId,
+        });
+        const validatedStatus = res.success ? 'valid' : 'failed';
         dispatch(
             connectPopupActions.confirmAddresses({
                 exported: call.exported,
-                addresses: call.addresses?.map((address, i) => ({
+                addresses: call.addresses.map((address, i) => ({
                     ...address,
-                    loading: i === index,
+                    loading: false,
+                    validated: i === index ? validatedStatus : address.validated,
                 })),
             }),
         );
-
-        try {
-            // @ts-expect-error: method is dynamic
-            const res = await TrezorConnect[call.method]({
-                device: {
-                    path: device.path,
-                    instance: device.instance,
-                    state: device.state,
-                    useEmptyPassphrase: device.useEmptyPassphrase,
-                },
-                ...call.addresses?.[index]?.validatePayload,
-                showOnTrezor: true,
-                chunked: false,
-            });
-            const validatedStatus = res.success ? 'valid' : 'failed';
-            dispatch(
-                connectPopupActions.confirmAddresses({
-                    exported: call.exported,
-                    addresses: call.addresses.map((address, i) => ({
-                        ...address,
-                        loading: false,
-                        validated: i === index ? validatedStatus : address.validated,
-                    })),
-                }),
-            );
-        } catch (error) {
-            console.error('connectPopupVerifyAddressThunk', error);
-            dispatch(
-                connectPopupActions.confirmAddresses({
-                    exported: call.exported,
-                    addresses: call.addresses.map((address, i) => ({
-                        ...address,
-                        loading: false,
-                        validated: i === index ? 'failed' : address.validated,
-                    })),
-                }),
-            );
-        }
-    },
-);
+    } catch (error) {
+        console.error('connectPopupVerifyAddressThunk', error);
+        dispatch(
+            connectPopupActions.confirmAddresses({
+                exported: call.exported,
+                addresses: call.addresses.map((address, i) => ({
+                    ...address,
+                    loading: false,
+                    validated: i === index ? 'failed' : address.validated,
+                })),
+            }),
+        );
+    }
+});
 
 // Resolves what a picker row actually exports, given the picker's mode:
 // - 'xpub' (UTXO, addressSelection 'fullAccount'): the whole account, via its extended public key.
@@ -348,23 +331,15 @@ export type ConnectPopupLoadSelectAccountPageThunkState = DeviceRootState &
     ConnectPopupStateRootState &
     AccountsRootState;
 
-type ConnectPopupLoadSelectAccountPageThunkDeps = {
-    services: LockDeviceDep;
-};
-
 export const connectPopupLoadSelectAccountPageThunk = createThunk<
     void,
     { page: number },
     {
         state: ConnectPopupLoadSelectAccountPageThunkState;
-        extra: ConnectPopupLoadSelectAccountPageThunkDeps;
     }
 >(
     `${CONNECT_POPUP_MODULE}/loadSelectAccountPageThunk`,
-    async ({ page }, { dispatch, getState, extra }) => {
-        // release any device lock held by the (still pending) selectAccount call
-        extra.services.lockDevice(false);
-
+    async ({ page }, { dispatch, getState }) => {
         const device = selectSelectedDevice(getState());
         const call = selectConnectPopupCall(getState());
         if (!device || call?.state !== 'select-account') return;
@@ -498,6 +473,7 @@ export const connectPopupLoadSelectAccountPageThunk = createThunk<
                         bip43Path: activeTab.bip43Path as Bip43PathTemplate,
                     },
                     device: activeDevice,
+                    callId: initialCall.callId,
                 });
 
                 // bail if the user navigated to another page/tab, this load was superseded by a
@@ -652,6 +628,7 @@ export const connectPopupLoadSelectAccountPageThunk = createThunk<
                     bip43Path: activeTab.bip43Path as Bip43PathTemplate,
                 },
                 device: activeDevice,
+                callId: initialCall.callId,
             });
 
             // bail if the user navigated to another tab/account or closed the picker meanwhile
@@ -709,16 +686,11 @@ type ConnectPopupSelectManualAccountThunkState = DeviceRootState &
     ConnectPopupStateRootState &
     AccountsRootState;
 
-type ConnectPopupSelectManualAccountThunkDeps = {
-    services: LockDeviceDep;
-};
-
 export const connectPopupSelectManualAccountThunk = createThunk<
     void,
     { accountIndex: number },
     {
         state: ConnectPopupSelectManualAccountThunkState;
-        extra: ConnectPopupSelectManualAccountThunkDeps;
     }
 >(
     `${CONNECT_POPUP_MODULE}/selectManualAccountThunk`,
@@ -750,16 +722,11 @@ type ConnectPopupBackToManualAccountsThunkState = DeviceRootState &
     ConnectPopupStateRootState &
     AccountsRootState;
 
-type ConnectPopupBackToManualAccountsThunkDeps = {
-    services: LockDeviceDep;
-};
-
 export const connectPopupBackToManualAccountsThunk = createThunk<
     void,
     void,
     {
         state: ConnectPopupBackToManualAccountsThunkState;
-        extra: ConnectPopupBackToManualAccountsThunkDeps;
     }
 >(`${CONNECT_POPUP_MODULE}/backToManualAccountsThunk`, (_, { dispatch, getState }) => {
     const call = selectConnectPopupCall(getState());
@@ -781,22 +748,15 @@ export const connectPopupBackToManualAccountsThunk = createThunk<
 // pending because that method holds no device session (useDevice = false).
 type ConnectPopupVerifySelectAccountThunkState = DeviceRootState & ConnectPopupStateRootState;
 
-type ConnectPopupVerifySelectAccountThunkDeps = {
-    services: LockDeviceDep;
-};
-
 export const connectPopupVerifySelectAccountThunk = createThunk<
     void,
     { accountIndex: number; accountTypeKey: string },
     {
         state: ConnectPopupVerifySelectAccountThunkState;
-        extra: ConnectPopupVerifySelectAccountThunkDeps;
     }
 >(
     `${CONNECT_POPUP_MODULE}/verifySelectAccountThunk`,
-    async ({ accountIndex, accountTypeKey }, { dispatch, getState, extra }) => {
-        extra.services.lockDevice(false);
-
+    async ({ accountIndex, accountTypeKey }, { dispatch, getState }) => {
         const isTarget = (c: SelectAccountCandidate) =>
             c.accountIndex === accountIndex && c.accountTypeKey === accountTypeKey;
 
@@ -841,6 +801,7 @@ export const connectPopupVerifySelectAccountThunk = createThunk<
                     coin: candidate.symbol,
                     showOnTrezor: true,
                     derivationType: getDerivationType(accountType),
+                    callId: call.callId,
                 });
                 if (!res.success) {
                     console.error('connectPopupVerifySelectAccountThunk (xpub)', res.error);
@@ -876,6 +837,7 @@ export const connectPopupVerifySelectAccountThunk = createThunk<
                               derivationType: getDerivationType(accountType),
                           }
                         : undefined,
+                callId: call.callId,
             });
 
             if (!res.success) {
@@ -928,38 +890,6 @@ export const connectPopupResolveSelectAccountThunk = createThunk<
     getPermissionDeferred().resolve();
 });
 
-type ConnectPopupCancelThunkState = ConnectPopupStateRootState;
-
-export const connectPopupCancelThunk = createThunk<
-    void,
-    { error?: string; callId?: string },
-    {
-        state: ConnectPopupCancelThunkState;
-    }
->(`${CONNECT_POPUP_MODULE}/cancelThunk`, ({ error, callId }, { dispatch, getState }) => {
-    const activeCall = selectConnectPopupCall(getState());
-
-    getPermissionDeferred().reject(TypedError('Method_Cancel'));
-    TrezorConnect.cancel({ reason: error, callId });
-    // Clear now instead of when the aborted call settles. No-op before the call reaches a device.
-    dispatch(deviceActions.removeButtonRequests({ path: activeCall?.devicePath }));
-
-    dispatch(connectPopupActions.finishCall());
-
-    // Resolve the popup-call deferred directly so the cancel response
-    // reaches the caller immediately.  Without this, the response
-    // depends on TrezorConnect.cancel() propagating through the
-    // internal core, interrupting the device, and eventually causing
-    // the catch block in connectPopupCallInnerThunk to resolve the
-    // deferred — which may not happen reliably (e.g. the device
-    // interrupt doesn't complete, or the Suite popup tab closes
-    // before RESPONSE_EVENT is sent).
-    getPopupCallDeferred().resolve({
-        success: false,
-        error: serializeError(TypedError('Method_Interrupted')),
-    });
-});
-
 export type ConnectPopupFinishCallThunkState = ConnectPopupStateRootState;
 
 // Closing the popup of a call that ended with a device error answers its caller with that error.
@@ -972,7 +902,7 @@ export const connectPopupFinishCallThunk = createThunk<
     const activeCall = selectConnectPopupCall(getState());
 
     if (activeCall?.state === 'call-error' && isDeviceReconnectError(activeCall.error.code)) {
-        getPopupCallDeferred().resolve({ success: false, error: activeCall.error });
+        answerPopupCall(activeCall.callId, { success: false, error: activeCall.error });
     }
 
     dispatch(connectPopupActions.finishCall());

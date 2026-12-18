@@ -27,7 +27,6 @@ import {
     wireEnabledNetworksMock,
 } from '@suite-common/test-utils';
 import { prepareTradingReducer, tradingActions } from '@suite-common/trading';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     type ChangeCoinVisibilityThunkState,
     blockchainInitialState,
@@ -42,10 +41,11 @@ import {
     transactionsActions,
 } from '@suite-common/wallet-core';
 import * as discoveryActions from '@suite-common/wallet-core';
-import { asAccountDescriptor } from '@suite-common/wallet-types';
 import { mockAccountKey, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { getAccountIdentifier, getAccountTransactions } from '@suite-common/wallet-utils';
 import { type StaticSessionId, asWalletDescriptor } from '@trezor/device-utils';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices } from '@trezor/redux-utils';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 
@@ -264,6 +264,11 @@ describe('Storage actions', () => {
     let db: Db;
     let preloadStore: PreloadStore;
 
+    beforeAll(() => {
+        // The in-memory DB starts empty, so every test runs the whole migration chain and logs each step.
+        jest.spyOn(console, 'log').mockImplementation();
+    });
+
     beforeEach(() => {
         db = createInMemoryDbMock({ dispatch: jest.fn(), reloadApp: jest.fn() });
         preloadStore = createPreloadStore({ db });
@@ -439,6 +444,7 @@ describe('Storage actions', () => {
                     buttonRequestsByPath: {},
                     isConnectionModalOpen: false,
                     defaultConnectionMode: 'cable',
+                    lockCount: 0,
                 },
                 wallet: {
                     accounts: [acc1, acc2],
@@ -531,6 +537,7 @@ describe('Storage actions', () => {
                     buttonRequestsByPath: {},
                     isConnectionModalOpen: false,
                     defaultConnectionMode: 'cable',
+                    lockCount: 0,
                 },
                 wallet: {
                     accounts: [acc1, acc2],
@@ -588,6 +595,7 @@ describe('Storage actions', () => {
                     buttonRequestsByPath: {},
                     isConnectionModalOpen: false,
                     defaultConnectionMode: 'cable',
+                    lockCount: 0,
                 },
                 wallet: {
                     accounts: [acc1],
@@ -627,6 +635,7 @@ describe('Storage actions', () => {
                     buttonRequestsByPath: {},
                     isConnectionModalOpen: false,
                     defaultConnectionMode: 'cable',
+                    lockCount: 0,
                 },
                 wallet: {
                     accounts: [acc1, accLtc],

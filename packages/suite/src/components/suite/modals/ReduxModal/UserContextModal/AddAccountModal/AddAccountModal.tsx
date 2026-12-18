@@ -10,12 +10,7 @@ import { selectIsTestnetNetworksEnabled } from '@suite/settings';
 import { selectSupportedNetworkSymbols } from '@suite-common/networks';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { notificationsActions } from '@suite-common/toast-notifications';
-import {
-    type Network,
-    type NetworkAccount,
-    type NetworkSymbol,
-    getNetwork,
-} from '@suite-common/wallet-config';
+import { type Network, type NetworkAccount, getNetwork } from '@suite-common/wallet-config';
 import {
     accountsActions,
     changeCoinVisibilityThunk,
@@ -29,6 +24,7 @@ import { Box, Column, Icon, Modal, Tooltip } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { hasBitcoinOnlyFirmware } from '@trezor/device-utils';
 import { InfoIcon } from '@trezor/icons';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { NetworkSettingsSearchInput } from '#src/components/suite/NetworkList/NetworkSettingsSearchInput';

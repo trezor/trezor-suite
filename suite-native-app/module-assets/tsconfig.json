@@ -39,6 +39,9 @@
         {
             "path": "../../suite-common/walletconnect"
         },
+        {
+            "path": "../module-stellar-token-management"
+        },
         { "path": "../../suite-native/accounts" },
         { "path": "../../suite-native/alerts" },
         {
@@ -64,10 +67,17 @@
         {
             "path": "../../suite-native/price-chart"
         },
+        { "path": "../../suite-native/storage" },
         { "path": "../../suite-native/toasts" },
         { "path": "../../suite-native/tokens" },
         {
             "path": "../../packages/dependency-injection"
+        },
+        {
+            "path": "../../networks/network-module/suite-common/suite-common-types"
+        },
+        {
+            "path": "../../networks/network-module/network-module-types"
         },
         { "path": "../../packages/redux-utils" },
         {

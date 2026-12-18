@@ -1,6 +1,5 @@
 import { TokenMetadataProvider, useTokenMetadataSources } from '@suite-common/token';
 import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type AllowanceLimitType } from '@suite-common/wallet-types';
 import {
     BannerInline,
@@ -11,6 +10,7 @@ import {
 } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import { TokenSymbol } from '@suite-native/tokens';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { YieldDepositApprovalLimitCard } from './YieldDepositApprovalLimitCard';
 

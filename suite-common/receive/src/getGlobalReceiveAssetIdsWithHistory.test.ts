@@ -1,6 +1,7 @@
 import { getCryptoId } from '@suite-common/trading';
-import { asNetworkSymbol, getMainnets, getNetwork } from '@suite-common/wallet-config';
+import { getMainnets, getNetwork } from '@suite-common/wallet-config';
 import { mockAccountToken, mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { getGlobalReceiveAssetIdsWithHistory } from './getGlobalReceiveAssetIdsWithHistory';
 

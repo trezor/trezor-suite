@@ -237,6 +237,7 @@ export const YieldVaultDetailScreenContent = ({
             params: {
                 accountKey: account.key,
                 tokenContract: yieldToken.contract,
+                yieldId: vault.id,
             },
         });
     }, [

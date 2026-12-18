@@ -1,6 +1,7 @@
 import { notificationsActions } from '@suite-common/toast-notifications';
 import { isNetworkSymbol } from '@suite-common/wallet-config';
 import { getUnusedChangeAddress } from '@suite-common/wallet-utils';
+import { TrezorBlockchain } from '@trezor/blockchain-core';
 import TrezorConnect, {
     type PrecomposeResultFinal,
     UI_REQUESTS,
@@ -8,6 +9,7 @@ import TrezorConnect, {
     asCoinSymbol,
 } from '@trezor/connect';
 import { TypedError } from '@trezor/connect-common/src/constants/errors';
+import { BigNumber } from '@trezor/utils';
 
 import { CommonPopupFlow, getPayloadOrThrow } from './CommonPopupFlow';
 import { buildOptions, pickAccounts } from './selectAccount';
@@ -16,10 +18,32 @@ import { connectPopupActions } from '../connectPopupActions';
 import { getPermissionDeferred } from '../connectPopupPromiseManager';
 import { selectConnectPopupCallWithState } from '../connectPopupReducer';
 import { CALL_SOURCE_DEEPLINK, type ConnectPopupCallWithState } from '../connectPopupTypes';
+import { describeCall, getBitcoinCoinInfo, getCoinPermissions } from '../methodInfo';
 
 /** Lets the user pick an account and a fee for the outputs, then signs it like signTransaction. */
 export class SendTransaction extends CommonPopupFlow<'sendTransaction'> {
     private signFlow?: SignTransaction;
+
+    protected getMethodInfo = async () => {
+        const { outputs, push } = this.payload;
+        const coinInfo = await getBitcoinCoinInfo(this.payload);
+        const total = outputs
+            .map(output => output.amount)
+            .filter(amount => typeof amount === 'string')
+            .reduce((sum, amount) => sum.plus(amount), new BigNumber(0));
+
+        // In the units of the coin.
+        const amount = coinInfo
+            ? `${total.div(10 ** coinInfo.decimals).toString(10)} ${coinInfo.shortcut}`
+            : total.toString();
+        const info = outputs.some(output => output.type === 'send-max')
+            ? 'Send maximum amount'
+            : `Send ${amount}`;
+        const permissions = getCoinPermissions('sign', [coinInfo]);
+        if (push) permissions.push(...getCoinPermissions('push_tx', [coinInfo]));
+
+        return describeCall(info, permissions);
+    };
 
     // Suite has no account or fee selection on mobile.
     protected validate() {
@@ -56,7 +80,7 @@ export class SendTransaction extends CommonPopupFlow<'sendTransaction'> {
                 },
                 source: this.source,
             },
-            { dispatch: this.dispatch, getState: this.getState },
+            { dispatch: this.dispatch, getState: this.getState, signal: this.signal },
         );
 
         return (await this.signFlow.process(tx)).response;
@@ -69,7 +93,8 @@ export class SendTransaction extends CommonPopupFlow<'sendTransaction'> {
         isPicked = false,
     ): Promise<PrecomposeResultFinal> {
         const { dispatch, getState } = this;
-        // The app's callId lets its cancel abort whichever of these calls is in flight.
+        // The callId of the popup call lets its cancel interrupt whichever Connect call is in
+        // flight, the signal stops waiting for the backends.
         const { outputs, identity, baseFee, sequence, sortingStrategy, callId } = this.payload;
         const coin = this.getCoin();
         const coinInfo = await TrezorConnect.getCoinInfo({ coin, callId }).then(getPayloadOrThrow);
@@ -103,20 +128,15 @@ export class SendTransaction extends CommonPopupFlow<'sendTransaction'> {
             callId,
         }).then(getPayloadOrThrow);
 
-        const account = await TrezorConnect.getAccountInfo({
-            coin,
-            descriptor: xpubSegwit ?? xpub,
-            details: 'tokens',
-            identity,
-            callId,
-        }).then(getPayloadOrThrow);
+        const account = await TrezorBlockchain.getAccountInfo(
+            { coin, descriptor: xpubSegwit ?? xpub, details: 'tokens', identity },
+            { signal: this.signal },
+        ).then(getPayloadOrThrow);
 
-        const { levels } = await TrezorConnect.blockchainEstimateFee({
-            coin,
-            identity,
-            request: { feeLevels: 'smart' },
-            callId,
-        }).then(getPayloadOrThrow);
+        const { levels, minFee, blockTime } = await TrezorBlockchain.estimateFeeLevels(
+            { coin, identity, request: { feeLevels: 'smart' } },
+            { signal: this.signal },
+        ).then(getPayloadOrThrow);
 
         const compose = async (feeLevels: { feePerUnit: string }[]) =>
             await TrezorConnect.composeTransaction({
@@ -135,7 +155,7 @@ export class SendTransaction extends CommonPopupFlow<'sendTransaction'> {
         let feeLevels = levels.filter(level => level.feePerUnit !== '0');
         let txs = await compose(feeLevels);
         if (!txs.some(tx => tx.type === 'final')) {
-            feeLevels = [{ label: 'custom', feePerUnit: String(coinInfo.minFee), blocks: -1 }];
+            feeLevels = [{ label: 'custom', feePerUnit: String(minFee), blocks: -1 }];
             txs = await compose(feeLevels);
         }
         const finalFeeLevels = feeLevels.filter((_, index) => txs[index]?.type === 'final');
@@ -151,7 +171,7 @@ export class SendTransaction extends CommonPopupFlow<'sendTransaction'> {
         const feeDeferred = getPermissionDeferred(true);
         dispatch({
             type: UI_REQUESTS.REQUEST_FEE,
-            payload: { feeLevels: finalFeeLevels, coinInfo },
+            payload: { feeLevels: finalFeeLevels, coinInfo, blockTime },
         } satisfies UiRequestSelectFee);
         dispatch(connectPopupActions.selectAccount(picker));
         const choice = await feeDeferred.promise;

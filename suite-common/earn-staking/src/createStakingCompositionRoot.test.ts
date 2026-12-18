@@ -1,8 +1,10 @@
 import type { Dispatch, UnknownAction } from '@reduxjs/toolkit';
 
+import { stakingProviderIdSchema } from '@suite-common/earn-staking-common';
 import {
     mockStakingProductAdapter,
     mockStakingProductDescriptor,
+    mockStakingProvider,
 } from '@suite-common/earn-staking-common/mocks';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
@@ -11,6 +13,8 @@ import { mockStakingDeviceAccess } from '../mocks';
 import { stakingActions } from './state/stakingReducer';
 
 const deviceAccess = mockStakingDeviceAccess();
+const everstake = mockStakingProvider();
+const providers = [everstake];
 const ethAdapter = mockStakingProductAdapter();
 const solAdapter = mockStakingProductAdapter({
     descriptor: mockStakingProductDescriptor({
@@ -35,6 +39,7 @@ describe('createStakingCompositionRoot', () => {
         const staking = createStakingCompositionRoot({
             platform: 'desktop',
             adapters: [ethAdapter, solAdapter],
+            providers,
             deviceAccess,
             dispatch: createDispatch().dispatch,
         });
@@ -46,6 +51,7 @@ describe('createStakingCompositionRoot', () => {
         const staking = createStakingCompositionRoot({
             platform: 'desktop',
             adapters: [ethAdapter],
+            providers,
             deviceAccess,
             dispatch: createDispatch().dispatch,
         });
@@ -58,6 +64,7 @@ describe('createStakingCompositionRoot', () => {
         const staking = createStakingCompositionRoot({
             platform: 'mobile',
             adapters: [ethAdapter, solAdapter],
+            providers,
             deviceAccess,
             dispatch,
         });
@@ -68,6 +75,7 @@ describe('createStakingCompositionRoot', () => {
             stakingActions.productsRegistered({
                 platform: 'mobile',
                 descriptors: [ethAdapter.descriptor, solAdapter.descriptor],
+                providers,
             }),
         ]);
     });
@@ -78,12 +86,59 @@ describe('createStakingCompositionRoot', () => {
         createStakingCompositionRoot({
             platform: 'desktop',
             adapters: [],
+            providers,
             deviceAccess,
             dispatch,
         }).loadStakingProducts();
 
         expect(actions).toEqual([
-            stakingActions.productsRegistered({ platform: 'desktop', descriptors: [] }),
+            stakingActions.productsRegistered({
+                platform: 'desktop',
+                descriptors: [],
+                providers,
+            }),
         ]);
+    });
+
+    it('throws for a product whose provider is not registered', () => {
+        const unknownAdapter = mockStakingProductAdapter({
+            descriptor: mockStakingProductDescriptor({
+                providerId: stakingProviderIdSchema.parse('unknown'),
+            }),
+        });
+
+        expect(() =>
+            createStakingCompositionRoot({
+                platform: 'desktop',
+                adapters: [unknownAdapter],
+                providers,
+                deviceAccess,
+                dispatch: createDispatch().dispatch,
+            }),
+        ).toThrow('unregistered provider unknown');
+    });
+
+    it('throws for a provider registered twice', () => {
+        expect(() =>
+            createStakingCompositionRoot({
+                platform: 'desktop',
+                adapters: [ethAdapter],
+                providers: [everstake, everstake],
+                deviceAccess,
+                dispatch: createDispatch().dispatch,
+            }),
+        ).toThrow('registered twice');
+    });
+
+    it('throws for an invalid provider', () => {
+        expect(() =>
+            createStakingCompositionRoot({
+                platform: 'desktop',
+                adapters: [ethAdapter],
+                providers: [{ ...everstake, name: '' }],
+                deviceAccess,
+                dispatch: createDispatch().dispatch,
+            }),
+        ).toThrow('is invalid');
     });
 });

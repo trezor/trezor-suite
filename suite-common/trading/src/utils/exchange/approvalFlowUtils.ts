@@ -5,15 +5,14 @@ import {
     type AllowanceLimitType,
     type AllowanceStepState,
     type AllowanceStepVariant,
-    type WalletAccountTransaction,
 } from '@suite-common/wallet-types';
 import {
     APPROVAL_TYPE_BY_LIMIT_TYPE,
-    getErc20ApproveSpender,
-    isEvmApprovalTx,
     isPending,
     tokenSupportsIncreasingAllowance,
 } from '@suite-common/wallet-utils';
+import { getErc20ApproveSpender, isEvmApprovalTx } from '@trezor/network-ethereum-suite-common';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 
 import { hasExistingAllowance } from './exchangeAllowanceUtils';
 import { parseCryptoId } from '../../utils';
@@ -90,7 +89,7 @@ const getSentTxOutcome = (tx: WalletAccountTransaction | undefined): SentTxOutco
     return isConfirmed && isEvmApprovalTx(tx?.ethereumSpecific?.data) ? 'done' : 'failed';
 };
 
-const isApprovalConfirmed = (quote: ExchangeTrade) =>
+export const isApprovalConfirmed = (quote: ExchangeTrade) =>
     quote.status === 'CONFIRM' || quote.status === 'SIGN_DATA';
 
 type IsStepDoneParams = {

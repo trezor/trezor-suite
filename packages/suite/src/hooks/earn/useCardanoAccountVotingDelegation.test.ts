@@ -2,7 +2,7 @@ import { type UnknownAction } from '@reduxjs/toolkit';
 import { act, renderHook } from '@testing-library/react';
 
 import { createTestCompositionRoot } from '@suite-common/test-utils';
-import { FIVE_BINARIES_POOLS, asNetworkSymbol } from '@suite-common/wallet-config';
+import { FIVE_BINARIES_POOLS } from '@suite-common/wallet-config';
 import { CARDANO_EVERSTAKE_DREP } from '@suite-common/wallet-constants';
 import {
     DEFAULT_VOTING_OPTION,
@@ -11,6 +11,7 @@ import {
     stakeInitialState,
 } from '@suite-common/wallet-core';
 import { type Account, type AccountKey } from '@suite-common/wallet-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { getIndexOrThrow } from '@trezor/utils';
 
 import { renderHookWithProviders } from '#src/support/test-utils/hooksHelper';

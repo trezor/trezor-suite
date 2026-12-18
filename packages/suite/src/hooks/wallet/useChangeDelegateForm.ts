@@ -1,27 +1,25 @@
 import { createContext, useCallback, useEffect, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 
+import { useFees } from '@suite/fees';
 import {
-    getStakeFormsDefaultValues,
     getStakingContractAddress,
     selectBaseCurrency,
     selectRawNetworkFeeInfo,
     selectVotingDelegationOption,
 } from '@suite-common/wallet-core';
-import {
-    type ChangeDelegateFormState,
-    type SelectedAccountLoaded,
-} from '@suite-common/wallet-types';
+import { type SelectedAccountLoaded } from '@suite-common/wallet-types';
 import { getConvertedOrDefaultFeeInfo } from '@suite-common/wallet-utils';
 import { useServices } from '@trezor/dependency-injection';
+import { getStakeFormsDefaultValues } from '@trezor/network-ethereum-suite-common';
 import { useCurrentRef } from '@trezor/react-utils';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { signTransactionThunk } from '#src/actions/wallet/stakeActions';
+import { type ChangeDelegateFormState } from '#src/components/earn/forms/ChangeDelegateFormContext';
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { CRYPTO_INPUT } from '#src/types/earn/earnFormFields';
 
-import { useFees } from './form/useFees';
 import { useStakeCompose } from './form/useStakeCompose';
 import { type ChangeDelegateContextValues } from '../../components/earn/forms/ChangeDelegateFormContext';
 
@@ -87,6 +85,7 @@ export const useChangeDelegateForm = ({
 
     const {
         isLoading: isComposing,
+        hasComposeError,
         composeRequest,
         composedLevels,
         onFeeLevelChange,
@@ -146,6 +145,8 @@ export const useChangeDelegateForm = ({
         register,
         baseCurrencyCode,
         composedLevels,
+        hasComposeError,
+        retryCompose: () => composeRequest(),
         isComposing,
         selectedFee,
         clearForm,

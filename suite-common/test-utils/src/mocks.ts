@@ -1,16 +1,14 @@
 /* WARNING! This file should be imported ONLY in tests! */
 
-import { type LegacyNetworkSymbol } from '@suite-common/legacy-network-config';
 import { type Action, type GuideNode, type MessageSystem } from '@suite-common/suite-types';
-import { asNetworkSymbol, networksCollection } from '@suite-common/wallet-config';
-import {
-    type BlockchainNetworks,
-    type FeeInfo,
-    type WalletAccountTransaction,
-    asAccountDescriptor,
-} from '@suite-common/wallet-types';
+import { type FeeInfo } from '@suite-common/wallet-types';
 import type { AccountUtxo, Device, Features, TrezorConnectPrivilegedAPI } from '@trezor/connect';
 import { DeviceModelInternal, FirmwareType } from '@trezor/device-utils';
+import {
+    type WalletAccountTransaction,
+    asAccountDescriptor,
+} from '@trezor/network-module-suite-common-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 /**
  * device.firmwareReleaseConfigInfo property
@@ -463,26 +461,6 @@ const intlMock = {
     formatMessage: (s: any) => s.defaultMessage,
 };
 
-const mockedBlockchainNetworks = networksCollection.reduce((result, network) => {
-    result[network.symbol as LegacyNetworkSymbol] = {
-        connected: false,
-        blockHash: '0',
-        blockHeight: 0,
-        version: '0',
-        backends:
-            network.symbol === 'regtest'
-                ? {
-                      selected: 'blockbook',
-                      urls: {
-                          blockbook: ['http://localhost:19121'],
-                      },
-                  }
-                : {},
-    };
-
-    return result;
-}, {} as BlockchainNetworks);
-
 // use mock from @suite-common/test-utils/__mocks__
 type MockTrezorConnect = jest.Mocked<TrezorConnectPrivilegedAPI> & {
     setTestFixtures: (...args: any[]) => void;
@@ -512,7 +490,6 @@ export const testMocks = {
     getUtxo,
     fee,
     intlMock,
-    mockedBlockchainNetworks,
     getTrezorConnectMock,
     setTrezorConnectFixtures,
 };

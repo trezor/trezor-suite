@@ -1,7 +1,6 @@
 import { combineReducers } from '@reduxjs/toolkit';
 
 import { buildClaimCalldata } from '@suite-common/earn-stablecoin';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     type StablecoinYieldAccountRewards,
     blockchainInitialState,
@@ -11,12 +10,7 @@ import {
     formDraftReducer,
     getNewFeeInfo,
 } from '@suite-common/wallet-core';
-import {
-    type FeesState,
-    asAccountDescriptor,
-    asBaseCurrencyAmount,
-    isFinalPrecomposedTransaction,
-} from '@suite-common/wallet-types';
+import { type FeesState, asBaseCurrencyAmount } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
 import {
@@ -29,6 +23,11 @@ import {
     prepareSendFormReducer,
     transactionManagementActions,
 } from '@suite-native/transaction-management';
+import {
+    asAccountDescriptor,
+    isFinalPrecomposedTransaction,
+} from '@trezor/network-module-suite-common-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 import { BigNumber, createDeferred } from '@trezor/utils';
 
@@ -54,8 +53,9 @@ jest.mock('@suite-common/wallet-core/src/fees/feesUtils', () => ({
 const estimateFeeMock = jest.mocked(estimateYieldFeeLevel);
 const fetchFeesMock = jest.mocked(getNewFeeInfo);
 const estimatedFee = { success: true, payload: { feeLimit: '21000', feePerUnit: '1' } } as const;
+const eth = asNetworkSymbol('eth');
 const account = mockWalletAccount({
-    symbol: asNetworkSymbol('eth'),
+    symbol: eth,
     descriptor: asAccountDescriptor('0x9eA3721B5Bf3b64b4418c38B603154d2D597FAE3'),
     availableBalance: '1000000000000000000',
 });
@@ -75,7 +75,9 @@ const feeInfo = {
         },
     ],
 };
-const initialFees: FeesState = { eth: { status: 'loaded', data: feeInfo } };
+const initialFees: FeesState = {
+    [eth]: { status: 'loaded' as const, data: feeInfo },
+};
 const createAccountRewards = (amount = '100'): StablecoinYieldAccountRewards => ({
     account,
     rewards: [
@@ -215,7 +217,7 @@ describe('useYieldClaimFees with shared fee preparation', () => {
             maxFeePerGas: '2000000000',
             maxPriorityFeePerGas: '1000000000',
         });
-        expect(result.current.feePreview?.fee).toBe('42000000000000');
+        expect(result.current.feeInBaseUnits).toBe('42000000000000');
         expect(result.current.isComposingFeeLevels).toBe(false);
     });
 
@@ -314,7 +316,9 @@ describe('useYieldClaimFees with shared fee preparation', () => {
     it('waits for network rates before estimating gas', async () => {
         const pending = createDeferred<Awaited<ReturnType<typeof getNewFeeInfo>>>();
         fetchFeesMock.mockReturnValueOnce(pending.promise);
-        const { result } = await renderFees(initialProps, { eth: { status: 'loading' } });
+        const { result } = await renderFees(initialProps, {
+            [eth]: { status: 'loading' as const },
+        });
         await settle();
         expect(result.current.isComposingFeeLevels).toBe(true);
         expect(result.current.hasFeeEstimationError).toBe(false);
@@ -323,7 +327,7 @@ describe('useYieldClaimFees with shared fee preparation', () => {
         expect(result.current.preparedAction).not.toBeNull();
     });
 
-    it.each([{}, { eth: { status: 'error' } }] as FeesState[])(
+    it.each([{}, { [eth]: { status: 'error' as const } }] as FeesState[])(
         'fetches missing rates again on retry without manually repairing the store: %j',
         async fees => {
             fetchFeesMock.mockResolvedValueOnce(undefined);
@@ -363,8 +367,8 @@ describe('useYieldClaimFees with shared fee preparation', () => {
         await act(() =>
             store.dispatch(
                 feesActions.updateMultipleFees({
-                    eth: {
-                        status: 'loaded',
+                    [eth]: {
+                        status: 'loaded' as const,
                         data: {
                             ...feeInfo,
                             levels: [{ ...feeInfo.levels[0]!, maxFeePerGas: '4000000000' }],
@@ -377,17 +381,17 @@ describe('useYieldClaimFees with shared fee preparation', () => {
         expect(result.current.preparedAction?.unsignedTransaction).toMatchObject({
             maxFeePerGas: '4000000000',
         });
-        expect(result.current.feePreview?.fee).toBe('84000000000000');
+        expect(result.current.feeInBaseUnits).toBe('84000000000000');
         await settle();
         expect(estimateFeeMock).toHaveBeenCalledTimes(1);
     });
 
     it.each([
-        ['21000', 'custom', '42000', '3000000000'],
-        ['50000', 'normal', '50000', '4000000000'],
+        ['21000', false],
+        ['50000', true],
     ] as const)(
-        'uses %s estimated gas to retain or reset Custom after a rewards change',
-        async (gasLimit, selectedFee, selectedGasLimit, maxFeePerGas) => {
+        'keeps the selected Custom claim fee when estimated gas changes to %s',
+        async (gasLimit, isFeeUnavailable) => {
             const { result, store, rerender } = await renderFees();
             await settle();
             const custom = result.current.getCustomFeeLevel({
@@ -418,8 +422,8 @@ describe('useYieldClaimFees with shared fee preparation', () => {
             await act(() =>
                 store.dispatch(
                     feesActions.updateMultipleFees({
-                        eth: {
-                            status: 'loaded',
+                        [eth]: {
+                            status: 'loaded' as const,
                             data: {
                                 ...feeInfo,
                                 levels: [{ ...feeInfo.levels[0]!, maxFeePerGas: '4000000000' }],
@@ -429,18 +433,23 @@ describe('useYieldClaimFees with shared fee preparation', () => {
                 ),
             );
             expect(result.current.selectedFee).toBe('custom');
-            expect(result.current.feePreview?.fee).toBe('126000000000000');
+            expect(result.current.feeInBaseUnits).toBe('126000000000000');
             estimateFeeMock.mockResolvedValueOnce({
                 success: true,
                 payload: { feeLimit: gasLimit, feePerUnit: '1' },
             });
             await rerender({ accountRewards: createAccountRewards('200'), isEnabled: true });
             await settle();
-            expect(result.current.selectedFee).toBe(selectedFee);
-            expect(result.current.preparedAction?.unsignedTransaction).toMatchObject({
-                gasLimit: selectedGasLimit,
-                maxFeePerGas,
-            });
+            expect(result.current.selectedFee).toBe('custom');
+            expect(result.current.isFeeUnavailable).toBe(isFeeUnavailable);
+            if (isFeeUnavailable) {
+                expect(result.current.preparedAction).toBeNull();
+            } else {
+                expect(result.current.preparedAction?.unsignedTransaction).toMatchObject({
+                    gasLimit: '42000',
+                    maxFeePerGas: '3000000000',
+                });
+            }
         },
     );
 
@@ -483,8 +492,8 @@ describe('useYieldClaimFees with shared fee preparation', () => {
         await act(() =>
             store.dispatch(
                 feesActions.updateMultipleFees({
-                    eth: {
-                        status: 'loaded',
+                    [eth]: {
+                        status: 'loaded' as const,
                         data: { ...feeInfo, levels: feeInfo.levels.map(level => ({ ...level })) },
                     },
                 }),
@@ -504,7 +513,9 @@ describe('useYieldClaimFees with shared fee preparation', () => {
         const current = result.current.preparedAction;
         await act(() =>
             store.dispatch(
-                feesActions.updateMultipleFees({ eth: { status: 'loading', data: feeInfo } }),
+                feesActions.updateMultipleFees({
+                    [eth]: { status: 'loading' as const, data: feeInfo },
+                }),
             ),
         );
         expect(result.current.preparedAction).toBe(current);

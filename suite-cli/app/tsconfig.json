@@ -4,7 +4,9 @@
     "references": [
         { "path": "../../suite-common/icons" },
         { "path": "../../suite-common/networks" },
-        { "path": "../../packages/connect" },
+        {
+            "path": "../../packages/blockchain-core"
+        },
         { "path": "../../packages/logger" },
         {
             "path": "../../networks/bitcoin/network-bitcoin-suite-common"

@@ -17,6 +17,7 @@
     "dependencies": {
         "@reduxjs/toolkit": "2.13.0",
         "@suite-common/device": "workspace:*",
+        "@suite-common/geolocation": "workspace:*",
         "@suite-common/message-system": "workspace:*",
         "@suite-common/networks": "workspace:*",
         "@suite-common/suite-sync": "workspace:*",
@@ -29,9 +30,7 @@
         "@suite-common/wallet-types": "workspace:*",
         "@suite-common/wallet-utils": "workspace:*",
         "@suite-native/accounts": "workspace:*",
-        "@suite-native/config": "workspace:*",
         "@suite-native/feature-flags": "workspace:*",
-        "@suite-native/intl": "workspace:*",
         "@suite-native/labeling": "workspace:*",
         "@suite-native/regions": "workspace:*",
         "@suite-native/sentry": "workspace:*",
@@ -41,14 +40,15 @@
         "@suite-native/trading-consts": "workspace:*",
         "@suite-native/trading-types": "workspace:*",
         "@trezor/device-utils": "workspace:*",
+        "@trezor/network-module-suite-common-types": "workspace:*",
+        "@trezor/network-module-types": "workspace:*",
         "@trezor/redux-utils": "workspace:*",
         "@trezor/type-utils": "workspace:*",
-        "@trezor/utils": "workspace:*",
         "react-native": "0.88.1"
     },
     "devDependencies": {
         "@suite-native/trading-fixtures": "workspace:*",
         "@trezor/requirements": "workspace:*",
-        "@types/invity-api": "^1.1.24"
+        "@types/invity-api": "^1.1.25"
     }
 }

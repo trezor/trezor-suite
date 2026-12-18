@@ -1,5 +1,5 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { TestCategory, TestPriority, TestStream } from '@trezor/e2e-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import ETH_BASE_TX from '../../../fixtures/staking/eth-base-tx.json';
 import ETH_STAKE_CONFIRMED_TX from '../../../fixtures/staking/eth-stake-confirmed-tx.json';
@@ -14,41 +14,48 @@ test.describe('ETH staking', { tag: ['@T3W1', '@T3T1'] }, () => {
         },
     });
 
-    test.beforeEach(async ({ onboardingPage, settingsPage, blockbookMock }) => {
-        await onboardingPage.completeOnboarding();
-        await settingsPage.navigateTo('coins');
-        await blockbookMock.start('eth');
-        // Set initial empty state for ETH account
-        blockbookMock.updateAccountState({
-            txs: 0,
-            nonTokenTxs: 0,
-            internalTxs: 0,
-            transactions: [],
-            nonce: '0',
-            stakingPools: [
-                {
-                    contract: '0x624087DD1904ab122A32878Ce9e933C7071F53B9',
-                    name: 'Everstake',
-                    pendingBalance: '0',
-                    pendingDepositedBalance: '0',
-                    depositedBalance: '0',
-                    withdrawTotalAmount: '0',
-                    claimableAmount: '0',
-                    restakedReward: '0',
-                    autocompoundBalance: '0',
-                },
-            ],
-        });
+    test.beforeEach(
+        async ({
+            onboardingPage,
+            settingsPage,
+            blockbookMock,
+            earnStakingApiMock: _earnStakingApiMock,
+        }) => {
+            await onboardingPage.completeOnboarding();
+            await settingsPage.navigateTo('coins');
+            await blockbookMock.start('eth');
+            // Set initial empty state for ETH account
+            blockbookMock.updateAccountState({
+                txs: 0,
+                nonTokenTxs: 0,
+                internalTxs: 0,
+                transactions: [],
+                nonce: '0',
+                stakingPools: [
+                    {
+                        contract: '0x624087DD1904ab122A32878Ce9e933C7071F53B9',
+                        name: 'Everstake',
+                        pendingBalance: '0',
+                        pendingDepositedBalance: '0',
+                        depositedBalance: '0',
+                        withdrawTotalAmount: '0',
+                        claimableAmount: '0',
+                        restakedReward: '0',
+                        autocompoundBalance: '0',
+                    },
+                ],
+            });
 
-        await settingsPage.changeNetworks({
-            enableNetworks: [
-                {
-                    symbol: asNetworkSymbol('eth'),
-                    backend: { type: 'blockbook', url: blockbookMock.url },
-                },
-            ],
-        });
-    });
+            await settingsPage.changeNetworks({
+                enableNetworks: [
+                    {
+                        symbol: asNetworkSymbol('eth'),
+                        backend: { type: 'blockbook', url: blockbookMock.url },
+                    },
+                ],
+            });
+        },
+    );
 
     test(
         'first stake on ETH account',
@@ -62,16 +69,20 @@ test.describe('ETH staking', { tag: ['@T3W1', '@T3T1'] }, () => {
             }),
         },
         async ({ page, device, walletPage, stakingSection, devicePrompt, blockbookMock }) => {
-            await test.step('Check staking dashboard', async () => {
+            await test.step('Check staking position page', async () => {
                 await page.clock.install();
                 await walletPage.openAccount({
                     symbol: asNetworkSymbol('eth'),
                     type: 'normal',
                     atIndex: 0,
                 });
-                await stakingSection.stakingTabButton.click();
+                await stakingSection.openStakingPosition({ symbol: asNetworkSymbol('eth') });
+                // An account that has not staked yet is welcomed instead of shown an empty position.
                 await expect(stakingSection.stakingEmptyCard).toBeVisible();
-                await expect(stakingSection.stakingDashboardCard).toBeHidden();
+                await expect(stakingSection.balanceCard).toBeHidden();
+                await expect(stakingSection.startStakingButton).toHaveTranslation(
+                    'TR_STAKING_CARD_START_STAKING',
+                );
             });
 
             await test.step('Open and fill staking form', async () => {
@@ -155,16 +166,15 @@ test.describe('ETH staking', { tag: ['@T3W1', '@T3T1'] }, () => {
 
             await test.step('Verify pending transaction', async () => {
                 await expect(stakingSection.pendingTransactionText).toBeVisible();
-                await expect(stakingSection.transactionStatus).toHaveTranslation(
-                    'TR_TX_CONFIRMING',
-                );
-                await stakingSection.expectProgressIndicatorsToMatchPhase('pendingTransaction');
+                await stakingSection.expectStakingPhase('pendingTransaction');
                 await expect(stakingSection.speedUpButton).toBeEnabled();
+                // The amounts join their symbol with a non-breaking space; the pending stake is not
+                // in the staked balance until it activates.
                 await stakingSection.expectStakingAmounts({
                     expected: {
-                        pending: '0.100204158497493752',
-                        staked: '0',
-                        rewards: '0',
+                        pending: '0.1002\u00A0ETH',
+                        staked: '0\u00A0ETH',
+                        rewards: '0\u00A0ETH',
                         unstaking: 'hidden',
                     },
                 });
@@ -189,13 +199,12 @@ test.describe('ETH staking', { tag: ['@T3W1', '@T3T1'] }, () => {
                     ],
                 });
                 await page.clock.fastForward(stakingSection.watchPeriod);
-                await expect(stakingSection.transactionStatus).toHaveTranslation('TR_TX_CONFIRMED');
-                await stakingSection.expectProgressIndicatorsToMatchPhase('addingToPool');
+                await stakingSection.expectStakingPhase('addingToPool');
                 await stakingSection.expectStakingAmounts({
                     expected: {
-                        pending: '0.100204158497493752',
-                        staked: '0',
-                        rewards: '0',
+                        pending: '0.1002\u00A0ETH',
+                        staked: '0\u00A0ETH',
+                        rewards: '0\u00A0ETH',
                         unstaking: 'hidden',
                     },
                 });
@@ -215,7 +224,7 @@ test.describe('ETH staking', { tag: ['@T3W1', '@T3T1'] }, () => {
                             withdrawTotalAmount: '0',
                             claimableAmount: '0',
                             restakedReward: '0',
-                            autocompoundBalance: '0',
+                            autocompoundBalance: '100204158497493752', // deposited plus restaked
                         },
                     ],
                 });
@@ -223,14 +232,17 @@ test.describe('ETH staking', { tag: ['@T3W1', '@T3T1'] }, () => {
                 await stakingSection.expectStakingAmounts({
                     expected: {
                         pending: 'hidden',
-                        staked: '0.100204158497493752',
-                        rewards: '0',
+                        staked: '0.1002\u00A0ETH',
+                        rewards: '0\u00A0ETH',
                         unstaking: 'hidden',
                     },
                 });
-                await stakingSection.expectProgressIndicatorsToMatchPhase('receivingRewards');
-                await expect(stakingSection.stakeMoreButton).toBeEnabled();
-                await expect(stakingSection.unstakeToClaimButton).toBeDisabled();
+                await stakingSection.expectStakingPhase('receivingRewards');
+                await expect(stakingSection.stakeButton).toHaveTranslation(
+                    'TR_EARN_STAKING_DETAIL_STAKE_MORE',
+                );
+                await expect(stakingSection.stakeButton).toBeEnabled();
+                await expect(stakingSection.unstakeButton).toBeEnabled();
             });
         },
     );

@@ -1,5 +1,5 @@
 import { AppName, type Evolu, type Run, createEvolu, getOrThrow } from '@evolu/common';
-import { type EvoluPlatformDeps } from '@evolu/common/local-first';
+import { type EvoluDeps } from '@evolu/common/local-first';
 
 import { type SuiteSyncOwner } from '@suite-common/suite-sync-storage';
 
@@ -12,7 +12,7 @@ import { Schema } from './schema';
 const VERSION = 9;
 
 type CreateEvoluInstanceFactoryDeps = {
-    run: Run<EvoluPlatformDeps>;
+    run: Run<EvoluDeps>;
 };
 
 export type EvoluInstanceFactory = (params: {

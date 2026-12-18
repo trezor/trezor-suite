@@ -1,15 +1,9 @@
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import type { Account } from '@suite-common/wallet-types';
-import {
-    calculateTotalSolStakingBalance,
-    formatNetworkAmount,
-    getSolAccountTotalStakingBalance,
-    networkAmountToSmallestUnit,
-} from '@suite-common/wallet-utils';
+import { formatNetworkAmount, networkAmountToSmallestUnit } from '@suite-common/wallet-utils';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import {
     MAX_DEACTIVATE_ACCOUNTS_WITH_SPLIT,
     MIN_STAKE_DELEGATION,
-    SOLANA_EPOCH_DAYS,
     StakeState,
 } from '@trezor/network-solana/constants';
 import { type SolanaNetworkSymbol, isSupportedSolanaNetwork } from '@trezor/network-solana-types';
@@ -21,24 +15,6 @@ export function isSupportedSolStakingNetworkSymbol(
     return isSupportedSolanaNetwork(symbol);
 }
 
-export const getSolanaCryptoBalanceWithStaking = (account: Account) => {
-    const stakingBalance = getSolAccountTotalStakingBalance(account);
-
-    return new BigNumber(account.formattedBalance).plus(stakingBalance ?? 0).toString();
-};
-
-export const calculateSolanaStakingReward = (accountBalance?: string, apy?: string) => {
-    if (!accountBalance || !apy) return '0';
-
-    return new BigNumber(accountBalance ?? '')
-        .multipliedBy(apy ?? '0')
-        .dividedBy(100)
-        .dividedBy(365)
-        .multipliedBy(SOLANA_EPOCH_DAYS)
-        .toFixed(9)
-        .toString();
-};
-
 export const getSolanaStakingAccountsByStatus = (account: Account, status: string) => {
     if (account?.networkType !== 'solana') return [];
 
@@ -48,35 +24,13 @@ export const getSolanaStakingAccountsByStatus = (account: Account, status: strin
     return solStakingAccounts.filter(solStakingAccount => solStakingAccount.status === status);
 };
 
-export const getStakingAccountCurrentStatus = (account?: Account) => {
-    if (account?.networkType !== 'solana') return null;
-
-    const statusesToCheck = [StakeState.Inactive, StakeState.Activating];
-
-    for (const status of statusesToCheck) {
-        const stakingAccounts = getSolanaStakingAccountsByStatus(account, status);
-        if (stakingAccounts.length) return status;
-    }
-
-    return null;
-};
-
-export const getSolStakingAccountTotalBalanceByStatus = (account: Account, status: string) => {
-    if (account.networkType !== 'solana') return '0';
-
-    const selectedStakingAccounts = getSolanaStakingAccountsByStatus(account, status);
-    const stakingBalance = calculateTotalSolStakingBalance(selectedStakingAccounts) ?? '0';
-
-    return formatNetworkAmount(stakingBalance, account.symbol);
-};
-
 export type SolanaUnstakeAmountBounds = {
     closestLower?: string;
     closestHigher: string;
 };
 
 // Mirrors the stake account selection of `unstake` in @trezor/network-solana/runtime/staking.ts:
-// accounts are consumed whole in ASC order and the requested remainder is split off the next one,
+// Accounts are consumed whole in runtime order and the requested remainder is split off the next one,
 // which is only possible when both split legs stay above MIN_STAKE_DELEGATION.
 export const getSolanaUnstakeAmountBounds = (
     account: Account,
@@ -88,16 +42,19 @@ export const getSolanaUnstakeAmountBounds = (
     if (!requested.isFinite() || requested.lte(0)) return null;
 
     const activeAccounts = getSolanaStakingAccountsByStatus(account, StakeState.Active);
-    // With this many accounts the runtime consumes them DESC and caps the transaction size;
-    // SolanaStakingLimitBanner covers that case.
-    if (!activeAccounts.length || activeAccounts.length >= MAX_DEACTIVATE_ACCOUNTS_WITH_SPLIT) {
+    if (!activeAccounts.length) {
         return null;
     }
 
     const stakes = activeAccounts
         .map(({ stake }) => new BigNumber(stake ?? '0'))
         .filter(stake => stake.gt(0))
-        .sort((a, b) => a.comparedTo(b) ?? 0);
+        .toSorted((a, b) =>
+            activeAccounts.length < MAX_DEACTIVATE_ACCOUNTS_WITH_SPLIT
+                ? (a.comparedTo(b) ?? 0)
+                : (b.comparedTo(a) ?? 0),
+        )
+        .slice(0, MAX_DEACTIVATE_ACCOUNTS_WITH_SPLIT);
 
     const totalStake = stakes.reduce((acc, stake) => acc.plus(stake), new BigNumber(0));
     if (requested.gte(totalStake)) return null;
@@ -135,39 +92,4 @@ export const getSolanaUnstakeAmountBounds = (
     }
 
     return null;
-};
-
-type StakeStateType = (typeof StakeState)[keyof typeof StakeState];
-
-export const getSolStakingAccountsInfo = (account: Account) => {
-    const balanceResults = Object.values(StakeState).map(status => {
-        const balance = getSolStakingAccountTotalBalanceByStatus(account, status);
-
-        return [status, balance];
-    });
-
-    const balances: Record<StakeStateType, string> = balanceResults.reduce((acc, entry) => {
-        // @ts-expect-error: indexing with noUncheckedIndexedAccess
-        const status: StakeStateType = entry[0];
-        // @ts-expect-error: indexing with noUncheckedIndexedAccess
-        const balance: string = entry[1];
-
-        return { ...acc, [status]: balance };
-    }, {});
-
-    const deactivatedIndex = StakeState.Deactivated;
-    const stakeIndex = StakeState.Active;
-    // @ts-expect-error: indexing with noUncheckedIndexedAccess
-    const deactivatedBalance: string = balances[deactivatedIndex];
-    // @ts-expect-error: indexing with noUncheckedIndexedAccess
-    const activeBalance: string = balances[stakeIndex];
-
-    return {
-        solStakedBalance: balances[StakeState.Active],
-        solClaimableBalance: balances[StakeState.Deactivated],
-        solPendingStakeBalance: balances[StakeState.Activating],
-        solPendingUnstakeBalance: balances[StakeState.Deactivating],
-        canClaimSol: new BigNumber(deactivatedBalance).gt(0),
-        canUnstakeSol: new BigNumber(activeBalance).gt(0),
-    };
 };

@@ -1,9 +1,9 @@
 import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { AssetPriceChange, useAssetPrice } from '@suite-native/assets';
 import { Text, VStack } from '@suite-native/atoms';
 import { BaseCurrencyAmountHeaderFormatter } from '@suite-native/formatters';
 import { Translation } from '@suite-native/intl';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 type AssetDetailPriceProps = {
     networkSymbol: NetworkSymbol;

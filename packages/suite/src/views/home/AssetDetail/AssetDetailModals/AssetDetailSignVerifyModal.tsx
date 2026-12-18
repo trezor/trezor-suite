@@ -1,10 +1,8 @@
 import { Translation } from '@suite/intl';
 import { useFormatters } from '@suite-common/formatters';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type Account } from '@suite-common/wallet-types';
-import { CardList } from '@trezor/components';
-
-import { AssetsModal } from '#src/components/suite/asset-picker/components/AssetsModal/AssetsModal';
+import { CardList, Modal } from '@trezor/components';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { AssetDetailAccountIdentity } from './AssetDetailAccountIdentity';
 import { ASSET_DETAIL_MODAL_MAX_HEIGHT } from './constants';
@@ -25,12 +23,12 @@ export const AssetDetailSignVerifyModal = ({
     const { NetworkNameFormatter } = useFormatters();
 
     return (
-        <AssetsModal
+        <Modal
+            width={600}
             heading={<Translation id="TR_NAV_SIGN_AND_VERIFY" />}
             description={<NetworkNameFormatter value={symbol} />}
-            onClose={onClose}
+            onCancel={onClose}
             maxHeight={ASSET_DETAIL_MODAL_MAX_HEIGHT}
-            padding={16}
             data-testid="@asset-detail/sign-verify"
         >
             <CardList>
@@ -43,6 +41,6 @@ export const AssetDetailSignVerifyModal = ({
                     </CardList.Item>
                 ))}
             </CardList>
-        </AssetsModal>
+        </Modal>
     );
 };

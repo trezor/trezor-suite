@@ -5,8 +5,9 @@ import userEvent from '@testing-library/user-event';
 
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { type WalletAssetKey } from '@suite-common/wallet-core';
-import { type Account, asAccountDescriptor } from '@suite-common/wallet-types';
+import { type Account } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 
 import { renderWithProviders } from '#src/support/test-utils/hooksHelper';
 

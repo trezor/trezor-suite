@@ -12,10 +12,12 @@ import {
     getPositionOperations,
     getPositionTargets,
     getPositionUnlocks,
-    getSolanaStakingPendingTransactions,
+    getSolanaStakingOperation,
     parseSolanaStakeAccounts,
 } from './utils';
 import { getStakingPositionStatus } from '../../utils/getStakingPositionStatus';
+import { getStakingPositionTransactions } from '../../utils/getStakingPositionTransactions';
+import { isStakingOperationPending } from '../../utils/isStakingOperationPending';
 
 export type GetSolanaProductPositionParams = GetPositionParams & {
     descriptor: StakingProductDescriptor;
@@ -35,7 +37,20 @@ export const getSolanaProductPosition = ({
         ownsVoteAccount(voteAccount),
     );
 
-    if (stakeAccounts.length === 0) {
+    // The account's history is kept by the account; the position holds only the stake operations
+    // Suite broadcast and still waits on, which only a product Suite operates on owns.
+    const { pendingTransactions: accountPendingTransactions } = getStakingPositionTransactions({
+        transactions,
+        getOperation: getSolanaStakingOperation,
+    });
+    const pendingTransactions =
+        descriptor.operations.length === 0 ? [] : accountPendingTransactions;
+
+    // A first stake confirms before the backend lists its stake account, so the pending
+    // transaction alone makes the position until then.
+    const isStakePending = isStakingOperationPending({ operation: 'stake', pendingTransactions });
+
+    if (stakeAccounts.length === 0 && !isStakePending) {
         return null;
     }
 
@@ -43,7 +58,7 @@ export const getSolanaProductPosition = ({
     const epoch = account.misc?.solEpoch ?? null;
 
     const balances = getPositionBalances({ stakeAccounts, rate, epoch });
-    const status = getStakingPositionStatus({ balances });
+    const status = getStakingPositionStatus({ balances, isStakePending });
 
     const activations = getPositionActivations({ balances });
     const unlocks = getPositionUnlocks({ balances });
@@ -53,12 +68,6 @@ export const getSolanaProductPosition = ({
         operations: descriptor.operations,
         balances,
     });
-
-    // Only a product Suite operates on owns the stake operations Suite broadcasts.
-    const pendingTransactions =
-        descriptor.operations.length === 0
-            ? []
-            : getSolanaStakingPendingTransactions({ transactions });
 
     const details: StakingPositionDetails = {
         kind: 'solana-stake-accounts',

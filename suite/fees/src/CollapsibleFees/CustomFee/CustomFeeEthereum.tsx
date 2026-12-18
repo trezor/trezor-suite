@@ -1,0 +1,160 @@
+import { useEffect } from 'react';
+import { useFormContext, useFormState } from 'react-hook-form';
+import { useSelector } from 'react-redux';
+
+import { InputError } from '@suite/form';
+import { Translation } from '@suite/intl';
+import { selectLanguage } from '@suite/settings';
+import { type FormState } from '@suite-common/wallet-types';
+import { Text } from '@trezor/components';
+import { isEip1559 } from '@trezor/network-ethereum-suite-common';
+import { NumberInput } from '@trezor/product-components';
+
+import { type CustomFeeBasicProps } from './CustomFeeBasicProps';
+import { FEE_LIMIT, FEE_PER_UNIT, MAX_FEE_PER_GAS, MAX_PRIORITY_FEE_PER_GAS } from './constants';
+import { getCustomFeeEthereumRules } from './getCustomFeeEthereumRules';
+import { useFeesContext } from '../../context/FeesContext';
+
+export const CustomFeeEthereum = ({
+    translationString,
+    feeUnits,
+    sharedRules,
+}: Omit<CustomFeeBasicProps, 'composedFeePerByte'>) => {
+    // React Compiler: `watch` keeps one identity for the form's whole life, so a compiled
+    // render-time read of it freezes on the first render. Remove once these reads move to
+    // `useWatch` or out of render.
+    'use no memo';
+
+    const { feeInfo, networkType } = useFeesContext();
+    const locale = useSelector(selectLanguage);
+
+    const { control, getValues, setValue, trigger, watch } = useFormContext<FormState>();
+
+    const { errors } = useFormState<FormState>();
+
+    const { levels } = feeInfo;
+
+    // Re-validates the pair when either side changes; the rules read the other side via `getValues`.
+    const customMaxFeePerGas = watch(MAX_FEE_PER_GAS);
+    const customMaxPriorityFeePerGas = watch(MAX_PRIORITY_FEE_PER_GAS);
+
+    useEffect(() => {
+        trigger(MAX_FEE_PER_GAS);
+        trigger(MAX_PRIORITY_FEE_PER_GAS);
+    }, [customMaxPriorityFeePerGas, customMaxFeePerGas, trigger]);
+
+    const { gasLimitRules, gasPriceRules, maxFeePerGasRules, maxPriorityFeePerGasRules } =
+        getCustomFeeEthereumRules({
+            translationString,
+            sharedRules,
+            feeInfo,
+            networkType,
+            getValues,
+        });
+
+    const gasLimitValidationProps = {
+        onClick: () => {
+            const estimatedFeeLimit = getValues('estimatedFeeLimit');
+
+            if (!estimatedFeeLimit) return;
+
+            setValue(FEE_LIMIT, estimatedFeeLimit, { shouldValidate: true });
+        },
+        text: translationString('CUSTOM_FEE_USE_RECOMMENDED'),
+    };
+
+    const gasLimitValidationButtonProps =
+        errors.feeLimit?.type === 'feeLimit' ? gasLimitValidationProps : undefined;
+
+    const recommendedMaxFeePerGas = levels.find(level => level.label === 'normal')?.maxFeePerGas;
+    const maxFeePerGasValidationProps = {
+        onClick: () => {
+            if (!recommendedMaxFeePerGas) return;
+
+            setValue(MAX_FEE_PER_GAS, recommendedMaxFeePerGas, { shouldValidate: true });
+        },
+        text: translationString('CUSTOM_FEE_USE_RECOMMENDED'),
+    };
+
+    const maxFeePerGasValidationButtonProps =
+        errors.maxFeePerGas?.type === 'customMaxFeePerGasRange'
+            ? maxFeePerGasValidationProps
+            : undefined;
+
+    const gweiInputAddon = (
+        <Text intent="neutral" priority="secondary" typographyStyle="body-xs">
+            {feeUnits}
+        </Text>
+    );
+
+    return (
+        <>
+            <NumberInput
+                label={<Translation id="TR_GAS_LIMIT" />}
+                locale={locale}
+                control={control}
+                hasError={!!errors.feeLimit}
+                name={FEE_LIMIT}
+                data-testid={FEE_LIMIT}
+                bottomText={
+                    errors.feeLimit?.message && (
+                        <InputError
+                            message={errors.feeLimit?.message}
+                            buttonProps={gasLimitValidationButtonProps}
+                        />
+                    )
+                }
+                rules={gasLimitRules}
+            />
+            {levels?.length && isEip1559(levels[0]) ? (
+                <>
+                    <NumberInput
+                        label={<Translation id="TR_MAX_FEE_PER_GAS" />}
+                        locale={locale}
+                        control={control}
+                        hasError={!!errors.maxFeePerGas}
+                        rightContent={gweiInputAddon}
+                        name={MAX_FEE_PER_GAS}
+                        data-testid={MAX_FEE_PER_GAS}
+                        rules={maxFeePerGasRules}
+                        bottomText={
+                            errors.maxFeePerGas?.message && (
+                                <InputError
+                                    message={errors.maxFeePerGas?.message}
+                                    buttonProps={
+                                        recommendedMaxFeePerGas
+                                            ? maxFeePerGasValidationButtonProps
+                                            : undefined
+                                    }
+                                />
+                            )
+                        }
+                    />
+                    <NumberInput
+                        label={<Translation id="TR_MAX_PRIORITY_FEE_PER_GAS" />}
+                        locale={locale}
+                        control={control}
+                        hasError={!!errors.maxPriorityFeePerGas}
+                        rightContent={gweiInputAddon}
+                        name={MAX_PRIORITY_FEE_PER_GAS}
+                        data-testid={MAX_PRIORITY_FEE_PER_GAS}
+                        rules={maxPriorityFeePerGasRules}
+                        bottomText={errors.maxPriorityFeePerGas?.message || null}
+                    />
+                </>
+            ) : (
+                <NumberInput
+                    label={<Translation id="TR_GAS_PRICE" />}
+                    locale={locale}
+                    control={control}
+                    hasError={!!errors.feePerUnit}
+                    rightContent={gweiInputAddon}
+                    name={FEE_PER_UNIT}
+                    data-testid={FEE_PER_UNIT}
+                    rules={gasPriceRules}
+                    bottomText={errors.feePerUnit?.message || null}
+                />
+            )}
+        </>
+    );
+};

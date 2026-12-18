@@ -5,6 +5,7 @@ import { FlashList } from '@shopify/flash-list';
 import { WalletAssetCardSegment, WalletAssetListItem } from '@suite-native/assets';
 import { Translation } from '@suite-native/intl';
 import { Screen, ScreenHeader } from '@suite-native/navigation';
+import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 import { exhaustive } from '@trezor/type-utils';
 
 import { HiddenTokensEmptyState } from '../components/HiddenTokensEmptyState';
@@ -39,6 +40,10 @@ const renderEntryContent = (entry: HiddenTokensListEntry) => {
     }
 };
 
+const listContentStyle = prepareNativeStyle(utils => ({
+    paddingHorizontal: utils.spacings.sp16,
+}));
+
 type RenderEntryParams = {
     item: HiddenTokensListEntry;
     index: number;
@@ -46,6 +51,7 @@ type RenderEntryParams = {
 
 export const HiddenTokensScreen = () => {
     const entries = useSelector(selectHiddenTokensListEntries);
+    const { applyStyle } = useNativeStyles();
 
     const renderEntry = ({ item, index }: RenderEntryParams) => (
         <WalletAssetCardSegment isFirst={index === 0} isLast={index === entries.length - 1}>
@@ -63,6 +69,7 @@ export const HiddenTokensScreen = () => {
         >
             <FlashList
                 testID="@hidden-tokens/list"
+                contentContainerStyle={applyStyle(listContentStyle)}
                 data={entries}
                 renderItem={renderEntry}
                 keyExtractor={getEntryKey}

@@ -1,13 +1,12 @@
 import { isRejected } from '@reduxjs/toolkit';
 
 import { getNetwork } from '@suite-common/wallet-config';
+import { type AccountWithNetworkType, type FormState } from '@suite-common/wallet-types';
+import { isCardanoTx } from '@suite-common/wallet-utils';
 import {
-    type AccountWithNetworkType,
-    type FormState,
     type PrecomposedTransactionFinalCancelRbf,
     type WalletAccountTransactionWithRequiredRbfParams,
-} from '@suite-common/wallet-types';
-import { isCardanoTx } from '@suite-common/wallet-utils';
+} from '@trezor/network-module-suite-common-types';
 import { createThunk } from '@trezor/redux-utils';
 
 import { type FeesRootState, selectConvertedNetworkFeeInfo } from '../../fees/feesReducer';

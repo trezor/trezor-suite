@@ -1,26 +1,22 @@
 import type { CryptoId, FiatCurrencyCode, SellFiatTrade } from 'invity-api';
 
-import { locksReducer } from '@suite/locks';
 import { modalReducer } from '@suite/modal';
 import { type GotoThunkState, type SuiteRouterHistoryDep, routerReducer } from '@suite/router';
 import { mockSuiteRouterHistory } from '@suite/router/mocks';
+import { type TradingFlowRootState, tradingFlowReducer } from '@suite/trading';
 import { createTestCompositionRoot, renderHookWithStoreProvider } from '@suite-common/test-utils';
 import {
     type TradingRootState,
     sellInitialState,
     initialState as tradingInitialState,
 } from '@suite-common/trading';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type AccountsRootState } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices } from '@trezor/redux-utils';
 
 import { useTradingSellConfirm } from './useTradingSellConfirm';
-
-jest.mock('#src/hooks/wallet/trading/useServerEnviroment', () => ({
-    useServerEnvironment: jest.fn(),
-}));
 
 const mockRequestSellTradeThunk = jest.fn((args: unknown) => ({
     type: '@test/request-sell-trade',
@@ -30,22 +26,6 @@ const mockRequestSellTradeThunk = jest.fn((args: unknown) => ({
 jest.mock('#src/actions/wallet/trading/sell/requestSellTradeThunk', () => ({
     requestSellTradeThunk: (args: unknown) => mockRequestSellTradeThunk(args),
 }));
-
-const mockLoadInitialDataThunk = jest.fn((args: unknown) =>
-    Object.assign(() => Promise.resolve(), { type: '@trading/loadInitialData', args }),
-);
-
-jest.mock('@suite-common/trading', () => {
-    const actual = jest.requireActual('@suite-common/trading');
-
-    return {
-        ...actual,
-        tradingThunks: {
-            ...actual.tradingThunks,
-            loadInitialDataThunk: (args: unknown) => mockLoadInitialDataThunk(args),
-        },
-    };
-});
 
 const ACCOUNT = mockWalletAccount({ symbol: asNetworkSymbol('btc') });
 const BITCOIN_CRYPTO_ID = 'bitcoin' as CryptoId;
@@ -74,8 +54,7 @@ type StateOverrides = {
     accounts?: Account[];
 };
 
-// The hook reads trading and account selectors in addition to dispatching gotoThunk.
-type State = GotoThunkState & TradingRootState & AccountsRootState;
+type State = GotoThunkState & TradingRootState & TradingFlowRootState & AccountsRootState;
 
 const buildState = (overrides: StateOverrides = {}): Pick<State, 'wallet'> => {
     const selectedQuote = 'selectedQuote' in overrides ? overrides.selectedQuote : SELECTED_QUOTE;
@@ -108,9 +87,9 @@ const renderConfirm = (overrides?: StateOverrides) => {
         preloadedState: state,
         reducer: {
             router: routerReducer,
-            locks: locksReducer,
             modal: modalReducer,
             wallet: (wallet = state.wallet) => wallet,
+            tradingFlow: tradingFlowReducer,
         },
         services: () => ({ suiteRouterHistory }),
     });
@@ -121,16 +100,7 @@ const renderConfirm = (overrides?: StateOverrides) => {
 
 describe('useTradingSellConfirm', () => {
     beforeEach(() => {
-        mockLoadInitialDataThunk.mockClear();
         mockRequestSellTradeThunk.mockClear();
-    });
-
-    describe('initialization', () => {
-        it('loads sell initial data on mount', () => {
-            renderConfirm();
-
-            expect(mockLoadInitialDataThunk).toHaveBeenCalledWith({ activeSection: 'sell' });
-        });
     });
 
     describe('readiness guard', () => {

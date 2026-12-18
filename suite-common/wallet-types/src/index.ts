@@ -1,11 +1,11 @@
 export * from './account';
 export type * from './allowance';
+export type * from './assetBalance';
 export type * from './backend';
 export * from './baseCurrency';
 export * from './cardanoStaking';
 export type * from './discovery';
 export * from './ethereumStaking';
-export type * from './ethereumUnits';
 export type * from './fees';
 export * from './fiatRates';
 export type * from './form';

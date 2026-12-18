@@ -4,6 +4,7 @@ import { type CryptoId } from 'invity-api';
 
 import { AccountLabel } from '@suite/account';
 import { Address } from '@suite/address';
+import { BaseCurrencyValue } from '@suite/amount';
 import { AssetIcon, AssetName } from '@suite/assets';
 import { Translation, useTranslation } from '@suite/intl';
 import { useFormatters } from '@suite-common/formatters';
@@ -15,7 +16,6 @@ import { cryptoIdToNetworkSymbolAndContractAddress, useTradingAssets } from '@su
 import { type Account } from '@suite-common/wallet-types';
 import { Column, Row, Skeleton, Text } from '@trezor/components';
 
-import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
 import { type TradingPayGetLabelType } from '#src/types/trading/trading';
 import { TradingCryptoAmount } from '#src/views/wallet/trading/common/TradingCryptoAmount';
 

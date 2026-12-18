@@ -1,7 +1,7 @@
 import { useSelector } from 'react-redux';
 
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { isTestnet } from '@suite-common/wallet-utils';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { isNotNullOrUndefined } from '@trezor/utils';
 
 import { selectBaseCurrency } from './walletSettingsReducer';

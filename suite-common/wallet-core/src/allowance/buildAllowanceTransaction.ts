@@ -1,6 +1,7 @@
-import { type PrecomposedTransaction } from '@suite-common/wallet-types';
-import { calculateTotalGasCost, fromGwei, fromWei } from '@suite-common/wallet-utils';
+import { calculateTotalGasCost } from '@suite-common/wallet-utils';
 import { type FeeLevel, type TokenInfo } from '@trezor/connect';
+import { fromGwei, fromWei } from '@trezor/network-ethereum-suite-common';
+import { type PrecomposedTransaction } from '@trezor/network-module-suite-common-types';
 import { BigNumber } from '@trezor/utils';
 
 export const buildAllowanceTransaction = (

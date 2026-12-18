@@ -1,7 +1,7 @@
 import { createTransform } from 'redux-persist';
 
 import { type TokenDefinitionsState } from '@suite-common/token-definitions';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 type PersistedTokenDefinitionsState = {
     [symbol: NetworkSymbol]: {

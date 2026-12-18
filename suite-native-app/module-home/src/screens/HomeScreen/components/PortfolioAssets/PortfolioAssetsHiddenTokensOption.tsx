@@ -3,7 +3,6 @@ import { useSelector } from 'react-redux';
 import { useNavigation } from '@react-navigation/native';
 
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
-import { selectIsAssetListLoading } from '@suite-native/assets';
 import { Box, Text } from '@suite-native/atoms';
 import { Icon } from '@suite-native/icons';
 import { Translation } from '@suite-native/intl';
@@ -17,6 +16,7 @@ import { useServices } from '@trezor/dependency-injection';
 
 import { PortfolioAssetsSpinner } from './PortfolioAssetsSpinner';
 import { PortfolioAssetsViewOptionsItem } from './PortfolioAssetsViewOptionsItem';
+import { selectIsAssetListLoading } from '../../homescreenSelectors';
 
 type PortfolioAssetsHiddenTokensOptionProps = {
     hiddenTokenCount: number;

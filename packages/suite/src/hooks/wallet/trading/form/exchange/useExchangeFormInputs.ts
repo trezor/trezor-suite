@@ -1,5 +1,6 @@
 import { useWatch } from 'react-hook-form';
 
+import { useBitcoinAmountUnit } from '@suite/amount';
 import {
     TRADING_FORM_CRYPTO_TOKEN,
     TRADING_FORM_OUTPUT_AMOUNT,
@@ -21,7 +22,6 @@ import { useSelector } from '#src/hooks/suite/useSelector';
 import { useTradingCryptoAssetChange } from '#src/hooks/wallet/trading/form/common/useTradingCryptoAssetChange';
 import { useTradingFiatCryptoAmount } from '#src/hooks/wallet/trading/form/common/useTradingFiatCryptoAmount';
 import { useTradingSendAssetBalance } from '#src/hooks/wallet/trading/form/common/useTradingSendAssetBalance';
-import { useBitcoinAmountUnit } from '#src/hooks/wallet/useBitcoinAmountUnit';
 import {
     type TradingUseFormActionsProps,
     type TradingUseFormActionsReturnProps,

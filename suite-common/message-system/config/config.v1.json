@@ -1,8 +1,243 @@
 {
     "version": 1,
-    "timestamp": "2026-11-23T11:29:12+00:00",
-    "sequence": 171,
+    "timestamp": "2026-12-16T16:00:00+00:00",
+    "sequence": 185,
     "actions": [
+        {
+            "conditions": [
+                {
+                    "settings": [
+                        {
+                            "btc": true
+                        }
+                    ],
+                    "environment": {
+                        "desktop": "*",
+                        "mobile": "*",
+                        "web": "*"
+                    },
+                    "devices": [
+                        {
+                            "model": "1",
+                            "firmware": "<1.15.0",
+                            "bootloader": "*",
+                            "variant": "*",
+                            "firmwareRevision": "*",
+                            "vendor": "*"
+                        },
+                        {
+                            "model": "T1B1",
+                            "firmware": "<1.15.0",
+                            "bootloader": "*",
+                            "variant": "*",
+                            "firmwareRevision": "*",
+                            "vendor": "*"
+                        }
+                    ]
+                }
+            ],
+            "message": {
+                "id": "70aa8b27-f71f-4e22-84e5-95ad926fc37a",
+                "priority": 94,
+                "dismissible": true,
+                "variant": "warning",
+                "category": ["banner"],
+                "content": {
+                    "en": "Important: Model One firmware 1.15.0 won't support NEM, EOS, Groestlcoin, or SmartCash, and you can't downgrade after you install it. If you hold any of them, move them before you update.",
+                    "es": "Importante: el firmware 1.15.0 del Model One no será compatible con NEM, EOS, Groestlcoin ni SmartCash, y no podrá volver a una versión anterior después de instalarlo. Si tiene alguna de estas monedas, muévalas antes de actualizar.",
+                    "cs": "Důležité: Firmware 1.15.0 pro Model One nebude podporovat NEM, EOS, Groestlcoin ani SmartCash a po jeho instalaci se nebudete moci vrátit ke starší verzi. Pokud některou z těchto mincí držíte, přesuňte ji před aktualizací.",
+                    "ru": "Важно: прошивка 1.15.0 для Model One не будет поддерживать NEM, EOS, Groestlcoin и SmartCash, а после её установки вернуться к предыдущей версии будет невозможно. Если у вас есть какие-либо из этих монет, переведите их перед обновлением.",
+                    "ja": "重要：Model One のファームウェア 1.15.0 では NEM、EOS、Groestlcoin、SmartCash がサポートされなくなり、インストール後はダウングレードできません。これらのコインを保有している場合は、アップデートの前に移動してください。",
+                    "hu": "Fontos: A Model One 1.15.0-s firmware-e nem fogja támogatni a NEM, EOS, Groestlcoin és SmartCash coinokat, és a telepítése után nem lehet visszaállni korábbi verzióra. Ha ezek közül bármelyikkel rendelkezik, frissítés előtt helyezze át őket.",
+                    "it": "Importante: il firmware 1.15.0 per Model One non supporterà NEM, EOS, Groestlcoin o SmartCash e, una volta installato, non potrai tornare a una versione precedente. Se possiedi una di queste monete, spostala prima di aggiornare.",
+                    "fr": "Important : le firmware 1.15.0 du Model One ne prendra plus en charge NEM, EOS, Groestlcoin ni SmartCash, et il ne sera pas possible de revenir à une version antérieure après son installation. Si vous détenez l’une de ces cryptomonnaies, transférez-la avant la mise à jour.",
+                    "de": "Wichtig: Die Firmware 1.15.0 für das Model One unterstützt NEM, EOS, Groestlcoin und SmartCash nicht mehr, und nach der Installation ist kein Downgrade möglich. Wenn Sie eine dieser Coins besitzen, übertragen Sie sie vor dem Update.",
+                    "tr": "Önemli: Model One donanım yazılımı 1.15.0, NEM, EOS, Groestlcoin ve SmartCash'i desteklemeyecek ve yükledikten sonra eski sürüme geri dönemezsiniz. Bunlardan herhangi birine sahipseniz, güncellemeden önce taşıyın.",
+                    "pt": "Importante: o firmware 1.15.0 do Model One não suportará NEM, EOS, Groestlcoin nem SmartCash, e não será possível reverter para uma versão anterior após a instalação. Se tiver alguma destas moedas, transfira-as antes de atualizar.",
+                    "uk": "Увага: прошивка 1.15.0 для Model One не підтримуватиме NEM, EOS, Groestlcoin та SmartCash, а після її встановлення повернутися до попередньої версії буде неможливо. Якщо у вас є будь-яка з цих монет, переведіть її перед оновленням."
+                },
+                "cta": {
+                    "action": "external-link",
+                    "link": "https://trezor.io/support/troubleshooting/coins-tokens/end-of-support-for-nem-eos-tezos-groestlcoin-and-smart-cash-what-should-i-do",
+                    "label": {
+                        "en": "Move your coins first",
+                        "es": "Primero mueva sus monedas",
+                        "cs": "Nejdřív přesuňte mince",
+                        "ru": "Сначала переведите монеты",
+                        "ja": "先にコインを移動",
+                        "hu": "Előbb helyezze át a coinjait",
+                        "it": "Prima sposta le tue monete",
+                        "fr": "Transférez d’abord vos cryptomonnaies",
+                        "de": "Zuerst Coins übertragen",
+                        "tr": "Önce coinlerinizi taşıyın",
+                        "pt": "Transfira primeiro as suas moedas",
+                        "uk": "Спершу переведіть монети"
+                    }
+                }
+            }
+        },
+        {
+            "conditions": [
+                {
+                    "settings": [
+                        {
+                            "btc": true
+                        }
+                    ],
+                    "environment": {
+                        "desktop": "*",
+                        "mobile": "*",
+                        "web": "*"
+                    },
+                    "devices": [
+                        {
+                            "model": "T",
+                            "firmware": "<2.13.2",
+                            "bootloader": "*",
+                            "variant": "*",
+                            "firmwareRevision": "*",
+                            "vendor": "*"
+                        },
+                        {
+                            "model": "T2T1",
+                            "firmware": "<2.13.2",
+                            "bootloader": "*",
+                            "variant": "*",
+                            "firmwareRevision": "*",
+                            "vendor": "*"
+                        }
+                    ]
+                }
+            ],
+            "message": {
+                "id": "5a0cf3f0-85fc-4b14-aa62-2b4c50d19356",
+                "priority": 94,
+                "dismissible": true,
+                "variant": "warning",
+                "category": ["banner"],
+                "content": {
+                    "en": "Firmware 2.13.2 won't support Tezos, NEM, EOS, Groestlcoin, or SmartCash. If you hold any of them, move them before you update.",
+                    "es": "El firmware 2.13.2 no será compatible con Tezos, NEM, EOS, Groestlcoin ni SmartCash. Si tiene alguna de estas monedas, muévalas antes de actualizar.",
+                    "cs": "Firmware 2.13.2 nebude podporovat Tezos, NEM, EOS, Groestlcoin ani SmartCash. Pokud některou z těchto mincí držíte, přesuňte ji před aktualizací.",
+                    "ru": "Прошивка 2.13.2 не будет поддерживать Tezos, NEM, EOS, Groestlcoin и SmartCash. Если у вас есть какие-либо из этих монет, переведите их перед обновлением.",
+                    "ja": "ファームウェア 2.13.2 では Tezos、NEM、EOS、Groestlcoin、SmartCash がサポートされなくなります。これらのコインを保有している場合は、アップデートの前に移動してください。",
+                    "hu": "A 2.13.2-es firmware nem fogja támogatni a Tezos, NEM, EOS, Groestlcoin és SmartCash coinokat. Ha ezek közül bármelyikkel rendelkezik, frissítés előtt helyezze át őket.",
+                    "it": "Il firmware 2.13.2 non supporterà Tezos, NEM, EOS, Groestlcoin o SmartCash. Se possiedi una di queste monete, spostala prima di aggiornare.",
+                    "fr": "Le firmware 2.13.2 ne prendra plus en charge Tezos, NEM, EOS, Groestlcoin ni SmartCash. Si vous détenez l’une de ces cryptomonnaies, transférez-la avant la mise à jour.",
+                    "de": "Die Firmware 2.13.2 unterstützt Tezos, NEM, EOS, Groestlcoin und SmartCash nicht mehr. Wenn Sie eine dieser Coins besitzen, übertragen Sie sie vor dem Update.",
+                    "tr": "Donanım yazılımı 2.13.2, Tezos, NEM, EOS, Groestlcoin ve SmartCash'i desteklemeyecek. Bunlardan herhangi birine sahipseniz, güncellemeden önce taşıyın.",
+                    "pt": "O firmware 2.13.2 não suportará Tezos, NEM, EOS, Groestlcoin nem SmartCash. Se tiver alguma destas moedas, transfira-as antes de atualizar.",
+                    "uk": "Прошивка 2.13.2 не підтримуватиме Tezos, NEM, EOS, Groestlcoin та SmartCash. Якщо у вас є будь-яка з цих монет, переведіть її перед оновленням."
+                },
+                "cta": {
+                    "action": "external-link",
+                    "link": "https://trezor.io/support/troubleshooting/coins-tokens/end-of-support-for-nem-eos-tezos-groestlcoin-and-smart-cash-what-should-i-do",
+                    "label": {
+                        "en": "How to move your coins",
+                        "es": "Cómo mover sus monedas",
+                        "cs": "Jak přesunout mince",
+                        "ru": "Как перевести монеты",
+                        "ja": "コインの移動方法",
+                        "hu": "Hogyan helyezze át a coinjait",
+                        "it": "Come spostare le tue monete",
+                        "fr": "Comment transférer vos cryptomonnaies",
+                        "de": "So übertragen Sie Ihre Coins",
+                        "tr": "Coinlerinizi nasıl taşırsınız",
+                        "pt": "Como transferir as suas moedas",
+                        "uk": "Як перевести монети"
+                    }
+                }
+            }
+        },
+        {
+            "conditions": [
+                {
+                    "settings": [
+                        {
+                            "btc": true
+                        }
+                    ],
+                    "environment": {
+                        "desktop": "*",
+                        "mobile": "*",
+                        "web": "*"
+                    },
+                    "devices": [
+                        {
+                            "model": "T2B1",
+                            "firmware": "<2.13.2",
+                            "bootloader": "*",
+                            "variant": "*",
+                            "firmwareRevision": "*",
+                            "vendor": "*"
+                        },
+                        {
+                            "model": "T3B1",
+                            "firmware": "<2.13.2",
+                            "bootloader": "*",
+                            "variant": "*",
+                            "firmwareRevision": "*",
+                            "vendor": "*"
+                        },
+                        {
+                            "model": "T3T1",
+                            "firmware": "<2.13.2",
+                            "bootloader": "*",
+                            "variant": "*",
+                            "firmwareRevision": "*",
+                            "vendor": "*"
+                        },
+                        {
+                            "model": "T3W1",
+                            "firmware": "<2.13.2",
+                            "bootloader": "*",
+                            "variant": "*",
+                            "firmwareRevision": "*",
+                            "vendor": "*"
+                        }
+                    ]
+                }
+            ],
+            "message": {
+                "id": "9866db9d-8a0d-4e31-890a-7a7f64c1f6d8",
+                "priority": 94,
+                "dismissible": true,
+                "variant": "warning",
+                "category": ["banner"],
+                "content": {
+                    "en": "Firmware 2.13.2 won't support Tezos, Groestlcoin, or SmartCash. If you hold any of them, move them before you update.",
+                    "es": "El firmware 2.13.2 no será compatible con Tezos, Groestlcoin ni SmartCash. Si tiene alguna de estas monedas, muévalas antes de actualizar.",
+                    "cs": "Firmware 2.13.2 nebude podporovat Tezos, Groestlcoin ani SmartCash. Pokud některou z těchto mincí držíte, přesuňte ji před aktualizací.",
+                    "ru": "Прошивка 2.13.2 не будет поддерживать Tezos, Groestlcoin и SmartCash. Если у вас есть какие-либо из этих монет, переведите их перед обновлением.",
+                    "ja": "ファームウェア 2.13.2 では Tezos、Groestlcoin、SmartCash がサポートされなくなります。これらのコインを保有している場合は、アップデートの前に移動してください。",
+                    "hu": "A 2.13.2-es firmware nem fogja támogatni a Tezos, Groestlcoin és SmartCash coinokat. Ha ezek közül bármelyikkel rendelkezik, frissítés előtt helyezze át őket.",
+                    "it": "Il firmware 2.13.2 non supporterà Tezos, Groestlcoin o SmartCash. Se possiedi una di queste monete, spostala prima di aggiornare.",
+                    "fr": "Le firmware 2.13.2 ne prendra plus en charge Tezos, Groestlcoin ni SmartCash. Si vous détenez l’une de ces cryptomonnaies, transférez-la avant la mise à jour.",
+                    "de": "Die Firmware 2.13.2 unterstützt Tezos, Groestlcoin und SmartCash nicht mehr. Wenn Sie eine dieser Coins besitzen, übertragen Sie sie vor dem Update.",
+                    "tr": "Donanım yazılımı 2.13.2, Tezos, Groestlcoin ve SmartCash'i desteklemeyecek. Bunlardan herhangi birine sahipseniz, güncellemeden önce taşıyın.",
+                    "pt": "O firmware 2.13.2 não suportará Tezos, Groestlcoin nem SmartCash. Se tiver alguma destas moedas, transfira-as antes de atualizar.",
+                    "uk": "Прошивка 2.13.2 не підтримуватиме Tezos, Groestlcoin та SmartCash. Якщо у вас є будь-яка з цих монет, переведіть її перед оновленням."
+                },
+                "cta": {
+                    "action": "external-link",
+                    "link": "https://trezor.io/support/troubleshooting/coins-tokens/end-of-support-for-nem-eos-tezos-groestlcoin-and-smart-cash-what-should-i-do",
+                    "label": {
+                        "en": "How to move your coins",
+                        "es": "Cómo mover sus monedas",
+                        "cs": "Jak přesunout mince",
+                        "ru": "Как перевести монеты",
+                        "ja": "コインの移動方法",
+                        "hu": "Hogyan helyezze át a coinjait",
+                        "it": "Come spostare le tue monete",
+                        "fr": "Comment transférer vos cryptomonnaies",
+                        "de": "So übertragen Sie Ihre Coins",
+                        "tr": "Coinlerinizi nasıl taşırsınız",
+                        "pt": "Como transferir as suas moedas",
+                        "uk": "Як перевести монети"
+                    }
+                }
+            }
+        },
         {
             "conditions": [
                 {
@@ -617,6 +852,62 @@
         {
             "conditions": [
                 {
+                    "settings": [
+                        {
+                            "sol": true
+                        }
+                    ],
+                    "environment": {
+                        "desktop": "<26.5.0",
+                        "mobile": "!",
+                        "web": "!"
+                    }
+                }
+            ],
+            "message": {
+                "id": "027d1530-96ee-4363-adfd-9dceef670ddf",
+                "priority": 94,
+                "dismissible": false,
+                "variant": "warning",
+                "category": ["banner"],
+                "content": {
+                    "en": "Solana is no longer supported in this version of Trezor Suite. Update to the latest version to keep using Solana.",
+                    "es": "Solana ya no es compatible con esta versión de Trezor Suite. Actualiza a la última versión para seguir usando Solana.",
+                    "cs": "Solana již není v této verzi Trezor Suite podporována. Aktualizujte na nejnovější verzi, abyste mohli Solanu nadále používat.",
+                    "ru": "Solana больше не поддерживается в этой версии Trezor Suite. Обновитесь до последней версии, чтобы продолжить пользоваться Solana.",
+                    "ja": "このバージョンの Trezor Suite では Solana のサポートが終了しました。Solana を引き続きご利用いただくには、最新バージョンに更新してください。",
+                    "hu": "A Trezor Suite ezen verziója már nem támogatja a Solanát. A Solana további használatához frissítsen a legújabb verzióra.",
+                    "it": "Solana non è più supportata in questa versione di Trezor Suite. Aggiorna all'ultima versione per continuare a usare Solana.",
+                    "fr": "Solana n’est plus pris en charge dans cette version de Trezor Suite. Mettez à jour vers la dernière version pour continuer à utiliser Solana.",
+                    "de": "Solana wird in dieser Version von Trezor Suite nicht mehr unterstützt. Aktualisieren Sie auf die neueste Version, um Solana weiterhin zu nutzen.",
+                    "tr": "Solana artık Trezor Suite'in bu sürümünde desteklenmiyor. Solana'yı kullanmaya devam etmek için en son sürüme güncelleyin.",
+                    "pt": "A Solana já não é suportada nesta versão do Trezor Suite. Atualize para a versão mais recente para continuar a usar a Solana.",
+                    "uk": "Solana більше не підтримується в цій версії Trezor Suite. Оновіться до останньої версії, щоб і надалі користуватися Solana."
+                },
+                "cta": {
+                    "action": "internal-link",
+                    "link": "settings-index",
+                    "anchor": "@general-settings/version-with-update",
+                    "label": {
+                        "en": "Update Trezor Suite",
+                        "es": "Actualizar Trezor Suite",
+                        "cs": "Aktualizovat Trezor Suite",
+                        "ru": "Обновить Trezor Suite",
+                        "ja": "Trezor Suiteのアップデート",
+                        "hu": "Frissítés Trezor Suite",
+                        "it": "Aggiorna Trezor Suite",
+                        "fr": "Mettre à jour Trezor Suite",
+                        "de": "Trezor Suite aktualisieren",
+                        "tr": "Trezor Suite'i Güncelle",
+                        "pt": "Atualizar Trezor Suite",
+                        "uk": "Оновити Trezor Suite"
+                    }
+                }
+            }
+        },
+        {
+            "conditions": [
+                {
                     "environment": {
                         "desktop": ">=24.12.3",
                         "mobile": "!",
@@ -926,57 +1217,6 @@
         {
             "conditions": [
                 {
-                    "environment": {
-                        "desktop": ">=24.5.1",
-                        "mobile": "!",
-                        "web": ">=24.5.1"
-                    }
-                }
-            ],
-            "message": {
-                "id": "dbfce56e-6b9b-4f88-8acc-38b9bc5dabeb",
-                "priority": 93,
-                "dismissible": false,
-                "variant": "warning",
-                "category": ["context"],
-                "content": {
-                    "en": "Coinjoin was discontinued in Trezor Suite on June 1st, 2024. Your funds remain accessible, and no action is needed.",
-                    "es": "Coinjoin se descontinuó en Trezor Suite el 1 de junio de 2024. Tus fondos siguen siendo accesibles y no se requiere ninguna acción.",
-                    "cs": "Coinjoin byl v Trezor Suite ukončen 1. června 2024. Vaše prostředky zůstávají přístupné a není potřeba žádná akce.",
-                    "ru": "Coinjoin был прекращён в Trezor Suite 1 июня 2024 года. Ваши средства остаются доступны, никаких действий не требуется.",
-                    "ja": "Coinjoinは2024年6月1日をもってTrezor Suiteで終了しました。資金へのアクセスは引き続き可能で、特に操作は不要です。",
-                    "hu": "A Coinjoin 2024. június 1-jén megszűnt a Trezor Suite-ban. Az Ön pénzeszközei továbbra is elérhetők, és nincs szükség további teendőre.",
-                    "it": "Coinjoin è stato interrotto in Trezor Suite il 1° giugno 2024. I tuoi fondi rimangono accessibili e non è necessaria alcuna azione.",
-                    "fr": "Coinjoin a été interrompu dans Trezor Suite le 1er juin 2024. Vos fonds restent accessibles et aucune action n’est nécessaire.",
-                    "de": "Coinjoin wurde in Trezor Suite am 1. Juni 2024 eingestellt. Deine Gelder bleiben zugänglich und es sind keine Maßnahmen erforderlich.",
-                    "tr": "Coinjoin, 1 Haziran 2024 tarihinde Trezor Suite’te sona erdirildi. Fonlarınıza erişiminiz devam ediyor ve herhangi bir işlem yapmanıza gerek yok.",
-                    "pt": "O Coinjoin foi descontinuado no Trezor Suite em 1º de junho de 2024. Seus fundos permanecem acessíveis e nenhuma ação é necessária.",
-                    "uk": "Coinjoin був припинений у Trezor Suite 1 червня 2024 року. Ваші кошти залишаються доступними, жодних дій не потрібно."
-                },
-                "cta": {
-                    "action": "external-link",
-                    "link": "https://blog.trezor.io/important-update-transitioning-from-coinjoin-in-trezor-suite-9dfc63d2662f",
-                    "label": {
-                        "en": "Learn more",
-                        "es": "Más Información",
-                        "cs": "Více Informací",
-                        "ru": "Подробнее",
-                        "ja": "詳細はこちら",
-                        "hu": "További Információ",
-                        "it": "Scopri di Più",
-                        "fr": "En Savoir Plus",
-                        "de": "Mehr Erfahren",
-                        "tr": "Daha Fazla Bilgi",
-                        "pt": "Saiba Mais",
-                        "uk": "Дізнатись більше"
-                    }
-                },
-                "context": { "domain": ["accounts.coinjoin", "accounts.btc.coinjoin"] }
-            }
-        },
-        {
-            "conditions": [
-                {
                     "settings": [
                         {
                             "sol": true
@@ -1182,7 +1422,7 @@
                     "environment": {
                         "desktop": "<26.7.1",
                         "mobile": "!",
-                        "web": "*"
+                        "web": "<27.1.0"
                     }
                 }
             ]
@@ -1199,7 +1439,7 @@
                         "chromeos": "!"
                     },
                     "environment": {
-                        "desktop": "*",
+                        "desktop": "<27.1.0",
                         "mobile": "!",
                         "web": "!"
                     }
@@ -3545,6 +3785,38 @@
         {
             "conditions": [
                 {
+                    "environment": {
+                        "desktop": "*",
+                        "mobile": "*",
+                        "web": "*"
+                    }
+                }
+            ],
+            "message": {
+                "id": "68f65f62-2c3c-4126-834e-fed03711efc5",
+                "priority": 1,
+                "dismissible": false,
+                "variant": "info",
+                "category": "feature",
+                "content": {
+                    "en": "Disables SLIP-24 trading.",
+                    "es": "Desactiva el trading SLIP-24.",
+                    "cs": "Vypíná SLIP-24 trading.",
+                    "de": "Deaktiviert SLIP-24-Trading.",
+                    "fr": "Désactive le trading SLIP-24.",
+                    "pt": "Desativa o trading SLIP-24."
+                },
+                "feature": [
+                    {
+                        "domain": "trading.slip24",
+                        "flag": false
+                    }
+                ]
+            }
+        },
+        {
+            "conditions": [
+                {
                     "settings": [
                         {
                             "tor": true
@@ -3881,11 +4153,11 @@
                     },
                     {
                         "variant": "B",
-                        "percentage": 80
+                        "percentage": 100
                     },
                     {
                         "variant": "C",
-                        "percentage": 20
+                        "percentage": 0
                     }
                 ]
             }
@@ -3929,11 +4201,11 @@
                 "groups": [
                     {
                         "variant": "A",
-                        "percentage": 50
+                        "percentage": 0
                     },
                     {
                         "variant": "B",
-                        "percentage": 50
+                        "percentage": 100
                     }
                 ]
             }
@@ -3945,7 +4217,13 @@
                         "desktop": "!",
                         "mobile": ">=26.11.1",
                         "web": "!"
-                    }
+                    },
+                    "settings": [
+                        {
+                            "xlm": false,
+                            "txlm": false
+                        }
+                    ]
                 }
             ],
             "experiment": {
@@ -3953,11 +4231,11 @@
                 "groups": [
                     {
                         "variant": "A",
-                        "percentage": 100
+                        "percentage": 0
                     },
                     {
                         "variant": "B",
-                        "percentage": 0
+                        "percentage": 100
                     }
                 ]
             }

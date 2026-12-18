@@ -96,6 +96,17 @@ export const promoDashboardBannerEvent: EventDef<Attributes, EventType.PromoDash
 
 Every change to an event or attribute must be recorded in the **`changelog`** array in its definition. Each entry has `version` (Suite version) and `notes` (description of the change).
 
+### Deprecating an event
+
+When the app stops reporting an event, keep its definition so the historical data stays documented. Do not delete it:
+
+1. Add `status: 'deprecated'` to the definition. Events without `status` are `active`.
+2. Run `yarn eslint --fix` on the file: the `local-rules/analytics-event-status` rule adds the `/** @deprecated */` JSDoc, so editors strike out remaining usages.
+3. Add an entry to the event's `changelog` for the version that stopped reporting it, with the reason, e.g. `{ version: '26.12.0', notes: 'deprecated; the referral button was removed' }`.
+4. Remove the `analytics.report` calls.
+
+The analytics docs mark deprecated events with a badge and a struck-out name. To add another status, extend `EVENT_STATUSES` in [`src/eventDefinition.ts`](./src/eventDefinition.ts); TypeScript then points at the mappings in `packages/analytics-docs/src/statusConfig.ts` that need a value.
+
 ---
 
 ## 4. Reporting events in code

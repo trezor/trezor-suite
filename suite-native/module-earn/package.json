@@ -18,6 +18,7 @@
         "@reduxjs/toolkit": "2.13.0",
         "@shopify/flash-list": "2.3.2",
         "@suite-common/analytics": "workspace:*",
+        "@suite-common/assets": "workspace:*",
         "@suite-common/device": "workspace:*",
         "@suite-common/earn": "workspace:*",
         "@suite-common/earn-stablecoin": "workspace:*",
@@ -30,8 +31,8 @@
         "@suite-common/message-system": "workspace:*",
         "@suite-common/mev": "workspace:*",
         "@suite-common/networks": "workspace:*",
-        "@suite-common/react-query": "workspace:*",
         "@suite-common/suite-types": "workspace:*",
+        "@suite-common/suite-utils": "workspace:*",
         "@suite-common/test-utils": "workspace:*",
         "@suite-common/token": "workspace:*",
         "@suite-common/tokens": "workspace:*",
@@ -70,6 +71,7 @@
         "@suite-native/transaction-review": "workspace:*",
         "@suite-native/transactions": "workspace:*",
         "@suite-native/tx-simulation": "workspace:*",
+        "@trezor/blockchain-core": "workspace:*",
         "@trezor/blockchain-link-types": "workspace:*",
         "@trezor/connect": "workspace:*",
         "@trezor/connect-common": "workspace:*",
@@ -77,6 +79,7 @@
         "@trezor/device-utils": "workspace:*",
         "@trezor/network-ethereum-suite-common": "workspace:*",
         "@trezor/network-module-suite-common-types": "workspace:*",
+        "@trezor/network-module-types": "workspace:*",
         "@trezor/network-solana": "workspace:*",
         "@trezor/react-utils": "workspace:*",
         "@trezor/redux-utils": "workspace:*",
@@ -93,6 +96,7 @@
         "react-redux": "9.3.1"
     },
     "devDependencies": {
+        "@suite-common/geolocation": "workspace:*",
         "@suite-native/test-utils-store": "workspace:*",
         "@trezor/requirements": "workspace:*"
     }

@@ -1,32 +1,35 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
 
+import { type ExchangeTrade } from 'invity-api';
+
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { gotoThunk } from '@suite/router';
+import { leaveTradingFlowThunk } from '@suite/trading';
 import { type EventInstance } from '@suite-common/analytics';
 import { toTokenAddress } from '@suite-common/tokens';
 import {
     type TradingFormAccountRootState,
-    type TradingRootState,
     getApprovalFlowSteps,
+    isApprovalConfirmed,
     parseCryptoId,
-    requiresTokenApproval,
+    requiresErc20Approval,
     selectTradingExchangeFormValues,
-    selectTradingExchangeProviders,
     selectTradingExchangeSelectedQuote,
-    selectTradingProviderByNameAndTradeType,
     selectTradingSendAccount,
     tradingExchangeActions,
     useTradingExchangeAllowance,
+    useTradingExchangeProviders,
 } from '@suite-common/trading';
 import { getDisplaySymbol } from '@suite-common/wallet-config';
-import { useAllowanceTxTracking } from '@suite-common/wallet-core';
+import { REVOKE_ALLOWANCE_AMOUNT, useAllowanceTxTracking } from '@suite-common/wallet-core';
 import { type FeeLevelLabel } from '@suite-common/wallet-types';
 import { findToken } from '@suite-common/wallet-utils';
 import { useServices } from '@trezor/dependency-injection';
 import { useCurrentRef } from '@trezor/react-utils';
 import { injectDispatch } from '@trezor/redux-utils';
 
+import { selectExchangeQuoteThunk } from '#src/actions/wallet/trading/exchange/selectExchangeQuoteThunk';
 import { useExchangeApproval } from '#src/hooks/wallet/trading/form/exchange/useExchangeApproval';
 import { getTradingExchangeCryptoInfo } from '#src/hooks/wallet/trading/form/useTradingExchangeCryptoAndProviderInfo';
 import { getTradingAllowanceProvider } from '#src/utils/wallet/trading/tradingUtils';
@@ -42,11 +45,9 @@ export const useTradingExchangeAllowanceFlow = () => {
         selectTradingSendAccount(state, 'exchange'),
     );
     const quote = useSelector(selectTradingExchangeSelectedQuote);
-    const providerInfo = useSelector((state: TradingRootState) =>
-        selectTradingProviderByNameAndTradeType(state, quote?.exchange, 'exchange'),
-    );
+    const exchangeProviders = useTradingExchangeProviders();
+    const providerInfo = quote?.exchange ? exchangeProviders?.[quote.exchange] : undefined;
     const formValues = useSelector(selectTradingExchangeFormValues);
-    const exchangeProviders = useSelector(selectTradingExchangeProviders);
     const [hasRevoked, setHasRevoked] = useState(false);
 
     const { allowanceKey, currentAllowance, chainAllowance, isFirstReadRunning } =
@@ -75,46 +76,62 @@ export const useTradingExchangeAllowanceFlow = () => {
         !quote?.send ||
         quote.status === 'ERROR' ||
         !!quote.error ||
-        !requiresTokenApproval(quote);
+        !quote.isDex ||
+        !requiresErc20Approval(quote.send);
 
     const isDataMissing = isFlowMissing || !token || !providerInfo;
 
     useEffect(() => {
         if (isDataMissing) {
-            dispatch(gotoThunk({ routeName: 'wallet-trading-exchange', preserveParams: true }));
+            dispatch(
+                leaveTradingFlowThunk({
+                    fallback: { routeName: 'wallet-trading-exchange', preserveParams: true },
+                }),
+            );
         }
     }, [isDataMissing, dispatch]);
 
     const isSpenderUnknown = !isFlowMissing && allowanceKey === undefined;
+    const revokedAllowance =
+        hasRevoked && currentAllowance.source === 'provider' ? REVOKE_ALLOWANCE_AMOUNT : undefined;
     const hasRequestedRevokeQuoteRef = useRef(false);
+    const providerQuoteRef = useRef<ExchangeTrade>(undefined);
     const isUnmountedRef = useRef(false);
     const revokeApprovalRef = useCurrentRef(revokeApproval);
 
     useEffect(() => {
-        if (!isSpenderUnknown || !quote || hasRequestedRevokeQuoteRef.current) {
+        if (!isSpenderUnknown || !quote || providerQuoteRef.current) {
             return;
         }
 
         hasRequestedRevokeQuoteRef.current = true;
+        providerQuoteRef.current = quote;
 
         const borrowRevokeQuote = async () => {
             const isBorrowed = await revokeApprovalRef.current(quote);
 
             if (!isBorrowed && !isUnmountedRef.current) {
-                dispatch(gotoThunk({ routeName: 'wallet-trading-exchange', preserveParams: true }));
+                dispatch(
+                    leaveTradingFlowThunk({
+                        fallback: { routeName: 'wallet-trading-exchange', preserveParams: true },
+                    }),
+                );
             }
         };
 
         borrowRevokeQuote();
     }, [isSpenderUnknown, quote, revokeApprovalRef, dispatch]);
 
-    const handBackProviderQuote = () =>
-        quote?.receiveAddress
+    const handBackProviderQuote = () => {
+        const providerQuote = providerQuoteRef.current;
+
+        return providerQuote?.receiveAddress
             ? confirmApproval({
-                  trade: { ...quote, approvalType: undefined },
-                  receiveAddress: quote.receiveAddress,
+                  trade: { ...providerQuote, approvalType: undefined },
+                  receiveAddress: providerQuote.receiveAddress,
               })
             : Promise.resolve(undefined);
+    };
 
     const restoreProviderQuote = () => {
         if (hasRequestedRevokeQuoteRef.current) {
@@ -176,8 +193,9 @@ export const useTradingExchangeAllowanceFlow = () => {
         }
 
         let flowQuote = quote;
+        const providerQuote = providerQuoteRef.current;
 
-        if (hasRequestedRevokeQuoteRef.current) {
+        if (hasRequestedRevokeQuoteRef.current && providerQuote) {
             const restoredQuote = await handBackProviderQuote();
 
             if (!restoredQuote || restoredQuote.status === 'ERROR') {
@@ -185,12 +203,25 @@ export const useTradingExchangeAllowanceFlow = () => {
             }
 
             hasRequestedRevokeQuoteRef.current = false;
+
+            if (isApprovalConfirmed(restoredQuote)) {
+                dispatch(
+                    selectExchangeQuoteThunk({
+                        quote: providerQuote,
+                        exchangeType: formValues?.exchangeType,
+                        rateType: formValues?.rateType,
+                    }),
+                );
+
+                return;
+            }
+
             flowQuote = restoredQuote;
         }
 
         dispatch(
             tradingExchangeActions.startApprovalFlow(
-                getApprovalFlowSteps(flowQuote, chainAllowance),
+                getApprovalFlowSteps(flowQuote, chainAllowance ?? revokedAllowance),
             ),
         );
         dispatch(gotoThunk({ routeName: 'wallet-trading-exchange-approval' }));
@@ -203,7 +234,10 @@ export const useTradingExchangeAllowanceFlow = () => {
         token,
         spender: allowanceKey?.spender,
         provider: providerInfo ? getTradingAllowanceProvider(providerInfo) : undefined,
-        currentAllowance,
+        currentAllowance:
+            revokedAllowance === undefined
+                ? currentAllowance
+                : { ...currentAllowance, amount: revokedAllowance },
         isFirstReadRunning,
         revokeTxid,
         hasRevoked,

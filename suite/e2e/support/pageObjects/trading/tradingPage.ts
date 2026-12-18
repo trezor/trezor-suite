@@ -17,6 +17,7 @@ import { TradingReceiveAccount } from './receiveAccount';
 import { TransactionDetailSidebar } from './transactionDetailSidebar';
 import { tradeEndpoint } from '../../../fixtures/trading';
 import { isWebProject, step, toCompactAmount } from '../../common';
+import { type TradingResponses } from '../../mocks/trading/tradingResponses';
 import { expect } from '../../testExtends/customMatchers';
 import { type PlaywrightTarget } from '../../testExtends/suiteTestOptions';
 import { BuyAsset, SellAsset } from '../../types';
@@ -107,6 +108,7 @@ export class TradingPage {
         private page: Page,
         devicePrompt: DevicePrompt,
         private target: PlaywrightTarget,
+        private tradingResponses: TradingResponses,
     ) {
         this.fees = new FeeSection(page);
         this.assetPicker = new TradingAssetPicker(page);
@@ -163,6 +165,17 @@ export class TradingPage {
     }
 
     /**
+     * The form resets to its defaults once its section's catalog and the coin info have landed,
+     * roughly 2s after it becomes interactive, which clears anything typed before.
+     * Both live in the query cache, out of the tests' reach, so their responses stand in for them.
+     */
+    @step()
+    async waitForFormReset(flow: Exclude<keyof TradingResponses, 'info'>) {
+        await this.tradingResponses[flow].list();
+        await this.tradingResponses.info();
+    }
+
+    /**
      * Fills the buy form with the specified amount and configuration.
      * Asset should be selected beforehand using asset picker.
      *
@@ -201,10 +214,7 @@ export class TradingPage {
         countrySubdivision,
         selectReceiveAddress,
     }: FillBuyFormParams) {
-        // The form resets to its defaults once buyInfo lands, roughly 2s after it becomes interactive
-        await this.page.expectReduxObjectNotToBeEmpty('wallet.trading.buy.buyInfo', {
-            timeout: 30_000,
-        });
+        await this.waitForFormReset('buy');
 
         const inputField = wantCrypto ? this.inputs.cryptoAmount : this.inputs.fiatAmount;
         await expect(inputField).toHaveValue('');
@@ -267,10 +277,7 @@ export class TradingPage {
         fiatCurrencyCode = 'eur',
         country = 'CZ',
     }: FillSellFormParams) {
-        // The form resets to its defaults once sellInfo lands, roughly 2s after it becomes interactive
-        await this.page.expectReduxObjectNotToBeEmpty('wallet.trading.sell.sellInfo', {
-            timeout: 30_000,
-        });
+        await this.waitForFormReset('sell');
         await this.inputs.selectCountryOfResidence(country);
         await this.inputs.selectFiatCurrency(fiatCurrencyCode);
         const isFiatRateLoadingFlag = `wallet.fiat.current.${networkSymbolOrTokenId}-${fiatCurrencyCode}.isLoading`;

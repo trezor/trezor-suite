@@ -1,6 +1,7 @@
 import { type UnknownAction } from 'redux';
 
 import { routerAppChanged } from '@suite/router';
+import { updateOnlineStatus } from '@suite/suite-lifecycle';
 import { connectPopupCallInnerThunk } from '@suite-common/connect-popup';
 import { deviceActions } from '@suite-common/device';
 import { persistentDeviceDataActions } from '@suite-common/persistent-device-data';
@@ -62,6 +63,16 @@ const fixtures: Fixture[] = [
         description: 'enabled networks changed',
         action: { type: changeNetworks.type },
         expectedTrigger: 'coin-toggle',
+    },
+    {
+        description: 'went online',
+        action: updateOnlineStatus(true),
+        expectedTrigger: 'reconnect',
+    },
+    {
+        description: 'went offline',
+        action: updateOnlineStatus(false),
+        expectedTrigger: undefined,
     },
     {
         description: 'account updated',

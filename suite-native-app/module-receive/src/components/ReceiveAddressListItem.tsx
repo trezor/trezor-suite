@@ -1,4 +1,3 @@
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { formatNetworkAmount } from '@suite-common/wallet-utils';
 import { AddressLabel } from '@suite-native/address';
 import { HStack, Text } from '@suite-native/atoms';
@@ -7,6 +6,7 @@ import { Icon } from '@suite-native/icons';
 import { Translation } from '@suite-native/intl';
 import { type AccountAddress, type StaticSessionId } from '@trezor/connect';
 import { getAddressPathIndex } from '@trezor/crypto-utils';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 type ReceiveAddressListItemProps = {
     address: AccountAddress;

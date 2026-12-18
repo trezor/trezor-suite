@@ -1,38 +1,11 @@
 import { type TranslationKey } from '@suite/intl';
 import { type Route } from '@suite/router';
+import { type TradingSection, tradingSections } from '@suite/trading';
 import { type TradingType } from '@suite-common/trading';
 
 type TradingRoute = Route['name'];
 
 const TRANSACTIONS_ROUTE: TradingRoute = 'wallet-trading-transactions';
-
-type TradingSection = {
-    form: TradingRoute;
-    detail: TradingRoute;
-    confirm: TradingRoute;
-    approval?: TradingRoute;
-    allowance?: TradingRoute;
-};
-
-const tradingSections = {
-    buy: {
-        form: 'wallet-trading-buy',
-        detail: 'wallet-trading-buy-detail',
-        confirm: 'wallet-trading-buy-confirm',
-    },
-    sell: {
-        form: 'wallet-trading-sell',
-        detail: 'wallet-trading-sell-detail',
-        confirm: 'wallet-trading-sell-confirm',
-    },
-    exchange: {
-        form: 'wallet-trading-exchange',
-        detail: 'wallet-trading-exchange-detail',
-        confirm: 'wallet-trading-exchange-confirm',
-        approval: 'wallet-trading-exchange-approval',
-        allowance: 'wallet-trading-exchange-allowance',
-    },
-} as const satisfies Record<TradingType, TradingSection>;
 
 export const getTradingFormRoute = (tradeType: TradingType): TradingRoute =>
     tradingSections[tradeType].form;

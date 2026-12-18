@@ -1,7 +1,6 @@
 import { mockNetworksServices } from '@suite-common/networks/mocks';
 import { mockSuiteSync } from '@suite-common/suite-sync/mocks';
 import { type SuiteSyncDep } from '@suite-common/suite-sync-types';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { getTranslation } from '@suite-native/intl';
 import {
@@ -11,6 +10,7 @@ import {
     type StackToStackCompositeScreenProps,
 } from '@suite-native/navigation';
 import { renderWithStoreProvider } from '@suite-native/test-utils-store';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { AccountSettingsScreen } from './AccountSettingsScreen';
 

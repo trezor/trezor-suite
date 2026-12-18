@@ -1,16 +1,18 @@
 import { stakingNavigateEvent } from '@suite/analytics';
-import { type NetworkSymbol, asNetworkSymbol } from '@suite-common/wallet-config';
 import { TestCategory, TestPriority, TestStream, createTestAnnotation } from '@trezor/e2e-utils';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
 import { expect, test } from '../../support/fixtures';
 
 test.describe('Analytics Events - Staking Navigate', { tag: ['@T3W1', '@optional'] }, () => {
-    test.beforeEach(async ({ onboardingPage, settingsPage }) => {
-        await onboardingPage.completeOnboarding();
-        await settingsPage.changeNetworks({
-            enableNetworks: [asNetworkSymbol('eth'), asNetworkSymbol('ada')],
-        });
-    });
+    test.beforeEach(
+        async ({ onboardingPage, settingsPage, earnStakingApiMock: _earnStakingApiMock }) => {
+            await onboardingPage.completeOnboarding();
+            await settingsPage.changeNetworks({
+                enableNetworks: [asNetworkSymbol('eth'), asNetworkSymbol('ada')],
+            });
+        },
+    );
 
     // --- Staking Navigation Events ---
     const coins: NetworkSymbol[] = [asNetworkSymbol('eth'), asNetworkSymbol('ada')];

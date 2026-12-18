@@ -3,7 +3,6 @@ import { useSelector } from 'react-redux';
 import { type FiatRatesRootState, type WalletSettingsRootState } from '@suite-common/wallet-core';
 import {
     ExactTokenAmountFormatter,
-    SignValueFormatter,
     TokenToFiatAmountFormatter,
     convertTokenValueToDecimal,
 } from '@suite-native/formatters';
@@ -31,29 +30,19 @@ export const TransactionDetailTokenAmount = ({
 }: TransactionDetailTokenAmountProps) => {
     const { applyStyle } = useNativeStyles();
     const isFailedTx = transaction.type === 'failed';
-    const signValue = getTransactionValueSign(tokenTransfer.type);
 
     return (
-        <>
-            {!isFailedTx && (
-                <SignValueFormatter
-                    color="contentPrimary"
-                    value={signValue}
-                    variant="headline-md"
-                />
-            )}
-
-            <ExactTokenAmountFormatter
-                value={convertTokenValueToDecimal(tokenTransfer.amount, tokenTransfer.decimals)}
-                networkSymbol={transaction.symbol}
-                contractAddress={tokenTransfer.contract}
-                variant="headline-md"
-                color="contentPrimary"
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                style={applyStyle(failedTxStyle, { isFailedTx })}
-            />
-        </>
+        <ExactTokenAmountFormatter
+            value={convertTokenValueToDecimal(tokenTransfer.amount, tokenTransfer.decimals)}
+            networkSymbol={transaction.symbol}
+            contractAddress={tokenTransfer.contract}
+            signValue={isFailedTx ? undefined : getTransactionValueSign(tokenTransfer.type)}
+            variant="headline-md"
+            color="contentPrimary"
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            style={applyStyle(failedTxStyle, { isFailedTx })}
+        />
     );
 };
 

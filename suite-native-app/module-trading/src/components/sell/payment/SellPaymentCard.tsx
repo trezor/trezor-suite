@@ -2,10 +2,12 @@ import { Platform } from 'react-native';
 import { FadeIn, FadeInDown, FadeOutUp, StretchInY, StretchOutY } from 'react-native-reanimated';
 import { useSelector } from 'react-redux';
 
-import { selectTradingSellIsLoading } from '@suite-common/trading';
+import {
+    selectTradingSellIsLoading,
+    selectTradingSellQuotesPerPaymentMethod,
+} from '@suite-common/trading';
 import { AnimatedBox, Card, useBottomSheetControls } from '@suite-native/atoms';
 import { CountrySubdivisionPickerControlsContext } from '@suite-native/trading-residence';
-import { selectSellBestQuotesForAvailablePaymentMethods } from '@suite-native/trading-state';
 
 import { SellProviderPicker } from './SellProviderPicker';
 import { TradingCountrySubdivisionPickerButton } from '../../general/TradingCountrySubdivisionPickerButton';
@@ -43,7 +45,7 @@ export const SellPaymentCard = ({
     const enteringAnimation = getEnteringAnimation(isFormMountedRecently, shouldAnimateEntering);
     const exitingAnimation = getExitingAnimation();
 
-    const quotes = useSelector(selectSellBestQuotesForAvailablePaymentMethods);
+    const quotes = useSelector(selectTradingSellQuotesPerPaymentMethod);
     const isLoading = useSelector(selectTradingSellIsLoading);
     const noCountryBottomBorder = quotes.length === 0 && !isLoading;
 

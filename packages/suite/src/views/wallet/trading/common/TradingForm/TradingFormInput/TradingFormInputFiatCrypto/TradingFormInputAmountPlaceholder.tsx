@@ -1,10 +1,9 @@
 import { useFormContext } from 'react-hook-form';
 
 import { selectLanguage } from '@suite/settings';
-import { selectTradingLoadingAndTimestamp } from '@suite-common/trading';
 import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { Spinner } from '@trezor/components';
-import { NumberInput } from '@trezor/product-components';
+import { NumberInputField } from '@trezor/product-components';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
 import {
@@ -24,13 +23,11 @@ export const TradingFormInputAmountPlaceholder = ({
     name,
 }: TradingFormInputAmountPlaceholderProps) => {
     const locale = useSelector(selectLanguage);
-    const { isLoading } = useSelector(selectTradingLoadingAndTimestamp);
     const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
-    const isBusy = isLoading || isDiscoveryRunning;
     const { control } = useFormContext<TradingAllFormProps>();
 
     return (
-        <NumberInput
+        <NumberInputField
             isClean
             placeholderColor="contentSecondary"
             flex="1"
@@ -39,7 +36,7 @@ export const TradingFormInputAmountPlaceholder = ({
             style={getTradingAmountInputStyle}
             locale={locale}
             control={control}
-            rightContent={isBusy ? <Spinner size={20} /> : undefined}
+            rightContent={isDiscoveryRunning ? <Spinner size={20} /> : undefined}
         />
     );
 };

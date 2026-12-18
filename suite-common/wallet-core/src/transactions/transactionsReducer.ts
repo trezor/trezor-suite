@@ -1,8 +1,9 @@
 import { freeze, isAnyOf, isDraft, original } from '@reduxjs/toolkit';
 
-import type { AccountKey, WalletAccountTransaction } from '@suite-common/wallet-types';
+import type { AccountKey } from '@suite-common/wallet-types';
 import { isPending } from '@suite-common/wallet-utils';
 import { type AccountInfo } from '@trezor/connect';
+import type { WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import {
     type ActionTypesDep,
     type ReducersDep,

@@ -1,0 +1,103 @@
+import { selectDeviceStaticSessionId } from '@suite-common/device';
+import { selectSupportedNetworkSymbols } from '@suite-common/networks';
+import { selectAccounts } from '@suite-common/wallet-core';
+import { type Account, type AccountKey } from '@suite-common/wallet-types';
+import { filterReceiveAccounts } from '@suite-common/wallet-utils';
+import { createWeakMapSelector, returnStableArrayIfEmpty } from '@trezor/redux-utils';
+
+import {
+    type BuyFormBuyInfo,
+    type BuyFormSelectorState,
+    selectBuyFormCanUseExternalAddress,
+    selectBuyFormIsQuoteReady,
+    selectBuyFormNetworkSymbol,
+    selectBuyFormReceive,
+} from './buyFormSelectors';
+import { selectTradingFormAccount } from '../../selectors/tradingSelectors';
+import { getReceiveAccountKey, getReceiveAddress } from '../../utils/receiveSelectionUtils';
+
+export type BuyFormReceiveSelectorsDeps<TState extends BuyFormSelectorState> = {
+    selectWalletSelectedAccountKey: (state: TState) => AccountKey | undefined;
+    selectIsDebugModeActive: (state: TState) => boolean;
+};
+
+export type BuyFormReceiveSelectors<TState extends BuyFormSelectorState> = {
+    selectBuyFormReceiveAccounts: (state: TState) => Account[];
+    selectBuyFormReceiveAccountKey: (state: TState) => AccountKey | undefined;
+    selectBuyFormReceiveAccount: (state: TState) => Account | null;
+    selectBuyFormRequestReceiveAddress: (state: TState) => string | undefined;
+    selectBuyFormReceiveAddress: (state: TState) => string | undefined;
+    selectBuyFormIsSubmittable: (state: TState, buyInfo: BuyFormBuyInfo | undefined) => boolean;
+};
+
+export const createBuyFormReceiveSelectors = <TState extends BuyFormSelectorState>(
+    deps: BuyFormReceiveSelectorsDeps<TState>,
+): BuyFormReceiveSelectors<TState> => {
+    const createMemoizedSelector = createWeakMapSelector.withTypes<TState>();
+
+    const selectBuyFormReceiveAccounts = createMemoizedSelector(
+        [
+            selectAccounts,
+            selectSupportedNetworkSymbols,
+            selectDeviceStaticSessionId,
+            deps.selectIsDebugModeActive,
+            selectBuyFormNetworkSymbol,
+        ],
+        (accounts, supportedNetworks, staticSessionId, isDebug, symbol) =>
+            returnStableArrayIfEmpty(
+                filterReceiveAccounts({
+                    accounts,
+                    supportedNetworks,
+                    deviceState: staticSessionId ?? undefined,
+                    symbol,
+                    isDebug,
+                }),
+            ),
+    );
+
+    const selectBuyFormReceiveAccountKey = createMemoizedSelector(
+        [
+            selectBuyFormReceive,
+            selectBuyFormReceiveAccounts,
+            (state: TState) => selectTradingFormAccount(state, 'buy'),
+            deps.selectWalletSelectedAccountKey,
+        ],
+        (receive, receiveAccounts, formAccount, walletSelectedAccountKey) =>
+            getReceiveAccountKey({
+                receive,
+                receiveAccounts,
+                formAccountKey: formAccount?.key,
+                walletSelectedAccountKey,
+            }),
+    );
+
+    const selectBuyFormReceiveAccount = createMemoizedSelector(
+        [selectBuyFormReceiveAccounts, selectBuyFormReceiveAccountKey],
+        (receiveAccounts, receiveAccountKey) =>
+            receiveAccounts.find(account => account.key === receiveAccountKey) ?? null,
+    );
+
+    const selectBuyFormRequestReceiveAddress = createMemoizedSelector(
+        [selectBuyFormReceive, selectBuyFormReceiveAccount],
+        (receive, receiveAccount) =>
+            getReceiveAddress({ receive, receiveAccount, canUseExternalAddress: true }),
+    );
+
+    const selectBuyFormReceiveAddress = createMemoizedSelector(
+        [selectBuyFormReceive, selectBuyFormReceiveAccount, selectBuyFormCanUseExternalAddress],
+        (receive, receiveAccount, canUseExternalAddress) =>
+            getReceiveAddress({ receive, receiveAccount, canUseExternalAddress }),
+    );
+
+    const selectBuyFormIsSubmittable = (state: TState, buyInfo: BuyFormBuyInfo | undefined) =>
+        selectBuyFormIsQuoteReady(state, buyInfo) && !!selectBuyFormReceiveAddress(state);
+
+    return {
+        selectBuyFormReceiveAccounts,
+        selectBuyFormReceiveAccountKey,
+        selectBuyFormReceiveAccount,
+        selectBuyFormRequestReceiveAddress,
+        selectBuyFormReceiveAddress,
+        selectBuyFormIsSubmittable,
+    };
+};

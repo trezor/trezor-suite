@@ -3,9 +3,11 @@ import { useSelector } from 'react-redux';
 
 import { Translation } from '@suite/intl';
 import { type SuiteSettingsRootState, selectIsNftSectionEnabled } from '@suite/settings';
+import { type AccountKey } from '@suite-common/wallet-types';
 import { Card, Collapsible, Column, Row, SubTabs, Text } from '@trezor/components';
 
 import { NftList } from './NftList';
+import { type ChangeNftCollectionVisibility } from './NftRow';
 import {
     type NftState,
     selectHiddenNftCollectionCount,
@@ -14,23 +16,25 @@ import {
 
 type NftTab = 'shown' | 'hidden';
 
-type NftsToggle = {
+export type NftsToggle = {
     isOpen: boolean;
     collectionCount: number;
     hiddenCount: number;
 };
 
 type NftsProps = {
+    accountKey?: AccountKey;
     onToggle?: (toggle: NftsToggle) => void;
+    onVisibilityChange: ChangeNftCollectionVisibility;
 };
 
-export const Nfts = ({ onToggle }: NftsProps) => {
+export const Nfts = ({ accountKey, onToggle, onVisibilityChange }: NftsProps) => {
     const isNftSectionEnabled = useSelector(selectIsNftSectionEnabled);
     const shownCount = useSelector((state: NftState & SuiteSettingsRootState) =>
-        isNftSectionEnabled ? selectShownNftCollectionCount(state) : 0,
+        isNftSectionEnabled ? selectShownNftCollectionCount(state, accountKey) : 0,
     );
     const hiddenCount = useSelector((state: NftState & SuiteSettingsRootState) =>
-        isNftSectionEnabled ? selectHiddenNftCollectionCount(state) : 0,
+        isNftSectionEnabled ? selectHiddenNftCollectionCount(state, accountKey) : 0,
     );
     const [chosenTab, setChosenTab] = useState<NftTab>();
     const [isOpen, setIsOpen] = useState(false);
@@ -99,11 +103,16 @@ export const Nfts = ({ onToggle }: NftsProps) => {
                                 </SubTabs.Item>
                             </SubTabs>
                             <Text typographyStyle="body-sm" intent="neutral" priority="secondary">
-                                <Translation id="TR_HOME_ASSET_NFT_VIEW_ONLY" />
+                                <Translation id="TR_HOME_ASSET_NFT_NOT_IN_TOTAL" />
                             </Text>
                         </Row>
 
-                        <NftList key={tab} isHidden={tab === 'hidden'} />
+                        <NftList
+                            key={tab}
+                            isHidden={tab === 'hidden'}
+                            accountKey={accountKey}
+                            onVisibilityChange={onVisibilityChange}
+                        />
                     </Column>
                 </Collapsible.Content>
             </Collapsible>

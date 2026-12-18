@@ -2,7 +2,6 @@ import { FormattedList } from 'react-intl';
 
 import { AssetSymbol } from '@suite/assets';
 import { Translation } from '@suite/intl';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import {
     CoinVerticalIcon,
     CoinsIcon,
@@ -10,6 +9,7 @@ import {
     LockSimpleIcon,
     PlusCircleIcon,
 } from '@trezor/icons';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import {
     type EarnInANutshellHighlight,

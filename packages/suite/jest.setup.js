@@ -37,6 +37,19 @@ Object.defineProperty(window, 'matchMedia', {
     })),
 });
 
+// jsdom parses `<style>` text with cssom, which predates most modern CSS: every rule it cannot
+// parse (styled-components injects them on render) is reported as a `jsdomError` with the whole
+// render stack attached. No test can act on it, so drop those reports and keep the other ones.
+const virtualConsole = window._virtualConsole;
+if (virtualConsole) {
+    virtualConsole.removeAllListeners('jsdomError');
+    virtualConsole.on('jsdomError', error => {
+        if (error?.type !== 'css parsing') {
+            console.error(error);
+        }
+    });
+}
+
 // jsdom implements no IntersectionObserver, while components that watch the edges of their own
 // scrollable content — the scroll shadows of `useScrollShadow` — construct one as they mount.
 if (!globalThis.IntersectionObserver) {

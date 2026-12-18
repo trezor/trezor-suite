@@ -68,6 +68,8 @@ type TooltipUiProps = {
     zIndex?: ZIndexValues;
     disableFlip?: boolean;
     as?: 'div' | 'span';
+    tabIndex?: number;
+    onVisibilityChange?: (open: boolean) => void;
 } & AllowedFrameProps;
 
 export type ManagedTooltipProps = ManagedModeProps & TooltipUiProps & TooltipBoxProps;
@@ -94,6 +96,8 @@ export const Tooltip = ({
     zIndex = zIndices.tooltip,
     disableFlip = false,
     as = 'div',
+    tabIndex,
+    onVisibilityChange,
     ...rest
 }: TooltipProps) => {
     const theme = useTheme();
@@ -113,6 +117,7 @@ export const Tooltip = ({
             isActive={isActive}
             placement={placement}
             isOpen={isOpen}
+            onVisibilityChange={onVisibilityChange}
             offset={offset}
             shift={shift}
             delay={delayConfiguration}
@@ -121,6 +126,7 @@ export const Tooltip = ({
             <TooltipTrigger>
                 <Content
                     as={as}
+                    tabIndex={tabIndex}
                     data-component="Tooltip"
                     $isUnderlined={isUnderlined}
                     {...frameProps}

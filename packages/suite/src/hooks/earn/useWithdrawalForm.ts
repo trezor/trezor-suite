@@ -2,15 +2,19 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { useForm, useWatch } from 'react-hook-form';
 import { useDebounce } from 'react-use';
 
+import type { AmountLimitProps } from '@suite/amount';
+import { useFees } from '@suite/fees';
+import {
+    formatStakingAmount,
+    useApproximateInstantUnstakeAmount,
+    useStakingAccountPosition,
+} from '@suite-common/earn-staking';
 import { getNetwork } from '@suite-common/wallet-config';
 import {
-    getStakeFormsDefaultValues,
     getStakingContractAddress,
-    getStakingDataForNetwork,
     selectBaseCurrency,
     selectFiatRatesByFiatRateKey,
     selectRawNetworkFeeInfo,
-    simulateUnstake,
     useFormDraft,
 } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
@@ -18,26 +22,30 @@ import {
     fromBaseCurrencyToCryptoUnit,
     getConvertedOrDefaultFeeInfo,
     getFiatRateKey,
+    isPositiveBalance,
     toFiatCurrency,
 } from '@suite-common/wallet-utils';
 import { useServices } from '@trezor/dependency-injection';
+import { getStakeFormsDefaultValues } from '@trezor/network-ethereum-suite-common';
 import { injectDispatch } from '@trezor/redux-utils';
 import { BigNumber, isChanged, throwError } from '@trezor/utils';
 
 import { signTransactionThunk } from '#src/actions/wallet/stakeActions';
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { CRYPTO_INPUT, FIAT_INPUT, OUTPUT_AMOUNT } from '#src/types/earn/earnFormFields';
-import type { AmountLimitProps } from '#src/utils/suite/validation';
 
 import { useRevalidateAmountOnBalanceChange } from './useRevalidateAmountOnBalanceChange';
 import {
     type WithdrawalContextValues as WithdrawalContextValuesBase,
     type WithdrawalFormState,
 } from '../../components/earn/forms/StakeFormContext';
-import { useFees } from '../wallet/form/useFees';
 import { useStakeCompose } from '../wallet/form/useStakeCompose';
 
 type WithdrawalContextValues = WithdrawalContextValuesBase & {
+    /** What the position holds to unstake, in the network's main unit. */
+    unstakableBalance: string;
+    /** A Cardano account with nothing spendable cannot pay the deregistration fee. */
+    isCardanoBalanceEmpty: boolean;
     amountLimits: AmountLimitProps;
     approximatedInstantEthAmount?: string | null;
     setRatioAmount: (divisor: number) => void;
@@ -53,16 +61,15 @@ type UseWithdrawalFormProps = {
 };
 
 export const useWithdrawalForm = ({ account }: UseWithdrawalFormProps): WithdrawalContextValues => {
-    const { dispatch } = useServices(injectDispatch);
-    const [approximatedInstantEthAmount, setApproximatedInstantEthAmount] = useState<string | null>(
-        null,
-    );
+    // React Hook Form mutates errors in place. Recompute their presence on every render.
+    'use no memo';
 
-    const network = getNetwork(account.symbol);
+    const { dispatch } = useServices(injectDispatch);
     const { symbol } = account;
+    const network = getNetwork(symbol);
 
     const baseCurrencyCode = useSelector(selectBaseCurrency);
-    const rawFeeInfo = useSelector(state => selectRawNetworkFeeInfo(state, account.symbol));
+    const rawFeeInfo = useSelector(state => selectRawNetworkFeeInfo(state, symbol));
     const feeInfo = getConvertedOrDefaultFeeInfo({
         networkType: account.networkType,
         feeInfo: rawFeeInfo,
@@ -74,26 +81,36 @@ export const useWithdrawalForm = ({ account }: UseWithdrawalFormProps): Withdraw
         selectFiatRatesByFiatRateKey(state, getFiatRateKey(symbol, baseCurrencyCode), 'current'),
     );
 
-    const { autocompoundBalance = '0' } = getStakingDataForNetwork(account) ?? {};
+    // The form validates against the amount it shows: the staked balance of the position.
+    const { totals } = useStakingAccountPosition(account.key);
+    const unstakableBalance = formatStakingAmount({ amount: totals.staked, networkSymbol: symbol });
+
+    // The staked balance includes the reward balance, which the deregistration withdraws in the
+    // same transaction, so the fee check reads the spendable balance alone.
+    const isCardanoBalanceEmpty =
+        account.networkType === 'cardano' && !isPositiveBalance(account.availableBalance);
+
     const amountLimits: AmountLimitProps = {
         currency: symbol,
-        maxCrypto: autocompoundBalance,
+        maxCrypto: unstakableBalance,
         maxFiat:
-            toFiatCurrency({ amount: autocompoundBalance, rate: currentRate?.rate })?.toFixed(2) ??
+            toFiatCurrency({ amount: unstakableBalance, rate: currentRate?.rate })?.toFixed(2) ??
             undefined,
     };
 
-    const defaultValues = useMemo(() => {
-        const stakingContractAddress = getStakingContractAddress(account, 'unstake');
+    const stakingContractAddress = getStakingContractAddress(account, 'unstake');
 
-        return {
-            ...getStakeFormsDefaultValues({
+    // Keyed on strings: the modal passes a fresh account object on every account update, and new
+    // default values reset the untouched fields of a form that has no draft yet.
+    const defaultValues = useMemo(
+        () =>
+            getStakeFormsDefaultValues({
                 address: stakingContractAddress,
                 stakeType: 'unstake',
-                amount: autocompoundBalance,
-            }),
-        } as WithdrawalFormState;
-    }, [account, autocompoundBalance]);
+                amount: unstakableBalance,
+            }) as WithdrawalFormState,
+        [stakingContractAddress, unstakableBalance],
+    );
 
     const { saveDraft, draft, removeDraft } = useFormDraft<WithdrawalFormState>(
         'unstake',
@@ -121,30 +138,11 @@ export const useWithdrawalForm = ({ account }: UseWithdrawalFormProps): Withdraw
 
     const values = useWatch<WithdrawalFormState>({ control });
 
-    useEffect(() => {
-        const { cryptoInput } = values;
-
-        if (
-            !cryptoInput ||
-            new BigNumber(cryptoInput).lte(0) ||
-            Object.keys(formState.errors).length
-        ) {
-            setApproximatedInstantEthAmount(null);
-
-            return;
-        }
-
-        const simulateUnstakeAmount = async () => {
-            const approximatedEthAmount = await simulateUnstake({
-                amount: cryptoInput,
-                from: account.descriptor,
-                symbol: account.symbol,
-            });
-            setApproximatedInstantEthAmount(approximatedEthAmount);
-        };
-
-        simulateUnstakeAmount();
-    }, [account.symbol, account.descriptor, formState.errors, values]);
+    const hasFormErrors = Object.keys(formState.errors).length > 0;
+    const approximatedInstantEthAmount = useApproximateInstantUnstakeAmount({
+        account,
+        amount: hasFormErrors ? undefined : values.cryptoInput,
+    });
 
     useEffect(() => {
         if (!isChanged(defaultValues, values)) {
@@ -157,15 +155,17 @@ export const useWithdrawalForm = ({ account }: UseWithdrawalFormProps): Withdraw
         register('outputs');
     }, [register]);
 
-    // react-hook-form reset, set default values
+    // A typed amount survives a balance change; the revalidation below checks it against the new
+    // balance.
     useEffect(() => {
         if (!isDraft && defaultValues) {
-            reset(defaultValues);
+            reset(defaultValues, { keepDirtyValues: true, keepDirty: true });
         }
     }, [reset, isDraft, defaultValues]);
 
     const {
         isLoading: isComposing,
+        hasComposeError,
         composeRequest,
         composedLevels,
         onFeeLevelChange,
@@ -176,7 +176,7 @@ export const useWithdrawalForm = ({ account }: UseWithdrawalFormProps): Withdraw
     });
 
     useRevalidateAmountOnBalanceChange({
-        stakedBalance: autocompoundBalance,
+        stakedBalance: unstakableBalance,
         getValues,
         trigger,
         composeRequest,
@@ -194,24 +194,12 @@ export const useWithdrawalForm = ({ account }: UseWithdrawalFormProps): Withdraw
 
     useDebounce(
         () => {
-            if (
-                formState.isDirty &&
-                !formState.isValidating &&
-                Object.keys(formState.errors).length === 0 &&
-                !isComposing
-            ) {
+            if (formState.isDirty && !formState.isValidating && !hasFormErrors && !isComposing) {
                 saveDraft(values as WithdrawalFormState);
             }
         },
         200,
-        [
-            saveDraft,
-            values,
-            formState.errors,
-            formState.isDirty,
-            formState.isValidating,
-            isComposing,
-        ],
+        [saveDraft, values, hasFormErrors, formState.isDirty, formState.isValidating, isComposing],
     );
 
     const onCryptoAmountChange = useCallback(
@@ -262,7 +250,7 @@ export const useWithdrawalForm = ({ account }: UseWithdrawalFormProps): Withdraw
             setValue(CRYPTO_INPUT, undefined, { shouldDirty: true });
             clearErrors([FIAT_INPUT, CRYPTO_INPUT]);
 
-            const amount = new BigNumber(autocompoundBalance)
+            const amount = new BigNumber(unstakableBalance)
                 .dividedBy(divisor)
                 .decimalPlaces(network.decimals)
                 .toString();
@@ -270,7 +258,7 @@ export const useWithdrawalForm = ({ account }: UseWithdrawalFormProps): Withdraw
             setValue(CRYPTO_INPUT, amount, { shouldDirty: true, shouldValidate: true });
             await onCryptoAmountChange(amount);
         },
-        [autocompoundBalance, clearErrors, network.decimals, onCryptoAmountChange, setValue],
+        [unstakableBalance, clearErrors, network.decimals, onCryptoAmountChange, setValue],
     );
 
     const clearForm = useCallback(async () => {
@@ -302,7 +290,10 @@ export const useWithdrawalForm = ({ account }: UseWithdrawalFormProps): Withdraw
                 // composed account payload, and `signTx` is submitted fire-and-forget. Handling the
                 // rejection here keeps it from being reported verbatim by Sentry's global
                 // unhandled-rejection handler. Only the error name, never its message, is safe to log.
-                console.warn('Stake signing failed', error instanceof Error ? error.name : error);
+                console.warn(
+                    'Stake signing failed',
+                    error instanceof Error ? error.name : 'UnknownError',
+                );
             }
         }
     }, [getValues, composedLevels, dispatch, account.key, clearForm, selectedFee]);
@@ -314,11 +305,15 @@ export const useWithdrawalForm = ({ account }: UseWithdrawalFormProps): Withdraw
         network,
         formState,
         register,
+        unstakableBalance,
+        isCardanoBalanceEmpty,
         amountLimits,
         onCryptoAmountChange,
         onFiatAmountChange,
         baseCurrencyCode,
         composedLevels,
+        hasComposeError,
+        retryCompose: () => composeRequest(),
         isComposing,
         selectedFee,
         clearForm,

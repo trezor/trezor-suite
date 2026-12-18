@@ -1,11 +1,11 @@
 import {
     Bundle,
     GetOwnershipProof as GetOwnershipProofSchema,
-    type PermissionRequest,
     UI_EVENTS,
     createUiEventMessage,
 } from '@trezor/connect-common';
 import { ERRORS } from '@trezor/connect-common/src/constants';
+import { getScriptType } from '@trezor/network-bitcoin/constants';
 import type { MessagesSchema as PROTO } from '@trezor/protobuf';
 import { Assert } from '@trezor/schema-utils';
 
@@ -13,7 +13,7 @@ import { bundlify } from './common/paramsValidator';
 import type { MethodContext, MethodMessage, MethodReturnType } from '../core/AbstractMethod';
 import { AbstractMethod } from '../core/AbstractMethod';
 import { getBitcoinNetwork } from '../data/coinInfo';
-import { getScriptType, getSerializedPath, validatePath } from '../utils/pathUtils';
+import { getSerializedPath, validatePath } from '../utils/pathUtils';
 
 export default class GetOwnershipProof extends AbstractMethod<
     'getOwnershipProof',
@@ -57,23 +57,6 @@ export default class GetOwnershipProof extends AbstractMethod<
     }
 
     hasBundle?: boolean;
-
-    get requiredPermissions(): PermissionRequest[] {
-        const permissions = this.coinPerms('read_account_info', this.requiredFirmwareCoins);
-        // Preauthorized proofs run under the coinjoin authorization of the device session, so they
-        // share the internal tier of authorizeCoinjoin, which creates that authorization.
-        if (this.preauthorized) {
-            permissions.push(...this.coinPerms('internal', this.requiredFirmwareCoins));
-        }
-
-        return permissions;
-    }
-
-    get info() {
-        return this.params.length > 1
-            ? 'Export multiple ownership proofs'
-            : 'Export ownership proof';
-    }
 
     async run({ sendCoreMessage }: MethodContext) {
         const responses: MethodReturnType<typeof this.name> = [];

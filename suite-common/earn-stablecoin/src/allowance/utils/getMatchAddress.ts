@@ -1,5 +1,4 @@
-import { getEvmTransactionTextSignature } from '@suite-common/wallet-utils';
-import { Calldata } from '@trezor/network-ethereum-suite-common';
+import { Calldata, getEvmTransactionTextSignature } from '@trezor/network-ethereum-suite-common';
 
 type UnsignedYieldTx = {
     to?: string;

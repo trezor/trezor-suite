@@ -9,7 +9,7 @@ describe.skip('Manual', () => {
             testCase: 'Import Bitcoin address',
             prerequisites: ['Bitcoin receive address'],
             steps: [
-                'Navigate to My Assets and press + to import account',
+                'Navigate to Accounts and press + to import account',
                 'Select Bitcoin and choose Scan QR',
                 'Try to import Bitcoin receive address and verify address is not imported and user is informed it is a receive address',
             ],

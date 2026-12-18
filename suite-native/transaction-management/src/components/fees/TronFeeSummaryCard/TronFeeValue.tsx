@@ -1,35 +1,39 @@
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { HStack, Text } from '@suite-native/atoms';
 import { CryptoToFiatAmountFormatter, ExactCryptoAmountFormatter } from '@suite-native/formatters';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 type TronFeeValueProps = {
     trxBurned: string | null;
     areFeesLoading: boolean;
-    resourceLabel: string;
+    resourceParts: string[];
     symbol: NetworkSymbol;
+    baseValueOnly?: boolean;
 };
 
 export const TronFeeValue = ({
     trxBurned,
     areFeesLoading,
-    resourceLabel,
+    resourceParts,
     symbol,
+    baseValueOnly,
 }: TronFeeValueProps) => {
-    const hasResourceCoverage = !!resourceLabel;
+    const hasResourceCoverage = resourceParts.length > 0;
     if (trxBurned !== null) {
         return (
             <HStack alignItems="center" spacing="sp4">
-                <ExactCryptoAmountFormatter
-                    variant="body-sm"
-                    color="contentPrimary"
-                    value={trxBurned}
-                    symbol={symbol}
-                    isBalance
-                    isLoading={areFeesLoading}
-                    // Show the TRX burn amount so the user can assess the transaction cost.
-                    discreetMode="disabled"
-                    testID="@transactionManagement/tron-fee-crypto-amount"
-                />
+                {!baseValueOnly && (
+                    <ExactCryptoAmountFormatter
+                        variant="body-sm"
+                        color="contentPrimary"
+                        value={trxBurned}
+                        symbol={symbol}
+                        isBalance
+                        isLoading={areFeesLoading}
+                        // Show the TRX burn amount so the user can assess the transaction cost.
+                        discreetMode="disabled"
+                        testID="@transactionManagement/tron-fee-crypto-amount"
+                    />
+                )}
                 {!areFeesLoading && (
                     <Text variant="body-sm" color="contentPrimary">
                         ≈
@@ -44,6 +48,7 @@ export const TronFeeValue = ({
                     isLoading={areFeesLoading}
                     // Show the fiat equivalent of the TRX burn cost.
                     discreetMode="disabled"
+                    testID="@transactionManagement/tron-fee-base-amount"
                 />
             </HStack>
         );
@@ -51,9 +56,13 @@ export const TronFeeValue = ({
 
     if (hasResourceCoverage) {
         return (
-            <Text variant="body-sm" color="contentPrimary">
-                {resourceLabel}
-            </Text>
+            <>
+                {resourceParts.map(part => (
+                    <Text key={part} variant="body-sm" color="contentPrimary">
+                        {part}
+                    </Text>
+                ))}
+            </>
         );
     }
 

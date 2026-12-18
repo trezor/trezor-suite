@@ -40,7 +40,12 @@ const useBackendOptions = (network: Network, isDebugModeActive: boolean) => {
 
     return useMemo(
         () =>
-            ['default', ...network.backendOptions.map(option => option.type)]
+            (
+                [
+                    'default',
+                    ...network.backendOptions.map(option => option.type),
+                ] satisfies ServerType[]
+            )
                 .filter(backend => {
                     switch (backend) {
                         case 'default':

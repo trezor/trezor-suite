@@ -1,28 +1,36 @@
 import { mockNetworksServices } from '@suite-common/networks/mocks';
 import { getTranslation } from '@suite-native/intl';
 import { act } from '@suite-native/test-utils';
-import { mercuryoFixedWorstQuote } from '@suite-native/trading-fixtures';
+import { fireEvent, renderWithStoreProvider } from '@suite-native/test-utils-store';
+import { eth1NormalAccount, mercuryoFixedWorstQuote } from '@suite-native/trading-fixtures';
 
 import { ExchangeApprovalLimitSheet } from './ExchangeApprovalLimitSheet';
-import { renderWithTradingProvider } from '../../../../test-utils/tradingTestUtils';
+import {
+    createTradingTestQueryClient,
+    createTradingTestStore,
+    renderWithTradingProvider,
+} from '../../../../test-utils/tradingTestUtils';
 
 const mockOnDismiss = jest.fn();
 const mockOnApprovalTypeSelect = jest.fn();
 
 const testQuote = mercuryoFixedWorstQuote;
 
-const renderSheet = async (
-    isVisible = true,
-    quote = testQuote,
-    selectedApprovalType: 'INFINITE' | 'MINIMAL' = 'INFINITE',
-) => {
+const checksummedUsdcAccount = {
+    ...eth1NormalAccount,
+    tokens: eth1NormalAccount.tokens?.map(token => ({
+        ...token,
+        contract: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
+    })),
+};
+
+const renderSheet = async (isVisible = true, quote = testQuote) => {
     const res = await renderWithTradingProvider(
         <ExchangeApprovalLimitSheet
             isVisible={isVisible}
             onDismiss={mockOnDismiss}
             quote={quote}
             onApprovalTypeSelect={mockOnApprovalTypeSelect}
-            selectedApprovalType={selectedApprovalType}
         />,
         {
             tradeType: 'exchange',
@@ -50,6 +58,29 @@ describe('ExchangeApprovalLimitSheet', () => {
         expect(
             getByText(getTranslation('moduleTrading.tradingExchangeApprovalScreen.unlimitedLabel')),
         ).toBeTruthy();
+        expect(getByText('100 USDC')).toBeTruthy();
+    });
+
+    it('should show the token symbol when rendered outside the trading metadata provider and should provide its own metadata provider', async () => {
+        const { getByText } = await renderWithStoreProvider(
+            <ExchangeApprovalLimitSheet
+                isVisible
+                onDismiss={mockOnDismiss}
+                quote={testQuote}
+                onApprovalTypeSelect={mockOnApprovalTypeSelect}
+            />,
+            {
+                services: {
+                    store: createTradingTestStore({
+                        tradeType: 'exchange',
+                        overrides: { wallet: { accounts: [checksummedUsdcAccount] } },
+                    }),
+                    networks: mockNetworksServices(),
+                    queryClient: createTradingTestQueryClient(),
+                },
+            },
+        );
+
         expect(getByText('100 USDC')).toBeTruthy();
     });
 
@@ -99,15 +130,21 @@ describe('ExchangeApprovalLimitSheet', () => {
         expect(getByText('250 USDC')).toBeTruthy();
     });
 
-    it('should pass correct props when INFINITE is selected', async () => {
-        await renderSheet(true, testQuote, 'INFINITE');
+    it('should select MINIMAL when the limited card is pressed', async () => {
+        const { getByText } = await renderSheet();
 
-        expect(mockOnApprovalTypeSelect).toBeDefined();
+        await fireEvent.press(getByText('100 USDC'));
+
+        expect(mockOnApprovalTypeSelect).toHaveBeenCalledWith('MINIMAL');
     });
 
-    it('should pass correct props when MINIMAL is selected', async () => {
-        await renderSheet(true, testQuote, 'MINIMAL');
+    it('should select INFINITE when the unlimited card is pressed', async () => {
+        const { getByText } = await renderSheet();
 
-        expect(mockOnApprovalTypeSelect).toBeDefined();
+        await fireEvent.press(
+            getByText(getTranslation('moduleTrading.tradingExchangeApprovalScreen.unlimitedLabel')),
+        );
+
+        expect(mockOnApprovalTypeSelect).toHaveBeenCalledWith('INFINITE');
     });
 });

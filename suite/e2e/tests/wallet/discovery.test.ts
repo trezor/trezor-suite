@@ -1,5 +1,5 @@
-import { type NetworkSymbol, asNetworkSymbol } from '@suite-common/wallet-config';
 import { TestStream } from '@trezor/e2e-utils';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 import { getRandomInt } from '@trezor/utils';
 
 import { expect, test } from '../../support/fixtures';
@@ -28,7 +28,7 @@ test.describe('Discovery', { tag: ['@T3W1', '@T3T1'] }, () => {
 
     test(
         'go to wallet settings page, activate all coins and see that there is equal number of records on dashboard',
-        { annotation: createTestAnnotation({ stream: TestStream.Wallet }) },
+        { annotation: createTestAnnotation({ stream: TestStream.Network }) },
         async ({ page, dashboardPage, settingsPage, walletPage }) => {
             await test.step('Activate coins', async () => {
                 await settingsPage.changeNetworks({

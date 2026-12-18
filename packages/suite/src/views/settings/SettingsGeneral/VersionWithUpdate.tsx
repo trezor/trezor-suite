@@ -5,6 +5,7 @@ import {
     desktopUpdateActions,
     installUpdateThunk,
     selectDesktopUpdate,
+    selectDesktopUpdateEnabled,
 } from '@suite/desktop-update';
 import { useExternalLink } from '@suite/external-links';
 import { getReleaseUrl } from '@suite/github';
@@ -85,12 +86,19 @@ const Description = ({ desktopUpdateState, openUpdateModal }: DescriptionProps) 
                         }}
                     />
                 )}
+            {desktopUpdateState.state === UpdateState.NotSupported && desktopUpdateState.latest && (
+                <Translation
+                    id="TR_YOUR_NEW_VERSION_REQUIRES_NEWER_OS"
+                    values={{ version: desktopUpdateState.latest.version }}
+                />
+            )}
         </Row>
     );
 };
 
 export const VersionWithUpdate = () => {
     const desktopUpdateState = useSelector(selectDesktopUpdate);
+    const isDesktopUpdateEnabled = useSelector(selectDesktopUpdateEnabled);
     const { desktopApi, dispatch } = useServices(injectDispatch, injectDesktopApi);
 
     const checkForUpdates = () => desktopApi.checkForUpdates({ isManual: true });
@@ -112,7 +120,7 @@ export const VersionWithUpdate = () => {
                         />
                     }
                     actions={
-                        desktopUpdateState.enabled ? (
+                        isDesktopUpdateEnabled ? (
                             <>
                                 {desktopUpdateState.state === UpdateState.Checking && (
                                     <SectionItem.Button isDisabled intent="brand">
@@ -120,6 +128,7 @@ export const VersionWithUpdate = () => {
                                     </SectionItem.Button>
                                 )}
                                 {(desktopUpdateState.state === UpdateState.NotAvailable ||
+                                    desktopUpdateState.state === UpdateState.NotSupported ||
                                     desktopUpdateState.state ===
                                         UpdateState.EarlyAccessDisable) && (
                                     <SectionItem.Button onClick={checkForUpdates} intent="brand">

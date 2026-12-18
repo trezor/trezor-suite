@@ -1,12 +1,10 @@
 import { EVM_SPENDER_LABELS } from '@suite-common/suite-constants';
 import { type TrezorDevice } from '@suite-common/suite-types';
-import { EARN_YIELD_CLAIM_PROVIDER, getNetwork } from '@suite-common/wallet-config';
+import { getNetwork } from '@suite-common/wallet-config';
 import { WRAPPED_NATIVE_MIN_FIRMWARE } from '@suite-common/wallet-constants';
 import {
     type Account,
     type FormState,
-    type GeneralPrecomposedTransaction,
-    type GeneralPrecomposedTransactionFinal,
     type StakeFormState,
     type StakeType,
     type TransactionReviewOutput,
@@ -18,10 +16,22 @@ import { getFirmwareVersion, getFirmwareVersionArray } from '@trezor/device-util
 import {
     Calldata,
     type ClearSigningCoverage,
+    EARN_YIELD_CLAIM_PROVIDER,
+    fromGwei,
+    fromWei,
     getEvmClearSignedSwapCoverage,
+    getEvmTransactionPurpose,
     getWrappedNativeSymbol,
+    isEvmApprovalTx,
     isEvmClearSigningTx,
+    isEvmYieldTxByTextSignature,
+    isUnwrapNativeTx,
+    isWrapNativeTx,
 } from '@trezor/network-ethereum-suite-common';
+import {
+    type GeneralPrecomposedTransaction,
+    type GeneralPrecomposedTransactionFinal,
+} from '@trezor/network-module-suite-common-types';
 import { BigNumber, versionUtils } from '@trezor/utils';
 
 import { datetimeToLocktime } from './bitcoinUtils';
@@ -30,14 +40,6 @@ import {
     isApprovalFlowSupported as isApprovalSupported,
     isEvmClearSigningSupported as isEvmClearSigningSupportedByDevice,
 } from './deviceUtils';
-import { fromGwei, fromWei } from './ethConverter';
-import {
-    getEvmTransactionPurpose,
-    isEvmApprovalTx,
-    isEvmYieldTxByTextSignature,
-    isUnwrapNativeTx,
-    isWrapNativeTx,
-} from './ethUtils';
 import { isCompleteTradingForm, isExchangeTradingForm } from './sendFormUtils';
 import { getStakeType } from './stakingUtils';
 import { isRbfBumpFeeTransaction } from './transactionUtils';
@@ -127,7 +129,7 @@ const getCardanoTokenBundle = (account: Account, output: CardanoOutput) => {
 
                     return {
                         standard: 'BLOCKFROST' as const,
-                        contract: output.address,
+                        contract: accountToken.contract,
                         balance: token.amount,
                         symbol: token.assetNameBytes
                             ? Buffer.from(token.assetNameBytes, 'hex').toString('utf8')

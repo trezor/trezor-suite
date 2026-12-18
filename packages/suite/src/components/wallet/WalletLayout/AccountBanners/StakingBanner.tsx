@@ -1,12 +1,13 @@
 import { useMemo } from 'react';
 
-import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { gotoThunk, selectRouteName } from '@suite/router';
-import { events as sharedEvents } from '@suite-common/analytics';
 import { type Account } from '@suite-common/wallet-types';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
+import { goToStakingPositionThunk } from '#src/actions/wallet/stake/goToStakingPositionThunk';
+import { useReportStakingNavigation } from '#src/components/earn/staking/useReportStakingNavigation';
+import { useReportYieldNavigation } from '#src/components/earn/yield/hooks/useReportYieldNavigation';
 import { EarnEthBannerView } from '#src/components/wallet/StakingBanner/EarnEthBannerView';
 import { StakingBannerView } from '#src/components/wallet/StakingBanner/StakingBannerView';
 import { useStakingBanner } from '#src/components/wallet/StakingBanner/useStakingBanner';
@@ -17,7 +18,9 @@ type StakingBannerProps = {
 };
 
 export const StakingBanner = ({ account }: StakingBannerProps) => {
-    const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
+    const { dispatch } = useServices(injectDispatch);
+    const reportStakingNavigation = useReportStakingNavigation();
+    const reportYieldNavigation = useReportYieldNavigation();
     const routeName = useSelector(selectRouteName);
     const accounts = useMemo(() => [account] as const, [account]);
     const { kind, earnEthApy, close } = useStakingBanner(accounts);
@@ -27,15 +30,12 @@ export const StakingBanner = ({ account }: StakingBannerProps) => {
     }
 
     if (kind === 'earnEth') {
-        const reportYieldNavigate = (action: 'continue' | 'cancel') =>
-            analytics.report({
-                type: sharedEvents.yieldNavigateEvent.name,
-                payload: {
-                    action,
-                    from: 'account-banner',
-                    to: 'earn-dashboard',
-                    networkSymbol: account.symbol,
-                },
+        const reportBannerAction = (action: 'continue' | 'cancel') =>
+            reportYieldNavigation({
+                action,
+                from: 'account-banner',
+                to: 'earn-dashboard',
+                networkSymbol: account.symbol,
             });
 
         return (
@@ -44,36 +44,26 @@ export const StakingBanner = ({ account }: StakingBannerProps) => {
                 apy={earnEthApy}
                 onExplore={() => {
                     dispatch(gotoThunk({ routeName: 'suite-earn' }));
-                    reportYieldNavigate('continue');
+                    reportBannerAction('continue');
                 }}
                 onClose={() => {
                     close();
-                    reportYieldNavigate('cancel');
+                    reportBannerAction('cancel');
                 }}
             />
         );
     }
 
-    const reportStakingNavigate = (action: 'navigate' | 'cancel') =>
-        analytics.report({
-            type: events.stakingNavigateEvent.name,
-            payload: {
-                action,
-                from: 'account/banner',
-                networkSymbol: account.symbol,
-            },
-        });
-
     return (
         <StakingBannerView
             accounts={accounts}
             onExplore={() => {
-                dispatch(gotoThunk({ routeName: 'wallet-staking', preserveParams: true }));
-                reportStakingNavigate('navigate');
+                dispatch(goToStakingPositionThunk({ accountKey: account.key }));
+                reportStakingNavigation('account/banner', account.symbol);
             }}
             onClose={() => {
                 close();
-                reportStakingNavigate('cancel');
+                reportStakingNavigation('account/banner', account.symbol, 'cancel');
             }}
         />
     );

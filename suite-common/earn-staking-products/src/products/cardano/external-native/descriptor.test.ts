@@ -14,7 +14,9 @@ describe('createCardanoExternalNativeProductDescriptor', () => {
         expect(stakingProductDescriptorSchema.safeParse(descriptor).success).toBe(true);
         expect(descriptor).toEqual({
             id: 'ada:ada:external:native',
+            name: 'External Native Staking',
             networkSymbol: 'ada',
+            networkType: 'cardano',
             asset: { kind: 'native' },
             providerId: 'external',
             type: 'native',

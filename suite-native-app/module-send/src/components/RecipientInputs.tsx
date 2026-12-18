@@ -2,10 +2,10 @@ import React from 'react';
 import { LinearTransition } from 'react-native-reanimated';
 import { useSelector } from 'react-redux';
 
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { AnimatedView, CardDivider, VStack } from '@suite-native/atoms';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { AddressInput } from './AddressInput';
 import { AmountInputs } from './AmountInputs';

@@ -1,4 +1,3 @@
-import { type NetworkSymbol, asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     MOCK_ACCOUNT_DEVICE_SESSION_ID,
     accounts,
@@ -7,6 +6,7 @@ import {
     eth1NormalAccount,
     eth2legacyAccount,
 } from '@suite-native/trading-fixtures';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
 import { useReceiveAccountsListData } from './useReceiveAccountsListData';
 import {

@@ -1,5 +1,5 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { TestStream } from '@trezor/e2e-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { expect, test } from '../../../support/fixtures';
 import { MetadataProvider } from '../../../support/mocks/metadataMock';
@@ -23,8 +23,9 @@ test.describe(
         test(
             'google provider',
             { annotation: createTestAnnotation({ stream: TestStream.Wallet }) },
-            async ({ page, metadataPage, walletPage }) => {
+            async ({ page, metadataPage, walletPage, sidebarBannersSection }) => {
                 await test.step('Interact with accounts and metadata', async () => {
+                    await sidebarBannersSection.closeLegacyNotification();
                     await walletPage.openAccount();
                     await walletPage.receiveButton.click();
                     await metadataPage.address.clickEditLabel(metadataAddress);

@@ -5,7 +5,6 @@ import {
     mockStakingProductDescriptor,
 } from '@suite-common/earn-staking-common/mocks';
 import { toTokenAddress } from '@suite-common/tokens';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { mockStakeRootState } from '@suite-common/wallet-core/mocks';
 import { type Account, type CurrentRate, type Timestamp } from '@suite-common/wallet-types';
 import {
@@ -16,6 +15,7 @@ import {
 import { getFiatRateKey } from '@suite-common/wallet-utils';
 import { getTranslation } from '@suite-native/intl';
 import { renderWithStoreProvider } from '@suite-native/test-utils-store';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { AccountsListItem } from './AccountsListItem';
 

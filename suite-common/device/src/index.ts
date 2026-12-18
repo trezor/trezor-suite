@@ -4,6 +4,7 @@ export * from './deviceConstants';
 export * from './deviceReducer';
 export * from './deviceSelectors';
 export * from './deviceUtils';
+export { toReadyDevice } from './toReadyDevice';
 export * from './selectDeviceThunk';
 export * from './sortDevices';
 export * from './usePinHook';

@@ -33,7 +33,6 @@ export const DOCS_ANALYTICS_URL: Url = withPlatformUtm(
 );
 
 export const TREZOR_TOS_URL: Url = 'https://trezor.io/terms-of-use';
-export const TREZOR_TOS_REFER_A_FRIEND_URL: Url = 'https://trezor.io/terms-of-use#refer-a-friend';
 export const TREZOR_SUITE_TOS_URL: Url = 'https://trezor.io/documents/suite_terms_of_use.pdf';
 export const TREZOR_TRADING_LEARN_MORE_URL: Url = 'https://trezor.io/trade-features';
 export const TREZOR_TRADING_DEX_SLIPPAGE_URL: Url =
@@ -312,10 +311,6 @@ export const NETWORK_RESERVE_URL: Url = withPlatformUtm(
     'https://trezor.io/learn/supported-assets/ethereum-layer-2-EVM/network-reserve-for-base-optimism-and-solana',
 );
 
-export const HELP_CENTER_T3W1_INTRODUCTION_URL: Url = withPlatformUtm(
-    'https://trezor.io/trezor-safe-7',
-);
-
 // =====================
 // 🛠️ SERVICES
 // =====================
@@ -347,27 +342,14 @@ export const ESHOP_KEEP_METAL_SINGLE_SHARE_URL: Url = withPlatformUtm(
     'https://trezor.io/trezor-keep-metal-single-share',
 );
 
-export const SUITE_REFERRAL: Url = withPlatformUtm('https://trezor.io/refer-a-friend');
-
 export const DASHBOARD_BANNER_TS7_URL: Url = withPlatformUtm(
     'https://trezor.io/trezor-safe-7?utm_source=trezor_suite&utm_campaign=ts7_introduction',
 );
 
 export const DASHBOARD_BANNER_HOLIDAY_DEALS_URL: Url = 'https://trezor.io/holiday-deals';
 
-export const DASHBOARD_ONBOARDING_FEEDBACK_URL: Url =
-    'https://satoshilabs.typeform.com/to/fsiLqgmd';
-
 export const ESHOP_KEEP_METAL_MULTI_SHARE_URL: Url = withPlatformUtm(
     'https://trezor.io/trezor-keep-metal-multi-share',
-);
-
-export const ESHOP_WHAT_IS_A_HARDWARE_WALLET_URL: Url = withPlatformUtm(
-    'https://trezor.io/what-is-a-hardware-wallet',
-);
-
-export const ESHOP_WHY_TREZOR_IS_SECURE_URL: Url = withPlatformUtm(
-    'https://trezor.io/why-trezor-is-secure',
 );
 
 // =====================

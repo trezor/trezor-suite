@@ -1,5 +1,5 @@
-import { type NetworkSymbol, asNetworkSymbol } from '@suite-common/wallet-config';
 import { TestCategory, TestPriority, TestStream } from '@trezor/e2e-utils';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
 import { DEVICE_RENDERED_EVM_INDENT } from '../../support/common';
 import { expect, test } from '../../support/fixtures';
@@ -57,7 +57,7 @@ test.describe('Receive transaction', { tag: ['@T3W1', '@T3T1', '@windows'] }, ()
                     testCase: `Verifies that a user can receive a ${coin.toUpperCase()} transaction.`,
                     category,
                     priority: TestPriority.Critical,
-                    stream: TestStream.Wallet,
+                    stream: TestStream.Network,
                 }),
             },
             async ({ devicePrompt, settingsPage, walletPage, clipboard }) => {

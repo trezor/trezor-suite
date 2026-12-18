@@ -5,12 +5,16 @@ import { type ReactNode } from 'react';
 
 import {
     type GetNamedAddressSupport,
-    type NetworkSymbol,
     type SymbolNamedAddressResolver,
 } from '@suite-common/networks';
-import { renderHookWithQueryClient, waitFor } from '@suite-common/test-utils';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
+import {
+    cleanup,
+    newTestQueryClient,
+    renderHookWithQueryClient,
+    waitFor,
+} from '@suite-common/test-utils';
 import { ServicesProvider } from '@trezor/dependency-injection';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
 import { useResolveNamedAddress } from './useResolveNamedAddress';
 
@@ -44,8 +48,11 @@ const getNamedAddressSupport: GetNamedAddressSupport = symbol => {
 
 type WrapperProps = { children: ReactNode };
 
+let queryClient = newTestQueryClient();
+
 const renderResolveHook = (value: string, symbol: NetworkSymbol | null, identity?: string) =>
     renderHookWithQueryClient(() => useResolveNamedAddress(value, symbol, identity), {
+        queryClient,
         wrapper: ({ children }: WrapperProps) => (
             <ServicesProvider services={{ networks: { getNamedAddressSupport } }}>
                 {children}
@@ -59,6 +66,15 @@ describe('useResolveNamedAddress', () => {
     beforeEach(() => {
         mockResolveNamedAddress.mockReset();
         mockReverseResolveAddress.mockReset();
+        queryClient = newTestQueryClient();
+    });
+
+    // Each cached query holds a garbage-collection timer for its whole one-hour `gcTime`, which
+    // would otherwise keep the test worker alive after the assertions finish. Unmount first: the
+    // observer removal is what schedules the last timer.
+    afterEach(() => {
+        cleanup();
+        queryClient.clear();
     });
 
     const expectNoResolution = () => {
@@ -112,7 +128,7 @@ describe('useResolveNamedAddress', () => {
             expect(result.current.resolvedAddress).toBe(RESOLVED_HEX);
             expect(result.current.reverseResolvedName).toBeUndefined();
             expect(result.current.isResolveError).toBe(false);
-            expect(mockResolveNamedAddress).toHaveBeenCalledWith('vitalik.eth', 'eth', {
+            expect(mockResolveNamedAddress).toHaveBeenCalledWith('eth', 'vitalik.eth', {
                 identity: undefined,
             });
         });
@@ -124,7 +140,7 @@ describe('useResolveNamedAddress', () => {
 
             await waitFor(() => expect(result.current.isSuccess).toBe(true));
             expect(result.current.resolvedAddress).toBe(RESOLVED_HEX);
-            expect(mockResolveNamedAddress).toHaveBeenCalledWith('vitalik.eth', 'tsep', {
+            expect(mockResolveNamedAddress).toHaveBeenCalledWith('tsep', 'vitalik.eth', {
                 identity: undefined,
             });
         });
@@ -139,7 +155,7 @@ describe('useResolveNamedAddress', () => {
             );
 
             await waitFor(() => expect(result.current.isSuccess).toBe(true));
-            expect(mockResolveNamedAddress).toHaveBeenCalledWith('vitalik.eth', 'eth', {
+            expect(mockResolveNamedAddress).toHaveBeenCalledWith('eth', 'vitalik.eth', {
                 identity: 'deviceState',
             });
         });
@@ -150,7 +166,7 @@ describe('useResolveNamedAddress', () => {
             const { result } = renderResolveHook('  vitalik.eth  ', asNetworkSymbol('eth'));
 
             await waitFor(() => expect(result.current.isSuccess).toBe(true));
-            expect(mockResolveNamedAddress).toHaveBeenCalledWith('vitalik.eth', 'eth', {
+            expect(mockResolveNamedAddress).toHaveBeenCalledWith('eth', 'vitalik.eth', {
                 identity: undefined,
             });
         });
@@ -168,7 +184,7 @@ describe('useResolveNamedAddress', () => {
 
             expect(result.current.reverseResolvedName).toBe('vitalik.eth');
             expect(result.current.resolvedAddress).toBeUndefined();
-            expect(mockReverseResolveAddress).toHaveBeenCalledWith(RESOLVED_HEX, 'eth', {
+            expect(mockReverseResolveAddress).toHaveBeenCalledWith('eth', RESOLVED_HEX, {
                 identity: undefined,
             });
             expect(mockResolveNamedAddress).not.toHaveBeenCalled();

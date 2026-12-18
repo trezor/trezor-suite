@@ -1,20 +1,20 @@
 import {
+    type GetTransactionsParams,
     type StakingAccount,
     type StakingAmount,
     type StakingOperation,
     type StakingOptionValue,
     type StakingPositionBalances,
-    type StakingPositionPendingTransaction,
     type StakingPositionTarget,
     type StakingPositionUnlock,
+    type StakingProductTransactions,
     type StakingProvider,
     type StakingTransaction,
-    isPendingStakingTransaction,
     stakingAmountSchema,
 } from '@suite-common/earn-staking-common';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { exhaustive } from '@trezor/type-utils';
-import { BigNumber } from '@trezor/utils';
+import { BigNumber, getOwnValue } from '@trezor/utils';
 
 import { TRON_RESOURCES, TRON_STAKING_OPERATIONS_BY_CONTRACT_TYPE } from './constants';
 import {
@@ -28,6 +28,7 @@ import {
     tronVoteSchema,
 } from './types';
 import { externalProvider } from '../../../providers/external';
+import { getStakingPositionTransactions } from '../../../utils/getStakingPositionTransactions';
 import {
     ZERO_STAKING_AMOUNT,
     isPositiveStakingAmount,
@@ -243,24 +244,16 @@ export const getPositionOperations = ({
         }),
     );
 
-type GetTronStakingPendingTransactionsParams = {
-    transactions: readonly StakingTransaction[];
-};
+// The contract type of a transaction tells the operation; a transfer or a call elsewhere stakes
+// nothing.
+export const getTronStakingOperation = ({
+    tronSpecific,
+}: StakingTransaction): StakingOperation | undefined => {
+    const contractType = tronSpecific?.contractType;
 
-export const getTronStakingPendingTransactions = ({
-    transactions,
-}: GetTronStakingPendingTransactionsParams): StakingPositionPendingTransaction[] => {
-    const pendingStakingTransactions = transactions.filter(isPendingStakingTransaction);
-
-    return pendingStakingTransactions.flatMap(({ txid, tronSpecific }) => {
-        const contractType = tronSpecific?.contractType;
-        const operation =
-            contractType === undefined
-                ? undefined
-                : TRON_STAKING_OPERATIONS_BY_CONTRACT_TYPE[contractType];
-
-        return operation === undefined ? [] : [{ txid, operation }];
-    });
+    return contractType === undefined
+        ? undefined
+        : getOwnValue(TRON_STAKING_OPERATIONS_BY_CONTRACT_TYPE, contractType);
 };
 
 type GetPositionTargetsParams = {
@@ -282,7 +275,9 @@ export const getPositionTargets = ({
             return {
                 address,
                 providerId: provider.id,
-                ...(provider.status === 'external' ? {} : { name: provider.name }),
+                ...(provider.status === 'external' || provider.name === undefined
+                    ? {}
+                    : { name: provider.name }),
                 amount,
             };
         });
@@ -295,3 +290,8 @@ export const getPositionUnlocks = ({
     pendingBatches,
 }: GetPositionUnlocksParams): StakingPositionUnlock[] =>
     pendingBatches.map(({ amount, availableAt }) => ({ amount, availableAt }));
+
+export const getTronNativeProductTransactions = ({
+    transactions,
+}: GetTransactionsParams): StakingProductTransactions =>
+    getStakingPositionTransactions({ transactions, getOperation: getTronStakingOperation });

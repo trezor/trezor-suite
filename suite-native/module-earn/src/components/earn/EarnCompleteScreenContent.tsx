@@ -4,12 +4,16 @@ import { useSelector } from 'react-redux';
 import { events as sharedEvents } from '@suite-common/analytics';
 import { selectSelectedDevice } from '@suite-common/device';
 import {
-    type FeedbackCategory,
+    type EarnFeedbackContext,
     type Rating,
     buildUserFeedbackData,
     sendFeedbackThunk,
 } from '@suite-common/feedback';
-import { type WrappedNativeFlowType, type YieldFlowType } from '@suite-common/wallet-core';
+import {
+    type WrappedNativeFlowType,
+    YIELD_FLOW_TYPES,
+    type YieldFlowType,
+} from '@suite-common/wallet-core';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
 import {
     Box,
@@ -73,8 +77,6 @@ export type EarnCompleteSummaryRow = {
 
 type EarnCompleteScreenType = YieldFlowType | WrappedNativeFlowType | EarnFormDraftPrefix;
 
-type EarnCompleteFeedbackFeature = Extract<FeedbackCategory, 'yield' | 'staking'>;
-
 type EarnCompleteScreenContentProps = {
     buttonTranslationId: TxKeyPath;
     onButtonPress: () => void;
@@ -82,8 +84,7 @@ type EarnCompleteScreenContentProps = {
     subtitle?: ReactNode;
     title: ReactNode;
     type: EarnCompleteScreenType;
-    feedbackFeature?: EarnCompleteFeedbackFeature;
-    vaultId?: string;
+    feedbackContext: EarnFeedbackContext;
 };
 
 export const EarnCompleteScreenContent = ({
@@ -93,55 +94,70 @@ export const EarnCompleteScreenContent = ({
     subtitle,
     title,
     type,
-    feedbackFeature = 'yield',
-    vaultId,
+    feedbackContext,
 }: EarnCompleteScreenContentProps) => {
     const { applyStyle } = useNativeStyles();
     const { analytics, dispatch } = useServices(injectNativeAnalytics, injectDispatch);
     const device = useSelector(selectSelectedDevice);
+
+    const { feature, vaultId, productId, networkSymbol, tokenSymbols } = feedbackContext;
 
     const onFeedbackRatingSelect = (rating: Rating) => {
         analytics.report({
             type: events.feedbackRatingSelectedEvent.name,
             payload: {
                 rating,
-                category: feedbackFeature,
+                category: feature,
                 context: type,
                 provider: vaultId,
+                productId,
+                networkSymbol,
+                tokenSymbols,
             },
         });
     };
 
-    const onFeedbackSubmit = (rating: Rating, description: string) => {
-        const userData = buildUserFeedbackData(device);
-
-        dispatch(
+    const onFeedbackSubmit = async (rating: Rating, description: string) => {
+        await dispatch(
             sendFeedbackThunk({
                 type: 'SUGGESTION',
                 payload: {
                     category: 'feature',
-                    feature: feedbackFeature,
+                    feature,
                     context: type,
+                    vaultId,
+                    productId,
+                    networkSymbol,
+                    tokenSymbols,
                     description,
                     rating,
-                    vaultId,
-                    ...userData,
+                    ...buildUserFeedbackData(device),
                 },
             }),
-        );
+        ).unwrap();
 
         analytics.report({
             type: events.feedbackSentEvent.name,
-            payload: { category: feedbackFeature, context: type, provider: vaultId },
+            payload: {
+                category: feature,
+                context: type,
+                provider: vaultId,
+                productId,
+                networkSymbol,
+                tokenSymbols,
+            },
         });
 
-        if (
-            feedbackFeature === 'yield' &&
-            ['deposit', 'withdraw', 'redeem', 'claim'].includes(type)
-        ) {
+        if (feature === 'yield' && YIELD_FLOW_TYPES.some(flowType => flowType === type)) {
             analytics.report({
                 type: sharedEvents.yieldInteractionEvent.name,
-                payload: { element: 'feedback-submit', value: rating, vaultId },
+                payload: {
+                    element: 'feedback-submit',
+                    value: rating,
+                    vaultId,
+                    networkSymbol,
+                    tokenSymbols,
+                },
             });
         }
     };

@@ -6,20 +6,12 @@ import {
     stackNavigationOptionsConfig,
 } from '@suite-native/navigation';
 
-import { AccountDetailScreen } from '../screens/AccountDetailScreen';
 import { AccountSettingsScreen } from '../screens/AccountSettingsScreen';
 
 const AccountDetailStack = createNativeStackNavigator<AccountDetailStackParamList>();
 
 export const AccountDetailStackNavigator = () => (
-    <AccountDetailStack.Navigator
-        screenOptions={stackNavigationOptionsConfig}
-        initialRouteName={AccountDetailStackRoutes.AccountDetail}
-    >
-        <AccountDetailStack.Screen
-            name={AccountDetailStackRoutes.AccountDetail}
-            component={AccountDetailScreen}
-        />
+    <AccountDetailStack.Navigator screenOptions={stackNavigationOptionsConfig}>
         <AccountDetailStack.Screen
             name={AccountDetailStackRoutes.AccountSettings}
             component={AccountSettingsScreen}

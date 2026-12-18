@@ -4,9 +4,10 @@ import { type Formatters } from '@suite-common/formatters';
 import { type TransactionSimulation } from '@suite-common/tx-simulation';
 import { type Network } from '@suite-common/wallet-config';
 import { type TxSimulationMethod } from '@suite-common/wallet-types';
-import { fromBigInt, fromWei, getFeeUnits } from '@suite-common/wallet-utils';
+import { getFeeUnits } from '@suite-common/wallet-utils';
 import { PressableOpacity, Text } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
+import { fromBigInt, fromWei } from '@trezor/network-ethereum-suite-common';
 
 export type EvmTxSimulationInfoItem = {
     key: string;

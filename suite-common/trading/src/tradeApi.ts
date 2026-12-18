@@ -61,7 +61,7 @@ class TradeApi {
         localhost: 'http://localhost:3330',
     };
 
-    private serverEnvironment: TradeServerEnvironment = 'production';
+    private getServerEnvironment: () => TradeServerEnvironment | undefined = () => undefined;
 
     // info service
     private readonly INFO = '/api/info';
@@ -102,7 +102,7 @@ class TradeApi {
     }
 
     getApiServerUrl() {
-        return this.SERVERS[this.serverEnvironment];
+        return this.SERVERS[this.getServerEnvironment() ?? 'production'];
     }
 
     getCurrentApiKey() {
@@ -117,8 +117,8 @@ class TradeApi {
         TradeApi.apiKey = createHash('sha256').update(anonymousId).digest('hex');
     }
 
-    setServersEnvironment(serverEnvironment: TradeServerEnvironment) {
-        this.serverEnvironment = serverEnvironment;
+    setServerEnvironmentGetter(getServerEnvironment: () => TradeServerEnvironment | undefined) {
+        this.getServerEnvironment = getServerEnvironment;
     }
 
     private getSuiteTraceHeader(apiKey: string) {
@@ -195,37 +195,21 @@ class TradeApi {
         });
     }
 
-    getInfo = async (): Promise<TradingInfoResponse | undefined> => {
-        try {
-            const response = await this.request(this.INFO, {}, 'GET');
-            if (response) {
-                return {
-                    ...response,
-                    config: {
-                        btcSwapComposeTemplate: parseBtcSwapComposeTemplate(
-                            response.config?.btcSwapComposeTemplate,
-                        ),
-                    },
-                };
-            }
-        } catch (error) {
-            console.error('[getInfo]', error);
-        }
+    getInfo = async (): Promise<TradingInfoResponse> => {
+        const response = await this.request(this.INFO, {}, 'GET');
+
+        return {
+            ...response,
+            config: {
+                btcSwapComposeTemplate: parseBtcSwapComposeTemplate(
+                    response.config?.btcSwapComposeTemplate,
+                ),
+            },
+        };
     };
 
-    getExchangeList = async (): Promise<ExchangeListResponse> => {
-        try {
-            const response = await this.request(this.EXCHANGE_LIST, {}, 'GET');
-
-            if (response) {
-                return response;
-            }
-        } catch (error) {
-            console.error('[getExchangeList]', error);
-        }
-
-        return [];
-    };
+    getExchangeList = (): Promise<ExchangeListResponse> =>
+        this.request(this.EXCHANGE_LIST, {}, 'GET');
 
     getExchangeQuotes = async (
         params: ExchangeTradeQuoteRequest,
@@ -269,15 +253,7 @@ class TradeApi {
         }
     };
 
-    getBuyList = async (): Promise<BuyListResponse | undefined> => {
-        try {
-            const response = await this.request(this.BUY_LIST, {}, 'GET');
-
-            return response;
-        } catch (error) {
-            console.error('[getBuyList]', error);
-        }
-    };
+    getBuyList = (): Promise<BuyListResponse> => this.request(this.BUY_LIST, {}, 'GET');
 
     getBuyQuotes = async (
         params: BuyTradeQuoteRequest,
@@ -332,15 +308,7 @@ class TradeApi {
         }
     };
 
-    getSellList = async (): Promise<SellListResponse | undefined> => {
-        try {
-            const response = await this.request(this.SELL_LIST, {}, 'GET');
-
-            return response;
-        } catch (error) {
-            console.error('[getSellList]', error);
-        }
-    };
+    getSellList = (): Promise<SellListResponse> => this.request(this.SELL_LIST, {}, 'GET');
 
     getSellQuotes = async (
         params: SellFiatTradeQuoteRequest,

@@ -12,6 +12,9 @@
         "type-check": "yarn g:tsc --build"
     },
     "dependencies": {
+        "@suite/external-links": "workspace:*",
+        "@trezor/components": "workspace:*",
+        "@trezor/urls": "workspace:*",
         "react": "19.3.0",
         "react-hook-form": "^7.91.0"
     },

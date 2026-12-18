@@ -12,6 +12,7 @@ import { type BackupState, backupMiddleware, backupReducer } from '@suite/backup
 import { type DesktopBluetoothState, prepareDesktopBluetoothReducer } from '@suite/bluetooth';
 import { type RecoveryState, recoveryReducer } from '@suite/recovery';
 import { type DesktopSuiteSyncState, prepareSuiteSyncReducer } from '@suite/suite-sync';
+import { type TradingFlowState, tradingFlowReducer } from '@suite/trading';
 import { type FirmwareUpdateState, prepareFirmwareReducer } from '@suite-common/firmware';
 import { type GeolocationState, geolocationReducer } from '@suite-common/geolocation';
 import { type NetworksState, networksReducer } from '@suite-common/networks';
@@ -28,6 +29,7 @@ import {
     type TokenDefinitionsState,
     prepareTokenDefinitionsReducer,
 } from '@suite-common/token-definitions';
+import { type TradingFormsState, tradingFormsReducer } from '@suite-common/trading';
 import {
     type BioAuthState,
     type DesktopState,
@@ -80,9 +82,11 @@ export type AppState = SuiteReducersState & {
     suiteSyncQuotaManager: SuiteSyncQuotaManagerState;
     suiteSyncData: SuiteSyncDataState;
     geolocation: GeolocationState;
+    tradingFlow: TradingFlowState;
     globalSendReceiveFilters: GlobalSendReceiveFiltersState;
     persistentDeviceData: PersistentDeviceDataState;
     referAFriend: ReferAFriendState;
+    tradingForms: TradingFormsState;
 };
 
 export type SuiteRootReducer = Reducer<AppState, UnknownAction, Partial<AppState>>;
@@ -106,9 +110,11 @@ export const rootReducer: SuiteRootReducer = combineReducers({
     suiteSyncQuotaManager: suiteSyncQuotaManagerReducer,
     suiteSyncData: suiteSyncDataReducer,
     geolocation: geolocationReducer,
+    tradingFlow: tradingFlowReducer,
     globalSendReceiveFilters: globalSendReceiveFiltersReducer,
     persistentDeviceData: persistentDeviceDataReducer,
     referAFriend: referAFriendReducer,
+    tradingForms: tradingFormsReducer,
 } satisfies ReducersMapObject<AppState, never, Record<keyof AppState, never>>);
 
 type GetCustomMiddlewareDeps = GetSuiteMiddlewareDeps & GetWalletMiddlewaresDeps;

@@ -1,6 +1,7 @@
 import {
     type ReportedMeasurement,
     formatCommentSection,
+    formatDashboardSection,
     formatMarkdownReport,
     mergeMeasurements,
     perfReportComment,
@@ -27,6 +28,11 @@ const measurement = (key: string, current = 100): ReportedMeasurement => ({
             },
         ],
     },
+});
+
+const unlimitedMeasurement = (key: string): ReportedMeasurement => ({
+    ...measurement(key),
+    report: { ...measurement(key).report, unlimited: true },
 });
 
 const LABEL = 'desktop / group 1';
@@ -67,6 +73,20 @@ describe(formatMarkdownReport.name, () => {
 
         expect(summary).toContain('Following e2e flows within limits');
         expect(summary).not.toContain('🟢');
+    });
+
+    it('says a run without limits has none, rather than that it kept within them', () => {
+        expect(
+            summaryOf(formatMarkdownReport([unlimitedMeasurement('wallet-discovery')])),
+        ).toContain('Following e2e flows have no limits set');
+        expect(
+            summaryOf(
+                formatMarkdownReport([
+                    unlimitedMeasurement('wallet-discovery'),
+                    measurement('account-switch'),
+                ]),
+            ),
+        ).toContain('Following e2e flows within limits');
     });
 
     it('still calls out a scenario that went over its limit', () => {
@@ -141,6 +161,15 @@ describe(formatCommentSection.name, () => {
     it('leaves the tables to the job summary', () => {
         expect(formatCommentSection([measurement('wallet-discovery')])).not.toContain('|');
     });
+
+    it('claims no verdict for a job measured against no limits, such as web', () => {
+        const section = formatCommentSection(
+            [unlimitedMeasurement('wallet-discovery'), unlimitedMeasurement('account-switch')],
+            { heading: 'web / group 2' },
+        );
+
+        expect(section.split('\n')[0]).toBe('- web / group 2: 2 flows measured, no limits set');
+    });
 });
 
 describe('the pull request comment', () => {
@@ -183,5 +212,23 @@ describe('publishing a section twice', () => {
         expect(
             readSectionMeasurements({ body, label: 'web / group 2' }).map(({ key }) => key),
         ).toEqual(['web-scenario']);
+    });
+});
+
+describe(formatDashboardSection.name, () => {
+    it('links the pull request on the dashboard and the commit the numbers came from', () => {
+        const params = {
+            platform: 'desktop',
+            measurementCount: 3,
+            dashboardUrl: 'https://dashboard',
+            commitId: 'ec599e58884046a4',
+        };
+
+        expect(formatDashboardSection(params)).toBe(
+            '- 📊 **desktop**: [this pull request on the dashboard](https://dashboard) — 3 measurement(s) from `ec599e588`',
+        );
+        expect(formatDashboardSection({ ...params, runUrl: 'https://run' })).toMatch(
+            /from \[`ec599e588`\]\(https:\/\/run\)$/,
+        );
     });
 });

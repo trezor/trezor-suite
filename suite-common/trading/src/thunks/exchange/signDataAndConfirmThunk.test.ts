@@ -1,6 +1,7 @@
 import { combineReducers } from '@reduxjs/toolkit';
 import { type CryptoId } from 'invity-api';
 
+import { mockAddressValidator } from '@suite-common/address/mocks';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { type Account } from '@suite-common/wallet-types';
@@ -8,13 +9,16 @@ import TrezorConnect from '@trezor/connect';
 import { createThunk } from '@trezor/redux-utils';
 import { mockActionType } from '@trezor/redux-utils/mocks';
 
-import { type SignDataAndConfirmThunkState } from './signDataAndConfirmThunk';
+import {
+    type SignDataAndConfirmThunkDeps,
+    type SignDataAndConfirmThunkState,
+} from './signDataAndConfirmThunk';
+import { mockTradingQueryClient } from '../../../mocks';
 import { MIN_MAX_QUOTES_OK } from '../../__fixtures__/exchangeUtils';
 import { accountEth } from '../../__fixtures__/utils';
 import { type TradingExchangeState } from '../../reducers/exchangeReducer';
 import { initialState } from '../../reducers/tradingCommonReducer';
 import { prepareTradingReducer } from '../../reducers/tradingReducer';
-import { tradeApi } from '../../tradeApi';
 import type { LogErrorThunkProps } from '../common/logErrorThunk';
 
 import { exchangeThunks } from './index';
@@ -37,8 +41,6 @@ describe('signDataAndConfirmThunk', () => {
 
     jest.mock('../../tradeApi');
 
-    tradeApi.setServersEnvironment = () => {};
-
     const getMocks = (initialExchangeState?: Partial<TradingExchangeState>) => {
         const quoteNotTyped = MIN_MAX_QUOTES_OK[0];
         if (!quoteNotTyped) throw new Error('Missing test fixture');
@@ -49,7 +51,16 @@ describe('signDataAndConfirmThunk', () => {
             receiveAddress: 'receiveAddress',
             orderId: 'orderId',
         };
-        const { store } = createTestCompositionRoot<void, SignDataAndConfirmThunkState>({
+        const { store } = createTestCompositionRoot<
+            SignDataAndConfirmThunkDeps,
+            SignDataAndConfirmThunkState
+        >({
+            services: () => ({
+                queryClient: mockTradingQueryClient(),
+                networks: {
+                    addressValidator: mockAddressValidator(),
+                },
+            }),
             reducer: combineReducers({
                 wallet: combineReducers({
                     trading: tradingReducer,
@@ -254,6 +265,43 @@ describe('signDataAndConfirmThunk', () => {
             errorMessage: 'Data is not correct',
             toastType: 'sign-message-error',
         });
+    });
+
+    it('should reject with a silent error when signing is cancelled', async () => {
+        const {
+            store,
+            returnUrl,
+            device,
+            account,
+            mockProcessResponseData,
+            mockNextStep,
+            mockTriggerAnalyticsTradeConfirmation,
+        } = getMocks({
+            selectedQuote: {
+                signData: {
+                    type: 'eip712-typed-data',
+                    data: {},
+                },
+            },
+        });
+
+        TrezorConnect.ethereumSignTypedData = jest.fn().mockResolvedValue({
+            success: false,
+            error: { code: 'Failure_ActionCancelled', message: 'Cancelled' },
+        });
+
+        const result = await store.dispatch(
+            exchangeThunks.signDataAndConfirmThunk({
+                account,
+                returnUrl,
+                device,
+                nextStep: mockNextStep,
+                triggerAnalyticsTradeConfirmation: mockTriggerAnalyticsTradeConfirmation,
+                processResponseData: mockProcessResponseData,
+            }),
+        );
+
+        expect(result.payload).toMatchObject({ type: 'sign-cancelled' });
     });
 
     it('should not continue to confirmation and saving trade when there is not receive address in selected quote', async () => {

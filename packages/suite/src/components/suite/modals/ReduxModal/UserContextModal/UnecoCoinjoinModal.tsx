@@ -1,4 +1,5 @@
 import { selectSelectedAccount } from '@suite/account';
+import { FormattedCryptoAmount } from '@suite/amount';
 import { UNECONOMICAL_COINJOIN_THRESHOLD } from '@suite/coinjoin';
 import { Translation } from '@suite/intl';
 import { closeModal } from '@suite/modal';
@@ -9,7 +10,6 @@ import { useServices } from '@trezor/dependency-injection';
 import { ArrowsInIcon } from '@trezor/icons';
 import { injectDispatch } from '@trezor/redux-utils';
 
-import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 export const UnecoCoinjoinModal = () => {

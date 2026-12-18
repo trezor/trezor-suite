@@ -7,9 +7,10 @@ import {
     notificationsActions,
     selectEarnTransactionNotifications,
 } from '@suite-common/toast-notifications';
-import { type Account, type WalletAccountTransaction } from '@suite-common/wallet-types';
+import { type Account } from '@suite-common/wallet-types';
 import { findAccountDevice, isPending } from '@suite-common/wallet-utils';
 import { isNative } from '@trezor/env-utils';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { type WithServices, createMiddlewareWithExtraDeps } from '@trezor/redux-utils';
 
 import {

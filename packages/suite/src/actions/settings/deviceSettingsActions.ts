@@ -13,6 +13,7 @@ import {
 import { notificationsActions } from '@suite-common/toast-notifications';
 import {
     type ResetDeviceWithEntropyCheckThunkDeps,
+    type ResetDeviceWithEntropyCheckThunkState,
     resetDeviceWithEntropyCheckThunk,
 } from '@suite-common/wallet-core';
 import TrezorConnect from '@trezor/connect';
@@ -110,7 +111,7 @@ export const changeWipeCodeThunk =
         }
     };
 
-export type ResetDeviceThunkState = DeviceRootState &
+export type ResetDeviceThunkState = ResetDeviceWithEntropyCheckThunkState &
     SuiteSettingsRootState &
     MessageSystemRootState;
 

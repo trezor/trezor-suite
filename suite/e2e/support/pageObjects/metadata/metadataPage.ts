@@ -24,8 +24,6 @@ export class MetadataPage {
     readonly suiteSyncBannerButton: Locator;
     readonly metadataProviderButton = (provider: MetadataProvider) =>
         this.page.getByTestId(`@modal/metadata-provider/${provider}-button`);
-    readonly suiteSyncNotification: Locator;
-    readonly closeSuiteSyncNotificationButton: Locator;
     readonly migrateLabelsButton: Locator;
     readonly migrateFromLocalFileButton: Locator;
     readonly unsupportedBanner: Locator;
@@ -50,10 +48,6 @@ export class MetadataPage {
         this.copyAddressButton = page.getByTestId('@wallet/receive/copy-address-button');
         this.suiteSyncBanner = page.getByTestId('@notification/suite-sync-keys');
         this.suiteSyncBannerButton = page.getByTestId('@notification/suite-sync-keys/button');
-        this.suiteSyncNotification = this.page.getByTestId('@notification/feedback-banner');
-        this.closeSuiteSyncNotificationButton = this.page.getByTestId(
-            '@notification/feedback-banner/close-button',
-        );
         this.migrateLabelsButton = page.getByTestId('@settings/metadata/migrate-button');
         this.migrateFromLocalFileButton = page.getByTestId(
             '@modal/legacy-labeling-migration/file-system-button',

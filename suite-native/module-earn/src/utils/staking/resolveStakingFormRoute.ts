@@ -1,6 +1,6 @@
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { RootStackRoutes, type StakingPendingTxParams } from '@suite-native/navigation';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { exhaustive } from '@trezor/type-utils';
 
 import { type EarnFormDraftPrefix } from '../../types';

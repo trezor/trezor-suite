@@ -9,12 +9,9 @@ import {
     selectAccountByKey,
     selectConvertedNetworkFeeLevelFeePerUnit,
 } from '@suite-common/wallet-core';
-import type {
-    AccountKey,
-    FeeLevelLabel,
-    GeneralPrecomposedTransactionFinal,
-} from '@suite-common/wallet-types';
-import { isFinalPrecomposedTransaction } from '@suite-common/wallet-types';
+import type { AccountKey, FeeLevelLabel } from '@suite-common/wallet-types';
+import type { GeneralPrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
+import { isFinalPrecomposedTransaction } from '@trezor/network-module-suite-common-types';
 import { BigNumber } from '@trezor/utils';
 
 import { useFeesFetching } from './useFeesFetching';

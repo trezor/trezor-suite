@@ -28,7 +28,6 @@ import {
     initialStablecoinYieldState,
     initialWalletSettingsState,
     phishingInitialState,
-    stakeInitialState,
     stellarContractTokensInitialState,
     transactionsInitialState,
 } from '@suite-common/wallet-core';
@@ -42,7 +41,6 @@ import { pendingCoinVisibilitySlice } from '@suite-native/discovery';
 import { featureFeedbackInitialState } from '@suite-native/feature-feedback';
 import { featureFlagsInitialState } from '@suite-native/feature-flags';
 import { nativeFirmwareInitialState } from '@suite-native/firmware';
-import { graphInitialState } from '@suite-native/graph';
 import { TxKeyPath, localeInitialState } from '@suite-native/intl';
 import { appSettingsInitialState } from '@suite-native/settings';
 import { tradingInitialState } from '@suite-native/trading-shared';
@@ -72,7 +70,6 @@ export const mockInitialAppState = (partialState?: Partial<FullAppState>): FullA
     featureFlags: featureFlagsInitialState,
     firmware: firmwareInitialState,
     geolocation: geolocationInitialState,
-    graph: graphInitialState,
     locale: localeInitialState,
     logs: logsSliceInitialState,
     messageSystem: messageSystemInitialState,
@@ -103,7 +100,6 @@ export const mockInitialAppState = (partialState?: Partial<FullAppState>): FullA
         discovery: discoveryInitialState,
         send: sendFormInitialState,
         fees: feesInitialState,
-        stake: stakeInitialState,
         stablecoinYield: initialStablecoinYieldState,
         trading: tradingInitialState,
         settings: initialWalletSettingsState,

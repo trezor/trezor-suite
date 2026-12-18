@@ -3,6 +3,8 @@ import { Column, Spinner } from '@trezor/components';
 import { CloudIcon } from '@trezor/icons';
 
 import { EarnException } from '#src/components/earn/yield/common/EarnException';
+import { AccountNotLoaded } from '#src/components/wallet/WalletLayout/AccountException/AccountNotLoaded';
+import { DiscoveryFailed } from '#src/components/wallet/WalletLayout/AccountException/DiscoveryFailed';
 import { type EarnLayoutFallbackState } from '#src/types/earn/earnLayout';
 
 type EarnLayoutFallbackProps = {
@@ -18,6 +20,15 @@ export const EarnLayoutFallback = ({ layoutState }: EarnLayoutFallbackProps) => 
         );
     }
 
+    // The account failed as it would on its wallet page, so the page offers the same retry.
+    if (layoutState.status === 'account-failed') {
+        return layoutState.failure.kind === 'account-not-loaded' ? (
+            <AccountNotLoaded account={layoutState.failure.account} />
+        ) : (
+            <DiscoveryFailed />
+        );
+    }
+
     switch (layoutState.reason) {
         case 'missing-route-params':
             return null;
@@ -30,6 +41,8 @@ export const EarnLayoutFallback = ({ layoutState }: EarnLayoutFallbackProps) => 
             );
         case 'missing-vault':
             return <EarnException title={<Translation id="TR_EARN_YIELD_VAULT_NOT_EXIST" />} />;
+        case 'missing-product':
+            return <EarnException title={<Translation id="TR_EARN_STAKING_PRODUCT_NOT_EXIST" />} />;
         case 'network-mismatch':
             return (
                 <EarnException

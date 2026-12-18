@@ -3,11 +3,15 @@ import '@suite-common/test-utils/globalOverrides';
 import { screen } from '@testing-library/react';
 
 import { createTestCompositionRoot } from '@suite-common/test-utils';
-import { asNetworkSymbol, getNetwork } from '@suite-common/wallet-config';
+import { getNetwork } from '@suite-common/wallet-config';
 import { getExplorerUrl } from '@suite-common/wallet-config/src/getExplorerUrls';
 import { explorerInitialState } from '@suite-common/wallet-core';
-import { type WalletAccountTransaction, asAccountDescriptor } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import {
+    type WalletAccountTransaction,
+    asAccountDescriptor,
+} from '@trezor/network-module-suite-common-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { renderWithProviders } from '#src/support/test-utils/hooksHelper';
 
@@ -63,8 +67,14 @@ describe('IOGroup', () => {
             <IOGroup tx={bitcoinTransaction} inputs={inputs} outputs={[]} />,
         );
 
-        const bitcoinAddressUrl = getExplorerUrl(explorerInitialState.btc.default, 'address');
-        const ethereumAddressUrl = getExplorerUrl(explorerInitialState.eth.default, 'address');
+        const bitcoinAddressUrl = getExplorerUrl(
+            explorerInitialState[bitcoinAccount.symbol]?.default,
+            'address',
+        );
+        const ethereumAddressUrl = getExplorerUrl(
+            explorerInitialState[ethereumAccount.symbol]?.default,
+            'address',
+        );
 
         expect(bitcoinAddressUrl).not.toBe(ethereumAddressUrl);
         expect(screen.getByRole('link')).toHaveAttribute(

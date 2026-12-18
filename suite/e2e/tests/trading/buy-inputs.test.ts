@@ -1,8 +1,8 @@
 import type { BuyTradeQuoteRequest } from 'invity-api';
 
 import { getCryptoId } from '@suite-common/trading';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { TestStream } from '@trezor/e2e-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import dump from '../../fixtures/remembered-wallet-db-lite.json';
 import { tradeEndpoint } from '../../fixtures/trading';
@@ -47,9 +47,7 @@ test.describe('Trading - Buy inputs', { tag: ['@webOnly', '@noDevice', '@optiona
         async ({ page, walletPage, tradingPage }) => {
             await test.step('Request quotes to buy Bitcoin', async () => {
                 await walletPage.openTradingGlobalButton.click();
-                await page.expectReduxObjectNotToBeEmpty('wallet.trading.buy.buyInfo', {
-                    timeout: 30_000,
-                });
+                await tradingPage.waitForFormReset('buy');
                 await tradingPage.assetPicker.selectBuyAsset({
                     searchFilter: 'Bitcoin',
                     assetCryptoId: getCryptoId(asNetworkSymbol('btc')),

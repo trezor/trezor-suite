@@ -4,7 +4,6 @@ import { sellUtilsFixtures } from './__fixtures__/sellUtils';
 import { sellUtils } from './sellUtils';
 import { mockBankAccount } from '../../../mocks/mockBankAccount';
 import { mockSellFiatTrade } from '../../../mocks/mockSellFiatTrade';
-import { type TradingSellInfoSelector } from '../../selectors/tradingSelectors';
 
 describe('sellUtils', () => {
     describe('getAmountLimits', () => {
@@ -111,13 +110,6 @@ describe('sellUtils', () => {
             flow: 'BANK_ACCOUNT',
             supportedSubdivisions: {},
         };
-        const sellInfo: TradingSellInfoSelector = {
-            providerInfos: { test: bankAccountProvider },
-            supportedFiatCurrencies: new Set(),
-            supportedCryptoCurrencies: new Set(),
-            country: 'CZ',
-        };
-
         const quote: SellFiatTrade = {
             ...sellUtilsFixtures.MIN_MAX_QUOTES_OK[0],
             exchange: 'test',
@@ -127,41 +119,19 @@ describe('sellUtils', () => {
             destinationPaymentExtraId: 'extraId',
         };
 
-        it('should return false when is not match between exchange and quote', () => {
+        it('should return false without a provider', () => {
             expect(
                 sellUtils.needToRegisterOrVerifyBankAccount({
-                    sellInfo,
-                    quote: {
-                        ...quote,
-                        exchange: 'test-different',
-                    },
-                }),
-            ).toBe(false);
-        });
-
-        it('should return false when quote exchange is undefined', () => {
-            expect(
-                sellUtils.needToRegisterOrVerifyBankAccount({
-                    sellInfo,
-                    quote: {
-                        ...quote,
-                        exchange: undefined,
-                    },
+                    provider: undefined,
+                    quote,
                 }),
             ).toBe(false);
         });
 
         it('should return false when provider flow is not not BANK_ACCOUNT', () => {
-            const testProvider = sellInfo.providerInfos['test'];
-            if (!testProvider) throw new Error('Missing test fixture');
             expect(
                 sellUtils.needToRegisterOrVerifyBankAccount({
-                    sellInfo: {
-                        ...sellInfo,
-                        providerInfos: {
-                            test: { ...testProvider, flow: 'PAYMENT_GATE' },
-                        },
-                    },
+                    provider: { ...bankAccountProvider, flow: 'PAYMENT_GATE' },
                     quote,
                 }),
             ).toBe(false);
@@ -170,7 +140,7 @@ describe('sellUtils', () => {
         it('should return false when quoteId is not defined', () => {
             expect(
                 sellUtils.needToRegisterOrVerifyBankAccount({
-                    sellInfo,
+                    provider: bankAccountProvider,
                     quote: {
                         ...quote,
                         quoteId: undefined,
@@ -182,7 +152,7 @@ describe('sellUtils', () => {
         it('should return false when there are some verified bank accounts', () => {
             expect(
                 sellUtils.needToRegisterOrVerifyBankAccount({
-                    sellInfo,
+                    provider: bankAccountProvider,
                     quote: {
                         ...quote,
                         bankAccounts: [mockBankAccount()],
@@ -194,7 +164,7 @@ describe('sellUtils', () => {
         it('should return true when there are not any bank accounts', () => {
             expect(
                 sellUtils.needToRegisterOrVerifyBankAccount({
-                    sellInfo,
+                    provider: bankAccountProvider,
                     quote: {
                         ...quote,
                         bankAccounts: undefined,
@@ -206,81 +176,13 @@ describe('sellUtils', () => {
         it('should return true when account is verified', () => {
             expect(
                 sellUtils.needToRegisterOrVerifyBankAccount({
-                    sellInfo,
+                    provider: bankAccountProvider,
                     quote: {
                         ...quote,
                         bankAccounts: [mockBankAccount({ verified: false })],
                     },
                 }),
             ).toBe(true);
-        });
-
-        describe('getStepForQuote', () => {
-            const verifiedBankAccount = mockBankAccount();
-
-            it('opens the bank account step when the bank account provider knows a verified account', () => {
-                expect(
-                    sellUtils.getStepForQuote({
-                        sellInfo,
-                        quote: { ...quote, bankAccounts: [verifiedBankAccount] },
-                    }),
-                ).toBe('BANK_ACCOUNT');
-            });
-
-            it.each([
-                [
-                    'the partner requests a login first',
-                    { ...quote, quoteId: undefined, bankAccounts: [verifiedBankAccount] },
-                ],
-                [
-                    'no bank account is verified',
-                    { ...quote, bankAccounts: [{ ...verifiedBankAccount, verified: false }] },
-                ],
-                ['there are no bank accounts', { ...quote, bankAccounts: undefined }],
-            ])('opens the preview when %s', (_, stepQuote) => {
-                expect(sellUtils.getStepForQuote({ sellInfo, quote: stepQuote })).toBe('PREVIEW');
-            });
-
-            it('opens the preview for a payment gate provider', () => {
-                expect(
-                    sellUtils.getStepForQuote({
-                        sellInfo: {
-                            ...sellInfo,
-                            providerInfos: {
-                                test: { ...bankAccountProvider, flow: 'PAYMENT_GATE' },
-                            },
-                        },
-                        quote: { ...quote, bankAccounts: [verifiedBankAccount] },
-                    }),
-                ).toBe('PREVIEW');
-            });
-        });
-    });
-
-    describe('findSelectedBankAccount', () => {
-        const unverified = mockBankAccount({ bankAccount: 'LT1', verified: false });
-        const verified = mockBankAccount({ bankAccount: 'LT2' });
-        const otherVerified = mockBankAccount({ bankAccount: 'LT3' });
-
-        it.each([
-            ['the picked account while the partner still lists it', 'LT3', otherVerified],
-            ['the first verified account without a pick', undefined, verified],
-            ['the first verified account when the pick is no longer listed', 'LT9', verified],
-        ])('selects %s', (_, selectedIban, expected) => {
-            expect(
-                sellUtils.findSelectedBankAccount(
-                    [unverified, verified, otherVerified],
-                    selectedIban,
-                ),
-            ).toBe(expected);
-        });
-
-        it.each([
-            ['no account is verified', [unverified]],
-            ['there are no accounts', []],
-            ['the partner sent no accounts', undefined],
-        ])('selects nothing when %s', (_, bankAccounts) => {
-            expect(sellUtils.findSelectedBankAccount(bankAccounts, undefined)).toBeUndefined();
         });
     });
 

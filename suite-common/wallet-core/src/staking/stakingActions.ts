@@ -1,11 +1,8 @@
 import { createAction } from '@reduxjs/toolkit';
 
-import { type NetworkSymbol } from '@suite-common/wallet-config';
-import {
-    type AccountKey,
-    type PrecomposedTransactionFinal,
-    type StakeFormState,
-} from '@suite-common/wallet-types';
+import { type AccountKey, type StakeFormState } from '@suite-common/wallet-types';
+import { type PrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { type AccountVotingDelegation } from './cardano/cardanoStakingTypes';
 

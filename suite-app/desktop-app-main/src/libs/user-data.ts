@@ -288,6 +288,10 @@ export const open = async ({ directory, logger }: UserDataOpenParams): Promise<I
     const { dir } = resolvedDirResult.payload;
 
     try {
+        // shell.openPath runs a file with its default app, so only a real directory (not a link) is opened.
+        if (!(await fs.promises.lstat(dir)).isDirectory()) {
+            throw new Error(`Not a directory: ${dir}`);
+        }
         const errorMessage = await shell.openPath(dir);
         if (errorMessage) {
             throw new Error(errorMessage);

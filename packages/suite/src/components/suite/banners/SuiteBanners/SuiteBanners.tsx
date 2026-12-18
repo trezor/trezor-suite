@@ -7,6 +7,7 @@ import {
     selectFirmwareRevisionCheckErrorIfEnabled,
 } from '@suite/authenticity-checks';
 import { MessageSystemBanner } from '@suite/message-system';
+import { selectIsSuiteOnline } from '@suite/suite-lifecycle';
 import { SuiteSyncBanner, selectIsSuiteSyncBannerVisible } from '@suite/suite-sync';
 import {
     selectDeviceStaticSessionId,
@@ -15,17 +16,12 @@ import {
     selectSelectedDevice,
 } from '@suite-common/device';
 import { selectBannerMessage } from '@suite-common/message-system';
-import {
-    isCardanoStakedWithFiveBinaries,
-    selectVisibleDeviceAccounts,
-} from '@suite-common/wallet-core';
 import { isWeb } from '@trezor/env-utils';
-import { BigNumber } from '@trezor/utils';
 
 import { MAX_CONTENT_WIDTH } from '#src/constants/suite/layout';
 import { useLocalNetworkAccessPermission } from '#src/hooks/suite/useLocalNetworkAccessPermission';
 import { useSelector } from '#src/hooks/suite/useSelector';
-import { selectIsSuiteOnline, selectSuiteTransport } from '#src/selectors/suite/suiteSelectors';
+import { selectSuiteTransport } from '#src/selectors/suite/suiteSelectors';
 
 import { BridgeDeprecated, useLegacyBridgeDetection } from './BridgeDeprecatedBanner';
 import { CardanoOutdatedStakingBanner } from './CardanoOutdatedStakingBanner';
@@ -35,6 +31,7 @@ import { LocalNetworkAccessPermission } from './LocalNetworkAccessPermission';
 import { NoBackup } from './NoBackupBanner';
 import { NoConnectionBanner } from './NoConnectionBanner';
 import { SafetyChecksBanner } from './SafetyChecksBanner';
+import { selectIsCardanoOutdatedStakingBannerShown } from './cardanoOutdatedStakingBannerSelectors';
 
 const Container = styled.div<{ $fill?: boolean }>`
     width: 100%;
@@ -61,7 +58,9 @@ export const SuiteBanners = ({ isOnboarding, fill }: SuiteBannersProps) => {
     const isDeviceBackupUnfinished = useSelector(selectIsDeviceBackupUnfinished);
     const isDeviceBackupRequired = useSelector(selectIsDeviceBackupRequired);
     const transport = useSelector(selectSuiteTransport);
-    const accounts = useSelector(selectVisibleDeviceAccounts);
+    const isCardanoOutdatedStakingBannerShown = useSelector(
+        selectIsCardanoOutdatedStakingBannerShown,
+    );
     const { localNetworkAccessPermission } = useLocalNetworkAccessPermission();
     const deviceStaticSessionId = useSelector(selectDeviceStaticSessionId);
     const isSuiteSyncBannerVisible = useSelector(state =>
@@ -75,9 +74,10 @@ export const SuiteBanners = ({ isOnboarding, fill }: SuiteBannersProps) => {
     }, [device?.features?.safety_checks]);
 
     if (isOnboarding) {
-        return bannerMessage ? (
+        return bannerMessage || !isOnline ? (
             <Container $fill={fill}>
-                <MessageSystemBanner message={bannerMessage} />
+                {bannerMessage && <MessageSystemBanner message={bannerMessage} />}
+                {!isOnline && <NoConnectionBanner />}
             </Container>
         ) : null;
     }
@@ -120,13 +120,7 @@ export const SuiteBanners = ({ isOnboarding, fill }: SuiteBannersProps) => {
     } else if (legacyBridgeDetected) {
         banner = <BridgeDeprecated />;
         priority = 30;
-    } else if (
-        accounts.some(
-            account =>
-                isCardanoStakedWithFiveBinaries(account) &&
-                new BigNumber(account.availableBalance).gt(0),
-        )
-    ) {
+    } else if (isCardanoOutdatedStakingBannerShown) {
         banner = <CardanoOutdatedStakingBanner />;
         priority = 20;
     } else if (deviceStaticSessionId !== null && isSuiteSyncBannerVisible) {

@@ -1,6 +1,6 @@
 import { toChecksumAddress } from '@suite-common/address';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { TestStream } from '@trezor/e2e-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import dump from '../../fixtures/remembered-wallet-db-lite.json';
 import { expect, test } from '../../support/fixtures';
@@ -49,7 +49,6 @@ test.describe('Recipient address validation', { tag: ['@noDevice', '@optional'] 
             await tradingPage.sendAddressInput.fill(unusedAddress);
             await expect(tradingPage.sendAddressHint).toHaveTranslation('RECIPIENT_IS_NOT_VALID');
 
-            // The lowercase notice is cleared after 3s, so assert it before the rewritten value.
             await tradingPage.sendAddressInput.fill(uppercaseBech32);
             await expect(tradingPage.sendAddressHint).toHaveTranslation(
                 'TR_CONVERTED_TO_LOWERCASE',
@@ -115,6 +114,34 @@ test.describe('Recipient address validation', { tag: ['@noDevice', '@optional'] 
             await walletPage.openSendFormButton.click();
 
             await test.step('Warn on the USDT associated token account, then dismiss it', async () => {
+                // The token account from the saved wallet can be closed on mainnet.
+                await page.context().route('https://sol.trezor.io/**', async route => {
+                    const request = route.request().postDataJSON();
+                    if (
+                        request?.method !== 'getAccountInfo' ||
+                        request.params?.[0] !== solanaUsdtAccount
+                    ) {
+                        return route.fallback();
+                    }
+
+                    await route.fulfill({
+                        json: {
+                            jsonrpc: '2.0',
+                            id: request.id,
+                            result: {
+                                context: { slot: 320617838 },
+                                value: {
+                                    data: ['', 'base64'],
+                                    executable: false,
+                                    lamports: 2039280,
+                                    owner: 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA',
+                                    rentEpoch: 0,
+                                    space: 165,
+                                },
+                            },
+                        },
+                    });
+                });
                 await tradingPage.sendAddressInput.fill(solanaUsdtAccount);
                 await expect(tradingPage.sendAddressHint).toContainTranslation(
                     'TR_SOL_ADDRESS_IS_ASSOCIATED_ACCOUNT',

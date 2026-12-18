@@ -1,42 +1,38 @@
 import { memo } from 'react';
 import { useSelector } from 'react-redux';
 
+import { BaseCurrencyValue } from '@suite/amount';
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { Translation } from '@suite/intl';
 import { selectIsRegionRestricted } from '@suite/regions';
 import { gotoThunk } from '@suite/router';
 import { type AssetFiatBalance } from '@suite-common/assets';
 import {
+    type StakingDeviceRootState,
+    selectStakeableStakingProductDescriptorBySymbol,
+} from '@suite-common/earn-staking';
+import {
     Feature,
     type MessageSystemRootState,
     selectIsFeatureDisabled,
 } from '@suite-common/message-system';
-import { type NetworksRootState } from '@suite-common/networks';
 import {
     type TokenDefinitionsRootState,
     selectCoinDefinitions,
 } from '@suite-common/token-definitions';
-import {
-    type TradingRootState,
-    selectIsTradingBuyAvailableForNetworkSymbol,
-} from '@suite-common/trading';
+import { useIsBuyAvailableForNetworkSymbol } from '@suite-common/trading';
 import { type Network } from '@suite-common/wallet-config';
-import {
-    type AccountsRootState,
-    type TransactionsRootState,
-    selectAnyAccountIsStakingActive,
-    useDisplayBaseCurrency,
-} from '@suite-common/wallet-core';
+import { useDisplayBaseCurrency } from '@suite-common/wallet-core';
 import { type Account, type RatesByKey } from '@suite-common/wallet-types';
-import { type AmountUnit, isTestnet } from '@suite-common/wallet-utils';
+import { type AmountUnit, isPositiveBalance, isTestnet } from '@suite-common/wallet-utils';
 import type { BaseCurrencyCode, TokenInfo } from '@trezor/blockchain-link-types';
 import { Column, Icon, IconButton, Row, Table, Text } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { ArrowRightIcon, WarningIcon } from '@trezor/icons';
 import { injectDispatch } from '@trezor/redux-utils';
 
+import { useReportStakingNavigation } from '#src/components/earn/staking/useReportStakingNavigation';
 import { AmountUnitSwitchWrapper } from '#src/components/suite/AmountUnitSwitchWrapper';
-import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
 import { CoinBalance } from '#src/components/suite/CoinBalance';
 import { PriceTicker } from '#src/components/suite/Ticker/PriceTicker';
 import { TrendTicker } from '#src/components/suite/Ticker/TrendTicker';
@@ -45,7 +41,8 @@ import { TokenIconSetWrapper } from '#src/components/wallet/TokenIconSetWrapper'
 import { AssetActionButton } from '../AssetActionButton';
 import { AssetCoinLogo } from '../AssetCoinLogo';
 import { AssetCoinName } from '../AssetCoinName';
-import { handleTokensAndStakingData } from '../assetsViewUtils';
+import { selectDashboardAssetStakingAmount } from '../assetsViewSelectors';
+import { getAssetTokensData } from '../assetsViewUtils';
 import { AssetStakingRow } from './AssetStakingRow';
 import { AssetTableExtraRowsSection as Section } from './AssetTableExtraRowsSection';
 import { AssetTokenRow } from './AssetTokenRow';
@@ -54,9 +51,7 @@ export interface AssetTableRowProps {
     network: Network;
     failed: boolean;
     assetNativeCryptoBalance: AmountUnit;
-    stakingAccounts: Account[];
     assetTokens: TokenInfo[];
-    isStakeNetwork?: boolean;
     assetsFiatBalances: AssetFiatBalance[];
     accounts: Account[];
     baseCurrencyCode: BaseCurrencyCode;
@@ -69,15 +64,14 @@ export const AssetRow = memo(
         failed,
         assetNativeCryptoBalance,
         assetTokens,
-        stakingAccounts,
         assetsFiatBalances,
         baseCurrencyCode,
         currentFiatRates,
         accounts,
-        isStakeNetwork,
     }: AssetTableRowProps) => {
         const { symbol } = network;
         const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
+        const reportStakingNavigation = useReportStakingNavigation();
         const { shallDisplayBaseCurrency } = useDisplayBaseCurrency(symbol);
 
         const handleRowClick = () => {
@@ -99,26 +93,21 @@ export const AssetRow = memo(
         const isBuyDisabled = useSelector((state: MessageSystemRootState) =>
             selectIsFeatureDisabled(state, Feature.trading.buy),
         );
-        const isBuyAvailable = useSelector((state: TradingRootState & NetworksRootState) =>
-            selectIsTradingBuyAvailableForNetworkSymbol(state, symbol),
-        );
-        const stakingAccountsForAsset = stakingAccounts.filter(
-            account => account.symbol === network.symbol,
-        );
+        const isBuyAvailable = useIsBuyAvailableForNetworkSymbol(symbol, {
+            enabled: !isRegionRestricted,
+        });
 
-        const isStakingActive = useSelector((state: TransactionsRootState & AccountsRootState) =>
-            selectAnyAccountIsStakingActive(state, stakingAccountsForAsset),
+        const isStakeNetwork = useSelector(
+            (state: StakingDeviceRootState) =>
+                selectStakeableStakingProductDescriptorBySymbol(state, symbol) !== null,
         );
+        const assetStakingBalance = useSelector((state: StakingDeviceRootState) =>
+            selectDashboardAssetStakingAmount(state, symbol),
+        );
+        const shouldRenderStakingRow = isPositiveBalance(assetStakingBalance);
 
-        const {
-            tokensFiatBalance,
-            assetStakingBalance,
-            shouldRenderStakingRow,
-            shouldRenderTokenRow,
-        } = handleTokensAndStakingData(
+        const { tokensFiatBalance, shouldRenderTokenRow } = getAssetTokensData(
             assetTokens,
-            stakingAccountsForAsset,
-            isStakingActive,
             symbol,
             baseCurrencyCode,
             coinDefinitions,
@@ -126,14 +115,7 @@ export const AssetRow = memo(
         );
 
         const onStakeButtonClick = () => {
-            analytics.report({
-                type: events.stakingNavigateEvent.name,
-                payload: {
-                    action: 'navigate',
-                    from: 'dashboard/assets',
-                    networkSymbol: symbol,
-                },
-            });
+            reportStakingNavigation('dashboard/assets', symbol);
         };
 
         const onBuyButtonClick = () => {
@@ -218,7 +200,7 @@ export const AssetRow = memo(
                                 <AssetActionButton
                                     symbol={symbol}
                                     onClick={onStakeButtonClick}
-                                    routeName="wallet-staking"
+                                    routeName="earn-staking-position"
                                 >
                                     <Translation id="TR_STAKE_STAKE" />
                                 </AssetActionButton>
@@ -248,12 +230,12 @@ export const AssetRow = memo(
                 </Table.Row>
                 {shouldRenderStakingRow && (
                     <AssetStakingRow
-                        stakingTotalBalance={assetStakingBalance.toFixed()}
+                        stakingTotalBalance={assetStakingBalance}
                         symbol={symbol}
                         shouldRenderTokenRow={shouldRenderTokenRow}
                     />
                 )}
-                {shouldRenderTokenRow && (
+                {shouldRenderTokenRow && tokensFiatBalance && (
                     <AssetTokenRow
                         tokenIconSetWrapper={
                             <TokenIconSetWrapper accounts={accounts} symbol={network.symbol} />

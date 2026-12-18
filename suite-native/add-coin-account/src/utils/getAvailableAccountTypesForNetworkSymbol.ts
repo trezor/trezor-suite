@@ -1,11 +1,6 @@
-import {
-    type AccountType,
-    NORMAL_ACCOUNT_TYPE,
-    type NetworkSymbol,
-    asNetworkSymbol,
-    getNetwork,
-} from '@suite-common/wallet-config';
+import { type AccountType, NORMAL_ACCOUNT_TYPE, getNetwork } from '@suite-common/wallet-config';
 import { isEvmNetwork } from '@suite-common/wallet-utils';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 import { typedObjectKeys } from '@trezor/utils';
 
 const normalOnlyNonEvmNetworkSymbols: NetworkSymbol[] = [

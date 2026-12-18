@@ -1,17 +1,17 @@
+import { BaseCurrencyValue } from '@suite/amount';
 import { HiddenPlaceholder } from '@suite/discreet-mode';
 import { Translation } from '@suite/intl';
-import type { NetworkSymbol } from '@suite-common/wallet-config';
 import { type Account } from '@suite-common/wallet-types';
 import { Column, Divider, Icon, Row, Text } from '@trezor/components';
 import { PiggyBankFilledIcon } from '@trezor/icons';
+import type { NetworkSymbol } from '@trezor/network-module-types';
 
-import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
 import { CoinBalance } from '#src/components/suite/CoinBalance';
 import { TokenIconSetWrapper } from '#src/components/wallet/TokenIconSetWrapper';
 
 type AssetCardTokensAndStakingInfoProps = {
     symbol: NetworkSymbol;
-    tokensFiatBalance: string;
+    tokensFiatBalance: string | null;
     assetStakingBalance: string;
     shouldRenderStaking: boolean;
     shouldRenderTokens: boolean;
@@ -57,7 +57,7 @@ export const AssetCardTokensAndStakingInfo = ({
                 )}
             </Row>
         )}
-        {shouldRenderTokens && (
+        {shouldRenderTokens && tokensFiatBalance !== null && (
             <Row justifyContent="space-between" margin={{ horizontal: 8 }}>
                 <Row gap={8}>
                     <TokenIconSetWrapper accounts={accounts} symbol={symbol} />
@@ -67,7 +67,7 @@ export const AssetCardTokensAndStakingInfo = ({
                 </Row>
                 <Text typographyStyle="body-sm">
                     <BaseCurrencyValue
-                        amount={tokensFiatBalance ?? '0'}
+                        amount={tokensFiatBalance}
                         symbol={symbol}
                         shouldConvert={false}
                     />

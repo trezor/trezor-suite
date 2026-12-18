@@ -1,11 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 
-import {
-    type DesktopBluetoothDevice,
-    bluetoothStartScanningThunk,
-    bluetoothStopScanningThunk,
-    removeNonResponsiveNearbyDevicesThunk,
-} from '@suite/bluetooth';
+import { type DesktopBluetoothDevice, injectBluetooth } from '@suite/bluetooth';
 import { bluetoothActions } from '@suite-common/bluetooth';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
@@ -28,7 +23,7 @@ export const useBluetoothScanning = ({
     devices,
     setShowHints,
 }: UseBluetoothScanningProps): UseBluetoothScanningReturn => {
-    const { dispatch } = useServices(injectDispatch);
+    const { dispatch, bluetooth } = useServices(injectDispatch, injectBluetooth);
     const scannerTimerId = useRef<TimerId | null>(null);
 
     const clearScanTimer = useCallback(() => {
@@ -41,23 +36,23 @@ export const useBluetoothScanning = ({
     const onReScanClick = useCallback(() => {
         clearScanTimer();
 
-        dispatch(bluetoothStartScanningThunk());
+        void bluetooth.startScan();
         scannerTimerId.current = setTimeout(() => {
             setShowHints(true);
             dispatch(bluetoothActions.scanStatusAction({ status: 'idle' }));
         }, SCAN_TIMEOUT);
-    }, [dispatch, clearScanTimer, setShowHints]);
+    }, [bluetooth, dispatch, clearScanTimer, setShowHints]);
 
     // starts to scan for devices when connection mode is bluetooth
     useEffect(() => {
         if (bluetoothMode) {
-            dispatch(bluetoothStartScanningThunk());
+            void bluetooth.startScan();
 
             return () => {
-                dispatch(bluetoothStopScanningThunk());
+                void bluetooth.stopScan();
             };
         }
-    }, [dispatch, bluetoothMode]);
+    }, [bluetooth, bluetoothMode]);
 
     // stop scanning (visually) after 30s
     useEffect(() => {
@@ -90,16 +85,12 @@ export const useBluetoothScanning = ({
     // currently we need to check periodically for non-responsive devices and filter them out
     // we do not get update from bluetooth adapter when device is non responsive
     useEffect(() => {
-        function updateNonResponsiveDevices() {
-            dispatch(removeNonResponsiveNearbyDevicesThunk());
-        }
-
         if (bluetoothMode) {
-            const interval = setInterval(updateNonResponsiveDevices, 1_000);
+            const interval = setInterval(bluetooth.removeStaleDevices, 1_000);
 
             return () => clearInterval(interval);
         }
-    }, [dispatch, bluetoothMode]);
+    }, [bluetooth, bluetoothMode]);
 
     return {
         onReScanClick,

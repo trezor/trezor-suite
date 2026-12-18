@@ -1,24 +1,28 @@
 // origin: https://github.com/trezor/connect/blob/develop/src/js/core/methods/ResetDevice.js
-import { type PermissionRequest, UI_EVENTS, createUiEventMessage } from '@trezor/connect-common';
+import { UI_EVENTS, createUiEventMessage } from '@trezor/connect-common';
 import { ERRORS } from '@trezor/connect-common/src/constants';
 import { TransportError } from '@trezor/connect-common/src/constants/errors';
-import { MessagesSchema as PROTO } from '@trezor/protobuf';
+import { ResetDevice as ResetDeviceSchema } from '@trezor/connect-common/src/types/api/management/resetDevice';
+import type { MessagesSchema as PROTO } from '@trezor/protobuf';
 import { Assert } from '@trezor/schema-utils';
 import { getRandomInt } from '@trezor/utils';
 
 import { generateEntropy, verifyEntropy } from '../api/firmware/verifyEntropy';
 import type { MethodContext, MethodMessage } from '../core/AbstractMethod';
 import { AbstractMethod } from '../core/AbstractMethod';
+import { ENTROPY_CHECK_XPUB_PATHS } from '../data/config';
 import { validatePath } from '../utils/pathUtils';
 import { calculateXPubHashes } from './firmware/calculateXPubHash';
 
 type XPubsPerBip43Path = Record<string, string>; // used only internally, not exported
 
 export default class ResetDevice extends AbstractMethod<'resetDevice', PROTO.ResetDevice> {
+    private readonly isEntropyCheckSingleIteration: boolean;
+
     constructor(message: MethodMessage<'resetDevice'>) {
         const { payload } = message;
         // validate bundle type
-        Assert(PROTO.ResetDevice, payload);
+        Assert(ResetDeviceSchema, payload);
 
         const params = {
             strength: payload.strength || 256,
@@ -31,19 +35,15 @@ export default class ResetDevice extends AbstractMethod<'resetDevice', PROTO.Res
             no_backup: payload.no_backup,
             backup_type: payload.backup_type,
             backup_method: payload.backup_method,
-            entropy_check:
-                typeof payload.entropy_check === 'boolean' ? payload.entropy_check : true,
+            entropy_check: payload.entropy_check,
         };
 
         super(message, params);
+        this.isEntropyCheckSingleIteration = payload.entropyCheckSingleIteration === true;
         this.allowDeviceMode = [UI_EVENTS.DEVICE_NOT_INITIALIZED, UI_EVENTS.DEVICE_SEEDLESS];
         this.useDeviceState = false;
         this.skipFinalReload = false;
     }
-    get requiredPermissions(): PermissionRequest[] {
-        return [{ permission: 'management' }];
-    }
-
     // https://github.com/trezor/trezor-firmware/blob/57868ad48f4c462bb1f4fa57572067e89a039a60/docs/common/message-workflows.md#simple-resetdevice-workflow
     private async resetDeviceWorkflow() {
         const cmd = this.getDevice().getCommands();
@@ -57,8 +57,10 @@ export default class ResetDevice extends AbstractMethod<'resetDevice', PROTO.Res
     // https://github.com/trezor/trezor-firmware/blob/57868ad48f4c462bb1f4fa57572067e89a039a60/docs/common/message-workflows.md#entropy-check-workflow
     private async entropyCheckWorkflow(sendCoreMessage: MethodContext['sendCoreMessage']) {
         const cmd = this.getDevice().getCommands();
-        const paths = ["m/84'/0'/0'", "m/44'/60'/0'"] as const;
-        const parsedPaths = paths.map(path => ({ path, address_n: validatePath(path) }));
+        const parsedPaths = ENTROPY_CHECK_XPUB_PATHS.map(path => ({
+            path,
+            address_n: validatePath(path),
+        }));
 
         // error.message should be one of ERRORS_WITHOUT_DEVICE_INTERACTION, otherwise it could be a fake device's attempt to bypass the entropy check.
         const handleErr = (error: any) => {
@@ -67,6 +69,8 @@ export default class ResetDevice extends AbstractMethod<'resetDevice', PROTO.Res
                 : ERRORS.TypedError('Failure_EntropyCheck', error.message);
         };
 
+        // Get xpubs at the given BIP43 derivation paths, all in the format of legacy Bitcoin P2PKH `xpub`
+        // regardless of path, so that every network, including Ethereum, is handled the same way.
         const getXPubs = async () => {
             const xpubs: XPubsPerBip43Path = {};
             for (const { path, address_n } of parsedPaths) {
@@ -87,7 +91,7 @@ export default class ResetDevice extends AbstractMethod<'resetDevice', PROTO.Res
 
         await cmd.typedCall('EntropyAck', 'EntropyCheckReady', { entropy });
 
-        const tries = getRandomInt(1, 5);
+        const tries = this.isEntropyCheckSingleIteration ? 1 : getRandomInt(1, 5);
         for (let i = 0; i < tries; i++) {
             // steps: 5 - 6
             // GetPublicKey > PublicKey > EntropyCheckContinue > EntropyRequest > EntropyAck > EntropyCheckReady
@@ -136,10 +140,20 @@ export default class ResetDevice extends AbstractMethod<'resetDevice', PROTO.Res
     }
 
     async run({ sendCoreMessage }: MethodContext) {
-        if (this.params.entropy_check && this.getDevice().unavailableCapabilities['entropyCheck']) {
-            // entropy check requested but not supported by the firmware
-            this.params.entropy_check = false;
+        const isEntropyCheckUnavailable = this.getDevice().unavailableCapabilities['entropyCheck'];
+
+        // Entropy check is enabled by default.
+        // If explictly requested, it is forced → throw before creating wallet if the device doesn't support it.
+        // Only when Entropy check is NOT requested, it may be silently skipped for an unsupporting device.
+        if (this.params.entropy_check && isEntropyCheckUnavailable) {
+            throw ERRORS.TypedError(
+                'Device_MissingCapability',
+                'Entropy check is not supported by the device firmware',
+            );
         }
+
+        this.params.entropy_check =
+            this.params.entropy_check !== false && !isEntropyCheckUnavailable;
 
         if (this.params.entropy_check) {
             await this.entropyCheckWorkflow(sendCoreMessage);

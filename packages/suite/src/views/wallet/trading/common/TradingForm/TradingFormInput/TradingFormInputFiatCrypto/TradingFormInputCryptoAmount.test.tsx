@@ -1,11 +1,13 @@
 import '@suite-common/test-utils/globalOverrides';
 
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { type BuyTrade, type CryptoId } from 'invity-api';
 
+import { type AmountLimitProps } from '@suite/amount';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import {
     TRADING_FORM_OUTPUT_AMOUNT,
@@ -16,8 +18,9 @@ import {
     type TradingBuyFormProps,
     type TradingExchangeFormProps,
 } from '@suite-common/trading';
-import { asNetworkSymbol, getNetwork } from '@suite-common/wallet-config';
+import { getNetwork } from '@suite-common/wallet-config';
 import { PROTO } from '@trezor/connect';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { BTC_ACCOUNT } from '#src/actions/wallet/trading/__fixtures__/tradingCommonActions/accounts';
 import { renderWithProviders } from '#src/support/test-utils/hooksHelper';
@@ -139,7 +142,10 @@ const TradingFormTestHarness = ({ asset }: TradingFormTestHarnessProps) => {
     );
 };
 
-const ExchangeTestHarness = () => {
+type ExchangeTestHarnessProps = { initialAmountLimits?: AmountLimitProps };
+
+const ExchangeTestHarness = ({ initialAmountLimits }: ExchangeTestHarnessProps) => {
+    const [amountLimits, setAmountLimits] = useState(initialAmountLimits);
     const methods = useForm<TradingExchangeFormProps>({
         mode: 'onChange',
         defaultValues: {
@@ -152,6 +158,7 @@ const ExchangeTestHarness = () => {
     mockUseTradingFormContext.mockReturnValue({
         ...methods,
         type: 'exchange',
+        amountLimits,
         form: {
             state: { isFormLoading: false },
             helpers: { setFractionButton: jest.fn() },
@@ -175,6 +182,11 @@ const ExchangeTestHarness = () => {
                 onClick={() =>
                     methods.setValue(TRADING_FORM_SEND_CRYPTO_CURRENCY_SELECT, undefined)
                 }
+            />
+            <button
+                type="button"
+                data-testid="@trading/form/clear-amount-limits"
+                onClick={() => setAmountLimits(undefined)}
             />
         </>
     );
@@ -272,5 +284,42 @@ describe('TradingFormInputCryptoAmount', () => {
             expect(screen.getByTestId('@trading/form/crypto-input')).toHaveValue('10.123456789'),
         );
         expect(screen.getByTestId('@trading/form/amount-error')).toBeEmptyDOMElement();
+    });
+
+    it('reports the balance error before the maximum', async () => {
+        const user = userEvent.setup();
+
+        renderWithProviders(
+            createServices(),
+            <ExchangeTestHarness initialAmountLimits={{ currency: 'btc', maxCrypto: '1' }} />,
+        );
+
+        await user.type(screen.getByTestId('@trading/form/crypto-input'), '10');
+
+        await waitFor(() =>
+            expect(screen.getByTestId('@trading/form/amount-error')).toHaveTextContent(
+                'reserveOrBalance',
+            ),
+        );
+    });
+
+    it('clears the amount limit error once the limits are cleared', async () => {
+        const user = userEvent.setup();
+
+        renderWithProviders(
+            createServices(),
+            <ExchangeTestHarness initialAmountLimits={{ currency: 'btc', minCrypto: '0.0001' }} />,
+        );
+
+        await user.type(screen.getByTestId('@trading/form/crypto-input'), '0.00005');
+        await waitFor(() =>
+            expect(screen.getByTestId('@trading/form/amount-error')).toHaveTextContent('limits'),
+        );
+
+        await user.click(screen.getByTestId('@trading/form/clear-amount-limits'));
+
+        await waitFor(() =>
+            expect(screen.getByTestId('@trading/form/amount-error')).toBeEmptyDOMElement(),
+        );
     });
 });

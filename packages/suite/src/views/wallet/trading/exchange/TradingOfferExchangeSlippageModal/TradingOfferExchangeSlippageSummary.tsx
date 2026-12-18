@@ -3,6 +3,7 @@ import { useFormContext } from 'react-hook-form';
 
 import { type ExchangeTrade } from 'invity-api';
 
+import { FormattedCryptoAmount } from '@suite/amount';
 import { Translation, type TranslationKey } from '@suite/intl';
 import {
     type SlippageFormValues,
@@ -14,7 +15,6 @@ import { ArrowLineUpRightIcon } from '@trezor/icons';
 import { TREZOR_TRADING_DEX_SLIPPAGE_URL } from '@trezor/urls';
 import { BigNumber } from '@trezor/utils';
 
-import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { useTradingAssetDecimals } from '#src/hooks/wallet/trading/form/common/useTradingAssetDecimals';
 import { formatCryptoAmountAsAmount } from '#src/views/wallet/trading/common/formatCryptoAmountAsAmount';

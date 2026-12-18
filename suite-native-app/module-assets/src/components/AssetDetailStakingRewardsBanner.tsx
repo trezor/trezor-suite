@@ -1,5 +1,6 @@
 import { useSelector } from 'react-redux';
 
+import { type AssetTableState, selectWalletAssetUnstakedAccounts } from '@suite-common/assets';
 import { redactNumericalSubstring, useDiscreetMode } from '@suite-common/discreet-mode';
 import {
     type StakingRootState,
@@ -9,25 +10,28 @@ import {
     useNetworkStakingRate,
 } from '@suite-common/earn-staking';
 import { useFormatters } from '@suite-common/formatters';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
-import { type Account } from '@suite-common/wallet-types';
+import { type WalletAssetKey } from '@suite-common/wallet-core';
 import { isPositiveBalance } from '@suite-common/wallet-utils';
 import { AssetSymbol } from '@suite-native/assets';
 import { EarnPromoBanner } from '@suite-native/banners';
 import { useFormattedEarnRate } from '@suite-native/earn';
 import { Translation } from '@suite-native/intl';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 type AssetDetailStakingRewardsBannerProps = {
+    assetKey: WalletAssetKey;
     networkSymbol: NetworkSymbol;
-    accounts: readonly Account[];
     onExplore: () => void;
 };
 
 export const AssetDetailStakingRewardsBanner = ({
+    assetKey,
     networkSymbol,
-    accounts,
     onExplore,
 }: AssetDetailStakingRewardsBannerProps) => {
+    const accounts = useSelector((state: AssetTableState) =>
+        selectWalletAssetUnstakedAccounts(state, assetKey),
+    );
     const { rate, rateKind } = useNetworkStakingRate({
         networkSymbol,
         accountKey: accounts.at(0)?.key,

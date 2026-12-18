@@ -1,5 +1,5 @@
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type Account, type AccountKey } from '@suite-common/wallet-types';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { getUnusedAddressFromAccount } from '../utils';
 
@@ -40,4 +40,32 @@ export const getReceiveAccountPreselection = ({
         accountKey: account.key,
         address,
     };
+};
+
+type GetPreferredReceiveAccountKeyParams = {
+    receiveAccounts: Account[];
+    chosenAccountKey?: AccountKey;
+    persistedAccountKey?: AccountKey;
+    walletSelectedAccountKey?: AccountKey;
+    sendAccount?: Account;
+};
+
+// TODO(native-sync): replace getReceiveAccountPreselection in suite-native-app/module-trading/src/hooks/general/form/useReceiveAccountPreselectionEffect.ts
+export const getPreferredReceiveAccountKey = ({
+    receiveAccounts,
+    chosenAccountKey,
+    persistedAccountKey,
+    walletSelectedAccountKey,
+    sendAccount,
+}: GetPreferredReceiveAccountKeyParams): AccountKey | undefined => {
+    const findReceiveAccountKey = (accountKey: AccountKey | undefined) =>
+        receiveAccounts.find(account => account.key === accountKey)?.key;
+
+    return (
+        findReceiveAccountKey(chosenAccountKey) ??
+        findReceiveAccountKey(persistedAccountKey ?? walletSelectedAccountKey) ??
+        receiveAccounts.find(
+            account => sendAccount?.symbol !== account.symbol || account.key === sendAccount.key,
+        )?.key
+    );
 };

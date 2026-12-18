@@ -3,13 +3,13 @@ import { useState } from 'react';
 import { File } from 'expo-file-system';
 
 import { bip329LabelSchema, injectBip329 } from '@suite-common/bip329-types';
-import { type AccountDescriptor } from '@suite-common/wallet-types';
 import { Button } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import { useSuiteSyncErrorHandler } from '@suite-native/suite-sync';
 import { useToast } from '@suite-native/toasts';
 import { useServices } from '@trezor/dependency-injection';
 import { type StaticSessionId } from '@trezor/device-utils';
+import { type AccountDescriptor } from '@trezor/network-module-suite-common-types';
 
 type Bip329ImportButtonProps = {
     accountDescriptor: AccountDescriptor;

@@ -17,7 +17,7 @@ export const StoreBadge = ({ url, image, onClick }: StoreBadgeProps) => (
             cursor="pointer"
             borderRadius={12}
             backgroundColor="elementFillNeutralSoft"
-            backgroundColorOnInteraction="elementFillNeutralSoftHovered"
+            backgroundColorOnHover="elementFillNeutralSoftHovered"
         >
             <Row alignItems="center" height="100%">
                 <SvgImage image={image} height={26} color="contentNeutral" />

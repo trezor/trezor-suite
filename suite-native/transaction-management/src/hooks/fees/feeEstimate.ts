@@ -1,6 +1,7 @@
 import { type NetworkType } from '@suite-common/wallet-config';
-import { type GeneralPrecomposedTransactionFinal } from '@suite-common/wallet-types';
-import { calculateTotalGasCost, fromGwei } from '@suite-common/wallet-utils';
+import { calculateTotalGasCost } from '@suite-common/wallet-utils';
+import { fromGwei } from '@trezor/network-ethereum-suite-common';
+import { type GeneralPrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 import { BigNumber } from '@trezor/utils';
 
 type EstimateFeeParams = {

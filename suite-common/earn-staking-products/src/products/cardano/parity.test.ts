@@ -537,7 +537,15 @@ describe('cardano delegation products parity with the P0.1 snapshots', () => {
             expect(toLegacyReading({ account, reading })).toEqual(expected);
             expect(toLegacyDetailsReading(reading)).toEqual(expectedDetails);
             expect(toLegacyUtilsReading({ account, reading })).toEqual(expectedUtils);
-            expect(reading.position?.operations ?? []).toEqual(expectedOperations);
+
+            if (expected.hasStaking) {
+                expect(reading.position).toMatchObject({
+                    activations: [],
+                    operations: expectedOperations,
+                });
+            } else {
+                expect(reading.position).toBeNull();
+            }
         },
     );
 
@@ -595,6 +603,7 @@ describe('cardano delegation products parity with the P0.1 snapshots', () => {
         expect(position === null ? null : fromLovelace(position.balances.staked)).toBe(expected);
     });
 
+    // Differs: legacy knew no Cardano entry period; the product names the longest activation.
     it('network readings', async () => {
         const staked = await readPositions(mockCardanoStakingAccount('everstake'));
         const notStaked = await readPositions(mockCardanoStakingAccount('notDelegated'));
@@ -607,7 +616,7 @@ describe('cardano delegation products parity with the P0.1 snapshots', () => {
         }).toEqual({
             hasAnyStaked: true,
             hasAnyNotStaked: false,
-            entryPeriodInDays: undefined,
+            entryPeriodInDays: 10,
             apy: 2.06,
         });
     });
@@ -675,12 +684,6 @@ describe('cardano delegation products parity with the P0.1 snapshots', () => {
     });
 
     describe('read-side contract additions', () => {
-        it.each(SCENARIOS)('$scenario has no activations', async ({ scenario }) => {
-            const { position } = await readPositions(mockCardanoStakingAccount(scenario));
-
-            expect(position?.activations ?? []).toEqual([]);
-        });
-
         it('activates the whole balance while the first stake is pending', async () => {
             const account = mockCardanoStakingAccount('notDelegated');
             const pendingRegistration = mockStakingTransaction({

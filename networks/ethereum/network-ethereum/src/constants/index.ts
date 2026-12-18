@@ -6,4 +6,8 @@ export {
     isNativeTokenWrappable,
     isWrappedNativeToken,
 } from './wrappedNativeToken';
-export { ETHEREUM_DATA_MAX_BYTES, ETHEREUM_NONCE_MAX_DIGITS } from './transaction';
+export {
+    ETHEREUM_DATA_MAX_BYTES,
+    ETHEREUM_NONCE_MAX_DIGITS,
+    getFunctionSelectorFromCalldata,
+} from './transaction';

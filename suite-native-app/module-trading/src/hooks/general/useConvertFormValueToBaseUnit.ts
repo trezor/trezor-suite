@@ -1,13 +1,10 @@
 import { useCallback } from 'react';
 import { useSelector } from 'react-redux';
 
-import {
-    type NetworkSymbol,
-    type NetworkSymbolExtended,
-    getNetwork,
-} from '@suite-common/wallet-config';
+import { type NetworkSymbolExtended, getNetwork } from '@suite-common/wallet-config';
 import { selectAreSatsAmountUnit } from '@suite-common/wallet-core';
 import { satoshiAmountToBtc } from '@suite-common/wallet-utils';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 export const useConvertFormValueToBaseUnit = () => {
     const areSatsAmountUnit = useSelector(selectAreSatsAmountUnit);

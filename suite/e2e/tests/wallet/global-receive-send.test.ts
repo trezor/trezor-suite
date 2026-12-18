@@ -1,5 +1,5 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { TestStream } from '@trezor/e2e-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { DEVICE_RENDERED_EVM_INDENT } from '../../support/common';
 import { expect, test } from '../../support/fixtures';
@@ -39,7 +39,7 @@ test.describe('Global receive and send', { tag: ['@T3T1', '@T3W1'] }, () => {
             });
 
             await test.step('Select ETH and set up its inactive network', async () => {
-                await tradingPage.assetPicker.filterSendReceiveByNetwork('eth');
+                await tradingPage.assetPicker.filterByNetwork('eth');
                 await expect(
                     tradingPage.assetPicker.selectedNetworkFilterIcon('eth'),
                 ).toBeVisible();
@@ -103,7 +103,7 @@ test.describe('Global receive and send', { tag: ['@T3T1', '@T3W1'] }, () => {
             });
 
             await test.step('Bitcoin Regtest account selection', async () => {
-                await tradingPage.assetPicker.filterSendReceiveByNetwork(regtestSymbol);
+                await tradingPage.assetPicker.filterByNetwork(regtestSymbol);
                 await expect(
                     tradingPage.assetPicker.selectedNetworkFilterIcon(regtestSymbol),
                 ).toBeVisible();

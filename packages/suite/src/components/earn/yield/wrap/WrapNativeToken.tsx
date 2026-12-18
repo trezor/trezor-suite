@@ -5,6 +5,7 @@ import { useSelector } from 'react-redux';
 import { useMutation } from '@tanstack/react-query';
 
 import { AssetSymbol } from '@suite/assets';
+import { selectIsFeeRefetchBlockedByModal } from '@suite/fees';
 import { Form } from '@suite/form';
 import { Translation } from '@suite/intl';
 import { openModal } from '@suite/modal';
@@ -28,15 +29,14 @@ import { injectDispatch } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
 
 import { submitWrapNativeTokenThunk } from '#src/actions/wallet/wrapNativeTokenThunks';
-import { selectIsFeeRefetchBlockedByModal } from '#src/components/wallet/Fees/feeSelectors';
 import { useMessageSystemWrappedNative } from '#src/hooks/suite/useMessageSystemWrappedNative';
+import { useDeviceReadyGuardWithToast } from '#src/hooks/wallet/useDeviceReadyGuardWithToast';
 
 import { WrappedNativeFlowComplete } from '../common/WrappedNativeFlowComplete';
 import { YieldActionStepWarning } from '../common/YieldActionStepWarning';
 import { YieldDisabledBanner } from '../common/YieldDisabledBanner';
 import { YieldFlowTransferRow } from '../common/YieldFlowTransferRow';
 import { YieldWrapStep } from '../common/YieldWrapStep';
-import { useWrappedNativeDeviceGuard } from '../common/useWrappedNativeDeviceGuard';
 import { useWrappedNativeFlowAnalytics } from '../common/useWrappedNativeFlowAnalytics';
 import { useYieldFiatInput } from '../hooks/useYieldFiatInput';
 
@@ -50,12 +50,13 @@ type WrapNativeTokenProps = {
 type BroadcastWrap = {
     txid: string;
     amount: string;
+    nonce: number;
 };
 
 export const WrapNativeToken = ({ account, token, onFlowCompleteChange }: WrapNativeTokenProps) => {
     const { dispatch } = useServices(injectDispatch);
     const { CryptoAmountFormatter } = useFormatters();
-    const ensureDeviceReady = useWrappedNativeDeviceGuard();
+    const ensureDeviceReady = useDeviceReadyGuardWithToast(account.deviceState);
     const {
         isDisabled,
         content: disabledContent,
@@ -70,10 +71,11 @@ export const WrapNativeToken = ({ account, token, onFlowCompleteChange }: WrapNa
         },
     });
 
-    const { status: pendingTxStatus } = useEvmPendingTxStatus(
+    const { status: pendingTxStatus, speedUpTx } = useEvmPendingTxStatus(
         account,
         broadcast?.txid ?? null,
         'wrap',
+        broadcast?.nonce,
     );
     const isFlowComplete = !!broadcast && pendingTxStatus === 'confirmed';
 
@@ -153,7 +155,7 @@ export const WrapNativeToken = ({ account, token, onFlowCompleteChange }: WrapNa
 
         dispatch(
             notificationsActions.addToast({
-                type: 'sign-tx-error',
+                type: 'error',
                 error: 'Wrap transaction failed.',
             }),
         );
@@ -166,7 +168,7 @@ export const WrapNativeToken = ({ account, token, onFlowCompleteChange }: WrapNa
             dispatch(submitWrapNativeTokenThunk({ account, token, wrapAmount })).unwrap(),
         onSuccess: (result, wrapAmount) => {
             if (result) {
-                setBroadcast({ txid: result.txid, amount: wrapAmount });
+                setBroadcast({ txid: result.txid, amount: wrapAmount, nonce: result.nonce });
             }
         },
     });
@@ -258,6 +260,7 @@ export const WrapNativeToken = ({ account, token, onFlowCompleteChange }: WrapNa
                 <WrappedNativeFlowComplete
                     account={account}
                     flow="wrap"
+                    tokenSymbol={token.symbol}
                     heading={<Translation id="TR_WRAP_COMPLETE_HEADING" />}
                     description={
                         <Translation
@@ -312,7 +315,11 @@ export const WrapNativeToken = ({ account, token, onFlowCompleteChange }: WrapNa
                         warning={renderWrapWarning()}
                         pendingTransaction={
                             broadcast
-                                ? { type: 'wrap', txid: broadcast.txid, amount: broadcast.amount }
+                                ? {
+                                      type: 'wrap',
+                                      txid: speedUpTx?.txid ?? broadcast.txid,
+                                      amount: broadcast.amount,
+                                  }
                                 : undefined
                         }
                         fiatToggle={fiatToggle}

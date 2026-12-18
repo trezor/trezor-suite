@@ -1,7 +1,7 @@
 import { mockNetworkMetadata, mockNetworksServices } from '@suite-common/networks/mocks';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { Text } from '@suite-native/atoms';
 import { act, fireEvent, renderWithStoreProvider } from '@suite-native/test-utils-store';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {
     ExchangeApprovalLimitCard,

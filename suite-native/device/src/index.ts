@@ -11,6 +11,7 @@ export * from './components/ConnectDeviceAnimation';
 export * from './components/ConnectorImage';
 export * from './components/DeviceImage';
 export * from './components/ContinueOnTrezorScreenContent';
+export * from './screens/ContinueOnTrezorScreen';
 export * from './components/FollowDeviceScreenContent';
 export * from './components/ConnectAndUnlockDeviceScreenContent';
 export * from './components/TurnOnAndUnlockDeviceScreenContent';

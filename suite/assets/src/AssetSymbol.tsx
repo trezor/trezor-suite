@@ -3,7 +3,7 @@ import { useSelector } from 'react-redux';
 import { TokenSymbol } from '@suite/token';
 import { type NetworksRootState, selectNetworkDisplaySymbol } from '@suite-common/networks';
 import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 type AssetSymbolProps = {
     networkSymbol: NetworkSymbol;

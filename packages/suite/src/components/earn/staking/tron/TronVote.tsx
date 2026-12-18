@@ -24,6 +24,7 @@ export const TronVote = ({ account }: TronVoteProps) => {
                         <TronStakeComplete
                             account={account}
                             flow="vote"
+                            productId={context.actions.productId}
                             heading={<Translation id="TR_EARN_TRON_VOTE_COMPLETE" />}
                             description={
                                 <Translation id="TR_EARN_TRON_VOTE_COMPLETE_DESCRIPTION" />

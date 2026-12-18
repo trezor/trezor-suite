@@ -2,10 +2,6 @@ export enum EventType {
     // eslint-disable-next-line local-rules/analytics-event-name -- legacy; prefer domain/kebab-case for new events
     AppReady = 'app_ready',
     // eslint-disable-next-line local-rules/analytics-event-name
-    AssetDetail = 'asset_detail',
-    // eslint-disable-next-line local-rules/analytics-event-name
-    AssetDetailTimeframeChange = 'asset_detail/timeframe_change',
-    // eslint-disable-next-line local-rules/analytics-event-name
     AssetsSync = 'assets_sync',
     // eslint-disable-next-line local-rules/analytics-event-name
     AutoEjectModal = 'auto_eject_modal',
@@ -158,6 +154,4 @@ export enum EventType {
     TransactionDetailParameters = 'transaction_detail/parameters',
     // eslint-disable-next-line local-rules/analytics-event-name
     UnsupportedDevice = 'unsupported_device',
-    // eslint-disable-next-line local-rules/analytics-event-name
-    WatchPortfolioTimeframeChange = 'watch_portfolio/timeframe_change',
 }

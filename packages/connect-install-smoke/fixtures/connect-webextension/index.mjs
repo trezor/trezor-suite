@@ -22,12 +22,15 @@ globalThis.chrome = chromeStub;
 // stub assignment).
 const TrezorConnectWebextModule = await import('@trezor/connect-webextension');
 
-// Runtime smoke: load + default-export truthy. `.init` is asserted via
-// the local scenario's tarball-built v10 package; registry scenarios install
-// the published v9 line (CJS) where the ESM default-import path returns the
-// module.exports wrapper and `.init` would be undefined.
+// type-check.ts never loads the .js, so a build whose default import is a module
+// wrapper instead of the TrezorConnect instance would pass it.
 const TrezorConnectWebext = TrezorConnectWebextModule.default;
 assert.ok(TrezorConnectWebext, 'TrezorConnectWebext default export should be defined');
+assert.strictEqual(
+    typeof TrezorConnectWebext.init,
+    'function',
+    'TrezorConnectWebext.init should be a function',
+);
 
 console.log(
     '@trezor/connect-webextension ESM runtime: OK (typeof =',

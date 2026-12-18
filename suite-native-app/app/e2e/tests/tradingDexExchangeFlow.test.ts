@@ -1,5 +1,3 @@
-import { MNEMONICS } from '@trezor/trezor-user-env-link';
-
 import { ethCoinEnabled } from '../fixtures/ethCoinEnabled';
 import { onboardingCompletedState } from '../fixtures/onboardingCompletedState';
 import { onDeviceOnboarding } from '../pageObjects/deviceOnboardingActions';
@@ -18,7 +16,7 @@ const preloadedStateWithEthereum = preparePreloadedReduxState(
     onboardingCompletedState,
 );
 
-const passphrase = process.env.TRADING_ACADEMIC_SEED_WALLET_PASSPHRASE;
+const passphrase = process.env.E2E_TEST_PASSPHRASE;
 const dexProviderName = 'LI.FI';
 // Needs an on-chain LI.FI USDC allowance above 0 and below the 6 USDC swap amount.
 const accountLabel = 'Ethereum #1';
@@ -53,15 +51,13 @@ const signRevokeTransactionWithoutSending = async () => {
 describe('Trade Exchange DEX [@androidOnly @T3T1]', () => {
     beforeAll(() => {
         if (!passphrase) {
-            throw new Error(
-                'TRADING_ACADEMIC_SEED_WALLET_PASSPHRASE environment variable is required',
-            );
+            throw new Error('E2E_TEST_PASSPHRASE environment variable is required');
         }
     });
 
     beforeEach(async () => {
         await prepareTrezorEmulator({
-            seed: MNEMONICS.mnemonic_academic,
+            seed: 'mnemonic_secret',
             passphrase_protection: true,
         });
         await openApp({ args: { preloadedState: preloadedStateWithEthereum } });

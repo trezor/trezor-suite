@@ -16,7 +16,7 @@ test.describe.skip('TRX staking', { tag: ['@group=manual'] }, () => {
                     'Funded Tron account, ideally with an existing frozen stake and claimable rewards',
                 ],
                 steps: [
-                    'Navigate to the funded Tron account and open the "Staking" tab',
+                    'Open Earn and select the staking row for the funded Tron account',
                     'In the network tab, confirm the expected call to the backend "/report" endpoint is made',
                     'Start the "Freeze" flow, fill the amount (check percentage/Max buttons) and continue',
                     'Confirm the freeze transaction on the Trezor device',
@@ -32,6 +32,34 @@ test.describe.skip('TRX staking', { tag: ['@group=manual'] }, () => {
                 ],
                 category: TestCategory.Coins,
                 priority: TestPriority.High,
+                stream: TestStream.Earn,
+            }),
+        },
+        async () => {},
+    );
+
+    test(
+        'TRX freeze minimum amount in fiat',
+        {
+            annotation: createTestAnnotation({
+                testCase:
+                    'Verifies that the TRX freeze form validates fiat values around the staking minimum correctly.',
+                prerequisites: [
+                    'Seeded Trezor device',
+                    'Connected Trezor Suite',
+                    'Funded Tron account',
+                ],
+                steps: [
+                    'Open Earn, select the funded Tron account and start the "Freeze" flow',
+                    'Enter the minimum staking amount in TRX and confirm no error is shown and "Continue" is enabled',
+                    'Switch the input to fiat and confirm the form stays valid with the converted value',
+                    'Enter a fiat value one cent below the minimum and confirm the minimum stake error is shown and "Continue" is disabled',
+                    'Confirm the fiat minimum in the error message is rounded up, so entering it yields at least the minimum in TRX',
+                    'Enter the exact rounded-up fiat minimum and confirm the error disappears and "Continue" is enabled',
+                    'Click "Max" and confirm the form stays valid',
+                ],
+                category: TestCategory.Coins,
+                priority: TestPriority.Medium,
                 stream: TestStream.Earn,
             }),
         },

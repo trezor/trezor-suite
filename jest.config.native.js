@@ -27,11 +27,7 @@ module.exports = {
     watchPathIgnorePatterns,
     moduleNameMapper: {
         ...moduleNameMapper,
-        '^@evolu/common$': '<rootDir>/../../suite-native/test-utils/src/mocks/evoluMock.ts',
-        '^@evolu/common/evolu$': '<rootDir>/../../suite-native/test-utils/src/mocks/evoluMock.ts',
         '^@evolu/react-native$': '<rootDir>/../../suite-native/test-utils/src/mocks/evoluMock.ts',
-        '^@evolu/react-native/expo-sqlite$':
-            '<rootDir>/../../suite-native/test-utils/src/mocks/evoluMock.ts',
         '^(@formatjs/[^/]+)/(polyfill|locale-data/.+)$': '<rootDir>/../../node_modules/$1/$2',
     },
     testEnvironment: 'jsdom',
@@ -50,6 +46,13 @@ module.exports = {
     transformIgnorePatterns: [
         'node_modules/(?!((jest-)?react-native|@react-native(-community)?)|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|@sentry/react-native|native-base|react-native-svg|@shopify/react-native-skia|@shopify/flash-list|@noble|@scure|@evolu|kysely|random|nanoid|msgpackr|@gorhom|uuid|react-intl|@formatjs/*|intl-messageformat)',
     ],
+
+    // Coverage is still collected and its thresholds enforced; only the text reporter's table is
+    // dropped from the output. The json/lcov artifacts are written as before.
+    coverageReporters: ['clover', 'json', 'lcov'],
+    // The generated Stablecoin API schemas are one ~9k-line file; instrumenting it makes Babel print
+    // a "code generator has deoptimised" note on every run and says nothing about test quality.
+    coveragePathIgnorePatterns: ['/node_modules/', '/earn-stablecoin-defs/'],
     setupFiles: [
         '<rootDir>/../../suite-native/test-utils/src/mocks/reanimatedMock.js',
         '<rootDir>/../../suite-native/test-utils/src/mocks/expoAndRNMock.jsx',

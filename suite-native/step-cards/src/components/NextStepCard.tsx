@@ -1,6 +1,6 @@
 import { type ReactNode } from 'react';
 
-import { Card, HStack, Text, VStack } from '@suite-native/atoms';
+import { Card, HStack, PressableOpacity, Text, VStack } from '@suite-native/atoms';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
 import { StepCardConnector } from './general/StepCardConnector';
@@ -18,27 +18,40 @@ export type NextStepCardProps = {
     stepCount: number;
     title: ReactNode;
     children?: ReactNode;
+    onPress?: () => void;
 };
 
-export const NextStepCard = ({ stepNumber, stepCount, title, children }: NextStepCardProps) => {
+export const NextStepCard = ({
+    stepNumber,
+    stepCount,
+    title,
+    children,
+    onPress,
+}: NextStepCardProps) => {
     const { applyStyle } = useNativeStyles();
 
     return (
         <>
             <StepCardConnector isCompleted={false} />
-            <Card noShadow style={applyStyle(cardStyle)} testID="@step-cards/next">
-                <HStack spacing="sp8" alignItems="center" justifyContent="space-between">
-                    <VStack>
-                        <StepCardStepper
-                            stepNumber={stepNumber}
-                            stepCount={stepCount}
-                            color="contentSecondary"
-                        />
-                        <Text variant="body-md">{title}</Text>
-                    </VStack>
-                    {children}
-                </HStack>
-            </Card>
+            <PressableOpacity
+                onPress={onPress}
+                disabled={!onPress}
+                accessibilityRole={onPress ? 'button' : undefined}
+            >
+                <Card noShadow style={applyStyle(cardStyle)} testID="@step-cards/next">
+                    <HStack spacing="sp8" alignItems="center" justifyContent="space-between">
+                        <VStack>
+                            <StepCardStepper
+                                stepNumber={stepNumber}
+                                stepCount={stepCount}
+                                color="contentSecondary"
+                            />
+                            <Text variant="body-md">{title}</Text>
+                        </VStack>
+                        {children}
+                    </HStack>
+                </Card>
+            </PressableOpacity>
         </>
     );
 };

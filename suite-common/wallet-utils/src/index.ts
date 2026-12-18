@@ -10,8 +10,6 @@ export * from './csvParserUtils';
 export * from './deviceUtils';
 export * from './deviceAddressUtils';
 export * from './earnSortUtils';
-export * from './ethConverter';
-export * from './ethUtils';
 export * from './fiatConverterUtils';
 export * from './fiatRatesUtils';
 export * from './filterReceiveAccounts';

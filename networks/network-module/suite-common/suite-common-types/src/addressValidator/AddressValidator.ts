@@ -10,8 +10,19 @@ export const addressType = {
 
 export type AddressType = (typeof addressType)[keyof typeof addressType];
 
-export type AddressValidator<TNetworkSymbol extends string> = {
-    isAddressValid(address: string, symbol: TNetworkSymbol): boolean;
+// TODO: Hack: this shared union lists the corrections of every network family, against ADR-003.
+// Each family should declare its own correction types and the messages for them, once it owns its
+// Send form: https://github.com/trezor/trezor-suite/issues/36040
+export type AddressCorrectionType = 'lowercase' | 'bchPrefix' | 'hexPrefix';
 
-    getAddressType(address: string, symbol: TNetworkSymbol): AddressType | undefined;
+export type AppliedAddressCorrection = { address: string; type: AddressCorrectionType };
+
+export type AddressCorrection = AppliedAddressCorrection | { address: string; type: 'unchanged' };
+
+export type AddressValidator<TNetworkSymbol extends string> = {
+    isAddressValid: (networkSymbol: TNetworkSymbol, address: string) => boolean;
+
+    getAddressType: (networkSymbol: TNetworkSymbol, address: string) => AddressType | undefined;
+
+    autocorrectAddress?: (networkSymbol: TNetworkSymbol, address: string) => AddressCorrection;
 };

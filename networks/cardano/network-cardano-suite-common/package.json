@@ -20,10 +20,13 @@
         "@trezor/network-cardano-assets": "workspace:*",
         "@trezor/network-cardano-types": "workspace:*",
         "@trezor/network-module-suite-common-types": "workspace:*",
+        "@trezor/network-module-types": "workspace:*",
         "@trezor/protobuf": "workspace:*",
         "@trezor/type-utils": "workspace:*",
-        "@trezor/utils": "workspace:*",
         "cbor": "^10.0.12",
         "crc": "^4.3.2"
+    },
+    "devDependencies": {
+        "@trezor/dependency-injection": "workspace:*"
     }
 }

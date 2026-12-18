@@ -1,8 +1,8 @@
 import { type ReactNode } from 'react';
 
 import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { Row } from '@trezor/components';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { type SpacingValue } from '@trezor/theme';
 
 import { useOpenAssetDetail } from './useOpenAssetDetail';

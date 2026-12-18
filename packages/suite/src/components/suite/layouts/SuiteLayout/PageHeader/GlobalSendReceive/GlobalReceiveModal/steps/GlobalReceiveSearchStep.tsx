@@ -13,17 +13,16 @@ import {
     type GlobalReceiveAssetSections,
 } from '@suite-common/receive';
 import { type TradingAssetOption } from '@suite-common/trading';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type Account } from '@suite-common/wallet-types';
-import { Column, Link, SubTabs } from '@trezor/components';
+import { Column, Link, Modal, SubTabs } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { injectDispatch } from '@trezor/redux-utils';
 import { HOW_TO_CHOOSE_RIGHT_NETWORK_URL } from '@trezor/urls';
 
-import { AssetsModal } from '#src/components/suite/asset-picker/components/AssetsModal/AssetsModal';
 import { globalSendReceiveFiltersActions } from '#src/slices/wallet/globalSendReceiveFilters';
 
-import { AssetSearchWithNetworkFilter } from '../../AssetSearchWithNetworkFilter/AssetSearchWithNetworkFilter';
+import { GlobalSendReceiveAssetSearch } from '../../GlobalSendReceiveAssetSearch/GlobalSendReceiveAssetSearch';
 import { GLOBAL_RECEIVE_MODAL_HEIGHT } from '../constants';
 import { type GlobalReceiveTab } from '../types';
 import { GlobalReceiveAccountsTab } from './GlobalReceiveAccountsTab';
@@ -102,7 +101,9 @@ export const GlobalReceiveSearchStep = ({
     };
 
     return (
-        <AssetsModal
+        <Modal
+            width={600}
+            padding={{ horizontal: 0, top: 16 }}
             heading={<Translation id="TR_RECEIVE" />}
             description={
                 isBitcoinOnlyFirmware ? undefined : (
@@ -121,13 +122,13 @@ export const GlobalReceiveSearchStep = ({
                     />
                 )
             }
-            onClose={onCancel}
+            onCancel={onCancel}
             height={GLOBAL_RECEIVE_MODAL_HEIGHT}
             data-testid="@global-receive/modal"
         >
             <Column gap={8}>
                 <Column gap={16} padding={{ horizontal: 16 }}>
-                    <AssetSearchWithNetworkFilter
+                    <GlobalSendReceiveAssetSearch
                         placeholder={
                             activeTab === 'assets'
                                 ? 'TR_GLOBAL_RECEIVE_SEARCH_ASSETS'
@@ -178,6 +179,6 @@ export const GlobalReceiveSearchStep = ({
                     />
                 )}
             </Column>
-        </AssetsModal>
+        </Modal>
     );
 };

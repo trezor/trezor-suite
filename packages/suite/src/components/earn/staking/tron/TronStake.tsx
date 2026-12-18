@@ -40,6 +40,7 @@ export const TronStake = ({ account }: TronStakeProps) => {
                         <TronStakeComplete
                             account={account}
                             flow="stake"
+                            productId={context.actions.productId}
                             heading={<Translation id="TR_EARN_TRON_STAKE_COMPLETE" />}
                             description={
                                 <Translation

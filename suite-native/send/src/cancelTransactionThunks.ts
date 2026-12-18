@@ -9,24 +9,24 @@ import {
     type PushSendFormTransactionThunkDeps,
     type PushSendFormTransactionThunkState,
     type PushTransactionError,
-    type SignTransactionError,
     type SignTransactionTimeoutError,
     type WalletSettingsRootState,
     pushSendFormTransactionThunk,
     selectAccountByKey,
     selectIsMevProtectionEnabled,
 } from '@suite-common/wallet-core';
+import { type AccountKey, type FormState } from '@suite-common/wallet-types';
 import {
-    type AccountKey,
-    type FormState,
     type PrecomposedTransactionFinalCancelRbf,
-} from '@suite-common/wallet-types';
+    type SignTransactionError,
+} from '@trezor/network-module-suite-common-types';
 import { createThunk } from '@trezor/redux-utils';
 import { type Ok } from '@trezor/type-utils';
 
 import { SEND_MODULE_PREFIX } from './constants';
 import {
     type CleanupSendFormThunkState,
+    type SignTransactionNativeThunkDeps,
     type SignTransactionNativeThunkState,
     cleanupSendFormThunk,
     signTransactionNativeThunk,
@@ -48,7 +48,8 @@ export type SignAndPushEvmCancelTransactionThunkState = AccountsRootState &
     PushSendFormTransactionThunkState &
     CleanupSendFormThunkState;
 
-type SignAndPushEvmCancelTransactionThunkDeps = PushSendFormTransactionThunkDeps;
+export type SignAndPushEvmCancelTransactionThunkDeps = PushSendFormTransactionThunkDeps &
+    SignTransactionNativeThunkDeps;
 
 /**
  * Signs and broadcasts a composed EVM cancel transaction (see

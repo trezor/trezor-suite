@@ -11,6 +11,7 @@ import { externalProvider } from '../../../providers/external';
 import { createUnimplementedStakingOperations } from '../../unimplementedStakingOperations';
 import { getCardanoProductPosition } from '../position';
 import { CARDANO_UNMANAGED_PRODUCT_INFO } from '../productInfo';
+import { getCardanoProductTransactions } from '../utils';
 import { getCardanoExternalNativeProductAmountBounds } from './amountBounds';
 import { createCardanoExternalNativeProductDescriptor } from './descriptor';
 
@@ -51,5 +52,12 @@ export const createCardanoExternalNativeProduct = ({
 
     const operations = createUnimplementedStakingOperations();
 
-    return { descriptor, fetchProductInfo, getPosition, getAmountBounds, ...operations };
+    return {
+        descriptor,
+        fetchProductInfo,
+        getPosition,
+        getTransactions: getCardanoProductTransactions,
+        getAmountBounds,
+        ...operations,
+    };
 };

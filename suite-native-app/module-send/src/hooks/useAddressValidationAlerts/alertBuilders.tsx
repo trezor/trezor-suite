@@ -1,9 +1,8 @@
 import { type AccountKey } from '@suite-common/wallet-types';
 import { Translation } from '@suite-native/intl';
 import { Link } from '@suite-native/link';
+import { TokenOfNetworkAlertBody } from '@suite-native/send';
 import { HELP_CENTER_EVM_ADDRESS_CHECKSUM } from '@trezor/urls';
-
-import { TokenOfNetworkAlertBody } from '../../components/TokenOfNetworkAlertContent';
 
 export const createChecksumAlert = (onPressPrimaryButton: () => void) => ({
     title: <Translation id="moduleSend.outputs.recipients.checksum.alert.title" />,

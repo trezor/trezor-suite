@@ -1,10 +1,11 @@
 import { useState } from 'react';
 
+import { selectIsDeviceLocked } from '@suite/device';
 import { Translation } from '@suite/intl';
-import { selectIsDeviceOrUiLocked } from '@suite/locks';
 import { closeModalAppThunk, gotoThunk } from '@suite/router';
 import { selectDeviceThunk } from '@suite-common/device';
 import { type AcquiredDevice, type TrezorDevice } from '@suite-common/suite-types';
+import { deviceNeedsAttention, getStatus } from '@suite-common/suite-utils';
 import { selectIsAnyNetworkEnabled, startAddWalletDiscoveryThunk } from '@suite-common/wallet-core';
 import { WalletType } from '@suite-common/wallet-types';
 import { Button, Card, Column, IconButton, Row, Text, Tooltip } from '@trezor/components';
@@ -28,11 +29,11 @@ export const AddWalletButton = ({ device, instances, onCancel }: AddWalletButton
         d => d.useEmptyPassphrase !== false && d.state,
     );
 
-    const isDeviceOrUiLocked = useSelector(selectIsDeviceOrUiLocked);
+    const isDeviceLocked = useSelector(selectIsDeviceLocked);
     const isAnyNetworkEnabled = useSelector(selectIsAnyNetworkEnabled);
     const isPassphraseProtectionEnabled = Boolean(device?.features?.passphrase_protection);
     const { dispatch } = useServices(injectDispatch);
-    const isLocked = !device || !device.connected || isDeviceOrUiLocked;
+    const isLocked = !device || !device.connected || isDeviceLocked;
     const isPassphraseAddDisabled = isLocked || !isAnyNetworkEnabled;
     const showNoNetworksTooltip = !isLocked && !isAnyNetworkEnabled;
     const [isPassphraseExpanded, setIsPassphraseExpanded] = useState(false);
@@ -59,6 +60,18 @@ export const AddWalletButton = ({ device, instances, onCancel }: AddWalletButton
     );
 
     if (!isPassphraseProtectionEnabled && emptyPassphraseWalletExists) {
+        return null;
+    }
+
+    const deviceStatus = getStatus(device);
+
+    // The banner above asks for another step (set up, update, use here…) before a wallet can be
+    // added. A PIN-locked device asks for the PIN on its own as soon as a wallet is added.
+    if (
+        device.connected &&
+        deviceNeedsAttention(deviceStatus) &&
+        deviceStatus !== 'device-pin-locked'
+    ) {
         return null;
     }
 

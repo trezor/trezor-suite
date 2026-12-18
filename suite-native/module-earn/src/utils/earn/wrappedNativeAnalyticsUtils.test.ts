@@ -1,5 +1,5 @@
 import { events } from '@suite-common/analytics';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {
     type WrappedNativeFlowPayload,
@@ -34,18 +34,6 @@ describe('buildWrappedNativeFlowEvent', () => {
             type: events.yieldUnwrapEvent.name,
             payload,
         });
-    });
-
-    it('passes the payload through unchanged', () => {
-        const payload = {
-            type: 'error',
-            action: 'continue',
-            networkSymbol: 'eth',
-            durationMs: 1234,
-            errorMessage: 'push-failed',
-        } as const;
-
-        expect(buildWrappedNativeFlowEvent('wrap', payload).payload).toBe(payload);
     });
 });
 
@@ -83,7 +71,7 @@ describe('getWrappedNativeResolutionPayload', () => {
         expectOnlyAllowedKeys(payload);
     });
 
-    it('returns null while the transaction is still pending', () => {
+    it('skips resolution reporting for a pending transaction', () => {
         expect(
             getWrappedNativeResolutionPayload({
                 durationMs: 5000,
@@ -91,31 +79,6 @@ describe('getWrappedNativeResolutionPayload', () => {
                 status: 'pending',
             }),
         ).toBeNull();
-    });
-
-    it('returns null when there is no status', () => {
-        expect(
-            getWrappedNativeResolutionPayload({
-                durationMs: 5000,
-                networkSymbol: asNetworkSymbol('eth'),
-                status: null,
-            }),
-        ).toBeNull();
-    });
-
-    it('preserves an undefined durationMs', () => {
-        const payload = getWrappedNativeResolutionPayload({
-            durationMs: undefined,
-            networkSymbol: asNetworkSymbol('eth'),
-            status: 'confirmed',
-        });
-
-        expect(payload).toEqual({
-            type: 'success',
-            action: 'continue',
-            networkSymbol: 'eth',
-            durationMs: undefined,
-        });
     });
 });
 

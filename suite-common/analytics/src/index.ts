@@ -3,6 +3,7 @@ import { type Analytics } from '@trezor/analytics-uploader';
 import { type AnalyticsSharedEvents } from './analyticsEvents';
 
 export { type AnalyticsSharedEvents } from './analyticsEvents';
+export { type AssetTableFrom } from './assetTableAttributes';
 export {
     type EarnDeviceStatus,
     deviceStatusAttribute,
@@ -14,11 +15,17 @@ export type {
     AttributeDef,
     EventDef,
     EventInstance,
+    EventStatus,
 } from './eventDefinition';
+export { EVENT_STATUSES } from './eventDefinition';
 export { ANALYTICS_ALLOWED_DOMAINS, validateAnalyticsEventName } from './eventNameValidation';
 export type { ValidateEventNameError } from './eventNameValidation';
 
 export * as events from './events';
+export {
+    type DeviceTutorialResult,
+    type DeviceTutorialSource,
+} from './events/deviceLaunchTutorialEvent';
 export { type DeviceOnboardingStepName } from './events/onboardingStepViewedEvent';
 export { promoDashboardBannerEvent } from './events/promoDashboardBannerEvent';
 export { type ReceiveEntryInteractionAction } from './events/receiveEntryInteractionEvent';
@@ -49,6 +56,7 @@ export { stakingUnstakeEvent, type StakingUnstakeStep } from './events/stakingUn
 export { stakingClaimEvent, type StakingClaimStep } from './events/stakingClaimEvent';
 
 export { appFormPercentButtonsEvent } from './events/appFormPercentButtonsEvent';
+export { tradingAmountLimitFillEvent } from './events/tradingAmountLimitFillEvent';
 export { assetsTimeframeChangeEvent } from './events/assetsTimeframeChangeEvent';
 export { assetsTransactionDetailEvent } from './events/assetsTransactionDetailEvent';
 export { assetsActionsEvent } from './events/assetsActionsEvent';

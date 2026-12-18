@@ -1,5 +1,7 @@
+import { FormattedCryptoAmount } from '@suite/amount';
 import { injectDesktopAnalytics } from '@suite/analytics';
 import { AssetSymbol } from '@suite/assets';
+import { useIsFeeRefetchDisabled } from '@suite/fees';
 import { Translation } from '@suite/intl';
 import { events } from '@suite-common/analytics';
 import { useFormatters } from '@suite-common/formatters';
@@ -15,8 +17,6 @@ import { getApyBreakdown } from '@suite-common/wallet-utils';
 import { Banner, Column, Text } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 
-import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
-import { useIsFeeRefetchDisabled } from '#src/components/wallet/Fees/CollapsibleFees/hooks/useIsFeeRefetchDisabled';
 import { useEarnDeviceStatus } from '#src/hooks/earn/useEarnDeviceStatus';
 import { useMessageSystemWrappedNative } from '#src/hooks/suite/useMessageSystemWrappedNative';
 import { useMessageSystemYield } from '#src/hooks/suite/useMessageSystemYield';
@@ -128,13 +128,8 @@ export const YieldDepositForm = () => {
             isBalance: true,
             withSymbol: false,
         });
-    // The wrap step blocks unless the balance exceeds the recommended reserve, the later steps
-    // only below the minimum one, so each quotes the threshold that blocks it.
-    const blockingReserve =
-        flow.currentStep === 'wrap' ? gasReserve.recommended : gasReserve.minimum;
-
     const insufficientFeeReserve = isNativeFeeInsufficient
-        ? { amount: formatReserve(blockingReserve), networkSymbol: account.symbol }
+        ? { amount: formatReserve(gasReserve.recommended), networkSymbol: account.symbol }
         : undefined;
 
     const feeReserveTopUpRecommendation =
@@ -183,10 +178,6 @@ export const YieldDepositForm = () => {
     const renderApproveWarning = () => {
         if (approvalPendingTransaction) {
             return undefined;
-        }
-
-        if (insufficientFeeReserve) {
-            return <YieldActionStepWarning insufficientFeeReserve={insufficientFeeReserve} />;
         }
 
         if (shouldCheckApproveAmount && isAmountTooHigh) {
@@ -485,7 +476,6 @@ export const YieldDepositForm = () => {
                                             isDisabled ||
                                             isAmountEmpty ||
                                             isAmountInvalidDecimals ||
-                                            isNativeFeeInsufficient ||
                                             isSubmittingApprove ||
                                             !!approvalPendingTransaction
                                         }
@@ -533,7 +523,6 @@ export const YieldDepositForm = () => {
                                                 <YieldActionStepWarning
                                                     isInsufficientFunds={isAmountTooHigh}
                                                     isApprovalInsufficient={isApprovalInsufficient}
-                                                    insufficientFeeReserve={insufficientFeeReserve}
                                                     feeReserveTopUpRecommendation={
                                                         feeReserveTopUpRecommendation
                                                     }
@@ -547,7 +536,6 @@ export const YieldDepositForm = () => {
                                             isDisabled ||
                                             hasBlockingAmountIssue ||
                                             isApprovalInsufficient ||
-                                            isNativeFeeInsufficient ||
                                             isSubmittingAction ||
                                             !!depositPendingTransaction
                                         }

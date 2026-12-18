@@ -1,3 +1,11 @@
+import {
+    BaseCurrencyValue,
+    validateCryptoLimits,
+    validateDecimals,
+    validateFiatLimits,
+    validateMin,
+    validateReserveOrBalance,
+} from '@suite/amount';
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { AssetSymbol } from '@suite/assets';
 import { Translation, useTranslation } from '@suite/intl';
@@ -10,18 +18,10 @@ import { useServices } from '@trezor/dependency-injection';
 import { InputWithOptions } from '@trezor/product-components';
 import { BigNumber } from '@trezor/utils';
 
-import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
 import { useStakeFormContext } from '#src/hooks/earn/useStakeForm';
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { CRYPTO_INPUT, FIAT_INPUT } from '#src/types/earn/earnFormFields';
 import { validateStakingMax } from '#src/utils/suite/staking';
-import {
-    validateCryptoLimits,
-    validateDecimals,
-    validateFiatLimits,
-    validateMin,
-    validateReserveOrBalance,
-} from '#src/utils/suite/validation';
 import { type FormPercentButtonValue } from '#src/views/wallet/trading/common/TradingForm/tradingFormInputsUtils';
 
 export const StakeInputs = () => {

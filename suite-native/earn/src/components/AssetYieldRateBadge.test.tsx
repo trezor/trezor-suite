@@ -7,10 +7,10 @@ import { mockStakingState } from '@suite-common/earn-staking/mocks';
 import { stakingProviderIdSchema } from '@suite-common/earn-staking-common';
 import { mockStakingProductDescriptor } from '@suite-common/earn-staking-common/mocks';
 import { messageSystemInitialState } from '@suite-common/message-system';
-import { type NetworkSymbol, asNetworkSymbol } from '@suite-common/wallet-config';
 import { mockYieldVault } from '@suite-common/wallet-core/mocks';
 import { renderWithStoreProvider, screen } from '@suite-native/test-utils-store';
 import { getWrappedNativeToken } from '@trezor/network-ethereum/constants';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
 import { AssetYieldRateBadge } from './AssetYieldRateBadge';
 import { useMessageSystemYield } from '../hooks/useMessageSystemYield';

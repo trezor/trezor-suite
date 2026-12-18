@@ -1,10 +1,12 @@
 import { createElement } from 'react';
+import { Keyboard } from 'react-native';
 
 import { combineReducers } from '@reduxjs/toolkit';
 
 import { messageSystemInitialState } from '@suite-common/message-system';
 import { mockNetworksServices } from '@suite-common/networks/mocks';
 import { toTokenAddress } from '@suite-common/tokens';
+import { yieldActions } from '@suite-common/wallet-core';
 import { mockResolvedYieldFlowData, mockYieldSessionState } from '@suite-common/wallet-core/mocks';
 import { type NativeAnalyticsDep } from '@suite-native/analytics';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
@@ -28,7 +30,7 @@ import { useYieldWithdrawFees } from '../useYieldWithdrawFees';
 
 const mockNavigate = jest.fn();
 const mockReplace = jest.fn();
-let mockRouteParams: YieldFlowParams & { withdrawFlowType?: 'withdraw' | 'redeem' };
+let mockRouteParams: YieldFlowParams;
 
 jest.mock('@react-navigation/native', () => ({
     ...jest.requireActual('@react-navigation/native'),
@@ -65,11 +67,16 @@ const useYieldWithdrawFeesMock = jest.mocked(useYieldWithdrawFees);
 const useYieldPendingSheetMock = jest.mocked(useYieldPendingSheet);
 
 const yieldFlowData = mockResolvedYieldFlowData();
+const switchToShares = yieldActions.setWithdrawOperation({
+    flowType: 'withdraw',
+    flowKey: yieldFlowData.flowKey,
+    operation: 'redeem',
+});
 const tokenContract = toTokenAddress('0xtoken');
 
 // Omit thunk internals from the fee mock.
 const withdrawFees = {
-    fee: undefined,
+    feeInBaseUnits: null,
     formDraft: null,
     formDraftKey: '',
     hasFeeEstimationError: false,
@@ -106,46 +113,56 @@ const renderWithdrawController = () => {
         },
     });
 
+    const dispatch = jest.spyOn(store, 'dispatch');
+
     return renderHookWithStoreProvider(useYieldWithdrawController, {
         services: { ...services, store },
-    }).then(view => ({ ...view, services }));
+    }).then(view => ({ ...view, services, dispatch }));
 };
 
 describe('useYieldWithdrawController', () => {
-    it.each(['withdraw', 'redeem'] as const)(
-        'reports the classified compose failure for %s',
-        async operation => {
-            mockRouteParams.withdrawFlowType = operation;
-            const { services } = await renderWithdrawController();
+    it('reports the classified compose failure with the active operation', async () => {
+        useYieldFlowScreenBaseMock.mockReturnValue(
+            mockYieldFlowScreenBaseResult({
+                session: mockYieldSessionState({ step: 'action', withdrawOperation: 'redeem' }),
+                yieldFlowData,
+            }),
+        );
+        const { services } = await renderWithdrawController();
 
-            await act(() =>
-                useYieldWithdrawFeesMock.mock.calls
-                    .at(-1)?.[0]
-                    .onComposeError?.('missing-vault-address'),
-            );
+        await act(() =>
+            useYieldWithdrawFeesMock.mock.calls
+                .at(-1)?.[0]
+                .onComposeError?.('missing-vault-address'),
+        );
 
-            expect(services.analytics.report).toHaveBeenCalledWith({
-                type: 'yield/withdraw',
-                payload: {
-                    type: 'error',
-                    action: 'continue',
-                    operation,
-                    networkSymbol: yieldFlowData.account.symbol,
-                    vaultId: yieldFlowData.vault.id,
-                    errorMessage: 'missing-vault-address',
-                },
-            });
-        },
-    );
+        expect(services.analytics.report).toHaveBeenCalledWith({
+            type: 'yield/withdraw',
+            payload: {
+                type: 'error',
+                action: 'continue',
+                operation: 'redeem',
+                networkSymbol: yieldFlowData.account.symbol,
+                vaultId: yieldFlowData.vault.id,
+                errorMessage: 'missing-vault-address',
+            },
+        });
+    });
 
     beforeEach(() => {
         jest.clearAllMocks();
+        mockNavigate.mockReset();
+        jest.spyOn(Keyboard, 'dismiss').mockImplementation(() => undefined);
         mockRouteParams = { accountKey: yieldFlowData.account.key, tokenContract };
         useYieldFlowScreenBaseMock.mockReturnValue(
             mockYieldFlowScreenBaseResult({ session: null, yieldFlowData }),
         );
         useYieldWithdrawFeesMock.mockReturnValue(withdrawFees);
         useYieldPendingSheetMock.mockReturnValue(pendingSheet);
+    });
+
+    afterEach(() => {
+        jest.restoreAllMocks();
     });
 
     it('blocks the continue handler when the selected fee is unavailable', async () => {
@@ -164,30 +181,58 @@ describe('useYieldWithdrawController', () => {
         if (result.current.status !== 'ready') throw new Error('not ready');
         expect(result.current.footer.isDisabled).toBe(true);
         await act(() => result.current.status === 'ready' && result.current.footer.onContinue());
+        expect(Keyboard.dismiss).not.toHaveBeenCalled();
         expect(mockNavigate).not.toHaveBeenCalled();
     });
 
-    it('continues when the shared fee state is ready for the current amount', async () => {
-        useYieldWithdrawFeesMock.mockReturnValue({
-            ...withdrawFees,
-            formDraft: { selectedFee: 'normal' } as NonNullable<typeof withdrawFees.formDraft>,
-            isWithdrawFeeReady: true,
-            preparedAction: { amount: '1', unsignedTransaction: '{}' },
-        });
-        const { result } = await renderWithdrawController();
-        if (result.current.status !== 'ready') throw new Error('not ready');
-        await act(
-            () =>
-                result.current.status === 'ready' && result.current.amountForm.onAmountChange('1'),
-        );
-        if (result.current.status !== 'ready') throw new Error('not ready');
-        expect(result.current.footer.isDisabled).toBe(false);
-        await act(() => result.current.status === 'ready' && result.current.footer.onContinue());
-        expect(mockNavigate).toHaveBeenCalledWith(
-            YieldStackRoutes.YieldWithdrawReview,
-            expect.anything(),
-        );
-    });
+    it.each(['withdraw', 'redeem'] as const)(
+        'dismisses the keyboard before opening the %s review',
+        async operation => {
+            const events: string[] = [];
+            jest.mocked(Keyboard.dismiss).mockImplementation(() => {
+                events.push('dismiss');
+            });
+            mockNavigate.mockImplementationOnce(() => events.push('navigate'));
+            useYieldWithdrawFeesMock.mockReturnValue({
+                ...withdrawFees,
+                formDraft: { selectedFee: 'normal' } as NonNullable<typeof withdrawFees.formDraft>,
+                isWithdrawFeeReady: true,
+                preparedAction: { amount: '1', unsignedTransaction: '{}' },
+            });
+            useYieldFlowScreenBaseMock.mockReturnValue(
+                mockYieldFlowScreenBaseResult({
+                    session: mockYieldSessionState({
+                        step: 'action',
+                        withdrawOperation: operation,
+                    }),
+                    yieldFlowData,
+                }),
+            );
+            const { result, dispatch } = await renderWithdrawController();
+            if (result.current.status !== 'ready') throw new Error('not ready');
+            await act(
+                () =>
+                    result.current.status === 'ready' &&
+                    result.current.amountForm.onAmountChange('1'),
+            );
+            if (result.current.status !== 'ready') throw new Error('not ready');
+            expect(result.current.footer.isDisabled).toBe(false);
+            await act(
+                () => result.current.status === 'ready' && result.current.footer.onContinue(),
+            );
+            expect(dispatch).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    type: yieldActions.storeActionReviewData.type,
+                    payload: expect.objectContaining({ flowType: 'withdraw', operation }),
+                }),
+            );
+            expect(mockNavigate).toHaveBeenCalledWith(
+                YieldStackRoutes.YieldWithdrawReview,
+                mockRouteParams,
+            );
+            expect(events).toEqual(['dismiss', 'navigate']);
+        },
+    );
 
     it('shows only retry while the retained fee draft cannot be prepared', async () => {
         useYieldWithdrawFeesMock.mockReturnValue({
@@ -243,26 +288,14 @@ describe('useYieldWithdrawController', () => {
         }
     });
 
-    it('starts in the flow type carried by the route', async () => {
-        mockRouteParams = { ...mockRouteParams, withdrawFlowType: 'redeem' };
-
-        const { result } = await renderWithdrawController();
-
-        expect(result.current.status).toBe('ready');
-        if (result.current.status !== 'ready') return;
-        expect(result.current.amountForm.isSharesInput).toBe(true);
-    });
-
     it('switches the input unit and reports the toggle', async () => {
-        const { result, services } = await renderWithdrawController();
+        const { result, services, dispatch } = await renderWithdrawController();
 
         const initial = result.current;
         if (initial.status !== 'ready') throw new Error('not ready');
         await act(() => initial.amountForm.onInputSwitch('secondary'));
 
-        const controller = result.current;
-        if (controller.status !== 'ready') throw new Error('not ready');
-        expect(controller.amountForm.isSharesInput).toBe(true);
+        expect(dispatch).toHaveBeenCalledWith(switchToShares);
         expect(services.analytics.report).toHaveBeenCalledWith({
             type: 'yield/interaction',
             payload: {
@@ -275,7 +308,7 @@ describe('useYieldWithdrawController', () => {
     });
 
     it('fills both amounts and switches to redeem on the max toggle from the asset view', async () => {
-        const { result, services } = await renderWithdrawController();
+        const { result, services, dispatch } = await renderWithdrawController();
 
         const initial = result.current;
         if (initial.status !== 'ready') throw new Error('not ready');
@@ -284,7 +317,7 @@ describe('useYieldWithdrawController', () => {
         const controller = result.current;
         if (controller.status !== 'ready') throw new Error('not ready');
         expect(controller.amountForm.isMaxSelected).toBe(true);
-        expect(controller.amountForm.isSharesInput).toBe(true);
+        expect(dispatch).toHaveBeenCalledWith(switchToShares);
         expect(controller.amountForm.assetAmount).toBe('10');
         expect(controller.amountForm.sharesAmount).toBe('4');
         expect(controller.warning.isMaxWithdrawInfoVisible).toBe(true);
@@ -318,21 +351,45 @@ describe('useYieldWithdrawController', () => {
         expect(controller.warning.isMaxWithdrawInfoVisible).toBe(false);
     });
 
-    it('replaces the screen with the unwrap step carrying the active flow type', async () => {
+    it('resumes a pending Max withdrawal and opens Unwrap after confirmation', async () => {
+        const pendingTransaction = { type: 'redeem', txid: '0xredeem', amount: '8' } as const;
         useYieldFlowScreenBaseMock.mockReturnValue(
             mockYieldFlowScreenBaseResult({
-                session: mockYieldSessionState({ step: 'unwrap' }),
+                session: mockYieldSessionState({
+                    step: 'action',
+                    withdrawOperation: 'redeem',
+                    action: { pendingTransaction },
+                }),
                 yieldFlowData,
             }),
         );
-        mockRouteParams = { ...mockRouteParams, withdrawFlowType: 'redeem' };
-
-        await renderWithdrawController();
-
-        expect(mockReplace).toHaveBeenCalledWith(YieldStackRoutes.YieldWithdrawUnwrap, {
-            ...mockRouteParams,
-            withdrawFlowType: 'redeem',
+        useYieldPendingSheetMock.mockReturnValue({
+            ...pendingSheet,
+            displayedPendingTransaction: pendingTransaction,
+            isSheetPresented: true,
         });
+
+        const { result, rerender } = await renderWithdrawController();
+
+        if (result.current.status !== 'ready') throw new Error('not ready');
+        expect(result.current.pendingModal?.pendingTransaction).toEqual(pendingTransaction);
+        expect(result.current.amountForm.isSharesInput).toBe(true);
+        expect(result.current.isInteractionBlocked).toBe(true);
+        expect(mockReplace).not.toHaveBeenCalled();
+
+        useYieldFlowScreenBaseMock.mockReturnValue(
+            mockYieldFlowScreenBaseResult({
+                session: mockYieldSessionState({ step: 'unwrap', withdrawOperation: 'redeem' }),
+                yieldFlowData,
+            }),
+        );
+        useYieldPendingSheetMock.mockReturnValue(pendingSheet);
+        await rerender({});
+
+        expect(mockReplace).toHaveBeenCalledWith(
+            YieldStackRoutes.YieldWithdrawUnwrap,
+            mockRouteParams,
+        );
     });
 
     it('replaces the screen with the completion once the session finishes', async () => {
@@ -345,10 +402,10 @@ describe('useYieldWithdrawController', () => {
 
         await renderWithdrawController();
 
-        expect(mockReplace).toHaveBeenCalledWith(YieldStackRoutes.YieldWithdrawComplete, {
-            ...mockRouteParams,
-            withdrawFlowType: 'withdraw',
-        });
+        expect(mockReplace).toHaveBeenCalledWith(
+            YieldStackRoutes.YieldWithdrawComplete,
+            mockRouteParams,
+        );
     });
 
     it('defers the step navigation while the pending sheet is dismissing', async () => {

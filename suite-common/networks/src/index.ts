@@ -43,7 +43,6 @@ export {
     type GetAccountSyncIntervalDep,
     type GetAccountSyncIntervalDeps,
 } from './createGetAccountSyncInterval';
-export { getLegacyNetworkConfigs, type LegacyNetworkConfigs } from './legacyNetworkConfig';
 // Temporary compatibility exports for wallet-config; consumers have not migrated yet.
 export {
     TREZOR_CONNECT_BACKENDS,
@@ -65,17 +64,11 @@ export {
 } from './createGetNetworkConfig';
 export {
     createNetworkModuleRepository,
-    injectNetworkModuleRepository,
     type NetworkModuleRepository,
     type NetworkModuleRepositoryDep,
     type NetworkModuleRepositoryDeps,
 } from './NetworkModuleRepository';
-export {
-    asNetworkSymbol,
-    type NetworkSymbol,
-    type NetworkModules,
-    type StaticNetworkModulesDep,
-} from './NetworkModules';
+export { type NetworkModules, type StaticNetworkModulesDep } from './NetworkModules';
 
 export {
     createAddressValidator,
@@ -97,7 +90,6 @@ export {
 
 export type { NetworksServices, NetworksDep } from './NetworksServices';
 
-export type { Network, Networks } from './Network';
 export {
     createNetworkIcon,
     injectNetworkIcon,
@@ -124,3 +116,10 @@ export {
     type IsWrappedNativeTokenDeps,
     type IsWrappedNativeTokenDep,
 } from './createIsWrappedNativeToken';
+
+export {
+    createSignTransaction,
+    type SignTransaction,
+    type SignTransactionDeps,
+    type SignTransactionDep,
+} from './createSignTransaction';

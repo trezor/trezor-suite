@@ -1,7 +1,7 @@
 import { type ReactNode } from 'react';
 
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { Translation } from '@suite-native/intl';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { TransactionCompleteAmountValue } from './TransactionCompleteAmountValue';
 import { type EarnCompleteSummaryRow } from '../earn/EarnCompleteScreenContent';

@@ -3,11 +3,11 @@ import { type UnknownAction } from '@reduxjs/toolkit';
 import { deviceActions } from '@suite-common/device';
 import { persistentDeviceDataActions } from '@suite-common/persistent-device-data';
 import { mockStoredAuthenticateDeviceResult } from '@suite-common/suite-types/mocks';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { accountsActions, changeCoinVisibilityThunk } from '@suite-common/wallet-core';
 import { type DiscoveryTrigger } from '@suite-common/wallet-types';
 import { createAndBackupWalletThunk, recoverWalletThunk } from '@suite-native/device';
 import { DEVICE } from '@trezor/connect';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { getDiscoveryTrigger } from './getDiscoveryTrigger';
 

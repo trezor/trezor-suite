@@ -12,7 +12,7 @@ describe('shouldFetchCountryCode', () => {
     });
 
     it('returns true for staking route', () => {
-        expect(shouldFetchCountryCode('wallet-staking')).toBe(true);
+        expect(shouldFetchCountryCode('earn-staking-position')).toBe(true);
     });
 
     it('returns false for unrelated route', () => {

@@ -154,14 +154,6 @@ const getAndroidFaqItems = (coinLabel: string) => [
         ),
     },
     {
-        title: <Translation id="moduleSettings.faq.usbEnabled.6.question" />,
-        content: (
-            <AccordionItemText>
-                <Translation id="moduleSettings.faq.usbEnabled.6.answer" />
-            </AccordionItemText>
-        ),
-    },
-    {
         title: <Translation id="moduleSettings.faq.usbEnabled.7.question" />,
         content: (
             <AccordionItemText>
@@ -269,14 +261,6 @@ const getIosFaqItems = (coinLabel: string) => [
         content: (
             <AccordionItemText>
                 <Translation id="moduleSettings.faq.bluetoothEnabled.ios.5.answer" />
-            </AccordionItemText>
-        ),
-    },
-    {
-        title: <Translation id="moduleSettings.faq.bluetoothEnabled.ios.6.question" />,
-        content: (
-            <AccordionItemText>
-                <Translation id="moduleSettings.faq.bluetoothEnabled.ios.6.answer" />
             </AccordionItemText>
         ),
     },

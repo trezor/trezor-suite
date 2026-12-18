@@ -9,7 +9,11 @@ import { renderWithTradingProvider } from '../../../test-utils/tradingTestUtils'
 describe('ExchangeSlippagePicker', () => {
     const renderExchangeSlippagePicker = (quote: ExchangeTrade | undefined) =>
         renderWithTradingProvider(
-            <ExchangeSlippagePicker quote={quote} onSlippageConfirmed={jest.fn()} />,
+            <ExchangeSlippagePicker
+                quote={quote}
+                onSlippageConfirmed={jest.fn()}
+                isLoading={false}
+            />,
             {
                 tradeType: 'exchange',
                 overrides: {

@@ -3,13 +3,12 @@ import { useSelector } from 'react-redux';
 import { type RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 
 import {
-    type HomeAssetTableState,
+    type AssetTableState,
     selectWalletAssetKey,
     selectWalletAssetSignVerifyAccounts,
 } from '@suite-common/assets';
-import { getNetwork } from '@suite-common/wallet-config';
 import { type AccountKey } from '@suite-common/wallet-types';
-import { BottomSheetModal, type BottomSheetModalRef, Card, VStack } from '@suite-native/atoms';
+import { type BottomSheetModalRef } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import {
     type AssetsStackParamList,
@@ -19,7 +18,7 @@ import {
     type StackToStackCompositeNavigationProps,
 } from '@suite-native/navigation';
 
-import { AssetDetailAccountListItem } from './AssetDetailAccountListItem';
+import { AssetDetailAccountsBottomSheet } from './AssetDetailAccountsBottomSheet';
 
 type NavigationProps = StackToStackCompositeNavigationProps<
     AssetsStackParamList,
@@ -38,10 +37,10 @@ export const AssetDetailSignVerifyBottomSheet = ({
 }: AssetDetailSignVerifyBottomSheetProps) => {
     const { networkSymbol, tokenContract } =
         useRoute<RouteProp<AssetsStackParamList, AssetsStackRoutes.AssetDetail>>().params;
-    const assetKey = useSelector((state: HomeAssetTableState) =>
+    const assetKey = useSelector((state: AssetTableState) =>
         selectWalletAssetKey(state, networkSymbol, tokenContract),
     );
-    const signVerifyAccounts = useSelector((state: HomeAssetTableState) =>
+    const signVerifyAccounts = useSelector((state: AssetTableState) =>
         selectWalletAssetSignVerifyAccounts(state, assetKey),
     );
     const navigation = useNavigation<NavigationProps>();
@@ -52,26 +51,14 @@ export const AssetDetailSignVerifyBottomSheet = ({
     };
 
     return (
-        <BottomSheetModal
+        <AssetDetailAccountsBottomSheet
             ref={ref}
             title={
                 <Translation id="moduleAccountManagement.accountSettingsScreen.signAndVerifyButton" />
             }
-            subtitle={getNetwork(networkSymbol).name}
-            isCloseDisplayed
-        >
-            <VStack marginTop="sp16">
-                <Card noPadding>
-                    {signVerifyAccounts.map(account => (
-                        <AssetDetailAccountListItem
-                            key={account.key}
-                            accountKey={account.key}
-                            contractAddress={undefined}
-                            onAccountPress={handleAccountPress}
-                        />
-                    ))}
-                </Card>
-            </VStack>
-        </BottomSheetModal>
+            accountKeys={signVerifyAccounts.map(account => account.key)}
+            contractAddress={undefined}
+            onAccountPress={handleAccountPress}
+        />
     );
 };

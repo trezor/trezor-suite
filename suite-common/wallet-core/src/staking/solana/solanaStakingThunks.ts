@@ -1,18 +1,26 @@
-import { type NetworkSymbol, getNetwork } from '@suite-common/wallet-config';
+import { getNetwork } from '@suite-common/wallet-config';
 import {
     type Account,
     type AccountKey,
-    type PrecomposedLevels,
-    type PrecomposedTransactionFinal,
     type StakeFormState,
     type StakeType,
 } from '@suite-common/wallet-types';
 import { formatNetworkAmount } from '@suite-common/wallet-utils';
-import TrezorConnect from '@trezor/connect';
+import { TrezorBlockchain } from '@trezor/blockchain-core';
 import { asCoinSymbol } from '@trezor/connect-common';
 import { getSuiteVersion } from '@trezor/env-utils';
+import {
+    type PrecomposedLevels,
+    type PrecomposedTransactionFinal,
+    type SignTransactionError,
+} from '@trezor/network-module-suite-common-types';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import solana from '@trezor/network-solana/runtime';
-import type { Fee, PrepareStakeSolTxResponse } from '@trezor/network-solana/types';
+import type {
+    Fee,
+    PrepareStakeSolTxErrorCode,
+    PrepareStakeSolTxResponse,
+} from '@trezor/network-solana/types';
 import type { SolanaNetworkSymbol } from '@trezor/network-solana-types';
 import { createThunk } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
@@ -30,11 +38,10 @@ import {
 } from '../../blockchain/blockchainReducer';
 import { selectConvertedNetworkFeeInfo } from '../../fees/feesReducer';
 import { type FeesRootState } from '../../fees/feesSelectors';
-import { type SignTransactionError } from '../../send/sendFormTypes';
 import { STAKE_MODULE_PREFIX } from '../stakingActions';
 import {
     composeSolanaStakingTransaction,
-    hasStakedBalanceChangedError,
+    hasSolanaStakingBalanceChangedError,
     prepareSolanaStakeTxData,
 } from './solanaStakingFormUtils';
 import { isSupportedSolStakingNetworkSymbol } from './solanaStakingUtils';
@@ -86,7 +93,7 @@ const resolveSolanaBlockchainUrl = async (
     const connectedUrl = selectBlockchainUrlBySymbol(state, symbol);
     if (connectedUrl) return connectedUrl;
 
-    const info = await TrezorConnect.blockchainGetInfo({ coin: asCoinSymbol(symbol) });
+    const info = await TrezorBlockchain.getInfo({ coin: asCoinSymbol(symbol) });
 
     return info.success ? info.payload.url : undefined;
 };
@@ -171,8 +178,8 @@ export const composeSolanaStakingTransactionFeeLevelsThunk = createThunk<
             source,
         });
 
-        if (hasStakedBalanceChangedError(composedLevels)) {
-            dispatch(fetchAndUpdateAccountThunk({ accountKey: account.key }));
+        if (hasSolanaStakingBalanceChangedError(composedLevels)) {
+            await dispatch(fetchAndUpdateAccountThunk({ accountKey, forceFullRefresh: true }));
         }
 
         return composedLevels;
@@ -185,7 +192,11 @@ export type PreparedSolanaStakingSignContext = {
     formState: StakeFormState;
 };
 
-type PrepareSignFailure = { ok: false; error: SignTransactionError };
+type PrepareSignFailure = {
+    ok: false;
+    error: SignTransactionError;
+    preparationErrorCode?: Exclude<PrepareStakeSolTxErrorCode, 'UNKNOWN'>;
+};
 
 const signPrepareFailed = (message?: string): PrepareSignFailure => {
     console.error(`prepareSolanaStakingSignContext: ${message}`);
@@ -252,6 +263,14 @@ export const prepareSolanaStakingSignContext = async (
     });
 
     if (!txData?.success) {
+        if (txData && txData.errorCode !== 'UNKNOWN') {
+            return {
+                ok: false,
+                error: { error: 'sign-transaction-failed', message: txData.errorMessage },
+                preparationErrorCode: txData.errorCode,
+            };
+        }
+
         return signPrepareFailed(txData?.errorMessage);
     }
 

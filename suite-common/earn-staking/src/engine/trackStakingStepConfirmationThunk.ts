@@ -21,7 +21,11 @@ import type { StakingRootState } from '../state/stakingReducer';
 import type { StakingSessionKey } from '../state/stakingSessionKey';
 import { selectAwaitingStakingStep } from '../state/stakingSessionSelectors';
 import { getStakingStepTransactions } from '../state/stakingSessionStep';
-import { syncStakingPositionsThunk } from '../state/stakingThunks';
+import {
+    type SyncStakingPositionsThunkDeps,
+    type SyncStakingPositionsThunkState,
+    syncStakingPositionsThunk,
+} from '../state/stakingThunks';
 
 export const STAKING_CONFIRMATION_TRACKING_TIMEOUT_MS = 15 * 60 * 1000;
 
@@ -32,9 +36,11 @@ type TrackStakingStepConfirmationParams = {
 
 export type TrackStakingStepConfirmationThunkState = StakingRootState &
     FeesRootState &
-    FetchAndUpdateAccountThunkState;
+    FetchAndUpdateAccountThunkState &
+    SyncStakingPositionsThunkState;
 
-export type TrackStakingStepConfirmationThunkDeps = FetchAndUpdateAccountThunkDeps;
+export type TrackStakingStepConfirmationThunkDeps = FetchAndUpdateAccountThunkDeps &
+    SyncStakingPositionsThunkDeps;
 
 export const trackStakingStepConfirmationThunk = createThunk<
     void,

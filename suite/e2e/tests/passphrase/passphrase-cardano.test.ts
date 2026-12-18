@@ -1,6 +1,6 @@
 import { messages } from '@suite/intl';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { TestStream } from '@trezor/e2e-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { replaceTemplatesInTranslation } from '../../support/common';
 import { expect, test } from '../../support/fixtures';

@@ -1,12 +1,11 @@
-import { openDeferredModal } from '@suite/modal';
 import { type AnalyticsDep, events } from '@suite-common/analytics';
-import { type StablecoinYieldTxSimulationParams } from '@suite-common/earn-stablecoin';
+import { selectSelectedDevice } from '@suite-common/device';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import { getNetworkDisplaySymbol } from '@suite-common/wallet-config';
 import {
     type ComposeYieldUnwrapTransactionThunkState,
     type YieldFlowDisplayToken,
-    type YieldWithdrawFlowType,
+    type YieldWithdrawOperation,
     composeYieldUnwrapTransactionThunk,
     transactionsActions,
 } from '@suite-common/wallet-core';
@@ -14,11 +13,15 @@ import { type Account } from '@suite-common/wallet-types';
 import { createThunk } from '@trezor/redux-utils';
 
 import {
-    type SendYieldTransactionDeps,
-    type SendYieldTransactionState,
+    type SendEarnTransactionDeps,
+    type SendEarnTransactionState,
+    isEarnBroadcastError,
+    openEarnTransactionSimulationThunk,
+    sendEarnTransaction,
+} from './earnTransaction';
+import {
+    getYieldDeviceErrorMessage,
     getYieldSubmitErrorAnalyticsMessage,
-    isYieldPushError,
-    sendYieldTransaction,
 } from './stablecoin-yield/signingHelpers';
 
 const UNWRAP_NATIVE_TOKEN_PREFIX = '@wallet/unwrap-native-token';
@@ -28,26 +31,26 @@ type UnwrapNativeTokenPayload = {
     token: YieldFlowDisplayToken & { contractAddress: string };
     unwrapAmount: string;
     yieldFlow?: {
-        flowKey: string;
-        flowType: YieldWithdrawFlowType;
+        operation: YieldWithdrawOperation;
         vaultId?: string;
     };
 };
 
 type SubmitUnwrapNativeTokenThunkState = ComposeYieldUnwrapTransactionThunkState &
-    SendYieldTransactionState;
+    SendEarnTransactionState;
 
-type SubmitUnwrapNativeTokenThunkDeps = SendYieldTransactionDeps & {
+type SubmitUnwrapNativeTokenThunkDeps = SendEarnTransactionDeps & {
     services: AnalyticsDep;
 };
 
 export const submitUnwrapNativeTokenThunk = createThunk<
-    { txid: string; fee: string } | undefined,
+    { txid: string; fee: string; nonce: number } | undefined,
     UnwrapNativeTokenPayload,
     { state: SubmitUnwrapNativeTokenThunkState; extra: SubmitUnwrapNativeTokenThunkDeps }
 >(
     `${UNWRAP_NATIVE_TOKEN_PREFIX}/submit`,
     async ({ account, token, unwrapAmount, yieldFlow }, { dispatch, getState, extra }) => {
+        const device = selectSelectedDevice(getState());
         // An in-flow unwrap belongs to the withdraw funnel, so its failures are reported there
         // rather than as a standalone yield/unwrap. Only the broadcast unwrap transaction is
         // resolved by `useYieldPendingTransactionTracking`, so these pre-broadcast failures are the
@@ -60,7 +63,7 @@ export const submitUnwrapNativeTokenThunk = createThunk<
                     payload: {
                         type: 'error',
                         action: 'continue',
-                        operation: yieldFlow.flowType,
+                        operation: yieldFlow.operation,
                         networkSymbol: account.symbol,
                         vaultId: yieldFlow.vaultId,
                         errorMessage: `unwrap-${errorMessage}`,
@@ -99,14 +102,14 @@ export const submitUnwrapNativeTokenThunk = createThunk<
             }
 
             const userAcceptedTxSimulation = await dispatch(
-                openDeferredModal({
-                    type: 'earn-yield-tx-simulation',
-                    data: {
+                openEarnTransactionSimulationThunk(
+                    {
                         flow: 'unwrap',
                         unsignedTx: result.unsignedTransaction,
                         account,
-                    } satisfies StablecoinYieldTxSimulationParams,
-                }),
+                    },
+                    device,
+                ),
             );
 
             if (userAcceptedTxSimulation === undefined) {
@@ -128,20 +131,17 @@ export const submitUnwrapNativeTokenThunk = createThunk<
                 return undefined;
             }
 
-            const sendResult = await sendYieldTransaction({
+            const sendResult = await sendEarnTransaction({
                 account,
                 amount: unwrapAmount,
                 token,
                 unsignedTransaction: result.unsignedTransaction,
-                flowKey: yieldFlow?.flowKey ?? 'standalone-unwrap-native',
-                flowType: yieldFlow?.flowType ?? 'withdraw',
+                device,
+                txType: 'yield',
+                simulation: userAcceptedTxSimulation,
                 dispatch,
                 getState,
-                selectedFee: userAcceptedTxSimulation.selectedFee,
-                selectedFeeLevel: userAcceptedTxSimulation.selectedFeeLevel,
             });
-
-            userAcceptedTxSimulation.resolve();
 
             if (sendResult.status === 'cancelled') {
                 extra.services.analytics.report({
@@ -201,9 +201,10 @@ export const submitUnwrapNativeTokenThunk = createThunk<
                 }),
             );
 
-            return { txid: sendResult.txid, fee: sendResult.fee };
+            return { txid: sendResult.txid, fee: sendResult.fee, nonce: sendResult.nonce };
         } catch (error) {
-            if (isYieldPushError(error)) {
+            const isBroadcastError = isEarnBroadcastError(error);
+            if (isBroadcastError) {
                 dispatch(
                     transactionsActions.transactionBroadcastStatus({
                         account,
@@ -216,8 +217,10 @@ export const submitUnwrapNativeTokenThunk = createThunk<
             reportError(getYieldSubmitErrorAnalyticsMessage(error));
             dispatch(
                 notificationsActions.addToast({
-                    type: 'sign-tx-error',
-                    error: error instanceof Error ? error.message : String(error),
+                    type: isBroadcastError ? 'broadcast-tx-error' : 'sign-tx-error',
+                    error:
+                        getYieldDeviceErrorMessage(error) ??
+                        (error instanceof Error ? error.message : String(error)),
                 }),
             );
 

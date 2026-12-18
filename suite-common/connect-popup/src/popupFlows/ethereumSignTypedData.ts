@@ -1,13 +1,29 @@
 import { isEvmTxSimulationSupported } from '@suite-common/tx-simulation';
-import { asNetworkSymbol, getNetworkByEvmChainId } from '@suite-common/wallet-config';
+import { getNetworkByEvmChainId } from '@suite-common/wallet-config';
 import TrezorConnect, {
     type EthereumSignTypedData as EthereumSignTypedDataParams,
     type EthereumSignTypedDataTypes,
 } from '@trezor/connect';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { AbstractSignTransactionFlow } from './AbstractSignTransactionFlow';
+import {
+    describeCall,
+    getCoinPermissions,
+    getEthereumCoinInfo,
+    getNetworkLabel,
+} from '../methodInfo';
 
 export class EthereumSignTypedData extends AbstractSignTransactionFlow<'ethereumSignTypedData'> {
+    protected getMethodInfo = async () => {
+        const network = await getEthereumCoinInfo(this.payload);
+
+        return describeCall(
+            getNetworkLabel('Sign #NETWORK typed data', network),
+            getCoinPermissions('sign', [network]),
+        );
+    };
+
     protected async prepareSigning() {
         const { path, data } = this.payload;
 

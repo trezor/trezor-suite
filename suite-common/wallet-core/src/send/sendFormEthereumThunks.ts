@@ -4,7 +4,7 @@ import {
     selectSelectedDevice,
 } from '@suite-common/device';
 import { type EvmGasParamsGwei } from '@suite-common/schemas/src/evm';
-import { getNetwork, getNetworkDisplaySymbol } from '@suite-common/wallet-config';
+import { getNetworkDisplaySymbol } from '@suite-common/wallet-config';
 import {
     ETH_CONTRACT_CALL_BACKUP_GAS_LIMIT,
     ETH_SPEED_UP_TX_MULTIPLIER,
@@ -12,14 +12,9 @@ import {
 } from '@suite-common/wallet-constants';
 import {
     type AccountWithNetworkType,
-    AddressDisplayOptions,
     type ComposeActionContext,
     type ExternalOutput,
     type FeeInfo,
-    type PrecomposedLevels,
-    type PrecomposedTransaction,
-    type RbfTransactionParams,
-    type WalletAccountTransaction,
 } from '@suite-common/wallet-types';
 import {
     asAmountSubunit,
@@ -29,41 +24,37 @@ import {
     calculateTotalGasCost,
     convertAmountSubunitsToUnits,
     convertAmountUnitsToSubunits,
-    fromGwei,
-    fromWei,
     getAccountIdentity,
     getApprovalComposeOutput,
     getCryptoMaxAmountWithReserve,
     getEthereumEstimateFeeParams,
-    getEvmNonceInfo,
-    getEvmNonceInfoFromConfirmedNonce,
     getExternalComposeOutput,
+    subunitsToUnits,
+    unitsToSubunits,
+} from '@suite-common/wallet-utils';
+import { TrezorBlockchain } from '@trezor/blockchain-core';
+import { type FeeLevel, type TokenInfo } from '@trezor/connect';
+import { asCoinSymbol } from '@trezor/connect-common';
+import {
+    type ResolveEthereumNonceResult,
+    STAKE_GAS_LIMIT_RESERVE,
+    createResolveEthereumNonce,
+    fromGwei,
+    fromWei,
     getTxStakeNameByDataHex,
     isEip1559,
     isEvmApprovalTx,
-    prepareEthereumTransaction,
-    subunitsToUnits,
-    tryGetAccountIdentity,
-    unitsToSubunits,
-} from '@suite-common/wallet-utils';
-import TrezorConnect, { type FeeLevel, type TokenInfo } from '@trezor/connect';
-import { asCoinSymbol } from '@trezor/connect-common';
+} from '@trezor/network-ethereum-suite-common';
+import {
+    type PrecomposedLevels,
+    type PrecomposedTransaction,
+    type RbfTransactionParams,
+} from '@trezor/network-module-suite-common-types';
 import { createThunk } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
 
-import { sendFormActions } from './sendFormActions';
 import { SEND_MODULE_PREFIX } from './sendFormConstants';
-import {
-    type ComposeFeeLevelsError,
-    type ComposeTransactionThunkArguments,
-    type SignTransactionError,
-    type SignTransactionThunkArguments,
-} from './sendFormTypes';
-import {
-    type WalletSettingsRootState,
-    selectAddressDisplayType,
-} from '../settings/walletSettingsReducer';
-import { STAKE_GAS_LIMIT_RESERVE } from '../staking/ethereum/ethereumStakingConstants';
+import { type ComposeFeeLevelsError, type ComposeTransactionThunkArguments } from './sendFormTypes';
 import { type TransactionsRootState } from '../transactions/transactionsReducerTypes';
 import {
     selectAccountTransactions,
@@ -268,7 +259,7 @@ export const calculate = (
     return payloadData;
 };
 
-type ComposeEthereumTransactionFeeLevelsThunkState = DeviceRootState & TransactionsRootState;
+export type ComposeEthereumTransactionFeeLevelsThunkState = DeviceRootState & TransactionsRootState;
 
 export const composeEthereumTransactionFeeLevelsThunk = createThunk<
     PrecomposedLevels,
@@ -332,7 +323,7 @@ export const composeEthereumTransactionFeeLevelsThunk = createThunk<
 
         // gasLimit calculation based on address, amount and data size
         // amount in essential for a proper calculation of gasLimit (via blockbook/geth)
-        const estimatedFee = await TrezorConnect.blockchainEstimateFee({
+        const estimatedFee = await TrezorBlockchain.estimateFee({
             coin: asCoinSymbol(account.symbol),
             identity: getAccountIdentity(account),
             request: {
@@ -451,91 +442,13 @@ export const composeEthereumTransactionFeeLevelsThunk = createThunk<
     },
 );
 
-/**
- * Resolves the nonce to use for the next Ethereum transaction.
- *
- * For RBF (cancel / speed-up) the original tx's nonce is reused. Otherwise:
- *  - `confirmedNonce` = the mined-only nonce from blockbook when `fetchConfirmedNonce` is true and
- *    the backend supports it (trezor/blockbook#1562), trusted as-is; otherwise the account's
- *    last-synced nonce from the backend (account.misc.nonce), reconciled against local tx data
- *    since it can be stale/pending-inclusive.
- *  - `nonce` (signing default) = `confirmedNonce` advanced past any *contiguous* outgoing pending
- *    txs. Gapped pending txs (e.g. a stuck tx far above the confirmed nonce) are ignored, so the
- *    suggestion fills the gap instead of queueing behind an unmineable tx.
- */
-interface ResolveEthereumNonceParams {
-    selectedAccount: AccountWithNetworkType<'ethereum'>;
-    rbfParams?: RbfTransactionParams;
-    accountTransactions: WalletAccountTransaction[];
-    // Required (yet optional for types to match) on purpose: every caller must consciously decide whether to pay for
-    // the authoritative mined-only backend nonce (outgoing txs) or skip it (RBF / display-only).
-    // Silently omitting it is exactly how the staking/WalletConnect/earn flows ended up stale.
-    fetchConfirmedNonce?: boolean;
-}
-
-interface ResolveEthereumNonceResult {
-    nonce: string;
-    confirmedNonce: string;
-}
-
-export const resolveEthereumNonce = async ({
-    selectedAccount,
-    rbfParams,
-    accountTransactions,
-    fetchConfirmedNonce,
-}: ResolveEthereumNonceParams): Promise<ResolveEthereumNonceResult> => {
-    // For RBF (cancel / speed-up) always use the original tx's nonce.
-    // confirmedNonce is only consumed for custom-nonce validation (non-RBF), so mirror nonce here.
-    if (rbfParams?.type === 'ethereum' && typeof rbfParams.ethereumNonce === 'number') {
-        const rbfNonce = rbfParams.ethereumNonce.toString();
-
-        return { nonce: rbfNonce, confirmedNonce: rbfNonce };
-    }
-
-    // Use the account's nonce from the last sync as the base. Optionally override with blockbook's
-    // mined-only nonce (trezor/blockbook#1562) when the caller opts in — it costs an extra backend
-    // call but is authoritative and unaffected by local pending-tx state.
-    let accountNonce = parseInt(selectedAccount.misc?.nonce ?? '0', 10);
-    let accountNonceIsConfirmed = false;
-    if (fetchConfirmedNonce) {
-        // A backend failure (rejection or unsuccessful response) must not block signing — swallow it
-        // and fall back to local derivation below.
-        try {
-            const accountInfoResponse = await TrezorConnect.getAccountInfo({
-                coin: asCoinSymbol(selectedAccount.symbol),
-                descriptor: selectedAccount.descriptor,
-                identity: tryGetAccountIdentity(selectedAccount),
-                details: 'basic',
-                confirmedNonce: true,
-            });
-
-            if (
-                accountInfoResponse?.success &&
-                accountInfoResponse.payload.misc?.confirmedNonce != null
-            ) {
-                accountNonce = parseInt(accountInfoResponse.payload.misc.confirmedNonce, 10);
-                accountNonceIsConfirmed = true;
-            }
-        } catch {
-            // ignore — local derivation below
-        }
-    }
-
-    // A properly mined-only nonce fetched above is already trustworthy: reconciling it further
-    // against local tx data (getEvmNonceInfo) would let a single bad locally-known nonce override
-    // an otherwise-correct backend answer. Only account.misc.nonce (unconfirmed/untrusted) needs
-    // that reconciliation.
-    const { nextNonce, confirmedNonce } = accountNonceIsConfirmed
-        ? getEvmNonceInfoFromConfirmedNonce(accountNonce, accountTransactions)
-        : getEvmNonceInfo(accountNonce, accountTransactions);
-
-    return { nonce: nextNonce.toString(), confirmedNonce: confirmedNonce.toString() };
-};
+const resolveEthereumNonce = createResolveEthereumNonce({
+    getTrezorBlockchain: () => TrezorBlockchain,
+});
 
 interface EthereumGetCurrentNonceThunkParams {
     selectedAccount: AccountWithNetworkType<'ethereum'>;
     rbfParams?: RbfTransactionParams;
-    // See ResolveEthereumNonceParams: temporarily required so no caller can silently fall back to the stale nonce.
     fetchConfirmedNonce?: boolean;
 }
 
@@ -558,103 +471,5 @@ export const ethereumGetCurrentNonceThunk = createThunk<
             fetchConfirmedNonce,
             accountTransactions,
         });
-    },
-);
-
-export type SignEthereumSendFormTransactionThunkState = TransactionsRootState &
-    WalletSettingsRootState;
-
-export const signEthereumSendFormTransactionThunk = createThunk<
-    { serializedTx: string },
-    SignTransactionThunkArguments,
-    {
-        rejectValue: SignTransactionError;
-        state: SignEthereumSendFormTransactionThunkState;
-    }
->(
-    `${SEND_MODULE_PREFIX}/signEthereumSendFormTransactionThunk`,
-    async (
-        { formState, precomposedTransaction, selectedAccount, device, paymentRequests },
-        { dispatch, getState, rejectWithValue },
-    ) => {
-        const network = getNetwork(selectedAccount.symbol);
-
-        if (selectedAccount.networkType !== 'ethereum' || !network.chainId)
-            return rejectWithValue({
-                error: 'sign-transaction-failed',
-                message: 'Ethereum network mismatch.',
-            });
-
-        const addressDisplayType = selectAddressDisplayType(getState());
-
-        // Re-check the backend right before signing: the confirmed nonce may have advanced since
-        // the form was composed (e.g. another wallet/session spent it), so this returns the
-        // next available nonce. When a custom nonce is provided, skip rbfParams so we get the
-        // actual confirmed nonce for validation instead of the RBF nonce.
-        const customNonce = formState.ethereumNonce;
-        const { nonce: resolvedNonce, confirmedNonce } = await dispatch(
-            ethereumGetCurrentNonceThunk({
-                selectedAccount,
-                rbfParams: customNonce ? undefined : formState.rbfParams,
-                fetchConfirmedNonce: true,
-            }),
-        ).unwrap();
-
-        let nonce = resolvedNonce;
-        if (customNonce) {
-            if (parseInt(customNonce, 10) < parseInt(confirmedNonce, 10)) {
-                return rejectWithValue({
-                    error: 'sign-transaction-failed',
-                    message: `Custom nonce ${customNonce} is below the confirmed nonce ${confirmedNonce}.`,
-                });
-            }
-            nonce = customNonce;
-        }
-
-        // Store the exact nonce being signed so the review modal can display it without resolving
-        // it again (which would race this in-progress signing).
-        dispatch(sendFormActions.storeResolvedEthereumNonce(nonce));
-
-        const { outputs: signOutputs } = formState;
-        // @ts-expect-error: indexing with noUncheckedIndexedAccess
-        const firstSignOutput: (typeof signOutputs)[number] = signOutputs[0];
-        // transform to TrezorConnect.ethereumSignTransaction params
-        const transaction = prepareEthereumTransaction({
-            token: precomposedTransaction.token,
-            chainId: network.chainId,
-            // Use the resolved onchain address for a named input (e.g. ENS), otherwise the raw input.
-            to: firstSignOutput.resolvedAddress ?? firstSignOutput.address,
-            amount: firstSignOutput.amount,
-            data: formState.transactionData,
-            gasLimit: precomposedTransaction.feeLimit || '',
-            maxFeePerGas: precomposedTransaction.maxFeePerGas,
-            maxPriorityFeePerGas: precomposedTransaction.maxPriorityFeePerGas,
-            gasPrice: precomposedTransaction.feePerByte,
-            nonce,
-            payment_req: paymentRequests?.[0],
-        });
-
-        const response = await TrezorConnect.ethereumSignTransaction({
-            device: {
-                path: device.path,
-                instance: device.instance,
-                state: device.state,
-                useEmptyPassphrase: device.useEmptyPassphrase,
-            },
-            path: selectedAccount.path,
-            transaction,
-            chunkify: addressDisplayType === AddressDisplayOptions.CHUNKED,
-        });
-
-        if (!response.success) {
-            // catch manual error from TransactionReviewModal
-            return rejectWithValue({
-                error: 'sign-transaction-failed',
-                errorCode: response.error.code,
-                message: response.error.message,
-            });
-        }
-
-        return { serializedTx: response.payload.serializedTx };
     },
 );

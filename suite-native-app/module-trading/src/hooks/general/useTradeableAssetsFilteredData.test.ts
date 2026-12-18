@@ -1,6 +1,5 @@
 import type { CryptoId } from 'invity-api';
 
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { asBaseCurrencyAmount } from '@suite-common/wallet-types';
 import { act, renderHook } from '@suite-native/test-utils';
 import {
@@ -17,6 +16,7 @@ import {
     usdtOnBscAsset,
 } from '@suite-native/trading-fixtures';
 import { type TradeableAsset } from '@suite-native/trading-types';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
 import { useTradeableAssetsFilteredData } from './useTradeableAssetsFilteredData';

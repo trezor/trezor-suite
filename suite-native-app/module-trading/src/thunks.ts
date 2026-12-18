@@ -5,17 +5,18 @@ import {
     type MevProtectionRootState,
     selectIsMevProtectionFeatureEnabled,
 } from '@suite-common/mev';
+import { type QueryClientDep } from '@suite-common/react-query';
 import {
     type TradingExchangeType,
     type TradingSellType,
     type TradingSignAndPushError,
     type TradingSignAndPushSendFormTransactionProps,
+    getCachedTradingExchangeProviders,
+    getCachedTradingSellCatalog,
     getSignAndPushRejectionError,
     parseCryptoId,
-    selectTradingExchangeProviders,
     selectTradingExchangeReceiveAccountKey,
     selectTradingExchangeSelectedQuote,
-    selectTradingSellProviders,
     selectTradingSellSelectedQuote,
     tradingBuyActions,
     tradingActions as tradingCommonActions,
@@ -25,11 +26,12 @@ import {
 import { type Network } from '@suite-common/wallet-config';
 import {
     type ComposeSendFormTransactionFeeLevelsThunkState,
+    type EnhancePrecomposedTransactionThunkDeps,
     type EnhancePrecomposedTransactionThunkState,
     type FormDraftRootState,
     type PushSendFormTransactionThunkDeps,
     type PushSendFormTransactionThunkState,
-    type SignTransactionError,
+    type SignTransactionThunkDeps,
     type SignTransactionThunkState,
     type SignTransactionTimeoutError,
     composeAllowanceTransactionThunk,
@@ -42,20 +44,16 @@ import {
     sendFormActions,
     signTransactionThunk,
 } from '@suite-common/wallet-core';
-import {
-    type Account,
-    type FeeInfo,
-    type FeeLevelLabel,
-    type PrecomposedLevels,
-    type PrecomposedLevelsCardano,
-    type PrecomposedTransactionFinal,
-    isFinalPrecomposedTransaction,
-} from '@suite-common/wallet-types';
+import { type Account, type FeeInfo, type FeeLevelLabel } from '@suite-common/wallet-types';
 import { buildApprovalTransactionData, getAllowanceAmount } from '@suite-common/wallet-utils';
 import { requestPrioritizedDeviceAccess } from '@suite-native/device-mutex';
 import { type TokensRootState, selectAccountTokenInfo } from '@suite-native/tokens';
 import { getErrorStrFromThunkRejectedValue } from '@suite-native/trading-quote-utils';
-import { type TradingRootState, getFormDraftKeyByTradeType } from '@suite-native/trading-state';
+import {
+    type TradingRootState,
+    getFormDraftKeyByTradeType,
+    tradingActions,
+} from '@suite-native/trading-state';
 import {
     type AddTransactionLabelingThunkDeps,
     type AddTransactionLabelingThunkState,
@@ -65,11 +63,17 @@ import {
 } from '@suite-native/transaction-management';
 import { type BlockbookTransaction } from '@trezor/blockchain-link-types';
 import { Calldata } from '@trezor/network-ethereum-suite-common';
-import { createThunk } from '@trezor/redux-utils';
+import {
+    type PrecomposedLevels,
+    type PrecomposedLevelsCardano,
+    type PrecomposedTransactionFinal,
+    type SignTransactionError,
+    isFinalPrecomposedTransaction,
+} from '@trezor/network-module-suite-common-types';
+import { type WithServices, createThunk } from '@trezor/redux-utils';
 import { type Ok } from '@trezor/type-utils';
 
 import { createFormStateForSendForm } from './utils';
-import { getTradingFormDraftFeeLimit } from './utils/getTradingFormDraftFeeLimit';
 
 const NATIVE_TRADING_EXCHANGE_THUNK_PREFIX = 'trading/native';
 
@@ -81,6 +85,7 @@ export const clearTradingStateThunk = createThunk<void, void, void>(
         dispatch(tradingExchangeActions.saveTransactionId(undefined));
         dispatch(tradingSellActions.saveSelectedQuote(undefined));
         dispatch(tradingSellActions.saveTransactionId(undefined));
+        dispatch(tradingActions.setExchangeFlowApprovalStatus(undefined));
 
         // Clear composed transaction info
         dispatch(tradingCommonActions.saveComposedTransactionInfo({}));
@@ -117,10 +122,17 @@ export type ComposeTradingTransactionThunkState = TradingRootState &
     ComposeSendFormTransactionFeeLevelsThunkState &
     EnhancePrecomposedTransactionThunkState;
 
+export type ComposeTradingTransactionThunkDeps = EnhancePrecomposedTransactionThunkDeps &
+    WithServices<QueryClientDep>;
+
 export const composeTradingTransactionThunk = createThunk<
     PrecomposedLevels | PrecomposedLevelsCardano,
     ComposeTradingTransactionThunkParams,
-    { rejectValue: string; state: ComposeTradingTransactionThunkState }
+    {
+        rejectValue: string;
+        state: ComposeTradingTransactionThunkState;
+        extra: ComposeTradingTransactionThunkDeps;
+    }
 >(
     `${NATIVE_TRADING_EXCHANGE_THUNK_PREFIX}/composeTransaction`,
     async (
@@ -136,7 +148,7 @@ export const composeTradingTransactionThunk = createThunk<
             maxPriorityFeePerGas,
             maxFeePerGas,
         },
-        { dispatch, getState, rejectWithValue, fulfillWithValue },
+        { dispatch, getState, rejectWithValue, fulfillWithValue, extra },
     ) => {
         try {
             const selectedQuote =
@@ -146,8 +158,9 @@ export const composeTradingTransactionThunk = createThunk<
 
             const providers =
                 tradeType === 'exchange'
-                    ? (selectTradingExchangeProviders(getState()) ?? {})
-                    : (selectTradingSellProviders(getState()) ?? {});
+                    ? (getCachedTradingExchangeProviders(extra.services.queryClient) ?? {})
+                    : (getCachedTradingSellCatalog(extra.services.queryClient)?.providerInfos ??
+                      {});
 
             const receiveAccountKey =
                 tradeType === 'exchange'
@@ -227,12 +240,9 @@ export const composeTradingTransactionThunk = createThunk<
                                 ...formState,
                                 selectedFee: selectedFeeLevel,
                                 feePerUnit: composed.feePerByte,
-                                feeLimit: getTradingFormDraftFeeLimit({
-                                    networkType: account.networkType,
-                                    fee: composed.fee,
-                                    feeLimit: composed.feeLimit,
-                                    estimatedFeeLimit: composed.estimatedFeeLimit,
-                                }),
+                                feeLimit:
+                                    composed.feeLimit ??
+                                    (account.networkType === 'tron' ? composed.fee : ''),
                             },
                         }),
                     );
@@ -430,12 +440,15 @@ export const composeEvmApprovalFeeLevelsThunk = createThunk<
 
 export type SignTradingTransactionThunkState = SignTransactionThunkState;
 
+export type SignTradingTransactionThunkDeps = SignTransactionThunkDeps;
+
 export const signTradingTransactionThunk = createThunk<
     BlockbookTransaction | undefined,
     TradingSignAndPushSendFormTransactionProps,
     {
         rejectValue: SignTransactionError | SignTransactionTimeoutError;
         state: SignTradingTransactionThunkState;
+        extra: SignTradingTransactionThunkDeps;
     }
 >(
     `${NATIVE_TRADING_EXCHANGE_THUNK_PREFIX}/signTransaction`,
@@ -482,7 +495,9 @@ export type SignAndPushSendFormTransactionThunkState = MevProtectionRootState &
     AddTransactionLabelingThunkState;
 
 export type SignAndPushSendFormTransactionThunkDeps = PushSendFormTransactionThunkDeps &
-    AddTransactionLabelingThunkDeps;
+    SignTradingTransactionThunkDeps &
+    AddTransactionLabelingThunkDeps &
+    EnhancePrecomposedTransactionThunkDeps;
 
 export const signAndPushSendFormTransactionThunk = createThunk<
     Ok<{ txid: string }>,

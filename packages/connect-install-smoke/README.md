@@ -43,6 +43,10 @@ The three top-level entry scripts each cover one install path:
 | `test-npm-install.sh`   | `registry-npm`  | Latest published `@trezor/connect@<version>` (npm)  |
 | `test-yarn-install.sh`  | `registry-yarn` | Latest published `@trezor/connect@<version>` (yarn) |
 
+The registry scripts cover the v10 line only: pass a v10 version or a dist-tag
+that points at one (`latest`, `beta`). The fixtures use the v10 API, so a v9
+version fails the type-check.
+
 ## Running locally
 
 ```bash

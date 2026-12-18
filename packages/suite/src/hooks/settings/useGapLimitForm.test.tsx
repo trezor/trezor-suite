@@ -2,8 +2,8 @@ import { type UnknownAction } from '@reduxjs/toolkit';
 import { act } from '@testing-library/react';
 
 import { createTestCompositionRoot, renderHookWithStoreProvider } from '@suite-common/test-utils';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { blockchainActions } from '@suite-common/wallet-core';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { useGapLimitForm } from './useGapLimitForm';
 import { type MockSuiteState } from '../../../mocks/mockInitialAppState';

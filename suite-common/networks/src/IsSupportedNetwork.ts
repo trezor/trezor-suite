@@ -1,4 +1,4 @@
-import type { NetworkSymbol } from './NetworkModules';
+import type { NetworkSymbol } from '@trezor/network-module-types';
 
 export type IsSupportedNetwork = (symbol: string) => symbol is NetworkSymbol;
 

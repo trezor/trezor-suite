@@ -1,7 +1,7 @@
 import { createContext } from 'react';
 
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type YieldPositionFlowType } from '@suite-common/wallet-core';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 export type YieldFlowExitContext = {
     flowType: YieldPositionFlowType;

@@ -21,6 +21,9 @@ export const localhostDomains = ['localhost', '127.0.0.1'];
 
 export const electronOrigin = 'https://electron.trezor.io';
 
+// The webpack dev server that serves the renderer in development.
+export const devRendererOrigin = 'http://localhost:8000';
+
 export const allowedDomains = [
     ...localhostDomains,
     'trezor.io',
@@ -30,7 +33,6 @@ export const allowedDomains = [
     'api.dropboxapi.com',
     'content.dropboxapi.com',
     'notify.dropboxapi.com',
-    'o117836.ingest.sentry.io', // TODO is this needed? Seems that the Sentry SDK bypasses interceptor
     'oauth2.googleapis.com',
     'googleapis.com',
     trezorIoOnionDomain,

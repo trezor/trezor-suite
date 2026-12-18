@@ -1,5 +1,5 @@
 import { BannerInline, Box } from '@suite-native/atoms';
-import { Translation } from '@suite-native/intl';
+import { DiscreetTranslation } from '@suite-native/formatters';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
 const alertStyle = prepareNativeStyle(utils => ({
@@ -7,9 +7,9 @@ const alertStyle = prepareNativeStyle(utils => ({
     marginBottom: utils.spacings.sp12,
 }));
 
-interface EarnTronVotingAlertProps {
+type EarnTronVotingAlertProps = {
     votesRemaining: string;
-}
+};
 
 export const EarnTronVotingAlert = ({ votesRemaining }: EarnTronVotingAlertProps) => {
     const { applyStyle } = useNativeStyles();
@@ -17,9 +17,14 @@ export const EarnTronVotingAlert = ({ votesRemaining }: EarnTronVotingAlertProps
     return (
         <Box style={applyStyle(alertStyle)}>
             <BannerInline
-                intent="warning"
+                intent="info"
                 title={
-                    <Translation id="earn.tron.votesAlertText" values={{ count: votesRemaining }} />
+                    <DiscreetTranslation
+                        id="earn.tron.votesLeftNotice"
+                        values={{ count: votesRemaining }}
+                        variant="body-sm"
+                        color="contentInfo"
+                    />
                 }
             />
         </Box>

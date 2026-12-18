@@ -3,7 +3,6 @@ import type { CryptoId } from 'invity-api';
 
 import { type NetworkModuleRepositoryDep } from '@suite-common/networks';
 import { mockNetworkIcon, mockNetworkModuleRepository } from '@suite-common/networks/mocks';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type AccountsRootState, type WalletSettingsRootState } from '@suite-common/wallet-core';
 import { asBaseCurrencyAmount } from '@suite-common/wallet-types';
 import { type NativeAnalyticsDep, events } from '@suite-native/analytics';
@@ -25,24 +24,28 @@ import {
 } from '@suite-native/trading-fixtures';
 import {
     type TradingRootState,
-    selectAccountsWithTokensToSellSectionListByTradingType,
+    selectAccountsWithTokensToSellSectionList,
     sellActions,
 } from '@suite-native/trading-state';
 import { type MyAsset, type SellFormType } from '@suite-native/trading-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
 import { SellSendAssetPicker } from './SellSendAssetPicker';
 import { useSellForm } from '../../../hooks/sell/useSellForm';
-import { createTradingTestStore } from '../../../test-utils/tradingTestUtils';
+import {
+    createTradingTestQueryClient,
+    createTradingTestStore,
+} from '../../../test-utils/tradingTestUtils';
 
 type State = TradingRootState & AccountsRootState & WalletSettingsRootState;
 
 jest.mock('@suite-native/trading-state', () => ({
     ...jest.requireActual('@suite-native/trading-state'),
-    selectAccountsWithTokensToSellSectionListByTradingType: jest.fn(),
+    selectAccountsWithTokensToSellSectionList: jest.fn(),
 }));
 const mockedSelectAccountsWithTokensToSellSectionListByTradingType =
-    selectAccountsWithTokensToSellSectionListByTradingType as unknown as jest.Mock;
+    selectAccountsWithTokensToSellSectionList as unknown as jest.Mock;
 const reportMock = jest.fn();
 const services: NativeAnalyticsDep & { networks: NetworkModuleRepositoryDep } = {
     analytics: mockNativeAnalytics(reportMock),
@@ -99,7 +102,7 @@ describe('SellSendAssetPicker', () => {
 
     const renderSellForm = () =>
         renderHookWithStoreProvider(() => useSellForm(), {
-            services: { ...services, store },
+            services: { ...services, store, queryClient: createTradingTestQueryClient() },
         });
 
     const renderSellSendAssetPicker = () =>
@@ -107,6 +110,7 @@ describe('SellSendAssetPicker', () => {
             services: {
                 ...services,
                 store,
+                queryClient: createTradingTestQueryClient(),
                 networks: { networkIcon: mockNetworkIcon(), ...services.networks },
             },
             wrapper: ({ children }) => <Form form={form}>{children}</Form>,

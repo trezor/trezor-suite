@@ -3,7 +3,12 @@ import { type ActionCreatorWithPreparedPayload, current, isAnyOf } from '@reduxj
 import { deviceActions } from '@suite-common/device';
 import { getNetwork } from '@suite-common/wallet-config';
 import { type Account } from '@suite-common/wallet-types';
-import { accountEqualTo, compareAccountsByCoin, enhanceHistory } from '@suite-common/wallet-utils';
+import {
+    accountEqualTo,
+    compareAccountsByCoin,
+    enhanceHistory,
+    isNftToken,
+} from '@suite-common/wallet-utils';
 import {
     type ActionTypesDep,
     type ReducersDep,
@@ -52,6 +57,7 @@ const isUnchangedAccount = (prev: Account, next: Account) => {
 type UpdateOptions = {
     /** Set by discovery, which reports the chain alone and must not drop locally tracked tokens. */
     isTokenTrackingBlind?: boolean;
+    hasRefreshedTokens?: boolean;
 };
 
 const update = (state: Account[], account: Account, options: UpdateOptions = {}) => {
@@ -91,6 +97,12 @@ const update = (state: Account[], account: Account, options: UpdateOptions = {})
             const locallyTrackedTokens = prevUnwrapped.tokens.filter(
                 token =>
                     !nextContracts.has(token.contract.toLowerCase()) &&
+                    // NFT ownership comes from the backend. A refresh can remove a collection.
+                    !(
+                        next.networkType === 'ethereum' &&
+                        options.hasRefreshedTokens &&
+                        isNftToken(token)
+                    ) &&
                     // A classic trustline the chain stopped reporting is genuinely closed.
                     (next.networkType !== 'stellar' ||
                         (token.standard === 'STELLAR-CONTRACT' &&
@@ -163,7 +175,7 @@ export const prepareAccountsReducer = createReducerWithExtraDeps(
                         // do not log the whole account: descriptor/addresses/balance are confidential and would leak into Sentry breadcrumbs
                         `Duplicated account found, updating instead (symbol: ${account.symbol}, type: ${account.accountType}, index: ${account.index})`,
                     );
-                    // Discovery does not carry the Soroban watch list.
+                    // Discovery may omit NFT ownership and does not carry the Soroban watch list.
                     update(state, account, { isTokenTrackingBlind: true });
                 } else {
                     // Keep the state sorted by coin so that consumers get the canonical order for free.
@@ -180,7 +192,8 @@ export const prepareAccountsReducer = createReducerWithExtraDeps(
                 }
             })
             .addCase(accountsActions.updateAccount, (state, action) => {
-                update(state, action.payload.account);
+                const { account, hasRefreshedTokens } = action.payload;
+                update(state, account, { hasRefreshedTokens });
             })
             .addCase(accountsActions.addAccountTokens, (state, action) => {
                 const { accountKey, tokens } = action.payload;

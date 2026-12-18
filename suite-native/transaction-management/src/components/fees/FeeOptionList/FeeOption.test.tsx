@@ -1,6 +1,5 @@
 import { type Store } from '@reduxjs/toolkit';
 
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type FeesRootState } from '@suite-common/wallet-core';
 import { Form, useForm, yup } from '@suite-native/forms';
 import {
@@ -8,6 +7,7 @@ import {
     renderWithStoreProvider,
     userEvent,
 } from '@suite-native/test-utils-store';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { FeeOption } from './FeeOption';
 import { createFeeLevel } from '../../../__fixtures__/feeLevels';

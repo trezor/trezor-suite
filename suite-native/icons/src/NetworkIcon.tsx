@@ -17,10 +17,10 @@ import {
     injectHasNetworkIcon,
     selectNetworkConfig,
 } from '@suite-common/networks';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { useTranslate } from '@suite-native/intl';
 import { useServices } from '@trezor/dependency-injection';
 import type { NetworkIconSource } from '@trezor/network-assets-types';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 import { type CSSColor } from '@trezor/theme';
 

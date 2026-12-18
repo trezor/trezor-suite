@@ -3,10 +3,84 @@
     "compilerOptions": { "outDir": "libDev" },
     "references": [
         {
+            "path": "../../../suite-common/formatters"
+        },
+        {
+            "path": "../../../suite-common/sign-verify"
+        },
+        {
+            "path": "../../../suite-common/suite-sync"
+        },
+        {
+            "path": "../../../suite-common/transaction-search"
+        },
+        {
+            "path": "../../../suite-common/wallet-core"
+        },
+        {
+            "path": "../../../suite-common/wallet-types"
+        },
+        {
+            "path": "../../../suite-common/wallet-utils"
+        },
+        {
+            "path": "../../../suite-native/address"
+        },
+        {
+            "path": "../../../suite-native/alerts"
+        },
+        { "path": "../../../suite-native/atoms" },
+        {
+            "path": "../../../suite-native/formatters"
+        },
+        { "path": "../../../suite-native/intl" },
+        {
+            "path": "../../../suite-native/labeling"
+        },
+        {
+            "path": "../../../suite-native/navigation"
+        },
+        {
+            "path": "../../../suite-native/sign-verify"
+        },
+        {
+            "path": "../../../suite-native/transactions"
+        },
+        {
+            "path": "../../../packages/blockchain-link-types"
+        },
+        {
+            "path": "../../../packages/dependency-injection"
+        },
+        {
+            "path": "../../../packages/device-utils"
+        },
+        {
             "path": "../network-bitcoin-suite-common"
+        },
+        { "path": "../network-bitcoin-types" },
+        {
+            "path": "../../network-module/suite-common/suite-common-types"
         },
         {
             "path": "../../network-module/suite-native/suite-native-types"
+        },
+        {
+            "path": "../../network-module/network-module-types"
+        },
+        {
+            "path": "../../../packages/redux-utils"
+        },
+        {
+            "path": "../../../packages/styles-native"
+        },
+        { "path": "../../../packages/utils" },
+        { "path": "../../../packages/zod" },
+        {
+            "path": "../../../suite-native/test-utils"
+        },
+        {
+            "path": "../../../suite-native/test-utils-store"
         }
     ]
 }

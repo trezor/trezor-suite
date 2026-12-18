@@ -1,5 +1,6 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
-import { type ChainedTransactions, asAccountDescriptor } from '@suite-common/wallet-types';
+import { type ChainedTransactions } from '@suite-common/wallet-types';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 export const chainedTxsFixture: ChainedTransactions = {
     own: [

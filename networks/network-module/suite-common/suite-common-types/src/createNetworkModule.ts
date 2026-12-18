@@ -1,6 +1,5 @@
 import type { NetworkAssetsModule } from '@trezor/network-assets-types';
-import { type NetworkSymbol, asNetworkSymbols } from '@trezor/network-module-types';
-import { isArrayMember } from '@trezor/utils';
+import { asNetworkSymbols, createNarrow, createNarrowAsync } from '@trezor/network-module-types';
 
 import type { IsWrappedNativeToken } from './IsWrappedNativeToken';
 import type { SuiteCommonNetworkConfig } from './SuiteCommonNetworkConfig';
@@ -8,8 +7,7 @@ import type { SuiteCommonNetworkModule } from './SuiteCommonNetworkModule';
 import type { AddressValidator } from './addressValidator/AddressValidator';
 import type { NamedAddressResolver } from './namedAddressResolver/NamedAddressResolver';
 import { createNamedAddressResolver } from './namedAddressResolver/createNamedAddressResolver';
-import type { NetworkSignVerify } from './signVerify/NetworkSignVerify';
-import { createNetworkSignVerify } from './signVerify/createNetworkSignVerify';
+import type { SignTransaction } from './send/SignTransaction';
 
 /**
  * A module's own capabilities, stated in terms of the symbols that module supports.
@@ -25,11 +23,11 @@ export type NetworkModuleDefinition<TNetworkSymbol extends string> = {
     /** Only for networks with a name system; see `NamedAddressResolver`. */
     namedAddressResolver?: NamedAddressResolver<TNetworkSymbol>;
 
-    getNetworkConfig: (symbol: TNetworkSymbol) => SuiteCommonNetworkConfig;
+    getNetworkConfig: (networkSymbol: TNetworkSymbol) => SuiteCommonNetworkConfig;
 
-    getAccountSyncInterval: (symbol: TNetworkSymbol) => number;
+    getAccountSyncInterval: (networkSymbol: TNetworkSymbol) => number;
 
-    signVerify?: NetworkSignVerify<TNetworkSymbol>;
+    signTransaction: SignTransaction<TNetworkSymbol>;
 };
 
 /**
@@ -45,38 +43,26 @@ export const createNetworkModule = <TNetworkSymbol extends string>(
     supportedNetworks: readonly TNetworkSymbol[],
     definition: NetworkModuleDefinition<TNetworkSymbol>,
 ): SuiteCommonNetworkModule => {
-    const isSupportedNetwork = (symbol: string): symbol is TNetworkSymbol =>
-        isArrayMember(symbol, supportedNetworks);
+    const narrow = createNarrow(supportedNetworks);
+    const narrowAsync = createNarrowAsync(supportedNetworks);
 
-    const narrow = (symbol: NetworkSymbol): TNetworkSymbol => {
-        if (!isSupportedNetwork(symbol)) {
-            throw new Error(
-                `Unsupported network symbol: ${symbol}. Supported: ${supportedNetworks.join(', ')}.`,
-            );
-        }
-
-        return symbol;
-    };
-
-    const { isWrappedNativeToken, namedAddressResolver, signVerify } = definition;
+    const { isWrappedNativeToken, namedAddressResolver } = definition;
+    const { autocorrectAddress } = definition.addressValidator;
 
     return {
         icon: definition.icon,
-        isWrappedNativeToken: isWrappedNativeToken
-            ? (symbol, contract) => isWrappedNativeToken(narrow(symbol), contract)
-            : undefined,
+        isWrappedNativeToken: isWrappedNativeToken && narrow(isWrappedNativeToken),
         addressValidator: {
-            isAddressValid: (address, symbol) =>
-                definition.addressValidator.isAddressValid(address, narrow(symbol)),
-            getAddressType: (address, symbol) =>
-                definition.addressValidator.getAddressType(address, narrow(symbol)),
+            isAddressValid: narrow(definition.addressValidator.isAddressValid),
+            getAddressType: narrow(definition.addressValidator.getAddressType),
+            autocorrectAddress: autocorrectAddress && narrow(autocorrectAddress),
         },
         namedAddressResolver:
             namedAddressResolver &&
-            createNamedAddressResolver(namedAddressResolver, isSupportedNetwork, narrow),
+            createNamedAddressResolver(namedAddressResolver, supportedNetworks),
         getSupportedNetworks: () => asNetworkSymbols(supportedNetworks),
-        getNetworkConfig: symbol => definition.getNetworkConfig(narrow(symbol)),
-        getAccountSyncInterval: symbol => definition.getAccountSyncInterval(narrow(symbol)),
-        signVerify: signVerify && createNetworkSignVerify(signVerify, narrow),
+        getNetworkConfig: narrow(definition.getNetworkConfig),
+        getAccountSyncInterval: narrow(definition.getAccountSyncInterval),
+        signTransaction: narrowAsync(definition.signTransaction),
     };
 };

@@ -2,12 +2,12 @@ import { type Dispatch, type SetStateAction, useCallback, useEffect } from 'reac
 
 import { useTranslation } from '@suite/intl';
 import { hasNetworkPotentialFraudTransactions } from '@suite-common/token-definitions';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type Account } from '@suite-common/wallet-types';
 import { Icon, Input } from '@trezor/components';
 import { Row } from '@trezor/components/src/components/Flex/Flex';
 import { useServices } from '@trezor/dependency-injection';
 import { MagnifyingGlassIcon } from '@trezor/icons';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { setTransactionHistoryPrefill } from '#src/actions/suite/suiteActions';
@@ -25,6 +25,7 @@ interface TransactionListActionsProps {
     setSelectedPage: Dispatch<SetStateAction<number>>;
     isExportable?: boolean;
     isTxFilteringEnabled?: boolean;
+    isSearchable?: boolean;
 }
 
 export const TransactionListActions = ({
@@ -35,6 +36,7 @@ export const TransactionListActions = ({
     setSelectedPage,
     isExportable = true,
     isTxFilteringEnabled = true,
+    isSearchable = true,
 }: TransactionListActionsProps) => {
     const [singleAccount] = accounts;
 
@@ -52,30 +54,32 @@ export const TransactionListActions = ({
     );
 
     useEffect(() => {
-        if (transactionHistoryPrefill) {
+        if (isSearchable && transactionHistoryPrefill) {
             onSearch(transactionHistoryPrefill);
             dispatch(setTransactionHistoryPrefill(''));
         }
-    }, [transactionHistoryPrefill, onSearch, dispatch]);
+    }, [isSearchable, transactionHistoryPrefill, onSearch, dispatch]);
 
     return (
         <Row gap={12}>
-            <Input
-                data-testid="@wallet/accounts/search-icon"
-                placeholder={translationString('TR_SEARCH_TRANSACTIONS')}
-                value={searchQuery}
-                onChange={event => onSearch(event.target.value)}
-                onClear={() => setSearch('')}
-                size="small"
-                leftContent={
-                    <Icon
-                        as={MagnifyingGlassIcon}
-                        intent="neutral"
-                        priority="secondary"
-                        size={16}
-                    />
-                }
-            />
+            {isSearchable && (
+                <Input
+                    data-testid="@wallet/accounts/search-icon"
+                    placeholder={translationString('TR_SEARCH_TRANSACTIONS')}
+                    value={searchQuery}
+                    onChange={event => onSearch(event.target.value)}
+                    onClear={() => setSearch('')}
+                    size="small"
+                    leftContent={
+                        <Icon
+                            as={MagnifyingGlassIcon}
+                            intent="neutral"
+                            priority="secondary"
+                            size={16}
+                        />
+                    }
+                />
+            )}
             {isTxFilteringEnabled && hasNetworkPotentialFraudTransactions(symbol) && (
                 <FilterAction symbol={symbol} />
             )}

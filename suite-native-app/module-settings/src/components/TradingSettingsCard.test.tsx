@@ -6,6 +6,11 @@ import { TradingSettingsCard, type TradingSettingsCardProps } from './TradingSet
 let mockIsTradingCountrySet: boolean;
 let mockIsTradingResidenceSelectionAvailable: boolean;
 
+jest.mock('@suite-common/trading', () => ({
+    ...jest.requireActual('@suite-common/trading'),
+    selectDeviceHasTradingTrades: () => false,
+}));
+
 jest.mock('@suite-native/trading-shared', () => ({
     ...jest.requireActual('@suite-native/trading-shared'),
     selectIsTradingCountrySet: () => mockIsTradingCountrySet,

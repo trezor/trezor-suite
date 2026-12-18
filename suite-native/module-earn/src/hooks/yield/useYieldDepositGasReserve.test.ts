@@ -1,7 +1,7 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { useFetchFeesOnce, useYieldGasReserve } from '@suite-common/wallet-core';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { renderHookWithBasicProvider } from '@suite-native/test-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { useYieldDepositGasReserve } from './useYieldDepositGasReserve';
 
@@ -15,7 +15,7 @@ const useFetchFeesOnceMock = jest.mocked(useFetchFeesOnce);
 const useYieldGasReserveMock = jest.mocked(useYieldGasReserve);
 
 const account = mockWalletAccount({ symbol: asNetworkSymbol('eth') });
-const gasReserve = { minimum: '0.002', recommended: '0.005' };
+const gasReserve = { recommended: '0.005' };
 
 describe('useYieldDepositGasReserve', () => {
     beforeEach(() => {

@@ -1,24 +1,20 @@
 import { type ReactNode } from 'react';
 
-import { injectDesktopAnalytics } from '@suite/analytics';
-import { Translation } from '@suite/intl';
 import { gotoThunk } from '@suite/router';
-import { events } from '@suite-common/analytics';
-import { type Rating } from '@suite-common/feedback';
-import { Button, Card, Column, Divider, Icon, IconCircle, Row, Text } from '@trezor/components';
+import { type YieldFeedbackContext } from '@suite-common/feedback';
+import { type YieldFlowType } from '@suite-common/wallet-core';
 import { useServices } from '@trezor/dependency-injection';
-import { CheckCircleFilledIcon, CheckIcon } from '@trezor/icons';
 import { injectDispatch } from '@trezor/redux-utils';
 
+import { EarnFlowComplete } from '#src/components/earn/common/EarnFlowComplete';
 import { EarnFlowFeedbackCard } from '#src/components/earn/common/EarnFlowFeedbackCard';
-import { useLayoutSize } from '#src/hooks/suite/useLayoutSize';
+import { EarnFlowStatusCard } from '#src/components/earn/common/EarnFlowStatusCard';
 
 type YieldFlowCompleteProps = {
-    type: 'deposit' | 'withdraw' | 'claim';
+    type: YieldFlowType;
     heading: ReactNode;
     description: ReactNode;
-    showFeedback?: boolean;
-    vaultId?: string;
+    feedbackContext: YieldFeedbackContext;
     children: ReactNode;
 };
 
@@ -26,85 +22,31 @@ export const YieldFlowComplete = ({
     type,
     heading,
     description,
-    showFeedback,
-    vaultId,
+    feedbackContext,
     children,
 }: YieldFlowCompleteProps) => {
-    const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
-    const { isBelowMobile } = useLayoutSize();
+    const { dispatch } = useServices(injectDispatch);
 
     const handleBackToOverview = () => dispatch(gotoThunk({ routeName: 'suite-earn' }));
 
-    const handleFeedbackSubmit = (rating: Rating) => {
-        analytics.report({
-            type: events.yieldInteractionEvent.name,
-            payload: {
-                element: 'feedback-submit',
-                value: rating,
-                vaultId,
-            },
-        });
-    };
-
     return (
-        <Column gap={16}>
-            <IconCircle icon={CheckIcon} intent="brand" size={isBelowMobile ? 64 : 96} />
-
-            <Column gap={4}>
-                <Text typographyStyle="headline-md" data-testid="@yield/flow-complete/heading">
-                    {heading}
-                </Text>
-
-                <Text intent="neutral" priority="secondary">
-                    {description}
-                </Text>
-            </Column>
-
-            <Card type="contrast" paddingType="none">
-                <Column gap={0}>
-                    <Row
-                        justifyContent="space-between"
-                        alignItems="center"
-                        padding={{ vertical: 16, horizontal: 20 }}
-                    >
-                        <Text typographyStyle="body-md">
-                            <Translation id="TR_EARN_YIELD_STATUS" />
-                        </Text>
-                        <Row alignItems="center" gap={8}>
-                            <Icon as={CheckCircleFilledIcon} intent="brand" />
-                            <Text
-                                data-testid="@yield/flow-complete/status"
-                                typographyStyle="body-md"
-                                intent="brand"
-                            >
-                                <Translation id="TR_EARN_YIELD_COMPLETED" />
-                            </Text>
-                        </Row>
-                    </Row>
-                    <Divider color="borderNeutral" margin={0} />
-                    {children}
-                </Column>
-            </Card>
-
-            <Button
-                intent="neutral"
-                priority="secondary"
-                data-testid="@yield/flow-complete/back-to-overview-button"
-                onClick={handleBackToOverview}
-            >
-                <Translation id="TR_EARN_YIELD_BACK_TO_OVERVIEW" />
-            </Button>
-
-            {showFeedback && (
+        <EarnFlowComplete
+            heading={heading}
+            description={description}
+            onBack={handleBackToOverview}
+            headingTestId="@yield/flow-complete/heading"
+            backButtonTestId="@yield/flow-complete/back-to-overview-button"
+            feedback={
                 <EarnFlowFeedbackCard
                     featureTitleId="TR_EARN_DEFI_YIELD"
-                    analyticsCategory="yield"
                     context={type}
-                    provider={vaultId}
-                    feature="yield"
-                    onSubmit={handleFeedbackSubmit}
+                    feedbackContext={feedbackContext}
                 />
-            )}
-        </Column>
+            }
+        >
+            <EarnFlowStatusCard statusTestId="@yield/flow-complete/status">
+                {children}
+            </EarnFlowStatusCard>
+        </EarnFlowComplete>
     );
 };

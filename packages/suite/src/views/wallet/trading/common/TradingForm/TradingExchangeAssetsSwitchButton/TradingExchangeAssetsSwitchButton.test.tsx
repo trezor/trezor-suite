@@ -4,7 +4,7 @@ import { useForm } from 'react-hook-form';
 
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { type Coins, type CryptoId, type Platforms } from 'invity-api';
+import { type Coins, type CryptoId } from 'invity-api';
 
 import { mockNetworkIcon, mockNetworksState } from '@suite-common/networks/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
@@ -14,8 +14,9 @@ import {
     type TradingExchangeFormProps,
     initialState as tradingInitialState,
 } from '@suite-common/trading';
-import { type NetworkSymbol, asNetworkSymbol } from '@suite-common/wallet-config';
+import { mockTradingInfoCatalog, mockTradingQueryClient } from '@suite-common/trading/mocks';
 import { type Account } from '@suite-common/wallet-types';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
 import {
     BTC_ACCOUNT,
@@ -118,25 +119,24 @@ const renderSwitchButton = ({
                 ...mockInitialAppState.wallet,
                 accounts: [BTC_ACCOUNT, XRP_ACCOUNT],
                 settings: { ...mockInitialAppState.wallet.settings, enabledNetworks },
-                trading: {
-                    ...tradingInitialState,
-                    info: { coins, platforms: {} as Platforms },
-                    exchange: {
-                        ...tradingInitialState.exchange,
-                        exchangeInfo: {
-                            providerInfos: {},
-                            buyCryptoIds: [BITCOIN_CRYPTO_ID, ETHEREUM_CRYPTO_ID, RIPPLE_CRYPTO_ID],
-                            sellCryptoIds,
-                        },
-                    },
-                },
+                trading: tradingInitialState,
             },
         } satisfies MockSuiteState,
+    });
+
+    const queryClient = mockTradingQueryClient({
+        infoCatalog: mockTradingInfoCatalog({ coins }),
+        exchangeCatalog: {
+            providerInfos: {},
+            buyCryptoIds: new Set([BITCOIN_CRYPTO_ID, ETHEREUM_CRYPTO_ID, RIPPLE_CRYPTO_ID]),
+            sellCryptoIds: new Set(sellCryptoIds),
+        },
     });
 
     renderWithProviders(
         { ...services, networks: { networkIcon: mockNetworkIcon() } },
         <SwitchButtonHarness receiveAccount={receiveAccount} onSwitch={onSwitch} />,
+        { queryClient },
     );
 
     return { onSwitch, button: screen.getByTestId('@trading/form/switch-assets') };

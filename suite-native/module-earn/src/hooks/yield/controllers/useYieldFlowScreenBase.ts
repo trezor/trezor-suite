@@ -27,8 +27,7 @@ export const useYieldFlowScreenBase = ({
     const { flowKey, vault } = yieldFlowData;
 
     const vaultContractAddress = vault ? getYieldVaultContractAddress(vault) : undefined;
-    const messageSystemType = flowType === 'redeem' ? 'withdraw' : flowType;
-    const messageSystem = useMessageSystemYield(messageSystemType, { vaultContractAddress });
+    const messageSystem = useMessageSystemYield(flowType, { vaultContractAddress });
 
     const session = useYieldSession({
         flowKey,

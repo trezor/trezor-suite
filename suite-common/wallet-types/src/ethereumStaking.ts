@@ -1,4 +1,4 @@
-import { type NetworkSymbol, asNetworkSymbol } from '@suite-common/wallet-config';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
 export type StakeType = 'stake' | 'unstake' | 'claim' | 'change-delegate';
 

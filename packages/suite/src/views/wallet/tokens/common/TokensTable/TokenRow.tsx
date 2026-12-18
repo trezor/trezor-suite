@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { BaseCurrencyValue, FormattedCryptoAmount } from '@suite/amount';
 import { AssetIcon } from '@suite/assets';
 import { TokenName } from '@suite/token';
 import { selectSelectedDevice } from '@suite-common/device';
@@ -19,15 +20,13 @@ import {
 import { type Account } from '@suite-common/wallet-types';
 import { Column, Row, Table, Text } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
+import { StellarManageTokenModal } from '@trezor/network-stellar-suite';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { YieldBadge } from '#src/components/earn/YieldBadge/YieldBadge';
 import { AssetDetailLink } from '#src/components/suite/AssetDetailLink/AssetDetailLink';
-import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
-import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 import { PriceTicker } from '#src/components/suite/Ticker/PriceTicker';
 import { TrendTicker } from '#src/components/suite/Ticker/TrendTicker';
-import { StellarManageTokenModal } from '#src/components/suite/modals/ReduxModal/UserContextModal/StellarManageTokenModal';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { TokenRowActions } from './TokenRowActions';
@@ -123,7 +122,8 @@ export const TokenRow = ({
                         </AssetDetailLink>
                         {yieldBadge && (
                             <YieldBadge
-                                apy={yieldBadge.apy}
+                                rate={yieldBadge.apy}
+                                rateKind="apy"
                                 variant={yieldBadge.hasVaultPosition ? 'active' : 'inactive'}
                                 account={account}
                                 vaultId={yieldBadge.vaultId}
@@ -164,7 +164,6 @@ export const TokenRow = ({
                             <PriceTicker
                                 symbol={network.symbol}
                                 contractAddress={token.contract as TokenAddress}
-                                noEmptyStateTooltip
                             />
                         </Table.Cell>
                         {type !== 'defi' && (

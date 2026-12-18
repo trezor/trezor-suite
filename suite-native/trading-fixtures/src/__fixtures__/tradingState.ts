@@ -1,8 +1,12 @@
-import type { Coins, CryptoId, FiatCurrenciesProps, FiatCurrencyCode, Platforms } from 'invity-api';
+import type { Coins, CryptoId, Platforms } from 'invity-api';
 
 import {
+    type BuyCatalog,
     type TradingBuyState,
+    type TradingExchangeCatalog,
     type TradingExchangeState,
+    type TradingInfoCatalog,
+    type TradingSellCatalog,
     type TradingSellState,
     type TradingType,
 } from '@suite-common/trading';
@@ -24,38 +28,84 @@ import { platforms } from './platforms';
 import { sellBanxa, sellCexdirect, sellInvity, sellMercuryo, sellMoonpay } from './sellProviders';
 import { sellQuotes } from './sellQuotes';
 
+export const getInfoCatalog = (): TradingInfoCatalog => ({
+    coins: coins as Coins,
+    platforms: platforms as Platforms,
+    config: {},
+});
+
+export const getBuyCatalog = (): BuyCatalog => ({
+    buyInfo: {
+        country: 'CZ',
+        providers: [buyInvity, buyMercuryo, buyCexdirect],
+        defaultAmountsOfFiatCurrencies: new Map([
+            ['usd', '150'],
+            ['eur', '100'],
+            ['czk', '2500'],
+        ]),
+        suggestedFiatCurrency: 'CZK',
+    },
+    supportedCryptoCurrencies: new Set([
+        'ethereum--0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
+        'base--0x0000000000000000000000000000000000000000',
+        'ethereum--0xWithoutObjectInCoinsInfo',
+        'eos',
+        'ethereum',
+        'bitcoin',
+    ] as CryptoId[]),
+    providerInfos: {
+        ['invity']: buyInvity,
+        ['mercuryo']: buyMercuryo,
+        ['cexdirect']: buyCexdirect,
+    },
+    supportedFiatCurrencies: new Set(['usd', 'eur', 'czk']),
+});
+
+export const getSellCatalog = (): TradingSellCatalog => ({
+    providerInfos: {
+        ['invity']: sellInvity,
+        ['mercuryo']: sellMercuryo,
+        ['cexdirect']: sellCexdirect,
+        ['banxa-sell']: sellBanxa,
+        ['moonpay-sell']: sellMoonpay,
+    },
+    supportedFiatCurrencies: new Set(['usd', 'eur', 'pln']),
+    supportedCryptoCurrencies: new Set([
+        'ethereum--0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
+        'ethereum',
+        'bitcoin',
+    ] as CryptoId[]),
+    country: 'CZ',
+});
+
+export const getExchangeCatalog = (): TradingExchangeCatalog => ({
+    providerInfos: {
+        ['invity']: exchangeInvity,
+        ['mercuryo']: exchangeMercuryo,
+        ['cexdirect']: exchangeCexdirect,
+        ['1inchfusion']: exchangeOneInchFusion,
+        ['1inchfusionplus']: exchangeOneInchFusionPlus,
+    },
+    buyCryptoIds: new Set([
+        'ethereum--0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
+        'ethereum',
+        'bitcoin',
+    ] as CryptoId[]),
+    sellCryptoIds: new Set([
+        'ethereum--0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
+        'ethereum--0xWithoutObjectInCoinsInfo',
+        'eos',
+        'ethereum',
+        'bitcoin',
+    ] as CryptoId[]),
+});
+
 const getInitializedBuyState = () =>
     ({
         ...tradingInitialState.buy,
         quotesRequest: undefined,
         selectedQuote: {
             paymentMethod: 'eps',
-        },
-        buyInfo: {
-            buyInfo: {
-                country: 'CZ',
-                providers: [buyInvity, buyMercuryo, buyCexdirect],
-                defaultAmountsOfFiatCurrencies: {
-                    usd: 150,
-                    eur: 100,
-                    czk: 2500,
-                } as FiatCurrenciesProps,
-                suggestedFiatCurrency: 'CZK',
-            },
-            supportedCryptoCurrencies: [
-                'ethereum--0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
-                'base--0x0000000000000000000000000000000000000000',
-                'ethereum--0xWithoutObjectInCoinsInfo',
-                'eos',
-                'ethereum',
-                'bitcoin',
-            ] as CryptoId[],
-            providerInfos: {
-                ['invity']: buyInvity,
-                ['mercuryo']: buyMercuryo,
-                ['cexdirect']: buyCexdirect,
-            },
-            supportedFiatCurrencies: ['usd', 'eur', 'czk'],
         },
         amountLimits: {
             currency: 'BTC',
@@ -67,27 +117,6 @@ const getInitializedBuyState = () =>
 const getInitializedExchangeState = () =>
     ({
         ...tradingInitialState.exchange,
-        exchangeInfo: {
-            providerInfos: {
-                ['invity']: exchangeInvity,
-                ['mercuryo']: exchangeMercuryo,
-                ['cexdirect']: exchangeCexdirect,
-                ['1inchfusion']: exchangeOneInchFusion,
-                ['1inchfusionplus']: exchangeOneInchFusionPlus,
-            },
-            buyCryptoIds: [
-                'ethereum--0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
-                'ethereum',
-                'bitcoin',
-            ] as CryptoId[],
-            sellCryptoIds: [
-                'ethereum--0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
-                'ethereum--0xWithoutObjectInCoinsInfo',
-                'eos',
-                'ethereum',
-                'bitcoin',
-            ] as CryptoId[],
-        },
         amountLimits: {
             currency: 'BTC',
             minCrypto: '0.0001',
@@ -98,22 +127,6 @@ const getInitializedExchangeState = () =>
 const getInitializedSellState = () =>
     ({
         ...tradingInitialState.sell,
-        sellInfo: {
-            providerInfos: {
-                ['invity']: sellInvity,
-                ['mercuryo']: sellMercuryo,
-                ['cexdirect']: sellCexdirect,
-                ['banxa-sell']: sellBanxa,
-                ['moonpay-sell']: sellMoonpay,
-            },
-            supportedFiatCurrencies: ['usd', 'eur', 'pln'] as FiatCurrencyCode[],
-            supportedCryptoCurrencies: [
-                'ethereum--0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
-                'ethereum',
-                'bitcoin',
-            ] as CryptoId[],
-            country: 'CZ',
-        },
         amountLimits: {
             currency: 'BTC',
             minCrypto: '0.0001',
@@ -127,10 +140,6 @@ export const getInitializedTradingState = (tradeType: TradingType = 'buy') =>
         buy: getInitializedBuyState(),
         exchange: getInitializedExchangeState(),
         sell: getInitializedSellState(),
-        info: {
-            coins: coins as Coins,
-            platforms: platforms as Platforms,
-        },
         trades: [{ tradeType, data: { orderId: 'trade-order-id-1' } }],
         activeTradingType: tradeType,
         residence: {

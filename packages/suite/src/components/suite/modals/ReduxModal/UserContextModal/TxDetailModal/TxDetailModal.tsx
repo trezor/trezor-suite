@@ -3,27 +3,25 @@ import { useMemo, useRef, useState } from 'react';
 import { Translation } from '@suite/intl';
 import { getNetwork } from '@suite-common/wallet-config';
 import {
-    getInstantStakeType,
     selectAccountByKey,
     selectAllPendingTransactions,
     selectTransactionByAccountKeyAndTxid,
     useEvmNonceInfo,
 } from '@suite-common/wallet-core';
-import {
-    type Account,
-    type WalletAccountTransaction,
-    type WalletAccountTransactionWithRequiredRbfParams,
-    createAccountKey,
-} from '@suite-common/wallet-types';
+import { type Account, createAccountKey } from '@suite-common/wallet-types';
 import {
     findChainedTransactions,
     getPendingEvmNonceStatus,
     isPending,
-    isSignedByAccount,
     isTransactionBumpable,
     isTransactionCancellable,
 } from '@suite-common/wallet-utils';
 import { Modal } from '@trezor/components';
+import { getInstantStakeType, isSignedByAccount } from '@trezor/network-ethereum-suite-common';
+import {
+    type WalletAccountTransaction,
+    type WalletAccountTransactionWithRequiredRbfParams,
+} from '@trezor/network-module-suite-common-types';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
 

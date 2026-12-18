@@ -3,11 +3,11 @@ import { decodeFunctionData, encodeErrorResult, parseAbi } from 'viem';
 import { createCallEnsUniversalResolver } from './createCallEnsUniversalResolver';
 import { createReverseResolveAddressViaEnsUniversalResolver } from './createReverseResolveAddressViaEnsUniversalResolver';
 
-const mockBlockchainEvmRpcCall = jest.fn();
+const mockEvmRpcCall = jest.fn();
 
 const reverseResolveAddressOnchain = createReverseResolveAddressViaEnsUniversalResolver({
     callEnsUniversalResolver: createCallEnsUniversalResolver({
-        getTrezorConnect: () => ({ blockchainEvmRpcCall: mockBlockchainEvmRpcCall }),
+        getTrezorBlockchain: () => ({ evmRpcCall: mockEvmRpcCall }),
     }),
 });
 
@@ -41,17 +41,17 @@ const asRevert = (revertData: string) => ({
 });
 
 const revertWith = (revertData: string) => {
-    mockBlockchainEvmRpcCall.mockResolvedValue(asRevert(revertData));
+    mockEvmRpcCall.mockResolvedValue(asRevert(revertData));
 };
 
 const succeedWith = (...responses: string[]) => {
     responses.forEach(data =>
-        mockBlockchainEvmRpcCall.mockResolvedValueOnce({ success: true, payload: { data } }),
+        mockEvmRpcCall.mockResolvedValueOnce({ success: true, payload: { data } }),
     );
 };
 
 const failWith = (message: string) => {
-    mockBlockchainEvmRpcCall.mockResolvedValue({ success: false, error: { message } });
+    mockEvmRpcCall.mockResolvedValue({ success: false, error: { message } });
 };
 
 const OFFCHAIN_LOOKUP = encodeRevert(
@@ -68,7 +68,7 @@ const OFFCHAIN_LOOKUP = encodeRevert(
 
 describe('reverseResolveAddressOnchain', () => {
     beforeEach(() => {
-        mockBlockchainEvmRpcCall.mockReset();
+        mockEvmRpcCall.mockReset();
     });
 
     const reverseAbi = parseAbi([
@@ -78,7 +78,7 @@ describe('reverseResolveAddressOnchain', () => {
     const getSentCoinType = () => {
         const { args } = decodeFunctionData({
             abi: reverseAbi,
-            data: mockBlockchainEvmRpcCall.mock.calls[0]?.[0].data,
+            data: mockEvmRpcCall.mock.calls[0]?.[0].data,
         });
 
         return args[1];
@@ -87,9 +87,9 @@ describe('reverseResolveAddressOnchain', () => {
     it('sends the lookup on the given backend identity', async () => {
         succeedWith(REVERSE_SUCCESS);
 
-        await reverseResolveAddressOnchain(VITALIK_ADDRESS, 'eth', { identity: 'deviceState' });
+        await reverseResolveAddressOnchain('eth', VITALIK_ADDRESS, { identity: 'deviceState' });
 
-        expect(mockBlockchainEvmRpcCall).toHaveBeenCalledWith(
+        expect(mockEvmRpcCall).toHaveBeenCalledWith(
             expect.objectContaining({ identity: 'deviceState' }),
         );
     });
@@ -106,7 +106,7 @@ describe('reverseResolveAddressOnchain', () => {
     ] as const)('asks for the chain coin type on %s', async (symbol, expectedCoinType) => {
         succeedWith(REVERSE_SUCCESS);
 
-        await reverseResolveAddressOnchain(VITALIK_ADDRESS, symbol);
+        await reverseResolveAddressOnchain(symbol, VITALIK_ADDRESS);
 
         expect(getSentCoinType()).toBe(expectedCoinType);
     });
@@ -114,7 +114,7 @@ describe('reverseResolveAddressOnchain', () => {
     it('resolves an address to its primary name', async () => {
         succeedWith(REVERSE_SUCCESS);
 
-        await expect(reverseResolveAddressOnchain(VITALIK_ADDRESS, 'eth')).resolves.toBe(
+        await expect(reverseResolveAddressOnchain('eth', VITALIK_ADDRESS)).resolves.toBe(
             'nick.eth',
         );
     });
@@ -122,14 +122,14 @@ describe('reverseResolveAddressOnchain', () => {
     it('returns null when the address has no primary name', async () => {
         succeedWith(REVERSE_EMPTY);
 
-        await expect(reverseResolveAddressOnchain(VITALIK_ADDRESS, 'eth')).resolves.toBeNull();
+        await expect(reverseResolveAddressOnchain('eth', VITALIK_ADDRESS)).resolves.toBeNull();
     });
 
     it('returns null when the revert carries no data', async () => {
         failWith('execution reverted');
 
-        await expect(reverseResolveAddressOnchain(VITALIK_ADDRESS, 'eth')).resolves.toBeNull();
-        expect(mockBlockchainEvmRpcCall).toHaveBeenCalledTimes(1);
+        await expect(reverseResolveAddressOnchain('eth', VITALIK_ADDRESS)).resolves.toBeNull();
+        expect(mockEvmRpcCall).toHaveBeenCalledTimes(1);
     });
 
     // Nothing blocks on a primary name, so an offchain hop we cannot follow is simply no
@@ -137,7 +137,7 @@ describe('reverseResolveAddressOnchain', () => {
     it('returns null when the reverse resolver asks for an offchain hop', async () => {
         revertWith(OFFCHAIN_LOOKUP);
 
-        await expect(reverseResolveAddressOnchain(VITALIK_ADDRESS, 'eth')).resolves.toBeNull();
+        await expect(reverseResolveAddressOnchain('eth', VITALIK_ADDRESS)).resolves.toBeNull();
     });
 
     it('returns null when the resolver reports a reverse mismatch', async () => {
@@ -149,6 +149,6 @@ describe('reverseResolveAddressOnchain', () => {
             ),
         );
 
-        await expect(reverseResolveAddressOnchain(VITALIK_ADDRESS, 'eth')).resolves.toBeNull();
+        await expect(reverseResolveAddressOnchain('eth', VITALIK_ADDRESS)).resolves.toBeNull();
     });
 });

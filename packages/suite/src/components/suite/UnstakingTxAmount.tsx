@@ -1,11 +1,13 @@
 import { useMemo } from 'react';
 
-import { getUnstakeAmountByEthereumDataHex } from '@suite-common/wallet-core';
-import { type WalletAccountTransaction } from '@suite-common/wallet-types';
-import { asAmountSubunit, isUnstakeTx, subunitsToUnits } from '@suite-common/wallet-utils';
+import { FormattedCryptoAmount } from '@suite/amount';
+import { asAmountSubunit, subunitsToUnits } from '@suite-common/wallet-utils';
+import {
+    getUnstakeAmountByEthereumDataHex,
+    isUnstakeTx,
+} from '@trezor/network-ethereum-suite-common';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { BigNumber } from '@trezor/utils';
-
-import { FormattedCryptoAmount } from './FormattedCryptoAmount';
 
 interface UnstakingTxAmountProps {
     transaction: WalletAccountTransaction;

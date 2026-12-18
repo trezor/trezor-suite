@@ -13,9 +13,8 @@ describe.skip('Manual', () => {
             ],
             steps: [
                 'Verify device name is present',
-                'Verify My portfolio balance graph is loaded and rendered',
-                'Click on timeline settings and verify graph changes accordingly',
-                'Verify list of accounts in portfolio is present including accounts count',
+                'Verify the total portfolio balance is displayed in the selected base currency',
+                'Verify assets with a balance are listed with their network, crypto amount and fiat value',
                 'Verify Home button in navigation is rendered as active',
             ],
             category: TestCategory.Dashboard,

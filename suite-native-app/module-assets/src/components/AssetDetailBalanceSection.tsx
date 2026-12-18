@@ -3,8 +3,10 @@ import { useSelector } from 'react-redux';
 import { type RouteProp, useRoute } from '@react-navigation/native';
 
 import {
-    type HomeAssetTableState,
-    selectWalletAssetAccountCount,
+    type AssetDetailState,
+    type AssetTableState,
+    selectHasWalletAsset,
+    selectWalletAssetAccountKeysCount,
     selectWalletAssetAmount,
     selectWalletAssetFiatValue,
     selectWalletAssetKey,
@@ -15,8 +17,8 @@ import { areBaseCurrencyAmountsEqual } from '@suite-common/wallet-types';
 import { Discreet, VStack } from '@suite-native/atoms';
 import {
     BaseCurrencyAmountHeaderFormatter,
-    CompactCryptoAmountFormatter,
-    CompactTokenAmountFormatter,
+    ExactCryptoAmountFormatter,
+    ExactTokenAmountFormatter,
     asDecimalTokenAmount,
 } from '@suite-native/formatters';
 import { Translation } from '@suite-native/intl';
@@ -28,25 +30,27 @@ import { AssetDetailSectionHeader } from './AssetDetailSectionHeader';
 export const AssetDetailBalanceSection = () => {
     const { networkSymbol, tokenContract } =
         useRoute<RouteProp<AssetsStackParamList, AssetsStackRoutes.AssetDetail>>().params;
-    const assetKey = useSelector((state: HomeAssetTableState) =>
+    const assetKey = useSelector((state: AssetTableState) =>
         selectWalletAssetKey(state, networkSymbol, tokenContract),
     );
-    const amount = useSelector((state: HomeAssetTableState) =>
-        selectWalletAssetAmount(state, assetKey),
+    const hasWalletAsset = useSelector((state: AssetTableState) =>
+        selectHasWalletAsset(state, assetKey),
     );
+    const amount =
+        useSelector((state: AssetTableState) => selectWalletAssetAmount(state, assetKey)) ?? '0';
     const fiatValue = useSelector(
-        (state: HomeAssetTableState) => selectWalletAssetFiatValue(state, assetKey),
+        (state: AssetTableState) => selectWalletAssetFiatValue(state, assetKey),
         areBaseCurrencyAmountsEqual,
     );
-    const accountCount = useSelector((state: HomeAssetTableState) =>
-        selectWalletAssetAccountCount(state, assetKey),
+    const accountCount = useSelector((state: AssetDetailState) =>
+        selectWalletAssetAccountKeysCount(state, networkSymbol, tokenContract),
     );
     const isFiatRateDisallowed = useSelector((state: TokenDefinitionsRootState) =>
         selectIsTokenFiatRateDisallowed(state, networkSymbol, tokenContract),
     );
     const openAccountsModal = useOpenAssetDetailAccounts();
 
-    if (amount === undefined) {
+    if (accountCount === 0) {
         return null;
     }
 
@@ -67,7 +71,7 @@ export const AssetDetailBalanceSection = () => {
             />
 
             <VStack spacing="sp4">
-                {!isFiatRateDisallowed && (
+                {hasWalletAsset && !isFiatRateDisallowed && (
                     <Discreet textVariant="headline-sm">
                         <BaseCurrencyAmountHeaderFormatter
                             value={fiatValue ?? null}
@@ -76,7 +80,7 @@ export const AssetDetailBalanceSection = () => {
                     </Discreet>
                 )}
                 {tokenContract === undefined ? (
-                    <CompactCryptoAmountFormatter
+                    <ExactCryptoAmountFormatter
                         value={amount}
                         symbol={networkSymbol}
                         color="contentPrimary"
@@ -84,7 +88,7 @@ export const AssetDetailBalanceSection = () => {
                         adjustsFontSizeToFit
                     />
                 ) : (
-                    <CompactTokenAmountFormatter
+                    <ExactTokenAmountFormatter
                         value={asDecimalTokenAmount(amount)}
                         networkSymbol={networkSymbol}
                         contractAddress={tokenContract}

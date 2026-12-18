@@ -1,6 +1,6 @@
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import type { BaseCurrencyCode } from '@trezor/blockchain-link-types';
 import type { PROTO } from '@trezor/connect';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 export const AddressDisplayOptions = {
     ORIGINAL: 'original',

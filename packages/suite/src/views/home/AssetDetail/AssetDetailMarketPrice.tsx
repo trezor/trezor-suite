@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 
 import { events, injectDesktopAnalytics } from '@suite/analytics';
+import { FiatAmountHeadline } from '@suite/assets';
 import { Translation } from '@suite/intl';
 import {
     AssetPriceChart,
@@ -9,7 +10,6 @@ import {
 } from '@suite/price-chart';
 import { selectShouldAnimateLoadingSkeleton } from '@suite/ui-animations';
 import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import {
     selectBaseCurrency,
     selectFiatRatesByFiatRateKey,
@@ -18,11 +18,11 @@ import {
 import { getFiatRateKey } from '@suite-common/wallet-utils';
 import { Card, Column, Row, Skeleton, Text } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
 import { NoRatesTooltip } from '#src/components/suite/Ticker/NoRatesTooltip';
 import { useSelector } from '#src/hooks/suite/useSelector';
-import { FiatAmountHeadline } from '#src/views/home/HomeBalance/FiatAmountHeadline';
 
 import { AssetDetailPriceChange } from './AssetDetailPriceChange';
 

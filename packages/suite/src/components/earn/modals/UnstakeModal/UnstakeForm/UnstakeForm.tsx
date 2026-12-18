@@ -1,22 +1,24 @@
+import { BaseCurrencyValue } from '@suite/amount';
 import { AssetSymbol } from '@suite/assets';
+import { Fees } from '@suite/fees';
 import { Form } from '@suite/form';
 import { Translation } from '@suite/intl';
-import { useFormatters } from '@suite-common/formatters';
 import {
-    getSolanaUnstakeAmountBounds,
-    getStakingDataForNetwork,
-    getStakingHelpCenterLink,
-} from '@suite-common/wallet-core';
+    formatStakingAmount,
+    getStakingOperationAvailability,
+    useStakingAccountPosition,
+} from '@suite-common/earn-staking';
+import { useFormatters } from '@suite-common/formatters';
+import { getSolanaUnstakeAmountBounds, getStakingHelpCenterLink } from '@suite-common/wallet-core';
 import { Banner, Card, Column, InfoItem, Link, Tooltip } from '@trezor/components';
 import { BigNumber } from '@trezor/utils';
 
-import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
+import { StakePreparationError } from '#src/components/earn/forms/StakePreparationError';
 import { SolanaStakingLimitBanner } from '#src/components/suite/modals/ReduxModal/UserContextModal/SolanaStakingLimitBanner';
-import { Fees } from '#src/components/wallet/Fees/Fees';
 import { useWithdrawalFormContext } from '#src/hooks/earn/useWithdrawalForm';
 import { CRYPTO_INPUT, FIAT_INPUT, OUTPUT_AMOUNT } from '#src/types/earn/earnFormFields';
-import { ApproximateInstantEthAmount } from '#src/views/wallet/staking/components/EthStakingDashboard/ApproximateInstantEthAmount';
 
+import { ApproximateInstantEthAmount } from './ApproximateInstantEthAmount';
 import { UnstakeInputs } from './UnstakeInputs';
 import { EarnAvailableBalance } from '../../StakeModal/StakeForm/EarnAvailableBalance';
 
@@ -35,23 +37,30 @@ export const UnstakeForm = () => {
         changeFeeLevel,
         feeInfo,
         composedLevels,
+        hasComposeError,
+        retryCompose,
         methods,
         onCryptoAmountChange,
         getValues,
+        unstakableBalance,
+        isCardanoBalanceEmpty,
     } = useWithdrawalFormContext();
     const { CryptoAmountFormatter } = useFormatters();
+    const { position, totals, access } = useStakingAccountPosition(account.key);
 
     const { symbol, networkType } = account;
 
     const isCardanoNetwork = networkType === 'cardano';
 
-    const {
-        autocompoundBalance = '0',
-        canClaim = false,
-        claimableAmount = '0',
-    } = getStakingDataForNetwork(account) ?? {};
+    // The claim banner follows the position's offer; a kill switch disables the claim elsewhere.
+    const canClaim =
+        getStakingOperationAvailability({ position, access, operation: 'withdraw' }) !==
+        'unavailable';
 
-    const isCardanoBalanceEmpty = isCardanoNetwork && new BigNumber(autocompoundBalance).lte(0);
+    const claimableAmount = formatStakingAmount({
+        amount: totals.withdrawable,
+        networkSymbol: symbol,
+    });
 
     const inputError = errors[CRYPTO_INPUT] || errors[FIAT_INPUT] || errors?.outputs?.[0]?.amount;
     const showError = inputError && !['required', 'min'].includes(inputError.type);
@@ -114,7 +123,7 @@ export const UnstakeForm = () => {
                 {!isCardanoNetwork && (
                     <>
                         <EarnAvailableBalance
-                            formattedBalance={autocompoundBalance}
+                            formattedBalance={unstakableBalance}
                             symbol={symbol}
                         />
 
@@ -186,6 +195,7 @@ export const UnstakeForm = () => {
 
                 {shouldShowInstantWithdrawalEthAmount && (
                     <InfoItem
+                        data-testid="@modal/staking/instant-eth-estimate"
                         label={
                             <Tooltip
                                 maxWidth={328}
@@ -211,6 +221,14 @@ export const UnstakeForm = () => {
                         />
                     </InfoItem>
                 )}
+                {!isCardanoBalanceEmpty && ((isCardanoNetwork && showError) || hasComposeError) ? (
+                    <Column gap={16}>
+                        {isCardanoNetwork && showError && (
+                            <Banner intent="critical" description={inputError?.message} />
+                        )}
+                        {hasComposeError && <StakePreparationError onRetry={retryCompose} />}
+                    </Column>
+                ) : null}
             </Column>
         </Form>
     );

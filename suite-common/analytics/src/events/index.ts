@@ -18,13 +18,15 @@ export { dashboardNftsEvent } from './dashboardNftsEvent';
 export { deviceConnectionDeviceConfirmationEvent } from './deviceConnectionDeviceConfirmationEvent';
 export { deviceConnectionDeviceFoundEvent } from './deviceConnectionDeviceFoundEvent';
 export { deviceConnectionDevicePairedEvent } from './deviceConnectionDevicePairedEvent';
+export {
+    deviceLaunchTutorialEvent,
+    type DeviceTutorialResult,
+    type DeviceTutorialSource,
+} from './deviceLaunchTutorialEvent';
 export { guideSupportChatOpenedEvent } from './guideSupportChatOpenedEvent';
 export { navigateFlowEvent } from './navigateFlowEvent';
-export {
-    onboardingFeedbackBannerClickedEvent,
-    type OnboardingFeedbackBannerOrigin,
-} from './onboardingFeedbackBannerClickedEvent';
 export { onboardingRecoveryWarningCreateNewWalletEvent } from './onboardingRecoveryWarningCreateNewWalletEvent';
+export { onboardingSurveyBannerEvent } from './onboardingSurveyBannerEvent';
 export {
     onboardingStepViewedEvent,
     type DeviceOnboardingStepName,
@@ -34,6 +36,7 @@ export {
     promoNoDeviceEshopCtaEvent,
     type NoDeviceEshopCtaOrigin,
 } from './promoNoDeviceEshopCtaEvent';
+export { promoReferAFriendEvent } from './promoReferAFriendEvent';
 export {
     receiveEntryInteractionEvent,
     type ReceiveEntryInteractionAction,
@@ -50,6 +53,7 @@ export { stakingNavigateEvent } from './stakingNavigateEvent';
 export { stakingStakeEvent } from './stakingStakeEvent';
 export { stakingUnstakeEvent } from './stakingUnstakeEvent';
 export { suiteSyncLabelCreatedEvent } from './suiteSyncLabelCreatedEvent';
+export { tradingAmountLimitFillEvent } from './tradingAmountLimitFillEvent';
 export {
     transactionCreatedEvent,
     type TransactionCreatedEventAction,

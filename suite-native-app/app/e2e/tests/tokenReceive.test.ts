@@ -9,11 +9,12 @@ import {
     portfolioTrackerUSDCTokenAccount,
     portfolioTrackerUSDCTokenAccountState,
 } from '../fixtures/portfolioTrackerUSDCTokenAccountState';
-import { onAccountDetail } from '../pageObjects/accountDetailActions';
+import { onAccountOverview } from '../pageObjects/accountOverviewActions';
 import { onAccountReceive } from '../pageObjects/accountReceiveActions';
+import { onAccounts } from '../pageObjects/accountsActions';
+import { onAssetDetail } from '../pageObjects/assetDetailActions';
 import { onTabBar } from '../pageObjects/tabBarActions';
 import { openApp, preparePreloadedReduxState } from '../support/setup';
-import { waitForVisible } from '../support/utils';
 
 const preloadedState = preparePreloadedReduxState(
     onboardingCompletedState,
@@ -26,17 +27,15 @@ describe('Token Receive [@noDevice]', () => {
     });
 
     it('Preserves token context when a positive-balance token has no fetched transactions', async () => {
-        await onTabBar.navigateToMyAssets();
-        await waitForVisible(by.text(PRELOADED_TOKEN_ACCOUNT_LABEL));
-        await element(by.text(PRELOADED_TOKEN_ACCOUNT_LABEL)).tap();
-        await waitForVisible(by.id('@screen/AccountOverview'));
+        await onTabBar.navigateToAccounts();
+        await onAccounts.openAccountOverview({ accountName: PRELOADED_TOKEN_ACCOUNT_LABEL });
+        await onAccountOverview.openToken(tokenReceiveTokenUSDC.name);
 
-        await waitForVisible(by.text(tokenReceiveTokenUSDC.name));
-        await element(by.text(tokenReceiveTokenUSDC.name)).tap();
-        await onAccountDetail.waitForScreen();
-        await waitForVisible(by.text(getTranslation('transactions.emptyState.title')));
+        await onAssetDetail.scrollToElement(
+            element(by.text(getTranslation('transactions.emptyState.title'))),
+        );
 
-        await onAccountDetail.openReceive();
+        await onAssetDetail.openReceive();
         await onAccountReceive.waitForScreen();
         await onAccountReceive.verifyHeaderTokenSymbol(tokenReceiveTokenUSDC.symbol);
         const receiveScreen = by.id('@screen/ReceiveAddress');

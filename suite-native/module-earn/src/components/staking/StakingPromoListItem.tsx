@@ -3,16 +3,13 @@ import { useSelector } from 'react-redux';
 import { useStakingRate } from '@suite-common/earn-staking';
 import { type StakingProductDescriptor } from '@suite-common/earn-staking-common';
 import { useFormatters } from '@suite-common/formatters';
-import {
-    type NetworkSymbol,
-    type NetworksRootState,
-    selectNativeTokenName,
-} from '@suite-common/networks';
+import { type NetworksRootState, selectNativeTokenName } from '@suite-common/networks';
 import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { isApyAvailable } from '@suite-common/wallet-utils';
 import { Box, BoxSkeleton, HStack, PressableOpacity, Text } from '@suite-native/atoms';
 import { TokenIcon } from '@suite-native/icons';
 import { Translation } from '@suite-native/intl';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
 import { ApyValue } from '../earn/ApyValue';

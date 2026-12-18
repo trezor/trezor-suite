@@ -1,7 +1,7 @@
 import { type SellFiatTrade, type SellProviderInfo } from 'invity-api';
 
 import { Translation } from '@suite/intl';
-import { gotoThunk } from '@suite/router';
+import { leaveTradingFlowThunk } from '@suite/trading';
 import { tradingThunks } from '@suite-common/trading';
 import { type Account } from '@suite-common/wallet-types';
 import { Button, Illustration } from '@trezor/components';
@@ -26,7 +26,11 @@ export const TradingSellDetailPaymentSuccessful = ({
 
     const handleClick = () => {
         dispatch(tradingThunks.clearQuotesAndParamsByTradingTypeThunk({ tradingType: 'sell' }));
-        dispatch(gotoThunk({ routeName: 'wallet-trading-sell' }));
+        dispatch(
+            leaveTradingFlowThunk({
+                fallback: { routeName: 'wallet-trading-sell' },
+            }),
+        );
     };
 
     return (

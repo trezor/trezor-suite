@@ -16,6 +16,8 @@ import { type Network, getNetwork, toNetworkSymbolNonTestnet } from '@suite-comm
 import { mockAccountKey } from '@suite-common/wallet-types/mocks';
 import { type WithServices } from '@trezor/redux-utils';
 
+import { TRADING_CRYPTO_LIMITS_RULE } from '#src/views/wallet/trading/common/TradingForm/TradingFormInput/TradingFormInputFiatCrypto/tradingFormInputFiatCryptoRules';
+
 import { useSellQuotes } from './useSellQuotes';
 import { type MockSuiteState } from '../../../../../../mocks/mockInitialAppState';
 import { DEBOUNCE_DELAY_MS } from '../common/useTradingQuoteRequest';
@@ -118,13 +120,12 @@ const VALID_DEFAULTS: TradingSellFormProps = {
 
 const NO_REFETCH_WAIT_MS = DEBOUNCE_DELAY_MS + 200;
 
+// The quote request is debounced by half a second; advancing fake timers keeps these tests from
+// sleeping through every debounce they exercise.
 const wait = (ms: number) =>
-    act(
-        () =>
-            new Promise<void>(resolve => {
-                setTimeout(resolve, ms);
-            }),
-    );
+    act(() => {
+        jest.advanceTimersByTime(ms);
+    });
 
 type RenderSellQuotesOptions = {
     resolver?: Resolver<TradingSellFormProps>;
@@ -189,9 +190,14 @@ const renderSellQuotes = (
 
 describe('useSellQuotes', () => {
     beforeEach(() => {
+        jest.useFakeTimers();
         mockHandleRequest.mockClear();
         mockAbort.mockClear();
         mockClearQuotes.mockClear();
+    });
+
+    afterEach(() => {
+        jest.useRealTimers();
     });
 
     it('dispatches a quotes request after the debounce when the form is valid', async () => {
@@ -338,6 +344,23 @@ describe('useSellQuotes', () => {
                 payload: { type: 'sell', count: QUOTES.length, input: 'base-currency' },
             }),
         );
+    });
+
+    it('fetches while the active amount has only an amount limit error', async () => {
+        const limitResolver: Resolver<TradingSellFormProps> = () => ({
+            values: {},
+            errors: {
+                outputs: [{ amount: { type: TRADING_CRYPTO_LIMITS_RULE, message: 'minimum' } }],
+            },
+        });
+        const { result } = renderSellQuotes(VALID_DEFAULTS, { resolver: limitResolver });
+
+        await act(async () => {
+            await result.current.trigger();
+        });
+
+        await waitFor(() => expect(mockHandleRequest).toHaveBeenCalledTimes(1), { timeout: 1500 });
+        expect(result.current.getFieldState('outputs.0.amount').invalid).toBe(true);
     });
 
     it('fetches despite an invalid field outside the active amount (custom fee)', async () => {

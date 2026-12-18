@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { selectIsDebugModeActive } from '@suite/debug';
+import { type DebugRootState, selectIsDebugModeActive } from '@suite/debug';
 import { useDevice } from '@suite/device';
 import {
     FirmwareWarningsList,
@@ -9,7 +9,13 @@ import {
 } from '@suite/firmware-upgrade';
 import { Translation, useTranslation } from '@suite/intl';
 import { OnboardingCard } from '@suite/onboarding-components';
-import { selectDevices } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceModel,
+    selectDevices,
+    selectIsDeviceEntropyCheckSupported,
+    selectSelectedDevice,
+} from '@suite-common/device';
 import { type AcquiredDevice } from '@suite-common/suite-types';
 import { type ButtonProps, Card, Column, Link, Note, Row, Tooltip } from '@trezor/components';
 import { FirmwareType } from '@trezor/connect';
@@ -81,6 +87,28 @@ const getNoFirmwareInstalledSubheading = (device: AcquiredDevice) => {
         : 'TR_FIRMWARE_SUBHEADING_UNKNOWN';
 };
 
+/**
+ * Whether the user may skip the offered firmware update and continue the onboarding with the current firmware.
+ * Intentionally slightly differs from Mobile implementation in suite-native-app/module-device-onboarding/src/screens/ConfirmFirmwareUpdateScreen.tsx
+ */
+const selectCanSkipFirmwareUpdate = (state: DeviceRootState & DebugRootState) => {
+    // Only an optional update ('outdated') can be skipped, even in debug mode. 'required' is a distinct firmware status,
+    // not a subset of 'outdated', so firmware which Connect marks as required can never be skipped.
+    if (selectSelectedDevice(state)?.firmware !== 'outdated') return false;
+
+    // In debug mode, you may bypass the requirements below. Note: this bypass hasn't been implemented yet on Mobile.
+    if (selectIsDebugModeActive(state)) return true;
+
+    // Even stricter for T1B1 – always has to be upgraded to help detect counterfeit devices (reruns FW revision check).
+    // See: https://github.com/trezor/trezor-suite/issues/19157
+    // Note: not relevant on mobile (T1B1 initialization is not supported there)
+    if (selectDeviceModel(state) === DeviceModelInternal.T1B1) return false;
+
+    // Wallet creation runs the entropy check, so firmware which doesn't support it has to be updated first.
+    // Creation would fail otherwise, see `resetDeviceWithEntropyCheckThunk`.
+    return selectIsDeviceEntropyCheckSupported(state);
+};
+
 type FirmwareInitialStepProps = {
     // This component is shared between Onboarding flow and standalone fw update modal with few minor UI changes
     // If it is set to true, then you know it is being rendered in standalone fw update modal
@@ -101,7 +129,7 @@ export const FirmwareInitialStep = ({ onClose }: FirmwareInitialStepProps) => {
     const { isActive: isOnboarding, updateAnalytics } = useOnboarding();
     const { translationString } = useTranslation();
     const devices = useSelector(selectDevices);
-    const isDebug = useSelector(selectIsDebugModeActive);
+    const canSkipFirmwareUpdate = useSelector(selectCanSkipFirmwareUpdate);
 
     const [bitcoinOnlyOffer, setBitcoinOnlyOffer] = useState(false);
     const [showSkipConfirmation, setShowSkipConfirmation] = useState(false);
@@ -110,13 +138,6 @@ export const FirmwareInitialStep = ({ onClose }: FirmwareInitialStepProps) => {
     if (!device?.connected || !device?.features) {
         return null;
     }
-
-    // This is essential for detecting potentially malicious devices,
-    // as the firmware revision check is a critical part of the verification process.
-    // In debug mode you may bypass it.
-    // See: https://github.com/trezor/trezor-suite/issues/19157
-    const isFirmwareInstallationMandatory =
-        device.features.internal_model === DeviceModelInternal.T1B1 && !isDebug;
 
     // todo: move to utils device.ts
     const devicesConnected = devices.filter(device => device?.connected);
@@ -254,7 +275,7 @@ export const FirmwareInitialStep = ({ onClose }: FirmwareInitialStepProps) => {
                          *   (it is whatever returns getInfo() method from connect)
                          *   so it should not be used here.
                          */
-                        required: device.firmware === 'required',
+                        required: !canSkipFirmwareUpdate,
                         targetType,
                         switchFirmwareType,
                         isBitcoinOnlyAvailable,
@@ -286,18 +307,17 @@ export const FirmwareInitialStep = ({ onClose }: FirmwareInitialStepProps) => {
                     )}
                 </Row>
             ),
-            outerActions:
-                device.firmware === 'outdated' && !isFirmwareInstallationMandatory ? (
-                    <OnboardingCard.SecondaryButton
-                        onClick={() => {
-                            setShowSkipConfirmation(true);
-                            updateAnalytics({ firmware: 'skip' });
-                        }}
-                        data-testid="@firmware/skip-button"
-                    >
-                        <Translation id="TR_SKIP_UPDATE" />
-                    </OnboardingCard.SecondaryButton>
-                ) : undefined,
+            outerActions: canSkipFirmwareUpdate ? (
+                <OnboardingCard.SecondaryButton
+                    onClick={() => {
+                        setShowSkipConfirmation(true);
+                        updateAnalytics({ firmware: 'skip' });
+                    }}
+                    data-testid="@firmware/skip-button"
+                >
+                    <Translation id="TR_SKIP_UPDATE" />
+                </OnboardingCard.SecondaryButton>
+            ) : undefined,
         };
     }
 

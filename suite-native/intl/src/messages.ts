@@ -125,7 +125,7 @@ export const messages = {
             suiteSyncUnavailable: 'Suite Sync unavailable on this device.',
             quotaManagerCommunicationFailed: 'Quota Manager communication failed.',
             lazyLoadingError:
-                'Something went wrong. Try restarting the app, and if it keeps happening, contact Trezor Support.',
+                'Something went wrong. Try restarting the app. If the problem continues, contact Trezor Support.',
         },
     },
     moduleHome: {
@@ -162,8 +162,6 @@ export const messages = {
                 title: 'You only hold small balances right now.',
             },
         },
-        graphIgnoredNetworks:
-            "{networksString} and all related tokens are included in your portfolio balance, but aren't currently supported in the graph.",
         emptyState: {
             uninitializedDevice: {
                 title: 'Your Trezor is ready to set up',
@@ -209,19 +207,14 @@ export const messages = {
                 description: 'Sync your favorite assets and track balances with portfolio tracker.',
                 syncButton: 'Sync & Track',
             },
-            demoAccountQuestionnaire: {
-                title: "Don't have a Trezor yet?",
-                description: 'Help us shape a better experience for you.',
-                button: "I don't have a Trezor",
-            },
             getTrezorCta: {
                 title: "Don't have a Trezor yet?",
                 button: 'Get Trezor',
             },
             onboardingFeedbackBanner: {
                 title: 'Help us improve',
-                subtitle: 'Share onboarding feedback and get a 50 USD e-shop voucher',
-                button: 'Give feedback',
+                subtitle: 'Tell us about your Trezor setup experience.',
+                button: 'Take the survey',
             },
         },
         buttons: {
@@ -267,15 +260,10 @@ export const messages = {
         staking: 'Staking',
         stakingDisabled: 'Staking is currently unavailable.',
         rewardsReduced: 'No rewards',
+        externalPool: 'External pool',
     },
     assets: {
         priceChangePeriod: '7d',
-        dashboard: {
-            discoveryProgress: {
-                loading: 'Loading...',
-                stillWorking: 'Loading balances...',
-            },
-        },
         rediscoveryNeeded: 'Reconnect your Trezor to load all assets.',
     },
     biometrics: {
@@ -891,7 +879,7 @@ export const messages = {
                 list: {
                     item1: 'Trezor Suite will forget this Trezor.',
                     item2: 'Your Trezor will be disconnected and its Bluetooth pairing removed.',
-                    item3: 'Your wallet backup and funds stay intact—they won’t be erased.',
+                    item3: "Nothing on your Trezor is erased, and your funds aren't affected.",
                 },
                 submitButton: 'Forget device',
             },
@@ -992,7 +980,7 @@ export const messages = {
         wipeDevice: {
             title: 'Wipe device',
             subtitle:
-                'Permanently delete all data from your Trezor, including your wallet backup and PIN.',
+                'Permanently delete all data from your Trezor, including your private keys and PIN.',
             confirmationCards: {
                 eraseAllData: {
                     title: 'Erase all data',
@@ -1190,6 +1178,8 @@ export const messages = {
                     subtitleInactive: 'Confirm your country of residence',
                     title: 'Trading',
                     subtitle: 'Country of residence',
+                    subtitleExport: 'Export trade history',
+                    subtitleResidenceAndExport: 'Country of residence, export history',
                 },
             },
             features: {
@@ -1335,10 +1325,6 @@ export const messages = {
                         question: "Why don't I see my asset listed?",
                         answer: "Trezor Suite on Mobile currently supports a limited number of cryptocurrencies. If your asset isn't listed, it may not be compatible with the app. However, Trezor regularly adds support for new assets and tokens, so check back periodically to see what's been added.",
                     },
-                    '6': {
-                        question: 'What does the graph display?',
-                        answer: "The graph displays the price history of your portfolio's synced assets over a specified period. You can adjust the time period by selecting a different range on the bottom of the graph.",
-                    },
                     '7': {
                         question: 'What is the auto-eject wallets feature?',
                         answer: "The auto-eject wallets feature automatically hides all wallets from the app when your Trezor is disconnected.\nIf disabled, you can continue viewing your balances and transaction history without connecting your Trezor. To move funds or confirm transactions, you'll always need to connect your device.",
@@ -1380,10 +1366,6 @@ export const messages = {
                 '5': {
                     question: "Why don't I see my asset listed?",
                     answer: "Trezor Suite currently supports a limited number of cryptocurrencies. If your asset is not listed, it may not be compatible with the app. However, Trezor regularly adds support for new assets, so check back periodically to see what's been added.",
-                },
-                '6': {
-                    question: 'What does the graph display?',
-                    answer: "The graph in Trezor Suite displays the price history of your portfolio's synced assets over specified time period. You can adjust the time period by selecting a different range on the bottom of the graph.",
                 },
                 '7': {
                     question: 'What is the “Eject wallets” feature?',
@@ -1568,6 +1550,9 @@ export const messages = {
                 },
             },
         },
+        trading: {
+            residence: 'Country of residence',
+        },
         security: {
             title: 'Security',
             mevProtection: {
@@ -1670,11 +1655,6 @@ export const messages = {
                 },
                 subtitle: 'Manage backend connections',
             },
-            experimentalFeatures: {
-                suiteSync: {
-                    title: 'Suite Sync',
-                },
-            },
             testnets: {
                 title: 'Testnet networks',
                 description:
@@ -1698,6 +1678,9 @@ export const messages = {
                 title: 'SLIP-24 (clear signing)',
                 description:
                     'View transaction details on your Trezor in a human-readable format before confirming.',
+                unavailableAlert: {
+                    title: 'SLIP-24 is temporarily unavailable',
+                },
             },
             noneAvailable: {
                 title: 'None available',
@@ -2150,8 +2133,6 @@ export const messages = {
         },
         tokenSettings: {
             contractAddress: 'Contract address',
-            network: 'Network',
-            balance: 'Balance',
             hideToken: 'Hide token',
             showToken: 'Show token',
         },
@@ -2193,7 +2174,6 @@ export const messages = {
             },
         },
         accountDetailContentScreen: {
-            assetPrice: 'Asset price',
             coinPriceCard: {
                 changeIn7d: '7D change',
                 coinPrice: '{coinName} price',
@@ -2497,6 +2477,16 @@ export const messages = {
                 viewInExplorer: 'View in explorer',
                 tokenHidden: 'Token hidden',
                 tokenShown: 'Token shown',
+                copyAddressWarningAlert: {
+                    title: 'This isn’t your receive address.',
+                    description: {
+                        contract: 'Never send funds to a contract address.',
+                        fingerprint: 'Never send funds to a fingerprint address.',
+                        policyId: 'Never send funds to a policy ID address.',
+                    },
+                    doNotShowAgain: 'Don’t show again',
+                    confirmButton: 'I understand, copy',
+                },
                 showUnrecognizedTokenAlert: {
                     title: 'Show {asset}?',
                     description:
@@ -2517,6 +2507,7 @@ export const messages = {
                 available: 'Available',
                 unstaked: 'Unstaked',
                 staked: 'Staked',
+                unstaking: 'Unstaking',
                 staking: 'Staking',
                 banner: {
                     title: 'Earn available',
@@ -2534,6 +2525,10 @@ export const messages = {
             },
             yieldBanner: {
                 description: 'Deposit your {symbol} in a yield vault and earn rewards on it.',
+            },
+            discoveryFailedBanner: {
+                title: 'Some accounts couldn’t be loaded',
+                description: 'Failed to load some accounts. Check your connection and try again.',
             },
             hiddenBanner: {
                 suspiciousTitle: 'Flagged as suspicious',
@@ -2600,21 +2595,8 @@ export const messages = {
         },
     },
     graph: {
-        retrievingData: 'Loading graph...',
-        errorMessage: 'There are some problems loading the graph: ',
         priceHistoryError: "Price history couldn't be loaded.",
         priceHistoryEmpty: 'No price history for this period.',
-        tryAgain: 'Try again',
-        retrievengTakesLongerThanExpected:
-            'Your balances are taking longer to load. \n Check your internet connection.',
-        timeSwitch: {
-            day: '1D',
-            week: '1W',
-            month: '1M',
-            sixMonths: '6M',
-            year: '1Y',
-            all: 'ALL',
-        },
     },
     modulePassphrase: {
         title: 'Passphrase',
@@ -2740,6 +2722,8 @@ export const messages = {
                     convertedToLowercase: 'The address has been converted to lowercase.',
                     addedBitcoincashPrefix:
                         'The address has been updated with the bitcoincash: prefix.',
+                    convertedHexPrefixToLowercase:
+                        'The 0X prefix of the address has been converted to 0x.',
                 },
                 checksum: {
                     label: "We've adjusted the casing of your address to match the checksum format. <link>Learn more</link>",
@@ -2971,6 +2955,7 @@ export const messages = {
             cardanoLearnMoreLink: 'Learn more',
             cardanoNotEarningBanner: {
                 title: 'Your Cardano is no longer earning rewards',
+                titlePartial: 'Some of your Cardano is no longer earning rewards',
                 description:
                     'Use Trezor Suite on desktop to switch your provider and start earning again.',
                 button: 'Learn more',
@@ -3599,9 +3584,6 @@ export const messages = {
                 approvalIncreaseRequiresRevoke: {
                     title: 'To increase your approval, you must first revoke the current allowance.',
                 },
-                insufficientFeeReserve: {
-                    title: 'You need at least {amount} {nativeSymbol} to cover the network fees.',
-                },
                 feeReserveTopUp: {
                     title: 'We recommend holding at least {amount} {nativeSymbol} to cover future network fees, including withdrawal.',
                 },
@@ -3613,6 +3595,9 @@ export const messages = {
                     title: 'Approval reset not supported',
                     description:
                         'This deposit needs an approval reset first. Revoking is not supported on mobile yet.',
+                },
+                insufficientFeeReserve: {
+                    title: 'You need at least {amount} {nativeSymbol} to cover the network fees.',
                 },
             },
             depositCompleteStepTitle: 'Deposit complete',
@@ -3912,17 +3897,26 @@ export const messages = {
         apyValueWithLabel: '{value} APY',
         aprValueWithLabel: '{value} APR',
         aprAbbr: 'APR',
+        rateBreakdown: {
+            apyTitle: 'Annual percentage yield (APY)',
+            aprTitle: 'Annual percentage rate (APR)',
+            apyFooter: 'APY may change over time.',
+            aprFooter: 'APR may change over time.',
+        },
+        stakingRate: {
+            apyDescription: 'Estimates yearly staking rewards with compounding.',
+            aprDescription: 'Estimates yearly staking rewards without compounding.',
+        },
         tron: {
             votes: 'Votes',
             allVotesAssigned: '{count, plural, one {# vote assigned} other {All # votes assigned}}',
-            votesRemaining:
-                '{count, plural, one {1 unassigned vote} other {{count} unassigned votes}}',
+            votesLeftBadge: '{count, plural, one {# vote left} other {# votes left}}',
             votesBottomSheet: {
                 title: 'Assign all votes to earn more rewards.',
                 description: 'Staking can currently be managed only in Trezor Suite for desktop.',
             },
-            votesAlertText:
-                '{count, plural, one {You have 1 unassigned vote. Assign it to earn more rewards.} other {You have {count} unassigned votes. Assign them to earn more rewards.}}',
+            votesLeftNotice:
+                '{count, plural, one {# vote left} other {# votes left}}. Vote to earn rewards.',
             readyToWithdrawAlert: '{amount} {displaySymbol} unstaked and ready to withdraw.',
             resources: {
                 title: 'Resources',
@@ -4311,17 +4305,12 @@ export const messages = {
             },
         },
         tradingExchangePreviewScreen: {
-            title: 'Swap',
-            fromAccount: 'From',
-            toAccount: 'To',
             details: 'Transaction details',
             providerNamePlaceholder: 'Provider',
             providerReceiveAddressLabel: "{providerName}'s receive address",
             providerContractAddressLabel: "{providerName}'s contract address",
             confirmationAlertTitle: 'Failed to confirm offer.',
-            approvalSuccessAlert: 'Spending approval confirmed.',
             eip712Info: {
-                title: "You're swapping with {providerName}",
                 bullet1: 'Simply sign the order—no need to send transactions manually',
                 bullet2: 'No gas fees—the smart contract covers everything automatically',
                 bullet3:
@@ -4368,11 +4357,6 @@ export const messages = {
         composeAllowanceError: 'Failed to estimate approval fees. Try again.',
         confirmApprovalError: 'Failed to confirm approval. Try again.',
         tradingExchangeApprovalScreen: {
-            approveTitle: 'Approve {symbol} spending',
-            approveSubtitle: 'Approve provider to spend your {symbol} to swap.',
-            revokeSuccessAlert: 'Revoke successful. Set a higher limit.',
-            lowLimitInfoAlert:
-                "You've approved this token, but the limit is too low. Increase it to continue.",
             limitLabel: 'Limit',
             currentLimitLabel: 'Current limit',
             newLimitLabel: 'New limit',
@@ -4380,11 +4364,36 @@ export const messages = {
             approveErrorAlert: 'Failed to approve token. Try again.',
         },
         tradingExchangeRevokeScreen: {
-            revokeTitle: 'Revoke {symbol} spending',
-            revokeSubtitle: 'Revoke provider permission to spend your {symbol} to swap.',
-            lowLimitInfoAlert: 'Spending limit too low. Revoke it and approve a higher amount.',
             limitLabel: 'Limit',
             revokeErrorAlert: 'Error revoking spending limit. Try again.',
+        },
+        tradingExchangeFlowScreen: {
+            screenTitle: 'Trade',
+            approveStep: {
+                title: 'Approve spending',
+                nextStepTitle: 'Approve',
+                description: 'Let the provider use your {symbol} to process your swap.',
+            },
+            increaseStep: {
+                title: 'Increase approved limit',
+                description:
+                    'Your current limit is too low. Let the provider access more {symbol} to process your swap.',
+            },
+            revokeStep: {
+                title: 'Revoke approval spending',
+                nextStepTitle: 'Revoke',
+                description:
+                    'To swap more {symbol}, first revoke your current approval. {symbol} requires this before approving a higher limit.',
+            },
+            swapStep: {
+                title: 'Review your swap',
+                nextStepTitle: 'Swap',
+                approvalRequired: 'Approval required',
+                approvalRequiredAlert: {
+                    description:
+                        'Approval lets the provider use only the {symbol} amount you choose. It’s needed because you picked a decentralized exchange, which never holds your funds. Your {symbol} stays in your wallet until the swap.',
+                },
+            },
         },
         tradingReviewOutputs: {
             title: 'Confirm on Trezor',
@@ -4419,16 +4428,15 @@ export const messages = {
             },
         },
         tradingConfirmationScreen: {
-            approveHeaderTitle: 'Approve {symbol} spending',
-            revokeHeaderTitle: 'Revoke {symbol} approval',
             approveTitle: 'Confirming approval',
             revokeTitle: 'Confirming revoke',
             subtitle: 'This may take a few moments.',
-            pending: 'Pending',
             error: 'Failed to confirm transaction. Try again.',
             date: 'Date',
             transactionId: 'Transaction ID',
             exploreInBlockchain: 'Explore on blockchain',
+            approveHint: 'Don’t leave yet. You’ll sign the swap in a few seconds.',
+            revokeAndApproveHint: 'Don’t leave yet. You’ll sign the approval in a few seconds.',
             approvalPendingAlert:
                 'Your approval is still processing. When confirmed, you’ll be able to use this approval with the same provider.',
             revocationPendingAlert:
@@ -4442,6 +4450,21 @@ export const messages = {
             },
             limitedCard: {
                 info: 'Approve this amount for the provider. Valid until used or revoked, after which a new approval and network fee will be required.',
+            },
+        },
+        bridgeSpeed: {
+            title: 'Bridge speed',
+            label: 'Bridge speed',
+            feeFree: 'Free',
+            forwardingFeeNote:
+                "Circle also charges a {fee} forwarding fee, and it's already deducted from the amount you get.",
+            fast: {
+                title: 'Fast',
+                description: 'Bridge sends {symbol} sooner for a small fee.',
+            },
+            standard: {
+                title: 'Standard',
+                description: 'Bridge sends {symbol} after a short wait.',
             },
         },
         exchangeTradePreviewCard: {
@@ -4470,6 +4493,10 @@ export const messages = {
                 title: 'No trades yet',
                 description: 'Your trades will appear here and you can track their status.',
                 button: 'Back to trade form',
+            },
+            settings: {
+                description: 'Download a record of all your trades, including swap, buy and sell.',
+                exportButton: 'Export history',
             },
             export: {
                 button: 'Export previous trades',
@@ -4801,6 +4828,7 @@ export const messages = {
         title: 'How was your experience?',
         description: 'Your feedback helps us improve. Tell us what you think.',
         submitButton: 'Send feedback',
+        submitError: 'Could not send feedback. Try again.',
         successTitle: 'Thanks!',
         successDescription: 'We value your feedback.',
     },
@@ -4950,9 +4978,8 @@ export const messages = {
             button: 'Buy',
         },
         stellarLimitedHistoryBanner: {
-            title: 'Transaction history limited to 12 months',
-            description:
-                'This view only shows transactions from the past 12 months. For older activity, check the blockchain explorer.',
+            title: 'Transaction history is limited to 12 months',
+            description: 'Older transactions are on the blockchain explorer.',
             confirmButton: 'Got it',
         },
         solanaLimitedHistoryBanner: {
@@ -5073,6 +5100,7 @@ export const messages = {
             tron: {
                 feeLimit: 'Fee Limit (SUN)',
                 feeLimitBelowRecommended: 'Fee limit must be at least {minFeeLimit}',
+                useRecommended: 'Use recommended',
             },
             confirmButton: 'Confirm fee',
             submitButton: 'Review and sign',
@@ -5148,6 +5176,9 @@ export const messages = {
                     'The transaction could not be prepared. Make sure the account is up to date and try again.',
                 stakedBalanceChanged:
                     'Your staked balance has changed. Check the updated amount and try again.',
+                solanaStakingFeeEstimateInvalid: 'The network fee estimate is invalid. Try again.',
+                solanaStakingNothingToClaim:
+                    'No SOL is currently available to claim. Your staking balance may have changed.',
                 remainingBalanceLessThanRent:
                     'After sending this amount, your account will have SOL remaining lower than the rent.',
                 amountNotEnoughCurrencyFeeWithEthAmount:
@@ -5218,44 +5249,6 @@ export const messages = {
             emptyTitle: 'State not found',
             emptyDescription: 'Check the spelling or select from the list.',
             searchInputPlaceholder: 'Search state',
-        },
-    },
-    moduleDemoAccountQuestionnaire: {
-        intro: {
-            title: 'Help improve Trezor Suite',
-            subtitle: 'Answer two quick questions to help us improve your experience.',
-            note: "It's anonymous and takes less than a minute.",
-            primaryCta: 'Sure, continue',
-            secondaryCta: "I'm not interested",
-        },
-        reason: {
-            title: 'What made you choose Trezor Suite?',
-            options: {
-                considering: "I'm considering a hardware wallet",
-                ad: 'I saw an ad online',
-                friend: 'A friend told me about Trezor',
-            },
-        },
-        suiteAction: {
-            title: 'What did you want to do in Trezor Suite?',
-            options: {
-                explore: 'I wanted to explore the app, its interactions, and its design.',
-                transaction: 'I wanted to send and receive crypto.',
-                hardwareWallet: 'I wanted to learn how a hardware wallet works with Trezor Suite.',
-            },
-        },
-        noneOption: 'None of the above',
-        success: {
-            title: 'Thanks for your help.',
-            subtitle:
-                'Your responses will help us prepare the best mobile experience for users like you.',
-            recommendationsHeading: 'You may also be interested in:',
-            recommendations: {
-                hardwareWallet: 'What is a hardware wallet?',
-                trezorSecurity: 'What makes Trezor secure?',
-                trezorSafe7: 'Introducing the new Trezor Safe 7',
-            },
-            backCta: 'Back to Dashboard',
         },
     },
     moduleClipboard: {
@@ -5375,6 +5368,7 @@ export const messages = {
         },
         address: {
             label: 'Address',
+            invalid: 'Invalid address',
             badges: {
                 stake: 'Stake',
                 fresh: 'Fresh',
@@ -5391,6 +5385,7 @@ export const messages = {
         signature: {
             label: 'Signature',
             placeholder: 'Generated after signing',
+            invalid: 'Invalid signature',
         },
         buttons: {
             sign: 'Sign',
@@ -5401,6 +5396,148 @@ export const messages = {
             signed: 'Message signed',
             verified: 'Message verified',
             failed: 'Verification failed',
+        },
+    },
+    referAFriend: {
+        title: 'Refer-A-Friend',
+        buttons: {
+            joinProgram: 'Join program',
+            leaveProgram: 'Leave program',
+            viewDetails: 'View details',
+            copyLink: 'Copy link',
+            copyVoucherCode: 'Copy voucher code',
+        },
+        errors: {
+            updateFailed: {
+                title: "We couldn't update your rewards.",
+                description: 'Showing your last saved details.',
+            },
+        },
+        card: {
+            title: 'Invite friends, earn rewards',
+            subtitle: 'Get {rewardAmount} for each friend you invite.',
+            description:
+                'Your friends get {friendDiscountPercentage}% off their orders of {minimumOrderAmount} or more, and you get a {rewardAmount} voucher.',
+            redemptionLimitReached:
+                'You’ve reached the limit of {periodReferralLimit} referrals or {periodRewardAmountLimit} in rewards for the last {periodDurationMonths} months. Your link will work again on {periodResetsAt}. Until then, the {friendDiscountPercentage}% discount and rewards are paused.',
+        },
+        standardWalletRequired: {
+            title: 'Switch to standard wallet',
+            description: 'Switch to your standard wallet to see your referral link and rewards.',
+        },
+        voucherCard: {
+            youGet: {
+                label: 'You get',
+                voucher: '{rewardAmount} voucher',
+            },
+            theyGet: {
+                label: 'They get',
+                discount: '{friendDiscountPercentage}% off',
+                description:
+                    'Your friends get {friendDiscountPercentage}% off their orders of {minimumOrderAmount} or more.',
+            },
+        },
+        terms: 'By joining you agree to the <privacyPolicy>Privacy Policy</privacyPolicy>, the <programTerms>Refer-A-Friend Program Terms & Conditions</programTerms>, and the <generalTerms>General Terms of Use</generalTerms>.',
+        differentWalletBackup: {
+            title: "This Trezor isn't part of Refer-A-Friend yet.",
+            description:
+                'This Trezor is setup with a different wallet. Joining here creates a separate link with its own rewards.',
+        },
+        rewards: 'Your rewards',
+        conditions: {
+            title: 'Conditions',
+            description:
+                "Vouchers are available within {cardWaitingPeriodDays} days of your friend's confirmed order if they paid by card, or {otherWaitingPeriodDays} days for other payment methods.",
+        },
+        voucherList: {
+            totalEarned: 'Total earned',
+            vouchers: 'Vouchers',
+            referrals: 'Referrals',
+            label: 'Voucher #{ordinal}',
+            statuses: {
+                pending: 'Pending',
+                available: 'Available',
+                used: 'Used',
+                canceled: 'Canceled',
+                expired: 'Expired',
+            },
+            propertyLabels: {
+                amount: 'Amount',
+                availableIn: 'Available in',
+                expirationDate: 'Expiration date',
+                expiredOn: 'Expired on',
+                code: 'Voucher code',
+            },
+            availableInDays: '{days} {days, plural, one {day} other {days}}',
+            empty: {
+                title: 'No rewards',
+                subtitle: 'Your rewards will appear here',
+            },
+        },
+        howItWorks: {
+            title: 'How it works',
+            getLink: {
+                title: 'Get your link',
+                description: 'Join the program and receive your unique referral link.',
+            },
+            inviteFriends: {
+                title: 'Invite your friends',
+                description: 'Share your link in a message, an email, or a post.',
+            },
+            spendOnEshop: {
+                title: 'Spend on the Trezor Shop',
+                description: 'Earn {rewardAmount} vouchers to spend on Trezor products.',
+            },
+        },
+        faq: {
+            title: 'Frequently asked questions',
+            whatIsRaf: {
+                question: 'What is the Refer-A-Friend program?',
+                answer: 'The Refer-A-Friend program lets you earn {rewardAmount} vouchers by inviting friends to purchase products on the Trezor Shop. When your friend places an order of {minimumOrderAmount} or more using your referral link, they get {friendDiscountPercentage}% off and you can find a {rewardAmount} reward here in Suite. You can refer up to {periodReferralLimit} friends per year, earning up to {periodRewardAmountLimit} in rewards.',
+            },
+            howToJoin: {
+                question: 'How do I join?',
+                answer: 'Simply accept the terms and conditions above and click "Join Program." You\'ll immediately receive your unique referral link that you can share with friends.',
+            },
+            limits: {
+                question: 'Is there a limit to how many friends I can refer?',
+                answer: 'You can make up to {periodReferralLimit} referrals and earn up to {periodRewardAmountLimit} in Trezor Shop vouchers within a 12-month period. Every order placed using your link counts, even if it’s later canceled or returned. Once you reach either limit, your friends won’t get {friendDiscountPercentage}% off and you won’t earn rewards until the date shown on this page.',
+            },
+            pendingReward: {
+                question: 'Why is my reward pending?',
+                answer: 'Your reward stays pending for {cardWaitingPeriodDays} days after your friend pays by card, or {otherWaitingPeriodDays} days if they use another payment method. This waiting period allows time for returns and cancellations. Once it ends, your voucher becomes available in Trezor Suite.',
+            },
+            howToUse: {
+                question: 'How can I use my {rewardAmount} reward?',
+                answer: 'Rewards are emailed as voucher codes redeemable at checkout on trezor.io. Add items to your cart, paste the voucher code, and the discount applies automatically. You can use multiple voucher codes on a single order.',
+            },
+            otherPromotions: {
+                question:
+                    'Can my friend combine the {friendDiscountPercentage}% with other promotions?',
+                answer: 'No. The {friendDiscountPercentage}% discount your friend receives from this program cannot be combined with other promotions or discount codes.',
+            },
+            notWorking: {
+                question: "My reward isn't working - what should I do?",
+                answer: "Check for typos and enter the code exactly as received. Ensure you haven't exceeded the {periodReferralLimit}-referral limit. If using multiple codes, make sure they're all {rewardAmount} rewards from this program. If the issue persists, contact Trezor Support.",
+            },
+            oldRaf: {
+                question: 'I was in the old Refer-A-Friend program - what should I do?',
+                answer: 'Join again here to get a new referral link. Vouchers from the old program still work at checkout until 4th January 2028.',
+            },
+            multipleDevices: {
+                question: 'I have more than one Trezor. How does Refer-A-Friend work?',
+                answer: 'Your referral link and rewards belong to your wallet, not to the Trezor device. Trezors that hold the same wallet show the same link and rewards. A Trezor with a different wallet has its own link and rewards, and you join with that Trezor connected. If you recover your wallet on a new Trezor, your link and rewards stay with you. Trezor will never ask for your wallet backup to join the program or to get your rewards.',
+            },
+            howToLeave: {
+                question: 'How do I leave the program?',
+                answer: 'If you would like to leave the Refer-A-Friend program <leaveProgram>click here</leaveProgram>.',
+            },
+        },
+        leaveProgram: {
+            title: 'Leave Refer-A-Friend',
+            description:
+                "Your referral link will stop working and you'll lose any pending rewards. Your existing vouchers will still work at checkout until they expire, but they won't appear in Trezor Suite.",
+            warning: 'Make a copy of your voucher codes before you leave.',
         },
     },
 };

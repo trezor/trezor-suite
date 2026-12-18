@@ -9,6 +9,7 @@ const mockNavigate = jest.fn();
 
 jest.mock('@suite-common/device', () => ({
     ...jest.requireActual('@suite-common/device'),
+    selectDevicePath: () => undefined,
     selectDeviceButtonRequestsCodes: () => mockSelectDeviceButtonRequestsCodes(),
 }));
 

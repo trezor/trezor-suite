@@ -6,25 +6,51 @@ import { type MODAL_CONTEXT_DEVICE } from '@suite/modal';
 import { selectConnectPopupCall } from '@suite-common/connect-popup';
 import { selectSelectedDevice } from '@suite-common/device';
 import TrezorConnect, { UI_EVENTS, UI_REQUESTS } from '@trezor/connect';
+import { lazyComponentByName } from '@trezor/lazy-loading';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
 
-import { ConfirmActionModal } from './ConfirmActionModal';
-import { ConfirmFingerprintModal } from './ConfirmFingerprintModal';
-import { ConfirmPassphraseBeforeAction } from './ConfirmPassphraseBeforeAction';
-import { PassphraseOnDeviceModal } from './PassphraseOnDeviceModal';
-import { PinModal } from './PinModal';
-import { SignMessageModal } from './SignMessageModal';
-import { ConfirmXpubModal } from '../ConfirmXpubModal';
 import type { ReduxModalProps } from '../ReduxModalProps';
+// Eager: TransactionReviewModal's mount effect sets state.modal.preserve before CLOSE_UI_WINDOW.
 import { TransactionReviewModal } from '../TransactionReviewModal/TransactionReviewModal';
-import { ConnectAddressConfirmation } from '../UserContextModal/ConnectAddressConfirmation';
-import { ConnectSelectAccount } from '../UserContextModal/ConnectSelectAccount/ConnectSelectAccount';
+import {
+    ConfirmXpubModal,
+    ConnectAddressConfirmation,
+    ConnectSelectAccount,
+} from '../UserContextModal/lazyUserContextModals';
+
+const { LazyComponent: ConfirmActionModal } = lazyComponentByName(
+    () => import(/* webpackChunkName: "modals-device" */ './ConfirmActionModal'),
+    'ConfirmActionModal',
+);
+const { LazyComponent: ConfirmFingerprintModal } = lazyComponentByName(
+    () => import(/* webpackChunkName: "modals-device" */ './ConfirmFingerprintModal'),
+    'ConfirmFingerprintModal',
+);
+const { LazyComponent: ConfirmPassphraseBeforeAction } = lazyComponentByName(
+    () => import(/* webpackChunkName: "modals-device" */ './ConfirmPassphraseBeforeAction'),
+    'ConfirmPassphraseBeforeAction',
+);
+const { LazyComponent: PassphraseOnDeviceModal } = lazyComponentByName(
+    () => import(/* webpackChunkName: "modals-device" */ './PassphraseOnDeviceModal'),
+    'PassphraseOnDeviceModal',
+);
+const { LazyComponent: PinModal } = lazyComponentByName(
+    () => import(/* webpackChunkName: "modals-device" */ './PinModal'),
+    'PinModal',
+);
+const { LazyComponent: SignMessageModal } = lazyComponentByName(
+    () => import(/* webpackChunkName: "modals-device" */ './SignMessageModal'),
+    'SignMessageModal',
+);
+
+const DEVICE_TUTORIAL_BUTTON_REQUEST_NAME = 'tutorial';
 
 /** Modals requested by Device from `trezor-connect` */
 export const DeviceContextModal = ({
     windowType,
     data,
+    name,
 }: ReduxModalProps<typeof MODAL_CONTEXT_DEVICE>) => {
     const device = useSelector(selectSelectedDevice);
     const intl = useIntl();
@@ -40,7 +66,7 @@ export const DeviceContextModal = ({
         case UI_EVENTS.PIN_INVALID:
             return <PinModal device={device} />;
         case UI_REQUESTS.REQUEST_PASSPHRASE:
-            return <ConfirmPassphraseBeforeAction />;
+            return <ConfirmPassphraseBeforeAction device={device} />;
         // T2T1 firmware
         case UI_EVENTS.PASSPHRASE_ON_DEVICE:
         case 'ButtonRequest_PassphraseEntry':
@@ -54,6 +80,9 @@ export const DeviceContextModal = ({
         }
         case 'ButtonRequest_Other': {
             if (data?.type === 'message') return <SignMessageModal device={device} {...data} />;
+            if (name === DEVICE_TUTORIAL_BUTTON_REQUEST_NAME) {
+                return <ConfirmActionModal device={device} pillTitle="TR_CONTINUE_ON_TREZOR" />;
+            }
 
             return <ConfirmActionModal device={device} />;
         }

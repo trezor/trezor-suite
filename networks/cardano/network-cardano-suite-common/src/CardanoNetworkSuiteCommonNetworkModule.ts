@@ -9,11 +9,11 @@ import {
 import { adaValidator, preloadCborDecode } from './addressValidator/cardanoAddressValidator';
 import { getAccountSyncInterval, getNetworkConfig } from './networkConfig';
 import {
-    type CardanoSignVerifyDeps,
-    createCardanoSignVerify,
-} from './signVerify/createCardanoSignVerify';
+    type CardanoSignTransactionDeps,
+    createCardanoSignTransaction,
+} from './send/signCardanoTransaction';
 
-export type CardanoSuiteCommonNetworkModuleDeps = CardanoSignVerifyDeps;
+export type CardanoSuiteCommonNetworkModuleDeps = CardanoSignTransactionDeps;
 
 export type CardanoSuiteCommonNetworkModule = SuiteCommonNetworkModule;
 
@@ -34,6 +34,6 @@ export const createCardanoSuiteCommonNetworkModule = (
         addressValidator: adaValidator,
         getNetworkConfig,
         getAccountSyncInterval,
-        signVerify: createCardanoSignVerify(deps),
+        signTransaction: createCardanoSignTransaction(deps),
     });
 };

@@ -13,6 +13,7 @@ import {
     type UpdateStatus,
     type UpdateStatusDevice,
     type UpdateStatusSuite,
+    isSuiteUpdateInstallable,
     mapDeviceUpdateToClick,
     mapSuiteUpdateToClick,
     mapUpdateStatusToIcon,
@@ -30,6 +31,7 @@ const mapSuiteUpdateStatusToHeaderTranslation: Record<UpdateStatusSuite, Transla
     'update-downloaded-manual': 'TR_QUICK_ACTION_UPDATE_POPOVER_APP_DOWNLOADED',
     'up-to-date': null,
     'update-available': 'TR_QUICK_ACTION_UPDATE_POPOVER_APP_UPDATE_AVAILABLE',
+    'os-not-supported': null,
 };
 
 const mapSuiteUpdateStatusToCallToActionTranslation: Record<UpdateStatus, TranslationKey | null> = {
@@ -39,6 +41,7 @@ const mapSuiteUpdateStatusToCallToActionTranslation: Record<UpdateStatus, Transl
     'update-downloaded-auto-restart-to-update':
         'TR_QUICK_ACTION_UPDATE_POPOVER_CLICK_TO_RESTART_AND_UPDATE',
     'update-downloaded-manual': 'TR_QUICK_ACTION_UPDATE_POPOVER_CLICK_TO_START_UPDATE',
+    'os-not-supported': null,
 };
 
 type UpdateNotificationBannerRootState = DesktopUpdateRootState &
@@ -55,7 +58,7 @@ export const selectShouldShowUpdateNotificationBanner = (
     const { updateStatusDevice, updateStatusSuite } = selectUpdateStatus(state);
 
     const isUpdateAvailable =
-        updateStatusSuite !== 'up-to-date' ||
+        isSuiteUpdateInstallable(updateStatusSuite) ||
         !['up-to-date', 'disconnected'].includes(updateStatusDevice);
 
     return isUpdateAvailable;
@@ -75,7 +78,7 @@ export const UpdateNotificationBanner = ({ onDismiss }: UpdateNotificationBanner
 
     const { updateStatus, updateStatusDevice, updateStatusSuite } = updateStatusData;
 
-    const shouldUseSuiteUpdateStatus = updateStatusSuite !== 'up-to-date';
+    const shouldUseSuiteUpdateStatus = isSuiteUpdateInstallable(updateStatusSuite);
 
     const translationHeader = shouldUseSuiteUpdateStatus
         ? mapSuiteUpdateStatusToHeaderTranslation[updateStatusSuite]

@@ -1,4 +1,4 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { type SolanaAssetDiff, type StellarAssetDiff } from '../types';
 import { getSolanaAssetDiffLabel, getStellarAssetDiffLabel } from './getAssetDiffTransferLabel';

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
 import { escapeRegExp } from 'lodash';
 
 import type { ApplySettings } from '@trezor/protobuf/src/definitions';
@@ -89,6 +89,11 @@ export class DeviceFixture {
     @step()
     async type(text: string) {
         await TrezorUserEnvLink.inputEmu(text);
+    }
+
+    @step({ hideParams: true })
+    async enterPassphrase(passphrase: string) {
+        await TrezorUserEnvLink.inputEmu(passphrase);
     }
 
     @step()
@@ -275,7 +280,9 @@ export class DeviceFixture {
         }
 
         if (options?.wrapByWords) {
-            return this.wrapTextByWords(text, T3T1_EXACT_LINE_LENGTH);
+            return this.wrapTextByWords(text, T3T1_EXACT_LINE_LENGTH, {
+                hyphenate: options.isAmount,
+            });
         }
 
         return this.wrapTextByLineLimit(text, T3T1_EXACT_LINE_LENGTH, ['\n']);
@@ -330,22 +337,19 @@ export class DeviceFixture {
             .toMatch(containsAllValues);
     }
 
-    // Not a @step and no value in the message: step titles carry method arguments into reports.
+    @step({ hideParams: true })
     async expectPassphraseOnDisplay(passphrase: string) {
         if (this.hasCanaryFirmware) {
             return;
         }
 
-        await test.step('DeviceFixture.expectPassphraseOnDisplay', async () => {
-            await expect
-                .poll(
-                    async () =>
-                        removeWhitespace(await this.getScreenBody()) ===
-                        removeWhitespace(passphrase),
-                    { message: 'Expected the entered passphrase on the device display' },
-                )
-                .toBe(true);
-        });
+        await expect
+            .poll(
+                async () =>
+                    removeWhitespace(await this.getScreenBody()) === removeWhitespace(passphrase),
+                { message: 'Expected the entered passphrase on the device display' },
+            )
+            .toBe(true);
     }
 
     private async getScreenBody() {

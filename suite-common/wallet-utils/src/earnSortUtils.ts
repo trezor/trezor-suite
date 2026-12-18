@@ -1,4 +1,5 @@
-import { type AccountType, type NetworkSymbol, getNetwork } from '@suite-common/wallet-config';
+import { type AccountType, getNetwork } from '@suite-common/wallet-config';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber, type BigNumberValue, typedObjectKeys } from '@trezor/utils';
 
 export type EarnNetworkTokenSortKey = {

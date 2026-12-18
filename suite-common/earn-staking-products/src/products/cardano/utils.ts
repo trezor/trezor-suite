@@ -1,21 +1,38 @@
 import {
     type CardanoDrep,
+    type CardanoVoteDelegation,
+    type GetTransactionsParams,
     type StakingAccount,
     type StakingAmount,
     type StakingOperation,
+    type StakingPositionActivation,
     type StakingPositionBalances,
-    type StakingPositionPendingTransaction,
     type StakingPositionTarget,
+    type StakingPositionTransaction,
+    type StakingProductTransactions,
     type StakingProvider,
     type StakingTransaction,
     cardanoPoolIdSchema,
     isPendingStakingTransaction,
     stakingAmountSchema,
 } from '@suite-common/earn-staking-common';
+import {
+    CARDANO_ALWAYS_ABSTAIN_DREP_ID,
+    CARDANO_ALWAYS_NO_CONFIDENCE_DREP_ID,
+    getCardanoDrepId,
+} from '@trezor/network-cardano-suite-common';
 import { exhaustive } from '@trezor/type-utils';
+import { getOwnValue } from '@trezor/utils';
 
-import { CARDANO_STAKING_OPERATIONS_BY_SUBTYPE } from './constants';
+import {
+    CARDANO_ACTIVATION_PERIOD_MAX_DAYS,
+    CARDANO_DREP_PROVIDER_IDS,
+    CARDANO_STAKING_OPERATIONS_BY_SUBTYPE,
+} from './constants';
+import { getStakingPositionTransactions } from '../../utils/getStakingPositionTransactions';
 import { ZERO_STAKING_AMOUNT, isPositiveStakingAmount } from '../../utils/stakingAmounts';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 export const isCardanoStakeKeyRegistered = ({ misc }: StakingAccount) =>
     misc?.staking?.isActive === true;
@@ -69,24 +86,120 @@ export const getParsedCardanoStakingInfo = ({
     };
 };
 
-type GetCardanoStakingPendingTransactionsParams = {
+// The backend may spell a DRep in the legacy CIP-105 form, so the delegation reads the canonical id.
+export const getCardanoVoteDelegation = (
+    drep: CardanoDrep | null,
+): CardanoVoteDelegation | null => {
+    if (drep === null) {
+        return null;
+    }
+
+    const drepId = getCardanoDrepId({ drepId: drep.id, hasScript: drep.hasScript });
+    const providerId = getOwnValue(CARDANO_DREP_PROVIDER_IDS, drepId);
+
+    switch (drepId) {
+        case CARDANO_ALWAYS_ABSTAIN_DREP_ID:
+            return { kind: 'abstain', drepId };
+        case CARDANO_ALWAYS_NO_CONFIDENCE_DREP_ID:
+            return { kind: 'no-confidence', drepId };
+        default:
+            return providerId === undefined
+                ? { kind: 'custom', drepId }
+                : { kind: 'provider', providerId, drepId };
+    }
+};
+
+// The backend subtypes the certificates of a transaction; a plain transfer has none. It subtypes a
+// received transaction too, whose inputs are none of this account's, so its certificates are its
+// sender's: a payment that also delegates the sender's stake key is no staking of this account.
+export const getCardanoStakingOperation = ({
+    type,
+    cardanoSpecific,
+}: StakingTransaction): StakingOperation | undefined => {
+    const subtype = cardanoSpecific?.subtype;
+
+    if (type === 'recv' || subtype === undefined) {
+        return undefined;
+    }
+
+    return getOwnValue(CARDANO_STAKING_OPERATIONS_BY_SUBTYPE, subtype);
+};
+
+const isLaterStakingTransaction = (a: StakingTransaction, b: StakingTransaction): boolean => {
+    const blockHeightA = a.blockHeight ?? 0;
+    const blockHeightB = b.blockHeight ?? 0;
+
+    if (blockHeightA !== blockHeightB) {
+        return blockHeightA > blockHeightB;
+    }
+
+    return (a.blockTime ?? 0) > (b.blockTime ?? 0);
+};
+
+type GetCardanoDelegatedAtParams = {
     transactions: readonly StakingTransaction[];
 };
 
-export const getCardanoStakingPendingTransactions = ({
+// When the delegation a stake key waits on for its first reward confirmed: the latest confirmed
+// staking transaction, if it delegates. A later claim or deregistration dates nothing, since a
+// claim empties the reward balance of a delegation long active; a vote changes no delegation and is
+// passed over.
+export const getCardanoDelegatedAt = ({
     transactions,
-}: GetCardanoStakingPendingTransactionsParams): StakingPositionPendingTransaction[] => {
-    const pendingStakingTransactions = transactions.filter(isPendingStakingTransaction);
+}: GetCardanoDelegatedAtParams): number | null => {
+    let latest: StakingTransaction | null = null;
 
-    return pendingStakingTransactions.flatMap(({ txid, cardanoSpecific }) => {
-        const subtype = cardanoSpecific?.subtype;
+    for (const transaction of transactions) {
+        const operation = getCardanoStakingOperation(transaction);
 
-        if (subtype === undefined) {
-            return [];
+        if (
+            operation === undefined ||
+            operation === 'vote' ||
+            isPendingStakingTransaction(transaction)
+        ) {
+            continue;
         }
 
-        return [{ txid, operation: CARDANO_STAKING_OPERATIONS_BY_SUBTYPE[subtype] }];
-    });
+        if (latest === null || isLaterStakingTransaction(transaction, latest)) {
+            latest = transaction;
+        }
+    }
+
+    if (latest === null || getCardanoStakingOperation(latest) !== 'stake' || !latest.blockTime) {
+        return null;
+    }
+
+    return latest.blockTime * 1000;
+};
+
+type GetPositionActivationsParams = {
+    staked: StakingAmount;
+    rewards: StakingAmount;
+    poolId: string | null;
+    delegatedAt: number | null;
+};
+
+// The chain dates no activation, so a delegation counts as activating from the time it confirmed
+// until its first reward, for the longest activation at most. The whole stake waits, as the
+// delegation covers the whole balance. The activation stays past `availableAt`, like a Tron unlock:
+// a reader settles it by the time.
+export const getPositionActivations = ({
+    staked,
+    rewards,
+    poolId,
+    delegatedAt,
+}: GetPositionActivationsParams): StakingPositionActivation[] => {
+    if (poolId === null || delegatedAt === null || isPositiveStakingAmount(rewards)) {
+        return [];
+    }
+
+    const activation: StakingPositionActivation = {
+        amount: staked,
+        startedAt: delegatedAt,
+        availableAt: delegatedAt + CARDANO_ACTIVATION_PERIOD_MAX_DAYS * DAY_MS,
+    };
+
+    return [activation];
 };
 
 type IsPositionOperationAvailableParams = {
@@ -127,7 +240,7 @@ type GetPositionOperationsParams = {
     operations: readonly StakingOperation[];
     rewards: StakingAmount;
     isWithdrawalBlocked: boolean;
-    pendingTransactions: StakingPositionPendingTransaction[];
+    pendingTransactions: readonly StakingPositionTransaction[];
 };
 
 export const getPositionOperations = ({
@@ -164,7 +277,9 @@ export const getPositionTargets = ({
     const target: StakingPositionTarget = {
         address: poolId,
         providerId: provider.id,
-        ...(provider.status === 'external' ? {} : { name: provider.name }),
+        ...(provider.status === 'external' || provider.name === undefined
+            ? {}
+            : { name: provider.name }),
         amount: staked,
     };
 
@@ -186,3 +301,8 @@ export const getPositionBalances = ({
     withdrawable: ZERO_STAKING_AMOUNT,
     rewards,
 });
+
+export const getCardanoProductTransactions = ({
+    transactions,
+}: GetTransactionsParams): StakingProductTransactions =>
+    getStakingPositionTransactions({ transactions, getOperation: getCardanoStakingOperation });

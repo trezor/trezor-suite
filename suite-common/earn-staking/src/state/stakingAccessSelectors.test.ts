@@ -17,19 +17,21 @@ import { mockNetworksState } from '@suite-common/networks/mocks';
 import type { TrezorDevice } from '@suite-common/suite-types';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import type { AccountsRootState } from '@suite-common/wallet-core';
-import { asAccountDescriptor } from '@suite-common/wallet-types';
 import { mockAccountKey, mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol, asNetworkSymbols } from '@trezor/network-module-types';
 import type { VersionArray } from '@trezor/utils';
 
 import {
+    type StakingAccountProductRootState,
     selectIsStakingAccountDelegatedOutside,
     selectIsStakingManageableSymbol,
     selectIsStakingOperationDisabled,
     selectIsStakingPromotedSymbol,
     selectStakeableStakingProductDescriptorBySymbol,
     selectStakeableStakingProductDescriptorsBySymbol,
-    selectStakingAccountProductDescriptor,
+    selectStakingAccountRateProductDescriptor,
+    selectStakingAccountShownProductDescriptor,
     selectStakingOperationMessageContent,
     selectStakingProductAccess,
     selectStakingPromoProductDescriptors,
@@ -571,36 +573,232 @@ describe('selectIsStakingPromotedSymbol', () => {
     });
 });
 
-describe('selectStakingAccountProductDescriptor', () => {
+describe('selectStakingAccountRateProductDescriptor', () => {
     it('is the product of the account counted position', () => {
         const state = createAccountState();
 
-        expect(selectStakingAccountProductDescriptor(state, fivebinariesAccount.key)).toEqual(
+        expect(selectStakingAccountRateProductDescriptor(state, fivebinariesAccount.key)).toEqual(
             adaFivebinaries,
         );
-        expect(selectStakingAccountProductDescriptor(state, ethAccount.key)).toEqual(manage);
+        expect(selectStakingAccountRateProductDescriptor(state, ethAccount.key)).toEqual(manage);
     });
 
     it('is the stakeable product of the network for an account without a counted position', () => {
         const state = createAccountState();
 
-        expect(selectStakingAccountProductDescriptor(state, unstakedAdaAccount.key)).toEqual(
+        expect(selectStakingAccountRateProductDescriptor(state, unstakedAdaAccount.key)).toEqual(
             adaEverstake,
         );
-        expect(selectStakingAccountProductDescriptor(state, solAccount.key)).toEqual(subset);
+        expect(selectStakingAccountRateProductDescriptor(state, solAccount.key)).toEqual(subset);
     });
 
     it('is the stakeable product of the network for a position delegated nowhere', () => {
         expect(
-            selectStakingAccountProductDescriptor(createAccountState(), undelegatedAdaAccount.key),
+            selectStakingAccountRateProductDescriptor(
+                createAccountState(),
+                undelegatedAdaAccount.key,
+            ),
         ).toEqual(adaEverstake);
     });
 
     it('is null without a stakeable product or without the account', () => {
         const state = createAccountState();
 
-        expect(selectStakingAccountProductDescriptor(state, btcAccount.key)).toBeNull();
-        expect(selectStakingAccountProductDescriptor(state, unknownAccountKey)).toBeNull();
+        expect(selectStakingAccountRateProductDescriptor(state, btcAccount.key)).toBeNull();
+        expect(selectStakingAccountRateProductDescriptor(state, unknownAccountKey)).toBeNull();
+    });
+});
+
+describe('selectStakingAccountShownProductDescriptor', () => {
+    it('is the product of the account counted position, delegated or not', () => {
+        const state = createAccountState();
+
+        expect(selectStakingAccountShownProductDescriptor(state, ethAccount.key)).toEqual(manage);
+        expect(
+            selectStakingAccountShownProductDescriptor(state, undelegatedAdaAccount.key),
+        ).toEqual(adaExternal);
+    });
+
+    it('is the stakeable product of the network for an account without a counted position', () => {
+        const state = createAccountState();
+
+        expect(selectStakingAccountShownProductDescriptor(state, unstakedAdaAccount.key)).toEqual(
+            adaEverstake,
+        );
+        expect(selectStakingAccountShownProductDescriptor(state, solAccount.key)).toEqual(subset);
+    });
+
+    it('is null without a stakeable product or without the account', () => {
+        const state = createAccountState();
+
+        expect(selectStakingAccountShownProductDescriptor(state, btcAccount.key)).toBeNull();
+        expect(selectStakingAccountShownProductDescriptor(state, unknownAccountKey)).toBeNull();
+    });
+});
+
+describe('selectStakingAccountShownProductDescriptor for a requested product', () => {
+    // A Cardano stake key delegates to one pool, so its products exclude each other on an account.
+    const exclusiveEverstake: StakingProductDescriptor = {
+        ...adaEverstake,
+        exclusivity: 'account',
+    };
+    const exclusiveFivebinaries: StakingProductDescriptor = {
+        ...adaFivebinaries,
+        exclusivity: 'account',
+    };
+
+    const createResolverState = (
+        descriptors: readonly StakingProductDescriptor[] = [
+            manage,
+            exclusiveEverstake,
+            exclusiveFivebinaries,
+            subset,
+            external,
+        ],
+    ): StakingAccountProductRootState => ({
+        earn: {
+            staking: mockStakingState({
+                descriptors,
+                positions: {
+                    [everstakeAccount.key]: [adaPosition(exclusiveEverstake.id)],
+                    [fivebinariesAccount.key]: [adaPosition(exclusiveFivebinaries.id)],
+                    [solAccount.key]: [
+                        mockStakingPosition({ productId: external.id, operations: [] }),
+                    ],
+                },
+            }),
+        },
+        wallet: {
+            accounts: [
+                everstakeAccount,
+                fivebinariesAccount,
+                unstakedAdaAccount,
+                ethAccount,
+                solAccount,
+            ],
+        },
+    });
+
+    it('is the requested product while the account holds a position in it', () => {
+        const state = createResolverState();
+
+        expect(
+            selectStakingAccountShownProductDescriptor(
+                state,
+                fivebinariesAccount.key,
+                exclusiveFivebinaries.id,
+            ),
+        ).toBe(exclusiveFivebinaries);
+        expect(selectStakingAccountShownProductDescriptor(state, solAccount.key, external.id)).toBe(
+            external,
+        );
+    });
+
+    it('is the exclusive product the account holds when another one was requested', () => {
+        const state = createResolverState();
+
+        expect(
+            selectStakingAccountShownProductDescriptor(
+                state,
+                fivebinariesAccount.key,
+                exclusiveEverstake.id,
+            ),
+        ).toBe(exclusiveFivebinaries);
+        expect(
+            selectStakingAccountShownProductDescriptor(
+                state,
+                everstakeAccount.key,
+                exclusiveFivebinaries.id,
+            ),
+        ).toBe(exclusiveEverstake);
+    });
+
+    it('keeps a requested product that takes new stake, whatever else the account holds', () => {
+        const state = createResolverState();
+
+        expect(
+            selectStakingAccountShownProductDescriptor(
+                state,
+                unstakedAdaAccount.key,
+                exclusiveEverstake.id,
+            ),
+        ).toBe(exclusiveEverstake);
+        // Solana products do not exclude each other, so the external stake moves nothing.
+        expect(selectStakingAccountShownProductDescriptor(state, solAccount.key, subset.id)).toBe(
+            subset,
+        );
+    });
+
+    it('is the product the network stakes on when the requested one holds nothing and takes no stake', () => {
+        const state = createResolverState();
+
+        expect(
+            selectStakingAccountShownProductDescriptor(
+                state,
+                unstakedAdaAccount.key,
+                exclusiveFivebinaries.id,
+            ),
+        ).toBe(exclusiveEverstake);
+        expect(selectStakingAccountShownProductDescriptor(state, ethAccount.key, external.id)).toBe(
+            subset,
+        );
+    });
+
+    it('stays on the requested product when the network stakes on nothing', () => {
+        const state = createResolverState([external]);
+
+        expect(selectStakingAccountShownProductDescriptor(state, ethAccount.key, external.id)).toBe(
+            external,
+        );
+    });
+
+    it.each([
+        {
+            name: 'exclusive products',
+            state: createResolverState(),
+            expectedByAccount: {
+                [everstakeAccount.key]: exclusiveEverstake,
+                [fivebinariesAccount.key]: exclusiveFivebinaries,
+                [unstakedAdaAccount.key]: exclusiveEverstake,
+                [ethAccount.key]: manage,
+                [solAccount.key]: subset,
+            },
+        },
+        {
+            name: 'all accounts',
+            state: createAccountState(),
+            expectedByAccount: {
+                [everstakeAccount.key]: adaEverstake,
+                [fivebinariesAccount.key]: adaFivebinaries,
+                [externalAccount.key]: adaExternal,
+                [unstakedAdaAccount.key]: adaEverstake,
+                [undelegatedAdaAccount.key]: adaExternal,
+                [ethAccount.key]: manage,
+                [solAccount.key]: subset,
+                [btcAccount.key]: null,
+            },
+        },
+    ])('keeps the product selected on arrival for $name', ({ state, expectedByAccount }) => {
+        for (const { key } of state.wallet.accounts) {
+            const shown = selectStakingAccountShownProductDescriptor(state, key);
+
+            expect(shown).toEqual(expectedByAccount[key]);
+            if (shown !== null) {
+                expect(selectStakingAccountShownProductDescriptor(state, key, shown.id)).toEqual(
+                    shown,
+                );
+            }
+        }
+    });
+
+    it('is null for a product that is not registered', () => {
+        expect(
+            selectStakingAccountShownProductDescriptor(
+                createResolverState(),
+                ethAccount.key,
+                testnet.id,
+            ),
+        ).toBeNull();
     });
 });
 

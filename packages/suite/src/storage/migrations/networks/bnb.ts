@@ -1,5 +1,5 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type AccountKey } from '@suite-common/wallet-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import type { OnUpgradeFunc } from '@trezor/suite-storage';
 
 import type { SuiteDBSchema } from '../../definitions';

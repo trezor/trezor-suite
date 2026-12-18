@@ -1,4 +1,6 @@
-import { type Network, asNetworkSymbol } from './networkTypes';
+import { asNetworkSymbol } from '@trezor/network-module-types';
+
+import { type Network } from './networkTypes';
 import {
     filterNetworksByName,
     getDisplaySymbol,
@@ -11,6 +13,7 @@ import {
     isAccountOfNetwork,
     isNetworkUsingExternalBackend,
     isSingleAccountType,
+    partitionNetworksBySupport,
 } from './utils';
 
 // The legacy configs carry plain literal symbols; the shared Network API takes branded ones.
@@ -65,6 +68,38 @@ describe(getTestnets.name, () => {
             allNetworks: mockNetworks,
         });
         expect(result).toEqual([]);
+    });
+});
+
+describe(partitionNetworksBySupport.name, () => {
+    it('splits mainnets by device support and leaves out testnets when they are disabled', () => {
+        const result = partitionNetworksBySupport({
+            deviceSupportedNetworks: [bitcoin.symbol],
+            allNetworks: mockNetworks,
+        });
+
+        expect(result).toEqual({
+            supportedMainnets: [bitcoin],
+            unsupportedMainnets: [ethereum],
+            supportedTestnets: [],
+            unsupportedTestnets: [],
+        });
+    });
+
+    it('splits debug-only testnets by device support when debug and testnets are enabled', () => {
+        const result = partitionNetworksBySupport({
+            deviceSupportedNetworks: [testnet.symbol],
+            debug: true,
+            useTestnetNetworks: true,
+            allNetworks: mockNetworks,
+        });
+
+        expect(result).toEqual({
+            supportedMainnets: [],
+            unsupportedMainnets: [bitcoin, ethereum],
+            supportedTestnets: [testnet],
+            unsupportedTestnets: [regtest],
+        });
     });
 });
 
@@ -162,7 +197,7 @@ describe(isNetworkUsingExternalBackend.name, () => {
 describe(getNetworksWithMevProtection.name, () => {
     it('returns string with all networks with MEV protection', () => {
         expect(getNetworksWithMevProtection()).toEqual(
-            'Ethereum, BNB Smart Chain, Arbitrum One, Base, Robinhood Chain',
+            'Ethereum, BNB Smart Chain, Arbitrum One, Base, Robinhood Chain, Solana',
         );
     });
 });

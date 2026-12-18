@@ -1,4 +1,3 @@
-packages/suite/src/components/earn/dashboard/staking/hooks/useStakingAccountsVisibility.tsx	bail	Unexpected terminal kind `ternary` for logical test block
 packages/suite/src/components/earn/modals/EarnClaimModal/EarnClaimModal.tsx	opt-out	'use no memo'
 packages/suite/src/components/earn/modals/StakeModal/StakeForm/StakeButton.tsx	opt-out	'use no memo'
 packages/suite/src/components/earn/modals/StakeModal/StakeForm/StakeInputs.tsx	opt-out	'use no memo'
@@ -10,7 +9,6 @@ packages/suite/src/components/earn/staking/tron/claim/TronClaimAmount.tsx	opt-ou
 packages/suite/src/components/earn/staking/tron/complete/TronStakeSummaryCard.tsx	opt-out	'use no memo'
 packages/suite/src/components/earn/staking/tron/complete/TronVoteSummaryCard.tsx	opt-out	'use no memo'
 packages/suite/src/components/earn/staking/tron/freeze/TronFreezeAmount.tsx	bail	useMemo() callbacks may not be async or generator functions
-packages/suite/src/components/earn/staking/tron/hooks/useTronStakeFees.ts	opt-out	'use no memo'
 packages/suite/src/components/earn/staking/tron/unstake/TronUnstakeResourceReduction.tsx	bail	[Codegen] Internal error: MethodCall::property must be an unpromoted + unmemoized MemberExpression
 packages/suite/src/components/earn/staking/tron/vote/TronVoteRemainingVotes.tsx	bail	[Codegen] Internal error: MethodCall::property must be an unpromoted + unmemoized MemberExpression
 packages/suite/src/components/earn/yield/hooks/useYieldFlow.ts	bail	(BuildHIR::lowerStatement) Handle TryStatement with a finalizer ('finally') clause
@@ -23,7 +21,6 @@ packages/suite/src/components/suite/layouts/SuiteLayout/PageHeader/PageNames/Acc
 packages/suite/src/components/suite/modals/ReduxModal/TransactionReviewModal/TransactionReviewModal.tsx	bail	Support value blocks (conditional, logical, optional chaining, etc) within a try/catch statement
 packages/suite/src/components/suite/modals/ReduxModal/UserContextModal/AddAccountModal/AddAccountModal.tsx	bail	(BuildHIR::lowerStatement) Handle TryStatement without a catch clause
 packages/suite/src/components/suite/modals/ReduxModal/UserContextModal/AddAccountModal/useNetworkActivationQueue.ts	bail	(BuildHIR::lowerAssignment) Handle computed properties in ObjectPattern
-packages/suite/src/components/suite/modals/ReduxModal/UserContextModal/StellarManageTokenModal.tsx	bail	(BuildHIR::lowerStatement) Handle TryStatement without a catch clause
 packages/suite/src/components/suite/modals/ReduxModal/UserContextModal/TxDetailModal/AffectedTransactions/DecreasedOutputs.tsx	opt-out-partial	'use no memo'
 packages/suite/src/components/suite/modals/ReduxModal/UserContextModal/TxDetailModal/CancelTransaction/CancelTransactionButton.tsx	bail	(BuildHIR::lowerStatement) Handle TryStatement with a finalizer ('finally') clause
 packages/suite/src/components/suite/modals/ReduxModal/UserContextModal/TxDetailModal/ChangeFee/ReplaceTxButton.tsx	bail	(BuildHIR::lowerStatement) Handle TryStatement without a catch clause
@@ -31,20 +28,15 @@ packages/suite/src/components/suite/modals/ReduxModal/UserContextModal/TxDetailM
 packages/suite/src/components/suite/notifications/NotificationRenderer/NotificationRenderer.tsx	bail	Expected a break target
 packages/suite/src/components/suite/notifications/ReleaseNotes/ReleaseNotes.tsx	partial	Support value blocks (conditional, logical, optional chaining, etc) within a try/catch statement
 packages/suite/src/components/suite/troubleshooting/TroubleshootingTips.tsx	bail	Hooks must be called at the top level in the body of a function component or custom hook, and may not be called within function expressions. See the Rules of Hooks (https://react.dev/warnings/invalid-hook-call-warning)
-packages/suite/src/components/wallet/Fees/CollapsibleFees/CustomFee/CustomFeeEthereum.tsx	opt-out	'use no memo'
-packages/suite/src/components/wallet/Fees/CollapsibleFees/CustomFee/CustomFeeMisc.tsx	opt-out	'use no memo'
-packages/suite/src/components/wallet/Fees/CollapsibleFees/CustomFee/CustomFeeTron.tsx	bail	React Compiler has skipped optimizing this component because one or more React ESLint rules were disabled
-packages/suite/src/hooks/earn/useCardanoStaking.ts	bail	Support value blocks (conditional, logical, optional chaining, etc) within a try/catch statement
 packages/suite/src/hooks/earn/useClaimForm.ts	bail	Support value blocks (conditional, logical, optional chaining, etc) within a try/catch statement
 packages/suite/src/hooks/earn/useStakeForm.ts	bail	(BuildHIR::lowerStatement) Handle TryStatement with a finalizer ('finally') clause
-packages/suite/src/hooks/earn/useWithdrawalForm.ts	bail	Support value blocks (conditional, logical, optional chaining, etc) within a try/catch statement
+packages/suite/src/hooks/earn/useWithdrawalForm.ts	opt-out	'use no memo'
 packages/suite/src/hooks/settings/backends/useBackendsForm.ts	partial	React Compiler has skipped optimizing this component because one or more React ESLint rules were disabled
 packages/suite/src/hooks/suite/useAppShortcuts.tsx	bail	Cannot access refs during render
 packages/suite/src/hooks/suite/useChangeDeviceLabel.ts	bail	Support value blocks (conditional, logical, optional chaining, etc) within a try/catch statement
 packages/suite/src/hooks/wallet/form/useCompose.ts	bail	(BuildHIR::node.lowerReorderableExpression) Expression type `MemberExpression` cannot be safely reordered
 packages/suite/src/hooks/wallet/form/useStakeCompose.ts	bail	(BuildHIR::node.lowerReorderableExpression) Expression type `MemberExpression` cannot be safely reordered
 packages/suite/src/hooks/wallet/form/useUtxoSelection.ts	opt-out	'use no memo'
-packages/suite/src/hooks/wallet/trading/form/buy/useTradingBuyForm.ts	opt-out	'use no memo'
 packages/suite/src/hooks/wallet/trading/form/common/useTradingAssetDecimals.ts	bail	(BuildHIR::node.lowerReorderableExpression) Expression type `MemberExpression` cannot be safely reordered
 packages/suite/src/hooks/wallet/trading/form/common/useTradingComposeTransaction.ts	bail	React Compiler has skipped optimizing this component because one or more React ESLint rules were disabled
 packages/suite/src/hooks/wallet/trading/form/common/useTradingQuoteRequest.ts	bail	Support value blocks (conditional, logical, optional chaining, etc) within a try/catch statement
@@ -70,7 +62,7 @@ packages/suite/src/views/wallet/send/Options/SolanaOptions/SolanaOptions.tsx	opt
 packages/suite/src/views/wallet/send/Options/TronOptions/TronNote.tsx	opt-out	'use no memo'
 packages/suite/src/views/wallet/send/Options/TronOptions/TronOptions.tsx	opt-out	'use no memo'
 packages/suite/src/views/wallet/send/Options/shared/TransactionData.tsx	opt-out	'use no memo'
-packages/suite/src/views/wallet/send/Outputs/Address.tsx	bail	Cannot access refs during render
+packages/suite/src/views/wallet/send/Outputs/Address.tsx	opt-out	'use no memo'
 packages/suite/src/views/wallet/send/Outputs/Amount/Amount.tsx	opt-out	'use no memo'
 packages/suite/src/views/wallet/send/Outputs/Amount/BaseCurrencyInput.tsx	opt-out	'use no memo'
 packages/suite/src/views/wallet/send/Outputs/CardanoMinAmountInfo.tsx	opt-out	'use no memo'
@@ -81,7 +73,6 @@ packages/suite/src/views/wallet/send/Outputs/TokenSelect/SelectTokenAssetModal/S
 packages/suite/src/views/wallet/send/Outputs/TokenSelect/TokenSelect.tsx	opt-out	'use no memo'
 packages/suite/src/views/wallet/send/SendHeader.tsx	opt-out	'use no memo'
 packages/suite/src/views/wallet/send/TotalSent/ReviewButton.tsx	opt-out	'use no memo'
-packages/suite/src/views/wallet/trading/common/TradingForm/TradingBuyFormInputs.tsx	bail	(BuildHIR::lowerAssignment) Handle computed properties in ObjectPattern
 packages/suite/src/views/wallet/trading/common/TradingForm/TradingFormInput/TradingFormInputAssetPicker/AssetPickerInput/AssetPickerInput.tsx	opt-out	'use no memo'
 packages/suite/src/views/wallet/trading/common/TradingForm/TradingFormInput/TradingFormInputAssetPicker/AssetPickerInput/AssetPickerInputBalance.tsx	opt-out	'use no memo'
 packages/suite/src/views/wallet/trading/common/TradingForm/TradingFormInput/TradingFormInputFiatCrypto/TradingFormInputBaseCurrencyAmount.tsx	opt-out	'use no memo'
@@ -102,6 +93,8 @@ packages/suite/src/views/wallet/transactions/TransactionList/LoadOlderHistory.ts
 packages/suite/src/views/wallet/transactions/TransactionList/NoSearchResults.tsx	bail	Cannot access refs during render
 packages/suite/src/views/wallet/transactions/TransactionList/TransactionListActions/ExportAction.tsx	bail	(BuildHIR::lowerStatement) Handle TryStatement with a finalizer ('finally') clause
 packages/suite/src/views/wallet/transactions/TransactionList/useFetchTransactions.ts	bail	Expected the first argument to be an inline function expression
-suite-common/trading/src/hooks/useChangeStringsExtractor.ts	opt-out	'use no memo'
 suite-common/trading/src/hooks/useTradingAssets.ts	bail	(BuildHIR::node.lowerReorderableExpression) Expression type `NewExpression` cannot be safely reordered
 suite-common/trading/src/hooks/useTradingRefetchScheduler.ts	bail	Cannot access refs during render
+suite/fees/src/CollapsibleFees/CustomFee/CustomFeeEthereum.tsx	opt-out	'use no memo'
+suite/fees/src/CollapsibleFees/CustomFee/CustomFeeMisc.tsx	opt-out	'use no memo'
+suite/fees/src/CollapsibleFees/CustomFee/CustomFeeTron.tsx	bail	React Compiler has skipped optimizing this component because one or more React ESLint rules were disabled

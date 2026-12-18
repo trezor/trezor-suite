@@ -56,7 +56,6 @@ const ProgressIndicator = styled.div`
 `;
 
 const Wheel = styled.div<{
-    $progress: number;
     $isPaused: boolean;
     $isHoverDisabled: boolean;
     $hasCriticalError: boolean;
@@ -72,8 +71,8 @@ const Wheel = styled.div<{
     width: 94px;
     height: 94px;
     border-radius: 50%;
-    background: ${({ theme, $progress }) =>
-        `conic-gradient(${theme.elementFillBrandBold} ${3.6 * $progress}deg, ${theme.borderNeutral} 0)`};
+    background: ${({ theme }) =>
+        `conic-gradient(${theme.elementFillBrandBold} var(--progress-angle), ${theme.borderNeutral} 0)`};
     transition:
         background 0.1s,
         opacity 0.05s;
@@ -141,10 +140,10 @@ const Wheel = styled.div<{
             }
         `}
 
-    ${({ $isPaused, $hasCriticalError, theme, $progress }) =>
+    ${({ $isPaused, $hasCriticalError, theme }) =>
         $isPaused &&
         css`
-            background: ${`conic-gradient(${theme.elementFillNeutralBold} ${3.6 * $progress}deg, ${theme.borderNeutral} 0)`};
+            background: ${`conic-gradient(${theme.elementFillNeutralBold} var(--progress-angle), ${theme.borderNeutral} 0)`};
 
             &:hover {
                 path {
@@ -266,7 +265,7 @@ export const CoinjoinProgressWheel = ({ accountKey }: CoinjoinProgressWheelProps
                 {isProgressIndicatorShown && <ProgressIndicator />}
 
                 <Wheel
-                    $progress={sessionProgress}
+                    style={{ '--progress-angle': `${3.6 * sessionProgress}deg` }}
                     $isPaused={isPaused}
                     $isHoverDisabled={isHoverDisabled}
                     $hasCriticalError={hasCriticalError}

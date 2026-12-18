@@ -11,9 +11,9 @@ import {
     markNewContentIndicatorAsSeen,
     prepareFlagsReducer,
     selectAssetPriceChartRange,
+    selectFlag,
     selectFlags,
     selectIsNewContentIndicatorVisible,
-    selectIsReferAFriendEnabled,
     selectIsTokenYieldBannerClosed,
     setAssetPriceChartRange,
     setFlag,
@@ -45,17 +45,6 @@ describe('flagsSlice', () => {
         expect(store.getState().flags.initialRun).toBe(false);
     });
 
-    it('keeps Refer-A-Friend off until its debug flag is enabled', () => {
-        const store = initStore();
-        expect(selectIsReferAFriendEnabled(store.getState())).toBe(false);
-
-        store.dispatch(setFlag({ key: 'isReferAFriendEnabled', value: true }));
-        expect(selectIsReferAFriendEnabled(store.getState())).toBe(true);
-
-        store.dispatch(setFlag({ key: 'isReferAFriendEnabled', value: false }));
-        expect(selectIsReferAFriendEnabled(store.getState())).toBe(false);
-    });
-
     it('should set a flag to false', () => {
         const store = initStore();
         store.dispatch(setFlag({ key: 'dashboardAssetsGridMode', value: false }));
@@ -70,6 +59,14 @@ describe('flagsSlice', () => {
         expect(state.taprootBannerClosed).toBe(true);
         expect(state.initialRun).toBe(flagsInitialState.initialRun);
         expect(state.dashboardAssetsGridMode).toBe(flagsInitialState.dashboardAssetsGridMode);
+    });
+
+    it('selects a single flag by its key', () => {
+        const store = initStore();
+        store.dispatch(setFlag({ key: 'taprootBannerClosed', value: true }));
+
+        expect(selectFlag(store.getState(), 'taprootBannerClosed')).toBe(true);
+        expect(selectFlag(store.getState(), 'firmwareTypeBannerClosed')).toBe(false);
     });
 
     it('remembers a closed token yield banner for that token only', () => {

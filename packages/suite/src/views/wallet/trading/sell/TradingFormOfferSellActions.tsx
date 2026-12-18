@@ -1,5 +1,6 @@
 import { useSelector } from 'react-redux';
 
+import { useStartTradingFlow } from '@suite/trading';
 import {
     type TradingFormAccountRootState,
     selectIsTradingNetworkFeeMissing,
@@ -14,7 +15,9 @@ import { selectSellQuoteThunk } from '#src/actions/wallet/trading/sell/selectSel
 import { useTradingFormContext } from '#src/hooks/wallet/trading/form/useTradingCommonForm';
 import { getTradingFirstOutput } from '#src/utils/wallet/trading/tradingUtils';
 import { TradingFormOfferConfirmButton } from '#src/views/wallet/trading/common/TradingForm/TradingFormOffer/components/TradingFormOfferConfirmButton';
+import { TradingFormOfferFeeEstimateError } from '#src/views/wallet/trading/common/TradingForm/TradingFormOffer/components/TradingFormOfferFeeEstimateError';
 import { TradingFormOfferOTC } from '#src/views/wallet/trading/common/TradingForm/TradingFormOffer/components/TradingFormOfferOTC';
+import { getTradingFormOfferAction } from '#src/views/wallet/trading/common/TradingForm/TradingFormOffer/getTradingFormOfferAction';
 import { useTradingFormOfferCommon } from '#src/views/wallet/trading/common/TradingForm/TradingFormOffer/hooks/useTradingFormOfferCommon';
 
 export const TradingFormOfferSellActions = () => {
@@ -24,11 +27,14 @@ export const TradingFormOfferSellActions = () => {
     'use no memo';
 
     const { dispatch } = useServices(injectDispatch);
+    const startTradingFlow = useStartTradingFlow();
     const context = useTradingFormContext<'sell'>();
     const {
         watch,
         getValues,
         shouldSendInSats,
+        hasComposeFailed,
+        composeRequest,
         form: { state, helpers },
     } = context;
     const account = useSelector((reduxState: TradingFormAccountRootState) =>
@@ -51,28 +57,38 @@ export const TradingFormOfferSellActions = () => {
 
     const { quote, isBaseButtonDisabled } = useTradingFormOfferCommon<'sell'>();
 
-    const isButtonDisabled =
-        !account ||
-        isBaseButtonDisabled ||
-        amountTooHigh ||
-        isNetworkFeeMissing ||
-        state.isFormLoading;
+    const isReadyExceptNetworkFee =
+        !!account && !isBaseButtonDisabled && !amountTooHigh && !state.isFormLoading;
+    const offerAction = getTradingFormOfferAction({
+        isReadyExceptNetworkFee,
+        isNetworkFeeMissing,
+        hasComposeFailed,
+    });
+
+    const onRetryFeeEstimate = () => {
+        composeRequest();
+    };
 
     const onSelectQuote = () => {
         if (!quote) return;
 
+        startTradingFlow();
         dispatch(tradingSellActions.saveFormValues(getValues()));
         dispatch(selectSellQuoteThunk({ quote, fractionButton: helpers.fractionButton }));
     };
 
     return (
         <>
-            {!isButtonDisabled && (
+            {offerAction === 'confirm' && (
                 <TradingFormOfferConfirmButton
                     translationId="TR_CONTINUE"
                     onClick={onSelectQuote}
                     testId="@trading/form/sell-button"
                 />
+            )}
+
+            {offerAction === 'fee-estimate-error' && (
+                <TradingFormOfferFeeEstimateError onRetry={onRetryFeeEstimate} />
             )}
 
             <TradingFormOfferOTC />

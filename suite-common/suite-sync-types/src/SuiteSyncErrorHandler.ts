@@ -7,7 +7,7 @@ export type Errors = RelayQuotaExceededError | SuiteSyncOtherError;
 
 /**
  * This error handler in a API between SuiteSync and the Storage layer-
- * For example the `createEvoluErrorHandler` maps the Evolu Errors
+ * For example the `subscribeEvoluErrors` maps the Evolu Errors
  * onto SuiteSync Errors.
  */
 export type SuiteSyncInternalErrorHandler = (error: Errors) => Promise<void>;

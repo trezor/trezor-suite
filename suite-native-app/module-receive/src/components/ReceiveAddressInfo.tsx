@@ -1,6 +1,7 @@
-import { type NetworkSymbol, getNetwork } from '@suite-common/wallet-config';
+import { getNetwork } from '@suite-common/wallet-config';
 import { BannerInline, type BannerInlineProps, Box } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 type ReceiveAddressInfoProps = {
     networkSymbol: NetworkSymbol;

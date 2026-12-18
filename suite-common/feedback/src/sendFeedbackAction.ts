@@ -16,16 +16,19 @@ export const sendFeedbackThunk = createThunk<void, Feedback, void>(
                 .map(([k, v]) => [k, String(v)]),
         );
 
-        try {
-            await fetch(`${url}?${params.toString()}`, {
-                method: 'GET',
-            });
-            dispatch(notificationsActions.addToast({ type: 'user-feedback-send-success' }));
-        } catch (err) {
+        const response = await fetch(`${url}?${params.toString()}`, { method: 'GET' }).catch(
+            (error: unknown) => {
+                console.error('failed to send user feedback', error);
+
+                return undefined;
+            },
+        );
+        if (!response?.ok) {
             dispatch(notificationsActions.addToast({ type: 'user-feedback-send-error' }));
-            console.error('failed to send user feedback', err);
 
             return rejectWithValue('Failed to send feedback');
         }
+
+        dispatch(notificationsActions.addToast({ type: 'user-feedback-send-success' }));
     },
 );

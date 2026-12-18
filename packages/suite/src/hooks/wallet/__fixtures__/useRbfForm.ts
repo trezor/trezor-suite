@@ -1,14 +1,16 @@
 import { type CoinjoinState } from '@suite/coinjoin';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     type ChainedTransactions,
     type FeesState,
     type SelectedAccountLoaded,
+} from '@suite-common/wallet-types';
+import { type AccountUtxo } from '@trezor/connect';
+import {
     type WalletAccountTransaction,
     type WalletAccountTransactionWithRequiredRbfParams,
     asAccountDescriptor,
-} from '@suite-common/wallet-types';
-import { type AccountUtxo } from '@trezor/connect';
+} from '@trezor/network-module-suite-common-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { type DeepPartial } from '@trezor/type-utils';
 
 export { getRootReducer } from './useSendForm';
@@ -118,8 +120,10 @@ type HackedTxType = WalletAccountTransactionWithRequiredRbfParams & {
     };
 };
 
+const btc = asNetworkSymbol('btc');
+
 const PREPARE_TX = (params: Partial<HackedTxType['rbfParams']> = {}): HackedTxType => ({
-    symbol: asNetworkSymbol('btc'),
+    symbol: btc,
     rbfParams: {
         txid: 'ABCD',
         utxo: [
@@ -247,10 +251,10 @@ export const composeAndSign: ComposeAndSignFixture[] = [
             },
         },
         chainedTxs: {
-            own: [{ symbol: asNetworkSymbol('btc'), ...txDummyData, txid: 'aaaa', fee: '500' }],
+            own: [{ symbol: btc, ...txDummyData, txid: 'aaaa', fee: '500' }],
             others: [
-                { symbol: asNetworkSymbol('btc'), ...txDummyData, txid: 'bbbb', fee: '500' },
-                { symbol: asNetworkSymbol('btc'), ...txDummyData, txid: 'cccc', fee: '5000' },
+                { symbol: btc, ...txDummyData, txid: 'bbbb', fee: '500' },
+                { symbol: btc, ...txDummyData, txid: 'cccc', fee: '5000' },
             ],
         },
         tx: PREPARE_TX({
@@ -461,8 +465,8 @@ export const composeAndSign: ComposeAndSignFixture[] = [
                 },
             },
             fees: {
-                btc: {
-                    status: 'loaded',
+                [btc]: {
+                    status: 'loaded' as const,
                     data: {
                         minPriorityFee: 0,
                         minFee: 1,
@@ -541,8 +545,8 @@ export const composeAndSign: ComposeAndSignFixture[] = [
                 },
             },
             fees: {
-                btc: {
-                    status: 'loaded',
+                [btc]: {
+                    status: 'loaded' as const,
                     data: {
                         minPriorityFee: 0,
                         minFee: 1,
@@ -614,8 +618,8 @@ export const composeAndSign: ComposeAndSignFixture[] = [
                 },
             },
             fees: {
-                btc: {
-                    status: 'loaded',
+                [btc]: {
+                    status: 'loaded' as const,
                     data: {
                         minPriorityFee: 0,
                         minFee: 4, // this is essential for this test
@@ -694,8 +698,8 @@ export const composeAndSign: ComposeAndSignFixture[] = [
                 },
             },
             fees: {
-                btc: {
-                    status: 'loaded',
+                [btc]: {
+                    status: 'loaded' as const,
                     data: {
                         minPriorityFee: 0,
                         minFee: 1,
@@ -995,10 +999,10 @@ export const composeAndSign: ComposeAndSignFixture[] = [
             },
             // a configured coordinator keeps the anonymity restriction in place
             coinjoin: {
-                accounts: [{ key: BTC_CJ_ACCOUNT.account!.key, symbol: asNetworkSymbol('btc') }],
+                accounts: [{ key: BTC_CJ_ACCOUNT.account!.key, symbol: btc }],
                 debug: {
                     coinjoinConfigOverride: {
-                        [asNetworkSymbol('btc')]: {
+                        [btc]: {
                             coordinatorUrl: 'https://coordinator.example/wabisabi/',
                         },
                     },

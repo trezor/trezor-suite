@@ -2,6 +2,7 @@ import React from 'react';
 
 import { type Meta, type StoryObj } from '@storybook/react';
 
+import { ClockIcon } from '@trezor/icons';
 import { spacingValues } from '@trezor/theme';
 
 import { StepList as StepListComponent, allowedStepListFrameProps } from './StepList';
@@ -25,7 +26,9 @@ export const StepList: StoryObj<typeof StepListComponent> = {
                 himenaeos cras facilisi ac consectetur. Netus vestibulum praesent feugiat nam
                 potenti cursus.
             </StepListComponent.Item>
-            <StepListComponent.Item title="Facilisis consectetur" state="pending" />
+            <StepListComponent.Item title="Facilisis consectetur" icon={ClockIcon}>
+                Usually 5–10 days.
+            </StepListComponent.Item>
             <StepListComponent.Item title="Lobortis semper" state="pending">
                 Leo lobortis semper himenaeos cras facilisi ac consectetur. Netus vestibulum
                 praesent feugiat nam potenti cursus.

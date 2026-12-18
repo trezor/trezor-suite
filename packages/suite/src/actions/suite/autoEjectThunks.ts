@@ -13,7 +13,9 @@ const AUTO_EJECT_PREFIX = '@suite/autoEject';
 
 type SetAutoEjectEnabledThunkProps = { shouldEnable: boolean };
 
-type SetAutoEjectEnabledThunkState = GotoThunkState & SetDeviceAutoEjectThunkState;
+type SetAutoEjectEnabledThunkState = GotoThunkState &
+    SetDeviceAutoEjectThunkState &
+    storageActions.ForgetDeviceThunkState;
 
 type SetAutoEjectEnabledThunkDeps = GotoThunkDeps & WithServices<DbDep>;
 

@@ -6,18 +6,14 @@ import {
     buildUnsignedClaimTransaction,
 } from '@suite-common/earn-stablecoin';
 import { parseUnsignedEvmTransactionForSigning } from '@suite-common/earn-stablecoin-api';
-import {
-    getEarnYieldClaimContractAddress,
-    getNetwork,
-    getNetworkDisplaySymbol,
-} from '@suite-common/wallet-config';
+import { getNetwork, getNetworkDisplaySymbol } from '@suite-common/wallet-config';
 import {
     type ComposeYieldEvmTransactionErrorReason,
     type StablecoinYieldAccountRewards,
     composeYieldEvmTransactionThunk,
 } from '@suite-common/wallet-core';
-import { type PrecomposedTransactionFinal } from '@suite-common/wallet-types';
 import { useServices } from '@trezor/dependency-injection';
+import { getEarnYieldClaimContractAddress } from '@trezor/network-ethereum-suite-common';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { getYieldClaimFormDraftKey } from '../../thunks/yield/yieldClaimThunks';
@@ -30,7 +26,6 @@ import {
 } from '../earn/usePreparedTxFees';
 
 export type PreparedYieldClaimAction = {
-    feePreview: PrecomposedTransactionFinal;
     rewards: StablecoinYieldAccountRewards['rewards'];
     unsignedTransaction: UnsignedClaimTransaction;
 };
@@ -112,7 +107,6 @@ export const useYieldClaimFees = ({ accountRewards, isEnabled }: UseYieldClaimFe
         if (!transaction || !fee) return null;
 
         return {
-            feePreview: fees.preparedTx.feePreview,
             rewards: accountRewards.rewards,
             unsignedTransaction: buildUnsignedClaimTransaction({
                 contractAddress: transaction.to,
@@ -125,7 +119,7 @@ export const useYieldClaimFees = ({ accountRewards, isEnabled }: UseYieldClaimFe
     }, [accountRewards, fees.isFeeReady, fees.preparedTx]);
 
     return {
-        feePreview: preparedAction?.feePreview ?? null,
+        feeInBaseUnits: fees.feeInBaseUnits,
         formDraft: fees.formDraft,
         formDraftKey: fees.formDraftKey,
         getCustomFeeLevel: fees.getCustomFeeLevel,

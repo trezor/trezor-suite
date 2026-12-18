@@ -1,4 +1,5 @@
 // origin: https://github.com/trezor/connect/blob/develop/src/js/data/CoinInfo.js
+import { type DerivationPath, validatePath } from '@trezor/connect-common';
 import { ERRORS } from '@trezor/connect-common/src/constants';
 import {
     type BitcoinNetworkInfo,
@@ -11,9 +12,7 @@ import {
 import coinsEth from '@trezor/connect-data/files/coins-eth.json';
 import coins from '@trezor/connect-data/files/coins.json';
 import { fromHardenedPathPart, toHardenedPathPart } from '@trezor/crypto-utils';
-import { cloneObject } from '@trezor/utils';
-
-import { getBitcoinFeeLevels, getEthereumFeeLevels, getMiscFeeLevels } from './defaultFeeLevels';
+import { cloneObject, throwError } from '@trezor/utils';
 
 const bitcoinNetworks: BitcoinNetworkInfo[] = [];
 const ethereumNetworks: EthereumNetworkInfo[] = [];
@@ -134,24 +133,12 @@ export const fixCoinInfoNetwork = (ci: BitcoinNetworkInfo, path: number[]) => {
 const getCoinInfo = (coin: CoinSymbol) =>
     getBitcoinNetwork(coin) || getEthereumNetwork(coin) || getMiscNetwork(coin);
 
-export const getCoinInfoOrThrow = (coin: string): Readonly<CoinInfo> => {
-    // `coin` is unvalidated caller input; a non-shortcut resolves to undefined below
-    const coinInfo = getCoinInfo(asCoinSymbol(coin));
-    if (!coinInfo) {
-        throw ERRORS.TypedError('Method_UnknownCoin');
-    }
+export const getCoinInfoOrThrow = (coin: string): Readonly<CoinInfo> =>
+    getCoinInfo(asCoinSymbol(coin)) ?? throwError(ERRORS.TypedError('Method_UnknownCoin'));
 
-    return coinInfo;
-};
-
-export const getCoinName = (path: number[]) => {
-    // @ts-expect-error: indexing with noUncheckedIndexedAccess
-    const coinNamePathElement: number = path[1];
-    const slip44 = fromHardenedPathPart(coinNamePathElement);
-    const network = ethereumNetworks.find(n => n.slip44 === slip44);
-
-    return network ? network.name : 'Unknown coin';
-};
+export const getPathCoinInfoOrThrow = (path: DerivationPath, networkType: 'bitcoin' | 'ethereum') =>
+    (networkType === 'bitcoin' ? getBitcoinNetwork : getEthereumNetwork)(validatePath(path)) ??
+    throwError(ERRORS.TypedError('Method_UnknownCoin'));
 
 const BITCOIN_SHORTCUTS = ['BTC', 'TEST', 'REGTEST'];
 
@@ -184,7 +171,7 @@ const parseBitcoinNetworksJson = (json: any) => {
             // bip115: not used
             // bitcore: not used,
             // blockbook: not used,
-            blockchainLink: coin.blockchain_link,
+            // blockchain_link in @trezor/blockchain-core
             cashAddrPrefix: coin.cashaddr_prefix,
             label: coin.coin_label,
             name: coin.coin_name,
@@ -220,7 +207,7 @@ const parseBitcoinNetworksJson = (json: any) => {
             isBitcoin,
 
             decimals: coin.decimals,
-            ...getBitcoinFeeLevels(coin),
+            dustLimit: coin.dust_limit,
         });
     });
 };
@@ -236,8 +223,6 @@ const parseEthereumNetworksJson = (json: any) => {
 
         ethereumNetworks.push({
             ...ethereumNetworkInfoBase,
-            ...getEthereumFeeLevels(network),
-            blockchainLink: network.blockchain_link,
             chainId: network.chain_id,
             label: network.label,
             name: network.name,
@@ -253,7 +238,6 @@ const parseMiscNetworksJSON = (json: any) => {
         const network = json[key];
         miscNetworks.push({
             type: 'misc',
-            blockchainLink: network.blockchain_link,
             curve: network.curve,
             label: network.name,
             name: network.name,
@@ -261,7 +245,6 @@ const parseMiscNetworksJSON = (json: any) => {
             slip44: network.slip44,
             support: network.support,
             decimals: network.decimals,
-            ...getMiscFeeLevels(network),
         });
     });
 };
@@ -279,13 +262,6 @@ const parseCoinsJson = (json: any) => {
         }
     });
 };
-
-export const getUniqueNetworks = <T extends { shortcut: string }>(networks: (T | undefined)[]) =>
-    networks.reduce((result: T[], info?: T) => {
-        if (!info || result.find(i => i.shortcut === info.shortcut)) return result;
-
-        return result.concat(info);
-    }, []);
 
 export const getAllNetworks = (): CoinInfo[] => [
     ...bitcoinNetworks,

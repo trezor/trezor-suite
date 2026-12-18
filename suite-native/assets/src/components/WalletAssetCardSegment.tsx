@@ -14,7 +14,6 @@ type WalletAssetCardSegmentProps = {
 const segmentStyle = prepareNativeStyle<Omit<WalletAssetCardSegmentProps, 'children'>>(
     (utils, { isFirst, isLast }) => ({
         backgroundColor: utils.colors.surfaceFillRaised,
-        marginHorizontal: utils.spacings.sp16,
         overflow: 'hidden',
 
         extend: [

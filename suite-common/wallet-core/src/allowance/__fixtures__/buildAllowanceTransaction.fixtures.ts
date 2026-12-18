@@ -1,5 +1,5 @@
-import type { PrecomposedTransaction } from '@suite-common/wallet-types';
 import type { FeeLevel, TokenInfo } from '@trezor/connect';
+import type { PrecomposedTransaction } from '@trezor/network-module-suite-common-types';
 
 interface BuildAllowanceTransactionFixture {
     description: string;

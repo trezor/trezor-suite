@@ -5,12 +5,11 @@ import {
     selectSendFormAccountKey,
     selectSendPrecomposedTx,
 } from '@suite-common/wallet-core';
+import { type AccountKey, type FormState } from '@suite-common/wallet-types';
 import {
-    type AccountKey,
-    type FormState,
     type PrecomposedTransactionFinal,
     isFinalPrecomposedTransaction,
-} from '@suite-common/wallet-types';
+} from '@trezor/network-module-suite-common-types';
 
 export type YieldApprovalReviewTransaction = {
     formState: FormState;

@@ -47,7 +47,7 @@ const SelectFloatingLabel = styled(FloatingLabel)<{ $size: InputSize }>`
     top: ${({ $size }) => mapSizeToHeight($size) / 2}px;
 `;
 
-type ControlComponentProps = ControlProps<OptionType, boolean> & {
+type ControlComponentProps = ControlProps<OptionType, false> & {
     'data-testid'?: string;
     hasError?: boolean;
     label?: ReactNode;
@@ -103,7 +103,7 @@ export const Control = ({
     );
 };
 
-export const Menu = ({ children, ...props }: MenuProps<OptionType, boolean>) => {
+export const Menu = ({ children, ...props }: MenuProps<OptionType, false>) => {
     const { isMenuFullWidth } = props.selectProps as typeof props.selectProps & CustomSelectProps;
 
     return (
@@ -125,7 +125,7 @@ export const Menu = ({ children, ...props }: MenuProps<OptionType, boolean>) => 
     );
 };
 
-export const MenuList = ({ children, innerRef, ...props }: MenuListProps<OptionType, boolean>) => {
+export const MenuList = ({ children, innerRef, ...props }: MenuListProps<OptionType, false>) => {
     const isGrouped = props.selectProps.options.some(option => option.options);
     const { scrollElementRef, ScrollSentinels, ShadowTop, ShadowBottom } = useScrollShadow({
         backgroundColor: 'surfaceFillModeless',
@@ -156,7 +156,7 @@ export const MenuList = ({ children, innerRef, ...props }: MenuListProps<OptionT
     );
 };
 
-export const GroupHeading = ({ children, ...props }: GroupHeadingProps<OptionType, boolean>) =>
+export const GroupHeading = ({ children, ...props }: GroupHeadingProps<OptionType, false>) =>
     children ? (
         <components.GroupHeading {...props}>
             <Text
@@ -171,13 +171,13 @@ export const GroupHeading = ({ children, ...props }: GroupHeadingProps<OptionTyp
         </components.GroupHeading>
     ) : null;
 
-export const Group = ({ children, ...props }: GroupProps<OptionType, boolean>) => (
+export const Group = ({ children, ...props }: GroupProps<OptionType, false>) => (
     <components.Group {...props}>
         <Column>{children}</Column>
     </components.Group>
 );
 
-type OptionComponentProps = OptionProps<OptionType, boolean> & {
+type OptionComponentProps = OptionProps<OptionType, false> & {
     'data-testid'?: string;
     size: InputSize;
 };
@@ -211,7 +211,7 @@ export const Option = ({
                         ...props.innerProps.style,
                         scrollMarginTop: 8,
                     },
-                } as OptionProps<OptionType, boolean>['innerProps']
+                } as OptionProps<OptionType, false>['innerProps']
             }
         >
             <Box

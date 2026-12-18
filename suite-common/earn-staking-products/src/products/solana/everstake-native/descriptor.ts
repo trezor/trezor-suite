@@ -20,7 +20,9 @@ export const createSolanaEverstakeNativeProductDescriptor = ({
     messageSystemFeatures,
 }: CreateSolanaEverstakeNativeProductDescriptorParams): StakingProductDescriptor => {
     const product = {
+        name: 'Everstake Native Staking',
         networkSymbol,
+        networkType: 'solana',
         asset: { kind: 'native' },
         providerId: provider.id,
         type: 'native',

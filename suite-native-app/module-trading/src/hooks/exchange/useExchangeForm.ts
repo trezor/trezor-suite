@@ -7,8 +7,11 @@ import {
     type TradingExchangeAmountLimitProps,
     exchangeThunks,
     requiresTokenApproval,
-    selectTradingExchangeProviders,
+    selectTradingExchangeAmountLimits,
+    selectTradingExchangeQuotes,
     selectTradingExchangeQuotesRequest,
+    useGroupedExchangeQuotes,
+    useTradingExchangeProviders,
 } from '@suite-common/trading';
 import { getNetwork } from '@suite-common/wallet-config';
 import { type WalletSettingsRootState, selectIsAmountInSats } from '@suite-common/wallet-core';
@@ -18,11 +21,8 @@ import { useTranslate } from '@suite-native/intl';
 import { getSymbolFromTradeableAsset } from '@suite-native/trading-atoms';
 import {
     exchangeActions,
-    selectExchangeAmountLimits,
-    selectExchangeQuotes,
     selectExchangeSelectedReceiveAccount,
     selectExchangeSelectedSendAccount,
-    selectGroupedExchangeQuotes,
 } from '@suite-native/trading-state';
 import type {
     ExchangeFormType,
@@ -44,8 +44,8 @@ import { useSendAccountAssetBalance } from '../general/form/useSendAccountAssetB
 import { useSendAccountChangeEffect } from '../general/form/useSendAccountChangeEffect';
 
 const useExchangeQuotesChangeEffect = ({ getValues, setValue }: ExchangeFormType) => {
-    const providers = useSelector(selectTradingExchangeProviders);
-    const quoteGroups = useSelector(selectGroupedExchangeQuotes);
+    const providers = useTradingExchangeProviders();
+    const quoteGroups = useGroupedExchangeQuotes();
 
     useEffect(() => {
         const setQuote = (quote: ExchangeTrade | undefined) => setValue('quote', quote);
@@ -218,7 +218,7 @@ const useValidations = ({
     maxSpendableAmount,
 }: UseValidationsParams) => {
     const { translate } = useTranslate();
-    const quotes = useSelector(selectExchangeQuotes);
+    const quotes = useSelector(selectTradingExchangeQuotes);
     const quoteRequest = useSelector(selectTradingExchangeQuotesRequest);
 
     const generalAlertMsg =
@@ -236,7 +236,7 @@ const useValidations = ({
 };
 
 export const useExchangeForm = (): TradingFormWithMetadata<ExchangeFormType> => {
-    const limits = useSelector(selectExchangeAmountLimits);
+    const limits = useSelector(selectTradingExchangeAmountLimits);
     const {
         context: tradingFormContext,
         setBalance,

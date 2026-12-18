@@ -1,16 +1,14 @@
 import { memo, useCallback, useState } from 'react';
 
 import { Translation, type TranslationKey } from '@suite/intl';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
-import { Column } from '@trezor/components';
+import { TradingAssetSearch } from '@suite/trading';
+import { Column, Modal } from '@trezor/components';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { AssetGroupLabel } from '#src/components/suite/asset-picker/components/AssetRow/AssetGroupLabel';
 import { AssetGroupSpace } from '#src/components/suite/asset-picker/components/AssetRow/AssetGroupSpace';
 import { AssetGroupsCard } from '#src/components/suite/asset-picker/components/AssetRow/AssetGroupsCard';
-import { AssetRowAccountWithBalance } from '#src/components/suite/asset-picker/components/AssetRow/AssetRowAccount/AssetRowAccountWithBalance';
-import { AssetRowToken } from '#src/components/suite/asset-picker/components/AssetRow/AssetRowToken/AssetRowToken';
 import { ExpandableAssetRowGroup } from '#src/components/suite/asset-picker/components/AssetRow/ExpandableAssetRowGroup/ExpandableAssetRowGroup';
-import { AssetsModal } from '#src/components/suite/asset-picker/components/AssetsModal/AssetsModal';
 import { useExpandableGroups } from '#src/components/suite/asset-picker/hooks/useExpandableGroups';
 import { useSearchFilter } from '#src/components/suite/asset-picker/hooks/useSearchFilter';
 import {
@@ -25,12 +23,10 @@ import {
 } from '#src/components/suite/asset-picker/utils/assetGroupKey';
 import { getAssetPickerItemHeight } from '#src/components/suite/asset-picker/utils/assetPickerItemHeights';
 
+import { SellAssetRow } from './SellAssetRow';
 import { useBuildTradingAssetOptions } from './hooks/useBuildTradingAssetOptions';
 import { type UseUpdateFormInputProps, useUpdateFormInput } from './hooks/useUpdateFormInput';
 import { AssetListWrapper } from '../../TradingFormInputAssetPicker/AssetListWrapper/AssetListWrapper';
-import { AssetPickerSearchHeader } from '../../TradingFormInputAssetPicker/AssetPickerSearchHeader/AssetPickerSearchHeader';
-
-const MODAL_WIDTH = 480;
 
 const getAccountTestId = (account: AccountWithOptionalLabel) =>
     `@asset-picker/sell/option/${account.accountType}/${account.symbol}/${account.index}`;
@@ -63,26 +59,28 @@ export const AssetPickerModal = memo(function AssetPickerModalInner({
     });
 
     const renderAssetRow = useCallback(
-        (item: AssetRowOption, { isInsideGroup = false, isSelectable = true } = {}) =>
-            item.type === 'account' ? (
-                <AssetRowAccountWithBalance
-                    account={item.account}
-                    onClick={isSelectable ? handleAccountClick : undefined}
-                    isFiatPrimary
+        (item: AssetRowOption, { isInsideGroup = false, isSelectable = true } = {}) => {
+            const { account } = item;
+            const accountTestId = getAccountTestId(account);
+
+            return (
+                <SellAssetRow
+                    item={item}
+                    isDisabled={!isSelectable}
                     isInsideGroup={isInsideGroup}
-                    dataTestId={getAccountTestId(item.account)}
+                    data-testid={
+                        item.type === 'token'
+                            ? `${accountTestId}/token/${item.token.symbol}`
+                            : accountTestId
+                    }
+                    onClick={() =>
+                        item.type === 'token'
+                            ? handleTokenClick(item.token, account)
+                            : handleAccountClick(account)
+                    }
                 />
-            ) : (
-                <AssetRowToken
-                    token={item.token}
-                    account={item.account}
-                    onClick={isSelectable ? handleTokenClick : undefined}
-                    isFiatPrimary
-                    isInsideGroup={isInsideGroup}
-                    showNoTradingPairText={!isSelectable}
-                    dataTestId={`${getAccountTestId(item.account)}/token/${item.token.symbol}`}
-                />
-            ),
+            );
+        },
         [handleAccountClick, handleTokenClick],
     );
 
@@ -144,21 +142,19 @@ export const AssetPickerModal = memo(function AssetPickerModalInner({
     );
 
     return (
-        <AssetsModal
-            onClose={closeModal}
+        <Modal
+            onCancel={closeModal}
             heading={<Translation id={heading} />}
-            width={MODAL_WIDTH}
+            width={480}
+            padding={{ horizontal: 0, top: 16 }}
         >
-            <Column gap={16}>
-                <AssetPickerSearchHeader
-                    placeholder="TR_ASSET_PICKER_SEARCH_PLACEHOLDER"
+            <Column gap={8}>
+                <TradingAssetSearch
                     search={search}
                     setSearch={setSearch}
-                    networkFilter={networkFilter}
-                    setNetworkFilter={setNetworkFilter}
                     networks={networks}
-                    // eslint-disable-next-line jsx-a11y/no-autofocus
-                    autoFocus
+                    selectedNetwork={networkFilter}
+                    onNetworkChange={setNetworkFilter}
                 />
 
                 <AssetListWrapper
@@ -168,6 +164,6 @@ export const AssetPickerModal = memo(function AssetPickerModalInner({
                     resetScrollTrigger={`${networkFilter}${search}${listItems.length}`}
                 />
             </Column>
-        </AssetsModal>
+        </Modal>
     );
 });

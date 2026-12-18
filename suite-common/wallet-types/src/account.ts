@@ -1,5 +1,4 @@
 import type { AccountEntityKeys } from '@suite-common/metadata-types';
-import type { AccountType, BackendType, NetworkSymbol } from '@suite-common/wallet-config';
 import type {
     AddressAlias,
     ContractInfo,
@@ -11,6 +10,12 @@ import type { AccountInfo, PROTO } from '@trezor/connect';
 import type { Bip43Path } from '@trezor/crypto-utils';
 import { type Getter } from '@trezor/dependency-injection';
 import type { StaticSessionId } from '@trezor/device-utils';
+import type {
+    AccountDescriptor,
+    AccountType,
+    BackendType,
+} from '@trezor/network-module-suite-common-types';
+import type { NetworkSymbol } from '@trezor/network-module-types';
 import { type Branded } from '@trezor/type-utils';
 
 export type XpubAddress = string;
@@ -167,12 +172,6 @@ export const createAccountKey = ({
     return `${accountDescriptor}-${networkSymbol}-${deviceStaticSessionId}` as AccountKey;
 };
 
-/**
- * Descriptor or xpub/zpub/..
- */
-export type AccountDescriptor = string & Branded<'AccountDescriptor'>;
-export const asAccountDescriptor = (value: string) => value as AccountDescriptor;
-
 /** An earn opportunity whose onboarding the user confirmed; built by `getEarnOpportunityKey`. */
 export type EarnOpportunityKey = `staking:${string}` | `yield:${string}`;
 
@@ -227,9 +226,4 @@ export type WalletParams =
 export interface ReceiveInfo {
     path: string;
     address: string;
-}
-
-export interface StakingPoolExtended extends StakingPool {
-    totalPendingStakeBalance: string;
-    canClaim: boolean;
 }

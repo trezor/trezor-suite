@@ -1,15 +1,21 @@
-import { type FC, type PropsWithChildren, memo, useEffect } from 'react';
+import { type PropsWithChildren, memo, useEffect } from 'react';
+import { useSelector } from 'react-redux';
 
 import { selectShouldDisplayDeviceCompromisedOnRoute } from '@suite/authenticity-checks';
 import { useDevice } from '@suite/device';
 import { KillswitchMessageScreen } from '@suite/message-system';
 import {
-    type RouterAppWithParams,
     selectHasRoute,
     selectIsForegroundApp,
+    selectIsOnboardingSettings,
     selectRouterApp,
     selectRouterLoaded,
 } from '@suite/router';
+import {
+    SuiteLifecycleMark,
+    markSuiteLifecycle,
+    selectSuiteLifecycle,
+} from '@suite/suite-lifecycle';
 import { Onboarding } from '@suite-app/module-onboarding';
 import { selectIsAnalyticsConfirmed } from '@suite-common/analytics-redux';
 import {
@@ -17,6 +23,7 @@ import {
     useRetryFwAuthenticityChecks,
 } from '@suite-common/firmware-authenticity';
 import { selectActiveKillswitchMessage } from '@suite-common/message-system';
+import { getIsFactoryResetDevice } from '@suite-common/suite-utils';
 import { Card } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
@@ -26,14 +33,13 @@ import {
     PrerequisitesGuide,
     analyticsActions,
     initThunk,
+    selectIsOnboardingDeviceDisconnected,
     selectPrerequisite,
-    selectSuiteLifecycle,
     useAppShortcuts,
     useDeviceCompromisedNotification,
     useGuideDesktopMenu,
     useGuideKeyboard,
     useInteractiveDeviceChecksFlowState,
-    useSelector,
     useWindowVisibility,
 } from '@trezor/suite';
 
@@ -42,19 +48,15 @@ import { DatabaseCorruptedModal } from './DatabaseCorruptedModal';
 import { DatabaseUpgradeModal } from './DatabaseUpgradeModal';
 import { DeviceCompromisedScreen } from './DeviceCompromisedScreen';
 import { InitialLoading } from './InitialLoading';
+import { OnboardingSettingsGuard } from './OnboardingSettingsGuard';
 import { useWaitForTransport } from './useWaitForTransport';
+import { OnboardingSidebar } from '../layouts/Sidebar/OnboardingSidebar';
+import { DefaultSidebar } from '../layouts/Sidebar/Sidebar';
 import { SuiteLayout } from '../layouts/SuiteLayout';
 import { WelcomeLayout } from '../layouts/WelcomeLayout';
 import { WelcomeLayoutWithoutModalSwitcher } from '../layouts/WelcomeLayoutWithoutModalSwitcher';
 
-const getFullscreenApp = (app: RouterAppWithParams['app']): FC | undefined => {
-    switch (app) {
-        case 'onboarding':
-            return Onboarding;
-        default:
-            return undefined;
-    }
-};
+const defaultSidebar = <DefaultSidebar />;
 
 // Preloader is a top level wrapper used in _app.tsx.
 // Decides which content should be displayed basing on route and prerequisites.
@@ -64,6 +66,8 @@ export const Preloader = memo(({ children }: PropsWithChildren) => {
     const isRouterLoaded = useSelector(selectRouterLoaded);
     const routerApp = useSelector(selectRouterApp);
     const isForegroundApp = useSelector(selectIsForegroundApp);
+    const isOnboardingSettings = useSelector(selectIsOnboardingSettings);
+    const isOnboardingDeviceDisconnected = useSelector(selectIsOnboardingDeviceDisconnected);
     const hasRoute = useSelector(selectHasRoute);
     const prerequisite = useSelector(selectPrerequisite);
     const shouldDisplayDeviceCompromisedOnRoute = useSelector(
@@ -74,6 +78,8 @@ export const Preloader = memo(({ children }: PropsWithChildren) => {
     const isAnalyticsConsentConfirmed = useSelector(selectIsAnalyticsConfirmed);
 
     const waitForTransport = useWaitForTransport();
+    // Connect has not emitted "TRANSPORT" or the initial devices yet, which can take a while.
+    const isInitialLoading = lifecycle.status !== 'ready' || !isRouterLoaded || waitForTransport;
 
     const { device } = useDevice();
     useReportDeviceCompromised({ device });
@@ -95,6 +101,24 @@ export const Preloader = memo(({ children }: PropsWithChildren) => {
         }
     }, [dispatch, isAnalyticsConsentConfirmed]);
 
+    useEffect(() => {
+        // The loading screen is gone: mark it for readers without store access.
+        if (!isInitialLoading) {
+            markSuiteLifecycle(SuiteLifecycleMark.Interactive);
+        }
+    }, [isInitialLoading]);
+
+    const {
+        isInteractiveDeviceChecksFlowDisplayed,
+        isAuthenticityCheckStepActive,
+        setIsAuthenticityCheckStepActive,
+    } = useInteractiveDeviceChecksFlowState();
+
+    const isOnboarding = routerApp === 'onboarding';
+    const isStartingOnboarding =
+        isInteractiveDeviceChecksFlowDisplayed &&
+        (device?.features?.initialized === false || getIsFactoryResetDevice(device));
+
     // Register keyboard handlers for opening/closing Guide using keyboard
     useGuideKeyboard();
     // Open the Guide from the desktop application menu (Help)
@@ -104,12 +128,6 @@ export const Preloader = memo(({ children }: PropsWithChildren) => {
     // on whether a device/account is required.
     useAppShortcuts();
     useWindowVisibility();
-
-    const {
-        isInteractiveDeviceChecksFlowDisplayed,
-        isAuthenticityCheckStepActive,
-        setIsAuthenticityCheckStepActive,
-    } = useInteractiveDeviceChecksFlowState();
 
     // Failed storage loading also prevents persisted analytics consent from loading.
     // Show the failure before consent so it cannot hide the database error.
@@ -124,7 +142,7 @@ export const Preloader = memo(({ children }: PropsWithChildren) => {
         return <AnalyticsConsentScreen />;
     }
 
-    if (lifecycle.status === 'error') {
+    if (lifecycle.status === 'connect-init-error') {
         throw new Error(lifecycle.error);
     }
 
@@ -132,15 +150,25 @@ export const Preloader = memo(({ children }: PropsWithChildren) => {
         return <KillswitchMessageScreen />;
     }
 
-    // @trezor/connect was initialized, but didn't emit "TRANSPORT" event or initially connected
-    // devices yet (it could take a while), display Loader as full page view
-    if (lifecycle.status !== 'ready' || !isRouterLoaded || waitForTransport) {
+    if (isInitialLoading) {
         // TODO: multiplied by 5, temporarily. Now initActions incorrectly awaits altcoin specific logic which can trigger this timeout easily for bigger accounts
         return <InitialLoading timeout={90 * 5} />;
     }
 
     if (shouldDisplayDeviceCompromisedOnRoute) {
         return <DeviceCompromisedScreen />;
+    }
+
+    if (isOnboarding || isStartingOnboarding) return <Onboarding sidebar={<OnboardingSidebar />} />;
+    if (isOnboardingSettings) {
+        return (
+            <SuiteLayout
+                sidebar={<OnboardingSidebar />}
+                hideGuideButton={!isOnboardingDeviceDisconnected}
+            >
+                <OnboardingSettingsGuard>{children}</OnboardingSettingsGuard>
+            </SuiteLayout>
+        );
     }
 
     if (isInteractiveDeviceChecksFlowDisplayed) {
@@ -154,16 +182,8 @@ export const Preloader = memo(({ children }: PropsWithChildren) => {
         );
     }
 
-    // TODO: murder the fullscreen app logic, there must be a better way
-    // i don't like how it's not clear which layout is used
-    // and that the prerequisite screen is handled multiple times
-    const FullscreenApp = getFullscreenApp(routerApp);
-    if (FullscreenApp !== undefined) {
-        return <FullscreenApp />;
-    }
-
     if (isForegroundApp) {
-        return <SuiteLayout>{children}</SuiteLayout>;
+        return <SuiteLayout sidebar={defaultSidebar}>{children}</SuiteLayout>;
     }
 
     // display prerequisite for regular application as page view
@@ -185,7 +205,7 @@ export const Preloader = memo(({ children }: PropsWithChildren) => {
     }
 
     // everything is set.
-    return <SuiteLayout>{children}</SuiteLayout>;
+    return <SuiteLayout sidebar={defaultSidebar}>{children}</SuiteLayout>;
 });
 
 Preloader.displayName = 'Preloader';

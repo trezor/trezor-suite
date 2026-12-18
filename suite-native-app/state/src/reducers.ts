@@ -8,7 +8,6 @@ import { discreetModeReducer } from '@suite-common/discreet-mode';
 import { stakingReducer } from '@suite-common/earn-staking';
 import { prepareFirmwareReducer } from '@suite-common/firmware';
 import { geolocationReducer } from '@suite-common/geolocation';
-import { type LegacyNetworkSymbol } from '@suite-common/legacy-network-config';
 import { logsSlice } from '@suite-common/logger';
 import {
     messageSystemPersistedWhitelist,
@@ -24,7 +23,6 @@ import type { PersistentDeviceData } from '@suite-common/suite-types';
 import { prepareThpReducer } from '@suite-common/thp';
 import { createNotificationsReducer } from '@suite-common/toast-notifications';
 import { prepareTokenDefinitionsReducer } from '@suite-common/token-definitions';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import {
     accountsRefreshTimeReducer,
     earnTransactionsReducer,
@@ -37,7 +35,6 @@ import {
     prepareExplorerReducer,
     prepareFiatRatesReducer,
     preparePhishingReducer,
-    prepareStakeReducer,
     prepareStellarContractTokensReducer,
     prepareTransactionsReducer,
     prepareWalletSettingsReducer,
@@ -54,7 +51,6 @@ import { pendingCoinVisibilitySlice } from '@suite-native/discovery';
 import { featureFeedbackReducer } from '@suite-native/feature-feedback';
 import { featureFlagsPersistedKeys, featureFlagsReducer } from '@suite-native/feature-flags';
 import { nativeFirmwareReducer } from '@suite-native/firmware';
-import { graphPersistTransform, graphReducer } from '@suite-native/graph';
 import { type TxKeyPath, localePersistWhitelist, localeReducer } from '@suite-native/intl';
 import { appSettingsPersistWhitelist, appSettingsReducer } from '@suite-native/settings';
 import {
@@ -91,6 +87,7 @@ import {
     tradingSlice,
 } from '@suite-native/trading-shared';
 import { prepareSendFormReducer } from '@suite-native/transaction-management';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { appReducer } from './appSlice';
 import { extraDependencies } from './createNativeExtraDependencies';
@@ -112,7 +109,6 @@ const tokenDefinitionsReducer = prepareTokenDefinitionsReducer(extraDependencies
 const sendFormReducer = prepareSendFormReducer(extraDependencies);
 const stellarContractTokensReducer = prepareStellarContractTokensReducer(extraDependencies);
 const tradingReducer = tradingSlice.prepareReducer(extraDependencies);
-const stakeReducer = prepareStakeReducer(extraDependencies);
 const firmwareReducer = prepareFirmwareReducer(extraDependencies);
 const connectPopupReducer = prepareConnectPopupReducer(extraDependencies);
 const walletConnectReducer = prepareWalletConnectReducer(extraDependencies);
@@ -141,10 +137,10 @@ export const prepareRootReducers = (deps: PrepareRootReducersDeps) => {
 
     const blockchainPersistedReducer = preparePersistReducer({
         reducer: blockchainReducer,
-        // TODO(#32215): BLOCKER FOR DYNAMIC MODULE LOADING: this whitelist is captured at store
+        // TODO: BLOCKER FOR DYNAMIC MODULE LOADING: this whitelist is captured at store
         // initialization. Rework persistence to hydrate newly activated networks before saving
         // and preserve data for inactive networks before modules can change at runtime.
-        persistedKeys: deps.getSupportedNetworks() as readonly LegacyNetworkSymbol[],
+        persistedKeys: deps.getSupportedNetworks(),
         key: 'blockchain',
         version: 1,
         transforms: [blockchainPersistTransform],
@@ -153,10 +149,10 @@ export const prepareRootReducers = (deps: PrepareRootReducersDeps) => {
 
     const explorerPersistedReducer = preparePersistReducer({
         reducer: explorerReducer,
-        // TODO(#32215): BLOCKER FOR DYNAMIC MODULE LOADING: this whitelist is captured at store
+        // TODO: BLOCKER FOR DYNAMIC MODULE LOADING: this whitelist is captured at store
         // initialization. Rework persistence to hydrate newly activated networks before saving
         // and preserve data for inactive networks before modules can change at runtime.
-        persistedKeys: deps.getSupportedNetworks() as readonly LegacyNetworkSymbol[],
+        persistedKeys: deps.getSupportedNetworks(),
         key: 'explorer',
         version: 1,
         transforms: [explorerPersistTransform],
@@ -302,7 +298,6 @@ export const prepareRootReducers = (deps: PrepareRootReducersDeps) => {
         discovery: discoveryReducer,
         send: sendFormReducer,
         fees: feesReducer,
-        stake: stakeReducer,
         stablecoinYield: yieldReducer,
         trading: tradingPersistedReducer,
         settings: walletSettingsPersistedReducer,
@@ -569,7 +564,6 @@ export const prepareRootReducers = (deps: PrepareRootReducersDeps) => {
             featureFlags: featureFlagsPersistedReducer,
             firmware: firmwarePersistedReducer,
             geolocation: geolocationReducer,
-            graph: graphReducer,
             locale: localePersistedReducer,
             logs: logsSlice.reducer,
             messageSystem: messageSystemPersistedReducer,
@@ -590,14 +584,10 @@ export const prepareRootReducers = (deps: PrepareRootReducersDeps) => {
         } as const),
         // Try to avoid listing reducers as persisted keys of the root reducer, rather encapsulate them as persisted reducers with their own version and migration.
         // Note that it's impossible with a reducer of Array type, because redux-persist works only with object type reducer.
-        // 'wallet' and 'graph' need to be persisted at the top level to ensure device state is accessible for transformation.
+        // 'wallet' needs to be persisted at the top level to ensure device state is accessible for transformation.
         // TODO maybe tokenDefinitions could be refactored?
-        persistedKeys: ['wallet', 'graph', 'tokenDefinitions'],
-        transforms: [
-            walletPersistTransform,
-            graphPersistTransform,
-            tokenDefinitionsPersistTransform,
-        ],
+        persistedKeys: ['wallet', 'tokenDefinitions'],
+        transforms: [walletPersistTransform, tokenDefinitionsPersistTransform],
         mergeLevel: 2,
         key: 'root',
         version: 5,

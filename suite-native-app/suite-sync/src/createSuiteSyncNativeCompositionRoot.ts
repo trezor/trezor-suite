@@ -3,8 +3,7 @@ import {
     createConsoleFormatter,
     createOwnerWebSocketTransport,
 } from '@evolu/common';
-import { createRun } from '@evolu/react-native';
-import { createEvoluDeps } from '@evolu/react-native/expo-sqlite';
+import { createEvoluDeps, createRun } from '@evolu/react-native';
 import { type Dispatch } from '@reduxjs/toolkit';
 
 import { type EnsureDelegatedIdentityKeyDep } from '@suite-common/delegated-identity-key-types';
@@ -14,10 +13,10 @@ import {
     createSuiteSyncCompositionRoot,
 } from '@suite-common/suite-sync';
 import {
-    createEvoluErrorHandler,
     createEvoluInstanceFactory,
     createEvoluStorageFactory,
     evoluCreateSuiteSyncOwner,
+    subscribeEvoluErrors,
 } from '@suite-common/suite-sync-evolu';
 import { type SuiteSync } from '@suite-common/suite-sync-types';
 import { type GetTrezorConnectPrivilegedDep } from '@trezor/connect';
@@ -52,9 +51,7 @@ export const createSuiteSyncNativeCompositionRoot = (
         createSuiteSyncOwner: evoluCreateSuiteSyncOwner,
         getIsTorEnabled: () => false,
         subscribeError: errorHandler => {
-            evoluDeps.evoluError.subscribe(
-                createEvoluErrorHandler(evoluDeps.evoluError, errorHandler),
-            );
+            subscribeEvoluErrors(evoluDeps, errorHandler);
         },
         // Todo: we need to reuse useSuiteSyncErrorHandler somehow, but we do not have showAlert here.
         suiteSyncUncontrolledErrorHandler: () => {},

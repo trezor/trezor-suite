@@ -31,7 +31,12 @@ const createTestQueryClient = () =>
     new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
 
 export const BasicProviderForTests = ({ children, formattersConfig, services }: ProviderProps) => {
-    const [queryClient] = useState(createTestQueryClient);
+    // The query client of the services, as in the app, so that thunks and hooks share one cache.
+    const [queryClient] = useState(() =>
+        services?.queryClient instanceof QueryClient
+            ? services.queryClient
+            : createTestQueryClient(),
+    );
 
     return (
         <SafeAreaProvider>

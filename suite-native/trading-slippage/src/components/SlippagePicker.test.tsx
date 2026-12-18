@@ -26,11 +26,15 @@ describe('SlippagePicker', () => {
         jest.clearAllMocks();
     });
 
-    const renderSlippagePicker = async (quote: ExchangeTrade = mercuryoDexQuote) => {
+    const renderSlippagePicker = async (
+        quote: ExchangeTrade = mercuryoDexQuote,
+        isLoading?: boolean,
+    ) => {
         const result = await renderWithSlippageTestProvider(
             <SlippagePicker
                 receiveAmount={mercuryoDexQuote.receiveStringAmount!}
                 onSlippageConfirmed={mockOnSlippageConfirmed}
+                isLoading={isLoading}
             />,
             { quote },
         );
@@ -65,5 +69,17 @@ describe('SlippagePicker', () => {
         await userEvent.press(getByTestId(SLIPPAGE_PICKER_TEST_ID));
 
         expect(mockShowSheet).toHaveBeenCalledTimes(1);
+    });
+
+    it('should render skeleton and ignore presses while loading', async () => {
+        const { getByLabelText, getByTestId } = await renderSlippagePicker(mercuryoDexQuote, true);
+        const picker = getByTestId(SLIPPAGE_PICKER_TEST_ID);
+
+        expect(getByLabelText(getTranslation('tradingAtoms.quotesLoadingLabel'))).toBeOnTheScreen();
+        expect(within(picker).queryByText(`${mercuryoDexQuote.swapSlippage}%`)).toBeNull();
+
+        await userEvent.press(picker);
+
+        expect(mockShowSheet).not.toHaveBeenCalled();
     });
 });

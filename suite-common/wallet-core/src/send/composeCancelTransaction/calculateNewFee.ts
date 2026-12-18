@@ -1,5 +1,6 @@
-import type { ChainedTransactions, WalletAccountTransaction } from '@suite-common/wallet-types';
+import type { ChainedTransactions } from '@suite-common/wallet-types';
 import { calculateChainedTransactionsFeeForRbf } from '@suite-common/wallet-utils';
+import type { WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { BigNumber } from '@trezor/utils';
 
 /**

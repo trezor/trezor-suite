@@ -1,9 +1,10 @@
 import {
-    selectWalletAssetContractAddress,
-    selectWalletAssetNetworkSymbol,
+    selectListedWalletAssetContractAddress,
+    selectListedWalletAssetNetworkSymbol,
     selectWalletAssetUnstakedAccounts,
 } from '@suite-common/assets';
-import { type WalletAssetKey, isSupportedStakingNetworkSymbol } from '@suite-common/wallet-core';
+import { selectStakeableStakingProductDescriptorBySymbol } from '@suite-common/earn-staking';
+import { type WalletAssetKey } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 
 import { isStakingBannerAccounts } from '#src/components/wallet/StakingBanner/useStakingBanner';
@@ -18,12 +19,21 @@ type AssetDetailStakingBannerProps = {
 };
 
 export const AssetDetailStakingBanner = ({ assetKey }: AssetDetailStakingBannerProps) => {
-    const networkSymbol = useSelector(state => selectWalletAssetNetworkSymbol(state, assetKey));
-    const contractAddress = useSelector(state => selectWalletAssetContractAddress(state, assetKey));
-    const canStake =
-        networkSymbol !== undefined &&
-        contractAddress === undefined &&
-        isSupportedStakingNetworkSymbol(networkSymbol);
+    const networkSymbol = useSelector(state =>
+        selectListedWalletAssetNetworkSymbol(state, assetKey),
+    );
+    const contractAddress = useSelector(state =>
+        selectListedWalletAssetContractAddress(state, assetKey),
+    );
+
+    // The banner promotes a product the platform can stake into.
+    const canStake = useSelector(
+        state =>
+            networkSymbol !== undefined &&
+            contractAddress === undefined &&
+            selectStakeableStakingProductDescriptorBySymbol(state, networkSymbol) !== null,
+    );
+
     const accounts = useSelector(state =>
         canStake ? selectWalletAssetUnstakedAccounts(state, assetKey) : NO_ACCOUNTS,
     );

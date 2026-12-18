@@ -1,21 +1,26 @@
 import {
+    type EverstakeInstantFill,
+    type GetTransactionsParams,
     type StakingAccount,
     type StakingOperation,
-    type StakingPosition,
     type StakingPositionActivation,
     type StakingPositionBalances,
-    type StakingPositionPendingTransaction,
     type StakingPositionTarget,
+    type StakingPositionTransaction,
     type StakingPositionUnlock,
+    type StakingProductTransactions,
     type StakingTransaction,
     isPendingStakingTransaction,
+    stakingAmountSchema,
 } from '@suite-common/earn-staking-common';
-import { BigNumber } from '@trezor/utils';
+import { getFunctionSelectorFromCalldata } from '@trezor/network-ethereum/constants';
+import { BigNumber, getOwnValue } from '@trezor/utils';
 
 import { ETHEREUM_EVERSTAKE_OPERATIONS_BY_METHOD_ID } from './constants';
 import { type EverstakePool, everstakePoolSchema } from './types';
 import { everstakeProvider } from '../../../providers/everstake';
-import { getStakingPositionStatus } from '../../../utils/getStakingPositionStatus';
+import { getStakingPositionTransactions } from '../../../utils/getStakingPositionTransactions';
+import { isStakingOperationPending } from '../../../utils/isStakingOperationPending';
 import {
     ZERO_STAKING_AMOUNT,
     isPositiveStakingAmount,
@@ -34,27 +39,69 @@ export const findEverstakePoolByAccount = (account: StakingAccount): EverstakePo
     return parsedPool.success ? parsedPool.data : undefined;
 };
 
-const getEverstakeOperation = ({
+// The pool contract's method tells the operation; a transfer or a call elsewhere stakes nothing.
+// A pending transaction the app records itself at the broadcast is not parsed yet, so its method
+// is read from the raw calldata.
+export const getEverstakeOperation = ({
     ethereumSpecific,
 }: StakingTransaction): StakingOperation | undefined => {
-    const methodId = ethereumSpecific?.parsedData?.methodId?.toLowerCase() ?? '';
+    const methodId =
+        ethereumSpecific?.parsedData?.methodId ??
+        getFunctionSelectorFromCalldata(ethereumSpecific?.data) ??
+        '';
 
-    return ETHEREUM_EVERSTAKE_OPERATIONS_BY_METHOD_ID[methodId];
+    return getOwnValue(ETHEREUM_EVERSTAKE_OPERATIONS_BY_METHOD_ID, methodId.toLowerCase());
 };
 
-export const getEverstakePendingTransactions = (
-    transactions: readonly StakingTransaction[],
-): StakingPositionPendingTransaction[] => {
-    const pendingStakingTransactions = transactions.filter(isPendingStakingTransaction);
+type EverstakeInstantFillAddresses = {
+    accountAddress: string;
+    poolAddress: string;
+    withdrawTreasuryAddress: string;
+};
 
-    return pendingStakingTransactions.flatMap(transaction => {
-        const operation = getEverstakeOperation(transaction);
+type InternalTransfer = StakingTransaction['internalTransfers'][number];
 
-        if (operation === undefined) return [];
+// An address may come checksummed or in lowercase, so addresses are compared case-insensitively.
+const isSameAddress = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
-        return [{ txid: transaction.txid, operation }];
+// An instant stake moves the deposit from the pool to its withdraw treasury, an instant unstake
+// pays the account from the pool. A claim pays from the treasury and is no fill.
+const getEverstakeInstantFillOperation = (
+    { from, to }: InternalTransfer,
+    { accountAddress, poolAddress, withdrawTreasuryAddress }: EverstakeInstantFillAddresses,
+): EverstakeInstantFill['operation'] | null => {
+    if (!isSameAddress(from, poolAddress)) return null;
+    if (isSameAddress(to, withdrawTreasuryAddress)) return 'stake';
+    if (isSameAddress(to, accountAddress)) return 'unstake';
+
+    return null;
+};
+
+type GetEverstakeInstantFillsParams = EverstakeInstantFillAddresses & {
+    transactions: readonly StakingTransaction[];
+};
+
+// The pool fills a stake or an unstake at once from the opposite queue when it can, which the
+// internal transfers of the confirmed transaction show; one fill per transaction, as legacy read
+// it.
+export const getEverstakeInstantFills = ({
+    transactions,
+    ...addresses
+}: GetEverstakeInstantFillsParams): EverstakeInstantFill[] =>
+    transactions.flatMap(({ txid, type, internalTransfers }) => {
+        if (type !== 'sent') return [];
+
+        for (const transfer of internalTransfers) {
+            const operation = getEverstakeInstantFillOperation(transfer, addresses);
+            const amount = stakingAmountSchema.safeParse(transfer.amount);
+
+            if (operation !== null && amount.success) {
+                return [{ txid, operation, amount: amount.data }];
+            }
+        }
+
+        return [];
     });
-};
 
 type GetEverstakeLatestTxBlockTimeByOperationParams = {
     operation: StakingOperation;
@@ -75,6 +122,12 @@ export const getEverstakeLatestTxBlockTimeByOperation = ({
 
     return blockTimes.length === 0 ? null : Math.max(...blockTimes) * 1000;
 };
+
+// The pool collects a stake until it can fund a validator; only then does the stake wait in the
+// validators queue, so legacy read the queue at the stake time once the pool reported it deposited.
+export const isEverstakeStakeQueued = (pool: EverstakePool): boolean =>
+    isPositiveStakingAmount(pool.pendingDepositedBalance) &&
+    !isPositiveStakingAmount(pool.pendingBalance);
 
 type GetPeriodEndParams = {
     startedAt: number | null;
@@ -118,38 +171,9 @@ export const getEverstakePoolBalances = ({
     return { staked, pending, unstaking, withdrawable, rewards };
 };
 
-type IsStakingOperationPendingParams = {
-    operation: StakingOperation;
-    pendingTransactions: StakingPositionPendingTransaction[];
-};
-
-export const isStakingOperationPending = ({
-    operation,
-    pendingTransactions,
-}: IsStakingOperationPendingParams) =>
-    pendingTransactions.some(transaction => transaction.operation === operation);
-
-type GetPositionStatusParams = {
-    balances: StakingPositionBalances;
-    isStakePending: boolean;
-};
-
-export const getPositionStatus = ({
-    balances,
-    isStakePending,
-}: GetPositionStatusParams): StakingPosition['status'] => {
-    const positionStatus = getStakingPositionStatus({ balances });
-
-    if (positionStatus === 'inactive' && isStakePending) {
-        return 'activating';
-    }
-
-    return positionStatus;
-};
-
 type GetPositionOperationsParams = {
     balances: StakingPositionBalances;
-    pendingTransactions: StakingPositionPendingTransaction[];
+    pendingTransactions: readonly StakingPositionTransaction[];
 };
 
 export const getPositionOperations = ({
@@ -245,3 +269,8 @@ export const getPositionUnlocks = ({
 
     return [unlock];
 };
+
+export const getEthereumEverstakePooledProductTransactions = ({
+    transactions,
+}: GetTransactionsParams): StakingProductTransactions =>
+    getStakingPositionTransactions({ transactions, getOperation: getEverstakeOperation });

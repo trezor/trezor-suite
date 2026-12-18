@@ -7,18 +7,34 @@ export {
 export { networkConfigBySymbol } from './networkConfig';
 
 export {
-    createSignBitcoinMessage,
-    injectSignBitcoinMessage,
-    type SignBitcoinMessage,
-    type SignBitcoinMessageDep,
-    type SignBitcoinMessageDeps,
-    type SignBitcoinMessageParams,
-} from './signVerify/createSignBitcoinMessage';
+    BITCOIN_DEFAULT_SIGNATURE_FORMAT,
+    BITCOIN_SIGNATURE_FORMATS,
+    type BitcoinSignatureFormat,
+    getBitcoinSignatureFormats,
+} from './signVerify/bitcoinSignatureFormats';
+
 export {
-    createVerifyBitcoinMessage,
-    injectVerifyBitcoinMessage,
-    type VerifyBitcoinMessage,
-    type VerifyBitcoinMessageDep,
-    type VerifyBitcoinMessageDeps,
-    type VerifyBitcoinMessageParams,
-} from './signVerify/createVerifyBitcoinMessage';
+    type BitcoinLikeSignature,
+    isBitcoinLikeSignature,
+} from './signVerify/bitcoinLikeSignature';
+
+export {
+    createBitcoinSign,
+    type BitcoinSign,
+    type BitcoinSignContext,
+    type BitcoinSignDep,
+    type BitcoinSignDeps,
+    type BitcoinSignParams,
+    type BitcoinSignResult,
+} from './signVerify/createBitcoinSign';
+export {
+    createBitcoinVerify,
+    type BitcoinVerify,
+    type BitcoinVerifyContext,
+    type BitcoinVerifyDep,
+    type BitcoinVerifyDeps,
+    type BitcoinVerifyParams,
+    type BitcoinVerifyResult,
+} from './signVerify/createBitcoinVerify';
+export { bitcoinValidator } from './addressValidator/bitcoinAddressValidator';
+export { restoreOrigOutputsOrder } from './send/restoreOrigOutputsOrder';

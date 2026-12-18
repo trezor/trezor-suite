@@ -27,26 +27,27 @@ export const useCommonApplicationLogs = (hideSensitiveInfo: boolean) => {
     }, []);
 
     // Enhance devices info with telemetry data (battery temp, etc.)
-    const devicePaths = new Set(redactedApplicationInfo.devices.map(d => d.path));
-    // eslint-disable-next-line @tanstack/query/exhaustive-deps -- cache identity is the set of device paths (already spread into the key); the queryFn reads the full device objects only to enrich them with telemetry
-    const { data: devicesWithTelemetry, isLoading } = useQuery({
+    // The query caches only telemetry by path; devices are merged on render, so toggling
+    // hideSensitiveInfo never reuses devices redacted under the previous setting.
+    const devicePaths = [...new Set(redactedApplicationInfo.devices.map(d => d.path))];
+    const { data: telemetryByPath, isLoading } = useQuery({
         queryKey: ['device-telemetry', ...devicePaths],
         queryFn: async ({ signal }) => {
-            const _devicesWithTelemetry: (RedactedDevice & { telemetry?: PROTO.Telemetry })[] = [
-                ...redactedApplicationInfo.devices,
-            ];
-            for (const device of _devicesWithTelemetry) {
+            const telemetryEntries: [string, PROTO.Telemetry][] = [];
+            for (const path of devicePaths) {
                 if (signal.aborted) break;
-                const telemetry = await TrezorConnect.telemetryGet({
-                    device: { path: device.path },
-                });
-                if (!telemetry.success) continue;
-                device.telemetry = telemetry.payload;
+                const telemetry = await TrezorConnect.telemetryGet({ device: { path } });
+                if (telemetry.success) telemetryEntries.push([path, telemetry.payload]);
             }
 
-            return _devicesWithTelemetry;
+            return new Map(telemetryEntries);
         },
         staleTime: 60 * 1000,
+        /**
+         * The log falls back to unenriched devices, so a retry would hold it back through every
+         * backoff for an enrichment the reader may not even need.
+         */
+        retry: false,
     });
     if (envInfo === null || isLoading) return null;
 
@@ -55,7 +56,12 @@ export const useCommonApplicationLogs = (hideSensitiveInfo: boolean) => {
             ...envInfo,
             startTime,
             ...redactedApplicationInfo,
-            devices: devicesWithTelemetry ?? redactedApplicationInfo.devices,
+            devices: redactedApplicationInfo.devices.map(
+                (device): RedactedDevice & { telemetry?: PROTO.Telemetry } => ({
+                    ...device,
+                    telemetry: telemetryByPath?.get(device.path),
+                }),
+            ),
         },
         redactedActionsLog,
     ];

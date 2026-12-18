@@ -5,12 +5,12 @@ import {
     selectEarnTransactionNotifications,
     selectIsEarnTransactionConfirmationNotified,
 } from '@suite-common/toast-notifications';
+import { type Account } from '@suite-common/wallet-types';
+import { isRbfBumpFeeTransaction, isRbfCancelTransaction } from '@suite-common/wallet-utils';
 import {
-    type Account,
     type PrecomposedTransactionFinalBumpFeeRbf,
     type PrecomposedTransactionFinalCancelRbf,
-} from '@suite-common/wallet-types';
-import { isRbfBumpFeeTransaction, isRbfCancelTransaction } from '@suite-common/wallet-utils';
+} from '@trezor/network-module-suite-common-types';
 import { createThunk } from '@trezor/redux-utils';
 
 import {
@@ -24,7 +24,7 @@ import { transactionsActions } from '../transactions/transactionsActions';
 
 const EARN_TRANSACTIONS_MODULE_PREFIX = '@common/wallet-core/earn-transactions';
 
-type NotifyEarnTransactionBroadcastThunkState = NotificationsRootState;
+export type NotifyEarnTransactionBroadcastThunkState = NotificationsRootState;
 
 type NotifyEarnTransactionBroadcastThunkParams = {
     account: Account;

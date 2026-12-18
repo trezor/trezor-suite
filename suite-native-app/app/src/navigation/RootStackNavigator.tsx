@@ -42,7 +42,6 @@ import {
     WalletConnectSessionPopupScreen,
     WalletConnectSwitchAccountScreen,
 } from '@suite-native-app/module-connect-popup';
-import { DemoAccountQuestionnaireStackNavigator } from '@suite-native-app/module-demo-account-questionnaire';
 import {
     DevUtilsScreen,
     MessageSystemExperimentsScreen,
@@ -57,6 +56,7 @@ import { FeatureFeedbackModalScreen } from '@suite-native-app/module-home';
 import { OnboardingStackNavigator } from '@suite-native-app/module-onboarding';
 import { PassphraseStackNavigator } from '@suite-native-app/module-passphrase';
 import { ReceiveStackNavigator } from '@suite-native-app/module-receive';
+import { ReferAFriendStackNavigator } from '@suite-native-app/module-refer-a-friend/src/navigation/ReferAFriendStackNavigator';
 import { SendStackNavigator } from '@suite-native-app/module-send';
 import { SettingsStackNavigator } from '@suite-native-app/module-settings';
 import { SignVerifyScreen, SignVerifyStackNavigator } from '@suite-native-app/module-sign-verify';
@@ -213,10 +213,6 @@ export const RootStackNavigator = () => {
                 component={SettingsStackNavigator}
             />
             <RootStack.Screen
-                name={RootStackRoutes.DemoAccountQuestionnaireStack}
-                component={DemoAccountQuestionnaireStackNavigator}
-            />
-            <RootStack.Screen
                 name={RootStackRoutes.DeviceCompromisedModal}
                 component={DeviceCompromisedModalScreen}
             />
@@ -232,7 +228,10 @@ export const RootStackNavigator = () => {
                 name={RootStackRoutes.ActivityCenterStack}
                 component={ActivityCenterStackNavigator}
             />
-
+            <RootStack.Screen
+                name={RootStackRoutes.ReferAFriendStack}
+                component={ReferAFriendStackNavigator}
+            />
             {/* Navigation flows that start by push from bottom animation on the first screen of its stack. */}
             <RootStack.Group screenOptions={{ animation: 'slide_from_bottom' }}>
                 <RootStack.Screen

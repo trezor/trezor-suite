@@ -3,11 +3,7 @@ import {
     StakingAdapterError,
     type StakingProductAdapter,
 } from '@suite-common/earn-staking-common';
-import {
-    mockStakingAccount,
-    mockStakingPlan,
-    mockStakingStep,
-} from '@suite-common/earn-staking-common/mocks';
+import { mockStakingAccount } from '@suite-common/earn-staking-common/mocks';
 import {
     type CardanoStakingScenario,
     mockCardanoStakingAccount,
@@ -17,7 +13,6 @@ import { asNetworkSymbol } from '@trezor/network-module-types';
 import { everstakeProvider } from '../../../providers/everstake';
 import { fivebinariesProvider } from '../../../providers/fivebinaries';
 import { CARDANO_STAKING_MESSAGE_SYSTEM_FEATURES } from '../messageSystemFeatures';
-import { CARDANO_UNMANAGED_PRODUCT_INFO } from '../productInfo';
 import { createCardanoExternalNativeProduct } from './product';
 
 const account = mockStakingAccount({ symbol: asNetworkSymbol('ada') });
@@ -39,12 +34,6 @@ const getStakedBalance = (product: StakingProductAdapter, scenario: CardanoStaki
 describe('createCardanoExternalNativeProduct', () => {
     it('builds the external product', () => {
         expect(createExternalProduct().descriptor.id).toBe('ada:ada:external:native');
-    });
-
-    it('answers its product info without a request', async () => {
-        await expect(createExternalProduct().fetchProductInfo({})).resolves.toBe(
-            CARDANO_UNMANAGED_PRODUCT_INFO,
-        );
     });
 
     it('derives the position of a stake key delegated to a pool no managed provider owns', () => {
@@ -71,16 +60,5 @@ describe('createCardanoExternalNativeProduct', () => {
                 options: {},
             }),
         ).toThrow(new StakingAdapterError(STAKING_OPERATION_ERROR_CODES.notSupported));
-    });
-
-    it('has no operations yet', async () => {
-        await expect(
-            createExternalProduct().composeStep({
-                account,
-                plan: mockStakingPlan(),
-                step: mockStakingStep(),
-                customFee: null,
-            }),
-        ).rejects.toEqual(new StakingAdapterError(STAKING_OPERATION_ERROR_CODES.notImplemented));
     });
 });

@@ -1,7 +1,7 @@
 import fs from 'fs';
 
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { TestCategory, TestPriority, TestStream } from '@trezor/e2e-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { OutputLabelId } from '../../../support/enums/outputLabelId';
 import { expect, test } from '../../../support/fixtures';
@@ -27,7 +27,14 @@ test.describe('Metadata - Output labeling', { tag: ['@webOnly', '@T3W1', '@T3T1'
                 stream: TestStream.Wallet,
             }),
         },
-        async ({ page, onboardingPage, metadataPage, settingsPage, walletPage, dashboardPage }) => {
+        async ({
+            page,
+            onboardingPage,
+            metadataPage,
+            settingsPage,
+            walletPage,
+            sidebarBannersSection,
+        }) => {
             await onboardingPage.completeOnboarding();
             await settingsPage.changeNetworks({ enableNetworks: [btcSymbol] });
             await metadataPage.enableLegacyLabeling(MetadataProvider.DROPBOX);
@@ -39,7 +46,7 @@ test.describe('Metadata - Output labeling', { tag: ['@webOnly', '@T3W1', '@T3T1'
             await page.keyboard.press('Enter');
 
             await test.step('Go to legacy account 6, it has txs with multiple outputs', async () => {
-                await dashboardPage.closeLegacyNotification();
+                await sidebarBannersSection.closeLegacyNotification();
                 await walletPage.openAccount({ symbol: btcSymbol, type: 'legacy', atIndex: 5 });
             });
 

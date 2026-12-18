@@ -1,9 +1,9 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { explorerInitialState } from '@suite-common/wallet-core';
 import { mockAccountKey } from '@suite-common/wallet-types/mocks';
 import { act } from '@suite-native/test-utils';
 import { renderHookWithStoreProvider } from '@suite-native/test-utils-store';
 import { type WalletAccountTransaction, mockTransaction } from '@suite-native/tokens';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { useTransactionDetails } from './useTransactionDetails';
 

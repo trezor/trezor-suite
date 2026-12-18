@@ -9,10 +9,15 @@ type BaseData = {
 
 type AnalyticsBaseAttribute = BaseData;
 
+export const EVENT_STATUSES = ['active', 'deprecated'] as const;
+export type EventStatus = (typeof EVENT_STATUSES)[number];
+
 type AnalyticsBaseEvent = BaseData & {
     name: string;
     descriptionTrigger: string;
     possibleImprovements?: string;
+    /** Defaults to `active` when omitted. */
+    status?: EventStatus;
 };
 
 export type AttributeDef<T> = AnalyticsBaseAttribute & {

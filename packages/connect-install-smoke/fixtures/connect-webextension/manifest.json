@@ -5,6 +5,9 @@
     "extraDependencies": {
         "always": {
             "tslib": "^2.8.1"
+        },
+        "withTypeCheck": {
+            "typescript": "^5.8.3"
         }
     }
 }

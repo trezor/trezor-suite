@@ -14,18 +14,16 @@ import {
     selectDeepCopyOfFormDraft,
     updateFeeInfoThunk,
 } from '@suite-common/wallet-core';
-import {
-    type AccountKey,
-    type FeeInfo,
-    type FormState,
-    type PrecomposedLevels,
-    type PrecomposedLevelsCardano,
-    isFinalPrecomposedTransaction,
-} from '@suite-common/wallet-types';
+import { type AccountKey, type FeeInfo, type FormState } from '@suite-common/wallet-types';
 import {
     type UpdateSelectedFeeLevelThunkParams,
     transactionManagementActions,
 } from '@suite-native/transaction-management';
+import {
+    type PrecomposedLevels,
+    type PrecomposedLevelsCardano,
+    isFinalPrecomposedTransaction,
+} from '@trezor/network-module-suite-common-types';
 import { createThunk } from '@trezor/redux-utils';
 
 const STELLAR_TOKEN_MODULE_PREFIX = '@suite-native/stellar-token';

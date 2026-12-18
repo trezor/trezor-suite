@@ -55,6 +55,15 @@ export function hasOwn<T extends object, K extends KeysOfUnion<T>>(
     return Object.hasOwn(obj, key);
 }
 
+/**
+ * Reads a table by a key that comes from outside, such as a backend. Only the table's own keys
+ * count, so a key such as `__proto__` reads nothing instead of a property of `Object.prototype`.
+ */
+export const getOwnValue = <Key extends string, Value>(
+    table: Readonly<Partial<Record<Key, Value>>>,
+    key: string,
+): Value | undefined => (Object.hasOwn(table, key) ? table[key as Key] : undefined);
+
 /** Type guard for checking whether an unknown value contains the given property. */
 export function hasProp<K extends PropertyKey>(obj: unknown, prop: K): obj is Record<K, unknown> {
     return typeof obj === 'object' && obj !== null && prop in obj;

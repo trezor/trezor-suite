@@ -13,15 +13,10 @@ import {
     selectIsTransactionPending,
     useEvmNonceInfo,
 } from '@suite-common/wallet-core';
-import {
-    type AccountKey,
-    type WalletAccountTransaction,
-    type WalletAccountTransactionWithRequiredRbfParams,
-} from '@suite-common/wallet-types';
+import { type AccountKey } from '@suite-common/wallet-types';
 import {
     getNetworkAccountFeatures,
     getPendingEvmNonceStatus,
-    isSignedByAccount,
     isTransactionCancellable,
 } from '@suite-common/wallet-utils';
 import { useTranslate } from '@suite-native/intl';
@@ -36,6 +31,11 @@ import {
 import { signAndPushEvmCancelTransactionThunk } from '@suite-native/send';
 import { useToast } from '@suite-native/toasts';
 import { useServices } from '@trezor/dependency-injection';
+import { isSignedByAccount } from '@trezor/network-ethereum-suite-common';
+import {
+    type WalletAccountTransaction,
+    type WalletAccountTransactionWithRequiredRbfParams,
+} from '@trezor/network-module-suite-common-types';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { useDeviceGuardedSign } from './useDeviceGuardedSign';

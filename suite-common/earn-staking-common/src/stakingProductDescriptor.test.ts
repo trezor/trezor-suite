@@ -26,25 +26,29 @@ describe('stakingProductDescriptorSchema', () => {
         expect(stakingProductDescriptorSchema.parse(descriptor)).toEqual(descriptor);
     });
 
-    it('rejects an id that does not match the asset', () => {
+    it.each([
+        { field: 'asset', change: { asset: polygonToken } },
+        { field: 'network', change: { networkSymbol: 'base' } },
+        { field: 'provider', change: { providerId: 'external' } },
+        { field: 'type', change: { type: 'liquid' } },
+    ])('rejects an id that does not match the $field', ({ change }) => {
         const result = stakingProductDescriptorSchema.safeParse({
             ...mockStakingProductDescriptor(),
-            asset: polygonToken,
+            ...change,
         });
 
         expect(result.success).toBe(false);
         expect(result.error?.issues[0]?.path).toEqual(['id']);
     });
 
-    it('rejects an id that does not match symbol, provider and type', () => {
-        const descriptor = mockStakingProductDescriptor();
+    it('rejects a network type outside the staking kits', () => {
         const result = stakingProductDescriptorSchema.safeParse({
-            ...descriptor,
-            type: 'liquid',
+            ...mockStakingProductDescriptor(),
+            networkType: 'bitcoin',
         });
 
         expect(result.success).toBe(false);
-        expect(result.error?.issues[0]?.path).toEqual(['id']);
+        expect(result.error?.issues[0]?.path).toEqual(['networkType']);
     });
 
     it('rejects a limit that is not a base-unit string', () => {

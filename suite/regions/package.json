@@ -13,9 +13,15 @@
         "type-check": "yarn g:tsc --build"
     },
     "dependencies": {
-        "@suite-common/locale": "workspace:*",
-        "@suite-common/message-system": "workspace:*",
+        "@suite-common/geolocation": "workspace:*",
         "@suite-common/regions": "workspace:*",
-        "@suite/settings": "workspace:*"
+        "@suite/desktop-app-api": "workspace:*",
+        "@suite/tor": "workspace:*",
+        "@trezor/env-utils": "workspace:*",
+        "@trezor/redux-utils": "workspace:*",
+        "@trezor/utils": "workspace:*"
+    },
+    "devDependencies": {
+        "@trezor/dependency-injection": "workspace:*"
     }
 }

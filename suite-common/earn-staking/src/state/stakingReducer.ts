@@ -18,16 +18,28 @@ import {
     stakingProductsReducer,
 } from './stakingProductsReducer';
 import {
+    type StakingProvidersState,
+    stakingProvidersInitialState,
+    stakingProvidersReducer,
+} from './stakingProvidersReducer';
+import {
     type StakingSessionsState,
     stakingSessionsActions,
     stakingSessionsInitialState,
     stakingSessionsReducer,
 } from './stakingSessionsReducer';
+import {
+    type StakingTransactionsState,
+    stakingTransactionsInitialState,
+    stakingTransactionsReducer,
+} from './stakingTransactionsReducer';
 
 export type StakingState = {
     platform: StakingPlatformState;
     products: StakingProductsState;
+    providers: StakingProvidersState;
     positions: StakingPositionsState;
+    transactions: StakingTransactionsState;
     sessions: StakingSessionsState;
 };
 
@@ -38,7 +50,9 @@ export type StakingRootState = {
 export const stakingInitialState: StakingState = {
     platform: stakingPlatformInitialState,
     products: stakingProductsInitialState,
+    providers: stakingProvidersInitialState,
     positions: stakingPositionsInitialState,
+    transactions: stakingTransactionsInitialState,
     sessions: stakingSessionsInitialState,
 };
 
@@ -51,6 +65,8 @@ export const stakingActions = {
 export const stakingReducer: Reducer<StakingState> = combineReducers({
     platform: stakingPlatformReducer,
     products: stakingProductsReducer,
+    providers: stakingProvidersReducer,
     positions: stakingPositionsReducer,
+    transactions: stakingTransactionsReducer,
     sessions: stakingSessionsReducer,
 });

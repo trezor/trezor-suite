@@ -1,6 +1,5 @@
 import { type ThunkDispatch, type UnknownAction, combineReducers } from '@reduxjs/toolkit';
 
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     feesActions,
     feesReducer,
@@ -8,11 +7,7 @@ import {
     formDraftReducer,
 } from '@suite-common/wallet-core';
 import { mockResolvedYieldFlowData } from '@suite-common/wallet-core/mocks';
-import {
-    type FeeInfo,
-    type FeesState,
-    isFinalPrecomposedTransaction,
-} from '@suite-common/wallet-types';
+import { type FeeInfo, type FeesState } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
 import {
@@ -25,6 +20,8 @@ import {
     prepareSendFormReducer,
     transactionManagementActions,
 } from '@suite-native/transaction-management';
+import { isFinalPrecomposedTransaction } from '@trezor/network-module-suite-common-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 import { createDeferred } from '@trezor/utils';
 
@@ -37,9 +34,10 @@ jest.mock('@suite-common/wallet-core', () => ({
     composeYieldWithdrawTransactionThunk: () => () => ({ unwrap: () => mockCompose() }),
 }));
 
+const eth = asNetworkSymbol('eth');
 const FLOW = mockResolvedYieldFlowData({
     account: mockWalletAccount({
-        symbol: asNetworkSymbol('eth'),
+        symbol: eth,
         availableBalance: '1000000000000000000',
     }),
 });
@@ -67,7 +65,7 @@ const feeInfo: FeeInfo = {
 const initialProps: Parameters<typeof useYieldWithdrawFees>[0] = {
     ...FLOW,
     amount: '1',
-    flowType: 'withdraw',
+    operation: 'withdraw',
     isEnabled: true,
 };
 const settle = () => act(() => jest.advanceTimersByTimeAsync(300));
@@ -79,7 +77,9 @@ const renderFees = async (overrides: Partial<typeof initialProps> = {}) => {
             wallet: combineReducers({
                 settings: createStaticReducer({ localCurrency: 'usd', bitcoinAmountUnit: 0 }),
                 fees: (
-                    state: FeesState = { eth: { status: 'loaded', data: feeInfo } },
+                    state: FeesState = {
+                        [eth]: { status: 'loaded' as const, data: feeInfo },
+                    },
                     action: UnknownAction,
                 ) => feesReducer(state, action),
                 formDrafts: formDraftReducer,
@@ -138,7 +138,7 @@ describe('Yield withdraw fee selection', () => {
         expect(mockCompose).toHaveBeenCalledTimes(2);
     });
 
-    it('rebuilds the confirmed Custom level when the withdrawal amount changes', async () => {
+    it('rebuilds the confirmed Custom level after clearing and re-entering the withdrawal amount', async () => {
         const { result, rerender, store } = await renderFees();
         await settle();
         await act(() =>
@@ -156,6 +156,10 @@ describe('Yield withdraw fee selection', () => {
                 }),
             ),
         );
+        await rerender({ ...initialProps, amount: '' });
+        expect(result.current.formDraft).toBeUndefined();
+        expect(result.current.isWithdrawFeeReady).toBe(false);
+
         await rerender({ ...initialProps, amount: '2' });
         await settle();
         expect(result.current.formDraft).toMatchObject({
@@ -170,11 +174,11 @@ describe('Yield withdraw fee selection', () => {
             fee: '1350000000000000',
         });
         expect(normal).toMatchObject({ feeLimit: '200000' });
-        expect(result.current.fee).toBe('1350000000000000');
+        expect(result.current.feeInBaseUnits).toBe('1350000000000000');
         await settle();
         expect(mockCompose).toHaveBeenCalledTimes(2);
     });
-    it('falls back to Normal when a Custom limit no longer covers the composed gas', async () => {
+    it('keeps Custom selected when its limit does not cover the composed gas', async () => {
         const { result, rerender, store } = await renderFees();
         await settle();
         await act(() =>
@@ -193,11 +197,14 @@ describe('Yield withdraw fee selection', () => {
         await rerender({ ...initialProps, amount: '2' });
         await settle();
         expect(result.current.formDraft).toMatchObject({
-            selectedFee: 'normal',
-            feeLimit: '200000',
+            selectedFee: 'custom',
+            feeLimit: '45000',
         });
-        expect(store.getState().wallet.send.feeLevels.custom).toBeUndefined();
-        expect(result.current.preparedAction?.amount).toBe('2');
+        expect(store.getState().wallet.send.feeLevels.custom).toEqual({
+            type: 'error',
+            error: 'AMOUNT_NOT_ENOUGH_CURRENCY_FEE',
+        });
+        expect(result.current.isWithdrawFeeReady).toBe(false);
     });
     it.each(['0', '1600000000000000', '2000000000000000'])(
         'keeps an explanatory fee picker at ETH balance %s and allows exact coverage',
@@ -235,7 +242,7 @@ describe('Yield withdraw fee selection', () => {
                     ),
                 );
                 expect(result.current.isFeeUnavailable).toBe(false);
-                expect(result.current.fee).toBe('1600000000000000');
+                expect(result.current.feeInBaseUnits).toBe('1600000000000000');
             }
         },
     );
@@ -258,12 +265,12 @@ describe('Yield withdraw fee selection', () => {
     it('reprices a Standard fee when network rates change without preparing another transaction', async () => {
         const { result, store } = await renderFees();
         await settle();
-        expect(result.current.fee).toBe('2000000000000000');
+        expect(result.current.feeInBaseUnits).toBe('2000000000000000');
         await act(() =>
             store.dispatch(
                 feesActions.updateMultipleFees({
-                    eth: {
-                        status: 'loaded',
+                    [eth]: {
+                        status: 'loaded' as const,
                         data: {
                             ...feeInfo,
                             levels: [{ label: 'normal', feePerUnit: '20000000000', blocks: 1 }],
@@ -273,7 +280,7 @@ describe('Yield withdraw fee selection', () => {
             ),
         );
         await settle();
-        expect(result.current.fee).toBe('4000000000000000');
+        expect(result.current.feeInBaseUnits).toBe('4000000000000000');
         expect(result.current.formDraft?.feePerUnit).toBe('20');
         expect(mockCompose).toHaveBeenCalledTimes(1);
     });
@@ -323,9 +330,9 @@ describe('Yield withdraw fee selection', () => {
     });
 
     it.each([
-        { amount: '2', flowType: 'withdraw' as const },
-        { amount: '1', flowType: 'redeem' as const },
-    ])('invalidates the Custom builder while preparing $amount/$flowType', async next => {
+        { amount: '2', operation: 'withdraw' as const },
+        { amount: '1', operation: 'redeem' as const },
+    ])('invalidates the Custom builder while preparing $amount/$operation', async next => {
         const { result, rerender } = await renderFees();
         await settle();
         const originalBuilder = result.current.getCustomFeeLevel;
@@ -385,10 +392,10 @@ describe('Yield withdraw fee selection', () => {
 
     it.each(['withdraw', 'redeem'] as const)(
         'reports %s failure, retry and usable recovery through the real fee hook',
-        async flowType => {
+        async operation => {
             mockCompose.mockResolvedValueOnce({ type: 'error', reason: 'fee-estimation-failed' });
             mockCompose.mockResolvedValueOnce({ type: 'error', reason: 'fee-estimation-failed' });
-            const { result, analytics } = await renderFees({ flowType });
+            const { result, analytics } = await renderFees({ operation });
 
             await act(() => jest.advanceTimersByTimeAsync(300));
             expect(result.current.hasFeeEstimationError).toBe(true);
@@ -409,7 +416,7 @@ describe('Yield withdraw fee selection', () => {
                     'fee-estimation-recovered',
                 ].map(element => ({
                     type: 'yield/interaction',
-                    payload: { element, value: `yield-${flowType}`, networkSymbol: 'eth' },
+                    payload: { element, value: `yield-${operation}`, networkSymbol: 'eth' },
                 })),
             );
         },

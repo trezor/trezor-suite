@@ -1,7 +1,9 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { type UseFormReturn, useForm } from 'react-hook-form';
 
+import { useBitcoinAmountUnit } from '@suite/amount';
 import { selectEffectiveTargetAnonymityByAccountKey } from '@suite/coinjoin';
+import { useFees } from '@suite/fees';
 import { type Network, getNetwork } from '@suite-common/wallet-config';
 import {
     DEFAULT_OPRETURN,
@@ -16,27 +18,27 @@ import {
     type FeeInfo,
     type FormOptions,
     type FormState,
+} from '@suite-common/wallet-types';
+import {
+    calculateChainedTransactionsFeeForRbf,
+    getConvertedOrDefaultFeeInfo,
+} from '@suite-common/wallet-utils';
+import { type AccountUtxo, type FeeLevel } from '@trezor/connect';
+import { isEip1559 } from '@trezor/network-ethereum-suite-common';
+import {
     type Output,
     type PrecomposedLevels,
     type PrecomposedLevelsCardano,
     type RbfTransactionParams,
     type RbfTransactionParamsBitcoin,
     type RbfTransactionParamsEthereum,
-} from '@suite-common/wallet-types';
-import {
-    calculateChainedTransactionsFeeForRbf,
-    getConvertedOrDefaultFeeInfo,
-    isEip1559,
-} from '@suite-common/wallet-utils';
-import { type AccountUtxo, type FeeLevel } from '@trezor/connect';
+} from '@trezor/network-module-suite-common-types';
 import { BigNumber, throwError } from '@trezor/utils';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { useCoinjoinRegisteredUtxos } from '#src/hooks/wallet/form/useCoinjoinRegisteredUtxos';
 
 import { useCompose } from './form/useCompose';
-import { useFees } from './form/useFees';
-import { useBitcoinAmountUnit } from './useBitcoinAmountUnit';
 
 // Conservative minimum fee rate floor in sat/vB. Bitcoin Core has officially lowered both the min relay tx fee and the incremental relay fee, but actual minimums depend on individual node configurations.
 const MIN_FEE_RATE_PER_VB = 0.2;

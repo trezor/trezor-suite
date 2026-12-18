@@ -1,6 +1,6 @@
-import { Box } from '@suite-native/atoms';
+import { Box, VStack } from '@suite-native/atoms';
+import { ReferAFriendCard } from '@suite-native/refer-a-friend';
 
-import { ReferralButton } from '../ReferralButton';
 import { PortfolioAssetsFeedback } from './PortfolioAssetsFeedback';
 import { PortfolioAssetsLoadingSkeleton } from './PortfolioAssetsLoadingSkeleton';
 import { PortfolioAssetsShowMore } from './PortfolioAssetsShowMore';
@@ -20,14 +20,14 @@ export const PortfolioAssetsListFooter = ({
     isLoadingSkeletonVisible,
     onShowMorePress,
 }: PortfolioAssetsListFooterProps) => (
-    <Box paddingBottom="sp24">
-        {isLoadingSkeletonVisible && (
-            <PortfolioAssetsLoadingSkeleton isFirst={isListEmpty} isLast={!isFoldable} />
-        )}
-        <PortfolioAssetsShowMore isExpanded={isListExpanded} onPress={onShowMorePress} />
-        {!isListEmpty && <PortfolioAssetsFeedback />}
-        <Box paddingHorizontal="sp16" paddingTop="sp64">
-            <ReferralButton />
+    <VStack spacing="sp16" paddingBottom="sp16">
+        <Box>
+            {isLoadingSkeletonVisible && (
+                <PortfolioAssetsLoadingSkeleton isFirst={isListEmpty} isLast={!isFoldable} />
+            )}
+            <PortfolioAssetsShowMore isExpanded={isListExpanded} onPress={onShowMorePress} />
         </Box>
-    </Box>
+        {!isListEmpty && <PortfolioAssetsFeedback />}
+        <ReferAFriendCard />
+    </VStack>
 );

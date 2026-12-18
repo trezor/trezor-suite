@@ -1,3 +1,6 @@
+import { EVENT_STATUSES, type EventStatus } from '@suite-common/analytics';
+import { isArrayMember } from '@trezor/utils';
+
 import { type EventDoc, type SearchField, searchFields } from '../types';
 
 type AnalyticsJsonShape = {
@@ -10,7 +13,12 @@ export const getEventsFromJson = (input: unknown): EventDoc[] => {
     if (!data || typeof data !== 'object') return [];
     if (!data.events || typeof data.events !== 'object') return [];
 
-    return Object.values(data.events);
+    // A cached `analytics.json` from an older deploy has no `status`; without this default the
+    // status filter would hide every event.
+    return Object.values(data.events).map(event => ({
+        ...event,
+        status: isArrayMember(event.status, EVENT_STATUSES) ? event.status : 'active',
+    }));
 };
 
 const parseVer = (v?: string): readonly [number, number, number] => {
@@ -198,6 +206,16 @@ export const eventMatchesSearch = (
         selectedFields.some(field => searchFieldMatchesToken(field, token, event)),
     );
 };
+
+export const isEventDeprecated = (event: EventDoc): boolean => event.status === 'deprecated';
+
+export const normalizeStatuses = (statuses: readonly EventStatus[]): EventStatus[] =>
+    EVENT_STATUSES.filter(status => statuses.includes(status));
+
+export const eventMatchesStatusFilter = (
+    event: EventDoc,
+    statuses: readonly EventStatus[],
+): boolean => statuses.includes(event.status);
 
 export const getEventVersions = (e: EventDoc): string[] => {
     const versions = new Set<string>();

@@ -1,32 +1,40 @@
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { AssetSymbol } from '@suite/assets';
-import { Translation } from '@suite/intl';
+import { Translation, type TranslationKey } from '@suite/intl';
 import { openModal } from '@suite/modal';
 import { gotoThunk } from '@suite/router';
+import { estimateEarnRewards } from '@suite-common/earn';
+import {
+    TRON_UNLOCKS_REFRESH_INTERVAL_MS,
+    formatStakingAmount,
+    selectHasStakingAccountWarning,
+    selectIsStakingAccountActive,
+    selectIsStakingOperationPending,
+    selectStakeableStakingProductDescriptorBySymbol,
+    selectStakingAccountAmount,
+    selectStakingAccountNotice,
+    settleTronUnlocks,
+    useNetworkStakingRate,
+    useStakingAccess,
+    useStakingAccountPosition,
+} from '@suite-common/earn-staking';
+import { type StakingOperation, getStakingEarningAmount } from '@suite-common/earn-staking-common';
 import { useFormatters } from '@suite-common/formatters';
 import { EarnFlow, EarnProvider } from '@suite-common/suite-types/src/staking';
 import { getTradingPrefilledFromAccountData, tradingActions } from '@suite-common/trading';
-import {
-    calculateRewards,
-    getNetworkAdjustedStakingBalance,
-    getStakingDataForNetwork,
-    getStakingLimitsByNetworkSymbol,
-    isCardanoWithdrawalBlockedByMissingDrep,
-    selectAccountClaimTransactions,
-    selectAccountIsStakingActive,
-    selectPoolStatsApy,
-} from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
-import { getAccountTotalStakingBalance, isPending } from '@suite-common/wallet-utils';
 import { Card, Column, Icon, Paragraph, Row, Table, Text } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { ArrowDownIcon, ArrowRightIcon } from '@trezor/icons';
+import { useNow } from '@trezor/react-utils';
 import { injectDispatch } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
 
-import { useStakingRate } from '#src/hooks/earn/useStakingRate';
+import { goToStakingPositionThunk } from '#src/actions/wallet/stake/goToStakingPositionThunk';
+import { openStakingFlowThunk } from '#src/actions/wallet/stake/openStakingFlowThunk';
+import { useStakingOperationSwitch } from '#src/hooks/earn/useStakingOperationSwitch';
+import { useTronFirmwareUpgradeModal } from '#src/hooks/earn/useTronFirmwareUpgradeModal';
 import { useLayoutSize } from '#src/hooks/suite/useLayoutSize';
-import { useMessageSystemStaking } from '#src/hooks/suite/useMessageSystemStaking';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { EarnStakingActionButtons } from './EarnStakingActionButtons';
@@ -35,8 +43,40 @@ import { EarnStakingOutdatedProvider } from './EarnStakingOutdatedProvider';
 import { EarnStakingPotentialRewards } from './EarnStakingPotentialRewards';
 import { EarnStakingRateTooltip } from './EarnStakingRateTooltip';
 import { EarnStakingRemainingVotes } from './EarnStakingRemainingVotes';
+import { getEarnStakingPotentialRewards } from './getEarnStakingPotentialRewards';
 import { EarnAccountCell } from '../common/EarnAccountCell';
 import { useStakingAccountStatus } from './hooks/useStakingAccountStatus';
+import { useReportStakingNavigation } from '../../staking/useReportStakingNavigation';
+
+type TronEarnFlow = 'stake' | 'vote' | 'withdraw';
+
+type TronEarnFlowConfig = {
+    routeName: 'earn-tron-stake' | 'earn-tron-vote' | 'earn-tron-withdraw';
+    eventType:
+        | typeof events.stakingStakeEvent.name
+        | typeof events.stakingUnstakeEvent.name
+        | typeof events.stakingUpdateProviderEvent.name;
+    /** Names the flow in the firmware prompt. */
+    featureName: TranslationKey;
+};
+
+const TRON_EARN_FLOWS: Record<TronEarnFlow, TronEarnFlowConfig> = {
+    stake: {
+        routeName: 'earn-tron-stake',
+        eventType: events.stakingStakeEvent.name,
+        featureName: 'TR_EARN_TRON_STAKE_TITLE',
+    },
+    vote: {
+        routeName: 'earn-tron-vote',
+        eventType: events.stakingUpdateProviderEvent.name,
+        featureName: 'TR_EARN_TRON_VOTE',
+    },
+    withdraw: {
+        routeName: 'earn-tron-withdraw',
+        eventType: events.stakingUnstakeEvent.name,
+        featureName: 'TR_EARN_TRON_WITHDRAW_TITLE',
+    },
+};
 
 interface EarnStakingAccountRowProps {
     account: Account;
@@ -46,44 +86,102 @@ interface EarnStakingAccountRowProps {
 export const EarnStakingAccountRow = ({ account, isCardLayout }: EarnStakingAccountRowProps) => {
     const { CryptoAmountFormatter } = useFormatters();
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
+    const reportStakingNavigation = useReportStakingNavigation();
     const { isBelowMobile } = useLayoutSize();
 
-    const { rate } = useStakingRate({ symbol: account.symbol, accountKey: account.key });
+    const { rate, rateKind } = useNetworkStakingRate({
+        networkSymbol: account.symbol,
+        accountKey: account.key,
+    });
 
     // Promoted (best) pool APY, shown when suggesting a switch to a new provider.
-    const newProviderApy = useSelector(state =>
-        selectPoolStatsApy(state, { networkSymbol: account.symbol }),
+    const { rate: newProviderApy } = useNetworkStakingRate({ networkSymbol: account.symbol });
+
+    const { productId, descriptor, position, totals, access } = useStakingAccountPosition(
+        account.key,
     );
 
-    const isCardanoNetworkType = account.networkType === 'cardano';
-    const isStakingActive = useSelector(state => selectAccountIsStakingActive(state, account.key));
+    const notice = useSelector(state => selectStakingAccountNotice(state, account.key));
+    const voteCount = notice?.kind === 'votes-left' ? notice.count : '0';
+    const isCardanoNetworkType = descriptor?.networkType === 'cardano';
+    const isTronNetworkType = descriptor?.networkType === 'tron';
+
+    const stakeableDescriptor = useSelector(state =>
+        selectStakeableStakingProductDescriptorBySymbol(state, account.symbol),
+    );
+    const stakeableAccess = useStakingAccess(stakeableDescriptor?.id ?? null);
+    const { openFirmwareModal, firmwareModal } = useTronFirmwareUpgradeModal();
+    const isStakingActive = useSelector(state => selectIsStakingAccountActive(state, account.key));
+    const stakingAmount = useSelector(state => selectStakingAccountAmount(state, account.key));
+
+    const isDrepDelegationRequired = useSelector(state =>
+        selectHasStakingAccountWarning(state, account.key, 'missing-drep'),
+    );
+
+    // Ethereum and Solana pay out the unstaked principal here, Cardano its rewards and Tron its
+    // unfrozen TRX; Tron claims its rewards on its own page.
+    const claimOperation: StakingOperation =
+        !isTronNetworkType && descriptor?.operations.includes('claim') ? 'claim' : 'withdraw';
     const isClaimPending = useSelector(state =>
-        selectAccountClaimTransactions(state, account.key).some(tx => isPending(tx)),
+        selectIsStakingOperationPending(state, account.key, claimOperation),
     );
-    const {
-        isStakingDisabled,
-        stakingMessageContent,
-        isClaimingDisabled,
-        claimingMessageContent,
-        isVotingDisabled,
-        votingMessageContent,
-    } = useMessageSystemStaking(account.symbol);
 
-    const { canClaim = false } = getStakingDataForNetwork(account) ?? {};
-    const isDrepDelegationRequired = isCardanoWithdrawalBlockedByMissingDrep(account);
-    const isClaimButtonDisabled = isClaimingDisabled || isClaimPending || isDrepDelegationRequired;
-    const claimTooltipContent =
-        claimingMessageContent ??
-        (isDrepDelegationRequired ? (
-            <Translation id="TR_STAKE_DREP_DELEGATION_REQUIRED" />
-        ) : undefined);
+    const { isDisabled: isStakingDisabled, message: stakingMessageContent } =
+        useStakingOperationSwitch(stakeableDescriptor?.id ?? null, 'stake');
+    const { isDisabled: isClaimingDisabled, message: claimingMessageContent } =
+        useStakingOperationSwitch(productId, claimOperation);
+    const { isDisabled: isVotingDisabled, message: votingMessageContent } =
+        useStakingOperationSwitch(productId, 'vote');
 
-    const minStakingAmount = getStakingLimitsByNetworkSymbol(
-        account.symbol,
-    )?.MIN_AMOUNT_FOR_STAKING_DASHBOARD;
+    // A Tron unlock matures by time alone, so a Tron row settles it at the current minute; no
+    // other row has a reason to tick.
+    const nowMs = useNow(isTronNetworkType ? TRON_UNLOCKS_REFRESH_INTERVAL_MS : null);
+    const withdrawableAmount =
+        isTronNetworkType && position !== null
+            ? settleTronUnlocks({ position, nowMs }).withdrawable
+            : totals.withdrawable;
+    const claimableAmount = claimOperation === 'claim' ? totals.rewards : withdrawableAmount;
+    const canClaim = new BigNumber(claimableAmount).gt(0);
+
+    // The position withholds the Cardano claim while any transaction is pending and the Ethereum
+    // withdrawal while one is; the settled Tron amount is the row's own, so Tron asks the position
+    // nothing.
+    const isClaimOffered = position?.operations.includes(claimOperation) ?? false;
+    const isClaimButtonDisabled =
+        isClaimingDisabled ||
+        isClaimPending ||
+        (!isTronNetworkType && !isClaimOffered) ||
+        isDrepDelegationRequired;
+
+    // A disabled claim says why: the switch, the DRep, a pending claim, or the pending transaction
+    // that withholds the operation.
+    const getClaimTooltipContent = () => {
+        if (claimingMessageContent) return claimingMessageContent;
+        if (isDrepDelegationRequired) return <Translation id="TR_STAKE_DREP_DELEGATION_REQUIRED" />;
+        if (isClaimPending) return <Translation id="TR_STAKE_CLAIM_PENDING" />;
+        if (!isTronNetworkType && !isClaimOffered) {
+            return <Translation id="TR_STAKE_CLAIM_TRANSACTION_PENDING" />;
+        }
+
+        return undefined;
+    };
+
+    const claimTooltipContent = getClaimTooltipContent();
+
+    const minStakingAmount =
+        stakeableDescriptor === null
+            ? undefined
+            : formatStakingAmount({
+                  amount: stakeableDescriptor.limits.minStakeAmountForDashboard,
+                  networkSymbol: account.symbol,
+              });
 
     const accountBalance = account.formattedBalance;
-    const stakingBalance = getAccountTotalStakingBalance(account) ?? '0';
+
+    const stakingBalance = formatStakingAmount({
+        amount: stakingAmount,
+        networkSymbol: account.symbol,
+    });
 
     const stakingStatus = useStakingAccountStatus(account);
 
@@ -111,25 +209,13 @@ export const EarnStakingAccountRow = ({ account, isCardLayout }: EarnStakingAcco
     const navigateToStaking = (event?: React.MouseEvent) => {
         event?.stopPropagation();
 
-        dispatch(
-            gotoThunk({
-                routeName: 'wallet-staking',
-                params: {
-                    symbol: account.symbol,
-                    accountIndex: account.index,
-                    accountType: account.accountType,
-                },
-            }),
-        );
+        if (productId === null) {
+            return;
+        }
 
-        analytics.report({
-            type: events.stakingNavigateEvent.name,
-            payload: {
-                action: 'navigate',
-                from: `dashboard/staking-dashboard/${stakingStatus}`,
-                networkSymbol: account.symbol,
-            },
-        });
+        dispatch(goToStakingPositionThunk({ accountKey: account.key }));
+
+        reportStakingNavigation(`dashboard/staking-dashboard/${stakingStatus}`, account.symbol);
     };
 
     const openStakeModal = (event: React.MouseEvent<HTMLButtonElement>) => {
@@ -140,8 +226,7 @@ export const EarnStakingAccountRow = ({ account, isCardLayout }: EarnStakingAcco
         }
 
         dispatch(
-            openModal({
-                type: 'earn-in-a-nutshell',
+            openStakingFlowThunk({
                 flow: EarnFlow.Stake,
                 provider: EarnProvider.Everstake,
                 account,
@@ -177,12 +262,21 @@ export const EarnStakingAccountRow = ({ account, isCardLayout }: EarnStakingAcco
             formatStyle: 'compact-balance',
         });
 
-    const currentRewards = calculateRewards(stakingBalance, rate);
-    const totalBalance = new BigNumber(stakingBalance).plus(accountBalance).toString();
-    const potentialRewards = calculateRewards(
-        getNetworkAdjustedStakingBalance(totalBalance, account),
+    // The rate applies to the staked and pending amounts; the Staked line and the fiat sort keep
+    // the whole position, the unfreeze queue of a Tron account included.
+    const earningBalance = formatStakingAmount({
+        amount: getStakingEarningAmount(totals),
+        networkSymbol: account.symbol,
+    });
+    const currentRewards = estimateEarnRewards({ amount: earningBalance, rate });
+
+    const potentialRewards = getEarnStakingPotentialRewards({
+        currentRewards,
+        availableBalance: account.availableBalance,
+        limits: stakeableDescriptor?.limits ?? null,
         rate,
-    );
+        networkSymbol: account.symbol,
+    });
     const formattedStakingBalance = formatCryptoAmount(stakingBalance);
     const formattedAccountBalance = formatCryptoAmount(accountBalance);
 
@@ -202,14 +296,19 @@ export const EarnStakingAccountRow = ({ account, isCardLayout }: EarnStakingAcco
         formattedAccountBalance,
     } as const;
 
+    const rowTestId = `@earn/dashboard/staking-account/${account.symbol}-${account.index}`;
+
     const minStakeParagraph = (
-        <Paragraph typographyStyle="body-sm" intent="neutral" priority="secondary">
+        <Paragraph
+            typographyStyle="body-sm"
+            intent="neutral"
+            priority="secondary"
+            data-testid="@earn/dashboard/minimum-stake"
+        >
             <Translation
                 id="TR_EARN_STAKING_DASHBOARD_MINIMUM_STAKE"
                 values={{
-                    amount: minStakingAmount
-                        ? formatCryptoAmount(minStakingAmount.toString())
-                        : undefined,
+                    amount: minStakingAmount ? formatCryptoAmount(minStakingAmount) : undefined,
                     displaySymbol: <AssetSymbol networkSymbol={account.symbol} />,
                 }}
             />
@@ -222,16 +321,26 @@ export const EarnStakingAccountRow = ({ account, isCardLayout }: EarnStakingAcco
         </Paragraph>
     );
 
-    const onTronStake = (event: React.MouseEvent<HTMLButtonElement>) => {
-        if (isStakingDisabled) {
+    // A first stake is gated on the product the network stakes on, the other flows on the
+    // position's product.
+    const tronFlowAccess = { stake: stakeableAccess, vote: access, withdraw: access };
+
+    // A Tron flow that firmware withholds stays reachable and asks for the update instead, as on
+    // the account's staking tab.
+    const openTronFlow = (event: React.MouseEvent<HTMLButtonElement>, flow: TronEarnFlow) => {
+        event.stopPropagation();
+
+        const { routeName, eventType, featureName } = TRON_EARN_FLOWS[flow];
+
+        if (tronFlowAccess[flow].disabled[flow]?.kind === 'firmware') {
+            openFirmwareModal(featureName);
+
             return;
         }
 
-        event.stopPropagation();
-
         dispatch(
             gotoThunk({
-                routeName: 'earn-tron-stake',
+                routeName,
                 params: {
                     symbol: account.symbol,
                     accountIndex: account.index,
@@ -241,13 +350,21 @@ export const EarnStakingAccountRow = ({ account, isCardLayout }: EarnStakingAcco
         );
 
         analytics.report({
-            type: events.stakingStakeEvent.name,
+            type: eventType,
             payload: {
                 action: 'continue',
                 step: 'staking-dashboard',
                 networkSymbol: account.symbol,
             },
         });
+    };
+
+    const onTronStake = (event: React.MouseEvent<HTMLButtonElement>) => {
+        if (isStakingDisabled) {
+            return;
+        }
+
+        openTronFlow(event, 'stake');
     };
 
     const onTronVote = (event: React.MouseEvent<HTMLButtonElement>) => {
@@ -255,32 +372,32 @@ export const EarnStakingAccountRow = ({ account, isCardLayout }: EarnStakingAcco
             return;
         }
 
-        event.stopPropagation();
-
-        dispatch(
-            gotoThunk({
-                routeName: 'earn-tron-vote',
-                params: {
-                    symbol: account.symbol,
-                    accountIndex: account.index,
-                    accountType: account.accountType,
-                },
-            }),
-        );
-
-        analytics.report({
-            type: events.stakingUpdateProviderEvent.name,
-            payload: {
-                action: 'continue',
-                step: 'staking-dashboard',
-                networkSymbol: account.symbol,
-            },
-        });
+        openTronFlow(event, 'vote');
     };
 
-    const apyAvailable =
-        stakingStatus !== 'staking-outdated-provider' &&
-        stakingStatus !== 'staking-remaining-votes';
+    const onTronWithdraw = (event: React.MouseEvent<HTMLButtonElement>) => {
+        if (isClaimButtonDisabled) {
+            return;
+        }
+
+        openTronFlow(event, 'withdraw');
+    };
+
+    const apyAvailable = stakingStatus !== 'staking-outdated-provider';
+
+    const rateLabel =
+        notice?.kind === 'no-stake-pool' || notice?.kind === 'outdated-provider' ? (
+            <Text typographyStyle="body-sm" intent="neutral" priority="secondary">
+                <Translation id="TR_STAKING_REWARDS_REDUCED" />
+            </Text>
+        ) : (
+            <EarnStakingRateTooltip
+                networkSymbol={account.symbol}
+                rateKind={rateKind}
+                rate={apyAvailable ? rate : null}
+                dataTestId="@earn/dashboard/staking-rate"
+            />
+        );
 
     const actionButtonsProps = {
         stakingStatus,
@@ -289,214 +406,218 @@ export const EarnStakingAccountRow = ({ account, isCardLayout }: EarnStakingAcco
         isVotingDisabled,
         votingMessageContent,
         canClaim,
-        networkType: account.networkType,
+        networkType: descriptor?.networkType ?? null,
         isClaimButtonDisabled,
         claimingMessageContent: claimTooltipContent,
         onBuy: navigateToTradingBuy,
-        onStake: account.symbol === 'trx' ? onTronStake : openStakeModal,
-        onStakeNow: account.symbol === 'trx' ? onTronStake : navigateToStaking,
+        onStake: isTronNetworkType ? onTronStake : openStakeModal,
+        onStakeNow: isTronNetworkType ? onTronStake : navigateToStaking,
         onUpdateProvider: navigateToStaking,
         onVote: onTronVote,
-        onClaim: openClaimModal,
+        onClaim: isTronNetworkType ? onTronWithdraw : openClaimModal,
     } as const;
 
+    // The prompt sits outside the clickable card and row, or its clicks would bubble into them.
     if (isCardLayout) {
         return (
-            <Card paddingType="small" onClick={navigateToStaking}>
-                <Column gap={12} width="100%">
-                    <Row justifyContent="space-between" alignItems="flex-start">
-                        <EarnAccountCell account={account} />
+            <>
+                {firmwareModal}
 
-                        {apyAvailable ? (
-                            <EarnStakingRateTooltip networkType={account.networkType} rate={rate} />
-                        ) : (
-                            <Text typographyStyle="body-sm">
-                                <Translation id="TR_EARN_NOT_AVAILABLE" />
-                            </Text>
+                <Card paddingType="small" onClick={navigateToStaking} data-testid={rowTestId}>
+                    <Column gap={12} width="100%">
+                        <Row justifyContent="space-between" alignItems="flex-start">
+                            <EarnAccountCell account={account} />
+
+                            {rateLabel}
+                        </Row>
+
+                        {stakingStatus === 'insufficient-funds' && minStakeParagraph}
+
+                        {stakingStatus === 'staking-outdated-provider' && (
+                            <EarnStakingOutdatedProvider
+                                apy={newProviderApy}
+                                notice={notice}
+                                networkSymbol={account.symbol}
+                            />
                         )}
-                    </Row>
 
-                    {stakingStatus === 'insufficient-funds' && minStakeParagraph}
+                        {stakingStatus === 'staking-remaining-votes' && (
+                            <EarnStakingRemainingVotes count={voteCount} />
+                        )}
 
-                    {stakingStatus === 'staking-outdated-provider' && (
-                        <EarnStakingOutdatedProvider apy={newProviderApy} />
-                    )}
+                        {(stakingStatus === 'staking-active' ||
+                            stakingStatus === 'staking-inactive') &&
+                            (isBelowMobile ? (
+                                <Column gap={4}>
+                                    <EarnStakingCurrentRewards {...currentRewardsProps} />
+                                    {rate && (
+                                        <Icon
+                                            as={ArrowDownIcon}
+                                            intent="neutral"
+                                            priority="secondary"
+                                            size={20}
+                                        />
+                                    )}
+                                    <EarnStakingPotentialRewards {...potentialRewardsProps} />
+                                </Column>
+                            ) : (
+                                <Row alignItems="center">
+                                    <Column flex="2">
+                                        <EarnStakingCurrentRewards {...currentRewardsProps} />
+                                    </Column>
+                                    {rate && (
+                                        <Column flex="1" alignItems="center">
+                                            <Icon
+                                                as={ArrowRightIcon}
+                                                intent="neutral"
+                                                priority="secondary"
+                                                size={20}
+                                            />
+                                        </Column>
+                                    )}
+                                    <Column flex="2">
+                                        <EarnStakingPotentialRewards {...potentialRewardsProps} />
+                                    </Column>
+                                </Row>
+                            ))}
 
-                    {stakingStatus === 'staking-remaining-votes' && (
-                        <EarnStakingRemainingVotes apr={rate} />
-                    )}
+                        {stakingStatus === 'staking-max' &&
+                            (isBelowMobile ? (
+                                <Column gap={4}>
+                                    <EarnStakingCurrentRewards {...currentRewardsProps} />
+                                    {maxStakeParagraph}
+                                </Column>
+                            ) : (
+                                <Row gap={16} alignItems="center">
+                                    <Column flex="1">
+                                        <EarnStakingCurrentRewards {...currentRewardsProps} />
+                                    </Column>
+                                    <Column flex="1">{maxStakeParagraph}</Column>
+                                </Row>
+                            ))}
 
-                    {(stakingStatus === 'staking-active' || stakingStatus === 'staking-inactive') &&
-                        (isBelowMobile ? (
-                            <Column gap={4}>
+                        {stakingStatus === 'staked-but-insufficient-funds' &&
+                            (isBelowMobile ? (
+                                <Column gap={4}>
+                                    <EarnStakingCurrentRewards {...currentRewardsProps} />
+                                    {minStakeParagraph}
+                                </Column>
+                            ) : (
+                                <Row gap={16} alignItems="center">
+                                    <Column flex="1">
+                                        <EarnStakingCurrentRewards {...currentRewardsProps} />
+                                    </Column>
+                                    <Column flex="1">{minStakeParagraph}</Column>
+                                </Row>
+                            ))}
+
+                        <Row gap={8}>
+                            <EarnStakingActionButtons {...actionButtonsProps} />
+                        </Row>
+                    </Column>
+                </Card>
+            </>
+        );
+    }
+
+    return (
+        <>
+            {firmwareModal}
+
+            <Table.Row onClick={navigateToStaking} data-testid={rowTestId}>
+                <Table.Cell>
+                    <EarnAccountCell account={account} />
+                </Table.Cell>
+
+                <Table.Cell>{rateLabel}</Table.Cell>
+
+                {stakingStatus === 'insufficient-funds' && (
+                    <>
+                        <Table.Cell colSpan={2}>{minStakeParagraph}</Table.Cell>
+                        <Table.Cell align="end">
+                            <EarnStakingActionButtons {...actionButtonsProps} />
+                        </Table.Cell>
+                    </>
+                )}
+
+                {(stakingStatus === 'staking-active' || stakingStatus === 'staking-inactive') && (
+                    <>
+                        <Table.Cell>
+                            <Row width="100%" alignItems="center" justifyContent="space-between">
                                 <EarnStakingCurrentRewards {...currentRewardsProps} />
                                 {rate && (
                                     <Icon
-                                        as={ArrowDownIcon}
+                                        as={ArrowRightIcon}
                                         intent="neutral"
                                         priority="secondary"
                                         size={20}
                                     />
                                 )}
-                                <EarnStakingPotentialRewards {...potentialRewardsProps} />
-                            </Column>
-                        ) : (
-                            <Row alignItems="center">
-                                <Column flex="2">
-                                    <EarnStakingCurrentRewards {...currentRewardsProps} />
-                                </Column>
-                                {rate && (
-                                    <Column flex="1" alignItems="center">
-                                        <Icon
-                                            as={ArrowRightIcon}
-                                            intent="neutral"
-                                            priority="secondary"
-                                            size={20}
-                                        />
-                                    </Column>
-                                )}
-                                <Column flex="2">
-                                    <EarnStakingPotentialRewards {...potentialRewardsProps} />
-                                </Column>
                             </Row>
-                        ))}
-
-                    {stakingStatus === 'staking-max' &&
-                        (isBelowMobile ? (
-                            <Column gap={4}>
-                                <EarnStakingCurrentRewards {...currentRewardsProps} />
-                                {maxStakeParagraph}
-                            </Column>
-                        ) : (
-                            <Row gap={16} alignItems="center">
-                                <Column flex="1">
-                                    <EarnStakingCurrentRewards {...currentRewardsProps} />
-                                </Column>
-                                <Column flex="1">{maxStakeParagraph}</Column>
-                            </Row>
-                        ))}
-
-                    {stakingStatus === 'staked-but-insufficient-funds' &&
-                        (isBelowMobile ? (
-                            <Column gap={4}>
-                                <EarnStakingCurrentRewards {...currentRewardsProps} />
-                                {minStakeParagraph}
-                            </Column>
-                        ) : (
-                            <Row gap={16} alignItems="center">
-                                <Column flex="1">
-                                    <EarnStakingCurrentRewards {...currentRewardsProps} />
-                                </Column>
-                                <Column flex="1">{minStakeParagraph}</Column>
-                            </Row>
-                        ))}
-
-                    <Row gap={8}>
-                        <EarnStakingActionButtons {...actionButtonsProps} />
-                    </Row>
-                </Column>
-            </Card>
-        );
-    }
-
-    return (
-        <Table.Row onClick={navigateToStaking}>
-            <Table.Cell>
-                <EarnAccountCell account={account} />
-            </Table.Cell>
-
-            <Table.Cell>
-                {apyAvailable ? (
-                    <EarnStakingRateTooltip networkType={account.networkType} rate={rate} />
-                ) : (
-                    <Text typographyStyle="body-sm">
-                        <Translation id="TR_EARN_NOT_AVAILABLE" />
-                    </Text>
+                        </Table.Cell>
+                        <Table.Cell>
+                            <EarnStakingPotentialRewards {...potentialRewardsProps} />
+                        </Table.Cell>
+                        <Table.Cell align="end">
+                            <EarnStakingActionButtons {...actionButtonsProps} />
+                        </Table.Cell>
+                    </>
                 )}
-            </Table.Cell>
 
-            {stakingStatus === 'insufficient-funds' && (
-                <>
-                    <Table.Cell colSpan={2}>{minStakeParagraph}</Table.Cell>
-                    <Table.Cell align="end">
-                        <EarnStakingActionButtons {...actionButtonsProps} />
-                    </Table.Cell>
-                </>
-            )}
+                {stakingStatus === 'staking-max' && (
+                    <>
+                        <Table.Cell>
+                            <Row width="100%" alignItems="center" justifyContent="space-between">
+                                <EarnStakingCurrentRewards {...currentRewardsProps} />
+                            </Row>
+                        </Table.Cell>
+                        <Table.Cell>{maxStakeParagraph}</Table.Cell>
+                        <Table.Cell align="end">
+                            <EarnStakingActionButtons {...actionButtonsProps} />
+                        </Table.Cell>
+                    </>
+                )}
 
-            {(stakingStatus === 'staking-active' || stakingStatus === 'staking-inactive') && (
-                <>
-                    <Table.Cell>
-                        <Row width="100%" alignItems="center" justifyContent="space-between">
-                            <EarnStakingCurrentRewards {...currentRewardsProps} />
-                            {rate && (
-                                <Icon
-                                    as={ArrowRightIcon}
-                                    intent="neutral"
-                                    priority="secondary"
-                                    size={20}
-                                />
-                            )}
-                        </Row>
-                    </Table.Cell>
-                    <Table.Cell>
-                        <EarnStakingPotentialRewards {...potentialRewardsProps} />
-                    </Table.Cell>
-                    <Table.Cell align="end">
-                        <EarnStakingActionButtons {...actionButtonsProps} />
-                    </Table.Cell>
-                </>
-            )}
+                {stakingStatus === 'staked-but-insufficient-funds' && (
+                    <>
+                        <Table.Cell>
+                            <Row width="100%" alignItems="center" justifyContent="space-between">
+                                <EarnStakingCurrentRewards {...currentRewardsProps} />
+                            </Row>
+                        </Table.Cell>
+                        <Table.Cell>{minStakeParagraph}</Table.Cell>
+                        <Table.Cell align="end">
+                            <EarnStakingActionButtons {...actionButtonsProps} />
+                        </Table.Cell>
+                    </>
+                )}
 
-            {stakingStatus === 'staking-max' && (
-                <>
-                    <Table.Cell>
-                        <Row width="100%" alignItems="center" justifyContent="space-between">
-                            <EarnStakingCurrentRewards {...currentRewardsProps} />
-                        </Row>
-                    </Table.Cell>
-                    <Table.Cell>{maxStakeParagraph}</Table.Cell>
-                    <Table.Cell align="end">
-                        <EarnStakingActionButtons {...actionButtonsProps} />
-                    </Table.Cell>
-                </>
-            )}
+                {stakingStatus === 'staking-outdated-provider' && (
+                    <>
+                        <Table.Cell colSpan={2}>
+                            <EarnStakingOutdatedProvider
+                                apy={newProviderApy}
+                                notice={notice}
+                                networkSymbol={account.symbol}
+                            />
+                        </Table.Cell>
+                        <Table.Cell align="end">
+                            <EarnStakingActionButtons {...actionButtonsProps} />
+                        </Table.Cell>
+                    </>
+                )}
 
-            {stakingStatus === 'staked-but-insufficient-funds' && (
-                <>
-                    <Table.Cell>
-                        <Row width="100%" alignItems="center" justifyContent="space-between">
-                            <EarnStakingCurrentRewards {...currentRewardsProps} />
-                        </Row>
-                    </Table.Cell>
-                    <Table.Cell>{minStakeParagraph}</Table.Cell>
-                    <Table.Cell align="end">
-                        <EarnStakingActionButtons {...actionButtonsProps} />
-                    </Table.Cell>
-                </>
-            )}
-
-            {stakingStatus === 'staking-outdated-provider' && (
-                <>
-                    <Table.Cell colSpan={2}>
-                        <EarnStakingOutdatedProvider apy={newProviderApy} />
-                    </Table.Cell>
-                    <Table.Cell align="end">
-                        <EarnStakingActionButtons {...actionButtonsProps} />
-                    </Table.Cell>
-                </>
-            )}
-
-            {stakingStatus === 'staking-remaining-votes' && (
-                <>
-                    <Table.Cell colSpan={2}>
-                        <EarnStakingRemainingVotes apr={rate} />
-                    </Table.Cell>
-                    <Table.Cell align="end">
-                        <EarnStakingActionButtons {...actionButtonsProps} />
-                    </Table.Cell>
-                </>
-            )}
-        </Table.Row>
+                {stakingStatus === 'staking-remaining-votes' && (
+                    <>
+                        <Table.Cell colSpan={2}>
+                            <EarnStakingRemainingVotes count={voteCount} />
+                        </Table.Cell>
+                        <Table.Cell align="end">
+                            <EarnStakingActionButtons {...actionButtonsProps} />
+                        </Table.Cell>
+                    </>
+                )}
+            </Table.Row>
+        </>
     );
 };

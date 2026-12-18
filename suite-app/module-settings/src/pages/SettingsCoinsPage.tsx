@@ -1,18 +1,20 @@
 import { useMemo } from 'react';
+import { useSelector } from 'react-redux';
 
 import { AnimatePresence, type MotionProps, motion } from 'framer-motion';
 
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { isCoinjoinSupportedSymbol } from '@suite/coinjoin';
 import { useDevice } from '@suite/device';
-import { selectFlags } from '@suite/flags';
+import { type FlagsRootState, selectFlag } from '@suite/flags';
 import { Translation } from '@suite/intl';
 import { ContextMessage } from '@suite/message-system';
 import { openModal } from '@suite/modal';
 import { selectIsTestnetNetworksEnabled } from '@suite/settings';
 import { Context } from '@suite-common/message-system';
-import { type Network, type NetworkSymbol } from '@suite-common/wallet-config';
+import { type Network } from '@suite-common/wallet-config';
 import {
+    type WalletCoreCompoundRootState,
     changeCoinVisibilityThunk,
     selectDeviceSupportedNetworks,
     selectEnabledNetworks,
@@ -23,6 +25,7 @@ import { Box, Button, Column, Switch, Text, Tooltip, motionEasing } from '@trezo
 import { useServices } from '@trezor/dependency-injection';
 import { hasBitcoinOnlyFirmware, isBitcoinOnlyDevice } from '@trezor/device-utils';
 import { CoinIcon } from '@trezor/icons';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { SettingsSection } from '@trezor/product-components';
 import { injectDispatch } from '@trezor/redux-utils';
 import {
@@ -31,10 +34,10 @@ import {
     NetworkSettingsSearchInput,
     NoNetworkSearchResults,
     SettingsLayout,
+    selectIsOnboardingSettingsRestricted,
     useIsContentBelowBreakpoint,
     useNetworkSettingsSearch,
     useNetworkSupport,
-    useSelector,
 } from '@trezor/suite';
 import { breakpoints } from '@trezor/theme';
 
@@ -50,9 +53,12 @@ const discoveryButtonAnimationConfig: MotionProps = {
 };
 
 export const SettingsCoinsPage = () => {
+    const isRestricted = useSelector(selectIsOnboardingSettingsRestricted);
     const hasContentBelowTabletWidth = useIsContentBelowBreakpoint(breakpoints.tablet);
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
-    const { firmwareTypeBannerClosed } = useSelector(selectFlags);
+    const firmwareTypeBannerClosed = useSelector((state: FlagsRootState) =>
+        selectFlag(state, 'firmwareTypeBannerClosed'),
+    );
     const enabledNetworks = useSelector(selectEnabledNetworks);
     const {
         showUnsupportedCoins,
@@ -64,7 +70,7 @@ export const SettingsCoinsPage = () => {
     const deviceSupportedNetworkSymbols = useSelector(selectDeviceSupportedNetworks);
     const { device, isLocked } = useDevice();
     const isDeviceLocked = !!device && isLocked();
-    const isDiscoveryButtonVisible = useSelector(state =>
+    const isDiscoveryButtonVisible = useSelector((state: WalletCoreCompoundRootState) =>
         selectShowRediscoverButton(state, device),
     );
     const useTestnetNetworks = useSelector(selectIsTestnetNetworksEnabled);
@@ -192,9 +198,12 @@ export const SettingsCoinsPage = () => {
 
     return (
         <SettingsLayout>
-            <ContextMessage context={Context.getSettings('networks')} />
-
-            <Column gap={16}>{showFirmwareTypeBanner && <FirmwareTypeSuggestion />}</Column>
+            {!isRestricted && (
+                <>
+                    <ContextMessage context={Context.getSettings('networks')} />
+                    <Column gap={16}>{showFirmwareTypeBanner && <FirmwareTypeSuggestion />}</Column>
+                </>
+            )}
 
             <SettingsSection
                 hasVerticalLayout={hasContentBelowTabletWidth}
@@ -249,7 +258,7 @@ export const SettingsCoinsPage = () => {
 
             <Box position={{ type: 'fixed', bottom: 16 }}>
                 <AnimatePresence>
-                    {isDiscoveryButtonVisible && (
+                    {!isRestricted && isDiscoveryButtonVisible && (
                         <motion.div {...discoveryButtonAnimationConfig} key="discover-button">
                             <Tooltip
                                 isActive={isDeviceLocked}

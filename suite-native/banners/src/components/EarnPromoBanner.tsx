@@ -2,7 +2,6 @@ import { type ReactNode } from 'react';
 
 import { useNavigation } from '@react-navigation/native';
 
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { BannerFull, Button, HStack, IconButton } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import {
@@ -13,6 +12,7 @@ import {
     type StackNavigationProps,
 } from '@suite-native/navigation';
 import { useServices } from '@trezor/dependency-injection';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { setIsEarnBannerClosed } from '../bannerFlagsSlice';

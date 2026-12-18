@@ -1,5 +1,4 @@
 import { toTokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type TextProps } from '@suite-native/atoms';
 import {
     CompactCryptoAmountFormatter,
@@ -7,6 +6,7 @@ import {
     type DiscreetMode,
     asDecimalTokenAmount,
 } from '@suite-native/formatters';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 export type YieldFormattedAmountValue = {
     value: string;

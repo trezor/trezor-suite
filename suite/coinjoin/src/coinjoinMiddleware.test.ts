@@ -1,24 +1,24 @@
 import { combineReducers, createReducer } from '@reduxjs/toolkit';
 
 import { type SelectedAccountRootState, selectedAccountReducer } from '@suite/account';
-import { type LocksRootState, locksReducer } from '@suite/locks';
 import { type RouterRootState, routerReducer } from '@suite/router';
+import { type SuiteLifecycleRootState, suiteLifecycleReducer } from '@suite/suite-lifecycle';
 import { type TorRootState, torReducer } from '@suite/tor';
 import {
     type MessageSystemRootState,
     prepareMessageSystemReducer,
 } from '@suite-common/message-system';
 import { createTestCompositionRoot, testMocks } from '@suite-common/test-utils';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type AccountsRootState, prepareAccountsReducer } from '@suite-common/wallet-core';
 import { mockSetAccountAddMetadata } from '@suite-common/wallet-core/mocks';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import '@suite-common/test-utils/globalOverrides';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 
 import { fixtures } from './__fixtures__/coinjoinMiddleware';
 import { coinjoinMiddleware } from './coinjoinMiddleware';
 import { coinjoinReducer } from './coinjoinReducer';
-import { type CoinjoinRootState, type SuiteOnlineRootState } from './coinjoinSelectors';
+import { type CoinjoinRootState } from './coinjoinSelectors';
 import { CoinjoinService } from './coinjoinService';
 
 jest.mock('./coinjoinService', () => {
@@ -33,10 +33,9 @@ const messageSystem = prepareMessageSystemReducer({
 
 const rootReducer = combineReducers({
     device: createReducer({}, () => ({})),
-    locks: locksReducer,
     messageSystem,
     router: routerReducer,
-    suite: createReducer({ online: true }, () => ({})),
+    suiteLifecycle: suiteLifecycleReducer,
     tor: torReducer,
     discreetMode: createReducer({ isActive: false }, () => {}),
     wallet: combineReducers({
@@ -53,16 +52,15 @@ const rootReducer = combineReducers({
 type State = AccountsRootState &
     CoinjoinRootState &
     SelectedAccountRootState &
-    LocksRootState &
     MessageSystemRootState &
     RouterRootState &
-    SuiteOnlineRootState &
+    SuiteLifecycleRootState &
     TorRootState & {
         device: Record<never, never>;
         discreetMode: { isActive: boolean };
     };
 
-const initStore = ({ device, router, suite, tor, wallet }: Partial<State> = {}) => {
+const initStore = ({ device, router, tor, wallet }: Partial<State> = {}) => {
     const preloadedState: State = rootReducer(undefined, { type: 'init' });
 
     if (device) {
@@ -73,13 +71,6 @@ const initStore = ({ device, router, suite, tor, wallet }: Partial<State> = {}) 
         preloadedState.router = {
             ...preloadedState.router,
             ...router,
-        };
-    }
-
-    if (suite) {
-        preloadedState.suite = {
-            ...preloadedState.suite,
-            ...suite,
         };
     }
 

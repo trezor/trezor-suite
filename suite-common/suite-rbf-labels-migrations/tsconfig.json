@@ -14,6 +14,9 @@
             "path": "../../packages/dependency-injection"
         },
         { "path": "../../packages/device-utils" },
+        {
+            "path": "../../networks/network-module/suite-common/suite-common-types"
+        },
         { "path": "../../packages/utils" }
     ]
 }

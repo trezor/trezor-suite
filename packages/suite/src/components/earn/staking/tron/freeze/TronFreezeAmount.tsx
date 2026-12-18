@@ -1,6 +1,13 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useFormState } from 'react-hook-form';
 
+import {
+    BaseCurrencyValue,
+    FormattedCryptoAmount,
+    validateDecimals,
+    validateMin,
+    validateReserveOrBalance,
+} from '@suite/amount';
 import { AssetSymbol } from '@suite/assets';
 import { Translation, useTranslation } from '@suite/intl';
 import { selectLanguage } from '@suite/settings';
@@ -19,14 +26,8 @@ import { NumberInput } from '@trezor/product-components';
 import { injectDispatch } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
 
-import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
-import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
+import { EarnAmountInputHeading } from '#src/components/earn/common/EarnAmountInputHeading';
 import { useSelector } from '#src/hooks/suite/useSelector';
-import {
-    validateDecimals,
-    validateMin,
-    validateReserveOrBalance,
-} from '#src/utils/suite/validation';
 
 import { TronCurrencySwitchButton } from '../TronCurrencySwitchButton';
 import { useTronStakeContext } from '../TronStakeContext';
@@ -37,11 +38,12 @@ export const TronFreezeAmount = () => {
     const { translationString } = useTranslation();
     const { CryptoAmountFormatter } = useFormatters();
     const { account, form, actions, amountInput } = useTronStakeContext();
-    const { control, setValue } = form.methods;
+    const { control, getValues, setValue } = form.methods;
     const { errors } = useFormState({ control });
     const isDisabled = !!actions.pendingTxid;
 
     const [isMaxActive, setIsMaxActive] = useState(false);
+    const isCryptoAmountSource = useRef(false);
 
     const {
         currency,
@@ -143,10 +145,15 @@ export const TronFreezeAmount = () => {
                 if (!currentRate?.rate) return true;
                 if (!minStakingAmount) return true;
 
+                // TRX entry and Max show a rounded-down fiat equivalent.
+                if (isCryptoAmountSource.current && minStakingAmount.lte(getValues('amount'))) {
+                    return true;
+                }
+
                 const minStakingAmountFiat = toFiatCurrency({
                     amount: minStakingAmount.toString(),
                     rate: currentRate.rate,
-                })?.toFixed(2, BigNumber.ROUND_FLOOR);
+                })?.toFixed(2, BigNumber.ROUND_CEIL);
 
                 if (!minStakingAmountFiat) return true;
 
@@ -181,11 +188,13 @@ export const TronFreezeAmount = () => {
     };
 
     const handleCryptoAmountChange = (value: string) => {
+        isCryptoAmountSource.current = true;
         setIsMaxActive(false);
         onCryptoAmountChange(value);
     };
 
     const handleFiatAmountChange = (value: string) => {
+        isCryptoAmountSource.current = false;
         setIsMaxActive(false);
         onFiatAmountChange(value);
     };
@@ -200,7 +209,8 @@ export const TronFreezeAmount = () => {
             0,
         ).toString();
 
-        form.methods.setValue('amount', maxAmount, { shouldValidate: true });
+        isCryptoAmountSource.current = true;
+        setValue('amount', maxAmount, { shouldValidate: true });
 
         if (currentRate?.rate) {
             const fiatValue = toFiatCurrency({
@@ -226,43 +236,41 @@ export const TronFreezeAmount = () => {
         amountBn.isGreaterThanOrEqualTo(minStakingAmount) &&
         new BigNumber(availableBalance).minus(amountBn).isLessThan(TRON_STAKING_RESERVE);
 
-    const numberInputProps = {
-        name: currency === 'crypto' ? 'amount' : 'fiatAmount',
-        locale,
-        control,
-        rules: currency === 'crypto' ? cryptoInputRules : fiatInputRules,
-        maxLength: AMOUNT_MAX_LENGTH,
-        isDisabled,
-        hasError,
-        onChange: currency === 'crypto' ? handleCryptoAmountChange : handleFiatAmountChange,
-        rightContent: (
-            <Text typographyStyle="body-md" intent="neutral" priority="secondary">
-                {currency === 'crypto' ? (
-                    <AssetSymbol networkSymbol={account.symbol} />
-                ) : (
-                    baseCurrencyCode.toUpperCase()
-                )}
-            </Text>
-        ),
-    } as const;
-
     return (
         <Column gap={8}>
-            <Row justifyContent="space-between" alignItems="center" gap={8}>
-                <Text typographyStyle="body-md">
-                    <Translation id="AMOUNT" />
-                </Text>
-
-                <TronCurrencySwitchButton
-                    rate={currentRate}
-                    currency={currency}
-                    setCurrency={setCurrency}
-                    fiatCurrencySymbol={baseCurrencyCode.toUpperCase()}
-                    networkSymbol={account.symbol}
-                />
-            </Row>
-
-            <NumberInput {...numberInputProps} data-testid="@staking/tron-freeze/amount-input" />
+            <EarnAmountInputHeading
+                label={<Translation id="AMOUNT" />}
+                gap={8}
+                currencySwitch={
+                    <TronCurrencySwitchButton
+                        rate={currentRate}
+                        currency={currency}
+                        setCurrency={setCurrency}
+                        fiatCurrencySymbol={baseCurrencyCode.toUpperCase()}
+                        networkSymbol={account.symbol}
+                    />
+                }
+            />
+            <NumberInput
+                name={currency === 'crypto' ? 'amount' : 'fiatAmount'}
+                locale={locale}
+                control={control}
+                rules={currency === 'crypto' ? cryptoInputRules : fiatInputRules}
+                maxLength={AMOUNT_MAX_LENGTH}
+                isDisabled={isDisabled}
+                hasError={hasError}
+                onChange={currency === 'crypto' ? handleCryptoAmountChange : handleFiatAmountChange}
+                rightContent={
+                    <Text typographyStyle="body-md" intent="neutral" priority="secondary">
+                        {currency === 'crypto' ? (
+                            <AssetSymbol networkSymbol={account.symbol} />
+                        ) : (
+                            baseCurrencyCode.toUpperCase()
+                        )}
+                    </Text>
+                }
+                data-testid="@staking/tron-freeze/amount-input"
+            />
 
             <Row justifyContent="space-between" alignItems="center" gap={8}>
                 <Row alignItems="center" gap={8}>

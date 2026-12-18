@@ -1,5 +1,12 @@
-import { type UseControllerProps } from 'react-hook-form';
-
+import {
+    type AmountLimitProps,
+    validateCryptoLimits,
+    validateDecimals,
+    validateInteger,
+    validateMin,
+    validateNetworkReserve,
+    validateReserveOrBalance,
+} from '@suite/amount';
 import { type TranslationFunction } from '@suite/intl';
 import { type Formatter } from '@suite-common/formatters';
 import { type Account } from '@suite-common/wallet-types';
@@ -11,15 +18,14 @@ import {
 import { type BaseCurrencyCode } from '@trezor/blockchain-link-types';
 import { BigNumber } from '@trezor/utils';
 
-import {
-    type AmountLimitProps,
-    validateCryptoLimits,
-    validateDecimals,
-    validateInteger,
-    validateMin,
-    validateNetworkReserve,
-    validateReserveOrBalance,
-} from '#src/utils/suite/validation';
+export const TRADING_FIAT_MIN_RULE = 'minFiat';
+export const TRADING_FIAT_MAX_RULE = 'maxFiat';
+export const TRADING_CRYPTO_LIMITS_RULE = 'limits';
+
+export const isTradingAmountLimitError = (type: unknown) =>
+    [TRADING_FIAT_MIN_RULE, TRADING_FIAT_MAX_RULE, TRADING_CRYPTO_LIMITS_RULE].some(
+        rule => rule === type,
+    );
 
 type FiatInputRulesProps = {
     translationString: TranslationFunction;
@@ -31,7 +37,7 @@ export const getFiatInputRules = ({
     translationString,
     amountLimits,
     selectedCurrencyCode,
-}: FiatInputRulesProps): UseControllerProps['rules'] => {
+}: FiatInputRulesProps) => {
     const fiatInputDecimals = getDecimalsForBaseCurrency({
         code: selectedCurrencyCode,
         isInSats: false,
@@ -46,7 +52,7 @@ export const getFiatInputRules = ({
         validate: {
             min: validateMin(translationString),
             decimals: validateDecimals(translationString, { decimals: fiatInputDecimals }),
-            minFiat: (value: string) => {
+            [TRADING_FIAT_MIN_RULE]: (value?: string) => {
                 if (
                     value &&
                     amountLimits?.minFiat &&
@@ -55,13 +61,13 @@ export const getFiatInputRules = ({
                     return translationString('TR_BUY_VALIDATION_ERROR_MINIMUM_FIAT', {
                         minimum: new BigNumber(amountLimits.minFiat).toFixed(
                             fiatInputDecimals,
-                            BigNumber.ROUND_HALF_UP,
+                            BigNumber.ROUND_UP,
                         ),
                         currency: selectedCurrencyLabel,
                     });
                 }
             },
-            maxFiat: (value: string) => {
+            [TRADING_FIAT_MAX_RULE]: (value?: string) => {
                 if (
                     value &&
                     amountLimits?.maxFiat &&
@@ -70,7 +76,7 @@ export const getFiatInputRules = ({
                     return translationString('TR_BUY_VALIDATION_ERROR_MAXIMUM_FIAT', {
                         maximum: new BigNumber(amountLimits.maxFiat).toFixed(
                             fiatInputDecimals,
-                            BigNumber.ROUND_HALF_UP,
+                            BigNumber.ROUND_DOWN,
                         ),
                         currency: selectedCurrencyLabel,
                     });
@@ -106,16 +112,12 @@ export const getCryptoInputRules = ({
     isNetworkReserveEnabled,
     contractAddress,
     feeInUnits,
-}: CryptoInputRulesProps): UseControllerProps['rules'] => ({
+}: CryptoInputRulesProps) => ({
     validate: {
         min: validateMin(translationString),
         integer: validateInteger(translationString, { except: !shouldSendInSats }),
         decimals: validateDecimals(translationString, { decimals }),
-        limits: validateCryptoLimits(translationString, {
-            amountLimits,
-            areSatsUsed: !!shouldSendInSats,
-            formatter,
-        }),
+        // Before the limits, so the field shows the balance error and it blocks quotes
         ...(!isBuyContext
             ? {
                   reserveOrBalance: validateReserveOrBalance(translationString, {
@@ -136,5 +138,10 @@ export const getCryptoInputRules = ({
                       : () => undefined,
               }
             : {}),
+        [TRADING_CRYPTO_LIMITS_RULE]: validateCryptoLimits(translationString, {
+            amountLimits,
+            areSatsUsed: !!shouldSendInSats,
+            formatter,
+        }),
     },
 });

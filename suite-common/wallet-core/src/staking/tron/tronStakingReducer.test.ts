@@ -1,5 +1,6 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
-import { type AccountKey, type PrecomposedTransactionFinal } from '@suite-common/wallet-types';
+import { type AccountKey } from '@suite-common/wallet-types';
+import { type PrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { initialTronStakeTxReview, tronStakeActions, tronStakeReducer } from './tronStakingReducer';
 

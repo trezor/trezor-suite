@@ -2,7 +2,6 @@ import { useSelector } from 'react-redux';
 
 import { type TokenAddress } from '@suite-common/tokens';
 import { isSendingEvmNativeToken } from '@suite-common/trading';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type Account } from '@suite-common/wallet-types';
 import { DiscreetTextTrigger, HStack, Text } from '@suite-native/atoms';
 import {
@@ -13,6 +12,7 @@ import {
 import { Translation } from '@suite-native/intl';
 import { type TokensRootState, selectAccountTokenBalance } from '@suite-native/tokens';
 import { type TradeableAsset } from '@suite-native/trading-types';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { TradeableAssetSymbol } from './TradeableAssetSymbol';
 

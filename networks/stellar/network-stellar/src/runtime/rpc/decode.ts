@@ -1,4 +1,4 @@
-import { StrKey, scValToNative, xdr } from '@stellar/stellar-sdk';
+import { Address, StrKey, type rpc, scValToNative, xdr } from '@stellar/stellar-sdk';
 
 import type { StellarTrustline } from '../../types/account';
 
@@ -119,4 +119,24 @@ export const decodeLedgerHeader = (headerXdr: string): DecodedLedgerHeader => {
         baseFee: header.baseFee.toString(),
         ledgerVersion: header.ledgerVersion,
     };
+};
+
+/**
+ * The contract data entries of a `getLedgerEntries` answer, grouped by the contract they belong to.
+ * Entries come back unordered and without the misses, so they are matched by contract, not slot.
+ */
+export const groupContractDataByContract = (entries: rpc.Api.LedgerEntryResult[]) => {
+    const byContract = new Map<string, xdr.ContractDataEntry[]>();
+
+    entries.forEach(({ val }) => {
+        if (val.type !== 'contractData') return;
+
+        const contract = Address.fromScAddress(val.value.contract).toString();
+        const contractData = byContract.get(contract) ?? [];
+
+        contractData.push(val.value);
+        byContract.set(contract, contractData);
+    });
+
+    return byContract;
 };

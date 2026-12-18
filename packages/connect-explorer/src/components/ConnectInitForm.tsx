@@ -241,7 +241,7 @@ export const ConnectInitForm = () => {
                 label="Core mode"
                 data-testid="@init/core-mode"
                 value={CORE_MODE_OPTIONS.find(o => o.value === coreMode)}
-                onChange={option => setCoreMode(option.value as CoreMode)}
+                onChange={option => setCoreMode(option.value)}
                 options={CORE_MODE_OPTIONS}
                 isSearchable={false}
             />

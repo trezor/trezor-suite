@@ -1,13 +1,13 @@
 import { useSelector } from 'react-redux';
 
 import { cryptoIdToNetworkSymbol } from '@suite-common/trading';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type AccountsRootState, selectAccountFormattedBalance } from '@suite-common/wallet-core';
 import { useWatch } from '@suite-native/forms';
 import {
     NetworkReserveBanner,
     useIsNetworkReserveBannerVisible,
 } from '@suite-native/transaction-management';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { ExchangeSendAssetPicker } from './ExchangeSendAssetPicker';
 import { useExchangeFormContext } from '../../../hooks/exchange/useExchangeFormContext';

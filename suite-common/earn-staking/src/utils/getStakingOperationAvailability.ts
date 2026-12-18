@@ -7,7 +7,7 @@ export const STAKING_OPERATION_AVAILABILITIES = ['available', 'withheld', 'unava
 /**
  * `available`: the position offers the operation and access allows it. `withheld`: the position
  * offers it but access disables it, so the UI keeps the control with the reason. `unavailable`:
- * nothing to show.
+ * nothing to show. Without a position only a first stake is offered, by access alone.
  */
 export type StakingOperationAvailability = (typeof STAKING_OPERATION_AVAILABILITIES)[number];
 
@@ -22,7 +22,10 @@ export const getStakingOperationAvailability = ({
     access,
     operation,
 }: GetStakingOperationAvailabilityParams): StakingOperationAvailability => {
-    if (!position?.operations.includes(operation)) {
+    const isOffered =
+        position === null ? operation === 'stake' : position.operations.includes(operation);
+
+    if (!isOffered) {
         return 'unavailable';
     }
 

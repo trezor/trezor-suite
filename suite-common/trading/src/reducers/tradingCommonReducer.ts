@@ -1,20 +1,11 @@
 import { type PayloadAction, createSlice } from '@reduxjs/toolkit';
-import { type Coins, type CryptoId, type Platforms, type ProviderMetadata } from 'invity-api';
+import { type CryptoId, type ProviderMetadata } from 'invity-api';
 
-import {
-    type Account,
-    type AccountKey,
-    type PrecomposedTransactionFinal,
-} from '@suite-common/wallet-types';
+import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import { type FeeLevel } from '@trezor/connect';
+import { type PrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 
-import {
-    type TradingInfoConfig,
-    type TradingInfoResponse,
-    type TradingTransaction,
-    type TradingType,
-    type TradingVerifiedAddress,
-} from '../types';
+import { type TradingTransaction, type TradingType, type TradingVerifiedAddress } from '../types';
 import { type TradingBuyState, buyInitialState } from './buyReducer';
 import { TRADING_PREFIX } from '../constants';
 import { type TradingExchangeState, exchangeInitialState } from './exchangeReducer';
@@ -31,14 +22,10 @@ export type TradingComposedTransactionInfo = {
         | 'maxPriorityFeePerGas'
         | 'token'
         | 'accountActivationFee'
-    >;
+        | 'burnedFee'
+    > &
+        Partial<Pick<PrecomposedTransactionFinal, 'bytes'>>;
     selectedFee?: FeeLevel['label'];
-};
-
-export type TradingInfo = {
-    platforms?: Platforms;
-    coins?: Coins;
-    config?: TradingInfoConfig;
 };
 
 export type TradingPrefilledFromAccount = {
@@ -56,7 +43,6 @@ export type QuoteRefetchingState = {
 };
 
 export type TradingState = {
-    info: TradingInfo;
     buy: TradingBuyState;
     exchange: TradingExchangeState;
     sell: TradingSellState;
@@ -64,8 +50,6 @@ export type TradingState = {
     trades: TradingTransaction[];
     modalCryptoId: CryptoId | undefined;
     modalAccountKey: AccountKey | undefined;
-    isLoading: boolean;
-    lastLoadedTimestamp: number;
     activeSection: TradingType;
     prefilledFromAccount: TradingPrefilledFromAccount;
     verifiedAddress: TradingVerifiedAddress;
@@ -81,19 +65,13 @@ export type TradingRootState = {
 };
 
 export const initialState: TradingState = {
-    info: {
-        platforms: undefined,
-        coins: undefined,
-    },
     buy: buyInitialState,
     exchange: exchangeInitialState,
     sell: sellInitialState,
     composedTransactionInfo: {},
     trades: [],
-    isLoading: false,
     modalAccountKey: undefined,
     modalCryptoId: undefined,
-    lastLoadedTimestamp: 0,
     activeSection: 'buy',
     prefilledFromAccount: {
         cryptoId: undefined,
@@ -112,11 +90,6 @@ const tradingCommonSlice = createSlice({
     name: TRADING_PREFIX,
     initialState,
     reducers: {
-        saveInfo(state: TradingState, action: PayloadAction<TradingInfoResponse>) {
-            state.info.coins = action.payload.coins;
-            state.info.platforms = action.payload.platforms;
-            state.info.config = action.payload.config;
-        },
         saveComposedTransactionInfo(
             state: TradingState,
             action: PayloadAction<TradingComposedTransactionInfo>,
@@ -141,16 +114,6 @@ const tradingCommonSlice = createSlice({
         setModalAccountKey(state: TradingState, action: PayloadAction<AccountKey | undefined>) {
             state.modalAccountKey = action.payload;
         },
-        setLoading(
-            state: TradingState,
-            action: PayloadAction<{ isLoading: boolean; lastLoadedTimestamp?: number }>,
-        ) {
-            state.isLoading = action.payload.isLoading;
-            state.lastLoadedTimestamp = action.payload.lastLoadedTimestamp ?? 0;
-        },
-        invalidateCatalog(state: TradingState) {
-            state.lastLoadedTimestamp = 0;
-        },
         setTradingActiveSection(state: TradingState, action: PayloadAction<TradingType>) {
             state.activeSection = action.payload;
         },
@@ -164,7 +127,9 @@ const tradingCommonSlice = createSlice({
             if (section.tradingAccountKey !== accountKey) {
                 section.quotes = [];
                 section.quotesRequest = undefined;
-                section.formValues = undefined;
+                if ('formValues' in section) {
+                    section.formValues = undefined;
+                }
                 section.selectedQuote = undefined;
                 section.amountLimits = undefined;
             }
@@ -177,10 +142,7 @@ const tradingCommonSlice = createSlice({
         },
         setTradingFromPrefilledAccount(
             state: TradingState,
-            action: PayloadAction<{
-                cryptoId: CryptoId | undefined;
-                key: AccountKey | undefined;
-            }>,
+            action: PayloadAction<TradingPrefilledFromAccount>,
         ) {
             state.prefilledFromAccount.cryptoId = action.payload.cryptoId;
             state.prefilledFromAccount.key = action.payload.key;

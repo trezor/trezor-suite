@@ -12,7 +12,7 @@ type YieldApprovedAmountCardProps = {
     amount?: string;
     isLoading?: boolean;
     hasError?: boolean;
-    onRevoke?: () => void;
+    revokeAction?: { onClick: () => void; isDisabled: boolean };
 };
 
 export const YieldApprovedAmountCard = ({
@@ -20,7 +20,7 @@ export const YieldApprovedAmountCard = ({
     amount,
     isLoading = false,
     hasError = false,
-    onRevoke,
+    revokeAction,
 }: YieldApprovedAmountCardProps) => {
     if (!amount || amount.trim() === '' || amount === '0' || !token.contractAddress) return null;
 
@@ -48,13 +48,14 @@ export const YieldApprovedAmountCard = ({
                         hasError={hasError}
                         data-testid="@yield/approve/approved-amount"
                     />
-                    {onRevoke && (
+                    {revokeAction && (
                         <IconButton
                             icon={XIcon}
                             size="small"
                             intent="neutral"
                             priority="secondary"
-                            onClick={onRevoke}
+                            onClick={revokeAction.onClick}
+                            isDisabled={revokeAction.isDisabled}
                             tooltip={{ content: <Translation id="TR_REVOKE_DATA_TITLE" /> }}
                         />
                     )}

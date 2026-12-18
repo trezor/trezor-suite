@@ -87,7 +87,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6
       - name: Generate GitHub App token
         id: trezor-bot-token
-        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3
         with:
           client-id: ${{ secrets.TREZOR_BOT_APP_ID }}
           private-key: ${{ secrets.TREZOR_BOT_PRIVATE_KEY }}
@@ -129,8 +129,9 @@ jobs:
       edited-specs: ${{ needs.determine-strategy.outputs.edited-specs }}
     secrets:
       currents-record-key: ${{ secrets.CURRENTS_RECORD_KEY }}
-      e2e-passphrase: ${{ secrets.E2E_TEST_PASSPHRASE }}
-      e2e-passphrase-live: ${{ secrets.E2E_TEST_PASSPHRASE_LIVE }}
+      E2E_TEST_PASSPHRASE: ${{ secrets.E2E_TEST_PASSPHRASE }}
+      E2E_TEST_MNEMONIC: ${{ secrets.E2E_TEST_MNEMONIC }}
+      E2E_TEST_PASSPHRASE_LIVE: ${{ secrets.E2E_TEST_PASSPHRASE_LIVE }}
 
   # ── Web ────────────────────────────────────────────────────────────────────
 
@@ -254,7 +255,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6
       - name: Generate GitHub App token
         id: trezor-bot-token
-        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3
         with:
           client-id: ${{ secrets.TREZOR_BOT_APP_ID }}
           private-key: ${{ secrets.TREZOR_BOT_PRIVATE_KEY }}
@@ -279,7 +280,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6
       - name: Generate GitHub App token
         id: trezor-bot-token
-        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3
         with:
           client-id: ${{ secrets.TREZOR_BOT_APP_ID }}
           private-key: ${{ secrets.TREZOR_BOT_PRIVATE_KEY }}
@@ -323,8 +324,9 @@ jobs:
       edited-specs: ${{ needs.determine-strategy.outputs.edited-specs }}
     secrets:
       currents-record-key: ${{ secrets.CURRENTS_RECORD_KEY }}
-      e2e-passphrase: ${{ secrets.E2E_TEST_PASSPHRASE }}
-      e2e-passphrase-live: ${{ secrets.E2E_TEST_PASSPHRASE_LIVE }}
+      E2E_TEST_PASSPHRASE: ${{ secrets.E2E_TEST_PASSPHRASE }}
+      E2E_TEST_MNEMONIC: ${{ secrets.E2E_TEST_MNEMONIC }}
+      E2E_TEST_PASSPHRASE_LIVE: ${{ secrets.E2E_TEST_PASSPHRASE_LIVE }}
 
   # See docs/tests/perf-history.md.
   publish_performance_history:
@@ -337,6 +339,7 @@ jobs:
     permissions:
       id-token: write # to assume the dev-deploy role
       contents: read
+      pull-requests: write # to link the results from the PR's performance comment
     concurrency:
       group: publish-performance-history-web-${{ github.ref }}
       cancel-in-progress: false

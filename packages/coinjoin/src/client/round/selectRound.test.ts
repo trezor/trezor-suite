@@ -376,7 +376,7 @@ describe('selectRound', () => {
                     ...server?.requestOptions,
                     statusRound: { Id: 'aa02' },
                     roundParameters: {
-                        MiningFeeRate: 300000, // this round will be skipped, fees to high
+                        MiningFeeRate: 300000, // this round will be skipped, fees too high
                     },
                 }),
                 createCoinjoinRound([], {

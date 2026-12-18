@@ -1,12 +1,7 @@
-import { useSelector } from 'react-redux';
-
 import type { ExchangeTrade } from 'invity-api';
 
 import { invariant } from '@suite-common/suite-utils';
-import {
-    type TradingRootState as TradingRootStateCommon,
-    selectTradingProviderByNameAndTradeType,
-} from '@suite-common/trading';
+import { useTradingExchangeProvider } from '@suite-common/trading';
 import { useTranslate } from '@suite-native/intl';
 import { OverviewRow, OverviewValueSkeleton, ProviderDisplay } from '@suite-native/trading-atoms';
 
@@ -27,9 +22,7 @@ const ExchangeProviderPickerRight = ({
 }: ExchangeProviderPickerRightProps) => {
     const { translate } = useTranslate();
     const { exchange } = selectedValue ?? {};
-    const provider = useSelector((state: TradingRootStateCommon) =>
-        selectTradingProviderByNameAndTradeType(state, exchange, 'exchange'),
-    );
+    const provider = useTradingExchangeProvider(exchange);
 
     if (isLoading) {
         return <OverviewValueSkeleton />;

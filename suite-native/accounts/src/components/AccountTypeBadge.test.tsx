@@ -1,8 +1,9 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
-import { type AccountKey, asAccountDescriptor } from '@suite-common/wallet-types';
+import { type AccountKey } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { renderWithStoreProvider } from '@suite-native/test-utils-store';
 import type { StaticSessionId } from '@trezor/connect';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { AccountTypeBadge } from './AccountTypeBadge';
 

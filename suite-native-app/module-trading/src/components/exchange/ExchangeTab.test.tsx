@@ -23,14 +23,6 @@ jest.mock('@suite-common/device', () => ({
     selectHasBitcoinOnlyFirmware: () => mockHasBitcoinOnlyFirmware,
 }));
 
-jest.mock('../../hooks/exchange/useExchangeData', () => ({
-    useExchangeData: () => ({
-        isLoading: false,
-        lastLoadedTimestamp: 1,
-        isFullyLoaded: true,
-    }),
-}));
-
 jest.mock('@suite-native/trading-state', () => ({
     ...jest.requireActual('@suite-native/trading-state'),
     selectIsTradingExchangeEnabled: () => mockIsTradingExchangeEnabled,

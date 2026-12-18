@@ -1,5 +1,14 @@
 import { useEffect } from 'react';
 
+import {
+    BaseCurrencyValue,
+    useBitcoinAmountUnit,
+    validateDecimals,
+    validateInteger,
+    validateMin,
+    validateNetworkReserve,
+    validateReserveOrBalance,
+} from '@suite/amount';
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { AssetSymbol } from '@suite/assets';
 import { Translation, useTranslation } from '@suite/intl';
@@ -8,7 +17,6 @@ import { TokenSymbol } from '@suite/token';
 import { type TokenAddress, toTokenAddress } from '@suite-common/tokens';
 import { getNetworkDisplaySymbol } from '@suite-common/wallet-config';
 import { AMOUNT_MAX_LENGTH, selectIsNetworkReserveEnabled } from '@suite-common/wallet-core';
-import { type Output } from '@suite-common/wallet-types';
 import {
     convertAmountUnitsToSubunits,
     findToken,
@@ -21,21 +29,13 @@ import type { BaseCurrencyCode } from '@trezor/blockchain-link-types';
 import { Banner, Flex, Icon, Row, Text } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { ArrowsDownUpIcon, ArrowsLeftRightIcon } from '@trezor/icons';
+import { type Output } from '@trezor/network-module-suite-common-types';
 import { NumberInput } from '@trezor/product-components';
 import { BigNumber } from '@trezor/utils';
 
-import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
 import { useLayoutSize } from '#src/hooks/suite/useLayoutSize';
 import { useSelector } from '#src/hooks/suite/useSelector';
-import { useBitcoinAmountUnit } from '#src/hooks/wallet/useBitcoinAmountUnit';
 import { useSendFormContext } from '#src/hooks/wallet/useSendForm';
-import {
-    validateDecimals,
-    validateInteger,
-    validateMin,
-    validateNetworkReserve,
-    validateReserveOrBalance,
-} from '#src/utils/suite/validation';
 import { getFeeInUnits } from '#src/utils/wallet/trading/tradingUtils';
 import { TradingNetworkReserveBanner } from '#src/views/wallet/trading/common/TradingForm/TradingNetworkReserveBanner';
 

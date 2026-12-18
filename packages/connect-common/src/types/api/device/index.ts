@@ -1,5 +1,4 @@
 import type { cipherKeyValue } from './cipherKeyValue';
-import type { firmwareUpdate } from './firmwareUpdate';
 import type { getDeviceState } from './getDeviceState';
 import type { getFeatures } from './getFeatures';
 import type { getOwnershipId } from './getOwnershipId';
@@ -12,7 +11,6 @@ import type { unlockPath } from './unlockPath';
 export type TrezorConnectDevice = {
     getFeatures: typeof getFeatures;
     getDeviceState: typeof getDeviceState;
-    firmwareUpdate: typeof firmwareUpdate;
     showDeviceTutorial: typeof showDeviceTutorial;
     requestLogin: typeof requestLogin;
     cipherKeyValue: typeof cipherKeyValue;

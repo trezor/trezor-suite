@@ -32,6 +32,7 @@ export const EnterPassphraseOnTrezorButton = () => {
             intent="neutral"
             priority="secondary"
             iconLeft={deviceModelToIconName(deviceModel)}
+            testID="@passphrase/enterOnTrezorButton"
         >
             <Translation id="modulePassphrase.enterPassphraseOnTrezor.button" />
         </Button>

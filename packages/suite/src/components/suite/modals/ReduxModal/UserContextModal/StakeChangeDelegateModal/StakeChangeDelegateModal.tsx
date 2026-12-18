@@ -1,31 +1,34 @@
 import { useLayoutEffect, useMemo } from 'react';
 
-import { selectFullSelectedAccount } from '@suite/account';
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { AssetSymbol } from '@suite/assets';
+import { Fees } from '@suite/fees';
 import { Form } from '@suite/form';
 import { Translation } from '@suite/intl';
+import { getNetwork } from '@suite-common/wallet-config';
 import { CARDANO_EVERSTAKE_DREP } from '@suite-common/wallet-constants';
 import {
     CARDANO_ALWAYS_ABSTAIN_DREP_ID,
+    CARDANO_ALWAYS_NO_CONFIDENCE_DREP_ID,
     areCardanoDrepIdsEqual,
     getCardanoAccountDrepId,
     getCardanoCurrentVotingOption,
     isCardanoDrepIdCip129,
+    selectAccountByKey,
     selectStakeVotingDelegation,
     selectVotingDelegationOption,
     stakeActions,
 } from '@suite-common/wallet-core';
-import { type SelectedAccountLoaded } from '@suite-common/wallet-types';
+import { type Account, type SelectedAccountLoaded } from '@suite-common/wallet-types';
 import { Banner, Card, Column, Modal, Tooltip } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
+import { StakePreparationError } from '#src/components/earn/forms/StakePreparationError';
 import {
     BASE_VOTING_PREFERENCE_OPTIONS,
     VotingPreferenceCard,
 } from '#src/components/earn/modals/shared/VotingDelegations/VotingPreferenceCard';
-import { Fees } from '#src/components/wallet/Fees/Fees';
 import { useEarnDeviceStatus } from '#src/hooks/earn/useEarnDeviceStatus';
 import { useMessageSystemStaking } from '#src/hooks/suite/useMessageSystemStaking';
 import { useSelector } from '#src/hooks/suite/useSelector';
@@ -37,7 +40,7 @@ import { CRYPTO_INPUT } from '#src/types/earn/earnFormFields';
 
 import { CurrentVotingPreference } from './CurrentVotingPreference';
 
-interface StakeChangeDelegateModalProps {
+interface StakeChangeDelegateModalLoadedProps {
     onCancel?: () => void;
     selectedAccount: SelectedAccountLoaded;
 }
@@ -45,7 +48,7 @@ interface StakeChangeDelegateModalProps {
 export const StakeChangeDelegateModalLoaded = ({
     onCancel,
     selectedAccount,
-}: StakeChangeDelegateModalProps) => {
+}: StakeChangeDelegateModalLoadedProps) => {
     const { account } = selectedAccount;
     const deviceStatus = useEarnDeviceStatus();
 
@@ -65,10 +68,12 @@ export const StakeChangeDelegateModalLoaded = ({
         composedLevels,
         selectedFee,
         isComposing,
+        hasComposeError,
+        retryCompose,
         methods,
         handleSubmit,
         signTx,
-        formState: { errors },
+        formState: { errors, isSubmitting },
     } = changeDelegateContextValues;
 
     const currentDrepId = getCardanoAccountDrepId(account);
@@ -118,7 +123,7 @@ export const StakeChangeDelegateModalLoaded = ({
                 },
             });
 
-            signTx();
+            return signTx();
         })();
     };
 
@@ -136,6 +141,13 @@ export const StakeChangeDelegateModalLoaded = ({
             }
             case 'everstake': {
                 if (isEverstake) {
+                    return { isDisabled: true, errorType: 'current_delegate' as const };
+                }
+
+                break;
+            }
+            case 'no_confidence': {
+                if (currentDrepId === CARDANO_ALWAYS_NO_CONFIDENCE_DREP_ID) {
                     return { isDisabled: true, errorType: 'current_delegate' as const };
                 }
 
@@ -162,7 +174,10 @@ export const StakeChangeDelegateModalLoaded = ({
     const composeErrorMessage = (errors[CRYPTO_INPUT] ?? errors.outputs?.[0]?.amount)?.message;
 
     const isDisabled =
-        isSelectionInvalid || isVotingDisabled || composedLevels?.[selectedFee]?.type !== 'final';
+        isSubmitting ||
+        isSelectionInvalid ||
+        isVotingDisabled ||
+        composedLevels?.[selectedFee]?.type !== 'final';
 
     const tooltipContent = useMemo(() => {
         if (isVotingDisabled) {
@@ -213,6 +228,7 @@ export const StakeChangeDelegateModalLoaded = ({
                     }
                 >
                     <Column gap={16}>
+                        {hasComposeError && <StakePreparationError onRetry={retryCompose} />}
                         <CurrentVotingPreference account={account} />
                         <VotingPreferenceCard
                             account={account}
@@ -249,16 +265,34 @@ export const StakeChangeDelegateModalLoaded = ({
     );
 };
 
+type StakeChangeDelegateModalProps = {
+    onCancel?: () => void;
+    account: Account;
+};
+
+// The modal also opens from the earn pages, where the router keeps no selected account. The
+// account it opened with is only a key to the live one: the transaction composes from the UTXOs
+// the account holds now, not from a copy taken when the modal opened.
 export const StakeChangeDelegateModal = ({
     onCancel,
-}: Omit<StakeChangeDelegateModalProps, 'selectedAccount'>) => {
-    const selectedAccount = useSelector(selectFullSelectedAccount);
+    account: initialAccount,
+}: StakeChangeDelegateModalProps) => {
+    const account =
+        useSelector(state => selectAccountByKey(state, initialAccount.key)) ?? initialAccount;
 
-    if (selectedAccount.status !== 'loaded' || !selectedAccount.account) {
-        onCancel?.();
-
-        return null;
-    }
-
-    return <StakeChangeDelegateModalLoaded onCancel={onCancel} selectedAccount={selectedAccount} />;
+    return (
+        <StakeChangeDelegateModalLoaded
+            onCancel={onCancel}
+            selectedAccount={{
+                status: 'loaded',
+                account,
+                network: getNetwork(account.symbol),
+                params: {
+                    symbol: account.symbol,
+                    accountIndex: account.index,
+                    accountType: account.accountType,
+                },
+            }}
+        />
+    );
 };

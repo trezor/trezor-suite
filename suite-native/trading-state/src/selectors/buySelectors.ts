@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 import type { BuyTrade } from 'invity-api';
 
 import {
+    type BuyCatalog,
     type TradingCountryCode,
     type TradingPaymentMethodProps,
     bestBuyQuotePerPaymentMethodProjection,
@@ -11,10 +12,7 @@ import {
     getTradingQuotesByPaymentMethod,
     nonSanctionedRegional,
     selectTradingBuyAccountKey,
-    selectTradingBuyInfo,
     selectTradingBuyReceiveAddress,
-    selectTradingBuySupportedCryptoIds,
-    selectTradingCoins,
     selectValidTradingBuyQuotes,
 } from '@suite-common/trading';
 import {
@@ -22,16 +20,10 @@ import {
     selectAccountByKey,
     selectBaseCurrency,
 } from '@suite-common/wallet-core';
-import { FeatureFlag, selectIsFeatureFlagEnabled } from '@suite-native/feature-flags';
-import {
-    coinInfoToTradeableAsset,
-    getReceiveAccountFromAccountAndAddressString,
-} from '@suite-native/trading-atoms';
+import { getReceiveAccountFromAccountAndAddressString } from '@suite-native/trading-atoms';
 import { type BuyFormValues, type FiatCurrencyItem } from '@suite-native/trading-types';
-import { returnStableArrayIfEmpty } from '@trezor/redux-utils';
-import { unique } from '@trezor/utils';
 
-import { getAssetByEnabledNetworksFilter, getDefaultFiatCurrency } from '../utils';
+import { getDefaultFiatCurrency } from '../utils';
 import {
     selectTradingResidenceCountry,
     selectTradingResidenceCountrySubdivision,
@@ -41,10 +33,7 @@ import {
     createMemoizedSelector,
     createMemoizedSelectorWithAccounts,
     createMemoizedSelectorWithWalletSettings,
-    createTradingWithFeatureFlagsMemoizedSelector,
 } from '../reducers';
-
-export const selectTradingBuy = (state: TradingRootState) => state.wallet.trading.buy;
 
 const selectBuyReceiveAccount = (state: TradingRootState & AccountsRootState) => {
     const tradingAccountKey = selectTradingBuyAccountKey(state);
@@ -63,58 +52,24 @@ export const selectBuySelectedReceiveAccount = createMemoizedSelectorWithAccount
     },
 );
 
-export const selectBuySupportedFiatCurrencies = (state: TradingRootState) =>
-    returnStableArrayIfEmpty(selectTradingBuy(state).buyInfo?.supportedFiatCurrencies);
-
-export const selectBuyTradeableAssets = createTradingWithFeatureFlagsMemoizedSelector(
-    [
-        selectTradingBuySupportedCryptoIds,
-        selectTradingCoins,
-        state => selectIsFeatureFlagEnabled(state, FeatureFlag.AreDebugOnlyNetworksEnabled),
-        state => selectIsFeatureFlagEnabled(state, FeatureFlag.AreExperimentalOnlyNetworksEnabled),
-    ],
-    (cryptoIds, coins, areDebugOnlyNetworksEnabled, areExperimentalOnlyNetworksEnabled) => {
-        if (!coins || !cryptoIds) {
-            return [];
-        }
-
-        return cryptoIds
-            .flatMap(cryptoId => {
-                const coinInfo = coins[cryptoId];
-                if (!coinInfo) return [];
-
-                return [coinInfoToTradeableAsset(cryptoId, coinInfo)];
-            })
-            .filter(
-                getAssetByEnabledNetworksFilter(
-                    areDebugOnlyNetworksEnabled,
-                    areExperimentalOnlyNetworksEnabled,
-                ),
-            );
-    },
-);
-
 export const selectBuyFormDefaultValues = createMemoizedSelectorWithWalletSettings(
     [
-        selectTradingBuyInfo as unknown as (
-            state: TradingRootState,
-        ) => ReturnType<typeof selectTradingBuyInfo>,
-        selectTradingCoins,
+        (_: TradingRootState, buyCatalog: BuyCatalog | undefined) => buyCatalog,
         selectTradingResidenceCountry,
         selectTradingResidenceCountrySubdivision,
         selectBaseCurrency,
     ],
-    (buyInfo, coins, residenceCountry, residenceCountrySubdivision, baseCurrency) => {
-        if (!buyInfo || !coins) {
+    (buyCatalog, residenceCountry, residenceCountrySubdivision, baseCurrency) => {
+        if (!buyCatalog) {
             return {};
         }
 
-        const { suggestedFiatCurrency } = buyInfo.buyInfo;
-        const country = residenceCountry ?? (buyInfo.buyInfo.country as TradingCountryCode);
+        const { suggestedFiatCurrency } = buyCatalog.buyInfo;
+        const country = residenceCountry ?? (buyCatalog.buyInfo.country as TradingCountryCode);
 
         const fiatCurrency = getDefaultFiatCurrency({
             baseCurrency,
-            supportedFiatCurrencies: buyInfo.supportedFiatCurrencies,
+            supportedFiatCurrencies: buyCatalog.supportedFiatCurrencies,
             suggestedFiatCurrency,
         });
         const countryDefaultValue =
@@ -134,18 +89,12 @@ export const selectBuyFormDefaultValues = createMemoizedSelectorWithWalletSettin
     },
 );
 
-export const selectBuySupportedFiatCurrenciesList = createMemoizedSelector(
-    [selectBuySupportedFiatCurrencies],
-    (currencies): FiatCurrencyItem[] =>
-        unique(currencies).map(code => ({
-            value: code,
-            displayValue: code.toUpperCase(),
-            label: getCurrencyLabel(code),
-        })),
-);
-
-export const selectBuyAmountLimits = (state: TradingRootState) =>
-    selectTradingBuy(state).amountLimits;
+export const getBuySupportedFiatCurrencyItems = (buyCatalog: BuyCatalog): FiatCurrencyItem[] =>
+    Array.from(buyCatalog.supportedFiatCurrencies, code => ({
+        value: code,
+        displayValue: code.toUpperCase(),
+        label: getCurrencyLabel(code),
+    }));
 
 export const selectValidTradingBuyQuotesNative = createMemoizedSelector(
     [

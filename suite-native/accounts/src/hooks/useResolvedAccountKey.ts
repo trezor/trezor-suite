@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useSelector } from 'react-redux';
 
 import { type DeviceRootState } from '@suite-common/device';
-import { type AccountType, type NetworkSymbol } from '@suite-common/wallet-config';
+import { type AccountType } from '@suite-common/wallet-config';
 import {
     type AccountsRootState,
     selectAccountByKey,
@@ -10,6 +10,7 @@ import {
 } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { isAccountFailed } from '@suite-common/wallet-utils';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 type AccountIdentity = {
     networkSymbol: NetworkSymbol;

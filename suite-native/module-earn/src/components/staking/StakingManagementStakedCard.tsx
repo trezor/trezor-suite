@@ -5,17 +5,17 @@ import { useNavigation } from '@react-navigation/native';
 import {
     type StakingRootState,
     formatStakingAmount,
-    selectHasStakingAccountWarning,
+    selectStakingAccountNotice,
     useNetworkStakingRate,
     useStakingAccountPosition,
     useStakingDaysUntil,
     useStakingPeriods,
 } from '@suite-common/earn-staking';
 import {
+    ZERO_STAKING_AMOUNT,
     getStakingPositionPrincipal,
-    stakingAmountSchema,
 } from '@suite-common/earn-staking-common';
-import { type NetworkSymbol, getNetworkType } from '@suite-common/wallet-config';
+import { getNetworkType } from '@suite-common/wallet-config';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
 import {
@@ -42,10 +42,12 @@ import {
     type StackNavigationProps,
 } from '@suite-native/navigation';
 import { useServices } from '@trezor/dependency-injection';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 import { BigNumber } from '@trezor/utils';
 
 import { CardanoAutoStakedModal } from './CardanoAutoStakedModal';
+import { StakingRateDetails } from './StakingRateDetails';
 import { useStakingTotalRewards } from '../../hooks/staking/useStakingTotalRewards';
 import { ApyValue } from '../earn/ApyValue';
 import { useEarnPortfolioTrackerGuard } from '../earn/EarnPortfolioTrackerGuard';
@@ -77,8 +79,6 @@ const buttonsRowStyle = prepareNativeStyle(utils => ({
     gap: utils.spacings.sp12,
 }));
 
-const ZERO_STAKING_AMOUNT = stakingAmountSchema.parse('0');
-
 type NavigationProp = StackNavigationProps<RootStackParamList, RootStackRoutes.StakingManagement>;
 
 export const StakingManagementStakedCard = ({
@@ -104,14 +104,16 @@ export const StakingManagementStakedCard = ({
         access,
     } = useStakingAccountPosition(accountKey);
 
-    const hasOutdatedProvider = useSelector((state: StakingRootState) =>
-        selectHasStakingAccountWarning(state, accountKey, 'outdated-provider'),
+    const notice = useSelector((state: StakingRootState) =>
+        selectStakingAccountNotice(state, accountKey),
     );
+    const isNotEarning = notice?.kind === 'outdated-provider' || notice?.kind === 'no-stake-pool';
     const stakeMessage = useStakingOperationMessage(productId, 'stake');
     const unstakeMessage = useStakingOperationMessage(productId, 'unstake');
     const { rate, rateKind } = useNetworkStakingRate({ networkSymbol, accountKey });
     const { rewardPeriodDays, nextRewardAt } = useStakingPeriods(productId);
     const { totalRewards, isTotalRewardsLoading } = useStakingTotalRewards(accountKey);
+    const isTotalRewardsShown = totalRewards !== null || isTotalRewardsLoading;
     const nextRewardInDays = useStakingDaysUntil(nextRewardAt);
 
     const principal =
@@ -220,48 +222,50 @@ export const StakingManagementStakedCard = ({
                     />
                 </VStack>
 
-                <VStack
-                    spacing="sp4"
-                    style={applyStyle(stakedSectionStyle, { hasBottomBorder: true })}
-                >
-                    <HStack alignItems="center" spacing="sp4">
-                        <Text variant="body-md" color="contentSecondary">
-                            <Translation
-                                id={
-                                    isSolanaStaking
-                                        ? 'earn.stakingManagementScreen.totalRewardsLabel'
-                                        : 'earn.rewards'
-                                }
-                            />
-                        </Text>
+                {isTotalRewardsShown && (
+                    <VStack
+                        spacing="sp4"
+                        style={applyStyle(stakedSectionStyle, { hasBottomBorder: true })}
+                    >
+                        <HStack alignItems="center" spacing="sp4">
+                            <Text variant="body-md" color="contentSecondary">
+                                <Translation
+                                    id={
+                                        isSolanaStaking
+                                            ? 'earn.stakingManagementScreen.totalRewardsLabel'
+                                            : 'earn.rewards'
+                                    }
+                                />
+                            </Text>
 
-                        {areRewardsAutoRestaked && (
-                            <Badge
-                                label={
-                                    <Translation id="earn.stakingManagementScreen.autoRestakedBadge" />
-                                }
-                                intent="brand"
-                                size="small"
-                            />
-                        )}
-                    </HStack>
+                            {areRewardsAutoRestaked && (
+                                <Badge
+                                    label={
+                                        <Translation id="earn.stakingManagementScreen.autoRestakedBadge" />
+                                    }
+                                    intent="brand"
+                                    size="small"
+                                />
+                            )}
+                        </HStack>
 
-                    <CompactCryptoAmountFormatter
-                        value={totalRewards}
-                        symbol={networkSymbol}
-                        variant="headline-sm"
-                        color="contentPrimary"
-                        isLoading={isTotalRewardsLoading}
-                    />
+                        <CompactCryptoAmountFormatter
+                            value={totalRewards ?? '0'}
+                            symbol={networkSymbol}
+                            variant="headline-sm"
+                            color="contentPrimary"
+                            isLoading={isTotalRewardsLoading}
+                        />
 
-                    <CryptoToFiatAmountFormatter
-                        value={totalRewards}
-                        symbol={networkSymbol}
-                        color="contentSecondary"
-                        isBalance
-                        isLoading={isTotalRewardsLoading}
-                    />
-                </VStack>
+                        <CryptoToFiatAmountFormatter
+                            value={totalRewards ?? '0'}
+                            symbol={networkSymbol}
+                            color="contentSecondary"
+                            isBalance
+                            isLoading={isTotalRewardsLoading}
+                        />
+                    </VStack>
+                )}
 
                 <HStack
                     justifyContent="space-between"
@@ -269,14 +273,20 @@ export const StakingManagementStakedCard = ({
                         hasBottomBorder: areStakeActionsShown,
                     })}
                 >
-                    <Text variant="body-sm">
-                        <ApyValue
-                            apy={rate}
-                            isNotEarning={hasOutdatedProvider}
-                            withLabel
-                            rateType={rateKind ?? 'apy'}
-                        />
-                    </Text>
+                    <StakingRateDetails
+                        networkSymbol={networkSymbol}
+                        rate={isNotEarning ? null : rate}
+                        rateKind={rateKind}
+                    >
+                        <Text variant="body-sm">
+                            <ApyValue
+                                apy={rate}
+                                isNotEarning={isNotEarning}
+                                withLabel
+                                rateType={rateKind ?? 'apy'}
+                            />
+                        </Text>
+                    </StakingRateDetails>
 
                     {rewardPeriodDays !== null ? (
                         <Text variant="body-sm">

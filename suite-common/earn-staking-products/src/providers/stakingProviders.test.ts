@@ -46,16 +46,14 @@ describe('stakingProviders', () => {
         });
     });
 
-    it('gives the pseudo-providers no identities and no links', () => {
+    it('gives the pseudo-providers no name, no identities and no links', () => {
         expect(externalProvider).toEqual({
             id: 'external',
-            name: 'External',
             status: 'external',
             identities: {},
         });
         expect(curatedProvider).toEqual({
             id: 'curated',
-            name: 'Trezor',
             status: 'curated',
             identities: {},
         });

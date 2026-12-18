@@ -2,6 +2,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { useSelector } from 'react-redux';
 
+import { type CryptoId } from 'invity-api';
+
+import { useBitcoinAmountUnit } from '@suite/amount';
 import {
     TRADING_EXCHANGE_FORM,
     TRADING_FORM_OUTPUT_AMOUNT,
@@ -14,18 +17,18 @@ import {
     type TradingFormAccountRootState,
     getExchangeFromAddress,
     hasEip712SignDataType,
+    hasTradingExchangeProviders,
     requiresTokenApproval,
     selectTradingComposedTransactionInfo,
     selectTradingExchangeAmountLimits,
     selectTradingExchangeFormValues,
     selectTradingExchangeIsLoading,
-    selectTradingExchangeProviders,
     selectTradingExchangeSelectedQuote,
     selectTradingSelectedQuoteByFormValues,
     selectTradingSendAccount,
     selectTradingVerifiedAddress,
     tradingExchangeActions,
-    tradingThunks,
+    useTradingExchangeCatalogQuery,
 } from '@suite-common/trading';
 import { getNetwork } from '@suite-common/wallet-config';
 import { type Account } from '@suite-common/wallet-types';
@@ -37,9 +40,7 @@ import { useTradingAmountUnitSync } from '#src/hooks/wallet/trading/form/common/
 import { useTradingComposeTransaction } from '#src/hooks/wallet/trading/form/common/useTradingComposeTransaction';
 import { useTradingFiatValues } from '#src/hooks/wallet/trading/form/common/useTradingFiatValues';
 import { useTradingExchangeFormDefaultValues } from '#src/hooks/wallet/trading/form/exchange/useTradingExchangeFormDefaultValues';
-import { useServerEnvironment } from '#src/hooks/wallet/trading/useServerEnviroment';
 import { useTradingExchangeTradeActions } from '#src/hooks/wallet/trading/useTradingExchangeTradeActions';
-import { useBitcoinAmountUnit } from '#src/hooks/wallet/useBitcoinAmountUnit';
 import { type TradingExchangeFormContextProps } from '#src/types/trading/tradingForm';
 
 import { useExchangeApproval } from './useExchangeApproval';
@@ -47,11 +48,18 @@ import { useExchangeDexQuote } from './useExchangeDexQuote';
 import { useExchangeFormInputs } from './useExchangeFormInputs';
 import { useExchangeQuotes } from './useExchangeQuotes';
 import { useTradingClearStaleQuotes } from '../common/useTradingClearStaleQuotes';
-import { useTradingFormReset } from '../common/useTradingFormReset';
 import { useTradingFormAccount } from '../useTradingFormAccount';
 import { useTradingReceiveAddress } from '../useTradingReceiveAddress';
 
-export const useTradingExchangeForm = (): TradingExchangeFormContextProps => {
+export type TradingExchangeFormOptions = {
+    isDexOnly?: boolean;
+    receiveCryptoId?: CryptoId;
+};
+
+export const useTradingExchangeForm = ({
+    isDexOnly,
+    receiveCryptoId,
+}: TradingExchangeFormOptions = {}): TradingExchangeFormContextProps => {
     // React Compiler: react-hook-form edits `formState.errors` in place, so the object keeps one
     // identity until the next `reset` and a compiled `Object.keys` of it -- this form's or the
     // receive-address form's -- is never recomputed. A swap amount above the balance would keep the
@@ -67,9 +75,9 @@ export const useTradingExchangeForm = (): TradingExchangeFormContextProps => {
     const amountLimits = useSelector(selectTradingExchangeAmountLimits);
     const isLoading = useSelector(selectTradingExchangeIsLoading);
     const verifiedAddress = useSelector(selectTradingVerifiedAddress);
-    const exchangeProviders = useSelector(selectTradingExchangeProviders);
+    const { data: exchangeCatalog } = useTradingExchangeCatalogQuery();
     const composedTransactionInfo = useSelector(selectTradingComposedTransactionInfo);
-    const { tradingAccountKey: accountKey, cryptoId } = useTradingFormAccount(type);
+    const { tradingAccountKey: accountKey, defaultCryptoId } = useTradingFormAccount(type);
 
     const account = useSelector((state: TradingFormAccountRootState) =>
         selectTradingSendAccount(state, type),
@@ -79,21 +87,22 @@ export const useTradingExchangeForm = (): TradingExchangeFormContextProps => {
     const [isLoadingQuote, setIsLoadingQuote] = useState<boolean>(false);
     const [receiveAccount, setReceiveAccount] = useState<Account | undefined>();
 
-    useServerEnvironment();
-
     const symbol = account?.symbol;
     const { isBtcSatsAmountUnit: shouldSendInSats } = useBitcoinAmountUnit(symbol);
     const network = symbol ? getNetwork(symbol) : undefined;
 
-    const { defaultValues } = useTradingExchangeFormDefaultValues(accountKey, cryptoId);
-    const initialValues = savedFormValues ?? defaultValues;
+    const { defaultValues } = useTradingExchangeFormDefaultValues(
+        accountKey,
+        defaultCryptoId,
+        receiveCryptoId,
+    );
 
     const methods = useForm<TradingExchangeFormProps>({
         mode: 'onChange',
-        defaultValues: initialValues,
+        defaultValues: savedFormValues ?? defaultValues,
     });
 
-    const { reset, register, formState, control } = methods;
+    const { register, formState, control } = methods;
 
     // Watch only the values the orchestrator itself renders with; each atomic hook
     // owns its own narrow named subscription. Replaces the former broad useWatch.
@@ -131,8 +140,7 @@ export const useTradingExchangeForm = (): TradingExchangeFormContextProps => {
     const formIsValid = Object.keys(formState.errors).length === 0;
     const hasValues = !!outputAmount && !!receiveCryptoSelect && !!sendCryptoSelect;
     const isAmountEmpty = outputAmount === '';
-    const noProviders = Object.keys(exchangeProviders ?? {}).length === 0;
-    const isInitialDataLoading = !exchangeProviders;
+    const noProviders = !hasTradingExchangeProviders(exchangeCatalog);
 
     const setAmountLimits = useCallback(
         (limits: TradingExchangeAmountLimitProps | undefined) => {
@@ -143,6 +151,7 @@ export const useTradingExchangeForm = (): TradingExchangeFormContextProps => {
 
     const {
         isComposing,
+        hasComposeFailed,
         composedLevels,
         feeInfo,
         changeFeeLevel,
@@ -162,7 +171,7 @@ export const useTradingExchangeForm = (): TradingExchangeFormContextProps => {
             !selectedQuote,
     });
 
-    const isFormLoadingBase = isInitialDataLoading || formState.isSubmitting || isLoading;
+    const isFormLoadingBase = formState.isSubmitting || isLoading;
     const isFormInvalid = !(formIsValid && hasValues) || !isReceiveAddressFormValid;
 
     useTradingAmountUnitSync({
@@ -182,6 +191,7 @@ export const useTradingExchangeForm = (): TradingExchangeFormContextProps => {
         composeRequestCallback: () => {
             composeRequest(TRADING_FORM_OUTPUT_AMOUNT);
         },
+        isDexOnly,
     });
 
     const isFormLoading = isFormLoadingBase || isScheduledQuotesRefresh;
@@ -216,17 +226,7 @@ export const useTradingExchangeForm = (): TradingExchangeFormContextProps => {
 
     const { confirmTrade } = useTradingExchangeTradeActions();
 
-    useEffect(() => {
-        dispatch(tradingThunks.loadInitialDataThunk({ activeSection: type }));
-    }, [dispatch]);
-
     useTradingClearStaleQuotes({ type, isAmountEmpty });
-
-    useTradingFormReset({
-        isInfoReady: !!exchangeProviders,
-        reset,
-        defaultValues: initialValues,
-    });
 
     // Subscribe to blocks for Solana, since they are not fetched globally
     useSolanaSubscribeBlocks(account);
@@ -255,6 +255,7 @@ export const useTradingExchangeForm = (): TradingExchangeFormContextProps => {
         },
         methods,
         isComposing,
+        hasComposeFailed,
         composedLevels,
         feeInfo,
         amountLimits,

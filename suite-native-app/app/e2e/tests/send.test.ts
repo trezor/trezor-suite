@@ -5,10 +5,11 @@ import { Model, TrezorUserEnvLink } from '@trezor/trezor-user-env-link';
 import { onboardingCompletedState } from '../fixtures/onboardingCompletedState';
 import { regtestDiscoveryFinishedStateT3T1 } from '../fixtures/regtestDiscoveryFinishedStateT3T1';
 import { regtestDiscoveryFinishedStateT3W1 } from '../fixtures/regtestDiscoveryFinishedStateT3W1';
-import { onAccountDetail } from '../pageObjects/accountDetailActions';
+import { onAccountOverview } from '../pageObjects/accountOverviewActions';
+import { onAccounts } from '../pageObjects/accountsActions';
+import { onAssetDetail } from '../pageObjects/assetDetailActions';
 import { onDeviceOnboarding } from '../pageObjects/deviceOnboardingActions';
 import { onHome } from '../pageObjects/homeActions';
-import { onMyAssets } from '../pageObjects/myAssetsActions';
 import { onSendAddressReview } from '../pageObjects/send/sendAddressReviewActions';
 import { onSendOutputsForm } from '../pageObjects/send/sendOutputsFormActions';
 import { onSendOutputsReview } from '../pageObjects/send/sendOutputsReviewActions';
@@ -74,11 +75,11 @@ describe('Send transaction flow. [@androidOnly @T3T1 @T3W1]', () => {
         await onDeviceOnboarding.passInitializedDeviceChecks();
 
         await onHome.waitForScreen();
-        await onTabBar.navigateToMyAssets();
+        await onTabBar.navigateToAccounts();
 
-        await onMyAssets.openAccountDetail({ accountName: 'Bitcoin Regtest #1' });
-
-        await onAccountDetail.openSend();
+        await onAccounts.openAccountOverview({ accountName: 'Bitcoin Regtest #1' });
+        await onAccountOverview.openNativeAsset();
+        await onAssetDetail.openSend();
         await onSendOutputsForm.waitForScreen();
     });
 

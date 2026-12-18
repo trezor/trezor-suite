@@ -1,2 +1,0 @@
-export const MAX_LENGTH_MESSAGE = 1024;
-export const MAX_LENGTH_SIGNATURE = 255;

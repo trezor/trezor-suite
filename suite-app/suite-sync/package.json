@@ -11,8 +11,8 @@
         "lint:js": "yarn g:eslint '**/*.{ts,tsx,js}'"
     },
     "dependencies": {
-        "@evolu/common": "8.10.0",
-        "@evolu/web": "patch:@evolu/web@npm%3A3.1.2#~/.yarn/patches/@evolu-web-npm-3.1.2-b0d061c39c.patch",
+        "@evolu/common": "8.30.0",
+        "@evolu/web": "3.9.1",
         "@reduxjs/toolkit": "2.13.0",
         "@suite-common/delegated-identity-key-types": "workspace:*",
         "@suite-common/platform-encryption": "workspace:*",
@@ -27,8 +27,7 @@
         "@trezor/connect": "workspace:*",
         "@trezor/dependency-injection": "workspace:*",
         "@trezor/lazy-loading": "workspace:*",
-        "@trezor/type-utils": "workspace:*",
-        "@trezor/utils": "workspace:*"
+        "@trezor/type-utils": "workspace:*"
     },
     "devDependencies": {
         "@trezor/requirements": "workspace:*"

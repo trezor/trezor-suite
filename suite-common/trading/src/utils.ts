@@ -12,10 +12,8 @@ import {
 } from 'invity-api';
 
 import type { TokenAddress } from '@suite-common/tokens';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     type Network,
-    type NetworkSymbol,
     getCoingeckoId,
     getNetwork,
     getNetworkByCoingeckoId,
@@ -24,6 +22,7 @@ import {
 import type { Account, AccountKey, FormStateTrading } from '@suite-common/wallet-types';
 import { getContractAddressForNetworkSymbol } from '@suite-common/wallet-utils';
 import { type TokenInfo } from '@trezor/connect';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 import { exhaustive } from '@trezor/type-utils';
 
 import { CONTRACT_ADDRESS_FOR_NATIVE_TOKEN, CRYPTO_PLATFORM_SEPARATOR } from './constants';
@@ -86,9 +85,6 @@ export const isSellFiatTrade = (quote: TradingTradeType): quote is SellFiatTrade
 
 export const isExchangeTrade = (quote: TradingTradeType): quote is ExchangeTrade =>
     'sendStringAmount' in quote && 'receiveStringAmount' in quote;
-
-export const isExchangeProvider = (provider: TradingProviderInfo) =>
-    provider && 'kycPolicyType' in provider;
 
 export const parseCryptoId = (cryptoId: CryptoId): TradingParsedCryptoIdProps => {
     const parts = cryptoId.split(CRYPTO_PLATFORM_SEPARATOR);

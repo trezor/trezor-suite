@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import { useWindowDimensions } from 'react-native';
 
-import { type NetworkSymbol, getNetwork } from '@suite-common/wallet-config';
+import { getNetwork } from '@suite-common/wallet-config';
 import {
     BottomSheetFlashList,
     type BottomSheetFlashListHandleProps,
@@ -14,6 +14,7 @@ import {
 } from '@suite-native/atoms';
 import { Icon, NetworkIcon } from '@suite-native/icons';
 import { Translation, useTranslate } from '@suite-native/intl';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
 import { SimpleSheetHeader } from '../SimpleSheetHeader';

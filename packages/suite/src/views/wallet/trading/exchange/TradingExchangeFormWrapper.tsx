@@ -1,22 +1,21 @@
-import { Form } from '@suite/form';
+import { useTradingExchangeCatalogQuery, useTradingInfoCatalogQuery } from '@suite-common/trading';
 
-import { useTradingExchangeForm } from '#src/hooks/wallet/trading/form/exchange/useTradingExchangeForm';
-import { TradingFormContext } from '#src/hooks/wallet/trading/form/useTradingCommonForm';
-import { TradingExchangeFormInputs } from '#src/views/wallet/trading/common/TradingForm/TradingExchangeFormInputs';
-import { TradingFormLayout } from '#src/views/wallet/trading/common/TradingForm/TradingFormLayout';
+import { type TradingExchangeFormOptions } from '#src/hooks/wallet/trading/form/exchange/useTradingExchangeForm';
+import { TradingCatalogBoundary } from '#src/views/wallet/trading/common/TradingCatalogBoundary/TradingCatalogBoundary';
 
-export const TradingExchangeFormWrapper = () => {
-    const tradingExchangeContextValue = useTradingExchangeForm();
+import { TradingExchangeForm } from './TradingExchangeForm';
 
-    const { formState } = tradingExchangeContextValue.methods;
+type TradingExchangeFormWrapperProps = {
+    options?: TradingExchangeFormOptions;
+};
+
+export const TradingExchangeFormWrapper = ({ options }: TradingExchangeFormWrapperProps) => {
+    const infoCatalogQuery = useTradingInfoCatalogQuery();
+    const exchangeCatalogQuery = useTradingExchangeCatalogQuery();
 
     return (
-        <TradingFormContext.Provider value={tradingExchangeContextValue}>
-            <Form form={tradingExchangeContextValue.methods} formState={formState}>
-                <TradingFormLayout>
-                    <TradingExchangeFormInputs />
-                </TradingFormLayout>
-            </Form>
-        </TradingFormContext.Provider>
+        <TradingCatalogBoundary catalogQueries={[infoCatalogQuery, exchangeCatalogQuery]}>
+            <TradingExchangeForm options={options} />
+        </TradingCatalogBoundary>
     );
 };

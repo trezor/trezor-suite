@@ -1,17 +1,18 @@
 import { combineReducers, createReducer } from '@reduxjs/toolkit';
 
 import { debugInitialState } from '@suite/debug';
-import { locksReducer } from '@suite/locks';
 import { modalReducer } from '@suite/modal';
 import { routerLocationChange, routerReducer } from '@suite/router';
 import { suiteSettingsInitialState } from '@suite/settings';
+import { suiteLifecycleReducer } from '@suite/suite-lifecycle';
 import { torReducer } from '@suite/tor';
+import { stakingInitialState } from '@suite-common/earn-staking';
 import { networksReducer } from '@suite-common/networks';
 import { type SuiteSyncDataState, type SuiteSyncState } from '@suite-common/suite-sync';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { testMocks } from '@suite-common/test-utils';
 import { notificationsActions } from '@suite-common/toast-notifications';
-import { type Network, asNetworkSymbol, getNetwork } from '@suite-common/wallet-config';
+import { type Network, getNetwork } from '@suite-common/wallet-config';
 import { DEFAULT_PAYMENT, DEFAULT_VALUES } from '@suite-common/wallet-constants';
 import {
     accountsActions,
@@ -24,10 +25,11 @@ import {
     type FormState,
     type SelectedAccountStatus,
     type SendFormDraftKey,
-    asAccountDescriptor,
 } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { PROTO } from '@trezor/connect';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 import { type DeepPartial } from '@trezor/type-utils';
 
@@ -79,12 +81,17 @@ const UTXO = {
     }),
 };
 
+const btc = asNetworkSymbol('btc');
+const eth = asNetworkSymbol('eth');
+const xrp = asNetworkSymbol('xrp');
+const sol = asNetworkSymbol('sol');
+
 // [typescript-performance]: Keep this explicit type to prevent TypeScript from expanding the
 // inferred type in the emitted declaration.
 export const BTC_ACCOUNT: Omit<SelectedAccountStatus, 'network'> & { network: Partial<Network> } = {
     status: 'loaded',
     account: mockWalletAccount({
-        symbol: asNetworkSymbol('btc'),
+        symbol: btc,
         descriptor: asAccountDescriptor('xpub'),
         deviceState: '1stTestnetAddress@device_id:0',
         addresses: {
@@ -150,7 +157,7 @@ export const BTC_ACCOUNT: Omit<SelectedAccountStatus, 'network'> & { network: Pa
     }),
     network: {
         networkType: 'bitcoin',
-        symbol: asNetworkSymbol('btc'),
+        symbol: btc,
         decimals: 8,
         features: ['rbf'],
     },
@@ -159,7 +166,7 @@ export const BTC_ACCOUNT: Omit<SelectedAccountStatus, 'network'> & { network: Pa
 export const ETH_ACCOUNT: DeepPartial<SelectedAccountStatus> = {
     status: 'loaded',
     account: mockWalletAccount({
-        symbol: asNetworkSymbol('eth'),
+        symbol: eth,
         descriptor: asAccountDescriptor('0xdB09b793984B862C430b64B9ed53AcF867cC041F'),
         deviceState: '1stTestnetAddress@device_id:0',
         balance: '10000000000000000000', // 10 ETH
@@ -180,7 +187,7 @@ export const ETH_ACCOUNT: DeepPartial<SelectedAccountStatus> = {
 export const XRP_ACCOUNT: DeepPartial<SelectedAccountStatus> = {
     status: 'loaded',
     account: mockWalletAccount({
-        symbol: asNetworkSymbol('xrp'),
+        symbol: xrp,
         descriptor: asAccountDescriptor('rAPERVgXZavGgiGv6xBgtiZurirW2yAmY'),
         deviceState: '1stTestnetAddress@device_id:0',
         balance: '100000000', // 100 XRP
@@ -214,8 +221,8 @@ const DEVICE = mockSuiteDevice({
 });
 
 const DEFAULT_FEES: FeesState = {
-    btc: {
-        status: 'loaded',
+    [btc]: {
+        status: 'loaded' as const,
         data: {
             minPriorityFee: 0,
             minFee: 1,
@@ -225,8 +232,8 @@ const DEFAULT_FEES: FeesState = {
             levels: [{ label: 'normal', feePerUnit: '4', blocks: 1 }],
         },
     },
-    eth: {
-        status: 'loaded',
+    [eth]: {
+        status: 'loaded' as const,
         data: {
             minPriorityFee: 0,
             minFee: 1,
@@ -243,8 +250,8 @@ const DEFAULT_FEES: FeesState = {
             ],
         },
     },
-    xrp: {
-        status: 'loaded',
+    [xrp]: {
+        status: 'loaded' as const,
         data: {
             minPriorityFee: 0,
             minFee: 1,
@@ -254,8 +261,8 @@ const DEFAULT_FEES: FeesState = {
             levels: [{ label: 'normal', feePerUnit: '12', blocks: -1 }],
         },
     },
-    sol: {
-        status: 'loaded',
+    [sol]: {
+        status: 'loaded' as const,
         data: {
             minPriorityFee: 0,
             minFee: -1,
@@ -285,24 +292,24 @@ export const getRootReducer: any = (selectedAccount = BTC_ACCOUNT, fees = DEFAUL
         networks: networksReducer,
         suite: createReducer(
             {
-                online: true,
                 evmSettings: { confirmExplanationModalClosed: {}, explanationBannerClosed: {} },
                 prefillFields: { sendForm: '', transactionHistory: '' },
                 countryCode: null,
             },
             () => ({}),
         ),
+        suiteLifecycle: suiteLifecycleReducer,
         suiteSettings: createReducer(suiteSettingsInitialState, state => state),
         debug: createReducer(debugInitialState, state => state),
         discreetMode: createReducer({ isActive: false }, () => {}),
         tor: torReducer,
-        locks: locksReducer,
         flags: createReducer(
             { stakeEthBannerClosed: false, stakeSolBannerClosed: false },
             () => {},
         ),
         device: createReducer({ selectedDevice: DEVICE, devices: [DEVICE] }, () => {}),
         tokenDefinitions: createReducer({}, () => ({})),
+        earn: combineReducers({ staking: createReducer(stakingInitialState, () => ({})) }),
         wallet: combineReducers({
             send: sendFormReducer,
             stablecoinYield: yieldReducer,
@@ -334,10 +341,13 @@ export const getRootReducer: any = (selectedAccount = BTC_ACCOUNT, fees = DEFAUL
             ),
             blockchain: createReducer(
                 {
-                    btc: {},
-                    eth: {},
-                    xrp: {},
-                    sol: { blockHash: 'BuKJXfBwb5BUXK7wACFCBpTHKyzcSfnAXG2NpyHJQhcX' },
+                    btc: { backends: {} },
+                    eth: { backends: {} },
+                    xrp: { backends: {} },
+                    sol: {
+                        blockHash: 'BuKJXfBwb5BUXK7wACFCBpTHKyzcSfnAXG2NpyHJQhcX',
+                        backends: {},
+                    },
                 },
                 () => ({}),
             ),
@@ -1200,7 +1210,8 @@ export const setMax: any[] = [
             },
             // fill address in second output
             {
-                type: 'input',
+                // Paste once, because slow typing composes again for every partial address.
+                type: 'paste',
                 element: 'outputs.1.address',
                 value: '3AnYTd2FGxJLNKL1AzxfW3FJMntp9D2KKX',
                 result: {
@@ -1250,7 +1261,8 @@ export const setMax: any[] = [
             },
             // fill fiat in second output
             {
-                type: 'input',
+                // Paste once, because slow typing could compose the intermediate '0.2', a valid amount.
+                type: 'paste',
                 element: 'outputs.1.fiat',
                 value: '0.20',
                 result: {
@@ -1329,7 +1341,7 @@ export const setMax: any[] = [
             selectedAccount: ETH_ACCOUNT,
         },
         finalResult: {
-            estimateFeeCalls: 2,
+            estimateFeeCalls: 1,
             composedLevels: {
                 normal: {
                     type: 'final',
@@ -1361,7 +1373,7 @@ export const setMax: any[] = [
             selectedAccount: ETH_ACCOUNT,
         },
         finalResult: {
-            estimateFeeCalls: 2,
+            estimateFeeCalls: 1,
             composedLevels: {
                 normal: {
                     type: 'final',
@@ -1443,7 +1455,7 @@ export const setMax: any[] = [
         ],
         finalResult: {
             solanaComposeTransactionCalls: 1,
-            estimateFeeCalls: 2,
+            estimateFeeCalls: 1,
             composedLevels: {
                 normal: {
                     type: 'final',
@@ -1810,6 +1822,7 @@ export const signAndPush: SignAndPush[] = [
         connect: [
             undefined, // updateFeeInfoThunk
             getComposeResponse(),
+            { success: true, payload: [] }, // getRawTransactions
             {
                 success: true,
                 payload: {
@@ -1830,7 +1843,7 @@ export const signAndPush: SignAndPush[] = [
             actions: [
                 {
                     type: notificationsActions.addToast.type,
-                    payload: { type: 'sign-tx-error' },
+                    payload: { type: 'broadcast-tx-error', error: 'pushTx error' },
                 },
             ],
         },
@@ -1855,8 +1868,8 @@ export const feeChange: FeeChangeFixture[] = [
                 drafts: getDraft(),
             },
             fees: {
-                btc: {
-                    status: 'loaded',
+                [btc]: {
+                    status: 'loaded' as const,
                     data: {
                         minPriorityFee: 0,
                         minFee: 1,
@@ -1981,7 +1994,8 @@ export const feeChange: FeeChangeFixture[] = [
                 },
             },
             {
-                type: 'input',
+                // Paste once, because slow typing could compose the intermediate '20', a valid fee.
+                type: 'paste',
                 element: 'feePerUnit',
                 value: '00000', //  trigger error
                 result: {
@@ -2271,7 +2285,8 @@ export const feeChange: FeeChangeFixture[] = [
                 },
             },
             {
-                type: 'input',
+                // Paste once, because slow typing could compose the intermediate '1', a valid fee.
+                type: 'paste',
                 element: 'feePerUnit',
                 value: '10',
                 result: {

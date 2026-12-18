@@ -1,14 +1,12 @@
-import { injectDesktopAnalytics } from '@suite/analytics';
 import { AssetSymbol } from '@suite/assets';
 import { closeTokenYieldBanner, selectIsTokenYieldBannerClosed } from '@suite/flags';
 import { Translation } from '@suite/intl';
 import { gotoThunk } from '@suite/router';
-import { events as sharedEvents } from '@suite-common/analytics';
 import {
-    selectWalletAssetContractAddress,
-    selectWalletAssetNetworkSymbol,
-    selectWalletAssetTokenDecimals,
-    selectWalletAssetTokenSymbol,
+    selectListedWalletAssetContractAddress,
+    selectListedWalletAssetNetworkSymbol,
+    selectListedWalletAssetTokenDecimals,
+    selectListedWalletAssetTokenSymbol,
 } from '@suite-common/assets';
 import { useYieldVaultApy } from '@suite-common/earn-stablecoin';
 import { type WalletAssetKey } from '@suite-common/wallet-core';
@@ -18,6 +16,7 @@ import { useServices } from '@trezor/dependency-injection';
 import { PiggyBankIcon, XIcon } from '@trezor/icons';
 import { injectDispatch } from '@trezor/redux-utils';
 
+import { useReportYieldNavigation } from '#src/components/earn/yield/hooks/useReportYieldNavigation';
 import { useFormatApy } from '#src/hooks/earn/useFormatApy';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
@@ -26,12 +25,19 @@ type AssetDetailYieldBannerProps = {
 };
 
 export const AssetDetailYieldBanner = ({ assetKey }: AssetDetailYieldBannerProps) => {
-    const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
+    const { dispatch } = useServices(injectDispatch);
+    const reportYieldNavigation = useReportYieldNavigation();
     const formatApy = useFormatApy();
-    const networkSymbol = useSelector(state => selectWalletAssetNetworkSymbol(state, assetKey));
-    const contractAddress = useSelector(state => selectWalletAssetContractAddress(state, assetKey));
-    const tokenSymbol = useSelector(state => selectWalletAssetTokenSymbol(state, assetKey));
-    const tokenDecimals = useSelector(state => selectWalletAssetTokenDecimals(state, assetKey));
+    const networkSymbol = useSelector(state =>
+        selectListedWalletAssetNetworkSymbol(state, assetKey),
+    );
+    const contractAddress = useSelector(state =>
+        selectListedWalletAssetContractAddress(state, assetKey),
+    );
+    const tokenSymbol = useSelector(state => selectListedWalletAssetTokenSymbol(state, assetKey));
+    const tokenDecimals = useSelector(state =>
+        selectListedWalletAssetTokenDecimals(state, assetKey),
+    );
     const bannerKey = `${networkSymbol}-${contractAddress?.toLowerCase()}`;
     const isBannerClosed = useSelector(state => selectIsTokenYieldBannerClosed(state, bannerKey));
     const apy = useYieldVaultApy({
@@ -55,24 +61,21 @@ export const AssetDetailYieldBanner = ({ assetKey }: AssetDetailYieldBannerProps
         <AssetSymbol networkSymbol={networkSymbol} contractAddress={contractAddress} isTruncated />
     );
 
-    const reportYieldNavigate = (action: 'continue' | 'cancel') =>
-        analytics.report({
-            type: sharedEvents.yieldNavigateEvent.name,
-            payload: {
-                action,
-                from: 'asset-detail-banner',
-                to: 'earn-dashboard',
-                networkSymbol,
-            },
+    const reportBannerAction = (action: 'continue' | 'cancel') =>
+        reportYieldNavigation({
+            action,
+            from: 'asset-detail-banner',
+            to: 'earn-dashboard',
+            networkSymbol,
         });
 
     const goToEarn = () => {
         dispatch(gotoThunk({ routeName: 'suite-earn' }));
-        reportYieldNavigate('continue');
+        reportBannerAction('continue');
     };
     const close = () => {
         dispatch(closeTokenYieldBanner(bannerKey));
-        reportYieldNavigate('cancel');
+        reportBannerAction('cancel');
     };
 
     return (

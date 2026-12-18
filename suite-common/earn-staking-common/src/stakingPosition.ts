@@ -24,6 +24,7 @@ export const STAKING_POSITION_LOCKUPS = ['locked', 'liquid'] as const;
 export const stakingPositionWarningSchema = z.discriminatedUnion('code', [
     z.strictObject({ code: z.literal('outdated-provider'), providerId: stakingProviderIdSchema }),
     z.strictObject({ code: z.literal('missing-drep') }),
+    z.strictObject({ code: z.literal('no-stake-pool') }),
 ]);
 
 export type StakingPositionWarning = z.infer<typeof stakingPositionWarningSchema>;
@@ -65,14 +66,12 @@ export const stakingPositionTargetSchema = z.strictObject({
 
 export type StakingPositionTarget = z.infer<typeof stakingPositionTargetSchema>;
 
-export const stakingPositionPendingTransactionSchema = z.strictObject({
+export const stakingPositionTransactionSchema = z.strictObject({
     txid: z.string().min(1),
     operation: stakingOperationSchema,
 });
 
-export type StakingPositionPendingTransaction = z.infer<
-    typeof stakingPositionPendingTransactionSchema
->;
+export type StakingPositionTransaction = z.infer<typeof stakingPositionTransactionSchema>;
 
 export const stakingPositionSchema = z.strictObject({
     productId: stakingProductIdSchema,
@@ -83,7 +82,7 @@ export const stakingPositionSchema = z.strictObject({
     unlocks: z.array(stakingPositionUnlockSchema).readonly(),
     targets: z.array(stakingPositionTargetSchema).readonly(),
     operations: z.array(stakingOperationSchema).readonly(),
-    pendingTransactions: z.array(stakingPositionPendingTransactionSchema).readonly(),
+    pendingTransactions: z.array(stakingPositionTransactionSchema).readonly(),
     warnings: z.array(stakingPositionWarningSchema).readonly(),
     details: stakingPositionDetailsSchema.nullable(),
     /** When the position changes without new account data, as when an unlock or a claim cooldown ends. */

@@ -1,4 +1,4 @@
-import { type CryptoId, type InfoResponse } from 'invity-api';
+import { type CryptoId } from 'invity-api';
 
 import { type AccountKey } from '@suite-common/wallet-types';
 import { mockActionType } from '@trezor/redux-utils/mocks';
@@ -56,29 +56,6 @@ const tradeExchange: TradingTransactionExchange = {
     receiveAccountKey: 'yyy' as AccountKey, // Todo: create properly via `createAccountKey()`
 };
 
-const symbolsInfo: InfoResponse = {
-    platforms: {
-        ethereum: {
-            id: 'ethereum',
-            name: 'Ethereum',
-            nativeCoinSymbol: 'eth',
-        },
-    },
-    coins: {
-        ethereum: {
-            coingeckoId: 'ethereum',
-            symbol: 'ETH',
-            name: 'Ethereum',
-            services: {
-                buy: true,
-                sell: true,
-                exchange: true,
-            },
-        },
-    },
-    config: { btcSwapComposeTemplate: { extraOutputs: [] } },
-};
-
 const composedTransactionInfo: TradingComposedTransactionInfo = {
     selectedFee: 'normal',
     composed: {
@@ -86,11 +63,6 @@ const composedTransactionInfo: TradingComposedTransactionInfo = {
         feeLimit: '100',
         fee: '1000',
     },
-};
-
-const loadingStatus = {
-    isLoading: true,
-    lastLoadedTimestamp: 1,
 };
 
 export const tradingFixtures = [
@@ -216,24 +188,6 @@ export const tradingFixtures = [
         },
     },
     {
-        description: 'should load symbols info',
-        initialState,
-        actions: [
-            {
-                type: tradingActions.saveInfo.type,
-                payload: symbolsInfo,
-            },
-        ],
-        result: {
-            ...initialState,
-            info: {
-                platforms: symbolsInfo.platforms,
-                coins: symbolsInfo.coins,
-                config: symbolsInfo.config,
-            },
-        },
-    },
-    {
         description: 'should set prefilled account',
         initialState,
         actions: [
@@ -290,20 +244,6 @@ export const tradingFixtures = [
         result: {
             ...initialState,
             composedTransactionInfo,
-        },
-    },
-    {
-        description: 'should set loading status',
-        initialState,
-        actions: [
-            {
-                type: tradingActions.setLoading.type,
-                payload: loadingStatus,
-            },
-        ],
-        result: {
-            ...initialState,
-            ...loadingStatus,
         },
     },
     {

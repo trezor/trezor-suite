@@ -81,6 +81,12 @@ export default createMigration('25.11.0.1', db => {
 });
 ```
 
+To transform records, use `updateAll` from `src/storage/migrations/utils.ts`: its callback returns
+the updated record to update it, `null` to delete it, or nothing to leave it untouched.
+
+A store or field that is no longer in `SuiteDBSchema` (`src/storage/definitions.ts`) needs
+`@ts-expect-error` on every access. Check `db.objectStoreNames.contains()` before reading a store.
+
 #### 3. Update the CHANGELOG
 
 #### 4. Done 🎉

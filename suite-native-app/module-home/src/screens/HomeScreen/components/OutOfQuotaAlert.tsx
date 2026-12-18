@@ -28,7 +28,6 @@ export const OutOfQuotaAlert = () => {
 
     return (
         <AnimatedBannerFull
-            marginHorizontal="sp16"
             intent="info"
             iconName="info"
             title={<Translation id="generic.banners.outOfSuiteSyncQuota.title" />}

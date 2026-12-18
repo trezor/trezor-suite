@@ -10,12 +10,20 @@ class TabBarActions {
 
         await detoxExpect(element(by.id('@screen/Home'))).toBeVisible();
     }
-    async navigateToMyAssets() {
+    async navigateToAccounts() {
         const AccountsTabBarItem = element(by.id('@tabBar/AccountsStack'));
         await waitForVisible(AccountsTabBarItem);
         await AccountsTabBarItem.tap();
 
         await detoxExpect(element(by.id('@screen/Accounts'))).toBeVisible();
+    }
+
+    async navigateToEarn() {
+        const earnTabBarItem = element(by.id('@tabBar/EarnStack'));
+        await waitForVisible(earnTabBarItem);
+        await earnTabBarItem.tap();
+
+        await waitForVisible(by.id('@screen/Earn'));
     }
 
     async navigateToSettings() {

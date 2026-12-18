@@ -4,7 +4,7 @@ import { useSelector } from 'react-redux';
 
 import { type CryptoId } from 'invity-api';
 
-import { selectFullSelectedAccount } from '@suite/account';
+import { selectSelectedAccountKey } from '@suite/account';
 import { selectIsDebugModeActive } from '@suite/debug';
 import { selectSelectedDevice } from '@suite-common/device';
 import { injectAddressValidator, selectSupportedNetworkSymbols } from '@suite-common/networks';
@@ -18,7 +18,6 @@ import {
     selectTradingExchangeAccountKey,
     selectTradingExchangeReceiveAccountKey,
     selectTradingExchangeReceiveAddress,
-    tradingBuyActions,
     tradingExchangeActions,
 } from '@suite-common/trading';
 import {
@@ -49,7 +48,7 @@ export const useTradingReceiveAddress = ({
 }: UseTradingReceiveAddressProps) => {
     const { addressValidator, dispatch } = useServices(injectAddressValidator, injectDispatch);
     const accounts = useSelector(selectAccounts);
-    const walletSelectedAccount = useSelector(selectFullSelectedAccount);
+    const walletSelectedAccountKey = useSelector(selectSelectedAccountKey);
     const device = useSelector(selectSelectedDevice);
     const sendAccountKey = useSelector(selectTradingExchangeAccountKey);
 
@@ -187,8 +186,8 @@ export const useTradingReceiveAddress = ({
 
             try {
                 isValidForCurrentSymbol = addressValidator.isAddressValid(
-                    persistedReceiveAddress,
                     symbol,
+                    persistedReceiveAddress,
                 );
             } catch {
                 isValidForCurrentSymbol = false;
@@ -228,8 +227,7 @@ export const useTradingReceiveAddress = ({
             }
         }
 
-        const preferredReceiveAccountKey =
-            persistedReceiveAccountKey ?? walletSelectedAccount.account?.key;
+        const preferredReceiveAccountKey = persistedReceiveAccountKey ?? walletSelectedAccountKey;
         if (preferredReceiveAccountKey) {
             const preferredSuiteAccount = suiteReceiveAccounts?.find(
                 account => account.key === preferredReceiveAccountKey,
@@ -277,7 +275,7 @@ export const useTradingReceiveAddress = ({
         persistedReceiveAccountKey,
         persistedReceiveAddress,
         persistedExtraField,
-        walletSelectedAccount.account?.key,
+        walletSelectedAccountKey,
         selectSuiteAccount,
         selectNonSuiteAddress,
         canUseNonSuiteAccount,
@@ -314,13 +312,7 @@ export const useTradingReceiveAddress = ({
             dispatch(tradingExchangeActions.setReceiveAddress(receiveAddress));
             dispatch(tradingExchangeActions.setReceiveAccountKey(receiveAccount?.key));
         }
-
-        if (type === 'buy') {
-            dispatch(tradingBuyActions.setReceiveAddress(receiveAddress));
-            dispatch(tradingBuyActions.setExtraField(extraField));
-            dispatch(tradingBuyActions.setReceiveAccountKey(receiveAccount?.key));
-        }
-    }, [receiveAddress, extraField, receiveAccount, type, dispatch]);
+    }, [receiveAddress, receiveAccount, type, dispatch]);
 
     const { formState } = methods;
 

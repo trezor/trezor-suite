@@ -8,12 +8,7 @@ import {
 } from 'react-hook-form';
 
 import type { TokenAddress } from '@suite-common/tokens';
-import {
-    type Network,
-    type NetworkSymbol,
-    type NetworkType,
-    getNetwork,
-} from '@suite-common/wallet-config';
+import { type Network, type NetworkType, getNetwork } from '@suite-common/wallet-config';
 import {
     COMPOSE_ERROR_TYPES,
     DEFAULT_PAYMENT,
@@ -25,17 +20,12 @@ import {
 import type {
     Account,
     AccountKey,
-    BaseCurrencyOption,
-    EthTransactionData,
     ExternalOutput,
     FeeInfo,
     FormState,
     FormStateTrading,
     FormStateTradingExchange,
     FormStateTradingSell,
-    GeneralPrecomposedTransactionFinal,
-    Output,
-    RbfTransactionParams,
     SendFormDraftKey,
 } from '@suite-common/wallet-types';
 import {
@@ -43,14 +33,20 @@ import {
     baseCurrencies,
     isBaseCurrencyCode,
 } from '@trezor/blockchain-link-types';
+import { type ComposeOutput, type FeeLevel, type TokenInfo } from '@trezor/connect';
 import {
-    type ComposeOutput,
-    type EthereumTransaction,
-    type EthereumTransactionEIP1559,
-    type FeeLevel,
-    type PROTO,
-    type TokenInfo,
-} from '@trezor/connect';
+    fromEther,
+    fromIntegerString,
+    fromWei,
+    isEip1559,
+    strip,
+} from '@trezor/network-ethereum-suite-common';
+import type {
+    BaseCurrencyOption,
+    GeneralPrecomposedTransactionFinal,
+    Output,
+} from '@trezor/network-module-suite-common-types';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber, typedObjectKeys } from '@trezor/utils';
 
 import {
@@ -59,8 +55,6 @@ import {
     networkAmountToSmallestUnit,
 } from './amountUtils';
 import { isBaseCurrencyWithSats } from './baseCurrency';
-import { fromEther, fromGwei, fromIntegerString, fromWei } from './ethConverter';
-import { isEip1559, isEvmApprovalTx, sanitizeHex, strip } from './ethUtils';
 
 export const calculateTotal = (amount: string, fee: string): string => {
     try {
@@ -140,7 +134,7 @@ const getSerializedErc20Transfer = (token: TokenInfo, to: string, amount: string
     return `0x${ERC20_TRANSFER}${erc20recipient}${erc20amount}`;
 };
 
-// TrezorConnect.blockchainEstimateFee for ETH
+// TrezorBlockchain.estimateFee for ETH
 export const getEthereumEstimateFeeParams = (
     to: string,
     amount: string,
@@ -183,59 +177,6 @@ export const getGasLimitWithBuffer = (estimatedGasLimit: string | undefined) => 
         .multipliedBy(ETH_ESTIMATED_GAS_LIMIT_MULTIPLIER)
         .integerValue(BigNumber.ROUND_CEIL)
         .toFixed();
-};
-
-export const prepareEthereumTransaction = (
-    txInfo: EthTransactionData,
-): EthereumTransaction | EthereumTransactionEIP1559 => {
-    let result: EthereumTransaction | EthereumTransactionEIP1559;
-
-    const commonTxData = {
-        to: txInfo.to,
-        value: getSerializedAmount(txInfo.amount),
-        chainId: txInfo.chainId,
-        nonce: fromIntegerString(txInfo.nonce).toHex(),
-        gasLimit: fromIntegerString(txInfo.gasLimit).toHex(),
-        payment_req: txInfo.payment_req,
-    };
-
-    if (txInfo.maxFeePerGas) {
-        result = {
-            ...commonTxData,
-            gasPrice: undefined,
-            maxFeePerGas: fromGwei(txInfo.maxFeePerGas).toWei('hex'),
-            maxPriorityFeePerGas: fromGwei(txInfo.maxPriorityFeePerGas || '0').toWei('hex'),
-        } satisfies EthereumTransactionEIP1559;
-    } else if (txInfo.gasPrice) {
-        result = {
-            ...commonTxData,
-            gasPrice: fromGwei(txInfo.gasPrice).toWei('hex'),
-            maxFeePerGas: undefined,
-            maxPriorityFeePerGas: undefined,
-        } satisfies EthereumTransaction;
-    } else {
-        throw new Error('No gas price or maxFeePerGas and maxPriorityFeePerGas provided');
-    }
-
-    if (!txInfo.token && txInfo.data) {
-        result.data = sanitizeHex(txInfo.data);
-    }
-
-    if (txInfo.token) {
-        const isApprovalTx = isEvmApprovalTx(txInfo.data);
-
-        if (txInfo.data && txInfo.data !== '0x' && !isApprovalTx) {
-            result.data = sanitizeHex(txInfo.data);
-        } else {
-            result.data = isApprovalTx
-                ? txInfo.data
-                : getSerializedErc20Transfer(txInfo.token, txInfo.to, txInfo.amount);
-            result.to = txInfo.token.contract;
-        }
-        result.value = '0x00';
-    }
-
-    return result;
 };
 
 type GetConvertedOrDefaultFeeLevelsProps = {
@@ -396,6 +337,20 @@ export const findComposeErrors = <T extends FieldValues>(
     return composeErrors;
 };
 
+// Compose errors come from the previous compose run, so only the remaining errors block composing.
+export const hasValidationErrors = <T extends FieldValues>(errors: FieldErrors<T>) => {
+    const errorCount = Object.values(errors).reduce<number>(
+        (count, error) =>
+            count +
+            (Array.isArray(error)
+                ? error.reduce<number>((sum, output) => sum + Object.keys(output ?? {}).length, 0)
+                : 1),
+        0,
+    );
+
+    return errorCount > findComposeErrors(errors).length;
+};
+
 export const findToken = (tokens: Account['tokens'], address?: string | null) => {
     if (!address || !tokens) return;
 
@@ -553,43 +508,6 @@ export const getExternalComposeOutput = (
         tokenInfo,
         decimals,
     };
-};
-
-export const restoreOrigOutputsOrder = (
-    outputs: PROTO.TxOutputType[],
-    origOutputs: RbfTransactionParams['outputs'],
-    origTxid: string,
-): PROTO.TxOutputType[] => {
-    const usedIndex: number[] = []; // collect used indexes to avoid duplicates
-
-    return outputs
-        .map(output => {
-            const index = origOutputs.findIndex((prevOutput, i) => {
-                if (usedIndex.includes(i)) return false;
-                if (prevOutput.type === 'opreturn' && output.script_type === 'PAYTOOPRETURN')
-                    return true;
-                if (prevOutput.type === 'change' && output.address_n) return true;
-                if (prevOutput.type === 'payment' && output.address === prevOutput.address)
-                    return true;
-
-                return false;
-            });
-            if (index >= 0) {
-                usedIndex.push(index);
-
-                return { ...output, orig_index: index, orig_hash: origTxid };
-            }
-
-            return output;
-        })
-        .sort((a, b) => {
-            if (typeof a.orig_index === 'undefined' && typeof b.orig_index === 'undefined')
-                return 0;
-            if (typeof b.orig_index === 'undefined') return -1;
-            if (typeof a.orig_index === 'undefined') return 1;
-
-            return a.orig_index - b.orig_index;
-        });
 };
 
 export const getDefaultValues = (
@@ -830,7 +748,7 @@ interface IsAmountWithinNetworkReserveProps {
     reserve?: string;
     balance?: string;
     fee?: string;
-    amount: string;
+    amount?: string;
 }
 
 /**

@@ -4,12 +4,16 @@ import {
     getIsIgnoredEntropyCheckError,
     selectSimulatedEntropyCheckFail,
 } from '@suite-common/device';
-import { persistentDeviceDataActions } from '@suite-common/persistent-device-data';
+import {
+    type PersistentDeviceDataRootState,
+    persistentDeviceDataActions,
+    selectVerifiedModelByDeviceId,
+} from '@suite-common/persistent-device-data';
 import { type AcquiredDevice, type ReportSecurityCheckDep } from '@suite-common/suite-types';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import TrezorConnect, { UI_EVENTS, type UiEventWalletCreationEntropyCheck } from '@trezor/connect';
 import type { SerializedError } from '@trezor/connect-common/src/constants/errors';
-import { getFirmwareVersion } from '@trezor/device-utils';
+import { DeviceModelInternal, getFirmwareVersion } from '@trezor/device-utils';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
 
 type FailEntropyCheckParams = {
@@ -47,15 +51,32 @@ const failEntropyCheckThunk = createThunk<
     }
 });
 
+/**
+ * Whether the wallet creation entropy check runs a single iteration on a model verified by Device Authenticity Check.
+ * Models that were not verified always run the full check.
+ */
+const ENTROPY_CHECK_SINGLE_ITERATION_BY_MODEL: Record<DeviceModelInternal, boolean> = {
+    [DeviceModelInternal.UNKNOWN]: false,
+    [DeviceModelInternal.T1B1]: false,
+    [DeviceModelInternal.T2T1]: false,
+    [DeviceModelInternal.T2B1]: false,
+    [DeviceModelInternal.T3B1]: true,
+    [DeviceModelInternal.T3T1]: true,
+    [DeviceModelInternal.T3W1]: true,
+};
+
 type ResetDeviceResult = Awaited<ReturnType<typeof TrezorConnect.resetDevice>>;
 
 type ResetDeviceWithEntropyCheckThunkParams = {
     device: AcquiredDevice;
-    params: Omit<Parameters<typeof TrezorConnect.resetDevice>[0], 'entropy_check'>;
+    params: Omit<
+        Parameters<typeof TrezorConnect.resetDevice>[0],
+        'entropy_check' | 'entropyCheckSingleIteration'
+    >;
     isEntropyCheckEnabled: boolean;
 };
 
-type ResetDeviceWithEntropyCheckThunkState = DeviceRootState;
+export type ResetDeviceWithEntropyCheckThunkState = DeviceRootState & PersistentDeviceDataRootState;
 
 export type ResetDeviceWithEntropyCheckThunkDeps = FailEntropyCheckThunkDeps;
 
@@ -90,12 +111,21 @@ export const resetDeviceWithEntropyCheckThunk = createThunk<
             );
         };
 
+        // Entropy check will be reduced to a fixed single iteration only if DAC was completed, and the device is
+        // one of the whitelisted models. The `verifiedModel` combines both of these facts.
+        const verifiedModel = selectVerifiedModelByDeviceId(getState(), device.id);
+        const entropyCheckSingleIteration =
+            verifiedModel !== null && ENTROPY_CHECK_SINGLE_ITERATION_BY_MODEL[verifiedModel];
+
         TrezorConnect.on(UI_EVENTS.WALLET_CREATION_ENTROPY_CHECK, onWalletCreationEntropyCheck);
         let connectResult: ResetDeviceResult;
         try {
             connectResult = await TrezorConnect.resetDevice({
                 ...params,
+                // Note that entropy check is always explicitly enabled, so `resetDevice` will fail if called on a device
+                // that doesn't support it (aborted before wallet creation). Suite UI is responsible for requiring FW update in those cases!
                 entropy_check: isEntropyCheckEnabled,
+                entropyCheckSingleIteration,
             });
         } finally {
             TrezorConnect.off(

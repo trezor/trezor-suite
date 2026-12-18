@@ -1,5 +1,4 @@
 import { type DeviceRootState } from '@suite-common/device';
-import { asNetworkSymbol } from '@suite-common/networks';
 import { testMocks } from '@suite-common/test-utils';
 import {
     type NotificationsRootState,
@@ -11,25 +10,22 @@ import {
 } from '@suite-common/token-definitions';
 import { type TokenAddress } from '@suite-common/tokens';
 import { type TronTxContractType } from '@suite-common/wallet-constants';
-import {
-    type Account,
-    type AccountKey,
-    type WalletAccountTransaction,
-} from '@suite-common/wallet-types';
+import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import { mockAccountKey } from '@suite-common/wallet-types/mocks';
 import type { BaseCurrencyCode } from '@trezor/blockchain-link-types';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { transactionsInitialState } from './transactionsReducer';
 import { type TransactionsRootState } from './transactionsReducerTypes';
 import {
-    selectAccountClaimTransactions,
-    selectAccountStakeTransactions,
     selectAccountStakeTypeTransactions,
     selectAccountYieldVaultTransactions,
     selectAreAllAccountTransactionsLoaded,
     selectEvmPrivatePendingHint,
     selectHasUnseenNonPhishingTransactionNotifications,
     selectHistoryCoveredSince,
+    selectIsAccountTransactionListShown,
     selectNonPhishingTransactionNotifications,
     selectTransactionsWithMissingRates,
 } from './transactionsSelectors';
@@ -363,100 +359,6 @@ describe('selectAccountYieldVaultTransactions', () => {
     });
 });
 
-describe('staking transaction selectors', () => {
-    const EVERSTAKE_CLAIM_METHOD_ID = '0x33986ffa';
-    const EVERSTAKE_STAKE_METHOD_ID = '0x3a29dbae';
-
-    const ethereumStakingTransaction = (txid: string, methodId: string) =>
-        testMocks.getWalletTransaction({
-            txid,
-            symbol: asNetworkSymbol('eth'),
-            ethereumSpecific: {
-                status: 1,
-                nonce: 1,
-                gasLimit: 21000,
-                parsedData: { methodId, name: 'everstake' },
-            },
-        });
-
-    const solanaStakingTransaction = (
-        txid: string,
-        type: 'stake' | 'unstake' | 'claim',
-        blockHeight?: number,
-    ) =>
-        testMocks.getWalletTransaction({
-            txid,
-            symbol: asNetworkSymbol('sol'),
-            blockHeight,
-            solanaSpecific: {
-                status: blockHeight ? 'confirmed' : 'pending',
-                stakeOperation: { type, amount: '1' },
-            },
-        });
-
-    const transferTransaction = testMocks.getWalletTransaction({
-        txid: 'transfer',
-        symbol: asNetworkSymbol('sol'),
-    });
-
-    describe('selectAccountClaimTransactions', () => {
-        it('returns Ethereum claims by their Everstake method id regardless of its casing', () => {
-            const ethereumClaim = ethereumStakingTransaction('eth-claim', '0x33986FFA');
-
-            expect(
-                selectAccountClaimTransactions(
-                    getState([
-                        ethereumClaim,
-                        ethereumStakingTransaction('eth-stake', EVERSTAKE_STAKE_METHOD_ID),
-                        transferTransaction,
-                    ]),
-                    ACCOUNT_KEY,
-                ),
-            ).toEqual([ethereumClaim]);
-        });
-
-        it('returns Solana claims by their stake operation, including a pending stand-in', () => {
-            const pendingClaim = solanaStakingTransaction('sol-claim-pending', 'claim');
-            const confirmedClaim = solanaStakingTransaction('sol-claim', 'claim', 100);
-
-            expect(
-                selectAccountClaimTransactions(
-                    getState([
-                        pendingClaim,
-                        confirmedClaim,
-                        solanaStakingTransaction('sol-unstake', 'unstake'),
-                        transferTransaction,
-                    ]),
-                    ACCOUNT_KEY,
-                ),
-            ).toEqual([pendingClaim, confirmedClaim]);
-        });
-    });
-
-    describe('selectAccountStakeTransactions', () => {
-        it('returns Ethereum and Solana stakes and leaves out the other operations', () => {
-            const ethereumStake = ethereumStakingTransaction(
-                'eth-stake',
-                EVERSTAKE_STAKE_METHOD_ID,
-            );
-            const solanaStake = solanaStakingTransaction('sol-stake', 'stake');
-
-            expect(
-                selectAccountStakeTransactions(
-                    getState([
-                        ethereumStake,
-                        solanaStake,
-                        ethereumStakingTransaction('eth-claim', EVERSTAKE_CLAIM_METHOD_ID),
-                        solanaStakingTransaction('sol-claim', 'claim'),
-                        transferTransaction,
-                    ]),
-                    ACCOUNT_KEY,
-                ),
-            ).toEqual([ethereumStake, solanaStake]);
-        });
-    });
-});
-
 describe('selectHistoryCoveredSince', () => {
     const WINDOW_START = 1_700_000_000;
 
@@ -545,5 +447,91 @@ describe(selectAreAllAccountTransactionsLoaded.name, () => {
 
     it('is true once fetching reached the end of a history without a reported total', () => {
         expect(getAreAllLoaded(-1, true)).toBe(true);
+    });
+});
+
+describe('selectIsAccountTransactionListShown', () => {
+    type HistoryStateParams = {
+        transactions?: WalletAccountTransaction[];
+        isLoading?: boolean;
+        // Only the fields the selector reads; the state is cast as a whole below.
+        account?: Record<string, unknown>;
+    };
+
+    const isTransactionListShown = ({
+        transactions = [],
+        isLoading = false,
+        account,
+    }: HistoryStateParams) =>
+        selectIsAccountTransactionListShown(
+            {
+                wallet: {
+                    transactions: {
+                        transactions: { [ACCOUNT_KEY]: transactions },
+                        fetchStatusDetail: isLoading
+                            ? { [ACCOUNT_KEY]: { status: 'loading' } }
+                            : {},
+                    },
+                    accounts: [
+                        {
+                            ...ethAccount,
+                            networkType: 'ethereum',
+                            backendType: 'blockbook',
+                            empty: false,
+                            history: { total: 0 },
+                            misc: {},
+                            ...account,
+                        },
+                    ],
+                },
+            } as unknown as TransactionsRootState & AccountsRootState,
+            ACCOUNT_KEY,
+        );
+
+    it('has a history once a transaction is stored', () => {
+        expect(isTransactionListShown({ transactions: [testMocks.getWalletTransaction()] })).toBe(
+            true,
+        );
+    });
+
+    it('has a history while the transactions load', () => {
+        expect(isTransactionListShown({ isLoading: true })).toBe(true);
+    });
+
+    it('has none for an account without transactions', () => {
+        expect(isTransactionListShown({})).toBe(false);
+    });
+
+    it('has a history a direct-RPC backend has not scanned yet', () => {
+        expect(
+            isTransactionListShown({ account: { backendType: 'evm-rpc', history: { total: -1 } } }),
+        ).toBe(true);
+    });
+
+    it('has a history a direct-RPC backend can load further back', () => {
+        expect(
+            isTransactionListShown({
+                account: { backendType: 'evm-rpc', misc: { olderHistoryFrom: 1 } },
+            }),
+        ).toBe(true);
+    });
+
+    it('has none for an empty account, even on a direct-RPC backend', () => {
+        expect(
+            isTransactionListShown({
+                account: { backendType: 'evm-rpc', empty: true, history: { total: -1 } },
+            }),
+        ).toBe(false);
+    });
+
+    it('has none for an account it does not know', () => {
+        expect(
+            selectIsAccountTransactionListShown(
+                {
+                    wallet: { transactions: transactionsInitialState, accounts: [] },
+                } as unknown as TransactionsRootState & AccountsRootState,
+                null,
+            ),
+        ).toBe(false);
     });
 });

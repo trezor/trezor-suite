@@ -12,9 +12,19 @@ import {
 import { type Account, type FormState } from '@suite-common/wallet-types';
 import { getTxValidityTimeoutInMs } from '@suite-common/wallet-utils';
 
-export type TxInfoState = SendState | StakeState | YieldTxReviewState | TronStakeTxReviewState;
+/**
+ * The flow whose transaction the review modal shows, with that flow's state, as picked in the order
+ * the modal resolves it. Keyed by the source, so a state can only travel with its own flow.
+ */
+export type TransactionReview =
+    | { source: 'tronStake'; txInfoState: TronStakeTxReviewState }
+    | { source: 'yield'; txInfoState: YieldTxReviewState }
+    | { source: 'send'; txInfoState: SendState }
+    | { source: 'stake'; txInfoState: StakeState };
 
-export const isStakeState = (state: TxInfoState): state is StakeState => 'data' in state;
+export type TransactionReviewSource = TransactionReview['source'];
+
+export type TxInfoState = TransactionReview['txInfoState'];
 
 export const hasTxValidityExpired = (deadline: number) => deadline <= Date.now();
 
@@ -60,14 +70,14 @@ export const getTransactionReviewDeadline = ({
 
 export const selectTxType = (
     state: YieldRootState,
-    txInfoState: TxInfoState,
+    reviewSource: TransactionReviewSource,
     precomposedForm: FormState,
 ) => {
     if (precomposedForm.txType) {
         return precomposedForm.txType;
     }
 
-    if (isStakeState(txInfoState) || precomposedForm.tronStaking) {
+    if (reviewSource === 'stake' || reviewSource === 'tronStake') {
         return 'stake';
     }
 

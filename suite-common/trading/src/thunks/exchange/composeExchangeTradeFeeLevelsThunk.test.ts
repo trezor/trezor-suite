@@ -8,12 +8,17 @@ import {
     blockchainInitialState,
     composeSendFormTransactionFeeLevelsThunk,
     initialWalletSettingsState,
+    transactionsInitialState,
 } from '@suite-common/wallet-core';
 import { type Account, type FeesState } from '@suite-common/wallet-types';
 import { createThunk } from '@trezor/redux-utils';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 
-import { type ComposeExchangeTradeFeeLevelsThunkState } from './composeExchangeTradeFeeLevelsThunk';
+import {
+    type ComposeExchangeTradeFeeLevelsThunkDeps,
+    type ComposeExchangeTradeFeeLevelsThunkState,
+} from './composeExchangeTradeFeeLevelsThunk';
+import { mockTradingQueryClient } from '../../../mocks';
 import { MIN_MAX_QUOTES_OK } from '../../__fixtures__/exchangeUtils';
 import { accountEth } from '../../__fixtures__/utils';
 import { type TradingState, initialState } from '../../reducers/tradingCommonReducer';
@@ -130,10 +135,15 @@ const getDexQuote = (): ExchangeTrade => ({
 });
 
 const getStore = (tradingState?: Partial<TradingState>) =>
-    createTestCompositionRoot<void, ComposeExchangeTradeFeeLevelsThunkState>({
+    createTestCompositionRoot<
+        ComposeExchangeTradeFeeLevelsThunkDeps,
+        ComposeExchangeTradeFeeLevelsThunkState
+    >({
         reducer: combineReducers({
             wallet: combineReducers({
+                accounts: (): Account[] => [],
                 blockchain: () => blockchainInitialState,
+                transactions: () => transactionsInitialState,
                 fees: feesReducer,
                 settings: () => initialWalletSettingsState,
                 trading: tradingReducer,
@@ -150,6 +160,7 @@ const getStore = (tradingState?: Partial<TradingState>) =>
             },
             device: { devices: [mockSuiteDevice()], selectedDevice: mockSuiteDevice() },
         },
+        services: () => ({ queryClient: mockTradingQueryClient() }),
     }).services.store;
 
 const getExchangeState = (selectedQuote: ExchangeTrade): Partial<TradingState> => ({
@@ -328,6 +339,86 @@ describe('composeExchangeTradeFeeLevelsThunk', () => {
         expect(store.getState().wallet.trading.composedTransactionInfo).toEqual(
             composedTransactionInfo,
         );
+    });
+
+    it('reports that another level composes when the selected level cannot pay the fee', async () => {
+        const store = getStore(getExchangeState(getDexQuote()));
+        mockComposedLevels({
+            high: { type: 'error', error: 'AMOUNT_NOT_ENOUGH_CURRENCY_FEE' },
+            normal: {
+                type: 'error',
+                error: 'AMOUNT_NOT_ENOUGH_CURRENCY_FEE',
+                errorMessage: { id: 'AMOUNT_NOT_ENOUGH_CURRENCY_FEE' },
+            },
+            low: { type: 'final', fee: '42000', feeLimit: '21000' },
+        });
+
+        const result = await store.dispatch(
+            exchangeThunks.composeTradeFeeLevelsThunk({
+                account,
+                decimals: 18,
+                shouldSendInSats: undefined,
+            }),
+        );
+
+        expect(result.payload).toEqual(['low']);
+        expect(store.getState().wallet.trading.composedTransactionInfo).toEqual(
+            composedTransactionInfo,
+        );
+    });
+
+    it('reports that no level composes when none can pay the fee', async () => {
+        const store = getStore(getExchangeState(getDexQuote()));
+        mockComposedLevels({
+            high: { type: 'error', error: 'AMOUNT_NOT_ENOUGH_CURRENCY_FEE' },
+            normal: {
+                type: 'error',
+                error: 'AMOUNT_NOT_ENOUGH_CURRENCY_FEE',
+                errorMessage: { id: 'AMOUNT_NOT_ENOUGH_CURRENCY_FEE' },
+            },
+            low: { type: 'error', error: 'AMOUNT_NOT_ENOUGH_CURRENCY_FEE' },
+        });
+
+        const result = await store.dispatch(
+            exchangeThunks.composeTradeFeeLevelsThunk({
+                account,
+                decimals: 18,
+                shouldSendInSats: undefined,
+            }),
+        );
+
+        expect(result.payload).toEqual([]);
+    });
+
+    it('does not report a failure when the selected level composes', async () => {
+        const store = getStore(getExchangeState(getCexQuote()));
+        mockComposedLevels({ normal: { type: 'final', fee: '42000', feeLimit: '21000' } });
+
+        const result = await store.dispatch(
+            exchangeThunks.composeTradeFeeLevelsThunk({
+                account,
+                decimals: 18,
+                shouldSendInSats: undefined,
+            }),
+        );
+
+        expect(result.payload).toBeUndefined();
+    });
+
+    it('rejects with the compose error when the transaction cannot be composed', async () => {
+        const store = getStore(getExchangeState(getCexQuote()));
+        mockComposeRejection('Could not simulate transaction');
+
+        const result = await store.dispatch(
+            exchangeThunks.composeTradeFeeLevelsThunk({
+                account,
+                decimals: 18,
+                shouldSendInSats: undefined,
+            }),
+        );
+
+        expect(exchangeThunks.composeTradeFeeLevelsThunk.rejected.match(result)).toBe(true);
+        expect(result.payload).toEqual(expect.objectContaining({ code: 'compose-failed' }));
     });
 
     it('does not compose a quote that is signed as EIP-712 typed data', async () => {

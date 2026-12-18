@@ -7,7 +7,8 @@ import {
 } from '@suite-common/token';
 import { type RankedTokenStructure } from '@suite-common/token-definitions';
 import { toTokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol, getMainnets } from '@suite-common/wallet-config';
+import { getMainnets } from '@suite-common/wallet-config';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { useRankedTokenDefinitions } from '../hooks/useRankedTokenDefinitions';
 

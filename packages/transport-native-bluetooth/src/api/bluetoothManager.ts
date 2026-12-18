@@ -5,6 +5,7 @@ import {
     type Characteristic,
     type ConnectionOptions,
     type Device,
+    type DeviceId,
     LogLevel,
     type State,
     type Subscription,
@@ -15,38 +16,25 @@ import { EventEmitter } from 'events';
 import { readMessageBuffer } from '@trezor/transport-common';
 import type { TimerId } from '@trezor/type-utils';
 
+import { BatteryService, TrezorService } from './constants';
 import {
     type BluetoothDevice,
     type DeviceBatteryLevelChangeEvent,
     type DeviceConnectionStatusChangeEvent,
     type DevicePushNotificationEvent,
+    type IsKnownDevice,
 } from './types';
-import { base64ToByteArray, toBluetoothDevice } from './utils';
-
-type DeviceId = string;
+import { base64ToByteArray, isRelevantScannedDevice, toBluetoothDevice } from './utils';
 
 type BleDeviceWithMetadata = {
     bleDevice: Device;
     writeCharacteristic: Characteristic;
 };
 
-const TrezorService = {
-    // UUID of the Bluetooth service used to identify a BLE device as Trezor.
-    uuid: '8c000001-a59b-4d58-a9ad-073df69fa1b1',
-    characteristics: {
-        writeUuid: '8c000002-a59b-4d58-a9ad-073df69fa1b1',
-        notifyUuid: '8c000003-a59b-4d58-a9ad-073df69fa1b1',
-        pushUuid: '8c000004-a59b-4d58-a9ad-073df69fa1b1',
-    },
-} as const;
-
-const BatteryService = {
-    // UUID of the standardized Battery service.
-    uuid: '0000180f-0000-1000-8000-00805f9b34fb',
-    characteristics: {
-        batteryLevelUuid: '00002a19-0000-1000-8000-00805f9b34fb',
-    },
-} as const;
+type StartDeviceScanParams = {
+    isKnownDevice: IsKnownDevice;
+    errorHandler: (error: BleError) => void;
+};
 
 const eventNames = {
     nearbyDevicesChange: 'nearbyDevicesChange',
@@ -144,39 +132,37 @@ class BluetoothManager {
         this.eventEmitter.emit(eventNames.deviceBatteryLevelChange, event);
     };
 
-    public startDeviceScan = (errorHandler?: (error: BleError) => void) => {
-        this.getBleManager().startDeviceScan(
-            [TrezorService.uuid],
-            { allowDuplicates: true }, // ensures we get frequent scan updates even on iOS
-            (error, scannedDevice) => {
-                if (error) {
-                    errorLog('Scan error', error);
-                    this.stopStaleNearbyDevicesRemoval();
-                    errorHandler?.(error);
-                }
-                if (scannedDevice) {
-                    debugLog(`Scanned device ${scannedDevice}`);
-                    const nearbyDevice = toBluetoothDevice(scannedDevice);
-                    const nearbyDeviceIndex = this.nearbyDevices.findIndex(
-                        d => d.id === nearbyDevice.id,
-                    );
-                    if (nearbyDeviceIndex >= 0) {
-                        const { nearbyDevices } = this;
-                        // @ts-expect-error: indexing with noUncheckedIndexedAccess
-                        const oldNearbyDevice: BluetoothDevice = nearbyDevices[nearbyDeviceIndex];
-                        nearbyDevice.connectionStatus = oldNearbyDevice.connectionStatus;
-                        this.nearbyDevices[nearbyDeviceIndex] = nearbyDevice;
-                        if (
-                            nearbyDevice.manufacturerData[0] !== oldNearbyDevice.manufacturerData[0]
-                        ) {
-                            this.emitNearbyDevicesChange();
-                        }
-                    } else {
-                        this.nearbyDevices.unshift(nearbyDevice);
+    public startDeviceScan = ({ isKnownDevice, errorHandler }: StartDeviceScanParams) => {
+        const scanListener = (error: BleError | null, scannedDevice: Device | null) => {
+            if (error) {
+                errorLog('Scan error', error);
+                this.stopStaleNearbyDevicesRemoval();
+                errorHandler(error);
+            }
+            if (scannedDevice && isRelevantScannedDevice(scannedDevice, isKnownDevice)) {
+                debugLog(`Scanned device ${scannedDevice}`);
+                const nearbyDevice = toBluetoothDevice(scannedDevice);
+                const nearbyDeviceIndex = this.nearbyDevices.findIndex(
+                    d => d.id === nearbyDevice.id,
+                );
+                if (nearbyDeviceIndex >= 0) {
+                    // @ts-expect-error: indexing with noUncheckedIndexedAccess
+                    const oldNearbyDevice: BluetoothDevice = this.nearbyDevices[nearbyDeviceIndex];
+                    nearbyDevice.connectionStatus = oldNearbyDevice.connectionStatus;
+                    this.nearbyDevices[nearbyDeviceIndex] = nearbyDevice;
+                    if (nearbyDevice.manufacturerData[0] !== oldNearbyDevice.manufacturerData[0]) {
                         this.emitNearbyDevicesChange();
                     }
+                } else {
+                    this.nearbyDevices.unshift(nearbyDevice);
+                    this.emitNearbyDevicesChange();
                 }
-            },
+            }
+        };
+        this.getBleManager().startDeviceScan(
+            null, // new firmware versions don't advertise service UUIDs unless in pairing mode
+            { allowDuplicates: true }, // ensures we get frequent scan updates even on iOS
+            scanListener,
         );
         this.startStaleNearbyDevicesRemoval();
     };

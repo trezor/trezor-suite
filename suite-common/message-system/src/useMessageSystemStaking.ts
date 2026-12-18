@@ -1,6 +1,6 @@
 import { useSelector } from 'react-redux';
 
-import { type NetworkSymbol } from '@suite-common/wallet-config';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { selectFeatureMessageContent, selectIsFeatureDisabled } from './messageSystemSelectors';
 import { Feature, type MessageSystemRootState } from './messageSystemTypes';

@@ -4,17 +4,20 @@ import { motion, useAnimation } from 'framer-motion';
 import styled from 'styled-components';
 
 import { AccountTypeBadge, useAccountLabel } from '@suite/account';
+import { BaseCurrencyValue, FormattedCryptoAmount } from '@suite/amount';
 import { useTranslation } from '@suite/intl';
 import { Labeling } from '@suite/labeling';
 import { useDisplayBaseCurrency } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
+import { isUtxoBased } from '@suite-common/wallet-utils';
 import { Column, H2, Row, Text, motionEasing } from '@trezor/components';
 import { TokenIcon } from '@trezor/product-components';
 
 import { AmountUnitSwitchWrapper } from '#src/components/suite/AmountUnitSwitchWrapper';
-import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
-import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 import { useIsContentBelowBreakpoint } from '#src/support/suite/ContentFlex';
+
+import { AccountAddress } from './AccountAddress';
+import { AccountFreshAddress } from './AccountFreshAddress';
 
 const DetailsContainer = styled(motion.div)`
     -webkit-app-region: no-drag;
@@ -24,9 +27,14 @@ const DetailsContainer = styled(motion.div)`
 type AccountDetailsProps = {
     selectedAccount: Account;
     isBalanceShown: boolean;
+    isAddressShown?: boolean;
 };
 
-export const AccountDetails = ({ selectedAccount, isBalanceShown }: AccountDetailsProps) => {
+export const AccountDetails = ({
+    selectedAccount,
+    isBalanceShown,
+    isAddressShown = false,
+}: AccountDetailsProps) => {
     const hasMountedRef = useRef(false);
     const controls = useAnimation();
     const { defaultLabel, label } = useAccountLabel({ account: selectedAccount });
@@ -34,12 +42,21 @@ export const AccountDetails = ({ selectedAccount, isBalanceShown }: AccountDetai
     const isContentBelowBreakpoint = useIsContentBelowBreakpoint();
     const { translationString } = useTranslation();
 
-    const { symbol, key, path, accountType, formattedBalance, deviceState, networkType } =
-        selectedAccount;
+    const {
+        symbol,
+        key,
+        path,
+        descriptor,
+        accountType,
+        formattedBalance,
+        deviceState,
+        networkType,
+    } = selectedAccount;
     const { shallDisplayBaseCurrency } = useDisplayBaseCurrency(symbol);
+    const isCompact = isBalanceShown || isAddressShown;
 
     const getTypographyStyle = () => {
-        if (isBalanceShown) {
+        if (isCompact) {
             return 'body-md-strong';
         } else if (isContentBelowBreakpoint) {
             return 'headline-sm';
@@ -64,7 +81,7 @@ export const AccountDetails = ({ selectedAccount, isBalanceShown }: AccountDetai
                         accountType={accountType}
                         path={path}
                         networkType={networkType}
-                        size={isBalanceShown ? 'small' : 'medium'}
+                        size={isCompact ? 'small' : 'medium'}
                     />
                 }
                 gap={8}
@@ -81,7 +98,7 @@ export const AccountDetails = ({ selectedAccount, isBalanceShown }: AccountDetai
             defaultLabel,
             accountType,
             networkType,
-            isBalanceShown,
+            isCompact,
             translationString,
         ],
     );
@@ -110,6 +127,12 @@ export const AccountDetails = ({ selectedAccount, isBalanceShown }: AccountDetai
                     padding={8}
                 >
                     <H2 typographyStyle={getTypographyStyle()}>{accountNameElement}</H2>
+                    {isAddressShown &&
+                        (isUtxoBased(selectedAccount) ? (
+                            <AccountFreshAddress account={selectedAccount} />
+                        ) : (
+                            <AccountAddress value={descriptor} />
+                        ))}
                     {isBalanceShown && (
                         <Text
                             intent="neutral"

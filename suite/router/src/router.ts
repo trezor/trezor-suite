@@ -4,10 +4,11 @@ import { type Route } from './route';
 import {
     type AssetParams,
     type DashboardParams,
-    decodeEarnVaultAddress,
+    decodeHashSegment,
     parseAssetParams,
     parseDashboardParams,
     parseEarnParams,
+    parseStakingParams,
     validateAccountRouteParams,
 } from './routerParams';
 import {
@@ -123,7 +124,7 @@ const validateEarnYieldParams = (route: Route, hash: HashString) => {
         return accountRouteParams;
     }
 
-    const vaultAddress = decodeEarnVaultAddress(rawVaultAddress);
+    const vaultAddress = decodeHashSegment(rawVaultAddress);
 
     if (!vaultAddress) {
         return;
@@ -135,13 +136,32 @@ const validateEarnYieldParams = (route: Route, hash: HashString) => {
     });
 };
 
-const validateEarnStakingParams = (hash: HashString) => {
-    const [symbol, index, rawAccountType] = parseHash(hash);
+const validateEarnStakingParams = (route: Route, hash: HashString) => {
+    const [symbol, index, rawAccountType, rawProductId] = parseHash(hash);
 
-    return validateAccountRouteParams({
+    const accountRouteParams = validateAccountRouteParams({
         symbol,
         index,
         rawAccountType,
+    });
+
+    if (!accountRouteParams) {
+        return;
+    }
+
+    if (route.name !== 'earn-staking-position') {
+        return accountRouteParams;
+    }
+
+    const productId = decodeHashSegment(rawProductId);
+
+    if (!productId) {
+        return;
+    }
+
+    return parseStakingParams({
+        ...accountRouteParams,
+        productId,
     });
 };
 
@@ -210,7 +230,7 @@ const getAppParams = (route: Route, hash: HashString = '') => {
         case 'earn-yield':
             return validateEarnYieldParams(route, hash);
         case 'earn-staking':
-            return validateEarnStakingParams(hash);
+            return validateEarnStakingParams(route, hash);
         case 'wallet':
             return validateWalletParams(hash);
         default:

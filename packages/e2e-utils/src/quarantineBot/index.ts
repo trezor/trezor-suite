@@ -11,6 +11,7 @@ import { listAllQuarantinedTests } from './list';
 import { quarantineFromRun } from './manualQuarantine';
 import { nightlyUnquarantineFromLatestRun } from './nightlyUnquarantine';
 import { quarantineFailingTests, unquarantinePassingTests } from './quarantine';
+import { createRootBranchResolver } from './rootBranch';
 import { buildSlackSummary, sendSlackNotification } from './slack';
 import type { SlackEvent } from './types';
 import { wipeAllAutoQuarantineActions } from './wipe';
@@ -97,6 +98,8 @@ async function main(): Promise<void> {
                 '',
                 'Environment variables:',
                 '  CURRENTS_API_KEY                          (required) API key for the Currents.dev API.',
+                '  GITHUB_TOKEN                              (required for the health check) Reads PR base',
+                '                                            branches to count each PR stack once.',
                 '  E2E_TEST_SLACK_QUARANTINE_BOT_WEBHOOK     (optional) Slack incoming-webhook URL for',
                 '                                            quarantine/unquarantine notifications.',
                 '  LOG_LEVEL                                 (optional) Default log level (see --log-level).',
@@ -207,6 +210,7 @@ async function main(): Promise<void> {
     logger.log('');
 
     const slackEvents: SlackEvent[] = [];
+    const resolveRootBranch = createRootBranchResolver();
 
     for (const project of PROJECTS) {
         try {
@@ -224,6 +228,7 @@ async function main(): Promise<void> {
                 existingActions,
                 activeTests,
                 slackEvents,
+                resolveRootBranch,
             );
             await unquarantinePassingTests(
                 project.id,

@@ -1,8 +1,8 @@
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { testMocks } from '@suite-common/test-utils';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type Features } from '@trezor/connect';
 import { DeviceModelInternal } from '@trezor/device-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { isWrappedNativeFlowSupported, isYieldSupported } from './yieldDeviceUtils';
 
@@ -72,7 +72,7 @@ describe('isYieldSupported', () => {
         );
     });
 
-    it.each(['deposit', 'withdraw', 'redeem'] as const)(
+    it.each(['deposit', 'withdraw'] as const)(
         'requires firmware 2.12.4 for %s into a wrapped-native vault',
         flowType => {
             expect(

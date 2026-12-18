@@ -1,4 +1,4 @@
-import { Page } from '@playwright/test';
+import { CDPSession, Page } from '@playwright/test';
 import type {
     BuyListResponse,
     BuyProviderInfo,
@@ -6,6 +6,7 @@ import type {
     ExchangeListResponse,
     ExchangeProviderInfo,
     ExchangeTrade,
+    InfoResponse,
     SellFiatTrade,
     SellListResponse,
     SellProviderInfo,
@@ -23,7 +24,7 @@ const LIST_TIMEOUT = 30_000;
 // collide with the routes the trading mock installs. Armed when the fixture is created, so no
 // test has to arm anything before the click that triggers the request.
 type FlowResponses<TTrade, TList, TProvider> = {
-    /** The live trade of this flow. Resolves once the endpoint has answered; re-readable. */
+    /** The latest live trade of this flow - read it only after the UI shows the trade you created. */
     trade(): Promise<Required<TTrade>>;
     /** The full `list` response - providers plus, for buy/sell, the geo-detected extras. */
     list(): Promise<TList>;
@@ -34,6 +35,8 @@ type FlowResponses<TTrade, TList, TProvider> = {
 };
 
 export type TradingResponses = {
+    /** The coin info, which every trading view and the token actions wait for. */
+    info(): Promise<InfoResponse>;
     buy: FlowResponses<BuyTrade, BuyListResponse, BuyProviderInfo>;
     sell: FlowResponses<SellFiatTrade, SellListResponse, SellProviderInfo>;
     swap: FlowResponses<ExchangeTrade, ExchangeListResponse, ExchangeProviderInfo>;
@@ -41,31 +44,36 @@ export type TradingResponses = {
 
 type ObservedResponse<T> = { get(): Promise<T> };
 
-const observeJsonResponse = <T>(page: Page, endpoint: string, timeout: number) => {
-    let resolveArrival!: (body: T) => void;
-    let rejectArrival!: (error: Error) => void;
-    const arrived = new Promise<T>((resolve, reject) => {
-        resolveArrival = resolve;
-        rejectArrival = reject;
+const observeJsonResponse = <T>(page: Page, cdp: CDPSession, endpoint: string, timeout: number) => {
+    let latest: { body: T } | { error: Error } | undefined;
+    let resolveFirstArrival!: () => void;
+    const firstArrival = new Promise<void>(resolve => {
+        resolveFirstArrival = resolve;
     });
 
-    // get() surfaces the rejection; without this it would also raise an unhandled rejection.
-    arrived.catch(() => {});
+    let requestId: string | undefined;
+    cdp.on('Network.responseReceived', event => {
+        if (event.response.url === endpoint) {
+            requestId = event.requestId;
+        }
+    });
 
     page.on('response', async response => {
         if (response.url() !== endpoint) return;
 
         try {
-            const body = await response.text();
+            await response.finished();
+            const { body } = await cdp.send('Network.getResponseBody', { requestId: requestId! });
 
             if (!response.ok()) {
                 throw new Error(`${response.status()} - ${body}`);
             }
 
-            resolveArrival(JSON.parse(body) as T);
+            latest = { body: JSON.parse(body) as T };
         } catch (error) {
-            rejectArrival(new Error(`Live response from ${endpoint} failed: ${error}`));
+            latest = { error: new Error(`Live response from ${endpoint} failed: ${error}`) };
         }
+        resolveFirstArrival();
     });
 
     const get = async () => {
@@ -78,10 +86,16 @@ const observeJsonResponse = <T>(page: Page, endpoint: string, timeout: number) =
         });
 
         try {
-            return await Promise.race([arrived, timedOut]);
+            await Promise.race([firstArrival, timedOut]);
         } finally {
             clearTimeout(timer!);
         }
+
+        if ('error' in latest!) {
+            throw latest.error;
+        }
+
+        return latest!.body;
     };
 
     return { get };
@@ -93,17 +107,20 @@ const createFlowResponses = <
     TProvider extends { name: string; companyName: string },
 >(
     page: Page,
+    cdp: CDPSession,
     endpoints: { trade: string; list: string },
     unwrapTrade: (body: unknown) => Required<TTrade>,
     selectProviders: (list: TList) => TProvider[],
 ): FlowResponses<TTrade, TList, TProvider> => {
     const tradeResponse: ObservedResponse<unknown> = observeJsonResponse(
         page,
+        cdp,
         endpoints.trade,
         TRADE_TIMEOUT,
     );
     const listResponse: ObservedResponse<TList> = observeJsonResponse(
         page,
+        cdp,
         endpoints.list,
         LIST_TIMEOUT,
     );
@@ -135,23 +152,39 @@ const createFlowResponses = <
 const unwrapBareTrade = <T>(body: unknown) => body as Required<T>;
 const unwrapTradeEnvelope = <T>(body: unknown) => (body as { trade: Required<T> }).trade;
 
-export const observeTradingResponses = (page: Page): TradingResponses => ({
-    buy: createFlowResponses(
+export const observeTradingResponses = async (page: Page): Promise<TradingResponses> => {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Network.enable', { maxResourceBufferSize: 100_000_000 });
+
+    const infoResponse: ObservedResponse<InfoResponse> = observeJsonResponse(
         page,
-        { trade: tradeEndpoint.buyTrade, list: tradeEndpoint.buyList },
-        unwrapTradeEnvelope<BuyTrade>,
-        (list: BuyListResponse) => list.providers,
-    ),
-    sell: createFlowResponses(
-        page,
-        { trade: tradeEndpoint.sellTrade, list: tradeEndpoint.sellList },
-        unwrapTradeEnvelope<SellFiatTrade>,
-        (list: SellListResponse) => list.providers,
-    ),
-    swap: createFlowResponses(
-        page,
-        { trade: tradeEndpoint.swapTrade, list: tradeEndpoint.swapList },
-        unwrapBareTrade<ExchangeTrade>,
-        (list: ExchangeListResponse) => list,
-    ),
-});
+        cdp,
+        tradeEndpoint.info,
+        LIST_TIMEOUT,
+    );
+
+    return {
+        info: () => infoResponse.get(),
+        buy: createFlowResponses(
+            page,
+            cdp,
+            { trade: tradeEndpoint.buyTrade, list: tradeEndpoint.buyList },
+            unwrapTradeEnvelope<BuyTrade>,
+            (list: BuyListResponse) => list.providers,
+        ),
+        sell: createFlowResponses(
+            page,
+            cdp,
+            { trade: tradeEndpoint.sellTrade, list: tradeEndpoint.sellList },
+            unwrapTradeEnvelope<SellFiatTrade>,
+            (list: SellListResponse) => list.providers,
+        ),
+        swap: createFlowResponses(
+            page,
+            cdp,
+            { trade: tradeEndpoint.swapTrade, list: tradeEndpoint.swapList },
+            unwrapBareTrade<ExchangeTrade>,
+            (list: ExchangeListResponse) => list,
+        ),
+    };
+};

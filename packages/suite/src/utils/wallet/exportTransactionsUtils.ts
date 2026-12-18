@@ -5,20 +5,17 @@ import type { TDocumentDefinitions } from 'pdfmake/interfaces';
 import { trezorLogo } from '@suite-common/suite-constants';
 import { type TokenDefinitions, isPhishingTransaction } from '@suite-common/token-definitions';
 import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol, getNetworkDisplaySymbol } from '@suite-common/wallet-config';
+import { getNetworkDisplaySymbol } from '@suite-common/wallet-config';
 import { subtypeToStakeTypeMap } from '@suite-common/wallet-core';
 import {
     type ExportFileType,
     type RatesByTimestamps,
     type Timestamp,
-    type WalletAccountTransaction,
 } from '@suite-common/wallet-types';
 import {
     convertAmountSubunitsToUnits,
     formatNetworkAmount,
-    fromWei,
     getCardanoStakingAmount,
-    getEffectiveGasPrice,
     getFiatRateKey,
     getNftTokenId,
     isNftTokenTransfer,
@@ -26,6 +23,9 @@ import {
 } from '@suite-common/wallet-utils';
 import type { BaseCurrencyCode } from '@trezor/blockchain-link-types';
 import { type TransactionTarget } from '@trezor/connect';
+import { fromWei, getEffectiveGasPrice } from '@trezor/network-ethereum-suite-common';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import {
     BigNumber,
     CSV_NEWLINE,

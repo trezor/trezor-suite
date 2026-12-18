@@ -4,7 +4,6 @@ import {
     selectWalletAssetCandidateAccountKeys,
 } from '@suite-common/assets';
 import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import {
     selectAccountByKey,
     selectAccountTotalTransactions,
@@ -19,6 +18,7 @@ import {
     type WalletAccountTransaction,
     selectAccountTransactionsWithTokenTransfers,
 } from '@suite-native/tokens';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { createWeakMapSelector } from '@trezor/redux-utils';
 
 type AssetTransactionsState = AssetDetailState & TokensRootState;

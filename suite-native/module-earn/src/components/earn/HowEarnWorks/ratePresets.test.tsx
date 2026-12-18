@@ -1,6 +1,6 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { Text } from '@suite-native/atoms';
 import { renderHookWithBasicProvider, renderWithBasicProvider } from '@suite-native/test-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { useHowStakeWorksPreset } from './stakePresets';
 import { useHowYieldWorksPreset } from './yieldPresets';

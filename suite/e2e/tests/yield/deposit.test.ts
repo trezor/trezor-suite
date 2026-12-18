@@ -1,22 +1,22 @@
 import { feedbackRatingSelectedEvent, feedbackSentEvent } from '@suite/analytics';
+import { messages } from '@suite/intl';
 import { events } from '@suite-common/analytics';
-import { PROD_STAKING_SYMBOLS, asNetworkSymbol } from '@suite-common/wallet-config';
 import { TestStream } from '@trezor/e2e-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
+import { createDeferred } from '@trezor/utils';
 
-import ETH_BASE_TX from '../../fixtures/staking/eth-base-tx.json';
-import ETH_STAKE_CONFIRMED_TX from '../../fixtures/staking/eth-stake-confirmed-tx.json';
 import { expect, test } from '../../support/fixtures';
-import { ETH_MOCKED_ACCOUNT } from '../../support/mocks/eth-endpoints';
 import {
     YIELD_NEW_BLOCK,
-    YIELD_USDC_VAULT_SHARE_TOKEN,
+    YIELD_USDC_VAULT_DISPLAY_NAME,
     YIELD_VAULTS,
 } from '../../support/mocks/yieldMock';
+import { confirmVaultApproval, confirmVaultDeposit } from '../../support/mocks/yieldSettlement';
 import { createTestAnnotation } from '../../support/reporters/annotations';
 
 const { usdcPrime, usdtPrime } = YIELD_VAULTS;
-const YIELD_USDC_VAULT_DISPLAY_NAME = ['Trezor Steakhouse', '\n', 'USDC Prime Vault'];
 const EXPECT_YIELD_DASHBOARD_ROWS = [usdcPrime, usdtPrime];
+const DEPOSIT_AMOUNT = '10';
 // The toast shows the approved amount compactly, and a stablecoin reads money-like.
 const COMPACT_APPROVED_AMOUNT = '10.00';
 const APPROVE_MAX_FEE = '0.00003161748342375 ETH';
@@ -25,21 +25,25 @@ const DEPOSIT_MAX_FEE = '0.00010840280031 ETH';
 const VAULT_CONTEXT = { networkSymbol: 'eth', vaultId: usdcPrime.id };
 const DEPOSIT_CONTEXT = { ...VAULT_CONTEXT, action: 'continue' };
 const APY_BREAKDOWN = usdcPrime.apyBreakdown.analyticsAttribute;
+// The mainnet staking networks the Earn dashboard offers on a device that supports them all.
+const AVAILABLE_STAKING_NETWORKS = ['eth', 'sol', 'ada', 'trx'];
 const DASHBOARD_CONTEXT = {
     hasStakingPosition: 'true',
     hasClaimBanner: 'false',
     availableVaultCount: String(Object.keys(YIELD_VAULTS).length),
-    availableStakingCount: String(PROD_STAKING_SYMBOLS.length),
+    availableStakingCount: String(AVAILABLE_STAKING_NETWORKS.length),
     hasShowMore: 'false',
 };
 
 const FEEDBACK_RATING = '5';
 const FEEDBACK_CONTEXT = { category: 'yield', context: 'deposit', provider: usdcPrime.id };
 
+const APPROVE_TXID = '0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
 const DEPOSIT_TXID = '0x1111111111111111111111111111111111111111111111111111111111111111';
 
 test.describe('stablecoin yield', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
     test.use({
+        ignoreToastErrors: [messages.TR_GUIDE_FEEDBACK_ERROR.defaultMessage],
         deviceSetup: {
             mnemonic: 'access juice claim special truth ugly swarm rabbit hair man error bar',
         },
@@ -230,9 +234,10 @@ test.describe('stablecoin yield', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () =>
                 await expect(yieldFlowSection.fiatInput).toBeHidden();
             });
 
-            await test.step('Approve USDC spending', async () => {
+            const approval = await test.step('Approve USDC spending', async () => {
                 await page.clock.install();
                 await yieldMock.mockUsdcDeposit();
+                blockbookMock.setBroadcastTxid(APPROVE_TXID);
 
                 await expect(yieldFlowSection.approveButton).toBeDisabled();
 
@@ -246,7 +251,7 @@ test.describe('stablecoin yield', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () =>
                 );
                 await expect(yieldFlowSection.approveButton).toBeEnabled();
 
-                await yieldFlowSection.amountInput.fill('10');
+                await yieldFlowSection.amountInput.fill(DEPOSIT_AMOUNT);
                 await expect(yieldFlowSection.approveOverBalanceWarning).toBeHidden();
                 await yieldFlowSection.approveButton.click();
                 await depositEvents.expectNext({
@@ -316,17 +321,19 @@ test.describe('stablecoin yield', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () =>
                 await expect(yieldFlowSection.pendingTransactionLabel).toHaveTranslation(
                     'TR_EXCHANGE_APPROVAL_FORM_CONFIRMING_APPROVAL',
                 );
-                blockbookMock.updateAccountState({
-                    txs: 2,
-                    transactions: [ETH_STAKE_CONFIRMED_TX, ETH_BASE_TX],
+                const approved = confirmVaultApproval(blockbookMock, {
+                    txid: APPROVE_TXID,
+                    amount: DEPOSIT_AMOUNT,
+                    asset: 'USDC',
                 });
-                blockbookMock.updateAllowance('10000000'); // 10 USDC
                 await page.clock.fastForward('01:00');
                 await depositEvents.expectNext({
                     ...DEPOSIT_CONTEXT,
                     type: 'approve-success',
                     durationMs: expect.stringMatching(/^\d+$/),
                 });
+
+                return approved;
             });
 
             await test.step('Deposit USDC', async () => {
@@ -390,17 +397,6 @@ test.describe('stablecoin yield', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () =>
                 });
                 await devicePrompt.waitForFinalPromptAndConfirm();
 
-                blockbookMock.updateAllowance('0');
-                blockbookMock.updateAccountState({
-                    txs: 3,
-                    nonce: '2',
-                    tokens: [
-                        ...ETH_MOCKED_ACCOUNT.tokens.map(token =>
-                            token.symbol === 'USDC' ? { ...token, balance: '990000000' } : token,
-                        ),
-                        YIELD_USDC_VAULT_SHARE_TOKEN,
-                    ],
-                });
                 await devicePrompt.sendButton.click();
                 await expect(toastSection.yieldDeposit).toBeVisible();
 
@@ -413,13 +409,7 @@ test.describe('stablecoin yield', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () =>
                 await expect(yieldFlowSection.transactionDetailTxid).toHaveText(DEPOSIT_TXID);
                 await page.modalCloseButton.click();
 
-                blockbookMock.updateAccountState({
-                    transactions: [
-                        { ...ETH_STAKE_CONFIRMED_TX, txid: DEPOSIT_TXID },
-                        ETH_STAKE_CONFIRMED_TX,
-                        ETH_BASE_TX,
-                    ],
-                });
+                confirmVaultDeposit(blockbookMock, DEPOSIT_TXID, approval);
                 await blockbookMock.sendNewBlockNotification(YIELD_NEW_BLOCK);
 
                 await expect(yieldFlowSection.flowCompleteHeading).toHaveTranslation(
@@ -432,10 +422,8 @@ test.describe('stablecoin yield', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () =>
                 await expect(yieldFlowSection.flowCompleteTransferInputAmount).toHaveText(
                     '10 USDC',
                 );
-                // Output shares render at full token precision, not the rounded simulation
-                // preview shown earlier in the flow.
                 await expect(yieldFlowSection.flowCompleteTransferOutputAmount).toHaveText(
-                    '9.944238455556494028 trSHUSDCp',
+                    '9.94 trSHUSDCp',
                 );
                 await depositEvents.expectNext({
                     ...DEPOSIT_CONTEXT,
@@ -446,14 +434,58 @@ test.describe('stablecoin yield', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () =>
                 });
             });
 
-            await test.step('Deposit flow can be rated', async () => {
+            await test.step('Feedback can be retried after a rejected submission', async () => {
+                const feedbackEndpoint = '**://data.trezor.io/suite/feedback/**';
+                const feedbackFailure = createDeferred();
+                await page.route(
+                    feedbackEndpoint,
+                    async route => {
+                        await feedbackFailure.promise;
+                        await route.fulfill({
+                            status: 503,
+                            headers: { 'access-control-allow-origin': '*' },
+                        });
+                    },
+                    { times: 1 },
+                );
+
                 await yieldFlowSection.feedbackRating(FEEDBACK_RATING).click();
                 await ratingSelectedEvents.expectNext({
                     ...FEEDBACK_CONTEXT,
                     rating: FEEDBACK_RATING,
                 });
-                await yieldFlowSection.feedbackFormTextarea.fill('E2E test feedback');
+                const description = 'E2E test feedback';
+                await yieldFlowSection.feedbackFormTextarea.fill(description);
+                const firstSubmission = page.waitForRequest(feedbackEndpoint);
+                try {
+                    await yieldFlowSection.feedbackFormSubmitButton.click();
+                    await firstSubmission;
+                    await expect(yieldFlowSection.feedbackFormSubmitButton).toBeDisabled();
+                    await expect(yieldFlowSection.feedbackSuccessHeading).toBeHidden();
+                    await page.modalCloseButton.click();
+                    await expect(yieldFlowSection.feedbackFormTextarea).toBeHidden();
+                } finally {
+                    feedbackFailure.resolve();
+                }
+                await expect(toastSection.feedbackError).toBeVisible();
+                expect(analytics.findAnalyticsEventsByType(feedbackSentEvent.name)).toHaveLength(0);
+                expect(
+                    analytics.findAnalyticsEventsByType(events.yieldInteractionEvent.name),
+                ).not.toContainEqual(expect.objectContaining({ element: 'feedback-submit' }));
+
+                await yieldFlowSection.feedbackRating(FEEDBACK_RATING).click();
+                await expect(yieldFlowSection.feedbackFormTextarea).toHaveValue(description);
+                const retry = page.waitForRequest(feedbackEndpoint);
                 await yieldFlowSection.feedbackFormSubmitButton.click();
+                const { searchParams } = new URL((await retry).url());
+                expect(Object.fromEntries(searchParams)).toMatchObject({
+                    category: 'feature',
+                    feature: 'yield',
+                    context: 'deposit',
+                    vaultId: usdcPrime.id,
+                    rating: FEEDBACK_RATING,
+                    description,
+                });
                 await expect(yieldFlowSection.feedbackSuccessHeading).toHaveTranslation(
                     'TR_FEEDBACK_CARD_SUCCESS_TITLE',
                 );
@@ -464,6 +496,9 @@ test.describe('stablecoin yield', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () =>
                     vaultId: usdcPrime.id,
                 });
                 await feedbackSentEvents.expectNext(FEEDBACK_CONTEXT);
+                expect(
+                    analytics.findAnalyticsEventsByType(feedbackRatingSelectedEvent.name),
+                ).toHaveLength(1);
             });
 
             await test.step('Returning to the dashboard shows the deposited position', async () => {

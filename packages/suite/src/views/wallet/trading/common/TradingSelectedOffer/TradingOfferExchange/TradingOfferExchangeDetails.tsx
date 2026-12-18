@@ -6,7 +6,6 @@ import {
     cryptoIdToNetwork,
     selectTradingDisplayComposedFee,
     selectTradingExchangeFormStep,
-    selectTradingExchangeInfo,
     selectTradingExchangeReceiveAccountKey,
 } from '@suite-common/trading';
 import { networksCollection } from '@suite-common/wallet-config';
@@ -23,6 +22,7 @@ import { formatCryptoAmountAsAmount } from '#src/views/wallet/trading/common/for
 
 import { TradingUtilsProviderKyc } from '../../TradingUtils/TradingUtilsProviderKyc';
 import { TradingComposedNetworkFeeInfoItem } from '../TradingInfo/TradingComposedNetworkFeeInfoItem';
+import { TradingExchangeBridgeSpeedInfoItem } from '../TradingInfo/TradingExchangeBridgeSpeedInfoItem';
 import { TradingExchangeMevProtectionInfoItem } from '../TradingInfo/TradingExchangeMevProtectionInfoItem';
 import { TradingExchangeMinimumReceivedInfoItem } from '../TradingInfo/TradingExchangeMinimumReceivedInfoItem';
 import { TradingExchangeRateInfoItem } from '../TradingInfo/TradingExchangeRateInfoItem';
@@ -31,6 +31,9 @@ import { type TradingNetworkFeeInfoItemProps } from '../TradingInfo/TradingNetwo
 import { TradingProviderInfoItem } from '../TradingInfo/TradingProviderInfoItem';
 
 type TradingOfferExchangeDetailsProps = {
+    isLoading?: boolean;
+    isNetworkFeeLoading?: boolean;
+    hasNetworkFeeFailed?: boolean;
     account: Account;
     exchangeQuote: ExchangeTrade;
     receiveAmount: string | undefined;
@@ -40,6 +43,9 @@ type TradingOfferExchangeDetailsProps = {
 };
 
 export const TradingOfferExchangeDetails = ({
+    isLoading = false,
+    isNetworkFeeLoading = false,
+    hasNetworkFeeFailed = false,
     account,
     exchangeQuote,
     receiveAmount,
@@ -48,7 +54,6 @@ export const TradingOfferExchangeDetails = ({
     networkFeeEdit,
 }: TradingOfferExchangeDetailsProps) => {
     const formStep = useSelector(selectTradingExchangeFormStep);
-    const exchangeInfo = useSelector(selectTradingExchangeInfo);
     const isMevProtectionEnabled = useSelector(selectIsMevProtectionEnabled);
     const isMevProtectionFeatureEnabled = useSelector(selectIsMevProtectionFeatureEnabled);
     const networkFee = useSelector(state => selectTradingDisplayComposedFee(state, exchangeQuote));
@@ -68,11 +73,10 @@ export const TradingOfferExchangeDetails = ({
 
     const provider =
         providers && exchangeQuote.exchange ? providers[exchangeQuote.exchange] : undefined;
-    const providerName = exchange
-        ? exchangeInfo?.providerInfos[exchange]?.companyName || exchangeQuote.exchange
-        : undefined;
+    const providerName = exchange ? provider?.companyName || exchangeQuote.exchange : undefined;
     const rateType = provider?.isFixedRate ? 'fixed' : 'floating';
     const dexSlippage = exchangeQuote.isDex ? exchangeQuote.swapSlippage : undefined;
+    const { bridgeSpeed } = exchangeQuote;
 
     const quoteReceiveAmount = new BigNumber(exchangeQuote.receiveStringAmount ?? '');
     const minimumYouGetAmount = formatCryptoAmountAsAmount(
@@ -103,11 +107,25 @@ export const TradingOfferExchangeDetails = ({
 
                 {!exchangeQuote.isDex && <TradingExchangeRateInfoItem rateType={rateType} />}
 
-                <TradingComposedNetworkFeeInfoItem
-                    account={account}
-                    fee={networkFee}
-                    edit={networkFeeEdit}
-                />
+                {bridgeSpeed !== undefined && (
+                    <TradingExchangeBridgeSpeedInfoItem
+                        isEditable
+                        isLoading={isLoading}
+                        bridgeSpeed={bridgeSpeed}
+                        bridgeSpeedOptions={exchangeQuote.bridgeSpeeds ?? []}
+                        sendCryptoId={exchangeQuote.send}
+                        receiveCryptoId={exchangeQuote.receive}
+                    />
+                )}
+
+                {!hasNetworkFeeFailed && (
+                    <TradingComposedNetworkFeeInfoItem
+                        isLoading={isLoading || isNetworkFeeLoading}
+                        account={account}
+                        fee={networkFee}
+                        edit={networkFeeEdit}
+                    />
+                )}
 
                 {isMevProtectionFeatureEnabled &&
                     exchangeQuote.isDex &&

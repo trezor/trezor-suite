@@ -1,7 +1,7 @@
 {
     "version": 1,
-    "timestamp": "2026-11-10T00:00:00Z",
-    "sequence": 6,
+    "timestamp": "2026-12-09T00:00:00Z",
+    "sequence": 7,
     "releases": {
         "T1B1": {
             "bitcoin-only": {
@@ -13,7 +13,7 @@
                     },
                     "rollout_probability": 100
                 },
-                "releasePath": "firmware/t1b1/bitcoinonly/t1b1-1.14.0-bitcoinonly.json"
+                "releasePath": "firmware/t1b1/bitcoinonly/t1b1-1.15.0-bitcoinonly.json"
             },
             "universal": {
                 "firmware_type": "universal",
@@ -24,7 +24,7 @@
                     },
                     "rollout_probability": 100
                 },
-                "releasePath": "firmware/t1b1/universal/t1b1-1.14.0-universal.json"
+                "releasePath": "firmware/t1b1/universal/t1b1-1.15.0-universal.json"
             }
         },
         "T2B1": {

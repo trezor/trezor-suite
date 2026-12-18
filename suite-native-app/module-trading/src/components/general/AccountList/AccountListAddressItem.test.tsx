@@ -1,10 +1,11 @@
 import { mockNetworksServices } from '@suite-common/networks/mocks';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
-import { type Account, asAccountDescriptor } from '@suite-common/wallet-types';
+import { type Account } from '@suite-common/wallet-types';
 import { mockAccountKey } from '@suite-common/wallet-types/mocks';
 import { getTranslation } from '@suite-native/intl';
 import { fireEvent } from '@suite-native/test-utils-store';
 import { type ReceiveAccount } from '@suite-native/trading-types';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { AccountListAddressItem } from './AccountListAddressItem';
 import { renderWithTradingProvider } from '../../../test-utils/tradingTestUtils';
@@ -14,7 +15,7 @@ jest.mock('@suite-common/wallet-core', () => {
 
     return {
         ...jest.requireActual('@suite-common/wallet-core'),
-        selectFiatRatesByFiatRateKey: () => fiatRate,
+        selectFiatRateByAsset: () => fiatRate,
     };
 });
 

@@ -1,8 +1,8 @@
 import { Page, TestInfo } from '@playwright/test';
 
 import { routes } from '@suite/router-config';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { TestCategory, TestPriority, TestStream } from '@trezor/e2e-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { typedObjectEntries } from '@trezor/utils';
 
 import { expect, test } from '../../support/fixtures';
@@ -154,7 +154,6 @@ const SECTIONS = {
         '/accounts',
         '/accounts/send',
         '/accounts/receive',
-        '/accounts/staking',
         '/accounts/sign-verify',
         '/accounts/details',
         '/accounts/coinjoin',
@@ -177,11 +176,14 @@ const SECTIONS = {
     ],
     earn: [
         '/earn',
+        '/earn/positions',
         '/earn/yield/deposit',
         '/earn/yield/withdraw',
         '/earn/yield/claim',
         '/earn/yield/wrap',
         '/earn/yield/unwrap',
+        '/earn/yield/vault',
+        '/earn/staking',
         '/earn/tron',
         '/earn/tron/stake',
         '/earn/tron/vote',

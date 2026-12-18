@@ -14,12 +14,12 @@ import {
     getWrappableNativeBalance,
     getYieldNativeFeeStatus,
     isYieldSessionResumable,
-    isYieldWithdrawFlow,
 } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { useCurrentRef, useFreshRef } from '@trezor/react-utils';
 
-import { type YieldAmountCardFiatToggleProps } from '../common/YieldAmountCard';
+import { type EarnAmountCardFiatToggleProps } from '#src/components/earn/common/EarnAmountCard';
+
 import {
     getYieldFiatRateToken,
     getYieldStepEntryAmount,
@@ -47,7 +47,7 @@ type UseYieldFormResult = {
     setAmountInput: (amount: string) => void;
     amountIssues: AmountIssue[];
     nativeFeeStatus: YieldNativeFeeStatus;
-    fiatToggle: YieldAmountCardFiatToggleProps | undefined;
+    fiatToggle: EarnAmountCardFiatToggleProps | undefined;
     setMaxAmount: (cryptoMax: string) => void;
     resetAmounts: (cryptoAmount: string) => void;
 };
@@ -77,7 +77,8 @@ export const useYieldForm = ({
 
     // Fresh rather than commit-lagging: entry reset must read the current resumable session amount.
     const sessionRef = useFreshRef(session);
-    const isSharesInput = flowType === 'redeem';
+    const { withdrawOperation } = session;
+    const isSharesInput = flowType === 'withdraw' && withdrawOperation === 'redeem';
 
     const rateToken = getYieldFiatRateToken({
         step: session.step,
@@ -115,7 +116,7 @@ export const useYieldForm = ({
     };
     const maxAmount = getMaxAmount();
 
-    // Changing `flowType` triggers the reset because withdraw↔redeem changes the input unit.
+    // Changing the withdrawal operation changes the input unit.
     useEffect(() => {
         if (!flowKey) {
             return;
@@ -132,7 +133,7 @@ export const useYieldForm = ({
                       '')
                 : '',
         );
-    }, [flowKey, flowType, resetAmountsRef, sessionRef]);
+    }, [flowKey, flowType, resetAmountsRef, sessionRef, withdrawOperation]);
 
     const prevStepRef = useRef<YieldFlowStepId | null>(null);
 
@@ -140,12 +141,12 @@ export const useYieldForm = ({
     // — that would sweep in unrelated WETH (trezor/trezor-suite#30559).
     const pricePerShareState = vault.state?.pricePerShareState;
     const unwrapDefaultAmount = useMemo(() => {
-        if (!token || !receiptToken || !isYieldWithdrawFlow(flowType)) {
+        if (!token || !receiptToken || flowType !== 'withdraw') {
             return '';
         }
 
         return getYieldUnwrapDefaultAmount({
-            flowType,
+            operation: withdrawOperation,
             withdrawnAmount: session.result.completedAmount,
             token,
             receiptToken,
@@ -159,6 +160,7 @@ export const useYieldForm = ({
         session.result.completedAmount,
         session.result.completedReceiptAmount,
         token,
+        withdrawOperation,
     ]);
 
     useEffect(() => {

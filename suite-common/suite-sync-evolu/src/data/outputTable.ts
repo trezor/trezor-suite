@@ -18,8 +18,9 @@ import {
     createSuiteSyncOutputId,
     createSuiteSyncUpdateError,
 } from '@suite-common/suite-sync-storage';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
-import { asAccountDescriptor, asTxTargetId } from '@suite-common/wallet-types';
+import { asTxTargetId } from '@suite-common/wallet-types';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { err, ok } from '@trezor/type-utils';
 
 import { normalizeLabel } from './normalizeLabel';

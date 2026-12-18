@@ -8,7 +8,9 @@ import { connectPopupActions, selectConnectPopupCall } from '@suite-common/conne
 // eslint-disable-next-line local-rules/no-package-deep-imports
 import { type ConnectPopupCall } from '@suite-common/connect-popup/src/connectPopupTypes';
 import {
-    selectDeviceButtonRequests,
+    type DeviceRootState,
+    selectDeviceButtonRequestsByPath,
+    selectDevicePath,
     selectIsDeviceConnectedAndAuthorized,
     selectIsPortfolioTrackerDevice,
 } from '@suite-common/device';
@@ -36,7 +38,9 @@ export const ConnectPopupScreen = () => {
     const validDevice = deviceConnectedAndAuthorized && !isPortfolioTrackerDevice;
     const discoveryActive = useSelector(selectHasRunningDiscovery);
     const popupCall = useSelector(selectConnectPopupCall);
-    const buttonRequests = useSelector(selectDeviceButtonRequests);
+    const buttonRequests = useSelector((state: DeviceRootState) =>
+        selectDeviceButtonRequestsByPath(state, selectDevicePath(state)),
+    );
     const [addressConfirmation, setAddressConfirmation] = useState<
         (ConnectPopupCall & { state: 'address-confirmation' }) | null
     >();

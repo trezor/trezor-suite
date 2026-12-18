@@ -1,10 +1,10 @@
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import {
     type AccountsImportStackParamList,
     AccountsImportStackRoutes,
     Screen,
     type StackProps,
 } from '@suite-native/navigation';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { AccountImportScreenHeader } from '../components/AccountImportScreenHeader';
 import { SelectableNetworkList } from '../components/SelectableNetworkList';

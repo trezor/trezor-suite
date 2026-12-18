@@ -1,7 +1,9 @@
 import { useEffect, useRef } from 'react';
 
+import { FormattedCryptoAmount } from '@suite/amount';
 import { injectDesktopAnalytics } from '@suite/analytics';
 import { AssetSymbol } from '@suite/assets';
+import { useIsFeeRefetchDisabled } from '@suite/fees';
 import { Translation } from '@suite/intl';
 import { events } from '@suite-common/analytics';
 import { getNetwork } from '@suite-common/wallet-config';
@@ -16,11 +18,10 @@ import { getApyBreakdown } from '@suite-common/wallet-utils';
 import { Banner, Column, Text } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 
-import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
-import { useIsFeeRefetchDisabled } from '#src/components/wallet/Fees/CollapsibleFees/hooks/useIsFeeRefetchDisabled';
 import { useEarnDeviceStatus } from '#src/hooks/earn/useEarnDeviceStatus';
 import { useMessageSystemWrappedNative } from '#src/hooks/suite/useMessageSystemWrappedNative';
 import { useMessageSystemYield } from '#src/hooks/suite/useMessageSystemYield';
+import { useIsAssetFirstHome } from '#src/views/home/useIsAssetFirstHome';
 
 import { useYieldWithdrawContext } from './useYieldWithdrawContext';
 import { YieldActionStep } from '../common/YieldActionStep';
@@ -33,6 +34,7 @@ import { YieldUnwrapStep } from '../common/YieldUnwrapStep';
 export const YieldWithdrawForm = () => {
     const deviceStatus = useEarnDeviceStatus();
     const { analytics } = useServices(injectDesktopAnalytics);
+    const isAssetFirstHome = useIsAssetFirstHome();
 
     const {
         account,
@@ -44,12 +46,12 @@ export const YieldWithdrawForm = () => {
         pendingTransaction,
         amountIssues,
         isSubmittingAction,
-        flowType,
+        operation,
         completedInput,
         completedOutput,
         selectMaxWithdraw,
         isMaxWithdrawInfoVisible,
-        toggleWithdrawFlowType,
+        toggleWithdrawOperation,
         submitAction,
         submitUnwrap,
         skipUnwrap,
@@ -78,22 +80,22 @@ export const YieldWithdrawForm = () => {
 
     const { actionPendingTransaction: withdrawPendingTransaction } = splitYieldPendingTransaction(
         pendingTransaction,
-        flowType,
+        'withdraw',
     );
     const unwrapPendingTransaction =
         pendingTransaction?.type === 'unwrap' ? pendingTransaction : undefined;
-    const isSharesInput = flowType === 'redeem';
+    const isSharesInput = operation === 'redeem';
     const withdrawInputUnit = isSharesInput ? 'shares' : 'asset';
     const inputTokenSymbol = getYieldWithdrawInputToken({
         flowData: { account, vault, token, receiptToken },
-        flowType,
+        operation,
     }).symbol;
     const otherUnitTokenSymbol = isSharesInput ? token.symbol : receiptToken.symbol;
     const isAmountTooHigh = amountIssues.includes('amount-too-high');
     const isAmountInvalidDecimals = amountIssues.includes('amount-invalid-decimals');
     const hasBlockingAmountIssue = amountIssues.length > 0;
 
-    const withdrawActionToken = flowType === 'redeem' ? receiptToken : token;
+    const withdrawActionToken = operation === 'redeem' ? receiptToken : token;
     // Approximate fiat value shown under the amount input, from the token's own rate.
     const actionApproxFiat = {
         symbol: withdrawActionToken.networkSymbol,
@@ -104,7 +106,7 @@ export const YieldWithdrawForm = () => {
         tokenContractAddress: token.contractAddress,
     };
     const sequence = getYieldFlowStepSequence({
-        flowType,
+        flowType: 'withdraw',
         isWrappedNativeVault: flow.isWrappedNativeVault,
     });
 
@@ -119,7 +121,7 @@ export const YieldWithdrawForm = () => {
             type: events.yieldWithdrawEvent.name,
             payload: {
                 type: 'withdraw',
-                operation: flowType,
+                operation,
                 action: 'continue',
                 deviceStatus,
                 networkSymbol: token.networkSymbol,
@@ -137,7 +139,7 @@ export const YieldWithdrawForm = () => {
             type: events.yieldWithdrawEvent.name,
             payload: {
                 type: 'unwrap',
-                operation: flowType,
+                operation,
                 action: 'continue',
                 deviceStatus,
                 networkSymbol: token.networkSymbol,
@@ -153,7 +155,7 @@ export const YieldWithdrawForm = () => {
             type: events.yieldWithdrawEvent.name,
             payload: {
                 type: 'unwrap',
-                operation: flowType,
+                operation,
                 action: 'cancel',
                 networkSymbol: token.networkSymbol,
                 vaultId: vault.id,
@@ -176,7 +178,7 @@ export const YieldWithdrawForm = () => {
             },
         });
 
-        toggleWithdrawFlowType();
+        toggleWithdrawOperation();
     };
 
     // Fire once per form mount when the user first hits the insufficient-funds banner
@@ -272,7 +274,7 @@ export const YieldWithdrawForm = () => {
                             title: <Translation id="TR_EARN_YIELD_WITHDRAW_ASSETS" />,
                             content: () => (
                                 <YieldActionStep
-                                    flowType={flowType}
+                                    flowType="withdraw"
                                     token={withdrawActionToken}
                                     approxFiat={actionApproxFiat}
                                     summaryValue={
@@ -291,8 +293,7 @@ export const YieldWithdrawForm = () => {
                                     isPending={isSubmittingAction}
                                     pendingTransaction={withdrawPendingTransaction}
                                     unitToggle={
-                                        // Switching flow mid-submit can dispose its session before
-                                        // the pending transaction is stored.
+                                        // The unit is part of the transaction being signed.
                                         !isDisabled && !isSubmittingAction
                                             ? {
                                                   otherTokenSymbol: otherUnitTokenSymbol,
@@ -318,7 +319,12 @@ export const YieldWithdrawForm = () => {
                                     }}
                                 />
                             ),
-                            description: (
+                            description: isAssetFirstHome ? (
+                                <Translation
+                                    id="TR_EARN_YIELD_UNWRAP_ASSET_DETAIL_DESCRIPTION"
+                                    values={{ tokenSymbol: token.symbol }}
+                                />
+                            ) : (
                                 <Translation
                                     id="TR_EARN_YIELD_UNWRAP_DESCRIPTION"
                                     values={{

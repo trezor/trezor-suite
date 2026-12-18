@@ -4,6 +4,7 @@ import { mockNetworkMetadata } from '@suite-common/networks/mocks';
 import { toNetworkSymbolNonTestnet } from '@suite-common/wallet-config';
 
 import { useTradingAssets } from './useTradingAssets';
+import { mockTradingInfoCatalog } from '../../mocks';
 import coins from '../__fixtures__/coins.json';
 import { createTradingTestState, renderHookWithTradingStore } from '../test-utils/testUtils';
 
@@ -13,13 +14,9 @@ const ethSymbol = toNetworkSymbolNonTestnet('eth');
 
 const renderHook = (preloadedCoins: Coins | null = coins as Coins) =>
     renderHookWithTradingStore(() => useTradingAssets(), {
+        infoCatalog: preloadedCoins ? mockTradingInfoCatalog({ coins: preloadedCoins }) : undefined,
         preloadedState: {
-            ...createTradingTestState({
-                info: {
-                    coins: preloadedCoins ?? undefined,
-                    platforms: undefined,
-                },
-            }),
+            ...createTradingTestState(),
             networks: {
                 [ethSymbol]: {
                     ...mockNetworkMetadata.eth,

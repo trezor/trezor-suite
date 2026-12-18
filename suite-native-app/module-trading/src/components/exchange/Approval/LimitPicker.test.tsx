@@ -12,7 +12,10 @@ import { mercuryoFixedWorstQuote } from '@suite-native/trading-fixtures';
 import { type TradingRootState } from '@suite-native/trading-state';
 
 import { LimitPicker } from './LimitPicker';
-import { createTradingTestStore } from '../../../test-utils/tradingTestUtils';
+import {
+    createTradingTestQueryClient,
+    createTradingTestStore,
+} from '../../../test-utils/tradingTestUtils';
 
 type State = TradingRootState;
 
@@ -38,6 +41,7 @@ describe('LimitPicker', () => {
                 services: {
                     store,
                     networks: mockNetworksServices(),
+                    queryClient: createTradingTestQueryClient(),
                 },
                 wrapper: TradingTokenMetadataProvider,
             },
@@ -69,11 +73,6 @@ describe('LimitPicker', () => {
         const picker = getByTestId('ExchangeApproval/LimitPicker');
 
         expect(within(picker).getByText('100 USDC')).toBeOnTheScreen();
-        expect(
-            within(picker).getByText(
-                getTranslation('moduleTrading.exchangeApprovalLimitSheet.limitedCard.info'),
-            ),
-        ).toBeOnTheScreen();
     });
 
     it('should render Unlimited when selected by user', async () => {
@@ -95,18 +94,6 @@ describe('LimitPicker', () => {
                 getTranslation('moduleTrading.tradingExchangeApprovalScreen.unlimitedLabel'),
             ),
         ).toBeOnTheScreen();
-        expect(
-            within(picker).getByText(
-                getTranslation('moduleTrading.exchangeApprovalLimitSheet.unlimitedCard.info'),
-            ),
-        ).toBeOnTheScreen();
-        expect(
-            within(picker).getByText(
-                getTranslation('moduleTrading.exchangeApprovalLimitSheet.unlimitedCard.alert', {
-                    coinSymbol: 'USDC',
-                }),
-            ),
-        ).toBeOnTheScreen();
         expect(selectTradingExchangeSelectedQuote(store.getState())).toEqual(
             expect.objectContaining({ approvalType: 'INFINITE' }),
         );
@@ -123,11 +110,6 @@ describe('LimitPicker', () => {
         expect(mockOnApprovalTypeChange).toHaveBeenCalledTimes(1);
         expect(mockOnApprovalTypeChange).toHaveBeenCalledWith('MINIMAL');
         expect(within(picker).getByText('100 USDC')).toBeOnTheScreen();
-        expect(
-            within(picker).getByText(
-                getTranslation('moduleTrading.exchangeApprovalLimitSheet.limitedCard.info'),
-            ),
-        ).toBeOnTheScreen();
         expect(selectTradingExchangeSelectedQuote(store.getState())).toEqual(
             expect.objectContaining({ approvalType: 'MINIMAL' }),
         );

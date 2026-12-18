@@ -9,12 +9,11 @@ import {
     type Route,
     type RouterRootState,
     getRoute,
-    gotoThunk,
+    goBackThunk,
     routerLocationChange,
     routerReducer,
 } from '@suite/router';
 import { createTestCompositionRoot, renderHookWithStoreProvider } from '@suite-common/test-utils';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     type YieldRootState,
     getYieldSessionKey,
@@ -25,6 +24,7 @@ import {
 } from '@suite-common/wallet-core';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { mock } from '@trezor/dependency-injection';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices } from '@trezor/redux-utils';
 
 import { useYieldBackNavigation } from './useYieldBackNavigation';
@@ -57,17 +57,25 @@ jest.mock('@trezor/components', () => {
 });
 
 const CompletionScreen = ({ children }: PropsWithChildren) => (
-    <YieldFlowComplete type="deposit" heading="Done" description="">
+    <YieldFlowComplete
+        type="deposit"
+        heading="Done"
+        description=""
+        feedbackContext={{ feature: 'yield' }}
+    >
         {children}
     </YieldFlowComplete>
 );
 
+const earnLocationChange = {
+    type: 'router/routerLocationChange',
+    payload: { app: 'earn', route: { name: 'suite-earn' }, params: undefined },
+};
+
 jest.mock('@suite/router', () => ({
     ...jest.requireActual('@suite/router'),
-    gotoThunk: jest.fn(() => ({
-        type: 'router/routerLocationChange',
-        payload: { app: 'earn', route: { name: 'suite-earn' }, params: undefined },
-    })),
+    gotoThunk: jest.fn(() => earnLocationChange),
+    goBackThunk: jest.fn(() => earnLocationChange),
 }));
 jest.mock('@suite-common/wallet-core', () => ({
     ...jest.requireActual('@suite-common/wallet-core'),
@@ -89,12 +97,18 @@ const earnLocation = {
     params: undefined,
 } as const;
 
+const vaultDetailLocation = {
+    pathname: '/earn/yield/vault',
+    app: 'earn-yield',
+    route: requireRoute('earn-yield-vault'),
+    params: undefined,
+} as const;
+
 const setup = (
-    sessionType: 'deposit' | 'withdraw' | 'redeem' | 'claim',
+    flowType: 'deposit' | 'withdraw' | 'claim',
     complete = false,
     wrapper?: typeof CompletionScreen,
 ) => {
-    const flowType = sessionType === 'redeem' ? 'withdraw' : sessionType;
     const flowKey = flowType === 'claim' ? account.key : 'test-yield-flow';
     const analytics = mockDesktopAnalytics(mock<DesktopAnalytics['report']>());
     const { services } = createTestCompositionRoot<
@@ -115,7 +129,7 @@ const setup = (
             wallet: {
                 stablecoinYield: {
                     ...initialStablecoinYieldState,
-                    [sessionType]: {
+                    [flowType]: {
                         [getYieldSessionKey(flowKey)]: {
                             ...initialStablecoinYieldSessionState,
                             step: complete ? 'complete' : 'action',
@@ -140,7 +154,7 @@ describe('useYieldBackNavigation', () => {
         mockResolvedFlowKey = 'test-yield-flow';
     });
 
-    it.each(['deposit', 'withdraw', 'redeem', 'claim'] as const)(
+    it.each(['deposit', 'withdraw', 'claim'] as const)(
         'reports an unfinished %s exit through the Earn sidebar or browser history',
         sessionType => {
             const { analytics, store, unmount, flowType } = setup(sessionType);
@@ -161,7 +175,7 @@ describe('useYieldBackNavigation', () => {
         },
     );
 
-    it.each(['deposit', 'withdraw', 'redeem', 'claim'] as const)(
+    it.each(['deposit', 'withdraw', 'claim'] as const)(
         'reports one unfinished %s exit through the page back button',
         sessionType => {
             const { analytics, result, unmount, flowType } = setup(sessionType);
@@ -174,11 +188,33 @@ describe('useYieldBackNavigation', () => {
                 type: 'yield/navigate',
                 payload: expect.objectContaining({ action: 'cancel', from: `${flowType}-form` }),
             });
-            expect(gotoThunk).toHaveBeenCalledWith({ routeName: 'suite-earn' });
+            expect(goBackThunk).toHaveBeenCalledTimes(1);
+            expect(goBackThunk).toHaveBeenCalledWith({ fallback: { routeName: 'suite-earn' } });
         },
     );
 
-    it.each(['deposit', 'withdraw', 'redeem', 'claim'] as const)(
+    it.each(['deposit', 'withdraw'] as const)(
+        'reports an unfinished %s exit back to the vault detail it was opened from',
+        sessionType => {
+            const { analytics, store, unmount, flowType } = setup(sessionType);
+
+            act(() => store.dispatch(routerLocationChange(vaultDetailLocation)));
+            unmount();
+
+            expect(analytics.report).toHaveBeenCalledTimes(1);
+            expect(analytics.report).toHaveBeenCalledWith({
+                type: 'yield/navigate',
+                payload: {
+                    action: 'cancel',
+                    from: `${flowType}-form`,
+                    to: 'vault-detail',
+                    networkSymbol: 'eth',
+                },
+            });
+        },
+    );
+
+    it.each(['deposit', 'withdraw', 'claim'] as const)(
         'reports continue when leaving a completed %s through the sidebar',
         sessionType => {
             const { analytics, store, unmount } = setup(sessionType, true);

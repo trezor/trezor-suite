@@ -8,6 +8,11 @@ jest.mock('@suite-native/trading-shared', () => ({
     selectIsTradingResidenceSelectionAvailable: () => true,
 }));
 
+jest.mock('@suite-common/trading', () => ({
+    ...jest.requireActual('@suite-common/trading'),
+    selectDeviceHasTradingTrades: () => false,
+}));
+
 describe('GeneralSettings', () => {
     const renderGeneralSettings = () => renderWithStoreProvider(<GeneralSettings />);
 

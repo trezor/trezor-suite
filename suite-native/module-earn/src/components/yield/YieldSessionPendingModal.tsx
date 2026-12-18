@@ -1,8 +1,8 @@
 import { type ReactNode } from 'react';
 
 import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { type BottomSheetModalRef } from '@suite-native/atoms';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { YieldPendingTransactionModal } from './YieldPendingTransactionModal';
 

@@ -1,7 +1,7 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type EvmSelectedFee } from '@suite-common/wallet-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
-import { buildStablecoinYieldTransactionReview } from './stablecoinYieldSigningUtils';
+import { buildEarnTransactionReview } from './stablecoinYieldSigningUtils';
 
 const SENDER = '0x9eA3721B5Bf3b64b4418c38B603154d2D597FAE3';
 const VAULT = '0xd63070114470f685b75B74D60EEc7c1113d33a3D';
@@ -64,13 +64,18 @@ const expectedSignedFields = {
     chainId: 1,
 };
 
-describe('buildStablecoinYieldTransactionReview', () => {
+describe('buildEarnTransactionReview', () => {
     it('keeps the composed fee when no fee was selected', () => {
-        const { transactionForSigning } = buildStablecoinYieldTransactionReview({
+        const { transactionForSigning, precomposedTransaction } = buildEarnTransactionReview({
             ...reviewParams,
             unsignedTransaction: eip1559UnsignedTransaction,
         });
 
+        expect(precomposedTransaction.outputs[0]).toMatchObject({
+            address: VAULT,
+            amount: '100000000',
+        });
+        expect(precomposedTransaction.totalSpent).toBe('100000000');
         expect(transactionForSigning).toEqual({
             ...expectedSignedFields,
             gasLimit: COMPOSED_GAS_LIMIT,
@@ -81,7 +86,7 @@ describe('buildStablecoinYieldTransactionReview', () => {
 
     it('signs with the selected legacy fee instead of the composed EIP-1559 fee', () => {
         const { transactionForSigning, precomposedTransaction, formState } =
-            buildStablecoinYieldTransactionReview({
+            buildEarnTransactionReview({
                 ...reviewParams,
                 unsignedTransaction: eip1559UnsignedTransaction,
                 selectedFee: legacySelectedFee,
@@ -99,12 +104,11 @@ describe('buildStablecoinYieldTransactionReview', () => {
     });
 
     it('signs with the selected EIP-1559 fee instead of the composed legacy fee', () => {
-        const { transactionForSigning, precomposedTransaction } =
-            buildStablecoinYieldTransactionReview({
-                ...reviewParams,
-                unsignedTransaction: legacyUnsignedTransaction,
-                selectedFee: eip1559SelectedFee,
-            });
+        const { transactionForSigning, precomposedTransaction } = buildEarnTransactionReview({
+            ...reviewParams,
+            unsignedTransaction: legacyUnsignedTransaction,
+            selectedFee: eip1559SelectedFee,
+        });
 
         expect(transactionForSigning).toEqual({
             ...expectedSignedFields,
@@ -133,12 +137,12 @@ const feeLevelReviewParams = {
     }),
 };
 
-describe('buildStablecoinYieldTransactionReview fee selection', () => {
+describe('buildEarnTransactionReview fee selection', () => {
     it.each(['low', 'normal', 'high', 'custom'] as const)(
         'preserves the selected %s fee level in the review form',
         selectedFeeLevel => {
             const params = { ...feeLevelReviewParams, selectedFeeLevel };
-            const result = buildStablecoinYieldTransactionReview(params);
+            const result = buildEarnTransactionReview(params);
 
             expect(result.formState.selectedFee).toBe(selectedFeeLevel);
             expect(result.transactionForSigning.gasLimit).toBe('0x5208');
@@ -147,12 +151,12 @@ describe('buildStablecoinYieldTransactionReview fee selection', () => {
     );
 
     it('keeps custom when no fee level is provided', () => {
-        expect(
-            buildStablecoinYieldTransactionReview(feeLevelReviewParams).formState.selectedFee,
-        ).toBe('custom');
+        expect(buildEarnTransactionReview(feeLevelReviewParams).formState.selectedFee).toBe(
+            'custom',
+        );
     });
     it('replaces EIP-1559 fields when a legacy fee is selected', () => {
-        const result = buildStablecoinYieldTransactionReview({
+        const result = buildEarnTransactionReview({
             ...feeLevelReviewParams,
             unsignedTransaction: JSON.stringify({
                 ...JSON.parse(feeLevelReviewParams.unsignedTransaction),

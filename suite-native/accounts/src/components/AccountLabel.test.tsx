@@ -3,9 +3,7 @@ import { type StateFromReducersMapObject, combineReducers } from '@reduxjs/toolk
 import { deviceInitialState } from '@suite-common/device';
 import { messageSystemInitialState } from '@suite-common/message-system';
 import { initialSuiteSyncDataState, initialSuiteSyncState } from '@suite-common/suite-sync';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { initialWalletSettingsState } from '@suite-common/wallet-core';
-import { asAccountDescriptor } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { localeReducer } from '@suite-native/intl';
 import {
@@ -15,6 +13,8 @@ import {
     renderWithStoreProvider,
 } from '@suite-native/test-utils-store';
 import type { StaticSessionId } from '@trezor/connect';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { AccountLabel, type AccountLabelPropsWithAccount } from './AccountLabel';
 

@@ -5,10 +5,9 @@ import type { BuyTrade } from 'invity-api';
 
 import { invariant } from '@suite-common/suite-utils';
 import {
-    type TradingRootState as TradingRootStateCommon,
     selectTradingBuyIsLoading,
-    selectTradingBuyProviders,
-    selectTradingProviderByNameAndTradeType,
+    useTradingProviderByNameAndTradeType,
+    useTradingProvidersByTradeType,
 } from '@suite-common/trading';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
 import { AnimatedBox } from '@suite-native/atoms';
@@ -35,9 +34,7 @@ const BuyProviderPickerRight = ({ isLoading, selectedValue }: BuyProviderPickerR
     const { translate } = useTranslate();
     const { exchange } = selectedValue ?? {};
 
-    const provider = useSelector((state: TradingRootStateCommon) =>
-        selectTradingProviderByNameAndTradeType(state, exchange, 'buy'),
-    );
+    const provider = useTradingProviderByNameAndTradeType(exchange, 'buy');
 
     if (isLoading) {
         return <OverviewValueSkeleton />;
@@ -59,7 +56,7 @@ const BuyProviderPickerRight = ({ isLoading, selectedValue }: BuyProviderPickerR
 export const BuyProviderPicker = () => {
     const { translate } = useTranslate();
     const form = useBuyFormContext();
-    const providers = useSelector(selectTradingBuyProviders);
+    const providers = useTradingProvidersByTradeType('buy');
     const isLoading = useSelector(selectTradingBuyIsLoading);
     const { analytics } = useServices(injectNativeAnalytics);
     const { isSheetVisible, hideSheet, showSheet, setSelectedValue, selectedValue } =

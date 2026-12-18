@@ -12,7 +12,7 @@ import {
     type SendFormError,
     type WalletSettingsRootState,
 } from '@suite-common/wallet-core';
-import { type FormState, asAccountDescriptor } from '@suite-common/wallet-types';
+import { type FormState } from '@suite-common/wallet-types';
 import { type SettingsSliceRootState } from '@suite-native/settings';
 import { act } from '@suite-native/test-utils-store';
 import { type TokensRootState } from '@suite-native/tokens';
@@ -23,6 +23,7 @@ import {
 } from '@suite-native/trading-fixtures';
 import { type TradingRootState } from '@suite-native/trading-state';
 import { type NativeSendRootState } from '@suite-native/transaction-management';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 
 import { useTradingTransaction } from './useTradingTransaction';
 import {

@@ -12,7 +12,10 @@ import {
 import { type TradingRootState } from '@suite-native/trading-state';
 
 import { useBuyPreviewFlow } from './useBuyPreviewFlow';
-import { createTradingTestStore } from '../../test-utils/tradingTestUtils';
+import {
+    createTradingTestQueryClient,
+    createTradingTestStore,
+} from '../../test-utils/tradingTestUtils';
 
 type State = TradingRootState & AccountsRootState;
 
@@ -89,7 +92,7 @@ describe('useBuyPreviewFlow', () => {
 
     const renderHook = (store: Store<State>) =>
         renderHookWithStoreProvider(() => useBuyPreviewFlow(), {
-            services: { ...services, store },
+            services: { ...services, store, queryClient: createTradingTestQueryClient() },
         });
 
     const getProcessResponseData = () => {

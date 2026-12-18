@@ -1,7 +1,7 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type DiscoveryStatus } from '@suite-common/wallet-types';
 import { type AccountInfo, type StaticSessionId } from '@trezor/connect';
 import type { Bip43Path } from '@trezor/crypto-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {
     getDiscoveryOutcome,

@@ -6,7 +6,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { type AssetDetailState, selectWalletAssetAccountKeys } from '@suite-common/assets';
 import { getTxsPerPage } from '@suite-common/suite-utils';
 import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol, getNetworkType } from '@suite-common/wallet-config';
+import { getNetworkType } from '@suite-common/wallet-config';
 import { type TokensRootState } from '@suite-native/tokens';
 import {
     getNextRequestedTransactionCount,
@@ -14,6 +14,7 @@ import {
     useFetchMissingTransactionFiatRates,
     useRefreshAccounts,
 } from '@suite-native/transactions';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { selectWalletAssetAccountHistories } from '../assetTransactionsSelectors';
 import { useAccountPageFetching } from './useAccountPageFetching';

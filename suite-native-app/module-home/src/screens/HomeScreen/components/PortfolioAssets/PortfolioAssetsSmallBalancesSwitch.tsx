@@ -29,7 +29,11 @@ export const PortfolioAssetsSmallBalancesSwitch = ({
     const toggle = () => {
         analytics.report({
             type: events.dashboardAssetListMenuEvent.name,
-            payload: { type: 'show-small-balances', value: !areSmallBalancesShown },
+            payload: {
+                type: 'show-small-balances',
+                value: !areSmallBalancesShown,
+                from: 'dashboard',
+            },
         });
         onChange(!areSmallBalancesShown);
     };

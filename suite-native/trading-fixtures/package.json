@@ -14,18 +14,19 @@
     "dependencies": {
         "@suite-common/tokens": "workspace:*",
         "@suite-common/trading": "workspace:*",
-        "@suite-common/wallet-config": "workspace:*",
         "@suite-common/wallet-core": "workspace:*",
         "@suite-common/wallet-types": "workspace:*",
         "@suite-common/wallet-utils": "workspace:*",
         "@suite-native/trading-consts": "workspace:*",
         "@trezor/connect": "workspace:*",
         "@trezor/device-utils": "workspace:*",
+        "@trezor/network-module-suite-common-types": "workspace:*",
+        "@trezor/network-module-types": "workspace:*",
         "@trezor/utils": "workspace:*"
     },
     "devDependencies": {
         "@suite-native/trading-types": "workspace:*",
         "@trezor/requirements": "workspace:*",
-        "@types/invity-api": "^1.1.24"
+        "@types/invity-api": "^1.1.25"
     }
 }

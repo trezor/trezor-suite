@@ -1,14 +1,8 @@
 import { parseUnsignedEvmTransactionForSigning } from '@suite-common/earn-stablecoin-api';
 import { flattenEvmFees, parseEvmFeeHex } from '@suite-common/schemas/src/evm';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
-import {
-    type EvmSelectedFee,
-    type FormState,
-    type PrecomposedTransactionFinal,
-} from '@suite-common/wallet-types';
+import { type EvmSelectedFee, type FormState } from '@suite-common/wallet-types';
 import {
     asAmountUnit,
-    fromHex,
     getContractAddressForNetworkSymbol,
     unitsToSubunits,
 } from '@suite-common/wallet-utils';
@@ -17,6 +11,9 @@ import {
     type FeeLevel,
     type TokenInfo,
 } from '@trezor/connect-common';
+import { fromHex } from '@trezor/network-ethereum-suite-common';
+import { type PrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
 // Codes TrezorConnect returns when the user backs out of signing on purpose (device button, PIN
@@ -56,15 +53,12 @@ type BuildStablecoinYieldReviewStateResult = {
     precomposedTransaction: PrecomposedTransactionFinal;
 };
 
-type BuildStablecoinYieldTransactionReviewParams = Omit<
-    BuildStablecoinYieldReviewStateParams,
-    'tx'
-> & {
+export type BuildEarnTransactionReviewParams = Omit<BuildStablecoinYieldReviewStateParams, 'tx'> & {
     selectedFee?: EvmSelectedFee | null;
     unsignedTransaction: string;
 };
 
-type BuildStablecoinYieldTransactionReviewResult = BuildStablecoinYieldReviewStateResult & {
+type BuildEarnTransactionReviewResult = BuildStablecoinYieldReviewStateResult & {
     transactionForSigning: EthereumSignTransaction['transaction'];
 };
 
@@ -218,11 +212,11 @@ export const buildStablecoinYieldReviewState = ({
     return { formState, precomposedTransaction };
 };
 
-export const buildStablecoinYieldTransactionReview = ({
+export const buildEarnTransactionReview = ({
     unsignedTransaction,
     selectedFee,
     ...reviewStateParams
-}: BuildStablecoinYieldTransactionReviewParams): BuildStablecoinYieldTransactionReviewResult => {
+}: BuildEarnTransactionReviewParams): BuildEarnTransactionReviewResult => {
     const parsedTransaction = parseUnsignedEvmTransactionForSigning(unsignedTransaction);
 
     if (!parsedTransaction) {
@@ -239,3 +233,5 @@ export const buildStablecoinYieldTransactionReview = ({
         transactionForSigning: getStablecoinYieldTransactionForSigning(tx),
     };
 };
+
+export { buildEarnTransactionReview as buildStablecoinYieldTransactionReview };

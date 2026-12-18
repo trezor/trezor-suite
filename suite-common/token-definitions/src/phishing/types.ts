@@ -1,5 +1,5 @@
-import type { WalletAccountTransaction } from '@suite-common/wallet-types';
 import { type InternalTransfer, type TokenTransfer } from '@trezor/blockchain-link-types';
+import type { WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 
 import type { TokenDefinitions } from '../tokenDefinitionsTypes';
 

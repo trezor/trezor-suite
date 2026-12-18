@@ -1,4 +1,4 @@
-import { app } from 'electron';
+import { app, session } from 'electron';
 
 import type { HandshakeClient } from '@suite/desktop-app-api';
 import { isMacOs } from '@trezor/env-utils';
@@ -17,8 +17,10 @@ import { isMainWindowUsable } from './libs/isMainWindowUsable';
 import { loadIndex } from './libs/loadIndex';
 import type { ILogger } from './libs/logger';
 import { type MainWindowProxy } from './libs/main-window-proxy';
+import { installNavigationLock } from './libs/navigationLock';
 import { hasSwitch } from './libs/process-switches';
 import { isValidProtocol } from './libs/protocol';
+import { restrictDefaultSessionPermissions } from './libs/restrictDefaultSessionPermissions';
 import { MIN_HEIGHT, MIN_WIDTH } from './libs/screen';
 import { initSentry } from './libs/sentry';
 import { Store } from './libs/store';
@@ -77,20 +79,9 @@ export const createDesktopMainApp =
         });
 
         app.on('web-contents-created', (_, contents) => {
-            contents.on('will-navigate', (event, navigationUrl) => {
-                /**
-                 * The apps-embedding module installs its own origin-scoped guard on its view,
-                 * and that guard is what reports a block back to the renderer.
-                 * Deferring keeps the decision in one place.
-                 */
-                if (isWebContentsOfInAppBrowser(contents.id)) {
-                    return;
-                }
-
-                // See: https://www.electronjs.org/docs/latest/tutorial/security#13-disable-or-limit-navigation
-
-                deps.logger.error('electron', `Prevented unexpected redirect to: ${navigationUrl}`);
-                event.preventDefault();
+            installNavigationLock(contents, {
+                isInAppBrowser: isWebContentsOfInAppBrowser,
+                logger: deps.logger,
             });
         });
 
@@ -105,6 +96,12 @@ export const createDesktopMainApp =
         app.commandLine.appendSwitch('gtk-version', '3');
 
         await app.whenReady();
+
+        restrictDefaultSessionPermissions({
+            defaultSession: session.defaultSession,
+            mainWindowProxy: deps.mainWindowProxy,
+            logger: deps.logger,
+        });
 
         // Load bridge module first, it is required in both UI and daemon mode
         const interceptor = createElectronSessionInterceptor();

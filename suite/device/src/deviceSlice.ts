@@ -9,17 +9,20 @@ import {
 } from '@suite-common/device';
 import { createSliceWithExtraDeps } from '@trezor/redux-utils';
 
-type ConnectionMode = 'cable' | 'bluetooth';
+export type ConnectionMode = 'cable' | 'bluetooth';
 
 export type DesktopDeviceState = DeviceReducerState & {
     isConnectionModalOpen: boolean;
     defaultConnectionMode: ConnectionMode;
+    // Connect calls in progress on any device; device-related UI waits until there are none.
+    lockCount: number;
 };
 
 export const initialState: DesktopDeviceState = {
     ...commonInitialState,
     isConnectionModalOpen: false,
     defaultConnectionMode: 'cable',
+    lockCount: 0,
 };
 
 export type DesktopDeviceRootState = {
@@ -61,6 +64,14 @@ const deviceSlice = createSliceWithExtraDeps({
         const commonReducer = prepareCommonDeviceReducer(extra);
 
         builder
+            .addCase(deviceActions.deviceCallStart, (state, action) => {
+                state.lockCount += 1;
+                commonReducer(state, action);
+            })
+            .addCase(deviceActions.deviceCallEnd, (state, action) => {
+                state.lockCount = Math.max(state.lockCount - 1, 0);
+                commonReducer(state, action);
+            })
             .addMatcher(
                 isAnyOf(deviceActions.connectDevice, deviceActions.connectUnacquiredDevice),
                 (state, action) => {

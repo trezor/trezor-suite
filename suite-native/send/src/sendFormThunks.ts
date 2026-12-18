@@ -1,7 +1,7 @@
 import { isRejected } from '@reduxjs/toolkit';
 
 import { getTransactionCreatedEventPayload, events as sharedEvents } from '@suite-common/analytics';
-import { type DeviceRootState, deviceActions, selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, deviceActions, selectDevicePath } from '@suite-common/device';
 import {
     type MevProtectionRootState,
     selectIsMevProtectionFeatureEnabled,
@@ -9,12 +9,13 @@ import {
 import { type TokenAddress } from '@suite-common/tokens';
 import {
     type AccountsRootState,
+    type EnhancePrecomposedTransactionThunkDeps,
     type EnhancePrecomposedTransactionThunkState,
     type PushSendFormTransactionThunkDeps,
     type PushSendFormTransactionThunkState,
     type PushTransactionError,
     type SendRootState,
-    type SignTransactionError,
+    type SignTransactionThunkDeps,
     type SignTransactionThunkState,
     type SignTransactionTimeoutError,
     enhancePrecomposedTransactionThunk,
@@ -24,14 +25,10 @@ import {
     selectSendFormDraftByKey,
     selectSendFormDrafts,
     sendFormActions,
+    setBitcoinAmountUnits,
     signTransactionThunk,
 } from '@suite-common/wallet-core';
-import {
-    type Account,
-    type AccountKey,
-    type FormState,
-    type GeneralPrecomposedTransactionFinal,
-} from '@suite-common/wallet-types';
+import { type Account, type AccountKey, type FormState } from '@suite-common/wallet-types';
 import { hasNetworkFeatures } from '@suite-common/wallet-utils';
 import { type NativeAnalyticsDep, events } from '@suite-native/analytics';
 import { requestPrioritizedDeviceAccess } from '@suite-native/device-mutex';
@@ -43,15 +40,23 @@ import {
     addTransactionLabelingThunk,
 } from '@suite-native/transaction-management';
 import { type BlockbookTransaction } from '@trezor/blockchain-link-types';
+import {
+    type GeneralPrecomposedTransactionFinal,
+    type SignTransactionError,
+} from '@trezor/network-module-suite-common-types';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
 import { type Ok } from '@trezor/type-utils';
 import { isNotNull, isNotNullOrUndefined, typedObjectKeys } from '@trezor/utils';
 
 import { SEND_MODULE_PREFIX } from './constants';
 
-export type SignTransactionNativeThunkState = SendRootState &
+export type SignTransactionNativeThunkState = AccountsRootState &
+    SendRootState &
     EnhancePrecomposedTransactionThunkState &
     SignTransactionThunkState;
+
+export type SignTransactionNativeThunkDeps = EnhancePrecomposedTransactionThunkDeps &
+    SignTransactionThunkDeps;
 
 export const signTransactionNativeThunk = createThunk<
     BlockbookTransaction | undefined,
@@ -66,6 +71,7 @@ export const signTransactionNativeThunk = createThunk<
     {
         rejectValue: SignTransactionError | SignTransactionTimeoutError | undefined;
         state: SignTransactionNativeThunkState;
+        extra: SignTransactionNativeThunkDeps;
     }
 >(
     `${SEND_MODULE_PREFIX}/signTransactionNativeThunk`,
@@ -139,20 +145,20 @@ export const cleanupSendFormThunk = createThunk<
 >(
     `${SEND_MODULE_PREFIX}/cleanupSendFormThunk`,
     ({ accountKey, tokenContract, shouldDeleteDraft = true }, { dispatch, getState }) => {
-        const device = selectSelectedDevice(getState());
+        const devicePath = selectDevicePath(getState());
 
         dispatch(sendFormActions.dispose());
 
         if (shouldDeleteDraft) dispatch(sendFormActions.removeDraft({ accountKey, tokenContract }));
 
         // todo: maybe not needed anymore
-        dispatch(deviceActions.removeButtonRequests({ path: device?.path }));
+        dispatch(deviceActions.removeButtonRequests({ path: devicePath }));
     },
 );
 
-export type RemoveSendFormDraftsSupportingAmountUnitThunkState = AccountsRootState & SendRootState;
+type RemoveSendFormDraftsSupportingAmountUnitThunkState = AccountsRootState & SendRootState;
 
-export const removeSendFormDraftsSupportingAmountUnitThunk = createThunk<
+const removeSendFormDraftsSupportingAmountUnitThunk = createThunk<
     void,
     void,
     { state: RemoveSendFormDraftsSupportingAmountUnitThunkState }
@@ -171,6 +177,18 @@ export const removeSendFormDraftsSupportingAmountUnitThunk = createThunk<
         });
     },
 );
+
+export type SetBitcoinAmountUnitsNativeThunkState = AccountsRootState & SendRootState;
+
+export const setBitcoinAmountUnitsNativeThunk = createThunk<
+    void,
+    Parameters<typeof setBitcoinAmountUnits>[0],
+    { state: SetBitcoinAmountUnitsNativeThunkState }
+>(`${SEND_MODULE_PREFIX}/setBitcoinAmountUnitsNativeThunk`, (amountUnit, { dispatch }) => {
+    dispatch(setBitcoinAmountUnits(amountUnit));
+    // A draft holds its amounts in the unit they were typed in.
+    dispatch(removeSendFormDraftsSupportingAmountUnitThunk());
+});
 
 export type UpdateSelectedFeeLevelThunkState = SendRootState;
 

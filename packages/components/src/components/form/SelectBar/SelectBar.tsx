@@ -140,6 +140,8 @@ export const SelectBar = <V extends ValueTypes>({
     );
 
     const handleKeyboardNav = (e: KeyboardEvent) => {
+        if (isDisabled) return;
+
         const selectedOptionIndex = options.findIndex(option => option.value === selectedOptionIn);
 
         let option;
@@ -197,7 +199,7 @@ export const SelectBar = <V extends ValueTypes>({
                         $optionsCount={options.length}
                         $selectedIndex={selectedIndex}
                         $orientation={isVertical ? 'vertical' : orientation}
-                        tabIndex={0}
+                        tabIndex={isDisabled ? -1 : 0}
                         onKeyDown={handleKeyboardNav}
                     />
                     <Grid columns={isVertical ? 1 : options.length} gap={GAP} forceEqualColumns>
@@ -225,6 +227,7 @@ export const SelectBar = <V extends ValueTypes>({
                                         onClick={handleOptionClick(option)}
                                         $isDisabled={!!isDisabled}
                                         $isSelected={isSelected}
+                                        aria-disabled={isDisabled}
                                         data-isdisabled={!!isDisabled}
                                         data-testid={`${dataTest ?? 'select-bar'}/${String(option.value)}`}
                                     >

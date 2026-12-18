@@ -1,6 +1,7 @@
 import { mockNetworksServices } from '@suite-common/networks/mocks';
-import { type Network, asNetworkSymbol } from '@suite-common/wallet-config';
+import { type Network } from '@suite-common/wallet-config';
 import { fireEvent, screen } from '@suite-native/test-utils-store';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { NetworkPicker } from './NetworkPicker';
 import { renderWithTradingProvider } from '../../../test-utils/tradingTestUtils';

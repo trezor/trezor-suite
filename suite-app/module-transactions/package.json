@@ -16,9 +16,9 @@
     },
     "dependencies": {
         "@suite-common/wallet-core": "workspace:*",
-        "@suite-common/wallet-utils": "workspace:*",
         "@suite/account": "workspace:*",
         "@trezor/components": "workspace:*",
+        "@trezor/network-solana-suite-common": "workspace:*",
         "@trezor/suite": "workspace:*",
         "react": "19.3.0"
     },

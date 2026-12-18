@@ -11,12 +11,9 @@ import {
     createAssetNativeTokenOption,
     createAssetTokenOption,
 } from '@suite-common/trading';
-import {
-    type Network,
-    type NetworkSymbol,
-    toNetworkSymbolNonTestnet,
-} from '@suite-common/wallet-config';
+import { type Network, toNetworkSymbolNonTestnet } from '@suite-common/wallet-config';
 import { asBaseCurrencyAmount } from '@suite-common/wallet-types';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
 type BuildGlobalReceiveAssetOptionsParams = {

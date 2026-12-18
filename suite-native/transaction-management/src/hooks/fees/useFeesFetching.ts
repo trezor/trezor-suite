@@ -1,12 +1,12 @@
 import { useSelector } from 'react-redux';
 
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import {
     type FeesRootState,
     selectAreFeesLoading,
     useFetchFeesOnce,
     useRefetchFees,
 } from '@suite-common/wallet-core';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 export type UseFeesFetchingProps = {
     networkSymbol: NetworkSymbol | undefined;

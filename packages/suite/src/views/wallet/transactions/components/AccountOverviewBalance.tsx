@@ -1,18 +1,22 @@
 import { type SelectedAccountState } from '@suite/account';
 import { AssetSymbol } from '@suite/assets';
 import { Translation } from '@suite/intl';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
-import { selectAccountIsStakingActive, selectBaseCurrency } from '@suite-common/wallet-core';
+import {
+    selectIsStakingAccountActive,
+    selectStakingAccountLockup,
+} from '@suite-common/earn-staking';
+import { selectBaseCurrency } from '@suite-common/wallet-core';
 import { isTestnet } from '@suite-common/wallet-utils';
-import { Column, Icon, Paragraph, Row, Skeleton, Text } from '@trezor/components';
+import { Column, Icon, Paragraph, Row, Skeleton } from '@trezor/components';
 import { InfoIcon } from '@trezor/icons';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { TokenIcon } from '@trezor/product-components';
 
-import { AmountUnitSwitchWrapper } from '#src/components/suite/AmountUnitSwitchWrapper';
-import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 import { FiatHeader } from '#src/components/wallet/FiatHeader';
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { useAccountHeaderContext } from '#src/support/suite/AccountHeaderProvider';
+
+import { SecondaryCryptoAmount } from './SecondaryCryptoAmount';
 
 type AccountOverviewBalanceSkeletonProps = {
     animate?: boolean;
@@ -50,11 +54,17 @@ type AccountOverviewBalanceProps = {
 
 export const AccountOverviewBalance = ({ selectedAccount }: AccountOverviewBalanceProps) => {
     const baseCurrency = useSelector(selectBaseCurrency);
-    const hasStaking = useSelector(state =>
-        selectedAccount.account
-            ? selectAccountIsStakingActive(state, selectedAccount.account.key)
-            : false,
-    );
+
+    // A liquid delegation, as on Cardano, is the balance itself, so only a locked stake is excluded.
+    const hasStakingExcludedFromBalance = useSelector(state => {
+        if (!selectedAccount.account) return false;
+
+        return (
+            selectStakingAccountLockup(state, selectedAccount.account.key) === 'locked' &&
+            selectIsStakingAccountActive(state, selectedAccount.account.key)
+        );
+    });
+
     const { balanceSectionRef } = useAccountHeaderContext();
 
     const { account, loader, status } = selectedAccount;
@@ -73,10 +83,8 @@ export const AccountOverviewBalance = ({ selectedAccount }: AccountOverviewBalan
     }
 
     const { symbol, formattedBalance } = account;
-    const shouldDisplayBaseCurrency = baseCurrency !== symbol;
     const isMainnet = !isTestnet(symbol);
     const hasTokens = !!account.tokens?.length;
-    const hasStakingExcludedFromBalance = hasStaking && account.networkType !== 'cardano';
     const balanceExcludesTranslationId = getBalanceExcludesTranslationId(
         hasTokens,
         hasStakingExcludedFromBalance,
@@ -94,22 +102,11 @@ export const AccountOverviewBalance = ({ selectedAccount }: AccountOverviewBalan
                         data-testid="@wallet/account/fiat-amount"
                     />
                 )}
-                <AmountUnitSwitchWrapper symbol={symbol}>
-                    {shouldDisplayBaseCurrency && (
-                        <Text
-                            intent="neutral"
-                            typographyStyle="body-md"
-                            priority="secondary"
-                            as="div"
-                        >
-                            <FormattedCryptoAmount
-                                data-testid="@wallet/account/crypto-balance"
-                                value={formattedBalance}
-                                networkSymbol={symbol}
-                            />
-                        </Text>
-                    )}
-                </AmountUnitSwitchWrapper>
+                <SecondaryCryptoAmount
+                    symbol={symbol}
+                    value={formattedBalance}
+                    data-testid="@wallet/account/crypto-balance"
+                />
             </Column>
             {balanceExcludesTranslationId && (
                 <Row gap={4}>

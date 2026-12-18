@@ -1,4 +1,4 @@
-import { type AnalyticsDep, events } from '@suite-common/analytics';
+import { type AnalyticsDep } from '@suite-common/analytics';
 import { type DeviceRootState, selectDevices } from '@suite-common/device';
 import { getTxsPerPage } from '@suite-common/suite-utils';
 import {
@@ -6,11 +6,7 @@ import {
     notificationsActions,
     selectIsEarnTransactionConfirmationNotified,
 } from '@suite-common/toast-notifications';
-import {
-    type TokenDefinitionsRootState,
-    selectCoinDefinitions,
-} from '@suite-common/token-definitions';
-import { getNetworkFeatures } from '@suite-common/wallet-config';
+import { type TokenDefinitionsRootState } from '@suite-common/token-definitions';
 import {
     type Account,
     type AccountKey,
@@ -29,9 +25,11 @@ import {
     subunitsToUnits,
     tryGetAccountIdentity,
 } from '@suite-common/wallet-utils';
-import TrezorConnect, {
+import { TrezorBlockchain } from '@trezor/blockchain-core';
+import {
     type AccountInfo,
     type GetAccountInfo as GetAccountInfoParams,
+    type StaticSessionId,
     type TokenInfo,
 } from '@trezor/connect';
 import { asCoinSymbol } from '@trezor/connect-common';
@@ -41,13 +39,10 @@ import { BigNumber } from '@trezor/utils';
 import { reportWalletBalanceDebounced } from './accountBalanceAnalytics';
 import { accountsActions } from './accountsActions';
 import { ACCOUNTS_MODULE_PREFIX } from './accountsConstants';
-import {
-    getAccountInfoAnalyticsPayload,
-    isAccountActiveForAnalytics,
-} from './accountsInfoAnalytics';
+import { reportAccountsInfo } from './accountsInfoAnalytics';
 import { type AccountsRootState } from './accountsReducer';
 import { accountRefreshed } from './accountsRefreshTimeReducer';
-import { selectAccountByKey } from './accountsSelectors';
+import { selectAccountByKey, selectAccountsByDeviceState } from './accountsSelectors';
 import {
     type BlockchainRootState,
     selectBlockchainHeightBySymbol,
@@ -97,7 +92,7 @@ const fetchAccountTokens = async (account: Account, payloadTokens: AccountInfo['
         ) ?? [];
 
     const promises = customTokens.map(t =>
-        TrezorConnect.getAccountInfo({
+        TrezorBlockchain.getAccountInfo({
             coin: asCoinSymbol(account.symbol),
             identity: tryGetAccountIdentity(account),
             descriptor: account.descriptor,
@@ -143,28 +138,32 @@ export const reportAccountInfoThunk = createThunk<
     { state: ReportAccountInfoThunkState; extra: ReportAccountInfoThunkDeps }
 >(`${ACCOUNTS_MODULE_PREFIX}/reportAccountInfo`, (accountKey, { getState, extra }) => {
     const account = selectAccountByKey(getState(), accountKey);
-    if (!account || !isAccountActiveForAnalytics(account)) return;
+    if (!account) return;
 
-    const tokenDefinitions = selectCoinDefinitions(getState(), account.symbol);
-    // wait for token definitions before reporting, otherwise the account would be deduped with an
-    // incorrect token list with phishing tokens could be reported
-    const requiresTokenDefinitions = getNetworkFeatures(account.symbol).includes(
-        'coin-definitions',
+    reportAccountsInfo([account], getState(), extra.services);
+});
+
+export type ReportDeviceAccountsInfoThunkState = ReportAccountInfoThunkState;
+
+export type ReportDeviceAccountsInfoThunkDeps = ReportAccountInfoThunkDeps;
+
+export const reportDeviceAccountsInfoThunk = createThunk<
+    void,
+    StaticSessionId,
+    { state: ReportDeviceAccountsInfoThunkState; extra: ReportDeviceAccountsInfoThunkDeps }
+>(`${ACCOUNTS_MODULE_PREFIX}/reportDeviceAccountsInfo`, (staticSessionId, { getState, extra }) => {
+    reportAccountsInfo(
+        selectAccountsByDeviceState(getState(), staticSessionId),
+        getState(),
+        extra.services,
     );
-    if (requiresTokenDefinitions && !tokenDefinitions?.data) return;
-
-    const hasTraded = extra.services.getTradedAccountKeys().includes(account.key);
-
-    extra.services.analytics.report({
-        type: events.accountsInfoEvent.name,
-        payload: getAccountInfoAnalyticsPayload(account, tokenDefinitions, hasTraded),
-    });
 });
 
 // Left here for clarity, but shouldn't be called anywhere but in blockchainActions.syncAccounts
 // as we usually want to update all accounts for a single coin at once
 type FetchAndUpdateAccountThunkParams = {
     accountKey: AccountKey;
+    forceFullRefresh?: boolean;
 };
 
 export type FetchAndUpdateAccountThunkState = AccountsRootState &
@@ -184,7 +183,7 @@ export const fetchAndUpdateAccountThunk = createThunk<
     { state: FetchAndUpdateAccountThunkState; extra: FetchAndUpdateAccountThunkDeps }
 >(
     `${ACCOUNTS_MODULE_PREFIX}/fetchAndUpdateAccountThunk`,
-    async ({ accountKey }, { dispatch, getState }) => {
+    async ({ accountKey, forceFullRefresh }, { dispatch, getState }) => {
         const account = selectAccountByKey(getState(), accountKey);
 
         if (!account || account.failed || account.accountType === 'placeholder') return;
@@ -211,27 +210,33 @@ export const fetchAndUpdateAccountThunk = createThunk<
                 ? selectGapLimit(getState(), account.symbol)
                 : undefined;
 
-        const basic = await TrezorConnect.getAccountInfo({
-            coin: asCoinSymbol(account.symbol),
-            identity: tryGetAccountIdentity(account),
-            descriptor: account.descriptor,
-            details: getRefreshDetails(account),
-            tokenAccountsPubKeys,
-            stellarContractTokens,
-            protocols: account.networkType === 'ethereum' ? ['erc4626'] : undefined,
-            privatePending,
-            gap,
-        });
+        // When staking preparation detects a balance change, fetch the full account directly.
+        const basic = forceFullRefresh
+            ? undefined
+            : await TrezorBlockchain.getAccountInfo({
+                  coin: asCoinSymbol(account.symbol),
+                  identity: tryGetAccountIdentity(account),
+                  descriptor: account.descriptor,
+                  details: getRefreshDetails(account),
+                  tokenAccountsPubKeys,
+                  stellarContractTokens,
+                  protocols: account.networkType === 'ethereum' ? ['erc4626'] : undefined,
+                  privatePending,
+                  gap,
+              });
 
-        if (!basic.success) return;
+        if (basic && !basic.success) return;
 
-        const accountOutdated = isAccountOutdated(account, basic.payload);
         const accountTransactions = selectTransactions(getState());
         const accountTxs = getAccountTransactions(account.key, accountTransactions);
 
         // stop here if account is not outdated and there are no pending transactions
 
-        if (!accountOutdated && !accountTxs.some(isPending)) {
+        if (
+            basic?.success &&
+            !isAccountOutdated(account, basic.payload) &&
+            !accountTxs.some(isPending)
+        ) {
             // refreshed, nothing changed - restart the throttle window (old code bumped account.ts)
             dispatch(accountRefreshed(accountKey));
 
@@ -244,7 +249,7 @@ export const fetchAndUpdateAccountThunk = createThunk<
                 ? account.history.unconfirmed
                 : getTxsPerPage(account.networkType);
 
-        const response = await TrezorConnect.getAccountInfo({
+        const response = await TrezorBlockchain.getAccountInfo({
             coin: asCoinSymbol(account.symbol),
             identity: tryGetAccountIdentity(account),
             descriptor: account.descriptor,

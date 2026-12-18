@@ -9,34 +9,26 @@ import {
     mockStakingPosition,
     mockStakingProductDescriptor,
 } from '@suite-common/earn-staking-common/mocks';
-import {
-    type WalletSettingsState,
-    fiatRatesInitialState,
-    initialWalletSettingsState,
-} from '@suite-common/wallet-core';
-import {
-    type Account,
-    type AccountKey,
-    type CurrentRate,
-    type CurrentRatesByKey,
-    asTimestamp,
-} from '@suite-common/wallet-types';
+import { type AccountsRootState } from '@suite-common/wallet-core';
+import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import { mockAccountKey, mockWalletAccount } from '@suite-common/wallet-types/mocks';
-import { getFiatRateKey } from '@suite-common/wallet-utils';
-import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {
-    type StakingAccountFiatRootState,
+    selectAccountCryptoBalanceWithStaking,
     selectCountedStakingPositionEntriesByAccount,
     selectHasStakingAccountWarning,
     selectIsStakingAccountActive,
     selectIsStakingOperationPending,
     selectStakingAccountAmount,
-    selectStakingAccountFiatAmount,
+    selectStakingAccountAmountStakedElsewhere,
+    selectStakingAccountLockup,
+    selectStakingAccountNotice,
     selectStakingAccountPositionDetails,
     selectStakingAccountPositionEntry,
     selectStakingPositionEntriesByAccount,
 } from './stakingAccountSelectors';
+import { type StakingRootState } from './stakingReducer';
 import { mockStakingState } from '../../mocks';
 
 const amount = (value: string) => stakingAmountSchema.parse(value);
@@ -141,37 +133,19 @@ const POSITIONS: Partial<Record<AccountKey, readonly StakingPosition[]>> = {
     [trxAccount.key]: [trxPosition],
 };
 
-const createRate = (symbol: NetworkSymbol, rate: number): CurrentRate => ({
-    rate,
-    usdRate: rate,
-    lastTickerTimestamp: asTimestamp(0),
-    lastSuccessfulFetchTimestamp: asTimestamp(0),
-    isLoading: false,
-    error: null,
-    ticker: { symbol },
-});
-
 type CreateStateParams = {
     descriptors?: readonly StakingProductDescriptor[];
     positions?: Partial<Record<AccountKey, readonly StakingPosition[]>>;
     accounts?: Account[];
-    rates?: CurrentRatesByKey;
-    localCurrency?: WalletSettingsState['localCurrency'];
 };
 
 const createState = ({
     descriptors = DESCRIPTORS,
     positions = POSITIONS,
     accounts = ACCOUNTS,
-    rates = {},
-    localCurrency = 'usd',
-}: CreateStateParams = {}): StakingAccountFiatRootState => ({
+}: CreateStateParams = {}): StakingRootState & AccountsRootState => ({
     earn: { staking: mockStakingState({ descriptors, positions }) },
-    wallet: {
-        accounts,
-        fiat: { ...fiatRatesInitialState, current: rates },
-        settings: { ...initialWalletSettingsState, localCurrency },
-    },
+    wallet: { accounts },
 });
 
 const unknownAccountKey = mockAccountKey({ descriptor: 'unknown', symbol: asNetworkSymbol('eth') });
@@ -288,6 +262,76 @@ describe('selectStakingAccountPositionEntry', () => {
         expect(selectStakingAccountPositionEntry(state, ethAccount.key)).toBe(
             selectStakingAccountPositionEntry(state, ethAccount.key),
         );
+    });
+});
+
+describe('selectStakingAccountNotice', () => {
+    const externalProduct = mockStakingProductDescriptor({
+        networkSymbol: asNetworkSymbol('ada'),
+        providerId: stakingProviderIdSchema.parse('external'),
+        type: 'native',
+        operations: ['unstake', 'claim', 'vote'],
+    });
+
+    const selectCardanoNotice = (position: StakingPosition) =>
+        selectStakingAccountNotice(
+            createState({
+                descriptors: [externalProduct],
+                positions: { [adaAccount.key]: [position] },
+            }),
+            adaAccount.key,
+        );
+
+    it('distinguishes an external pool from a retired provider', () => {
+        const externalPosition = { ...adaPosition, productId: externalProduct.id };
+
+        expect(selectCardanoNotice(externalPosition)).toEqual({ kind: 'external-provider' });
+        expect(
+            selectCardanoNotice({
+                ...externalPosition,
+                warnings: [{ code: 'outdated-provider', providerId: externalProduct.providerId }],
+            }),
+        ).toEqual({ kind: 'outdated-provider' });
+    });
+
+    it('shows a missing pool until a delegation is pending', () => {
+        const noPoolPosition = mockStakingPosition({
+            productId: externalProduct.id,
+            targets: [],
+            warnings: [{ code: 'no-stake-pool' }],
+        });
+
+        expect(selectCardanoNotice(noPoolPosition)).toEqual({ kind: 'no-stake-pool' });
+        expect(
+            selectCardanoNotice({
+                ...noPoolPosition,
+                pendingTransactions: [{ txid: 'delegation', operation: 'stake' }],
+            }),
+        ).toBeNull();
+    });
+
+    it.each([
+        { votingPower: '2000000', expected: { kind: 'votes-left', count: '2' } },
+        { votingPower: '0', expected: null },
+    ])('reports remaining TRON votes for $votingPower sun', ({ votingPower, expected }) => {
+        const position = mockStakingPosition({
+            productId: trx.id,
+            details: {
+                kind: 'tron-staking',
+                frozen: { energy: amount('0'), bandwidth: amount('0') },
+                delegated: { energy: amount('0'), bandwidth: amount('0') },
+                votingPower: amount('5000000'),
+                unallocatedVotingPower: amount(votingPower),
+                rewardClaimAvailableAt: null,
+            },
+        });
+        const state = createState({ positions: { [trxAccount.key]: [position] } });
+
+        expect(selectStakingAccountNotice(state, trxAccount.key)).toEqual(expected);
+    });
+
+    it('is null without a position', () => {
+        expect(selectStakingAccountNotice(createState(), unknownAccountKey)).toBeNull();
     });
 });
 
@@ -429,6 +473,33 @@ describe('selectIsStakingOperationPending', () => {
 
         expect(selectIsStakingOperationPending(state, solAccount.key, 'stake')).toBe(false);
     });
+
+    it('answers for any operation when none is given', () => {
+        const state = createState({ positions: { [ethAccount.key]: [pendingStake] } });
+
+        expect(selectIsStakingOperationPending(state, ethAccount.key)).toBe(true);
+        expect(selectIsStakingOperationPending(createState(), ethAccount.key)).toBe(false);
+    });
+});
+
+describe('selectStakingAccountLockup', () => {
+    it('reads the lockup of the counted position', () => {
+        const liquid = mockStakingPosition({ lockup: 'liquid' });
+
+        expect(selectStakingAccountLockup(createState(), ethAccount.key)).toBe('locked');
+        expect(
+            selectStakingAccountLockup(
+                createState({ positions: { [ethAccount.key]: [liquid] } }),
+                ethAccount.key,
+            ),
+        ).toBe('liquid');
+    });
+
+    it('is null without a counted position', () => {
+        expect(
+            selectStakingAccountLockup(createState({ positions: {} }), ethAccount.key),
+        ).toBeNull();
+    });
 });
 
 describe('selectStakingAccountAmount', () => {
@@ -455,6 +526,43 @@ describe('selectStakingAccountAmount', () => {
 
     it('is zero without a position', () => {
         expect(selectStakingAccountAmount(createState(), unknownAccountKey)).toBe('0');
+    });
+});
+
+describe('selectStakingAccountAmountStakedElsewhere', () => {
+    it('is what the account holds in the products that count in no total', () => {
+        expect(selectStakingAccountAmountStakedElsewhere(createState(), solAccount.key)).toBe(
+            '10000000000',
+        );
+    });
+
+    it('adds every bucket of such a position, as the stake leaving a validator is still there', () => {
+        const state = createState({
+            positions: {
+                [solAccount.key]: [
+                    {
+                        ...solExternalPosition,
+                        balances: balances({
+                            staked: amount('10000000000'),
+                            pending: amount('1000000000'),
+                            unstaking: amount('2000000000'),
+                            withdrawable: amount('3000000000'),
+                        }),
+                    },
+                ],
+            },
+        });
+
+        expect(selectStakingAccountAmountStakedElsewhere(state, solAccount.key)).toBe(
+            '16000000000',
+        );
+    });
+
+    it('is zero for an account staked with counted products only, or without a position', () => {
+        const state = createState();
+
+        expect(selectStakingAccountAmountStakedElsewhere(state, ethAccount.key)).toBe('0');
+        expect(selectStakingAccountAmountStakedElsewhere(state, unknownAccountKey)).toBe('0');
     });
 });
 
@@ -496,47 +604,27 @@ describe('selectHasStakingAccountWarning', () => {
     });
 });
 
-describe('selectStakingAccountFiatAmount', () => {
-    const usdRates: CurrentRatesByKey = {
-        [getFiatRateKey(asNetworkSymbol('eth'), 'usd')]: createRate(asNetworkSymbol('eth'), 2000),
-        [getFiatRateKey(asNetworkSymbol('ada'), 'usd')]: createRate(asNetworkSymbol('ada'), 0.5),
-    };
+describe('selectAccountCryptoBalanceWithStaking', () => {
+    const stakingAccount = { ...ethAccount, formattedBalance: '1.5' };
+    // The 1.2 XRP reserve sits in the formatted balance and outside the available one.
+    const rippleAccount = mockWalletAccount({
+        symbol: asNetworkSymbol('xrp'),
+        balance: '3110000',
+        availableBalance: '1910000',
+        formattedBalance: '3.11',
+    });
+    const state = createState({ accounts: [stakingAccount, rippleAccount] });
 
-    it('values the amount outside the balance at the native token rate', () => {
-        const state = createState({ rates: usdRates });
-
-        expect(selectStakingAccountFiatAmount(state, ethAccount.key)?.toFixed()).toBe('5000');
-        expect(selectStakingAccountFiatAmount(state, adaAccount.key)?.toFixed()).toBe('2.625');
+    it('adds the amount outside the balance to the formatted balance', () => {
+        // 1.5 ETH held, 2 ETH staked and 0.5 ETH unstaking.
+        expect(selectAccountCryptoBalanceWithStaking(state, stakingAccount.key)).toBe('4');
     });
 
-    it.each([
-        { name: 'without a rate', account: solAccount },
-        { name: 'on a testnet', account: thodAccount },
-        { name: 'without the account', account: { key: unknownAccountKey } },
-    ])('is unknown $name', ({ account }) => {
-        expect(
-            selectStakingAccountFiatAmount(createState({ rates: usdRates }), account.key),
-        ).toBeNull();
+    it('keeps the reserve of a Ripple account without a position', () => {
+        expect(selectAccountCryptoBalanceWithStaking(state, rippleAccount.key)).toBe('3.11');
     });
 
-    it('follows the base currency', () => {
-        const state = createState({
-            rates: {
-                ...usdRates,
-                [getFiatRateKey(asNetworkSymbol('eth'), 'eur')]: createRate(
-                    asNetworkSymbol('eth'),
-                    1800,
-                ),
-            },
-            localCurrency: 'eur',
-        });
-
-        expect(selectStakingAccountFiatAmount(state, ethAccount.key)?.toFixed()).toBe('4500');
-    });
-
-    it('keeps the reference across a recreated state', () => {
-        expect(
-            selectStakingAccountFiatAmount(createState({ rates: usdRates }), ethAccount.key),
-        ).toBe(selectStakingAccountFiatAmount(createState({ rates: usdRates }), ethAccount.key));
+    it('is zero without the account', () => {
+        expect(selectAccountCryptoBalanceWithStaking(state, unknownAccountKey)).toBe('0');
     });
 });

@@ -1,8 +1,8 @@
-import { ImageBackground, StyleSheet, useWindowDimensions } from 'react-native';
+import { StyleSheet, useWindowDimensions } from 'react-native';
 
 import { LinearGradient } from 'expo-linear-gradient';
 
-import { Box, Button, Text, VStack } from '@suite-native/atoms';
+import { Box, Button, Image, Text, VStack } from '@suite-native/atoms';
 import { Icon } from '@suite-native/icons';
 import { Translation } from '@suite-native/intl';
 import {
@@ -52,23 +52,21 @@ export const WelcomeScreen = ({
 
     return (
         <Box flex={1} style={applyStyle(screenContainerStyle)}>
-            <ImageBackground
-                source={require('../assets/welcomeScreenBackground.jpeg')}
-                style={StyleSheet.absoluteFill}
-                resizeMode="cover"
-                fadeDuration={0}
-            >
-                <Box flex={1} justifyContent="space-between">
-                    <LinearGradient
-                        colors={[BLACK_BACKGROUND_COLOR, transparentColor]}
-                        style={applyStyle(gradientBackgroundBottomStyle, { windowHeight })}
-                    />
-                    <LinearGradient
-                        colors={[transparentColor, BLACK_BACKGROUND_COLOR]}
-                        style={applyStyle(gradientBackgroundBottomStyle, { windowHeight })}
-                    />
-                </Box>
-            </ImageBackground>
+            <Box justifyContent="space-between" style={StyleSheet.absoluteFill}>
+                <Image
+                    source={require('../assets/welcomeScreenBackground.jpeg')}
+                    style={StyleSheet.absoluteFill}
+                    contentFit="cover"
+                />
+                <LinearGradient
+                    colors={[BLACK_BACKGROUND_COLOR, transparentColor]}
+                    style={applyStyle(gradientBackgroundBottomStyle, { windowHeight })}
+                />
+                <LinearGradient
+                    colors={[transparentColor, BLACK_BACKGROUND_COLOR]}
+                    style={applyStyle(gradientBackgroundBottomStyle, { windowHeight })}
+                />
+            </Box>
             <Screen isScrollable={false} backgroundColor="transparent">
                 <VStack flex={1} justifyContent="flex-end" alignItems="center" spacing={48}>
                     <VStack alignItems="center" spacing="sp16">

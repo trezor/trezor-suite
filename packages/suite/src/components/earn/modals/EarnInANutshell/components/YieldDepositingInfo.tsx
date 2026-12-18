@@ -1,8 +1,8 @@
 import { AssetSymbol } from '@suite/assets';
 import { Translation } from '@suite/intl';
 import { type YieldDtoV2 } from '@suite-common/earn-stablecoin-api';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { StepList } from '@trezor/components';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { EarnYieldApyTooltip } from '#src/components/earn/dashboard/yield/EarnYieldApyTooltip';
 import { useFormatApy } from '#src/hooks/earn/useFormatApy';

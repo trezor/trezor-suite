@@ -1,10 +1,8 @@
 import type { Account } from '@suite-common/wallet-types';
 
-import type {
-    TradingBuyInfoSelector,
-    TradingExchangeInfoSelector,
-    TradingSellInfoSelector,
-} from '../selectors/tradingSelectors';
+import type { BuyCatalog } from '../queries/catalogs/useBuyCatalogQuery';
+import type { TradingExchangeCatalog } from '../queries/catalogs/useTradingExchangeCatalogQuery';
+import type { TradingSellCatalog } from '../queries/catalogs/useTradingSellCatalogQuery';
 import type {
     TradingTransactionBuy,
     TradingTransactionExchange,
@@ -19,9 +17,9 @@ export type TradingTradeTransactionMapProps = {
 };
 
 export type TradingTradeInfoMapProps = {
-    buy: TradingBuyInfoSelector;
-    sell: TradingSellInfoSelector;
-    exchange: TradingExchangeInfoSelector;
+    buy: BuyCatalog;
+    sell: TradingSellCatalog;
+    exchange: TradingExchangeCatalog;
 };
 
 export interface TradingGetDetailDataOutputProps<T extends TradingType> {

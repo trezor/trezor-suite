@@ -1,10 +1,10 @@
+import { AssetItemLayout } from '@suite/assets';
 import { useDevice } from '@suite/device';
 import { Translation } from '@suite/intl';
 import { type Account } from '@suite-common/wallet-types';
 import { Column, H4, IconCircle, Paragraph, Row, Text } from '@trezor/components';
 import { PlusIcon } from '@trezor/icons';
 
-import { ItemClickableContainer } from '#src/components/suite/asset-picker/components/AssetRow/ItemClickableContainer';
 import { useDiscovery } from '#src/hooks/suite/useDiscovery';
 
 import { GlobalReceiveAccountListItem } from '../components/GlobalReceiveAccountListItem';
@@ -63,14 +63,14 @@ export const GlobalReceiveAccountsTab = ({
                 />
             ))}
             {!isAddAccountDisabled && (
-                <ItemClickableContainer onClick={onAddAccountClick}>
+                <AssetItemLayout onClick={onAddAccountClick}>
                     <Row gap={12} data-testid="@global-send-receive/add-account">
                         <IconCircle icon={PlusIcon} size={40} intent="neutral" />
                         <Text typographyStyle="body-md">
                             <Translation id="TR_ADD_ACCOUNT" />
                         </Text>
                     </Row>
-                </ItemClickableContainer>
+                </AssetItemLayout>
             )}
         </Column>
     );

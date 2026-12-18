@@ -1,18 +1,16 @@
 import { type Dispatch, type UnknownAction } from '@reduxjs/toolkit';
 
-import {
-    type DesktopAnalyticsDep,
-    type StakingCardanoPoolDelegationPayload,
-    events,
-} from '@suite/analytics';
+import { type StakingCardanoPoolDelegationPayload } from '@suite/analytics';
 import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
-import { type AdaPools } from '@suite-common/earn-staking-api';
-import { notificationsActions } from '@suite-common/toast-notifications';
 import {
-    EVERSTAKE_POOL_NAMES,
-    type NetworkSymbol,
-    getNetworkDisplaySymbol,
-} from '@suite-common/wallet-config';
+    type StakingRootState,
+    getCachedStakingProductInfo,
+    selectStakeableStakingProductDescriptorBySymbol,
+} from '@suite-common/earn-staking';
+import { type AdaPools } from '@suite-common/earn-staking-api';
+import { type StakingProductTarget } from '@suite-common/earn-staking-common';
+import { type QueryClient, type QueryClientDep } from '@suite-common/react-query';
+import { EVERSTAKE_POOL_NAMES, getNetworkDisplaySymbol } from '@suite-common/wallet-config';
 import { CARDANO_EVERSTAKE_DREP } from '@suite-common/wallet-constants';
 import {
     type AccountVotingDelegation,
@@ -29,9 +27,7 @@ import {
     hasCardanoLiveVoteDelegation,
     isCardanoStakedWithEverstake,
     isCardanoWithdrawalBlockedByMissingDrep,
-    isEarnSigningCancelled,
     selectBestCardanoPool,
-    selectCardanoPoolsInfo,
     selectCardanoProtocolParameters,
     selectStakeVotingDelegation,
 } from '@suite-common/wallet-core';
@@ -40,10 +36,6 @@ import {
     type CardanoAction,
     type ComposeActionContext,
     type ExternalOutput,
-    type PrecomposedLevels,
-    type PrecomposedTransaction,
-    type PrecomposedTransactionError,
-    type PrecomposedTransactionFinal,
     type StakeFormState,
     type StakeType,
 } from '@suite-common/wallet-types';
@@ -66,8 +58,15 @@ import {
     getProtocolMagic,
     getStakingPath,
 } from '@trezor/network-cardano-suite-common';
+import {
+    type PrecomposedLevels,
+    type PrecomposedTransaction,
+    type PrecomposedTransactionError,
+    type PrecomposedTransactionFinal,
+} from '@trezor/network-module-suite-common-types';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import type { EstimatedFee } from '@trezor/network-solana/types'; // TODO should be Cardano instead?
-import { type WithServices } from '@trezor/redux-utils';
+import { type WithServices, weakMapMemoize } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
 
 /**
@@ -86,6 +85,33 @@ export class CardanoComposeError extends Error {
         this.code = code;
     }
 }
+
+// The pool shape the pool choice and the delegation analytics read: a target without a rate or a
+// saturation cannot be ranked and is left out.
+export const getCardanoPoolsFromTargets = weakMapMemoize(
+    (targets: readonly StakingProductTarget[]): AdaPools['pools'] =>
+        targets.flatMap(({ address, rate, saturation }) =>
+            rate === null || saturation === null ? [] : [{ id: address, apy: rate, saturation }],
+        ),
+);
+
+// The pools of the product the network stakes on, as the last refresh cached them; an empty cache
+// leaves the pool choice to its default pool.
+const getCachedCardanoPools = (
+    state: StakingRootState,
+    queryClient: QueryClient,
+    networkSymbol: NetworkSymbol,
+): AdaPools['pools'] => {
+    const productId = selectStakeableStakingProductDescriptorBySymbol(state, networkSymbol)?.id;
+
+    if (productId === undefined) {
+        return [];
+    }
+
+    const productInfo = getCachedStakingProductInfo(queryClient, productId);
+
+    return productInfo === null ? [] : getCardanoPoolsFromTargets(productInfo.targets);
+};
 
 const calculateTransaction = (
     availableBalance: string,
@@ -134,6 +160,8 @@ const getConfirmedVoteDrep = (
             return decodeCardanoDrepId(confirmedOption.drepId);
         case 'everstake':
             return { type: PROTO.CardanoDRepType.KEY_HASH, hex: CARDANO_EVERSTAKE_DREP.hex };
+        case 'no_confidence':
+            return { type: PROTO.CardanoDRepType.NO_CONFIDENCE };
         case 'abstain':
         case 'current':
         case undefined:
@@ -305,7 +333,7 @@ const calculateOutputAmount = (account: Account, stakeType: StakeType, totalSpen
 };
 
 const getComposeErrorLevels = (
-    composeError: string,
+    composeError: string | undefined,
     symbol: NetworkSymbol,
     predefinedLevels: FeeLevel[],
 ): PrecomposedLevels => {
@@ -328,13 +356,25 @@ const getComposeErrorLevels = (
     return Object.fromEntries(predefinedLevels.map(level => [level.label, errorLevel]));
 };
 
-type ComposeTransactionThunkState = StakeRootState & BlockchainRootState;
+export type ComposeTransactionThunkState = StakeRootState & BlockchainRootState & StakingRootState;
+
+export type ComposeTransactionThunkDeps = WithServices<QueryClientDep>;
 
 export const composeTransactionThunk =
     (formValues: StakeFormState, formState: ComposeActionContext) =>
-    async (_: Dispatch<UnknownAction>, getState: () => ComposeTransactionThunkState) => {
+    async (
+        _: Dispatch<UnknownAction>,
+        getState: () => ComposeTransactionThunkState,
+        extra: ComposeTransactionThunkDeps,
+    ) => {
         const { account } = formState;
-        const cardanoPools = selectCardanoPoolsInfo(getState());
+
+        const cardanoPools = getCachedCardanoPools(
+            getState(),
+            extra.services.queryClient,
+            account.symbol,
+        );
+
         const votingDelegation = selectStakeVotingDelegation(getState());
         const protocolParameters = selectCardanoProtocolParameters(getState(), account.symbol);
 
@@ -344,7 +384,10 @@ export const composeTransactionThunk =
             votingDelegation,
             protocolParameters,
         });
-        const { txPlan } = txData || {};
+        // With account data available, an empty plan means there is no action to sign.
+        if (!txData && account.utxo && account.addresses) return;
+
+        const txPlan = txData?.txPlan;
 
         const { feeInfo } = formState;
         if (!feeInfo) return;
@@ -360,11 +403,13 @@ export const composeTransactionThunk =
             });
         }
 
-        if (txPlan?.type === 'error') {
-            return getComposeErrorLevels(txPlan.error, account.symbol, predefinedLevels);
+        if (txPlan?.type !== 'final') {
+            return getComposeErrorLevels(
+                txPlan?.type === 'error' ? txPlan.error : undefined,
+                account.symbol,
+                predefinedLevels,
+            );
         }
-
-        if (txPlan?.type !== 'final') return;
 
         const amountAda = calculateOutputAmount(account, formValues.stakeType, txPlan?.totalSpent);
 
@@ -428,9 +473,12 @@ const getPoolDelegation = (
     };
 };
 
-type SignTransactionThunkState = DeviceRootState & StakeRootState & BlockchainRootState;
+type SignTransactionThunkState = DeviceRootState &
+    StakeRootState &
+    BlockchainRootState &
+    StakingRootState;
 
-type SignTransactionThunkDeps = WithServices<DesktopAnalyticsDep>;
+type SignTransactionThunkDeps = WithServices<QueryClientDep>;
 
 type SignTransactionThunkParams = {
     account: Account;
@@ -441,7 +489,7 @@ type SignTransactionThunkParams = {
 export const signTransactionThunk =
     ({ account, formValues, transactionInfo }: SignTransactionThunkParams) =>
     async (
-        dispatch: Dispatch<UnknownAction>,
+        _: Dispatch<UnknownAction>,
         getState: () => SignTransactionThunkState,
         extra: SignTransactionThunkDeps,
     ) => {
@@ -454,9 +502,15 @@ export const signTransactionThunk =
             return;
         }
 
-        const cardanoPools = selectCardanoPoolsInfo(getState());
+        const cardanoPools = getCachedCardanoPools(
+            getState(),
+            extra.services.queryClient,
+            account.symbol,
+        );
+
         const votingDelegation = selectStakeVotingDelegation(getState());
         const protocolParameters = selectCardanoProtocolParameters(getState(), account.symbol);
+
         const txData = await getTransactionData(formValues, {
             account,
             cardanoPools,
@@ -465,14 +519,7 @@ export const signTransactionThunk =
         });
 
         if (!txData) {
-            dispatch(
-                notificationsActions.addToast({
-                    type: 'sign-tx-error',
-                    error: 'Unknown stake action',
-                }),
-            );
-
-            return;
+            return { message: 'Unknown stake action' };
         }
 
         const { txPlan, certificates, withdrawals, selectedPool } = txData;
@@ -480,14 +527,7 @@ export const signTransactionThunk =
         if (!txPlan || txPlan.type === 'nonfinal') return;
 
         if (txPlan.type === 'error') {
-            dispatch(
-                notificationsActions.addToast({
-                    type: 'sign-tx-error',
-                    error: txPlan.error,
-                }),
-            );
-
-            return;
+            return { message: txPlan.error };
         }
 
         const signedTx = await TrezorConnect.cardanoSignTransaction({
@@ -507,34 +547,7 @@ export const signTransactionThunk =
             ...(withdrawals.length > 0 ? { withdrawals } : {}),
         });
 
-        if (!signedTx.success) {
-            if (isEarnSigningCancelled(signedTx.error)) {
-                extra.services.analytics.report({
-                    type: events.transactionCancelEvent.name,
-                    payload: {
-                        txType: 'stake',
-                        networkSymbol: account.symbol,
-                        stage: 'signing',
-                    },
-                });
-            }
-
-            // catch manual error from TransactionReviewModal
-            if (signedTx.error.message === 'tx-cancelled') {
-                return;
-            }
-
-            if (signedTx.error.message !== 'tx-timeout') {
-                dispatch(
-                    notificationsActions.addToast({
-                        type: 'sign-tx-error',
-                        error: signedTx.error.message,
-                    }),
-                );
-            }
-
-            return signedTx;
-        }
+        if (!signedTx.success) return signedTx.error;
 
         return {
             serializedTx: signedTx.payload.serializedTx,

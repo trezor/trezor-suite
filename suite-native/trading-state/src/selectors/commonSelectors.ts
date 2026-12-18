@@ -1,6 +1,7 @@
 import type { CryptoId } from 'invity-api';
 
 import { type DeviceRootState } from '@suite-common/device';
+import { type GeolocationRootState } from '@suite-common/geolocation';
 import {
     Feature,
     type MessageSystemRootState,
@@ -17,14 +18,12 @@ import { type TokenAddress, type TokenSymbol } from '@suite-common/tokens';
 import {
     type TradingRootStateWithDeviceAndAccounts,
     type TradingTransaction,
-    type TradingType,
     type TradingTypeWithConcierge,
     cryptoIdToNetworkSymbol,
     isFinalStatus,
     selectDeviceTradingTrades,
     selectTradingIsSlip24Allowed,
     selectTradingIsSlip24SellAllowed,
-    selectTradingSupportedSymbols,
     selectTradingTradeByOrderId,
     toTokenCryptoId,
 } from '@suite-common/trading';
@@ -49,7 +48,6 @@ import {
 } from '@suite-common/wallet-utils';
 import { selectAccountLabel, sortAccountsByNetworksAndAccountTypes } from '@suite-native/accounts';
 import { type FeatureFlagsRootState } from '@suite-native/feature-flags';
-import { type LocaleSliceRootState } from '@suite-native/intl';
 import { type CombinedLabelingState } from '@suite-native/labeling';
 import { selectIsRegionRestricted } from '@suite-native/regions';
 import {
@@ -89,32 +87,6 @@ const createFeatureFlagsMemoizedSelector = createWeakMapSelector.withTypes<
 export const selectTradingEnvironment = (state: TradingRootState) =>
     state.wallet.trading.tradingEnvironment;
 
-const createTradingMemoizedSelector = createWeakMapSelector.withTypes<TradingRootState>();
-
-export const selectTradedAccountKeys = createTradingMemoizedSelector(
-    [state => state.wallet.trading.trades],
-    trades =>
-        returnStableArrayIfEmpty<AccountKey>(
-            trades.length
-                ? Array.from(
-                      new Set(
-                          trades.flatMap(trade =>
-                              [
-                                  'selectedAccountKey' in trade
-                                      ? trade.selectedAccountKey
-                                      : undefined,
-                                  'receiveAccountKey' in trade
-                                      ? trade.receiveAccountKey
-                                      : undefined,
-                                  'sendAccountKey' in trade ? trade.sendAccountKey : undefined,
-                              ].filter((key): key is AccountKey => !!key),
-                          ),
-                      ),
-                  )
-                : undefined,
-        ),
-);
-
 export const selectIsTradingBuyEnabled = (state: MessageSystemRootState & FeatureFlagsRootState) =>
     selectIsFeatureEnabled(state, Feature.trading.buy, true);
 export const selectIsTradingExchangeEnabled = (
@@ -148,7 +120,7 @@ export const selectIsTradingSlip24Enabled = (
 };
 
 export const selectIsTradingEnabled = (
-    state: MessageSystemRootState & FeatureFlagsRootState & TradingRootState & LocaleSliceRootState,
+    state: MessageSystemRootState & FeatureFlagsRootState & TradingRootState & GeolocationRootState,
 ) => {
     if (selectIsRegionRestricted(state) || !selectIsTradingEnabledForCountry(state)) {
         return false;
@@ -215,7 +187,7 @@ export const selectActiveTradingType = (state: TradingRootState) =>
     state.wallet.trading.activeTradingType;
 
 export const selectHasActiveTradingType = (state: TradingRootState) =>
-    state.wallet.trading.activeTradingType !== null;
+    selectActiveTradingType(state) !== null;
 
 export const selectFiatRateByTradeableAsset = (
     state: FiatRatesRootState & WalletSettingsRootState,
@@ -232,137 +204,123 @@ export const selectFiatRateByTradeableAsset = (
     return selectCurrentFiatRateByKey(state, fiatRateKey)?.rate;
 };
 
-export const selectAccountsWithTokensToSellSectionListByTradingType =
-    createCombinedMemoizedSelector(
-        [
-            selectVisibleDeviceAccounts,
-            selectTokenDefinitions,
-            selectCurrentFiatRates,
-            selectBaseCurrency,
-            selectTradingSupportedSymbols,
-            (_state, tradingType: TradingType) => tradingType,
-            selectSupportedNetworkSymbols,
-        ],
-        (
-            accounts,
-            tokenDefinitions,
-            fiatRates,
-            localCurrency,
-            sellCryptoIds,
-            tradingType,
+export const selectAccountsWithTokensToSellSectionList = createCombinedMemoizedSelector(
+    [
+        selectVisibleDeviceAccounts,
+        selectTokenDefinitions,
+        selectCurrentFiatRates,
+        selectBaseCurrency,
+        (_, sellCryptoIds: readonly CryptoId[]) => sellCryptoIds,
+        selectSupportedNetworkSymbols,
+    ],
+    (accounts, tokenDefinitions, fiatRates, localCurrency, sellCryptoIds, supportedNetworks) => {
+        const sellCryptoIdsSet = new Set(sellCryptoIds);
+
+        const filteredAccounts = accounts.filter(
+            account => !!getNetwork(account.symbol).tradeCryptoId,
+        );
+
+        const sortedAccounts = sortAccountsByNetworksAndAccountTypes(
+            filteredAccounts,
             supportedNetworks,
-        ) => {
-            if (tradingType === 'buy') {
-                return returnStableArrayIfEmpty([]);
-            }
-            const sellCryptoIdsSet = new Set(sellCryptoIds);
+        );
 
-            const filteredAccounts = accounts.filter(
-                account => !!getNetwork(account.symbol).tradeCryptoId,
-            );
+        return sortedAccounts
+            .map<SectionListData<MyAsset, Account>[number]>((account: Account) => {
+                const networkTokenDefinitions = getSimpleCoinDefinitionsByNetwork(
+                    tokenDefinitions,
+                    account.symbol,
+                );
 
-            const sortedAccounts = sortAccountsByNetworksAndAccountTypes(
-                filteredAccounts,
-                supportedNetworks,
-            );
+                const knownTokens = filterKnownTokens(
+                    networkTokenDefinitions,
+                    account.symbol,
+                    account.tokens ?? [],
+                );
 
-            return sortedAccounts
-                .map<SectionListData<MyAsset, Account>[number]>((account: Account) => {
-                    const networkTokenDefinitions = getSimpleCoinDefinitionsByNetwork(
-                        tokenDefinitions,
-                        account.symbol,
-                    );
+                const tokensWithBalance = knownTokens.filter(
+                    token => parseFloat(token?.balance ?? '0') > 0,
+                );
 
-                    const knownTokens = filterKnownTokens(
-                        networkTokenDefinitions,
-                        account.symbol,
-                        account.tokens ?? [],
-                    );
+                const tokens: MyAsset[] = tokensWithBalance
+                    .map(token => {
+                        const fiatRateKey = getFiatRateKey(
+                            account.symbol,
+                            localCurrency,
+                            token.contract as TokenAddress,
+                        );
+                        const rate = fiatRates?.[fiatRateKey]?.rate;
+                        const fiatBalance =
+                            rate && token.balance
+                                ? toFiatCurrency({ amount: token.balance, rate })
+                                : null;
 
-                    const tokensWithBalance = knownTokens.filter(
-                        token => parseFloat(token?.balance ?? '0') > 0,
-                    );
+                        const tokenSymbol = (token.symbol?.toUpperCase() as TokenSymbol) ?? null;
+                        const cryptoId = toCaseAwareCryptoId(
+                            toTokenCryptoId(account.symbol, token.contract),
+                        );
 
-                    const tokens: MyAsset[] = tokensWithBalance
-                        .map(token => {
-                            const fiatRateKey = getFiatRateKey(
-                                account.symbol,
-                                localCurrency,
-                                token.contract as TokenAddress,
-                            );
-                            const rate = fiatRates?.[fiatRateKey]?.rate;
-                            const fiatBalance =
-                                rate && token.balance
-                                    ? toFiatCurrency({ amount: token.balance, rate })
-                                    : null;
+                        return {
+                            symbol: account.symbol,
+                            name: token.name ?? tokenSymbol ?? '',
+                            balance: token.balance ?? '0',
+                            fiatBalance,
+                            tokenSymbol,
+                            contract: token.contract as TokenAddress,
+                            decimals: token.decimals,
+                            cryptoId,
+                            isEnabled: sellCryptoIdsSet.has(cryptoId),
+                            fiatRateKey,
+                            rate,
+                        };
+                    })
+                    .sort((a, b) => {
+                        // sellable (isEnabled) assets first
+                        if (a.isEnabled !== b.isEnabled) {
+                            return a.isEnabled ? -1 : 1;
+                        }
 
-                            const tokenSymbol =
-                                (token.symbol?.toUpperCase() as TokenSymbol) ?? null;
-                            const cryptoId = toCaseAwareCryptoId(
-                                toTokenCryptoId(account.symbol, token.contract),
-                            );
+                        // bigger fiatBalance first
+                        const aFiatBalance = a.fiatBalance ? Number(a.fiatBalance) : 0;
+                        const bFiatBalance = b.fiatBalance ? Number(b.fiatBalance) : 0;
 
-                            return {
-                                symbol: account.symbol,
-                                name: token.name ?? tokenSymbol ?? '',
-                                balance: token.balance ?? '0',
-                                fiatBalance,
-                                tokenSymbol,
-                                contract: token.contract as TokenAddress,
-                                decimals: token.decimals,
-                                cryptoId,
-                                isEnabled: sellCryptoIdsSet.has(cryptoId),
-                                fiatRateKey,
-                                rate,
-                            };
-                        })
-                        .sort((a, b) => {
-                            // sellable (isEnabled) assets first
-                            if (a.isEnabled !== b.isEnabled) {
-                                return a.isEnabled ? -1 : 1;
-                            }
+                        return bFiatBalance - aFiatBalance;
+                    });
 
-                            // bigger fiatBalance first
-                            const aFiatBalance = a.fiatBalance ? Number(a.fiatBalance) : 0;
-                            const bFiatBalance = b.fiatBalance ? Number(b.fiatBalance) : 0;
+                const cryptoId = toCaseAwareCryptoId(
+                    getNetwork(account.symbol).tradeCryptoId as CryptoId,
+                );
 
-                            return bFiatBalance - aFiatBalance;
-                        });
+                const accountAsset = {
+                    symbol: account.symbol,
+                    name: getNetworkDisplaySymbolName(account.symbol),
+                    balance: account.formattedBalance,
+                    fiatBalance: getAccountFiatBalance({
+                        account,
+                        baseCurrencyCode: localCurrency,
+                        rates: fiatRates,
+                        shouldIncludeTokens: false,
+                    }),
+                    cryptoId,
+                    isEnabled: sellCryptoIdsSet.has(cryptoId),
+                };
 
-                    const cryptoId = toCaseAwareCryptoId(
-                        getNetwork(account.symbol).tradeCryptoId as CryptoId,
-                    );
+                const assets: MyAsset[] = [
+                    ...(parseFloat(account.balance) > 0 ? [accountAsset] : []),
+                    ...tokens,
+                ];
 
-                    const accountAsset = {
-                        symbol: account.symbol,
-                        name: getNetworkDisplaySymbolName(account.symbol),
-                        balance: account.formattedBalance,
-                        fiatBalance: getAccountFiatBalance({
-                            account,
-                            baseCurrencyCode: localCurrency,
-                            rates: fiatRates,
-                            shouldIncludeTokens: false,
-                        }),
-                        cryptoId,
-                        isEnabled: sellCryptoIdsSet.has(cryptoId),
-                    };
-
-                    const assets: MyAsset[] = [
-                        ...(parseFloat(account.balance) > 0 ? [accountAsset] : []),
-                        ...tokens,
-                    ];
-
-                    return {
-                        key: `section_${account.key}`,
-                        // Todo: this is wrong, correct label is determined by `selectAccountLabel` selector
-                        label: account.accountLabel ?? '',
-                        sectionData: account,
-                        data: assets,
-                    };
-                })
-                .filter(section => section.data.length > 0);
-        },
-    );
+                return {
+                    key: `section_${account.key}`,
+                    // Todo: this is wrong, correct label is determined by `selectAccountLabel` selector
+                    label: account.accountLabel ?? '',
+                    sectionData: account,
+                    data: assets,
+                };
+            })
+            .filter(section => section.data.length > 0);
+    },
+);
 
 export const selectTradesToWatchByAccount = createTradingWithDeviceAndAccountsMemoizedSelector(
     [selectDeviceTradingTrades, selectVisibleDeviceAccountsMap],
@@ -396,19 +354,6 @@ export const selectTradesToWatchByAccount = createTradingWithDeviceAndAccountsMe
         };
     },
 );
-
-export const selectTradingAccountKeyByOrderId = (
-    state: TradingRootState,
-    orderId: string | undefined,
-) => {
-    const trade = selectTradingTradeByOrderId(state, orderId);
-
-    if (!trade) {
-        return undefined;
-    }
-
-    return trade.tradeType === 'buy' ? trade.selectedAccountKey : trade.sendAccountKey;
-};
 
 export const selectVisibleDeviceAccountsByNetworkSymbolSorted = createWeakMapSelector.withTypes<
     AccountsRootState & DeviceRootState & NetworksRootState

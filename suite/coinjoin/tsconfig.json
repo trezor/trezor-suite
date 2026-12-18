@@ -31,7 +31,7 @@
             "path": "../../suite-common/wallet-utils"
         },
         { "path": "../account" },
-        { "path": "../locks" },
+        { "path": "../device" },
         { "path": "../modal" },
         { "path": "../router" },
         { "path": "../suite-lifecycle" },
@@ -46,6 +46,12 @@
         },
         { "path": "../../packages/env-utils" },
         { "path": "../../packages/ipc-proxy" },
+        {
+            "path": "../../networks/network-module/suite-common/suite-common-types"
+        },
+        {
+            "path": "../../networks/network-module/network-module-types"
+        },
         { "path": "../../packages/redux-utils" },
         { "path": "../../packages/type-utils" },
         { "path": "../../packages/utils" },

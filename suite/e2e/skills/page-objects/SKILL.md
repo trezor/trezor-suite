@@ -1,6 +1,6 @@
 ---
 name: page-objects
-description: 'Page object structure and patterns for Suite E2E tests: naming suffixes, composition, @step decorators, fixture registration. Use when building locators or actions for test scenarios.'
+description: 'Use when creating, extending, refactoring or reviewing Suite E2E page objects, or building locators or actions for test scenarios. Covers naming suffixes, locator initialization, @step and keeping secrets out of traces.'
 ---
 
 # Page Objects: Structure and Patterns
@@ -38,8 +38,8 @@ export class HomeAssetsSection {
 }
 ```
 
-Playwright does not type-check. Follow the existing
-[type-check guidance](../../../../skills/development-commands/SKILL.md).
+Playwright does not type-check, so a passing test run does not catch TS2729: run
+`yarn nx run @trezor/suite-e2e:type-check` before finishing.
 
 ---
 
@@ -49,6 +49,7 @@ Playwright does not type-check. Follow the existing
 ❌ **Passing `page` or page objects as method arguments** — they are constructor dependencies.
 ❌ **Methods that do multiple unrelated things.**
 ❌ **Public methods without `@step()`.**
+❌ **A secret in anything Playwright records.** `fill()`, `type()`, `page.evaluate()` arguments, step titles and DOM snapshots all land in the trace that CI uploads. A method that receives a secret (wallet passphrase, private mnemonic) hides its arguments from the step title with `@step({ hideParams: true })`. `process.env.*PASSPHRASE*` goes only to `dashboardPage.addHiddenWallet()`, which enters it on the device; `entry: 'suite'` is for throwaway passphrases. Enforced by `local-rules/restrict-secret-passphrase-usage`.
 
 ---
 

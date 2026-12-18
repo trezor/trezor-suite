@@ -6,12 +6,13 @@ import {
     type TransactionsRootState,
     selectTransactionConfirmations,
 } from '@suite-common/wallet-core';
-import { type AccountKey, type WalletAccountTransaction } from '@suite-common/wallet-types';
+import { type AccountKey } from '@suite-common/wallet-types';
 import { Box, Card, IconButton, Text, VStack } from '@suite-native/atoms';
 import { ClipboardCopyMenu, useCopyToClipboard } from '@suite-native/clipboard';
 import { FeeFormatter, TransactionIdFormatter } from '@suite-native/formatters';
 import { Icon } from '@suite-native/icons';
 import { useTranslate } from '@suite-native/intl';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 
 import { TransactionDetailRow } from './TransactionDetailRow';
 import { TransactionDetailSheet } from './TransactionDetailSheet';

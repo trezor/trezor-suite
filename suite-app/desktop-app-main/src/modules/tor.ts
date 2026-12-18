@@ -2,12 +2,12 @@
  * Tor feature (toggle, configure)
  */
 import { captureException } from '@sentry/electron/main';
-import { session } from 'electron';
+import { type ProxyConfig, session } from 'electron';
 import path from 'path';
 
 import { type BootstrapTorEvent, type HandshakeTorModule } from '@suite/desktop-app-api';
 import { TorStatus } from '@suite/tor-types';
-import TrezorConnect from '@trezor/connect';
+import { TrezorBlockchain } from '@trezor/blockchain-core';
 import { getFreePort } from '@trezor/node-utils';
 import { type BootstrapEvent } from '@trezor/request-manager';
 
@@ -18,6 +18,11 @@ import { hasSwitch } from '../libs/process-switches';
 import { TorExternalProcess } from '../libs/processes/TorExternalProcess';
 import { TorProcess, type TorProcessStatus } from '../libs/processes/TorProcess';
 import { app } from '../typed-electron';
+
+// @sentry/electron >= 7.15 sends every envelope, including from renderers, through its own session instead of default session.
+// Unfortunately, it is not exported, it's hardcoded: https://github.com/getsentry/sentry-electron/blob/d1b000e78fd86476f49e6fec4207385a60196b09/src/main/transports/electron-net.ts#L36-L49
+// Must be kept in sync on SDK upgrades, otherwise Sentry reporting might break.
+const SENTRY_SESSION_PARTITION = 'sentry-electron';
 
 const load = async ({ mainWindowProxy, store, mainThreadEmitter, logger }: Dependencies) => {
     const initialSettings = store.getTorSettings();
@@ -63,14 +68,23 @@ const load = async ({ mainWindowProxy, store, mainThreadEmitter, logger }: Depen
         store.setTorSettings({ ...store.getTorSettings(), port });
     };
 
-    const setProxy = (rule: string) => {
-        logger.info('tor', `Setting proxy rules to "${rule}"`);
-        // Including network session of electron auto-updater in the Tor proxy.
-        const updaterSession = session.fromPartition('electron-updater');
-        updaterSession.setProxy({ proxyRules: rule });
-        session.defaultSession.setProxy({
-            proxyRules: rule,
-        });
+    const setProxy = async (proxyConfig: ProxyConfig) => {
+        logger.info('tor', `Setting proxy rules to "${proxyConfig.proxyRules ?? 'default'}"`);
+        const proxiedSessions = [
+            session.defaultSession,
+            // Including network session of electron auto-updater in the Tor proxy.
+            session.fromPartition('electron-updater'),
+            session.fromPartition(SENTRY_SESSION_PARTITION),
+        ];
+
+        await Promise.all(
+            proxiedSessions.map(async proxiedSession => {
+                await proxiedSession.setProxy(proxyConfig);
+                // Otherwise a pooled keep-alive socket opened under the previous rule could be
+                // reused, e.g. a direct one from before Tor was turned on at runtime.
+                await proxiedSession.closeAllConnections();
+            }),
+        );
     };
 
     const getProxySettings = (shouldEnableTor: boolean) => {
@@ -184,8 +198,8 @@ const load = async ({ mainWindowProxy, store, mainThreadEmitter, logger }: Depen
             }
             const port = target.getPort();
             updateTorPort(port);
-            const proxyRule = `socks5://${host}:${port}`;
-            setProxy(proxyRule);
+            const proxyRules = `socks5://${host}:${port}`;
+            await setProxy({ proxyRules });
             target.torController.on('bootstrap/event', handleBootstrapEvent);
 
             try {
@@ -215,7 +229,8 @@ const load = async ({ mainWindowProxy, store, mainThreadEmitter, logger }: Depen
             mainWindowProxy.getInstance()?.webContents.send('tor/status', {
                 type: TorStatus.Disabling,
             });
-            setProxy('');
+            // Without Tor, restore the system proxy, which is Electron's default.
+            await setProxy({ mode: 'system' });
             target.torController.stop();
             await target.stop();
         }
@@ -227,6 +242,10 @@ const load = async ({ mainWindowProxy, store, mainThreadEmitter, logger }: Depen
         'tor/change-settings',
         (_, { useExternalTor, externalPort }: ChangeTorSettingsParams) => {
             try {
+                if (!Number.isInteger(externalPort) || externalPort < 1 || externalPort > 65535) {
+                    return { success: false, error: 'Invalid port' };
+                }
+
                 store.setTorSettings({
                     ...store.getTorSettings(),
                     useExternalTor,
@@ -260,13 +279,9 @@ const load = async ({ mainWindowProxy, store, mainThreadEmitter, logger }: Depen
 
             await setupTor(shouldEnableTor);
 
-            // After setupTor we can assume TOR is available so we set the proxy in TrezorConnect
-            // This is only required when 'toggle' because when app starts with TOR enable TrezorConnect is
-            // correctly set in module trezor-connect-ipc.
+            // After setupTor we can assume TOR is available so we set the proxy of the backends.
             const proxySettings = getProxySettings(shouldEnableTor);
-
-            // Proxy is also set in suite-app/desktop-app-main/src/modules/trezor-connect.ts
-            await TrezorConnect.updateConnectSettings({ proxy: proxySettings });
+            await TrezorBlockchain.updateSettings({ proxy: proxySettings });
 
             logger.info(
                 'tor',
@@ -294,7 +309,7 @@ const load = async ({ mainWindowProxy, store, mainThreadEmitter, logger }: Depen
     });
 
     // Handle event emitted by request-interceptor module
-    let lastCircuitResetTime = 0;
+    let lastCircuitResetTime = -Infinity;
     const socksTimeout = 30000; // this value reflects --SocksTimeout flag set by TorController config
     mainThreadEmitter.on('module/reset-tor-circuits', event => {
         if (store.getTorSettings().useExternalTor) {
@@ -302,10 +317,10 @@ const load = async ({ mainWindowProxy, store, mainThreadEmitter, logger }: Depen
 
             return;
         }
-        const lastResetDiff = Date.now() - lastCircuitResetTime;
+        const lastResetDiff = performance.now() - lastCircuitResetTime;
         if (lastResetDiff > socksTimeout) {
             logger.debug('tor', `Close active circuits. Triggered by identity ${event.identity}`);
-            lastCircuitResetTime = Date.now();
+            lastCircuitResetTime = performance.now();
             getTarget().torController.closeActiveCircuits();
         } else {
             logger.debug(

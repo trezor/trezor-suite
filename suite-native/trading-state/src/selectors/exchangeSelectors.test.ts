@@ -1,8 +1,6 @@
-import type { CryptoId } from 'invity-api';
-
-import { type NetworkSymbol, type NetworksRootState } from '@suite-common/networks';
+import { type NetworksRootState } from '@suite-common/networks';
 import { mockNetworksState } from '@suite-common/networks/mocks';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
+import { selectTradingExchangeQuotes } from '@suite-common/trading';
 import { type AccountsRootState } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { mockAccountKey } from '@suite-common/wallet-types/mocks';
@@ -12,15 +10,12 @@ import {
     featureFlagsInitialState,
 } from '@suite-native/feature-flags';
 import { exchangeQuotes, getBtcAccount, getWalletState } from '@suite-native/trading-fixtures';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
 import { type TradingRootState } from '../reducers';
 import {
-    selectExchangeAmountLimits,
-    selectExchangeBuyTradeableAssets,
-    selectExchangeQuotes,
     selectExchangeSelectedReceiveAccount,
     selectExchangeSelectedSendAccount,
-    selectTradingExchange,
 } from './exchangeSelectors';
 
 const supportedCoins: readonly NetworkSymbol[] = [
@@ -42,10 +37,6 @@ describe('exchangeSelectors', () => {
                 [FeatureFlag.AreExperimentalOnlyNetworksEnabled]: false,
             } as FeatureFlagsRootState['featureFlags'],
         };
-    });
-
-    it('selectTradingExchange should select trading exchange state', () => {
-        expect(selectTradingExchange(state)).toEqual(state.wallet.trading.exchange);
     });
 
     describe('selectExchangeSelectedSendAccount', () => {
@@ -118,88 +109,11 @@ describe('exchangeSelectors', () => {
         });
     });
 
-    describe('selectExchangeBuyTradeableAssets', () => {
-        it('should select only coins with exchange set to true', () => {
-            expect(selectExchangeBuyTradeableAssets(state)).toEqual([
-                expect.objectContaining({ cryptoId: 'bitcoin' }),
-                expect.objectContaining({ cryptoId: 'ethereum' }),
-                expect.objectContaining({
-                    cryptoId: 'ethereum--0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
-                }),
-            ]);
-        });
-
-        it('should be stable', () => {
-            const first = selectExchangeBuyTradeableAssets(state);
-            const second = selectExchangeBuyTradeableAssets(state);
-
-            expect(first).toBe(second);
-        });
-
-        it('should be empty array when coins are not set', () => {
-            state.wallet.trading.info.coins = undefined;
-
-            expect(selectExchangeBuyTradeableAssets(state)).toEqual([]);
-        });
-
-        it('should be empty array when cryptoIds are not set', () => {
-            state.wallet.trading.exchange.exchangeInfo = undefined;
-
-            expect(selectExchangeBuyTradeableAssets(state)).toEqual([]);
-        });
-
-        it('should filter out coins with invalid network symbols', () => {
-            // Add a coin with an invalid symbol that doesn't map to a network
-            state.wallet.trading.exchange.exchangeInfo!.buyCryptoIds = [
-                'ethereum',
-                'bitcoin',
-                'invalid-crypto-id',
-            ] as CryptoId[];
-            state.wallet.trading.info.coins = {
-                ...state.wallet.trading.info.coins,
-                'invalid-crypto-id': {
-                    symbol: 'invalid',
-                    name: 'Invalid Coin',
-                    coingeckoId: 'invalid',
-                    services: {
-                        buy: true,
-                        sell: true,
-                        exchange: true,
-                    },
-                },
-            };
-
-            const result = selectExchangeBuyTradeableAssets(state);
-
-            expect(result).toEqual([
-                expect.objectContaining({ cryptoId: 'bitcoin' }),
-                expect.objectContaining({ cryptoId: 'ethereum' }),
-            ]);
-            expect(result).not.toContainEqual(
-                expect.objectContaining({ cryptoId: 'invalid-crypto-id' }),
-            );
-        });
-
-        describe.skip('debug-only networks', () => {
-            // There are currently no debug only networks. Skipping
-        });
-    });
-
-    describe('selectExchangeQuotes', () => {
+    describe('selectTradingExchangeQuotes', () => {
         it('should return exchange.quotes', () => {
             state.wallet.trading.exchange.quotes = exchangeQuotes;
 
-            expect(selectExchangeQuotes(state)).toEqual(exchangeQuotes);
-        });
-    });
-
-    describe('selectExchangeAmountLimits', () => {
-        it('should return amount limits', () => {
-            expect(selectExchangeAmountLimits(state)).toEqual({
-                currency: 'BTC',
-                minCrypto: '0.0001',
-                maxCrypto: '50',
-            });
+            expect(selectTradingExchangeQuotes(state)).toEqual(exchangeQuotes);
         });
     });
 });

@@ -27,6 +27,11 @@ type GetSuiteUpdateStatusArgs = {
 };
 
 const getSuiteUpdateStatus = ({ desktopUpdate }: GetSuiteUpdateStatusArgs): UpdateStatusSuite => {
+    // Nothing gets downloaded in this case, so it is shown even with auto-updates enabled.
+    if (desktopUpdate.state === UpdateState.NotSupported) {
+        return 'os-not-supported';
+    }
+
     // We don't show update-availability in case of auto-updates until the update is downloaded
     if (desktopUpdate.isAutomaticUpdateEnabled && desktopUpdate.state === UpdateState.Ready) {
         return 'update-downloaded-auto-restart-to-update';
@@ -122,6 +127,10 @@ const getUpdateStatus = (
         common.updateStatusDevice === 'update-available'
     ) {
         return { updateStatus: 'update-available', ...common };
+    }
+
+    if (common.updateStatusSuite === 'os-not-supported') {
+        return { updateStatus: 'os-not-supported', ...common };
     }
 
     return { updateStatus: 'up-to-date', ...common };

@@ -1,7 +1,7 @@
 import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { HStack, Text } from '@suite-native/atoms';
 import { BaseCurrencyAmountFormatter, useCryptoFiatConverters } from '@suite-native/formatters';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { getApproximateFiatAmount } from '../../utils/yield/yieldFiatAmountUtils';
 

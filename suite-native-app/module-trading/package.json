@@ -27,6 +27,7 @@
         "@suite-common/message-system": "workspace:*",
         "@suite-common/mev": "workspace:*",
         "@suite-common/networks": "workspace:*",
+        "@suite-common/react-query": "workspace:*",
         "@suite-common/suite-sync": "workspace:*",
         "@suite-common/suite-utils": "workspace:*",
         "@suite-common/token": "workspace:*",
@@ -65,6 +66,7 @@
         "@suite-native/navigation": "workspace:*",
         "@suite-native/regions": "workspace:*",
         "@suite-native/settings": "workspace:*",
+        "@suite-native/step-cards": "workspace:*",
         "@suite-native/tokens": "workspace:*",
         "@suite-native/trading-analytics": "workspace:*",
         "@suite-native/trading-atoms": "workspace:*",
@@ -84,6 +86,8 @@
         "@trezor/connect": "workspace:*",
         "@trezor/dependency-injection": "workspace:*",
         "@trezor/network-ethereum-suite-common": "workspace:*",
+        "@trezor/network-module-suite-common-types": "workspace:*",
+        "@trezor/network-module-types": "workspace:*",
         "@trezor/react-utils": "workspace:*",
         "@trezor/redux-utils": "workspace:*",
         "@trezor/styles-native": "workspace:*",
@@ -103,15 +107,13 @@
         "@suite-common/discreet-mode": "workspace:*",
         "@suite-common/suite-constants": "workspace:*",
         "@suite-common/suite-types": "workspace:*",
-        "@suite-common/test-utils": "workspace:*",
         "@suite-common/toast-notifications": "workspace:*",
         "@suite-common/tx-simulation": "workspace:*",
         "@suite-native/bluetooth": "workspace:*",
         "@suite-native/test-utils": "workspace:*",
         "@suite-native/test-utils-store": "workspace:*",
         "@suite-native/trading-fixtures": "workspace:*",
-        "@trezor/network-module-types": "workspace:*",
         "@trezor/requirements": "workspace:*",
-        "@types/invity-api": "^1.1.24"
+        "@types/invity-api": "^1.1.25"
     }
 }

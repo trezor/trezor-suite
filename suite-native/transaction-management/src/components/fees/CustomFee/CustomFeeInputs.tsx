@@ -1,6 +1,6 @@
 import { useSelector } from 'react-redux';
 
-import { type NetworkSymbol, getNetworkType } from '@suite-common/wallet-config';
+import { getNetworkType } from '@suite-common/wallet-config';
 import {
     type FeesRootState,
     selectConvertedNetworkFeeInfo,
@@ -11,6 +11,7 @@ import { Hint, Text, VStack } from '@suite-native/atoms';
 import { TextInputField, useFormContext } from '@suite-native/forms';
 import { decimalTransformer, integerTransformer } from '@suite-native/helpers';
 import { Translation, useTranslate } from '@suite-native/intl';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { useDebounce } from '@trezor/react-utils';
 import { isNotNullOrUndefined } from '@trezor/utils';
 

@@ -2,7 +2,6 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { isWalletConnectSupportedNetwork } from '@suite-common/walletconnect';
 import { selectIsAppConnectionAvailable } from '@suite-native/device';
 import { Translation } from '@suite-native/intl';
@@ -13,6 +12,7 @@ import {
     RootStackRoutes,
     type StackToStackCompositeNavigationProps,
 } from '@suite-native/navigation';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { AssetSettingsAction } from './AssetSettingsAction';
 

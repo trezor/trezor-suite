@@ -17,6 +17,9 @@ import { PinSection } from './pinSection';
 import { TutorialSection } from './tutorialSection';
 import { SettingsPage } from '../settings/settingsPage';
 
+const thpPairingModalHideTimeout =
+    process.env.GITHUB_ACTION || process.env.AGENT_GITHUB_ACTION ? 5_000 : 20_000;
+
 export class OnboardingPage {
     readonly backup: BackupSection;
     readonly firmware: FirmwareSection;
@@ -128,7 +131,7 @@ export class OnboardingPage {
         await expect(
             this.thpPairingModal,
             'expected THP pairing modal to be hidden after entering the pairing code',
-        ).toBeHidden();
+        ).toBeHidden({ timeout: thpPairingModalHideTimeout });
         await expect(
             this.devicePrompt.acquireDeviceButton,
             'expected device prompt acquire button to be hidden',
@@ -136,11 +139,11 @@ export class OnboardingPage {
     }
 
     @step()
-    async pairTHP() {
+    async pairTHP(returnTo: 'dashboard' | 'onboarding' = 'dashboard') {
         if (this.device.hasTHP) {
             await this.devicePrompt.allowConnectToTrezor();
             await this.enterTHPPairingCode();
-            await this.enableAutoconnect();
+            await this.enableAutoconnect(returnTo);
         }
     }
 
@@ -155,6 +158,34 @@ export class OnboardingPage {
 
         await this.passInitializedDeviceCheck();
         await this.page.discoveryShouldFinish();
+    }
+
+    // completeOnboarding can return before the first discovery of the device starts. A network
+    // enabled while it runs gets discovered by it, so the network settings never offer to activate it.
+    @step()
+    async waitForFirstDiscovery() {
+        await this.page.ensureStoreOnDesktop();
+        await expect
+            .poll(
+                () =>
+                    this.page.evaluate(() => {
+                        const { device, wallet } = window.store.getState();
+                        const { selectedDevice } = device;
+
+                        return {
+                            isAuthorized: !!selectedDevice?.state?.staticSessionId,
+                            discoveryStatus: wallet.discovery[selectedDevice?.path]?.status,
+                        };
+                    }),
+                {
+                    message: 'expected the device to be authorized and its discovery to end',
+                    timeout: 30_000,
+                },
+            )
+            .toEqual({
+                isAuthorized: true,
+                discoveryStatus: expect.stringMatching(/^(complete|failed|cancelled)$/),
+            });
     }
 
     @step()
@@ -182,11 +213,15 @@ export class OnboardingPage {
     }
 
     @step()
-    async enableAutoconnect() {
+    async enableAutoconnect(returnTo: 'dashboard' | 'onboarding' = 'dashboard') {
         await this.settingsPage.navigateTo('device');
         await this.settingsPage.deviceTab.autoconnectSwitch.click();
         await this.devicePrompt.allowAutoconnect();
-        await this.settingsPage.closeSettings();
+        if (returnTo === 'onboarding') {
+            await this.settingsPage.returnToOnboarding();
+        } else {
+            await this.settingsPage.closeSettings();
+        }
     }
 
     @step()
@@ -226,15 +261,6 @@ export class OnboardingPage {
                 },
             ],
         );
-    }
-
-    @step()
-    async disableDebugMode() {
-        await this.page.ensureStoreOnDesktop();
-        await this.page.evaluate(action => window.store.dispatch(action), {
-            type: debugActions.setShowDebugMenu.type,
-            payload: false,
-        });
     }
 
     @step()

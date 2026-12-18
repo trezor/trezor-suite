@@ -2,11 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { useIsFocused, useNavigation } from '@react-navigation/native';
 
-import {
-    type WrappedNativeFlowType,
-    type YieldPendingTransactionState,
-    useEvmPendingTxStatus,
-} from '@suite-common/wallet-core';
+import { type WrappedNativeFlowType, useEvmPendingTxStatus } from '@suite-common/wallet-core';
 import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import {
     type StackNavigationProps,
@@ -57,10 +53,21 @@ export const useStandaloneWrappedNativeFlow = ({
         networkSymbol,
     });
 
-    const { status: pendingStatus } = useEvmPendingTxStatus(
+    const { status: pendingStatus, speedUpTx } = useEvmPendingTxStatus(
         account,
         pendingParam?.txid ?? null,
         flowType,
+        pendingParam?.nonce,
+    );
+    const pendingTransaction = useMemo(
+        () =>
+            pendingParam && {
+                ...pendingParam,
+                type: flowType,
+                txid: speedUpTx?.txid ?? pendingParam.txid,
+                fee: speedUpTx?.fee ?? pendingParam.fee,
+            },
+        [flowType, pendingParam, speedUpTx],
     );
 
     useWrappedNativeFlowResolutionAnalytics({
@@ -71,19 +78,6 @@ export const useStandaloneWrappedNativeFlow = ({
         submittedAt: pendingParam?.submittedAt,
     });
 
-    const pendingTransaction: YieldPendingTransactionState | null = useMemo(
-        () =>
-            pendingParam
-                ? {
-                      type: flowType,
-                      txid: pendingParam.txid,
-                      amount: pendingParam.amount,
-                      fee: pendingParam.fee,
-                      submittedAt: pendingParam.submittedAt,
-                  }
-                : null,
-        [flowType, pendingParam],
-    );
     const { pendingBottomSheetRef, pendingModalProps } = useYieldPendingTransaction({
         accountKey,
         isFocused,

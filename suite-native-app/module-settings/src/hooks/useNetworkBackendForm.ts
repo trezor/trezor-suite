@@ -15,6 +15,7 @@ import {
     type BlockchainRootState,
     type WalletSettingsRootState,
     blockchainActions,
+    selectActiveBackendType,
     selectIsNetworkEnabled,
     selectNetworkBlockchainInfo,
 } from '@suite-common/wallet-core';
@@ -22,7 +23,7 @@ import { events, injectNativeAnalytics } from '@suite-native/analytics';
 import { type SelectItemType } from '@suite-native/atoms';
 import { useForm, useWatch, yup } from '@suite-native/forms';
 import { useTranslate } from '@suite-native/intl';
-import TrezorConnect, { BLOCKCHAIN, type BlockchainError } from '@trezor/connect';
+import { BLOCKCHAIN, type BlockchainError, TrezorBlockchain } from '@trezor/blockchain-core';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
@@ -38,8 +39,11 @@ export const useNetworkBackendForm = ({ symbol, backendOptions, chainId }: Netwo
 
     const {
         connected,
-        backends: { selected, urls },
+        backends: { urls },
     } = useSelector((state: BlockchainRootState) => selectNetworkBlockchainInfo(state, symbol));
+    const selected = useSelector((state: BlockchainRootState) =>
+        selectActiveBackendType(state, symbol),
+    );
     const isNetworkEnabled = useSelector((state: WalletSettingsRootState) =>
         selectIsNetworkEnabled(state, symbol),
     );
@@ -143,7 +147,7 @@ export const useNetworkBackendForm = ({ symbol, backendOptions, chainId }: Netwo
     // Probes the URL on a throwaway link, so it works before the network is enabled and never
     // replaces the network's current backend with an unreachable or wrong-chain one.
     const getEvmRpcUrlError = async (url: string) => {
-        const result = await TrezorConnect.blockchainEvmRpcGetChainId({ url });
+        const result = await TrezorBlockchain.evmRpcGetChainId({ url });
         if (!result.success) {
             return getUnableToConnectMessage();
         }
@@ -208,12 +212,12 @@ export const useNetworkBackendForm = ({ symbol, backendOptions, chainId }: Netwo
     useFocusEffect(
         useCallback(() => {
             if (isConnecting) {
-                TrezorConnect.on(BLOCKCHAIN.CONNECT, onConnectionSuccess);
-                TrezorConnect.on(BLOCKCHAIN.ERROR, onConnectionError);
+                TrezorBlockchain.on(BLOCKCHAIN.CONNECT, onConnectionSuccess);
+                TrezorBlockchain.on(BLOCKCHAIN.ERROR, onConnectionError);
 
                 return () => {
-                    TrezorConnect.off(BLOCKCHAIN.CONNECT, onConnectionSuccess);
-                    TrezorConnect.off(BLOCKCHAIN.ERROR, onConnectionError);
+                    TrezorBlockchain.off(BLOCKCHAIN.CONNECT, onConnectionSuccess);
+                    TrezorBlockchain.off(BLOCKCHAIN.ERROR, onConnectionError);
                 };
             }
         }, [isConnecting, onConnectionSuccess, onConnectionError]),

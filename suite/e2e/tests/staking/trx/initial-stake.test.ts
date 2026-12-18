@@ -1,5 +1,5 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { TestCategory, TestPriority, TestStream, createTestAnnotation } from '@trezor/e2e-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
 import {
@@ -24,6 +24,9 @@ const trxSymbol = asNetworkSymbol('trx');
 const STAKE_AMOUNT = '100';
 const STAKE_AMOUNT_SUN = trxToSun(STAKE_AMOUNT);
 const STAKE_AMOUNT_FORMATTED = `${STAKE_AMOUNT} TRX`;
+// The balance card of the staking position page shows the amount in the compact balance format,
+// with two decimals from 1 TRX up.
+const STAKE_AMOUNT_ON_POSITION = '100.00 TRX';
 const AVAILABLE_BALANCE_FORMATTED = formatSunAsTrx(TRX_MOCKED_ACCOUNT.balance);
 const BANDWIDTH_GAIN = getTrxBandwidthGain(STAKE_AMOUNT);
 const BANDWIDTH_TOTAL = TRX_MOCKED_RESOURCES.totalFreeBandwidth + BANDWIDTH_GAIN;
@@ -42,22 +45,30 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
         },
     });
 
-    test.beforeEach(async ({ onboardingPage, settingsPage, blockbookMock }) => {
-        await onboardingPage.completeOnboarding();
+    test.beforeEach(
+        async ({
+            onboardingPage,
+            settingsPage,
+            blockbookMock,
+            tronEarnApiMock: _tronEarnApiMock,
+        }) => {
+            await onboardingPage.completeOnboarding();
 
-        await test.step('Enable Tron and set mocked backend', async () => {
-            await settingsPage.navigateTo('coins');
-            await blockbookMock.start('trx');
-            await settingsPage.changeNetworks({
-                enableNetworks: [
-                    {
-                        symbol: trxSymbol,
-                        backend: { type: 'blockbook', url: blockbookMock.url },
-                    },
-                ],
+            await test.step('Enable Tron and set mocked backend', async () => {
+                await settingsPage.navigateTo('coins');
+                await blockbookMock.start('trx');
+                blockbookMock.updateCurrentFiatRate(0.257);
+                await settingsPage.changeNetworks({
+                    enableNetworks: [
+                        {
+                            symbol: trxSymbol,
+                            backend: { type: 'blockbook', url: blockbookMock.url },
+                        },
+                    ],
+                });
             });
-        });
-    });
+        },
+    );
 
     test(
         'Stake Tron',
@@ -87,11 +98,16 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
             );
             const expectedApr = `${luganodes?.apr}%`;
 
-            await test.step('Verify inactive staking dashboard', async () => {
+            await test.step('Verify the staking position page without a position', async () => {
                 await walletPage.openAccount({ symbol: trxSymbol, type: 'normal', atIndex: 0 });
-                await stakingSection.stakingTabButton.click();
+                await stakingSection.openStakingPosition({ symbol: trxSymbol });
+                // An account that has not staked yet is welcomed instead of shown an empty position.
                 await expect(stakingSection.stakingEmptyCard).toBeVisible();
-                await expect(tronStakingSection.stakedCard).toBeHidden();
+                await expect(stakingSection.balanceCard).toBeHidden();
+                await expect(stakingSection.startStakingButton).toHaveTranslation(
+                    'TR_STAKING_CARD_START_STAKING',
+                );
+                await expect(tronStakingSection.unassignedVotesBanner).toBeHidden();
                 await expect(tronStakingSection.resourcesCard).toBeHidden();
             });
 
@@ -124,6 +140,32 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
                 );
                 await expect(tronStakingSection.freezeStep).toBeVisible();
                 await expect(tronStakingSection.howItWorksButton).toBeVisible();
+            });
+
+            await test.step('Validate the minimum freeze amount in fiat', async () => {
+                const { freezeAmountInput, freezeCurrencySwitch, freezeContinueButton } =
+                    tronStakingSection;
+
+                await freezeAmountInput.fill('1');
+                await freezeCurrencySwitch.click();
+                await expect(freezeAmountInput).toHaveValue('0.25');
+                await expect(freezeContinueButton).toBeEnabled();
+
+                // Re-enter the rounded amount in fiat before the deferred clear can overwrite it.
+                await freezeAmountInput.clear();
+                await freezeAmountInput.fill('0.25');
+                await expect(freezeAmountInput).toHaveValue('0.25');
+                await expect(tronStakingSection.freezeAmountError).toHaveTranslation(
+                    'TR_EARN_STAKING_DASHBOARD_MINIMUM_STAKE',
+                    { values: { amount: '0.26', displaySymbol: 'USD' } },
+                );
+                await expect(freezeContinueButton).toBeDisabled();
+
+                await freezeAmountInput.fill('0.26');
+                await expect(freezeAmountInput).toHaveValue('0.26');
+                await expect(freezeContinueButton).toBeEnabled();
+                await freezeCurrencySwitch.click();
+                await expect(freezeAmountInput).toHaveValue('1.011673');
             });
 
             await test.step('Fill the freeze form', async () => {
@@ -330,18 +372,26 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
                 ).toContainTranslation('TR_EARN_TRON_APR_LABEL');
             });
 
-            await test.step('Verify the staked dashboard', async () => {
+            await test.step('Verify the staked staking position page', async () => {
                 await tronStakingSection.backToOverviewButton.click();
-                await expect(stakingSection.stakingEmptyCard).toBeHidden();
-                await expect(tronStakingSection.stakedAmount).toHaveText(STAKE_AMOUNT_FORMATTED);
-                await expect(tronStakingSection.stakedCardApr).toContainTranslation(
-                    'TR_EARN_TRON_APR_LABEL',
+                await expect(stakingSection.stakingPositionContent).toBeVisible();
+                await expect(tronStakingSection.stakedAmount).toHaveText(STAKE_AMOUNT_ON_POSITION);
+                await expect(tronStakingSection.aprRow).toContainTranslation(
+                    'TR_EARN_STAKING_DETAIL_RATE',
                 );
-                await expect(tronStakingSection.stakedCardApr).toContainText(expectedApr);
+                // The position page names the kind of its approximate rate with the figure.
+                await expect(tronStakingSection.aprValue).toHaveTranslation('TR_EARN_APR_APPROX', {
+                    values: { aprPercent: `${luganodes?.apr}` },
+                });
+                await expect(tronStakingSection.stakeButton).toHaveTranslation(
+                    'TR_EARN_STAKING_DETAIL_STAKE_MORE',
+                );
                 await expect(tronStakingSection.stakeButton).toBeEnabled();
                 await expect(tronStakingSection.unstakeButton).toBeEnabled();
-                await expect(tronStakingSection.voteButton).toBeEnabled();
-                await expect(tronStakingSection.votesToAllocateButton).toBeHidden();
+                await expect(tronStakingSection.unassignedVotesBanner).toBeHidden();
+                await expect(stakingSection.infoRowValue('representatives')).toHaveText(
+                    luganodes?.name ?? '',
+                );
                 await expect(tronStakingSection.resourceValue('bandwidth')).toHaveText(
                     EXPECTED_BANDWIDTH,
                 );

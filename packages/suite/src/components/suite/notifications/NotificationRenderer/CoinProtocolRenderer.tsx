@@ -1,16 +1,16 @@
 import styled from 'styled-components';
 
-import { selectSelectedAccount } from '@suite/account';
+import { selectSelectedAccountSymbol } from '@suite/account';
 import { AssetSymbol } from '@suite/assets';
 import { Translation } from '@suite/intl';
 import { gotoThunk, selectRouteName } from '@suite/router';
-import { isBech32AddressUppercase } from '@suite-common/address';
-import { selectNetworkSymbolForProtocol } from '@suite-common/networks';
+import { injectAddressValidator, selectNetworkSymbolForProtocol } from '@suite-common/networks';
 import { notificationsActions } from '@suite-common/toast-notifications';
-import { type NetworkSymbol, getNetworkDisplaySymbolName } from '@suite-common/wallet-config';
+import { getNetworkDisplaySymbolName } from '@suite-common/wallet-config';
 import { selectDeviceAccountsByNetworkSymbol } from '@suite-common/wallet-core';
 import { Text } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { TokenIcon } from '@trezor/product-components';
 import { injectDispatch } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
@@ -33,8 +33,8 @@ export const CoinProtocolRenderer = ({
     render,
     notification,
 }: NotificationRendererProps<'coin-scheme-protocol'>) => {
-    const { dispatch } = useServices(injectDispatch);
-    const selectedAccount = useSelector(selectSelectedAccount);
+    const { dispatch, addressValidator } = useServices(injectDispatch, injectAddressValidator);
+    const selectedAccountSymbol = useSelector(selectSelectedAccountSymbol);
     const routeName = useSelector(selectRouteName);
 
     const networkSymbol = useSelector(state =>
@@ -45,7 +45,7 @@ export const CoinProtocolRenderer = ({
     const networkAccounts = useSelector(state =>
         selectDeviceAccountsByNetworkSymbol(state, networkSymbol),
     ).filter(a => new BigNumber(a.balance).gt(0));
-    const isOnSendPage = routeName === 'wallet-send' && selectedAccount?.symbol === networkSymbol;
+    const isOnSendPage = routeName === 'wallet-send' && selectedAccountSymbol === networkSymbol;
 
     const onCancel = (reset: boolean = true) => {
         dispatch(notificationsActions.close(notification.id));
@@ -91,13 +91,10 @@ export const CoinProtocolRenderer = ({
         onCancel(false);
     };
 
-    const renderAddress = () => {
-        if (networkSymbol === 'btc' && isBech32AddressUppercase(notification.address)) {
-            return notification.address.toLowerCase();
-        }
-
-        return notification.address;
-    };
+    const renderAddress = () =>
+        networkSymbol
+            ? addressValidator.autocorrectAddress(networkSymbol, notification.address).address
+            : notification.address;
 
     return (
         <ConditionalActionRenderer

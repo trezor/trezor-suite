@@ -1,3 +1,4 @@
+import { BaseCurrencyValue, FormattedCryptoAmount } from '@suite/amount';
 import { Translation } from '@suite/intl';
 import { type TokenAddress } from '@suite-common/tokens';
 import {
@@ -5,7 +6,7 @@ import {
     selectHistoricFiatRates,
     selectHistoricFiatRatesByTimestamp,
 } from '@suite-common/wallet-core';
-import { type Timestamp, type WalletAccountTransaction } from '@suite-common/wallet-types';
+import { type Timestamp } from '@suite-common/wallet-types';
 import {
     convertAmountSubunitsToUnits,
     formatCardanoDeposit,
@@ -15,15 +16,14 @@ import {
     getContractAddressForNetworkSymbol,
     getFiatRateKey,
     getTxOperation,
-    isStakeTypeTx,
     isTxFeePaid,
     roundTimestampToNearestPastHour,
 } from '@suite-common/wallet-utils';
 import { Table, Text } from '@trezor/components';
+import { isStakeTypeTx } from '@trezor/network-ethereum-suite-common';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { BigNumber } from '@trezor/utils';
 
-import { BaseCurrencyValue } from '#src/components/suite/BaseCurrencyValue';
-import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 import { FormattedDate } from '#src/components/suite/FormattedDate';
 import { AmountComponent } from '#src/components/wallet/AmountComponent';
 import { useSelector } from '#src/hooks/suite/useSelector';
@@ -127,6 +127,7 @@ export const AmountDetails = ({ tx, isTestnet }: AmountDetailsProps) => {
                                         value={amount.abs().toString()}
                                         networkSymbol={tx.symbol}
                                         signValue={getAmountSignValue()}
+                                        data-testid="@modal/tx-details/amount"
                                     />
                                 </Text>
                             </Table.Cell>
@@ -221,7 +222,7 @@ export const AmountDetails = ({ tx, isTestnet }: AmountDetailsProps) => {
                                             networkSymbol={tx.symbol}
                                             withLink={true}
                                             withSign={true}
-                                            alignMultitoken="flex-start"
+                                            alignNft="flex-end"
                                             linkTypographyStyle="body-sm"
                                             data-testid={`@modal/tx-details/token-amount/${getContractAddressForNetworkSymbol(tx.symbol, transfer.contract)}`}
                                         />
@@ -348,6 +349,7 @@ export const AmountDetails = ({ tx, isTestnet }: AmountDetailsProps) => {
                                     value={fee}
                                     networkSymbol={tx.symbol}
                                     signValue={new BigNumber(fee).isZero() ? undefined : 'negative'}
+                                    data-testid="@modal/tx-details/fee"
                                 />
                             </Text>
                         </Table.Cell>

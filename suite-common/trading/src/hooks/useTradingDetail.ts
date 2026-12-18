@@ -1,12 +1,10 @@
-import { useEffect } from 'react';
 import { useSelector } from 'react-redux';
 
-import { useServices } from '@trezor/dependency-injection';
-import { injectDispatch } from '@trezor/redux-utils';
-
+import { useBuyCatalogQuery } from '../queries/catalogs/useBuyCatalogQuery';
+import { useTradingExchangeCatalogQuery } from '../queries/catalogs/useTradingExchangeCatalogQuery';
+import { useTradingSellCatalogQuery } from '../queries/catalogs/useTradingSellCatalogQuery';
 import { type TradingRootState } from '../reducers/tradingCommonReducer';
 import { selectTradingDetailData } from '../selectors/tradingSelectors';
-import { tradingThunks } from '../thunks/common';
 import { type TradingType } from '../types';
 import type {
     TradingTradeInfoMapProps,
@@ -18,18 +16,19 @@ import type {
 export const useTradingDetailData = <T extends TradingType>(
     tradeType: TradingType,
 ): TradingUseDetailOutputWithoutAccountProps<T> => {
-    const { info, transactionId, trade } = useSelector((state: TradingRootState) =>
+    const { transactionId, trade } = useSelector((state: TradingRootState) =>
         selectTradingDetailData(state, tradeType),
     ) as {
-        info: TradingTradeInfoMapProps[T] | undefined;
         transactionId: string | undefined;
         trade: TradingTradeTransactionMapProps[T] | undefined;
     };
-    const { dispatch } = useServices(injectDispatch);
-
-    useEffect(() => {
-        dispatch(tradingThunks.loadInitialDataThunk({ activeSection: tradeType }));
-    }, [dispatch, tradeType]);
+    const { data: buyCatalog } = useBuyCatalogQuery({ enabled: tradeType === 'buy' });
+    const { data: sellCatalog } = useTradingSellCatalogQuery({ enabled: tradeType === 'sell' });
+    const { data: exchangeCatalog } = useTradingExchangeCatalogQuery({
+        enabled: tradeType === 'exchange',
+    });
+    const queryCatalogs = { buy: buyCatalog, sell: sellCatalog, exchange: exchangeCatalog };
+    const info = queryCatalogs[tradeType] as TradingTradeInfoMapProps[T] | undefined;
 
     return {
         trade,

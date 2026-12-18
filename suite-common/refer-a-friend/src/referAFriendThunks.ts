@@ -1,32 +1,35 @@
 import { type Dispatch } from '@reduxjs/toolkit';
 
+import { events } from '@suite-common/analytics';
 import {
     type DeviceRootState,
     selectStandardWalletByDeviceId,
     selectStandardWalletDescriptorByDeviceId,
 } from '@suite-common/device';
 import { type TrezorDeviceWithState } from '@suite-common/suite-types';
-import { isFiatBaseCurrencyCode } from '@trezor/blockchain-link-types';
 import { type WalletDescriptor } from '@trezor/device-utils';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
 import { type Result, err, ok } from '@trezor/type-utils';
-import { hasProp, isWhitelistedHost } from '@trezor/utils';
+import { type z } from '@trezor/zod';
 
 import { type ReferAFriendDep } from './createReferAFriendCompositionRoot';
 import {
-    type ReferAFriendRootState,
-    referAFriendActions,
-    selectReferralWalletRecord,
-} from './referAFriendSlice';
-import {
     type ReferralAccount,
-    type ReferralError,
-    type ReferralProgram,
-    type ReferralVouchersResponse,
-} from './referAFriendTypes';
+    referralAccountSchema,
+    referralProgramSchema,
+    referralVouchersResponseSchema,
+} from './referAFriendSchemas';
+import { selectDoesReferralRecordExistForWalletDescriptor } from './referAFriendSelectors';
+import { type ReferAFriendRootState, referAFriendActions } from './referAFriendSlice';
+import { type ReferralError } from './referAFriendTypes';
 import { type ReferralKey } from './referralKey';
 
 const REFER_A_FRIEND_MODULE = '@suite-common/refer-a-friend';
+const JOIN_CANCELLATION_CODES = [
+    'Failure_ActionCancelled',
+    'Failure_PinCancelled',
+    'Method_Cancel',
+];
 
 type ReferAFriendThunkDeps = WithServices<ReferAFriendDep>;
 
@@ -85,10 +88,34 @@ const obtainReferralKey = async ({
     return result;
 };
 
+/**
+ * A mismatch is reported to Sentry (via console.error), but the payload is still used as is,
+ * so a backend change degrades the page instead of blocking it completely.
+ */
+const parseReferralResponseTolerantly = <Schema extends z.ZodType>(
+    schema: Schema,
+    payload: unknown,
+    endpointLabel: string,
+): z.output<Schema> => {
+    const parseResult = schema.safeParse(payload);
+
+    if (parseResult.success) return parseResult.data;
+
+    // Only paths (property keys) + issue codes are reported (not values, they may contain codes & amounts.
+    const issueSummary = parseResult.error.issues
+        .map(({ path, code }) => `${path.join('.')}: ${code}`)
+        .join('; ');
+    console.error(`Referral API: invalid ${endpointLabel} response (${issueSummary})`);
+
+    // Intentional unsafe typecasting for non-conforming payload.
+    return payload as z.output<Schema>;
+};
+
 type ReferralAccountRequestParams = WalletDescriptorParams & {
     referralKey: ReferralKey;
     dispatch: Dispatch;
     referAFriend: ReferAFriendDep['referAFriend'];
+    onReferralLinkAvailable?: () => void;
 };
 
 type ApplyReferralAccountParams = ReferralAccountRequestParams & {
@@ -105,6 +132,7 @@ const applyReferralAccount = async ({
     referralKey,
     dispatch,
     referAFriend,
+    onReferralLinkAvailable,
 }: ApplyReferralAccountParams): Promise<ReferralActionResult> => {
     switch (account.status) {
         case 'none':
@@ -122,7 +150,8 @@ const applyReferralAccount = async ({
 
             return ok(undefined);
         case 'left':
-            // Left on another device, forget everything including the key.
+        case 'suspended':
+            // Program was left on another device, or suspended by the administrator, then forget everything including the key.
             referAFriend.removeReferralKeyFromSession(walletDescriptor);
             dispatch(referAFriendActions.removeReferralWallet({ walletDescriptor }));
             dispatch(
@@ -141,6 +170,7 @@ const applyReferralAccount = async ({
             shareUrl: account.shareUrl,
         }),
     );
+    onReferralLinkAvailable?.();
 
     const vouchersResult = await referAFriend.referralApiFetch({
         method: 'GET',
@@ -156,11 +186,17 @@ const applyReferralAccount = async ({
         return vouchersResult;
     }
 
-    const { vouchers } = vouchersResult.payload as ReferralVouchersResponse;
+    const { vouchers } = parseReferralResponseTolerantly(
+        referralVouchersResponseSchema,
+        vouchersResult.payload,
+        'GET v1/vouchers',
+    );
     dispatch(
         referAFriendActions.accountLoaded({
             walletDescriptor,
             account,
+            // For normal payloads, zod schema takes care of string to number conversion.
+            // But if payload is invalid, zod passes it unparsed, so we need to at least convert the strings to numbers here.
             vouchers: vouchers.map(voucher => ({ ...voucher, amount: Number(voucher.amount) })),
         }),
     );
@@ -188,7 +224,13 @@ const syncReferralAccount = async (
         return accountResult;
     }
 
-    return applyReferralAccount({ ...params, account: accountResult.payload as ReferralAccount });
+    const account = parseReferralResponseTolerantly(
+        referralAccountSchema,
+        accountResult.payload,
+        'GET v1/account',
+    );
+
+    return applyReferralAccount({ ...params, account });
 };
 
 const joinWithReferralKey = async (
@@ -204,7 +246,11 @@ const joinWithReferralKey = async (
         return accountResult;
     }
 
-    const account = accountResult.payload as ReferralAccount;
+    const account = parseReferralResponseTolerantly(
+        referralAccountSchema,
+        accountResult.payload,
+        'GET v1/account',
+    );
 
     if (account.status === 'active') {
         return applyReferralAccount({ ...params, account });
@@ -220,27 +266,13 @@ const joinWithReferralKey = async (
         return createResult;
     }
 
-    return applyReferralAccount({ ...params, account: createResult.payload as ReferralAccount });
-};
+    const createdAccount = parseReferralResponseTolerantly(
+        referralAccountSchema,
+        createResult.payload,
+        'POST v1/account',
+    );
 
-// The API sends uppercase ISO codes, while the supported base currencies are keyed in lowercase.
-const hasSupportedFiatCurrency = (program: unknown) =>
-    hasProp(program, 'fiatCurrency') &&
-    typeof program.fiatCurrency === 'string' &&
-    isFiatBaseCurrencyCode(program.fiatCurrency.toLowerCase());
-
-const REFER_A_FRIEND_ALLOWED_HOSTS = ['localhost', 'trezor.io', 'sldev.cz'];
-
-const hasTrezorTermsUrl = (program: unknown) => {
-    if (!hasProp(program, 'termsUrl') || typeof program.termsUrl !== 'string') return false;
-
-    try {
-        const { protocol, hostname } = new URL(program.termsUrl);
-
-        return protocol === 'https:' && isWhitelistedHost(hostname, REFER_A_FRIEND_ALLOWED_HOSTS);
-    } catch {
-        return false;
-    }
+    return applyReferralAccount({ ...params, account: createdAccount });
 };
 
 export type FetchReferralProgramThunkDeps = ReferAFriendThunkDeps;
@@ -263,19 +295,17 @@ export const fetchReferralProgramThunk = createThunk<
         return;
     }
 
-    if (!hasSupportedFiatCurrency(result.payload)) {
-        dispatch(referAFriendActions.programFailed({ message: 'Unsupported fiat currency' }));
+    const programResult = referralProgramSchema.safeParse(result.payload);
+
+    if (!programResult.success) {
+        // Program data is public, nothing sensitive, we can dump it to Sentry as is.
+        console.error('Referral API: invalid GET v1/program response', result.payload);
+        dispatch(referAFriendActions.programFailed({ message: 'Invalid program response' }));
 
         return;
     }
 
-    if (!hasTrezorTermsUrl(result.payload)) {
-        dispatch(referAFriendActions.programFailed({ message: 'Invalid terms URL' }));
-
-        return;
-    }
-
-    dispatch(referAFriendActions.programLoaded(result.payload as ReferralProgram));
+    dispatch(referAFriendActions.programLoaded(programResult.data));
 });
 
 export type FetchReferralAccountThunkState = ReferAFriendRootState & DeviceRootState;
@@ -300,7 +330,7 @@ export const fetchReferralAccountThunk = createThunk<
         // Without a standard wallet the page is blocked, without a link it offers joining.
         if (
             walletDescriptor === null ||
-            !selectReferralWalletRecord(getState(), walletDescriptor)?.shareUrl
+            !selectDoesReferralRecordExistForWalletDescriptor(getState(), walletDescriptor)
         ) {
             return;
         }
@@ -334,7 +364,7 @@ export const joinReferralProgramThunk = createThunk<
 >(
     `${REFER_A_FRIEND_MODULE}/joinReferralProgramThunk`,
     async ({ deviceId }, { dispatch, getState, extra }) => {
-        const { referAFriend } = extra.services;
+        const { analytics, referAFriend } = extra.services;
         const standardWallet = selectReferralStandardWallet(getState(), deviceId);
 
         if (standardWallet === null) {
@@ -354,10 +384,26 @@ export const joinReferralProgramThunk = createThunk<
                   referralKey: keyResult.payload,
                   dispatch,
                   referAFriend,
+                  onReferralLinkAvailable: () =>
+                      analytics.report({
+                          type: events.promoReferAFriendEvent.name,
+                          payload: { action: 'join' },
+                      }),
               })
             : keyResult;
 
         dispatch(referAFriendActions.pendingActionFinished({ walletDescriptor }));
+
+        if (
+            !keyResult.success &&
+            keyResult.error.code !== undefined &&
+            JOIN_CANCELLATION_CODES.includes(keyResult.error.code)
+        ) {
+            analytics.report({
+                type: events.promoReferAFriendEvent.name,
+                payload: { action: 'cancel-join' },
+            });
+        }
 
         return result;
     },
@@ -425,7 +471,7 @@ export const leaveReferralProgramThunk = createThunk<
 >(
     `${REFER_A_FRIEND_MODULE}/leaveReferralProgramThunk`,
     async ({ deviceId }, { dispatch, getState, extra }) => {
-        const { referAFriend } = extra.services;
+        const { analytics, referAFriend } = extra.services;
         const standardWallet = selectReferralStandardWallet(getState(), deviceId);
 
         if (standardWallet === null) {
@@ -439,6 +485,7 @@ export const leaveReferralProgramThunk = createThunk<
         );
 
         const keyResult = await obtainReferralKey({ standardWallet, referAFriend });
+        // API response is only checked for success, so payload is not validated.
         const leaveResult = keyResult.success
             ? await referAFriend.referralApiFetch({
                   method: 'POST',
@@ -455,6 +502,11 @@ export const leaveReferralProgramThunk = createThunk<
 
         referAFriend.removeReferralKeyFromSession(walletDescriptor);
         dispatch(referAFriendActions.removeReferralWallet({ walletDescriptor }));
+
+        analytics.report({
+            type: events.promoReferAFriendEvent.name,
+            payload: { action: 'leave' },
+        });
 
         return ok(undefined);
     },

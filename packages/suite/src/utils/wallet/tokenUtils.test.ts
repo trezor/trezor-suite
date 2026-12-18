@@ -1,8 +1,8 @@
 import { toTokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol, asNetworkSymbol } from '@suite-common/wallet-config';
 import { type Account, type RatesByKey, asTimestamp } from '@suite-common/wallet-types';
 import { mockAccountToken } from '@suite-common/wallet-types/mocks';
 import { getFiatRateKey } from '@suite-common/wallet-utils';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
 import { getTokensFixtures } from './__fixtures__/tokenUtils';
 import { enhanceTokensWithRates, getTokens, sortTokensWithRates } from './tokenUtils';
@@ -65,18 +65,18 @@ describe('enhanceTokensWithRates and sortTokensWithRates', () => {
     it('values a token by its balance times its rate', () => {
         const sorted = sortTokens([createToken(SHIB_CONTRACT, 'SHIB', '1000')]);
 
-        expect(sorted.map(token => token.fiatValue.toNumber())).toEqual([0.01]);
+        expect(sorted.map(token => token.fiatValue?.toNumber())).toEqual([0.01]);
     });
 
-    it('leaves a token without a rate worth nothing and sorts it last', () => {
+    it('gives a token without a rate no fiat value and sorts it last', () => {
         const sorted = sortTokens([
             createToken(RATELESS_CONTRACT, 'RATELESS', '1000'),
             createToken(USDT_CONTRACT, 'USDT', '20'),
         ]);
 
-        expect(sorted.map(token => [token.symbol, token.fiatValue.toNumber()])).toEqual([
+        expect(sorted.map(token => [token.symbol, token.fiatValue?.toNumber() ?? null])).toEqual([
             ['USDT', 20],
-            ['RATELESS', 0],
+            ['RATELESS', null],
         ]);
     });
 
@@ -87,7 +87,24 @@ describe('enhanceTokensWithRates and sortTokensWithRates', () => {
             asNetworkSymbol('eth'),
         );
 
-        expect(enhanced.map(token => token.fiatValue.toNumber())).toEqual([0]);
+        expect(enhanced.map(token => token.fiatValue)).toEqual([null]);
+    });
+
+    it('values nothing when the rate fetch failed', () => {
+        const enhanced = enhanceTokensWithRates(
+            [createToken(RATELESS_CONTRACT, 'RATELESS', '1000')],
+            'usd',
+            asNetworkSymbol('eth'),
+            {
+                [getFiatRateKey(asNetworkSymbol('eth'), 'usd', RATELESS_CONTRACT)]: {
+                    ...createRate(0),
+                    rate: undefined,
+                    error: 'Error: Missing token definition',
+                },
+            },
+        );
+
+        expect(enhanced.map(token => token.fiatValue)).toEqual([null]);
     });
 
     it('leaves the given tokens in their original order', () => {

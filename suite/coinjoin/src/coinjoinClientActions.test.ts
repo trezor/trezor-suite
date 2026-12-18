@@ -1,8 +1,8 @@
 import { combineReducers, createReducer } from '@reduxjs/toolkit';
 
 import { type SelectedAccountRootState, selectedAccountReducer } from '@suite/account';
-import { type LocksRootState, locksReducer } from '@suite/locks';
 import { type State as ModalReducerState, modalReducer } from '@suite/modal';
+import { updateOnlineStatus } from '@suite/suite-lifecycle';
 import { type TorRootState, TorStatus, torActions, torReducer } from '@suite/tor';
 import { type DeviceReducerState } from '@suite-common/device';
 import {
@@ -11,7 +11,6 @@ import {
 } from '@suite-common/message-system';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { createTestCompositionRoot, initPreloadedState, testMocks } from '@suite-common/test-utils';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     type AccountsRootState,
     type WalletSettingsRootState,
@@ -20,9 +19,10 @@ import {
 } from '@suite-common/wallet-core';
 import { mockSetAccountAddMetadata } from '@suite-common/wallet-core/mocks';
 import '@suite-common/test-utils/globalOverrides';
-import { asAccountDescriptor } from '@suite-common/wallet-types';
 import { mockAccountKey, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { type StaticSessionId } from '@trezor/device-utils';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 import { promiseAllSequence } from '@trezor/utils';
 
@@ -62,12 +62,15 @@ const regtestSymbol = asNetworkSymbol('regtest');
 const ltcSymbol = asNetworkSymbol('ltc');
 
 const rootReducer = combineReducers({
-    suite: createReducer({}, () => ({})),
     tor: torReducer,
     discreetMode: createReducer({ isActive: false }, () => {}),
-    locks: locksReducer,
     device: createReducer(
-        { devices: [fixtures.DEVICE], selectedDevice: fixtures.DEVICE, buttonRequestsByPath: {} },
+        {
+            devices: [fixtures.DEVICE],
+            selectedDevice: fixtures.DEVICE,
+            buttonRequestsByPath: {},
+            lockCount: 0,
+        },
         () => ({}),
     ),
     modal: modalReducer,
@@ -90,31 +93,26 @@ type State = AccountsRootState &
     SelectedAccountRootState &
     WalletSettingsRootState &
     TorRootState &
-    LocksRootState &
     MessageSystemRootState & {
-        suite: Record<never, never>;
         discreetMode: { isActive: boolean };
         device: {
             devices: TrezorDevice[];
             selectedDevice: TrezorDevice;
             buttonRequestsByPath: DeviceReducerState['buttonRequestsByPath'];
+            lockCount: number;
         };
         modal: ModalReducerState;
     };
 type Wallet = Partial<State['wallet']> & {
-    device?: State['device'];
-    suite?: State['suite'];
-    locks?: Partial<State['locks']>;
+    device?: Partial<State['device']>;
 };
 
-const initStore = ({ accounts, coinjoin, device, selectedAccount, suite, locks }: Wallet = {}) =>
+const initStore = ({ accounts, coinjoin, device, selectedAccount }: Wallet = {}) =>
     createTestCompositionRoot<void, State>({
         reducer: rootReducer,
         preloadedState: initPreloadedState({
             rootReducer,
             partialState: {
-                suite,
-                locks,
                 device,
                 wallet: {
                     accounts,
@@ -388,7 +386,7 @@ describe('coinjoinClientActions', () => {
 
         if (!cli) throw new Error('Client not initialized');
 
-        store.dispatch({ type: '@suite/online-status', payload: false });
+        store.dispatch(updateOnlineStatus(false));
         expect(cli.client.emit).toHaveBeenCalledTimes(1);
 
         // restore session after previous action, and set phase to critical again

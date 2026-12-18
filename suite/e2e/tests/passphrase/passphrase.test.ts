@@ -1,6 +1,6 @@
 import { events } from '@suite/analytics';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { TestCategory, TestPriority, TestStream } from '@trezor/e2e-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { expect, test } from '../../support/fixtures';
 import { createTestAnnotation } from '../../support/reporters/annotations';
@@ -72,8 +72,8 @@ test.describe('Passphrase', { tag: ['@T3W1', '@T3T1'] }, () => {
                 await element.first().click();
 
                 const selectWalletEvent = analytics.findAnalyticsEventByType<
-                    ExtractByEventType<(typeof events.selectWalletTypeEvent)['name']>
-                >(events.selectWalletTypeEvent.name);
+                    ExtractByEventType<(typeof events.walletCreateEvent)['name']>
+                >(events.walletCreateEvent.name);
                 expect(selectWalletEvent.type).toEqual('hidden');
             });
 
@@ -122,7 +122,7 @@ test.describe('Passphrase', { tag: ['@T3W1', '@T3T1'] }, () => {
         async ({ dashboardPage, devicePrompt }) => {
             await test.step('Initiate adding passphrase wallet', async () => {
                 await dashboardPage.openDeviceSwitcher();
-                await dashboardPage.addHiddenWallet('abc', { skipDiscovery: true });
+                await dashboardPage.addHiddenWallet('abc', { skipDiscovery: true, entry: 'suite' });
 
                 await dashboardPage.openUnusedWalletButton1.click();
                 await dashboardPage.openUnusedWalletButton2.click();

@@ -20,10 +20,11 @@
         "@suite-native/forms": "workspace:*",
         "@suite-native/intl": "workspace:*",
         "@suite-native/navigation": "workspace:*",
-        "@trezor/blockchain-link-types": "workspace:*"
+        "@trezor/blockchain-link-types": "workspace:*",
+        "@trezor/network-module-types": "workspace:*"
     },
     "devDependencies": {
         "@trezor/requirements": "workspace:*",
-        "@types/invity-api": "^1.1.24"
+        "@types/invity-api": "^1.1.25"
     }
 }

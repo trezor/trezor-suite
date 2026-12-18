@@ -2,7 +2,6 @@ import { type Store } from '@reduxjs/toolkit';
 import type { CoinInfo, CryptoId } from 'invity-api';
 
 import { tradingExchangeActions } from '@suite-common/trading';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type AccountsRootState, type WalletSettingsRootState } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { type NativeAnalyticsDep } from '@suite-native/analytics';
@@ -13,28 +12,33 @@ import {
     ethAsset,
     getBtcAccount,
     getEthAccount,
+    getInfoCatalog,
     usdtAsset,
 } from '@suite-native/trading-fixtures';
 import {
     type TradingRootState,
-    selectAccountsWithTokensToSellSectionListByTradingType,
+    selectAccountsWithTokensToSellSectionList,
     selectExchangeSelectedSendAccount,
     tradingActions,
 } from '@suite-native/trading-state';
 import { type ExchangeFormType, type TradeableAsset } from '@suite-native/trading-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { useExchangeForm } from './useExchangeForm';
 import { useExchangeFormDefaultAssets } from './useExchangeFormDefaultAssets';
-import { createTradingTestStore } from '../../test-utils/tradingTestUtils';
+import {
+    createTradingTestQueryClient,
+    createTradingTestStore,
+} from '../../test-utils/tradingTestUtils';
 
 type State = TradingRootState & AccountsRootState & WalletSettingsRootState;
 
 jest.mock('@suite-native/trading-state', () => ({
     ...jest.requireActual('@suite-native/trading-state'),
-    selectAccountsWithTokensToSellSectionListByTradingType: jest.fn(),
+    selectAccountsWithTokensToSellSectionList: jest.fn(),
 }));
 
-const mockedSelectMyAssets = jest.mocked(selectAccountsWithTokensToSellSectionListByTradingType);
+const mockedSelectMyAssets = jest.mocked(selectAccountsWithTokensToSellSectionList);
 
 const reportMock = jest.fn();
 const services: NativeAnalyticsDep = {
@@ -78,16 +82,22 @@ describe('useExchangeFormDefaultAssets', () => {
 
                 return form;
             },
-            { services: { ...services, store } },
+            {
+                services: {
+                    ...services,
+                    store,
+                    queryClient: createTradingTestQueryClient({
+                        infoCatalog: {
+                            ...getInfoCatalog(),
+                            coins: { ...getInfoCatalog().coins, [USDT_CRYPTO_ID]: usdtCoinInfo },
+                        },
+                    }),
+                },
+            },
         );
 
     beforeEach(() => {
-        store = createTradingTestStore({
-            tradeType: 'exchange',
-            overrides: {
-                wallet: { trading: { info: { coins: { [USDT_CRYPTO_ID]: usdtCoinInfo } } } },
-            },
-        });
+        store = createTradingTestStore({ tradeType: 'exchange' });
     });
 
     afterEach(async () => {

@@ -7,12 +7,15 @@ import {
     CALL_SOURCE_WALLETCONNECT,
     CALL_SOURCE_WEB,
     type ConnectCallSource,
+    UNKNOWN_PROCESS,
 } from './connectPopupTypes';
 import {
     canRememberPermissions,
     canonicalizePermissionCoins,
     deriveCardanoEnabledNetworks,
     groupPermissionsByCoin,
+    isEstablishedOrigin,
+    isSameConnectApp,
     mergePermissions,
     permissionsAreCovered,
     sanitizeRequestedPermissions,
@@ -269,6 +272,11 @@ describe('canRememberPermissions', () => {
     it.each<[string, ConnectCallSource]>([
         ['a web app', { type: CALL_SOURCE_WEB, origin: 'https://example.com', manifest }],
         ['a deeplink', { type: CALL_SOURCE_DEEPLINK, origin: 'example://app', manifest }],
+        // Expo's Linking.createURL('/connect') leaves `scheme:///connect`, whose origin is `scheme://`.
+        [
+            'a deeplink whose callback URL has no host',
+            { type: CALL_SOURCE_DEEPLINK, origin: 'myapp://', manifest },
+        ],
         [
             'a desktop process',
             {
@@ -301,6 +309,41 @@ describe('canRememberPermissions', () => {
             { type: CALL_SOURCE_WEB, origin: 'null', manifest },
         ],
         [
+            'the wildcard origin a message carries before it is attributed to a caller',
+            { type: CALL_SOURCE_WEB, origin: '*', manifest },
+        ],
+        ['an empty origin', { type: CALL_SOURCE_WEB, origin: '', manifest }],
+        [
+            'a wildcard origin that only looks like a host',
+            { type: CALL_SOURCE_WEB, origin: 'https://*.example.com', manifest },
+        ],
+        [
+            'a web app whose origin is a scheme alone',
+            { type: CALL_SOURCE_WEB, origin: 'myapp://', manifest },
+        ],
+        [
+            'a desktop app whose origin is a scheme alone, even with an identified process',
+            {
+                type: CALL_SOURCE_DESKTOP_WS,
+                origin: 'file://',
+                process: { name: 'App', fullPath: '/usr/bin/app', warning: false },
+                manifest,
+            },
+        ],
+        [
+            'a deeplink whose origin is the wildcard',
+            { type: CALL_SOURCE_DEEPLINK, origin: '*', manifest },
+        ],
+        [
+            'a desktop app whose process is unknown',
+            {
+                type: CALL_SOURCE_DESKTOP_WS,
+                origin: 'https://example.com',
+                process: UNKNOWN_PROCESS,
+                manifest,
+            },
+        ],
+        [
             // Every MCP caller shares the one constant origin, so one without a process would
             // inherit the grant of the next caller Suite could not identify either.
             'an mcp client whose process stayed unresolved',
@@ -318,4 +361,88 @@ describe('canRememberPermissions', () => {
     ])('does not remember permissions for %s', (_, source) => {
         expect(canRememberPermissions(source)).toBe(false);
     });
+});
+
+describe('isEstablishedOrigin', () => {
+    it.each([
+        'https://example.com',
+        'http://127.0.0.1:21325',
+        'example://app',
+        'mcp://localhost',
+        // The webextension link names its caller by the bare extension id.
+        'abcdefghijklmnopabcdefghijklmnop',
+    ])('accepts the caller origin %s', origin => {
+        expect(isEstablishedOrigin(origin)).toBe(true);
+    });
+
+    it.each(['null', '*', '', '  ', undefined, null, 42])('rejects %p', origin => {
+        expect(isEstablishedOrigin(origin)).toBe(false);
+    });
+
+    it.each(['https://*', 'https://*.example.com', '*.example.com', 'https://example.com/*'])(
+        'rejects the origin %s, a wildcard is not a caller even as a part of an origin',
+        origin => {
+            expect(isEstablishedOrigin(origin)).toBe(false);
+        },
+    );
+
+    // The origin is stored and compared as it is, so a padded one would never equal the caller's own.
+    it.each([' https://example.com', 'https://example.com ', '\thttps://example.com\n'])(
+        'rejects the padded origin %p',
+        origin => {
+            expect(isEstablishedOrigin(origin)).toBe(false);
+        },
+    );
+
+    // What a deeplink callback URL without a host leaves of its origin. `isEstablishedOrigin` rejects
+    // it because every callback of the scheme shares it; a deeplink may still remember it (see
+    // `isRememberableOrigin`).
+    it.each(['myapp://', 'file://', 'https://'])(
+        'rejects the origin %s, a scheme alone is not a caller',
+        origin => {
+            expect(isEstablishedOrigin(origin)).toBe(false);
+        },
+    );
+});
+
+describe('isSameConnectApp', () => {
+    const manifest = { appName: 'App' };
+    const app: ConnectCallSource = {
+        type: CALL_SOURCE_WEB,
+        origin: 'https://example.com',
+        manifest,
+    };
+
+    it('matches the same caller', () => {
+        expect(isSameConnectApp(app, { ...app })).toBe(true);
+    });
+
+    it('does not match another origin', () => {
+        expect(isSameConnectApp(app, { ...app, origin: 'https://other.example' })).toBe(false);
+    });
+
+    // A deeplink has no host to name itself by, so its scheme is the identity it declares.
+    it('matches a deeplink that declares only a scheme', () => {
+        const deeplink: ConnectCallSource = {
+            type: CALL_SOURCE_DEEPLINK,
+            origin: 'myapp://',
+            manifest,
+        };
+
+        expect(isSameConnectApp(deeplink, { ...deeplink })).toBe(true);
+        expect(isSameConnectApp(deeplink, app)).toBe(false);
+    });
+
+    // A grant stored for an unattributed caller would otherwise be shared by every site that also
+    // arrives without an origin — the wildcard matches everything, including itself.
+    it.each(['*', '', 'null', 'https://*.example.com', ' https://example.com', 'myapp://'])(
+        'does not match the unestablished origin %p, even against itself',
+        origin => {
+            const unattributed = { ...app, origin };
+
+            expect(isSameConnectApp(unattributed, unattributed)).toBe(false);
+            expect(isSameConnectApp(unattributed, app)).toBe(false);
+            expect(isSameConnectApp(app, unattributed)).toBe(false);
+        },
+    );
 });

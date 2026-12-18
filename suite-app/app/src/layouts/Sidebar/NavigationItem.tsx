@@ -17,6 +17,7 @@ import {
     TOOLTIP_DELAY_LONG,
     TOOLTIP_DELAY_SHORT,
     Tooltip,
+    type TooltipProps,
     commonFocusStyles,
 } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
@@ -70,6 +71,7 @@ export type NavigationItemProps = {
     isActive?: boolean;
     isDisabled?: boolean;
     tooltipContent?: ReactNode;
+    tooltipMaxWidth?: TooltipProps['tooltipMaxWidth'];
     hasIndicator?: boolean;
     hasNewContentIndicator?: boolean;
     isNewContentIndicatorAnimated?: boolean;
@@ -95,6 +97,7 @@ const NavItem = ({
     isActive,
     isDisabled,
     tooltipContent,
+    tooltipMaxWidth,
     hasIndicator,
     hasNewContentIndicator,
     isNewContentIndicatorAnimated,
@@ -146,6 +149,7 @@ const NavItem = ({
             cursor={isDisabled ? 'not-allowed' : 'pointer'}
             flex="1"
             content={tooltipContent ?? defaultTooltipContent}
+            tooltipMaxWidth={tooltipMaxWidth}
             isActive={isTooltipActive}
             delayShow={expanded && !tooltipContent ? TOOLTIP_DELAY_LONG : TOOLTIP_DELAY_SHORT}
             placement="right"

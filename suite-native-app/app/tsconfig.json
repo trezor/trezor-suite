@@ -53,9 +53,6 @@
         },
         { "path": "../module-authorize-device" },
         { "path": "../module-connect-popup" },
-        {
-            "path": "../module-demo-account-questionnaire"
-        },
         { "path": "../module-dev-utils" },
         { "path": "../module-device-onboarding" },
         { "path": "../module-device-settings" },
@@ -63,6 +60,7 @@
         { "path": "../module-onboarding" },
         { "path": "../module-passphrase" },
         { "path": "../module-receive" },
+        { "path": "../module-refer-a-friend" },
         { "path": "../module-send" },
         { "path": "../module-settings" },
         { "path": "../module-sign-verify" },
@@ -140,6 +138,12 @@
         },
         { "path": "../../packages/e2e-utils" },
         {
+            "path": "../../networks/network-module/suite-common/suite-common-types"
+        },
+        {
+            "path": "../../networks/network-module/network-module-types"
+        },
+        {
             "path": "../../packages/react-native-usb"
         },
         {
@@ -153,10 +157,10 @@
         {
             "path": "../../suite-common/e2e-evolu-client"
         },
-        { "path": "../storybook" },
         {
-            "path": "../../suite-native/performance-metrics"
+            "path": "../../suite-common/geolocation"
         },
+        { "path": "../storybook" },
         {
             "path": "../../suite-native/test-utils-store"
         },
@@ -164,8 +168,7 @@
         {
             "path": "../../packages/connect-mobile"
         },
-        { "path": "../../packages/eslint" },
-        { "path": "../../packages/perf-e2e" }
+        { "path": "../../packages/eslint" }
     ],
     "include": [".", "**/*.json"]
 }

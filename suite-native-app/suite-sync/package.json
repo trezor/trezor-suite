@@ -11,8 +11,8 @@
         "lint:js": "yarn g:eslint '**/*.{ts,tsx,js}'"
     },
     "dependencies": {
-        "@evolu/common": "8.10.0",
-        "@evolu/react-native": "16.0.2",
+        "@evolu/common": "8.30.0",
+        "@evolu/react-native": "16.4.1",
         "@reduxjs/toolkit": "2.13.0",
         "@suite-common/delegated-identity-key-types": "workspace:*",
         "@suite-common/platform-encryption": "workspace:*",
@@ -20,7 +20,6 @@
         "@suite-common/suite-sync-evolu": "workspace:*",
         "@suite-common/suite-sync-types": "workspace:*",
         "@trezor/connect": "workspace:*",
-        "@trezor/type-utils": "workspace:*",
-        "expo-sqlite": "~58.0.14"
+        "@trezor/type-utils": "workspace:*"
     }
 }

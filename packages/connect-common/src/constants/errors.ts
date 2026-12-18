@@ -22,7 +22,6 @@ export const ERROR_CODES = {
     Method_Interrupted: 'Popup closed', // interruption: popup closed
     Method_UnknownCoin: 'Coin not found', // coin definition not found
     Method_AddressNotMatch: 'Addresses do not match', // thrown by all getAddress methods with custom UI validation
-    Method_Override: 'override', // inner "error", it's more like a interruption
     Method_NoResponse: 'Call resolved without response', // thrown by npm index(es), call to Core resolved without response, should not happen
     Method_Unsupported: 'Unsupported method', // 3rd party called a method unknown by current version
     Method_UnsupportedCoinForHost: 'Coin is not supported by Trezor Suite', // coin Connect recognizes but Trezor Suite cannot render a picker for, e.g. selectAccount on an unmodeled coin

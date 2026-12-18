@@ -6,8 +6,13 @@
  */
 const baseConfig = require('../../../jest.config.base');
 
+// `coverageReporters` is a global option: it belongs to this root config, while a project entry
+// carrying it is rejected as an unknown option.
+const projectConfig = { ...baseConfig };
+delete projectConfig.coverageReporters;
+
 // Coin-selection tests run against both the WASM build (desktop) and the asm.js build (mobile and web).
 module.exports = {
     ...baseConfig,
-    projects: [{ ...baseConfig, displayName: 'wasm' }, '<rootDir>/jest.config.asmjs.cjs'],
+    projects: [{ ...projectConfig, displayName: 'wasm' }, '<rootDir>/jest.config.asmjs.cjs'],
 };

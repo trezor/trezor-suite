@@ -1,6 +1,5 @@
 export * from './components/AssetIcon';
 export * from './components/AssetName';
-export * from './components/Assets';
 export * from './components/AssetTransactionList';
 export * from './components/AssetPriceChange';
 export * from './components/AssetSymbol';
@@ -9,4 +8,3 @@ export * from './components/WalletAssetListItem';
 export * from './components/WalletAssetCardSegment';
 export * from './hooks/useAssetPrice';
 export * from './hooks/useAssetSymbolText';
-export { selectIsAssetListLoading } from './assetsSelectors';

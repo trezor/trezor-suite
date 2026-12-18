@@ -2,22 +2,20 @@ import { createAction, isFulfilled, isRejected } from '@reduxjs/toolkit';
 
 import { selectIsMevProtectionFeatureEnabled } from '@suite-common/mev';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
-    type PushSendFormTransactionThunkDeps,
     pushSendFormTransactionThunk,
     selectAccountByKey,
     selectIsMevProtectionEnabled,
 } from '@suite-common/wallet-core';
-import {
-    type FormState,
-    type PrecomposedTransactionFinalCancelRbf,
-} from '@suite-common/wallet-types';
+import { type FormState } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
 import { asGetter, createMockDeps } from '@trezor/dependency-injection';
+import { type PrecomposedTransactionFinalCancelRbf } from '@trezor/network-module-suite-common-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {
+    type SignAndPushEvmCancelTransactionThunkDeps,
     type SignAndPushEvmCancelTransactionThunkState,
     signAndPushEvmCancelTransactionThunk,
 } from './cancelTransactionThunks';
@@ -77,7 +75,7 @@ const mevEnabledMock = selectIsMevProtectionEnabled as unknown as jest.Mock;
 const mevFeatureMock = selectIsMevProtectionFeatureEnabled as unknown as jest.Mock;
 const dispatchCancel = () => {
     const { store } = createTestCompositionRoot<
-        PushSendFormTransactionThunkDeps,
+        SignAndPushEvmCancelTransactionThunkDeps,
         SignAndPushEvmCancelTransactionThunkState
     >({
         extra: {
@@ -85,9 +83,13 @@ const dispatchCancel = () => {
         },
         services: () => ({
             analytics: mockNativeAnalytics(),
-            networks: createMockDeps<PushSendFormTransactionThunkDeps['services']['networks']>({
+            networks: createMockDeps<
+                SignAndPushEvmCancelTransactionThunkDeps['services']['networks']
+            >({
                 getAccountSyncInterval: null,
+                signTransaction: null,
             }),
+            getDebugSettings: asGetter(() => ({})),
             getIsWindowVisible: asGetter(() => true),
             getTradedAccountKeys: asGetter(() => []),
         }),

@@ -1,25 +1,28 @@
 import { type CryptoId, type ExchangeTrade } from 'invity-api';
 
+import { type QueryClientDep } from '@suite-common/react-query';
 import { type Account } from '@suite-common/wallet-types';
-import { createThunk } from '@trezor/redux-utils';
+import { type WithServices, createThunk } from '@trezor/redux-utils';
 
 import {
     type ValidateExchangeReceiveAddressThunkDeps,
     validateExchangeReceiveAddressThunk,
 } from './validateExchangeReceiveAddressThunk';
 import { TRADING_EXCHANGE_THUNK_PREFIX } from '../../constants';
+import { getCachedTradingCoinSymbol } from '../../queries/catalogs/useTradingInfoCatalogQuery';
 import { tradingExchangeActions } from '../../reducers/exchangeReducer';
 import { type TradingRootState, tradingActions } from '../../reducers/tradingCommonReducer';
 import {
-    selectTradingCoinSymbolByCryptoId,
     selectTradingExchangeAccountKey,
     selectTradingExchangeQuotesRequest,
     selectTradingExchangeReceiveAccountKey,
     selectTradingExchangeSelectedQuote,
 } from '../../selectors/tradingSelectors';
 import { tradeApi } from '../../tradeApi';
+import { type TradingError } from '../../types';
 import { getUnusedAddressFromAccount } from '../../utils';
 import { resolveExchangeTradeError } from '../../utils/exchange/resolveExchangeTradeError';
+import { getInvityErrorCause } from '../../utils/tradingErrorUtils';
 import { logErrorThunk } from '../common/logErrorThunk';
 
 export type ConfirmExchangeTradeThunkProps = {
@@ -37,12 +40,17 @@ export type ConfirmExchangeTradeThunkProps = {
 
 export type ConfirmExchangeTradeThunkState = TradingRootState;
 
-export type ConfirmExchangeTradeThunkDeps = ValidateExchangeReceiveAddressThunkDeps;
+export type ConfirmExchangeTradeThunkDeps = ValidateExchangeReceiveAddressThunkDeps &
+    WithServices<QueryClientDep>;
 
 export const confirmExchangeTradeThunk = createThunk<
     ExchangeTrade | undefined,
     ConfirmExchangeTradeThunkProps,
-    { state: ConfirmExchangeTradeThunkState; extra: ConfirmExchangeTradeThunkDeps }
+    {
+        rejectValue: TradingError;
+        state: ConfirmExchangeTradeThunkState;
+        extra: ConfirmExchangeTradeThunkDeps;
+    }
 >(
     `${TRADING_EXCHANGE_THUNK_PREFIX}/confirmTrade`,
     async (
@@ -57,10 +65,10 @@ export const confirmExchangeTradeThunk = createThunk<
             processResponseData,
             nextStep,
         },
-        { dispatch, getState, signal },
+        { dispatch, getState, signal, rejectWithValue, extra },
     ) => {
         const getCoinSymbol = (cryptoId: CryptoId) =>
-            selectTradingCoinSymbolByCryptoId(getState(), cryptoId);
+            getCachedTradingCoinSymbol(extra.services.queryClient, cryptoId);
 
         triggerAnalyticsTradeConfirmation();
 
@@ -133,10 +141,11 @@ export const confirmExchangeTradeThunk = createThunk<
                 logErrorThunk({
                     errorMessage: 'No response from the server',
                     tradingType: 'exchange',
+                    shouldSetLastErrorMessage: false,
                 }),
             );
 
-            return undefined;
+            return rejectWithValue({ type: 'error', code: 'no-response' });
         }
 
         if (
@@ -145,10 +154,26 @@ export const confirmExchangeTradeThunk = createThunk<
             !response.orderId ||
             response.status === 'ERROR'
         ) {
+            if (!response.orderId) {
+                const tradeError = resolveExchangeTradeError(response, { getCoinSymbol });
+                const cause = tradeError.message
+                    ? getInvityErrorCause(tradeError.message)
+                    : undefined;
+
+                dispatch(
+                    logErrorThunk({
+                        errorMessage: tradeError,
+                        tradingType: 'exchange',
+                        shouldSetLastErrorMessage: false,
+                    }),
+                );
+
+                return rejectWithValue({ type: 'error', code: 'invalid-response', cause });
+            }
+
             dispatch(tradingExchangeActions.saveSelectedQuote(response));
 
-            const shouldRouteFailedTradeToDetail =
-                isTradeSubmitted && response.status === 'ERROR' && !!response.orderId;
+            const shouldRouteFailedTradeToDetail = isTradeSubmitted && response.status === 'ERROR';
 
             if (shouldRouteFailedTradeToDetail) {
                 dispatch(

@@ -1,6 +1,6 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { mockAccountKey } from '@suite-common/wallet-types/mocks';
 import { act, renderHookWithBasicProvider } from '@suite-native/test-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { useNavigateToTransactionDetail } from './useNavigateToTransactionDetail';
 import { RootStackRoutes, TransactionDetailStackRoutes } from '../routes';

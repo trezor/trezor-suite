@@ -8,7 +8,7 @@ import {
     useState,
 } from 'react';
 
-import styled, { type CSSObject, type DefaultTheme, css } from 'styled-components';
+import styled, { type DefaultTheme, css, useTheme } from 'styled-components';
 
 import { typography } from '@trezor/theme';
 
@@ -61,6 +61,10 @@ const getLinearGradient = (progress: number, theme: DefaultTheme, disabled?: boo
 const StyledRange = styled.div<{ $fill?: boolean }>`
     position: relative;
 
+    /* Keeps the z-index of the input, which lifts it above the segments, inside the range, so the
+       range scrolls beneath sticky bars of the page. */
+    isolation: isolate;
+
     ${({ $fill }) =>
         $fill &&
         css`
@@ -68,23 +72,9 @@ const StyledRange = styled.div<{ $fill?: boolean }>`
         `}
 `;
 
-type TrackProps = {
-    $trackStyle?: CSSObject;
-    $mode: RangeMode;
-    $progress: number;
-    disabled?: boolean; // intentionally not transient (no $), it is HTML attribute of the <input>
-};
-
-const track = css<TrackProps>`
+const track = css`
     height: 4px;
-
-    ${({ $mode, $progress, disabled }) =>
-        $mode === 'normal' &&
-        css`
-            background: ${({ theme }) => getLinearGradient($progress, theme, disabled)};
-        `};
-
-    ${({ $trackStyle }) => $trackStyle}
+    background: var(--track-background);
 `;
 
 const thumb = css<{ disabled?: boolean }>`
@@ -108,10 +98,8 @@ const thumb = css<{ disabled?: boolean }>`
 `;
 
 const Input = styled.input<{
-    $trackStyle?: CSSObject;
     disabled?: boolean;
     $mode: RangeMode;
-    $progress: number;
 }>`
     position: relative;
     z-index: 10;
@@ -161,11 +149,10 @@ const Input = styled.input<{
     }
 `;
 
-const Label = styled.div<{ disabled?: boolean; $width?: number }>`
+const Label = styled.div<{ disabled?: boolean }>`
     position: relative;
     justify-self: center;
     padding-top: 2px;
-    min-width: ${({ $width }) => `${$width}px`};
     text-align: center;
     color: ${({ theme }) => theme.contentSecondary};
     ${typography['body-xs']}
@@ -176,10 +163,8 @@ const Label = styled.div<{ disabled?: boolean; $width?: number }>`
     }
 `;
 
-const LabelsWrapper = styled.div<{ $count: number; $width?: number }>`
+const LabelsWrapper = styled.div`
     display: grid;
-    grid-template-columns: ${({ $count, $width }) =>
-        `repeat(${$count}, ${$width ? `${$width}px` : '1fr'})`};
     justify-content: space-between;
 `;
 
@@ -200,7 +185,11 @@ const LabelsComponent = ({ disabled, labels, onLabelClick }: LabelsComponentProp
     }, [lastLabelRef, setLabelsElWidth]);
 
     return (
-        <LabelsWrapper $count={labels.length} $width={labelsElWidth}>
+        <LabelsWrapper
+            style={{
+                gridTemplateColumns: `repeat(${labels.length}, ${labelsElWidth ? `${labelsElWidth}px` : '1fr'})`,
+            }}
+        >
             {labels?.map(({ value, component }, i) => {
                 const isLastElement = i === labels.length - 1;
 
@@ -208,7 +197,7 @@ const LabelsComponent = ({ disabled, labels, onLabelClick }: LabelsComponentProp
                     <Label
                         key={value}
                         disabled={disabled}
-                        $width={labelsElWidth}
+                        style={{ minWidth: labelsElWidth }}
                         onClick={() => {
                             const numberValue = Number.parseFloat(String(value));
 
@@ -234,9 +223,8 @@ const Segments = styled.div`
     display: flex;
 `;
 
-const StyledSegment = styled.div<{ $start: number; $end: number }>`
+const StyledSegment = styled.div`
     margin-inline: 2px;
-    width: calc(${({ $start, $end }) => $end - $start}% - 2px * 2);
 
     &:first-child {
         margin-left: 0;
@@ -247,11 +235,8 @@ const StyledSegment = styled.div<{ $start: number; $end: number }>`
     }
 `;
 
-const SegmentLine = styled.div<{ $progress: number; disabled?: boolean }>`
+const SegmentLine = styled.div`
     height: 4px;
-    background: ${({ $progress, theme, disabled }) =>
-        getLinearGradient($progress, theme, disabled)};
-
     border-radius: calc(infinity * 1px);
 `;
 
@@ -288,37 +273,48 @@ const SegmentsComponent = ({
     sliderMin,
     sliderMax,
     onLabelClick,
-}: SegmentsComponentProps) => (
-    <Segments>
-        {labels.map(({ max, value: labelValue, component }, index) => {
-            if (sliderMin === max) return;
+}: SegmentsComponentProps) => {
+    const theme = useTheme();
 
-            const previousSegment = labels?.[index - 1] ?? DEFAULT_SEGMENT;
-            const progress = getProgress(value, max, previousSegment.max, sliderMin, sliderMax);
-            const normalizedPreviousMax = normalizeValue(previousSegment.max, sliderMin, sliderMax);
-            const normalizedSegmentMax = normalizeValue(max, sliderMin, sliderMax);
+    return (
+        <Segments>
+            {labels.map(({ max, value: labelValue, component }, index) => {
+                if (sliderMin === max) return;
 
-            return (
-                <StyledSegment
-                    key={`${index}_${labelValue}`}
-                    $start={normalizedPreviousMax}
-                    $end={normalizedSegmentMax}
-                >
-                    <SegmentLine $progress={progress} disabled={disabled} />
-                    <SegmentLabel>
-                        <SegmentLabelButton
-                            type="button"
-                            onClick={() => onLabelClick?.(max)}
-                            style={{ all: 'unset', cursor: 'pointer' }}
-                        >
-                            {component || labelValue}
-                        </SegmentLabelButton>
-                    </SegmentLabel>
-                </StyledSegment>
-            );
-        })}
-    </Segments>
-);
+                const previousSegment = labels?.[index - 1] ?? DEFAULT_SEGMENT;
+                const progress = getProgress(value, max, previousSegment.max, sliderMin, sliderMax);
+                const normalizedPreviousMax = normalizeValue(
+                    previousSegment.max,
+                    sliderMin,
+                    sliderMax,
+                );
+                const normalizedSegmentMax = normalizeValue(max, sliderMin, sliderMax);
+
+                return (
+                    <StyledSegment
+                        key={`${index}_${labelValue}`}
+                        style={{
+                            width: `calc(${normalizedSegmentMax - normalizedPreviousMax}% - 2px * 2)`,
+                        }}
+                    >
+                        <SegmentLine
+                            style={{ background: getLinearGradient(progress, theme, disabled) }}
+                        />
+                        <SegmentLabel>
+                            <SegmentLabelButton
+                                type="button"
+                                onClick={() => onLabelClick?.(max)}
+                                style={{ all: 'unset', cursor: 'pointer' }}
+                            >
+                                {component || labelValue}
+                            </SegmentLabelButton>
+                        </SegmentLabel>
+                    </StyledSegment>
+                );
+            })}
+        </Segments>
+    );
+};
 
 export interface RangeProps {
     disabled?: boolean;
@@ -331,7 +327,7 @@ export interface RangeProps {
     onKeyDown?: KeyboardEventHandler;
     onLabelClick?: (value: number) => void;
     step?: string;
-    trackStyle?: CSSObject;
+    trackBackground?: string;
     value: number;
 }
 
@@ -341,9 +337,10 @@ export const Range = ({
     labels,
     mode = 'normal',
     onLabelClick,
-    trackStyle,
+    trackBackground,
     ...props
 }: RangeProps) => {
+    const theme = useTheme();
     const handleLabelClick = useCallback(
         (value: number) => {
             if (disabled || !onLabelClick) return;
@@ -358,9 +355,14 @@ export const Range = ({
                 {...props}
                 type="range"
                 disabled={disabled}
-                $trackStyle={trackStyle}
+                style={{
+                    '--track-background':
+                        trackBackground ??
+                        (mode === 'normal'
+                            ? getLinearGradient(props.value, theme, disabled)
+                            : 'none'),
+                }}
                 $mode={mode}
-                $progress={props.value}
             />
             {labels?.length != null && (
                 <>

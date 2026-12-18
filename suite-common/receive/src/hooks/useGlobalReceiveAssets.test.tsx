@@ -18,7 +18,7 @@ import {
     fetchRankedTokenDefinitions,
 } from '@suite-common/token-definitions';
 import { getCryptoId } from '@suite-common/trading';
-import { asNetworkSymbol, getMainnets } from '@suite-common/wallet-config';
+import { getMainnets } from '@suite-common/wallet-config';
 import {
     type AccountsRootState,
     type FiatRatesRootState,
@@ -27,6 +27,7 @@ import {
 } from '@suite-common/wallet-core';
 import { mockAccountToken, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { FirmwareType } from '@trezor/device-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {
     type UseGlobalReceiveAssetsParams,

@@ -1,6 +1,5 @@
 import { type UnknownAction } from '@reduxjs/toolkit';
 
-import { type LocksRootState, locksInitialState, locksReducer } from '@suite/locks';
 import { type State as ModalReducerState, type ModalRootState, modalReducer } from '@suite/modal';
 import { type GotoThunkDeps, type RouterRootState, routerReducer } from '@suite/router';
 import {
@@ -47,7 +46,6 @@ const deviceReducer = prepareDeviceReducer({
 
 type State = SuiteRootState &
     DeviceRootState &
-    LocksRootState &
     RouterRootState &
     ModalRootState &
     MessageSystemRootState;
@@ -62,7 +60,6 @@ const getInitialState = (
         ...suiteReducer(undefined, { type: 'foo' } as any),
         ...suite,
     },
-    locks: locksInitialState,
     device: {
         ...deviceReducer(undefined, { type: 'foo' } as any),
         ...device,
@@ -88,7 +85,6 @@ const initStore = (state: State) =>
                 suite: suiteReducer(typedState.suite, action),
                 router: routerReducer(typedState.router, action),
                 device: deviceReducer(typedState.device, action),
-                locks: locksReducer(typedState.locks, action),
             };
         },
         preloadedState: state,

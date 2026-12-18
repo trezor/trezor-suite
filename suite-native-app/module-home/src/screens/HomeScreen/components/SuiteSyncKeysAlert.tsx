@@ -85,7 +85,6 @@ export const SuiteSyncKeysAlert = () => {
                 />
             }
             onPressPrimaryButton={allowSuiteSyncForWallet}
-            marginHorizontal="sp16"
         />
     );
 };

@@ -1,8 +1,7 @@
 import { Translation } from '@suite/intl';
+import { type SignVerifyOutcome } from '@suite-common/sign-verify';
 import { Badge } from '@trezor/components';
 import { CheckCircleIcon, WarningCircleIcon } from '@trezor/icons';
-
-import { type SignVerifyOutcome } from './types';
 
 const outcomeBadges = {
     signed: { intent: 'brand', icon: CheckCircleIcon, labelId: 'TR_SIGNED_MESSAGE_BADGE' },

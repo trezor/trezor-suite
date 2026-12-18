@@ -46,15 +46,17 @@ async function reportSolanaRewardsOutOfSync(account: Account, syncStatus: Solana
 interface UseSolanaRewardsProps {
     limit: number;
     offset: number;
+    /** False keeps the address from the rewards API. */
+    enabled?: boolean;
 }
 
 export function useSolanaRewardsHistory(
     account: Account,
-    { limit, offset }: UseSolanaRewardsProps,
+    { limit, offset, enabled = true }: UseSolanaRewardsProps,
 ) {
     // eslint-disable-next-line @tanstack/query/exhaustive-deps -- cache identity is account.symbol + account.descriptor (+ offset/limit), as a devnet account shares its address with its mainnet sibling; the queryFn only additionally reads account.misc to derive staleness & telemetry flags, which intentionally must not widen the key
     return useQuery({
-        enabled: account.symbol === 'sol',
+        enabled: account.symbol === 'sol' && enabled,
         queryKey: commonQueryKeys.solanaRewards(account.symbol, account.descriptor, offset, limit),
         queryFn: async () => {
             const { rewards, totalCount } = await getSolanaRewardsHistory({

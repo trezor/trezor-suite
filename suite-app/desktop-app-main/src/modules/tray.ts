@@ -1,7 +1,7 @@
 /**
  * Tray icon handler
  */
-import { Menu, Tray } from 'electron';
+import { Menu, Tray, nativeImage } from 'electron';
 import path from 'path';
 
 import { type Status, type TraySettings } from '@suite/desktop-app-api';
@@ -23,6 +23,8 @@ export const initBackground: ModuleInitBackground = ({ store, mainWindowProxy, l
         devices: 0,
     };
     let tray: Tray | undefined;
+    // Retried only when the user turns the tray on, not on every Bridge or device event.
+    let isIconMissing = false;
 
     const getPlatformIcon = () => {
         switch (process.platform) {
@@ -44,14 +46,28 @@ export const initBackground: ModuleInitBackground = ({ store, mainWindowProxy, l
             return;
         }
         if (!tray) {
-            logger.debug(SERVICE_NAME, 'Creating tray');
-            const iconPath = path.resolve(
-                global.resourcesPath,
-                'images/favicons/',
-                getPlatformIcon(),
+            if (isIconMissing) {
+                return;
+            }
+            const icon = nativeImage.createFromPath(
+                path.resolve(global.resourcesPath, 'images/favicons/', getPlatformIcon()),
             );
-            tray = new Tray(iconPath);
+            // An antivirus or a broken install can remove the icon, and Tray throws without one.
+            if (icon.isEmpty()) {
+                logger.warn(SERVICE_NAME, 'Tray icon could not be loaded, running without tray');
+                isIconMissing = true;
+
+                return;
+            }
+            logger.debug(SERVICE_NAME, 'Creating tray');
+            tray = new Tray(icon);
             tray.setToolTip(APP_NAME_BARE);
+            // Windows left click to show context menu
+            if (process.platform === 'win32') {
+                tray.on('click', () => {
+                    tray?.popUpContextMenu();
+                });
+            }
         }
         const contextMenu = Menu.buildFromTemplate([
             {
@@ -97,12 +113,6 @@ export const initBackground: ModuleInitBackground = ({ store, mainWindowProxy, l
             },
         ]);
         tray.setContextMenu(contextMenu);
-        // Windows left click to show context menu
-        if (process.platform === 'win32') {
-            tray.on('click', () => {
-                tray?.popUpContextMenu();
-            });
-        }
     };
 
     // Listeners for events that affect state
@@ -132,14 +142,22 @@ export const initBackground: ModuleInitBackground = ({ store, mainWindowProxy, l
 
     ipcMain.handle('tray/change-settings', (_, updatedSettings: TraySettings) => {
         try {
+            isIconMissing = false;
+            state.visible = updatedSettings.showOnTray;
+            renderTray();
+            // Without its icon there is no tray, so the setting stays off for the switch to show it.
+            if (isIconMissing) {
+                state.visible = false;
+            }
             store.setTraySettings({
                 ...store.getTraySettings(),
                 ...updatedSettings,
+                showOnTray: state.visible,
             });
-            state.visible = updatedSettings.showOnTray;
-            renderTray();
 
-            return { success: true };
+            return isIconMissing
+                ? { success: false, error: 'Tray icon could not be loaded' }
+                : { success: true };
         } catch (error) {
             return { success: false, error };
         }

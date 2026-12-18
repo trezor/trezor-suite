@@ -40,6 +40,7 @@ import {
 import { trackStakingStepConfirmationThunk } from './trackStakingStepConfirmationThunk';
 import {
     mockStakingProductRepository,
+    mockStakingQueryClient,
     mockStakingServices,
     mockStakingSession,
     mockStakingState,
@@ -105,6 +106,7 @@ const initStore = ({
             }),
             analytics: mockAnalytics<AnalyticsSharedEvents>(),
             getTradedAccountKeys: mockGetTradedAccountKeys(),
+            queryClient: mockStakingQueryClient(),
         }),
         middleware: [recorder, ...middleware],
         reducer: {

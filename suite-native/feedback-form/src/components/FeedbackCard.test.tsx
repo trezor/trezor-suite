@@ -8,6 +8,7 @@ import { FeedbackCard } from './FeedbackCard';
 const HEADING = getTranslation('feedbackForm.title');
 const DESCRIPTION = getTranslation('feedbackForm.description');
 const SUBMIT_LABEL = getTranslation('feedbackForm.submitButton');
+const SUBMIT_ERROR = getTranslation('feedbackForm.submitError');
 const SUCCESS_HEADING = getTranslation('feedbackForm.successTitle');
 const SUCCESS_DESCRIPTION = getTranslation('feedbackForm.successDescription');
 const CLOSE_LABEL = getTranslation('generic.buttons.close');
@@ -44,6 +45,22 @@ describe('FeedbackCard', () => {
         await act(() => {
             sheetInstance.dismiss();
         });
+    };
+
+    const mockPendingSubmission = () => {
+        let resolve = () => {};
+        let reject = () => {};
+        onSubmit.mockReturnValueOnce(
+            new Promise<void>((onResolve, onReject) => {
+                resolve = onResolve;
+                reject = () => onReject(new Error('Rejected'));
+            }),
+        );
+
+        return {
+            resolve: () => act(() => resolve()),
+            reject: () => act(() => reject()),
+        };
     };
 
     beforeEach(() => {
@@ -169,6 +186,76 @@ describe('FeedbackCard', () => {
         expect(screen.getByTestId('@feedback-form/description-input')).toHaveProp('value', '');
         // The card stays in the form view.
         expect(screen.getByText(HEADING)).toBeOnTheScreen();
+    });
+
+    it('shows the success view only after the submission is accepted', async () => {
+        const submission = mockPendingSubmission();
+        await renderFeedbackCard();
+
+        await fireEvent.press(screen.getByTestId('@feedback-form/rating/5'));
+        await fireEvent.changeText(
+            screen.getByTestId('@feedback-form/description-input'),
+            'Smooth and fast',
+        );
+        await fireEvent.press(screen.getByTestId('@feedback-form/submit-button'));
+        await fireEvent.press(screen.getByTestId('@feedback-form/submit-button'));
+
+        expect(onSubmit).toHaveBeenCalledTimes(1);
+        expect(screen.getByTestId('@feedback-form/sheet/rating/2')).toBeDisabled();
+        expect(screen.queryByText(SUCCESS_HEADING)).not.toBeOnTheScreen();
+
+        await submission.resolve();
+
+        expect(screen.getAllByText(SUCCESS_HEADING)).toHaveLength(2);
+    });
+
+    it('keeps the draft when the sheet is dismissed before the submission fails', async () => {
+        const submission = mockPendingSubmission();
+        await renderFeedbackCard({ onRatingSelect });
+
+        await fireEvent.press(screen.getByTestId('@feedback-form/rating/3'));
+        await fireEvent.changeText(
+            screen.getByTestId('@feedback-form/description-input'),
+            'Draft text',
+        );
+        await fireEvent.press(screen.getByTestId('@feedback-form/submit-button'));
+        await dismissSheet();
+        await submission.reject();
+        await fireEvent.press(screen.getByTestId('@feedback-form/rating/3'));
+
+        // Reopening the kept draft is not a new rating.
+        expect(onRatingSelect).toHaveBeenCalledTimes(1);
+        expectSheetRatingSelection('3', true);
+        expect(screen.getByTestId('@feedback-form/description-input')).toHaveProp(
+            'value',
+            'Draft text',
+        );
+        expect(screen.getByText(SUBMIT_ERROR)).toBeOnTheScreen();
+
+        await fireEvent.press(screen.getByTestId('@feedback-form/submit-button'));
+
+        expect(onSubmit).toHaveBeenCalledTimes(2);
+        expect(screen.getAllByText(SUCCESS_HEADING)).toHaveLength(2);
+    });
+
+    it('discards the draft when the sheet is dismissed after a failed submission', async () => {
+        onSubmit.mockRejectedValueOnce(new Error('Rejected'));
+        await renderFeedbackCard();
+
+        await fireEvent.press(screen.getByTestId('@feedback-form/rating/3'));
+        await fireEvent.changeText(
+            screen.getByTestId('@feedback-form/description-input'),
+            'Draft text',
+        );
+        await fireEvent.press(screen.getByTestId('@feedback-form/submit-button'));
+
+        expect(screen.getByText(SUBMIT_ERROR)).toBeOnTheScreen();
+
+        await dismissSheet();
+
+        expectSheetRatingSelection('3', false);
+        expect(screen.getByTestId('@feedback-form/description-input')).toHaveProp('value', '');
+        expect(screen.queryByText(SUBMIT_ERROR)).not.toBeOnTheScreen();
     });
 
     it('cannot be dismissed unless onDismiss is provided', async () => {

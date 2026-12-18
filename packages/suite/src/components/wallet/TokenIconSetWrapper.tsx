@@ -1,9 +1,9 @@
 import { selectCoinDefinitions } from '@suite-common/token-definitions';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { selectBaseCurrency, selectCurrentFiatRates } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
+import { sumFiatValues } from '@suite-common/wallet-utils';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { TokenIconSet } from '@trezor/product-components';
-import { BigNumber } from '@trezor/utils';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
 import {
@@ -43,14 +43,14 @@ export const TokenIconSetWrapper = ({ accounts, symbol }: TokenIconSetWrapperPro
                 acc[contract] = {
                     ...token,
                     balance: balance ?? '0',
-                    fiatValue: fiatValue ?? BigNumber(0),
+                    fiatValue,
                 };
             } else {
                 const existingBalance = parseFloat(acc[contract].balance ?? '0');
                 const newBalance = existingBalance + parseFloat(balance ?? '0');
                 acc[contract].balance = newBalance.toString();
 
-                acc[contract].fiatValue = acc[contract].fiatValue.plus(fiatValue);
+                acc[contract].fiatValue = sumFiatValues([acc[contract].fiatValue, fiatValue]);
             }
 
             return acc;

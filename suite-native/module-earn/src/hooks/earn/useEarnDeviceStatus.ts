@@ -1,7 +1,11 @@
 import { useSelector } from 'react-redux';
 
 import { getEarnDeviceStatus } from '@suite-common/analytics';
-import { selectDeviceButtonRequests, selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceButtonRequestsByPath,
+    selectSelectedDevice,
+} from '@suite-common/device';
 import {
     DeviceAuthorizationStep,
     selectDeviceAuthorizationStep,
@@ -10,7 +14,9 @@ import {
 export const useEarnDeviceStatus = () => {
     const device = useSelector(selectSelectedDevice);
     const authorizationStep = useSelector(selectDeviceAuthorizationStep);
-    const buttonRequests = useSelector(selectDeviceButtonRequests);
+    const buttonRequests = useSelector((state: DeviceRootState) =>
+        selectDeviceButtonRequestsByPath(state, device?.path),
+    );
     const lastRequest = buttonRequests.at(-1);
 
     return getEarnDeviceStatus(device, {

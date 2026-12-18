@@ -35,12 +35,11 @@ export const useNavigateToNextScreenAfterFirmwareInstallation = () => {
     const navigateToNextScreenAfterFirmwareInstallation = () => {
         if (thpStep === 'BeforeConnectionInfo') {
             navigation.replace(DeviceOnboardingStackRoutes.ThpPairingInfo);
+        } else if (isDeviceAuthenticityCheckRequired) {
+            // Must not depend on any capability reported by the device, as a counterfeit could fake it to skip the check.
+            navigation.replace(DeviceOnboardingStackRoutes.DeviceAuthenticity);
         } else if (isDeviceTutorialSupported) {
-            navigation.replace(
-                isDeviceAuthenticityCheckRequired
-                    ? DeviceOnboardingStackRoutes.DeviceAuthenticity
-                    : DeviceOnboardingStackRoutes.DeviceTutorial,
-            );
+            navigation.replace(DeviceOnboardingStackRoutes.DeviceTutorial);
         } else {
             navigation.replace(DeviceOnboardingStackRoutes.CreateOrRecoverCrossroads);
         }

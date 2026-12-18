@@ -1,7 +1,7 @@
 import { type ReactNode } from 'react';
 
 import { toTokenAddress } from '@suite-common/tokens';
-import { type WalletAccountTransaction } from '@suite-common/wallet-types';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 
 import { type TokenMetadataSource } from './TokenMetadataContext';
 import { TokenMetadataProvider } from './TokenMetadataProvider';

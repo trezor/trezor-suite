@@ -1,6 +1,6 @@
 import type { BackupType } from '@suite-common/suite-types';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { TestCategory, TestPriority, TestStream } from '@trezor/e2e-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { expect, test } from '../../../support/fixtures';
 import { createTestAnnotation } from '../../../support/reporters/annotations';
@@ -64,7 +64,8 @@ test.describe('Onboarding - create wallet', { tag: ['@T3W1'] }, () => {
                 await test.step('Complete device onboarding', async () => {
                     await onboardingPage.optionallyDismissFwHashCheckError();
                     await analyticsSection.continueButton.click();
-                    await onboardingPage.pairTHP();
+                    await devicePrompt.allowConnectToTrezor();
+                    await onboardingPage.enterTHPPairingCode();
                     await onboardingPage.passDeviceCheck();
                     await onboardingPage.firmware.continueThroughFirmware();
                     await page.waitForTimeout(500);

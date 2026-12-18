@@ -1,10 +1,13 @@
-import { asNetworkSymbol, getNetwork, networksCollection } from '@suite-common/wallet-config';
+import { type FieldErrors } from 'react-hook-form';
+
+import { getNetwork, networksCollection } from '@suite-common/wallet-config';
 import { ETH_CONTRACT_CALL_BACKUP_GAS_LIMIT } from '@suite-common/wallet-constants';
+import { type FormState } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { type FeeLevel } from '@trezor/connect';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
-import * as fixtures from './__fixtures__/sendFormUtils';
 import {
     calculateMax,
     calculateTotal,
@@ -19,31 +22,16 @@ import {
     getExternalComposeOutput,
     getGasLimitWithBuffer,
     getLowestFeeFromLevels,
+    hasValidationErrors,
     isAmountWithinNetworkReserve,
     isCustomFeeBelowLowestLevel,
     isMaxFeePerGasBelowBaseFee,
-    prepareEthereumTransaction,
-    restoreOrigOutputsOrder,
 } from './sendFormUtils';
 
 const btcSymbol = asNetworkSymbol('btc');
 const ethSymbol = asNetworkSymbol('eth');
 
 describe('sendForm utils', () => {
-    fixtures.prepareEthereumTransaction.forEach(f => {
-        it(`prepareEthereumTransaction: ${f.description}`, () => {
-            expect(prepareEthereumTransaction(f.txInfo)).toEqual(f.result);
-        });
-    });
-
-    fixtures.restoreOrigOutputsOrder.forEach(f => {
-        it(`restoreOrigOutputsOrder: ${f.description}`, () => {
-            // @ts-expect-error: params are only partial
-            const result = restoreOrigOutputsOrder(f.outputs, f.origOutputs, 'txid');
-            expect(result).toEqual(f.result);
-        });
-    });
-
     it('calculateTotal', () => {
         const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
         expect(calculateTotal('1', '2')).toEqual('3');
@@ -105,6 +93,27 @@ describe('sendForm utils', () => {
                 invalidArray: [null, true, 1, 'A', {}],
             }),
         ).toEqual(['outputs.0.amount', 'outputs.1.address', 'topLevelField']);
+    });
+
+    it.each<{ description: string; errors: FieldErrors<FormState>; expected: boolean }>([
+        { description: 'no errors', errors: {}, expected: false },
+        {
+            description: 'only compose errors',
+            errors: { outputs: [{ amount: { type: 'compose' } }], feeLimit: { type: 'compose' } },
+            expected: false,
+        },
+        {
+            description: 'an invalid address next to a compose error',
+            errors: { outputs: [{ amount: { type: 'compose' }, address: { type: 'validate' } }] },
+            expected: true,
+        },
+        {
+            description: 'a top level validation error',
+            errors: { feePerUnit: { type: 'validate' } },
+            expected: true,
+        },
+    ])('hasValidationErrors: $description', ({ errors, expected }) => {
+        expect(hasValidationErrors(errors)).toBe(expected);
     });
 
     it('getBitcoinComposeOutputs', () => {

@@ -15,6 +15,9 @@
             "path": "../../packages/blockchain-link-types"
         },
         { "path": "../../packages/connect" },
+        {
+            "path": "../../networks/network-module/network-module-types"
+        },
         { "path": "../../packages/type-utils" },
         { "path": "../../packages/utils" }
     ]

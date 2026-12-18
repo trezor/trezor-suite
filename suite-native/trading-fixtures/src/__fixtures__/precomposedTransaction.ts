@@ -1,7 +1,7 @@
 import {
     type PrecomposedLevels,
     type PrecomposedTransactionFinal,
-} from '@suite-common/wallet-types';
+} from '@trezor/network-module-suite-common-types';
 import { typedObjectTransformValues } from '@trezor/utils';
 
 export const createPrecomposedTxFinal = (

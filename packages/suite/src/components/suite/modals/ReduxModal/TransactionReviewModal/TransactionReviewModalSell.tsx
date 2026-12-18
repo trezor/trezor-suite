@@ -7,10 +7,10 @@ import { useTradingSellTradeActions } from '#src/hooks/wallet/trading/useTrading
 
 import { TransactionReviewModalBody } from './TransactionReviewModalBody';
 import { type TransactionReviewModalProps } from './TransactionReviewModalProps';
-import { type TxInfoState } from './utils';
+import { type TransactionReview } from './utils';
 
 type TransactionReviewModalSellProps = {
-    txInfoState: TxInfoState;
+    review: TransactionReview;
     isRbfConfirmedError: boolean;
     cancelSignTx: () => void;
     precomposedForm?: FormState;
@@ -18,7 +18,7 @@ type TransactionReviewModalSellProps = {
 
 export const TransactionReviewModalSell = ({
     decision,
-    txInfoState,
+    review,
     cancelSignTx,
     isRbfConfirmedError,
     precomposedForm,
@@ -34,7 +34,7 @@ export const TransactionReviewModalSell = ({
     return (
         <TransactionReviewModalBody
             decision={decision}
-            txInfoState={txInfoState}
+            review={review}
             tryAgainSignTx={handleTryAgainSignTx}
             cancelSignTx={cancelSignTx}
             isRbfConfirmedError={isRbfConfirmedError}

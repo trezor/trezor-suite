@@ -1,0 +1,82 @@
+import { type RefObject, memo, useMemo } from 'react';
+
+import { AssetSearch, useListScrollReset } from '@suite/assets';
+import { type TranslationKey, useTranslation } from '@suite/intl';
+import { selectHasBitcoinOnlyFirmware } from '@suite-common/device';
+import { selectEnabledNetworks } from '@suite-common/wallet-core';
+import { type GlobalSendReceiveType } from '@suite-common/wallet-types';
+import { type NetworkSymbol } from '@trezor/network-module-types';
+
+import { useSelector } from '#src/hooks/suite/useSelector';
+import { selectProtocolSendFormNetworkSymbol } from '#src/selectors/suite/protocolSelectors';
+
+import { useNetworkFilter } from './hooks/useNetworkFilter';
+import { useSearchFilter } from './hooks/useSearchFilter';
+
+export type GlobalSendReceiveAssetSearchProps = {
+    placeholder: TranslationKey;
+    listRef: RefObject<HTMLDivElement | null>;
+    modal?: NonNullable<GlobalSendReceiveType>;
+    networks?: readonly NetworkSymbol[];
+    onNetworkFilterChange?: (networkSymbol: NetworkSymbol | undefined) => void;
+    onNetworkFilterOpen?: () => void;
+    shouldResetSearchOnNetworkChange?: boolean;
+};
+
+export const GlobalSendReceiveAssetSearch = memo(function GlobalSendReceiveAssetSearchInner({
+    placeholder,
+    listRef,
+    modal,
+    networks: providedNetworks,
+    onNetworkFilterChange,
+    onNetworkFilterOpen,
+    shouldResetSearchOnNetworkChange = true,
+}: GlobalSendReceiveAssetSearchProps) {
+    const isBitcoinOnlyFirmware = useSelector(selectHasBitcoinOnlyFirmware);
+
+    const [search, setSearch] = useSearchFilter();
+    const [networkFilter, setNetworkFilter] = useNetworkFilter({
+        modal,
+        listRef,
+        resetSearch: () => setSearch(''),
+        availableNetworks: providedNetworks,
+        shouldResetSearchOnNetworkChange,
+    });
+    const enabledNetworks = useSelector(selectEnabledNetworks);
+
+    const protocolSymbol = useSelector(selectProtocolSendFormNetworkSymbol);
+
+    // Keep the protocol array stable for selectNetworkOptions and the option/icon memoization.
+    // useAssetSearchNetworkSelect depends on individual fields, so recreating selectConfig does not
+    // invalidate those caches by itself.
+    const networks = useMemo(
+        () => (protocolSymbol ? [protocolSymbol] : (providedNetworks ?? enabledNetworks)),
+        [protocolSymbol, providedNetworks, enabledNetworks],
+    );
+
+    const { translationString } = useTranslation();
+
+    useListScrollReset(listRef, search);
+
+    const selectConfig = isBitcoinOnlyFirmware
+        ? undefined
+        : {
+              networks,
+              selectedNetwork: networkFilter,
+              onChange: (networkSymbol: NetworkSymbol | undefined) => {
+                  setNetworkFilter(networkSymbol);
+                  onNetworkFilterChange?.(networkSymbol);
+              },
+              allNetworksLabel: protocolSymbol ? undefined : translationString('TR_ALL_NETWORKS'),
+          };
+
+    return (
+        <AssetSearch
+            searchPlaceholder={translationString(placeholder)}
+            search={search}
+            setSearch={setSearch}
+            selectConfig={selectConfig}
+            onMenuOpen={onNetworkFilterOpen}
+        />
+    );
+});

@@ -6,7 +6,6 @@ import {
     tradingSellActions,
 } from '@suite-common/trading';
 import { type AccountsRootState, type WalletSettingsRootState } from '@suite-common/wallet-core';
-import { asAccountDescriptor } from '@suite-common/wallet-types';
 import { act, renderHookWithStoreProvider } from '@suite-native/test-utils-store';
 import {
     banxaCreditCardSellQuote,
@@ -18,10 +17,14 @@ import {
 } from '@suite-native/trading-fixtures';
 import { type TradingRootState } from '@suite-native/trading-state';
 import { type SellFormValues } from '@suite-native/trading-types';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 
 import { useSellForm } from './useSellForm';
 import { useSellQuotes } from './useSellQuotes';
-import { createTradingTestStore } from '../../test-utils/tradingTestUtils';
+import {
+    createTradingTestQueryClient,
+    createTradingTestStore,
+} from '../../test-utils/tradingTestUtils';
 
 type State = TradingRootState & AccountsRootState & WalletSettingsRootState;
 
@@ -68,7 +71,7 @@ describe('useSellQuotes', () => {
 
                 return form;
             },
-            { services: { store } },
+            { services: { store, queryClient: createTradingTestQueryClient() } },
         );
 
     afterEach(() => {
@@ -189,6 +192,37 @@ describe('useSellQuotes', () => {
                 expect.objectContaining({
                     type: 'handleRequestThunkMock',
                 }),
+            );
+        },
+    );
+
+    it.each([
+        ['minimum', { minFiat: '100' }, '50'],
+        ['maximum', { maxFiat: '100' }, '150'],
+    ])(
+        'should query quotes and keep the error when amount is outside the %s limit',
+        async (_, limits, amount) => {
+            const store = getInitializedStore();
+            const dispatchSpy = jest.spyOn(store, 'dispatch');
+            const { result } = await renderUseSellQuotes(store);
+
+            await act(async () => {
+                store.dispatch(tradingSellActions.setAmountLimits({ currency: 'USD', ...limits }));
+                result.current.setValue('sendAsset', usdcAsset);
+                result.current.setValue('fiatCurrency', 'usd');
+                result.current.setValue('fiatStringAmount', '100');
+                await result.current.trigger();
+            });
+            dispatchSpy.mockClear();
+
+            await act(async () => {
+                result.current.setValue('fiatStringAmount', amount);
+                await result.current.trigger();
+            });
+
+            expect(result.current.getFieldState('fiatStringAmount').invalid).toBe(true);
+            expect(dispatchSpy).toHaveBeenCalledWith(
+                expect.objectContaining({ type: 'handleRequestThunkMock' }),
             );
         },
     );

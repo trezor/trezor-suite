@@ -3,17 +3,16 @@ import { useIntl } from 'react-intl';
 import { useSelector } from 'react-redux';
 
 import { Translation, type TranslationKey } from '@suite/intl';
+import { selectSelectedDevice } from '@suite-common/device';
 import {
-    type DeviceRootState,
-    selectSelectedDevice,
-    selectStandardWalletDescriptorByDeviceId,
-} from '@suite-common/device';
-import {
-    type ReferAFriendRootState,
+    VOUCHER_WAITING_PERIOD_DAYS_CARD,
+    VOUCHER_WAITING_PERIOD_DAYS_OTHER,
     fetchReferralAccountThunk,
     fetchReferralProgramThunk,
+    selectDoesReferralExistOnlyForOtherWallets,
     selectIsReferralWalletDescriptorAvailable,
     selectReferralAccountState,
+    selectReferralAnnualRewardLimit,
     selectReferralProgram,
     selectReferralWalletRecord,
 } from '@suite-common/refer-a-friend';
@@ -32,7 +31,6 @@ import { useServices } from '@trezor/dependency-injection';
 import { CaretDownIcon, CaretUpDownIcon } from '@trezor/icons';
 import { injectDispatch } from '@trezor/redux-utils';
 import {
-    ANNUAL_REWARD_LIMIT,
     LeaveProgramModal,
     PageHeader,
     ReferralDisconnected,
@@ -40,8 +38,9 @@ import {
     ReferralInvitation,
     ReferralJoinedContent,
     ReferralLoading,
+    ReferralOtherWalletBanner,
     ReferralUnavailable,
-    selectIsReferralAvailable,
+    selectIsReferAFriendDisabledByMessageSystem,
     useLayout,
     useModal,
     useReferralActions,
@@ -63,19 +62,21 @@ type ReferralFAQ = {
 export const ReferAFriendPage = () => {
     const device = useSelector(selectSelectedDevice);
     const deviceId = device?.id ?? undefined;
-    const isReferralAvailable = useSelector(selectIsReferralAvailable);
     const program = useSelector(selectReferralProgram);
-    const isReferralWalletDescriptorAvailable = useSelector((state: DeviceRootState) =>
-        selectIsReferralWalletDescriptorAvailable(state, deviceId),
+    const annualRewardLimit = useSelector(selectReferralAnnualRewardLimit);
+    const isReferralWalletDescriptorAvailable = useSelector(
+        selectIsReferralWalletDescriptorAvailable,
     );
-    const walletDescriptor = useSelector((state: DeviceRootState) =>
-        selectStandardWalletDescriptorByDeviceId(state, deviceId),
+    const isReferralDisabledByMessageSystem = useSelector(
+        selectIsReferAFriendDisabledByMessageSystem,
     );
-    const walletRecord = useSelector((state: ReferAFriendRootState) =>
-        selectReferralWalletRecord(state, walletDescriptor),
-    );
-    const accountState = useSelector((state: ReferAFriendRootState) =>
-        selectReferralAccountState(state, walletDescriptor),
+    const isReferralAvailable =
+        isReferralWalletDescriptorAvailable && !isReferralDisabledByMessageSystem;
+
+    const walletRecord = useSelector(selectReferralWalletRecord);
+    const accountState = useSelector(selectReferralAccountState);
+    const doesReferralAccountExistOnlyForOtherWalletDescriptors = useSelector(
+        selectDoesReferralExistOnlyForOtherWallets,
     );
 
     const leaveModal = useModal();
@@ -91,22 +92,16 @@ export const ReferAFriendPage = () => {
     useLayout('Refer-A-Friend', <PageHeader />);
 
     useEffect(() => {
-        if (!isReferralAvailable) return;
-
-        dispatch(fetchReferralProgramThunk());
+        if (isReferralAvailable) {
+            dispatch(fetchReferralProgramThunk());
+        }
     }, [isReferralAvailable, dispatch]);
 
     useEffect(() => {
-        if (
-            !isReferralAvailable ||
-            deviceId === undefined ||
-            !isReferralWalletDescriptorAvailable
-        ) {
-            return;
+        if (isReferralAvailable && deviceId !== undefined) {
+            dispatch(fetchReferralAccountThunk({ deviceId }));
         }
-
-        dispatch(fetchReferralAccountThunk({ deviceId }));
-    }, [isReferralAvailable, deviceId, isReferralWalletDescriptorAvailable, dispatch]);
+    }, [isReferralAvailable, deviceId, dispatch]);
 
     useEffect(() => {
         if (!isReferralAvailable || !isJoined) {
@@ -114,13 +109,13 @@ export const ReferAFriendPage = () => {
         }
     }, [isReferralAvailable, isJoined, closeLeaveModal]);
 
-    if (!isReferralAvailable) {
+    if (isReferralDisabledByMessageSystem) {
         return <ReferralUnavailable description="TR_REFERRAL_UNAVAILABLE" />;
     }
 
     // All referral data belong to the standard wallet, without it there is nothing to show.
     if (!isReferralWalletDescriptorAvailable) {
-        return <ReferralUnavailable description="TR_REFERRAL_OPEN_STANDARD_WALLET" />;
+        return <ReferralUnavailable description="TR_REFERRAL_DISCOVER_STANDARD_WALLET" />;
     }
 
     if (program.status === 'error') {
@@ -134,7 +129,8 @@ export const ReferAFriendPage = () => {
         );
     }
 
-    if (program.data === null) {
+    // annualRewardLimit is guaranteed to be defined if program.data is valid, see fetchReferralProgramThunk.
+    if (program.data === null || annualRewardLimit === null) {
         return <ReferralLoading />;
     }
 
@@ -148,8 +144,7 @@ export const ReferAFriendPage = () => {
 
     const { fiatCurrency, rewardAmount, minimumOrderAmount, friendDiscountPercentage, termsUrl } =
         program.data;
-    const annualReferralLimit =
-        accountState.account?.redemptionLimit ?? program.data.redemptionLimit;
+    const annualReferralLimit = program.data.redemptionLimit;
     const translationValues = {
         rewardAmount: formatNumber(rewardAmount, {
             style: 'currency',
@@ -161,7 +156,7 @@ export const ReferAFriendPage = () => {
             currency: fiatCurrency,
             maximumFractionDigits: 0,
         }),
-        annualRewardLimit: formatNumber(ANNUAL_REWARD_LIMIT, {
+        annualRewardLimit: formatNumber(annualRewardLimit, {
             style: 'currency',
             currency: fiatCurrency,
             maximumFractionDigits: 0,
@@ -205,6 +200,20 @@ export const ReferAFriendPage = () => {
                         annualReferralLimit,
                         annualRewardLimit: translationValues.annualRewardLimit,
                         friendDiscountPercentage,
+                    }}
+                />
+            ),
+            visibility: 'both',
+        },
+        {
+            id: 'pending',
+            question: <Translation id="TR_REFERRAL_FAQ_PENDING" />,
+            answer: (
+                <Translation
+                    id="TR_REFERRAL_FAQ_PENDING_ANSWER"
+                    values={{
+                        cardWaitingPeriodDays: VOUCHER_WAITING_PERIOD_DAYS_CARD,
+                        otherWaitingPeriodDays: VOUCHER_WAITING_PERIOD_DAYS_OTHER,
                     }}
                 />
             ),
@@ -282,16 +291,22 @@ export const ReferAFriendPage = () => {
                     deviceId={deviceId}
                     shareUrl={shareUrl}
                     program={program.data}
+                    annualRewardLimit={annualRewardLimit}
                 />
             ) : (
-                <ReferralInvitation
-                    rewardAmount={translationValues.rewardAmount}
-                    minimumOrderAmount={translationValues.minimumOrderAmount}
-                    friendDiscountPercentage={friendDiscountPercentage}
-                    termsUrl={termsUrl}
-                    isJoining={accountState.pendingAction === 'join'}
-                    onJoin={join}
-                />
+                <>
+                    <ReferralInvitation
+                        rewardAmount={translationValues.rewardAmount}
+                        minimumOrderAmount={translationValues.minimumOrderAmount}
+                        friendDiscountPercentage={friendDiscountPercentage}
+                        termsUrl={termsUrl}
+                        isJoining={accountState.pendingAction === 'join'}
+                        onJoin={join}
+                    />
+                    {doesReferralAccountExistOnlyForOtherWalletDescriptors && (
+                        <ReferralOtherWalletBanner />
+                    )}
+                </>
             )}
             <Card type="sunken" paddingType="none">
                 <Collapsible

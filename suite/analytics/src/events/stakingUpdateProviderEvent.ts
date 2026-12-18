@@ -15,6 +15,7 @@ type Attributes = {
         Extract<
             EarnAnalyticsStep,
             | 'staking-dashboard'
+            | 'staking-position'
             | 'stake-in-a-nutshell-modal'
             | 'funds-maintained-modal'
             | 'stake-form-modal'
@@ -29,7 +30,13 @@ export const stakingUpdateProviderEvent: EventDef<Attributes, EventType.StakingU
     name: EventType.StakingUpdateProvider,
     descriptionTrigger:
         'User navigates through the staking provider update flow, with tracking at each step of the process',
-    changelog: [{ version: '25.12.0', notes: 'added' }],
+    changelog: [
+        { version: '25.12.0', notes: 'added' },
+        {
+            version: '27.1.0',
+            notes: 'a Tron vote opened from the staking position page reports under this event with step `staking-position`, as the Tron vote form already did: a vote changes the representatives like a provider update',
+        },
+    ],
 
     attributes: {
         deviceStatus: deviceStatusAttribute,
@@ -45,9 +52,12 @@ export const stakingUpdateProviderEvent: EventDef<Attributes, EventType.StakingU
                 'User action: `continue` to proceed, `cancel` to abort, `close` to exit the dialog',
         },
         step: {
-            changelog: [{ version: '25.12.0', notes: 'added' }],
+            changelog: [
+                { version: '25.12.0', notes: 'added' },
+                { version: '27.1.0', notes: 'added `staking-position` value (desktop)' },
+            ],
             description:
-                'Current step in the provider update flow: `staking-dashboard`, `stake-in-a-nutshell-modal`, `funds-maintained-modal`, or `stake-form-modal`',
+                'Current step in the provider update flow: `staking-dashboard` (the Earn dashboard), `staking-position` (the staking position page, on Tron also when a vote is opened there), `stake-in-a-nutshell-modal`, `funds-maintained-modal`, or `stake-form-modal`',
         },
         networkSymbol: {
             changelog: [{ version: '25.12.0', notes: 'added' }],

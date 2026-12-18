@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useWatch } from 'react-hook-form';
 
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { AssetSymbol } from '@suite-native/assets';
 import {
     BottomSheetModal,
@@ -17,6 +16,7 @@ import {
 import { useFormContext } from '@suite-native/forms';
 import { Icon } from '@suite-native/icons';
 import { Translation, useTranslate } from '@suite-native/intl';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { TRON_NOTE_MAX_BYTES } from '@trezor/network-tron/constants';
 import { countBytesInString } from '@trezor/utils';
 

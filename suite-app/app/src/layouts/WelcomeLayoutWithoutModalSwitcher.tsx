@@ -15,7 +15,7 @@ import {
     SuiteBanners,
 } from '@trezor/suite';
 
-import { Sidebar } from './Sidebar/Sidebar';
+import { DefaultSidebar } from './Sidebar/Sidebar';
 
 const Content = styled.div<{ $verticalCenter?: boolean }>`
     display: flex;
@@ -101,7 +101,7 @@ export const WelcomeLayoutWithoutModalSwitcher = ({
     <Column height="100%" width="100%">
         <Row height="100%" width="100%" data-testid="@welcome-layout/body" alignItems="normal">
             <Modal.Provider>
-                {!hideSidebar ? <Sidebar showAccounts={showAccounts} /> : null}
+                {!hideSidebar ? <DefaultSidebar showAccounts={showAccounts} /> : null}
                 <MainContent>
                     <RightSideContent showPureChildren={showPureChildren}>
                         {children}

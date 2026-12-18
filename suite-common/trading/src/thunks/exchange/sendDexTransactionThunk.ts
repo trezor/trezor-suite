@@ -1,17 +1,22 @@
 import { isRejected } from '@reduxjs/toolkit';
 import { type ExchangeTrade } from 'invity-api';
 
+import { type QueryClientDep } from '@suite-common/react-query';
 import { type Account } from '@suite-common/wallet-types';
-import { createThunk } from '@trezor/redux-utils';
+import { type WithServices, createThunk } from '@trezor/redux-utils';
 
 import { buildExchangeComposeInputs } from './buildExchangeComposeInputs';
-import { confirmExchangeTradeThunk } from './confirmExchangeTradeThunk';
+import {
+    type ConfirmExchangeTradeThunkDeps,
+    type ConfirmExchangeTradeThunkState,
+    confirmExchangeTradeThunk,
+} from './confirmExchangeTradeThunk';
 import { TRADING_EXCHANGE_THUNK_PREFIX } from '../../constants';
+import { getCachedTradingExchangeProviders } from '../../queries/catalogs/useTradingExchangeCatalogQuery';
 import { tradingExchangeActions } from '../../reducers/exchangeReducer';
 import { type TradingRootState, tradingActions } from '../../reducers/tradingCommonReducer';
 import {
     selectTradingExchangeAccountKey,
-    selectTradingExchangeProviders,
     selectTradingExchangeReceiveAccountKey,
     selectTradingExchangeSelectedQuote,
 } from '../../selectors/tradingSelectors';
@@ -20,7 +25,11 @@ import { type TradingError } from '../../types';
 import { getTradingFormState } from '../../utils';
 import { toSendTransactionTradingError } from '../../utils/tradingErrorUtils';
 import { tradingThunks } from '../common';
-import { type RecomposeAndSignTxThunkProps } from '../common/recomposeAndSignTxThunk';
+import {
+    type RecomposeAndSignTxThunkDeps,
+    type RecomposeAndSignTxThunkProps,
+    type RecomposeAndSignTxThunkState,
+} from '../common/recomposeAndSignTxThunk';
 
 export type SendDexTransactionThunkProps = {
     account: Account;
@@ -36,7 +45,13 @@ export type SendDexTransactionThunkProps = {
     signAndPushSendFormTransaction: RecomposeAndSignTxThunkProps['signAndPushSendFormTransaction'];
 };
 
-export type SendDexTransactionThunkState = TradingRootState;
+export type SendDexTransactionThunkState = TradingRootState &
+    RecomposeAndSignTxThunkState &
+    ConfirmExchangeTradeThunkState;
+
+export type SendDexTransactionThunkDeps = ConfirmExchangeTradeThunkDeps &
+    RecomposeAndSignTxThunkDeps &
+    WithServices<QueryClientDep>;
 
 export const sendDexTransactionThunk = createThunk<
     undefined,
@@ -44,6 +59,7 @@ export const sendDexTransactionThunk = createThunk<
     {
         rejectValue: TradingError;
         state: SendDexTransactionThunkState;
+        extra: SendDexTransactionThunkDeps;
     }
 >(
     `${TRADING_EXCHANGE_THUNK_PREFIX}/sendDexTransaction`,
@@ -59,12 +75,12 @@ export const sendDexTransactionThunk = createThunk<
             triggerAnalyticsTradeConfirmation,
             signAndPushSendFormTransaction,
         },
-        { dispatch, getState, rejectWithValue },
+        { dispatch, getState, rejectWithValue, extra },
     ) => {
         const selectedQuote = selectTradingExchangeSelectedQuote(getState());
         const sendAccountKey = selectTradingExchangeAccountKey(getState());
         const receiveAccountKey = selectTradingExchangeReceiveAccountKey(getState());
-        const providers = selectTradingExchangeProviders(getState());
+        const providers = getCachedTradingExchangeProviders(extra.services.queryClient);
         const apiKey = tradeApi.getCurrentApiKey();
         const composeInputs =
             selectedQuote &&

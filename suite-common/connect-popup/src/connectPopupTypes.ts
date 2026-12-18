@@ -1,13 +1,14 @@
-import { type AccountType, type NetworkSymbol, getNetwork } from '@suite-common/wallet-config';
+import { type AccountType, getNetwork } from '@suite-common/wallet-config';
 import { type AccountKey, type TxSimulationAction } from '@suite-common/wallet-types';
 import {
-    type CallMethodKeys,
     type DeviceUniquePath,
     type FeeLevel,
+    type HostMethodKeys,
     type PermissionRequest,
 } from '@trezor/connect';
 import { type SerializedError } from '@trezor/connect-common/src/constants/errors';
 import { type AddressSelection } from '@trezor/connect-common/src/types/api/selectAccount';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 // UTXO coins have accounts with many addresses (mirrors `isUtxoBased` in
 // wallet-utils/accountUtils, which operates on an already-loaded `Account` instead of a symbol) —
@@ -183,35 +184,37 @@ type ConnectPopupCallLoaded = {
     methodInfo: {
         methodTitle: string;
         permissionTypes: PermissionRequest[];
-        useUi: boolean;
     };
     source: ConnectCallSource;
     selectedFee?: SelectedFee;
+    // Id of the popup call in its queue (see connectPopupCallQueue), which finds the caller to
+    // answer. A retry of the call keeps it.
+    callId?: string;
 } & (
     | {
-          method: CallMethodKeys;
+          method: HostMethodKeys;
           state: 'ongoing';
           selectedAccountKey?: AccountKey;
           payload: any;
       }
     | {
-          method: CallMethodKeys;
+          method: HostMethodKeys;
           state: 'finished';
           payload: any;
       }
     | {
-          method: CallMethodKeys;
+          method: HostMethodKeys;
           state: 'permission-request';
           payload: any;
       }
     | {
-          method: CallMethodKeys;
+          method: HostMethodKeys;
           state: 'deeplink-callback';
           callbackUrl: string;
           payload: any;
       }
     | {
-          method: CallMethodKeys;
+          method: HostMethodKeys;
           state: 'address-confirmation';
           exported: boolean;
           addresses: {
@@ -223,7 +226,7 @@ type ConnectPopupCallLoaded = {
           payload: any;
       }
     | {
-          method: CallMethodKeys;
+          method: HostMethodKeys;
           state: 'select-account';
           payload: any;
           options: SelectAccountOptions;
@@ -257,14 +260,14 @@ type ConnectPopupCallLoaded = {
           loadEpoch?: number;
       }
     | {
-          method: CallMethodKeys;
+          method: HostMethodKeys;
           state: 'call-error';
           error: ConnectSerializedError;
           payload: any;
       }
     | TxSimulationConnectPopupCallLoaded
     | {
-          method: CallMethodKeys;
+          method: HostMethodKeys;
           state: 'switch-device';
           timestamp: number;
           payload: any;

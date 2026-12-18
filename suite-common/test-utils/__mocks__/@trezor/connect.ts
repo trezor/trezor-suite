@@ -4,13 +4,7 @@
 // `'@trezor/connect` module will be automatically mocked in all tests
 // https://jestjs.io/docs/manual-mocks#mocking-node-modules
 
-import {
-    CallMethodPayload,
-    TrezorConnectCallable,
-    TrezorConnectPrivilegedAPI,
-    connectCallableMethods,
-} from '@trezor/connect';
-import { typedObjectFromEntries } from '@trezor/utils';
+import { CallMethodPayload, factoryPrivileged } from '@trezor/connect';
 
 const connect = jest.requireActual('@trezor/connect');
 
@@ -41,15 +35,17 @@ const failedByDefaultMethods = [
 // Background reads fired by display features rather than by the sequence a test scripts. Taking a
 // positional fixture would shift every later call, so adding one such feature would break every
 // test that scripts a device interaction. They are answered from DEFAULT_PAYLOAD alone.
-const unscriptedMethods = ['blockchainEvmRpcCall'];
+const unscriptedMethods = ['evmRpcCall'];
 
-// Override connect methods with specific expected payload
+// Override connect and TrezorBlockchain methods with specific expected payload
 const DEFAULT_PAYLOAD: Record<string, any> = {
-    blockchainEstimateFee: { payload: { levels: [{}] } },
+    estimateFee: { payload: { levels: [{}] } },
+    estimateFeeLevels: { payload: { levels: [{}] } },
     // A revert is how a resolver declines: it reads as "no record" rather than a transport
     // failure, so a name lookup settles on it instead of retrying.
-    blockchainEvmRpcCall: { success: false, error: { message: 'execution reverted' } },
-    blockchainGetTransactions: { payload: { txid: 'foo' } },
+    evmRpcCall: { success: false, error: { message: 'execution reverted' } },
+    getTransactions: { payload: { txid: 'foo' } },
+    getRawTransactions: { payload: { txid: 'foo' } },
     pushTransaction: { payload: { txid: 'txid' } },
     unlockPath: { payload: { address_n: [2147493673], mac: '0MaC' } },
     changePin: { payload: { message: 'Success' } },
@@ -83,7 +79,7 @@ const composeTransaction = jest.fn(async _params => {
     return { success: false, error: { message: 'error' }, ...fixture, _params };
 });
 
-const mock: TrezorConnectPrivilegedAPI = {
+const core = {
     init,
     call,
     on,
@@ -94,14 +90,16 @@ const mock: TrezorConnectPrivilegedAPI = {
     uiResponse: () => {},
     updateConnectSettings: () =>
         Promise.resolve({ success: true, payload: { message: 'success' } } as const),
-    ...(typedObjectFromEntries(
-        connectCallableMethods.map(method => [
-            method,
-            jest.fn().mockImplementation((params: any) => mock.call({ ...params, method })),
-        ]),
-    ) as TrezorConnectCallable),
-    composeTransaction,
 };
+const coreKeys = Object.keys(core);
+const mock = factoryPrivileged(core);
+// Tests assert on the methods, so each method the factory adds becomes a jest mock calling through.
+for (const [key, method] of Object.entries(mock)) {
+    if (!coreKeys.includes(key)) {
+        Object.assign(mock, { [key]: jest.fn().mockImplementation(method) });
+    }
+}
+mock.composeTransaction = composeTransaction;
 
 // Add custom methods
 const emitTestEvent = (event: string, data: any) =>
@@ -117,4 +115,5 @@ module.exports = {
     default: mock,
     setTestFixtures,
     emitTestEvent,
+    mockResponse,
 };

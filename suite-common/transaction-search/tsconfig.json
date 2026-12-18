@@ -12,7 +12,12 @@
         {
             "path": "../../packages/blockchain-link-types"
         },
+        {
+            "path": "../../networks/network-module/suite-common/suite-common-types"
+        },
         { "path": "../../packages/utils" },
-        { "path": "../wallet-config" }
+        {
+            "path": "../../networks/network-module/network-module-types"
+        }
     ]
 }

@@ -24,6 +24,7 @@
         "@suite/intl": "workspace:*",
         "@suite/message-system": "workspace:*",
         "@suite/router": "workspace:*",
+        "@suite/trading": "workspace:*",
         "@trezor/components": "workspace:*",
         "@trezor/connect": "workspace:*",
         "@trezor/dependency-injection": "workspace:*",
@@ -34,10 +35,10 @@
         "@trezor/theme": "workspace:*",
         "react": "19.3.0",
         "react-redux": "9.3.1",
-        "styled-components": "^6.5.3"
+        "styled-components": "^6.6.0"
     },
     "devDependencies": {
         "@trezor/requirements": "workspace:*",
-        "@types/invity-api": "^1.1.24"
+        "@types/invity-api": "^1.1.25"
     }
 }

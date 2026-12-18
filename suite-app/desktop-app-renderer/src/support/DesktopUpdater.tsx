@@ -10,8 +10,14 @@ import {
     errorThunk,
     getAppUpdatePayload,
     notAvailableThunk,
+    notSupportedThunk,
     readyThunk,
     selectDesktopUpdate,
+    selectDesktopUpdateAllowPrerelease,
+    selectDesktopUpdateEnabled,
+    selectDesktopUpdateProgress,
+    selectIsDesktopUpdateModalVisible,
+    selectIsDesktopVersionInfoModalVisible,
 } from '@suite/desktop-update';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
@@ -35,6 +41,11 @@ const alwaysOpenStates = [
 
 export const DesktopUpdater = () => {
     const desktopUpdate = useSelector(selectDesktopUpdate);
+    const isDesktopUpdateEnabled = useSelector(selectDesktopUpdateEnabled);
+    const allowPrerelease = useSelector(selectDesktopUpdateAllowPrerelease);
+    const progress = useSelector(selectDesktopUpdateProgress);
+    const isModalVisible = useSelector(selectIsDesktopUpdateModalVisible);
+    const isVersionInfoModalVisible = useSelector(selectIsDesktopVersionInfoModalVisible);
     const { desktopApi, analytics, dispatch } = useServices(
         injectDesktopAnalytics,
         injectDispatch,
@@ -52,10 +63,11 @@ export const DesktopUpdater = () => {
 
         let checkForUpdatesInterval: ReturnType<typeof setInterval> | undefined;
 
-        if (desktopUpdate.enabled) {
+        if (isDesktopUpdateEnabled) {
             desktopApi.on('update/checking', () => dispatch(desktopUpdateActions.checking()));
             desktopApi.on('update/available', params => dispatch(availableThunk(params)));
             desktopApi.on('update/not-available', params => dispatch(notAvailableThunk(params)));
+            desktopApi.on('update/not-supported', params => dispatch(notSupportedThunk(params)));
             desktopApi.on('update/downloaded', params => dispatch(readyThunk(params)));
             desktopApi.on('update/downloading', params =>
                 dispatch(desktopUpdateActions.downloading(params)),
@@ -80,18 +92,19 @@ export const DesktopUpdater = () => {
             desktopApi.removeAllListeners('update/checking');
             desktopApi.removeAllListeners('update/available');
             desktopApi.removeAllListeners('update/not-available');
+            desktopApi.removeAllListeners('update/not-supported');
             desktopApi.removeAllListeners('update/downloaded');
             desktopApi.removeAllListeners('update/downloading');
             desktopApi.removeAllListeners('update/error');
         };
-    }, [desktopApi, desktopUpdate.enabled, dispatch]);
+    }, [desktopApi, isDesktopUpdateEnabled, dispatch]);
 
     const hideWindow = useCallback(() => {
         dispatch(desktopUpdateActions.setIsUpdateModalVisible(false));
 
         const payload = getAppUpdatePayload({
             status: AppUpdateEventStatus.Closed,
-            earlyAccessProgram: desktopUpdate.allowPrerelease,
+            earlyAccessProgram: allowPrerelease,
             updateInfo: desktopUpdate.latest,
         });
 
@@ -99,28 +112,29 @@ export const DesktopUpdater = () => {
             type: events.appUpdateEvent.name,
             payload,
         });
-    }, [dispatch, desktopUpdate.allowPrerelease, desktopUpdate.latest, analytics]);
+    }, [dispatch, allowPrerelease, desktopUpdate.latest, analytics]);
 
     const hideVersionInfoModal = () => {
         dispatch(desktopUpdateActions.setIsVersionInfoModalVisible(false));
     };
 
-    if (desktopUpdate.isVersionInfoModalVisible) {
+    if (isVersionInfoModalVisible) {
         return <VersionInfoModal onCancel={hideVersionInfoModal} />;
     }
 
     const isUpdateInfoAvailable = desktopUpdate.latest !== undefined;
     const isAlwaysOpenState = isArrayMember(desktopUpdateState, alwaysOpenStates);
-    const isVisible = desktopUpdate.isModalVisible && (isAlwaysOpenState || isUpdateInfoAvailable);
+    const isVisible = isModalVisible && (isAlwaysOpenState || isUpdateInfoAvailable);
 
     const updateModalMap: Record<UpdateState, JSX.Element | null> = {
         'early-access-disable': <EarlyAccessDisable hideWindow={hideWindow} />,
         'early-access-enable': <EarlyAccessEnable hideWindow={hideWindow} />,
         'just-updated': <JustUpdated onCancel={hideWindow} />,
         'not-available': null,
+        'not-supported': null,
         available: <Available onCancel={hideWindow} latest={desktopUpdate.latest} />,
         checking: null,
-        downloading: <Downloading hideWindow={hideWindow} progress={desktopUpdate.progress} />,
+        downloading: <Downloading hideWindow={hideWindow} progress={progress} />,
         ready: <Ready hideWindow={hideWindow} />,
     };
 

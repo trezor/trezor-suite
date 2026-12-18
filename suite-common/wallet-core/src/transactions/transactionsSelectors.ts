@@ -14,26 +14,23 @@ import {
     selectTokenDefinitions,
 } from '@suite-common/token-definitions';
 import type { TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
-import type {
-    Account,
-    AccountKey,
-    Timestamp,
-    WalletAccountTransaction,
-} from '@suite-common/wallet-types';
+import type { Account, AccountKey, Timestamp } from '@suite-common/wallet-types';
 import {
     getConfirmations,
     getErc4626Contracts,
     getEvmPrivatePendingHint,
     getFiatRateKey,
     getHistoryCoveredSince,
+    getOlderHistoryFrom,
+    isDirectRpcHistoryUnscanned,
     isNftTokenTransfer,
     isPending,
-    isStakeTypeTx,
-    isYieldVaultTx,
     roundTimestampToNearestPastHour,
 } from '@suite-common/wallet-utils';
 import type { BaseCurrencyCode } from '@trezor/blockchain-link-types';
+import { isStakeTypeTx, isYieldVaultTx } from '@trezor/network-ethereum-suite-common';
+import type { WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { createWeakMapSelector, returnStableArrayIfEmpty } from '@trezor/redux-utils';
 import { isNotNullOrUndefined, typedObjectKeys, typedObjectValues } from '@trezor/utils';
 
@@ -49,11 +46,6 @@ import type { FiatRatesRootState } from '../fiat-rates/fiatRatesTypes';
 import { type PhishingRootState } from '../phishing/phishingReducerTypes';
 import { selectActiveDustPhishingThreshold } from '../phishing/phishingSelectors';
 import { isCardanoStakingTx } from '../staking/cardano/cardanoStakingUtils';
-import {
-    getTxStakeType,
-    isAccountStakingActive,
-    isAccountStakingActiveByHistory,
-} from '../staking/shared/stakingUtils';
 import { isTronStakingTx } from '../staking/tron/tronStakingUtils';
 
 const createMemoizedSelector = createWeakMapSelector.withTypes<
@@ -287,42 +279,6 @@ export const selectAccountYieldVaultTransactions = createMemoizedSelector(
         ),
 );
 
-export const hasPendingStakeTypeTransaction = createMemoizedSelector(
-    [selectAccountStakeTypeTransactions],
-    transactions => transactions.some(tx => isPending(tx)),
-);
-
-export const selectAccountStakeTransactions = createMemoizedSelector(
-    [selectAccountTransactions],
-    transactions =>
-        returnStableArrayIfEmpty(transactions.filter(tx => getTxStakeType(tx) === 'stake')),
-);
-
-export const selectAccountUnstakeTransactions = createMemoizedSelector(
-    [selectAccountTransactions],
-    transactions =>
-        returnStableArrayIfEmpty(transactions.filter(tx => getTxStakeType(tx) === 'unstake')),
-);
-
-export const selectAccountClaimTransactions = createMemoizedSelector(
-    [selectAccountTransactions],
-    transactions =>
-        returnStableArrayIfEmpty(transactions.filter(tx => getTxStakeType(tx) === 'claim')),
-);
-
-export const selectAccountIsStakingActive = createMemoizedSelector(
-    [selectAccountClaimTransactions, selectAccountByKey],
-    (claimTransactions, account) => isAccountStakingActive(account, claimTransactions),
-);
-
-export const selectAnyAccountIsStakingActive = createMemoizedSelector(
-    [selectTransactions, (_: TransactionsRootState, accounts: Account[]) => accounts],
-    (transactions, accounts) =>
-        accounts.some(account =>
-            isAccountStakingActiveByHistory(account, transactions[account.key] ?? []),
-        ),
-);
-
 export const selectAccountTransactionsFetchStatus = (
     state: TransactionsRootState,
     accountKey: AccountKey,
@@ -367,20 +323,6 @@ export const selectIsPageAlreadyFetched = createMemoizedSelector(
     },
 );
 
-export const selectAreAllAccountTransactionsLoadedFromNowUntilTimestamp = createMemoizedSelector(
-    [
-        selectAreAllAccountTransactionsLoaded,
-        selectAccountTransactions,
-        (_state, _accountKey: AccountKey, timestamp: number) => timestamp,
-    ],
-    (areAllTransactionsLoaded, transactions, timestamp) => {
-        if (areAllTransactionsLoaded) return true;
-        const lastTransaction = transactions[transactions.length - 1];
-
-        return lastTransaction?.blockTime && lastTransaction.blockTime < timestamp;
-    },
-);
-
 export const selectHistoryCoveredSince = createMemoizedSelector(
     [selectAccountByKey, selectAccountTransactions],
     (account, transactions) => {
@@ -395,13 +337,31 @@ export const selectHistoryCoveredSince = createMemoizedSelector(
     },
 );
 
-export const selectAccountTransactionsFromNowUntilTimestamp = createMemoizedSelector(
-    [selectAccountTransactions, (_state, _accountKey: AccountKey, timestamp: number) => timestamp],
-    (transactions, timestamp) =>
-        returnStableArrayIfEmpty(
-            transactions.filter(tx => tx.blockTime && tx.blockTime >= timestamp),
-        ),
-);
+/**
+ * Whether the account's overview shows its transaction list: there are transactions, or they are
+ * loading, or there is history still to scan. A direct-RPC backend has only scanned a
+ * recent window, or nothing yet, so an empty list is not proof that history is unavailable: the
+ * list shows the progress and the way further back.
+ */
+export const selectIsAccountTransactionListShown = (
+    state: TransactionsRootState & AccountsRootState,
+    accountKey: AccountKey | null,
+) => {
+    if (
+        selectAccountTransactionsWithNulls(state, accountKey).length > 0 ||
+        selectIsLoadingAccountTransactions(state, accountKey)
+    ) {
+        return true;
+    }
+
+    const account = selectAccountByKey(state, accountKey);
+
+    return (
+        account !== null &&
+        !account.empty &&
+        (isDirectRpcHistoryUnscanned(account) || getOlderHistoryFrom(account) !== undefined)
+    );
+};
 
 export const selectTransactionsWithMissingRates = (
     state: FiatRatesRootState & TransactionsRootState & AccountsRootState,

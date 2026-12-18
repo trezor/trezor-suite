@@ -1,7 +1,7 @@
 import { useSelector } from 'react-redux';
 
 import {
-    type HomeAssetTableState,
+    type AssetTableState,
     selectWalletAssetHiddenReason,
     selectWalletAssetKey,
 } from '@suite-common/assets';
@@ -13,13 +13,13 @@ import {
     tokenDefinitionsActions,
 } from '@suite-common/token-definitions';
 import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { useAlert } from '@suite-native/alerts';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
 import { AssetSymbol } from '@suite-native/assets';
 import { Translation } from '@suite-native/intl';
 import { useToast } from '@suite-native/toasts';
 import { useServices } from '@trezor/dependency-injection';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { AssetSettingsAction } from './AssetSettingsAction';
@@ -35,10 +35,10 @@ export const AssetSettingsHideTokenAction = ({
     tokenContract,
     onClose,
 }: AssetSettingsHideTokenActionProps) => {
-    const assetKey = useSelector((state: HomeAssetTableState) =>
+    const assetKey = useSelector((state: AssetTableState) =>
         selectWalletAssetKey(state, networkSymbol, tokenContract),
     );
-    const hiddenReason = useSelector((state: HomeAssetTableState) =>
+    const hiddenReason = useSelector((state: AssetTableState) =>
         selectWalletAssetHiddenReason(state, assetKey),
     );
     const areCoinDefinitionsLoaded = useSelector((state: TokenDefinitionsRootState) =>

@@ -19,6 +19,9 @@
         {
             "path": "../../packages/dependency-injection"
         },
+        {
+            "path": "../../networks/stellar/network-stellar-suite"
+        },
         { "path": "../../packages/redux-utils" },
         { "path": "../../packages/suite" },
         { "path": "../../packages/urls" },

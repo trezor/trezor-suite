@@ -1,5 +1,6 @@
 import { type AnalyticsDep, events } from '@suite-common/analytics';
-import type { Explorer, NetworkSymbol } from '@suite-common/wallet-config';
+import type { Explorer } from '@suite-common/wallet-config';
+import type { NetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
 
 import { EXPLORER_MODULE_PREFIX, explorerActions } from './explorerActions';

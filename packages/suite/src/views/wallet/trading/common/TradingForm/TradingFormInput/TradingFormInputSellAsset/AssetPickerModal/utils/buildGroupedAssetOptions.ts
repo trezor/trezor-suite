@@ -61,7 +61,7 @@ export const buildGroupedAssetOptions = ({
 }: BuildGroupedAssetOptionsProps): AssetPickerOption[] => {
     const getFiatBalance = (row: AssetRowOption): BaseCurrencyAmount | null => {
         if (row.type === 'token') {
-            return row.token.fiatRate ? asBaseCurrencyAmount(row.token.fiatValue) : null;
+            return row.token.fiatValue ? asBaseCurrencyAmount(row.token.fiatValue) : null;
         }
 
         return getAccountFiatBalance({

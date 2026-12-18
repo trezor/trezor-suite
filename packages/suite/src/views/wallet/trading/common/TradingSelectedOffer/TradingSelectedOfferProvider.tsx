@@ -2,21 +2,15 @@ import { type ComponentType, type ReactNode, useCallback, useState } from 'react
 
 import { Translation } from '@suite/intl';
 import {
-    type TradingType,
-    selectTradingProvidersByTradeType,
     useProviderMetadataChangeEffect,
+    useTradingProvidersByTradeType,
 } from '@suite-common/trading';
 import { Column, GhostContainer, Icon, Row, Skeleton, Text } from '@trezor/components';
 import { CaretRightIcon } from '@trezor/icons';
 
-import { useSelector } from '#src/hooks/suite/useSelector';
 import { useTradingFormContext } from '#src/hooks/wallet/trading/form/useTradingCommonForm';
-import {
-    isTradingBuyContext,
-    isTradingExchangeContext,
-} from '#src/utils/wallet/trading/tradingTypingUtils';
+import { type TradingTradeSellExchangeType } from '#src/types/trading/trading';
 
-import { TradingOffersModalBuy } from '../TradingOffers/TradingOffersModalBuy';
 import { TradingOffersModalExchange } from '../TradingOffers/TradingOffersModalExchange';
 import { TradingOffersModalSell } from '../TradingOffers/TradingOffersModalSell';
 import { TradingUtilsProvider } from '../TradingUtils/TradingUtilsProvider';
@@ -36,20 +30,19 @@ export const TradingReceiveAddressEmpty = ({ title, text }: TradingReceiveAddres
     </Column>
 );
 
-const offersModalComponents: Record<TradingType, ComponentType<{ onClose: () => void }>> = {
-    buy: TradingOffersModalBuy,
+const offersModalComponents: Record<
+    TradingTradeSellExchangeType,
+    ComponentType<{ onClose: () => void }>
+> = {
     sell: TradingOffersModalSell,
     exchange: TradingOffersModalExchange,
 };
 
 export const TradingSelectedOfferProvider = () => {
-    const context = useTradingFormContext();
-    const { isAmountEmpty, form, type } = context;
+    const { isAmountEmpty, form, type } = useTradingFormContext<TradingTradeSellExchangeType>();
     const [isModalOpen, setIsModalOpen] = useState(false);
 
-    const providers = useSelector(reduxState =>
-        selectTradingProvidersByTradeType(reduxState, type),
-    );
+    const providers = useTradingProvidersByTradeType(type);
     const quote = useTradingSelectedQuote(type);
 
     const OffersModal = offersModalComponents[type];
@@ -61,14 +54,7 @@ export const TradingSelectedOfferProvider = () => {
         quote == null || isAmountEmpty ? undefined : quote?.exchange,
     );
 
-    const isReceiveAddressSelected =
-        (isTradingExchangeContext(context) || isTradingBuyContext(context)) &&
-        !!context.tradingReceiveAddress.receiveAddress;
-
-    const shouldHideProvider = isTradingBuyContext(context) && !isReceiveAddressSelected;
-    const hasNoQuoteOrAmount = quote == null || isAmountEmpty;
-
-    if (hasNoQuoteOrAmount || shouldHideProvider) {
+    if (quote == null || isAmountEmpty) {
         return;
     }
 

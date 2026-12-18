@@ -71,7 +71,6 @@ export const FirmwareUpdateAlert = () => {
             onPressSecondaryButton={handleClose}
             primaryButtonLabel={translate('moduleHome.firmwareUpdateAlert.button.update')}
             onPressPrimaryButton={handleUpdateFirmware}
-            marginHorizontal="sp16"
         />
     );
 };

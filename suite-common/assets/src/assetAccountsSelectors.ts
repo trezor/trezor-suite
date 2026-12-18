@@ -1,15 +1,15 @@
 import { type DeviceRootState } from '@suite-common/device';
 import {
     type StakingRootState,
+    selectAccountCryptoBalanceWithStaking,
     selectStakingAmountsOutsideBalance,
 } from '@suite-common/earn-staking';
-import { type StakingAmount, stakingAmountSchema } from '@suite-common/earn-staking-common';
+import { type StakingAmount, ZERO_STAKING_AMOUNT } from '@suite-common/earn-staking-common';
 import {
     type TokenDefinitionsRootState,
     selectTokenDefinitions,
 } from '@suite-common/token-definitions';
-import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
+import { type TokenAddress, toTokenAddress } from '@suite-common/tokens';
 import {
     type AccountsRootState,
     type AssetAccountKey,
@@ -17,13 +17,15 @@ import {
     getAssetAccountKey,
     getTokens,
     getWalletAssetKey,
+    selectAccountByKey,
     selectAccounts,
     selectVisibleDeviceAccounts,
 } from '@suite-common/wallet-core';
 import { type Account, type AccountKey } from '@suite-common/wallet-types';
-import { getAccountBalanceWithStaking, isNftToken } from '@suite-common/wallet-utils';
+import { findToken, getAccountBalanceWithStaking, isNftToken } from '@suite-common/wallet-utils';
 import { type TokenInfo } from '@trezor/blockchain-link-types';
 import { type StaticSessionId } from '@trezor/device-utils';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import {
     createWeakMapSelector,
     returnStableArrayIfEmpty,
@@ -48,8 +50,6 @@ export type AssetAccountsRootState = AccountsRootState &
     StakingRootState;
 
 const createMemoizedSelector = createWeakMapSelector.withTypes<AssetAccountsRootState>();
-
-const ZERO_STAKING_AMOUNT = stakingAmountSchema.parse('0');
 
 const createAssetAccount = weakMapMemoize(
     (
@@ -155,6 +155,35 @@ export const selectDeviceAssetAccounts = createMemoizedSelector(
     toStableAssetAccounts,
 );
 
+const toZeroBalanceAssetAccounts = weakMapMemoize((account: Account): readonly AssetAccount[] =>
+    (account.tokens ?? [])
+        .filter(token => !isNftToken(token) && !new BigNumber(token.balance ?? '0').gt(0))
+        .map(token => {
+            const contractAddress = toTokenAddress(token.contract);
+
+            return {
+                assetAccountKey: getAssetAccountKey({ accountKey: account.key, contractAddress }),
+                accountKey: account.key,
+                assetKey: getWalletAssetKey({
+                    deviceState: account.deviceState,
+                    networkSymbol: account.symbol,
+                    contractAddress,
+                }),
+                deviceState: account.deviceState,
+                networkSymbol: account.symbol,
+                contractAddress,
+                cryptoBalance: '0',
+                tokenInfo: token,
+            };
+        }),
+);
+
+export const selectDeviceZeroBalanceAssetAccounts = createMemoizedSelector(
+    [selectVisibleDeviceAccounts],
+    (accounts): readonly AssetAccount[] =>
+        returnStableArrayIfEmpty(accounts.flatMap(account => toZeroBalanceAssetAccounts(account))),
+);
+
 type AssetAccountsByContract = ReadonlyMap<TokenAddress, readonly AssetAccount[]>;
 
 const selectAssetAccountsByToken = createMemoizedSelector(
@@ -257,3 +286,13 @@ export const selectHiddenAssetAccountKeySet = createMemoizedSelector(
     [selectHiddenAssetAccountKeys],
     (keys): ReadonlySet<AssetAccountKey> => new Set(keys),
 );
+
+export const selectAccountAssetCryptoBalance = (
+    state: AssetAccountsRootState,
+    accountKey: AccountKey,
+    contractAddress: TokenAddress | undefined,
+) =>
+    contractAddress === undefined
+        ? selectAccountCryptoBalanceWithStaking(state, accountKey)
+        : (findToken(selectAccountByKey(state, accountKey)?.tokens, contractAddress)?.balance ??
+          '0');

@@ -45,7 +45,7 @@ export const DisableTorStopCoinjoinModal = ({
                     description={
                         <Paragraph typographyStyle="body-md">
                             <Translation
-                                id="TR_TOR_REQUEST_ENABLE_FOR_COIN_JOIN_TITLE"
+                                id="TR_TOR_REQUEST_ENABLE_FOR_PRIVACY_ACCOUNT_TITLE"
                                 values={{
                                     b: chunks => <strong>{chunks}</strong>,
                                 }}
@@ -54,7 +54,7 @@ export const DisableTorStopCoinjoinModal = ({
                     }
                 />
                 <Paragraph intent="neutral" priority="secondary" typographyStyle="body-sm">
-                    <Translation id="TR_TOR_KEEP_RUNNING_FOR_COIN_JOIN_SUBTITLE" />
+                    <Translation id="TR_TOR_KEEP_RUNNING_FOR_PRIVACY_ACCOUNT_SUBTITLE" />
                 </Paragraph>
             </Column>
         </Modal>

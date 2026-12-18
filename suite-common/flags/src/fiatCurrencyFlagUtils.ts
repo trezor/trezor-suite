@@ -72,6 +72,10 @@ const fiatCurrencyToFlagMap = {
     NAD: 'NA',
     MZN: 'MZ',
     LSL: 'LS',
+    AOA: 'AO',
+    ALL: 'AL',
+    KGS: 'KG',
+    RSD: 'RS',
 } as const satisfies Record<string, FlagType>;
 
 type FiatCurrencyWithFlag = keyof typeof fiatCurrencyToFlagMap;

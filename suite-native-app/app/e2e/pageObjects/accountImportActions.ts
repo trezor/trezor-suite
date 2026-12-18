@@ -17,7 +17,7 @@ class AccountImportActions {
         await this.submitXpub({ xpub, isValid: true });
         await this.setAccountName({ accountName });
         await this.confirmAddAccount();
-        await onTabBar.navigateToMyAssets();
+        await onTabBar.navigateToAccounts();
 
         // after importing some accounts, not all are visible, scrolling might be needed
         await scrollUntilVisible(element(by.text(accountName)), {

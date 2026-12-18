@@ -1,3 +1,4 @@
+export { DiscreetTranslation } from './components/DiscreetTranslation';
 export { EmptyAmountSkeleton } from './components/EmptyAmountSkeleton';
 export { CoinToFiatAmountFormatter } from './components/CoinToFiatAmountFormatter';
 export { CryptoToFiatAmountFormatter } from './components/CryptoToFiatAmountFormatter';

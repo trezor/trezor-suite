@@ -1,17 +1,21 @@
 import { mockNetworksServices, mockNetworksState } from '@suite-common/networks/mocks';
 import { type TokenAddress } from '@suite-common/tokens';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { getWalletAssetKey } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { mockAccountToken, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { AssetsStackRoutes, RootStackRoutes } from '@suite-native/navigation';
 import { fireEvent, renderWithStoreProvider, screen } from '@suite-native/test-utils-store';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { WalletAssetListItem } from './WalletAssetListItem';
 
 const mockNavigate = jest.fn();
 
-jest.mock('@suite-native/earn', () => ({ AssetYieldRateBadge: () => null }));
+jest.mock('@suite-native/earn', () => ({
+    ...jest.requireActual('@suite-native/earn'),
+    AssetYieldRateBadge: () => null,
+}));
 
 jest.mock('@react-navigation/native', () => ({
     ...jest.requireActual('@react-navigation/native'),
@@ -29,6 +33,17 @@ const bitcoinAccount = mockWalletAccount({
     deviceState: DEVICE_STATE,
     formattedBalance: '0.10523797',
 });
+
+const failedBitcoinAccount = mockWalletAccount(
+    {
+        symbol: BTC,
+        deviceState: DEVICE_STATE,
+        index: 1,
+        descriptor: asAccountDescriptor('failed:1:btc:normal'),
+    },
+    undefined,
+    { failed: true, error: 'backend down' },
+);
 
 const polygonAccount = mockWalletAccount({
     symbol: POL,
@@ -162,5 +177,20 @@ describe('WalletAssetListItem', () => {
             screen: AssetsStackRoutes.AssetDetail,
             params: { networkSymbol: 'btc', tokenContract: undefined },
         });
+    });
+
+    it('shows a warning instead of the values when an account of the network failed to load', async () => {
+        await renderWithStoreProvider(<WalletAssetListItem assetKey={bitcoinKey} />, {
+            preloadedState: createPreloadedState([
+                bitcoinAccount,
+                failedBitcoinAccount,
+                polygonAccount,
+            ]),
+            services,
+        });
+
+        expect(screen.getByTestId('@assets/wallet-asset/failed-account-warning')).toBeTruthy();
+        expect(screen.queryByText('$10,523.80')).toBeNull();
+        expect(screen.queryByText(/^0\.\d+ BTC$/)).toBeNull();
     });
 });

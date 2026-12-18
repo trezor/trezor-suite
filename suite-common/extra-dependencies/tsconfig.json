@@ -8,24 +8,26 @@
             "path": "../delegated-identity-key-types"
         },
         { "path": "../earn-staking" },
+        { "path": "../geolocation" },
         { "path": "../locale" },
         { "path": "../metadata-types" },
         { "path": "../networks" },
         { "path": "../platform-encryption" },
         { "path": "../react-query" },
-        { "path": "../sign-verify" },
         {
             "path": "../suite-rbf-labels-migrations-types"
         },
         { "path": "../suite-sync-types" },
         { "path": "../suite-types" },
-        { "path": "../wallet-config" },
         { "path": "../wallet-types" },
         { "path": "../../packages/connect" },
         {
             "path": "../../packages/dependency-injection"
         },
         { "path": "../../packages/logger" },
+        {
+            "path": "../../networks/network-module/network-module-types"
+        },
         { "path": "../../packages/redux-utils" },
         { "path": "../../packages/requirements" }
     ]

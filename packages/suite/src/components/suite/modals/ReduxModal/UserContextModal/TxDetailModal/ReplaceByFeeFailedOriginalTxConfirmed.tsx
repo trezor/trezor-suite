@@ -1,8 +1,8 @@
 import { Translation, type TranslationKey } from '@suite/intl';
 import { type NetworkType } from '@suite-common/wallet-config';
-import { type RbfTransactionType } from '@suite-common/wallet-types';
 import { Box, Card, Column, IconCircle, Text, TextButton } from '@trezor/components';
 import { WarningIcon } from '@trezor/icons';
+import { type RbfTransactionType } from '@trezor/network-module-suite-common-types';
 import {
     HELP_CENTER_CANCEL_TRANSACTION,
     HELP_CENTER_REPLACE_BY_FEE_BITCOIN,

@@ -1,6 +1,7 @@
 import { Locator, Page } from '@playwright/test';
 
-import type { NetworkSymbol, ServerType } from '@suite-common/wallet-config';
+import type { ServerType } from '@suite-common/wallet-config';
+import type { NetworkSymbol } from '@trezor/network-module-types';
 
 import { step } from '../../common';
 import { expect } from '../../testExtends/customMatchers';

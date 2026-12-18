@@ -14,11 +14,12 @@ import {
     UNQUARANTINE_FAILURE_RATE,
     UNQUARANTINE_LAST_N_EXECUTIONS,
 } from './config';
+import type { RootBranchResolver } from './rootBranch';
 import type { SlackEvent } from './types';
 import {
     deleteAction,
     getLastNResults,
-    getLastNResultsFromDistinctBranches,
+    getLastNResultsFromIndependentBranches,
 } from '../currentsApi/api';
 import type { Action, TestExplorerItem } from '../currentsApi/types';
 import { createLogger } from '../logger';
@@ -31,6 +32,7 @@ export async function quarantineFailingTests(
     existingActions: Action[],
     activeTests: TestExplorerItem[],
     slackEvents: SlackEvent[],
+    resolveRootBranch: RootBranchResolver,
 ): Promise<void> {
     logger.log(`\n── [${projectLabel}] Checking for failing tests to quarantine ──`);
 
@@ -68,10 +70,11 @@ export async function quarantineFailingTests(
             continue;
         }
 
-        const results = await getLastNResultsFromDistinctBranches(
+        const results = await getLastNResultsFromIndependentBranches(
             test.signature,
             QUARANTINE_LAST_N_EXECUTIONS,
             EXPLORER_LOOKBACK_DAYS,
+            resolveRootBranch,
         );
 
         if (results.length < QUARANTINE_LAST_N_EXECUTIONS) {

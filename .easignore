@@ -37,6 +37,7 @@
 /packages/*
 !/packages/analytics-uploader
 !/packages/asset-utils
+!/packages/blockchain-core
 !/packages/blockchain-link
 !/packages/blockchain-link-types
 !/packages/blockchain-link-utils
@@ -56,11 +57,11 @@
 !/packages/env-utils
 !/packages/eslint
 !/packages/icons
+!/packages/ipc-proxy
 !/packages/jsonl
 !/packages/lazy-loading
 !/packages/logger
 !/packages/node-utils
-!/packages/perf-e2e
 !/packages/protobuf
 !/packages/protocol
 !/packages/react-native-usb
@@ -116,7 +117,6 @@
 !/suite-common/flags
 !/suite-common/formatters
 !/suite-common/geolocation
-!/suite-common/graph
 !/suite-common/http-client
 !/suite-common/icons
 !/suite-common/legacy-network-config
@@ -126,6 +126,7 @@
 !/suite-common/metadata-types
 !/suite-common/mev
 !/suite-common/networks
+!/suite-common/networks-composition-root
 !/suite-common/persistent-device-data
 !/suite-common/platform-encryption
 !/suite-common/price-chart
@@ -201,7 +202,6 @@
 !/suite-native/formatters
 !/suite-native/formatters-config
 !/suite-native/forms
-!/suite-native/graph
 !/suite-native/helpers
 !/suite-native/icons
 !/suite-native/in-app-rating
@@ -215,11 +215,11 @@
 !/suite-native/module-earn
 !/suite-native/navigation
 !/suite-native/passphrase
-!/suite-native/performance-metrics
 !/suite-native/platform-encryption-native
 !/suite-native/price-chart
 !/suite-native/qr-code
 !/suite-native/react-native-graph
+!/suite-native/refer-a-friend
 !/suite-native/regions
 !/suite-native/scrollview
 !/suite-native/search
@@ -227,6 +227,7 @@
 !/suite-native/sentry
 !/suite-native/settings
 !/suite-native/sign-verify
+!/suite-native/step-cards
 !/suite-native/storage
 !/suite-native/suite-sync
 !/suite-native/swipeable-walkthrough
@@ -270,7 +271,6 @@
 !/suite-native-app/module-authorize-device
 !/suite-native-app/module-check-backup
 !/suite-native-app/module-connect-popup
-!/suite-native-app/module-demo-account-questionnaire
 !/suite-native-app/module-dev-utils
 !/suite-native-app/module-device-onboarding
 !/suite-native-app/module-device-settings
@@ -278,16 +278,19 @@
 !/suite-native-app/module-onboarding
 !/suite-native-app/module-passphrase
 !/suite-native-app/module-receive
+!/suite-native-app/module-refer-a-friend
 !/suite-native-app/module-send
 !/suite-native-app/module-settings
 !/suite-native-app/module-sign-verify
 !/suite-native-app/module-stellar-token-management
 !/suite-native-app/module-trading
 !/suite-native-app/module-transactions
+!/suite-native-app/networks
 !/suite-native-app/state
 !/suite-native-app/storybook
 !/suite-native-app/suite-sync
 /networks/bitcoin/*
+!/networks/bitcoin/network-bitcoin
 !/networks/bitcoin/network-bitcoin-assets
 !/networks/bitcoin/network-bitcoin-suite-common
 !/networks/bitcoin/network-bitcoin-suite-native

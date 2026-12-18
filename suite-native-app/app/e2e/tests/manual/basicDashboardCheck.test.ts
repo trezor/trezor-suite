@@ -7,14 +7,10 @@ describe.skip('Manual', () => {
         'Basic dashboard check',
         {
             testCase: 'Basic dashboard check',
-            prerequisites: ['an app with an account already imported'],
+            prerequisites: ['an app with a funded account already imported'],
             steps: [
-                'Click on various graph views (1D / 1W / 1M / 6M / 1Y / ALL) and verify graph re-adjusts',
-                'Verify default time frame is one month',
-                'Verify graph time frame is remembered',
-                'Hold a finger on a point on the graph and verify displayed amount changes',
-                'Verify imported assets are displayed under the graph',
-                'Verify coin icons contain halo indicating % of portfolio of coin',
+                'Verify the total balance and asset list are displayed on Home',
+                'Verify imported assets with a balance are displayed in the list',
             ],
             category: TestCategory.Dashboard,
             priority: TestPriority.High,

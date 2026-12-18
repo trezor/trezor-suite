@@ -1,5 +1,5 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { TestStream } from '@trezor/e2e-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { expect, test } from '../../support/fixtures';
 import { createTestAnnotation } from '../../support/reporters/annotations';
@@ -25,7 +25,10 @@ test.describe('Passphrase duplicate', { tag: ['@T3W1', '@T3T1', '@optional'] }, 
 
             await test.step('Attempt to add another wallet with the same passphrase', async () => {
                 await dashboardPage.openDeviceSwitcher();
-                await dashboardPage.addHiddenWallet(passphraseToType, { skipDiscovery: true });
+                await dashboardPage.addHiddenWallet(passphraseToType, {
+                    skipDiscovery: true,
+                    entry: 'suite',
+                });
                 await expect(dashboardPage.passphraseDuplicateHeader).toBeVisible();
                 await expect(dashboardPage.passphraseDuplicateHeader).toHaveTranslation(
                     'TR_WALLET_DUPLICATE_TITLE',

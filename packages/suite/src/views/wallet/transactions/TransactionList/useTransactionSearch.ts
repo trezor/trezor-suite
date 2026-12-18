@@ -4,7 +4,8 @@ import { useDebounce } from 'react-use';
 
 import { advancedSearchTransactions } from '@suite-common/transaction-search';
 import { sortByBlockHeightThenTime } from '@suite-common/wallet-core';
-import { type Account, type WalletAccountTransaction } from '@suite-common/wallet-types';
+import { type Account } from '@suite-common/wallet-types';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 
 import {
     type SelectAccountLabelsForSearchState,

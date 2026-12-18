@@ -1,6 +1,5 @@
 import type { CryptoId } from 'invity-api';
 
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type Account } from '@suite-common/wallet-types';
 import { type SectionListData } from '@suite-native/trading-atoms';
 import {
@@ -12,6 +11,7 @@ import {
     usdtAsset,
 } from '@suite-native/trading-fixtures';
 import { type MyAsset } from '@suite-native/trading-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { findOwnedAssetByCryptoIds, findTradeableAssetByCryptoIds } from './defaultAssetUtils';
 

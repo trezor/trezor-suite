@@ -3,11 +3,12 @@ import { useMemo } from 'react';
 import { selectAssetNameText } from '@suite/assets';
 import { useTranslation } from '@suite/intl';
 import {
-    selectWalletAssetContractAddress,
-    selectWalletAssetNetworkSymbol,
+    selectListedWalletAssetContractAddress,
+    selectListedWalletAssetNetworkSymbol,
 } from '@suite-common/assets';
 import { Box, Column, Row } from '@trezor/components';
 import {
+    AssetDetailAccountBanners,
     AssetDetailBalance,
     AssetDetailBalanceSkeleton,
     AssetDetailEarn,
@@ -28,8 +29,12 @@ export const AssetDetailPage = () => {
     const { translationString } = useTranslation();
     const { isDiscoveryRunning } = useDiscovery();
     const assetKey = useSelector(selectRoutedAssetKey);
-    const networkSymbol = useSelector(state => selectWalletAssetNetworkSymbol(state, assetKey));
-    const contractAddress = useSelector(state => selectWalletAssetContractAddress(state, assetKey));
+    const networkSymbol = useSelector(state =>
+        selectListedWalletAssetNetworkSymbol(state, assetKey),
+    );
+    const contractAddress = useSelector(state =>
+        selectListedWalletAssetContractAddress(state, assetKey),
+    );
     const name = useSelector(
         state => networkSymbol && selectAssetNameText(state, networkSymbol, contractAddress),
     );
@@ -43,6 +48,7 @@ export const AssetDetailPage = () => {
 
     return (
         <Column gap={16} alignItems="stretch" data-testid="@asset-detail">
+            <AssetDetailAccountBanners assetKey={assetKey} />
             <AssetDetailHiddenBanner assetKey={assetKey} />
             <AssetDetailMarketPrice symbol={networkSymbol} contractAddress={contractAddress} />
             <Row gap={16} alignItems="stretch" flexWrap="wrap">

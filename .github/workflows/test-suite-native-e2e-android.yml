@@ -12,6 +12,7 @@ on:
       - "packages/connect/**"
       - "packages/connect-core/**"
       - "jest.config.native.js"
+      - "scripts/ci/android-emulator.sh"
       - ".github/workflows/test-suite-native-e2e-android.yml"
       - ".github/workflows/template-suite-native-e2e-android.yml"
       - ".github/workflows/template-suite-native-prepare-test-app-android.yml"
@@ -42,7 +43,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6
       - name: Generate GitHub App token
         id: trezor-bot-token
-        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3
         with:
           client-id: ${{ secrets.TREZOR_BOT_APP_ID }}
           private-key: ${{ secrets.TREZOR_BOT_PRIVATE_KEY }}
@@ -81,23 +82,4 @@ jobs:
       CURRENTS_RECORD_KEY: ${{ secrets.CURRENTS_RECORD_KEY }}
       CURRENTS_API_KEY: ${{ secrets.CURRENTS_API_KEY }}
       E2E_TEST_PASSPHRASE: ${{ secrets.E2E_TEST_PASSPHRASE }}
-
-  # See docs/tests/suite-native-e2e-performance.md.
-  publish_performance_history:
-    # Forks get no OIDC token; a deleted fork's null head.repo fails the check closed.
-    if: ${{ !cancelled() && needs.run_android_e2e_tests.result != 'skipped' && github.repository == 'trezor/trezor-suite' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
-    needs: run_android_e2e_tests
-    permissions:
-      id-token: write # to assume the dev-deploy role
-      contents: read
-    # Serializes writers of the rolling branch index.
-    concurrency:
-      group: publish-performance-history-${{ github.ref }}
-      cancel-in-progress: false
-    uses: ./.github/workflows/template-publish-performance-history.yml
-    with:
-      workspace: "@suite-native-app/app"
-      artifact-pattern: android-perf-report-*
-      # Not a package.json script: the scripts block is an Expo fingerprint input, and changing it
-      # forces a ~50 minute native rebuild.
-      publish-command: yarn workspace @suite-native-app/app exec tsx e2e/support/performance/publish.ts
+      E2E_TEST_MNEMONIC: ${{ secrets.E2E_TEST_MNEMONIC }}

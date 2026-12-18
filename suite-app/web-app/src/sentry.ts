@@ -1,6 +1,10 @@
 import { type BrowserOptions, init } from '@sentry/browser';
 
-import { SENTRY_BROWSER_CONFIG, getCommonBrowserIntegrations } from '@suite/sentry';
+import {
+    SENTRY_BROWSER_CONFIG,
+    SENTRY_E2E_CONFIG,
+    getCommonBrowserIntegrations,
+} from '@suite/sentry';
 
 const BROWSER_SENTRY_CONFIG: BrowserOptions = {
     ...SENTRY_BROWSER_CONFIG,
@@ -12,5 +16,10 @@ const BROWSER_SENTRY_CONFIG: BrowserOptions = {
 };
 
 export const initSentry = () => {
-    init(BROWSER_SENTRY_CONFIG);
+    // E2E tests set `window.Playwright` before the app loads.
+    init(
+        window.Playwright
+            ? { ...BROWSER_SENTRY_CONFIG, ...SENTRY_E2E_CONFIG }
+            : BROWSER_SENTRY_CONFIG,
+    );
 };

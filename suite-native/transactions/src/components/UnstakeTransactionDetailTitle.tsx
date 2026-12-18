@@ -1,8 +1,8 @@
 import { redactNumericalSubstring, useDiscreetMode } from '@suite-common/discreet-mode';
 import { useFormatters } from '@suite-common/formatters';
-import { type WalletAccountTransaction } from '@suite-common/wallet-types';
 import { Text, type TextProps } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 
 type UnstakeTransactionDetailTitleProps = TextProps & {
     unstakeAmount: string;

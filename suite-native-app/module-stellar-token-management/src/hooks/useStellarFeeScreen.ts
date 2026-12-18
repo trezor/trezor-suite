@@ -7,6 +7,7 @@ import { isFulfilled } from '@reduxjs/toolkit';
 import {
     type DeviceRootState,
     selectDeviceButtonRequestsCodes,
+    selectDevicePath,
     selectIsDeviceConnectedAndAuthorized,
 } from '@suite-common/device';
 import { type TokenAddress } from '@suite-common/tokens';
@@ -17,11 +18,7 @@ import {
     selectAccountByKey,
     selectDeepCopyOfFormDraft,
 } from '@suite-common/wallet-core';
-import {
-    type AccountKey,
-    type FormState,
-    isFinalPrecomposedTransaction,
-} from '@suite-common/wallet-types';
+import { type AccountKey, type FormState } from '@suite-common/wallet-types';
 import { useAlert } from '@suite-native/alerts';
 import { useBottomSheetModal } from '@suite-native/atoms';
 import { useConfirmOnTrezorController } from '@suite-native/confirm-on-trezor';
@@ -40,6 +37,7 @@ import {
     useFeesManagement,
 } from '@suite-native/transaction-management';
 import { useServices } from '@trezor/dependency-injection';
+import { isFinalPrecomposedTransaction } from '@trezor/network-module-suite-common-types';
 import { STELLAR_BASE_RESERVE } from '@trezor/network-stellar/constants';
 import { injectDispatch } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
@@ -97,7 +95,7 @@ export const useStellarFeeScreen = ({
 
     // Device button request for confirm on Trezor
     const buttonRequestCodes = useSelector((state: DeviceRootState) =>
-        selectDeviceButtonRequestsCodes(state),
+        selectDeviceButtonRequestsCodes(state, selectDevicePath(state)),
     );
     const hasButtonRequest = buttonRequestCodes.length > 0;
 

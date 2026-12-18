@@ -1,12 +1,12 @@
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
+import { ContinueOnTrezorScreen } from '@suite-native/device';
 import {
     type ForgetDeviceStackParamList,
     ForgetDeviceStackRoutes,
     stackNavigationOptionsConfig,
 } from '@suite-native/navigation';
 
-import { ContinueOnTrezorScreen } from '../screens/ContinueOnTrezorScreen';
 import { ForgetDeviceFinishScreen } from '../screens/ForgetDeviceFinishScreen';
 import { ForgetDeviceGuideScreen } from '../screens/ForgetDeviceGuideScreen';
 

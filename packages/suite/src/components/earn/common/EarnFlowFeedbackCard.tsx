@@ -5,62 +5,108 @@ import {
 } from '@suite/analytics';
 import { FeedbackCard } from '@suite/feature-feedback';
 import { Translation, type TranslationKey, useTranslation } from '@suite/intl';
+import { events } from '@suite-common/analytics';
+import { selectSelectedDevice } from '@suite-common/device';
 import {
-    type FeedbackCategory,
+    type EarnFeedbackContext,
     type Rating,
     buildUserFeedbackData,
     sendFeedbackThunk,
 } from '@suite-common/feedback';
+import { YIELD_FLOW_TYPES } from '@suite-common/wallet-core';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
+import { useSelector } from '#src/hooks/suite/useSelector';
+
+type GeneralEarnFeedbackContext = {
+    feature: 'earn';
+    productId?: never;
+    vaultId?: never;
+    networkSymbol?: never;
+    tokenSymbols?: never;
+};
+
 type EarnFlowFeedbackCardProps = {
     featureTitleId: TranslationKey;
-    analyticsCategory: FeedbackCategory;
     context: string;
-    provider?: string;
-    feature: string;
-    onSubmit?: (rating: Rating) => void;
+    feedbackContext: EarnFeedbackContext | GeneralEarnFeedbackContext;
+    onSent?: () => void;
+    isStacked?: boolean;
 };
 
 export const EarnFlowFeedbackCard = ({
     featureTitleId,
-    analyticsCategory,
     context,
-    provider,
-    feature,
-    onSubmit,
+    feedbackContext,
+    onSent,
+    isStacked,
 }: EarnFlowFeedbackCardProps) => {
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
     const { translationString } = useTranslation();
+    const device = useSelector(selectSelectedDevice);
+    const { feature, vaultId, productId, networkSymbol, tokenSymbols } = feedbackContext;
 
     const handleRatingSelect = (rating: Rating) => {
         analytics.report({
             type: feedbackRatingSelectedEvent.name,
-            payload: { rating, category: analyticsCategory, context, provider },
+            payload: {
+                rating,
+                category: feature,
+                context,
+                provider: vaultId,
+                productId,
+                networkSymbol,
+                tokenSymbols,
+            },
         });
     };
 
-    const handleSubmit = (rating: Rating, description: string) => {
-        onSubmit?.(rating);
-
-        dispatch(
+    const handleSubmit = async (rating: Rating, description: string) => {
+        await dispatch(
             sendFeedbackThunk({
                 type: 'SUGGESTION',
                 payload: {
                     category: 'feature',
                     feature,
+                    context,
+                    vaultId,
+                    productId,
+                    networkSymbol,
+                    tokenSymbols,
                     rating,
                     description,
-                    ...buildUserFeedbackData(),
+                    ...buildUserFeedbackData(device),
                 },
             }),
-        );
+        ).unwrap();
 
         analytics.report({
             type: feedbackSentEvent.name,
-            payload: { category: analyticsCategory, context, provider },
+            payload: {
+                category: feature,
+                context,
+                provider: vaultId,
+                productId,
+                networkSymbol,
+                tokenSymbols,
+            },
         });
+
+        if (feature === 'yield' && YIELD_FLOW_TYPES.some(flowType => flowType === context)) {
+            analytics.report({
+                type: events.yieldInteractionEvent.name,
+                payload: {
+                    element: 'feedback-submit',
+                    value: rating,
+                    vaultId,
+                    networkSymbol,
+                    tokenSymbols,
+                },
+            });
+        }
+
+        onSent?.();
     };
 
     return (
@@ -78,6 +124,7 @@ export const EarnFlowFeedbackCard = ({
             successDescription={<Translation id="TR_FEEDBACK_CARD_SUCCESS_DESCRIPTION" />}
             onSubmit={handleSubmit}
             onRatingSelect={handleRatingSelect}
+            isStacked={isStacked}
         />
     );
 };

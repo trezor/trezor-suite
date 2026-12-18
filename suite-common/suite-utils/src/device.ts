@@ -124,13 +124,13 @@ export const deviceNeedsAttention = (deviceStatus: DeviceStatus): boolean => {
         case 'device-hard-locked':
         case 'device-pin-locked':
         case 'device-thp-locked':
+        case 'device-rebooting':
             return true;
 
         case 'disconnected':
         case 'unavailable': // this case is already solved in Account view @wallet-components/AccountMode/DeviceUnavailable
         case 'firmware-recommended':
         case 'connected':
-        case 'device-rebooting':
         case 'unknown':
         case 'acquired':
             return false;
@@ -188,7 +188,15 @@ export const isSelectedInstance = (selected?: TrezorDevice, device?: TrezorDevic
         selected.instance === device.instance
     );
 
-export const isSelectedDevice = (selected?: TrezorDevice | Device, device?: TrezorDevice) => {
+/**
+ * Compares a device coming from `@trezor/connect` with the selected one. Devices without an id
+ * (unacquired, unreadable) and bootloader devices are compared by their path, so that two
+ * different devices of that kind never count as the same device.
+ */
+export const isSelectedDevice = (
+    selected?: TrezorDevice | Device,
+    device?: TrezorDevice | Device,
+) => {
     if (!selected || !device) return false;
     if (!selected.id || selected.mode === 'bootloader') return selected.path === device.path;
 

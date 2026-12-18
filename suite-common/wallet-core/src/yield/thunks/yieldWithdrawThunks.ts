@@ -9,7 +9,7 @@ import {
 } from './composeYieldEvmTransactionThunk';
 import { buildYieldWithdrawCalldata, getYieldVaultAddress } from '../utils/yieldUtils';
 import { YIELD_PREFIX } from '../yieldConstants';
-import type { YieldFlowResolvedData, YieldWithdrawFlowType } from '../yieldTypes';
+import type { YieldFlowResolvedData, YieldWithdrawOperation } from '../yieldTypes';
 
 export type ComposeYieldWithdrawErrorReason =
     ComposeYieldEvmTransactionErrorReason | 'missing-vault-address' | 'vault-chain-mismatch';
@@ -27,7 +27,7 @@ export type ComposeYieldWithdrawResult =
 type ComposeYieldWithdrawTransactionPayload = {
     flowData: YieldFlowResolvedData;
     amount: string;
-    flowType: YieldWithdrawFlowType;
+    operation: YieldWithdrawOperation;
 };
 
 export const isYieldWithdrawFeeError = (reason: ComposeYieldWithdrawErrorReason) =>
@@ -43,7 +43,7 @@ export const composeYieldWithdrawTransactionThunk = createThunk<
     }
 >(
     `${YIELD_PREFIX}/thunk/composeWithdrawTransaction`,
-    async ({ flowData, amount, flowType }, { dispatch }) => {
+    async ({ flowData, amount, operation }, { dispatch }) => {
         const { account, vault } = flowData;
 
         if (account.networkType !== 'ethereum') {
@@ -73,7 +73,7 @@ export const composeYieldWithdrawTransactionThunk = createThunk<
             flowData,
             ownerAddress,
             receiverAddress: ownerAddress,
-            flowType,
+            operation,
         });
 
         return await dispatch(

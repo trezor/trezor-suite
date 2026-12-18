@@ -1,16 +1,11 @@
-import { type Network, selectSupportedNetworkSymbols } from '@suite-common/networks';
+import { selectSupportedNetworkSymbols } from '@suite-common/networks';
 import {
     accountsActions,
     selectAccountForNetworkSymbolAndPath,
     sendFormActions,
 } from '@suite-common/wallet-core';
-import {
-    type Account,
-    type FormState,
-    type GeneralPrecomposedTransactionFinal,
-    type PrecomposedTransactionFinal,
-} from '@suite-common/wallet-types';
-import type { CallMethodKeys } from '@trezor/connect';
+import { type Account, type FormState } from '@suite-common/wallet-types';
+import type { HostMethodKeys } from '@trezor/connect';
 import {
     type Address,
     type DerivationPath,
@@ -21,6 +16,10 @@ import {
     validatePath,
 } from '@trezor/connect-common';
 import type { Bip43Path } from '@trezor/crypto-utils';
+import {
+    type GeneralPrecomposedTransactionFinal,
+    type Network,
+} from '@trezor/network-module-suite-common-types';
 
 import { CommonPopupFlow, type MaybePromise, type PopupFlowPayload } from './CommonPopupFlow';
 import { connectPopupActions } from '../connectPopupActions';
@@ -30,19 +29,17 @@ type SigningAccountNetwork = Pick<Network, 'symbol' | 'name' | 'isHidden'>;
 
 /** Shows the transaction review modal of the Suite send form instead of the generic popup UI. */
 export abstract class AbstractSignTransactionFlow<
-    M extends CallMethodKeys,
+    M extends HostMethodKeys,
 > extends CommonPopupFlow<M> {
     // Placeholder accounts created for the review modal.
     private temporaryAccounts: Account[] = [];
 
     /** Prepares the review modal and may return an adjusted payload. */
-    protected abstract prepareSigning(
-        txSigningPrecomposed?: PrecomposedTransactionFinal,
-    ): MaybePromise<PopupFlowPayload<M> | void>;
+    protected abstract prepareSigning(): MaybePromise<PopupFlowPayload<M> | void>;
 
-    protected async preCall(txSigningPrecomposed?: PrecomposedTransactionFinal) {
+    protected async preCall() {
         try {
-            return (await this.prepareSigning(txSigningPrecomposed)) ?? this.payload;
+            return (await this.prepareSigning()) ?? this.payload;
         } catch (error) {
             // If an error occurs it's not a problem, we just fall back to generic UI
             console.error('Error in Connect Popup %s hook:', this.method, error);

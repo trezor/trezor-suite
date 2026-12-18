@@ -62,6 +62,10 @@ const desktopUpdateSlice = createSlice({
             state.state = UpdateState.NotAvailable;
             state.latest = action.payload;
         },
+        notSupported: (state: DesktopUpdateState, action: PayloadAction<UpdateInfo>) => {
+            state.state = UpdateState.NotSupported;
+            state.latest = action.payload;
+        },
         download: (state: DesktopUpdateState) => {
             state.state = UpdateState.Downloading;
         },
@@ -129,3 +133,12 @@ export const selectDesktopUpdateAllowPrerelease = (state: DesktopUpdateRootState
 
 export const selectDesktopUpdateAutomaticUpdateEnabled = (state: DesktopUpdateRootState) =>
     state.desktopUpdate.isAutomaticUpdateEnabled;
+
+export const selectDesktopUpdateProgress = (state: DesktopUpdateRootState) =>
+    selectDesktopUpdate(state).progress;
+
+export const selectIsDesktopUpdateModalVisible = (state: DesktopUpdateRootState) =>
+    selectDesktopUpdate(state).isModalVisible;
+
+export const selectIsDesktopVersionInfoModalVisible = (state: DesktopUpdateRootState) =>
+    selectDesktopUpdate(state).isVersionInfoModalVisible;

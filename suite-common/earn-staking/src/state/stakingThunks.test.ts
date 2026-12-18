@@ -292,7 +292,11 @@ describe('syncStakingPositionsThunk', () => {
             transactions: [],
         });
         expect(actions.filter(stakingActions.positionsSynced.match)).toEqual([
-            stakingActions.positionsSynced({ accountKey: ethAccount.key, positions: [position] }),
+            stakingActions.positionsSynced({
+                accountKey: ethAccount.key,
+                positions: [position],
+                transactions: {},
+            }),
         ]);
     });
 
@@ -336,11 +340,63 @@ describe('syncStakingPositionsThunk', () => {
         });
     });
 
+    it('keeps the staking history the adapters read, with or without a position', async () => {
+        const history = [{ txid: '0xstake', operation: 'stake' as const }];
+        const adapter = createAdapter(eth, {
+            getTransactions: mock<StakingProductAdapter['getTransactions']>(() => ({
+                transactions: history,
+                pendingTransactions: [],
+            })),
+        });
+        const { actions } = await run(createState(), createDeps([adapter, createAdapter(sol)]));
+
+        expect(adapter.getTransactions).toHaveBeenCalledWith({ transactions: [] });
+        expect(actions.filter(stakingActions.positionsSynced.match)).toEqual([
+            stakingActions.positionsSynced({
+                accountKey: ethAccount.key,
+                positions: [],
+                transactions: { [eth.id]: history },
+            }),
+        ]);
+    });
+
+    it('keeps one list per product, whether the products read the same history or not', async () => {
+        const history = [{ txid: '0xstake', operation: 'stake' as const }];
+        const otherHistory = [{ txid: '0xother', operation: 'stake' as const }];
+        const ethNative = mockStakingProductDescriptor({ type: 'native' });
+        const ethLiquid = mockStakingProductDescriptor({ type: 'liquid' });
+        const reads = (list: typeof history) =>
+            mock<StakingProductAdapter['getTransactions']>(() => ({
+                transactions: [...list],
+                pendingTransactions: [],
+            }));
+        const { actions } = await run(
+            createState(),
+            createDeps([
+                createAdapter(eth, { getTransactions: reads(history) }),
+                createAdapter(ethNative, { getTransactions: reads(history) }),
+                createAdapter(ethLiquid, { getTransactions: reads(otherHistory) }),
+            ]),
+        );
+
+        const synced = actions.find(stakingActions.positionsSynced.match);
+
+        expect(synced?.payload.transactions).toEqual({
+            [eth.id]: history,
+            [ethNative.id]: history,
+            [ethLiquid.id]: otherHistory,
+        });
+    });
+
     it('clears the positions when no adapter reports one', async () => {
         const { actions } = await run(createState(), createDeps([createAdapter(eth)]));
 
         expect(actions.filter(stakingActions.positionsSynced.match)).toEqual([
-            stakingActions.positionsSynced({ accountKey: ethAccount.key, positions: [] }),
+            stakingActions.positionsSynced({
+                accountKey: ethAccount.key,
+                positions: [],
+                transactions: {},
+            }),
         ]);
     });
 
@@ -370,7 +426,11 @@ describe('syncStakingPositionsThunk', () => {
 
         expect(result.type).toBe(syncStakingPositionsThunk.fulfilled.type);
         expect(actions.filter(stakingActions.positionsSynced.match)).toEqual([
-            stakingActions.positionsSynced({ accountKey: ethAccount.key, positions: [position] }),
+            stakingActions.positionsSynced({
+                accountKey: ethAccount.key,
+                positions: [position],
+                transactions: {},
+            }),
         ]);
         expect(warn).toHaveBeenCalledWith(`Staking position for ${eth.id} failed: TypeError`);
         expect(warn).not.toHaveBeenCalledWith(expect.stringContaining('0xd523'));

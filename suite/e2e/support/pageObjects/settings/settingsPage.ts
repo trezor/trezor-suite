@@ -1,8 +1,9 @@
 import { Locator, Page, test } from '@playwright/test';
 
 import type { LabelingSelectValue } from '@suite/labeling';
-import type { BackendType, NetworkSymbol } from '@suite-common/wallet-config';
+import type { BackendType } from '@suite-common/wallet-config';
 import type { BaseCurrencyCode } from '@trezor/blockchain-link-types';
+import type { NetworkSymbol } from '@trezor/network-module-types';
 import { capitalizeFirstLetter } from '@trezor/utils';
 
 import { CoinsTab } from './coinsTab';
@@ -76,6 +77,7 @@ export class SettingsPage {
     readonly earlyAccessConfirmCheck: Locator;
     readonly earlyAccessConfirmButton: Locator;
     readonly earlyAccessSkipButton: Locator;
+    readonly backToOnboardingButton: Locator;
     readonly settingsCloseButton: Locator;
     readonly modal: Locator;
     readonly modalCloseButton: Locator;
@@ -144,6 +146,7 @@ export class SettingsPage {
         );
         this.earlyAccessSkipButton = this.page.getByTestId('@settings/early-access-skip-button');
         this.settingsCloseButton = this.page.getByTestId('@suite/menu/suite-index');
+        this.backToOnboardingButton = this.page.getByTestId('@settings/back');
         this.modal = this.page.modal;
         this.modalCloseButton = this.page.modalCloseButton;
         this.deviceLabelInput = this.page.getByTestId('@settings/device/label-input');
@@ -198,6 +201,13 @@ export class SettingsPage {
         await expect(this.debugTabButton).toBeVisible();
     }
 
+    /** Unlike toggleDebugModeInSettings, leaves debug mode on when it already is. */
+    @step()
+    async enableDebugMode() {
+        if (await this.debugTabButton.isVisible()) return;
+        await this.toggleDebugModeInSettings();
+    }
+
     @step()
     async joinEarlyAccessProgram() {
         await this.earlyAccessJoinButton.scrollIntoViewIfNeeded();
@@ -206,6 +216,12 @@ export class SettingsPage {
         await this.earlyAccessConfirmCheck.click();
         await this.earlyAccessConfirmButton.click();
         await this.earlyAccessSkipButton.click();
+    }
+
+    @step()
+    async returnToOnboarding() {
+        await this.backToOnboardingButton.click();
+        await this.settingsHeader.waitFor({ state: 'detached' });
     }
 
     @step()
@@ -296,6 +312,14 @@ export class SettingsPage {
         skipDiscovery?: boolean;
     }) {
         await this.navigateTo('coins');
+        // Suite offers the evm-rpc backend type only in debug mode, unless it is the network default.
+        const needsEvmRpc = options.enableNetworks.some(
+            entry => typeof entry !== 'string' && entry.backend.type === 'evm-rpc',
+        );
+        if (needsEvmRpc) {
+            await this.enableDebugMode();
+        }
+
         for (const entry of options.enableNetworks) {
             const inputWithCustomBackend = typeof entry !== 'string';
             const symbol = getNetworkSymbol(entry);

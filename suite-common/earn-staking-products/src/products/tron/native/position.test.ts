@@ -132,6 +132,27 @@ describe('getTronNativeProductPosition', () => {
         expect(getScenarioPosition('none')).toBeNull();
     });
 
+    it('derives an activating position for a first freeze that is still pending', () => {
+        const pendingFreeze = mockStakingTransaction({
+            txid: 'pending-freeze',
+            blockHeight: undefined,
+            tronSpecific: { contractType: 'FreezeBalanceV2Contract' },
+        });
+
+        const position = getPosition({
+            account: mockTronStakingAccount('none'),
+            transactions: [pendingFreeze],
+        });
+
+        expect(position).toMatchObject({
+            status: 'activating',
+            balances: balances({}),
+            operations: [],
+            pendingTransactions: [{ txid: 'pending-freeze', operation: 'stake' }],
+        });
+        expect(stakingPositionSchema.safeParse(position).success).toBe(true);
+    });
+
     it('keeps unallocated voting power for a vote that never happened', () => {
         expect(getScenarioPosition('frozenNotVoted')).toMatchObject({
             balances: balances({ staked: `1000${TRX}` }),
@@ -348,7 +369,7 @@ describe('getTronNativeProductPosition', () => {
         });
     });
 
-    it('lists the pending Tron staking transactions', () => {
+    it('lists the Tron staking transactions, the pending ones apart', () => {
         const pendingFreeze = mockStakingTransaction({
             txid: 'pending-freeze',
             blockHeight: undefined,
@@ -364,12 +385,13 @@ describe('getTronNativeProductPosition', () => {
             tronSpecific: { contractType: 'VoteWitnessContract' },
         });
 
-        expect(
-            getPosition({
-                account: mockTronStakingAccount('votedLuganodes'),
-                transactions: [pendingFreeze, pendingTransfer, confirmedVote],
-            })?.pendingTransactions,
-        ).toEqual([{ txid: 'pending-freeze', operation: 'stake' }]);
+        const position = getPosition({
+            account: mockTronStakingAccount('votedLuganodes'),
+            transactions: [pendingFreeze, pendingTransfer, confirmedVote],
+        });
+        expect(position?.pendingTransactions).toEqual([
+            { txid: 'pending-freeze', operation: 'stake' },
+        ]);
     });
 
     it.each([

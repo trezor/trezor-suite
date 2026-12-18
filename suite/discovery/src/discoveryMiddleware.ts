@@ -4,7 +4,7 @@ import {
     type AuthenticityChecksRootState,
     selectShouldDisplayDeviceCompromised,
 } from '@suite/authenticity-checks';
-import { type LocksRootState } from '@suite/locks';
+import { type DeviceLockRootState } from '@suite/device';
 import { type RouterRootState } from '@suite/router';
 import { selectDeviceAuthenticityCheckSettings } from '@suite/settings';
 import { selectSelectedDevice } from '@suite-common/device';
@@ -25,7 +25,7 @@ import {
 import { getDiscoveryTrigger } from './getDiscoveryTrigger';
 
 type DiscoveryMiddlewareState = AuthenticityChecksRootState &
-    LocksRootState &
+    DeviceLockRootState &
     RouterRootState &
     ThpRootState &
     WalletCoreCompoundRootState;

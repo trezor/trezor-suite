@@ -2,12 +2,7 @@
     "extends": "../../tsconfig.base.json",
     "compilerOptions": { "outDir": "libDev" },
     "references": [
-        {
-            "path": "../../suite-common/earn-staking"
-        },
-        {
-            "path": "../../suite-common/message-system"
-        },
+        { "path": "../../suite-common/assets" },
         { "path": "../../suite-common/token" },
         { "path": "../../suite-common/tokens" },
         {
@@ -48,11 +43,10 @@
             "path": "../../suite-native/navigation"
         },
         {
-            "path": "../../suite-native/performance-metrics"
-        },
-        { "path": "../../suite-native/tokens" },
-        {
             "path": "../../packages/dependency-injection"
+        },
+        {
+            "path": "../../networks/network-module/network-module-types"
         },
         { "path": "../../packages/redux-utils" },
         {

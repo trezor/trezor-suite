@@ -19,10 +19,9 @@ import type { telemetryGet } from './telemetryGet';
 import type { thpGetCredentials } from './thpGetCredentials';
 import type { thpRemoveCredentials } from './thpRemoveCredentials';
 import type { wipeDevice } from './wipeDevice';
-import type { TrezorConnectEvolu } from '../evolu';
 
 // Device configuration, firmware, security, and hardware control
-type TrezorConnectManagementBase = {
+export type TrezorConnectManagement = {
     getFirmwareHash: typeof getFirmwareHash;
     resetDevice: typeof resetDevice;
     loadDevice: typeof loadDevice;
@@ -45,7 +44,3 @@ type TrezorConnectManagementBase = {
     getNonce: typeof getNonce;
     getSettings: typeof getSettings;
 };
-
-// Evolu identity operations export secret key material, so they belong to the privileged tier and
-// are folded in here to keep them out of the public API (`Omit<Callable, keyof Management>`).
-export type TrezorConnectManagement = TrezorConnectManagementBase & TrezorConnectEvolu;

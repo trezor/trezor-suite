@@ -1,8 +1,8 @@
 import type { ExchangeTradeQuoteRequest } from 'invity-api';
 
 import { getCryptoId } from '@suite-common/trading';
-import { type NetworkSymbol, asNetworkSymbol } from '@suite-common/wallet-config';
 import { TestStream } from '@trezor/e2e-utils';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
 import dump from '../../fixtures/remembered-wallet-db-lite.json';
 import { tradeEndpoint } from '../../fixtures/trading';
@@ -29,7 +29,13 @@ const buyAssets: {
 }[] = [
     {
         label: 'ETH@ETH',
-        buy: { searchFilter: 'Ethereum', assetCryptoId: getCryptoId(fundedSymbol) },
+        buy: {
+            // Request the default to verify the picker skips the already-selected option,
+            // which the dropdown omits from its menu.
+            networkFilter: 'all-networks',
+            searchFilter: 'Ethereum',
+            assetCryptoId: getCryptoId(fundedSymbol),
+        },
         receiveNetwork: fundedSymbol,
         accountIndex: fundedAccountIndex,
     },

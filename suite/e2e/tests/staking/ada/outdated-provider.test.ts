@@ -1,11 +1,10 @@
 import { messages } from '@suite/intl';
-import type { StakingBatch } from '@suite-common/earn-staking-api';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     CARDANO_ACTIVATION_PERIOD_MAX_DAYS,
     CARDANO_ACTIVATION_PERIOD_MIN_DAYS,
 } from '@suite-common/wallet-constants';
 import { TestCategory, TestPriority, TestStream, createTestAnnotation } from '@trezor/e2e-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { expect, test } from '../../../support/fixtures';
 import { ADA_MOCKED_ACCOUNT } from '../../../support/mocks/ada-endpoints';
@@ -24,54 +23,38 @@ test.describe(
     () => {
         test.use({ deviceSetup: { mnemonic: 'mnemonic_academic' } });
 
-        test.beforeEach(async ({ page, onboardingPage, settingsPage, blockbookMock }) => {
-            await test.step('Mock Everstake Cardano pool stats', async () => {
-                await page.route(/\/staking\/v1\/\?networks=/, route =>
-                    route.fulfill({
-                        json: {
-                            data: [
-                                {
-                                    symbol: 'ada',
-                                    pools: [
-                                        {
-                                            apy: everstakePoolApy,
-                                            saturation: 50,
-                                            id: everstakePoolId,
-                                        },
-                                    ],
-                                },
-                            ],
-                            errors: [],
-                        } satisfies StakingBatch,
-                    }),
-                );
-            });
+        test.beforeEach(
+            async ({ onboardingPage, settingsPage, blockbookMock, earnStakingApiMock }) => {
+                earnStakingApiMock.adaPools = [
+                    { apy: everstakePoolApy, saturation: 50, id: everstakePoolId },
+                ];
 
-            await onboardingPage.completeOnboarding();
+                await onboardingPage.completeOnboarding();
 
-            await test.step('Enable Cardano with account staked to a FiveBinaries pool', async () => {
-                await settingsPage.navigateTo('coins');
-                await blockbookMock.start('ada', 'blockfrost');
-                blockbookMock.updateAccountState({
-                    misc: {
-                        staking: {
-                            ...ADA_MOCKED_ACCOUNT.misc.staking,
-                            isActive: true,
-                            poolId: fiveBinariesPoolId,
+                await test.step('Enable Cardano with account staked to a FiveBinaries pool', async () => {
+                    await settingsPage.navigateTo('coins');
+                    await blockbookMock.start('ada', 'blockfrost');
+                    blockbookMock.updateAccountState({
+                        misc: {
+                            staking: {
+                                ...ADA_MOCKED_ACCOUNT.misc.staking,
+                                isActive: true,
+                                poolId: fiveBinariesPoolId,
+                            },
                         },
-                    },
-                });
+                    });
 
-                await settingsPage.changeNetworks({
-                    enableNetworks: [
-                        {
-                            symbol: adaSymbol,
-                            backend: { type: 'blockfrost', url: blockbookMock.url },
-                        },
-                    ],
+                    await settingsPage.changeNetworks({
+                        enableNetworks: [
+                            {
+                                symbol: adaSymbol,
+                                backend: { type: 'blockfrost', url: blockbookMock.url },
+                            },
+                        ],
+                    });
                 });
-            });
-        });
+            },
+        );
 
         test(
             'User staked with FiveBinaries is warned to update provider',
@@ -101,36 +84,37 @@ test.describe(
                     ).toHaveAccessibleName(messages.TR_STAKING_REWARDS_REDUCED.defaultMessage);
                 });
 
-                await test.step('Verify outdated provider card on Staking tab', async () => {
+                await test.step('Account overview notice opens the staking position page', async () => {
                     await walletPage.openAccount({ symbol: adaSymbol });
-                    await stakingSection.stakingTabButton.click();
-                    await expect(stakingSection.stakingDashboardCard).toBeVisible();
-                    await expect(stakingSection.newProviderCardHeader).toHaveTranslation(
-                        'TR_STAKING_NEW_PROVIDER_OUTDATED_TITLE',
+                    await expect(stakingSection.notEarningBanner).toContainTranslation(
+                        'TR_EARN_STAKING_DETAIL_NOT_EARNING_TITLE',
                     );
-                    await expect(stakingSection.newProviderCardParagraph).toHaveTranslation(
-                        'TR_STAKING_NEW_PROVIDER_OUTDATED_TEXT',
-                        { values: { apy: everstakePoolApy, displaySymbol: 'ADA' } },
+                    await expect(stakingSection.notEarningBanner).toContainTranslation(
+                        'TR_EARN_STAKING_DETAIL_OUTDATED_PROVIDER_TEXT',
                     );
-                    await expect(
-                        stakingSection.newProviderCardUpdateProviderButton,
-                    ).toHaveTranslation('TR_EARN_UPDATE_PROVIDER');
-                    await expect(stakingSection.startStakingButton).toBeHidden();
-                    await expect(stakingSection.newProviderCardLearnMoreLink).toHaveTranslation(
-                        'TR_LEARN_MORE',
+                    await stakingSection.notEarningBannerUpdateProviderButton.click();
+                    await expect(stakingSection.stakingPositionContent).toBeVisible();
+                });
+
+                await test.step('Verify outdated provider notice on staking position page', async () => {
+                    await expect(stakingSection.balanceCard).toBeVisible();
+                    await expect(stakingSection.providerNotice).toContainTranslation(
+                        'TR_EARN_STAKING_DETAIL_NOT_EARNING_TITLE',
                     );
-                    await expect(stakingSection.newProviderCardLearnMoreLink).toHaveAttribute(
-                        'href',
-                        'https://trezor.io/support/troubleshooting/coins-tokens/fix-cardano-staking-that-s-no-longer-earning-rewards?utm_medium=web',
+                    await expect(stakingSection.providerNotice).toContainTranslation(
+                        'TR_EARN_STAKING_DETAIL_OUTDATED_PROVIDER_TEXT',
                     );
-                    await expect(stakingSection.newProviderCardLearnMoreLink).toHaveAttribute(
-                        'target',
-                        '_blank',
+                    await expect(stakingSection.changeProviderButton).toHaveTranslation(
+                        'TR_EARN_STAKING_DETAIL_CHANGE_PROVIDER',
+                    );
+                    await expect(stakingSection.stakeButton).toBeHidden();
+                    await expect(stakingSection.switchProviderOffer).toContainTranslation(
+                        'TR_EARN_STAKING_DETAIL_SWITCH_PROVIDER_TO_START_EARNING',
                     );
                 });
 
-                await test.step('Card button opens update provider modal', async () => {
-                    await stakingSection.newProviderCardUpdateProviderButton.click();
+                await test.step('Change provider button opens update provider modal', async () => {
+                    await stakingSection.changeProviderButton.click();
                     await expect(earnNutshellModal.heading).toHaveTranslation(
                         'TR_EARN_STAKING_IN_A_NUTSHELL',
                     );
@@ -205,11 +189,11 @@ test.describe(
                     ).toHaveTranslation('TR_EARN_UPDATE_PROVIDER');
                 });
 
-                await test.step('Earn button navigates to account Staking tab', async () => {
+                await test.step('Earn button navigates to the staking position page', async () => {
                     await stakingSection.earnDashboardUpdateProviderButton.click();
-                    await expect(stakingSection.stakingDashboardCard).toBeVisible();
-                    await expect(stakingSection.newProviderCardHeader).toHaveTranslation(
-                        'TR_STAKING_NEW_PROVIDER_OUTDATED_TITLE',
+                    await expect(stakingSection.stakingPositionContent).toBeVisible();
+                    await expect(stakingSection.providerNotice).toContainTranslation(
+                        'TR_EARN_STAKING_DETAIL_NOT_EARNING_TITLE',
                     );
                 });
             },

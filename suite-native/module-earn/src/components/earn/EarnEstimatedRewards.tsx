@@ -1,8 +1,7 @@
 import { type ReactNode } from 'react';
 
+import { estimateEarnRewards } from '@suite-common/earn';
 import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
-import { calculateRewards } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { Text, VStack } from '@suite-native/atoms';
 import {
@@ -10,6 +9,7 @@ import {
     CompactTokenAmountFormatter,
     asDecimalTokenAmount,
 } from '@suite-native/formatters';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 type EarnEstimatedRewardsProps = {
     accountKey?: AccountKey;
@@ -27,7 +27,7 @@ export const EarnEstimatedRewards = ({
     symbol,
     tokenContract,
 }: EarnEstimatedRewardsProps) => {
-    const rewards = calculateRewards(amountValue, apy);
+    const rewards = estimateEarnRewards({ amount: amountValue, rate: apy });
 
     return (
         <VStack spacing="sp4" paddingHorizontal="sp16">

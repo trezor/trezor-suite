@@ -2,7 +2,6 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import {
     type BlockchainRootState,
     selectIsCustomBackendConfigured,
@@ -14,6 +13,7 @@ import {
     SettingsStackRoutes,
     type StackNavigationProps,
 } from '@suite-native/navigation';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
 type NetworkBackendsButtonProps = {

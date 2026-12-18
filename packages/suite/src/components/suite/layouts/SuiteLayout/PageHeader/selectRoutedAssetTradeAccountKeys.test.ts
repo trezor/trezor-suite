@@ -4,9 +4,10 @@ import { mockStakingPosition } from '@suite-common/earn-staking-common/mocks';
 import { mockNetworksState } from '@suite-common/networks/mocks';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { type TokenDefinitionsState } from '@suite-common/token-definitions';
-import { type NetworkSymbol, asNetworkSymbol } from '@suite-common/wallet-config';
-import { type Account, type AccountKey, asAccountDescriptor } from '@suite-common/wallet-types';
+import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import { mockAccountToken, mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
 import { selectRoutedAssetTradeAccountKeys } from './selectRoutedAssetTradeAccountKeys';
 import { type MockSuiteState } from '../../../../../../mocks/mockInitialAppState';
@@ -92,6 +93,21 @@ describe('selectRoutedAssetTradeAccountKeys', () => {
 
         expect(selectRoutedAssetTradeAccountKeys(state)).toEqual({
             buy: empty.key,
+            sell: undefined,
+        });
+    });
+
+    it('buys a token the wallet holds none of, and sells it from no account', () => {
+        const emptied = account(ethSymbol, 0, {
+            tokens: [mockAccountToken({ contract: usdcContract, balance: '0' })],
+        });
+        const state = buildState([emptied], {
+            symbol: ethSymbol,
+            contractAddress: usdcContract,
+        });
+
+        expect(selectRoutedAssetTradeAccountKeys(state)).toEqual({
+            buy: emptied.key,
             sell: undefined,
         });
     });

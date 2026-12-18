@@ -1,32 +1,33 @@
 import { useRef } from 'react';
 import { useSelector } from 'react-redux';
 
+import { QueryBoundary } from '@suite-common/react-query';
+import { useBuyCatalogQuery, useTradingInfoCatalogQuery } from '@suite-common/trading';
 import { ServerOffline } from '@suite-native/trading-atoms';
 import { selectIsTradingBuyEnabled } from '@suite-native/trading-state';
 
 import { BuyForm } from './BuyForm';
 import { BuyFormContextProvider } from './BuyFormContextProvider';
-import { useBuyData } from '../../hooks/buy/useBuyData';
 import { TradingTypeDisabled } from '../general/Error/TradingTypeDisabled';
 import { TradingFormSkeleton } from '../general/TradingFormSkeleton';
 
 const BuyTabEnabled = () => {
-    const { isLoading, lastLoadedTimestamp, isFullyLoaded, refetch } = useBuyData();
-    const isLoadingFinished = !isLoading && lastLoadedTimestamp > 0;
-    const wasSkeletonDisplayed = useRef(!isLoadingFinished);
-
-    if (isLoadingFinished && !isFullyLoaded) {
-        return <ServerOffline onRetryPress={refetch} />;
-    }
-
-    if (!isFullyLoaded) {
-        return <TradingFormSkeleton hasResidenceField />;
-    }
+    const infoCatalogQuery = useTradingInfoCatalogQuery();
+    const buyCatalogQuery = useBuyCatalogQuery();
+    const wasSkeletonDisplayed = useRef(
+        infoCatalogQuery.data === undefined || buyCatalogQuery.data === undefined,
+    );
 
     return (
-        <BuyFormContextProvider>
-            <BuyForm shouldAnimateEntering={wasSkeletonDisplayed.current} />
-        </BuyFormContextProvider>
+        <QueryBoundary
+            queries={[infoCatalogQuery, buyCatalogQuery]}
+            pendingFallback={<TradingFormSkeleton hasResidenceField />}
+            renderError={retry => <ServerOffline onRetryPress={retry} />}
+        >
+            <BuyFormContextProvider>
+                <BuyForm shouldAnimateEntering={wasSkeletonDisplayed.current} />
+            </BuyFormContextProvider>
+        </QueryBoundary>
     );
 };
 

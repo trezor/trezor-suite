@@ -161,6 +161,17 @@ describe('tradingSlice', () => {
 
             expect(state.tradeOrderIdToBeOpened).toBeUndefined();
         });
+
+        it('should clear exchangeFlowApprovalStatus', () => {
+            const prevState: TradingState = {
+                ...tradingInitialState,
+                exchangeFlowApprovalStatus: 'needs_approval',
+            };
+
+            const state = tradingReducer(prevState, tradingActions.setTradingEnvironment('dev'));
+
+            expect(state.exchangeFlowApprovalStatus).toBeUndefined();
+        });
     });
 
     describe('tradingBuy/clearState', () => {
@@ -214,6 +225,17 @@ describe('tradingSlice', () => {
             const state = tradingReducer(initialState, exchangeActions.clearState());
 
             expect(state.tradeOrderIdToBeOpened).toBeUndefined();
+        });
+
+        it('should clear exchangeFlowApprovalStatus', () => {
+            const initialState = {
+                ...tradingInitialState,
+                exchangeFlowApprovalStatus: 'needs_revoke',
+            } as TradingState;
+
+            const state = tradingReducer(initialState, exchangeActions.clearState());
+
+            expect(state.exchangeFlowApprovalStatus).toBeUndefined();
         });
     });
 

@@ -1,4 +1,3 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { mockAccountKey } from '@suite-common/wallet-types/mocks';
 import { getFiatRateKey } from '@suite-common/wallet-utils';
 import { Text } from '@suite-native/atoms';
@@ -10,6 +9,7 @@ import {
     waitFor,
 } from '@suite-native/test-utils-store';
 import { PROTO } from '@trezor/connect';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
 import { FiatAmountInput } from './FiatAmountInput';

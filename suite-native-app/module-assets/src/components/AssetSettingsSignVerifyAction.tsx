@@ -3,13 +3,12 @@ import { useSelector } from 'react-redux';
 import { useNavigation } from '@react-navigation/native';
 
 import {
-    type HomeAssetTableState,
+    type AssetTableState,
     selectWalletAssetKey,
     selectWalletAssetSignVerifyAccounts,
 } from '@suite-common/assets';
 import { selectIsPortfolioTrackerDevice } from '@suite-common/device';
 import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { Translation } from '@suite-native/intl';
 import {
     type AssetsStackParamList,
@@ -18,6 +17,7 @@ import {
     RootStackRoutes,
     type StackToStackCompositeNavigationProps,
 } from '@suite-native/navigation';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { AssetSettingsAction } from './AssetSettingsAction';
 
@@ -40,10 +40,10 @@ export const AssetSettingsSignVerifyAction = ({
     onOpenSignVerifyAccounts,
     onClose,
 }: AssetSettingsSignVerifyActionProps) => {
-    const assetKey = useSelector((state: HomeAssetTableState) =>
+    const assetKey = useSelector((state: AssetTableState) =>
         selectWalletAssetKey(state, networkSymbol, tokenContract),
     );
-    const signVerifyAccounts = useSelector((state: HomeAssetTableState) =>
+    const signVerifyAccounts = useSelector((state: AssetTableState) =>
         selectWalletAssetSignVerifyAccounts(state, assetKey),
     );
     const isPortfolioTrackerDevice = useSelector(selectIsPortfolioTrackerDevice);

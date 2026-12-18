@@ -10,6 +10,7 @@ import type { NetworkSymbol } from '@trezor/network-module-types';
 import { createUnimplementedStakingOperations } from '../../unimplementedStakingOperations';
 import { getCardanoProductPosition } from '../position';
 import { CARDANO_UNMANAGED_PRODUCT_INFO } from '../productInfo';
+import { getCardanoProductTransactions } from '../utils';
 import { getCardanoFivebinariesNativeProductAmountBounds } from './amountBounds';
 import { createCardanoFivebinariesNativeProductDescriptor } from './descriptor';
 
@@ -52,5 +53,12 @@ export const createCardanoFivebinariesNativeProduct = ({
 
     const operations = createUnimplementedStakingOperations();
 
-    return { descriptor, fetchProductInfo, getPosition, getAmountBounds, ...operations };
+    return {
+        descriptor,
+        fetchProductInfo,
+        getPosition,
+        getTransactions: getCardanoProductTransactions,
+        getAmountBounds,
+        ...operations,
+    };
 };

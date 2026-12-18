@@ -2,12 +2,10 @@ import { useState } from 'react';
 
 import { Translation } from '@suite/intl';
 import { type AccountType, type Network } from '@suite-common/wallet-config';
-import {
-    type ChainedTransactions,
-    type WalletAccountTransaction,
-} from '@suite-common/wallet-types';
+import { type ChainedTransactions } from '@suite-common/wallet-types';
 import { isTestnet } from '@suite-common/wallet-utils';
 import { Card, Tabs } from '@trezor/components';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 
 import { AmountDetails } from './AmountDetails';
 import { Data } from './Data';

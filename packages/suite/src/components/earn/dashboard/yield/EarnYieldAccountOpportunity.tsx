@@ -1,3 +1,5 @@
+import { type MouseEvent } from 'react';
+
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { FirmwareUpgradeNeededModal } from '@suite/firmware-upgrade';
 import { useTranslation } from '@suite/intl';
@@ -32,6 +34,8 @@ import { EarnYieldPotentialRewards } from './EarnYieldPotentialRewards';
 import { EarnYieldYearlyRewards } from './EarnYieldYearlyRewards';
 import { type YieldAccountOpportunity } from './types';
 import { getEarnRouteParams } from '../../utils/getEarnRouteParams';
+import { useOpenYieldVault } from '../../yield/hooks/useOpenYieldVault';
+import { useReportYieldNavigation } from '../../yield/hooks/useReportYieldNavigation';
 import { EarnAccountCell } from '../common/EarnAccountCell';
 import { useYieldAccountOpportunityAnchor } from './hooks/useYieldAccountOpportunityAnchor';
 
@@ -45,6 +49,7 @@ export const EarnYieldAccountOpportunity = ({
     isCardLayout,
 }: EarnYieldAccountOpportunityProps) => {
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
+    const reportYieldNavigation = useReportYieldNavigation();
     const { CryptoAmountFormatter } = useFormatters();
     const { translationString } = useTranslation();
     const { isBelowMobile } = useLayoutSize();
@@ -61,6 +66,12 @@ export const EarnYieldAccountOpportunity = ({
     const { setAnchorElement, shouldHighlight } = useYieldAccountOpportunityAnchor(opportunity);
 
     const vaultContractAddress = getYieldVaultContractAddress(opportunity.vault);
+    const navigateToYieldVault = useOpenYieldVault({
+        from: 'earn-dashboard',
+        account: opportunity.account,
+        vaultId: opportunity.vault.id,
+        vaultAddress: vaultContractAddress,
+    });
     const depositMessageSystem = useMessageSystemYield('deposit', { vaultContractAddress });
     const withdrawMessageSystem = useMessageSystemYield('withdraw', { vaultContractAddress });
 
@@ -99,7 +110,9 @@ export const EarnYieldAccountOpportunity = ({
         compactAmountFormatterContext,
     );
 
-    const navigateToTradingBuy = () => {
+    const navigateToTradingBuy = (event: MouseEvent<HTMLButtonElement>) => {
+        event.stopPropagation();
+
         const networkSymbol = opportunity.account?.symbol ?? opportunity.networkSymbol;
         const accountIndex = opportunity.account?.index ?? 0;
         const accountType = opportunity.account?.accountType ?? 'normal';
@@ -153,7 +166,9 @@ export const EarnYieldAccountOpportunity = ({
         tokenContractAddress: opportunity.vault.token.address ?? undefined,
     };
 
-    const openYieldDepositFlow = () => {
+    const openYieldDepositFlow = (event: MouseEvent<HTMLButtonElement>) => {
+        event.stopPropagation();
+
         if (!opportunity.account) {
             return;
         }
@@ -173,15 +188,12 @@ export const EarnYieldAccountOpportunity = ({
             return;
         }
 
-        analytics.report({
-            type: sharedEvents.yieldNavigateEvent.name,
-            payload: {
-                action: 'continue',
-                from: 'earn-dashboard',
-                to: 'deposit-in-a-nutshell-modal',
-                networkSymbol: opportunity.account.symbol,
-                vaultId: opportunity.vault.id,
-            },
+        reportYieldNavigation({
+            action: 'continue',
+            from: 'earn-dashboard',
+            to: 'deposit-in-a-nutshell-modal',
+            networkSymbol: opportunity.account.symbol,
+            vaultId: opportunity.vault.id,
         });
 
         dispatch(
@@ -196,7 +208,9 @@ export const EarnYieldAccountOpportunity = ({
         );
     };
 
-    const navigateToYieldWithdraw = () => {
+    const navigateToYieldWithdraw = (event: MouseEvent<HTMLButtonElement>) => {
+        event.stopPropagation();
+
         if (!opportunity.account || !vaultContractAddress) {
             return;
         }
@@ -216,15 +230,12 @@ export const EarnYieldAccountOpportunity = ({
             return;
         }
 
-        analytics.report({
-            type: sharedEvents.yieldNavigateEvent.name,
-            payload: {
-                action: 'continue',
-                from: 'earn-dashboard',
-                to: 'withdraw-form',
-                networkSymbol: opportunity.account.symbol,
-                vaultId: opportunity.vault.id,
-            },
+        reportYieldNavigation({
+            action: 'continue',
+            from: 'earn-dashboard',
+            to: 'withdraw-form',
+            networkSymbol: opportunity.account.symbol,
+            vaultId: opportunity.vault.id,
         });
 
         dispatch(
@@ -318,6 +329,7 @@ export const EarnYieldAccountOpportunity = ({
                 {firmwareModal}
                 <Card
                     paddingType="small"
+                    onClick={navigateToYieldVault}
                     data-testid={`@earn/dashboard/row/${opportunity.vault.id}`}
                 >
                     <Column gap={12} width="100%">
@@ -387,6 +399,7 @@ export const EarnYieldAccountOpportunity = ({
             {firmwareModal}
             <Table.Row
                 ref={setAnchorElement}
+                onClick={navigateToYieldVault}
                 isHighlighted={shouldHighlight}
                 data-testid={`@earn/dashboard/row/${opportunity.vault.id}`}
             >

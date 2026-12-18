@@ -9,6 +9,8 @@ import {
     createAsyncThunk as createAsyncThunkReduxToolkit,
 } from '@reduxjs/toolkit';
 
+import { registerThunk } from './thunkRegistry';
+
 type CreateSingleInstanceThunkDispatch = ThunkDispatch<any, any, UnknownAction>;
 
 /**
@@ -27,14 +29,13 @@ type CreateSingleInstanceThunkDispatch = ThunkDispatch<any, any, UnknownAction>;
  *   assume its shape or pass it to a selector.
  * - The `extra: Record<never, never>` field means that no injected dependency names exist, so
  *   reading something such as `extra.services` is a type error.
- * - The `dispatch` field stays broad because a parent thunk must be able to dispatch a child thunk
- *   with its own, different permission card.
+ * - The `dispatch` field of the created thunk action stays broad. The payload creator itself gets
+ *   a `dispatch` typed by its own card (see `ResolveSingleInstanceThunkPayloadAPI`).
  *
  * When the caller supplies a Redux Toolkit config object, we keep its declared fields, including
  * `state`, error payloads, and action metadata. We remove `dispatch` and `extra` first and then add
  * safe versions back. A declared `extra` type is preserved; a missing one becomes the same empty
- * dependency object used by the `void` branch. Replacing `dispatch` avoids making a parent thunk
- * pretend that every child thunk has exactly the same state and dependencies.
+ * dependency object used by the `void` branch.
  *
  * The final `never` means that any other input is impossible. The public generic is already limited
  * to `AsyncThunkConfig | void`, but keeping this fallback prevents an unsupported value from quietly
@@ -66,6 +67,25 @@ type ResolveSingleInstanceThunkAPI<TThunkAPI> = {
     ]: ResolveSingleInstanceThunkAPIRaw<TThunkAPI>[TKey];
 };
 
+type ThunkConfigState<TConfig> = TConfig extends { state: infer TState } ? TState : unknown;
+
+type ThunkConfigExtra<TConfig> = TConfig extends { extra: infer TExtra } ? TExtra : never;
+
+/**
+ * The payload creator dispatches with its own permission card: a child thunk is accepted only when
+ * the parent's State and Deps cover the child's, so a parent cannot under-declare its children.
+ */
+type ResolveSingleInstanceThunkPayloadAPI<TThunkAPI> = Omit<
+    ResolveSingleInstanceThunkAPI<TThunkAPI>,
+    'dispatch'
+> & {
+    dispatch: ThunkDispatch<
+        ThunkConfigState<ResolveSingleInstanceThunkAPI<TThunkAPI>>,
+        ThunkConfigExtra<ResolveSingleInstanceThunkAPI<TThunkAPI>>,
+        UnknownAction
+    >;
+};
+
 /**
  * @description This function will ensure that there is only one ongoing promise for a given function with given arguments.
  * If there is an ongoing promise, it will return the same promise.
@@ -95,7 +115,11 @@ export const createSingleInstanceThunk = <
     TThunkAPI extends AsyncThunkConfig | void = void,
 >(
     typePrefix: string,
-    thunk: AsyncThunkPayloadCreator<TPayload, TParams, ResolveSingleInstanceThunkAPI<TThunkAPI>>,
+    thunk: AsyncThunkPayloadCreator<
+        TPayload,
+        TParams,
+        ResolveSingleInstanceThunkPayloadAPI<TThunkAPI>
+    >,
     options?: AsyncThunkOptions<TParams, ResolveSingleInstanceThunkAPI<TThunkAPI>>,
 ): AsyncThunk<TPayload, TParams, ResolveSingleInstanceThunkAPI<TThunkAPI>> => {
     const wrappedPayloadCreator = ensureSingleRunningInstance<
@@ -107,5 +131,12 @@ export const createSingleInstanceThunk = <
     const createTypedThunk: CreateAsyncThunkFunction<ResolveSingleInstanceThunkAPI<TThunkAPI>> =
         createAsyncThunkReduxToolkit;
 
-    return createTypedThunk<TPayload, TParams>(typePrefix, wrappedPayloadCreator, options);
+    const asyncThunk = createTypedThunk<TPayload, TParams>(
+        typePrefix,
+        wrappedPayloadCreator,
+        options,
+    );
+    registerThunk(asyncThunk);
+
+    return asyncThunk;
 };

@@ -1,20 +1,21 @@
 import { useEffect, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 
+import { useBitcoinAmountUnit } from '@suite/amount';
 import {
     TRADING_FORM_AMOUNT_IN_CRYPTO,
     TRADING_FORM_OUTPUT_AMOUNT,
     TRADING_FORM_OUTPUT_FIAT,
     type TradingAmountLimitProps,
     type TradingSellFormProps,
+    hasTradingSellProviders,
     selectTradingComposedTransactionInfo,
     selectTradingSellAmountLimits,
     selectTradingSellFormValues,
-    selectTradingSellInfo,
     selectTradingSellIsLoading,
     selectTradingSendAccount,
     tradingSellActions,
-    tradingThunks,
+    useTradingSellCatalogQuery,
 } from '@suite-common/trading';
 import { getNetwork } from '@suite-common/wallet-config';
 import { useServices } from '@trezor/dependency-injection';
@@ -24,15 +25,12 @@ import { useSelector } from '#src/hooks/suite/useSelector';
 import { useSolanaSubscribeBlocks } from '#src/hooks/wallet/form/useSolanaSubscribeBlocks';
 import { useTradingAmountUnitSync } from '#src/hooks/wallet/trading/form/common/useTradingAmountUnitSync';
 import { useTradingComposeTransaction } from '#src/hooks/wallet/trading/form/common/useTradingComposeTransaction';
-import { useServerEnvironment } from '#src/hooks/wallet/trading/useServerEnviroment';
-import { useBitcoinAmountUnit } from '#src/hooks/wallet/useBitcoinAmountUnit';
 import { type TradingSellFormContextProps } from '#src/types/trading/tradingForm';
 
 import { useSellFormInputs } from './useSellFormInputs';
 import { useSellQuotes } from './useSellQuotes';
 import { useTradingSellFormDefaultValues } from './useTradingSellFormDefaultValues';
 import { useTradingClearStaleQuotes } from '../common/useTradingClearStaleQuotes';
-import { useTradingFormReset } from '../common/useTradingFormReset';
 import { useTradingFormAccount } from '../useTradingFormAccount';
 
 export const useTradingSellForm = (): TradingSellFormContextProps => {
@@ -48,16 +46,14 @@ export const useTradingSellForm = (): TradingSellFormContextProps => {
     const { dispatch } = useServices(injectDispatch);
     const isLoading = useSelector(selectTradingSellIsLoading);
     const savedFormValues = useSelector(selectTradingSellFormValues);
-    const sellInfo = useSelector(selectTradingSellInfo);
+    const { data: sellCatalog } = useTradingSellCatalogQuery();
     const amountLimits = useSelector(selectTradingSellAmountLimits);
 
     const [showReserveBanner, setShowReserveBanner] = useState<boolean>(false);
 
-    const { tradingAccountKey: accountKey, cryptoId } = useTradingFormAccount(type);
+    const { tradingAccountKey: accountKey, defaultCryptoId } = useTradingFormAccount(type);
 
     const account = useSelector(state => selectTradingSendAccount(state, type));
-
-    useServerEnvironment();
 
     const composedTransactionInfo = useSelector(selectTradingComposedTransactionInfo);
 
@@ -66,16 +62,15 @@ export const useTradingSellForm = (): TradingSellFormContextProps => {
 
     const { defaultValues } = useTradingSellFormDefaultValues(
         accountKey,
-        cryptoId,
-        sellInfo?.country,
-        sellInfo?.countrySubdivision,
+        defaultCryptoId,
+        sellCatalog?.country,
+        sellCatalog?.countrySubdivision,
     );
-    const initialValues = savedFormValues ?? defaultValues;
     const methods = useForm<TradingSellFormProps>({
         mode: 'onChange',
-        defaultValues: initialValues,
+        defaultValues: savedFormValues ?? defaultValues,
     });
-    const { register, reset, control, formState, getValues } = methods;
+    const { register, control, formState, getValues } = methods;
     // Watch only those values that are relevant in the render function
     const [outputAmount, outputFiat, amountInCrypto] = useWatch({
         control,
@@ -86,8 +81,7 @@ export const useTradingSellForm = (): TradingSellFormContextProps => {
     const formIsValid = Object.keys(formState.errors).length === 0;
     const hasValues = !!activeAmount;
     const isAmountEmpty = activeAmount === '';
-    const noProviders = Object.keys(sellInfo?.providerInfos ?? {}).length === 0;
-    const isInitialDataLoading = !sellInfo?.providerInfos;
+    const noProviders = !hasTradingSellProviders(sellCatalog);
 
     const setAmountLimits = (limits: TradingAmountLimitProps | undefined) => {
         dispatch(tradingSellActions.setAmountLimits(limits));
@@ -95,6 +89,7 @@ export const useTradingSellForm = (): TradingSellFormContextProps => {
 
     const {
         isComposing,
+        hasComposeFailed,
         composedLevels,
         feeInfo,
         changeFeeLevel,
@@ -108,8 +103,7 @@ export const useTradingSellForm = (): TradingSellFormContextProps => {
         setShowReserveBanner,
     });
 
-    const isFormLoadingBase =
-        isInitialDataLoading || formState.isSubmitting || isLoading || isComposing;
+    const isFormLoadingBase = formState.isSubmitting || isLoading || isComposing;
     const isFormInvalid = !(formIsValid && hasValues);
 
     useTradingAmountUnitSync({
@@ -156,17 +150,7 @@ export const useTradingSellForm = (): TradingSellFormContextProps => {
         register('setMaxOutputId');
     }, [register]);
 
-    useEffect(() => {
-        dispatch(tradingThunks.loadInitialDataThunk({ activeSection: type }));
-    }, [dispatch]);
-
     useTradingClearStaleQuotes({ type, isAmountEmpty });
-
-    useTradingFormReset({
-        isInfoReady: !!sellInfo,
-        reset,
-        defaultValues: initialValues,
-    });
 
     // Subscribe to blocks for Solana, since they are not fetched globally
     useSolanaSubscribeBlocks(account);
@@ -190,6 +174,7 @@ export const useTradingSellForm = (): TradingSellFormContextProps => {
         composedLevels,
         feeInfo,
         isComposing,
+        hasComposeFailed,
         amountLimits,
         network,
         shouldSendInSats,

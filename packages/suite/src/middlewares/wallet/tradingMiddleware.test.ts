@@ -10,6 +10,7 @@ import {
     routerReducer,
 } from '@suite/router';
 import { getRequiredRoute } from '@suite/router/mocks';
+import { type TradingFlowState, tradingFlowActions, tradingFlowReducer } from '@suite/trading';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import {
     type ApprovalFlowState,
@@ -26,12 +27,9 @@ import {
 } from '@suite-common/trading';
 import { type AccountsState, prepareAccountsReducer } from '@suite-common/wallet-core';
 import { mockSetAccountAddMetadata } from '@suite-common/wallet-core/mocks';
-import {
-    type AccountKey,
-    type SelectedAccountStatus,
-    asAccountDescriptor,
-} from '@suite-common/wallet-types';
+import { type AccountKey, type SelectedAccountStatus } from '@suite-common/wallet-types';
 import { mockAccountKey } from '@suite-common/wallet-types/mocks';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 
 import { ACCOUNT } from '#src/actions/wallet/trading/__fixtures__/tradingCommonActions/store';
@@ -57,6 +55,7 @@ type StoreState = {
         accounts: AccountsState;
     };
     suite: SuiteState;
+    tradingFlow: TradingFlowState;
     router: RouterState;
     modal: ModalState;
 };
@@ -88,10 +87,7 @@ type State = {
 
 const getInitialState = ({ trading, selectedAccount, router }: Args = {}): State => ({
     wallet: {
-        trading: trading ?? {
-            isLoading: false,
-            lastLoadedTimestamp: 0,
-        },
+        trading: trading ?? {},
         selectedAccount:
             selectedAccount ??
             ({
@@ -123,6 +119,7 @@ const initStore = (state: State) => {
                 accounts: accountsReducer,
             }),
             suite: suiteReducer,
+            tradingFlow: tradingFlowReducer,
             router: routerReducer,
             modal: modalReducer,
         }),
@@ -138,6 +135,7 @@ const initStore = (state: State) => {
             suite: {
                 settings,
             },
+            tradingFlow: { returnRoute: undefined },
             router: state.router ? { ...state.router } : {},
             modal: state.modal ? { ...state.modal } : {},
         },
@@ -280,6 +278,42 @@ describe('tradingMiddleware', () => {
         );
     });
 
+    it('should keep trading account keys when the trading flow returns to its return route', () => {
+        const boundAccountKey = mockAccountKey({ descriptor: 'boundaccountkey' });
+        const store = initStore(
+            getInitialState({
+                trading: {
+                    ...initialState,
+                    exchange: { ...initialState.exchange, tradingAccountKey: boundAccountKey },
+                },
+                router: tradingMiddlewareFixtures.TRADING_EXCHANGE_CONFIRM_ROUTE,
+            }),
+        );
+        store.dispatch(tradingFlowActions.setReturnRoute({ routeName: 'wallet-index' }));
+
+        store.dispatch(routerLocationChange({ ...tradingMiddlewareFixtures.WALLET_INDEX_ROUTE }));
+
+        expect(store.getState().wallet.trading.exchange.tradingAccountKey).toBe(boundAccountKey);
+    });
+
+    it('should reset trading account keys when the trading flow is left to another route', () => {
+        const boundAccountKey = mockAccountKey({ descriptor: 'boundaccountkey' });
+        const store = initStore(
+            getInitialState({
+                trading: {
+                    ...initialState,
+                    exchange: { ...initialState.exchange, tradingAccountKey: boundAccountKey },
+                },
+                router: tradingMiddlewareFixtures.TRADING_EXCHANGE_CONFIRM_ROUTE,
+            }),
+        );
+        store.dispatch(tradingFlowActions.setReturnRoute({ routeName: 'wallet-trade' }));
+
+        store.dispatch(routerLocationChange({ ...tradingMiddlewareFixtures.WALLET_INDEX_ROUTE }));
+
+        expect(store.getState().wallet.trading.exchange.tradingAccountKey).toBeUndefined();
+    });
+
     it('should reset trading account keys when a trading form is entered from outside the trading section', () => {
         const boundAccountKey = mockAccountKey({ descriptor: 'boundaccountkey' });
         const prefilledAccountKey = mockAccountKey({ descriptor: 'prefilledaccountkey' });
@@ -354,6 +388,23 @@ describe('tradingMiddleware', () => {
             expect(store.getState().wallet.trading.exchange.approvalFlow).toEqual(expected);
         },
     );
+
+    it('clears the approval flow when the trading flow returns to its return route', () => {
+        const store = initStore(
+            getInitialState({
+                trading: {
+                    ...initialState,
+                    exchange: { ...initialState.exchange, approvalFlow },
+                },
+                router: tradingMiddlewareFixtures.TRADING_EXCHANGE_APPROVAL_ROUTE,
+            }),
+        );
+        store.dispatch(tradingFlowActions.setReturnRoute({ routeName: 'wallet-index' }));
+
+        store.dispatch(routerLocationChange({ ...tradingMiddlewareFixtures.WALLET_INDEX_ROUTE }));
+
+        expect(store.getState().wallet.trading.exchange.approvalFlow).toBeUndefined();
+    });
 
     it('should reset trading account keys when the trading redirect is entered from outside the trading section', () => {
         const boundAccountKey = mockAccountKey({ descriptor: 'boundaccountkey' });
@@ -451,6 +502,62 @@ describe('tradingMiddleware', () => {
         },
     );
 
+    it.each([
+        ['sell' as const, 'buy' as const, tradingMiddlewareFixtures.TRADING_SELL_CONFIRM_ROUTE],
+        [
+            'exchange' as const,
+            'buy' as const,
+            tradingMiddlewareFixtures.TRADING_EXCHANGE_DETAIL_ROUTE,
+        ],
+        ['buy' as const, 'exchange' as const, tradingMiddlewareFixtures.TRADING_BUY_DETAIL_ROUTE],
+    ])(
+        'should set activeSection to %s on the other routes of the section',
+        (section, previousSection, route) => {
+            const store = initStore(
+                getInitialState({ trading: { ...initialState, activeSection: previousSection } }),
+            );
+
+            store.dispatch(routerLocationChange({ ...route }));
+
+            expect(store.getState().wallet.trading.activeSection).toEqual(section);
+        },
+    );
+
+    it.each([
+        ['sell' as const, tradingMiddlewareFixtures.TRADING_SELL_ROUTE],
+        ['exchange' as const, tradingMiddlewareFixtures.TRADING_EXCHANGE_ROUTE],
+    ])('should set the API key of the selected account when the %s form is entered', (_, route) => {
+        const store = initStore(getInitialState());
+
+        store.dispatch(routerLocationChange({ ...route }));
+
+        expect(tradeApi.setApiKey).toHaveBeenLastCalledWith(
+            createSaltedTradeApiKey({
+                descriptor: ACCOUNT.descriptor,
+                salt: store.getState().wallet.trading.tradeApiInstallSalt ?? '',
+            }),
+        );
+    });
+
+    it('should set the anonymous API key when the swap form is entered without an account', () => {
+        const createAnonymousApiKey = jest.spyOn(tradeApi, 'createAnonymousApiKey');
+        const store = initStore(getInitialState({ selectedAccount: { status: 'none' } }));
+
+        store.dispatch(
+            routerLocationChange({ ...tradingMiddlewareFixtures.TRADING_EXCHANGE_ROUTE }),
+        );
+
+        expect(createAnonymousApiKey).toHaveBeenCalled();
+    });
+
+    it('should not set the API key on a route outside the trading sections', () => {
+        const store = initStore(getInitialState());
+
+        store.dispatch(routerLocationChange({ ...tradingMiddlewareFixtures.WALLET_INDEX_ROUTE }));
+
+        expect(tradeApi.setApiKey).not.toHaveBeenCalled();
+    });
+
     it('should set buy trading and receive account keys from prefilled account on buy route', () => {
         const accountKey = mockAccountKey({ descriptor: 'prefilledaccountkey' });
         const store = initStore(
@@ -524,10 +631,42 @@ describe('tradingMiddleware', () => {
         );
     });
 
+    it('updates the buy API key and clears stale receive details on a custom address', () => {
+        const store = initStore(
+            getInitialState({
+                trading: { ...initialState, activeSection: 'buy' },
+                router: { ...getInitialState().router },
+            }),
+        );
+
+        const accountReceive = {
+            receiveAccountKey: RECEIVE_ACCOUNT.key,
+            receiveAddress: 'account-address',
+            extraField: 'memo',
+        };
+        store.dispatch(tradingBuyActions.setReceiveInfo(accountReceive));
+
+        expect(store.getState().wallet.trading.buy).toMatchObject(accountReceive);
+        const salt = store.getState().wallet.trading.tradeApiInstallSalt ?? '';
+        expect(tradeApi.setApiKey).toHaveBeenLastCalledWith(
+            createSaltedTradeApiKey({ descriptor: RECEIVE_ACCOUNT.descriptor, salt }),
+        );
+
+        const customReceive = {
+            receiveAccountKey: undefined,
+            receiveAddress: 'custom-address',
+            extraField: undefined,
+        };
+        store.dispatch(tradingBuyActions.setReceiveInfo(customReceive));
+
+        expect(store.getState().wallet.trading.buy).toMatchObject(customReceive);
+        expect(tradeApi.setApiKey).toHaveBeenLastCalledWith(createInstallTradeApiKey(salt));
+    });
+
     it.each([
         ['exchange' as const, 1],
         ['sell' as const, 1],
-        ['buy' as const, 0],
+        ['buy' as const, 1],
     ])(
         'should create new invity API key when the %s section is bound to an account',
         (type, calls) => {

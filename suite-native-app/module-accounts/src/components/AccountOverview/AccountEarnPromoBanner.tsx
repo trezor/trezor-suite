@@ -1,7 +1,6 @@
 import { type ComponentType } from 'react';
 import { useSelector } from 'react-redux';
 
-import { type NetworkSymbol, asNetworkSymbol } from '@suite-common/wallet-config';
 import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
 import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import {
@@ -10,6 +9,7 @@ import {
     SolEarnPromoBanner,
     selectIsEarnBannerClosed,
 } from '@suite-native/banners';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
 type AccountEarnPromoBannerProps = {
     accountKey: AccountKey;

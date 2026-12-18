@@ -1,19 +1,26 @@
 import type { CryptoId } from 'invity-api';
 
 import { getUnusedAddressFromAccount, tradingExchangeActions } from '@suite-common/trading';
-import { type NetworkSymbol, asNetworkSymbol } from '@suite-common/wallet-config';
-import { asAccountDescriptor } from '@suite-common/wallet-types';
+import { mockTradingQueryClient } from '@suite-common/trading/mocks';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { type NativeAnalyticsDep, events } from '@suite-native/analytics';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
 import { useForm } from '@suite-native/forms';
 import { act, screen } from '@suite-native/test-utils-store';
-import { btcAsset, ethAsset, usdcAsset } from '@suite-native/trading-fixtures';
+import {
+    btcAsset,
+    ethAsset,
+    getExchangeCatalog,
+    getInfoCatalog,
+    usdcAsset,
+} from '@suite-native/trading-fixtures';
 import { tradingActions } from '@suite-native/trading-state';
 import {
     type ExchangeFormValidatedValues,
     type ExchangeFormValues,
 } from '@suite-native/trading-types';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
 import { useExchangeAssetsSwitch } from './useExchangeAssetsSwitch';
 import {
@@ -67,12 +74,14 @@ const renderAssetsSwitch = async ({
     const store = createTradingTestStore({
         tradeType: 'exchange',
         overrides: {
-            wallet: {
-                settings: { enabledNetworks: enabledNetworkSymbols },
-                ...(sellCryptoIds && {
-                    trading: { exchange: { exchangeInfo: { sellCryptoIds } } },
-                }),
-            },
+            wallet: { settings: { enabledNetworks: enabledNetworkSymbols } },
+        },
+    });
+    const queryClient = mockTradingQueryClient({
+        infoCatalog: getInfoCatalog(),
+        exchangeCatalog: {
+            ...getExchangeCatalog(),
+            ...(sellCryptoIds && { sellCryptoIds: new Set(sellCryptoIds) }),
         },
     });
     const dispatchSpy = jest.spyOn(store, 'dispatch');
@@ -87,7 +96,7 @@ const renderAssetsSwitch = async ({
 
             return { form, ...useExchangeAssetsSwitch(form) };
         },
-        { services: { ...services, store } },
+        { services: { ...services, store, queryClient } },
     );
 
     await act(() => {

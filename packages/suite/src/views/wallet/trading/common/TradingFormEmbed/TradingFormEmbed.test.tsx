@@ -6,12 +6,14 @@ import { type UnknownAction } from '@reduxjs/toolkit';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import { mockGeolocationStateInCountry } from '@suite-common/geolocation/mocks';
 import { Feature } from '@suite-common/message-system';
 import { mockMessageSystemStateWithFeatureFlags } from '@suite-common/message-system/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import {
     type TradingRootState,
     type TradingType,
+    getCryptoId,
     prepareTradingReducer,
     selectTradingBuyAccountKey,
     selectTradingBuyTransactionId,
@@ -21,13 +23,14 @@ import {
     selectTradingSellTransactionId,
     initialState as tradingInitialState,
 } from '@suite-common/trading';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type Account } from '@suite-common/wallet-types';
 import { mockAccountKey, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { mock } from '@trezor/dependency-injection';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { mockActionType } from '@trezor/redux-utils/mocks';
 
 import { useMessageSystemTrading } from '#src/hooks/suite/useMessageSystemTrading';
+import { type TradingExchangeFormOptions } from '#src/hooks/wallet/trading/form/exchange/useTradingExchangeForm';
 import { renderWithProviders } from '#src/support/test-utils/hooksHelper';
 import { TradingBuyFormWrapper } from '#src/views/wallet/trading/buy/TradingBuyFormWrapper';
 import { TradingExchangeFormWrapper } from '#src/views/wallet/trading/exchange/TradingExchangeFormWrapper';
@@ -95,6 +98,7 @@ const previousAccountKey = mockAccountKey({ descriptor: 'previousaccount' });
 type RenderEmbedParams = {
     type: TradingType;
     onTypeChange?: (type: TradingType) => void;
+    exchangeFormOptions?: TradingExchangeFormOptions;
     isRegionRestricted?: boolean;
     disabledTypes?: TradingType[];
 };
@@ -102,6 +106,7 @@ type RenderEmbedParams = {
 const renderEmbed = ({
     type,
     onTypeChange,
+    exchangeFormOptions,
     isRegionRestricted = false,
     disabledTypes = [],
 }: RenderEmbedParams) => {
@@ -116,6 +121,7 @@ const renderEmbed = ({
             },
             { [Feature.regions.presenceRestriction]: { countries: ['US'] } },
         ),
+        geolocation: mockGeolocationStateInCountry('US'),
         wallet: {
             ...mockInitialAppState.wallet,
             trading: {
@@ -150,7 +156,12 @@ const renderEmbed = ({
 
     renderWithProviders(
         services,
-        <TradingFormEmbed type={type} account={HOST_ACCOUNT} onTypeChange={onTypeChange} />,
+        <TradingFormEmbed
+            type={type}
+            account={HOST_ACCOUNT}
+            onTypeChange={onTypeChange}
+            formOptions={exchangeFormOptions && { exchange: exchangeFormOptions }}
+        />,
     );
 
     return services.store;
@@ -216,5 +227,16 @@ describe('TradingFormEmbed', () => {
         await userEvent.click(screen.getByTestId('@trading/menu/wallet-trading-sell'));
 
         expect(onTypeChange).toHaveBeenCalledWith('sell');
+    });
+
+    it.each<TradingExchangeFormOptions | undefined>([
+        { isDexOnly: true, receiveCryptoId: getCryptoId(asNetworkSymbol('eth')) },
+        undefined,
+    ])('passes the swap form options %o to the swap form', exchangeFormOptions => {
+        renderEmbed({ type: 'exchange', exchangeFormOptions });
+
+        expect(jest.mocked(TradingExchangeFormWrapper).mock.lastCall?.[0]).toEqual({
+            options: exchangeFormOptions,
+        });
     });
 });

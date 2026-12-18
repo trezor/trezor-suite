@@ -1,5 +1,4 @@
 export * from './backends';
-export * from './earnRewardsProvider';
 export * from './legacyNetworks';
 export * from './representativeAssets';
 export * from './stakingProviderConstants';

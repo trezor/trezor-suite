@@ -4,23 +4,28 @@ let jsBundleEvaluatedAtMs: number | undefined;
 let hasReportedAppLoad = false;
 
 export const markStartupJsBundleEvaluated = () => {
-    if (jsBundleEvaluatedAtMs) return;
+    if (jsBundleEvaluatedAtMs !== undefined) return;
 
     jsBundleEvaluatedAtMs = performance.now();
 };
 
+export const getAppUptimeMs = () =>
+    jsBundleEvaluatedAtMs === undefined ? undefined : performance.now() - jsBundleEvaluatedAtMs;
+
 export const reportStartupAppLoaded = () => {
     if (hasReportedAppLoad) return;
 
-    if (!jsBundleEvaluatedAtMs) return;
+    const appLoadDurationMs = getAppUptimeMs();
+
+    if (appLoadDurationMs === undefined) return;
 
     hasReportedAppLoad = true;
-
-    const endedAtMs = performance.now();
-    const appLoadDurationMs = endedAtMs - jsBundleEvaluatedAtMs;
+    // Sentry reads span times as Unix time, while performance.now() on React Native counts from
+    // device boot.
+    const endedAtMs = Date.now();
 
     captureStartupPerformanceReport({
-        startedAtMs: jsBundleEvaluatedAtMs,
+        startedAtMs: endedAtMs - appLoadDurationMs,
         endedAtMs,
         measurements: {
             appLoad: appLoadDurationMs,

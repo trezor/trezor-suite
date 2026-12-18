@@ -24,7 +24,7 @@ export const PortfolioAssetsSectionHeader = ({
         <HStack
             alignItems="center"
             justifyContent="space-between"
-            paddingHorizontal="sp20"
+            paddingHorizontal="sp4"
             paddingTop="sp24"
             paddingBottom="sp12"
         >

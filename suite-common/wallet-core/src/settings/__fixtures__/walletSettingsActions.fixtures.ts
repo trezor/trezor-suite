@@ -1,4 +1,4 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import * as walletSettingsActions from '../walletSettingsActions';
 import { changeCoinVisibilityThunk } from '../walletSettingsThunks';

@@ -8,6 +8,7 @@ import {
     TradingCoinAmountFormatter,
     type TradingCoinAmountFormatterProps,
 } from './TradingCoinAmountFormatter';
+import { createTradingTestQueryClient } from '../../test-utils/tradingTestUtils';
 
 describe('TradingCoinAmountFormatter', () => {
     const renderTradingCoinAmountFormatter = (
@@ -19,6 +20,7 @@ describe('TradingCoinAmountFormatter', () => {
             </TradingTokenMetadataProvider>,
             {
                 preloadedState: { wallet: getWalletState() },
+                services: { queryClient: createTradingTestQueryClient() },
             },
         );
 
@@ -64,6 +66,7 @@ describe('TradingCoinAmountFormatter', () => {
                         accounts: [heldUsdcAccount],
                     },
                 },
+                services: { queryClient: createTradingTestQueryClient() },
             },
         );
 

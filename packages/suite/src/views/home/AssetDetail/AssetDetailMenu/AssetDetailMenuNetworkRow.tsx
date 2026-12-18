@@ -1,7 +1,7 @@
 import { Translation } from '@suite/intl';
 import { useFormatters } from '@suite-common/formatters';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { Row, Text } from '@trezor/components';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { NetworkIcon } from '@trezor/product-components';
 
 type AssetDetailMenuNetworkRowProps = {

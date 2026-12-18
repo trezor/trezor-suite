@@ -1,6 +1,6 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { mockAccountKey } from '@suite-common/wallet-types/mocks';
 import { RootStackRoutes, type StakingPendingTxParams } from '@suite-native/navigation';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { resolveStakingFormRoute } from './resolveStakingFormRoute';
 

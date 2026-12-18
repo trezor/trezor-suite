@@ -108,6 +108,7 @@ export type FirmwareHashCheckResult =
           errorPayload?: unknown;
       };
 
+// Hex SHA256 hashes of legacy-format (P2PKH) xpubs (see calculateXPubHash), keyed by BIP43 derivation path.
 export type XPubHashesPerBip43Path = Record<string, string>;
 export type EntropyCheckResult = { success: boolean; xpubHashes?: XPubHashesPerBip43Path };
 

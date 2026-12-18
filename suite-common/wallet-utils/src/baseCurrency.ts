@@ -1,11 +1,7 @@
-import {
-    type NetworkSymbol,
-    asNetworkSymbol,
-    getNetwork,
-    getNetworks,
-} from '@suite-common/wallet-config';
+import { getNetwork, getNetworks } from '@suite-common/wallet-config';
 import { asBaseCurrencyAmount } from '@suite-common/wallet-types';
 import type { BaseCurrencyCode } from '@trezor/blockchain-link-types';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber, type BigNumberRoundingMode } from '@trezor/utils';
 
 import { AMOUNT_UNIT_ZERO, type AmountUnit, asAmountSubunit, asAmountUnit } from './AmountTypes';

@@ -9,13 +9,21 @@ import {
     selectRouteName,
 } from '@suite/router';
 import {
+    type TradingFlowRootState,
+    type TradingSection,
+    selectTradingFlowReturnRoute,
+    tradingSections,
+} from '@suite/trading';
+import {
+    TRADING_ANONYMOUS_ID,
     type TradingRootState,
-    selectTradingAccountAccordingActiveSection,
+    type TradingType,
+    selectTradeApiKeyAccount,
     selectTradingAccountKeyByTradeType,
     selectTradingActiveSection,
-    selectTradingBuyReceiveAccount,
     selectTradingModalAccountKey,
     selectTradingPrefilledFromAccount,
+    tradeApi,
     tradingActions,
     tradingBuyActions,
     tradingExchangeActions,
@@ -28,6 +36,7 @@ import { type Dispatch } from '@trezor/redux-utils';
 type TradingMiddlewareState = SelectedAccountRootState &
     RouterRootState &
     TradingRootState &
+    TradingFlowRootState &
     AccountsRootState;
 
 const TRADING_ENTRY_ROUTES: Route['name'][] = [
@@ -37,11 +46,22 @@ const TRADING_ENTRY_ROUTES: Route['name'][] = [
     'wallet-trading-redirect',
 ];
 
-const isTradingSectionRoute = (routeName: Route['name'] | undefined): boolean =>
-    !!routeName && TRADING_ENTRY_ROUTES.some(entryRoute => routeName.startsWith(entryRoute));
-
 const isTradingEntryRoute = (routeName: Route['name'] | undefined): boolean =>
     !!routeName && TRADING_ENTRY_ROUTES.includes(routeName);
+
+const TRADING_TYPES: readonly TradingType[] = ['buy', 'sell', 'exchange'];
+
+const getTradingSectionByRouteName = (
+    routeName: Route['name'] | undefined,
+): TradingType | undefined =>
+    TRADING_TYPES.find(type => {
+        const section: TradingSection = tradingSections[type];
+
+        return routeName !== undefined && Object.values(section).includes(routeName);
+    });
+
+const isTradingSectionRoute = (routeName: Route['name'] | undefined): boolean =>
+    !!getTradingSectionByRouteName(routeName) || routeName === 'wallet-trading-redirect';
 
 const resetTradingAccountKeys = (dispatch: ReduxDispatch<UnknownAction>) => {
     dispatch(tradingExchangeActions.setTradingAccountKey(undefined));
@@ -61,15 +81,17 @@ export const tradingMiddleware =
         const nextState = api.getState();
 
         const isRouteChange = action.type === routerLocationChange.type;
-        let activeSection = selectTradingActiveSection(nextState);
+        const routeSection = isRouteChange
+            ? getTradingSectionByRouteName(selectRouteName(nextState))
+            : undefined;
 
         if (isRouteChange) {
             const routeName = selectRouteName(nextState);
             const isTradingRoute = !!routeName?.includes('wallet-trading');
             const isBuyForm = routeName === 'wallet-trading-buy';
-            const isBuy = !!routeName?.startsWith('wallet-trading-buy');
+            const isBuy = routeSection === 'buy';
             const isSellForm = routeName === 'wallet-trading-sell';
-            const isSell = !!routeName?.startsWith('wallet-trading-sell');
+            const isSell = routeSection === 'sell';
             const isExchangeForm = routeName === 'wallet-trading-exchange';
             const isExchangeCreationFlow = [
                 'wallet-trading-exchange',
@@ -96,9 +118,11 @@ export const tradingMiddleware =
 
             const stateAfterReset = api.getState();
 
+            if (routeSection && routeSection !== selectTradingActiveSection(stateAfterReset)) {
+                api.dispatch(tradingActions.setTradingActiveSection(routeSection));
+            }
+
             if (isBuyForm) {
-                activeSection = 'buy';
-                api.dispatch(tradingActions.setTradingActiveSection(activeSection));
                 api.dispatch(tradingBuyActions.saveTransactionId(undefined));
                 if (prefilledFromAccount.key) {
                     api.dispatch(tradingBuyActions.setTradingAccountKey(prefilledFromAccount.key));
@@ -114,14 +138,10 @@ export const tradingMiddleware =
                     }
                 }
             } else if (isBuy && prefilledFromAccount.key) {
-                activeSection = 'buy';
-                api.dispatch(tradingActions.setTradingActiveSection(activeSection));
                 api.dispatch(tradingBuyActions.setTradingAccountKey(prefilledFromAccount.key));
             }
 
             if (isSellForm) {
-                activeSection = 'sell';
-                api.dispatch(tradingActions.setTradingActiveSection(activeSection));
                 api.dispatch(tradingSellActions.saveTransactionId(undefined));
                 if (prefilledFromAccount.key) {
                     api.dispatch(tradingSellActions.setTradingAccountKey(prefilledFromAccount.key));
@@ -136,18 +156,18 @@ export const tradingMiddleware =
                     }
                 }
             } else if (isSell && prefilledFromAccount.key) {
-                activeSection = 'sell';
-                api.dispatch(tradingActions.setTradingActiveSection(activeSection));
                 api.dispatch(tradingSellActions.setTradingAccountKey(prefilledFromAccount.key));
             }
 
             if (isExchangeCreationFlow) {
-                activeSection = 'exchange';
-                api.dispatch(tradingActions.setTradingActiveSection(activeSection));
                 api.dispatch(tradingExchangeActions.saveTransactionId(undefined));
             }
 
-            if (isExchangeForm) {
+            const returnRoute = selectTradingFlowReturnRoute(prevState);
+            const hasReturnedFromTradingFlow =
+                returnRoute !== undefined && returnRoute.routeName === routeName;
+
+            if (isExchangeForm || hasReturnedFromTradingFlow) {
                 api.dispatch(tradingExchangeActions.clearApprovalFlow());
             }
 
@@ -155,7 +175,7 @@ export const tradingMiddleware =
                 isTradingSectionRoute(selectRouteName(prevState)) &&
                 !isTradingSectionRoute(routeName);
 
-            if (hasLeftTradingSection) {
+            if (hasLeftTradingSection && !hasReturnedFromTradingFlow) {
                 resetTradingAccountKeys(api.dispatch);
                 api.dispatch(
                     tradingActions.setTradingFromPrefilledAccount({
@@ -166,27 +186,28 @@ export const tradingMiddleware =
             }
         }
 
-        // after an account change in the Sell or Swap update the tradeApiKey based on the account
-        const isForSettingAccountKey =
-            tradingExchangeActions.setTradingAccountKey.type === action.type ||
-            tradingSellActions.setTradingAccountKey.type === action.type ||
-            (tradingActions.bindTradingAccount.match(action) && action.payload.type !== 'buy');
-        const account = selectTradingAccountAccordingActiveSection(
-            nextState,
-            activeSection,
-            selectFullSelectedAccount(prevState),
-        );
+        // The trade API key follows the account of the section in use: buy keys by its receive account.
+        const shouldUpdateTradeApiKey =
+            !!routeSection ||
+            tradingActions.bindTradingAccount.match(action) ||
+            tradingExchangeActions.setTradingAccountKey.match(action) ||
+            tradingSellActions.setTradingAccountKey.match(action) ||
+            tradingBuyActions.setReceiveAccountKey.match(action) ||
+            tradingBuyActions.setReceiveInfo.match(action);
 
-        if (isForSettingAccountKey && account) {
-            api.dispatch(tradingThunks.setTradeApiKeyThunk({ account }));
-        }
-
-        if (tradingBuyActions.setReceiveAccountKey.match(action)) {
-            api.dispatch(
-                tradingThunks.setTradeApiKeyThunk({
-                    account: selectTradingBuyReceiveAccount(nextState),
-                }),
+        if (shouldUpdateTradeApiKey) {
+            const activeSection = selectTradingActiveSection(api.getState());
+            const account = selectTradeApiKeyAccount(
+                api.getState(),
+                activeSection,
+                selectFullSelectedAccount(prevState),
             );
+
+            if (account || activeSection === 'buy') {
+                api.dispatch(tradingThunks.setTradeApiKeyThunk({ account }));
+            } else {
+                tradeApi.createAnonymousApiKey(TRADING_ANONYMOUS_ID);
+            }
         }
 
         return action;

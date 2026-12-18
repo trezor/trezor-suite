@@ -1,18 +1,16 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useWatch } from 'react-hook-form';
 import { Keyboard } from 'react-native';
 import { useSelector } from 'react-redux';
 
-import { D, pipe } from '@mobily/ts-belt';
 import { useNavigation } from '@react-navigation/native';
 import { isFulfilled, isRejected } from '@reduxjs/toolkit';
 
 import { selectIsDeviceRemembered } from '@suite-common/device';
-import { ExperimentId, useIsExperimentVariantActive } from '@suite-common/message-system';
 import { injectAddressValidator, injectGetNamedAddressSupport } from '@suite-common/networks';
 import { type TokenAddress } from '@suite-common/tokens';
 import { getExcludedUtxos } from '@suite-common/transaction-search';
-import { type NetworkType, getDisplaySymbol, getNetwork } from '@suite-common/wallet-config';
+import { type NetworkType, getNetwork } from '@suite-common/wallet-config';
 import {
     type AccountsRootState,
     type FeesRootState,
@@ -26,15 +24,10 @@ import {
     selectSendFormDraftByKey,
     sendFormActions,
     updateFeeInfoThunk,
+    useRefetchFees,
     useResolveNamedAddress,
 } from '@suite-common/wallet-core';
-import {
-    type Account,
-    type AccountKey,
-    type FeeLevelLabel,
-    type GeneralPrecomposedTransactionFinal,
-    isFinalPrecomposedTransaction,
-} from '@suite-common/wallet-types';
+import { type Account, type AccountKey, type FeeLevelLabel } from '@suite-common/wallet-types';
 import {
     convertAmountUnitsToSubunits,
     formatNetworkAmount,
@@ -44,9 +37,10 @@ import { useAlert } from '@suite-native/alerts';
 import { type UseFormReturn, useForm } from '@suite-native/forms';
 import { Translation, useTranslate } from '@suite-native/intl';
 import {
-    AccountDetailStackRoutes,
+    AppTabsRoutes,
     AssetsStackRoutes,
     AuthorizeDeviceStackRoutes,
+    HomeStackRoutes,
     type RootStackParamList,
     RootStackRoutes,
     type SendStackParamList,
@@ -64,6 +58,10 @@ import {
     useSubscribeForSolanaBlockUpdates,
 } from '@suite-native/transaction-management';
 import { useServices } from '@trezor/dependency-injection';
+import {
+    type GeneralPrecomposedTransactionFinal,
+    isFinalPrecomposedTransaction,
+} from '@trezor/network-module-suite-common-types';
 import { useDebounce } from '@trezor/react-utils';
 import { injectDispatch, injectGetState } from '@trezor/redux-utils';
 import { TRANSPORT_ERROR } from '@trezor/transport-common';
@@ -71,10 +69,17 @@ import { TRANSPORT_ERROR } from '@trezor/transport-common';
 import { createSendAmountConversion } from '../createSendAmountConversion';
 import { selectDestinationTagFromDraft } from '../selectors';
 import {
+    type RecipientComposeError,
     type SendOutputsFormValues,
     sendOutputsFormValidationSchema,
 } from '../sendOutputsFormSchema';
-import { constructFormDraft, getSendFeeStatus, getSendMaxAmount } from '../utils';
+import {
+    type AmountComposeError,
+    constructFormDraft,
+    getAmountComposeError,
+    getSendFeeStatus,
+    getSendMaxAmount,
+} from '../utils';
 import { useRequestDelayedNavigationToOutputsReview } from './useRequestDelayedNavigationToOutputsReview';
 import { useShowDeviceDisconnectedAlert } from './useShowDeviceDisconnectedAlert';
 import { useUtxoSelection } from './useUtxoSelection';
@@ -109,6 +114,42 @@ const getRippleReserve = (account: Account, networkType: NetworkType) => {
     return formatNetworkAmount(reserve, account.symbol);
 };
 
+type Translate = ReturnType<typeof useTranslate>['translate'];
+
+const getAmountComposeErrorMessage = (error: AmountComposeError, translate: Translate): string => {
+    switch (error.id) {
+        case 'AMOUNT_IS_LESS_THAN_RESERVE':
+            return translate(
+                'transactionManagement.precomposedTransaction.errors.amountIsLessThanReserve',
+            );
+        case 'TR_STELLAR_RECIPIENT_MISSING_TRUSTLINE':
+            return translate('moduleSend.outputs.recipients.stellar.missingTrustline', {
+                symbol: error.symbol,
+            });
+    }
+};
+
+type GetRecipientComposeErrorParams = {
+    error: AmountComposeError;
+    address: string;
+    isAmountComparableToReserve: boolean;
+    translate: Translate;
+};
+
+const getRecipientComposeError = ({
+    error,
+    address,
+    isAmountComparableToReserve,
+    translate,
+}: GetRecipientComposeErrorParams): RecipientComposeError => ({
+    address,
+    message: getAmountComposeErrorMessage(error, translate),
+    minAmount:
+        error.id === 'AMOUNT_IS_LESS_THAN_RESERVE' && isAmountComparableToReserve
+            ? error.reserve
+            : undefined,
+});
+
 type SendFormNavigationProp = StackToStackCompositeNavigationProps<
     SendStackParamList,
     SendStackRoutes.SendOutputs,
@@ -118,10 +159,6 @@ type SendFormNavigationProp = StackToStackCompositeNavigationProps<
 export const useSendForm = (accountKey: AccountKey, tokenContract?: TokenAddress) => {
     const debounce = useDebounce();
     const navigation = useNavigation<SendFormNavigationProp>();
-    const isAssetsFirstEnabled = useIsExperimentVariantActive({
-        experimentId: ExperimentId.assetFirstHomeTableMobile,
-        variant: 'B',
-    });
     const { translate } = useTranslate();
     const { addressValidator, getNamedAddressSupport, dispatch, getState } = useServices(
         injectAddressValidator,
@@ -133,6 +170,8 @@ export const useSendForm = (accountKey: AccountKey, tokenContract?: TokenAddress
     const { selectedUtxos } = useUtxoSelection(accountKey);
 
     const [maxSendAmountByFeeLevel, setMaxSendAmountByFeeLevel] = useState<FeeLevelsMaxAmount>();
+    const recipientComposeErrorRef = useRef<RecipientComposeError>(undefined);
+    const latestComposeIdRef = useRef(0);
 
     const account = useSelector((state: AccountsRootState) =>
         selectAccountByKey(state, accountKey),
@@ -202,6 +241,7 @@ export const useSendForm = (accountKey: AccountKey, tokenContract?: TokenAddress
             networkReserve,
             rippleReserve,
             namedAddress,
+            recipientComposeErrorRef,
         },
         defaultValues: getDefaultValues({
             tokenContract,
@@ -211,7 +251,7 @@ export const useSendForm = (accountKey: AccountKey, tokenContract?: TokenAddress
     });
 
     const amountConversion = createSendAmountConversion({ form, getState }, accountKey);
-    const { handleSubmit, control, getValues, trigger, setError } = form;
+    const { handleSubmit, control, getValues, trigger } = form;
     const watchedFormValues = useWatch({ control });
     const watchedAddress = useWatch({ name: 'outputs.0.address', control });
 
@@ -224,6 +264,7 @@ export const useSendForm = (accountKey: AccountKey, tokenContract?: TokenAddress
     const isResolvingNamedAddress = namedAddressMode === 'forward' && isResolving;
 
     const updateFormState = useCallback(async () => {
+        const composeId = latestComposeIdRef.current;
         const formValues = getValues();
         // Unlike other networks, Cardano composes outputs without an amount, and the validation
         // triggered below would flag the fields the user has not filled in yet. Token sends still
@@ -255,42 +296,31 @@ export const useSendForm = (accountKey: AccountKey, tokenContract?: TokenAddress
                 }),
             );
 
+            // Debounce does not cancel an in-flight compose, so one started before the latest
+            // change may land last.
+            if (composeId !== latestComposeIdRef.current) return;
+
             if (isFulfilled(response) && isIncompleteCardanoOutput) {
                 dispatch(
                     transactionManagementActions.storeFeeLevels({ feeLevels: response.payload }),
                 );
             } else if (isFulfilled(response)) {
-                const isReserveError = pipe(
-                    response.payload,
-                    D.filter(
-                        feeLevel =>
-                            feeLevel.type === 'error' &&
-                            feeLevel.error === 'AMOUNT_IS_LESS_THAN_RESERVE',
-                    ),
-                    D.isNotEmpty,
-                );
-
-                if (isReserveError) {
-                    setError('outputs.0.amount', {
-                        message: `Recipient account requires minimum reserve of 1 ${getDisplaySymbol(account.symbol)} to activate.`,
+                const amountComposeError = getAmountComposeError(response.payload);
+                recipientComposeErrorRef.current =
+                    amountComposeError &&
+                    getRecipientComposeError({
+                        error: amountComposeError,
+                        address: formValues.outputs[0]?.address ?? '',
+                        // Send max composes its own amount and a token amount is in other units.
+                        isAmountComparableToReserve:
+                            !tokenContract && formValues.setMaxOutputId === undefined,
+                        translate,
                     });
-                }
 
-                const missingTrustline = Object.values(response.payload).find(
-                    feeLevel =>
-                        feeLevel.type === 'error' &&
-                        feeLevel.error === 'TR_STELLAR_RECIPIENT_MISSING_TRUSTLINE',
-                );
-                if (missingTrustline?.type === 'error') {
-                    setError('outputs.0.amount', {
-                        message: translate(
-                            'moduleSend.outputs.recipients.stellar.missingTrustline',
-                            {
-                                symbol: missingTrustline.errorMessage?.values?.symbol ?? '',
-                            },
-                        ),
-                    });
-                }
+                // Validating before storing keeps the fee section from mounting with error levels.
+                await trigger();
+
+                if (composeId !== latestComposeIdRef.current) return;
 
                 const normalFeeLevel = networkFeeInfo?.levels.find(
                     level => level.label === 'normal',
@@ -314,8 +344,6 @@ export const useSendForm = (accountKey: AccountKey, tokenContract?: TokenAddress
                         feeLevels: response.payload,
                     }),
                 );
-
-                trigger();
             }
         }
     }, [
@@ -327,7 +355,6 @@ export const useSendForm = (accountKey: AccountKey, tokenContract?: TokenAddress
         account,
         network,
         networkFeeInfo,
-        setError,
         excludedUtxos,
         selectedUtxos,
         trigger,
@@ -335,6 +362,7 @@ export const useSendForm = (accountKey: AccountKey, tokenContract?: TokenAddress
 
     useEffect(() => {
         dispatch(transactionManagementActions.clearFeeLevels());
+        recipientComposeErrorRef.current = undefined;
     }, [accountKey, dispatch, tokenContract]);
 
     useEffect(() => {
@@ -361,10 +389,20 @@ export const useSendForm = (accountKey: AccountKey, tokenContract?: TokenAddress
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
-    // Triggered for every change of watchedFormValues.
+    // Triggered for every change of watchedFormValues. The id is bumped before debouncing, so a
+    // compose that started before this change is dropped even if it lands within the debounce.
     useEffect(() => {
+        latestComposeIdRef.current += 1;
         debounce(updateFormState);
     }, [updateFormState, watchedFormValues, debounce, selectedUtxos, isNetworkReserveEnabled]);
+
+    // A compose outliving the screen must not overwrite the fee levels of the next one.
+    useEffect(
+        () => () => {
+            latestComposeIdRef.current += 1;
+        },
+        [],
+    );
 
     useEffect(() => {
         setMaxSendAmountByFeeLevel(undefined);
@@ -409,14 +447,25 @@ export const useSendForm = (accountKey: AccountKey, tokenContract?: TokenAddress
         watchedAddress,
     ]);
 
+    // The recipient compose error is checked by the amount field, which an address change alone
+    // does not revalidate.
     useEffect(() => {
         if (getValues('outputs.0.amount')) trigger('outputs.0.amount');
-    }, [maxSendAmountByFeeLevel, getValues, trigger]);
+    }, [maxSendAmountByFeeLevel, watchedAddress, getValues, trigger]);
 
     // TODO: Fetch periodically. So if the user stays on the screen for a long time, the fee info is updated in the background.
     useEffect(() => {
         if (account) dispatch(updateFeeInfoThunk({ networkSymbol: account.symbol }));
     }, [account, dispatch]);
+
+    const feeLevels = useSelector(selectFeeLevels);
+
+    // The fee section, which refetches fees, is hidden while the recipient blocks the send. The
+    // refetch recomposes, so the error clears once the recipient activates or adds the trustline.
+    useRefetchFees({
+        networkSymbol: account?.symbol,
+        isDisabled: getAmountComposeError(feeLevels) === undefined,
+    });
 
     const destinationTag = useSelector((state: NativeSendRootState) =>
         selectDestinationTagFromDraft(state, accountKey, tokenContract),
@@ -429,8 +478,6 @@ export const useSendForm = (accountKey: AccountKey, tokenContract?: TokenAddress
         accountKey,
         tokenContract,
     });
-
-    const feeLevels = useSelector(selectFeeLevels);
 
     const navigateToAddressReview = useCallback(
         ({ transaction }: { transaction: GeneralPrecomposedTransactionFinal }) => {
@@ -520,21 +567,19 @@ export const useSendForm = (accountKey: AccountKey, tokenContract?: TokenAddress
             }
 
             dispatch(sendFormActions.discardTransaction());
-            if (isAssetsFirstEnabled && account) {
-                navigation.navigate(RootStackRoutes.AssetsStack, {
-                    screen: AssetsStackRoutes.AssetDetail,
-                    params: { networkSymbol: account.symbol, tokenContract },
+            if (!account) {
+                navigation.popTo(RootStackRoutes.AppTabs, {
+                    screen: AppTabsRoutes.HomeStack,
+                    params: { screen: HomeStackRoutes.Home },
                 });
-            } else {
-                navigation.navigate(RootStackRoutes.AccountDetailStack, {
-                    screen: AccountDetailStackRoutes.AccountDetail,
-                    params: {
-                        accountKey,
-                        tokenContract,
-                        closeActionType: 'back',
-                    },
-                });
+
+                return;
             }
+
+            navigation.navigate(RootStackRoutes.AssetsStack, {
+                screen: AssetsStackRoutes.AssetDetail,
+                params: { networkSymbol: account.symbol, tokenContract },
+            });
         },
         [
             dispatch,
@@ -543,7 +588,6 @@ export const useSendForm = (accountKey: AccountKey, tokenContract?: TokenAddress
             tokenContract,
             requestDelayedNavigationToOutputsReview,
             navigation,
-            isAssetsFirstEnabled,
             showAlert,
             isViewOnlyDevice,
             showDeviceDisconnectedAlert,

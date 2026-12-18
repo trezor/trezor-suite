@@ -2,11 +2,10 @@ import { useEffect, useRef } from 'react';
 
 import { events } from '@suite-common/analytics';
 import { type YieldDtoV2 } from '@suite-common/earn-stablecoin-api';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import {
     type YieldFlowType,
     type YieldPendingTransactionState,
-    type YieldWithdrawFlowType,
+    type YieldWithdrawOperation,
     useYieldPendingTxStatus,
     yieldActions,
 } from '@suite-common/wallet-core';
@@ -15,6 +14,7 @@ import { getApyBreakdown } from '@suite-common/wallet-utils';
 import { type NativeAnalyticsDep, injectNativeAnalytics } from '@suite-native/analytics';
 import { useServices } from '@trezor/dependency-injection';
 import { isWrappedNativeToken } from '@trezor/network-ethereum-suite-common';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { injectDispatch } from '@trezor/redux-utils';
 import { exhaustive } from '@trezor/type-utils';
 
@@ -28,6 +28,7 @@ type UseYieldPendingTransactionTrackingParams = {
     pendingTransaction: YieldPendingTransactionState | undefined;
     vault?: YieldDtoV2 | null;
     waitForMerklToResolveClaim?: () => Promise<unknown>;
+    withdrawOperation?: YieldWithdrawOperation;
 };
 
 type YieldResolutionOutcome = 'success' | 'error' | 'leftPending';
@@ -39,11 +40,8 @@ type ReportYieldTransactionResolutionParams = {
     pendingTransactionType: YieldPendingTransactionState['type'];
     submittedAt: number | undefined;
     vault: YieldDtoV2 | null | undefined;
-    withdrawOperation?: YieldWithdrawFlowType;
+    withdrawOperation?: YieldWithdrawOperation;
 };
-
-const getWithdrawOperation = (flowType: YieldFlowType): YieldWithdrawFlowType | undefined =>
-    flowType === 'withdraw' || flowType === 'redeem' ? flowType : undefined;
 
 const reportYieldTransactionResolution = ({
     analytics,
@@ -158,17 +156,19 @@ export const useYieldPendingTransactionTracking = ({
     pendingTransaction,
     vault,
     waitForMerklToResolveClaim,
+    withdrawOperation,
 }: UseYieldPendingTransactionTrackingParams) => {
     const { analytics, dispatch } = useServices(injectNativeAnalytics, injectDispatch);
     const pendingTxidRef = useRef(pendingTransaction?.txid);
     const claimCompletionTxidRef = useRef<string | null>(null);
     const accountSymbol = account?.symbol;
 
-    const pendingTxStatus = useYieldPendingTxStatus({
+    const { status: pendingTxStatus, confirmedReceiptAmount } = useYieldPendingTxStatus({
         account,
         flowType,
         flowKey,
         pendingTransaction,
+        receiptToken: vault?.outputToken,
     });
 
     const isPendingTransactionUnresolved = pendingTxStatus === 'pending';
@@ -185,7 +185,7 @@ export const useYieldPendingTransactionTracking = ({
                   pendingTransactionType: pendingTransaction.type,
                   submittedAt: pendingTransaction.submittedAt,
                   vault,
-                  withdrawOperation: getWithdrawOperation(flowType),
+                  withdrawOperation,
               }
             : null;
 
@@ -230,7 +230,7 @@ export const useYieldPendingTransactionTracking = ({
                 pendingTransactionType: pendingTransaction.type,
                 submittedAt: pendingTransaction.submittedAt,
                 vault,
-                withdrawOperation: getWithdrawOperation(flowType),
+                withdrawOperation,
             });
         };
 
@@ -306,6 +306,9 @@ export const useYieldPendingTransactionTracking = ({
                 yieldActions.completeAction({
                     ...sessionParams,
                     amount: pendingTransaction.amount,
+                    ...(confirmedReceiptAmount !== null && {
+                        receiptAmount: confirmedReceiptAmount,
+                    }),
                 }),
             );
 
@@ -331,6 +334,7 @@ export const useYieldPendingTransactionTracking = ({
     }, [
         accountSymbol,
         analytics,
+        confirmedReceiptAmount,
         dispatch,
         flowKey,
         flowType,
@@ -341,5 +345,6 @@ export const useYieldPendingTransactionTracking = ({
         pendingTxStatus,
         vault,
         waitForMerklToResolveClaim,
+        withdrawOperation,
     ]);
 };

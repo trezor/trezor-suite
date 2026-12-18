@@ -1,9 +1,7 @@
 import { Translation } from '@suite/intl';
 import { type TradingAssetOption } from '@suite-common/trading';
 import { type Account } from '@suite-common/wallet-types';
-import { Column, H4, Paragraph, Spinner } from '@trezor/components';
-
-import { AssetsModal } from '#src/components/suite/asset-picker/components/AssetsModal/AssetsModal';
+import { Column, H4, Modal, Paragraph, Spinner } from '@trezor/components';
 
 import { GlobalSendReceiveAssetDescription } from '../../components/GlobalSendReceiveAssetDescription';
 import { GLOBAL_RECEIVE_MODAL_HEIGHT } from '../constants';
@@ -40,13 +38,13 @@ export const GlobalReceiveNetworkSetupStep = ({
     });
 
     return (
-        <AssetsModal
+        <Modal
+            width={600}
             heading={<Translation id="TR_RECEIVE" />}
             description={<GlobalSendReceiveAssetDescription asset={asset} />}
             onBackClick={onBack}
-            onClose={onCancel}
+            onCancel={onCancel}
             maxHeight={GLOBAL_RECEIVE_MODAL_HEIGHT}
-            padding={16}
             data-testid="@global-receive/modal"
         >
             <Column alignItems="center" gap={16} padding={{ vertical: 24 }}>
@@ -68,6 +66,6 @@ export const GlobalReceiveNetworkSetupStep = ({
                     </Paragraph>
                 </Column>
             </Column>
-        </AssetsModal>
+        </Modal>
     );
 };

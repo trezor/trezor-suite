@@ -1,15 +1,13 @@
 import { Address } from '@suite/address';
-import { useFormatters } from '@suite-common/formatters';
+import { AssetItemBalance } from '@suite/assets';
 import { getNetwork } from '@suite-common/wallet-config';
-import { selectBaseCurrency } from '@suite-common/wallet-core';
+import { selectFiatFromCryptoValue } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { BASE_CURRENCY_ZERO, asAmountSubunit, subunitsToUnits } from '@suite-common/wallet-utils';
 import { type Address as BlockchainLinkAddress } from '@trezor/blockchain-link-types';
 import { Column, Row, Text } from '@trezor/components';
 import { BigNumber } from '@trezor/utils';
 
-import { CoinBalance } from '#src/components/suite/CoinBalance';
-import { useFiatFromCryptoValue } from '#src/hooks/suite/useFiatFromCryptoValue';
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { TradingReceiveOptionRow } from '#src/views/wallet/trading/common/TradingSelectedOffer/TradingReceiveAddress/TradingReceiveOptionRow';
 import { useReceiveAddressModalControls } from '#src/views/wallet/trading/common/TradingSelectedOffer/TradingReceiveAddress/useReceiveAddressModalControls';
@@ -32,19 +30,15 @@ export const TradingUtxoReceiveAddressOption = ({
 
     const network = getNetwork(account.symbol);
 
-    const baseCurrency = useSelector(selectBaseCurrency);
-    const { BaseCurrencyAmountFormatter } = useFormatters();
-
     const balanceInUnits = subunitsToUnits({
         value: asAmountSubunit(new BigNumber(address.received ?? '0')),
         symbol: account.symbol,
         decimals: network?.decimals,
     });
 
-    const { fiatAmount } = useFiatFromCryptoValue({
-        amount: balanceInUnits,
-        symbol: account.symbol,
-    });
+    const fiatAmount = useSelector(state =>
+        selectFiatFromCryptoValue(state, balanceInUnits, account.symbol),
+    );
 
     const onOptionClick = () => {
         tradingReceiveAddress.form.setValue('address', address.address);
@@ -74,15 +68,13 @@ export const TradingUtxoReceiveAddressOption = ({
                 </Column>
 
                 {!!address.received && address.received !== '0' && (
-                    <Column alignItems="flex-end">
-                        <CoinBalance value={balanceInUnits} symbol={account.symbol} />
-                        <Text typographyStyle="body-sm" intent="neutral" priority="secondary">
-                            <BaseCurrencyAmountFormatter
-                                value={fiatAmount ?? BASE_CURRENCY_ZERO}
-                                currency={baseCurrency}
-                            />
-                        </Text>
-                    </Column>
+                    <AssetItemBalance
+                        networkSymbol={account.symbol}
+                        balance={{
+                            cryptoAmount: balanceInUnits.toFixed(),
+                            fiatAmount: fiatAmount ?? BASE_CURRENCY_ZERO,
+                        }}
+                    />
                 )}
             </Row>
         </TradingReceiveOptionRow>

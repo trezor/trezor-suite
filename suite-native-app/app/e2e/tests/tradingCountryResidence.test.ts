@@ -2,15 +2,43 @@ import { onOnboarding } from '../pageObjects/onboardingActions';
 import { onSettings } from '../pageObjects/settingsActions';
 import { onTabBar } from '../pageObjects/tabBarActions';
 import { onTradingResidence } from '../pageObjects/trading/tradingResidenceActions';
-import { openApp, preparePreloadedReduxState } from '../support/setup';
+import { prepareMessageSystemConfigJws } from '../support/messageSystem';
+import { openApp } from '../support/setup';
 
-const preloadedState = preparePreloadedReduxState({ messageSystem: { configSource: 'local' } });
+const messageSystemConfigJws = prepareMessageSystemConfigJws({
+    actions: [
+        {
+            conditions: [],
+            message: {
+                id: '094db7ac-2f35-4468-9931-61a2908e86d2',
+                priority: 1,
+                dismissible: false,
+                variant: 'info',
+                category: 'feature',
+                content: {
+                    en: 'Placeholder',
+                    cs: 'Placeholder',
+                    es: 'Placeholder',
+                    de: 'Placeholder',
+                    fr: 'Placeholder',
+                    pt: 'Placeholder',
+                },
+                feature: [
+                    {
+                        domain: 'trading.restrictions.residenceWhitelistRequired',
+                        flag: true,
+                        payload: { allowedCountries: ['CZ', 'US'] },
+                    },
+                ],
+            },
+        },
+    ],
+});
 
 describe('Country selection onboarding [@noDevice @iosOnly]', () => {
     beforeEach(async () => {
         await openApp({
-            args: { isTradingResidenceWhitelistRequired: true, preloadedState },
-            waitForAppLoaded: false,
+            args: { messageSystemConfigJws },
         });
         await onOnboarding.finishOnboarding();
         await onTradingResidence.expectOnboardingScreenVisible();

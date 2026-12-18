@@ -10,12 +10,12 @@ import {
     createSharedWorker,
     createWebSocket,
     createWorker,
+    ok,
     testCreateLockManager,
 } from '@evolu/common';
 import {
     type CreateDbWorker,
     type DbWorkerInit,
-    type EvoluPlatformDeps,
     type SharedWorkerInput,
     type SharedWorkerOutput,
     createEvoluDeps,
@@ -23,11 +23,11 @@ import {
     startDbWorker,
 } from '@evolu/common/local-first';
 import { installPolyfills } from '@evolu/common/polyfills';
-import { createBetterSqliteDriver } from '@evolu/nodejs';
+import { createNodeJsSqliteDriver } from '@evolu/nodejs';
 import { WebSocket } from 'ws';
 
 const isolatedInMemorySqliteDeps: CreateSqliteDriverDep = {
-    createSqliteDriver: name => createBetterSqliteDriver(name, { mode: 'memory' }),
+    createSqliteDriver: name => createNodeJsSqliteDriver(name, { mode: 'memory' }),
 };
 
 export const createNodeEvoluDeps = () => {
@@ -60,6 +60,8 @@ export const createNodeEvoluDeps = () => {
         createMessagePort,
         lockManager,
         createSqliteDriver: isolatedInMemorySqliteDeps.createSqliteDriver,
+        // The databases live in memory, so they have no files to delete.
+        deleteDatabaseFiles: () => () => ok(),
     });
 
     const createDbWorker: CreateDbWorker = () =>
@@ -71,17 +73,16 @@ export const createNodeEvoluDeps = () => {
         sharedWorkerRun(initSharedWorker(self));
     });
 
-    const platformDeps: EvoluPlatformDeps = {
+    const evoluDeps = createEvoluDeps({
         console,
         createBroadcastChannel,
         createDbWorker,
         createMessageChannel,
         lockManager,
+        getDevicePersistence: () => Promise.resolve('Unknown'),
         reloadApp: () => {},
-        sharedWorker,
-    };
-
-    const evoluDeps = createEvoluDeps(platformDeps);
+        createStoredWorker: () => sharedWorker,
+    });
     const run = createRun(evoluDeps);
     run.onAbort(() => evoluDeps[Symbol.dispose]());
 

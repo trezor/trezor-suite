@@ -1,4 +1,5 @@
 import { useCallback } from 'react';
+import { Platform } from 'react-native';
 
 import * as Clipboard from 'expo-clipboard';
 
@@ -9,6 +10,8 @@ type CopyToClipboardOptions = {
     shouldShowToast?: boolean;
 };
 
+const isNativeToastShown = Platform.OS === 'android' && Platform.Version >= 33;
+
 export function useCopyToClipboard() {
     const { translate } = useTranslate();
     const { showToast } = useToast();
@@ -17,7 +20,7 @@ export function useCopyToClipboard() {
         async (
             value: string,
             toastMessage?: string,
-            { shouldShowToast = true }: CopyToClipboardOptions = {},
+            { shouldShowToast = !isNativeToastShown }: CopyToClipboardOptions = {},
         ) => {
             await Clipboard.setStringAsync(value);
 

@@ -1,20 +1,20 @@
 import { type UseFormReturn, useWatch } from 'react-hook-form';
 
+import { useBitcoinAmountUnit } from '@suite/amount';
 import {
     type TRADING_FORM_CRYPTO_INPUT,
     type TRADING_FORM_OUTPUT_AMOUNT,
 } from '@suite-common/trading';
-import { type NetworkSymbol, asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     asAmountSubunit,
     asAmountUnit,
     subunitsToUnits,
     unitsToSubunits,
 } from '@suite-common/wallet-utils';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 import { useDidUpdate } from '@trezor/react-utils';
 import { BigNumber } from '@trezor/utils';
 
-import { useBitcoinAmountUnit } from '#src/hooks/wallet/useBitcoinAmountUnit';
 import { type TradingAllFormProps } from '#src/types/trading/tradingForm';
 
 const bitcoinSymbol = asNetworkSymbol('btc');

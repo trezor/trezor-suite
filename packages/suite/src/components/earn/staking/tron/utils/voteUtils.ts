@@ -51,32 +51,6 @@ export const getRepresentativeApr = (
 ): number | undefined =>
     representatives?.find(representative => representative.address === address)?.apr;
 
-type GetWeightedAprParams = {
-    allocations: TronVoteAllocation[];
-    representatives: TrxStats | undefined;
-};
-
-export const getWeightedApr = ({
-    allocations,
-    representatives,
-}: GetWeightedAprParams): number | undefined => {
-    const rewardedAllocations = allocations.flatMap(({ address, count }) => {
-        const apr = getRepresentativeApr(address, representatives);
-
-        return apr !== undefined && count > 0 ? [{ apr, count }] : [];
-    });
-    const rewardedVotes = rewardedAllocations.reduce((total, { count }) => total + count, 0);
-
-    if (rewardedVotes === 0) {
-        return undefined;
-    }
-
-    return (
-        rewardedAllocations.reduce((total, { apr, count }) => total + apr * count, 0) /
-        rewardedVotes
-    );
-};
-
 type ApplyRepresentativeSelectionParams = {
     allocations: TronVoteFormAllocation[];
     shownAddresses: string[];

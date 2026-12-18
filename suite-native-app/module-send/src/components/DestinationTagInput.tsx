@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { FadeIn, FadeOut } from 'react-native-reanimated';
 
-import { type NetworkSymbol, getNetwork, getNetworkType } from '@suite-common/wallet-config';
+import { getNetwork, getNetworkType } from '@suite-common/wallet-config';
 import { AnimatedView } from '@suite-native/atoms';
 import {
     AnimatedVStack,
@@ -17,6 +17,7 @@ import { integerTransformer } from '@suite-native/helpers';
 import { Icon } from '@suite-native/icons';
 import { Translation } from '@suite-native/intl';
 import { Link } from '@suite-native/link';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { useDebounce } from '@trezor/react-utils';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 import { HELP_CENTER_OTHER_CRYPTOCURRENCIES_DESTINATION_TAGS_URL } from '@trezor/urls';

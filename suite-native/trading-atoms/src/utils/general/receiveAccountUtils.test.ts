@@ -1,5 +1,6 @@
-import { type Account, asAccountDescriptor } from '@suite-common/wallet-types';
+import { type Account } from '@suite-common/wallet-types';
 import { getBtcAccount, getEthAccount } from '@suite-native/trading-fixtures';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 
 import { getReceiveAccountFromAccountAndAddressString } from './receiveAccountUtils';
 

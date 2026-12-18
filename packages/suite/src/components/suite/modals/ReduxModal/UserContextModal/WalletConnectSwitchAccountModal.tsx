@@ -13,7 +13,7 @@ import {
     switchSelectedAccountThunk,
     walletConnectActions,
 } from '@suite-common/walletconnect';
-import { Column, Modal, type Option, Select } from '@trezor/components';
+import { Column, Modal, Select } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
@@ -94,10 +94,8 @@ export const WalletConnectSwitchAccountModal = ({
                     isMenuFullWidth
                     value={selectedDefaultAccount}
                     options={selectableAccounts}
-                    formatOptionLabel={(account: Account) => (
-                        <WalletConnectAccountOption account={account} />
-                    )}
-                    onChange={(option: Option) => setSelectedDefaultAccount(option)}
+                    formatOptionLabel={account => <WalletConnectAccountOption account={account} />}
+                    onChange={setSelectedDefaultAccount}
                 />
             </Column>
         </Modal>

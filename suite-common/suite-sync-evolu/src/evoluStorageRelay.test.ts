@@ -26,7 +26,10 @@ const createEvoluDouble = () => {
     let subscriptionCount = 0;
 
     const useOwner = jest.fn(
-        (_owner: unknown, transports: ReturnType<CreateOwnerWebSocketTransport>[]) => {
+        (
+            _owner: unknown,
+            { transports }: { transports: ReturnType<CreateOwnerWebSocketTransport>[] },
+        ) => {
             const id = ++subscriptionCount;
             calls.push(`subscribe#${id} ${transports.map(transport => transport.url).join()}`);
 
@@ -34,9 +37,12 @@ const createEvoluDouble = () => {
         },
     );
 
+    const requestSync = jest.fn((ownerId: string) => calls.push(`requestSync ${ownerId}`));
+
     const evolu = {
         appOwner: Promise.resolve(appOwner),
         useOwner,
+        requestSync,
         [Symbol.asyncDispose]: jest.fn(() => Promise.resolve()),
     };
 
@@ -73,22 +79,19 @@ describe('evolu storage relay subscription', () => {
 
         await storage.updateRelayUrl('ws://relay.example.com');
 
-        expect(calls).toEqual(['subscribe#1 ws://relay.example.com?ownerId=owner-id']);
+        expect(calls).toEqual(['subscribe#1 ws://relay.example.com/?ownerId=owner-id']);
     });
 
-    it('resubscribes to the same relay, dropping the previous subscription first', async () => {
+    it('requests a new sync round of the owner on the current relay', async () => {
         const { calls, evolu } = createEvoluDouble();
         const storage = await createStorage(evolu);
         await storage.updateRelayUrl('ws://relay.example.com');
 
         await storage.forceResync();
 
-        // Order is the point: the old subscription has to go before the new one starts, or the
-        // relay never sees the reconciliation the resync exists to trigger.
         expect(calls).toEqual([
-            'subscribe#1 ws://relay.example.com?ownerId=owner-id',
-            'unsubscribe#1',
-            'subscribe#2 ws://relay.example.com?ownerId=owner-id',
+            'subscribe#1 ws://relay.example.com/?ownerId=owner-id',
+            'requestSync owner-id',
         ]);
     });
 
@@ -100,25 +103,23 @@ describe('evolu storage relay subscription', () => {
         await storage.updateRelayUrl('ws://second.example.com');
 
         expect(calls).toEqual([
-            'subscribe#1 ws://first.example.com?ownerId=owner-id',
+            'subscribe#1 ws://first.example.com/?ownerId=owner-id',
             'unsubscribe#1',
-            'subscribe#2 ws://second.example.com?ownerId=owner-id',
+            'subscribe#2 ws://second.example.com/?ownerId=owner-id',
         ]);
     });
 
-    it('resyncs when the same relay url is set again', async () => {
+    it('subscribes again when the same relay url is set again', async () => {
         const { calls, evolu } = createEvoluDouble();
         const storage = await createStorage(evolu);
         await storage.updateRelayUrl('ws://relay.example.com');
 
         await storage.updateRelayUrl('ws://relay.example.com');
 
-        // An unchanged url is not a reason to skip the work: updateRelayUrl resyncs unconditionally,
-        // so a relay that dropped the writes gets a fresh reconciliation either way.
         expect(calls).toEqual([
-            'subscribe#1 ws://relay.example.com?ownerId=owner-id',
+            'subscribe#1 ws://relay.example.com/?ownerId=owner-id',
             'unsubscribe#1',
-            'subscribe#2 ws://relay.example.com?ownerId=owner-id',
+            'subscribe#2 ws://relay.example.com/?ownerId=owner-id',
         ]);
     });
 
@@ -132,7 +133,7 @@ describe('evolu storage relay subscription', () => {
         await storage.forceResync();
 
         expect(calls).toEqual([
-            'subscribe#1 ws://relay.example.com?ownerId=owner-id',
+            'subscribe#1 ws://relay.example.com/?ownerId=owner-id',
             'unsubscribe#1',
         ]);
     });
@@ -146,7 +147,7 @@ describe('evolu storage relay subscription', () => {
         await storage.forceResync();
 
         expect(calls).toEqual([
-            'subscribe#1 ws://relay.example.com?ownerId=owner-id',
+            'subscribe#1 ws://relay.example.com/?ownerId=owner-id',
             'unsubscribe#1',
         ]);
         expect(evolu[Symbol.asyncDispose]).toHaveBeenCalledTimes(1);

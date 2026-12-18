@@ -6,7 +6,6 @@ import type {
     NetworkModuleRepositoryDep,
 } from '@suite-common/networks';
 import { mockNetworkIcon, mockNetworkModuleRepository } from '@suite-common/networks/mocks';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import type {
     AccountKey,
     FormStateTradingCryptoCurrency,
@@ -18,6 +17,7 @@ import {
     mercuryoDexQuote,
     mercuryoFixedBestQuote,
 } from '@suite-native/trading-fixtures';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { type ContentBuilderProps, useTradingContentBuilder } from './useTradingContentBuilder';
 import { renderWithTradingProvider } from '../../test-utils/tradingTestUtils';

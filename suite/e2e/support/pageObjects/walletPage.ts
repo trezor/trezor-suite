@@ -1,10 +1,11 @@
 import { Locator, Page, expect } from '@playwright/test';
 
-import { type NetworkSymbol, asNetworkSymbol } from '@suite-common/wallet-config';
 import { isTestnet } from '@suite-common/wallet-utils';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
 import { step } from '../common';
 import { TradingAssetPicker } from './trading/assetsModal';
+import { type TradingResponses } from '../mocks/trading/tradingResponses';
 
 export type ExportType = 'pdf' | 'csv' | 'json';
 
@@ -62,9 +63,14 @@ export class WalletPage {
     readonly selectedSendTokenContract: Locator;
     readonly transactionDetailTokenAmount = (contractAddress: string): Locator =>
         this.page.getByTestId(`@modal/tx-details/token-amount/${contractAddress}-with-symbol`);
+    readonly transactionDetailAmount: Locator;
+    readonly transactionDetailFee: Locator;
+    readonly backendDisconnectedBanner: Locator;
     readonly pendingTransactionHeading: Locator;
     readonly sendForm: Locator;
     readonly sendFormHeader: Locator;
+    readonly accountHeading = (name: string) =>
+        this.page.getByRole('heading', { level: 2, name, exact: true });
     readonly totalSent: Locator;
     readonly receiveButton: Locator;
     readonly verifyAddressButton: Locator;
@@ -77,9 +83,10 @@ export class WalletPage {
     readonly addressCopiedModalSkipButton: Locator;
     readonly stakingButton: Locator;
     readonly signVerifyButton: Locator;
-    readonly stakingCardano: Locator;
     readonly transactionSummaryTitle: Locator;
     readonly transactionItem: Locator;
+    readonly transactionItemHeading = (index: number): Locator =>
+        this.page.getByTestId(`@transaction-item/${index}/heading`);
     readonly transactionAddress: Locator;
     readonly fiatAmount: Locator;
     readonly walletFilter = (symbol: NetworkSymbol) =>
@@ -113,7 +120,10 @@ export class WalletPage {
     readonly usedAddressCopyButton = (index: number) =>
         this.page.getByTestId(`@wallet/receive/used-address/${index}/copy-button`);
 
-    constructor(private readonly page: Page) {
+    constructor(
+        private readonly page: Page,
+        private readonly tradingResponses: TradingResponses,
+    ) {
         this.transactionSearch = this.page.getByTestId('@wallet/accounts/search-icon');
         this.accountSearch = this.page.getByTestId('@account-menu/search-input');
         this.walletExtraDropDown = this.page.getByTestId('@wallet/menu/extra-dropdown');
@@ -135,9 +145,14 @@ export class WalletPage {
         this.selectedSendToken = this.page.getByTestId('outputs.0.token-with-symbol');
         this.selectedSendTokenName = this.page.getByTestId('@wallet/send/token-name/0');
         this.selectedSendTokenContract = this.page.getByTestId('@wallet/send/token-contract/0');
+        this.transactionDetailAmount = this.page.getByTestId('@modal/tx-details/amount');
+        this.transactionDetailFee = this.page.getByTestId('@modal/tx-details/fee');
+        this.backendDisconnectedBanner = this.page.getByTestId(
+            '@wallet/account-banner/backend-disconnected',
+        );
         this.pendingTransactionHeading = this.page
             .getByTestId('@wallet/accounts/transaction-list/pending/group/0')
-            .getByTestId('@transaction-item/0/heading');
+            .getByTestId('@wallet/transaction/unconfirmed-heading');
         this.sendForm = this.page.getByTestId('@wallet/send/outputs-and-options');
         this.sendFormHeader = this.page.getByTestId('@wallet/send-header');
         this.totalSent = this.page.getByTestId('@wallet/send/total-sent');
@@ -158,7 +173,6 @@ export class WalletPage {
         );
         this.stakingButton = this.page.getByTestId('@wallet/menu/staking');
         this.signVerifyButton = this.page.getByTestId('@wallet/menu/wallet-sign-verify');
-        this.stakingCardano = this.page.getByTestId('@wallet/cardano/staking');
         this.transactionSummaryTitle = this.page.getByTestId(
             '@wallet/transactions/summary-card/title',
         );
@@ -272,7 +286,8 @@ export class WalletPage {
     async openBuyTradingOfToken({ tokenName, ...params }: TokenWalletParams) {
         await this.openAccount(params);
         await this.tokensTabButton.click();
-        await this.page.expectReduxObjectNotToBeEmpty('wallet.trading.info.coins');
+        // The token's actions stay disabled until the coin info lists the token.
+        await this.tradingResponses.info();
         await this.tokenRowMoreButton(tokenName).click();
         await this.tokenBuyButton.click();
     }
@@ -281,9 +296,8 @@ export class WalletPage {
     async openSellTradingOfToken({ tokenName, ...params }: TokenWalletParams) {
         await this.openAccount(params);
         await this.tokensTabButton.click();
-        await this.page.expectReduxObjectNotToBeEmpty('wallet.trading.info.coins', {
-            timeout: 15_000,
-        });
+        // The token's actions stay disabled until the coin info lists the token.
+        await this.tradingResponses.info();
         await this.tokenRowMoreButton(tokenName).click();
         await this.tokenSellButton.click();
     }
@@ -292,7 +306,8 @@ export class WalletPage {
     async openSwapTradingOfToken({ tokenName, ...params }: TokenWalletParams) {
         await this.openAccount(params);
         await this.tokensTabButton.click();
-        await this.page.expectReduxObjectNotToBeEmpty('wallet.trading.info.coins');
+        // The token's actions stay disabled until the coin info lists the token.
+        await this.tradingResponses.info();
         await this.tokenRowSwapButton(tokenName).click();
     }
 

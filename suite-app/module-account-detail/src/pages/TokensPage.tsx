@@ -6,6 +6,7 @@ import { addStellarContractTokenThunk } from '@suite-common/wallet-core';
 import { hasNetworkFeatures } from '@suite-common/wallet-utils';
 import { Column } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
+import { StellarManageTokenModal } from '@trezor/network-stellar-suite';
 import { injectDispatch } from '@trezor/redux-utils';
 import {
     CoinsTable,
@@ -13,15 +14,18 @@ import {
     HiddenTokensTable,
     InactiveTokensTable,
     Route,
-    StellarManageTokenModal,
     type StellarTokenInput,
     StellarTokenInputModal,
     TokensNavigation,
     WalletLayout,
+    useIsAssetFirstHome,
     useSelector,
 } from '@trezor/suite';
 
-export const TokensPage = () => {
+import { AccountHiddenTokensPage } from './AccountHiddenTokensPage';
+import { AccountInactiveTokensPage } from './AccountInactiveTokensPage';
+
+const TokensTabs = () => {
     const [searchQuery, setSearchQuery] = useState('');
     const [showManualInput, setShowManualInput] = useState(false);
     const [manualTokenContract, setManualTokenContract] = useState<string | null>(null);
@@ -124,4 +128,19 @@ export const TokensPage = () => {
             )}
         </WalletLayout>
     );
+};
+
+export const TokensPage = () => {
+    const routeName = useSelector(selectRouteName);
+    const isAssetFirstHome = useIsAssetFirstHome();
+
+    if (isAssetFirstHome && routeName === 'wallet-tokens-hidden') {
+        return <AccountHiddenTokensPage />;
+    }
+
+    if (isAssetFirstHome && routeName === 'wallet-tokens-inactive') {
+        return <AccountInactiveTokensPage />;
+    }
+
+    return <TokensTabs />;
 };

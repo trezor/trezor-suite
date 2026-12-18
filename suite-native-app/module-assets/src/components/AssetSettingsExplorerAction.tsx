@@ -2,14 +2,14 @@ import { useSelector } from 'react-redux';
 
 import {
     type AssetExplorerState,
-    type HomeAssetTableState,
+    type AssetTableState,
     selectWalletAssetExplorerUrl,
     selectWalletAssetKey,
 } from '@suite-common/assets';
 import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
 import { Translation } from '@suite-native/intl';
 import { useOpenLink } from '@suite-native/link';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { AssetSettingsAction } from './AssetSettingsAction';
 import { AssetSettingsDivider } from './AssetSettingsDivider';
@@ -25,7 +25,7 @@ export const AssetSettingsExplorerAction = ({
     tokenContract,
     onClose,
 }: AssetSettingsExplorerActionProps) => {
-    const assetKey = useSelector((state: HomeAssetTableState) =>
+    const assetKey = useSelector((state: AssetTableState) =>
         selectWalletAssetKey(state, networkSymbol, tokenContract),
     );
     const explorerUrl = useSelector((state: AssetExplorerState) =>

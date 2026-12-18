@@ -1,6 +1,7 @@
 import { isRejected } from '@reduxjs/toolkit';
 
 import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
+import { type QueryClientDep } from '@suite-common/react-query';
 import { getNetwork } from '@suite-common/wallet-config';
 import {
     type ComposeSendFormTransactionFeeLevelsThunkState,
@@ -9,15 +10,15 @@ import {
     selectConvertedNetworkFeeInfo,
 } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
-import { createThunk } from '@trezor/redux-utils';
+import { type WithServices, createThunk } from '@trezor/redux-utils';
 
 import { TRADING_SELL_THUNK_PREFIX } from '../../constants';
+import { getCachedTradingSellCatalog } from '../../queries/catalogs/useTradingSellCatalogQuery';
 import { type TradingRootState, tradingActions } from '../../reducers/tradingCommonReducer';
 import {
     selectTradingComposedTransactionInfo,
     selectTradingSellActiveTrade,
     selectTradingSellFormValues,
-    selectTradingSellProviders,
     selectTradingSellSelectedQuote,
 } from '../../selectors/tradingSelectors';
 import { getTradingFormState } from '../../utils';
@@ -35,13 +36,15 @@ export type ComposeSellTradeFeeLevelsThunkState = ComposeSendFormTransactionFeeL
     FeesRootState &
     TradingRootState;
 
+export type ComposeSellTradeFeeLevelsThunkDeps = WithServices<QueryClientDep>;
+
 export const composeSellTradeFeeLevelsThunk = createThunk<
     undefined,
     ComposeSellTradeFeeLevelsThunkProps,
-    { state: ComposeSellTradeFeeLevelsThunkState }
+    { state: ComposeSellTradeFeeLevelsThunkState; extra: ComposeSellTradeFeeLevelsThunkDeps }
 >(
     `${TRADING_SELL_THUNK_PREFIX}/composeTradeFeeLevels`,
-    async ({ account, decimals, shouldSendInSats }, { dispatch, getState, signal }) => {
+    async ({ account, decimals, shouldSendInSats }, { dispatch, getState, signal, extra }) => {
         const selectedQuote = selectTradingSellSelectedQuote(getState());
         const activeTrade = selectTradingSellActiveTrade(getState());
         const selectedTrade = activeTrade?.data ?? selectedQuote;
@@ -77,7 +80,7 @@ export const composeSellTradeFeeLevelsThunk = createThunk<
             selectedFee,
             tradingFormState: getTradingFormState({
                 activeSection: 'sell',
-                providers: selectTradingSellProviders(getState()),
+                providers: getCachedTradingSellCatalog(extra.services.queryClient)?.providerInfos,
                 trade: selectedTrade,
                 isSlip24Active: false,
                 sendAccountKey: account.key,

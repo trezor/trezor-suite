@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { connectPopupActions } from '@suite-common/connect-popup';
+import { connectPopupActions, isEstablishedOrigin } from '@suite-common/connect-popup';
 import { CORE_CALL, CORE_CALL_CANCEL, POPUP } from '@trezor/connect';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
@@ -17,29 +17,23 @@ const webChannel = {
     peer: '@trezor/connect-web',
 };
 
+// The only channel the bootstrap iframe forwards from the caller.
+const isMessageFromCaller = (data: { channel?: { here?: unknown; peer?: unknown } }) =>
+    data.channel?.here === webChannel.peer && data.channel?.peer === webChannel.here;
+
+const HANDSHAKE_TIMEOUT = 3000;
+
 export const useConnectPopupWeb = () => {
     const { dispatch } = useServices(injectDispatch);
     const [incomingMessages, setIncomingMessages] = useState<ConnectPopupMessage[]>([]);
-    // Start with '*' because we don't know the opener's origin yet.
-    // Protocol messages sent before the first incoming message (e.g.
-    // POPUP.CORE_LOADED, channel-handshake-confirm) contain no sensitive
-    // data, so '*' is safe.  Once we receive a message from the caller,
-    // originRef is narrowed to the actual event.origin — all subsequent
-    // messages (including those carrying addresses / signatures) will be
-    // scoped to that origin.
+    // '*' until the bootstrap iframe stamps a message with the origin it verified. A call that
+    // arrives before that keeps '*' as its source: it is processed, but never remembered.
     const originRef = useRef<string>('*');
     const initialUrl = useRef<string>(window.location.href.split('?')[1] ?? '');
     const [broadcast, setBroadcast] = useState<BroadcastChannel | null>(null);
 
-    /**
-     * Send a message back to the caller (opener window or same window).
-     *
-     * Uses `originRef.current` as the target origin so that responses are only
-     * delivered to the window that initiated the connect call. This prevents a
-     * malicious opener from a different origin from intercepting sensitive data
-     * such as addresses or signatures.
-     */
-
+    // Replies leave over the same-origin BroadcastChannel; the bootstrap iframe picks the target
+    // origin to forward them to.
     const popupLink = useMemo<ConnectPopupLink | null>(() => {
         if (!broadcast) return null;
 
@@ -97,37 +91,83 @@ export const useConnectPopupWeb = () => {
             return;
         }
 
-        const handshakeTimeout = setTimeout(() => {
-            // eslint-disable-next-line @typescript-eslint/no-use-before-define
-            broadcastChannel.removeEventListener('message', onMessage);
-            broadcastChannel.close();
-            setBroadcast(null);
-            dispatch(
-                connectPopupActions.setError({
-                    code: 'Handshake_Error',
-                    message: 'handshake-timeout',
-                }),
-            );
-        }, 3000);
+        let handshakeTimeout: ReturnType<typeof setTimeout> | undefined;
+
+        // A caller that answers POPUP.CORE_LOADED may have already given up retrying its handshake
+        // request, so its answer restarts the timeout: only a request or a call proves a call will
+        // follow.
+        const startHandshakeTimeout = () => {
+            clearTimeout(handshakeTimeout);
+            handshakeTimeout = setTimeout(() => {
+                // eslint-disable-next-line @typescript-eslint/no-use-before-define
+                broadcastChannel.removeEventListener('message', onMessage);
+                broadcastChannel.close();
+                setBroadcast(null);
+                dispatch(
+                    connectPopupActions.setError({
+                        code: 'Handshake_Error',
+                        message: 'handshake-timeout',
+                    }),
+                );
+            }, HANDSHAKE_TIMEOUT);
+        };
+        startHandshakeTimeout();
+
+        const clearHandshakeTimeout = () => {
+            clearTimeout(handshakeTimeout);
+            handshakeTimeout = undefined;
+        };
+
+        // The bootstrap stamps every forwarded message with the origin it verified. The first
+        // established one names the link; before it a call is passed on as unnamed and asked about
+        // every time. An unestablished value never replaces an established one.
+        const getEstablishedOrigin = (origin: unknown): string | undefined =>
+            typeof origin === 'string' && isEstablishedOrigin(origin) ? origin : undefined;
+
+        const acceptsCallerOrigin = (origin: unknown) => {
+            const established = getEstablishedOrigin(origin);
+            if (!established) {
+                return !isEstablishedOrigin(originRef.current);
+            }
+            if (originRef.current === established) return true;
+            if (isEstablishedOrigin(originRef.current)) return false;
+
+            originRef.current = established;
+
+            return true;
+        };
 
         const onMessage = (event: MessageEvent) => {
             const { data } = event;
             if (!data?.type) return;
 
-            if (data.type === 'channel-handshake-request') {
-                // another popup with the same channel peer is trying to handshake.
-                // close current instance and proceed in new window.
-                if (data.channel.peer === '@trezor/connect-bootstrap-popup') {
-                    window.close();
+            // Another popup with this channel peer takes over the call.
+            if (
+                data.type === 'channel-handshake-request' &&
+                data.channel?.peer === '@trezor/connect-bootstrap-popup'
+            ) {
+                window.close();
 
-                    return;
-                }
+                return;
+            }
 
-                if (data.channel.peer === webChannel.here) {
-                    clearTimeout(handshakeTimeout);
-                    // Remember the actual caller origin (sent by the bootstrap).
-                    originRef.current = data.origin;
-                }
+            // Anything connect-web did not send to the popup is not the caller's.
+            if (!isMessageFromCaller(data)) return;
+
+            if (
+                (data.type === 'channel-handshake-request' ||
+                    data.type === POPUP.HANDSHAKE ||
+                    data.type === CORE_CALL) &&
+                !acceptsCallerOrigin(data.origin)
+            ) {
+                return;
+            }
+
+            if (data.type === POPUP.HANDSHAKE) {
+                // Only an answer with no request or call yet leaves it open whether one follows.
+                if (handshakeTimeout !== undefined) startHandshakeTimeout();
+            } else if (data.type === 'channel-handshake-request' || data.type === CORE_CALL) {
+                clearHandshakeTimeout();
             }
 
             if (

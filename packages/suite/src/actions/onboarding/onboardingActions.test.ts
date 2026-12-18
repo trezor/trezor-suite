@@ -1,6 +1,5 @@
 import { type DesktopAnalyticsDep } from '@suite/analytics';
 import { mockDesktopAnalytics } from '@suite/analytics/mocks';
-import { locksInitialState } from '@suite/locks';
 import { modalReducer } from '@suite/modal';
 import { type SuiteRouterHistoryDep, routerReducer } from '@suite/router';
 import { suiteSettingsInitialState } from '@suite/settings';
@@ -16,6 +15,8 @@ import {
     blockchainInitialState,
     discoveryInitialState,
     initialWalletSettingsState,
+    stellarContractTokensInitialState,
+    transactionsInitialState,
 } from '@suite-common/wallet-core';
 import { asGetter } from '@trezor/dependency-injection';
 import { type WithServices } from '@trezor/redux-utils';
@@ -35,7 +36,6 @@ const getInitialState = (
     const onboarding = onboardingReducer(undefined, action);
 
     return {
-        locks: locksInitialState,
         modal: modalReducer(undefined, action),
         router: routerReducer(undefined, action),
         suiteSettings: suiteSettingsInitialState,
@@ -47,7 +47,10 @@ const getInitialState = (
             blockchain: blockchainInitialState,
             settings: initialWalletSettingsState,
             discovery: discoveryInitialState,
+            stellarContractTokens: stellarContractTokensInitialState,
+            transactions: transactionsInitialState,
         },
+        notifications: [],
         onboarding: {
             ...onboarding,
             isActive: true,
@@ -72,9 +75,12 @@ const createStore = (initialState: GoToNextStepThunkState) =>
         services: () => ({
             analytics: mockDesktopAnalytics(),
             getTradedAccountKeys: asGetter(() => []),
+            reportSecurityCheck: jest.fn(),
             suiteRouterHistory: {
                 getLocation: jest.fn(),
                 navigate: jest.fn(),
+                replace: jest.fn(),
+                back: jest.fn(() => false),
                 listen: jest.fn(() => jest.fn()),
             },
         }),

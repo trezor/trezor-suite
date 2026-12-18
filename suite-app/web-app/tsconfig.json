@@ -1,8 +1,6 @@
 {
     "extends": "../../tsconfig.base.json",
-    "compilerOptions": {
-        "outDir": "./libDev"
-    },
+    "compilerOptions": { "outDir": "./libDev" },
     "include": ["."],
     "references": [
         { "path": "../app" },
@@ -30,6 +28,7 @@
         {
             "path": "../../suite/platform-encryption-webauthn"
         },
+        { "path": "../../suite/regions" },
         { "path": "../../suite/router" },
         { "path": "../../packages/connect" },
         {

@@ -1,9 +1,14 @@
 import type { MiddlewareAPI } from 'redux';
 
 import { metadataMiddleware } from '@suite/metadata';
+import { presenceTorMiddleware } from '@suite/regions';
 import { routerMiddleware } from '@suite/router';
-import { tradingMiddleware } from '@suite/trading';
+import { tradingBuyFormReceiveSelectors, tradingMiddleware } from '@suite/trading';
 import { logsMiddleware } from '@suite-common/logger';
+import {
+    type TradingBuyQuotesListenerDeps,
+    prepareTradingBuyQuotesListenerMiddleware,
+} from '@suite-common/trading';
 import { preparePushNotificationMiddleware } from '@suite-common/wallet-core';
 import {
     type PrepareAnalyticsMiddlewareDeps,
@@ -19,7 +24,9 @@ import {
     sentryMiddleware as sentry,
 } from '@trezor/suite';
 
-export type GetSuiteMiddlewareDeps = PrepareSuiteMiddlewareDeps & PrepareAnalyticsMiddlewareDeps;
+export type GetSuiteMiddlewareDeps = PrepareSuiteMiddlewareDeps &
+    PrepareAnalyticsMiddlewareDeps &
+    TradingBuyQuotesListenerDeps;
 
 export const getSuiteMiddleware = (
     getExtra: () => GetSuiteMiddlewareDeps | null,
@@ -33,9 +40,11 @@ export const getSuiteMiddleware = (
     events,
     preparePushNotificationMiddleware(getExtra),
     metadataMiddleware,
+    presenceTorMiddleware,
     messageSystem,
     protocol,
     routerMiddleware(getExtra),
     tradingMiddleware(getExtra),
+    prepareTradingBuyQuotesListenerMiddleware(getExtra, tradingBuyFormReceiveSelectors),
     sentry,
 ];

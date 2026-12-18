@@ -1,6 +1,7 @@
-import { type AccountKey, type WalletAccountTransaction } from '@suite-common/wallet-types';
+import { type AccountKey } from '@suite-common/wallet-types';
 import { isTestnet } from '@suite-common/wallet-utils';
 import { Card, VStack } from '@suite-native/atoms';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
 import { TransactionDetailInputsSheet } from './TransactionDetailInputsSheet';

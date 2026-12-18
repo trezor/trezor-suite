@@ -4,13 +4,13 @@ import {
     type Account,
     type FormState,
     type FormStateTradingCryptoCurrency,
-    type GeneralPrecomposedTransactionFinal,
 } from '@suite-common/wallet-types';
 import {
     asAmountSubunit,
     isCompleteTradingForm,
     subunitsToUnits,
 } from '@suite-common/wallet-utils';
+import { type GeneralPrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 import { createThunk } from '@trezor/redux-utils';
 import { type Ok, exhaustive } from '@trezor/type-utils';
 import { BigNumber, isArrayMember } from '@trezor/utils';
@@ -21,6 +21,7 @@ import {
     composeTradingTransactionThunk,
 } from './composeTradingTransactionThunk';
 import {
+    type CreatePaymentRequestsThunkDeps,
     type CreatePaymentRequestsThunkState,
     createPaymentRequestsThunk,
 } from './createPaymentRequestsThunk';
@@ -37,8 +38,9 @@ import type {
     TradingSignAndPushError,
     TradingSignAndPushSendFormTransactionProps,
 } from '../../types';
-import { mapTestnetSymbol } from '../../utils';
+import { getCryptoId, mapTestnetSymbol } from '../../utils';
 import { toTradingError } from '../../utils/tradingErrorUtils';
+import { isSigningCancelErrorCode } from '../../utils/typeGuards';
 
 export type RecomposeAndSignTxThunkProps = ComposeTradingTransactionThunkProps & {
     /**
@@ -55,12 +57,6 @@ export type RecomposeAndSignTxThunkProps = ComposeTradingTransactionThunkProps &
     }: TradingSignAndPushSendFormTransactionProps) => Promise<TradingFulfillValue>;
 };
 
-const SIGNING_CANCEL_ERROR_CODES = [
-    'Failure_ActionCancelled',
-    'Failure_PinCancelled',
-    'Method_Cancel',
-] as const;
-
 const DEVICE_NOT_CONNECTED_ERROR_CODES = ['Device_Disconnected', 'Device_NotFound'] as const;
 
 const isComposedTradedAsset = (
@@ -68,14 +64,16 @@ const isComposedTradedAsset = (
     send: FormStateTradingCryptoCurrency,
     { token }: GeneralPrecomposedTransactionFinal,
 ): boolean => {
+    const accountSymbol = mapTestnetSymbol(account.symbol);
+    const tradedSymbol = mapTestnetSymbol(send.symbol);
     const tradedContract =
         send.contractAddress === CONTRACT_ADDRESS_FOR_NATIVE_TOKEN
             ? undefined
             : send.contractAddress;
 
     return (
-        mapTestnetSymbol(account.symbol) === mapTestnetSymbol(send.symbol) &&
-        token?.contract.toLowerCase() === tradedContract?.toLowerCase()
+        accountSymbol === tradedSymbol &&
+        getCryptoId(accountSymbol, token?.contract) === getCryptoId(tradedSymbol, tradedContract)
     );
 };
 
@@ -88,8 +86,7 @@ const getSignAndPushRejectionType = (
         case 'sign-transaction-timeout':
             return 'sign-transaction-timeout';
         case 'sign-transaction-failed':
-            return signAndPushError.errorCode !== undefined &&
-                isArrayMember(signAndPushError.errorCode, SIGNING_CANCEL_ERROR_CODES)
+            return isSigningCancelErrorCode(signAndPushError.errorCode)
                 ? 'sign-cancelled'
                 : 'sign-tx-error';
         case 'fee-levels-compose-failed':
@@ -136,12 +133,15 @@ const getSignAndPushErrorCode = (signAndPushError: TradingSignAndPushError): Tra
 export type RecomposeAndSignTxThunkState = ComposeTradingTransactionThunkState &
     CreatePaymentRequestsThunkState;
 
+export type RecomposeAndSignTxThunkDeps = CreatePaymentRequestsThunkDeps;
+
 export const recomposeAndSignTxThunk = createThunk<
     Ok<{ txid: string }>,
     RecomposeAndSignTxThunkProps,
     {
         rejectValue: TradingError;
         state: RecomposeAndSignTxThunkState;
+        extra: RecomposeAndSignTxThunkDeps;
     }
 >(
     `${TRADING_THUNK_PREFIX}/recomposeAndSignTx`,

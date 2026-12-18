@@ -11,12 +11,18 @@
         {
             "path": "../../suite-common/wallet-types"
         },
+        {
+            "path": "../../packages/blockchain-core"
+        },
         { "path": "../../packages/connect" },
         {
             "path": "../../packages/connect-common"
         },
         {
             "path": "../../packages/dependency-injection"
+        },
+        {
+            "path": "../../networks/network-module/network-module-types"
         },
         { "path": "../../packages/redux-utils" },
         {

@@ -18,7 +18,10 @@ import { type SellFormType } from '@suite-native/trading-types';
 
 import { SellFiatCurrencyPicker } from './SellFiatCurrencyPicker';
 import { useSellForm } from '../../../hooks/sell/useSellForm';
-import { createTradingTestStore } from '../../../test-utils/tradingTestUtils';
+import {
+    createTradingTestQueryClient,
+    createTradingTestStore,
+} from '../../../test-utils/tradingTestUtils';
 
 type State = TradingRootState & AccountsRootState & WalletSettingsRootState;
 
@@ -37,13 +40,15 @@ jest.mock('@suite-common/trading', () => ({
 describe('SellFiatCurrencyPicker', () => {
     let form: SellFormType;
     let store: Store<State>;
+    let queryClient: ReturnType<typeof createTradingTestQueryClient>;
 
     beforeEach(async () => {
+        queryClient = createTradingTestQueryClient();
         mockUseListDataFilter = jest.requireActual('@suite-common/trading').useListDataFilter;
         reportMock.mockClear();
         store = createTradingTestStore({ tradeType: 'sell' });
         const { result } = await renderHookWithStoreProvider(() => useSellForm(), {
-            services: { ...services, store },
+            services: { ...services, store, queryClient },
         });
         form = result.current;
     });
@@ -57,7 +62,7 @@ describe('SellFiatCurrencyPicker', () => {
             <Form form={form}>
                 <SellFiatCurrencyPicker />
             </Form>,
-            { services: { ...services, store } },
+            { services: { ...services, store, queryClient } },
         );
 
     it('should display selected currency', async () => {

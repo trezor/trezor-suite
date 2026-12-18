@@ -1,19 +1,12 @@
-import { AccountLabel } from '@suite/account';
-import { injectDesktopAnalytics } from '@suite/analytics';
 import { Translation, type TranslationKey } from '@suite/intl';
-import { events } from '@suite-common/analytics';
 import { type WrappedNativeFlowType } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
-import { Column, IconButton, Row, Text } from '@trezor/components';
-import { useServices } from '@trezor/dependency-injection';
-import { CaretLeftIcon } from '@trezor/icons';
 import { TokenIcon } from '@trezor/product-components';
 
-import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
-import { PageHeader } from '#src/components/suite/layouts/SuiteLayout/PageHeader/PageHeader';
-import { useLayoutSize } from '#src/hooks/suite/useLayoutSize';
+import { EarnAccountPageHeader } from '#src/components/earn/common/EarnAccountPageHeader';
 
-import { useNavigateToAccountRoute } from './useNavigateToAccountRoute';
+import { useNavigateToAccountTokens } from './useNavigateToAccountTokens';
+import { useReportYieldNavigation } from '../hooks/useReportYieldNavigation';
 
 type WrappedNativePageHeaderProps = {
     titleId: TranslationKey;
@@ -31,85 +24,38 @@ export const WrappedNativePageHeader = ({
     contractAddress,
     isFlowComplete = false,
 }: WrappedNativePageHeaderProps) => {
-    const { analytics } = useServices(injectDesktopAnalytics);
-    const navigateToTokenOverview = useNavigateToAccountRoute(account, 'wallet-tokens');
-    const { isBelowMobile } = useLayoutSize();
+    const reportYieldNavigation = useReportYieldNavigation();
+    const navigateToTokenOverview = useNavigateToAccountTokens(account);
 
     const handleBack = () => {
-        analytics.report({
-            type: events.yieldNavigateEvent.name,
-            payload: {
-                action: isFlowComplete ? 'continue' : 'cancel',
-                from: flow === 'wrap' ? 'wrap-form' : 'unwrap-form',
-                to: 'account-detail',
-                networkSymbol: account?.symbol,
-            },
+        reportYieldNavigation({
+            action: isFlowComplete ? 'continue' : 'cancel',
+            from: flow === 'wrap' ? 'wrap-form' : 'unwrap-form',
+            to: 'account-detail',
+            networkSymbol: account?.symbol,
         });
         navigateToTokenOverview();
     };
 
     return (
-        <PageHeader expandable>
-            <Row width="100%" gap={16} alignItems="center">
-                <IconButton
-                    icon={CaretLeftIcon}
-                    intent="neutral"
-                    priority="secondary"
-                    size="large"
-                    onClick={handleBack}
-                    isDisabled={!account}
-                    data-testid="@account-subpage/back"
-                    tooltip={{ content: <Translation id="TR_BACK" /> }}
-                />
-
-                <Row alignItems="center" gap={12} overflow="hidden">
-                    {account && (
-                        <TokenIcon
-                            networkSymbol={account.symbol}
-                            contractAddress={contractAddress}
-                            showNetworkIcon
-                            size={32}
-                            isBordered={false}
-                            wrappedTokenIcon="network"
-                        />
-                    )}
-                    {account ? (
-                        <Column gap={2} overflow="hidden">
-                            <Text
-                                typographyStyle="body-md-strong"
-                                ellipsisLineCount={isBelowMobile ? 0 : 1}
-                            >
-                                <Translation id={titleId} />
-                            </Text>
-                            <Row justifyContent="space-between" alignItems="center" gap={24}>
-                                <AccountLabel
-                                    account={account}
-                                    showAccountTypeBadge
-                                    accountTypeBadgeSize="small"
-                                    intent="neutral"
-                                    priority="secondary"
-                                    typographyStyle="body-sm"
-                                />
-                                <Text
-                                    typographyStyle="body-sm"
-                                    intent="neutral"
-                                    priority="secondary"
-                                >
-                                    <FormattedCryptoAmount
-                                        value={account.formattedBalance}
-                                        networkSymbol={account.symbol}
-                                        data-testid="@yield/page-header/balance"
-                                    />
-                                </Text>
-                            </Row>
-                        </Column>
-                    ) : (
-                        <Text typographyStyle="body-md-strong">
-                            <Translation id={titleId} />
-                        </Text>
-                    )}
-                </Row>
-            </Row>
-        </PageHeader>
+        <EarnAccountPageHeader
+            title={<Translation id={titleId} />}
+            account={account}
+            tokenIcon={
+                account && (
+                    <TokenIcon
+                        networkSymbol={account.symbol}
+                        contractAddress={contractAddress}
+                        showNetworkIcon
+                        size={32}
+                        isBordered={false}
+                        wrappedTokenIcon="network"
+                    />
+                )
+            }
+            balanceFormat="exact"
+            onBack={account ? handleBack : undefined}
+            expandable
+        />
     );
 };

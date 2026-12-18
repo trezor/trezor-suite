@@ -27,9 +27,12 @@ const update = (draft: Discovery, payload: { status: DiscoveryStatus; path: Devi
             passphraseSubmitted:
                 payload.status.passphraseSubmitted ?? currentStatus.passphraseSubmitted,
         },
-        // NOTE: this flag is used for just one status, so when status is changed, make it undefined
+        // NOTE: these fields belong to just one status, so reset them when the status changes,
         // eg. submitting "first" passphrase and then confirming the passphrase, then we want submitted false again
-        ...(statusChanged ? { passphraseSubmitted: undefined } : {}),
+        // and the confirmation has to wait for its own passphrase request.
+        ...(statusChanged
+            ? { passphraseSubmitted: undefined, passphraseRequestId: undefined }
+            : {}),
     };
 };
 

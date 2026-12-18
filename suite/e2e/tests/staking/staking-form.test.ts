@@ -1,5 +1,5 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { TestCategory, TestPriority, TestStream } from '@trezor/e2e-utils';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber, localizeNumber } from '@trezor/utils';
 
 import { calculatePercentageOfBalance } from '../../support/common';
@@ -18,18 +18,25 @@ test.describe('ETH staking form', { tag: ['@T3W1', '@T3T1'] }, () => {
         },
     });
 
-    test.beforeEach(async ({ onboardingPage, settingsPage, blockbookMock }) => {
-        await onboardingPage.completeOnboarding();
-        await settingsPage.navigateTo('coins');
-        await blockbookMock.start('eth');
-        blockbookMock.updateCurrentFiatRate(0.5);
+    test.beforeEach(
+        async ({
+            onboardingPage,
+            settingsPage,
+            blockbookMock,
+            earnStakingApiMock: _earnStakingApiMock,
+        }) => {
+            await onboardingPage.completeOnboarding();
+            await settingsPage.navigateTo('coins');
+            await blockbookMock.start('eth');
+            blockbookMock.updateCurrentFiatRate(0.5);
 
-        await settingsPage.changeNetworks({
-            enableNetworks: [
-                { symbol: ethSymbol, backend: { type: 'blockbook', url: blockbookMock.url } },
-            ],
-        });
-    });
+            await settingsPage.changeNetworks({
+                enableNetworks: [
+                    { symbol: ethSymbol, backend: { type: 'blockbook', url: blockbookMock.url } },
+                ],
+            });
+        },
+    );
 
     test(
         'Staking form % inputs and limits',
@@ -49,8 +56,8 @@ test.describe('ETH staking form', { tag: ['@T3W1', '@T3T1'] }, () => {
                     /,/g,
                     '',
                 );
-                await stakingSection.stakingTabButton.click();
-                await stakingSection.stakeMoreButton.click();
+                await stakingSection.openStakingPosition({ symbol: ethSymbol });
+                await stakingSection.stakeButton.click();
                 await expect(page.modalHeader).toHaveTranslation('TR_EARN_STAKING_IN_A_NUTSHELL');
                 await stakingSection.continueButton.click();
                 await expect(page.modalHeader).toHaveTranslation('TR_EARN_STAKE_TOKEN', {

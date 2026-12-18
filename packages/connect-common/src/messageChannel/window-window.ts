@@ -8,8 +8,9 @@ import {
  * Communication channel between:
  * - here: window.postMessage
  * - peer: window.onMessage
+ *
+ * Accepts only messages whose `event.source` is the current `windowPeer()`.
  */
-
 export class WindowWindowChannel<
     IncomingMessages extends {
         type: string;
@@ -18,6 +19,7 @@ export class WindowWindowChannel<
     },
 > extends AbstractMessageChannel<IncomingMessages> {
     _windowHere: Window;
+    _windowPeer: () => Window | undefined;
     _listener: typeof WindowWindowChannel.prototype.listener;
     _origin: string;
 
@@ -44,6 +46,7 @@ export class WindowWindowChannel<
 
         this._listener = this.listener.bind(this);
         this._windowHere = windowHere;
+        this._windowPeer = windowPeer;
         this._origin = origin;
         this.connect();
     }
@@ -58,6 +61,19 @@ export class WindowWindowChannel<
         if (event.origin !== this._origin || event.origin === 'null') {
             this.logger?.warn(
                 `WindowWindowChannel: ignoring message from unexpected origin "${event.origin}", expected "${this._origin}"`,
+            );
+
+            return;
+        }
+
+        // The origin and the channel names are the same for every peer of this
+        // kind, e.g. the bootstrap iframes of two connect-web copies on one page.
+        // Without a peer nothing matches, not even a message without a source.
+        const peer = this._windowPeer();
+        if (!peer || event.source !== peer) {
+            this.logger?.debug(
+                `WindowWindowChannel ${this.channel.here}: ignoring message`,
+                peer ? 'from another window' : 'while there is no peer window',
             );
 
             return;

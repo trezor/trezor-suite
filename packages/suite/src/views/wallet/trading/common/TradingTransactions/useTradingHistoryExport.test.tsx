@@ -1,19 +1,35 @@
 import '@suite-common/test-utils/globalOverrides';
 
-import { type Coins, type CryptoId, type ExchangeProviderInfo } from 'invity-api';
+import { act, waitFor } from '@testing-library/react';
+import {
+    type BuyListResponse,
+    type BuyProviderInfo,
+    type BuyTrade,
+    type Coins,
+    type CryptoId,
+    type ExchangeProviderInfo,
+    type FiatCurrenciesProps,
+} from 'invity-api';
 
+import { type QueryClientDep } from '@suite-common/react-query';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { triggerWebDownloadFile } from '@suite-common/suite-utils';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import {
+    type TradingTransaction,
+    type TradingTransactionBuy,
     type TradingTransactionExchange,
+    tradeApi,
     initialState as tradingInitialState,
 } from '@suite-common/trading';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
-import { asAccountDescriptor } from '@suite-common/wallet-types';
+import { mockTradingQueryClient } from '@suite-common/trading/mocks';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { type StaticSessionId } from '@trezor/device-utils';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
+import { type WithServices } from '@trezor/redux-utils';
+import { createDeferred } from '@trezor/utils';
 
 import { renderHookWithProviders } from '#src/support/test-utils/hooksHelper';
 
@@ -100,7 +116,37 @@ const exchange: TradingTransactionExchange = {
     receiveAccountKey: ethAccount.key,
 };
 
-const buildState = (): MockSuiteState => ({
+const buyTrade: TradingTransactionBuy = {
+    tradeType: 'buy',
+    key: 'buy-key',
+    date: '2026-01-02T00:00:00Z',
+    data: {
+        orderId: 'buy-order',
+        status: 'SUCCESS',
+        exchange: 'mercuryo',
+        fiatCurrency: 'USD',
+        fiatStringAmount: '100',
+        receiveCurrency: BITCOIN,
+        receiveStringAmount: '0.001',
+    } as BuyTrade,
+    receiveAccountKey: ethAccount.key,
+    selectedAccountKey: ethAccount.key,
+};
+
+const buyList: BuyListResponse = {
+    country: 'CZ',
+    providers: [
+        {
+            name: 'mercuryo',
+            companyName: 'Mercuryo',
+            tradedFiatCurrencies: ['USD'],
+            tradedCoins: [BITCOIN],
+        } as BuyProviderInfo,
+    ],
+    defaultAmountsOfFiatCurrencies: {} as FiatCurrenciesProps,
+};
+
+const buildState = (trades: TradingTransaction[] = [exchange]): MockSuiteState => ({
     ...mockInitialAppState,
     device: { ...mockInitialAppState.device, selectedDevice },
     wallet: {
@@ -108,28 +154,28 @@ const buildState = (): MockSuiteState => ({
         accounts: [ethAccount],
         trading: {
             ...tradingInitialState,
-            info: { ...tradingInitialState.info, coins },
-            exchange: {
-                ...tradingInitialState.exchange,
-                exchangeInfo: {
-                    providerInfos: { changelly: changellyProvider },
-                    buyCryptoIds: [],
-                    sellCryptoIds: [],
-                },
-            },
-            trades: [exchange],
+            trades,
         },
     },
 });
 
-const renderExport = () => {
-    const { services } = createTestCompositionRoot<void, MockSuiteState>({
-        preloadedState: buildState(),
+const renderExport = (state = buildState()) => {
+    const { services } = createTestCompositionRoot<WithServices<QueryClientDep>, MockSuiteState>({
+        preloadedState: state,
+        services: () => ({
+            queryClient: mockTradingQueryClient(),
+        }),
     });
-    const { result } = renderHookWithProviders(services, () => useTradingHistoryExport());
+    const { result } = renderHookWithProviders(services, () => useTradingHistoryExport(), {
+        queryClient: services.queryClient,
+    });
 
     return {
-        exportTradeHistory: () => result.current(),
+        result,
+        exportTradeHistory: () =>
+            act(() => {
+                result.current.mutate();
+            }),
         getActions: () => services.store.getActions(),
     };
 };
@@ -150,6 +196,16 @@ const getDownloadedFile = () => {
     return { blob, fileName };
 };
 
+const waitForDownloadedFile = () => waitFor(getDownloadedFile);
+
+const PROVIDER_COLUMN_INDEX = EXPECTED_HEADER.split(',').indexOf('Provider');
+
+const getProviderNames = (csvContent: string) =>
+    csvContent
+        .split('\n')
+        .slice(1)
+        .map(row => row.split(',')[PROVIDER_COLUMN_INDEX]);
+
 // `readAsText` strips the CSV's leading BOM, which is asserted in `tradeHistoryExportUtils.test.ts`.
 const readBlobText = (blob: Blob) =>
     new Promise<string>((resolve, reject) => {
@@ -164,6 +220,16 @@ describe('useTradingHistoryExport', () => {
     beforeEach(() => {
         triggerWebDownloadFileMock.mockClear();
         triggerWebDownloadFileMock.mockImplementation(() => {});
+        jest.spyOn(tradeApi, 'getInfo').mockResolvedValue({
+            coins,
+            platforms: {},
+            config: { btcSwapComposeTemplate: { extraOutputs: [] } },
+        });
+        jest.spyOn(tradeApi, 'getExchangeList').mockResolvedValue([changellyProvider]);
+    });
+
+    afterEach(() => {
+        jest.restoreAllMocks();
     });
 
     it('builds a CSV with translated column labels and a row per trade', async () => {
@@ -171,23 +237,90 @@ describe('useTradingHistoryExport', () => {
 
         exportTradeHistory();
 
-        const csvContent = await readBlobText(getDownloadedFile().blob);
+        const csvContent = await readBlobText((await waitForDownloadedFile()).blob);
 
         expect(csvContent).toBe(`${EXPECTED_HEADER}\n${EXPECTED_ROW}`);
     });
 
-    it('downloads the CSV under a file name stamped with the export time', () => {
+    it("loads only the catalogs of the trades' sections before naming their providers", async () => {
+        const { exportTradeHistory } = renderExport();
+
+        const getBuyList = jest
+            .spyOn(tradeApi, 'getBuyList')
+            .mockRejectedValue(new Error('Unused'));
+
+        exportTradeHistory();
+
+        const csvContent = await readBlobText((await waitForDownloadedFile()).blob);
+
+        expect(csvContent).toBe(`${EXPECTED_HEADER}\n${EXPECTED_ROW}`);
+        expect(getBuyList).not.toHaveBeenCalled();
+    });
+
+    it('names the buy providers from the buy catalog that it loads', async () => {
+        jest.spyOn(tradeApi, 'getBuyList').mockResolvedValue(buyList);
+        const { exportTradeHistory } = renderExport(buildState([buyTrade]));
+
+        exportTradeHistory();
+
+        const csvContent = await readBlobText((await waitForDownloadedFile()).blob);
+
+        expect(getProviderNames(csvContent)).toEqual(['Mercuryo']);
+    });
+
+    it('names the buy providers by their ids when the buy catalog fails to load', async () => {
+        jest.spyOn(console, 'error').mockImplementation(() => {});
+        jest.spyOn(tradeApi, 'getBuyList').mockRejectedValue(new Error('Unavailable'));
+        const { exportTradeHistory } = renderExport(buildState([buyTrade]));
+
+        exportTradeHistory();
+
+        const csvContent = await readBlobText((await waitForDownloadedFile()).blob);
+
+        expect(getProviderNames(csvContent)).toEqual(['mercuryo']);
+    });
+
+    it('names the swap providers by their ids when the exchange catalog fails to load', async () => {
+        jest.spyOn(console, 'error').mockImplementation(() => {});
+        jest.spyOn(tradeApi, 'getExchangeList').mockRejectedValue(new Error('Unavailable'));
         const { exportTradeHistory } = renderExport();
 
         exportTradeHistory();
 
-        const { blob, fileName } = getDownloadedFile();
+        const csvContent = await readBlobText((await waitForDownloadedFile()).blob);
+
+        expect(getProviderNames(csvContent)).toEqual(['changelly']);
+    });
+
+    it('reports the export as pending until the catalogs load', async () => {
+        const pendingExchangeList =
+            createDeferred<Awaited<ReturnType<typeof tradeApi.getExchangeList>>>();
+        jest.spyOn(tradeApi, 'getExchangeList').mockReturnValue(pendingExchangeList.promise);
+        const { result, exportTradeHistory } = renderExport();
+
+        exportTradeHistory();
+
+        await waitFor(() => expect(result.current.isPending).toBe(true));
+        expect(triggerWebDownloadFileMock).not.toHaveBeenCalled();
+
+        await act(() => pendingExchangeList.resolve([changellyProvider]));
+
+        await waitFor(() => expect(result.current.isPending).toBe(false));
+        expect(triggerWebDownloadFileMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('downloads the CSV under a file name stamped with the export time', async () => {
+        const { exportTradeHistory } = renderExport();
+
+        exportTradeHistory();
+
+        const { blob, fileName } = await waitForDownloadedFile();
 
         expect(blob.type).toBe('text/csv;charset=utf-8');
         expect(fileName).toMatch(/^trade_history_\d{8}T\d{6}\.csv$/);
     });
 
-    it('shows an error toast when the download fails', () => {
+    it('shows an error toast when the download fails', async () => {
         triggerWebDownloadFileMock.mockImplementation(() => {
             throw new Error('download failed');
         });
@@ -195,11 +328,13 @@ describe('useTradingHistoryExport', () => {
 
         exportTradeHistory();
 
-        expect(getActions()).toContainEqual(
-            expect.objectContaining({
-                type: notificationsActions.addToast.type,
-                payload: expect.objectContaining({ type: 'error', error: 'Export failed' }),
-            }),
+        await waitFor(() =>
+            expect(getActions()).toContainEqual(
+                expect.objectContaining({
+                    type: notificationsActions.addToast.type,
+                    payload: expect.objectContaining({ type: 'error', error: 'Export failed' }),
+                }),
+            ),
         );
     });
 });

@@ -1,13 +1,13 @@
 import { type TokenDtoV2 } from '@suite-common/earn-stablecoin-defs';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { exhaustive } from '@trezor/type-utils';
-import { typedObjectValues } from '@trezor/utils';
+import { arrayPartition, typedObjectValues } from '@trezor/utils';
 
 import { networks } from './legacyNetworks';
 import {
     type AccountType,
     type Network,
     type NetworkFeature,
-    type NetworkSymbol,
     type NetworkSymbolExtended,
     type NetworkType,
 } from './networkTypes';
@@ -92,6 +92,43 @@ export const getTestnets = ({
             (!n.isExperimentalOnlyNetwork || useExperimentalNetworks),
     );
 
+type PartitionNetworksBySupportParams = {
+    deviceSupportedNetworks: readonly NetworkSymbol[];
+    debug?: boolean;
+    useExperimentalNetworks?: boolean;
+    useTestnetNetworks?: boolean;
+    allNetworks?: Network[];
+};
+
+export type NetworksBySupport = {
+    supportedMainnets: Network[];
+    unsupportedMainnets: Network[];
+    supportedTestnets: Network[];
+    unsupportedTestnets: Network[];
+};
+
+export const partitionNetworksBySupport = ({
+    deviceSupportedNetworks,
+    debug,
+    useExperimentalNetworks,
+    useTestnetNetworks,
+    allNetworks,
+}: PartitionNetworksBySupportParams): NetworksBySupport => {
+    const isNetworkSupported = (network: Network) =>
+        deviceSupportedNetworks.includes(network.symbol);
+
+    const [supportedMainnets, unsupportedMainnets] = arrayPartition(
+        getMainnets({ debug, useExperimentalNetworks, allNetworks }),
+        isNetworkSupported,
+    );
+    const [supportedTestnets, unsupportedTestnets] = arrayPartition(
+        getTestnets({ debug, useExperimentalNetworks, useTestnetNetworks, allNetworks }),
+        isNetworkSupported,
+    );
+
+    return { supportedMainnets, unsupportedMainnets, supportedTestnets, unsupportedTestnets };
+};
+
 export const getTestnetSymbols = (): NetworkSymbol[] =>
     getTestnets({ useTestnetNetworks: true }).map(n => n.symbol);
 
@@ -141,6 +178,9 @@ export const isAccountBasedNetwork = (symbol: NetworkSymbol) => {
 // Takes into account just network features, not features for specific accountTypes.
 export const getNetworkFeatures = (symbol: NetworkSymbol): NetworkFeature[] =>
     getNetwork(symbol)?.features;
+
+export const isNetworkWithTokens = (symbol: NetworkSymbol) =>
+    getNetworkFeatures(symbol).includes('tokens');
 
 export const getCoingeckoId = (symbol: NetworkSymbol): string | undefined =>
     getNetwork(symbol).coingeckoId;

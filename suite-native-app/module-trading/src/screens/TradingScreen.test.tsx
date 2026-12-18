@@ -33,22 +33,6 @@ jest.mock('@react-navigation/native', () => ({
     useRoute: () => ({ name: 'TradingScreen' }),
 }));
 
-jest.mock('../hooks/buy/useBuyData', () => ({
-    useBuyData: () => ({
-        isLoading: false,
-        lastLoadedTimestamp: 1,
-        isFullyLoaded: true,
-    }),
-}));
-
-jest.mock('../hooks/exchange/useExchangeData', () => ({
-    useExchangeData: () => ({
-        isLoading: false,
-        lastLoadedTimestamp: 1,
-        isFullyLoaded: true,
-    }),
-}));
-
 jest.mock('../components/concierge/ConciergeAlert', () => ({
     ConciergeAlert: () => null,
 }));

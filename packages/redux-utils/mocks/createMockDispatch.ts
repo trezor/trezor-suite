@@ -116,6 +116,7 @@ export const createMockDispatch = <TState, TExtra, TAction extends Action = Unkn
 
         let timeoutId: ReturnType<typeof setTimeout> | undefined;
         let isAwaited = false;
+        let isSettled = false;
         let stopListening = () => {};
 
         // Where this subscription was created, so that a report about it can point at the test. Held
@@ -133,6 +134,7 @@ export const createMockDispatch = <TState, TExtra, TAction extends Action = Unkn
                     if (error) throw error;
 
                     stopListening();
+                    isSettled = true;
                     resolveSubscription();
                 });
             } catch (error) {
@@ -146,6 +148,7 @@ export const createMockDispatch = <TState, TExtra, TAction extends Action = Unkn
 
                 if (!isAwaited) throw error;
 
+                isSettled = true;
                 rejectSubscription(error as Error);
             }
         };
@@ -161,18 +164,23 @@ export const createMockDispatch = <TState, TExtra, TAction extends Action = Unkn
         const startWaiting = () => {
             isAwaited = true;
             markObserved();
-            timeoutId ??= setTimeout(() => {
-                stopListening();
-                rejectSubscription(
-                    new Error(
-                        `onDispatch timed out after ${timeout} ms, dispatched actions: ${(
-                            actions as UnknownAction[]
-                        )
-                            .map(action => action.type)
-                            .join(', ')}`,
-                    ),
-                );
-            }, timeout);
+            // A subscription settled before it was awaited needs no timeout; arming one would only
+            // keep the test worker alive for its duration after the tests have finished.
+            if (!isSettled) {
+                timeoutId ??= setTimeout(() => {
+                    stopListening();
+                    isSettled = true;
+                    rejectSubscription(
+                        new Error(
+                            `onDispatch timed out after ${timeout} ms, dispatched actions: ${(
+                                actions as UnknownAction[]
+                            )
+                                .map(action => action.type)
+                                .join(', ')}`,
+                        ),
+                    );
+                }, timeout);
+            }
 
             return resolved;
         };

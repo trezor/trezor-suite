@@ -3,7 +3,7 @@ import { useSelector } from 'react-redux';
 import { type NetworksRootState, selectNetworkDisplaySymbol } from '@suite-common/networks';
 import { getTokenDisplaySymbol, useTokenMetadata } from '@suite-common/token';
 import { type TokenAddress } from '@suite-common/tokens';
-import { type NetworkSymbol } from '@suite-common/wallet-config';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 /**
  * The symbol of a coin or a token as plain text, for labels that style their own text, such as a

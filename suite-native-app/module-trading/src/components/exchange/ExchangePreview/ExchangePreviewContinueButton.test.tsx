@@ -1,8 +1,8 @@
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { mockAccountKey } from '@suite-common/wallet-types/mocks';
 import { getTranslation } from '@suite-native/intl';
 import { userEvent } from '@suite-native/test-utils-store';
 import { createPrecomposedTxFinal, mercuryoFixedWorstQuote } from '@suite-native/trading-fixtures';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { mergeDeepObject } from '@trezor/utils';
 
 import {
@@ -87,6 +87,12 @@ describe('ExchangePreviewContinueButton', () => {
         const { getByText } = await renderExchangePreviewContinueButton({ isDisabled: true });
 
         expect(getByText(getTranslation('generic.buttons.continue'))).toBeDisabled();
+    });
+
+    it('should render loading button when isLoading prop is specified', async () => {
+        const { getByTestId } = await renderExchangePreviewContinueButton({ isLoading: true });
+
+        expect(getByTestId('@trading/exchange-preview/continue-button')).toBeDisabled();
     });
 
     it('should keep continue button enabled when dex quote approval prefetch is loading', async () => {

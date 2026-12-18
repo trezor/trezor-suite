@@ -1,6 +1,8 @@
 import { type UseFormReturn } from 'react-hook-form';
 
-import { type BaseStakeContextValues, type StakeFormState } from '@suite-common/wallet-types';
+import { type StakeFormState } from '@suite-common/wallet-types';
+
+import { type BaseStakeContextValues } from '#src/components/earn/forms/StakeFormContext';
 
 export type ClaimFormState = Omit<
     StakeFormState,

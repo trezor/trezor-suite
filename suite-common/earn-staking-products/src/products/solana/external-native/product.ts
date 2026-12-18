@@ -10,6 +10,7 @@ import { externalProvider } from '../../../providers/external';
 import { createUnimplementedStakingOperations } from '../../unimplementedStakingOperations';
 import { getSolanaProductPosition } from '../position';
 import { SOLANA_EXTERNAL_PRODUCT_INFO } from '../productInfo';
+import { getSolanaProductTransactions } from '../utils';
 import { getSolanaExternalNativeProductAmountBounds } from './amountBounds';
 import { createSolanaExternalNativeProductDescriptor } from './descriptor';
 
@@ -44,5 +45,12 @@ export const createSolanaExternalNativeProduct = ({
 
     const operations = createUnimplementedStakingOperations();
 
-    return { descriptor, fetchProductInfo, getPosition, getAmountBounds, ...operations };
+    return {
+        descriptor,
+        fetchProductInfo,
+        getPosition,
+        getTransactions: getSolanaProductTransactions,
+        getAmountBounds,
+        ...operations,
+    };
 };

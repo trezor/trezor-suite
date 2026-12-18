@@ -1,10 +1,11 @@
 import { type CryptoId, type SellFiatTrade } from 'invity-api';
 
 import { mockGetHttpReceiverAddress } from '@suite/desktop-app-api/mocks';
-import { type TradingSellInfoSelector } from '@suite-common/trading';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
-import { type Account, asAccountDescriptor } from '@suite-common/wallet-types';
+import { type TradingSellCatalog } from '@suite-common/trading';
+import { type Account } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { type BuildSellReturnUrlParams, buildSellReturnUrl } from './buildSellReturnUrl';
 
@@ -39,13 +40,13 @@ const QUOTES_REQUEST = {
 
 const COMPOSED_INFO = { selectedFee: 'normal' as const, composed: undefined };
 
-const sellInfoWith = (flow: string): TradingSellInfoSelector =>
-    ({ providerInfos: { cexdirect: { flow } } }) as unknown as TradingSellInfoSelector;
+const sellCatalogWith = (flow: string): TradingSellCatalog =>
+    ({ providerInfos: { cexdirect: { flow } } }) as unknown as TradingSellCatalog;
 
 const PARAMS: BuildSellReturnUrlParams = {
     desktopApi: { getHttpReceiverAddress: mockGetHttpReceiverAddress() },
     quote: QUOTE,
-    sellInfo: sellInfoWith('PAYMENT_GATE'),
+    sellCatalog: sellCatalogWith('PAYMENT_GATE'),
     quotesRequest: QUOTES_REQUEST,
     account: ACCOUNT,
     composedInfo: COMPOSED_INFO,
@@ -75,7 +76,7 @@ describe('buildSellReturnUrl', () => {
     });
 
     it('passes no order id for a non PAYMENT_GATE provider', async () => {
-        await buildSellReturnUrl({ ...PARAMS, sellInfo: sellInfoWith('DEFAULT') });
+        await buildSellReturnUrl({ ...PARAMS, sellCatalog: sellCatalogWith('DEFAULT') });
 
         expect(mockCreateQuoteLink).toHaveBeenCalledWith(
             { desktopApi: PARAMS.desktopApi },
@@ -108,7 +109,7 @@ describe('buildSellReturnUrl', () => {
     it('returns undefined when the provider is unknown', async () => {
         const returnUrl = await buildSellReturnUrl({
             ...PARAMS,
-            sellInfo: { providerInfos: {} } as TradingSellInfoSelector,
+            sellCatalog: { providerInfos: {} } as unknown as TradingSellCatalog,
         });
 
         expect(returnUrl).toBeUndefined();

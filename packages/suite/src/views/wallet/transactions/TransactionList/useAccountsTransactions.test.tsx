@@ -6,8 +6,9 @@ import { renderHook, waitFor } from '@testing-library/react';
 
 import { QueryClient, QueryClientProvider } from '@suite-common/react-query';
 import { type TransactionRetriever } from '@suite-common/wallet-core';
-import { type AccountKey, type WalletAccountTransaction } from '@suite-common/wallet-types';
+import { type AccountKey } from '@suite-common/wallet-types';
 import { ServicesProvider } from '@trezor/dependency-injection';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 
 import { useAccountsTransactions } from './useAccountsTransactions';
 

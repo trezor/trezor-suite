@@ -1,11 +1,15 @@
 import { combineReducers } from '@reduxjs/toolkit';
-import { type CryptoId } from 'invity-api';
+import { type Coins, type CryptoId } from 'invity-api';
 
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { getNetwork, toNetworkSymbolNonTestnet } from '@suite-common/wallet-config';
 import { mockActionType } from '@trezor/redux-utils/mocks';
 
-import { type HandleBuyRequestThunkState } from './handleBuyRequestThunk';
+import {
+    type HandleBuyRequestThunkDeps,
+    type HandleBuyRequestThunkState,
+} from './handleBuyRequestThunk';
+import { mockTradingInfoCatalog, mockTradingQueryClient } from '../../../mocks';
 import { ALTERNATIVE_QUOTES } from '../../__fixtures__/buyUtils';
 import {
     type QuoteRefetchingState,
@@ -38,13 +42,14 @@ describe('handleBuyRequestThunk', () => {
 
     jest.mock('../../tradeApi');
 
-    tradeApi.setServersEnvironment = () => {};
-
     const getMocks = (
         refetchQuotesOverride?: Partial<QuoteRefetchingState>,
-        coinsOverride?: NonNullable<typeof initialState.info.coins>,
+        coinsOverride?: Coins,
     ) => {
-        const { store } = createTestCompositionRoot<void, HandleBuyRequestThunkState>({
+        const { store } = createTestCompositionRoot<
+            HandleBuyRequestThunkDeps,
+            HandleBuyRequestThunkState
+        >({
             reducer: combineReducers({
                 wallet: combineReducers({
                     trading: tradingReducer,
@@ -54,22 +59,6 @@ describe('handleBuyRequestThunk', () => {
                 wallet: {
                     trading: {
                         ...initialState,
-                        info: {
-                            ...initialState.info,
-                            coins: {
-                                bitcoin: {
-                                    symbol: 'btc',
-                                    name: 'Bitcoin',
-                                    coingeckoId: 'bitcoin',
-                                    services: {
-                                        buy: true,
-                                        sell: false,
-                                        exchange: false,
-                                    },
-                                },
-                                ...coinsOverride,
-                            },
-                        },
                         quoteRefetchingState: {
                             ...initialState.quoteRefetchingState,
                             ...refetchQuotesOverride,
@@ -77,6 +66,25 @@ describe('handleBuyRequestThunk', () => {
                     },
                 },
             },
+            services: () => ({
+                queryClient: mockTradingQueryClient({
+                    infoCatalog: mockTradingInfoCatalog({
+                        coins: {
+                            bitcoin: {
+                                symbol: 'btc',
+                                name: 'Bitcoin',
+                                coingeckoId: 'bitcoin',
+                                services: {
+                                    buy: true,
+                                    sell: false,
+                                    exchange: false,
+                                },
+                            },
+                            ...coinsOverride,
+                        },
+                    }),
+                }),
+            }),
         }).services;
 
         const formValues: TradingBuyFormProps = {
@@ -147,7 +155,7 @@ describe('handleBuyRequestThunk', () => {
             wantCrypto: false,
         });
         expect(selectTradingBuyPaymentMethods(store.getState()).length).toEqual(1);
-        expect(state.isLoading).toBe(false);
+        expect(state.buy.isLoading).toBe(false);
         expect(state.quoteRefetchingState.status).toBe('running');
         expect(state.quoteRefetchingState.lastFetchTimestamp).toBeGreaterThan(0);
         expect(quotesResponse).toEqual([
@@ -201,7 +209,7 @@ describe('handleBuyRequestThunk', () => {
 
         expect(state.buy.quotesRequest).toBeUndefined();
         expect(state.buy.quotes?.length).toEqual(0);
-        expect(state.isLoading).toBe(false);
+        expect(state.buy.isLoading).toBe(false);
         await expect(() => promise.unwrap()).rejects.toEqual('Invalid request data');
     });
 
@@ -274,7 +282,7 @@ describe('handleBuyRequestThunk', () => {
             receiveAddress: 'RECEIVE_ADDRESS',
             wantCrypto: false,
         });
-        expect(state.isLoading).toBe(false);
+        expect(state.buy.isLoading).toBe(false);
         expect(state.quoteRefetchingState.status).toBe('stopped');
         expect(state.quoteRefetchingState.lastFetchTimestamp).toBeUndefined();
         expect(quotesResponse).toEqual([]);
@@ -294,7 +302,7 @@ describe('handleBuyRequestThunk', () => {
 
         expect(state.buy.quotes?.length).toEqual(0);
         expect(state.buy.quotesRequest).toBeUndefined();
-        expect(state.isLoading).toBe(false);
+        expect(state.buy.isLoading).toBe(false);
         expect(state.quoteRefetchingState.status).toBe('stopped');
         expect(state.quoteRefetchingState.lastFetchTimestamp).toBeUndefined();
         await expect(() => promise.unwrap()).rejects.toEqual({

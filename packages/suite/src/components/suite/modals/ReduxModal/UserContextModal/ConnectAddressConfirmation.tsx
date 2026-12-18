@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 
+import { WalletLabeling } from '@suite/account';
 import { useDevice } from '@suite/device';
 import { Translation } from '@suite/intl';
 import {
@@ -20,7 +21,6 @@ import { injectDispatch } from '@trezor/redux-utils';
 
 import { ConnectCallSource } from '#src/components/suite/ConnectCallSource';
 import { ConnectModalBackdrop } from '#src/components/suite/ConnectModalBackdrop';
-import { WalletLabeling } from '#src/components/suite/labeling/WalletLabeling';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 export const ConnectAddressConfirmation = () => {

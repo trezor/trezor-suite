@@ -11,6 +11,7 @@ import {
 } from '@suite-common/message-system';
 import { type NetworksRootState } from '@suite-common/networks';
 import { mockNetworksState } from '@suite-common/networks/mocks';
+import { type QueryClientDep } from '@suite-common/react-query';
 import {
     type SuiteSyncDataRootState,
     type WithSuiteSyncState,
@@ -23,10 +24,12 @@ import {
     tokenDefinitionsInitialState,
 } from '@suite-common/token-definitions';
 import {
+    type TradingInfoCatalog,
     type TradingRootStateWithDeviceAndAccounts,
     TradingTokenMetadataProvider,
     type TradingType,
 } from '@suite-common/trading';
+import { mockTradingQueryClient } from '@suite-common/trading/mocks';
 import { mockGetSupportedNetworks } from '@suite-common/wallet-config/mocks';
 import {
     type FeesRootState,
@@ -62,13 +65,19 @@ import {
     renderHookWithStoreProvider,
     renderWithStoreProvider,
 } from '@suite-native/test-utils-store';
-import { getWalletState } from '@suite-native/trading-fixtures';
+import {
+    getBuyCatalog,
+    getExchangeCatalog,
+    getInfoCatalog,
+    getSellCatalog,
+    getWalletState,
+} from '@suite-native/trading-fixtures';
 import { type TradingRootState, tradingSlice } from '@suite-native/trading-state';
 import {
     type NativeSendRootState,
     sendFormInitialState,
 } from '@suite-native/transaction-management';
-import { type ReduxStoreWithThunk } from '@trezor/redux-utils';
+import { type ReduxStoreWithThunk, type WithServices } from '@trezor/redux-utils';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 
 export type { PreloadedStatePartial } from '@suite-native/test-utils-store';
@@ -132,6 +141,19 @@ type TradingProviderOptions = {
     tradeType?: TradingType;
 };
 
+/**
+ * A query client holding the trading catalogs, which their screens read from their queries.
+ */
+export const createTradingTestQueryClient = ({
+    infoCatalog = getInfoCatalog(),
+}: { infoCatalog?: TradingInfoCatalog } = {}) =>
+    mockTradingQueryClient({
+        infoCatalog,
+        buyCatalog: getBuyCatalog(),
+        sellCatalog: getSellCatalog(),
+        exchangeCatalog: getExchangeCatalog(),
+    });
+
 export const createTradingFeatureFlags = (
     overrides: Partial<FeatureFlagsState> = {},
 ): FeatureFlagsState => ({
@@ -145,9 +167,12 @@ export const createTradingPreloadedState = ({
 }: TradingProviderOptions = {}): TradingTestPreloadedState =>
     mergePreloadedState(createBaseTradingPreloadedState(tradeType), overrides);
 
+/** The services that the trading thunks read, such as the query client with the catalogs. */
+export type TradingTestStoreServices = WithServices<QueryClientDep>;
+
 export const createTradingTestStore = (
     args: TradingProviderOptions = {},
-): ReduxStoreWithThunk<TradingTestPreloadedState, Record<never, never>> => {
+): ReduxStoreWithThunk<TradingTestPreloadedState, TradingTestStoreServices> => {
     const preloadedState = createTradingPreloadedState(args);
 
     const reducer = {
@@ -189,7 +214,11 @@ export const createTradingTestStore = (
         preloadedState,
         middleware: getDefaultMiddleware =>
             getDefaultMiddleware({
-                thunk: { extraArgument: {} },
+                thunk: {
+                    extraArgument: {
+                        services: { queryClient: createTradingTestQueryClient() },
+                    } satisfies TradingTestStoreServices,
+                },
                 serializableCheck: false,
                 immutableCheck: false,
             }),
@@ -216,6 +245,7 @@ export const renderWithTradingProvider = <TServices extends object>(
                 Wrapper ? createElement(Wrapper, null, children) : children,
             ),
         services: {
+            queryClient: createTradingTestQueryClient(),
             ...services,
             store: services?.store ?? createTradingTestStore({ overrides, tradeType }),
         },
@@ -234,6 +264,7 @@ export const renderHookWithTradingProvider = <Result, Props, TServices extends o
     renderHookWithStoreProvider(callback, {
         ...options,
         services: {
+            queryClient: createTradingTestQueryClient(),
             ...services,
             store: services?.store ?? createTradingTestStore({ overrides, tradeType }),
         },

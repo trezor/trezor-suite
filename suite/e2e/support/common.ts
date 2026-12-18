@@ -3,7 +3,11 @@ import { IntlMessageFormat } from 'intl-messageformat';
 import { readdirSync } from 'node:fs';
 import path from 'node:path';
 
-import { formatCompactCryptoAmount, isMoneyLikeToken } from '@suite-common/formatters';
+import {
+    formatCompactCryptoAmount,
+    isMoneyLikeToken,
+    truncateCryptoAmount,
+} from '@suite-common/formatters';
 import { validJws } from '@suite-common/message-system/src/__fixtures__/messageSystemActions';
 import { getAccountDecimals } from '@suite-common/wallet-utils';
 import { BigNumber, localizeNumber, splitStringEveryNCharacters } from '@trezor/utils';
@@ -25,8 +29,15 @@ export const getUrl = (testInfo: TestInfo, target: PlaywrightTarget) => {
     return apiURL;
 };
 
+type StepOptions = {
+    name?: string;
+    hideParams?: boolean;
+};
+
 // Wraps whole page object methods with test.step
-export function step(stepName?: string) {
+export function step(nameOrOptions?: string | StepOptions) {
+    const options = typeof nameOrOptions === 'string' ? { name: nameOrOptions } : nameOrOptions;
+
     /* eslint-disable @typescript-eslint/no-unsafe-function-type */
     return function decorator(target: Function, context: ClassMethodDecoratorContext) {
         return function replacementMethod(this: any, ...args: any) {
@@ -36,8 +47,17 @@ export function step(stepName?: string) {
             // race conditions, so we return their result untouched.
             if (result instanceof Promise) {
                 const name =
-                    stepName || `${this.constructor.name + '.' + (context.name as string)}`;
-                const params = args.map((arg: any) => JSON.stringify(arg)).join(', '); // Serialize arguments
+                    options?.name || `${this.constructor.name + '.' + (context.name as string)}`;
+                // JSON.stringify throws on bigint, which on-chain amounts are.
+                const params = options?.hideParams
+                    ? '…'
+                    : args
+                          .map((arg: any) =>
+                              JSON.stringify(arg, (_key, value) =>
+                                  typeof value === 'bigint' ? `${value}n` : value,
+                              ),
+                          )
+                          .join(', ');
 
                 return test.step(`${name}(${params})`, async () => await result);
             }
@@ -127,6 +147,14 @@ export const toCompactAmount = (value: string, { tokenDecimals }: CompactAmountO
         locale: 'en-US',
         isMoneyLike: isMoneyLikeToken(tokenDecimals),
     });
+};
+
+export const toExactAmount = (value: string, decimals: number) => {
+    const amount = new BigNumber(value.replace(/,/g, ''));
+    const truncatedAmount = truncateCryptoAmount(amount, decimals);
+    const formattedAmount = localizeNumber(truncatedAmount, 'en-US', 0, decimals);
+
+    return amount.isEqualTo(truncatedAmount) ? formattedAmount : `${formattedAmount}…`;
 };
 
 /**

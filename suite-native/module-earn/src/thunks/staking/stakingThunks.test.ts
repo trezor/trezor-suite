@@ -6,13 +6,11 @@ import { mockGetAccountSyncInterval } from '@suite-common/networks/mocks';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { mockGetIsWindowVisible, mockOnModalCancel } from '@suite-common/suite-types/mocks';
 import { type TestCompositionStore, createTestCompositionRoot } from '@suite-common/test-utils';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import {
     type PushSendFormTransactionThunkState,
     type PushStakeTransactionThunkDeps,
     WALLET_SDK_SOURCE_MOBILE,
     blockchainInitialState,
-    buildStakeData,
     earnTransactionsReducer,
     feesInitialState,
     initialWalletSettingsState,
@@ -23,19 +21,20 @@ import {
     stellarContractTokensInitialState,
     transactionsActions,
 } from '@suite-common/wallet-core';
-import {
-    type Account,
-    type FormState,
-    type PrecomposedTransactionFinal,
-} from '@suite-common/wallet-types';
+import { type Account, type FormState } from '@suite-common/wallet-types';
 import { mockAccountKey, mockGetTradedAccountKeys } from '@suite-common/wallet-types/mocks';
 import { getFormDraftKey } from '@suite-common/wallet-utils';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
+import { TrezorBlockchain } from '@trezor/blockchain-core';
 import TrezorConnect from '@trezor/connect';
 import { type StaticSessionId } from '@trezor/device-utils';
+import { buildStakeData } from '@trezor/network-ethereum-suite-common';
+import { type PrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 
 import { signStakeTransactionThunk } from './stakingThunks';
+import { mockSolanaStakingTransaction } from '../../../mocks/mockSolanaStakingTransaction';
 
 jest.mock('@trezor/connect', () => ({
     __esModule: true,
@@ -49,11 +48,16 @@ jest.mock('@trezor/connect', () => ({
             success: true,
             payload: { signature: 'ed25519signature' },
         }),
-        blockchainGetInfo: jest.fn().mockResolvedValue({
+    },
+}));
+jest.mock('@trezor/blockchain-core', () => ({
+    ...jest.requireActual('@trezor/blockchain-core'),
+    TrezorBlockchain: {
+        getInfo: jest.fn().mockResolvedValue({
             success: true,
             payload: { url: 'http://localhost:8899' },
         }),
-        blockchainEstimateFee: jest.fn().mockResolvedValue({
+        estimateFee: jest.fn().mockResolvedValue({
             success: true,
             payload: { levels: [{ feePerUnit: '100000', feeLimit: '200000', feePerTx: '5000' }] },
         }),
@@ -76,26 +80,8 @@ jest.mock('@trezor/network-solana/runtime', () => ({
         Promise.resolve({
             selectSolanaConnection: jest.fn().mockReturnValue({}),
             selectSolanaValidator: jest.fn().mockReturnValue('validatorAddress'),
-            prepareStakeSolTx: jest.fn().mockResolvedValue({
-                success: true,
-                txShim: solanaTxShim,
-                solanaTxMeta: {
-                    deviceAmountLamports: '1000000000',
-                    feeLamports: '5000',
-                    rentLamports: '2282880',
-                    feeIncludingRentLamports: '2287880',
-                },
-            }),
-            prepareUnstakeSolTx: jest.fn().mockResolvedValue({
-                success: true,
-                txShim: solanaTxShim,
-                solanaTxMeta: {
-                    deviceAmountLamports: '1000000000',
-                    feeLamports: '5000',
-                    rentLamports: '2282880',
-                    feeIncludingRentLamports: '2287880',
-                },
-            }),
+            prepareStakeSolTx: () => Promise.resolve({ success: true, txShim: solanaTxShim }),
+            prepareClaimSolTx: () => Promise.resolve({ success: true, txShim: solanaTxShim }),
             address: (value: string) => value,
         }),
 }));
@@ -152,10 +138,12 @@ const buildStore = ({
     accounts = [ethAccount],
     formDrafts = {},
     blockchain = {},
+    mevProtection = false,
 }: {
     accounts?: Account[];
     formDrafts?: Record<string, FormState>;
     blockchain?: Record<string, unknown>;
+    mevProtection?: boolean;
 } = {}) =>
     createTestCompositionRoot<PushStakeTransactionThunkDeps, State>({
         extra: { actions: { onModalCancel: mockOnModalCancel() } },
@@ -188,7 +176,7 @@ const buildStore = ({
                     actionTypes: { storageLoad: mockActionType('storageLoad') },
                     reducers: { storageLoadFormDrafts: mockReducer() },
                 }),
-                settings: () => ({ ...initialWalletSettingsState, mevProtection: false }),
+                settings: () => ({ ...initialWalletSettingsState, mevProtection }),
             }),
         }),
         services: () => ({
@@ -234,28 +222,9 @@ const buildEthStakeFormDraft = (): FormState =>
         feeLimit: '',
     }) as FormState;
 
-const buildSolanaPrecomposedTransaction = (): PrecomposedTransactionFinal =>
-    ({
-        type: 'final',
-        feeLimit: '200000',
-        feePerByte: '100000',
-        fee: '2287880',
-        totalSpent: '1002287880',
-        outputs: [
-            {
-                address: solAccount.descriptor,
-                amount: '1',
-                script_type: 'PAYTOADDRESS',
-            },
-        ],
-        bytes: 0,
-        inputs: [],
-        outputsPermutation: [0],
-    }) as unknown as PrecomposedTransactionFinal;
-
 const ethereumSignTransactionMock = TrezorConnect.ethereumSignTransaction as jest.Mock;
 const solanaSignTransactionMock = TrezorConnect.solanaSignTransaction as jest.Mock;
-const pushTransactionMock = TrezorConnect.pushTransaction as jest.Mock;
+const pushTransactionMock = TrezorBlockchain.pushTransaction as jest.Mock;
 
 const dispatchDispatcher = async (
     store: TestCompositionStore<State, PushStakeTransactionThunkDeps>,
@@ -315,7 +284,10 @@ describe('signStakeTransactionThunk', () => {
         expect(pushTransactionMock).not.toHaveBeenCalled();
     });
 
-    it('routes solana accounts to the solana staking thunk and signs without broadcasting', async () => {
+    it.each([
+        ['stake', '1000000000'],
+        ['claim', '0'],
+    ] as const)('signs a Solana %s without broadcasting', async (stakeType, amountLamports) => {
         const store = buildStore({
             accounts: [solAccount],
             blockchain: { sol: { url: 'http://localhost:8899' } },
@@ -323,51 +295,17 @@ describe('signStakeTransactionThunk', () => {
 
         const result = await dispatchDispatcher(store, {
             accountKey: SOL_ACCOUNT_KEY,
-            stakeType: 'stake',
-            precomposedTransaction: buildSolanaPrecomposedTransaction(),
+            stakeType,
+            precomposedTransaction: mockSolanaStakingTransaction(
+                solAccount.descriptor,
+                amountLamports,
+            ),
         });
 
         expect(result).toEqual({ ok: true });
         expect(solanaSignTransactionMock).toHaveBeenCalledTimes(1);
         expect(ethereumSignTransactionMock).not.toHaveBeenCalled();
         expect(pushTransactionMock).not.toHaveBeenCalled();
-    });
-
-    it('routes solana unstake to the solana staking thunk and signs without broadcasting', async () => {
-        const store = buildStore({
-            accounts: [solAccount],
-            blockchain: { sol: { url: 'http://localhost:8899' } },
-        });
-
-        const result = await dispatchDispatcher(store, {
-            accountKey: SOL_ACCOUNT_KEY,
-            stakeType: 'unstake',
-            precomposedTransaction: buildSolanaPrecomposedTransaction(),
-        });
-
-        expect(result).toEqual({ ok: true });
-        expect(solanaSignTransactionMock).toHaveBeenCalledTimes(1);
-        expect(ethereumSignTransactionMock).not.toHaveBeenCalled();
-        expect(pushTransactionMock).not.toHaveBeenCalled();
-    });
-
-    it('rejects solana claim (out of scope on mobile)', async () => {
-        const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
-        const store = buildStore({
-            accounts: [solAccount],
-            blockchain: { sol: { url: 'http://localhost:8899' } },
-        });
-
-        const result = await dispatchDispatcher(store, {
-            accountKey: SOL_ACCOUNT_KEY,
-            stakeType: 'claim',
-            precomposedTransaction: buildSolanaPrecomposedTransaction(),
-        });
-
-        expect(result.ok).toBe(false);
-        expect(solanaSignTransactionMock).not.toHaveBeenCalled();
-        expect(ethereumSignTransactionMock).not.toHaveBeenCalled();
-        errorSpy.mockRestore();
     });
 
     it('rejects for unsupported networkType (cardano)', async () => {
@@ -422,7 +360,6 @@ describe('pending Earn replacements', () => {
     it.each([
         { flow: 'wrap', isCancellation: false },
         { flow: 'stake', isCancellation: true },
-        { flow: 'unstake', isCancellation: true },
     ] as const)(
         'keeps the sent toast when speeding up $flow (cancel=$isCancellation)',
         async ({ flow, isCancellation }) => {
@@ -471,7 +408,7 @@ describe('pending Earn replacements', () => {
         },
     );
 
-    it.each(['stake', 'unstake', 'yield-deposit'] as const)(
+    it.each(['stake', 'yield-deposit'] as const)(
         'keeps an on-chain cancel separate from %s success',
         async flow => {
             const store = buildStore();
@@ -569,7 +506,7 @@ describe('pushStakeTransactionThunk', () => {
         await dispatchDispatcher(store, {
             accountKey: SOL_ACCOUNT_KEY,
             stakeType: 'stake',
-            precomposedTransaction: buildSolanaPrecomposedTransaction(),
+            precomposedTransaction: mockSolanaStakingTransaction(solAccount.descriptor),
         });
         expect(pushTransactionMock).not.toHaveBeenCalled();
 
@@ -590,6 +527,36 @@ describe('pushStakeTransactionThunk', () => {
         expect(result).toEqual({ ok: true, txid: '0xpushedtxid' });
         expect(pushTransactionMock).toHaveBeenCalledTimes(1);
     });
+
+    it.each([
+        ['enabled', true, true, false],
+        ['disabled in settings', false, true, true],
+        ['unavailable', true, false, true],
+    ])(
+        'broadcasts a solana stake with MEV protection %s',
+        async (_, mevProtection, isMevProtectionFeatureEnabled, disableAlternativeRPC) => {
+            const store = buildStore({
+                accounts: [solAccount],
+                blockchain: { sol: { url: 'http://localhost:8899' } },
+                mevProtection,
+            });
+            await dispatchDispatcher(store, {
+                accountKey: SOL_ACCOUNT_KEY,
+                stakeType: 'stake',
+                precomposedTransaction: mockSolanaStakingTransaction(solAccount.descriptor),
+            });
+
+            await dispatchPush(store, {
+                accountKey: SOL_ACCOUNT_KEY,
+                isMevProtectionFeatureEnabled,
+                stakeType: 'stake',
+            });
+
+            expect(pushTransactionMock).toHaveBeenCalledWith(
+                expect.objectContaining({ disableAlternativeRPC }),
+            );
+        },
+    );
 
     it('rejects when the account is not found', async () => {
         const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});

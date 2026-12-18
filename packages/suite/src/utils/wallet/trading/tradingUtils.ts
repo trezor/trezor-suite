@@ -3,17 +3,24 @@ import { type CoinExtraField, type CryptoId, type ExchangeProviderInfo } from 'i
 import { type ExtendedMessageDescriptor } from '@suite/intl';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { type TokenAddress } from '@suite-common/tokens';
-import { type TradingType, cryptoIdToNetwork, tradeApi } from '@suite-common/trading';
-import { type Network, type NetworkSymbol, getNetworkType } from '@suite-common/wallet-config';
 import {
-    type Account,
-    type Output,
-    type PrecomposedLevels,
-    type PrecomposedLevelsCardano,
-} from '@suite-common/wallet-types';
+    type TradingComposedTransactionInfo,
+    type TradingType,
+    cryptoIdToNetwork,
+    getTradingReusableFeePerUnit,
+    tradeApi,
+} from '@suite-common/trading';
+import { type Network, getNetworkType } from '@suite-common/wallet-config';
+import { type Account } from '@suite-common/wallet-types';
 import { asAmountSubunit, substituteBip43Path, subunitsToUnits } from '@suite-common/wallet-utils';
 import TrezorConnect, { type FeeLevel, type TokenInfo } from '@trezor/connect';
 import { asCoinSymbol } from '@trezor/connect-common';
+import {
+    type Output,
+    type PrecomposedLevels,
+    type PrecomposedLevelsCardano,
+} from '@trezor/network-module-suite-common-types';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { exhaustive } from '@trezor/type-utils';
 import { BigNumber } from '@trezor/utils';
 
@@ -249,3 +256,18 @@ export const getTradingAllowanceProvider = ({
     logo: logo ? tradeApi.getProviderLogoUrl(logo) : undefined,
     label: 'TR_TRADING_PROVIDER',
 });
+
+export const getRedirectFeeHash = (
+    networkType: Account['networkType'],
+    { composed, selectedFee }: TradingComposedTransactionInfo,
+) => {
+    if (!composed) {
+        return '';
+    }
+
+    const isNormalFee =
+        networkType === 'solana' || (networkType === 'tron' && selectedFee !== 'custom');
+    const feeLimit = composed.feeLimit ? `/${composed.feeLimit}` : '';
+
+    return `/${isNormalFee ? 'normal' : 'custom'}/${getTradingReusableFeePerUnit(networkType, composed)}/${composed.maxFeePerGas}/${composed.maxPriorityFeePerGas}${feeLimit}`;
+};

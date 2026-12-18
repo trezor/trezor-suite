@@ -1,14 +1,11 @@
-import type {
-    Account,
-    ChainedTransactions,
-    WalletAccountTransaction,
-} from '@suite-common/wallet-types';
+import type { Account, ChainedTransactions } from '@suite-common/wallet-types';
 import { getMyInputsFromTransaction, getUnusedChangeAddress } from '@suite-common/wallet-utils';
 import TrezorConnect, {
     DEFAULT_SORTING_STRATEGY,
     type PrecomposeResultFinal,
 } from '@trezor/connect';
 import { asCoinSymbol } from '@trezor/connect-common';
+import type { WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { createThunk } from '@trezor/redux-utils';
 
 import { SEND_MODULE_PREFIX } from '../sendFormConstants';

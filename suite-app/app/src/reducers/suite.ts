@@ -7,11 +7,11 @@ import { type FeedbackFeatureName } from '@suite/experimental';
 import { featureFeedbackReducer } from '@suite/feature-feedback';
 import { type FlagsState, prepareFlagsReducer } from '@suite/flags';
 import { type TranslationKey } from '@suite/intl';
-import { type LocksState, locksReducer } from '@suite/locks';
 import { metadataReducer } from '@suite/metadata';
 import { type State as ModalState, modalReducer as modal } from '@suite/modal';
 import { type RouterState, routerReducer } from '@suite/router';
 import { type SuiteSettingsState, prepareSuiteSettingsReducer } from '@suite/settings';
+import { type SuiteLifecycleState, suiteLifecycleReducer } from '@suite/suite-lifecycle';
 import { type TorState, torReducer } from '@suite/tor';
 import { type AnalyticsState, prepareAnalyticsReducer } from '@suite-common/analytics-redux';
 import { type ConnectPopupState, prepareConnectPopupReducer } from '@suite-common/connect-popup';
@@ -49,12 +49,12 @@ const walletConnectReducer = prepareWalletConnectReducer(extraDependencies);
 
 export type SuiteReducersState = {
     suite: SuiteState;
+    suiteLifecycle: SuiteLifecycleState;
     discreetMode: DiscreetModeState;
     tor: TorState;
     suiteSettings: SuiteSettingsState;
     debug: DebugState;
     flags: FlagsState;
-    locks: LocksState;
     router: RouterState;
     modal: ModalState;
     device: DesktopDeviceState;
@@ -74,12 +74,12 @@ export type SuiteReducersState = {
 
 export const suiteReducers: ReducersMapObject<SuiteReducersState, UnknownAction> = {
     suite: suiteReducer,
+    suiteLifecycle: suiteLifecycleReducer,
     discreetMode: discreetModeReducer,
     tor: torReducer,
     suiteSettings,
     debug,
     flags,
-    locks: locksReducer,
     router: routerReducer,
     modal,
     device,

@@ -1,4 +1,6 @@
-import { fromBaseCurrencyToCryptoUnit, toFiatCurrency } from './fiatConverterUtils';
+import { BigNumber } from '@trezor/utils';
+
+import { fromBaseCurrencyToCryptoUnit, sumFiatValues, toFiatCurrency } from './fiatConverterUtils';
 
 const rate = 3007.1079886708517;
 const rateString = '3007.1079886708517';
@@ -52,5 +54,24 @@ describe('fiatConverter utils: fromFiatCurrency', () => {
 
     it('missing fiat rates', () => {
         expect(fromBaseCurrencyToCryptoUnit({ fiatAmount: '1', rate: undefined })).toBe(null);
+    });
+});
+
+describe('sumFiatValues', () => {
+    it.each([
+        { description: 'no values', values: [], expected: null },
+        { description: 'only unknown values', values: [null, null], expected: null },
+        {
+            description: 'known values',
+            values: [new BigNumber(1), new BigNumber(2)],
+            expected: '3',
+        },
+        {
+            description: 'known and unknown values',
+            values: [new BigNumber(1), null, new BigNumber(2)],
+            expected: '3',
+        },
+    ])('sums $description', ({ values, expected }) => {
+        expect(sumFiatValues(values)?.toFixed() ?? null).toBe(expected);
     });
 });

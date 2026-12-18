@@ -1,13 +1,20 @@
 import { selectFullSelectedAccount } from '@suite/account';
 import { Translation } from '@suite/intl';
-import type { NetworkSymbol } from '@suite-common/wallet-config';
-import { selectBlockchainState } from '@suite-common/wallet-core';
+import { selectIsSuiteOnline } from '@suite/suite-lifecycle';
+import {
+    blockchainActions,
+    selectIsCustomBackendConfigured,
+    selectNetworkBlockchainInfo,
+} from '@suite-common/wallet-core';
+import type { Account } from '@suite-common/wallet-types';
 import { isTrezorConnectBackendType, tryGetAccountIdentity } from '@suite-common/wallet-utils';
 import { Banner } from '@trezor/components';
+import { useServices } from '@trezor/dependency-injection';
+import type { NetworkSymbol } from '@trezor/network-module-types';
+import { injectDispatch } from '@trezor/redux-utils';
 
 import { useBackendReconnection } from '#src/hooks/settings/backends/useBackendReconnection';
 import { useSelector } from '#src/hooks/suite/useSelector';
-import { selectIsSuiteOnline } from '#src/selectors/suite/suiteSelectors';
 
 type DisconnectedNotificationProps = {
     symbol: NetworkSymbol;
@@ -20,19 +27,39 @@ const DisconnectedNotification = ({
     identity,
     resolveTime,
 }: DisconnectedNotificationProps) => {
+    const { dispatch } = useServices(injectDispatch);
     const { reconnect, isReconnecting, countdownSeconds } = useBackendReconnection(
         symbol,
         identity,
         resolveTime,
     );
+    const hasCustomBackend = useSelector(state => selectIsCustomBackendConfigured(state, symbol));
 
     return (
         <Banner
             intent="warning"
+            data-testid="@wallet/account-banner/backend-disconnected"
             rightContent={
-                <Banner.Button onClick={reconnect} isLoading={isReconnecting}>
-                    <Translation id="TR_CONNECT" />
-                </Banner.Button>
+                <>
+                    {/* a retry against a dead custom URL fails without visible change, so it is not the main action */}
+                    <Banner.Button
+                        onClick={reconnect}
+                        isLoading={isReconnecting}
+                        priority={hasCustomBackend ? 'secondary' : undefined}
+                    >
+                        <Translation id="TR_CONNECT" />
+                    </Banner.Button>
+                    {hasCustomBackend && (
+                        <Banner.Button
+                            onClick={() =>
+                                dispatch(blockchainActions.setBackend({ symbol, type: 'default' }))
+                            }
+                            data-testid="@wallet/backend-disconnected/use-default-backends"
+                        >
+                            <Translation id="TR_USE_DEFAULT_BACKENDS" />
+                        </Banner.Button>
+                    )}
+                </>
             }
             description={
                 countdownSeconds ? (
@@ -48,26 +75,24 @@ const DisconnectedNotification = ({
     );
 };
 
-export const BackendDisconnected = () => {
-    const blockchain = useSelector(selectBlockchainState);
-    const selectedAccount = useSelector(selectFullSelectedAccount);
+type AccountBackendDisconnectedProps = {
+    account: Account;
+};
+
+// The backend of one account, for a page that names its account itself rather than selecting it.
+export const AccountBackendDisconnected = ({ account }: AccountBackendDisconnectedProps) => {
+    const networkBlockchain = useSelector(state =>
+        selectNetworkBlockchainInfo(state, account.symbol),
+    );
     const online = useSelector(selectIsSuiteOnline);
 
     if (!online) return null;
 
-    if (selectedAccount.status !== 'loaded') return null;
-
     // TODO handle non-standard backends differently
-    if (!isTrezorConnectBackendType(selectedAccount.account.backendType)) return null;
-
-    const {
-        network: { symbol },
-        account,
-    } = selectedAccount;
+    if (!isTrezorConnectBackendType(account.backendType)) return null;
 
     const identity = tryGetAccountIdentity(account);
 
-    const networkBlockchain = blockchain[symbol as keyof typeof blockchain];
     const chain =
         (identity && networkBlockchain?.identityConnections?.[identity]) ?? networkBlockchain;
 
@@ -75,9 +100,17 @@ export const BackendDisconnected = () => {
 
     return (
         <DisconnectedNotification
-            symbol={symbol}
+            symbol={account.symbol}
             identity={identity}
             resolveTime={chain.reconnectionTime}
         />
     );
+};
+
+export const BackendDisconnected = () => {
+    const selectedAccount = useSelector(selectFullSelectedAccount);
+
+    if (selectedAccount.status !== 'loaded') return null;
+
+    return <AccountBackendDisconnected account={selectedAccount.account} />;
 };

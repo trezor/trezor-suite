@@ -1,5 +1,6 @@
 import type { StakingAccount, StakingTransaction } from '@suite-common/earn-staking-common';
-import type { Account, WalletAccountTransaction } from '@suite-common/wallet-types';
+import type { Account } from '@suite-common/wallet-types';
+import type { WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 
 declare const account: Account;
 declare const transaction: WalletAccountTransaction;

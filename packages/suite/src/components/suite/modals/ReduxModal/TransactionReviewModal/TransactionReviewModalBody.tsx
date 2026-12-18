@@ -7,6 +7,10 @@ import { closeModal, preserveModalOnTxTimeout } from '@suite/modal';
 import { selectRouterUrl } from '@suite/router';
 import { selectSelectedDevice } from '@suite-common/device';
 import { useYieldVaultName } from '@suite-common/earn-stablecoin';
+import {
+    TokenMetadataProvider,
+    transactionReviewOutputsToTokenMetadataSources,
+} from '@suite-common/token';
 import { selectTradingExchangeSelectedQuoteSwapSlippage } from '@suite-common/trading';
 import { selectYieldTxReview } from '@suite-common/wallet-core';
 import { type FormState } from '@suite-common/wallet-types';
@@ -21,13 +25,13 @@ import { type Deferred } from '@trezor/utils';
 
 import { TransactionReviewModalBodyInner } from './TransactionReviewModalBodyInner';
 import { useTransactionReviewDeadline } from './useTransactionReviewDeadline';
-import { type TxInfoState, isStakeState } from './utils';
+import { type TransactionReview } from './utils';
 import { ConfirmActionModal } from '../DeviceContextModal/ConfirmActionModal';
 import { ExpiredTxValidityModal } from '../UserContextModal/TxDetailModal/ExpiredTxValidityModal';
 
 export type TransactionReviewModalBodyProps = {
     decision: Deferred<boolean, string | number | undefined> | undefined;
-    txInfoState: TxInfoState;
+    review: TransactionReview;
     tryAgainSignTx: () => void;
     cancelSignTx: () => void;
     isRbfConfirmedError?: boolean;
@@ -36,7 +40,7 @@ export type TransactionReviewModalBodyProps = {
 
 export const TransactionReviewModalBody = ({
     decision,
-    txInfoState,
+    review,
     tryAgainSignTx,
     cancelSignTx,
     precomposedForm,
@@ -52,7 +56,7 @@ export const TransactionReviewModalBody = ({
     const vaultName = useYieldVaultName({ enabled: isYield, account, precomposedForm });
     const availableRewards = isYield ? yieldTxReview.availableRewards : undefined;
     const [isSending, setIsSending] = useState(false);
-    const { precomposedTx, serializedTx } = txInfoState;
+    const { precomposedTx, serializedTx } = review.txInfoState;
     const [hasTxReviewExpired, setHasTxReviewExpired] = useState(false);
     const prevSerializedTxRef = useRef(serializedTx);
 
@@ -70,7 +74,7 @@ export const TransactionReviewModalBody = ({
 
     const { deadline, shouldCheckTxTimeValidity } = useTransactionReviewDeadline({
         account,
-        txInfoState,
+        txInfoState: review.txInfoState,
         precomposedForm,
     });
 
@@ -140,7 +144,7 @@ export const TransactionReviewModalBody = ({
         !account ||
         !precomposedTx ||
         !precomposedForm ||
-        (account.networkType === 'cardano' && isStakeState(txInfoState))
+        (account.networkType === 'cardano' && review.source === 'stake')
     ) {
         // TODO: special case for Connect Popup
         return <ConfirmActionModal device={device} />;
@@ -150,25 +154,35 @@ export const TransactionReviewModalBody = ({
         return <ExpiredTxValidityModal onTryAgain={handleTryAgain} onCancel={onCancel} />;
     }
 
+    const tokenMetadataSources = transactionReviewOutputsToTokenMetadataSources(
+        account.symbol,
+        outputs,
+        precomposedTx.token,
+    );
+
+    // The review must label the tokens the signed transaction carries even when no
+    // account holds them yet or their contract is cased differently from the stored one.
     return (
-        <TransactionReviewModalBodyInner
-            account={account}
-            outputs={outputs}
-            decision={decision}
-            txInfoState={txInfoState}
-            tryAgainSignTx={tryAgainSignTx}
-            cancelSignTx={cancelSignTx}
-            precomposedForm={precomposedForm}
-            vaultName={vaultName}
-            availableRewards={availableRewards}
-            precomposedTx={precomposedTx}
-            isSending={isSending}
-            setIsSending={setIsSending}
-            handleTryAgain={handleTryAgain}
-            hasTxReviewExpired={hasTxReviewExpired}
-            deadline={deadline}
-            shouldCheckTxTimeValidity={shouldCheckTxTimeValidity}
-            isRbfConfirmedError={isRbfConfirmedError}
-        />
+        <TokenMetadataProvider sources={tokenMetadataSources}>
+            <TransactionReviewModalBodyInner
+                account={account}
+                outputs={outputs}
+                decision={decision}
+                review={review}
+                tryAgainSignTx={tryAgainSignTx}
+                cancelSignTx={cancelSignTx}
+                precomposedForm={precomposedForm}
+                vaultName={vaultName}
+                availableRewards={availableRewards}
+                precomposedTx={precomposedTx}
+                isSending={isSending}
+                setIsSending={setIsSending}
+                handleTryAgain={handleTryAgain}
+                hasTxReviewExpired={hasTxReviewExpired}
+                deadline={deadline}
+                shouldCheckTxTimeValidity={shouldCheckTxTimeValidity}
+                isRbfConfirmedError={isRbfConfirmedError}
+            />
+        </TokenMetadataProvider>
     );
 };
