@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
+import { useSelector } from 'react-redux';
 
 import { FormattedCryptoAmount, useBitcoinAmountUnit } from '@suite/amount';
+import { selectEffectiveTargetAnonymityByAccountKey } from '@suite/coinjoin';
 import { Translation } from '@suite/intl';
 import { Pagination } from '@suite/wallet';
 import { getTxsPerPage } from '@suite-common/suite-utils';
@@ -36,8 +38,6 @@ export const CoinControlPicker = ({
     outputAmountErrorTypes,
     isLoading,
     outputLabels,
-    transactions,
-    targetAnonymity,
     locale,
     onClose,
     fetchBitcoinUtxoTransactions,
@@ -55,6 +55,10 @@ export const CoinControlPicker = ({
         toggleCheckAllUtxos,
         toggleCoinControl,
     } = selection;
+    const targetAnonymity = useSelector(
+        (state: Parameters<typeof selectEffectiveTargetAnonymityByAccountKey>[0]) =>
+            selectEffectiveTargetAnonymityByAccountKey(state, account.key),
+    );
     const { shouldSendInSats } = useBitcoinAmountUnit(account.symbol);
 
     const getTotal = (amounts: number[]) =>
@@ -210,7 +214,6 @@ export const CoinControlPicker = ({
                     <UtxoSelectionList
                         account={account}
                         selection={selection}
-                        transactions={transactions}
                         withHeader={shouldShowAnonymityCategories}
                         heading={<Translation id="TR_PRIVATE" />}
                         description={
@@ -225,7 +228,6 @@ export const CoinControlPicker = ({
                     <UtxoSelectionList
                         account={account}
                         selection={selection}
-                        transactions={transactions}
                         withHeader
                         heading={<Translation id="TR_NOT_PRIVATE" />}
                         description={
@@ -251,7 +253,6 @@ export const CoinControlPicker = ({
                     <UtxoSelectionList
                         account={account}
                         selection={selection}
-                        transactions={transactions}
                         withHeader
                         heading={<Translation id="TR_DUST" />}
                         description={<Translation id="TR_DUST_DESCRIPTION" />}
