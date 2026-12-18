@@ -458,7 +458,7 @@ export class TradingPage {
 
     @step()
     async verifyBuyFormOpened(displaySymbol: RegExp) {
-        await expect.soft(this.page.getByTestId('@trading/form')).toBeVisible();
+        await expect.soft(this.page.getByTestId('@trading/buy/form')).toBeVisible();
         await expect.soft(this.inputs.youGetAssetSymbol).toHaveText(displaySymbol);
     }
 
