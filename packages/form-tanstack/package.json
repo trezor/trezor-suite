@@ -1,5 +1,5 @@
 {
-    "name": "@trezor/form-validation",
+    "name": "@trezor/form-tanstack",
     "version": "1.0.0",
     "private": true,
     "license": "See LICENSE.md in repo root",
@@ -13,6 +13,11 @@
     },
     "dependencies": {
         "@evolu/common": "8.30.0",
-        "react-hook-form": "^7.91.0"
+        "@tanstack/react-form": "1.33.5"
+    },
+    "devDependencies": {
+        "@testing-library/react": "^16.3.3",
+        "@types/react": "19.3.0",
+        "react": "19.3.0"
     }
 }

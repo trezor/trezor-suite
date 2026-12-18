@@ -8,7 +8,7 @@
         { "path": "../../../suite/intl" },
         { "path": "../../../suite/sign-verify" },
         {
-            "path": "../../../packages/form-validation"
+            "path": "../../../packages/form-tanstack"
         },
         {
             "path": "../network-bitcoin-suite-common"

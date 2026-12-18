@@ -1,5 +1,4 @@
-import { type FunctionComponent } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { type FunctionComponent, useState } from 'react';
 import { useSelector } from 'react-redux';
 
 import { String, object } from '@evolu/common';
@@ -16,10 +15,16 @@ import {
     SignVerifySignature,
     type WaitForDevice,
     defaultAddressSelectErrorRenderers,
-    defaultFormatErrorRenderers,
     defaultMessageErrorRenderers,
 } from '@suite-native/sign-verify';
-import { createFormValidation, createOneOf } from '@trezor/form-validation';
+import {
+    createOneOf,
+    evoluFormOptions,
+    renderFieldTypeError,
+    submitMeta,
+    useForm,
+    useStore,
+} from '@trezor/form-tanstack';
 import {
     BITCOIN_DEFAULT_SIGNATURE_FORMAT,
     BITCOIN_SIGNATURE_FORMATS,
@@ -43,7 +48,6 @@ const bitcoinSignSchema = object({
 });
 
 type BitcoinSignInput = typeof bitcoinSignSchema.Input;
-type BitcoinSignOutput = typeof bitcoinSignSchema.Output;
 
 const DEFAULT_VALUES: BitcoinSignInput = {
     path: '',
@@ -52,12 +56,9 @@ const DEFAULT_VALUES: BitcoinSignInput = {
     format: BITCOIN_DEFAULT_SIGNATURE_FORMAT,
 };
 
-const { resolver, renderError } = createFormValidation(bitcoinSignSchema, {
-    path: { BitcoinLikeDerivationPath: defaultAddressSelectErrorRenderers.Path },
-    message: defaultMessageErrorRenderers,
-    signature: {},
-    format: defaultFormatErrorRenderers,
-});
+const pathErrorRenderers = {
+    BitcoinLikeDerivationPath: defaultAddressSelectErrorRenderers.Path,
+};
 
 export type BitcoinSignComponentDeps = BitcoinSignDep & SignVerifyReporterDep;
 
@@ -72,124 +73,131 @@ export const createBitcoinSignComponent =
 
         const formats = getBitcoinSignatureFormats(networkSymbol, account.accountType);
 
-        const form = useForm<BitcoinSignInput, unknown, BitcoinSignOutput>({
-            mode: 'onSubmit',
-            reValidateMode: 'onChange',
-            resolver,
+        const [isCompleted, setIsCompleted] = useState(false);
+
+        const form = useForm({
             defaultValues: DEFAULT_VALUES,
-        });
+            ...evoluFormOptions(bitcoinSignSchema, { mode: 'submit' }),
+            onSubmitMeta: submitMeta<WaitForDevice>(),
+            onSubmit: async ({ value, meta: waitForDevice, formApi }) => {
+                if (waitForDevice === undefined) return;
 
-        const { isSubmitSuccessful, isSubmitting } = form.formState;
+                const parsed = bitcoinSignSchema.fromUnknown(value, { errors: 'all' });
 
-        const sign = async (values: BitcoinSignOutput, waitForDevice: WaitForDevice) => {
-            const readyDevice = await waitForDevice();
+                if (!parsed.ok) return;
 
-            if (readyDevice === null) {
+                const readyDevice = await waitForDevice();
+
                 // Backing out of the device prompt leaves the form as it was.
-                form.setError('root', { type: 'DeviceCancelled' });
+                if (readyDevice === null) return;
 
-                return;
-            }
+                if (!readyDevice.success) {
+                    deps.signVerifyReporter.reportSign(
+                        {
+                            networkSymbol,
+                            hex: parsed.value.message.hex,
+                            signatureFormat: formats.length > 1 ? parsed.value.format : undefined,
+                        },
+                        readyDevice,
+                    );
 
-            if (!readyDevice.success) {
-                deps.signVerifyReporter.reportSign(
+                    return;
+                }
+
+                const result = await deps.bitcoinSign(
                     {
                         networkSymbol,
-                        hex: values.message.hex,
-                        signatureFormat: formats.length > 1 ? values.format : undefined,
+                        accountType: account.accountType,
+                        device: readyDevice.payload,
                     },
-                    readyDevice,
+                    {
+                        path: parsed.value.path,
+                        message: parsed.value.message.text,
+                        hex: parsed.value.message.hex,
+                        format: parsed.value.format,
+                    },
                 );
-                form.setError('root', { type: readyDevice.error.type });
 
-                return;
-            }
+                if (!result.success) return;
 
-            const result = await deps.bitcoinSign(
-                { networkSymbol, accountType: account.accountType, device: readyDevice.payload },
-                {
-                    path: values.path,
-                    message: values.message.text,
-                    hex: values.message.hex,
-                    format: values.format,
-                },
-            );
+                formApi.setFieldValue('signature', result.payload.signature);
+                setIsCompleted(true);
+            },
+        });
 
-            if (!result.success) {
-                // The root error keeps the cancelled or failed signing from counting as a
-                // successful submit.
-                form.setError('root', { type: result.error.type });
-
-                return;
-            }
-            form.setValue('signature', result.payload.signature);
-        };
+        const isSubmitting = useStore(form.store, state => state.isSubmitting);
 
         return (
             <SignVerifyForm
                 page="sign"
-                isCompleted={isSubmitSuccessful}
+                isCompleted={isCompleted}
                 isSubmitting={isSubmitting}
-                getSubmitHandler={waitForDevice =>
-                    form.handleSubmit(values => sign(values, waitForDevice))
-                }
-                onClear={() => form.reset()}
+                getSubmitHandler={waitForDevice => () => form.handleSubmit(waitForDevice)}
+                onClear={() => {
+                    form.reset();
+                    setIsCompleted(false);
+                }}
             >
                 {formats.length > 1 && (
-                    <Controller
-                        control={form.control}
-                        name="format"
-                        render={({ field }) => (
+                    <form.Field name="format">
+                        {field => (
                             <BitcoinSignVerifyFormat
-                                {...field}
+                                value={field.state.value}
+                                onChange={field.handleChange}
                                 formats={formats}
-                                isCompleted={isSubmitSuccessful}
+                                isCompleted={isCompleted}
                             />
                         )}
-                    />
+                    </form.Field>
                 )}
-                <Controller
-                    control={form.control}
-                    name="path"
-                    render={({ field, fieldState }) => (
+                <form.Field name="path">
+                    {field => (
                         <SignVerifyAddressSelect
-                            {...field}
-                            error={renderError(field.name, fieldState.error)}
+                            value={field.state.value}
+                            onChange={field.handleChange}
+                            onBlur={field.handleBlur}
+                            error={renderFieldTypeError(
+                                field.state.meta.errors[0],
+                                pathErrorRenderers,
+                            )}
                             addressGroups={addressGroups}
-                            isCompleted={isSubmitSuccessful}
+                            isCompleted={isCompleted}
                         />
                     )}
-                />
-                <Controller
-                    control={form.control}
-                    name="message"
-                    render={({ field, fieldState }) => (
+                </form.Field>
+                <form.Field name="message">
+                    {field => (
                         <SignVerifyMessage
-                            {...field}
+                            value={field.state.value}
+                            onBlur={field.handleBlur}
                             onChange={message => {
-                                field.onChange(message);
+                                const didToggleHex = message.hex !== field.state.value.hex;
+                                field.handleChange(message);
                                 // Switching Hex rechecks a typed message at once.
-                                if (message.hex !== field.value.hex && message.text !== '') {
-                                    form.trigger('message');
+                                if (didToggleHex && message.text !== '') {
+                                    void field.validate('submit');
                                 }
                             }}
-                            error={renderError(field.name, fieldState.error)}
+                            error={renderFieldTypeError(
+                                field.state.meta.errors[0],
+                                defaultMessageErrorRenderers,
+                            )}
                             page="sign"
-                            isCompleted={isSubmitSuccessful}
+                            isCompleted={isCompleted}
                         />
                     )}
-                />
-                <Controller
-                    control={form.control}
-                    name="signature"
-                    render={({ field }) => (
+                </form.Field>
+                <form.Field name="signature">
+                    {field => (
                         <SignVerifySignature
-                            {...field}
+                            value={field.state.value}
+                            onChange={field.handleChange}
+                            onBlur={field.handleBlur}
                             page="sign"
-                            isCompleted={isSubmitSuccessful}
+                            isCompleted={isCompleted}
                         />
                     )}
-                />
+                </form.Field>
             </SignVerifyForm>
         );
     };

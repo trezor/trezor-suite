@@ -10,7 +10,7 @@
             "path": "../../../suite-native/sign-verify"
         },
         {
-            "path": "../../../packages/form-validation"
+            "path": "../../../packages/form-tanstack"
         },
         {
             "path": "../network-bitcoin-suite-common"

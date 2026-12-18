@@ -1,5 +1,4 @@
-import { type FunctionComponent } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { type FunctionComponent, useState } from 'react';
 
 import { object } from '@evolu/common';
 
@@ -14,7 +13,13 @@ import {
     defaultMessageErrorRenderers,
     defaultSignatureErrorRenderers,
 } from '@suite-native/sign-verify';
-import { createFormValidation } from '@trezor/form-validation';
+import {
+    evoluFormOptions,
+    renderFieldTypeError,
+    submitMeta,
+    useForm,
+    useStore,
+} from '@trezor/form-tanstack';
 import { type EthereumVerifyDep, ethereumValidator } from '@trezor/network-ethereum-suite-common';
 import {
     type EthereumLikeAddress,
@@ -33,20 +38,12 @@ const createEthereumVerifySchema = (networkSymbol: EthereumNetworkSymbol) =>
     });
 
 type EthereumVerifyInput = ReturnType<typeof createEthereumVerifySchema>['Input'];
-type EthereumVerifyOutput = ReturnType<typeof createEthereumVerifySchema>['Output'];
 
 const DEFAULT_VALUES: EthereumVerifyInput = {
     address: '',
     message: { text: '', hex: false },
     signature: '',
 };
-
-const createEthereumVerifyValidation = (networkSymbol: EthereumNetworkSymbol) =>
-    createFormValidation(createEthereumVerifySchema(networkSymbol), {
-        address: defaultAddressErrorRenderers,
-        message: defaultMessageErrorRenderers,
-        signature: defaultSignatureErrorRenderers,
-    });
 
 export type EthereumVerifyComponentDeps = EthereumVerifyDep & SignVerifyReporterDep;
 
@@ -55,118 +52,128 @@ export type EthereumVerifyComponent = FunctionComponent<SignVerifyProps<Ethereum
 export const createEthereumVerifyComponent =
     (deps: EthereumVerifyComponentDeps): EthereumVerifyComponent =>
     ({ networkSymbol }) => {
-        const { resolver, renderError } = createEthereumVerifyValidation(networkSymbol);
+        const schema = createEthereumVerifySchema(networkSymbol);
+        const [outcome, setOutcome] = useState<'idle' | 'verified' | 'failed'>('idle');
 
-        const form = useForm<EthereumVerifyInput, unknown, EthereumVerifyOutput>({
-            mode: 'onSubmit',
-            reValidateMode: 'onChange',
-            resolver,
+        const form = useForm({
             defaultValues: DEFAULT_VALUES,
+            ...evoluFormOptions(schema, { mode: 'submit' }),
+            onSubmitMeta: submitMeta<WaitForDevice>(),
+            listeners: {
+                onChange: () => {
+                    if (outcome === 'failed') {
+                        setOutcome('idle');
+                    }
+                },
+            },
+            onSubmit: async ({ value, meta: waitForDevice }) => {
+                if (waitForDevice === undefined) return;
+
+                const parsed = schema.fromUnknown(value, { errors: 'all' });
+
+                if (!parsed.ok) return;
+
+                const readyDevice = await waitForDevice();
+
+                // Backing out of the device prompt leaves the form as it was.
+                if (readyDevice === null) return;
+
+                if (!readyDevice.success) {
+                    deps.signVerifyReporter.reportVerify(
+                        { networkSymbol, hex: parsed.value.message.hex },
+                        readyDevice,
+                    );
+                    setOutcome('failed');
+
+                    return;
+                }
+
+                const result = await deps.ethereumVerify(
+                    { networkSymbol, device: readyDevice.payload },
+                    {
+                        address: parsed.value.address,
+                        signature: parsed.value.signature,
+                        message: parsed.value.message.text,
+                        hex: parsed.value.message.hex,
+                    },
+                );
+
+                if (!result.success) {
+                    // Cancelling on the device leaves the form as it was: nothing failed to verify.
+                    if (result.error.type !== 'DeviceCancelled') {
+                        setOutcome('failed');
+                    }
+
+                    return;
+                }
+
+                setOutcome('verified');
+            },
         });
 
-        const { isSubmitSuccessful, isSubmitting, errors } = form.formState;
-        // Cancelling on the device leaves the form as it was: nothing failed to verify.
-        const hasFailedVerification =
-            errors.root !== undefined && errors.root.type !== 'DeviceCancelled';
-
-        const verify = async (values: EthereumVerifyOutput, waitForDevice: WaitForDevice) => {
-            const readyDevice = await waitForDevice();
-
-            if (readyDevice === null) {
-                // Backing out of the device prompt leaves the form as it was.
-                form.setError('root', { type: 'DeviceCancelled' });
-
-                return;
-            }
-
-            if (!readyDevice.success) {
-                deps.signVerifyReporter.reportVerify(
-                    { networkSymbol, hex: values.message.hex },
-                    readyDevice,
-                );
-                form.setError('root', { type: readyDevice.error.type });
-
-                return;
-            }
-
-            const result = await deps.ethereumVerify(
-                { networkSymbol, device: readyDevice.payload },
-                {
-                    address: values.address,
-                    signature: values.signature,
-                    message: values.message.text,
-                    hex: values.message.hex,
-                },
-            );
-
-            if (!result.success) {
-                // The root error keeps the submit from counting as successful and marks a failed
-                // verification; editing a value leaves it.
-                form.setError('root', { type: result.error.type });
-            }
-        };
+        const isSubmitting = useStore(form.store, state => state.isSubmitting);
+        const isCompleted = outcome === 'verified';
+        const hasFailedVerification = outcome === 'failed';
 
         return (
             <SignVerifyForm
                 page="verify"
-                isCompleted={isSubmitSuccessful}
+                isCompleted={isCompleted}
                 hasFailedVerification={hasFailedVerification}
                 isSubmitting={isSubmitting}
-                getSubmitHandler={waitForDevice =>
-                    form.handleSubmit(values => verify(values, waitForDevice))
-                }
-                onClear={() => form.reset()}
+                getSubmitHandler={waitForDevice => () => form.handleSubmit(waitForDevice)}
+                onClear={() => {
+                    form.reset();
+                    setOutcome('idle');
+                }}
             >
-                <Controller
-                    control={form.control}
-                    name="address"
-                    render={({ field, fieldState }) => (
+                <form.Field name="address">
+                    {field => (
                         <SignVerifyAddressInput
-                            {...field}
-                            onChange={value => {
-                                form.clearErrors('root');
-                                field.onChange(value);
-                            }}
-                            error={renderError(field.name, fieldState.error)}
-                            isCompleted={isSubmitSuccessful}
+                            value={field.state.value}
+                            onBlur={field.handleBlur}
+                            onChange={field.handleChange}
+                            error={renderFieldTypeError(
+                                field.state.meta.errors[0],
+                                defaultAddressErrorRenderers,
+                            )}
+                            isCompleted={isCompleted}
                             hasFailedVerification={hasFailedVerification}
                         />
                     )}
-                />
-                <Controller
-                    control={form.control}
-                    name="message"
-                    render={({ field, fieldState }) => (
+                </form.Field>
+                <form.Field name="message">
+                    {field => (
                         <SignVerifyMessage
-                            {...field}
-                            onChange={message => {
-                                form.clearErrors('root');
-                                field.onChange(message);
-                            }}
-                            error={renderError(field.name, fieldState.error)}
+                            value={field.state.value}
+                            onBlur={field.handleBlur}
+                            onChange={field.handleChange}
+                            error={renderFieldTypeError(
+                                field.state.meta.errors[0],
+                                defaultMessageErrorRenderers,
+                            )}
                             page="verify"
-                            isCompleted={isSubmitSuccessful}
+                            isCompleted={isCompleted}
                             hasFailedVerification={hasFailedVerification}
                         />
                     )}
-                />
-                <Controller
-                    control={form.control}
-                    name="signature"
-                    render={({ field, fieldState }) => (
+                </form.Field>
+                <form.Field name="signature">
+                    {field => (
                         <SignVerifySignature
-                            {...field}
-                            onChange={value => {
-                                form.clearErrors('root');
-                                field.onChange(value);
-                            }}
-                            error={renderError(field.name, fieldState.error)}
+                            value={field.state.value}
+                            onBlur={field.handleBlur}
+                            onChange={field.handleChange}
+                            error={renderFieldTypeError(
+                                field.state.meta.errors[0],
+                                defaultSignatureErrorRenderers,
+                            )}
                             page="verify"
-                            isCompleted={isSubmitSuccessful}
+                            isCompleted={isCompleted}
                             hasFailedVerification={hasFailedVerification}
                         />
                     )}
-                />
+                </form.Field>
             </SignVerifyForm>
         );
     };
