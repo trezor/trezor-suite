@@ -25,7 +25,7 @@ import {
     type FiatRatesCoordinatorDep,
     createFiatRatesCoordinator,
 } from './createFiatRatesCoordinator';
-import { prepareFiatRatesMiddleware } from './fiatRatesMiddleware';
+import { type FiatRatesMiddlewareDeps, prepareFiatRatesMiddleware } from './fiatRatesMiddleware';
 import { fiatRatesInitialState, prepareFiatRatesReducer } from './fiatRatesReducer';
 import { selectTickersToBeUpdated } from './fiatRatesSelectors';
 import { updateFiatRatesThunk } from './fiatRatesThunks';
@@ -88,14 +88,22 @@ const initStore = ({ accounts = [], fiat = fiatRatesInitialState }: InitStorePar
         },
     };
 
+    let getExtra: () => FiatRatesMiddlewareDeps = () => {
+        throw new Error('Services are not composed yet');
+    };
+
     return createTestCompositionRoot<WithServices<FiatRatesCoordinatorDep>, TestState>({
-        services: ({ dispatch, getState }) => ({
-            fiatRatesCoordinator: createFiatRatesCoordinator({
+        services: ({ dispatch, getState }) => {
+            const fiatRatesCoordinator = createFiatRatesCoordinator({
+                defaultRateTypes: ['current', 'lastWeek'],
                 getTickersToBeUpdated: toGetter(getState, selectTickersToBeUpdated),
                 updateFiatRates: params => dispatch(updateFiatRatesThunk(params)).unwrap(),
-            }),
-        }),
-        middleware: [prepareFiatRatesMiddleware(() => ({}))],
+            });
+            getExtra = () => ({ services: { fiatRatesCoordinator } });
+
+            return { fiatRatesCoordinator };
+        },
+        middleware: [prepareFiatRatesMiddleware(() => getExtra())],
         reducer: {
             wallet: combineReducers({
                 accounts: accountsReducer,
@@ -216,6 +224,16 @@ describe('prepareFiatRatesMiddleware', () => {
                         ticker: { symbol: ETH_SYMBOL },
                     },
                 },
+                lastWeek: {
+                    [getFiatRateKey(ETH_SYMBOL, 'usd')]: {
+                        rate: 2900,
+                        lastTickerTimestamp: now,
+                        lastSuccessfulFetchTimestamp: now,
+                        isLoading: false,
+                        error: null,
+                        ticker: { symbol: ETH_SYMBOL },
+                    },
+                },
             },
         });
         const account = createEthAccount('eth2');
@@ -238,5 +256,8 @@ describe('prepareFiatRatesMiddleware', () => {
         await waitForThunks();
 
         expect(fetchCurrentFiatRates).not.toHaveBeenCalled();
+        expect(store.getActions().map(({ type }) => type)).toEqual([
+            accountsActions.createAccount.type,
+        ]);
     });
 });

@@ -253,6 +253,7 @@ export const createSuiteServicesCompositionRoot = (deps: SuiteAppDeps): SuiteSer
             bluetooth,
         }),
         fiatRatesCoordinator: createFiatRatesCoordinator({
+            defaultRateTypes: ['current', 'lastWeek'],
             getTickersToBeUpdated: toGetter(deps.getState, selectTickersToBeUpdated),
             updateFiatRates: params => deps.dispatch(updateFiatRatesThunk(params)).unwrap(),
         }),

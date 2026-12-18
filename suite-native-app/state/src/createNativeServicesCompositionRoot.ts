@@ -177,6 +177,7 @@ export const createNativeServicesCompositionRoot = (deps: NativeAppDeps): Native
         readDevicePresenceSignals: createNativeReadDevicePresenceSignals(),
         referAFriend,
         fiatRatesCoordinator: createFiatRatesCoordinator({
+            defaultRateTypes: ['current'],
             getTickersToBeUpdated: toGetter(deps.getState, selectTickersToBeUpdated),
             updateFiatRates: params => deps.dispatch(updateFiatRatesThunk(params)).unwrap(),
         }),

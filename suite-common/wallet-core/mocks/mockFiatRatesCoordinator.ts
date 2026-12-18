@@ -5,6 +5,6 @@ import { type FiatRatesCoordinator } from '../src/fiat-rates/createFiatRatesCoor
 export const mockFiatRatesCoordinator = (
     overrides: Partial<FiatRatesCoordinator> = {},
 ): FiatRatesCoordinator => ({
-    requestWalletRates: mock<FiatRatesCoordinator['requestWalletRates']>(),
+    requestWalletRates: mock<FiatRatesCoordinator['requestWalletRates']>(() => Promise.resolve()),
     ...overrides,
 });

@@ -280,6 +280,7 @@ export const selectTickersToBeUpdated = (
     const tickers = selectTickerFromAccounts(state);
 
     return tickers.filter(ticker => {
+        if (isTestnet(ticker.symbol)) return false;
         const fiatRateKey = getFiatRateKeyFromTicker(ticker, fiatCurrency);
 
         return (

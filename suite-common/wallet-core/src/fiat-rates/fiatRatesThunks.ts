@@ -15,7 +15,6 @@ import {
     type RateTypeWithoutHistoric,
     type TickerId,
     type TickerResult,
-    type Timestamp,
     asTimestamp,
 } from '@suite-common/wallet-types';
 import {
@@ -33,7 +32,7 @@ import { BigNumber, isNotUndefined, typedObjectKeys } from '@trezor/utils';
 import { type FiatRatesCoordinatorDep } from './createFiatRatesCoordinator';
 import { FIAT_RATES_MODULE_PREFIX, REFETCH_INTERVAL } from './fiatRatesConstants';
 import { selectIsTokenFiatRateAllowed } from './fiatRatesSelectors';
-import { type FiatRatesRootState } from './fiatRatesTypes';
+import { type FiatRatesRootState, type UpdateFiatRatesParams } from './fiatRatesTypes';
 import { type AccountsRootState } from '../accounts/accountsReducer';
 import { selectAccountByKey } from '../accounts/accountsSelectors';
 import { type BlockchainRootState } from '../blockchain/blockchainReducer';
@@ -194,20 +193,11 @@ export const updateTxsFiatRatesThunk = createThunk<
     },
 );
 
-type UpdateCurrentFiatRatesThunkPayload = {
-    tickers: TickerId[];
-    baseCurrencyCode: BaseCurrencyCode;
-    fetchAttemptTimestamp: Timestamp;
-    rateType: RateTypeWithoutHistoric;
-    forceFetchToken?: boolean;
-    skipCache?: boolean;
-};
-
 export type UpdateFiatRatesThunkState = BlockchainRootState & TokenDefinitionsRootState;
 
 export const updateFiatRatesThunk = createThunk<
     PromiseSettledResult<FiatRatesResult>[],
-    UpdateCurrentFiatRatesThunkPayload,
+    UpdateFiatRatesParams,
     { state: UpdateFiatRatesThunkState }
 >(
     `${FIAT_RATES_MODULE_PREFIX}/updateFiatRates`,
@@ -321,26 +311,6 @@ export const updateMissingTxFiatRatesThunk = createThunk<
     },
 );
 
-type FetchFiatRatesThunkPayload = {
-    rateType: RateTypeWithoutHistoric;
-    localCurrency: BaseCurrencyCode;
-};
-
-type FetchFiatRatesThunkState = AccountsRootState &
-    BlockchainRootState &
-    FiatRatesRootState &
-    TokenDefinitionsRootState;
-
-export type FetchFiatRatesThunkDeps = WithServices<FiatRatesCoordinatorDep>;
-
-export const fetchFiatRatesThunk = createThunk<
-    void,
-    FetchFiatRatesThunkPayload,
-    { state: FetchFiatRatesThunkState; extra: FetchFiatRatesThunkDeps }
->(`${FIAT_RATES_MODULE_PREFIX}/fetchFiatRates`, ({ rateType, localCurrency }, { extra }) => {
-    extra.services.fiatRatesCoordinator.requestWalletRates({ localCurrency, rateType });
-});
-
 const ratesTimeouts: Record<RateTypeWithoutHistoric, TimerId | null> = {
     current: null,
     lastWeek: null,
@@ -351,20 +321,19 @@ type PeriodicFetchFiatRatesThunkPayload = {
     localCurrency: BaseCurrencyCode;
 };
 
-export type PeriodicFetchFiatRatesThunkState = FetchFiatRatesThunkState;
-
-export type PeriodicFetchFiatRatesThunkDeps = WithServices<GetIsWindowVisibleDep> &
-    FetchFiatRatesThunkDeps;
+export type PeriodicFetchFiatRatesThunkDeps = WithServices<
+    GetIsWindowVisibleDep & FiatRatesCoordinatorDep
+>;
 
 export const periodicFetchFiatRatesThunk = createThunk<
     void,
     PeriodicFetchFiatRatesThunkPayload,
-    { state: PeriodicFetchFiatRatesThunkState; extra: PeriodicFetchFiatRatesThunkDeps }
+    { extra: PeriodicFetchFiatRatesThunkDeps }
 >(
     `${FIAT_RATES_MODULE_PREFIX}/periodicFetchFiatRates`,
-    async ({ rateType, localCurrency }, { dispatch, extra }) => {
+    ({ rateType, localCurrency }, { dispatch, extra }) => {
         const {
-            services: { getIsWindowVisible },
+            services: { getIsWindowVisible, fiatRatesCoordinator },
         } = extra;
         const isWindowVisible = getIsWindowVisible();
 
@@ -373,7 +342,8 @@ export const periodicFetchFiatRatesThunk = createThunk<
         }
 
         if (isWindowVisible) {
-            await dispatch(fetchFiatRatesThunk({ rateType, localCurrency }));
+            // Do not await: startup calls periodicFetchFiatRatesThunk and must not block on token rates.
+            fiatRatesCoordinator.requestWalletRates({ rateType, localCurrency });
         }
         ratesTimeouts[rateType] = setTimeout(() => {
             dispatch(periodicFetchFiatRatesThunk({ rateType, localCurrency }));

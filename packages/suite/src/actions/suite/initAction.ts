@@ -56,7 +56,6 @@ import {
     type ConnectAccountBackendsThunkDeps,
     type ConnectAccountBackendsThunkState,
     type PeriodicFetchFiatRatesThunkDeps,
-    type PeriodicFetchFiatRatesThunkState,
     type UpdateMissingTxFiatRatesThunkState,
     type WalletSettingsRootState,
     configureBlockchainThunk,
@@ -90,7 +89,6 @@ export type InitThunkState = ConnectInitThunkState &
     InitTokenDefinitionsThunkState &
     MessageSystemRootState &
     MetadataRootState &
-    PeriodicFetchFiatRatesThunkState &
     InitPresenceDetectionThunkState &
     SuiteLifecycleRootState &
     SuiteSettingsRootState &

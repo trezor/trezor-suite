@@ -1,13 +1,10 @@
 import { type UnknownAction, isAnyOf } from '@reduxjs/toolkit';
 
 import { isNative } from '@trezor/env-utils';
-import { createMiddlewareWithExtraDeps } from '@trezor/redux-utils';
+import { type WithServices, createMiddlewareWithExtraDeps } from '@trezor/redux-utils';
 
-import {
-    fetchFiatRatesThunk,
-    updateMissingTxFiatRatesThunk,
-    updateTxsFiatRatesThunk,
-} from './fiatRatesThunks';
+import { type FiatRatesCoordinatorDep } from './createFiatRatesCoordinator';
+import { updateMissingTxFiatRatesThunk, updateTxsFiatRatesThunk } from './fiatRatesThunks';
 import { accountsActions } from '../accounts/accountsActions';
 import { blockchainActions } from '../blockchain/blockchainActions';
 import { setBaseCurrency } from '../settings/walletSettingsActions';
@@ -18,30 +15,27 @@ import {
 import { transactionsActions } from '../transactions/transactionsActions';
 import { fetchAllTransactionsForAccountThunk } from '../transactions/transactionsThunks';
 
+export type FiatRatesMiddlewareDeps = WithServices<FiatRatesCoordinatorDep>;
+
 type FiatRatesMiddlewareState = WalletSettingsRootState;
 
 export const prepareFiatRatesMiddleware = createMiddlewareWithExtraDeps<
-    void,
+    FiatRatesMiddlewareDeps,
     UnknownAction,
     FiatRatesMiddlewareState
->((action, { dispatch, next, getState }) => {
+>((action, { dispatch, extra, next, getState }) => {
     next(action); //next must be at the beginning, othervise tickers are not going to be updated and fiat rates wont fetch (the user will have to wait for 1m timeout)
 
-    if (isAnyOf(accountsActions.updateAccount, accountsActions.createAccount)(action)) {
-        dispatch(
-            fetchFiatRatesThunk({
-                rateType: 'current',
-                localCurrency: selectBaseCurrency(getState()),
-            }),
-        );
-        if (!isNative()) {
-            dispatch(
-                fetchFiatRatesThunk({
-                    rateType: 'lastWeek',
-                    localCurrency: selectBaseCurrency(getState()),
-                }),
-            );
-        }
+    if (
+        isAnyOf(
+            accountsActions.updateAccount,
+            accountsActions.createAccount,
+            blockchainActions.connected,
+        )(action)
+    ) {
+        extra.services.fiatRatesCoordinator.requestWalletRates({
+            localCurrency: selectBaseCurrency(getState()),
+        });
     }
 
     if (
@@ -77,33 +71,9 @@ export const prepareFiatRatesMiddleware = createMiddlewareWithExtraDeps<
 
     if (setBaseCurrency.match(action)) {
         const { localCurrency } = action.payload;
-        // We need to pass localCurrency as a parameter, because it is not yet updated in the store
-        dispatch(fetchFiatRatesThunk({ rateType: 'current', localCurrency }));
+        extra.services.fiatRatesCoordinator.requestWalletRates({ localCurrency });
         if (!isNative()) {
-            dispatch(
-                fetchFiatRatesThunk({
-                    rateType: 'lastWeek',
-                    localCurrency,
-                }),
-            );
             dispatch(updateMissingTxFiatRatesThunk({ localCurrency }));
-        }
-    }
-
-    if (blockchainActions.connected.match(action)) {
-        dispatch(
-            fetchFiatRatesThunk({
-                rateType: 'current',
-                localCurrency: selectBaseCurrency(getState()),
-            }),
-        );
-        if (!isNative()) {
-            dispatch(
-                fetchFiatRatesThunk({
-                    rateType: 'lastWeek',
-                    localCurrency: selectBaseCurrency(getState()),
-                }),
-            );
         }
     }
 

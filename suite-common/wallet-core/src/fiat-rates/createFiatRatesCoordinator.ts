@@ -1,25 +1,25 @@
+import { A } from '@mobily/ts-belt';
+
 import {
+    type CryptoBaseCurrencyPair,
     type RateTypeWithoutHistoric,
     type TickerId,
     type Timestamp,
     asTimestamp,
 } from '@suite-common/wallet-types';
+import { getFiatRateKeyFromTicker } from '@suite-common/wallet-utils';
 import type { BaseCurrencyCode } from '@trezor/blockchain-link-types';
 import { type Getter } from '@trezor/dependency-injection';
 
-const FIAT_RATES_FETCH_CHUNK_SIZE = 4;
+import { type UpdateFiatRatesParams } from './fiatRatesTypes';
 
-export type UpdateFiatRatesParams = {
-    tickers: TickerId[];
-    baseCurrencyCode: BaseCurrencyCode;
-    fetchAttemptTimestamp: Timestamp;
-    rateType: RateTypeWithoutHistoric;
-};
+const FIAT_RATES_FETCH_CHUNK_SIZE = 4;
 
 /** Dispatches and unwraps `updateFiatRatesThunk` for a batch of tickers. */
 export type UpdateFiatRates = (params: UpdateFiatRatesParams) => Promise<unknown>;
 
 export type FiatRatesCoordinatorDeps = {
+    defaultRateTypes: readonly RateTypeWithoutHistoric[];
     getTickersToBeUpdated: Getter<
         [
             currentTimestamp: Timestamp,
@@ -33,61 +33,102 @@ export type FiatRatesCoordinatorDeps = {
 
 export type RequestWalletFiatRatesParams = {
     localCurrency: BaseCurrencyCode;
-    rateType: RateTypeWithoutHistoric;
+    rateType?: RateTypeWithoutHistoric;
 };
 
 export type FiatRatesCoordinator = {
-    requestWalletRates: (params: RequestWalletFiatRatesParams) => void;
+    requestWalletRates: (params: RequestWalletFiatRatesParams) => Promise<void>;
 };
 
 export type FiatRatesCoordinatorDep = {
     fiatRatesCoordinator: FiatRatesCoordinator;
 };
 
+type ScheduledTicker = {
+    ticker: TickerId;
+    fiatRateKey: CryptoBaseCurrencyPair;
+};
+
 export const createFiatRatesCoordinator = (
     deps: FiatRatesCoordinatorDeps,
 ): FiatRatesCoordinator => {
-    const requestWalletRates: FiatRatesCoordinator['requestWalletRates'] = ({
-        localCurrency,
-        rateType,
-    }) => {
-        const currentTimestamp = asTimestamp(Date.now());
-        const tickers = deps.getTickersToBeUpdated(currentTimestamp, localCurrency, rateType);
+    const inFlightKeys: Record<RateTypeWithoutHistoric, Set<CryptoBaseCurrencyPair>> = {
+        current: new Set(),
+        lastWeek: new Set(),
+    };
 
-        if (tickers.length === 0) return;
+    const releaseKeys = (
+        rateType: RateTypeWithoutHistoric,
+        keys: readonly CryptoBaseCurrencyPair[],
+    ) => {
+        for (const key of keys) {
+            inFlightKeys[rateType].delete(key);
+        }
+    };
+
+    const reservePendingTickers = (
+        tickers: readonly TickerId[],
+        localCurrency: BaseCurrencyCode,
+        rateType: RateTypeWithoutHistoric,
+    ): ScheduledTicker[] => {
+        const reserved: ScheduledTicker[] = [];
+
+        for (const ticker of tickers) {
+            const fiatRateKey = getFiatRateKeyFromTicker(ticker, localCurrency);
+            if (inFlightKeys[rateType].has(fiatRateKey)) continue;
+
+            // Reserve synchronously before the first await so concurrent triggers skip this key.
+            inFlightKeys[rateType].add(fiatRateKey);
+            reserved.push({ ticker, fiatRateKey });
+        }
+
+        return reserved;
+    };
+
+    const fetchRateType = async (
+        localCurrency: BaseCurrencyCode,
+        rateType: RateTypeWithoutHistoric,
+    ): Promise<void> => {
+        const tickers = deps.getTickersToBeUpdated(
+            asTimestamp(Date.now()),
+            localCurrency,
+            rateType,
+        );
+        const scheduled = reservePendingTickers(tickers, localCurrency, rateType);
+
+        if (scheduled.length === 0) return;
 
         // Chunk the fiat rate fetches to avoid overloading the API while leaving
         // app startup non-blocking.
-        const tickerChunks = Array.from(
-            { length: Math.ceil(tickers.length / FIAT_RATES_FETCH_CHUNK_SIZE) },
-            (_, i) =>
-                tickers.slice(
-                    i * FIAT_RATES_FETCH_CHUNK_SIZE,
-                    (i + 1) * FIAT_RATES_FETCH_CHUNK_SIZE,
-                ),
-        );
+        for (const batch of A.splitEvery(scheduled, FIAT_RATES_FETCH_CHUNK_SIZE)) {
+            const batchKeys = batch.map(item => item.fiatRateKey);
 
-        tickerChunks.reduce<Promise<unknown>>(
-            (chain, chunk) =>
-                chain.then(() =>
-                    deps.updateFiatRates({
-                        tickers: chunk,
-                        baseCurrencyCode: localCurrency,
-                        rateType,
-                        fetchAttemptTimestamp: asTimestamp(Date.now()),
-                    }),
-                ),
-            Promise.resolve(),
-        );
+            try {
+                await deps.updateFiatRates({
+                    tickers: batch.map(item => item.ticker),
+                    baseCurrencyCode: localCurrency,
+                    rateType,
+                    fetchAttemptTimestamp: asTimestamp(Date.now()),
+                });
+            } catch {
+                // Best-effort cache warming: updateFiatRates records errors in state,
+                // and releasing keys below lets subsequent triggers retry.
+            } finally {
+                releaseKeys(rateType, batchKeys);
+            }
+        }
+    };
+
+    const requestWalletRates: FiatRatesCoordinator['requestWalletRates'] = async ({
+        localCurrency,
+        rateType,
+    }) => {
+        const targetRateTypes = rateType ? [rateType] : deps.defaultRateTypes;
+
+        await Promise.all(targetRateTypes.map(type => fetchRateType(localCurrency, type)));
     };
 
     return {
         requestWalletRates,
     };
 };
-
-export const injectFiatRatesCoordinator = (
-    services: FiatRatesCoordinatorDep,
-): FiatRatesCoordinatorDep => ({
-    fiatRatesCoordinator: services.fiatRatesCoordinator,
-});

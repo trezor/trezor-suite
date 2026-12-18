@@ -16,7 +16,6 @@ import {
     type ConnectAccountBackendsThunkDeps,
     type ConnectAccountBackendsThunkState,
     type PeriodicFetchFiatRatesThunkDeps,
-    type PeriodicFetchFiatRatesThunkState,
     connectAccountBackendsThunk,
     periodicFetchFiatRatesThunk,
     selectBaseCurrency,
@@ -34,7 +33,6 @@ export type PostOnboardingInitThunkState = MessageSystemRootState &
     ConnectInitThunkState &
     ConnectAccountBackendsThunkState &
     InitTokenDefinitionsThunkState &
-    PeriodicFetchFiatRatesThunkState &
     WalletConnectInitThunkState;
 
 export type PostOnboardingInitThunkDeps = ConnectInitThunkDeps &
