@@ -17,23 +17,28 @@ export const ApyValue = ({
 }: ApyValueProps) => {
     const { PercentageFormatter } = useFormatters();
 
-    const getValue = () => {
-        if (isNotEarning) {
-            return <>{PercentageFormatter.format(0, { withSymbol: true })}</>;
-        }
+    const rate = isNotEarning ? 0 : apy;
 
-        if (apy == null || !isApyAvailable(apy)) {
-            return (
-                <>
-                    <Translation id="earn.notAvailableShort" />%
-                </>
-            );
-        }
+    if (rate == null || (!isNotEarning && !isApyAvailable(rate))) {
+        return (
+            <>
+                <Translation id="earn.notAvailableShort" />
+                {withLabel && (
+                    <>
+                        {' '}
+                        <Translation id={rateType === 'apr' ? 'earn.aprAbbr' : 'earn.apyAbbr'} />
+                    </>
+                )}
+            </>
+        );
+    }
 
-        return <>~{PercentageFormatter.format(apy, { withSymbol: true })}</>;
-    };
-
-    const value = getValue();
+    const value = (
+        <>
+            {!isNotEarning && '~'}
+            {PercentageFormatter.format(rate, { withSymbol: true })}
+        </>
+    );
 
     if (!withLabel) {
         return value;
