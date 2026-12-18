@@ -10,6 +10,9 @@
             "path": "../../suite-common/suite-sync"
         },
         {
+            "path": "../../suite-common/wallet-config"
+        },
+        {
             "path": "../../suite-common/wallet-core"
         },
         {
@@ -30,6 +33,9 @@
         { "path": "../../packages/dom-utils" },
         { "path": "../../packages/env-utils" },
         { "path": "../../packages/icons" },
+        {
+            "path": "../../networks/network-module/network-module-types"
+        },
         {
             "path": "../../packages/product-components"
         },
