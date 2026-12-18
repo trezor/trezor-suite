@@ -10,7 +10,7 @@ import { transformAddress } from '../../support/testExtends/customMatchers';
 const ethSymbol = asNetworkSymbol('eth');
 const btcSymbol = asNetworkSymbol('btc');
 
-const sendAmount = '0.08';
+const sendAmount = '0.005';
 const formattedSendAmount = `${localizeNumber(sendAmount)} ETH`;
 const gasLimit = '26000';
 const maxFeePerGas = '2.67674454';

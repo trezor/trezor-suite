@@ -12,7 +12,7 @@ import { transformAddress } from '../../support/testExtends/customMatchers';
 const ethSymbol = asNetworkSymbol('eth');
 const ethereumChainId = 1;
 
-const approvalAmount = '60';
+const approvalAmount = '10';
 const approvalFees = {
     gasLimit: '120000',
     maxFeePerGas: '2.67674454',

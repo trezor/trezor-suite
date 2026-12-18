@@ -10,7 +10,7 @@ import { transformAddress } from '../../support/testExtends/customMatchers';
 const btcSymbol = asNetworkSymbol('btc');
 const ethSymbol = asNetworkSymbol('eth');
 
-const sendAmount = '0.002';
+const sendAmount = '0.0001';
 const customFee = '10';
 
 test.describe('Trading - Swap fees Bitcoin', { tag: ['@T3T1', '@T3W1'] }, () => {

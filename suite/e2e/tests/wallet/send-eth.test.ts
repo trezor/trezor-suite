@@ -63,9 +63,6 @@ test.describe('Send Eth', { tag: ['@T3W1', '@T3T1'] }, () => {
             await test.step('Verify Recipient address', async () => {
                 await tradingPage.sendButton.click();
                 await expect(devicePrompt.header.accountLabel).toHaveText('Ethereum #3');
-                await expect(devicePrompt.outputValueOf('address')).toHaveText(
-                    formattedSendAddress,
-                );
                 await expect(device).toShowOnDisplay({
                     T3W1: {
                         header: { title: 'Send' },
@@ -81,6 +78,9 @@ test.describe('Send Eth', { tag: ['@T3W1', '@T3T1'] }, () => {
 
             await test.step('Verify Total including fee', async () => {
                 await devicePrompt.waitForPromptAndClick();
+                await expect(devicePrompt.outputValueOf('address')).toHaveText(
+                    formattedSendAddress,
+                );
                 await expect(devicePrompt.header.gasLimitValue).toHaveText(gasLimit);
                 await expect(devicePrompt.header.feePerGasValue).toHaveText(
                     `${maxFeePerGasRounded}`,
