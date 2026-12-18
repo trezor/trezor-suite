@@ -14,6 +14,7 @@ import {
     selectBuyFormCryptoAmount,
     selectBuyFormCryptoId,
     selectBuyFormIsAmountInSats,
+    selectBuyFormQuotesRequest,
 } from './buyFormSelectors';
 import { type BuyFormAmountInput, buyFormActions, buyFormReducer } from './buyFormSlice';
 import { initialState as tradingInitialState } from '../../reducers/tradingCommonReducer';
@@ -45,6 +46,7 @@ const createState = ({
     ({
         tradingForms: {
             buy: [
+                buyFormActions.opened(),
                 buyFormActions.assetChanged({ cryptoId, cryptoDecimals: 8 }),
                 buyFormActions.amountChanged({ amount, amountInput }),
             ].reduce(buyFormReducer, undefined),
@@ -90,6 +92,67 @@ const createAssetState = (cryptoId?: CryptoId) =>
 
 afterEach(() => {
     jest.resetAllMocks();
+});
+
+describe('selectBuyFormQuotesRequest', () => {
+    const quote: BuyTrade = {
+        exchange: 'provider',
+        paymentMethod: 'creditCard',
+        paymentMethodName: 'Credit card',
+        rate: 100_000,
+    };
+
+    it('builds the next request from the input, not the previous offer', () => {
+        const quotes = [{ ...quote, fiatStringAmount: '99', receiveStringAmount: '0.002' }];
+        const fiat = createState({
+            amount: '150',
+            amountInput: 'fiat',
+            cryptoId: ethereum,
+            quotes,
+        });
+        const crypto = createState({ amount: '150000', amountInput: 'crypto', quotes });
+
+        const fiatRequest = selectBuyFormQuotesRequest(fiat, {
+            buyInfo: undefined,
+            receiveAddress: undefined,
+            receiveCurrency: ethereum,
+        });
+        expect(fiatRequest).toMatchObject({
+            wantCrypto: false,
+            fiatStringAmount: '150',
+            receiveCurrency: ethereum,
+        });
+        expect(fiatRequest).not.toHaveProperty('cryptoStringAmount');
+        const cryptoRequest = selectBuyFormQuotesRequest(crypto, {
+            buyInfo: undefined,
+            receiveAddress: undefined,
+            receiveCurrency: bitcoin,
+        });
+        expect(cryptoRequest).toMatchObject({ wantCrypto: true, cryptoStringAmount: '0.0015' });
+        expect(cryptoRequest).not.toHaveProperty('fiatStringAmount');
+    });
+
+    it('does not send a request when a required subdivision cannot be resolved', () => {
+        const state = createState({ amount: '150', amountInput: 'fiat' });
+        const buy = buyFormReducer(
+            state.tradingForms.buy,
+            buyFormActions.countrySubdivisionChanged({
+                country: 'US',
+                countrySubdivision: 'invalid',
+            }),
+        );
+
+        expect(
+            selectBuyFormQuotesRequest(
+                { ...state, tradingForms: { buy } },
+                {
+                    buyInfo: undefined,
+                    receiveAddress: undefined,
+                    receiveCurrency: bitcoin,
+                },
+            ),
+        ).toBeUndefined();
+    });
 });
 
 describe('selectBuyFormCryptoId', () => {

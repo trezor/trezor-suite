@@ -133,6 +133,24 @@ describe('handleBuyRequestThunk', () => {
         };
     };
 
+    it('does not fill a complete buy request from a previous request', async () => {
+        const { input, store } = getMocks();
+        tradeApi.getBuyQuotes = jest.fn().mockResolvedValue([]);
+        await store.dispatch(buyThunks.handleRequestThunk(input)).unwrap();
+
+        const request = {
+            wantCrypto: true,
+            cryptoStringAmount: '0.0015',
+            fiatCurrency: 'USD',
+            receiveCurrency: input.formValues.cryptoSelect.id,
+            country: 'CZ',
+        };
+        await store.dispatch(buyThunks.handleRequestThunk(request)).unwrap();
+
+        expect(tradeApi.getBuyQuotes).toHaveBeenLastCalledWith(request, expect.any(AbortSignal));
+        expect(store.getState().wallet.trading.buy.quotesRequest).toEqual(request);
+    });
+
     it('should successfully request quotes and save them', async () => {
         const { input, store } = getMocks();
         const mockQuotes = createMockQuotes();
