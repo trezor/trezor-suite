@@ -70,15 +70,18 @@ export function useNetworkFilter({
 
         dispatch(globalSendReceiveFiltersActions.setNetworkSymbol(networkFilter));
 
-        dispatch(
-            gotoThunk({
-                routeName: 'suite-index',
-                params: {
-                    modal,
-                    ...(networkFilter ? { networkSymbol: networkFilter } : {}),
-                },
-            }),
-        );
+        // Only dashboard modals keep their filters in the URL. A folder owns its picker locally.
+        if (modal) {
+            dispatch(
+                gotoThunk({
+                    routeName: 'suite-index',
+                    params: {
+                        modal,
+                        ...(networkFilter ? { networkSymbol: networkFilter } : {}),
+                    },
+                }),
+            );
+        }
 
         requestAnimationFrame(() => {
             listRef.current?.scrollTo({ top: 0, behavior: 'instant' });

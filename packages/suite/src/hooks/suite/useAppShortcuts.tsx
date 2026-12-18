@@ -10,12 +10,13 @@ import {
     closeModalAppThunk,
     gotoThunk,
     selectIsOnboardingSettings,
+    selectRouteName,
     selectRouterApp,
 } from '@suite/router';
 import { selectAutodetectTheme, selectTheme, suiteSettingsActions } from '@suite/settings';
 import { selectSelectedDevice } from '@suite-common/device';
 import { useDiscreetMode } from '@suite-common/discreet-mode';
-import { selectAllAccountsToList, startDiscoveryThunk } from '@suite-common/wallet-core';
+import { startDiscoveryThunk } from '@suite-common/wallet-core';
 import { KEYBOARD_CODE } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { isDesktop } from '@trezor/env-utils';
@@ -24,11 +25,12 @@ import { injectDispatch } from '@trezor/redux-utils';
 import { bioAuthActions } from '#src/actions/suite/bioAuthActions';
 import { toggleViewThunk as toggleGuideView } from '#src/actions/suite/guideActions';
 import { selectIsBioAuthEnabled } from '#src/reducers/bioAuth/bioAuthReducer';
+import { selectAccountsForShortcuts } from '#src/reducers/wallet/accountFolders';
 import { selectDiscoveryOverallStatus } from '#src/utils/wallet/selectDiscoveryOverallStatus';
 
 import { useSelector } from './useSelector';
 
-type ListedAccount = ReturnType<typeof selectAllAccountsToList>[number];
+type ListedAccount = ReturnType<typeof selectAccountsForShortcuts>[number];
 
 // `?` is a printable character, so the shortcut must not hijack typing in form fields.
 const isTypingTarget = (target: EventTarget | null): boolean => {
@@ -46,12 +48,13 @@ export const useAppShortcuts = () => {
     const discoveryStatus = useSelector(selectDiscoveryOverallStatus);
     const discoveryInProgress = discoveryStatus?.status === 'loading';
 
-    const accounts = useSelector(selectAllAccountsToList);
+    const accounts = useSelector(selectAccountsForShortcuts);
     const selectedAccount = useSelector(selectSelectedAccount);
     const currentTheme = useSelector(selectTheme);
     const autodetectTheme = useSelector(selectAutodetectTheme);
 
     const isBioAuthEnabled = useSelector(selectIsBioAuthEnabled);
+    const isFolder = useSelector(selectRouteName) === 'suite-account-folder';
     const isOnboardingRoute = useSelector(selectRouterApp) === 'onboarding';
     const isOnboardingSettings = useSelector(selectIsOnboardingSettings);
     const isRegionRestricted = useSelector(selectIsRegionRestricted);
@@ -126,9 +129,20 @@ export const useAppShortcuts = () => {
         // press CMD/CTRL + K to focus the account search
         if (cmdOrCtrl && !altKey && !shiftKey && e.code === KEYBOARD_CODE.KEY_K) {
             e.preventDefault();
-            document
-                .querySelector<HTMLInputElement>('[data-testid="@account-menu/search-input"]')
-                ?.focus();
+            const focusSearch = () =>
+                document
+                    .querySelector<HTMLInputElement>('[data-testid="@account-menu/search-input"]')
+                    ?.focus();
+            const revealSearch = document.querySelector<HTMLButtonElement>(
+                '[data-testid="@account-menu/show-accounts"], [aria-expanded="true"] [data-testid="@account-menu/filter-accounts"]',
+            );
+
+            if (revealSearch) {
+                revealSearch.click();
+                requestAnimationFrame(focusSearch);
+            } else {
+                focusSearch();
+            }
         }
 
         // press ALT + A to add a new account
@@ -175,16 +189,24 @@ export const useAppShortcuts = () => {
             }
         }
 
-        // press ALT + S to open the send flow
-        if (altOnly && e.code === KEYBOARD_CODE.KEY_S && isDeviceSelected) {
+        if (
+            altOnly &&
+            isDeviceSelected &&
+            (e.code === KEYBOARD_CODE.KEY_S || e.code === KEYBOARD_CODE.KEY_R)
+        ) {
             e.preventDefault();
-            dispatch(gotoThunk({ routeName: 'suite-index', params: { modal: 'send' } }));
-        }
+            const modal = e.code === KEYBOARD_CODE.KEY_S ? 'send' : 'receive';
 
-        // press ALT + R to open the receive flow
-        if (altOnly && e.code === KEYBOARD_CODE.KEY_R && isDeviceSelected) {
-            e.preventDefault();
-            dispatch(gotoThunk({ routeName: 'suite-index', params: { modal: 'receive' } }));
+            if (isFolder) {
+                // Use the folder's own action, including its disabled and empty states.
+                document
+                    .querySelector<HTMLButtonElement>(
+                        `[data-testid="@account-folder/detail"] [data-testid="@wallet/menu/wallet-global-${modal}"]`,
+                    )
+                    ?.click();
+            } else {
+                dispatch(gotoThunk({ routeName: 'suite-index', params: { modal } }));
+            }
         }
 
         // press ALT + X to open Swap (exchange)

@@ -1,4 +1,4 @@
-import { Locator, Page, expect } from '@playwright/test';
+import { Locator, Page } from '@playwright/test';
 
 import { isTestnet } from '@suite-common/wallet-utils';
 import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
@@ -6,6 +6,7 @@ import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-type
 import { step } from '../common';
 import { TradingAssetPicker } from './trading/assetsModal';
 import { type TradingResponses } from '../mocks/trading/tradingResponses';
+import { expect } from '../testExtends/customMatchers';
 
 export type ExportType = 'pdf' | 'csv' | 'json';
 
@@ -93,6 +94,7 @@ export class WalletPage {
         this.page.getByTestId(`@account-menu/filter/${symbol}`);
     readonly topPanelBalance: Locator;
     readonly topPanelBalanceWithSymbol: Locator;
+    readonly manageAccountsButton: Locator;
     readonly addAccountButton: Locator;
     readonly addAccountConfirmButton: Locator;
     readonly addAccountNetworkSearchInput: Locator;
@@ -189,7 +191,8 @@ export class WalletPage {
             .filter({ visible: true });
         this.copyToCliboardToast = this.page.getByTestId('@toast/copy-to-clipboard');
         this.verifyAddressErrorToast = this.page.getByTestId('@toast/verify-address-error');
-        this.addAccountButton = this.page.getByTestId('@account-menu/add-account');
+        this.manageAccountsButton = this.page.getByTestId('@account-menu/manage-accounts');
+        this.addAccountButton = this.page.getByTestId('@manage-accounts/add-account');
         this.addAccountConfirmButton = this.page.getByTestId('@add-account');
         this.addAccountNetworkSearchInput = this.page.getByTestId(
             '@modal/account/network-search-input',
@@ -218,6 +221,14 @@ export class WalletPage {
         return this.page
             .locator('[data-testid="@modal"]')
             .filter({ has: this.addAccountNetworkSearchInput });
+    }
+
+    @step()
+    async openAddAccountModal() {
+        if (!(await this.addAccountButton.isVisible())) {
+            await this.manageAccountsButton.click();
+        }
+        await this.addAccountButton.click();
     }
 
     @step()
@@ -321,6 +332,15 @@ export class WalletPage {
     async exportTransactions(typeOfExport: ExportType) {
         await this.page.getByTestId('@wallet/accounts/export-transactions/dropdown').click();
         await this.page.getByTestId(`@wallet/accounts/export-transactions/${typeOfExport}`).click();
+    }
+
+    @step()
+    async toggleWalletFilter(symbol: NetworkSymbol) {
+        const option = this.walletFilter(symbol);
+        await this.filterAccountsButton.click();
+        await option.click();
+        await this.page.keyboard.press('Escape');
+        await expect(option).toBeHidden();
     }
 
     @step()

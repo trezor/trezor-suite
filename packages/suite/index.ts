@@ -122,6 +122,8 @@ export { DashboardPromoBanner } from './src/views/dashboard/DashboardPromoBanner
 export { OnboardingFeedbackBanner } from './src/views/dashboard/OnboardingFeedbackBanner/OnboardingFeedbackBanner';
 export { PortfolioCard } from './src/views/dashboard/PortfolioCard/PortfolioCard';
 export { useNotificationForDisconnectedDevice } from './src/views/dashboard/useNotificationForDisconnectedDevice';
+export { AccountFolderView } from './src/views/accountFolders/AccountFolderView';
+export { ManageAccountsView } from './src/views/accountFolders/ManageAccountsView';
 export { HomeAssetDashboard } from './src/views/home/HomeAssetDashboard';
 export { AssetFirstHomeExperiment } from './src/views/home/AssetFirstHomeExperiment';
 export { useIsAssetFirstHome } from './src/views/home/useIsAssetFirstHome';
@@ -355,6 +357,7 @@ export {
 } from './src/components/suite/layouts/SuiteLayout/LayoutStructure';
 export { type ForegroundAppRoute } from './src/types/suite';
 export { AccountsMenu } from './src/components/wallet/WalletLayout/AccountsMenu/AccountsMenu';
+export { SidebarHomeBalance } from './src/components/wallet/WalletLayout/AccountsMenu/SidebarHomeBalance';
 export { MAX_CONTENT_WIDTH_NUMERIC, MIN_CONTENT_WIDTH } from './src/constants/suite/layout';
 export {
     DEVICE_SELECTOR_HEIGHT,

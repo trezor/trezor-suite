@@ -57,6 +57,16 @@ import {
     prepareStorageMiddleware,
 } from '#src/middlewares/wallet/storageMiddleware';
 import suiteReducer, { type SuiteRootState } from '#src/reducers/suite/suiteReducer';
+import {
+    accountFoldersReducer,
+    dismissAccountFoldersTipThunk,
+    selectAccountFolders,
+    selectAccountFoldersTipSeen,
+    selectAccountsForShortcuts,
+    selectHiddenAccountKeys,
+    selectLooseAccountKeys,
+    setAccountFolderLayoutThunk,
+} from '#src/reducers/wallet/accountFolders';
 import graphReducer from '#src/reducers/wallet/graphReducer';
 import { type Db, type DbDep } from '#src/storage/Db';
 import { type PreloadStore, createPreloadStore } from '#src/support/suite/createPreloadStore';
@@ -204,6 +214,10 @@ const getInitialState = (prevState?: Partial<PartialState>, action?: any): State
     ),
     receive: receiveReducer(prevState?.receive, action || ({ type: 'foo' } as any)),
     wallet: {
+        accountFolders: accountFoldersReducer(
+            prevState?.wallet?.accountFolders,
+            action ?? { type: 'init' },
+        ),
         accounts: accountsReducer(prevState?.wallet?.accounts, action || ({ type: 'foo' } as any)),
         blockchain: prevState?.wallet?.blockchain ?? blockchainInitialState,
         coinjoin: coinjoinReducer(prevState?.wallet?.coinjoin, action || ({ type: 'foo' } as any)),
@@ -433,6 +447,193 @@ describe('Storage actions', () => {
         store = mockStore(db, getInitialState());
         store.dispatch((await preloadStore())!);
         expect(store.getState().wallet.send.drafts).toEqual({});
+    });
+
+    it('keeps folders local to the remembered wallet and drops them on forget', async () => {
+        const temporaryDevice = { ...dev2, remember: false };
+        const state = getInitialState({ wallet: { accounts: [acc1, acc2] } });
+        state.device = { ...state.device, devices: [dev1, temporaryDevice], selectedDevice: dev1 };
+        const store = mockStore(db, state);
+        store.dispatch(discoveryActions.changeNetworks([btcSymbol], [btcSymbol]));
+        await store.dispatch(storageActions.rememberDeviceThunk(dev1));
+
+        const folder = {
+            id: 'savings',
+            name: 'Savings',
+            icon: '🍆' as const,
+            accountKeys: [acc1.key],
+        };
+        await store.dispatch(
+            setAccountFolderLayoutThunk({
+                hiddenAccountKeys: [],
+                folders: [folder],
+                looseAccountKeys: [],
+            }),
+        );
+        expect(selectAccountFoldersTipSeen(store.getState())).toBe(false);
+        await store.dispatch(dismissAccountFoldersTipThunk());
+        store.dispatch(deviceActions.selectDevice(temporaryDevice));
+        expect(selectAccountFolders(store.getState())).toEqual([]);
+        expect(selectAccountFoldersTipSeen(store.getState())).toBe(false);
+        await store.dispatch(dismissAccountFoldersTipThunk());
+        expect(selectAccountFoldersTipSeen(store.getState())).toBe(true);
+
+        // Queue the reload after the pending account transactions.
+        await db.getItemsExtended('accounts');
+        const reloaded = mockStore(db, getInitialState());
+        reloaded.dispatch((await preloadStore())!);
+        expect(selectDevicesCount(reloaded.getState())).toBe(1);
+        expect(selectDevices(reloaded.getState())[0]).not.toHaveProperty('accountFolders');
+        reloaded.dispatch(deviceActions.selectDevice(temporaryDevice));
+        expect(selectAccountFoldersTipSeen(reloaded.getState())).toBe(false);
+        reloaded.dispatch(deviceActions.selectDevice(dev1));
+        expect(selectAccountFolders(reloaded.getState())).toEqual([folder]);
+        expect(selectAccountFoldersTipSeen(reloaded.getState())).toBe(true);
+
+        reloaded.dispatch(
+            deviceActions.updateSelectedDevice({ ...(dev1 as AcquiredDevice), label: 'Updated' }),
+        );
+        await db.getItemsExtended('accounts');
+        reloaded.dispatch((await preloadStore())!);
+        expect(selectDevices(reloaded.getState())[0]?.label).toBe('Updated');
+        expect(selectAccountFolders(reloaded.getState())).toEqual([folder]);
+
+        await reloaded.dispatch(
+            setAccountFolderLayoutThunk({
+                hiddenAccountKeys: [],
+                folders: [],
+                looseAccountKeys: [acc1.key],
+            }),
+        );
+        reloaded.dispatch(deviceActions.forgetDevice({ device: dev1 }));
+        await db.getItemsExtended('accounts');
+        expect(reloaded.getState().wallet.accountFolders).toEqual({});
+        expect(await db.getItemsExtended('devices')).toEqual([]);
+    });
+
+    it('keeps Bitcoin account types separate when a discovery retry replaces a failed account', async () => {
+        const taproot = mockWalletAccount({
+            deviceState: acc1.deviceState,
+            symbol: btcSymbol,
+            accountType: 'taproot',
+            descriptor: asAccountDescriptor('taproot'),
+        });
+        const failed = mockWalletAccount(
+            {
+                deviceState: acc1.deviceState,
+                symbol: btcSymbol,
+                descriptor: asAccountDescriptor('failed:0:btc:normal'),
+            },
+            undefined,
+            { failed: true, error: 'Offline' },
+        );
+        const state = getInitialState({ wallet: { accounts: [failed, taproot] } });
+        state.device = { ...state.device, devices: [dev1], selectedDevice: dev1 };
+        const store = mockStore(db, state);
+        store.dispatch(discoveryActions.changeNetworks([btcSymbol], [btcSymbol]));
+        await store.dispatch(storageActions.rememberDeviceThunk(dev1));
+        const folder = { id: 'savings', name: 'Savings', accountKeys: [failed.key] };
+        await store.dispatch(
+            setAccountFolderLayoutThunk({
+                hiddenAccountKeys: [],
+                folders: [folder],
+                looseAccountKeys: [taproot.key],
+            }),
+        );
+
+        const current = store.getState();
+        const recovered = { ...current, wallet: { ...current.wallet, accounts: [taproot, acc1] } };
+        expect(selectAccountFolders(recovered)).toEqual([{ ...folder, accountKeys: [acc1.key] }]);
+        expect(selectLooseAccountKeys(recovered)).toEqual([taproot.key]);
+        expect(selectAccountsForShortcuts(recovered)).toEqual([acc1, taproot]);
+    });
+
+    it('keeps hidden accounts in the wallet, outside folders, until restored', async () => {
+        const state = getInitialState({ wallet: { accounts: [acc1] } });
+        state.device = { ...state.device, devices: [dev1], selectedDevice: dev1 };
+        const store = mockStore(db, state);
+        store.dispatch(discoveryActions.changeNetworks([btcSymbol], [btcSymbol]));
+        await store.dispatch(storageActions.rememberDeviceThunk(dev1));
+        const folder = { id: 'savings', name: 'Savings', accountKeys: [acc1.key] };
+        await store.dispatch(
+            setAccountFolderLayoutThunk({
+                folders: [folder],
+                looseAccountKeys: [],
+                hiddenAccountKeys: [acc1.key],
+            }),
+        );
+        await db.getItemsExtended('accounts');
+        store.dispatch((await preloadStore())!);
+
+        expect(selectHiddenAccountKeys(store.getState())).toEqual([acc1.key]);
+        expect(selectAccountsForShortcuts(store.getState())).toEqual([]);
+        expect(selectLooseAccountKeys(store.getState())).toEqual([]);
+        expect(selectAccountFolders(store.getState())).toEqual([{ ...folder, accountKeys: [] }]);
+        expect(store.getState().wallet.accounts).toEqual([
+            expect.objectContaining({ key: acc1.key, visible: acc1.visible }),
+        ]);
+
+        await store.dispatch(
+            setAccountFolderLayoutThunk({
+                folders: selectAccountFolders(store.getState()),
+                looseAccountKeys: [acc1.key],
+                hiddenAccountKeys: [],
+            }),
+        );
+        expect(selectHiddenAccountKeys(store.getState())).toEqual([]);
+        expect(selectLooseAccountKeys(store.getState())).toEqual([acc1.key]);
+        expect(selectAccountFolders(store.getState())).toEqual([{ ...folder, accountKeys: [] }]);
+    });
+
+    it('preserves assignments on a temporarily disabled network and lists each account once', async () => {
+        const litecoin = mockWalletAccount({ deviceState: acc1.deviceState, symbol: ltcSymbol });
+        const state = getInitialState({ wallet: { accounts: [acc1, litecoin] } });
+        state.device = { ...state.device, devices: [dev1], selectedDevice: dev1 };
+        const store = mockStore(db, state);
+        await store.dispatch(storageActions.rememberDeviceThunk(dev1));
+        const networks = [btcSymbol, ltcSymbol];
+        store.dispatch(discoveryActions.changeNetworks(networks, networks));
+        const folder = { id: 'savings', name: 'Savings', accountKeys: [litecoin.key, acc1.key] };
+        await store.dispatch(
+            setAccountFolderLayoutThunk({
+                hiddenAccountKeys: [],
+                folders: [folder],
+                looseAccountKeys: [acc1.key],
+            }),
+        );
+        expect(selectLooseAccountKeys(store.getState())).toEqual([]);
+
+        store.dispatch(discoveryActions.changeNetworks([btcSymbol], networks));
+        expect(selectAccountFolders(store.getState())).toEqual([
+            { ...folder, accountKeys: [acc1.key] },
+        ]);
+        await store.dispatch(
+            setAccountFolderLayoutThunk({
+                hiddenAccountKeys: [],
+                folders: selectAccountFolders(store.getState()),
+                looseAccountKeys: [],
+            }),
+        );
+        store.dispatch(discoveryActions.changeNetworks(networks, networks));
+        expect(selectAccountFolders(store.getState())).toEqual([folder]);
+        store.dispatch(discoveryActions.changeNetworks([btcSymbol], networks));
+        await store.dispatch(
+            setAccountFolderLayoutThunk({
+                hiddenAccountKeys: [],
+                folders: [{ ...folder, accountKeys: [] }],
+                looseAccountKeys: [acc1.key],
+            }),
+        );
+        store.dispatch(discoveryActions.changeNetworks(networks, networks));
+        expect(selectAccountFolders(store.getState())).toEqual([
+            { ...folder, accountKeys: [litecoin.key] },
+        ]);
+        expect(selectLooseAccountKeys(store.getState())).toEqual([acc1.key]);
+        await db.getItemsExtended('accounts');
+        store.dispatch((await preloadStore())!);
+        expect(selectAccountFolders(store.getState())).toEqual([
+            { ...folder, accountKeys: [litecoin.key] },
+        ]);
     });
 
     it('should store remembered device', async () => {

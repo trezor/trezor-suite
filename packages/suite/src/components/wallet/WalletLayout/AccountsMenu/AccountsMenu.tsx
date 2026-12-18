@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 
 import { Translation } from '@suite/intl';
 import { selectSelectedDevice } from '@suite-common/device';
@@ -13,7 +13,11 @@ import { AccountsList } from './AccountsList';
 import { AccountsMenuHeader } from './AccountsMenuHeader';
 import { AccountsMenuNotice } from './AccountsMenuNotice';
 
+export type AccountVisibility = 'all' | 'visible' | 'hidden';
+
 export const AccountsMenu = () => {
+    const [visibility, setVisibility] = useState<AccountVisibility>('all');
+    const [isListCollapsed, setIsListCollapsed] = useState(false);
     const device = useSelector(selectSelectedDevice);
     const discoveryStatus = useSelector(selectDiscoveryOverallStatus);
     const { scrollElementRef, ScrollSentinels, ShadowTop, ShadowBottom, ShadowContainer } =
@@ -44,17 +48,25 @@ export const AccountsMenu = () => {
 
     return (
         <ReduxAccountSearchProvider>
-            <AccountsMenuHeader />
-            <Column minHeight={0}>
-                <ShadowContainer>
-                    <ShadowTop />
-                    <AccountsList
-                        scrollElementRef={scrollElementRef}
-                        scrollSentinels={scrollSentinels}
-                    />
-                    <ShadowBottom />
-                </ShadowContainer>
-            </Column>
+            <AccountsMenuHeader
+                visibility={visibility}
+                setVisibility={setVisibility}
+                isListCollapsed={isListCollapsed}
+                setIsListCollapsed={setIsListCollapsed}
+            />
+            {(!isListCollapsed || isSidebarCollapsed) && (
+                <Column minHeight={0}>
+                    <ShadowContainer>
+                        <ShadowTop />
+                        <AccountsList
+                            visibility={isSidebarCollapsed ? 'all' : visibility}
+                            scrollElementRef={scrollElementRef}
+                            scrollSentinels={scrollSentinels}
+                        />
+                        <ShadowBottom />
+                    </ShadowContainer>
+                </Column>
+            )}
         </ReduxAccountSearchProvider>
     );
 };

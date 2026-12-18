@@ -140,6 +140,22 @@ describe('router', () => {
     });
 
     describe('getAppWithParams', () => {
+        it('keeps a folder separate from the dashboard send and receive parameters', () => {
+            const route = getRoute('suite-account-folder');
+            const folderId = 'c5dbbbed-6fe3-47e1-bc9f-b777b04e5a80';
+
+            expect(
+                getAppWithParams({
+                    pathname: '/account-folder',
+                    hash: getRouteHash(route, { folderId }),
+                }),
+            ).toEqual({
+                app: 'dashboard',
+                params: { folderId },
+                route,
+            });
+        });
+
         it('asset params validation', () => {
             const route = getRoute('suite-asset');
 

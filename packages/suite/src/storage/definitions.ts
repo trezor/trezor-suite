@@ -45,6 +45,7 @@ import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import type { BioAuthState } from '#src/reducers/bioAuth/bioAuthReducer';
 import type { EvmSettings } from '#src/reducers/suite/evmSettings';
+import type { StoredAccountFolders } from '#src/types/wallet/accountFolders';
 
 import { type GraphData } from '../types/wallet/graph';
 
@@ -125,7 +126,7 @@ export interface SuiteDBSchema extends DBSchema {
     };
     devices: {
         key: string;
-        value: DeviceWithEmptyPath;
+        value: DeviceWithEmptyPath & { accountFolders?: StoredAccountFolders };
     };
     thp: {
         key: 'value';

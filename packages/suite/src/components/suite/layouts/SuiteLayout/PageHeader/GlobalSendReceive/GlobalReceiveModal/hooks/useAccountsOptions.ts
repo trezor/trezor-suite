@@ -7,20 +7,27 @@ import {
     selectAccountsWithSuiteSyncLabel,
 } from '@suite-common/suite-sync';
 import { selectAllAccountsToList } from '@suite-common/wallet-core';
+import { type Account } from '@suite-common/wallet-types';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
 
-export function useAccountsOptions() {
+export function useAccountsOptions(allowedAccounts?: Account[]) {
     const baseAccounts = useSelector(selectAllAccountsToList);
     const deviceStaticSessionId = useSelector(selectDeviceStaticSessionId);
 
     const accounts = useSelector((state: SuiteSyncDataRootState) =>
-        selectAccountsWithSuiteSyncLabel(state, baseAccounts, deviceStaticSessionId),
+        selectAccountsWithSuiteSyncLabel(
+            state,
+            allowedAccounts ?? baseAccounts,
+            deviceStaticSessionId,
+        ),
     );
 
     const throttledAccounts = useThrottle(accounts, 1000);
 
-    return useMemo(() => throttledAccounts.map(account => ({ account })), [throttledAccounts]);
+    const visibleAccounts = allowedAccounts ? accounts : throttledAccounts;
+
+    return useMemo(() => visibleAccounts.map(account => ({ account })), [visibleAccounts]);
 }
 
 export type AccountOption = ReturnType<typeof useAccountsOptions>[number];

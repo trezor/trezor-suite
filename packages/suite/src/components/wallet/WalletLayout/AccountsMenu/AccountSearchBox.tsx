@@ -36,7 +36,7 @@ export const AccountSearchBox = () => {
                 />
             }
             size="small"
-            placeholder={translationString('TR_WALLET')}
+            placeholder={translationString('TR_SEARCH')}
             showClearButton={true}
             onClear={onClear}
             data-testid="@account-menu/search-input"

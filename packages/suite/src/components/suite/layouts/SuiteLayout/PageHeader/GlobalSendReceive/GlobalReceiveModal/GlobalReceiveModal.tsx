@@ -1,15 +1,16 @@
-import { useCallback, useMemo, useState } from 'react';
+import { type ReactNode, useCallback, useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
 
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { selectIsDebugModeActive } from '@suite/debug';
 import { useDevice } from '@suite/device';
+import { Translation } from '@suite/intl';
 import { selectHasBitcoinOnlyFirmware } from '@suite-common/device';
 import { selectSupportedNetworkSymbols } from '@suite-common/networks';
 import { ReceiveTokenMetadataProvider, useGlobalReceiveAssets } from '@suite-common/receive';
 import { type TradingAssetOption } from '@suite-common/trading';
 import { selectAccounts, selectEnabledNetworks } from '@suite-common/wallet-core';
-import { type Account } from '@suite-common/wallet-types';
+import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import { filterReceiveAccounts } from '@suite-common/wallet-utils';
 import { useServices } from '@trezor/dependency-injection';
 import { exhaustive } from '@trezor/type-utils';
@@ -36,17 +37,22 @@ const isNetworkSetupRequired = ({
 
 type GlobalReceiveModalProps = {
     initialAsset?: TradingAssetOption;
+    heading?: ReactNode;
+    allowedAccountKeys?: readonly AccountKey[];
     onCancel: (filledSearch: boolean) => void;
     onSubmit: (account: Account, filledSearch: boolean) => void;
 };
 
 export const GlobalReceiveModal = ({
     initialAsset,
+    heading: customHeading,
+    allowedAccountKeys,
     onCancel,
     onSubmit,
 }: GlobalReceiveModalProps) => {
+    const heading = customHeading ?? <Translation id="TR_RECEIVE" />;
     const isBitcoinOnlyFirmware = useSelector(selectHasBitcoinOnlyFirmware);
-    const accounts = useSelector(selectAccounts);
+    const walletAccounts = useSelector(selectAccounts);
     const enabledNetworks = useSelector(selectEnabledNetworks);
     const supportedNetworks = useSelector(selectSupportedNetworkSymbols);
     const isDebug = useSelector(selectIsDebugModeActive);
@@ -61,6 +67,7 @@ export const GlobalReceiveModal = ({
 
     const staticSessionId = device?.state?.staticSessionId;
     const isNetworkSetupAvailable =
+        !allowedAccountKeys &&
         !!device?.connected &&
         !!device.available &&
         !!device.path &&
@@ -68,8 +75,16 @@ export const GlobalReceiveModal = ({
         !isDiscoveryRunning;
     const hasSearchStep = initialAsset === undefined;
 
+    const { scope, myAssets, otherAssets, networks, catalogStatus, retry } = useGlobalReceiveAssets(
+        {
+            search,
+            networkSymbols: networkSymbol ? [networkSymbol] : [],
+            allowedAccountKeys,
+        },
+    );
+    const accounts = scope?.accounts ?? walletAccounts;
     const [activeTab, setActiveTab] = useState<GlobalReceiveTab>(
-        isBitcoinOnlyFirmware ? 'accounts' : 'assets',
+        isBitcoinOnlyFirmware || (scope && networks.length === 0) ? 'accounts' : 'assets',
     );
     const [selectedAsset, setSelectedAsset] = useState(initialAsset);
     const [wasSelectedAssetNetworkInactive, setWasSelectedAssetNetworkInactive] = useState(
@@ -99,11 +114,6 @@ export const GlobalReceiveModal = ({
         });
 
         return isSetupRequired && isNetworkSetupAvailable ? 'network-setup' : 'account';
-    });
-
-    const { myAssets, otherAssets, networks, catalogStatus, retry } = useGlobalReceiveAssets({
-        search,
-        networkSymbols: networkSymbol ? [networkSymbol] : [],
     });
 
     const submitSelection = useCallback(
@@ -228,7 +238,9 @@ export const GlobalReceiveModal = ({
                 return (
                     <GlobalReceiveSearchStep
                         activeTab={activeTab}
-                        accountNetworks={enabledNetworks}
+                        heading={heading}
+                        allowedAccounts={scope?.accounts}
+                        accountNetworks={scope?.networks ?? enabledNetworks}
                         myAssets={myAssets}
                         otherAssets={otherAssets}
                         assetNetworks={networks}
@@ -246,6 +258,7 @@ export const GlobalReceiveModal = ({
                 return (
                     <GlobalReceiveAccountStep
                         accounts={selectedAssetAccounts}
+                        heading={heading}
                         asset={selectedAsset}
                         onAccountClick={submitSelection}
                         onBack={hasSearchStep ? handleBack : undefined}

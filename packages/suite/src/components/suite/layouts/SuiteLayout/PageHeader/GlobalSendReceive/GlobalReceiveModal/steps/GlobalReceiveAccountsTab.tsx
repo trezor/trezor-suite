@@ -33,17 +33,19 @@ const AccountsNoResults = () => (
 );
 
 type GlobalReceiveAccountsTabProps = {
+    allowedAccounts?: Account[];
     onAccountClick: (account: Account) => void;
     onAddAccountClick: () => void;
 };
 
 export const GlobalReceiveAccountsTab = ({
+    allowedAccounts,
     onAccountClick,
     onAddAccountClick,
 }: GlobalReceiveAccountsTabProps) => {
     const { device } = useDevice();
     const { isDiscoveryRunning } = useDiscovery();
-    const accountsOptions = useAccountsOptions();
+    const accountsOptions = useAccountsOptions(allowedAccounts);
     const accountOptions = useFilterAccounts(accountsOptions);
     const isAddAccountDisabled = isDiscoveryRunning || !device?.connected || !device?.available;
 
@@ -62,7 +64,7 @@ export const GlobalReceiveAccountsTab = ({
                     variant="plain"
                 />
             ))}
-            {!isAddAccountDisabled && (
+            {!allowedAccounts && !isAddAccountDisabled && (
                 <AssetItemLayout onClick={onAddAccountClick}>
                     <Row gap={12} data-testid="@global-send-receive/add-account">
                         <IconCircle icon={PlusIcon} size={40} intent="neutral" />

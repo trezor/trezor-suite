@@ -10,6 +10,7 @@ export const createEmptyStoragePayload = (): StorageLoadPayload => ({
     suiteSettings: undefined,
     walletSettings: undefined,
     devices: [],
+    accountFolders: {},
     thp: undefined,
     bluetooth: undefined,
     accounts: [],

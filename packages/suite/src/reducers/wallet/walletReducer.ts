@@ -54,8 +54,10 @@ import {
     type WalletSettings,
 } from '@suite-common/wallet-types';
 
+import { type AccountFoldersState } from '#src/types/wallet/accountFolders';
 import { type GraphState } from '#src/types/wallet/graph';
 
+import { accountFoldersReducer } from './accountFolders';
 import accountSearchReducer, { type AccountSearchState } from './accountSearchReducer';
 import formDraftReducer from './formDraftReducer';
 import graphReducer from './graphReducer';
@@ -75,6 +77,7 @@ export type WalletState = {
     explorer: ExplorerConfig;
     trading: TradingState;
     send: SendState;
+    accountFolders: AccountFoldersState;
     accountSearch: AccountSearchState;
     formDrafts: FormDraftState;
     coinjoin: CoinjoinState;
@@ -133,6 +136,7 @@ export const createWalletReducer = (deps: WalletReducerDeps): WalletReducer => {
         explorer: explorerReducer,
         trading: tradingReducer,
         send: sendFormReducer,
+        accountFolders: accountFoldersReducer,
         accountSearch: accountSearchReducer,
         formDrafts: formDraftReducer,
         coinjoin: coinjoinReducer,

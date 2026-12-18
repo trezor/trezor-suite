@@ -227,7 +227,11 @@ export const DefaultSidebar = ({ showAccounts = true }: DefaultSidebarProps) => 
     return (
         <Sidebar>
             <Navigation />
-            <HorizontalSpacer>{showAccountsAndIsDeviceReady && <AccountsMenu />}</HorizontalSpacer>
+            <HorizontalSpacer>
+                {showAccountsAndIsDeviceReady && (
+                    <AccountsMenu key={selectedDevice.state?.staticSessionId} />
+                )}
+            </HorizontalSpacer>
             {!isSidebarCollapsed && <SidebarBanners />}
             <BottomNavigation />
             <QuickActions isSidebarCollapsed={isSidebarCollapsed} />

@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { type ReactNode, useRef } from 'react';
 import { useSelector } from 'react-redux';
 
 import { injectDesktopAnalytics } from '@suite/analytics';
@@ -30,6 +30,8 @@ import { GlobalReceiveAssetsTab } from './GlobalReceiveAssetsTab';
 
 type GlobalReceiveSearchStepProps = Omit<GlobalReceiveAssetSections, 'hasMoreOtherAssets'> & {
     activeTab: GlobalReceiveTab;
+    heading: ReactNode;
+    allowedAccounts?: Account[];
     assetNetworks: readonly NetworkSymbol[];
     accountNetworks: readonly NetworkSymbol[];
     catalogStatus: GlobalReceiveAssetCatalogStatus;
@@ -44,6 +46,8 @@ type GlobalReceiveSearchStepProps = Omit<GlobalReceiveAssetSections, 'hasMoreOth
 
 export const GlobalReceiveSearchStep = ({
     activeTab,
+    heading,
+    allowedAccounts,
     myAssets,
     otherAssets,
     assetNetworks,
@@ -100,28 +104,30 @@ export const GlobalReceiveSearchStep = ({
         onTabChange('accounts');
     };
 
+    const description = allowedAccounts ? (
+        <Translation id="TR_GLOBAL_RECEIVE_FOLDER_NETWORK" />
+    ) : (
+        <Translation
+            id="TR_GLOBAL_RECEIVE_DESCRIPTION"
+            values={{
+                a: (...chunks) => (
+                    <Link
+                        href={HOW_TO_CHOOSE_RIGHT_NETWORK_URL}
+                        onClick={() => reportEntryInteraction('right-network-link')}
+                    >
+                        {chunks}
+                    </Link>
+                ),
+            }}
+        />
+    );
+
     return (
         <Modal
             width={600}
             padding={{ horizontal: 0, top: 16 }}
-            heading={<Translation id="TR_RECEIVE" />}
-            description={
-                isBitcoinOnlyFirmware ? undefined : (
-                    <Translation
-                        id="TR_GLOBAL_RECEIVE_DESCRIPTION"
-                        values={{
-                            a: (...chunks) => (
-                                <Link
-                                    href={HOW_TO_CHOOSE_RIGHT_NETWORK_URL}
-                                    onClick={() => reportEntryInteraction('right-network-link')}
-                                >
-                                    {chunks}
-                                </Link>
-                            ),
-                        }}
-                    />
-                )
-            }
+            heading={heading}
+            description={isBitcoinOnlyFirmware ? undefined : description}
             onCancel={onCancel}
             height={GLOBAL_RECEIVE_MODAL_HEIGHT}
             data-testid="@global-receive/modal"
@@ -135,7 +141,7 @@ export const GlobalReceiveSearchStep = ({
                                 : 'TR_RECEIVE_SEARCH'
                         }
                         listRef={listRef}
-                        modal="receive"
+                        modal={allowedAccounts ? undefined : 'receive'}
                         networks={activeTab === 'assets' ? assetNetworks : accountNetworks}
                         onNetworkFilterChange={handleNetworkFilterChange}
                         onNetworkFilterOpen={() => reportEntryInteraction('network-filter-open')}
@@ -174,6 +180,7 @@ export const GlobalReceiveSearchStep = ({
                     />
                 ) : (
                     <GlobalReceiveAccountsTab
+                        allowedAccounts={allowedAccounts}
                         onAccountClick={onAccountClick}
                         onAddAccountClick={onAddAccountClick}
                     />
