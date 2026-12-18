@@ -82,6 +82,7 @@ import {
     SignIdentity,
     SignedIdentity,
 } from './messages-crypto';
+import { DisplayAddress } from './messages-display_address';
 import {
     EthereumAddress,
     EthereumDefinitionAck,
@@ -296,6 +297,38 @@ import {
     TronWithdrawBalance,
     TronWithdrawUnfreeze,
 } from './messages-tron';
+import {
+    WardDeleteEntry,
+    WardEntryAck,
+    WardExportKeys,
+    WardExportKeysAck,
+    WardFlushQueue,
+    WardGetEntry,
+    WardQueueDeleteAck,
+    WardQueueDeleteEntry,
+    WardQueueGetAck,
+    WardQueueGetEntry,
+    WardQueueSetEntry,
+    WardResetApp,
+    WardSetEntry,
+    WardSetPointer,
+} from './messages-ward';
+import {
+    WardAdoptAck,
+    WardCatchUp,
+    WardChainLinkAck,
+    WardChainRequest,
+    WardEntryRequest,
+    WardLeafAck,
+    WardRollForward,
+    WardRollForwardAck,
+    WardRollback,
+    WardRollbackAck,
+    WardSetPersistWithoutWm,
+    WardSync,
+    WardSyncAck,
+    WardVerifyChain,
+} from './messages-ward-connect';
 
 export * from './messages-common';
 export * from './messages-bitcoin';
@@ -305,6 +338,7 @@ export * from './messages-cardano';
 export * from './messages-crypto';
 export * from './messages-management';
 export * from './messages-definitions';
+export * from './messages-display_address';
 export * from './messages-ethereum';
 export * from './messages-ethereum-eip712';
 export * from './messages-evolu';
@@ -317,6 +351,8 @@ export * from './messages-stellar';
 export * from './messages-telemetry';
 export * from './messages-thp';
 export * from './messages-tron';
+export * from './messages-ward';
+export * from './messages-ward-connect';
 
 export type MessageType = Static<typeof MessageType>;
 export const MessageType = Type.Object(
@@ -448,6 +484,7 @@ export const MessageType = Type.Object(
         SetBrightness,
         GetSerialNumber,
         SerialNumber,
+        DisplayAddress,
         EthereumGetPublicKey,
         EthereumPublicKey,
         EthereumGetAddress,
@@ -597,6 +634,34 @@ export const MessageType = Type.Object(
         TronDelegateResourceContract,
         TronUnDelegateResourceContract,
         TronSignature,
+        WardGetEntry,
+        WardSetEntry,
+        WardDeleteEntry,
+        WardSetPointer,
+        WardEntryAck,
+        WardQueueSetEntry,
+        WardQueueDeleteEntry,
+        WardQueueDeleteAck,
+        WardQueueGetEntry,
+        WardQueueGetAck,
+        WardFlushQueue,
+        WardResetApp,
+        WardExportKeys,
+        WardExportKeysAck,
+        WardEntryRequest,
+        WardLeafAck,
+        WardVerifyChain,
+        WardChainRequest,
+        WardChainLinkAck,
+        WardAdoptAck,
+        WardCatchUp,
+        WardRollForward,
+        WardRollForwardAck,
+        WardSetPersistWithoutWm,
+        WardSync,
+        WardSyncAck,
+        WardRollback,
+        WardRollbackAck,
     },
     { $id: 'MessageType' },
 );
@@ -689,6 +754,7 @@ export type WireInMessage =
     | 'UnlockBootloader'
     | 'SetBrightness'
     | 'GetSerialNumber'
+    | 'DisplayAddress'
     | 'EthereumGetPublicKey'
     | 'EthereumGetAddress'
     | 'EthereumSignTx'
@@ -776,7 +842,25 @@ export type WireInMessage =
     | 'TronWithdrawUnfreeze'
     | 'TronWithdrawBalance'
     | 'TronDelegateResourceContract'
-    | 'TronUnDelegateResourceContract';
+    | 'TronUnDelegateResourceContract'
+    | 'WardGetEntry'
+    | 'WardSetEntry'
+    | 'WardDeleteEntry'
+    | 'WardSetPointer'
+    | 'WardEntryAck'
+    | 'WardQueueSetEntry'
+    | 'WardQueueDeleteEntry'
+    | 'WardQueueGetEntry'
+    | 'WardFlushQueue'
+    | 'WardResetApp'
+    | 'WardExportKeys'
+    | 'WardVerifyChain'
+    | 'WardChainLinkAck'
+    | 'WardCatchUp'
+    | 'WardRollForward'
+    | 'WardSetPersistWithoutWm'
+    | 'WardSync'
+    | 'WardRollback';
 
 export type WireOutMessage =
     | 'Success'
@@ -879,7 +963,17 @@ export type WireOutMessage =
     | 'ThpEndResponse'
     | 'TronAddress'
     | 'TronContractRequest'
-    | 'TronSignature';
+    | 'TronSignature'
+    | 'WardQueueDeleteAck'
+    | 'WardQueueGetAck'
+    | 'WardExportKeysAck'
+    | 'WardEntryRequest'
+    | 'WardLeafAck'
+    | 'WardChainRequest'
+    | 'WardAdoptAck'
+    | 'WardRollForwardAck'
+    | 'WardSyncAck'
+    | 'WardRollbackAck';
 
 export type MessageKey = keyof MessageType;
 

@@ -25,6 +25,11 @@ export const connectPrivilegedMethods = [
     'evoluGetNode',
     'evoluSignRegistrationRequest',
     'evoluGetDelegatedIdentityKey',
+    // WARD's relay hands wardd a secret derived from the wallet's Evolu node.
+    'wardRelaySync',
+    'wardRelayFlush',
+    'wardRelayCatchUp',
+    'wardRelayStatus',
     // Suite's own firmware update, discovery and coinjoin authorization.
     'firmwareUpdate',
     'discoverAccounts',
@@ -92,6 +97,16 @@ const connectCallableMethodGroups = {
     stellar: ['stellarGetAddress', 'stellarSignTransaction'],
     tron: ['tronGetAddress', 'tronSignTransaction', 'tronComposeTransaction'],
     nostr: ['nostrGetPublicKey', 'nostrSignEvent'],
+    ward: [
+        'wardGetEntry',
+        'wardSetEntry',
+        'wardSetPointer',
+        'wardQueueSetEntry',
+        'wardQueueGetEntry',
+        'wardQueueDeleteEntry',
+        'wardFlushQueue',
+        'wardResetApp',
+    ],
 } as const;
 
 // Implemented by Connect core for every API, see TrezorConnectCallable.
