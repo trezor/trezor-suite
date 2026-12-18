@@ -15,7 +15,7 @@ import {
     type BuyCatalog,
     type TradingCountryCode,
     type buyThunks,
-    selectBuyFormQuote,
+    selectSelectedBuyQuote,
     tradingBuyActions,
     initialState as tradingInitialState,
 } from '@suite-common/trading';
@@ -56,7 +56,7 @@ const mockSelectQuoteThunk = jest.fn((args: SelectQuoteArgs) =>
 
 jest.mock('@suite-common/trading', () => ({
     ...jest.requireActual('@suite-common/trading'),
-    selectBuyFormQuote: jest.fn(),
+    selectSelectedBuyQuote: jest.fn(),
     selectBuyFormReceiveExtraField: () => RECEIVE_EXTRA_FIELD,
     buyThunks: {
         ...jest.requireActual('@suite-common/trading').buyThunks,
@@ -180,7 +180,7 @@ const initStore = (report: jest.Mock, preloadedState: ReturnType<typeof buildSta
 
 describe('continueBuyFormThunk', () => {
     beforeEach(() => {
-        jest.mocked(selectBuyFormQuote).mockReturnValue(QUOTE);
+        jest.mocked(selectSelectedBuyQuote).mockReturnValue(QUOTE);
         jest.mocked(selectBuyFormIsSubmittable).mockReturnValue(true);
     });
 

@@ -9,8 +9,8 @@ import {
     getCachedBuyFormBuyInfo,
     getCachedBuyProvider,
     getCachedTradingCoinInfo,
-    selectBuyFormQuote,
     selectBuyFormReceiveExtraField,
+    selectSelectedBuyQuote,
     selectTradingAccountKeyByTradeType,
     selectTradingBuyQuotesRequest,
     selectTradingFormAccount,
@@ -41,7 +41,7 @@ export const continueBuyFormThunk = createSingleInstanceThunk<
     { state: ContinueBuyFormThunkState; extra: ContinueBuyFormThunkDeps }
 >('@suite/trading/buyForm/continue', async (_, { dispatch, getState, extra }) => {
     const { queryClient } = extra.services;
-    const quote = selectBuyFormQuote(getState());
+    const quote = selectSelectedBuyQuote(getState());
 
     if (!quote || !selectBuyFormIsSubmittable(getState(), getCachedBuyFormBuyInfo(queryClient))) {
         return;
