@@ -1,6 +1,8 @@
 import {
+    type StakingAccountData,
     type StakingProductAdapter,
     type StakingProductDescriptor,
+    stakingAmountSchema,
     stakingProviderIdSchema,
 } from '@suite-common/earn-staking-common';
 import {
@@ -17,6 +19,7 @@ import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { mock } from '@trezor/dependency-injection';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { createMockDispatch } from '@trezor/redux-utils/mocks';
+import { createDeferred } from '@trezor/utils';
 
 import { getCachedStakingProductInfo } from './stakingProductInfoQuery';
 import { stakingActions } from './stakingReducer';
@@ -268,11 +271,11 @@ describe('syncStakingPositionsThunk', () => {
     });
 
     const run = async (
-        state: SyncStakingPositionsThunkState,
+        state: SyncStakingPositionsThunkState | (() => SyncStakingPositionsThunkState),
         extra: SyncStakingPositionsThunkDeps,
         accountKey = ethAccount.key,
     ) => {
-        const getState = () => state;
+        const getState = typeof state === 'function' ? state : () => state;
         const { actions, dispatch } = createMockDispatch({ getState, extra });
         const result = await syncStakingPositionsThunk({ accountKey })(dispatch, getState, extra);
 
@@ -289,6 +292,7 @@ describe('syncStakingPositionsThunk', () => {
         expect(adapter.getPosition).toHaveBeenCalledWith({
             account: ethAccount,
             productInfo: null,
+            accountData: null,
             transactions: [],
         });
         expect(actions.filter(stakingActions.positionsSynced.match)).toEqual([
@@ -310,6 +314,7 @@ describe('syncStakingPositionsThunk', () => {
         expect(adapter.getPosition).toHaveBeenCalledWith({
             account: ethAccount,
             productInfo: info,
+            accountData: null,
             transactions: [],
         });
     });
@@ -336,6 +341,7 @@ describe('syncStakingPositionsThunk', () => {
         expect(adapter.getPosition).toHaveBeenCalledWith({
             account: ethAccount,
             productInfo: null,
+            accountData: null,
             transactions: [transaction],
         });
     });
@@ -449,6 +455,184 @@ describe('syncStakingPositionsThunk', () => {
 
         expect(result.type).toBe(syncStakingPositionsThunk.rejected.type);
         expect(actions.filter(stakingActions.positionsSynced.match)).toEqual([]);
+    });
+
+    describe('with a product that reads data for the account', () => {
+        const accountData: StakingAccountData = {
+            kind: 'withdrawal-queue',
+            unstaking: stakingAmountSchema.parse('5'),
+            withdrawable: stakingAmountSchema.parse('7'),
+        };
+        const position = mockStakingPosition();
+        const toPosition = (data: StakingAccountData) => ({
+            ...position,
+            balances: { ...position.balances, unstaking: data.unstaking },
+        });
+
+        const createReadingAdapter = (
+            read: NonNullable<StakingProductAdapter['fetchAccountData']> = () =>
+                Promise.resolve(accountData),
+        ) =>
+            createAdapter(eth, {
+                fetchAccountData: mock(read),
+                getPosition: ({ accountData: data }) => (data ? toPosition(data) : null),
+            });
+
+        it('publishes the position once the account data arrives', async () => {
+            const adapter = createReadingAdapter();
+
+            const { actions } = await run(createState(), createDeps([adapter]));
+
+            expect(
+                actions
+                    .filter(stakingActions.positionsSynced.match)
+                    .map(({ payload }) => payload.positions),
+            ).toEqual([[], [toPosition(accountData)]]);
+        });
+
+        it('publishes from the cache once when a successful read does not change the data', async () => {
+            const adapter = createReadingAdapter();
+            const deps = createDeps([adapter]);
+            await run(createState(), deps);
+
+            const { actions } = await run(createState(), deps);
+
+            expect(
+                actions
+                    .filter(stakingActions.positionsSynced.match)
+                    .map(({ payload }) => payload.positions),
+            ).toEqual([[toPosition(accountData)]]);
+        });
+
+        it.each([
+            ['read failed', () => Promise.reject(new Error('Sensitive backend details'))],
+            [
+                'invalid account data',
+                () => Promise.resolve({ ...accountData, unstaking: '-1' as never }),
+            ],
+        ] as const)('keeps the last position when the %s', async (reason, failure) => {
+            const read = mock<NonNullable<StakingProductAdapter['fetchAccountData']>>(() =>
+                Promise.resolve(accountData),
+            );
+            const adapter = createReadingAdapter(read);
+            const deps = createDeps([adapter]);
+            await run(createState(), deps);
+            jest.mocked(read).mockImplementation(failure);
+            const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+
+            const { actions, result } = await run(createState(), deps);
+
+            expect(result.type).toBe(syncStakingPositionsThunk.fulfilled.type);
+            expect(
+                actions
+                    .filter(stakingActions.positionsSynced.match)
+                    .map(({ payload }) => payload.positions),
+            ).toEqual([[toPosition(accountData)]]);
+            expect(warn.mock.calls).toEqual([[`Staking account data for ${eth.id}: ${reason}`]]);
+            warn.mockRestore();
+        });
+
+        it('settles the sync when a reader hangs', async () => {
+            jest.useFakeTimers();
+            const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+            const adapter = createReadingAdapter(
+                () => createDeferred<StakingAccountData>().promise,
+            );
+
+            try {
+                const pending = run(createState(), createDeps([adapter]));
+                await jest.advanceTimersByTimeAsync(15_000);
+                const { result } = await pending;
+
+                expect(result.type).toBe(syncStakingPositionsThunk.fulfilled.type);
+                expect(warn).toHaveBeenCalledWith(
+                    `Staking account data for ${eth.id}: read timed out`,
+                );
+            } finally {
+                warn.mockRestore();
+                jest.useRealTimers();
+            }
+        });
+
+        it('lets a slow account read finish when the position revalidates', async () => {
+            jest.useFakeTimers();
+            const pendingRead = createDeferred<StakingAccountData>();
+            const read = mock<NonNullable<StakingProductAdapter['fetchAccountData']>>(
+                () => pendingRead.promise,
+            );
+            const adapter = createAdapter(eth, {
+                fetchAccountData: read,
+                getPosition: ({ accountData: data }) =>
+                    data ? toPosition(data) : { ...position, revalidateAt: Date.now() - 1 },
+            });
+
+            try {
+                const pending = run(createState(), createDeps([adapter]));
+                await jest.advanceTimersByTimeAsync(2_000);
+                pendingRead.resolve(accountData);
+                const { actions } = await pending;
+                await jest.advanceTimersByTimeAsync(0);
+
+                expect(read).toHaveBeenCalledTimes(1);
+                expect(
+                    actions.filter(stakingActions.positionsSynced.match).at(-1)?.payload.positions,
+                ).toEqual([toPosition(accountData)]);
+            } finally {
+                jest.useRealTimers();
+            }
+        });
+
+        it('publishes the latest account data when an older read finishes last', async () => {
+            const previousRead = createDeferred<StakingAccountData>();
+            const latestRead = createDeferred<StakingAccountData>();
+            const latestAccount = { ...ethAccount, balance: '10' };
+            const latestData = { ...accountData, unstaking: stakingAmountSchema.parse('10') };
+            const fetchAccountData = mock<NonNullable<StakingProductAdapter['fetchAccountData']>>(
+                ({ account }) => (account === latestAccount ? latestRead : previousRead).promise,
+            );
+            const adapter = createReadingAdapter(fetchAccountData);
+            let state = createState();
+            const deps = createDeps([adapter]);
+
+            const earlier = run(() => state, deps);
+            await waitFor(() => jest.mocked(fetchAccountData).mock.calls.length > 0);
+            state = createState([latestAccount, btcAccount]);
+            const later = run(() => state, deps);
+            latestRead.resolve(latestData);
+            const latestResult = await later;
+            const [firstRead] = jest.mocked(fetchAccountData).mock.calls;
+            expect(firstRead?.[0].abortSignal?.aborted).toBe(true);
+            previousRead.resolve(accountData);
+            const results = [await earlier, latestResult];
+
+            const balances = results.flatMap(({ actions }) =>
+                actions
+                    .filter(stakingActions.positionsSynced.match)
+                    .flatMap(({ payload }) =>
+                        payload.positions.map(item => item.balances.unstaking),
+                    ),
+            );
+            expect(balances).toEqual([latestData.unstaking]);
+        });
+
+        it('publishes fresh data when the account label changes during the read', async () => {
+            const pendingRead = createDeferred<StakingAccountData>();
+            const fetchAccountData = mock<NonNullable<StakingProductAdapter['fetchAccountData']>>(
+                () => pendingRead.promise,
+            );
+            const adapter = createReadingAdapter(fetchAccountData);
+            let state = createState();
+
+            const pending = run(() => state, createDeps([adapter]));
+            await waitFor(() => jest.mocked(fetchAccountData).mock.calls.length > 0);
+            state = createState([{ ...ethAccount, accountLabel: 'Updated label' }, btcAccount]);
+            pendingRead.resolve(accountData);
+            const { actions } = await pending;
+
+            expect(
+                actions.filter(stakingActions.positionsSynced.match).at(-1)?.payload.positions,
+            ).toEqual([toPosition(accountData)]);
+        });
     });
 });
 

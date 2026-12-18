@@ -1,6 +1,6 @@
 import { type UnknownAction, combineReducers } from '@reduxjs/toolkit';
 
-import type { StakingProductAdapter } from '@suite-common/earn-staking-common';
+import { type StakingProductAdapter, stakingAmountSchema } from '@suite-common/earn-staking-common';
 import {
     mockStakingPosition,
     mockStakingProductAdapter,
@@ -29,6 +29,7 @@ import type {
     WalletAccountTransaction,
 } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
+import { createDeferred } from '@trezor/utils';
 
 import {
     mockStakingDeviceAccess,
@@ -185,11 +186,13 @@ describe('prepareStakingMiddleware', () => {
         expect(adapter.getPosition).toHaveBeenNthCalledWith(1, {
             account: ethAccount,
             productInfo: null,
+            accountData: null,
             transactions: [],
         });
         expect(adapter.getPosition).toHaveBeenLastCalledWith({
             account: ethAccount,
             productInfo: mockStakingProductInfo(),
+            accountData: null,
             transactions: [],
         });
         expect(selectStakingPositionsByAccount(store.getState(), ethAccount.key)).toEqual([
@@ -215,6 +218,47 @@ describe('prepareStakingMiddleware', () => {
         expect(adapter.getPosition).toHaveBeenCalledTimes(2);
     });
 
+    it('clears cached staking balances when an account is removed', async () => {
+        const fetchAccountData = mock<NonNullable<StakingProductAdapter['fetchAccountData']>>(() =>
+            Promise.resolve({
+                kind: 'withdrawal-queue',
+                unstaking: stakingAmountSchema.parse('5'),
+                withdrawable: stakingAmountSchema.parse('7'),
+            }),
+        );
+        const { store, staking } = initStore({
+            fetchAccountData,
+            getPosition: ({ accountData }) => (accountData ? position : null),
+        });
+        staking.loadStakingProducts();
+        await flushThunks();
+        expect(selectStakingPositionsByAccount(store.getState(), ethAccount.key)).toEqual([
+            position,
+        ]);
+
+        const pending = createDeferred<Awaited<ReturnType<typeof fetchAccountData>>>();
+        jest.mocked(fetchAccountData).mockImplementationOnce(() => pending.promise);
+        store.dispatch(accountsActions.updateAccount(ethAccount));
+        await flushThunks();
+        const signal = jest.mocked(fetchAccountData).mock.lastCall?.[0].abortSignal;
+
+        const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+        jest.mocked(fetchAccountData).mockRejectedValue(new Error('Read failed'));
+        store.dispatch(accountsActions.removeAccount([ethAccount]));
+        store.dispatch(accountsActions.updateAccount(ethAccount));
+        await flushThunks();
+        pending.resolve({
+            kind: 'withdrawal-queue',
+            unstaking: stakingAmountSchema.parse('10'),
+            withdrawable: stakingAmountSchema.parse('7'),
+        });
+        await flushThunks();
+
+        expect(signal?.aborted).toBe(true);
+        expect(selectStakingPositionsByAccount(store.getState(), ethAccount.key)).toEqual([]);
+        warn.mockRestore();
+    });
+
     it('refreshes the product info when the enabled networks change, then re-syncs', async () => {
         const { store, staking, adapter, queryClient } = initStore();
 
@@ -232,6 +276,7 @@ describe('prepareStakingMiddleware', () => {
         expect(adapter.getPosition).toHaveBeenCalledWith({
             account: ethAccount,
             productInfo: mockStakingProductInfo(),
+            accountData: null,
             transactions: [],
         });
     });
@@ -312,6 +357,7 @@ describe('prepareStakingMiddleware', () => {
             expect(adapter.getPosition).toHaveBeenCalledWith({
                 account: ethAccount,
                 productInfo: null,
+                accountData: null,
                 transactions: [createTransaction()],
             });
         });
@@ -336,6 +382,7 @@ describe('prepareStakingMiddleware', () => {
             expect(adapter.getPosition).toHaveBeenLastCalledWith({
                 account: ethAccount,
                 productInfo: mockStakingProductInfo(),
+                accountData: null,
                 transactions: [pending],
             });
 
@@ -348,6 +395,7 @@ describe('prepareStakingMiddleware', () => {
             expect(adapter.getPosition).toHaveBeenLastCalledWith({
                 account: ethAccount,
                 productInfo: mockStakingProductInfo(),
+                accountData: null,
                 transactions: [mined],
             });
         });
@@ -395,6 +443,7 @@ describe('prepareStakingMiddleware', () => {
             expect(adapter.getPosition).toHaveBeenCalledWith({
                 account: ethAccount,
                 productInfo: null,
+                accountData: null,
                 transactions: [createTransaction({ blockHeight: undefined })],
             });
         });
@@ -517,6 +566,7 @@ describe('prepareStakingMiddleware', () => {
             expect(adapter.getPosition).toHaveBeenLastCalledWith({
                 account: ethAccount,
                 productInfo: null,
+                accountData: null,
                 transactions,
             });
 
