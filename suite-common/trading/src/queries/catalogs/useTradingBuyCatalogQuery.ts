@@ -1,14 +1,10 @@
-import {
-    type BuyListResponse,
-    type BuyProviderInfo,
-    type CryptoId,
-    type FiatCurrencyCode,
-} from 'invity-api';
+import { type BuyListResponse, type BuyProviderInfo, type FiatCurrencyCode } from 'invity-api';
 
 import { type QueryClient } from '@suite-common/react-query';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { createCatalogQuery } from './createCatalogQuery';
+import { type ProviderCatalog, getProviderCatalog } from './getProviderCatalog';
 import { tradeApi } from '../../tradeApi';
 import { type TradingFiatCurrenciesProps } from '../../types';
 import { getCryptoId } from '../../utils';
@@ -17,13 +13,10 @@ import { toTradingCountryCode } from '../../utils/countryUtils';
 /**
  * The buy catalog in the shape that its readers use, with lookups in place of the lists of the response.
  */
-export type TradingBuyCatalog = {
+export type TradingBuyCatalog = ProviderCatalog<BuyProviderInfo> & {
     buyInfo: Omit<BuyListResponse, 'defaultAmountsOfFiatCurrencies'> & {
         defaultAmountsOfFiatCurrencies: TradingFiatCurrenciesProps;
     };
-    providerInfos: Record<string, BuyProviderInfo>;
-    supportedFiatCurrencies: Set<FiatCurrencyCode>;
-    supportedCryptoCurrencies: Set<CryptoId>;
 };
 
 export const fetchTradingBuyCatalog = async (): Promise<TradingBuyCatalog> => {
@@ -33,18 +26,6 @@ export const fetchTradingBuyCatalog = async (): Promise<TradingBuyCatalog> => {
     if (!buyList?.providers) {
         throw new Error('Buy catalog has no provider list');
     }
-
-    const providerInfos: Record<string, BuyProviderInfo> = {};
-    const supportedFiatCurrencies = new Set<FiatCurrencyCode>();
-    const supportedCryptoCurrencies = new Set<CryptoId>();
-
-    buyList.providers.forEach(provider => {
-        providerInfos[provider.name] = provider;
-        provider.tradedFiatCurrencies.forEach(currency =>
-            supportedFiatCurrencies.add(currency.toLowerCase() as FiatCurrencyCode),
-        );
-        provider.tradedCoins.forEach(cryptoId => supportedCryptoCurrencies.add(cryptoId));
-    });
 
     const defaultAmountsOfFiatCurrencies: TradingFiatCurrenciesProps = new Map();
     Object.entries(buyList.defaultAmountsOfFiatCurrencies ?? {}).forEach(([currency, amount]) =>
@@ -57,9 +38,7 @@ export const fetchTradingBuyCatalog = async (): Promise<TradingBuyCatalog> => {
             country: toTradingCountryCode(buyList.country),
             defaultAmountsOfFiatCurrencies,
         },
-        providerInfos,
-        supportedFiatCurrencies,
-        supportedCryptoCurrencies,
+        ...getProviderCatalog(buyList.providers, provider => provider.tradedFiatCurrencies),
     };
 };
 
