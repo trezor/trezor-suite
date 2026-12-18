@@ -12,7 +12,7 @@ import { gotoThunk } from '@suite/router';
 import { mockSuiteRouterHistory } from '@suite/router/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import {
-    type TradingBuyCatalog,
+    type BuyCatalog,
     type TradingCountryCode,
     type buyThunks,
     selectBuyFormQuote,
@@ -111,7 +111,7 @@ const DEFAULT_QUOTES_REQUEST: BuyTradeQuoteRequest = {
     paymentMethod: 'bankTransfer',
 };
 
-const BUY_CATALOG: TradingBuyCatalog = {
+const BUY_CATALOG: BuyCatalog = {
     buyInfo: {
         country: 'CZ' as TradingCountryCode,
         providers: [],

@@ -4,7 +4,7 @@ import type { BuyTrade } from 'invity-api';
 
 import { type NetworksRootState } from '@suite-common/networks';
 import { mockNetworksState } from '@suite-common/networks/mocks';
-import { type TradingBuyCatalog } from '@suite-common/trading';
+import { type BuyCatalog } from '@suite-common/trading';
 import { type AccountsRootState, type WalletSettingsRootState } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { mockAccountKey } from '@suite-common/wallet-types/mocks';
@@ -41,7 +41,7 @@ describe('buySelectors', () => {
         NetworksRootState &
         WalletSettingsRootState;
 
-    let buyCatalog: TradingBuyCatalog;
+    let buyCatalog: BuyCatalog;
 
     beforeEach(() => {
         buyCatalog = getBuyCatalog();

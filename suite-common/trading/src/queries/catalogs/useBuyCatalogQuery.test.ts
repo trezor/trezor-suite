@@ -10,12 +10,12 @@ import { renderHookWithQueryClient } from '@suite-common/test-utils';
 import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
 import {
-    type TradingBuyCatalog,
-    fetchTradingBuyCatalog,
-    getTradingBuyCatalogQueryOptions,
-    hasTradingBuyProviders,
-    useIsTradingBuyAvailableForNetworkSymbol,
-} from './useTradingBuyCatalogQuery';
+    type BuyCatalog,
+    fetchBuyCatalog,
+    getBuyCatalogQueryOptions,
+    hasBuyProviders,
+    useIsBuyAvailableForNetworkSymbol,
+} from './useBuyCatalogQuery';
 import { mockTradingQueryClient } from '../../../mocks';
 import { tradeApi } from '../../tradeApi';
 
@@ -40,7 +40,7 @@ const mockProvider = (provider: Partial<BuyProviderInfo> = {}): BuyProviderInfo 
     ...provider,
 });
 
-describe('fetchTradingBuyCatalog', () => {
+describe('fetchBuyCatalog', () => {
     afterEach(() => {
         jest.restoreAllMocks();
     });
@@ -56,7 +56,7 @@ describe('fetchTradingBuyCatalog', () => {
             mockBuyList({ providers: [provider1, provider2] }),
         );
 
-        await expect(fetchTradingBuyCatalog()).resolves.toEqual({
+        await expect(fetchBuyCatalog()).resolves.toEqual({
             buyInfo: expect.objectContaining({
                 country: 'CZ',
                 providers: [provider1, provider2],
@@ -71,7 +71,7 @@ describe('fetchTradingBuyCatalog', () => {
     it('loads a catalog without providers', async () => {
         jest.spyOn(tradeApi, 'getBuyList').mockResolvedValue(mockBuyList());
 
-        await expect(fetchTradingBuyCatalog()).resolves.toEqual(
+        await expect(fetchBuyCatalog()).resolves.toEqual(
             expect.objectContaining({
                 providerInfos: {},
                 supportedFiatCurrencies: new Set(),
@@ -84,7 +84,7 @@ describe('fetchTradingBuyCatalog', () => {
         const error = new Error('offline');
         jest.spyOn(tradeApi, 'getBuyList').mockRejectedValue(error);
 
-        await expect(fetchTradingBuyCatalog()).rejects.toBe(error);
+        await expect(fetchBuyCatalog()).rejects.toBe(error);
     });
 
     it('rejects an error body without a provider list', async () => {
@@ -92,45 +92,45 @@ describe('fetchTradingBuyCatalog', () => {
             error: 'Server error',
         } as unknown as BuyListResponse);
 
-        await expect(fetchTradingBuyCatalog()).rejects.toThrow('Buy catalog has no provider list');
+        await expect(fetchBuyCatalog()).rejects.toThrow('Buy catalog has no provider list');
     });
 });
 
-const mockBuyCatalog = (cryptoIds: string[], providers = [mockProvider()]): TradingBuyCatalog => ({
+const mockBuyCatalog = (cryptoIds: string[], providers = [mockProvider()]): BuyCatalog => ({
     buyInfo: { ...mockBuyList({ providers }), defaultAmountsOfFiatCurrencies: new Map() },
     providerInfos: Object.fromEntries(providers.map(provider => [provider.name, provider])),
     supportedFiatCurrencies: new Set(),
     supportedCryptoCurrencies: new Set(cryptoIds as CryptoId[]),
 });
 
-describe('hasTradingBuyProviders', () => {
+describe('hasBuyProviders', () => {
     it('is true once the buy catalog lists a provider', () => {
-        expect(hasTradingBuyProviders(mockBuyCatalog([]))).toBe(true);
+        expect(hasBuyProviders(mockBuyCatalog([]))).toBe(true);
     });
 
     it('is false for a catalog without providers or no catalog', () => {
-        expect(hasTradingBuyProviders(mockBuyCatalog([], []))).toBe(false);
-        expect(hasTradingBuyProviders(undefined)).toBe(false);
+        expect(hasBuyProviders(mockBuyCatalog([], []))).toBe(false);
+        expect(hasBuyProviders(undefined)).toBe(false);
     });
 });
 
-describe('useIsTradingBuyAvailableForNetworkSymbol', () => {
+describe('useIsBuyAvailableForNetworkSymbol', () => {
     const btc = asNetworkSymbol('btc');
     const zec = asNetworkSymbol('zec');
 
     const renderIsBuyAvailable = (
-        buyCatalog: TradingBuyCatalog | undefined,
+        buyCatalog: BuyCatalog | undefined,
         networkSymbol: NetworkSymbol = zec,
     ) => {
         const queryClient = mockTradingQueryClient();
         if (buyCatalog) {
-            queryClient.setQueryData(getTradingBuyCatalogQueryOptions().queryKey, buyCatalog);
+            queryClient.setQueryData(getBuyCatalogQueryOptions().queryKey, buyCatalog);
         } else {
             jest.spyOn(tradeApi, 'getBuyList').mockReturnValue(new Promise(() => {}));
         }
 
         return renderHookWithQueryClient(
-            () => useIsTradingBuyAvailableForNetworkSymbol(networkSymbol, { enabled: true }),
+            () => useIsBuyAvailableForNetworkSymbol(networkSymbol, { enabled: true }),
             { queryClient },
         ).result.current;
     };

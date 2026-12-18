@@ -4,13 +4,13 @@ import {
     type BuyFormSelectorState,
     selectBuyFormHasNoOffer,
     selectBuyFormIsSubdivisionMissing,
-    useTradingBuyCatalogQuery,
+    useBuyCatalogQuery,
 } from '@suite-common/trading';
 
 import { OfferMessageCard } from '../../../components/OfferMessageCard/OfferMessageCard';
 
 export const BuyOfferMessage = () => {
-    const { data: buyCatalog } = useTradingBuyCatalogQuery();
+    const { data: buyCatalog } = useBuyCatalogQuery();
     const isSubdivisionMissing = useSelector((state: BuyFormSelectorState) =>
         selectBuyFormIsSubdivisionMissing(state, buyCatalog?.buyInfo),
     );

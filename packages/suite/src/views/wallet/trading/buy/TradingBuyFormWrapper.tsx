@@ -1,5 +1,5 @@
 import { TradingBuyForm } from '@suite/trading';
-import { useTradingBuyCatalogQuery, useTradingInfoCatalogQuery } from '@suite-common/trading';
+import { useBuyCatalogQuery, useTradingInfoCatalogQuery } from '@suite-common/trading';
 
 import { useGuideOpenNode } from '#src/hooks/guide/useGuideOpenNode';
 import { DESTINATION_TAG_GUIDE_PATH } from '#src/views/wallet/send/Options/MiscNetworkOptions/DestinationTag';
@@ -8,7 +8,7 @@ import { TradingCatalogBoundary } from '#src/views/wallet/trading/common/Trading
 export const TradingBuyFormWrapper = () => {
     const { openNodeById } = useGuideOpenNode();
     const infoCatalogQuery = useTradingInfoCatalogQuery();
-    const buyCatalogQuery = useTradingBuyCatalogQuery();
+    const buyCatalogQuery = useBuyCatalogQuery();
 
     return (
         <TradingCatalogBoundary catalogQueries={[infoCatalogQuery, buyCatalogQuery]}>

@@ -14,9 +14,9 @@ import { type SelectBuyQuoteThunkDeps, type SelectBuyQuoteThunkState } from './s
 import { mockTradingQueryClient } from '../../../mocks';
 import { MIN_MAX_QUOTES_OK } from '../../__fixtures__/buyUtils';
 import {
-    type TradingBuyCatalog,
-    getTradingBuyCatalogQueryOptions,
-} from '../../queries/catalogs/useTradingBuyCatalogQuery';
+    type BuyCatalog,
+    getBuyCatalogQueryOptions,
+} from '../../queries/catalogs/useBuyCatalogQuery';
 import { type TradingBuyState } from '../../reducers/buyReducer';
 import { initialState } from '../../reducers/tradingCommonReducer';
 import { prepareTradingReducer } from '../../reducers/tradingReducer';
@@ -53,7 +53,7 @@ describe('selectBuyQuoteThunk', () => {
         const country = quote.country as TradingCountryCode;
         const cryptoStringAmount = quote.receiveStringAmount as string;
 
-        const buyCatalog: TradingBuyCatalog = {
+        const buyCatalog: BuyCatalog = {
             buyInfo: {
                 country,
                 suggestedFiatCurrency: fiat,
@@ -111,7 +111,7 @@ describe('selectBuyQuoteThunk', () => {
     const getMocks = (
         initialBuyState?: Partial<TradingBuyState>,
         // `null` leaves the buy catalog unloaded.
-        buyCatalog: TradingBuyCatalog | null = getDataMocks().buyCatalog,
+        buyCatalog: BuyCatalog | null = getDataMocks().buyCatalog,
     ) => {
         const { store, queryClient } = createTestCompositionRoot<
             SelectBuyQuoteThunkDeps,
@@ -136,7 +136,7 @@ describe('selectBuyQuoteThunk', () => {
             services: () => ({ queryClient: mockTradingQueryClient() }),
         }).services;
         if (buyCatalog) {
-            queryClient.setQueryData(getTradingBuyCatalogQueryOptions().queryKey, buyCatalog);
+            queryClient.setQueryData(getBuyCatalogQueryOptions().queryKey, buyCatalog);
         }
 
         const mockNextStep = jest.fn();

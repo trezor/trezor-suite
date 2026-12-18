@@ -5,10 +5,10 @@ import { type CryptoId } from 'invity-api';
 import { selectSupportedNetworkSymbols } from '@suite-common/networks';
 
 import {
-    type TradingBuyCatalog,
-    useTradingBuyCatalogCryptoIds,
-    useTradingBuyCatalogQuery,
-} from '../queries/catalogs/useTradingBuyCatalogQuery';
+    type BuyCatalog,
+    useBuyCatalogCryptoIds,
+    useBuyCatalogQuery,
+} from '../queries/catalogs/useBuyCatalogQuery';
 import {
     type TradingExchangeCatalog,
     useTradingExchangeCatalogBuyCryptoIds,
@@ -27,18 +27,14 @@ import { selectGroupedExchangeQuotes } from '../selectors/tradingSelectors';
 import { type TradingType } from '../types';
 import { getTradingCatalogSupportedCryptoIds } from '../utils/infoUtils';
 
-const getProviderInfos = (
-    catalog: TradingBuyCatalog | TradingSellCatalog | TradingExchangeCatalog,
-) => catalog.providerInfos;
-
-const getSupportedFiatCurrencies = (catalog: TradingBuyCatalog | TradingSellCatalog) =>
-    catalog.supportedFiatCurrencies;
+const getProviderInfos = (catalog: BuyCatalog | TradingSellCatalog | TradingExchangeCatalog) =>
+    catalog.providerInfos;
 
 /**
  * The providers of a section's catalog, from its query.
  */
 export const useTradingProvidersByTradeType = (type: TradingType | undefined) => {
-    const { data: buyProviders } = useTradingBuyCatalogQuery({
+    const { data: buyProviders } = useBuyCatalogQuery({
         select: getProviderInfos,
         enabled: type === 'buy',
     });
@@ -77,26 +73,6 @@ export const useTradingProviderCompanyName = (
     type: TradingType | undefined,
 ) => useTradingProviderByNameAndTradeType(name, type)?.companyName ?? name;
 
-export const useTradingSupportedFiatCurrenciesByTradeType = (type: TradingType) => {
-    const { data: buyFiatCurrencies } = useTradingBuyCatalogQuery({
-        select: getSupportedFiatCurrencies,
-        enabled: type === 'buy',
-    });
-    const { data: sellFiatCurrencies } = useTradingSellCatalogQuery({
-        select: getSupportedFiatCurrencies,
-        enabled: type === 'sell',
-    });
-
-    switch (type) {
-        case 'buy':
-            return buyFiatCurrencies;
-        case 'sell':
-            return sellFiatCurrencies;
-        default:
-            return undefined;
-    }
-};
-
 /**
  * The crypto ids of a trading catalog that the coin info lists on a supported network.
  */
@@ -118,7 +94,7 @@ export const useTradingCatalogSupportedCryptoIds = (
  * The crypto ids of the buy catalog that the coin info lists on a supported network.
  */
 export const useTradingBuySupportedCryptoIds = () =>
-    useTradingCatalogSupportedCryptoIds(useTradingBuyCatalogCryptoIds());
+    useTradingCatalogSupportedCryptoIds(useBuyCatalogCryptoIds());
 
 /**
  * The crypto ids of the sell catalog that the coin info lists on a supported network.

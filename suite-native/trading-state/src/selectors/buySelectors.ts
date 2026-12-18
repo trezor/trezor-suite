@@ -3,7 +3,7 @@ import { Platform } from 'react-native';
 import type { BuyTrade } from 'invity-api';
 
 import {
-    type TradingBuyCatalog,
+    type BuyCatalog,
     type TradingCountryCode,
     type TradingPaymentMethodProps,
     bestBuyQuotePerPaymentMethodProjection,
@@ -54,7 +54,7 @@ export const selectBuySelectedReceiveAccount = createMemoizedSelectorWithAccount
 
 export const selectBuyFormDefaultValues = createMemoizedSelectorWithWalletSettings(
     [
-        (_: TradingRootState, buyCatalog: TradingBuyCatalog | undefined) => buyCatalog,
+        (_: TradingRootState, buyCatalog: BuyCatalog | undefined) => buyCatalog,
         selectTradingResidenceCountry,
         selectTradingResidenceCountrySubdivision,
         selectBaseCurrency,
@@ -89,9 +89,7 @@ export const selectBuyFormDefaultValues = createMemoizedSelectorWithWalletSettin
     },
 );
 
-export const getBuySupportedFiatCurrencyItems = (
-    buyCatalog: TradingBuyCatalog,
-): FiatCurrencyItem[] =>
+export const getBuySupportedFiatCurrencyItems = (buyCatalog: BuyCatalog): FiatCurrencyItem[] =>
     Array.from(buyCatalog.supportedFiatCurrencies, code => ({
         value: code,
         displayValue: code.toUpperCase(),

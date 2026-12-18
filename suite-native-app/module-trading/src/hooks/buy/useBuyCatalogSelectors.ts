@@ -1,7 +1,7 @@
 import { useSelector } from 'react-redux';
 
 import {
-    useTradingBuyCatalogQuery,
+    useBuyCatalogQuery,
     useTradingBuySupportedCryptoIds,
     useTradingCoins,
 } from '@suite-common/trading';
@@ -15,7 +15,7 @@ export const useBuyTradeableAssets = () =>
     useCatalogTradeableAssets(useTradingBuySupportedCryptoIds());
 
 export const useBuyFormDefaultValues = () => {
-    const { data: buyCatalog } = useTradingBuyCatalogQuery();
+    const { data: buyCatalog } = useBuyCatalogQuery();
     const hasCoins = !!useTradingCoins();
 
     // The form waits for the coin info too, which its default asset needs.

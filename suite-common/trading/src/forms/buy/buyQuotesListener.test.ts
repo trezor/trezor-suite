@@ -13,9 +13,9 @@ import { prepareBuyQuotesListenerMiddleware } from './buyQuotesListener';
 import { mockTradingQueryClient } from '../../../mocks/mockTradingQueryClient';
 import { TRADE_API_RELOAD_QUOTES_AFTER_SECONDS } from '../../constants';
 import {
-    type TradingBuyCatalog,
-    getTradingBuyCatalogQueryOptions,
-} from '../../queries/catalogs/useTradingBuyCatalogQuery';
+    type BuyCatalog,
+    getBuyCatalogQueryOptions,
+} from '../../queries/catalogs/useBuyCatalogQuery';
 import {
     type QuoteRefetchingState,
     initialState as tradingInitialState,
@@ -93,7 +93,7 @@ const receiveAccountAddress = 'bc1qreceive';
 const stoppedRefetching: QuoteRefetchingState = tradingInitialState.quoteRefetchingState;
 const runningRefetching: QuoteRefetchingState = { ...stoppedRefetching, status: 'running' };
 
-const buyCatalog: TradingBuyCatalog = {
+const buyCatalog: BuyCatalog = {
     buyInfo: { country: 'CZ', providers: [], defaultAmountsOfFiatCurrencies: new Map() },
     providerInfos: {},
     supportedCryptoCurrencies: new Set(),
@@ -373,7 +373,7 @@ it('refetches quotes with the buy catalog in the query cache at the time of the 
     jest.mocked(selectTradingQuoteRefetchingState).mockReturnValue(runningRefetching);
     store.dispatch(buyFormActions.amountChanged({ amount: '100', amountInput: 'fiat' }));
     await jest.advanceTimersByTimeAsync(300);
-    queryClient.setQueryData(getTradingBuyCatalogQueryOptions().queryKey, {
+    queryClient.setQueryData(getBuyCatalogQueryOptions().queryKey, {
         ...buyCatalog,
         buyInfo: { ...buyCatalog.buyInfo, country: 'unknown' },
     });

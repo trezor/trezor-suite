@@ -5,14 +5,14 @@ import {
     isCountrySubdivisionRequired,
     selectBuyFormCountry,
     selectBuyFormCountrySubdivision,
-    useTradingBuyCatalogQuery,
+    useBuyCatalogQuery,
 } from '@suite-common/trading';
 
 import { CountrySubdivisionSelect } from '../../../components/CountrySubdivisionSelect/CountrySubdivisionSelect';
 import { useBuyFormActions } from '../hooks/useBuyFormActions';
 
 export const BuyCountrySubdivisionField = () => {
-    const { data: buyCatalog } = useTradingBuyCatalogQuery();
+    const { data: buyCatalog } = useBuyCatalogQuery();
     const country = useSelector((state: BuyFormSelectorState) =>
         selectBuyFormCountry(state, buyCatalog?.buyInfo),
     );

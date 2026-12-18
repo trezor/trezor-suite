@@ -6,8 +6,8 @@ import {
     selectBuyFormIsFetchingQuotes,
     selectBuyFormOfferQuotes,
     selectBuyFormQuote,
+    useBuyProviders,
     useProviderMetadataChangeEffect,
-    useTradingProvidersByTradeType,
 } from '@suite-common/trading';
 
 import { BuyQuoteAmount } from './BuyQuoteAmount';
@@ -20,7 +20,7 @@ import { selectBuyFormReceiveAddress } from '../state/buyFormReceiveSelectors';
 export const BuyProviderField = () => {
     const quote = useSelector(selectBuyFormQuote);
     const offerQuotes = useSelector(selectBuyFormOfferQuotes);
-    const providers = useTradingProvidersByTradeType('buy');
+    const providers = useBuyProviders();
     const isAmountEmpty = useSelector(
         (state: BuyFormSelectorState) => selectBuyFormAmount(state) === '',
     );

@@ -4,7 +4,7 @@ import { type QueryClientDep } from '@suite-common/react-query';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
 
 import { TRADING_BUY_THUNK_PREFIX } from '../../constants';
-import { getCachedTradingBuyProvider } from '../../queries/catalogs/useTradingBuyCatalogQuery';
+import { getCachedBuyProvider } from '../../queries/catalogs/useBuyCatalogQuery';
 import { tradingBuyActions } from '../../reducers/buyReducer';
 import { type TradingRootState, tradingActions } from '../../reducers/tradingCommonReducer';
 import { selectTradingBuyQuotesRequest } from '../../selectors/tradingSelectors';
@@ -31,7 +31,7 @@ export const selectBuyQuoteThunk = createThunk<
     `${TRADING_BUY_THUNK_PREFIX}/selectQuote`,
     async ({ quote, returnUrl, loginRequest, nextStep }, { dispatch, getState, extra }) => {
         const quotesRequest = selectTradingBuyQuotesRequest(getState());
-        const provider = getCachedTradingBuyProvider(extra.services.queryClient, quote.exchange);
+        const provider = getCachedBuyProvider(extra.services.queryClient, quote.exchange);
 
         if (!quotesRequest || !quote.receiveCurrency || !provider) return;
 

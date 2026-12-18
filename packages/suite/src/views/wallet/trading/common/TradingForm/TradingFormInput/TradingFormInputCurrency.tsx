@@ -12,7 +12,7 @@ import {
     type TradingFiatCurrencyOption,
     buildTradingFiatOption,
     isTradingFiatCurrencyOption,
-    useTradingSupportedFiatCurrenciesByTradeType,
+    useTradingSellSupportedFiatCurrencies,
 } from '@suite-common/trading';
 import { buildCurrencyOptions, buildCurrencyShortOption } from '@suite-common/wallet-utils';
 import { isFiatBaseCurrencyCode } from '@trezor/blockchain-link-types';
@@ -33,7 +33,7 @@ export const TradingFormInputCurrency = () => {
         ? TRADING_FORM_FIAT_CURRENCY_SELECT
         : TRADING_FORM_OUTPUT_CURRENCY;
     const currentCurrency = getSelectedTradingCurrency(context);
-    const supportedFiatCurrencies = useTradingSupportedFiatCurrenciesByTradeType(context.type);
+    const supportedFiatCurrencies = useTradingSellSupportedFiatCurrencies();
     const currencies = supportedFiatCurrencies ?? null;
     const selectedBaseCurrencyValue = isFiatBaseCurrencyCode(currentCurrency.value)
         ? currentCurrency.value
