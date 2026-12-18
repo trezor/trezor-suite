@@ -14,6 +14,10 @@ export type SuiteRouterHistory = {
     replace: (to: Partial<RouterPath>, state?: LocationPushState) => void;
     // returns false when the current entry was not opened from Suite, so there is nothing to go back to
     back: () => boolean;
+    // returns false when no entry was left behind by going back, so there is nothing to go forward to
+    forward: () => boolean;
+    canGoBack: () => boolean;
+    canGoForward: () => boolean;
     // calling .listen(listener) returns a cleanup function
     listen: (listener: Listener) => () => void;
 };

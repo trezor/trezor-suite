@@ -12,7 +12,12 @@ import {
     selectIsOnboardingSettings,
     selectRouterApp,
 } from '@suite/router';
-import { selectAutodetectTheme, selectTheme, suiteSettingsActions } from '@suite/settings';
+import {
+    selectAutodetectTheme,
+    selectHasExperimentalFeature,
+    selectTheme,
+    suiteSettingsActions,
+} from '@suite/settings';
 import { selectSelectedDevice } from '@suite-common/device';
 import { useDiscreetMode } from '@suite-common/discreet-mode';
 import { selectAllAccountsToList, startDiscoveryThunk } from '@suite-common/wallet-core';
@@ -55,6 +60,7 @@ export const useAppShortcuts = () => {
     const isOnboardingRoute = useSelector(selectRouterApp) === 'onboarding';
     const isOnboardingSettings = useSelector(selectIsOnboardingSettings);
     const isRegionRestricted = useSelector(selectIsRegionRestricted);
+    const isGlobalSearchEnabled = useSelector(selectHasExperimentalFeature('global-search'));
     const { isDiscreetMode, setIsDiscreetMode } = useDiscreetMode();
     const toggleDebugMode = useToggleDebugMode();
 
@@ -123,8 +129,15 @@ export const useAppShortcuts = () => {
             }
         }
 
-        // press CMD/CTRL + K to focus the account search
-        if (cmdOrCtrl && !altKey && !shiftKey && e.code === KEYBOARD_CODE.KEY_K) {
+        // press CMD/CTRL + K to focus the account search; with the top bar on, the shortcut belongs
+        // to its global search, which listens for it on its own
+        if (
+            cmdOrCtrl &&
+            !altKey &&
+            !shiftKey &&
+            e.code === KEYBOARD_CODE.KEY_K &&
+            !isGlobalSearchEnabled
+        ) {
             e.preventDefault();
             document
                 .querySelector<HTMLInputElement>('[data-testid="@account-menu/search-input"]')

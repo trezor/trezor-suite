@@ -100,6 +100,9 @@ const buildStore = (
                 navigate: jest.fn(),
                 replace: jest.fn(),
                 back: jest.fn(() => false),
+                forward: jest.fn(() => false),
+                canGoBack: jest.fn(() => false),
+                canGoForward: jest.fn(() => false),
                 listen: jest.fn(() => jest.fn()),
             },
             queryClient: mockTradingQueryClient({

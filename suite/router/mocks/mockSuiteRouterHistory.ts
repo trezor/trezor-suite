@@ -5,5 +5,8 @@ export const mockSuiteRouterHistory = (): SuiteRouterHistory => ({
     navigate: () => {},
     replace: () => {},
     back: () => false,
+    forward: () => false,
+    canGoBack: () => false,
+    canGoForward: () => false,
     listen: () => () => {},
 });

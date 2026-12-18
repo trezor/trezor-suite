@@ -29,6 +29,7 @@ import { zIndices } from '@trezor/theme';
 
 import { BottomNavigation } from './BottomNavigation';
 import { Navigation } from './Navigation';
+import { useIsTopBarEnabled } from '../TopBar/useIsTopBarEnabled';
 
 const Container = styled.nav`
     display: flex;
@@ -104,6 +105,7 @@ export const Sidebar = ({ children, isDeviceSelectorInteractive = true }: Sideba
         setAutoCollapseSuppressed,
     } = useResponsiveContext();
     const { dispatch } = useServices(injectDispatch);
+    const isTopBarEnabled = useIsTopBarEnabled();
 
     const [maxResizableSidebarWidth, setMaxResizableSidebarWidth] =
         useState<number>(SIDEBAR_MAX_WIDTH);
@@ -199,7 +201,8 @@ export const Sidebar = ({ children, isDeviceSelectorInteractive = true }: Sideba
                 forcedWidth={forcedSidebarWidth}
             >
                 <Container>
-                    <TrafficLightOffset>
+                    {/* With the top bar the window buttons sit in the bar, not over the sidebar. */}
+                    <TrafficLightOffset isVisible={!isTopBarEnabled}>
                         <Content>
                             <WalletSwitcher
                                 isCollapsed={isSidebarCollapsed}

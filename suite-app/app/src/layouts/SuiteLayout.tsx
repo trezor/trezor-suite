@@ -1,6 +1,6 @@
 import { type ReactNode, memo, useRef } from 'react';
 
-import { Modal } from '@trezor/components';
+import { Column, Modal } from '@trezor/components';
 import {
     AboveTabletOnly,
     AddPassphraseWalletFlow,
@@ -24,6 +24,8 @@ import {
 } from '@trezor/suite';
 
 import { ModalSwitcher } from '../ModalSwitcher/ModalSwitcher';
+import { TopBar } from './TopBar/TopBar';
+import { useIsTopBarEnabled } from './TopBar/useIsTopBarEnabled';
 
 interface SuiteLayoutProps {
     children: ReactNode;
@@ -42,6 +44,23 @@ export const SuiteLayout = memo((props: SuiteLayoutProps) => {
     const { children, sidebar, hideGuideButton, 'data-testid': dataTest } = props;
     const wrapperRef = useRef<HTMLDivElement>(null);
     const scrollRef = useRef<HTMLDivElement>(null);
+    const isTopBarEnabled = useIsTopBarEnabled();
+
+    const columns = (
+        <Columns>
+            {sidebar}
+            <MainContent>
+                <CoinjoinBars />
+                <SuiteBanners />
+                <AppScrollArea
+                    scrollRef={scrollRef}
+                    data-testid={dataTest ? `${dataTest}/content` : '@app/content'}
+                >
+                    {children}
+                </AppScrollArea>
+            </MainContent>
+        </Columns>
+    );
 
     return (
         <ScrollProvider scrollRef={scrollRef}>
@@ -61,21 +80,18 @@ export const SuiteLayout = memo((props: SuiteLayoutProps) => {
                             <DiscoveryProgress />
 
                             <Body data-testid="@suite-layout/body">
-                                <Columns>
-                                    {sidebar}
-                                    <MainContent>
-                                        <CoinjoinBars />
-                                        <SuiteBanners />
-                                        <AppScrollArea
-                                            scrollRef={scrollRef}
-                                            data-testid={
-                                                dataTest ? `${dataTest}/content` : '@app/content'
-                                            }
-                                        >
-                                            {children}
-                                        </AppScrollArea>
-                                    </MainContent>
-                                </Columns>
+                                {isTopBarEnabled ? (
+                                    <>
+                                        <TopBar />
+                                        {/* The columns claim the full height of their parent, so
+                                        they get one that is only as tall as what the bar leaves. */}
+                                        <Column flex="1" minHeight={0} alignItems="stretch">
+                                            {columns}
+                                        </Column>
+                                    </>
+                                ) : (
+                                    columns
+                                )}
                             </Body>
                             {!hideGuideButton && (
                                 <AboveTabletOnly>

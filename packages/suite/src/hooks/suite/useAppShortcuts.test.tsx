@@ -1,6 +1,7 @@
 import { fireEvent } from '@testing-library/react';
 
 import { type DesktopApiDep } from '@suite/desktop-app-api';
+import { type ExperimentalFeature } from '@suite/experimental';
 import { type RouterState, type SuiteRouterHistoryDep, routerReducer } from '@suite/router';
 import { createRouterStateMockForRoute, mockSuiteRouterHistory } from '@suite/router/mocks';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
@@ -17,12 +18,21 @@ type UseAppShortcutsTestDeps = WithServices<DesktopApiDep<'available'> & SuiteRo
 type RenderAppShortcutsParams = {
     router: RouterState;
     isDeviceConnected: boolean;
+    experimentalFeatures?: ExperimentalFeature[];
 };
 
-const renderAppShortcuts = ({ router, isDeviceConnected }: RenderAppShortcutsParams) => {
+const renderAppShortcuts = ({
+    router,
+    isDeviceConnected,
+    experimentalFeatures,
+}: RenderAppShortcutsParams) => {
     const initialState: MockSuiteState = {
         ...mockInitialAppState,
         router,
+        suiteSettings: {
+            ...mockInitialAppState.suiteSettings,
+            experimental: experimentalFeatures,
+        },
         device: {
             ...mockInitialAppState.device,
             selectedDevice: mockSuiteDevice({
@@ -50,6 +60,10 @@ const renderAppShortcuts = ({ router, isDeviceConnected }: RenderAppShortcutsPar
 type SwitcherShortcutCase = RenderAppShortcutsParams & {
     name: string;
     isSwitcherOpened: boolean;
+};
+
+type AccountSearchShortcutCase = Pick<RenderAppShortcutsParams, 'experimentalFeatures'> & {
+    isAccountSearchFocused: boolean;
 };
 
 describe(useAppShortcuts.name, () => {
@@ -91,6 +105,30 @@ describe(useAppShortcuts.name, () => {
             expect(store.getState().router.route?.name === 'suite-switch-device').toBe(
                 isSwitcherOpened,
             );
+        },
+    );
+
+    it.each<AccountSearchShortcutCase>([
+        { experimentalFeatures: undefined, isAccountSearchFocused: true },
+        { experimentalFeatures: ['global-search'], isAccountSearchFocused: false },
+    ])(
+        'CMD/CTRL+K focuses the account search=$isAccountSearchFocused with experimental features=$experimentalFeatures',
+        ({ experimentalFeatures, isAccountSearchFocused }) => {
+            const accountSearchInput = document.createElement('input');
+            accountSearchInput.dataset.testid = '@account-menu/search-input';
+            document.body.append(accountSearchInput);
+
+            renderAppShortcuts({
+                router: createRouterStateMockForRoute('suite-index'),
+                isDeviceConnected: true,
+                experimentalFeatures,
+            });
+
+            fireEvent.keyDown(window, { code: 'KeyK', ctrlKey: true });
+
+            expect(document.activeElement === accountSearchInput).toBe(isAccountSearchFocused);
+
+            accountSearchInput.remove();
         },
     );
 });
