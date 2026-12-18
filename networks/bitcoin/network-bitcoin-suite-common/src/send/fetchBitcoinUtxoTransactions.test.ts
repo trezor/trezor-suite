@@ -1,5 +1,5 @@
-import type { BitcoinNetworkSymbol } from '@trezor/network-bitcoin-types';
 import type { UtxoTransactionsAccount } from '@trezor/network-module-suite-common-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {
     type FetchBitcoinUtxoTransactionsDeps,
@@ -7,12 +7,11 @@ import {
 } from './fetchBitcoinUtxoTransactions';
 
 const ACCOUNT_KEY = 'account-key';
-const BITCOIN: BitcoinNetworkSymbol = 'btc';
 
 const createAccount = (
     overrides: Partial<UtxoTransactionsAccount> = {},
 ): UtxoTransactionsAccount => ({
-    symbol: BITCOIN,
+    symbol: asNetworkSymbol('btc'),
     descriptor: 'descriptor',
     utxoTxids: ['txid-1', 'txid-2'],
     isSyncedByTrezorConnect: true,
