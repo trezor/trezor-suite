@@ -1,10 +1,16 @@
 import {
+    type Account,
     type RateTypeWithoutHistoric,
     type TickerId,
     type Timestamp,
 } from '@suite-common/wallet-types';
+import {
+    mockWalletAccount,
+    networkSpecificDefaultEthereum,
+} from '@suite-common/wallet-types/mocks';
 import type { BaseCurrencyCode } from '@trezor/blockchain-link-types';
 import { asGetter, createMockDeps } from '@trezor/dependency-injection';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {
@@ -20,6 +26,14 @@ const ADA = asNetworkSymbol('ada');
 const USD = 'usd' as BaseCurrencyCode;
 const EUR = 'eur' as BaseCurrencyCode;
 
+const ETH_ACCOUNT = mockWalletAccount(
+    {
+        symbol: ETH,
+        descriptor: asAccountDescriptor('eth1'),
+    },
+    networkSpecificDefaultEthereum,
+);
+
 const createDeps = (overrides: Partial<FiatRatesCoordinatorDeps> = {}) => {
     const { defaultRateTypes = ['current'], ...rest } = overrides;
 
@@ -27,6 +41,7 @@ const createDeps = (overrides: Partial<FiatRatesCoordinatorDeps> = {}) => {
         ...createMockDeps<FiatRatesCoordinatorDeps>({
             defaultRateTypes,
             getTickersToBeUpdated: asGetter(() => []),
+            getAccountTickersToBeUpdated: asGetter(() => []),
             updateFiatRates: () => Promise.resolve(),
             ...rest,
         }),
@@ -185,5 +200,50 @@ describe('createFiatRatesCoordinator', () => {
         await coordinator.requestWalletRates({ localCurrency: USD, rateType: 'current' });
 
         expect(deps.updateFiatRates).toHaveBeenCalledTimes(4);
+    });
+
+    it('requestAccountRates uses getAccountTickersToBeUpdated without calling getTickersToBeUpdated and shares in-flight state', async () => {
+        let settleFirst = () => {};
+        const dispatchedBatches: TickerId[][] = [];
+        const deps = createDeps({
+            getAccountTickersToBeUpdated: asGetter(
+                (
+                    _account: Account,
+                    _currentTimestamp: Timestamp,
+                    _localCurrency: BaseCurrencyCode,
+                    _rateType: RateTypeWithoutHistoric,
+                ) => [{ symbol: ETH }],
+            ),
+            getTickersToBeUpdated: asGetter(() => [{ symbol: ETH }, { symbol: BTC }]),
+            updateFiatRates: ({ tickers }) => {
+                dispatchedBatches.push(tickers);
+                if (dispatchedBatches.length === 1) {
+                    return new Promise<void>(resolve => {
+                        settleFirst = resolve;
+                    });
+                }
+
+                return Promise.resolve();
+            },
+        });
+        const coordinator = createFiatRatesCoordinator(deps);
+
+        const accountFetch = coordinator.requestAccountRates({
+            account: ETH_ACCOUNT,
+            localCurrency: USD,
+            rateType: 'current',
+        });
+
+        expect(deps.getTickersToBeUpdated).not.toHaveBeenCalled();
+
+        const walletFetch = coordinator.requestWalletRates({
+            localCurrency: USD,
+            rateType: 'current',
+        });
+
+        settleFirst();
+        await Promise.all([accountFetch, walletFetch]);
+
+        expect(dispatchedBatches).toEqual([[{ symbol: ETH }], [{ symbol: BTC }]]);
     });
 });

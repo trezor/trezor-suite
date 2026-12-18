@@ -1,5 +1,6 @@
 import { type UnknownAction, isAnyOf } from '@reduxjs/toolkit';
 
+import { DefinitionType, getTokenDefinitionThunk } from '@suite-common/token-definitions';
 import { isNative } from '@trezor/env-utils';
 import { type WithServices, createMiddlewareWithExtraDeps } from '@trezor/redux-utils';
 
@@ -7,6 +8,8 @@ import { type FiatRatesCoordinatorDep } from './createFiatRatesCoordinator';
 import { updateMissingTxFiatRatesThunk, updateTxsFiatRatesThunk } from './fiatRatesThunks';
 import { accountsActions } from '../accounts/accountsActions';
 import { blockchainActions } from '../blockchain/blockchainActions';
+import { updateDiscoveryMatcher } from '../discovery/discoveryStateThunks';
+import { hasDiscoveryEnded } from '../discovery/discoveryUtils';
 import { setBaseCurrency } from '../settings/walletSettingsActions';
 import {
     type WalletSettingsRootState,
@@ -26,14 +29,9 @@ export const prepareFiatRatesMiddleware = createMiddlewareWithExtraDeps<
 >((action, { dispatch, extra, next, getState }) => {
     next(action); //next must be at the beginning, othervise tickers are not going to be updated and fiat rates wont fetch (the user will have to wait for 1m timeout)
 
-    if (
-        isAnyOf(
-            accountsActions.updateAccount,
-            accountsActions.createAccount,
-            blockchainActions.connected,
-        )(action)
-    ) {
-        extra.services.fiatRatesCoordinator.requestWalletRates({
+    if (isAnyOf(accountsActions.updateAccount, accountsActions.createAccount)(action)) {
+        extra.services.fiatRatesCoordinator.requestAccountRates({
+            account: action.payload.account,
             localCurrency: selectBaseCurrency(getState()),
         });
     }
@@ -75,6 +73,17 @@ export const prepareFiatRatesMiddleware = createMiddlewareWithExtraDeps<
         if (!isNative()) {
             dispatch(updateMissingTxFiatRatesThunk({ localCurrency }));
         }
+    }
+
+    if (
+        blockchainActions.connected.match(action) ||
+        (updateDiscoveryMatcher.match(action) && hasDiscoveryEnded(action.payload.status)) ||
+        (getTokenDefinitionThunk.fulfilled.match(action) &&
+            action.meta.arg.type === DefinitionType.COIN)
+    ) {
+        extra.services.fiatRatesCoordinator.requestWalletRates({
+            localCurrency: selectBaseCurrency(getState()),
+        });
     }
 
     return action;

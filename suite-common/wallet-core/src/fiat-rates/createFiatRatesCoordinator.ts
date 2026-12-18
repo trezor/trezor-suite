@@ -1,6 +1,7 @@
 import { A } from '@mobily/ts-belt';
 
 import {
+    type Account,
     type CryptoBaseCurrencyPair,
     type RateTypeWithoutHistoric,
     type TickerId,
@@ -28,7 +29,22 @@ export type FiatRatesCoordinatorDeps = {
         ],
         TickerId[]
     >;
+    getAccountTickersToBeUpdated: Getter<
+        [
+            account: Account,
+            currentTimestamp: Timestamp,
+            localCurrency: BaseCurrencyCode,
+            rateType: RateTypeWithoutHistoric,
+        ],
+        TickerId[]
+    >;
     updateFiatRates: UpdateFiatRates;
+};
+
+export type RequestAccountFiatRatesParams = {
+    account: Account;
+    localCurrency: BaseCurrencyCode;
+    rateType?: RateTypeWithoutHistoric;
 };
 
 export type RequestWalletFiatRatesParams = {
@@ -37,6 +53,7 @@ export type RequestWalletFiatRatesParams = {
 };
 
 export type FiatRatesCoordinator = {
+    requestAccountRates: (params: RequestAccountFiatRatesParams) => Promise<void>;
     requestWalletRates: (params: RequestWalletFiatRatesParams) => Promise<void>;
 };
 
@@ -85,15 +102,11 @@ export const createFiatRatesCoordinator = (
         return reserved;
     };
 
-    const fetchRateType = async (
+    const fetchTickers = async (
+        tickers: readonly TickerId[],
         localCurrency: BaseCurrencyCode,
         rateType: RateTypeWithoutHistoric,
     ): Promise<void> => {
-        const tickers = deps.getTickersToBeUpdated(
-            asTimestamp(Date.now()),
-            localCurrency,
-            rateType,
-        );
         const scheduled = reservePendingTickers(tickers, localCurrency, rateType);
 
         if (scheduled.length === 0) return;
@@ -119,16 +132,48 @@ export const createFiatRatesCoordinator = (
         }
     };
 
+    const requestAccountRates: FiatRatesCoordinator['requestAccountRates'] = async ({
+        account,
+        localCurrency,
+        rateType,
+    }) => {
+        const targetRateTypes = rateType ? [rateType] : deps.defaultRateTypes;
+
+        await Promise.all(
+            targetRateTypes.map(type =>
+                fetchTickers(
+                    deps.getAccountTickersToBeUpdated(
+                        account,
+                        asTimestamp(Date.now()),
+                        localCurrency,
+                        type,
+                    ),
+                    localCurrency,
+                    type,
+                ),
+            ),
+        );
+    };
+
     const requestWalletRates: FiatRatesCoordinator['requestWalletRates'] = async ({
         localCurrency,
         rateType,
     }) => {
         const targetRateTypes = rateType ? [rateType] : deps.defaultRateTypes;
 
-        await Promise.all(targetRateTypes.map(type => fetchRateType(localCurrency, type)));
+        await Promise.all(
+            targetRateTypes.map(type =>
+                fetchTickers(
+                    deps.getTickersToBeUpdated(asTimestamp(Date.now()), localCurrency, type),
+                    localCurrency,
+                    type,
+                ),
+            ),
+        );
     };
 
     return {
+        requestAccountRates,
         requestWalletRates,
     };
 };

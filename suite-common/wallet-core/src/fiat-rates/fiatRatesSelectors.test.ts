@@ -12,10 +12,12 @@ import {
 import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
 import {
+    selectAccountTickersToBeUpdated,
     selectCurrentFiatRatesByFiatRateKeys,
     selectHistoricFiatRatesByTimestamp,
     selectIsTokenFiatRateDisallowed,
     selectTickerFromAccounts,
+    selectTickersToBeUpdated,
 } from './fiatRatesSelectors';
 import { type FiatRatesRootState } from './fiatRatesTypes';
 import { type AccountsRootState } from '../accounts/accountsReducer';
@@ -171,6 +173,85 @@ describe('selectTickerFromAccounts', () => {
 
         expect(after).not.toBe(before);
         expect(after.map(ticker => ticker.tokenAddress)).toContain(UNLISTED_TOKEN);
+    });
+});
+
+describe('selectAccountTickersToBeUpdated', () => {
+    const ETH = asNetworkSymbol('eth');
+    const USD = 'usd' as const;
+    const NOW = 1700000000000 as Timestamp;
+
+    it('extracts only eligible positive-balance allowed tickers from the given account without scanning other accounts', () => {
+        const btcAccount = xrpAccount(STANDARD_WALLET_SSID);
+        const ethWithTokens = {
+            symbol: ETH,
+            deviceState: STANDARD_WALLET_SSID,
+            tokens: [
+                { contract: USDT, balance: '1000000', protocols: [] },
+                { contract: USDT, balance: '500000', protocols: [] },
+                { contract: USDC, balance: '0', protocols: [] },
+                { contract: UNLISTED_TOKEN, balance: '500000', protocols: [] },
+            ],
+        } as unknown as Account;
+
+        const state = { ...getState(STANDARD_WALLET, [btcAccount]) };
+        const result = selectAccountTickersToBeUpdated(state, ethWithTokens, NOW, USD, 'current');
+
+        expect(result).toEqual([
+            { symbol: ETH },
+            { symbol: ETH, tokenAddress: USDT, protocols: [] },
+        ]);
+    });
+
+    it('skips fresh and already-loading rates for the account', () => {
+        const ethAccount = evmAccount(STANDARD_WALLET_SSID, USDT);
+        const baseState = { ...getState(STANDARD_WALLET) };
+        const state: State = {
+            ...baseState,
+            wallet: {
+                ...baseState.wallet,
+                fiat: {
+                    current: {
+                        ['eth-usd' as CryptoBaseCurrencyPair]: {
+                            rate: 3000,
+                            usdRate: 3000,
+                            lastTickerTimestamp: NOW,
+                            lastSuccessfulFetchTimestamp: NOW,
+                            isLoading: false,
+                            error: null,
+                            ticker: { symbol: ETH },
+                        },
+                        [`eth-${USDT}-usd` as CryptoBaseCurrencyPair]: {
+                            rate: 1,
+                            usdRate: 1,
+                            lastTickerTimestamp: 0 as Timestamp,
+                            lastSuccessfulFetchTimestamp: 0 as Timestamp,
+                            isLoading: true,
+                            error: null,
+                            ticker: { symbol: ETH, tokenAddress: USDT },
+                        },
+                    },
+                    lastWeek: {},
+                    historic: {},
+                },
+            },
+        };
+
+        expect(selectAccountTickersToBeUpdated(state, ethAccount, NOW, USD, 'current')).toEqual([]);
+    });
+
+    it('skips testnet tickers in selectAccountTickersToBeUpdated and selectTickersToBeUpdated', () => {
+        const tsepAccount = evmAccount(STANDARD_WALLET_SSID, USDT, asNetworkSymbol('tsep'));
+        const ethAccount = evmAccount(STANDARD_WALLET_SSID, USDT, ETH);
+        const state = { ...getState(STANDARD_WALLET, [tsepAccount, ethAccount]) };
+
+        expect(selectAccountTickersToBeUpdated(state, tsepAccount, NOW, USD, 'current')).toEqual(
+            [],
+        );
+        expect(selectTickersToBeUpdated(state, NOW, USD, 'current')).toEqual([
+            { symbol: ETH },
+            { symbol: ETH, tokenAddress: USDT, protocols: [] },
+        ]);
     });
 });
 

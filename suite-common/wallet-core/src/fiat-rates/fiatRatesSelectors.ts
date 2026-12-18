@@ -8,9 +8,10 @@ import {
     selectAreCoinDefinitionsLoaded,
     selectTokenDefinitions,
 } from '@suite-common/token-definitions';
-import { type TokenAddress } from '@suite-common/tokens';
+import { type TokenAddress, toTokenAddress } from '@suite-common/tokens';
 import { getNetworkFeatures } from '@suite-common/wallet-config';
 import {
+    type Account,
     type BaseCurrencyAmount,
     type CryptoBaseCurrencyPair,
     type CurrentRatesByKey,
@@ -234,6 +235,37 @@ export const selectIsTokenFiatRateDisallowed = (
     );
 };
 
+const hasPositiveBalance = (balance: string | undefined): boolean => {
+    if (!balance || balance === '0') return false;
+
+    return new BigNumber(balance).gt(0);
+};
+
+const getTickersFromAccount = (
+    account: Account,
+    tokenDefinitions: TokenDefinitionsState | undefined,
+): TickerId[] => {
+    const tickers: TickerId[] = [{ symbol: account.symbol }];
+    const seenTokenAddresses = new Set<TokenAddress>();
+
+    for (const token of account.tokens ?? []) {
+        if (!hasPositiveBalance(token.balance)) continue;
+
+        const tokenAddress = toTokenAddress(token.contract);
+        if (seenTokenAddresses.has(tokenAddress)) continue;
+        if (!isTokenFiatRateAllowed(tokenDefinitions, account.symbol, tokenAddress)) continue;
+
+        seenTokenAddresses.add(tokenAddress);
+        tickers.push({
+            symbol: account.symbol,
+            tokenAddress,
+            protocols: token.protocols,
+        });
+    }
+
+    return tickers;
+};
+
 // Use accounts of all remembered devices/wallets, not just the selected one, so that
 // token fiat rates are fetched for every wallet. Otherwise tokens that exist only on a
 // non-selected wallet (e.g. a passphrase wallet) never get a rate fetched on launch.
@@ -242,27 +274,8 @@ export const selectTickerFromAccounts = createWeakMapSelector(
     (accounts, tokenDefinitions): TickerId[] =>
         pipe(
             accounts,
-            A.map((account): TickerId[] => [
-                {
-                    symbol: account.symbol,
-                },
-                ...(account.tokens || [])
-                    .filter(token => new BigNumber(token.balance ?? '0').gt(0))
-                    .map(
-                        token =>
-                            ({
-                                symbol: account.symbol,
-                                tokenAddress: token.contract as TokenAddress,
-                                protocols: token.protocols,
-                            }) satisfies TickerId,
-                    ),
-            ]),
+            A.map(account => getTickersFromAccount(account, tokenDefinitions)),
             A.flat,
-            A.filter(
-                ticker =>
-                    !ticker.tokenAddress ||
-                    isTokenFiatRateAllowed(tokenDefinitions, ticker.symbol, ticker.tokenAddress),
-            ),
             A.uniqBy(ticker =>
                 ticker.tokenAddress ? `${ticker.symbol}-${ticker.tokenAddress}` : ticker.symbol,
             ),
@@ -271,16 +284,16 @@ export const selectTickerFromAccounts = createWeakMapSelector(
         ),
 );
 
-export const selectTickersToBeUpdated = (
-    state: FiatRatesRootState & TokenDefinitionsRootState & AccountsRootState,
+const filterTickersToBeUpdated = (
+    state: FiatRatesRootState,
+    tickers: readonly TickerId[],
     currentTimestamp: Timestamp,
     fiatCurrency: BaseCurrencyCode,
     rateType: RateTypeWithoutHistoric,
-): TickerId[] => {
-    const tickers = selectTickerFromAccounts(state);
-
-    return tickers.filter(ticker => {
+): TickerId[] =>
+    tickers.filter(ticker => {
         if (isTestnet(ticker.symbol)) return false;
+
         const fiatRateKey = getFiatRateKeyFromTicker(ticker, fiatCurrency);
 
         return (
@@ -288,4 +301,32 @@ export const selectTickersToBeUpdated = (
             !selectIsFiatRateLoading(state, fiatRateKey, rateType)
         );
     });
-};
+
+export const selectTickersToBeUpdated = (
+    state: FiatRatesRootState & TokenDefinitionsRootState & AccountsRootState,
+    currentTimestamp: Timestamp,
+    fiatCurrency: BaseCurrencyCode,
+    rateType: RateTypeWithoutHistoric,
+): TickerId[] =>
+    filterTickersToBeUpdated(
+        state,
+        selectTickerFromAccounts(state),
+        currentTimestamp,
+        fiatCurrency,
+        rateType,
+    );
+
+export const selectAccountTickersToBeUpdated = (
+    state: FiatRatesRootState & TokenDefinitionsRootState,
+    account: Account,
+    currentTimestamp: Timestamp,
+    fiatCurrency: BaseCurrencyCode,
+    rateType: RateTypeWithoutHistoric,
+): TickerId[] =>
+    filterTickersToBeUpdated(
+        state,
+        getTickersFromAccount(account, selectTokenDefinitions(state)),
+        currentTimestamp,
+        fiatCurrency,
+        rateType,
+    );

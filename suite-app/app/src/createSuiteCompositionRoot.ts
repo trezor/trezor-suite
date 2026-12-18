@@ -56,6 +56,7 @@ import {
     fetchAllTransactionsForAccountThunk,
     fetchTransactionsPageThunk,
     selectAccountByKey,
+    selectAccountTickersToBeUpdated,
     selectAccountTransactionsFetchStatus,
     selectAccountsByDeviceState,
     selectAccountsTransactions,
@@ -255,6 +256,7 @@ export const createSuiteServicesCompositionRoot = (deps: SuiteAppDeps): SuiteSer
         fiatRatesCoordinator: createFiatRatesCoordinator({
             defaultRateTypes: ['current', 'lastWeek'],
             getTickersToBeUpdated: toGetter(deps.getState, selectTickersToBeUpdated),
+            getAccountTickersToBeUpdated: toGetter(deps.getState, selectAccountTickersToBeUpdated),
             updateFiatRates: params => deps.dispatch(updateFiatRatesThunk(params)).unwrap(),
         }),
         transactionRetriever: createTransactionRetriever({

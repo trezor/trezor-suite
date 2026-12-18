@@ -25,6 +25,7 @@ import { selectAllLabelsForAccount, selectIsSuiteSyncEnabled } from '@suite-comm
 import { tradeApi } from '@suite-common/trading';
 import {
     createFiatRatesCoordinator,
+    selectAccountTickersToBeUpdated,
     selectTickersToBeUpdated,
     updateFiatRatesThunk,
 } from '@suite-common/wallet-core';
@@ -179,6 +180,7 @@ export const createNativeServicesCompositionRoot = (deps: NativeAppDeps): Native
         fiatRatesCoordinator: createFiatRatesCoordinator({
             defaultRateTypes: ['current'],
             getTickersToBeUpdated: toGetter(deps.getState, selectTickersToBeUpdated),
+            getAccountTickersToBeUpdated: toGetter(deps.getState, selectAccountTickersToBeUpdated),
             updateFiatRates: params => deps.dispatch(updateFiatRatesThunk(params)).unwrap(),
         }),
         analytics,
