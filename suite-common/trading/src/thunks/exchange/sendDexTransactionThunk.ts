@@ -142,7 +142,7 @@ export const sendDexTransactionThunk = createThunk<
             );
         }
 
-        const { txid } = recomposeAndSignTx.payload.payload;
+        const { txid, isMevProtected } = recomposeAndSignTx.payload.payload;
         const trade = {
             ...selectedQuote,
             receiveAddress: selectedQuote.receiveAddress, // just for type assurance
@@ -164,6 +164,7 @@ export const sendDexTransactionThunk = createThunk<
                     sendAccountKey,
                     receiveAccountKey,
                     apiKey,
+                    isMevProtected,
                 }),
             );
             dispatch(tradingExchangeActions.saveTransactionId(trade.orderId));
