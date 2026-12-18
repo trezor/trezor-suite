@@ -100,7 +100,7 @@ export const FeesDisclaimer = () => {
                                     )}
                                 </Text>
 
-                                {item.subTextId && (
+                                {!!item.subTextId && (
                                     <Text typographyStyle="body-sm" color="contentSecondary" as="p">
                                         <Translation id={item.subTextId} />
                                     </Text>

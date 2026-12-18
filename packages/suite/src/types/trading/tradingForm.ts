@@ -2,7 +2,7 @@ import { type ReactNode } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
 
 import { type UnknownAction } from '@reduxjs/toolkit';
-import type { BuyTrade, ExchangeTrade, FiatCurrencyCode } from 'invity-api';
+import type { ExchangeTrade, FiatCurrencyCode } from 'invity-api';
 import { type ThunkDispatch } from 'redux-thunk';
 
 import { type AmountLimitProps, type CryptoAmountLimitProps } from '@suite/amount';
@@ -254,12 +254,6 @@ export interface TradingOfferCommonProps {
     quoteAmounts: TradingGetCryptoQuoteAmountProps | null;
     paymentMethod?: TradingPaymentMethodType;
     paymentMethodName?: string;
-}
-
-export interface TradingOfferBuyProps {
-    selectedQuote: BuyTrade;
-    isConfirmDisabled: boolean;
-    confirmTrade: () => Promise<BuyTrade | undefined>;
 }
 
 export interface TradingOfferSellProps {
