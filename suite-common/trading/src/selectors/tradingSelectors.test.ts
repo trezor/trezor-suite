@@ -856,34 +856,6 @@ describe('tradingSelectors', () => {
     });
 
     describe('selectTradingBuyOfferQuotes', () => {
-        it('should deduplicate quotes of the selected payment method by provider', () => {
-            state.wallet.trading.buy.quotes = [
-                {
-                    ...state.wallet.trading.buy.quotes[0],
-                    orderId: 'orderId-buy-offer-1',
-                    paymentMethod: 'eps',
-                    exchange: 'topper',
-                },
-                {
-                    ...state.wallet.trading.buy.quotes[1],
-                    orderId: 'orderId-buy-offer-2',
-                    paymentMethod: 'eps',
-                    exchange: 'topper',
-                },
-                {
-                    ...state.wallet.trading.buy.quotes[2],
-                    orderId: 'orderId-buy-offer-3',
-                    paymentMethod: 'eps',
-                    exchange: 'banxa',
-                },
-            ];
-
-            expect(selectTradingBuyOfferQuotes(state, 'eps')).toEqual([
-                state.wallet.trading.buy.quotes[1],
-                state.wallet.trading.buy.quotes[2],
-            ]);
-        });
-
         it('should be stable', () => {
             expect(selectTradingBuyOfferQuotes(state, 'eps')).toBe(
                 selectTradingBuyOfferQuotes(state, 'eps'),

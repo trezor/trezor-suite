@@ -1,4 +1,4 @@
-import { type BuyTradeQuoteRequest, type CryptoId } from 'invity-api';
+import { type BuyTrade, type BuyTradeQuoteRequest, type CryptoId } from 'invity-api';
 
 import { type DeviceRootState } from '@suite-common/device';
 import { truncateCryptoAmount } from '@suite-common/formatters';
@@ -33,9 +33,8 @@ import {
     type TradingFormAccountRootState,
     selectTradingBuyAmountLimits,
     selectTradingBuyOfferQuotes,
+    selectTradingBuyPaymentMethods,
     selectTradingFormCryptoId,
-    selectTradingSelectedPaymentMethodByType,
-    selectTradingSelectedQuoteByFormValues,
 } from '../../selectors/tradingSelectors';
 import {
     cryptoIdToNetworkSymbol,
@@ -55,7 +54,7 @@ import {
     getSupportedFiatCurrencyWithFallback,
     mapFiatCurrencyCodeToBaseCurrencyCode,
 } from '../../utils/currencyUtils';
-import { getOfferedProvider } from '../../utils/offerProviderUtils';
+import { getPreferredBuyQuote } from '../../utils/offerProviderUtils';
 import { getReceiveExtraField } from '../../utils/receiveSelectionUtils';
 import { type TradingAmountError } from '../../validation/tradingAmountValidation';
 import { validateFormSchema } from '../../validation/validateFormSchema';
@@ -96,6 +95,9 @@ export const selectBuyFormCryptoId = (state: BuyFormAssetSelectorState) =>
 
 export const selectBuyFormReceive = (state: BuyFormRootState) => selectBuyForm(state).receive;
 
+export const selectBuyFormReceiveExtraField = (state: BuyFormRootState) =>
+    getReceiveExtraField(selectBuyFormReceive(state));
+
 export const selectBuyFormNetworkSymbol = (state: BuyFormAssetSelectorState) =>
     cryptoIdToNetworkSymbol(selectBuyFormCryptoId(state));
 
@@ -127,27 +129,15 @@ export const selectBuyFormCountrySubdivision = (
     )?.value;
 };
 
-export const selectBuyFormPaymentMethod = (state: BuyFormSelectorState) =>
-    selectTradingSelectedPaymentMethodByType(state, 'buy', selectBuyForm(state).paymentMethod)
-        ?.value;
+export const selectBuyFormPaymentMethod = (state: BuyFormSelectorState) => {
+    const methods = selectTradingBuyPaymentMethods(state);
+    const { paymentMethod } = selectBuyForm(state);
+
+    return (methods.find(method => method.value === paymentMethod) ?? methods[0])?.value;
+};
 
 export const selectBuyFormOfferQuotes = (state: BuyFormSelectorState) =>
     selectTradingBuyOfferQuotes(state, selectBuyFormPaymentMethod(state));
-
-const selectBuyFormProvider = (state: BuyFormSelectorState) =>
-    getOfferedProvider(selectBuyFormOfferQuotes(state), selectBuyForm(state).provider);
-
-export const selectBuyFormQuote = (state: BuyFormSelectorState) =>
-    selectTradingSelectedQuoteByFormValues(state, 'buy', {
-        provider: selectBuyFormProvider(state),
-        paymentMethod: selectBuyFormPaymentMethod(state),
-    });
-
-export const selectBuyFormCanUseExternalAddress = (state: BuyFormSelectorState) =>
-    !selectBuyFormQuote(state)?.tags?.includes('noExternalAddress');
-
-export const selectBuyFormReceiveExtraField = (state: BuyFormRootState) =>
-    getReceiveExtraField(selectBuyFormReceive(state));
 
 const selectBuyFormNetworkSymbolAndContractAddress = createMemoizedSelector(
     [selectBuyFormCryptoId],
@@ -206,6 +196,17 @@ export const selectBuyFormAmount = createMemoizedSelector(
     },
 );
 
+export const selectSelectedBuyQuote = (state: BuyFormSelectorState): BuyTrade | undefined => {
+    if (selectBuyFormAmount(state) === '') {
+        return undefined;
+    }
+
+    return getPreferredBuyQuote(selectBuyFormOfferQuotes(state), selectBuyForm(state).provider);
+};
+
+export const selectBuyFormCanUseExternalAddress = (state: BuyFormSelectorState) =>
+    !selectSelectedBuyQuote(state)?.tags?.includes('noExternalAddress');
+
 const selectBuyFormFiatDecimals = (state: BuyFormSelectorState) =>
     getDecimalsForBaseCurrency({
         code: mapFiatCurrencyCodeToBaseCurrencyCode(selectBuyFormFiatCurrency(state)) ?? '',
@@ -220,7 +221,7 @@ export const selectBuyFormFiatAmount = (state: BuyFormSelectorState) => {
         return selectBuyFormAmount(state);
     }
 
-    const quoteFiatAmount = selectBuyFormQuote(state)?.fiatStringAmount;
+    const quoteFiatAmount = selectSelectedBuyQuote(state)?.fiatStringAmount;
 
     return quoteFiatAmount
         ? new BigNumber(quoteFiatAmount).toFixed(selectBuyFormFiatDecimals(state))
@@ -232,7 +233,7 @@ export const selectBuyFormCryptoAmount = (state: BuyFormSelectorState) => {
         return selectBuyFormAmount(state);
     }
 
-    const quoteCryptoAmount = selectBuyFormQuote(state)?.receiveStringAmount;
+    const quoteCryptoAmount = selectSelectedBuyQuote(state)?.receiveStringAmount;
 
     if (!quoteCryptoAmount) {
         return '';
@@ -383,7 +384,8 @@ export const selectBuyFormQuotesRequest = (
     };
 };
 
-export const selectBuyFormHasQuote = (state: BuyFormSelectorState) => !!selectBuyFormQuote(state);
+export const selectBuyFormHasQuote = (state: BuyFormSelectorState) =>
+    !!selectSelectedBuyQuote(state);
 
 export const selectBuyFormIsQuoteReady = (
     state: BuyFormSelectorState,

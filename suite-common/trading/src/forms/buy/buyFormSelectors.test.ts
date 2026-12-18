@@ -14,7 +14,9 @@ import {
     selectBuyFormCryptoAmount,
     selectBuyFormCryptoId,
     selectBuyFormIsAmountInSats,
+    selectBuyFormOfferQuotes,
     selectBuyFormQuotesRequest,
+    selectSelectedBuyQuote,
 } from './buyFormSelectors';
 import { type BuyFormAmountInput, buyFormActions, buyFormReducer } from './buyFormSlice';
 import { initialState as tradingInitialState } from '../../reducers/tradingCommonReducer';
@@ -94,13 +96,50 @@ afterEach(() => {
     jest.resetAllMocks();
 });
 
-describe('selectBuyFormQuotesRequest', () => {
+describe('selectSelectedBuyQuote', () => {
     const quote: BuyTrade = {
         exchange: 'provider',
         paymentMethod: 'creditCard',
         paymentMethodName: 'Credit card',
         rate: 100_000,
     };
+
+    it('uses the first available offer until the chosen provider returns with a new quote', () => {
+        const other = { ...quote, exchange: 'other' };
+        const state = createState({ amount: '150', quotes: [other, quote] });
+        expect(selectSelectedBuyQuote(state)).toBe(other);
+
+        const buy = buyFormReducer(
+            state.tradingForms.buy,
+            buyFormActions.providerChanged({ provider: 'provider' }),
+        );
+
+        expect(selectSelectedBuyQuote({ ...state, tradingForms: { buy } })).toEqual(quote);
+        const refreshed = createState({ amount: '150', quotes: [other] });
+        expect(selectSelectedBuyQuote({ ...refreshed, tradingForms: { buy } })).toEqual(other);
+
+        const updatedQuote = { ...quote, rate: 110_000 };
+        const restored = createState({ amount: '150', quotes: [other, updatedQuote] });
+        expect(selectSelectedBuyQuote({ ...restored, tradingForms: { buy } })).toEqual(
+            updatedQuote,
+        );
+    });
+
+    it('shows the same first offer that Continue selects for a preferred provider', () => {
+        const other = { ...quote, exchange: 'other' };
+        const state = createState({
+            amount: '150',
+            quotes: [other, quote, { ...quote, rate: 110_000 }],
+        });
+        const buy = buyFormReducer(
+            state.tradingForms.buy,
+            buyFormActions.providerChanged({ provider: 'provider' }),
+        );
+        const selected = { ...state, tradingForms: { buy } };
+
+        expect(selectBuyFormOfferQuotes(selected)).toEqual([other, quote]);
+        expect(selectSelectedBuyQuote(selected)).toBe(quote);
+    });
 
     it('builds the next request from the input, not the previous offer', () => {
         const quotes = [{ ...quote, fiatStringAmount: '99', receiveStringAmount: '0.002' }];
@@ -151,6 +190,12 @@ describe('selectBuyFormQuotesRequest', () => {
                     receiveCurrency: bitcoin,
                 },
             ),
+        ).toBeUndefined();
+    });
+
+    it('ignores cached offers when the amount is cleared', () => {
+        expect(
+            selectSelectedBuyQuote(createState({ amount: '', quotes: [quote] })),
         ).toBeUndefined();
     });
 });

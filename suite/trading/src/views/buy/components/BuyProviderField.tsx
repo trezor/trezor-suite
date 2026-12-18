@@ -1,11 +1,9 @@
 import { useSelector } from 'react-redux';
 
 import {
-    type BuyFormSelectorState,
-    selectBuyFormAmount,
     selectBuyFormIsFetchingQuotes,
     selectBuyFormOfferQuotes,
-    selectBuyFormQuote,
+    selectSelectedBuyQuote,
     useBuyProviders,
     useProviderMetadataChangeEffect,
 } from '@suite-common/trading';
@@ -18,19 +16,16 @@ import { useBuyFormActions } from '../hooks/useBuyFormActions';
 import { selectBuyFormReceiveAddress } from '../state/buyFormReceiveSelectors';
 
 export const BuyProviderField = () => {
-    const quote = useSelector(selectBuyFormQuote);
+    const quote = useSelector(selectSelectedBuyQuote);
     const offerQuotes = useSelector(selectBuyFormOfferQuotes);
     const providers = useBuyProviders();
-    const isAmountEmpty = useSelector(
-        (state: BuyFormSelectorState) => selectBuyFormAmount(state) === '',
-    );
     const receiveAddress = useSelector(selectBuyFormReceiveAddress);
     const isFetchingQuotes = useSelector(selectBuyFormIsFetchingQuotes);
     const { changeProvider } = useBuyFormActions();
 
-    useProviderMetadataChangeEffect('buy', !quote || isAmountEmpty ? undefined : quote.exchange);
+    useProviderMetadataChangeEffect('buy', quote?.exchange);
 
-    if (!quote || isAmountEmpty || !receiveAddress) {
+    if (!quote || !receiveAddress) {
         return null;
     }
 
