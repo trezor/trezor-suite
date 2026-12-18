@@ -3,6 +3,9 @@ import { type PayloadAction, createSlice } from '@reduxjs/toolkit';
 import {
     type SuiteSyncAccount,
     type SuiteSyncAddress,
+    type SuiteSyncContact,
+    type SuiteSyncContactAddress,
+    type SuiteSyncIssuedContactAddress,
     type SuiteSyncOutput,
     type SuiteSyncWallet,
 } from '@suite-common/suite-sync-storage';
@@ -13,6 +16,13 @@ export type WalletData = {
     accounts: Record<SuiteSyncAccount['id'], SuiteSyncAccount>;
     addresses: Record<SuiteSyncAddress['address'], SuiteSyncAddress>;
     outputs: Record<SuiteSyncOutput['id'], SuiteSyncOutput>;
+    contacts: Record<SuiteSyncContact['id'], SuiteSyncContact>;
+    contactAddresses: Record<SuiteSyncContactAddress['id'], SuiteSyncContactAddress>;
+    /** Undefined until the table's first load from this Suite's database finished. */
+    issuedContactAddresses?: Record<
+        SuiteSyncIssuedContactAddress['id'],
+        SuiteSyncIssuedContactAddress
+    >;
 };
 
 export type SuiteSyncDataState = {
@@ -36,6 +46,8 @@ const ensureWallet = (
             accounts: {},
             addresses: {},
             outputs: {},
+            contacts: {},
+            contactAddresses: {},
         };
     }
 
@@ -58,6 +70,9 @@ const suiteSyncDataSlice = createSlice({
                     accounts: existing?.accounts ?? {},
                     addresses: existing?.addresses ?? {},
                     outputs: existing?.outputs ?? {},
+                    contacts: existing?.contacts ?? {},
+                    contactAddresses: existing?.contactAddresses ?? {},
+                    issuedContactAddresses: existing?.issuedContactAddresses,
                 };
             });
         },
@@ -104,6 +119,50 @@ const suiteSyncDataSlice = createSlice({
             });
         },
 
+        upsertManyContacts: (
+            state: SuiteSyncDataState,
+            action: PayloadAction<{
+                walletDescriptor: WalletDescriptor;
+                contacts: SuiteSyncContact[];
+            }>,
+        ) => {
+            const wallet = ensureWallet(state, action.payload.walletDescriptor);
+
+            action.payload.contacts.forEach(contact => {
+                wallet.contacts[contact.id] = contact;
+            });
+        },
+
+        upsertManyContactAddresses: (
+            state: SuiteSyncDataState,
+            action: PayloadAction<{
+                walletDescriptor: WalletDescriptor;
+                contactAddresses: SuiteSyncContactAddress[];
+            }>,
+        ) => {
+            const wallet = ensureWallet(state, action.payload.walletDescriptor);
+
+            action.payload.contactAddresses.forEach(contactAddress => {
+                wallet.contactAddresses[contactAddress.id] = contactAddress;
+            });
+        },
+
+        upsertManyIssuedContactAddresses: (
+            state: SuiteSyncDataState,
+            action: PayloadAction<{
+                walletDescriptor: WalletDescriptor;
+                issuedContactAddresses: SuiteSyncIssuedContactAddress[];
+            }>,
+        ) => {
+            const wallet = ensureWallet(state, action.payload.walletDescriptor);
+            // The table's first load arrives even when empty, and marks the table loaded.
+            const issuedContactAddresses = (wallet.issuedContactAddresses ??= {});
+
+            action.payload.issuedContactAddresses.forEach(issuedContactAddress => {
+                issuedContactAddresses[issuedContactAddress.id] = issuedContactAddress;
+            });
+        },
+
         clearDataForWallet: (
             state: SuiteSyncDataState,
             action: PayloadAction<WalletDescriptor>,
@@ -121,6 +180,9 @@ export const {
     upsertManyAccounts,
     upsertManyAddresses,
     upsertManyOutputs,
+    upsertManyContacts,
+    upsertManyContactAddresses,
+    upsertManyIssuedContactAddresses,
     clearDataForWallet,
     clearAll,
 } = suiteSyncDataActions;

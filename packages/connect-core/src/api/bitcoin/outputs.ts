@@ -29,6 +29,8 @@ export const validateTrezorOutputs = (
         .map(o => convertMultisigPubKey(coinInfo.network, o));
 
     trezorOutputs.forEach(output => {
+        // TODO: validate the pay-to-contact `contact` field in a follow-up. Until then it passes
+        // through unchecked and the device refuses a malformed one while it signs.
         validateParams(output, [
             { name: 'address_n', type: 'array' },
             { name: 'address', type: 'string' },

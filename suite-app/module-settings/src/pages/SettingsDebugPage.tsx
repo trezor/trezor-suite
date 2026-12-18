@@ -1,3 +1,4 @@
+import { ContactsRelaysSetting, ContactsSwitch } from '@suite/contacts';
 import { Translation } from '@suite/intl';
 import {
     ContextMessage,
@@ -105,6 +106,12 @@ export const SettingsDebugPage = () => {
             <SettingsSection hasVerticalLayout={hasContentBelowTabletWidth} title="Apps embedding">
                 <AppsEmbeddingSwitch />
             </SettingsSection>
+            {isDesktop() && (
+                <SettingsSection hasVerticalLayout={hasContentBelowTabletWidth} title="Contacts">
+                    <ContactsSwitch />
+                    <ContactsRelaysSetting />
+                </SettingsSection>
+            )}
             <SettingsSection hasVerticalLayout={hasContentBelowTabletWidth} title="Earn">
                 <DebugEarnYieldApi />
                 <DebugEarnStakingApi />

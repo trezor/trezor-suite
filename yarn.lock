@@ -6319,7 +6319,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@noble/ciphers@npm:2.4.0":
+"@noble/ciphers@npm:2.4.0, @noble/ciphers@npm:^2.3.0":
   version: 2.4.0
   resolution: "@noble/ciphers@npm:2.4.0"
   checksum: 10/7ab9e5d892293d047232b4340956d93b022e6cf8cc2fd547df9cd4be5d286cd962d69947bcc99a2d99db02098225c4627cfd26ae78517f17a7bcfbc077ab1c6d
@@ -11465,6 +11465,7 @@ __metadata:
     "@suite-common/bip329": "workspace:*"
     "@suite-common/connect-init": "workspace:*"
     "@suite-common/connect-popup": "workspace:*"
+    "@suite-common/contacts": "workspace:*"
     "@suite-common/delegated-identity-key": "workspace:*"
     "@suite-common/device": "workspace:*"
     "@suite-common/discreet-mode": "workspace:*"
@@ -11506,6 +11507,7 @@ __metadata:
     "@suite/backup": "workspace:*"
     "@suite/bluetooth": "workspace:*"
     "@suite/coinjoin": "workspace:*"
+    "@suite/contacts": "workspace:*"
     "@suite/debug": "workspace:*"
     "@suite/desktop-app-api": "workspace:*"
     "@suite/desktop-update": "workspace:*"
@@ -11677,6 +11679,7 @@ __metadata:
     "@suite-app/module-assets": "workspace:*"
     "@suite-app/module-coinjoin": "workspace:*"
     "@suite-app/module-connect-popup": "workspace:*"
+    "@suite-app/module-contacts": "workspace:*"
     "@suite-app/module-earn": "workspace:*"
     "@suite-app/module-home": "workspace:*"
     "@suite-app/module-password-manager": "workspace:*"
@@ -11834,6 +11837,18 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@suite-app/module-contacts@workspace:*, @suite-app/module-contacts@workspace:suite-app/module-contacts":
+  version: 0.0.0-use.local
+  resolution: "@suite-app/module-contacts@workspace:suite-app/module-contacts"
+  dependencies:
+    "@suite/contacts": "workspace:*"
+    "@trezor/components": "workspace:*"
+    "@trezor/requirements": "workspace:*"
+    "@trezor/suite": "workspace:*"
+    react: "npm:19.3.0"
+  languageName: unknown
+  linkType: soft
+
 "@suite-app/module-earn@workspace:*, @suite-app/module-earn@workspace:suite-app/module-earn":
   version: 0.0.0-use.local
   resolution: "@suite-app/module-earn@workspace:suite-app/module-earn"
@@ -11959,6 +11974,7 @@ __metadata:
     "@suite/analytics": "workspace:*"
     "@suite/backup": "workspace:*"
     "@suite/coinjoin": "workspace:*"
+    "@suite/contacts": "workspace:*"
     "@suite/device": "workspace:*"
     "@suite/flags": "workspace:*"
     "@suite/intl": "workspace:*"
@@ -12141,6 +12157,7 @@ __metadata:
     "@suite-app/module-assets": "workspace:*"
     "@suite-app/module-coinjoin": "workspace:*"
     "@suite-app/module-connect-popup": "workspace:*"
+    "@suite-app/module-contacts": "workspace:*"
     "@suite-app/module-earn": "workspace:*"
     "@suite-app/module-home": "workspace:*"
     "@suite-app/module-password-manager": "workspace:*"
@@ -12403,6 +12420,35 @@ __metadata:
     "@types/react": "npm:19.3.0"
     react: "npm:19.3.0"
     react-redux: "npm:9.3.1"
+  languageName: unknown
+  linkType: soft
+
+"@suite-common/contacts@workspace:*, @suite-common/contacts@workspace:suite-common/contacts":
+  version: 0.0.0-use.local
+  resolution: "@suite-common/contacts@workspace:suite-common/contacts"
+  dependencies:
+    "@noble/ciphers": "npm:^2.3.0"
+    "@noble/curves": "npm:^2.0.1"
+    "@noble/hashes": "npm:^2.0.1"
+    "@reduxjs/toolkit": "npm:2.13.0"
+    "@scure/base": "npm:^2.0.0"
+    "@suite-common/device": "workspace:*"
+    "@suite-common/receive": "workspace:*"
+    "@suite-common/suite-constants": "workspace:*"
+    "@suite-common/suite-sync": "workspace:*"
+    "@suite-common/suite-sync-storage": "workspace:*"
+    "@suite-common/suite-sync-types": "workspace:*"
+    "@suite-common/suite-types": "workspace:*"
+    "@suite-common/wallet-core": "workspace:*"
+    "@suite-common/wallet-types": "workspace:*"
+    "@trezor/connect": "workspace:*"
+    "@trezor/connect-common": "workspace:*"
+    "@trezor/device-utils": "workspace:*"
+    "@trezor/network-module-suite-common-types": "workspace:*"
+    "@trezor/redux-utils": "workspace:*"
+    "@trezor/type-utils": "workspace:*"
+    "@trezor/utils": "workspace:*"
+    "@trezor/zod": "workspace:*"
   languageName: unknown
   linkType: soft
 
@@ -17957,6 +18003,41 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@suite/contacts@workspace:*, @suite/contacts@workspace:suite/contacts":
+  version: 0.0.0-use.local
+  resolution: "@suite/contacts@workspace:suite/contacts"
+  dependencies:
+    "@suite-common/address": "workspace:*"
+    "@suite-common/contacts": "workspace:*"
+    "@suite-common/device": "workspace:*"
+    "@suite-common/receive": "workspace:*"
+    "@suite-common/suite-sync": "workspace:*"
+    "@suite-common/wallet-config": "workspace:*"
+    "@suite-common/wallet-core": "workspace:*"
+    "@suite-common/wallet-types": "workspace:*"
+    "@suite/account": "workspace:*"
+    "@suite/address": "workspace:*"
+    "@suite/debug": "workspace:*"
+    "@suite/intl": "workspace:*"
+    "@suite/modal": "workspace:*"
+    "@suite/settings": "workspace:*"
+    "@trezor/components": "workspace:*"
+    "@trezor/connect": "workspace:*"
+    "@trezor/dependency-injection": "workspace:*"
+    "@trezor/device-utils": "workspace:*"
+    "@trezor/dom-utils": "workspace:*"
+    "@trezor/env-utils": "workspace:*"
+    "@trezor/icons": "workspace:*"
+    "@trezor/network-module-types": "workspace:*"
+    "@trezor/product-components": "workspace:*"
+    "@trezor/redux-utils": "workspace:*"
+    "@trezor/type-utils": "workspace:*"
+    qrcode.react: "npm:^4.2.0"
+    react: "npm:19.3.0"
+    react-redux: "npm:9.3.1"
+  languageName: unknown
+  linkType: soft
+
 "@suite/debug@workspace:*, @suite/debug@workspace:suite/debug":
   version: 0.0.0-use.local
   resolution: "@suite/debug@workspace:suite/debug"
@@ -21442,6 +21523,7 @@ __metadata:
     "@suite-common/bluetooth": "workspace:*"
     "@suite-common/connect-init": "workspace:*"
     "@suite-common/connect-popup": "workspace:*"
+    "@suite-common/contacts": "workspace:*"
     "@suite-common/device": "workspace:*"
     "@suite-common/device-authenticity": "workspace:*"
     "@suite-common/discreet-mode": "workspace:*"
@@ -21510,6 +21592,7 @@ __metadata:
     "@suite/backup": "workspace:*"
     "@suite/bluetooth": "workspace:*"
     "@suite/coinjoin": "workspace:*"
+    "@suite/contacts": "workspace:*"
     "@suite/debug": "workspace:*"
     "@suite/desktop-app-api": "workspace:*"
     "@suite/desktop-update": "workspace:*"

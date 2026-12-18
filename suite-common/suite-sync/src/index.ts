@@ -80,6 +80,12 @@ export {
     selectSuiteSyncAddressLabels,
 } from './data/address/suiteSyncAddressSelectors';
 export {
+    selectIsSuiteSyncIssuedContactAddressesLoaded,
+    selectSuiteSyncContactAddresses,
+    selectSuiteSyncContacts,
+    selectSuiteSyncIssuedContactAddresses,
+} from './data/contact/suiteSyncContactSelectors';
+export {
     selectSuiteSyncOutputLabelsByAccount,
     selectSuiteSyncOutputLabel,
     selectSuiteSyncOutputLabels,
