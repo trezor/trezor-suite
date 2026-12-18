@@ -85,6 +85,15 @@ export const selectBuyFormInstanceId = (state: BuyFormRootState) => selectBuyFor
 export const selectBuyFormIsFetchingQuotes = (state: BuyFormRootState) =>
     selectBuyForm(state).isFetchingQuotes;
 
+export const selectBuyFormDebouncedQuotesRequest = (state: BuyFormRootState) =>
+    selectBuyForm(state).debouncedQuotesRequest;
+
+export const selectBuyFormChosenPaymentMethod = (state: BuyFormRootState) =>
+    selectBuyForm(state).paymentMethod;
+
+export const selectBuyFormChosenProvider = (state: BuyFormRootState) =>
+    selectBuyForm(state).provider;
+
 const selectBuyFormTypedAmount = (state: BuyFormRootState) => selectBuyForm(state).amount;
 
 export const selectBuyFormAmountInput = (state: BuyFormRootState) =>
@@ -353,7 +362,7 @@ export const selectBuyFormIsSubdivisionMissing = (
         selectBuyFormCountrySubdivision(state, buyInfo),
     );
 
-const selectBuyFormIsQuotesRequestAllowed = (
+export const selectBuyFormIsQuotesRequestAllowed = (
     state: BuyFormSelectorState,
     buyInfo: BuyFormBuyInfo | undefined,
 ) =>
