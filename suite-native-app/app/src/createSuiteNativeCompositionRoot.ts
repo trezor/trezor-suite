@@ -1,6 +1,17 @@
+import { Alert } from 'react-native';
+import { createMMKV, deleteMMKV } from 'react-native-mmkv';
+
+import * as SplashScreen from 'expo-splash-screen';
+
 import { getSupportedNetworks } from '@suite-common/wallet-config';
 import { launchArguments } from '@suite-native/config';
-import { createEnsureEncryptionKey, createMMKVStorage } from '@suite-native/storage';
+import { captureSentryMessage } from '@suite-native/sentry';
+import {
+    createClearStorage,
+    createEnsureEncryptionKey,
+    createMMKVStorage,
+    unecryptedJotaiStorage,
+} from '@suite-native/storage';
 import {
     type PreloadedState,
     createHydrateReduxStore,
@@ -12,6 +23,7 @@ import {
 } from '@suite-native-app/state';
 import TrezorConnect from '@trezor/connect';
 
+import { createAlertStorageLoadFailure } from './createAlertStorageLoadFailure';
 import { type NativeApp, createNativeApp } from './createNativeApp';
 
 type SuiteNativeCompositionRoot = {
@@ -23,7 +35,14 @@ export const createSuiteNativeCompositionRoot = (
     preloadedState = launchArguments.preloadedState as PreloadedState,
 ): SuiteNativeCompositionRoot => {
     const ensureEncryptionKey = createEnsureEncryptionKey();
-    const mmkvStorage = createMMKVStorage({ ensureEncryptionKey });
+    const mmkvStorage = createMMKVStorage({ ensureEncryptionKey, createMMKV });
+    const clearStorage = createClearStorage({
+        deleteMMKV,
+        unencryptedStorage: unecryptedJotaiStorage,
+        reportClearStorage: () => {
+            captureSentryMessage('User triggered Clear App Storage action.', 'error');
+        },
+    });
     const { store, injectServicesIntoReduxExtra } = createReduxStore({
         // Passing runtime dependencies into reducer setup is an anti-pattern: reducers should
         // remain pure and receive runtime data through action payloads, not services or extra.
@@ -38,6 +57,7 @@ export const createSuiteNativeCompositionRoot = (
     const nativeServices = createNativeServicesCompositionRoot({
         dispatch: store.dispatch,
         getState: store.getState,
+        clearStorage,
         ensureEncryptionKey,
         mmkvStorage,
         getTrezorConnect: () => TrezorConnect,
@@ -55,5 +75,12 @@ export const createSuiteNativeCompositionRoot = (
     // Inject them after construction to break the cycle, before the app starts persistence.
     injectServicesIntoReduxExtra(services);
 
-    return { app: createNativeApp({ services }) };
+    const alertStorageLoadFailure = createAlertStorageLoadFailure({
+        clearStorage,
+        reloadApp: services.reloadApp,
+        hideSplashScreen: () => SplashScreen.hideAsync(),
+        showAlert: (...args) => Alert.alert(...args),
+    });
+
+    return { app: createNativeApp({ services, alertStorageLoadFailure }) };
 };

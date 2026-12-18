@@ -27,7 +27,11 @@ import { selectTokenDefinitionsEnabledNetworks } from '@suite-native/discovery';
 import { selectSupportedLanguageLocale } from '@suite-native/intl';
 import { createNativeReadDevicePresenceSignals } from '@suite-native/regions';
 import { reportSecurityCheck } from '@suite-native/sentry';
-import type { EnsureEncryptionKeyDep, MMKVStorageDep } from '@suite-native/storage';
+import type {
+    ClearStorageDep,
+    EnsureEncryptionKeyDep,
+    MMKVStorageDep,
+} from '@suite-native/storage';
 import { selectTradedAccountKeys, selectTradingEnvironment } from '@suite-native/trading-shared';
 import { createSuiteNativeNetworksCompositionRoot } from '@suite-native-app/networks';
 import { createSuiteSyncNativeCompositionRoot } from '@suite-native-app/suite-sync';
@@ -58,6 +62,7 @@ const transportsPerDeviceType = {
 const transports = transportsPerDeviceType[deviceType];
 
 type NativeAppDeps = Pick<NativeReduxStore, 'getState' | 'dispatch'> &
+    ClearStorageDep &
     EnsureEncryptionKeyDep &
     MMKVStorageDep &
     GetTrezorConnectPrivilegedDep;
@@ -137,6 +142,7 @@ export const createNativeServicesCompositionRoot = (deps: NativeAppDeps): Native
         readDevicePresenceSignals: createNativeReadDevicePresenceSignals(),
         referAFriend,
         analytics,
+        clearStorage: deps.clearStorage,
         getMMKVStorage: () => deps.mmkvStorage.getMMKV(),
         reportSecurityCheck,
         reloadApp: RNRestart.restart,

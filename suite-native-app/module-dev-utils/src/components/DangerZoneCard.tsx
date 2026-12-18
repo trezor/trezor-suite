@@ -1,11 +1,17 @@
 import { persistentDeviceDataActions } from '@suite-common/persistent-device-data';
+import { injectReloadApp } from '@suite-common/suite-types';
 import { Button, Card, Text, VStack } from '@suite-native/atoms';
-import { clearStorage, injectGetMMKVStorage } from '@suite-native/storage';
+import { injectClearStorage, injectGetMMKVStorage } from '@suite-native/storage';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
 export const DangerZoneCard = () => {
-    const { getMMKVStorage, dispatch } = useServices(injectGetMMKVStorage, injectDispatch);
+    const { getMMKVStorage, clearStorage, reloadApp, dispatch } = useServices(
+        injectGetMMKVStorage,
+        injectClearStorage,
+        injectReloadApp,
+        injectDispatch,
+    );
 
     return (
         <Card>
@@ -18,6 +24,7 @@ export const DangerZoneCard = () => {
                         onPress={() => {
                             getMMKVStorage().then(mmkv => {
                                 clearStorage({ mmkvInstance: mmkv });
+                                reloadApp();
                             });
                         }}
                     >
