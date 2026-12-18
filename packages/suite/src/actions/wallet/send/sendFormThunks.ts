@@ -26,7 +26,6 @@ import { type MetadataAddPayload } from '@suite-common/metadata-types';
 import { selectIsMevProtectionFeatureEnabled } from '@suite-common/mev';
 import { type WithSuiteSyncState, selectIsSuiteSyncEnabled } from '@suite-common/suite-sync';
 import { type SuiteSyncDep } from '@suite-common/suite-sync-types';
-import { getNetwork } from '@suite-common/wallet-config';
 import {
     type BlockchainRootState,
     type CancelSignSendFormTransactionThunkDeps,
@@ -46,7 +45,7 @@ import {
     pushSendFormTransactionThunk,
     replaceTransactionThunk,
     selectIsMevProtectionEnabled,
-    selectIsMevRelayAvailable,
+    selectIsPushMevProtected,
     selectPrecomposedSendForm,
     selectSendFormDrafts,
     selectSendSerializedTx,
@@ -408,14 +407,14 @@ export const signAndPushSendFormTransactionThunk = createThunk<
 
         const isBumpFeeRbf = isRbfBumpFeeTransaction(enhancedPrecomposedTransaction);
 
+        const isMevProtectionFeatureEnabled = selectIsMevProtectionFeatureEnabled(getState());
         const isMevProtectionEnabled =
-            selectIsMevProtectionEnabled(getState()) &&
-            selectIsMevProtectionFeatureEnabled(getState());
-        // The backend broadcasts without the relay when the network or its custom backend lacks it.
-        const isMevProtected =
-            isMevProtectionEnabled &&
-            getNetwork(selectedAccount.symbol).features.includes('mev-protection') &&
-            selectIsMevRelayAvailable(getState(), selectedAccount.symbol);
+            selectIsMevProtectionEnabled(getState()) && isMevProtectionFeatureEnabled;
+        const isMevProtected = selectIsPushMevProtected(
+            getState(),
+            selectedAccount.symbol,
+            isMevProtectionFeatureEnabled,
+        );
 
         // NOTE: due to need of the gathering state of the transaction before push, we need to cache the state here and pass it on
         const stateBeforePush = asStateBeforePush(getState());
