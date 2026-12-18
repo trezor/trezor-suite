@@ -1,3 +1,5 @@
+import { type ReactNode } from 'react';
+
 import { useFormatters } from '@suite-common/formatters';
 import {
     type SignAddressCategory,
@@ -20,9 +22,13 @@ const CATEGORY_BADGES: Record<
 
 // The picked path, empty until an address is picked.
 type SignVerifyAddressSelectProps = SignVerifyFieldProps<string> & {
-    error?: TxKeyPath;
+    error?: ReactNode;
     addressGroups: SignAddressGroup[];
     isCompleted: boolean;
+};
+
+export const defaultAddressSelectErrorRenderers = {
+    Path: () => <Translation id="forms.errors.mixed.required" />,
 };
 
 export const SignVerifyAddressSelect = ({

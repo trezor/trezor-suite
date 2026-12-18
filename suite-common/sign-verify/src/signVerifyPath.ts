@@ -1,8 +1,10 @@
-import { narrowString } from '@trezor/zod';
+import { String, createType, err, ok } from '@evolu/common';
 
-import { validationError } from './signVerifyValidation';
-
-/** The picked derivation path, narrowed to the network's path type; nothing picked is `required`. */
-export const createPathSchema = <TValue extends string, TPath extends TValue>(
-    isPath: (value: TValue) => value is TPath,
-) => narrowString<TValue, TPath>(isPath, validationError('required'));
+/** The picked derivation path, narrowed to the network's path type; nothing picked fails it. */
+export const createPath = <TPath extends string>(isPath: (value: string) => value is TPath) =>
+    createType(
+        'Path',
+        String,
+        value => (isPath(value) ? ok(value) : err({ type: 'Path' as const, value })),
+        () => 'No derivation path is picked.',
+    );
