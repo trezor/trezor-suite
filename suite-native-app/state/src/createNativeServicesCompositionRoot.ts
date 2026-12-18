@@ -23,7 +23,7 @@ import { createSignVerifyReporter } from '@suite-common/sign-verify';
 import { createMigrateSuiteSyncLabelsForRbfTransactionCompositionRoot } from '@suite-common/suite-rbf-labels-migrations';
 import { selectAllLabelsForAccount, selectIsSuiteSyncEnabled } from '@suite-common/suite-sync';
 import { tradeApi } from '@suite-common/trading';
-import { createFiatRatesCompositionRoot } from '@suite-common/wallet-core';
+import { createFiatRatesCoordinator } from '@suite-common/wallet-core';
 import { analytics } from '@suite-native/analytics';
 import {
     rerunFwAuthenticityChecksThunk,
@@ -172,7 +172,7 @@ export const createNativeServicesCompositionRoot = (deps: NativeAppDeps): Native
         platformEncryption,
         readDevicePresenceSignals: createNativeReadDevicePresenceSignals(),
         referAFriend,
-        fiatRatesCoordinator: createFiatRatesCompositionRoot({
+        fiatRatesCoordinator: createFiatRatesCoordinator({
             defaultRateTypes: ['current'],
             dispatch: deps.dispatch,
             getState: deps.getState,

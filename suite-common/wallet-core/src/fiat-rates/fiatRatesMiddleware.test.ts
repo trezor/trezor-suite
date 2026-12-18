@@ -29,7 +29,7 @@ import { asNetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices } from '@trezor/redux-utils';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 
-import { createFiatRatesCompositionRoot } from './createFiatRatesCompositionRoot';
+import { createFiatRatesCoordinator } from './createFiatRatesCoordinator';
 import { type FiatRatesCoordinatorDep } from './fiatRatesCoordinatorTypes';
 import { type FiatRatesMiddlewareDeps, prepareFiatRatesMiddleware } from './fiatRatesMiddleware';
 import { fiatRatesInitialState, prepareFiatRatesReducer } from './fiatRatesReducer';
@@ -121,7 +121,7 @@ const initStore = ({
         TestState
     >({
         services: ({ dispatch, getState }) => {
-            const fiatRatesCoordinator = createFiatRatesCompositionRoot({
+            const fiatRatesCoordinator = createFiatRatesCoordinator({
                 defaultRateTypes: ['current', 'lastWeek'],
                 dispatch,
                 getState,

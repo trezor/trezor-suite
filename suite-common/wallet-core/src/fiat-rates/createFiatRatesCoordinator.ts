@@ -12,18 +12,16 @@ import { type UpdateFiatRatesThunkState, updateFiatRatesThunk } from './fiatRate
 import { type FiatRatesRootState } from './fiatRatesTypes';
 import { type AccountsRootState } from '../accounts/accountsReducer';
 
-type FiatRatesCompositionRootState = FiatRatesRootState &
-    AccountsRootState &
-    UpdateFiatRatesThunkState;
+type FiatRatesCoordinatorState = FiatRatesRootState & AccountsRootState & UpdateFiatRatesThunkState;
 
-export type FiatRatesCompositionRootDeps = {
+export type FiatRatesCoordinatorDeps = {
     defaultRateTypes: readonly RateTypeWithoutHistoric[];
     dispatch: ThunkDispatch<UpdateFiatRatesThunkState, Record<never, never>, UnknownAction>;
-    getState: () => FiatRatesCompositionRootState;
+    getState: () => FiatRatesCoordinatorState;
 };
 
-export const createFiatRatesCompositionRoot = (
-    deps: FiatRatesCompositionRootDeps,
+export const createFiatRatesCoordinator = (
+    deps: FiatRatesCoordinatorDeps,
 ): FiatRatesCoordinator => {
     // One fetcher shared by both requesters, so account and wallet triggers dedupe in-flight keys.
     const fiatRatesFetcher = createFiatRatesFetcher({

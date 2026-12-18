@@ -55,7 +55,7 @@ export * from './fees/feesThunks';
 export * from './fees/feesUtils';
 export * from './fees/hooks/useFetchFees';
 export * from './fees/hooks/useRefetchFees';
-export * from './fiat-rates/createFiatRatesCompositionRoot';
+export * from './fiat-rates/createFiatRatesCoordinator';
 export * from './fiat-rates/createFiatRatesFetcher';
 export * from './fiat-rates/createRequestAccountFiatRates';
 export * from './fiat-rates/createRequestWalletFiatRates';
