@@ -29,7 +29,8 @@ export const ReceiveUtxoAddressModal = ({
 }: ReceiveUtxoAddressModalProps) => {
     const { addresses } = account;
     const unusedAddresses = addresses?.unused.slice(0, MAX_UNUSED_ADDRESSES) ?? [];
-    const usedAddresses = addresses?.used ?? [];
+    // Used addresses come oldest first; list the newest first, like the receive history.
+    const usedAddresses = addresses?.used.toReversed() ?? [];
 
     const accountAddresses = [...usedAddresses, ...unusedAddresses].map(({ address }) => address);
 

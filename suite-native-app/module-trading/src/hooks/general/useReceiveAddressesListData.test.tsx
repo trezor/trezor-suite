@@ -46,7 +46,7 @@ describe('useReceiveAddressesListData', () => {
             { overrides, initialProps: { query: searchQuery } },
         );
 
-    it('returns the first fresh address and all used addresses in separate sections', async () => {
+    it('returns the first fresh address and all used addresses from the newest in separate sections', async () => {
         const { result } = await renderUseReceiveAddressesListData();
 
         expect(result.current).toEqual([
@@ -64,10 +64,10 @@ describe('useReceiveAddressesListData', () => {
                 label: getTranslation('moduleTrading.accountScreen.usedAddresses'),
                 data: [
                     expect.objectContaining({
-                        address: expect.objectContaining({ address: 'USED1' }),
+                        address: expect.objectContaining({ address: 'USED2' }),
                     }),
                     expect.objectContaining({
-                        address: expect.objectContaining({ address: 'USED2' }),
+                        address: expect.objectContaining({ address: 'USED1' }),
                     }),
                 ],
             }),
