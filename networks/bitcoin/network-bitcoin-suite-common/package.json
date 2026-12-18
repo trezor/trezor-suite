@@ -24,6 +24,7 @@
         "@trezor/network-module-types": "workspace:*",
         "@trezor/protobuf": "workspace:*",
         "@trezor/type-utils": "workspace:*",
-        "@trezor/utils": "workspace:*"
+        "@trezor/utils": "workspace:*",
+        "@trezor/utxo-lib": "workspace:*"
     }
 }
