@@ -30,6 +30,7 @@ import TrezorConnect, {
     DEVICE_EVENT,
     TRANSPORT_EVENT,
     UI_EVENT,
+    UI_EVENTS,
     UI_REQUEST,
 } from '@trezor/connect';
 import { asCoinSymbol } from '@trezor/connect-common';
@@ -124,6 +125,11 @@ export const connectInitThunk = createThunk<
     });
 
     TrezorConnect.on(UI_EVENT, ({ event: _, ...action }) => {
+        // Discovery listens to Connect directly; forwarding bundle progress into
+        // Redux has no store consumer and dispatches per discovered account.
+        if (action.type === UI_EVENTS.BUNDLE_PROGRESS) {
+            return;
+        }
         // A bare `callId` is not proof of ownership — it doubles as the
         // cancellation token — so defer only events a scoped flow has registered.
         if ('callId' in action && action.callId && isScopedCallId(action.callId)) {
