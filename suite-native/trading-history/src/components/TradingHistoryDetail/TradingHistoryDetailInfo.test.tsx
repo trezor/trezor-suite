@@ -2,8 +2,7 @@ import type { CryptoId } from 'invity-api';
 
 import { type NetworkModuleRepositoryDep } from '@suite-common/networks';
 import { mockNetworkIcon, mockNetworkModuleRepository } from '@suite-common/networks/mocks';
-import { type TradingTransaction } from '@suite-common/trading';
-import { type BackendType } from '@suite-common/wallet-config';
+import { type TradingTransaction, type TradingTransactionExchange } from '@suite-common/trading';
 import { getTranslation } from '@suite-native/intl';
 import { userEvent } from '@suite-native/test-utils';
 import {
@@ -28,19 +27,12 @@ jest.mock('@suite-native/clipboard', () => ({
 }));
 
 describe('TradingHistoryDetailInfo', () => {
-    const renderInfo = (
-        trade?: TradingTransaction,
-        isMevProtectionEnabled = true,
-        ethBackendType?: BackendType,
-    ) =>
+    const renderInfo = (trade?: TradingTransaction, isMevProtectionEnabled = true) =>
         renderWithTradingHistoryProvider(
             <TradingHistoryDetailInfo orderId={trade?.data.orderId ?? 'missing-order-id'} />,
             {
                 overrides: {
                     wallet: {
-                        blockchain: {
-                            [eth1NormalAccount.symbol]: { backends: { selected: ethBackendType } },
-                        },
                         settings: {
                             mevProtection: isMevProtectionEnabled,
                         },
@@ -170,21 +162,29 @@ describe('TradingHistoryDetailInfo', () => {
         expect(queryByLabelText(getTranslation('tradingAtoms.providerLogo'))).not.toBeOnTheScreen();
     });
 
-    it('renders DEX slippage, minimum received, and the current MEV setting', async () => {
+    const getEthDexTrade = (isMevProtected?: boolean): TradingTransactionExchange => {
         const exchangeTrade = getExchangeTrade({ status: 'SUCCESS' });
-        const trade = {
+
+        return {
             ...exchangeTrade,
             sendAccountKey: eth1NormalAccount.key,
             receiveAccountKey: btc1NormalAccount.key,
+            isMevProtected,
             data: {
                 ...exchangeTrade.data,
                 ...mercuryoDexQuote,
                 send: 'ethereum' as CryptoId,
                 receive: 'bitcoin' as CryptoId,
-                receiveStringAmount: '800',
-                swapSlippage: '1',
-                status: 'SUCCESS' as const,
+                status: 'SUCCESS',
             },
+        };
+    };
+
+    it('renders DEX slippage, minimum received, and the MEV protection of the trade', async () => {
+        const dexTrade = getEthDexTrade(true);
+        const trade = {
+            ...dexTrade,
+            data: { ...dexTrade.data, receiveStringAmount: '800', swapSlippage: '1' },
         };
         const { getByTestId, getByText, queryByText } = await renderInfo(trade);
 
@@ -212,6 +212,7 @@ describe('TradingHistoryDetailInfo', () => {
         const trade = {
             ...exchangeTrade,
             sendAccountKey: btc1NormalAccount.key,
+            isMevProtected: false,
             data: {
                 ...exchangeTrade.data,
                 send: 'bitcoin' as CryptoId,
@@ -226,42 +227,24 @@ describe('TradingHistoryDetailInfo', () => {
         ).not.toBeOnTheScreen();
     });
 
-    it('shows disabled MEV protection from the current wallet setting', async () => {
-        const exchangeTrade = getExchangeTrade({ status: 'SUCCESS' });
-        const trade = {
-            ...exchangeTrade,
-            sendAccountKey: eth1NormalAccount.key,
-            receiveAccountKey: btc1NormalAccount.key,
-            data: {
-                ...exchangeTrade.data,
-                ...mercuryoDexQuote,
-                send: 'ethereum' as CryptoId,
-                receive: 'bitcoin' as CryptoId,
-                status: 'SUCCESS' as const,
-            },
-        };
-        const { getByTestId } = await renderInfo(trade, false);
+    it('does not show MEV protection for a trade saved without it', async () => {
+        const { queryByText } = await renderInfo(getEthDexTrade());
+
+        expect(
+            queryByText(getTranslation('moduleTrading.tradeHistory.detail.info.mevProtection')),
+        ).not.toBeOnTheScreen();
+    });
+
+    it('shows disabled MEV protection when the trade was pushed without it', async () => {
+        const { getByTestId } = await renderInfo(getEthDexTrade(false));
 
         expect(getByTestId('@trading/history/detail/info/mev-disabled')).toBeOnTheScreen();
     });
 
-    it('shows disabled MEV protection when a custom RPC backend bypasses the MEV relay', async () => {
-        const exchangeTrade = getExchangeTrade({ status: 'SUCCESS' });
-        const trade = {
-            ...exchangeTrade,
-            sendAccountKey: eth1NormalAccount.key,
-            receiveAccountKey: btc1NormalAccount.key,
-            data: {
-                ...exchangeTrade.data,
-                ...mercuryoDexQuote,
-                send: 'ethereum' as CryptoId,
-                receive: 'bitcoin' as CryptoId,
-                status: 'SUCCESS' as const,
-            },
-        };
-        const { getByTestId } = await renderInfo(trade, true, 'evm-rpc');
+    it('shows enabled MEV protection after the wallet setting was turned off', async () => {
+        const { getByTestId } = await renderInfo(getEthDexTrade(true), false);
 
-        expect(getByTestId('@trading/history/detail/info/mev-disabled')).toBeOnTheScreen();
+        expect(getByTestId('@trading/history/detail/info/mev-enabled')).toBeOnTheScreen();
     });
 
     it('copies the full trade ID', async () => {
