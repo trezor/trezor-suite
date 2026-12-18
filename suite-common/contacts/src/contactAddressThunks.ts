@@ -9,10 +9,21 @@ import {
     selectCurrentFreshAddress,
     selectTouchedAddresses,
 } from '@suite-common/receive';
+import {
+    type SuiteSyncDataRootState,
+    selectIsSuiteSyncIssuedContactAddressesLoaded,
+    selectSuiteSyncIssuedContactAddresses,
+    suiteSyncDataActions,
+} from '@suite-common/suite-sync';
+import {
+    type SuiteSyncIssuedContactAddress,
+    createSuiteSyncIssuedContactAddressId,
+} from '@suite-common/suite-sync-storage';
 import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
 import { type AccountKey, type ReceiveInfo } from '@suite-common/wallet-types';
 import TrezorConnect from '@trezor/connect';
 import { asCoinSymbol } from '@trezor/connect-common';
+import { parseStaticSessionId } from '@trezor/device-utils';
 import { type ContactOutputAttestation } from '@trezor/network-module-suite-common-types';
 import { createThunk } from '@trezor/redux-utils';
 import { type Result, err, ok } from '@trezor/type-utils';
@@ -35,10 +46,45 @@ import {
     CONTACTS_ACTION_PREFIX,
     type ContactsStorageDeps,
     ensureContactsStorage,
+    findContact,
     getConnectDevice,
     getContactsDevice,
+    getNowSeconds,
     isContactsExperimentalFeaturesOn,
+    storeContactAddress,
 } from './contactsThunkHelpers';
+
+type AddContactAddressThunkParams = {
+    /** As a message brought it, with a valid attestation by the contact's identity. */
+    share: ContactAddressShare;
+};
+
+type AddContactAddressThunkState = DeviceRootState & SuiteSyncDataRootState;
+
+type AddContactAddressThunkDeps = ContactsStorageDeps;
+
+/** Keeps an address the contact's Trezor attested, for the wallet to pay the contact by name. */
+export const addContactAddressThunk = createThunk<
+    Result<void, ContactsError>,
+    AddContactAddressThunkParams,
+    { state: AddContactAddressThunkState; extra: AddContactAddressThunkDeps }
+>(`${CONTACTS_ACTION_PREFIX}/addContactAddressThunk`, async ({ share }, { getState, extra }) => {
+    const contactsDevice = getContactsDevice(getState());
+
+    if (!contactsDevice.success) {
+        return contactsDevice;
+    }
+
+    const { staticSessionId } = contactsDevice.payload;
+
+    if (!findContact(getState(), staticSessionId, share.contactId)) {
+        return err({ type: 'UnknownContact' });
+    }
+
+    const storage = await ensureContactsStorage(extra, staticSessionId);
+
+    return storage.success ? storeContactAddress(storage.payload, share) : storage;
+});
 
 // What the Receive tab keeps from offering again: the addresses it handed out and the one it shows.
 const getReceiveReservedAddresses = (state: ReceiveRootState, accountKey: AccountKey) => {
@@ -139,6 +185,142 @@ export const attestContactAddressThunk = createThunk<
         dispatch(receiveActions.touchAddress({ accountKey, path, address }));
 
         return ok({ ...attestation, contactId: contactId.payload });
+    },
+);
+
+type RecordIssuedContactAddressThunkParams = {
+    /** The requester the address goes to. */
+    contactId: string;
+    accountKey: AccountKey;
+    path: string;
+    share: ContactAddressShare;
+};
+
+type RecordIssuedContactAddressThunkState = SuiteSyncDataRootState & AccountsRootState;
+
+type RecordIssuedContactAddressThunkDeps = ContactsStorageDeps;
+
+/**
+ * Keeps in the wallet's Suite Sync which contact an address goes to, before it goes out: no Suite
+ * of the wallet gives an address with a row to anyone else.
+ */
+export const recordIssuedContactAddressThunk = createThunk<
+    Result<void, ContactsError>,
+    RecordIssuedContactAddressThunkParams,
+    { state: RecordIssuedContactAddressThunkState; extra: RecordIssuedContactAddressThunkDeps }
+>(
+    `${CONTACTS_ACTION_PREFIX}/recordIssuedContactAddressThunk`,
+    async ({ contactId, accountKey, path, share }, { dispatch, getState, extra }) => {
+        const account = selectAccountByKey(getState(), accountKey);
+
+        if (!account) {
+            return err({ type: 'UnsupportedAccount' });
+        }
+
+        const storage = await ensureContactsStorage(extra, account.deviceState);
+
+        if (!storage.success) {
+            return storage;
+        }
+
+        const networkSymbol = account.symbol;
+        const row: SuiteSyncIssuedContactAddress = {
+            id: createSuiteSyncIssuedContactAddressId({ address: share.address, networkSymbol }),
+            contactId,
+            networkSymbol,
+            slip44: share.slip44,
+            address: share.address,
+            path,
+            signature: share.signature,
+            issuedAt: getNowSeconds(),
+            sentAt: null,
+        };
+        const stored = storage.payload.data.issuedContactAddresses.update(row);
+
+        if (!stored.success) {
+            return err({ type: 'SuiteSyncFailed', error: stored.error });
+        }
+
+        const { walletDescriptor } = parseStaticSessionId(account.deviceState);
+
+        // Evolu reports the row only a moment later, and the next answer in the queue must see
+        // it. A row in a table that never loaded would pass for its first load, so Evolu's load
+        // brings it instead.
+        if (selectIsSuiteSyncIssuedContactAddressesLoaded(getState(), walletDescriptor)) {
+            dispatch(
+                suiteSyncDataActions.upsertManyIssuedContactAddresses({
+                    walletDescriptor,
+                    issuedContactAddresses: [row],
+                }),
+            );
+        }
+
+        return ok();
+    },
+);
+
+type MarkIssuedContactAddressSentThunkParams = {
+    accountKey: AccountKey;
+    address: string;
+};
+
+type MarkIssuedContactAddressSentThunkState = SuiteSyncDataRootState & AccountsRootState;
+
+type MarkIssuedContactAddressSentThunkDeps = ContactsStorageDeps;
+
+/**
+ * Notes that an answer carrying the address went out. A request older than that is answered, so
+ * a replay after a restart sends nothing again.
+ */
+export const markIssuedContactAddressSentThunk = createThunk<
+    Result<void, ContactsError>,
+    MarkIssuedContactAddressSentThunkParams,
+    {
+        state: MarkIssuedContactAddressSentThunkState;
+        extra: MarkIssuedContactAddressSentThunkDeps;
+    }
+>(
+    `${CONTACTS_ACTION_PREFIX}/markIssuedContactAddressSentThunk`,
+    async ({ accountKey, address }, { dispatch, getState, extra }) => {
+        const account = selectAccountByKey(getState(), accountKey);
+
+        if (!account) {
+            return err({ type: 'UnsupportedAccount' });
+        }
+
+        const storage = await ensureContactsStorage(extra, account.deviceState);
+
+        if (!storage.success) {
+            return storage;
+        }
+
+        const networkSymbol = account.symbol;
+        const sentAt = getNowSeconds();
+        const stored = storage.payload.data.issuedContactAddresses.update({
+            address,
+            networkSymbol,
+            sentAt,
+        });
+
+        if (!stored.success) {
+            return err({ type: 'SuiteSyncFailed', error: stored.error });
+        }
+
+        const { walletDescriptor } = parseStaticSessionId(account.deviceState);
+        const sentRows = selectSuiteSyncIssuedContactAddresses(getState(), walletDescriptor)
+            .filter(row => row.networkSymbol === networkSymbol && row.address === address)
+            .map(row => ({ ...row, sentAt }));
+
+        if (sentRows.length > 0) {
+            dispatch(
+                suiteSyncDataActions.upsertManyIssuedContactAddresses({
+                    walletDescriptor,
+                    issuedContactAddresses: sentRows,
+                }),
+            );
+        }
+
+        return ok();
     },
 );
 

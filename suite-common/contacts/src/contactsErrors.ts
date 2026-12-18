@@ -27,15 +27,23 @@ export type ContactsError =
     | { type: 'ContactNameNotShown' }
     | { type: 'UnsupportedAccount' }
     /**
-     * The account or its discovery is still loading, or the Receive tab took an address while the
-     * Trezor attested it.
+     * The account, its discovery or the wallet's issued addresses are still loading, or the Receive
+     * tab took an address while the Trezor attested it.
      */
     | { type: 'AccountNotReady' }
     /** Sharing needs a remembered wallet, so Suite never hands out one address twice. */
     | { type: 'WalletNotRemembered' }
     | { type: 'NoFreshAddress' }
     /** The Trezor did not attest the address: its firmware attests none silently, or none at that index. */
-    | { type: 'NotAttested' };
+    | { type: 'NotAttested' }
+    /** The wallet's inbox on the relays is not open. */
+    | { type: 'MessagingUnavailable' }
+    /** Contacts cannot reply before the wallet's identity attested its hot key. */
+    | { type: 'HotKeyNotPublished' }
+    /** The contact's identity attested no hot key on the relays, so nothing can reach them. */
+    | { type: 'ContactNotReachable' }
+    /** No relay took the message. */
+    | { type: 'MessageNotDelivered' };
 
 /** Why a transaction that pays a contact address is not signed. */
 export type ContactPaymentError = Extract<

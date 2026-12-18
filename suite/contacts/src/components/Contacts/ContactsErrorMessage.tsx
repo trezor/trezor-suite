@@ -45,6 +45,14 @@ export const ContactsErrorMessage = ({ error }: ContactsErrorMessageProps) => {
             return 'This account has no unused address left to share. Receive a payment first.';
         case 'NotAttested':
             return 'Your Trezor did not sign the address with your contact ID. Update its firmware to share addresses with contacts.';
+        case 'MessagingUnavailable':
+            return 'Messaging is not on for this wallet. Connect your Trezor and try again.';
+        case 'HotKeyNotPublished':
+            return 'Publish your messaging key on this page first, so your contact can send the address back.';
+        case 'ContactNotReachable':
+            return 'This contact has not published a messaging key yet. Ask them to publish it on the Contacts page of their Suite.';
+        case 'MessageNotDelivered':
+            return 'No relay took the message. Check your connection and try again.';
         default:
             return exhaustive(error);
     }

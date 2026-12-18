@@ -4,6 +4,7 @@ import { hex, utf8 } from '@scure/base';
 // The Trezor signs with the wallet's contact identity key only over BIP-340 tagged hashes, each with
 // a tag of its own, so no attestation of one kind can pass for one of another.
 const CONTACT_ATTESTATION_TAG = 'trezor/contact-address/v1';
+const MESSAGING_KEY_ATTESTATION_TAG = 'trezor/contact-messaging-key/v1';
 
 // The firmware refuses to attest or verify any other address, so neither does Suite.
 const ATTESTABLE_ADDRESS = /^[0-9A-Za-z_]{1,128}$/;
@@ -69,6 +70,50 @@ export const verifyContactAttestation = ({
         return schnorr.verify(
             hex.decode(signature.toLowerCase()),
             getContactAttestationDigest({ slip44, address }),
+            hex.decode(pubkey.toLowerCase()),
+        );
+    } catch {
+        // A pubkey that is no point on the curve.
+        return false;
+    }
+};
+
+/** `SHA256(SHA256(tag) || SHA256(tag) || messaging_pubkey)`, as the Trezor signs it. */
+export const getMessagingKeyAttestationDigest = (messagingPubkey: string) =>
+    schnorr.utils.taggedHash(
+        MESSAGING_KEY_ATTESTATION_TAG,
+        hex.decode(messagingPubkey.toLowerCase()),
+    );
+
+type VerifyMessagingKeyAttestationParams = {
+    /** The contact identity, x-only, hex. */
+    pubkey: string;
+    /** The key the identity's contacts send it messages to, x-only, hex. */
+    messagingPubkey: string;
+    signature: string;
+};
+
+/**
+ * Whether the identity's Trezor attested the messaging key. Anything malformed is simply invalid:
+ * attestations arrive as relayed text.
+ */
+export const verifyMessagingKeyAttestation = ({
+    pubkey,
+    messagingPubkey,
+    signature,
+}: VerifyMessagingKeyAttestationParams) => {
+    if (
+        !PUBKEY_HEX.test(pubkey) ||
+        !PUBKEY_HEX.test(messagingPubkey) ||
+        !SIGNATURE_HEX.test(signature)
+    ) {
+        return false;
+    }
+
+    try {
+        return schnorr.verify(
+            hex.decode(signature.toLowerCase()),
+            getMessagingKeyAttestationDigest(messagingPubkey),
             hex.decode(pubkey.toLowerCase()),
         );
     } catch {

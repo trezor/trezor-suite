@@ -1,4 +1,13 @@
 export {
+    getIssuedAddressShare,
+    getOutstandingIssuedAddresses,
+    isAddressRequestAnswered,
+    isIssuedToAccount,
+    isReceiveAddressUsed,
+    pickContactShareAccount,
+} from './contactAddressIssuance';
+export { runContactAddressIssuance } from './contactAddressIssuanceQueue';
+export {
     type AttestContactAddressThunkState,
     type GetContactOutputsThunkState,
     type MarkContactAddressesSpentThunkDeps,
@@ -6,6 +15,8 @@ export {
     attestContactAddressThunk,
     getContactOutputsThunk,
     markContactAddressesSpentThunk,
+    markIssuedContactAddressSentThunk,
+    recordIssuedContactAddressThunk,
 } from './contactAddressThunks';
 export {
     type ContactAddressShare,
@@ -25,11 +36,37 @@ export { type PayableContact, getContactsSlip44 } from './contactPayments';
 export type { ContactOutputAttestation } from '@trezor/network-module-suite-common-types';
 export { type ContactPaymentError, type ContactsError } from './contactsErrors';
 export {
+    type ContactsMessagingServiceDeps,
+    type ContactsMessagingThunkDeps,
+    fetchContactHotKeyThunk,
+    publishContactsHotKeyThunk,
+    requestContactAddressThunk,
+    sendContactAddressThunk,
+    startContactsMessagingThunk,
+    stopContactsMessagingThunk,
+} from './contactsMessagingThunks';
+export {
+    DEFAULT_CONTACTS_RELAY_URLS,
+    getContactsRelayUrls,
+    isValidContactsRelayUrl,
+} from './contactsRelayUrls';
+export {
+    type ContactAddressRequest,
+    type ContactsMessagingState,
     type ContactsRootState,
     type ContactsState,
     contactsInitialState,
     contactsReducer,
+    failContactAddressRequestAutoAnswer,
+    isContactAddressRequestPending,
+    retryContactsMessaging,
+    selectContactAddressRequests,
     selectContactsIdentityContactId,
+    selectContactsMessaging,
+    selectContactsMessagingError,
+    selectContactsMessagingRetryCount,
+    settleContactAddressRequest,
+    startContactAddressRequestAutoAnswer,
 } from './contactsSlice';
 export {
     type ContactsDevice,
@@ -47,5 +84,11 @@ export {
     removeContactThunk,
     showContactOnTrezorThunk,
 } from './contactsThunks';
+export {
+    type ContactsMessaging,
+    type ContactsMessagingDep,
+    createContactsMessaging,
+} from './createContactsMessaging';
+export { createWebSocketRelaySocket } from './nostr/relayClient';
 export { parseContactId } from './contactId';
 export { type ContactCard, encodeContactCard, parseContactCard } from './contactCard';
