@@ -23,12 +23,14 @@ export type FiatRatesFetcherDeps = {
     updateFiatRates: UpdateFiatRates;
 };
 
+export type FetchTickersParams = {
+    tickers: readonly TickerId[];
+    localCurrency: BaseCurrencyCode;
+    rateType: RateTypeWithoutHistoric;
+};
+
 export type FiatRatesFetcher = {
-    fetchTickers: (
-        tickers: readonly TickerId[],
-        localCurrency: BaseCurrencyCode,
-        rateType: RateTypeWithoutHistoric,
-    ) => Promise<void>;
+    fetchTickers: (params: FetchTickersParams) => Promise<void>;
 };
 
 export type FiatRatesFetcherDep = {
@@ -55,11 +57,11 @@ export const createFiatRatesFetcher = (deps: FiatRatesFetcherDeps): FiatRatesFet
         }
     };
 
-    const reservePendingTickers = (
-        tickers: readonly TickerId[],
-        localCurrency: BaseCurrencyCode,
-        rateType: RateTypeWithoutHistoric,
-    ): ScheduledTicker[] => {
+    const reservePendingTickers = ({
+        tickers,
+        localCurrency,
+        rateType,
+    }: FetchTickersParams): ScheduledTicker[] => {
         const reserved: ScheduledTicker[] = [];
 
         for (const ticker of tickers) {
@@ -74,12 +76,9 @@ export const createFiatRatesFetcher = (deps: FiatRatesFetcherDeps): FiatRatesFet
         return reserved;
     };
 
-    const fetchTickers: FiatRatesFetcher['fetchTickers'] = async (
-        tickers,
-        localCurrency,
-        rateType,
-    ) => {
-        const scheduled = reservePendingTickers(tickers, localCurrency, rateType);
+    const fetchTickers: FiatRatesFetcher['fetchTickers'] = async params => {
+        const { localCurrency, rateType } = params;
+        const scheduled = reservePendingTickers(params);
 
         if (scheduled.length === 0) return;
 
@@ -105,4 +104,29 @@ export const createFiatRatesFetcher = (deps: FiatRatesFetcherDeps): FiatRatesFet
     };
 
     return { fetchTickers };
+};
+
+export type FetchTickersPerRateTypeParams = {
+    fiatRatesFetcher: FiatRatesFetcher;
+    rateTypes: readonly RateTypeWithoutHistoric[];
+    localCurrency: BaseCurrencyCode;
+    getTickers: (rateType: RateTypeWithoutHistoric) => readonly TickerId[];
+};
+
+/** Fetches, for each rate type, the tickers `getTickers` selects for it. */
+export const fetchTickersPerRateType = async ({
+    fiatRatesFetcher,
+    rateTypes,
+    localCurrency,
+    getTickers,
+}: FetchTickersPerRateTypeParams) => {
+    await Promise.all(
+        rateTypes.map(rateType =>
+            fiatRatesFetcher.fetchTickers({
+                tickers: getTickers(rateType),
+                localCurrency,
+                rateType,
+            }),
+        ),
+    );
 };

@@ -31,11 +31,11 @@ describe('createRequestWalletFiatRates', () => {
         await createRequestWalletFiatRates(deps)({ localCurrency: USD, rateType: 'lastWeek' });
 
         expect(deps.fiatRatesFetcher.fetchTickers).toHaveBeenCalledTimes(1);
-        expect(deps.fiatRatesFetcher.fetchTickers).toHaveBeenCalledWith(
-            [{ symbol: ETH }],
-            USD,
-            'lastWeek',
-        );
+        expect(deps.fiatRatesFetcher.fetchTickers).toHaveBeenCalledWith({
+            tickers: [{ symbol: ETH }],
+            localCurrency: USD,
+            rateType: 'lastWeek',
+        });
     });
 
     it('fetches every defaultRateType when rateType is omitted', async () => {
@@ -44,15 +44,15 @@ describe('createRequestWalletFiatRates', () => {
         await createRequestWalletFiatRates(deps)({ localCurrency: USD });
 
         expect(deps.fiatRatesFetcher.fetchTickers).toHaveBeenCalledTimes(2);
-        expect(deps.fiatRatesFetcher.fetchTickers).toHaveBeenCalledWith(
-            [{ symbol: ETH }],
-            USD,
-            'current',
-        );
-        expect(deps.fiatRatesFetcher.fetchTickers).toHaveBeenCalledWith(
-            [{ symbol: ETH }],
-            USD,
-            'lastWeek',
-        );
+        expect(deps.fiatRatesFetcher.fetchTickers).toHaveBeenCalledWith({
+            tickers: [{ symbol: ETH }],
+            localCurrency: USD,
+            rateType: 'current',
+        });
+        expect(deps.fiatRatesFetcher.fetchTickers).toHaveBeenCalledWith({
+            tickers: [{ symbol: ETH }],
+            localCurrency: USD,
+            rateType: 'lastWeek',
+        });
     });
 });

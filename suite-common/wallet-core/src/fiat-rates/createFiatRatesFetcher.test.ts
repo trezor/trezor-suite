@@ -24,7 +24,7 @@ describe('createFiatRatesFetcher', () => {
         const deps = createDeps();
         const fetcher = createFiatRatesFetcher(deps);
 
-        await fetcher.fetchTickers([], USD, 'current');
+        await fetcher.fetchTickers({ tickers: [], localCurrency: USD, rateType: 'current' });
 
         expect(deps.updateFiatRates).not.toHaveBeenCalled();
     });
@@ -40,7 +40,7 @@ describe('createFiatRatesFetcher', () => {
         const deps = createDeps();
         const fetcher = createFiatRatesFetcher(deps);
 
-        await fetcher.fetchTickers(tickers, USD, 'current');
+        await fetcher.fetchTickers({ tickers, localCurrency: USD, rateType: 'current' });
 
         expect(deps.updateFiatRates).toHaveBeenCalledTimes(2);
         expect(deps.updateFiatRates).toHaveBeenNthCalledWith(
@@ -71,10 +71,26 @@ describe('createFiatRatesFetcher', () => {
         });
         const fetcher = createFiatRatesFetcher(deps);
 
-        const first = fetcher.fetchTickers([{ symbol: ETH }], USD, 'current');
-        const duplicate = fetcher.fetchTickers([{ symbol: ETH }], USD, 'current');
-        const differentCurrency = fetcher.fetchTickers([{ symbol: ETH }], EUR, 'current');
-        const differentRateType = fetcher.fetchTickers([{ symbol: ETH }], USD, 'lastWeek');
+        const first = fetcher.fetchTickers({
+            tickers: [{ symbol: ETH }],
+            localCurrency: USD,
+            rateType: 'current',
+        });
+        const duplicate = fetcher.fetchTickers({
+            tickers: [{ symbol: ETH }],
+            localCurrency: USD,
+            rateType: 'current',
+        });
+        const differentCurrency = fetcher.fetchTickers({
+            tickers: [{ symbol: ETH }],
+            localCurrency: EUR,
+            rateType: 'current',
+        });
+        const differentRateType = fetcher.fetchTickers({
+            tickers: [{ symbol: ETH }],
+            localCurrency: USD,
+            rateType: 'lastWeek',
+        });
 
         expect(deps.updateFiatRates).toHaveBeenCalledTimes(3);
 
@@ -104,7 +120,9 @@ describe('createFiatRatesFetcher', () => {
         });
         const fetcher = createFiatRatesFetcher(deps);
 
-        await expect(fetcher.fetchTickers(tickers, USD, 'current')).resolves.toBeUndefined();
+        await expect(
+            fetcher.fetchTickers({ tickers, localCurrency: USD, rateType: 'current' }),
+        ).resolves.toBeUndefined();
 
         expect(deps.updateFiatRates).toHaveBeenCalledTimes(2);
         expect(deps.updateFiatRates).toHaveBeenNthCalledWith(
@@ -112,7 +130,7 @@ describe('createFiatRatesFetcher', () => {
             expect.objectContaining({ tickers: [{ symbol: ADA }] }),
         );
 
-        await fetcher.fetchTickers(tickers, USD, 'current');
+        await fetcher.fetchTickers({ tickers, localCurrency: USD, rateType: 'current' });
 
         expect(deps.updateFiatRates).toHaveBeenCalledTimes(4);
     });

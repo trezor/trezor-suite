@@ -41,11 +41,7 @@ describe('createRequestAccountFiatRates', () => {
     it('fetches tickers of the given account', async () => {
         const deps = createDeps();
 
-        await createRequestAccountFiatRates(deps)({
-            account: ETH_ACCOUNT,
-            localCurrency: USD,
-            rateType: 'current',
-        });
+        await createRequestAccountFiatRates(deps)({ account: ETH_ACCOUNT, localCurrency: USD });
 
         expect(deps.getAccountTickersToBeUpdated).toHaveBeenCalledWith(
             ETH_ACCOUNT,
@@ -53,11 +49,11 @@ describe('createRequestAccountFiatRates', () => {
             USD,
             'current',
         );
-        expect(deps.fiatRatesFetcher.fetchTickers).toHaveBeenCalledWith(
-            [{ symbol: ETH }],
-            USD,
-            'current',
-        );
+        expect(deps.fiatRatesFetcher.fetchTickers).toHaveBeenCalledWith({
+            tickers: [{ symbol: ETH }],
+            localCurrency: USD,
+            rateType: 'current',
+        });
     });
 
     it('fetches every defaultRateType when rateType is omitted', async () => {

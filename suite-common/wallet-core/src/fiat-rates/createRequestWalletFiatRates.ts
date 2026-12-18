@@ -7,7 +7,7 @@ import {
 import type { BaseCurrencyCode } from '@trezor/blockchain-link-types';
 import { type Getter } from '@trezor/dependency-injection';
 
-import { type FiatRatesFetcherDep } from './createFiatRatesFetcher';
+import { type FiatRatesFetcherDep, fetchTickersPerRateType } from './createFiatRatesFetcher';
 
 export type RequestWalletFiatRatesDeps = FiatRatesFetcherDep & {
     defaultRateTypes: readonly RateTypeWithoutHistoric[];
@@ -30,16 +30,11 @@ export type RequestWalletFiatRates = (params: RequestWalletFiatRatesParams) => P
 
 export const createRequestWalletFiatRates =
     (deps: RequestWalletFiatRatesDeps): RequestWalletFiatRates =>
-    async ({ localCurrency, rateType }) => {
-        const targetRateTypes = rateType ? [rateType] : deps.defaultRateTypes;
-
-        await Promise.all(
-            targetRateTypes.map(type =>
-                deps.fiatRatesFetcher.fetchTickers(
-                    deps.getTickersToBeUpdated(asTimestamp(Date.now()), localCurrency, type),
-                    localCurrency,
-                    type,
-                ),
-            ),
-        );
-    };
+    ({ localCurrency, rateType }) =>
+        fetchTickersPerRateType({
+            fiatRatesFetcher: deps.fiatRatesFetcher,
+            rateTypes: rateType ? [rateType] : deps.defaultRateTypes,
+            localCurrency,
+            getTickers: type =>
+                deps.getTickersToBeUpdated(asTimestamp(Date.now()), localCurrency, type),
+        });
