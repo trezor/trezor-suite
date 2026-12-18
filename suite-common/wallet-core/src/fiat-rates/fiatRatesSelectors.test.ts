@@ -134,7 +134,7 @@ describe('selectTickerFromAccounts', () => {
     it('keeps the same reference when unrelated state changes', () => {
         const baseState = { ...getState(STANDARD_WALLET) };
         const first = selectTickerFromAccounts(baseState);
-        const second = selectTickerFromAccounts({
+        const unrelatedChangeState: State = {
             ...baseState,
             wallet: {
                 ...baseState.wallet,
@@ -144,7 +144,8 @@ describe('selectTickerFromAccounts', () => {
                 ...baseState.device,
                 selectedDevice: PASSPHRASE_WALLET,
             },
-        });
+        };
+        const second = selectTickerFromAccounts(unrelatedChangeState);
 
         expect(second).toBe(first);
     });
@@ -159,7 +160,7 @@ describe('selectTickerFromAccounts', () => {
         const after = selectTickerFromAccounts({
             ...initialState,
             tokenDefinitions: {
-                eth: {
+                [asNetworkSymbol('eth')]: {
                     coin: {
                         data: [USDT, USDC, UNLISTED_TOKEN],
                         error: false,

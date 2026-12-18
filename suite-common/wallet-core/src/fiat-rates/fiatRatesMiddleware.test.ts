@@ -1,5 +1,6 @@
 import { combineReducers } from '@reduxjs/toolkit';
 
+import { type AnalyticsDep, type AnalyticsSharedEvents } from '@suite-common/analytics';
 import { fetchCurrentFiatRates, fetchLastWeekFiatRates } from '@suite-common/fiat-services';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import {
@@ -20,6 +21,8 @@ import {
     networkSpecificDefaultEthereum,
 } from '@suite-common/wallet-types/mocks';
 import { getFiatRateKey } from '@suite-common/wallet-utils';
+import { mockAnalytics } from '@trezor/analytics-uploader/mocks';
+import type { TokenInfo } from '@trezor/blockchain-link-types';
 import { type DeviceUniquePath } from '@trezor/connect';
 import { toGetter } from '@trezor/dependency-injection';
 import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
@@ -98,7 +101,7 @@ type InitStoreParams = {
 };
 
 const defaultTokenDefinitions: TokenDefinitionsRootState['tokenDefinitions'] = {
-    eth: {
+    [ETH_SYMBOL]: {
         coin: {
             data: [USDT_CONTRACT, ZERO_BALANCE_CONTRACT],
             error: false,
@@ -118,7 +121,10 @@ const initStore = ({
         throw new Error('Services are not composed yet');
     };
 
-    return createTestCompositionRoot<WithServices<FiatRatesCoordinatorDep>, TestState>({
+    return createTestCompositionRoot<
+        WithServices<FiatRatesCoordinatorDep & AnalyticsDep>,
+        TestState
+    >({
         services: ({ dispatch, getState }) => {
             const fiatRatesCoordinator = createFiatRatesCoordinator({
                 defaultRateTypes: ['current', 'lastWeek'],
@@ -128,7 +134,7 @@ const initStore = ({
             });
             getExtra = () => ({ services: { fiatRatesCoordinator } });
 
-            return { fiatRatesCoordinator };
+            return { fiatRatesCoordinator, analytics: mockAnalytics<AnalyticsSharedEvents>() };
         },
         middleware: [prepareFiatRatesMiddleware(() => getExtra())],
         reducer: {
@@ -188,10 +194,10 @@ describe('prepareFiatRatesMiddleware', () => {
     it('fetches each eligible ticker once on createAccount and skips zero-balance and unknown tokens', async () => {
         const store = initStore();
         const account = createEthAccount('eth1');
-        const tokens = [
+        const tokens: TokenInfo[] = [
             {
                 contract: USDT_CONTRACT,
-                type: 'ERC20',
+                standard: 'ERC20',
                 name: 'Tether',
                 symbol: 'USDT',
                 decimals: 6,
@@ -199,7 +205,7 @@ describe('prepareFiatRatesMiddleware', () => {
             },
             {
                 contract: ZERO_BALANCE_CONTRACT,
-                type: 'ERC20',
+                standard: 'ERC20',
                 name: 'USD Coin',
                 symbol: 'USDC',
                 decimals: 6,
@@ -207,7 +213,7 @@ describe('prepareFiatRatesMiddleware', () => {
             },
             {
                 contract: UNKNOWN_CONTRACT,
-                type: 'ERC20',
+                standard: 'ERC20',
                 name: 'Unknown',
                 symbol: 'UNK',
                 decimals: 18,
@@ -330,7 +336,7 @@ describe('prepareFiatRatesMiddleware', () => {
                 tokens: [
                     {
                         contract: USDT_CONTRACT,
-                        type: 'ERC20',
+                        standard: 'ERC20',
                         name: 'Tether',
                         symbol: 'USDT',
                         decimals: 6,
@@ -352,7 +358,7 @@ describe('prepareFiatRatesMiddleware', () => {
             tokens: [
                 {
                     contract: USDT_CONTRACT,
-                    type: 'ERC20',
+                    standard: 'ERC20',
                     name: 'Tether',
                     symbol: 'USDT',
                     decimals: 6,
@@ -363,7 +369,7 @@ describe('prepareFiatRatesMiddleware', () => {
         const store = initStore({
             accounts: [ethAccount],
             tokenDefinitions: {
-                eth: {
+                [ETH_SYMBOL]: {
                     coin: {
                         data: undefined,
                         error: false,
