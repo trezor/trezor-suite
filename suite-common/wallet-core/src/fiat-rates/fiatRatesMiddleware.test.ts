@@ -29,10 +29,8 @@ import { asNetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices } from '@trezor/redux-utils';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 
-import {
-    type FiatRatesCoordinatorDep,
-    createFiatRatesCompositionRoot,
-} from './createFiatRatesCompositionRoot';
+import { createFiatRatesCompositionRoot } from './createFiatRatesCompositionRoot';
+import { type FiatRatesCoordinatorDep } from './fiatRatesCoordinatorTypes';
 import { type FiatRatesMiddlewareDeps, prepareFiatRatesMiddleware } from './fiatRatesMiddleware';
 import { fiatRatesInitialState, prepareFiatRatesReducer } from './fiatRatesReducer';
 import { type FiatRatesRootState, type FiatRatesState } from './fiatRatesTypes';
