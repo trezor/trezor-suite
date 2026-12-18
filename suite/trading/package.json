@@ -57,6 +57,7 @@
         "@trezor/product-components": "workspace:*",
         "@trezor/redux-utils": "workspace:*",
         "@trezor/theme": "workspace:*",
+        "@trezor/urls": "workspace:*",
         "@trezor/utils": "workspace:*",
         "react": "19.3.0",
         "react-hook-form": "^7.91.0",

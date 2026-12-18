@@ -240,6 +240,9 @@ export const selectSelectedBuyQuote = (state: BuyFormSelectorState): BuyTrade | 
     return getPreferredBuyQuote(selectBuyFormOfferQuotes(state), provider);
 };
 
+export const selectSelectedBuyProviderId = (state: BuyFormSelectorState) =>
+    selectSelectedBuyQuote(state)?.exchange;
+
 export const selectBuyFormCanUseExternalAddress = (state: BuyFormSelectorState) =>
     !selectSelectedBuyQuote(state)?.tags?.includes('noExternalAddress');
 

@@ -1,12 +1,8 @@
 import { ContextMessage } from '@suite/message-system';
+import { BuyFooter } from '@suite/trading';
 import { Context } from '@suite-common/message-system';
-import { type TradingType } from '@suite-common/trading';
-import {
-    TradingAvailabilityGuard,
-    TradingBuyFormWrapper,
-    TradingContainer,
-    TradingLayout,
-} from '@trezor/suite';
+import { TradingTokenMetadataProvider, type TradingType } from '@suite-common/trading';
+import { TradingAvailabilityGuard, TradingBuyFormWrapper, TradingLayout } from '@trezor/suite';
 
 export const TradingBuyFormPage = () => {
     const type: TradingType = 'buy';
@@ -15,9 +11,10 @@ export const TradingBuyFormPage = () => {
         <TradingLayout>
             <ContextMessage context={Context.getTrading(type)} />
             <TradingAvailabilityGuard type={type}>
-                <TradingContainer>
+                <TradingTokenMetadataProvider>
                     <TradingBuyFormWrapper />
-                </TradingContainer>
+                    <BuyFooter />
+                </TradingTokenMetadataProvider>
             </TradingAvailabilityGuard>
         </TradingLayout>
     );
