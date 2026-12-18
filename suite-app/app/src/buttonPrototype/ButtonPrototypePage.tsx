@@ -2,6 +2,7 @@ import { Banner, Column, Grid, List, Paragraph, Text } from '@trezor/components'
 import { PageHeader, useLayout } from '@trezor/suite';
 
 import { ButtonExamples } from './ButtonExamples';
+import { SamplePageLinks } from './SamplePageLinks';
 
 // PROTOTYPE: compares the production buttons with the proposed ones. Reachable by URL for anyone;
 // the sidebar item that leads here shows only in debug mode.
@@ -42,6 +43,8 @@ export const ButtonPrototypePage = () => {
                     </Column>
                 }
             />
+
+            <SamplePageLinks />
 
             <Grid columns="repeat(auto-fit, minmax(360px, 1fr))" gap={16}>
                 <ButtonExamples variant="current" />

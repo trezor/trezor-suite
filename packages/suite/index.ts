@@ -155,6 +155,7 @@ export { YieldClaimPageHeader } from './src/components/earn/yield/claim/YieldCla
 export { YieldDeposit } from './src/components/earn/yield/deposit/YieldDeposit';
 export { EarnLayoutFallback } from './src/views/earn/EarnLayoutFallback';
 export { useEarnLayout } from './src/views/earn/yield/useEarnLayout';
+export { usePrototypeYieldDeposit } from './src/components/earn/yield/prototype/usePrototypeYieldDeposit';
 export { WrappedNativePageHeader } from './src/components/earn/yield/common/WrappedNativePageHeader';
 export { UnwrapNativeToken } from './src/components/earn/yield/unwrap/UnwrapNativeToken';
 export { YieldWithdraw } from './src/components/earn/yield/withdraw/YieldWithdraw';

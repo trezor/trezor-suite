@@ -44,6 +44,10 @@ import { type EarnAmountCardFiatToggleProps } from '#src/components/earn/common/
 import { useDeviceReadyGuardWithToast } from '#src/hooks/wallet/useDeviceReadyGuardWithToast';
 
 import {
+    PROTOTYPE_YIELD_DEPOSIT_AMOUNT,
+    takePrototypeYieldDepositStep,
+} from '../prototype/prototypeYieldDepositStep';
+import {
     getYieldModifyAmountInput,
     isAmountGreaterThan,
     shouldInitializeYieldAllowance,
@@ -206,10 +210,23 @@ export const useYieldFlow = ({
             }),
         );
 
+        // PROTOTYPE: a deposit opened from the button prototype page can start on its second step.
+        // skipApprovalStep is a no-op unless the session is on the approve step.
+        if (flowType === 'deposit' && takePrototypeYieldDepositStep() === 'action') {
+            methodsRef.current.setValue('amountInput', PROTOTYPE_YIELD_DEPOSIT_AMOUNT);
+            dispatch(
+                yieldActions.skipApprovalStep({
+                    flowType,
+                    flowKey,
+                    amount: PROTOTYPE_YIELD_DEPOSIT_AMOUNT,
+                }),
+            );
+        }
+
         return () => {
             dispatch(yieldActions.disposeSession({ flowType, flowKey }));
         };
-    }, [flowKey, flowType, dispatch, isWrappedNativeVault, hasWrappedTokenBalanceRef]);
+    }, [flowKey, flowType, dispatch, isWrappedNativeVault, hasWrappedTokenBalanceRef, methodsRef]);
 
     const { allowanceStatus } = session.approval;
 
