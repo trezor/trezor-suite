@@ -1,5 +1,5 @@
 import { getSupportedNetworks } from '@suite-common/wallet-config';
-import { launchArguments } from '@suite-native/config';
+import { isDetoxTestBuild, launchArguments } from '@suite-native/config';
 import { createEnsureEncryptionKey, createMMKVStorage } from '@suite-native/storage';
 import {
     type PreloadedState,
@@ -22,6 +22,12 @@ export const createSuiteNativeCompositionRoot = (
     // Detox passes a serialized value, but react-native-launch-arguments parses it into an object.
     preloadedState = launchArguments.preloadedState as PreloadedState,
 ): SuiteNativeCompositionRoot => {
+    if (isDetoxTestBuild()) {
+        console.warn(
+            `__TREZOR_E2E_BOOT__ ${JSON.stringify({ jsCommit: process.env.EXPO_PUBLIC_SUITE_JS_COMMIT ?? null })}`,
+        );
+    }
+
     const ensureEncryptionKey = createEnsureEncryptionKey();
     const mmkvStorage = createMMKVStorage({ ensureEncryptionKey });
     const { store, injectServicesIntoReduxExtra } = createReduxStore({
