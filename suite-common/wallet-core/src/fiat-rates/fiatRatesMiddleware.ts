@@ -1,13 +1,10 @@
 import { type UnknownAction, isAnyOf } from '@reduxjs/toolkit';
 
-import { type TokenAddress } from '@suite-common/tokens';
-import { type TickerId, type Timestamp } from '@suite-common/wallet-types';
 import { isNative } from '@trezor/env-utils';
 import { createMiddlewareWithExtraDeps } from '@trezor/redux-utils';
 
 import {
     fetchFiatRatesThunk,
-    updateFiatRatesThunk,
     updateMissingTxFiatRatesThunk,
     updateTxsFiatRatesThunk,
 } from './fiatRatesThunks';
@@ -108,29 +105,6 @@ export const prepareFiatRatesMiddleware = createMiddlewareWithExtraDeps<
                 }),
             );
         }
-    }
-
-    // Fetch fiat rates for all tokens of newly suite-native discovered account.
-    if (accountsActions.createAccount.match(action)) {
-        const baseCurrencyCode = selectBaseCurrency(getState());
-
-        const { tokens = [], symbol } = action.payload.account;
-        const tokenTickers = tokens.map(token => ({
-            symbol,
-            tokenAddress: token.contract as TokenAddress,
-            protocols: token.protocols,
-        })) satisfies TickerId[];
-        // include main account fiat rate ticker first so its rate is fetched before tokens
-        const tickers = [{ symbol }, ...tokenTickers];
-
-        dispatch(
-            updateFiatRatesThunk({
-                tickers,
-                rateType: 'current',
-                baseCurrencyCode,
-                fetchAttemptTimestamp: Date.now() as Timestamp,
-            }),
-        );
     }
 
     return action;
