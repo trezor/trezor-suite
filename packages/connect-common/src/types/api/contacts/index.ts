@@ -1,3 +1,4 @@
+import type { contactAttestMessagingKey } from './contactAttestMessagingKey';
 import type { contactAuthorize } from './contactAuthorize';
 import type { contactGetIdentity } from './contactGetIdentity';
 
@@ -5,4 +6,5 @@ import type { contactGetIdentity } from './contactGetIdentity';
 export type TrezorConnectContacts = {
     contactGetIdentity: typeof contactGetIdentity;
     contactAuthorize: typeof contactAuthorize;
+    contactAttestMessagingKey: typeof contactAttestMessagingKey;
 };

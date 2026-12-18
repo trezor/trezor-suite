@@ -40,6 +40,7 @@ export const connectPrivilegedMethods = [
     // a contact.
     'contactGetIdentity',
     'contactAuthorize',
+    'contactAttestMessagingKey',
 ] as const;
 
 // Served by Trezor Suite itself, see TrezorConnectPopup.
