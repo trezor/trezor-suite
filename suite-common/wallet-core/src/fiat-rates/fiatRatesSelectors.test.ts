@@ -9,6 +9,9 @@ import {
     type Rate,
     type Timestamp,
 } from '@suite-common/wallet-types';
+import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import type { TokenInfo } from '@trezor/blockchain-link-types';
+import type { StaticSessionId } from '@trezor/connect';
 import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
 import {
@@ -32,23 +35,23 @@ const USDT = '0xdac17f958d2ee523a2206206994597c13d831ec7' as TokenAddress;
 const USDC = '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48' as TokenAddress;
 const UNLISTED_TOKEN = '0x128cc466b61f542da60c70e3aa11c10e19b84edb' as TokenAddress;
 
+const erc20Token = (contract: TokenAddress, balance: string): TokenInfo => ({
+    standard: 'ERC20',
+    contract,
+    decimals: 6,
+    balance,
+    protocols: [],
+});
+
 const evmAccount = (
-    deviceState: string,
+    deviceState: StaticSessionId,
     tokenContract: TokenAddress,
     symbol: NetworkSymbol = asNetworkSymbol('eth'),
 ): Account =>
-    ({
-        symbol,
-        deviceState,
-        tokens: [{ contract: tokenContract, balance: '1000000', protocols: [] }],
-    }) as unknown as Account;
+    mockWalletAccount({ symbol, deviceState, tokens: [erc20Token(tokenContract, '1000000')] });
 
-const xrpAccount = (deviceState: string): Account =>
-    ({
-        symbol: 'xrp',
-        deviceState,
-        tokens: [],
-    }) as unknown as Account;
+const xrpAccount = (deviceState: StaticSessionId): Account =>
+    mockWalletAccount({ symbol: asNetworkSymbol('xrp'), deviceState, tokens: [] });
 
 type State = FiatRatesRootState & TokenDefinitionsRootState & AccountsRootState & DeviceRootState;
 
@@ -184,16 +187,16 @@ describe('selectAccountTickersToBeUpdated', () => {
 
     it('extracts only eligible positive-balance allowed tickers from the given account without scanning other accounts', () => {
         const btcAccount = xrpAccount(STANDARD_WALLET_SSID);
-        const ethWithTokens = {
+        const ethWithTokens = mockWalletAccount({
             symbol: ETH,
             deviceState: STANDARD_WALLET_SSID,
             tokens: [
-                { contract: USDT, balance: '1000000', protocols: [] },
-                { contract: USDT, balance: '500000', protocols: [] },
-                { contract: USDC, balance: '0', protocols: [] },
-                { contract: UNLISTED_TOKEN, balance: '500000', protocols: [] },
+                erc20Token(USDT, '1000000'),
+                erc20Token(USDT, '500000'),
+                erc20Token(USDC, '0'),
+                erc20Token(UNLISTED_TOKEN, '500000'),
             ],
-        } as unknown as Account;
+        });
 
         const state = { ...getState(STANDARD_WALLET, [btcAccount]) };
         const result = selectAccountTickersToBeUpdated(state, ethWithTokens, NOW, USD, 'current');
