@@ -49,9 +49,10 @@ export const useExchangeQuotes = ({ getValues, control }: ExchangeFormType) => {
         select: getTradingBtcSwapComposeTemplate,
     });
 
-    const errorEntries = Object.values(errors);
     const hasOnlyAmountLimitErrors =
-        errorEntries.length > 0 && errorEntries.every(error => isAmountLimitError(error?.type));
+        errors.sendCryptoAmount !== undefined &&
+        isAmountLimitError(errors.sendCryptoAmount.type) &&
+        errors.receiveAsset === undefined;
     const isFormValidForQuotes = isValid || hasOnlyAmountLimitErrors;
 
     const isFetchAllowed =
