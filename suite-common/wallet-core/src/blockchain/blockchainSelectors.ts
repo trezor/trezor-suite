@@ -11,6 +11,7 @@ import {
 import {
     type WalletSettingsRootState,
     selectEnabledNetworks,
+    selectIsMevProtectionEnabled,
 } from '../settings/walletSettingsReducer';
 
 const isMevRelayAvailableOnBackend = (customBackendType: BackendType | undefined) =>
@@ -53,6 +54,16 @@ export const selectIsMevRelayAvailable = (
     state: BlockchainRootState,
     symbol: NetworkSymbol,
 ): boolean => isMevRelayAvailableOnBackend(selectActiveBackendType(state, symbol));
+
+export const selectIsPushMevProtected = (
+    state: BlockchainRootState & WalletSettingsRootState,
+    symbol: NetworkSymbol,
+    isMevProtectionFeatureEnabled: boolean,
+): boolean =>
+    isMevProtectionFeatureEnabled &&
+    selectIsMevProtectionEnabled(state) &&
+    getNetwork(symbol).features.includes('mev-protection') &&
+    selectIsMevRelayAvailable(state, symbol);
 
 export const selectNetworksWithoutMevRelay = createWeakMapSelector.withTypes<
     BlockchainRootState & NetworksRootState & WalletSettingsRootState
