@@ -35,6 +35,7 @@ import type {
     TradingError,
     TradingErrorCode,
     TradingFulfillValue,
+    TradingPushedTransaction,
     TradingSignAndPushError,
     TradingSignAndPushSendFormTransactionProps,
 } from '../../types';
@@ -136,7 +137,7 @@ export type RecomposeAndSignTxThunkState = ComposeTradingTransactionThunkState &
 export type RecomposeAndSignTxThunkDeps = CreatePaymentRequestsThunkDeps;
 
 export const recomposeAndSignTxThunk = createThunk<
-    Ok<{ txid: string }>,
+    Ok<TradingPushedTransaction>,
     RecomposeAndSignTxThunkProps,
     {
         rejectValue: TradingError;

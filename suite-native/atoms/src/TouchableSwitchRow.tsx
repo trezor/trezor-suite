@@ -3,7 +3,6 @@ import { type ReactNode } from 'react';
 import { Icon, type IconName } from '@suite-native/icons';
 import { Translation } from '@suite-native/intl';
 
-import { BannerInline } from './BannerInline/BannerInline';
 import { Box } from './Box';
 import { Button } from './Button/Button';
 import { Card } from './Card/Card';
@@ -35,7 +34,7 @@ export type TouchableSwitchRowProps = {
     text: ReactNode;
     accessibilityLabel?: string;
     description?: ReactNode;
-    additionalInfo?: ReactNode;
+    children?: ReactNode;
     isChecked: boolean;
     isDisabled?: boolean;
     onChange: (value: boolean) => void;
@@ -49,7 +48,7 @@ export const TouchableSwitchRow = ({
     text,
     accessibilityLabel,
     description,
-    additionalInfo,
+    children,
     isChecked,
     isDisabled = false,
     onChange,
@@ -102,7 +101,7 @@ export const TouchableSwitchRow = ({
                             {onLearnMorePress && <LearnMoreButton onPress={onLearnMorePress} />}
                         </VStack>
                     </HStack>
-                    {additionalInfo && <BannerInline title={additionalInfo} intent="neutral" />}
+                    {children}
                 </VStack>
             </PressableOpacity>
         </Card>

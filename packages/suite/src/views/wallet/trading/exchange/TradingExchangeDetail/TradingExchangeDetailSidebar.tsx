@@ -3,7 +3,6 @@ import type { ExchangeTrade } from 'invity-api';
 import { selectIsMevProtectionFeatureEnabled } from '@suite-common/mev';
 import { cryptoIdToNetwork } from '@suite-common/trading';
 import { networksCollection } from '@suite-common/wallet-config';
-import { selectIsMevProtectionEnabled } from '@suite-common/wallet-core';
 import type { Account } from '@suite-common/wallet-types';
 import { Card, Column, Divider } from '@trezor/components';
 
@@ -25,6 +24,8 @@ type TradingExchangeDetailSidebarProps = {
     receiveAccount?: Account;
     sendAccount?: Account;
     trade: ExchangeTrade;
+    // Undefined for trades saved before it was recorded.
+    isMevProtected?: boolean;
     date: string;
 };
 
@@ -33,9 +34,9 @@ export const TradingExchangeDetailSidebar = ({
     receiveAccount,
     sendAccount,
     trade,
+    isMevProtected,
     date,
 }: TradingExchangeDetailSidebarProps) => {
-    const isMevProtectionEnabled = useSelector(selectIsMevProtectionEnabled);
     const isMevProtectionFeatureEnabled = useSelector(selectIsMevProtectionFeatureEnabled);
     const { getAssetDecimals } = useTradingAssetDecimals();
     const sendNetwork = cryptoIdToNetwork(trade.send);
@@ -97,10 +98,11 @@ export const TradingExchangeDetailSidebar = ({
                         trade={trade}
                     >
                         {trade.isDex &&
+                            isMevProtected !== undefined &&
                             isMevProtectionFeatureEnabled &&
                             isMevProtectionSupported && (
                                 <TradingExchangeMevProtectionInfoItem
-                                    isMevProtectionEnabled={isMevProtectionEnabled}
+                                    isMevProtectionEnabled={isMevProtected}
                                     supportedNetworks={supportedMevProtectionNetworks}
                                 />
                             )}

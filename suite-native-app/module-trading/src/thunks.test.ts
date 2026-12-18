@@ -113,6 +113,12 @@ const mockSignTransactionResult =
     mock<() => MockThunkAction<{ serializedTx: string } | SendFormError>>();
 const mockPushTransactionResult =
     mock<() => MockThunkAction<Ok<{ txid: string }> | SendFormError>>();
+const mockIsPushMevProtected = jest.fn(() => false);
+
+jest.mock('@suite-common/mev', () => ({
+    ...jest.requireActual('@suite-common/mev'),
+    selectIsMevProtectionFeatureEnabled: () => true,
+}));
 
 jest.mock('@suite-common/wallet-core', () => {
     const actual = jest.requireActual('@suite-common/wallet-core');
@@ -120,6 +126,7 @@ jest.mock('@suite-common/wallet-core', () => {
     return {
         ...actual,
         selectIsMevProtectionEnabled: () => false,
+        selectIsPushMevProtected: () => mockIsPushMevProtected(),
         enhancePrecomposedTransactionThunk: () => () =>
             Promise.resolve(mockEnhanceTransactionResult()),
         signTransactionThunk: () => () => Promise.resolve(mockSignTransactionResult()),
@@ -654,9 +661,14 @@ describe('signAndPushSendFormTransactionThunk', () => {
         expect(mockPushTransactionResult).not.toHaveBeenCalled();
     });
 
-    it('fulfills with the txid when the transaction is pushed', async () => {
+    it('fulfills with the txid and whether the push was MEV protected', async () => {
+        mockIsPushMevProtected.mockReturnValueOnce(true);
+
         const result = await signAndPush();
 
-        expect(result.payload).toEqual({ success: true, payload: { txid: 'txid' } });
+        expect(result.payload).toEqual({
+            success: true,
+            payload: { txid: 'txid', isMevProtected: true },
+        });
     });
 });
