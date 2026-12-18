@@ -6,17 +6,9 @@ export type ProviderLabelValues = {
 };
 
 export const mapProviderToProviderLabel = (
-    providers: TradingUtilsProvidersProps | undefined,
-    exchange: string | undefined,
-): ProviderLabelValues => {
-    const provider = exchange ? providers?.[exchange] : undefined;
-
-    if (!provider) {
-        return { name: exchange, logoUrl: undefined };
-    }
-
-    return {
-        name: provider.brandName ?? provider.companyName,
-        logoUrl: provider.logo ? tradeApi.getProviderLogoUrl(provider.logo) : undefined,
-    };
-};
+    provider: TradingUtilsProvidersProps[string] | undefined,
+    providerId: string | undefined,
+): ProviderLabelValues => ({
+    name: provider?.brandName ?? provider?.companyName ?? providerId,
+    logoUrl: provider?.logo ? tradeApi.getProviderLogoUrl(provider.logo) : undefined,
+});

@@ -5,7 +5,6 @@ import {
     selectBuyFormOfferQuotes,
     selectSelectedBuyQuote,
     useBuyProviders,
-    useProviderMetadataChangeEffect,
 } from '@suite-common/trading';
 
 import { BuyQuoteAmount } from './BuyQuoteAmount';
@@ -23,18 +22,21 @@ export const BuyProviderField = () => {
     const isFetchingQuotes = useSelector(selectBuyFormIsFetchingQuotes);
     const { changeProvider } = useBuyFormActions();
 
-    useProviderMetadataChangeEffect('buy', quote?.exchange);
-
     if (!quote || !receiveAddress) {
         return null;
     }
 
-    const options = offerQuotes.map(offerQuote => ({
-        ...mapProviderToProviderLabel(providers, offerQuote.exchange),
-        value: offerQuote.exchange ?? '',
-        amount: <BuyQuoteAmount quote={offerQuote} />,
-        note: <BuyQuoteShortfallNote quote={offerQuote} />,
-    }));
+    const options = offerQuotes.map(offerQuote => {
+        const providerId = offerQuote.exchange;
+        const provider = providerId ? providers?.[providerId] : undefined;
+
+        return {
+            ...mapProviderToProviderLabel(provider, providerId),
+            value: providerId ?? '',
+            amount: <BuyQuoteAmount quote={offerQuote} />,
+            note: <BuyQuoteShortfallNote quote={offerQuote} />,
+        };
+    });
 
     const handleProviderChange = (provider: string) => {
         if (provider) {
