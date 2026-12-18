@@ -5,13 +5,10 @@ import {
     type FiatCurrencyCode,
 } from 'invity-api';
 
-import { type QueryClient, type UseQueryOptions, useQuery } from '@suite-common/react-query';
+import { type QueryClient } from '@suite-common/react-query';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
-import {
-    type TradingCatalogQueryKey,
-    getTradingCatalogQueryOptions,
-} from './tradingCatalogQueryOptions';
+import { createCatalogQuery } from './createCatalogQuery';
 import { tradeApi } from '../../tradeApi';
 import { type TradingFiatCurrenciesProps } from '../../types';
 import { getCryptoId } from '../../utils';
@@ -66,30 +63,14 @@ export const fetchTradingBuyCatalog = async (): Promise<TradingBuyCatalog> => {
     };
 };
 
-export const getTradingBuyCatalogQueryOptions = () =>
-    getTradingCatalogQueryOptions('buy', fetchTradingBuyCatalog);
-
-/**
- * The buy catalog in the cache, for code outside React such as thunks.
- */
-export const getCachedTradingBuyCatalog = (queryClient: QueryClient) =>
-    queryClient.getQueryData(getTradingBuyCatalogQueryOptions().queryKey);
+export const {
+    getQueryOptions: getTradingBuyCatalogQueryOptions,
+    getCachedCatalog: getCachedTradingBuyCatalog,
+    useCatalogQuery: useTradingBuyCatalogQuery,
+} = createCatalogQuery('buy', fetchTradingBuyCatalog);
 
 export const getCachedTradingBuyProvider = (queryClient: QueryClient, name: string | undefined) =>
     name ? getCachedTradingBuyCatalog(queryClient)?.providerInfos[name] : undefined;
-
-export const useTradingBuyCatalogQuery = <TData = TradingBuyCatalog>(
-    options?: Omit<
-        UseQueryOptions<TradingBuyCatalog, Error, TData, TradingCatalogQueryKey>,
-        'queryKey' | 'queryFn'
-    >,
-) =>
-    useQuery({
-        ...getTradingBuyCatalogQueryOptions(),
-        ...options,
-        // Restated, so that `useQuery` infers `TData` from it rather than from the query options.
-        select: options?.select,
-    });
 
 /**
  * Whether the buy catalog lists any provider.

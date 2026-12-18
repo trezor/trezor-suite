@@ -1,11 +1,8 @@
 import { type Coins, type CryptoId, type Platforms } from 'invity-api';
 
-import { type QueryClient, type UseQueryOptions, useQuery } from '@suite-common/react-query';
+import { type QueryClient } from '@suite-common/react-query';
 
-import {
-    type TradingCatalogQueryKey,
-    getTradingCatalogQueryOptions,
-} from './tradingCatalogQueryOptions';
+import { createCatalogQuery } from './createCatalogQuery';
 import { tradeApi } from '../../tradeApi';
 import { type TradingInfoConfig } from '../../types';
 import {
@@ -30,11 +27,11 @@ export const fetchTradingInfoCatalog = async (): Promise<TradingInfoCatalog> => 
     return { coins, platforms, config };
 };
 
-export const getTradingInfoCatalogQueryOptions = () =>
-    getTradingCatalogQueryOptions('info', fetchTradingInfoCatalog);
-
-export const getCachedTradingInfoCatalog = (queryClient: QueryClient) =>
-    queryClient.getQueryData(getTradingInfoCatalogQueryOptions().queryKey);
+export const {
+    getQueryOptions: getTradingInfoCatalogQueryOptions,
+    getCachedCatalog: getCachedTradingInfoCatalog,
+    useCatalogQuery: useTradingInfoCatalogQuery,
+} = createCatalogQuery('info', fetchTradingInfoCatalog);
 
 export const getCachedTradingCoinInfo = (
     queryClient: QueryClient,
@@ -71,18 +68,6 @@ export const getCachedTradingBtcSwapComposeTemplate = (queryClient: QueryClient)
 
     return infoCatalog ? getTradingBtcSwapComposeTemplate(infoCatalog) : undefined;
 };
-
-export const useTradingInfoCatalogQuery = <TData = TradingInfoCatalog>(
-    options?: Omit<
-        UseQueryOptions<TradingInfoCatalog, Error, TData, TradingCatalogQueryKey>,
-        'queryKey' | 'queryFn'
-    >,
-) =>
-    useQuery({
-        ...getTradingInfoCatalogQueryOptions(),
-        ...options,
-        select: options?.select,
-    });
 
 const getCoins = (infoCatalog: TradingInfoCatalog) => infoCatalog.coins;
 

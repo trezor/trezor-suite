@@ -1,11 +1,8 @@
 import { type CryptoId, type FiatCurrencyCode, type SellProviderInfo } from 'invity-api';
 
-import { type QueryClient, type UseQueryOptions, useQuery } from '@suite-common/react-query';
+import { type QueryClient } from '@suite-common/react-query';
 
-import {
-    type TradingCatalogQueryKey,
-    getTradingCatalogQueryOptions,
-} from './tradingCatalogQueryOptions';
+import { createCatalogQuery } from './createCatalogQuery';
 import { tradeApi } from '../../tradeApi';
 import { type TradingCountryCode } from '../../types';
 import { toTradingCountryCode } from '../../utils/countryUtils';
@@ -52,30 +49,14 @@ export const fetchTradingSellCatalog = async (): Promise<TradingSellCatalog> => 
     };
 };
 
-export const getTradingSellCatalogQueryOptions = () =>
-    getTradingCatalogQueryOptions('sell', fetchTradingSellCatalog);
-
-/**
- * The sell catalog in the cache, for code outside React such as thunks.
- */
-export const getCachedTradingSellCatalog = (queryClient: QueryClient) =>
-    queryClient.getQueryData(getTradingSellCatalogQueryOptions().queryKey);
+export const {
+    getQueryOptions: getTradingSellCatalogQueryOptions,
+    getCachedCatalog: getCachedTradingSellCatalog,
+    useCatalogQuery: useTradingSellCatalogQuery,
+} = createCatalogQuery('sell', fetchTradingSellCatalog);
 
 export const getCachedTradingSellProvider = (queryClient: QueryClient, name: string | undefined) =>
     name ? getCachedTradingSellCatalog(queryClient)?.providerInfos[name] : undefined;
-
-export const useTradingSellCatalogQuery = <TData = TradingSellCatalog>(
-    options?: Omit<
-        UseQueryOptions<TradingSellCatalog, Error, TData, TradingCatalogQueryKey>,
-        'queryKey' | 'queryFn'
-    >,
-) =>
-    useQuery({
-        ...getTradingSellCatalogQueryOptions(),
-        ...options,
-        // Restated, so that `useQuery` infers `TData` from it rather than from the query options.
-        select: options?.select,
-    });
 
 /**
  * Whether the sell catalog lists any provider.
