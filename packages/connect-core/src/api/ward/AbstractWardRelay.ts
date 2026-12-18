@@ -1,0 +1,127 @@
+import { type PermissionRequest } from '@trezor/connect-common';
+import { ERRORS } from '@trezor/connect-common/src/constants';
+import type { WardRelayParams } from '@trezor/connect-common/src/types/api/ward/wardRelay';
+
+import type { MethodMessage, MethodReturnType } from '../../core/AbstractMethod';
+import { AbstractMethod } from '../../core/AbstractMethod';
+import type { DeviceCommands } from '../../device/DeviceCommands';
+import { deriveWardOwnerSecret } from '../../ward/deriveWardOwnerSecret';
+import { WarddClient, WarddError, type WarddMessage, stripAbsent } from '../../ward/warddClient';
+
+export type WardRelayMethodName =
+    'wardRelaySync' | 'wardRelayFlush' | 'wardRelayCatchUp' | 'wardRelayStatus';
+
+type WardRelayCall = WardRelayParams & {
+    /** The wardd call this method makes. */
+    op: 'sync' | 'flush' | 'catchUp' | 'status';
+    rejoin?: boolean;
+    maxBatch?: number;
+};
+
+// Only carries messages between wardd and the device; all WARD logic lives in wardd, shared with
+// the other integrations. A whole conversation runs in one call because the device's WARD sync
+// state belongs to its session.
+export abstract class AbstractWardRelay<Name extends WardRelayMethodName> extends AbstractMethod<
+    Name,
+    WardRelayCall
+> {
+    constructor(
+        message: MethodMessage<Name>,
+        payload: WardRelayParams,
+        op: WardRelayCall['op'],
+        extra: Pick<WardRelayCall, 'rejoin' | 'maxBatch'> = {},
+    ) {
+        super(message, {
+            socket: payload.socket,
+            token: payload.token,
+            op,
+            ...extra,
+            wardId: payload.wardId,
+            evoluNode: payload.evoluNode,
+            proof_of_delegated_identity: payload.proof_of_delegated_identity,
+        });
+    }
+
+    // Fetching the Evolu node needs `read_xpub`, as in `evoluGetNode`.
+    get requiredPermissions(): PermissionRequest[] {
+        return this.params.proof_of_delegated_identity
+            ? [{ permission: 'management' }, { permission: 'read_xpub' }]
+            : [{ permission: 'management' }];
+    }
+
+    get info() {
+        return 'Ward relay';
+    }
+
+    run(): Promise<MethodReturnType<Name>> {
+        return this.relay() as Promise<MethodReturnType<Name>>;
+    }
+
+    private async relay() {
+        const cmd = this.getDevice().getCommands();
+        const { socket, token, op } = this.params;
+
+        // A device `Failure` goes back to wardd, which reports it as `device_failure`, rather than
+        // ending the call here.
+        const device = async ({ name, message }: WarddMessage): Promise<WarddMessage> => {
+            try {
+                const res = await cmd.relayCall(name, stripAbsent(message));
+
+                return { name: res.type, message: stripAbsent(res.message) };
+            } catch (error) {
+                if (error instanceof ERRORS.TrezorError) {
+                    return {
+                        name: 'Failure',
+                        message: { code: error.code, message: error.message },
+                    };
+                }
+                throw error;
+            }
+        };
+
+        let client: WarddClient | undefined;
+        try {
+            client = await WarddClient.connect({ socket, token });
+            // Every op needs the wallet's store, `status` included.
+            await this.openStore(client, cmd, device);
+            if (op === 'sync')
+                return await client.call('sync', { rejoin: !!this.params.rejoin }, device);
+            if (op === 'flush') {
+                return await client.call('flush', { maxBatch: this.params.maxBatch }, device);
+            }
+            if (op === 'catchUp') return await client.call('catchUp', {}, device);
+
+            return await client.call('status');
+        } catch (error) {
+            if (error instanceof WarddError)
+                throw ERRORS.TypedError('Runtime', `wardd ${error.message}`);
+            throw error;
+        } finally {
+            client?.close();
+        }
+    }
+
+    // Without `wardId`, wardd asks the device for its wallet through `device`.
+    private async openStore(
+        client: WarddClient,
+        cmd: ReturnType<typeof DeviceCommands>,
+        device: (message: WarddMessage) => Promise<WarddMessage>,
+    ) {
+        const { wardId } = this.params;
+        let { evoluNode } = this.params;
+        if (!evoluNode && this.params.proof_of_delegated_identity) {
+            const node = await cmd.typedCall('EvoluGetNode', 'EvoluNode', {
+                proof_of_delegated_identity: this.params.proof_of_delegated_identity,
+            });
+            evoluNode = node.message.data;
+        }
+        await client.call(
+            'openStore',
+            {
+                ...(wardId ? { wardId } : {}),
+                ...(evoluNode ? { wardOwnerSecret: deriveWardOwnerSecret(evoluNode) } : {}),
+            },
+            device,
+        );
+    }
+}

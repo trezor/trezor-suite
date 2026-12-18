@@ -82,6 +82,7 @@
 !/packages/urls
 !/packages/utils
 !/packages/utxo-lib
+!/packages/ward-core
 !/packages/websocket-client
 !/packages/zod
 /suite-common/*
