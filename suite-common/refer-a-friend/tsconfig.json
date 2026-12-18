@@ -1,7 +1,7 @@
 {
     "extends": "../../tsconfig.base.json",
     "compilerOptions": { "outDir": "libDev" },
-    "include": ["src/**/*.ts"],
+    "include": ["src/**/*.ts", "mocks/**/*.ts"],
     "references": [
         { "path": "../analytics" },
         { "path": "../device" },
