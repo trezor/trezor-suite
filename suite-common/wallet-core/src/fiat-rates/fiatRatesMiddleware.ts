@@ -10,7 +10,6 @@ import { accountsActions } from '../accounts/accountsActions';
 import { blockchainActions } from '../blockchain/blockchainActions';
 import { updateDiscoveryMatcher } from '../discovery/discoveryStateThunks';
 import { hasDiscoveryEnded } from '../discovery/discoveryUtils';
-import { setBaseCurrency } from '../settings/walletSettingsActions';
 import {
     type WalletSettingsRootState,
     selectBaseCurrency,
@@ -32,7 +31,6 @@ export const prepareFiatRatesMiddleware = createMiddlewareWithExtraDeps<
     if (isAnyOf(accountsActions.updateAccount, accountsActions.createAccount)(action)) {
         extra.services.fiatRatesCoordinator.requestAccountRates({
             account: action.payload.account,
-            localCurrency: selectBaseCurrency(getState()),
         });
     }
 
@@ -67,23 +65,13 @@ export const prepareFiatRatesMiddleware = createMiddlewareWithExtraDeps<
         dispatch(updateMissingTxFiatRatesThunk({ localCurrency: selectBaseCurrency(getState()) }));
     }
 
-    if (setBaseCurrency.match(action)) {
-        const { localCurrency } = action.payload;
-        extra.services.fiatRatesCoordinator.requestWalletRates({ localCurrency });
-        if (!isNative()) {
-            dispatch(updateMissingTxFiatRatesThunk({ localCurrency }));
-        }
-    }
-
     if (
         blockchainActions.connected.match(action) ||
         (updateDiscoveryMatcher.match(action) && hasDiscoveryEnded(action.payload.status)) ||
         (getTokenDefinitionThunk.fulfilled.match(action) &&
             action.meta.arg.type === DefinitionType.COIN)
     ) {
-        extra.services.fiatRatesCoordinator.requestWalletRates({
-            localCurrency: selectBaseCurrency(getState()),
-        });
+        extra.services.fiatRatesCoordinator.requestWalletRates();
     }
 
     return action;

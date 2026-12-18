@@ -170,17 +170,6 @@ export const selectIsFiatRateLoading = (
     return currentRate?.isLoading ?? false;
 };
 
-export const selectIsTickerLoading = (
-    state: FiatRatesRootState,
-    ticker: TickerId,
-    fiatCurrency: BaseCurrencyCode,
-    rateType: RateTypeWithoutHistoric = 'current',
-) => {
-    const fiatRateKey = getFiatRateKeyFromTicker(ticker, fiatCurrency);
-
-    return selectIsFiatRateLoading(state, fiatRateKey, rateType);
-};
-
 export const selectShouldUpdateFiatRate = (
     state: FiatRatesRootState,
     currentTimestamp: Timestamp,

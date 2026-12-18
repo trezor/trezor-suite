@@ -29,6 +29,7 @@ const createDeps = (overrides: Partial<RequestAccountFiatRatesDeps> = {}) => {
     return {
         ...createMockDeps<Omit<RequestAccountFiatRatesDeps, 'defaultRateTypes'>>({
             fiatRatesFetcher: { fetchTickers: () => Promise.resolve() },
+            getBaseCurrency: asGetter(() => USD),
             getAccountTickersToBeUpdated: asGetter(() => [{ symbol: ETH }]),
             ...rest,
         }),
@@ -38,10 +39,10 @@ const createDeps = (overrides: Partial<RequestAccountFiatRatesDeps> = {}) => {
 };
 
 describe('createRequestAccountFiatRates', () => {
-    it('fetches tickers of the given account', async () => {
+    it('fetches tickers of the given account in the base currency', async () => {
         const deps = createDeps();
 
-        await createRequestAccountFiatRates(deps)({ account: ETH_ACCOUNT, localCurrency: USD });
+        await createRequestAccountFiatRates(deps)({ account: ETH_ACCOUNT });
 
         expect(deps.getAccountTickersToBeUpdated).toHaveBeenCalledWith(
             ETH_ACCOUNT,
@@ -56,10 +57,10 @@ describe('createRequestAccountFiatRates', () => {
         });
     });
 
-    it('fetches every defaultRateType when rateType is omitted', async () => {
+    it('fetches every defaultRateType', async () => {
         const deps = createDeps({ defaultRateTypes: ['current', 'lastWeek'] });
 
-        await createRequestAccountFiatRates(deps)({ account: ETH_ACCOUNT, localCurrency: USD });
+        await createRequestAccountFiatRates(deps)({ account: ETH_ACCOUNT });
 
         expect(deps.fiatRatesFetcher.fetchTickers).toHaveBeenCalledTimes(2);
     });

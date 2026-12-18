@@ -11,6 +11,7 @@ import { type FiatRatesFetcherDep, fetchTickersPerRateType } from './createFiatR
 
 export type RequestWalletFiatRatesDeps = FiatRatesFetcherDep & {
     defaultRateTypes: readonly RateTypeWithoutHistoric[];
+    getBaseCurrency: Getter<[], BaseCurrencyCode>;
     getTickersToBeUpdated: Getter<
         [
             currentTimestamp: Timestamp,
@@ -22,19 +23,23 @@ export type RequestWalletFiatRatesDeps = FiatRatesFetcherDep & {
 };
 
 export type RequestWalletFiatRatesParams = {
-    localCurrency: BaseCurrencyCode;
+    /** Defaults to the base currency in the store. */
+    localCurrency?: BaseCurrencyCode;
     rateType?: RateTypeWithoutHistoric;
 };
 
-export type RequestWalletFiatRates = (params: RequestWalletFiatRatesParams) => Promise<void>;
+export type RequestWalletFiatRates = (params?: RequestWalletFiatRatesParams) => Promise<void>;
 
 export const createRequestWalletFiatRates =
     (deps: RequestWalletFiatRatesDeps): RequestWalletFiatRates =>
-    ({ localCurrency, rateType }) =>
-        fetchTickersPerRateType({
+    (params = {}) => {
+        const localCurrency = params.localCurrency ?? deps.getBaseCurrency();
+
+        return fetchTickersPerRateType({
             fiatRatesFetcher: deps.fiatRatesFetcher,
-            rateTypes: rateType ? [rateType] : deps.defaultRateTypes,
+            rateTypes: params.rateType ? [params.rateType] : deps.defaultRateTypes,
             localCurrency,
             getTickers: type =>
                 deps.getTickersToBeUpdated(asTimestamp(Date.now()), localCurrency, type),
         });
+    };

@@ -1,5 +1,3 @@
-import { A } from '@mobily/ts-belt';
-
 import {
     type CryptoBaseCurrencyPair,
     type RateTypeWithoutHistoric,
@@ -8,6 +6,7 @@ import {
 } from '@suite-common/wallet-types';
 import { getFiatRateKeyFromTicker } from '@suite-common/wallet-utils';
 import type { BaseCurrencyCode } from '@trezor/blockchain-link-types';
+import { arrayChunk } from '@trezor/utils';
 
 import { type UpdateFiatRatesParams } from './fiatRatesTypes';
 
@@ -84,7 +83,7 @@ export const createFiatRatesFetcher = (deps: FiatRatesFetcherDeps): FiatRatesFet
 
         // Chunk the fiat rate fetches to avoid overloading the API while leaving
         // app startup non-blocking.
-        for (const batch of A.splitEvery(scheduled, FIAT_RATES_FETCH_CHUNK_SIZE)) {
+        for (const batch of arrayChunk(scheduled, FIAT_RATES_FETCH_CHUNK_SIZE)) {
             const batchKeys = batch.map(item => item.fiatRateKey);
 
             try {

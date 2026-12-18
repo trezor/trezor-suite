@@ -12,6 +12,7 @@ import { type FiatRatesFetcherDep, fetchTickersPerRateType } from './createFiatR
 
 export type RequestAccountFiatRatesDeps = FiatRatesFetcherDep & {
     defaultRateTypes: readonly RateTypeWithoutHistoric[];
+    getBaseCurrency: Getter<[], BaseCurrencyCode>;
     getAccountTickersToBeUpdated: Getter<
         [
             account: Account,
@@ -25,15 +26,16 @@ export type RequestAccountFiatRatesDeps = FiatRatesFetcherDep & {
 
 export type RequestAccountFiatRatesParams = {
     account: Account;
-    localCurrency: BaseCurrencyCode;
 };
 
 export type RequestAccountFiatRates = (params: RequestAccountFiatRatesParams) => Promise<void>;
 
 export const createRequestAccountFiatRates =
     (deps: RequestAccountFiatRatesDeps): RequestAccountFiatRates =>
-    ({ account, localCurrency }) =>
-        fetchTickersPerRateType({
+    ({ account }) => {
+        const localCurrency = deps.getBaseCurrency();
+
+        return fetchTickersPerRateType({
             fiatRatesFetcher: deps.fiatRatesFetcher,
             rateTypes: deps.defaultRateTypes,
             localCurrency,
@@ -45,3 +47,4 @@ export const createRequestAccountFiatRates =
                     rateType,
                 ),
         });
+    };
