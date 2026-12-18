@@ -37,6 +37,7 @@
         { "path": "../../../suite/metadata" },
         { "path": "../../../suite/modal" },
         { "path": "../../../suite/sign-verify" },
+        { "path": "../../../suite/wallet" },
         {
             "path": "../../../packages/components"
         },

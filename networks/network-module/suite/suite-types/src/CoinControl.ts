@@ -1,8 +1,7 @@
-import type { FunctionComponent, ReactNode } from 'react';
+import type { FunctionComponent } from 'react';
 
 import type { SearchOutputLabels } from '@suite-common/transaction-search';
 import type { Account, UtxoSorting } from '@suite-common/wallet-types';
-import type { WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import type { NetworkSymbol } from '@trezor/network-module-types';
 
 export type CoinControlUtxo = NonNullable<Account['utxo']>[number];
@@ -31,13 +30,6 @@ export type CoinControlSelection = {
     toggleUtxoSelection: (utxo: CoinControlUtxo) => void;
 };
 
-export type CoinControlPaginationProps = {
-    currentPage: number;
-    totalItems: number;
-    perPage: number;
-    onPageSelected: (page: number) => void;
-};
-
 export type CoinControlPickerProps<TNetworkSymbol extends string = NetworkSymbol> = {
     networkSymbol: NetworkSymbol & TNetworkSymbol;
     account: Account;
@@ -48,9 +40,6 @@ export type CoinControlPickerProps<TNetworkSymbol extends string = NetworkSymbol
     hasAmountError: boolean;
     hasNotEnoughFundsSelectedError: boolean;
     outputLabels: SearchOutputLabels;
-    renderPagination: (props: CoinControlPaginationProps) => ReactNode;
-    renderTransactionTimestamp: (transaction: WalletAccountTransaction) => ReactNode;
-    renderUtxoAnonymity: (anonymity: number) => ReactNode;
     onClose: () => void;
 };
 

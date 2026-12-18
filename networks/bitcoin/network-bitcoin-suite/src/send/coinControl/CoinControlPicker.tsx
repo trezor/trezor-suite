@@ -4,6 +4,7 @@ import { useSelector } from 'react-redux';
 import { FormattedCryptoAmount, useBitcoinAmountUnit } from '@suite/amount';
 import { selectEffectiveTargetAnonymityByAccountKey } from '@suite/coinjoin';
 import { Translation } from '@suite/intl';
+import { Pagination } from '@suite/wallet';
 import { getTxsPerPage } from '@suite-common/suite-utils';
 import { filterAndCategorizeUtxos } from '@suite-common/transaction-search';
 import { getNetwork } from '@suite-common/wallet-config';
@@ -39,9 +40,6 @@ export const CoinControlPicker = ({
     hasAmountError,
     hasNotEnoughFundsSelectedError,
     outputLabels,
-    renderPagination,
-    renderTransactionTimestamp,
-    renderUtxoAnonymity,
     onClose,
 }: CoinControlPickerProps<BitcoinNetworkSymbol>) => {
     const [currentPage, setSelectedPage] = useState(1);
@@ -216,8 +214,6 @@ export const CoinControlPicker = ({
                     <UtxoSelectionList
                         account={account}
                         selection={selection}
-                        renderTransactionTimestamp={renderTransactionTimestamp}
-                        renderUtxoAnonymity={renderUtxoAnonymity}
                         withHeader={shouldShowAnonymityCategories}
                         heading={<Translation id="TR_PRIVATE" />}
                         description={
@@ -232,8 +228,6 @@ export const CoinControlPicker = ({
                     <UtxoSelectionList
                         account={account}
                         selection={selection}
-                        renderTransactionTimestamp={renderTransactionTimestamp}
-                        renderUtxoAnonymity={renderUtxoAnonymity}
                         withHeader
                         heading={<Translation id="TR_NOT_PRIVATE" />}
                         description={
@@ -259,8 +253,6 @@ export const CoinControlPicker = ({
                     <UtxoSelectionList
                         account={account}
                         selection={selection}
-                        renderTransactionTimestamp={renderTransactionTimestamp}
-                        renderUtxoAnonymity={renderUtxoAnonymity}
                         withHeader
                         heading={<Translation id="TR_DUST" />}
                         description={<Translation id="TR_DUST_DESCRIPTION" />}
@@ -269,13 +261,14 @@ export const CoinControlPicker = ({
                         utxos={dustUtxosOnPage}
                     />
                 )}
-                {showPagination &&
-                    renderPagination({
-                        currentPage,
-                        totalItems,
-                        perPage: utxosPerPage,
-                        onPageSelected: setSelectedPage,
-                    })}
+                {showPagination && (
+                    <Pagination
+                        currentPage={currentPage}
+                        totalItems={totalItems}
+                        perPage={utxosPerPage}
+                        onPageSelected={setSelectedPage}
+                    />
+                )}
             </Column>
         </Card>
     );

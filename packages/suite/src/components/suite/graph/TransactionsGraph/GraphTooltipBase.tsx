@@ -3,10 +3,9 @@ import { type JSX, useEffect } from 'react';
 import { type TooltipProps } from 'recharts';
 import styled, { ThemeProvider } from 'styled-components';
 
-import { Translation } from '@suite/intl';
+import { FormattedDate, Translation } from '@suite/intl';
 import { Row, Text, intermediaryTheme } from '@trezor/components';
 
-import { FormattedDate } from '#src/components/suite/FormattedDate';
 import { type CommonAggregatedHistory, type GraphRange } from '#src/types/wallet/graph';
 
 // Used for triggering custom Tooltip alignment

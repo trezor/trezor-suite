@@ -1,7 +1,6 @@
+import { FormattedDate } from '@suite/intl';
 import { Card, Icon, Row, Text } from '@trezor/components';
 import { ArrowRightIcon } from '@trezor/icons';
-
-import { FormattedDate } from '#src/components/suite/FormattedDate';
 
 import { TradingTransactionSideAmount } from './TradingTransactionSideAmount';
 import { TradingTransactionStatusIcon } from './TradingTransactionStatusIcon';

@@ -1,6 +1,6 @@
 import { FormattedCryptoAmount } from '@suite/amount';
 import { HiddenPlaceholder } from '@suite/discreet-mode';
-import { Translation } from '@suite/intl';
+import { FormattedDate, Translation } from '@suite/intl';
 import { useFormatters } from '@suite-common/formatters';
 import { type TokenAddress } from '@suite-common/tokens';
 import { selectBaseCurrency, selectFiatRatesByFiatRateKey } from '@suite-common/wallet-core';
@@ -10,7 +10,6 @@ import { Column, Row, Text, Tooltip } from '@trezor/components';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
-import { FormattedDate } from '#src/components/suite/FormattedDate';
 import { TrendBadge, calculatePercentageDifference } from '#src/components/suite/Ticker/TrendBadge';
 import { useSelector } from '#src/hooks/suite/useSelector';
 // Unit prices are rendered with the same precision as PriceTicker so that

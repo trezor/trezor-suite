@@ -2,9 +2,6 @@ import { COMPOSE_ERROR_TYPES } from '@suite-common/wallet-constants';
 import { useServices } from '@trezor/dependency-injection';
 import { injectGetCoinControlPicker } from '@trezor/network-module-suite-types';
 
-import { Pagination } from '#src/components/wallet/Pagination';
-import { TransactionTimestamp } from '#src/components/wallet/TransactionTimestamp';
-import { UtxoAnonymity } from '#src/components/wallet/UtxoAnonymity';
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { useSendFormContext } from '#src/hooks/wallet/useSendForm';
 import { selectAccountLabelsForSearch } from '#src/selectors/suite/selectAccountLabelsForSearch';
@@ -55,11 +52,6 @@ export const CoinControl = ({ close }: CoinControlProps) => {
                 )
             }
             outputLabels={outputLabels}
-            renderPagination={props => <Pagination {...props} />}
-            renderTransactionTimestamp={transaction => (
-                <TransactionTimestamp showDate transaction={transaction} />
-            )}
-            renderUtxoAnonymity={anonymity => <UtxoAnonymity anonymity={anonymity} />}
             onClose={close}
         />
     );

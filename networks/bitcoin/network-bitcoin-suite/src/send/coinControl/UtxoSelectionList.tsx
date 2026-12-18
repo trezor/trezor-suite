@@ -13,7 +13,6 @@ import {
     Paragraph,
 } from '@trezor/components';
 import {
-    type CoinControlPickerProps,
     type CoinControlSelection,
     type CoinControlUtxo,
 } from '@trezor/network-module-suite-types';
@@ -29,10 +28,7 @@ const Header = styled.header`
     margin: 6px 0 12px;
 `;
 
-type UtxoSelectionListProps = Pick<
-    CoinControlPickerProps,
-    'renderTransactionTimestamp' | 'renderUtxoAnonymity'
-> & {
+type UtxoSelectionListProps = {
     account: Account;
     selection: CoinControlSelection;
     description: ReactNode;
@@ -46,8 +42,6 @@ type UtxoSelectionListProps = Pick<
 export const UtxoSelectionList = ({
     account,
     selection,
-    renderTransactionTimestamp,
-    renderUtxoAnonymity,
     description,
     heading,
     icon,
@@ -87,8 +81,6 @@ export const UtxoSelectionList = ({
                         key={`${utxo.txid}-${utxo.vout}`}
                         account={account}
                         selection={selection}
-                        renderTransactionTimestamp={renderTransactionTimestamp}
-                        renderUtxoAnonymity={renderUtxoAnonymity}
                         transaction={transactionsByTxid.get(utxo.txid)}
                         utxo={utxo}
                     />

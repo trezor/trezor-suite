@@ -1,15 +1,14 @@
 import { type ReactElement, useEffect, useRef } from 'react';
 
 import { BaseCurrencyValue, FormattedCryptoAmount } from '@suite/amount';
-import { Translation } from '@suite/intl';
+import { FormattedDate, Translation } from '@suite/intl';
+import { Pagination } from '@suite/wallet';
 import { useSolanaRewardsHistory } from '@suite-common/earn-staking-api';
 import { formatNetworkAmount, isTestnet } from '@suite-common/wallet-utils';
 import { Card, Column, Grid, IconCircle, Row, Text } from '@trezor/components';
 import { PiggyBankIcon } from '@trezor/icons';
 
 import { DashboardSection } from '#src/components/dashboard/DashboardSection';
-import { FormattedDate } from '#src/components/suite/FormattedDate';
-import { Pagination } from '#src/components/wallet/Pagination';
 import { TransactionTargetLayout } from '#src/components/wallet/TransactionItem/TransactionTargetLayout';
 import { usePagination } from '#src/hooks/general/usePagination';
 import { useLayoutSize } from '#src/hooks/suite/useLayoutSize';

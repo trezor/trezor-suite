@@ -32,6 +32,7 @@
         "@suite/metadata": "workspace:*",
         "@suite/modal": "workspace:*",
         "@suite/sign-verify": "workspace:*",
+        "@suite/wallet": "workspace:*",
         "@trezor/components": "workspace:*",
         "@trezor/dependency-injection": "workspace:*",
         "@trezor/icons": "workspace:*",
