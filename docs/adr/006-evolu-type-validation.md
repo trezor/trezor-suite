@@ -7,7 +7,7 @@ primarily `@suite-common/*` schemas, HTTP/API decoders in `@suite-common/http-cl
 modules, and developer/MCP tooling in `@suite/automation-tools` and `@trezor/e2e-utils`) while also
 shipping **Evolu `Type`** (`@evolu/common` 8.30.0) as a production dependency for Suite Sync
 (demonstrated on Sign & Verify validation in
-[#35948](https://github.com/trezor/trezor-suite/pull/35948)).
+[#36589](https://github.com/trezor/trezor-suite/pull/36589)).
 
 This ADR applies to **Suite only** (`@suite-common/*`, `@trezor/network-*`, `@suite/*`,
 `@suite-native/*`, `@suite-app/*`, `@suite-native-app/*`) and evaluates only the validation library.
@@ -94,7 +94,7 @@ domain types, form validation schemas, and runtime data decoders across Suite (`
   `@trezor/e2e-utils`.
 - **Coexist and migrate opportunistically.** Existing Zod schemas remain in place and migrate
   feature by feature when touched (as demonstrated for Sign & Verify in
-  [#35948](https://github.com/trezor/trezor-suite/pull/35948)). Do not add new Zod schemas outside
+  [#36589](https://github.com/trezor/trezor-suite/pull/36589)). Do not add new Zod schemas outside
   the JSON Schema / metadata exception.
 - **External API responses:** when decoding third-party REST payloads that may add unknown fields
   over time, use explicit rest records (`object(props, record(String, Unknown))`) or project only
