@@ -45,4 +45,5 @@ export {
     type FetchBitcoinUtxoTransactionsDeps,
     type FetchBitcoinUtxoTransactionsError,
     type FetchBitcoinUtxoTransactionsParams,
+    type FetchedBitcoinUtxoTransactions,
 } from './send/fetchBitcoinUtxoTransactions';
