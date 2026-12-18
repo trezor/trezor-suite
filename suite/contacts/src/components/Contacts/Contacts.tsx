@@ -7,12 +7,14 @@ import { Banner, Column } from '@trezor/components';
 
 import { ContactsList } from './ContactsList/ContactsList';
 import { IdentityCard } from './IdentityCard/IdentityCard';
+import { MessagingCard } from './MessagingCard/MessagingCard';
 import { PaymentCard } from './PaymentCard/PaymentCard';
 
 /**
- * The selected wallet's contacts on one page: its own contact ID and payment card, and the contacts
- * it pays by name. Contacts live in the wallet's Suite Sync, with the wallet's Trezor's
- * authorization of each name.
+ * The selected wallet's contacts on one page: its own contact ID and payment card, whether
+ * contacts can reach it over nostr relays, and the contacts it pays by name. Contacts live in the wallet's Suite Sync,
+ * with the wallet's Trezor's authorization of each name. Contacts' address requests are answered
+ * on their own, so the page lists none.
  */
 export const Contacts = () => {
     const staticSessionId = useSelector(selectDeviceStaticSessionId);
@@ -36,6 +38,7 @@ export const Contacts = () => {
 
             <IdentityCard />
             <PaymentCard />
+            <MessagingCard />
 
             {staticSessionId !== null && isSuiteSyncEnabled && (
                 <ContactsList staticSessionId={staticSessionId} />

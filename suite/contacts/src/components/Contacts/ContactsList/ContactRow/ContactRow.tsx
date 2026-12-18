@@ -1,17 +1,23 @@
 import { useSelector } from 'react-redux';
 
 import {
+    type ContactsRootState,
     removeContactThunk,
     selectIsContactsExperimentalFeaturesOn,
     showContactOnTrezorThunk,
 } from '@suite-common/contacts';
+import { type DeviceRootState } from '@suite-common/device';
 import { type SuiteSyncDataRootState } from '@suite-common/suite-sync';
 import { Button, Column, Row, Text } from '@trezor/components';
 import { type StaticSessionId } from '@trezor/connect';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
-import { selectContactAddressCount } from '../../../../contactsSelectors';
+import { RequestAddressButtons } from './RequestAddressButtons/RequestAddressButtons';
+import {
+    selectContactAddressCount,
+    selectContactAutoAnswerError,
+} from '../../../../contactsSelectors';
 import { ContactsErrorMessage } from '../../ContactsErrorMessage';
 import { useContactsAction } from '../../useContactsAction';
 
@@ -33,6 +39,9 @@ const getAddressCountText = (count: number) => {
 export const ContactRow = ({ staticSessionId, contactId, name }: ContactRowProps) => {
     const addressCount = useSelector((state: SuiteSyncDataRootState) =>
         selectContactAddressCount(state, { staticSessionId, contactId }),
+    );
+    const autoAnswerError = useSelector((state: ContactsRootState & DeviceRootState) =>
+        selectContactAutoAnswerError(state, contactId),
     );
     // Showing the contact on the Trezor authorizes its name again, an experimental message the
     // Trezor refuses with experimental features off. Removing it needs only Suite Sync.
@@ -65,6 +74,11 @@ export const ContactRow = ({ staticSessionId, contactId, name }: ContactRowProps
             </Column>
 
             <Row gap={8} flexWrap="wrap" alignItems="flex-start">
+                <RequestAddressButtons
+                    staticSessionId={staticSessionId}
+                    contactId={contactId}
+                    name={name}
+                />
                 <Button
                     size="small"
                     priority="secondary"
@@ -89,6 +103,12 @@ export const ContactRow = ({ staticSessionId, contactId, name }: ContactRowProps
             {error !== undefined && (
                 <Text typographyStyle="body-sm" intent="critical">
                     <ContactsErrorMessage error={error} />
+                </Text>
+            )}
+            {autoAnswerError !== undefined && (
+                <Text typographyStyle="body-sm" intent="critical">
+                    {'Suite could not send this contact an address.'}{' '}
+                    <ContactsErrorMessage error={autoAnswerError} />
                 </Text>
             )}
         </Column>
