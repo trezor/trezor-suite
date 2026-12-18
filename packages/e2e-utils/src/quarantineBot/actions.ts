@@ -15,30 +15,38 @@ export function normalizeTitlePath(test: TestExplorerItem): string[] {
     return raw.flatMap(part => part.split(' > '));
 }
 
-/**
- * Stable lookup key for a test, used to key internal maps and sets.
- *
- * Uses JSON.stringify of the normalised titlePath array so the key is
- * unambiguous and consistent with what we store in the action matcher.
- */
-export function getTestKey(test: TestExplorerItem): string {
-    return JSON.stringify(normalizeTitlePath(test));
+export interface TestIdentity {
+    spec: string;
+    titlePath: string[];
 }
 
-/**
- * Extract the lookup key from an action's matcher conditions.
- * Expects `type: 'titlePath'` with an array value → JSON.stringify of that array.
- */
+// The spec is part of the key because the same title path exists in several spec files.
+export function toTestKey({ spec, titlePath }: TestIdentity): string {
+    return JSON.stringify({ spec, titlePath });
+}
+
+export function parseTestKey(key: string): TestIdentity {
+    return JSON.parse(key) as TestIdentity;
+}
+
+export function getTestKey(test: TestExplorerItem): string {
+    return toTestKey({ spec: test.spec, titlePath: normalizeTitlePath(test) });
+}
+
+// Actions without a `file` condition give no key.
 export function extractKeyFromAction(action: Action): string | undefined {
     const conds = action.matcher?.cond ?? [];
-    const titlePathCond = conds.find(
-        c =>
-            c.type === 'titlePath' &&
-            (c.op === 'incAll' || c.op === 'eq') &&
-            Array.isArray(c.value),
-    );
+    const titlePath = conds.find(
+        c => c.type === 'titlePath' && (c.op === 'incAll' || c.op === 'eq'),
+    )?.value;
+    const file = conds.find(c => c.type === 'file' && (c.op === 'in' || c.op === 'eq'))?.value;
+    const spec = Array.isArray(file) ? file[0] : file;
 
-    return titlePathCond ? JSON.stringify(titlePathCond.value) : undefined;
+    if (!Array.isArray(titlePath) || typeof spec !== 'string') {
+        return undefined;
+    }
+
+    return toTestKey({ spec, titlePath });
 }
 
 const EVIDENCE_STATUS_LABEL: Record<TestResultItem['status'], string> = {

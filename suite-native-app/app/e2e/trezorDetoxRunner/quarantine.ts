@@ -7,6 +7,7 @@ export type { Action };
 export interface TestIdentity {
     testTitle: string;
     titlePath: string[];
+    spec: string;
 }
 
 /**
@@ -25,14 +26,36 @@ export const getTitlePath = (suiteName: string, tc: any): string[] => {
     return [suiteName, testName].filter(Boolean);
 };
 
+const evaluatePrimitiveCondition = (cond: RuleMatcherCondition, actual: string): boolean => {
+    const values = Array.isArray(cond.value) ? cond.value : [cond.value];
+
+    switch (cond.op) {
+        case 'eq':
+            return actual === cond.value;
+        case 'neq':
+            return actual !== cond.value;
+        case 'any':
+            return actual != null && actual !== '';
+        case 'empty':
+            return actual == null || actual === '';
+        case 'in':
+            return values.includes(actual);
+        case 'notIn':
+            return !values.includes(actual);
+        default:
+            return false;
+    }
+};
+
 /**
  * Evaluate a single condition against the test identity.
  * Supports:
  *   - type "title"     — matches against the flat test name string
+ *   - type "file"      — matches against the testsuite name, which Currents stores as the spec of JUnit uploads
  *   - type "titlePath" — matches against the reconstructed path array
  *
  * Operators per the Currents API spec:
- *   Primitive (title):  eq, neq, any, empty, in, notIn
+ *   Primitive (title, file):  eq, neq, any, empty, in, notIn
  *   Complex (titlePath): eq, neq, any, empty, in, notIn, inc, notInc, incAll, notIncAll
  *
  * Note: "incAll" is the op produced by the auto-quarantine bot — it checks that every
@@ -40,25 +63,11 @@ export const getTitlePath = (suiteName: string, tc: any): string[] => {
  */
 export const evaluateCondition = (cond: RuleMatcherCondition, identity: TestIdentity): boolean => {
     if (cond.type === 'title') {
-        const values = Array.isArray(cond.value) ? cond.value : [cond.value];
-        const { testTitle } = identity;
+        return evaluatePrimitiveCondition(cond, identity.testTitle);
+    }
 
-        switch (cond.op) {
-            case 'eq':
-                return testTitle === cond.value;
-            case 'neq':
-                return testTitle !== cond.value;
-            case 'any':
-                return testTitle != null && testTitle !== '';
-            case 'empty':
-                return testTitle == null || testTitle === '';
-            case 'in':
-                return values.includes(testTitle);
-            case 'notIn':
-                return !values.includes(testTitle);
-            default:
-                return false;
-        }
+    if (cond.type === 'file') {
+        return evaluatePrimitiveCondition(cond, identity.spec);
     }
 
     if (cond.type === 'titlePath') {
