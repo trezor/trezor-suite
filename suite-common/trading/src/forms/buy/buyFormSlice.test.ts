@@ -7,6 +7,20 @@ import { tradingBuyActions } from '../../reducers/buyReducer';
 
 const accountKey = 'test-account' as AccountKey;
 
+it('keeps the resolved destination separate from the original choice until reopening', () => {
+    const receive = { type: 'account', accountKey, address: 'resolved' } as const;
+    const selection = actions.quoteSelected({ quote: { exchange: 'provider' }, receive });
+
+    const initial = reduce(undefined, actions.receiveAccountChanged({ accountKey }));
+    const closed = reduce(reduce(initial, selection), actions.closed());
+    expect(closed.receive).toEqual(initial.receive);
+    expect(closed.selection).toEqual(selection.payload);
+
+    const reopened = reduce(closed, actions.opened());
+    expect(reopened.receive).toEqual(initial.receive);
+    expect(reopened.selection).toBeUndefined();
+});
+
 it('replaces the external address and extra field when selecting a Suite account', () => {
     const external = { address: 'external', extraField: '123' };
     const state = reduce(undefined, actions.externalReceiveAddressChanged(external));
@@ -126,17 +140,19 @@ it.each([
         action: tradingBuyActions.setTradingAccountKey(undefined),
     },
 ])('resets the form when $name', ({ action }) => {
+    const opened = reduce(undefined, actions.opened());
     const filled = [
-        actions.opened(),
         actions.amountChanged({ amount: '100', amountInput: 'crypto' }),
         actions.assetChanged({ cryptoId: 'ethereum' as CryptoId, cryptoDecimals: 18 }),
         actions.fiatCurrencyChanged({ fiatCurrency: 'czk' }),
         actions.countrySubdivisionChanged({ country: 'US', countrySubdivision: 'CA' }),
         actions.externalReceiveAddressChanged({ address: 'external', extraField: '123' }),
         actions.providerChanged({ provider: 'provider' }),
-    ].reduce(reduce, undefined);
+    ].reduce((state, change) => reduce(state, change), opened);
 
-    expect(reduce(filled, action)).toEqual(reduce(undefined, actions.opened()));
+    const reset = reduce(filled, action);
+    expect(reset.instanceId).not.toBe(filled.instanceId);
+    expect(reset).toEqual({ ...opened, instanceId: reset.instanceId });
 });
 
 it('keeps the form when the buy trading account is set', () => {

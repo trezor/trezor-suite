@@ -61,6 +61,12 @@ trading/
 
 ## 3. Architectural Rules
 
+### Buy Form and Confirmation State
+
+The Buy form keeps editable inputs and preferences in `tradingForms.buy`. Live quotes stay in `wallet.trading.buy`. The form resolves defaults from current data without overwriting the user's preferences.
+
+When **Continue** opens confirmation, it captures the selected quote and resolved receive destination together in `tradingForms.buy.selection`. Confirmation displays and submits this snapshot so a quote refresh cannot change the trade under review. Reopening the form clears the snapshot but preserves the user's inputs and preferences.
+
 ### Fractal Organization
 
 We use a **fractal** structure inside `views`. Each domain (like `buy`) acts like a mini-version of the main package. This ensures that deleting a feature is as simple as deleting its folder, without leaving orphaned code in global directories.

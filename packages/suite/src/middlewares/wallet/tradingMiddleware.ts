@@ -15,9 +15,13 @@ import {
     tradingSections,
 } from '@suite/trading';
 import {
+    type BuyFormRootState,
     TRADING_ANONYMOUS_ID,
     type TradingRootState,
     type TradingType,
+    buyFormActions,
+    selectHasSelectedBuyQuote,
+    selectSelectedBuyReceiveAccount,
     selectTradeApiKeyAccount,
     selectTradingAccountKeyByTradeType,
     selectTradingActiveSection,
@@ -34,6 +38,7 @@ import { type AccountsRootState } from '@suite-common/wallet-core';
 import { type Dispatch } from '@trezor/redux-utils';
 
 type TradingMiddlewareState = SelectedAccountRootState &
+    BuyFormRootState &
     RouterRootState &
     TradingRootState &
     TradingFlowRootState &
@@ -189,6 +194,7 @@ export const tradingMiddleware =
         // The trade API key follows the account of the section in use: buy keys by its receive account.
         const shouldUpdateTradeApiKey =
             !!routeSection ||
+            buyFormActions.quoteSelected.match(action) ||
             tradingActions.bindTradingAccount.match(action) ||
             tradingExchangeActions.setTradingAccountKey.match(action) ||
             tradingSellActions.setTradingAccountKey.match(action) ||
@@ -197,11 +203,14 @@ export const tradingMiddleware =
 
         if (shouldUpdateTradeApiKey) {
             const activeSection = selectTradingActiveSection(api.getState());
-            const account = selectTradeApiKeyAccount(
-                api.getState(),
-                activeSection,
-                selectFullSelectedAccount(prevState),
-            );
+            const account =
+                activeSection === 'buy' && selectHasSelectedBuyQuote(api.getState())
+                    ? selectSelectedBuyReceiveAccount(api.getState())
+                    : selectTradeApiKeyAccount(
+                          api.getState(),
+                          activeSection,
+                          selectFullSelectedAccount(prevState),
+                      );
 
             if (account || activeSection === 'buy') {
                 api.dispatch(tradingThunks.setTradeApiKeyThunk({ account }));

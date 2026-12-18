@@ -4,6 +4,7 @@ import { type Account } from '@suite-common/wallet-types';
 import { createThunk } from '@trezor/redux-utils';
 
 import { TRADING_BUY_THUNK_PREFIX } from '../../constants';
+import { type BuyQuoteSelection } from '../../forms/buy/buyFormSlice';
 import { tradingBuyActions } from '../../reducers/buyReducer';
 import { type TradingRootState, tradingActions } from '../../reducers/tradingCommonReducer';
 import {
@@ -11,13 +12,18 @@ import {
     selectTradingBuySelectedQuote,
 } from '../../selectors/tradingSelectors';
 import { tradeApi } from '../../tradeApi';
+import {
+    getReceiveExtraField,
+    getSelectedReceiveAccountKey,
+} from '../../utils/receiveSelectionUtils';
 import { logErrorThunk } from '../common/logErrorThunk';
 
-export type ConfirmTradeThunkProps = {
-    quote?: BuyTrade;
+type BuyConfirmation =
+    | { selection: BuyQuoteSelection; address?: never; extraField?: never }
+    | { selection?: never; address: string; extraField?: string };
+
+export type ConfirmTradeThunkProps = BuyConfirmation & {
     returnUrl: string;
-    address: string;
-    extraField?: string;
     account: Account;
 
     triggerAnalyticsTradeConfirmation: () => void;
@@ -34,7 +40,7 @@ export const confirmBuyTradeThunk = createThunk<
     `${TRADING_BUY_THUNK_PREFIX}/confirmTrade`,
     async (
         {
-            quote,
+            selection,
             returnUrl,
             address,
             extraField,
@@ -44,14 +50,16 @@ export const confirmBuyTradeThunk = createThunk<
         },
         { dispatch, getState },
     ) => {
-        const selectedQuote = selectTradingBuySelectedQuote(getState());
-        const receiveAccountKey = selectTradingBuyReceiveAccountKey(getState());
-
-        const buyTrade = quote ?? selectedQuote;
+        const buyTrade = selection ? selection.quote : selectTradingBuySelectedQuote(getState());
 
         if (!buyTrade) {
             return undefined;
         }
+
+        const receive = selection?.receive;
+        const receiveAccountKey = receive
+            ? getSelectedReceiveAccountKey(receive)
+            : selectTradingBuyReceiveAccountKey(getState());
 
         dispatch(tradingBuyActions.setIsLoading(true));
 
@@ -59,8 +67,8 @@ export const confirmBuyTradeThunk = createThunk<
 
         const trade = {
             ...buyTrade,
-            receiveAddress: address,
-            receiveAddressExtraId: extraField,
+            receiveAddress: receive ? receive.address : address,
+            receiveAddressExtraId: receive ? getReceiveExtraField(receive) : extraField,
         };
 
         const apiKey = tradeApi.getCurrentApiKey();

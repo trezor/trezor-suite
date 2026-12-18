@@ -9,7 +9,13 @@ import { type GotoThunkState, type SuiteRouterHistoryDep, routerReducer } from '
 import { mockSuiteRouterHistory } from '@suite/router/mocks';
 import { type TradingFlowRootState, tradingFlowReducer } from '@suite/trading';
 import { createTestCompositionRoot, renderHookWithStoreProvider } from '@suite-common/test-utils';
-import { type TradingRootState, initialState as tradingInitialState } from '@suite-common/trading';
+import {
+    type TradingFormsState,
+    type TradingRootState,
+    buyFormActions,
+    tradingFormsReducer,
+    initialState as tradingInitialState,
+} from '@suite-common/trading';
 import { type AccountsRootState } from '@suite-common/wallet-core';
 import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
@@ -76,12 +82,17 @@ const DEFAULTS = {
     accounts: [ACCOUNT],
 } satisfies StateOverrides;
 
-type State = GotoThunkState & TradingRootState & TradingFlowRootState & AccountsRootState;
+type State = GotoThunkState &
+    TradingRootState &
+    TradingFlowRootState &
+    AccountsRootState & {
+        tradingForms: TradingFormsState;
+    };
 
-const buildState = (overrides: StateOverrides = {}): Pick<State, 'wallet'> => {
+const buildState = (overrides: StateOverrides = {}): Pick<State, 'wallet' | 'tradingForms'> => {
     const {
         selectedQuote,
-        receiveAddress,
+        receiveAddress = '',
         extraField,
         isLoading,
         accountKey,
@@ -92,19 +103,30 @@ const buildState = (overrides: StateOverrides = {}): Pick<State, 'wallet'> => {
         ...overrides,
     };
 
+    const tradingForms = tradingFormsReducer(
+        undefined,
+        selectedQuote
+            ? buyFormActions.quoteSelected({
+                  quote: selectedQuote,
+                  receive: receiveAccountKey
+                      ? { type: 'account', accountKey: receiveAccountKey, address: receiveAddress }
+                      : { type: 'external', address: receiveAddress, extraField },
+              })
+            : buyFormActions.closed(),
+    );
+
     return {
+        tradingForms,
         wallet: {
             accounts,
             trading: {
                 ...tradingInitialState,
                 buy: {
                     ...tradingInitialState.buy,
-                    selectedQuote,
-                    receiveAddress,
-                    extraField,
+                    receiveAddress: 'stale-address',
                     isLoading,
                     tradingAccountKey: accountKey,
-                    receiveAccountKey,
+                    receiveAccountKey: ACCOUNT.key,
                 },
             },
         },
@@ -128,6 +150,7 @@ const renderConfirm = (overrides?: StateOverrides) => {
             modal: modalReducer,
             wallet: (wallet = state.wallet) => wallet,
             tradingFlow: tradingFlowReducer,
+            tradingForms: tradingFormsReducer,
         },
         services: () => ({
             analytics: mockDesktopAnalytics(),
@@ -189,28 +212,20 @@ describe('useTradingBuyConfirm', () => {
     });
 
     describe('confirmTrade', () => {
-        it('dispatches confirmTradeThunk with the persisted address and active account', async () => {
-            const { result } = renderConfirm();
-
-            await result.current.confirmTrade();
-
-            expect(mockConfirmTradeThunk).toHaveBeenCalledWith(
-                expect.objectContaining({
-                    quote: SELECTED_QUOTE,
-                    address: 'bc1qreceive',
-                    account: ACCOUNT,
-                    returnUrl: expect.any(String),
-                }),
-            );
-        });
-
-        it('forwards the persisted receive address extra field', async () => {
+        it('uses the form account for an external address with a destination tag', async () => {
             const { result } = renderConfirm({ extraField: '12345' });
 
             await result.current.confirmTrade();
 
             expect(mockConfirmTradeThunk).toHaveBeenCalledWith(
-                expect.objectContaining({ address: 'bc1qreceive', extraField: '12345' }),
+                expect.objectContaining({
+                    selection: {
+                        quote: SELECTED_QUOTE,
+                        receive: { type: 'external', address: 'bc1qreceive', extraField: '12345' },
+                    },
+                    account: ACCOUNT,
+                    returnUrl: expect.any(String),
+                }),
             );
         });
 
@@ -233,20 +248,18 @@ describe('useTradingBuyConfirm', () => {
             expect(mockConfirmTradeThunk).toHaveBeenCalledWith(
                 expect.objectContaining({
                     account: RECEIVE_ACCOUNT,
+                    selection: {
+                        quote: SELECTED_QUOTE,
+                        receive: {
+                            type: 'account',
+                            accountKey: RECEIVE_ACCOUNT.key,
+                            address: 'bc1qreceive',
+                        },
+                    },
                     returnUrl: expect.stringContaining(
                         `detail/${RECEIVE_ACCOUNT.symbol}/${RECEIVE_ACCOUNT.accountType}/${RECEIVE_ACCOUNT.index}/`,
                     ),
                 }),
-            );
-        });
-
-        it('falls back to the form account when there is no Suite receive account', async () => {
-            const { result } = renderConfirm();
-
-            await result.current.confirmTrade();
-
-            expect(mockConfirmTradeThunk).toHaveBeenCalledWith(
-                expect.objectContaining({ account: ACCOUNT }),
             );
         });
     });

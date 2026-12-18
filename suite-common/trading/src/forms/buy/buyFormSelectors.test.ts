@@ -16,7 +16,10 @@ import {
     selectBuyFormIsAmountInSats,
     selectBuyFormOfferQuotes,
     selectBuyFormQuotesRequest,
+    selectBuyFormReceiveExtraField,
     selectSelectedBuyQuote,
+    selectSelectedBuyReceiveAddress,
+    selectSubmittedBuyReceiveExtraField,
 } from './buyFormSelectors';
 import { type BuyFormAmountInput, buyFormActions, buyFormReducer } from './buyFormSlice';
 import { initialState as tradingInitialState } from '../../reducers/tradingCommonReducer';
@@ -103,6 +106,58 @@ describe('selectSelectedBuyQuote', () => {
         paymentMethodName: 'Credit card',
         rate: 100_000,
     };
+
+    it('tracks refreshed offers until Continue, then keeps the selection until reopening', () => {
+        const state = createState({ amount: '150', quotes: [quote] });
+        const refreshed = { ...quote, rate: 110_000 };
+        const updated = { ...state, wallet: createState({ quotes: [refreshed] }).wallet };
+
+        expect(selectSelectedBuyQuote(state)).toEqual(quote);
+        expect(selectSelectedBuyQuote(updated)).toEqual(refreshed);
+
+        const selected = buyFormReducer(
+            updated.tradingForms.buy,
+            buyFormActions.quoteSelected({
+                quote: refreshed,
+                receive: { type: 'external', address: 'selected-address' },
+            }),
+        );
+        const closed = buyFormReducer(selected, buyFormActions.closed());
+        expect(selectSelectedBuyReceiveAddress({ tradingForms: { buy: closed } })).toBe(
+            'selected-address',
+        );
+        expect(selectSelectedBuyQuote({ ...state, tradingForms: { buy: closed } })).toEqual(
+            refreshed,
+        );
+
+        const reopened = buyFormReducer(closed, buyFormActions.opened());
+        expect(selectSelectedBuyQuote({ ...state, tradingForms: { buy: reopened } })).toEqual(
+            quote,
+        );
+    });
+
+    it('reads the confirmed destination tag until returning to the editable form', () => {
+        const draft = buyFormReducer(
+            buyFormReducer(undefined, buyFormActions.opened()),
+            buyFormActions.externalReceiveAddressChanged({ address: 'draft', extraField: '123' }),
+        );
+        const buy = buyFormReducer(
+            draft,
+            buyFormActions.quoteSelected({
+                quote,
+                receive: { type: 'external', address: 'confirmed', extraField: '456' },
+            }),
+        );
+        expect(selectSelectedBuyReceiveAddress({ tradingForms: { buy } })).toBe('confirmed');
+        expect(selectBuyFormReceiveExtraField({ tradingForms: { buy } })).toBe('123');
+        expect(selectSubmittedBuyReceiveExtraField({ tradingForms: { buy } })).toBe('456');
+
+        const reopened = buyFormReducer(buy, buyFormActions.opened());
+        const reopenedState = { tradingForms: { buy: reopened } };
+
+        expect(selectBuyFormReceiveExtraField(reopenedState)).toBe('123');
+        expect(selectSubmittedBuyReceiveExtraField(reopenedState)).toBeUndefined();
+    });
 
     it('uses the first available offer until the chosen provider returns with a new quote', () => {
         const other = { ...quote, exchange: 'other' };
@@ -197,6 +252,13 @@ describe('selectSelectedBuyQuote', () => {
         expect(
             selectSelectedBuyQuote(createState({ amount: '', quotes: [quote] })),
         ).toBeUndefined();
+    });
+
+    it('does not treat a cached offer as a submitted quote', () => {
+        const state = createState({ amount: '150', quotes: [quote] });
+        const buy = buyFormReducer(state.tradingForms.buy, buyFormActions.closed());
+
+        expect(selectSelectedBuyQuote({ ...state, tradingForms: { buy } })).toBeUndefined();
     });
 });
 

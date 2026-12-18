@@ -1,5 +1,5 @@
 import { type PayloadAction, createSlice } from '@reduxjs/toolkit';
-import { type CryptoId, type FiatCurrencyCode } from 'invity-api';
+import { type BuyTrade, type CryptoId, type FiatCurrencyCode } from 'invity-api';
 
 import { type AccountKey } from '@suite-common/wallet-types';
 import {
@@ -36,6 +36,8 @@ export type BuyFormState = {
     countrySubdivision: string | undefined;
     paymentMethod: TradingPaymentMethodProps;
     provider: string | undefined;
+    selection: BuyQuoteSelection | undefined;
+    instanceId: number;
     isOpen: boolean;
     isFetchingQuotes: boolean;
 };
@@ -64,6 +66,13 @@ export type BuyFormReceiveAccountChange = {
 export type BuyFormReceiveAccountAddressChange = {
     accountKey: AccountKey;
     address: string;
+};
+
+type ResolvedReceiveSelection = ReceiveSelection & { address: string };
+
+export type BuyQuoteSelection = {
+    quote: BuyTrade;
+    receive: ResolvedReceiveSelection;
 };
 
 export type BuyFormFiatCurrencyChange = {
@@ -97,12 +106,15 @@ const buyFormInitialState: BuyFormState = {
     countrySubdivision: undefined,
     paymentMethod: TRADING_DEFAULT_PAYMENT_METHOD,
     provider: undefined,
+    selection: undefined,
+    instanceId: 0,
     isOpen: false,
     isFetchingQuotes: false,
 };
 
 const resetForm = (state: BuyFormState): BuyFormState => ({
     ...buyFormInitialState,
+    instanceId: state.instanceId + 1,
     isOpen: state.isOpen,
     isFetchingQuotes: state.isFetchingQuotes,
 });
@@ -120,7 +132,9 @@ const buyFormSlice = createSlice({
     initialState: buyFormInitialState,
     reducers: {
         opened(state: BuyFormState) {
+            state.instanceId += 1;
             state.isOpen = true;
+            state.selection = undefined;
         },
         closed(state: BuyFormState) {
             state.isOpen = false;
@@ -205,6 +219,10 @@ const buyFormSlice = createSlice({
         },
         providerChanged(state: BuyFormState, { payload }: PayloadAction<BuyFormProviderChange>) {
             state.provider = payload.provider;
+        },
+        quoteSelected(state: BuyFormState, { payload }: PayloadAction<BuyQuoteSelection>) {
+            state.selection = payload;
+            state.isOpen = false;
         },
         quotesFetchStarted(state: BuyFormState) {
             state.isFetchingQuotes = true;

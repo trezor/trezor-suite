@@ -1,6 +1,6 @@
 import {
     TradingTokenMetadataProvider,
-    selectTradingBuySelectedQuote,
+    selectSubmittedBuySelection,
     useTradingProviderByNameAndTradeType,
 } from '@suite-common/trading';
 import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
@@ -16,7 +16,7 @@ import {
 
 export const TradingBuyConfirmPage = () => {
     const { confirmTrade, isConfirmDisabled } = useTradingBuyConfirm();
-    const selectedQuote = useSelector(selectTradingBuySelectedQuote);
+    const selectedQuote = useSelector(selectSubmittedBuySelection)?.quote;
     const provider = useTradingProviderByNameAndTradeType(selectedQuote?.exchange, 'buy');
     const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
     useTradingPageHeader();

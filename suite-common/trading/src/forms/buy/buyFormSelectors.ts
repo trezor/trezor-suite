@@ -7,6 +7,7 @@ import {
     type AccountsRootState,
     type FiatRatesRootState,
     type WalletSettingsRootState,
+    selectAccountByKey,
     selectBaseCurrency,
     selectCurrentFiatRates,
     selectIsAmountInSats,
@@ -55,7 +56,10 @@ import {
     mapFiatCurrencyCodeToBaseCurrencyCode,
 } from '../../utils/currencyUtils';
 import { getPreferredBuyQuote } from '../../utils/offerProviderUtils';
-import { getReceiveExtraField } from '../../utils/receiveSelectionUtils';
+import {
+    getReceiveExtraField,
+    getSelectedReceiveAccountKey,
+} from '../../utils/receiveSelectionUtils';
 import { type TradingAmountError } from '../../validation/tradingAmountValidation';
 import { validateFormSchema } from '../../validation/validateFormSchema';
 
@@ -77,6 +81,8 @@ const selectBuyForm = (state: BuyFormRootState) => state.tradingForms.buy;
 
 export const selectBuyFormIsOpen = (state: BuyFormRootState) => selectBuyForm(state).isOpen;
 
+export const selectBuyFormInstanceId = (state: BuyFormRootState) => selectBuyForm(state).instanceId;
+
 export const selectBuyFormIsFetchingQuotes = (state: BuyFormRootState) =>
     selectBuyForm(state).isFetchingQuotes;
 
@@ -97,6 +103,30 @@ export const selectBuyFormReceive = (state: BuyFormRootState) => selectBuyForm(s
 
 export const selectBuyFormReceiveExtraField = (state: BuyFormRootState) =>
     getReceiveExtraField(selectBuyFormReceive(state));
+
+export const selectSubmittedBuySelection = (state: BuyFormRootState) =>
+    selectBuyForm(state).selection;
+
+export const selectSubmittedBuyReceiveExtraField = (state: BuyFormRootState) =>
+    getReceiveExtraField(selectSubmittedBuySelection(state)?.receive);
+
+export const selectHasSelectedBuyQuote = (state: BuyFormRootState) =>
+    !!selectSubmittedBuySelection(state);
+
+const selectSelectedBuyReceive = (state: BuyFormRootState) => {
+    const { isOpen, receive, selection } = selectBuyForm(state);
+
+    return isOpen ? receive : selection?.receive;
+};
+
+export const selectSelectedBuyReceiveAccountKey = (state: BuyFormRootState) =>
+    getSelectedReceiveAccountKey(selectSelectedBuyReceive(state));
+
+export const selectSelectedBuyReceiveAccount = (state: BuyFormRootState & AccountsRootState) =>
+    selectAccountByKey(state, selectSelectedBuyReceiveAccountKey(state)) ?? undefined;
+
+export const selectSelectedBuyReceiveAddress = (state: BuyFormRootState) =>
+    selectSelectedBuyReceive(state)?.address;
 
 export const selectBuyFormNetworkSymbol = (state: BuyFormAssetSelectorState) =>
     cryptoIdToNetworkSymbol(selectBuyFormCryptoId(state));
@@ -197,11 +227,17 @@ export const selectBuyFormAmount = createMemoizedSelector(
 );
 
 export const selectSelectedBuyQuote = (state: BuyFormSelectorState): BuyTrade | undefined => {
+    const { isOpen, selection, provider } = selectBuyForm(state);
+
+    if (!isOpen) {
+        return selection?.quote;
+    }
+
     if (selectBuyFormAmount(state) === '') {
         return undefined;
     }
 
-    return getPreferredBuyQuote(selectBuyFormOfferQuotes(state), selectBuyForm(state).provider);
+    return getPreferredBuyQuote(selectBuyFormOfferQuotes(state), provider);
 };
 
 export const selectBuyFormCanUseExternalAddress = (state: BuyFormSelectorState) =>

@@ -9,12 +9,14 @@ import {
     routerLocationChange,
     routerReducer,
 } from '@suite/router';
-import { getRequiredRoute } from '@suite/router/mocks';
+import { createRouterStateMockForRoute, getRequiredRoute } from '@suite/router/mocks';
 import { type TradingFlowState, tradingFlowActions, tradingFlowReducer } from '@suite/trading';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import {
     type ApprovalFlowState,
+    type TradingFormsState,
     type TradingState,
+    buyFormActions,
     createInstallTradeApiKey,
     createSaltedTradeApiKey,
     initialState,
@@ -23,6 +25,7 @@ import {
     tradingActions,
     tradingBuyActions,
     tradingExchangeActions,
+    tradingFormsReducer,
     tradingSellActions,
 } from '@suite-common/trading';
 import { type AccountsState, prepareAccountsReducer } from '@suite-common/wallet-core';
@@ -56,6 +59,7 @@ type StoreState = {
     };
     suite: SuiteState;
     tradingFlow: TradingFlowState;
+    tradingForms: TradingFormsState;
     router: RouterState;
     modal: ModalState;
 };
@@ -120,6 +124,7 @@ const initStore = (state: State) => {
             }),
             suite: suiteReducer,
             tradingFlow: tradingFlowReducer,
+            tradingForms: tradingFormsReducer,
             router: routerReducer,
             modal: modalReducer,
         }),
@@ -629,6 +634,46 @@ describe('tradingMiddleware', () => {
         expect(tradeApi.setApiKey).toHaveBeenLastCalledWith(
             createInstallTradeApiKey(getInstallSalt()),
         );
+    });
+
+    it('keeps the selected buy destination on confirmation even with a stale legacy account', () => {
+        const store = initStore(
+            getInitialState({
+                trading: { ...initialState, activeSection: 'buy' },
+                router: tradingMiddlewareFixtures.TRADING_BUY_ROUTE,
+            }),
+        );
+        const quote = { exchange: 'provider' };
+        const confirm = routerLocationChange(
+            createRouterStateMockForRoute('wallet-trading-buy-confirm'),
+        );
+        store.dispatch(tradingBuyActions.setReceiveAccountKey(ACCOUNT.key));
+        const salt = store.getState().wallet.trading.tradeApiInstallSalt ?? '';
+        const expected = createSaltedTradeApiKey({ descriptor: RECEIVE_ACCOUNT.descriptor, salt });
+
+        store.dispatch(
+            buyFormActions.quoteSelected({
+                quote,
+                receive: {
+                    type: 'account',
+                    accountKey: RECEIVE_ACCOUNT.key,
+                    address: 'account-address',
+                },
+            }),
+        );
+        expect(tradeApi.setApiKey).toHaveBeenLastCalledWith(expected);
+        store.dispatch(confirm);
+        expect(tradeApi.setApiKey).toHaveBeenLastCalledWith(expected);
+
+        store.dispatch(
+            buyFormActions.quoteSelected({
+                quote,
+                receive: { type: 'external', address: 'custom-address' },
+            }),
+        );
+        expect(tradeApi.setApiKey).toHaveBeenLastCalledWith(createInstallTradeApiKey(salt));
+        store.dispatch(confirm);
+        expect(tradeApi.setApiKey).toHaveBeenLastCalledWith(createInstallTradeApiKey(salt));
     });
 
     it('updates the buy API key and clears stale receive details on a custom address', () => {
