@@ -10,14 +10,6 @@ const MOCKED_FIRMWARE_UPDATE_VERSION = '99.0.0';
 test.describe('Firmware - update availability', { tag: ['@T3W1'] }, () => {
     test.use({ setupEmulator: false });
 
-    let currentVersion: string;
-
-    test.beforeEach(async ({ trezorUserEnv, device }) => {
-        await trezorUserEnv.stopBridge();
-        currentVersion = await device.getFirmwareVersion();
-        await trezorUserEnv.startBridge(BRIDGE_VERSION);
-    });
-
     test(
         'Onboarding reports firmware as ready and Suite offers no update',
         {
@@ -37,7 +29,6 @@ test.describe('Firmware - update availability', { tag: ['@T3W1'] }, () => {
             firmwareReleaseConfigMock,
             devicePrompt,
         }) => {
-            await firmwareReleaseConfigMock.start(currentVersion);
             await onboardingPage.disableNecessaryFirmwareChecks();
 
             await test.step('Pass through onboarding', async () => {
@@ -80,9 +71,21 @@ test.describe('Firmware - update availability', { tag: ['@T3W1'] }, () => {
             sidebarBannersSection,
             firmwareReleaseConfigMock,
             devicePrompt,
+            device,
+            trezorUserEnv,
         }) => {
-            await firmwareReleaseConfigMock.start(MOCKED_FIRMWARE_UPDATE_VERSION);
-            await onboardingPage.disableNecessaryFirmwareChecks();
+            const currentVersion =
+                await test.step('Make the latest firmware newer than the device', async () => {
+                    firmwareReleaseConfigMock.setLatestFirmwareVersion(
+                        MOCKED_FIRMWARE_UPDATE_VERSION,
+                    );
+                    await trezorUserEnv.stopBridge();
+                    const installedVersion = await device.getFirmwareVersion();
+                    await trezorUserEnv.startBridge(BRIDGE_VERSION);
+                    await onboardingPage.disableNecessaryFirmwareChecks();
+
+                    return installedVersion;
+                });
 
             await test.step('Skip the offered update and pass through onboarding', async () => {
                 await analyticsSection.continueButton.click();

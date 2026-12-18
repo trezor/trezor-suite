@@ -24,7 +24,6 @@ import { EvoluClient } from './helpers/evoluClient';
 import { IndexedDbFixture } from './indexedDb';
 import { BlockbookMock } from './mocks/blockBookMock';
 import { EarnStakingApiMock } from './mocks/earnStakingApiMock';
-import { FirmwareReleaseConfigMock } from './mocks/firmwareReleaseConfigMock';
 import { MetadataMock } from './mocks/metadataMock';
 import { SolanaStakingMock } from './mocks/solanaStakingMock';
 import { TradingMock } from './mocks/trading/tradingMock';
@@ -92,7 +91,6 @@ type Fixtures = {
     anvilFork: AnvilForkOptions;
     anvil: AnvilFork;
     anvilBlockbook: AnvilBlockbook;
-    firmwareReleaseConfigMock: FirmwareReleaseConfigMock;
     solanaStakingMock: SolanaStakingMock;
     tradingMock: TradingMock;
     tradingResponses: TradingResponses;
@@ -220,15 +218,6 @@ const test = suiteBaseTest.extend<Fixtures>({
         // Own timeout, so a slow Blockbook start does not eat the test's time.
         { timeout: BLOCKBOOK_STARTUP_TIMEOUT_MS + 60_000 },
     ],
-    firmwareReleaseConfigMock: async ({ page, device, trezorUserEnv }, use) => {
-        const firmwareReleaseConfigMock = new FirmwareReleaseConfigMock(
-            page,
-            device,
-            trezorUserEnv,
-        );
-        await use(firmwareReleaseConfigMock);
-        await firmwareReleaseConfigMock.stop();
-    },
     solanaStakingMock: async ({ page }, use) => {
         const solanaStakingMock = new SolanaStakingMock(page);
         await solanaStakingMock.start();

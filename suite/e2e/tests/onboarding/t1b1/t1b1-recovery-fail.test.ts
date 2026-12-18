@@ -8,8 +8,7 @@ test.describe('Onboarding - recover wallet T1B1', { tag: ['@T1B1', '@optional'] 
         setupEmulator: false,
     });
 
-    test.beforeEach(async ({ onboardingPage, firmwareReleaseConfigMock }) => {
-        await firmwareReleaseConfigMock.startWithInstalledFirmware();
+    test.beforeEach(async ({ onboardingPage }) => {
         await onboardingPage.disableNecessaryFirmwareChecks();
     });
 
