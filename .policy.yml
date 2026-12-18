@@ -1,0 +1,108 @@
+policy:
+  approval:
+    - or:
+        - org member PR needs one write approval
+        - any PR needs two write approvals
+    - fork PR needs two fresh write approvals
+    - sensitive file change needs two write approvals
+    - policy change approved by vdovhanych
+    - policy change approved by security-policy-bot
+
+# Applies to every rule that does not set `methods` itself: approve only through GitHub reviews,
+# never through comments. An explicit empty list counts as set, so policy-bot's built-in comment
+# defaults (":+1:", "👍") never apply.
+approval_defaults:
+  options:
+    methods:
+      comments: []
+      comment_patterns: []
+      github_review: true
+
+approval_rules:
+  # Authors who are members of the trezor organization need 1 approval. Bots (GitHub Apps are
+  # never organization members) and outside collaborators fall through to the 2-approval rule.
+  # Every commit author and committer must be a member too, so a member's PR carrying an
+  # outsider's commits needs 2 approvals. Partial control: commit identities come from the
+  # commit email and can be spoofed. Commits GitHub makes ("Update branch", web edits) have the
+  # committer `web-flow`, which is not a member, so those PRs also need 2 approvals.
+  - name: org member PR needs one write approval
+    if:
+      has_author_in:
+        organizations: ["trezor"]
+      only_has_contributors_in:
+        organizations: ["trezor"]
+    requires:
+      count: 1
+      permissions: ["write"]
+    options:
+      ignore_update_merges: false
+
+  # Fork heads are rendered as `owner:branch`.
+  - name: fork PR needs two fresh write approvals
+    if:
+      from_branch:
+        pattern: "^[^:]+:"
+    requires:
+      count: 2
+      permissions: ["write"]
+    options:
+      invalidate_on_push: true
+      ignore_update_merges: false
+
+  # Fallback with no `if`: any author who is not an organization member needs 2 approvals.
+  - name: any PR needs two write approvals
+    requires:
+      count: 2
+      permissions: ["write"]
+    options:
+      invalidate_on_push: true
+      ignore_update_merges: false
+
+  - name: sensitive file change needs two write approvals
+    if:
+      changed_files:
+        paths:
+          - '^\.policy\.ya?ml$'
+          - '^(\.github/|docs/)?CODEOWNERS$'
+          - '^\.github/workflows/check-policy-bot\.yml$'
+          - '^\.github/workflows/bot-rebase\.yml$'
+          - '^scripts/ci/bot-rebase\.sh$'
+          - '^\.github/workflows/bot-sync-develop\.yml$'
+          - '^\.yarnrc\.yml$'
+          - '^\.yarn/releases/'
+          - '^\.yarn/plugins/'
+          - '^\.gitmodules$'
+    requires:
+      count: 2
+      permissions: ["write"]
+    options:
+      invalidate_on_push: true
+      ignore_update_merges: false
+
+  - name: policy change approved by vdovhanych
+    if:
+      changed_files:
+        paths:
+          - '^\.policy\.ya?ml$'
+          - '^(\.github/|docs/)?CODEOWNERS$'
+          - '^\.github/workflows/check-policy-bot\.yml$'
+    requires:
+      count: 1
+      users: ["vdovhanych"]
+    options:
+      invalidate_on_push: true
+      ignore_update_merges: false
+
+  - name: policy change approved by security-policy-bot
+    if:
+      changed_files:
+        paths:
+          - '^\.policy\.ya?ml$'
+          - '^(\.github/|docs/)?CODEOWNERS$'
+          - '^\.github/workflows/check-policy-bot\.yml$'
+    requires:
+      count: 1
+      teams: ["trezor/security-policy-bot"]
+    options:
+      invalidate_on_push: true
+      ignore_update_merges: false
