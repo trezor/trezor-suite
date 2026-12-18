@@ -44,6 +44,7 @@
         {
             "path": "../../packages/transport-web"
         },
+        { "path": "../../packages/urls" },
         { "path": "../../packages/utils" },
         { "path": "../../suite-common/flags" },
         {
