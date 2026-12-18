@@ -1,8 +1,9 @@
-import { type CryptoId, type FiatCurrencyCode, type SellProviderInfo } from 'invity-api';
+import { type SellProviderInfo } from 'invity-api';
 
 import { type QueryClient } from '@suite-common/react-query';
 
 import { createCatalogQuery } from './createCatalogQuery';
+import { type ProviderCatalog, getProviderCatalog } from './getProviderCatalog';
 import { tradeApi } from '../../tradeApi';
 import { type TradingCountryCode } from '../../types';
 import { toTradingCountryCode } from '../../utils/countryUtils';
@@ -10,10 +11,7 @@ import { toTradingCountryCode } from '../../utils/countryUtils';
 /**
  * The sell catalog in the shape that its readers use, with lookups in place of the lists of the response.
  */
-export type TradingSellCatalog = {
-    providerInfos: Record<string, SellProviderInfo>;
-    supportedFiatCurrencies: Set<FiatCurrencyCode>;
-    supportedCryptoCurrencies: Set<CryptoId>;
+export type TradingSellCatalog = ProviderCatalog<SellProviderInfo> & {
     country: TradingCountryCode;
     countrySubdivision?: string;
     suggestedFiatCurrency?: string;
@@ -27,22 +25,8 @@ export const fetchTradingSellCatalog = async (): Promise<TradingSellCatalog> => 
         throw new Error('Sell catalog has no provider list');
     }
 
-    const providerInfos: Record<string, SellProviderInfo> = {};
-    const supportedFiatCurrencies = new Set<FiatCurrencyCode>();
-    const supportedCryptoCurrencies = new Set<CryptoId>();
-
-    sellList.providers.forEach(provider => {
-        providerInfos[provider.name] = provider;
-        provider.tradedFiatCurrencies?.forEach(currency =>
-            supportedFiatCurrencies.add(currency.toLowerCase() as FiatCurrencyCode),
-        );
-        provider.tradedCoins.forEach(cryptoId => supportedCryptoCurrencies.add(cryptoId));
-    });
-
     return {
-        providerInfos,
-        supportedFiatCurrencies,
-        supportedCryptoCurrencies,
+        ...getProviderCatalog(sellList.providers, provider => provider.tradedFiatCurrencies ?? []),
         country: toTradingCountryCode(sellList.country),
         countrySubdivision: sellList.subdivision,
         suggestedFiatCurrency: sellList.suggestedFiatCurrency,
