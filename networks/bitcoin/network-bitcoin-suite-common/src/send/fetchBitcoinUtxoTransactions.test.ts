@@ -46,7 +46,7 @@ const setup = ({ account, getTransactions }: SetupParams) => {
 };
 
 describe('fetchBitcoinUtxoTransactions', () => {
-    it('stores the transactions behind the unspent outputs of the account', async () => {
+    it('stores and returns the transactions behind the unspent outputs of the account', async () => {
         const {
             fetchBitcoinUtxoTransactions,
             fetchedTransactions,
@@ -56,7 +56,7 @@ describe('fetchBitcoinUtxoTransactions', () => {
 
         const result = await fetchBitcoinUtxoTransactions({ accountKey: ACCOUNT_KEY });
 
-        expect(result.success).toBe(true);
+        expect(result).toEqual({ success: true, payload: fetchedTransactions });
         expect(getTransactionsMock).toHaveBeenCalledWith({
             coin: 'btc',
             txs: ['txid-1', 'txid-2'],
@@ -76,7 +76,7 @@ describe('fetchBitcoinUtxoTransactions', () => {
 
         const result = await fetchBitcoinUtxoTransactions({ accountKey: ACCOUNT_KEY });
 
-        expect(result.success).toBe(true);
+        expect(result).toEqual({ success: true, payload: [] });
         expect(getTransactionsMock).not.toHaveBeenCalled();
         expect(storeAccountTransactions).not.toHaveBeenCalled();
     });
@@ -89,7 +89,7 @@ describe('fetchBitcoinUtxoTransactions', () => {
 
         const result = await fetchBitcoinUtxoTransactions({ accountKey: ACCOUNT_KEY });
 
-        expect(result.success).toBe(true);
+        expect(result).toEqual({ success: true, payload: [] });
         expect(getTransactionsMock).not.toHaveBeenCalled();
         expect(storeAccountTransactions).not.toHaveBeenCalled();
     });
