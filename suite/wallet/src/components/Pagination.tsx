@@ -1,10 +1,9 @@
 import { useForm, useWatch } from 'react-hook-form';
-import { useSelector } from 'react-redux';
 
 import styled, { css } from 'styled-components';
 
 import { Translation } from '@suite/intl';
-import { selectLanguage } from '@suite/settings';
+import { type Locale } from '@suite-common/locale';
 import { Button, Row } from '@trezor/components';
 import { CaretLeftIcon, CaretRightIcon } from '@trezor/icons';
 import { NumberInputField } from '@trezor/product-components';
@@ -69,6 +68,7 @@ interface PaginationProps {
     hasPages?: boolean;
     perPage: number;
     totalItems: number;
+    locale: Locale;
     explicitNavigation?: boolean;
     // `totalItems` is a lower-bound estimate rather than a true count (e.g. accounts that can
     // always be derived further), so the page-input shouldn't reject pages beyond it.
@@ -83,14 +83,11 @@ export const Pagination = ({
     isLastPage,
     perPage,
     totalItems,
+    locale,
     explicitNavigation = false,
     noUpperBound = false,
     ...rest
 }: PaginationProps) => {
-    const locale = useSelector((state: Parameters<typeof selectLanguage>[0]) =>
-        selectLanguage(state),
-    );
-
     const totalPages = Math.ceil(totalItems / perPage);
     const showPrev = currentPage > 1;
     const showNext = noUpperBound || currentPage < totalPages;

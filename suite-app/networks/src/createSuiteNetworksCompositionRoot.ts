@@ -16,6 +16,7 @@ import { createEthereumSuiteNetworkModule } from '@trezor/network-ethereum-suite
 import type {
     GetCoinControlPicker,
     GetSignVerify,
+    HasCoinControl,
     NetworkSuiteModuleApi,
     SuiteNetworkModule,
 } from '@trezor/network-module-suite-types';
@@ -25,7 +26,7 @@ import { createStellarSuiteNetworkModule } from '@trezor/network-stellar-suite';
 import { createTronSuiteNetworkModule } from '@trezor/network-tron-suite';
 
 import { createSuiteNetworkModuleRepository } from './SuiteNetworkModuleRepository';
-import { createGetCoinControlPicker } from './createGetCoinControl';
+import { createGetCoinControlPicker, createHasCoinControl } from './createGetCoinControl';
 import { createGetSignVerify } from './createGetSignVerify';
 
 export type SuiteNetworksCompositionRootDeps = Omit<
@@ -39,6 +40,7 @@ export type SuiteNetworksCompositionRoot = {
     networks: NetworksServices;
     getCoinControlPicker: GetCoinControlPicker;
     getSignVerify: GetSignVerify;
+    hasCoinControl: HasCoinControl;
 };
 
 export const createSuiteNetworksCompositionRoot = (
@@ -75,5 +77,6 @@ export const createSuiteNetworksCompositionRoot = (
         }),
         getCoinControlPicker: createGetCoinControlPicker({ suiteNetworkModuleRepository }),
         getSignVerify: createGetSignVerify({ suiteNetworkModuleRepository }),
+        hasCoinControl: createHasCoinControl({ suiteNetworkModuleRepository }),
     };
 };

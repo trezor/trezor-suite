@@ -12,6 +12,7 @@ import { type TransactionRetrieverDep } from '@suite-common/wallet-core';
 import {
     type GetCoinControlPickerDep,
     type GetSignVerifyDep,
+    type HasCoinControlDep,
 } from '@trezor/network-module-suite-types';
 import { type DbDep } from '@trezor/suite';
 
@@ -27,5 +28,6 @@ export type SuiteServices = CommonServices &
     TransactionRetrieverDep &
     ReduxLoggerControlDep &
     GetCoinControlPickerDep &
+    HasCoinControlDep &
     GetSignVerifyDep &
     RequestPopupCallDep;

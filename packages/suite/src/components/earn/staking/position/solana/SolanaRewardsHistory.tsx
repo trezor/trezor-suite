@@ -2,6 +2,7 @@ import { type ReactElement, useEffect, useRef } from 'react';
 
 import { BaseCurrencyValue, FormattedCryptoAmount } from '@suite/amount';
 import { FormattedDate, Translation } from '@suite/intl';
+import { selectLanguage } from '@suite/settings';
 import { Pagination } from '@suite/wallet';
 import { useSolanaRewardsHistory } from '@suite-common/earn-staking-api';
 import { formatNetworkAmount, isTestnet } from '@suite-common/wallet-utils';
@@ -12,6 +13,7 @@ import { DashboardSection } from '#src/components/dashboard/DashboardSection';
 import { TransactionTargetLayout } from '#src/components/wallet/TransactionItem/TransactionTargetLayout';
 import { usePagination } from '#src/hooks/general/usePagination';
 import { useLayoutSize } from '#src/hooks/suite/useLayoutSize';
+import { useSelector } from '#src/hooks/suite/useSelector';
 import SkeletonTransactionItem from '#src/views/wallet/transactions/TransactionList/SkeletonTransactionItem';
 
 import { useStakingPositionDetail } from '../useStakingPositionDetail';
@@ -28,6 +30,7 @@ type SolanaRewardsHistoryProps = {
 };
 
 export const SolanaRewardsHistory = ({ actions }: SolanaRewardsHistoryProps) => {
+    const locale = useSelector(selectLanguage);
     const { account } = useStakingPositionDetail();
 
     const sectionRef = useRef<HTMLDivElement>(null);
@@ -171,6 +174,7 @@ export const SolanaRewardsHistory = ({ actions }: SolanaRewardsHistoryProps) => 
 
                 {isListShown && pagination.showPagination && !rewardsQueryResult.isLoading && (
                     <Pagination
+                        locale={locale}
                         hasPages={true}
                         currentPage={pagination.page}
                         isLastPage={pagination.isLastPage}

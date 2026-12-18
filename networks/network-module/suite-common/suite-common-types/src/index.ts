@@ -53,6 +53,14 @@ export {
     type StoreResolvedEthereumNonce,
     type StoreResolvedEthereumNonceDep,
 } from './send/SignTransaction';
+export type {
+    GetUtxoTransactionsAccount,
+    GetUtxoTransactionsAccountDep,
+    StoreAccountTransactions,
+    StoreAccountTransactionsDep,
+    StoreAccountTransactionsParams,
+    UtxoTransactionsAccount,
+} from './send/UtxoTransactions';
 export type { SuiteCommonNetworkModule } from './SuiteCommonNetworkModule';
 
 export {

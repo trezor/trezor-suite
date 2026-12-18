@@ -1,9 +1,7 @@
 import { type ReactNode, useMemo } from 'react';
-import { useSelector } from 'react-redux';
 
 import styled from 'styled-components';
 
-import { type TransactionsRootState, selectAccountTransactions } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import {
     Column,
@@ -12,6 +10,7 @@ import {
     type IconComponent,
     Paragraph,
 } from '@trezor/components';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import {
     type CoinControlSelection,
     type CoinControlUtxo,
@@ -31,6 +30,7 @@ const Header = styled.header`
 type UtxoSelectionListProps = {
     account: Account;
     selection: CoinControlSelection;
+    transactions: readonly WalletAccountTransaction[];
     description: ReactNode;
     heading: ReactNode;
     icon: IconComponent;
@@ -42,6 +42,7 @@ type UtxoSelectionListProps = {
 export const UtxoSelectionList = ({
     account,
     selection,
+    transactions,
     description,
     heading,
     icon,
@@ -49,15 +50,9 @@ export const UtxoSelectionList = ({
     utxos,
     withHeader,
 }: UtxoSelectionListProps) => {
-    const accountTransactions = useSelector((state: TransactionsRootState) =>
-        selectAccountTransactions(state, account.key),
-    );
     const transactionsByTxid = useMemo(
-        () =>
-            new Map(
-                accountTransactions.map(transaction => [transaction.txid, transaction] as const),
-            ),
-        [accountTransactions],
+        () => new Map(transactions.map(transaction => [transaction.txid, transaction] as const)),
+        [transactions],
     );
 
     return (
