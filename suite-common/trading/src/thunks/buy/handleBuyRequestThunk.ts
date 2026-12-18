@@ -11,14 +11,9 @@ import { tradingBuyActions } from '../../reducers/buyReducer';
 import { type TradingRootState, tradingActions } from '../../reducers/tradingCommonReducer';
 import { selectTradingBuyQuotesRequest } from '../../selectors/tradingSelectors';
 import { tradeApi } from '../../tradeApi';
-import type { HandleBuyRequestThunkProps, TradingBuyFormProps, TradingBuyType } from '../../types';
-import {
-    addIdsToQuotes,
-    filterQuotesAccordingTags,
-    getNetworkDecimalsWithFallback,
-    tradingGetSuccessQuotes,
-} from '../../utils';
-import { buyUtils } from '../../utils/buy/buyUtils';
+import type { HandleBuyRequestThunkProps, TradingBuyFormProps } from '../../types';
+import { getNetworkDecimalsWithFallback } from '../../utils';
+import { processBuyQuotes } from '../../utils/buy/processBuyQuotes';
 import { isCountrySubdivisionEmpty } from '../../utils/countryUtils';
 
 type GetQuotesRequest = {
@@ -134,24 +129,18 @@ export const handleBuyRequestThunk = createThunk<
             return fulfillWithValue(quotesSuccess);
         }
 
-        // processed quotes and without alternative quotes
-        const quotesDefault = filterQuotesAccordingTags<TradingBuyType>(
-            addIdsToQuotes<TradingBuyType>(allQuotes, 'buy'),
-        );
-        // without errors
-        const quotesSuccess = tradingGetSuccessQuotes<TradingBuyType>(quotesDefault);
-
-        const symbol =
-            getCachedTradingCoinSymbol(extra.services.queryClient, requestData.receiveCurrency) ??
-            requestData.receiveCurrency;
-        const limits = buyUtils.getAmountLimits({
+        const { quotes: quotesSuccess, amountLimits } = processBuyQuotes({
+            quotes: allQuotes,
             request: requestData,
-            quotes: quotesDefault,
-            currency: symbol,
-        }); // from all quotes except alternative
+            cryptoCurrencyLabel:
+                getCachedTradingCoinSymbol(
+                    extra.services.queryClient,
+                    requestData.receiveCurrency,
+                ) ?? requestData.receiveCurrency,
+        });
 
         dispatch(tradingBuyActions.saveQuotes(quotesSuccess));
-        dispatch(tradingBuyActions.setAmountLimits(limits));
+        dispatch(tradingBuyActions.setAmountLimits(amountLimits));
         dispatch(tradingBuyActions.saveQuoteRequest(requestData));
         dispatch(tradingActions.setRefetchQuotesTimestamp(Date.now()));
 

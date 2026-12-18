@@ -129,16 +129,21 @@ export const prepareBuyQuotesListenerMiddleware = <TState extends BuyFormSelecto
                 }
                 api.dispatch(tradingActions.stopRefetchQuotes());
                 api.dispatch(buyFormActions.quotesFetchFinished());
+                // TODO: when the buy quotes query takes over the fetching, clear its request here
+                // with `buyFormActions.quotesRequestDebounced(undefined)`, which skips the query.
 
                 return;
             }
 
             api.dispatch(buyFormActions.quotesFetchStarted());
 
+            // Keep this debounce when the buy quotes query takes over the fetching: the query has
+            // none of its own.
             if (isDebouncedQuotesChange(action)) {
                 await api.delay(BUY_QUOTES_DEBOUNCE_MS);
             }
 
+            // TODO: Update the query key after debounce.
             const fetchQuotes = async (quotesRequestProps: BuyTradeQuoteRequest) => {
                 api.dispatch(
                     tradingThunks.setTradeApiKeyThunk({

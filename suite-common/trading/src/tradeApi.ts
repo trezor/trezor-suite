@@ -276,6 +276,21 @@ class TradeApi {
         }
     };
 
+    fetchBuyQuotes = async (
+        params: BuyTradeQuoteRequest,
+        signal?: SignalType,
+    ): Promise<BuyTradeQuoteResponse> => {
+        const response: BuyTradeQuoteResponse = await this.request(
+            this.BUY_QUOTES,
+            params,
+            'POST',
+            undefined,
+            signal,
+        );
+
+        return Array.isArray(response) ? response : [];
+    };
+
     doBuyTrade = async (tradeRequest: BuyTradeRequest): Promise<BuyTradeResponse> => {
         try {
             const response: BuyTradeResponse = await this.request(

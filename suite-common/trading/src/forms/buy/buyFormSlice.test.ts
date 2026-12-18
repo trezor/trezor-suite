@@ -2,10 +2,23 @@ import { type CryptoId } from 'invity-api';
 
 import { type AccountKey } from '@suite-common/wallet-types';
 
-import { buyFormActions as actions, buyFormReducer as reduce } from './buyFormSlice';
+import {
+    type BuyFormDebouncedQuotesRequest,
+    buyFormActions as actions,
+    buyFormReducer as reduce,
+} from './buyFormSlice';
 import { tradingBuyActions } from '../../reducers/buyReducer';
 
 const accountKey = 'test-account' as AccountKey;
+const quotesRequest: BuyFormDebouncedQuotesRequest = {
+    request: {
+        wantCrypto: false,
+        fiatStringAmount: '100',
+        fiatCurrency: 'EUR',
+        receiveCurrency: 'bitcoin' as CryptoId,
+    },
+    receiveAccountKey: accountKey,
+};
 
 it('keeps the resolved destination separate from the original choice until reopening', () => {
     const receive = { type: 'account', accountKey, address: 'resolved' } as const;
@@ -131,6 +144,23 @@ it('clears the pending quote request when the form closes', () => {
         isOpen: false,
         isFetchingQuotes: false,
     });
+});
+
+it('replaces the debounced quotes request', () => {
+    const debounced = reduce(undefined, actions.quotesRequestDebounced(quotesRequest));
+
+    expect(debounced.debouncedQuotesRequest).toBe(quotesRequest);
+    expect(
+        reduce(debounced, actions.quotesRequestDebounced(undefined)).debouncedQuotesRequest,
+    ).toBeUndefined();
+});
+
+it('keeps the debounced quotes request when the form resets', () => {
+    const debounced = reduce(undefined, actions.quotesRequestDebounced(quotesRequest));
+
+    expect(reduce(debounced, tradingBuyActions.clearQuotesAndParams()).debouncedQuotesRequest).toBe(
+        quotesRequest,
+    );
 });
 
 it.each([
