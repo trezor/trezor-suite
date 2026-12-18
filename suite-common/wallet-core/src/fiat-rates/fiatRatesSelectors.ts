@@ -2,12 +2,16 @@ import { A, F, pipe } from '@mobily/ts-belt';
 
 import {
     type TokenDefinitionsRootState,
+    type TokenDefinitionsState,
+    getSimpleCoinDefinitionsByNetwork,
+    isTokenDefinitionKnown,
     selectAreCoinDefinitionsLoaded,
-    selectIsSpecificCoinDefinitionKnown,
+    selectTokenDefinitions,
 } from '@suite-common/token-definitions';
-import { type TokenAddress } from '@suite-common/tokens';
+import { type TokenAddress, toTokenAddress } from '@suite-common/tokens';
 import { getNetworkFeatures } from '@suite-common/wallet-config';
 import {
+    type Account,
     type BaseCurrencyAmount,
     type CryptoBaseCurrencyPair,
     type CurrentRatesByKey,
@@ -166,17 +170,6 @@ export const selectIsFiatRateLoading = (
     return currentRate?.isLoading ?? false;
 };
 
-export const selectIsTickerLoading = (
-    state: FiatRatesRootState,
-    ticker: TickerId,
-    fiatCurrency: BaseCurrencyCode,
-    rateType: RateTypeWithoutHistoric = 'current',
-) => {
-    const fiatRateKey = getFiatRateKeyFromTicker(ticker, fiatCurrency);
-
-    return selectIsFiatRateLoading(state, fiatRateKey, rateType);
-};
-
 export const selectShouldUpdateFiatRate = (
     state: FiatRatesRootState,
     currentTimestamp: Timestamp,
@@ -194,13 +187,26 @@ export const selectShouldUpdateFiatRate = (
     return currentTimestamp - lastSuccessfulFetchTimestamp > MAX_AGE[rateType];
 };
 
-export const selectIsTokenFiatRateAllowed = (
-    state: TokenDefinitionsRootState,
+const isTokenFiatRateAllowed = (
+    tokenDefinitions: TokenDefinitionsState | undefined,
     symbol: NetworkSymbol,
     tokenAddress: TokenAddress,
 ) =>
     !getNetworkFeatures(symbol).includes('coin-definitions') ||
-    selectIsSpecificCoinDefinitionKnown(state, symbol, tokenAddress);
+    (!!tokenAddress &&
+        !!isTokenDefinitionKnown(
+            tokenDefinitions
+                ? getSimpleCoinDefinitionsByNetwork(tokenDefinitions, symbol)
+                : undefined,
+            symbol,
+            tokenAddress,
+        ));
+
+export const selectIsTokenFiatRateAllowed = (
+    state: TokenDefinitionsRootState,
+    symbol: NetworkSymbol,
+    tokenAddress: TokenAddress,
+) => isTokenFiatRateAllowed(selectTokenDefinitions(state), symbol, tokenAddress);
 
 // Until the token definitions load (mobile does not persist them), a known token can't be told apart
 // from an unknown one, so its rate counts as pending rather than disallowed.
@@ -218,59 +224,98 @@ export const selectIsTokenFiatRateDisallowed = (
     );
 };
 
-export const selectTickerFromAccounts = (
-    state: FiatRatesRootState & TokenDefinitionsRootState & AccountsRootState,
-): TickerId[] => {
-    // Use accounts of all remembered devices/wallets, not just the selected one, so that
-    // token fiat rates are fetched for every wallet. Otherwise tokens that exist only on a
-    // non-selected wallet (e.g. a passphrase wallet) never get a rate fetched on launch.
-    const accounts = selectAccounts(state);
+const hasPositiveBalance = (balance: string | undefined): boolean => {
+    if (!balance || balance === '0') return false;
 
-    return pipe(
-        accounts,
-        A.map((account): TickerId[] => [
-            {
-                symbol: account.symbol,
-            },
-            ...(account.tokens || [])
-                .filter(token => new BigNumber(token.balance ?? '0').gt(0))
-                .map(
-                    token =>
-                        ({
-                            symbol: account.symbol,
-                            tokenAddress: token.contract as TokenAddress,
-                            protocols: token.protocols,
-                        }) satisfies TickerId,
-                ),
-        ]),
-        A.flat,
-        A.filter(
-            ticker =>
-                !ticker.tokenAddress ||
-                selectIsTokenFiatRateAllowed(state, ticker.symbol, ticker.tokenAddress),
-        ),
-        A.uniqBy(ticker =>
-            ticker.tokenAddress ? `${ticker.symbol}-${ticker.tokenAddress}` : ticker.symbol,
-        ),
-        A.sortBy(ticker => (ticker.tokenAddress ? 1 : 0)),
-        F.toMutable,
-    );
+    return new BigNumber(balance).gt(0);
 };
+
+const getTickersFromAccount = (
+    account: Account,
+    tokenDefinitions: TokenDefinitionsState | undefined,
+): TickerId[] => {
+    const tickers: TickerId[] = [{ symbol: account.symbol }];
+    const seenTokenAddresses = new Set<TokenAddress>();
+
+    for (const token of account.tokens ?? []) {
+        if (!hasPositiveBalance(token.balance)) continue;
+
+        const tokenAddress = toTokenAddress(token.contract);
+        if (seenTokenAddresses.has(tokenAddress)) continue;
+        if (!isTokenFiatRateAllowed(tokenDefinitions, account.symbol, tokenAddress)) continue;
+
+        seenTokenAddresses.add(tokenAddress);
+        tickers.push({
+            symbol: account.symbol,
+            tokenAddress,
+            protocols: token.protocols,
+        });
+    }
+
+    return tickers;
+};
+
+// Use accounts of all remembered devices/wallets, not just the selected one, so that
+// token fiat rates are fetched for every wallet. Otherwise tokens that exist only on a
+// non-selected wallet (e.g. a passphrase wallet) never get a rate fetched on launch.
+export const selectTickerFromAccounts = createWeakMapSelector(
+    [selectAccounts, selectTokenDefinitions],
+    (accounts, tokenDefinitions): TickerId[] =>
+        pipe(
+            accounts,
+            A.map(account => getTickersFromAccount(account, tokenDefinitions)),
+            A.flat,
+            A.uniqBy(ticker =>
+                ticker.tokenAddress ? `${ticker.symbol}-${ticker.tokenAddress}` : ticker.symbol,
+            ),
+            A.sortBy(ticker => (ticker.tokenAddress ? 1 : 0)),
+            F.toMutable,
+        ),
+);
+
+const filterTickersToBeUpdated = (
+    state: FiatRatesRootState,
+    tickers: readonly TickerId[],
+    currentTimestamp: Timestamp,
+    fiatCurrency: BaseCurrencyCode,
+    rateType: RateTypeWithoutHistoric,
+): TickerId[] =>
+    tickers.filter(ticker => {
+        if (isTestnet(ticker.symbol)) return false;
+
+        const fiatRateKey = getFiatRateKeyFromTicker(ticker, fiatCurrency);
+
+        return (
+            selectShouldUpdateFiatRate(state, currentTimestamp, fiatRateKey, rateType) &&
+            !selectIsFiatRateLoading(state, fiatRateKey, rateType)
+        );
+    });
 
 export const selectTickersToBeUpdated = (
     state: FiatRatesRootState & TokenDefinitionsRootState & AccountsRootState,
     currentTimestamp: Timestamp,
     fiatCurrency: BaseCurrencyCode,
     rateType: RateTypeWithoutHistoric,
-): TickerId[] => {
-    const tickers = selectTickerFromAccounts(state);
+): TickerId[] =>
+    filterTickersToBeUpdated(
+        state,
+        selectTickerFromAccounts(state),
+        currentTimestamp,
+        fiatCurrency,
+        rateType,
+    );
 
-    return tickers.filter(ticker => {
-        const fiatRateKey = getFiatRateKeyFromTicker(ticker, fiatCurrency);
-
-        return (
-            selectShouldUpdateFiatRate(state, currentTimestamp, fiatRateKey, rateType) &&
-            !selectIsTickerLoading(state, ticker, fiatCurrency, rateType)
-        );
-    });
-};
+export const selectAccountTickersToBeUpdated = (
+    state: FiatRatesRootState & TokenDefinitionsRootState,
+    account: Account,
+    currentTimestamp: Timestamp,
+    fiatCurrency: BaseCurrencyCode,
+    rateType: RateTypeWithoutHistoric,
+): TickerId[] =>
+    filterTickersToBeUpdated(
+        state,
+        getTickersFromAccount(account, selectTokenDefinitions(state)),
+        currentTimestamp,
+        fiatCurrency,
+        rateType,
+    );

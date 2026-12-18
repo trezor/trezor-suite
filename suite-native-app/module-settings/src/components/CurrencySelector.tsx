@@ -1,6 +1,10 @@
 import { useSelector } from 'react-redux';
 
-import { selectBaseCurrency, setBaseCurrency } from '@suite-common/wallet-core';
+import {
+    injectFiatRatesCoordinator,
+    selectBaseCurrency,
+    setBaseCurrency,
+} from '@suite-common/wallet-core';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
 import { Select } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
@@ -24,9 +28,14 @@ const fiatCurrencyItems = typedObjectValues(baseCurrencies).map(transformFiatCur
 
 export const CurrencySelector = () => {
     const selectedFiatCurrencyCode = useSelector(selectBaseCurrency);
-    const { analytics, dispatch } = useServices(injectNativeAnalytics, injectDispatch);
+    const { analytics, dispatch, fiatRatesCoordinator } = useServices(
+        injectNativeAnalytics,
+        injectDispatch,
+        injectFiatRatesCoordinator,
+    );
     const handleSelectCurrency = (baseCurrencyCode: BaseCurrencyCode) => {
         dispatch(setBaseCurrency(baseCurrencyCode));
+        fiatRatesCoordinator.requestWalletRates();
         analytics.report({
             type: events.settingsChangeCurrencyEvent.name,
             payload: { localCurrency: baseCurrencyCode },

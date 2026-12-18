@@ -3,7 +3,12 @@ import { useMemo } from 'react';
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { Translation, useTranslation } from '@suite/intl';
 import { Anchor, SettingsAnchor } from '@suite/router';
-import { selectBaseCurrency, setBaseCurrency } from '@suite-common/wallet-core';
+import {
+    injectFiatRatesCoordinator,
+    selectBaseCurrency,
+    setBaseCurrency,
+    updateMissingTxFiatRatesThunk,
+} from '@suite-common/wallet-core';
 import { buildCurrencyLongOption, buildCurrencyShortOption } from '@suite-common/wallet-utils';
 import {
     type BaseCurrencyCode,
@@ -18,7 +23,11 @@ import { typedObjectKeys } from '@trezor/utils';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 export const BaseCurrency = () => {
-    const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
+    const { analytics, dispatch, fiatRatesCoordinator } = useServices(
+        injectDesktopAnalytics,
+        injectDispatch,
+        injectFiatRatesCoordinator,
+    );
     const { translationString } = useTranslation();
     const baseCurrencyCode = useSelector(selectBaseCurrency);
 
@@ -26,6 +35,8 @@ export const BaseCurrency = () => {
 
     const handleChange = (option: { value: BaseCurrencyCode; label: string }) => {
         dispatch(setBaseCurrency(option.value));
+        fiatRatesCoordinator.requestWalletRates();
+        dispatch(updateMissingTxFiatRatesThunk({ localCurrency: option.value }));
         analytics.report({
             type: events.settingsGeneralChangeFiatEvent.name,
             payload: {

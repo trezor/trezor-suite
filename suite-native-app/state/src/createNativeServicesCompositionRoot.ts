@@ -19,6 +19,7 @@ import { createTaggedSentryReporter } from '@suite-common/sentry';
 import { createMigrateSuiteSyncLabelsForRbfTransactionCompositionRoot } from '@suite-common/suite-rbf-labels-migrations';
 import { selectAllLabelsForAccount, selectIsSuiteSyncEnabled } from '@suite-common/suite-sync';
 import { tradeApi } from '@suite-common/trading';
+import { createFiatRatesCoordinator } from '@suite-common/wallet-core';
 import { analytics } from '@suite-native/analytics';
 import {
     rerunFwAuthenticityChecksThunk,
@@ -147,6 +148,11 @@ export const createNativeServicesCompositionRoot = (deps: NativeAppDeps): Native
         platformEncryption,
         readDevicePresenceSignals: createNativeReadDevicePresenceSignals(),
         referAFriend,
+        fiatRatesCoordinator: createFiatRatesCoordinator({
+            defaultRateTypes: ['current'],
+            dispatch: deps.dispatch,
+            getState: deps.getState,
+        }),
         analytics,
         getMMKVStorage: () => deps.mmkvStorage.getMMKV(),
         reportSecurityCheck,
