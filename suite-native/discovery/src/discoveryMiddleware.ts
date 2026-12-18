@@ -51,6 +51,18 @@ export const prepareDiscoveryMiddleware = createMiddlewareWithExtraDeps<
     // We need to wait until `authorizeDeviceThunk` action is fulfilled, because we need
     // to know the device state when starting discovery of newly authorized device.
     next(action);
+
+    // Runs on every action (thousands during discovery), so skip the selectors below for unrelated ones.
+    const trigger = getDiscoveryTrigger(action);
+    if (
+        trigger === undefined &&
+        !updateDiscoveryMatcher.match(action) &&
+        !deviceActions.selectDevice.match(action) &&
+        !changeNetworks.match(action)
+    ) {
+        return action;
+    }
+
     const device = selectSelectedDevice(getState());
     if (!device) return action;
 
@@ -101,8 +113,6 @@ export const prepareDiscoveryMiddleware = createMiddlewareWithExtraDeps<
     if (changeNetworks.match(action)) {
         dispatch(periodicCheckTokenDefinitionsThunk());
     }
-
-    const trigger = getDiscoveryTrigger(action);
 
     if (trigger !== undefined) {
         // Discovery is delayed while interactive device checks are pending (device onboarding flow is displayed).
