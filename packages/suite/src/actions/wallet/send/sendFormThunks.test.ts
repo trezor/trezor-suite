@@ -12,7 +12,7 @@ import {
     sendFormActions,
     transactionsActions,
 } from '@suite-common/wallet-core';
-import { type FormState } from '@suite-common/wallet-types';
+import { type Account, type FormState } from '@suite-common/wallet-types';
 import { mockGetTradedAccountKeys, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { asGetter, mock } from '@trezor/dependency-injection';
 import {
@@ -36,6 +36,8 @@ let mockApprovalType: 'approve' | 'revoke' = 'approve';
 let mockPushSuccess = false;
 let mockDevicePath = 'test-device';
 let mockSignedTransaction: SerializedTx | undefined;
+let mockIsMevProtectionEnabled = false;
+let mockIsMevRelayAvailable = true;
 const mockPushTransaction =
     mock<(params: Parameters<typeof pushSendFormTransactionThunk>[0]) => void>();
 
@@ -47,6 +49,10 @@ jest.mock('@suite-common/suite-sync', () => ({
     ...jest.requireActual('@suite-common/suite-sync'),
     selectIsSuiteSyncEnabled: () => false,
 }));
+jest.mock('@suite-common/mev', () => ({
+    ...jest.requireActual('@suite-common/mev'),
+    selectIsMevProtectionFeatureEnabled: () => true,
+}));
 jest.mock('@suite-common/device', () => ({
     ...jest.requireActual('@suite-common/device'),
     selectSelectedDevice: () => ({ path: mockDevicePath }),
@@ -55,7 +61,8 @@ jest.mock('@suite-common/wallet-core', () => ({
     ...jest.requireActual('@suite-common/wallet-core'),
     selectYieldApprovalInReview: () =>
         mockIsYieldTransaction ? { txType: mockApprovalType } : null,
-    selectIsMevProtectionEnabled: () => false,
+    selectIsMevProtectionEnabled: () => mockIsMevProtectionEnabled,
+    selectIsMevRelayAvailable: () => mockIsMevRelayAvailable,
     selectSendSerializedTx: () => mockSignedTransaction,
     cancelSignSendFormTransactionThunk: () => ({ type: 'test/clear-send' }),
     pushSendFormTransactionThunk: (params: Parameters<typeof pushSendFormTransactionThunk>[0]) => {
@@ -107,7 +114,8 @@ const analytics = mockDesktopAnalytics();
 
 const signAndPush = async ({
     shouldShowApprovalToast,
-}: { shouldShowApprovalToast?: boolean } = {}) => {
+    selectedAccount = account,
+}: { shouldShowApprovalToast?: boolean; selectedAccount?: Account } = {}) => {
     const getState = mock<() => SignAndPushSendFormTransactionThunkState>();
     const extra: SignAndPushSendFormTransactionThunkDeps = {
         actions: { onModalCancel: closeModal },
@@ -127,7 +135,7 @@ const signAndPush = async ({
     const { actions, dispatch } = createMockDispatch({ getState, extra });
 
     const result = await signAndPushSendFormTransactionThunk({
-        selectedAccount: account,
+        selectedAccount,
         formState,
         precomposedTransaction,
         shouldShowApprovalToast,
@@ -293,6 +301,8 @@ describe('signAndPushSendFormTransactionThunk result', () => {
         jest.clearAllMocks();
         mockIsYieldTransaction = false;
         mockPushSuccess = false;
+        mockIsMevProtectionEnabled = false;
+        mockIsMevRelayAvailable = true;
         mockEnhanceTransaction.mockImplementation(() => () => {
             const result = Promise.resolve(precomposedTransaction);
 
@@ -357,5 +367,39 @@ describe('signAndPushSendFormTransactionThunk result', () => {
         const { result } = await signAndPush();
 
         expect(result).toEqual({ success: false, error: { error: 'push-transaction-failed' } });
+    });
+
+    it.each([
+        { isMevProtectionEnabled: false, isMevRelayAvailable: true, isMevProtected: false },
+        { isMevProtectionEnabled: true, isMevRelayAvailable: false, isMevProtected: false },
+        { isMevProtectionEnabled: true, isMevRelayAvailable: true, isMevProtected: true },
+    ])(
+        'returns the txid and MEV protection $isMevProtected when the setting is $isMevProtectionEnabled and the relay available $isMevRelayAvailable',
+        async ({ isMevProtectionEnabled, isMevRelayAvailable, isMevProtected }) => {
+            mockPushSuccess = true;
+            mockIsMevProtectionEnabled = isMevProtectionEnabled;
+            mockIsMevRelayAvailable = isMevRelayAvailable;
+
+            const { result } = await signAndPush();
+
+            expect(result).toEqual({
+                success: true,
+                payload: { txid: 'local-sent', isMevProtected },
+            });
+        },
+    );
+
+    it('returns no MEV protection when the network does not support it', async () => {
+        mockPushSuccess = true;
+        mockIsMevProtectionEnabled = true;
+
+        const { result } = await signAndPush({
+            selectedAccount: mockWalletAccount({ symbol: asNetworkSymbol('btc') }),
+        });
+
+        expect(result).toEqual({
+            success: true,
+            payload: { txid: 'local-sent', isMevProtected: false },
+        });
     });
 });
