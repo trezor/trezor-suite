@@ -7,7 +7,7 @@ import { createTestAnnotation } from '../../support/reporters/annotations';
 
 const solSymbol = asNetworkSymbol('sol');
 
-const sendAmount = '28';
+const sendAmount = '5';
 const accountLabel = 'Stellar #1';
 
 test.describe(

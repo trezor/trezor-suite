@@ -103,7 +103,6 @@ test.describe('Send - Solana', { tag: ['@webOnly', '@T3T1', '@T3W1'] }, () => {
 
             await test.step('Verify Recipient Address', async () => {
                 await expect(devicePrompt.header.accountLabel).toHaveText('Solana #4');
-                await expect(devicePrompt.outputValueOf('address')).toHaveText(FORMATTED_ADDRESS);
 
                 // verify recipient address on device
                 await expect(device).toShowOnDisplay({
@@ -118,6 +117,7 @@ test.describe('Send - Solana', { tag: ['@webOnly', '@T3T1', '@T3W1'] }, () => {
 
                 // confirm address
                 await devicePrompt.waitForPromptAndClick();
+                await expect(devicePrompt.outputValueOf('address')).toHaveText(FORMATTED_ADDRESS);
             });
 
             await test.step('Verify Amount & Transaction Fee', async () => {
