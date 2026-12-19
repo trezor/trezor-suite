@@ -35,6 +35,7 @@
         "@suite/recovery": "workspace:*",
         "@suite/regions": "workspace:*",
         "@suite/router": "workspace:*",
+        "@suite/service-worker": "workspace:*",
         "@suite/settings": "workspace:*",
         "@suite/suite-sync": "workspace:*",
         "@suite/tor-desktop": "workspace:*",

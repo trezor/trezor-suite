@@ -20,16 +20,26 @@
         { "path": "../module-sign-verify" },
         { "path": "../module-trading" },
         { "path": "../module-transactions" },
+        { "path": "../../suite-common/firmware" },
+        {
+            "path": "../../suite-common/react-query"
+        },
         {
             "path": "../../suite-common/suite-utils"
         },
+        {
+            "path": "../../suite-common/token-definitions"
+        },
         { "path": "../../suite/debug" },
         { "path": "../../suite/desktop-app-api" },
+        { "path": "../../suite/device" },
         {
             "path": "../../suite/platform-encryption-webauthn"
         },
         { "path": "../../suite/regions" },
         { "path": "../../suite/router" },
+        { "path": "../../suite/service-worker" },
+        { "path": "../../suite/settings" },
         { "path": "../../packages/connect" },
         {
             "path": "../../packages/dependency-injection"
