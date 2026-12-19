@@ -1,13 +1,12 @@
 import { type BuyTradeStatus } from 'invity-api';
 
-import { type TradingDetailProgress } from '#src/views/wallet/trading/common/TradingDetail/utils';
-
 import {
     type BuyDetailStatusStep,
     getBuyDetailHeaderMessages,
     getBuyDetailProgress,
     getBuyDetailStatusStep,
-} from './utils';
+} from './buyDetailUtils';
+import { type DetailProgressPhase } from '../../../utils/detailProgress';
 
 describe('getBuyDetailHeaderMessages', () => {
     it('returns the processing header once the user has paid (APPROVAL_PENDING)', () => {
@@ -48,7 +47,7 @@ describe('getBuyDetailStatusStep', () => {
 });
 
 describe('getBuyDetailProgress', () => {
-    it.each<[BuyTradeStatus | undefined, TradingDetailProgress]>([
+    it.each<[BuyTradeStatus | undefined, DetailProgressPhase]>([
         ['LOGIN_REQUEST', 'customerAction'],
         ['REQUESTING', 'customerAction'],
         ['SUBMITTED', 'customerAction'],
