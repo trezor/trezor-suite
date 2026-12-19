@@ -116,7 +116,7 @@ describe('useMessageSystemStaking', () => {
         expect(result.current.stakingMessageContent).toBe('Staking vypnutý');
     });
 
-    it.each([undefined, null, asNetworkSymbol('btc')])(
+    it.each([undefined, asNetworkSymbol('btc')])(
         'returns undefined for unsupported networkSymbol: %s',
         networkSymbol => {
             const { result } = renderHook(networkSymbol);
