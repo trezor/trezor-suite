@@ -18982,6 +18982,7 @@ __metadata:
     "@types/invity-api": "npm:^1.1.25"
     react: "npm:19.3.0"
     react-hook-form: "npm:^7.91.0"
+    react-intl: "npm:^12.2.0"
     react-redux: "npm:9.3.1"
     react-use: "npm:^17.6.1"
     styled-components: "npm:^6.6.0"

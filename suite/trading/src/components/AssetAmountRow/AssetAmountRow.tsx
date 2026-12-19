@@ -14,6 +14,7 @@ export type AssetAmountRowProps = Pick<FlexProps, 'padding'> & {
     currencyInfo: Partial<AssetIdentity>;
     amount: string;
     testIdPrefix: string;
+    isAmountStrong?: boolean;
 };
 
 export const AssetAmountRow = ({
@@ -21,9 +22,17 @@ export const AssetAmountRow = ({
     currencyInfo,
     amount,
     testIdPrefix,
+    isAmountStrong = false,
     padding,
 }: AssetAmountRowProps) => {
     const { NetworkNameFormatter } = useFormatters();
+    const cryptoAmount = (
+        <CryptoAmount
+            amount={amount}
+            networkSymbol={currencyInfo.networkSymbol}
+            contractAddress={currencyInfo.contractAddress}
+        />
+    );
 
     return (
         <Row padding={padding} gap={8} justifyContent="space-between">
@@ -49,11 +58,13 @@ export const AssetAmountRow = ({
                 </Column>
             </Row>
             <Column alignItems="flex-end">
-                <CryptoAmount
-                    amount={amount}
-                    networkSymbol={currencyInfo.networkSymbol}
-                    contractAddress={currencyInfo.contractAddress}
-                />
+                {isAmountStrong ? (
+                    <Text typographyStyle="body-md-strong" as="div">
+                        {cryptoAmount}
+                    </Text>
+                ) : (
+                    cryptoAmount
+                )}
                 {!!currencyInfo.networkSymbol && (
                     <Text intent="neutral" priority="secondary" typographyStyle="body-sm">
                         <BaseCurrencyValue
