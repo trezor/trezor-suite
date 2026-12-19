@@ -1,21 +1,20 @@
 import { type PropsWithChildren } from 'react';
 
-import { renderHook } from '@testing-library/react';
-
 import { events } from '@suite/analytics';
 import { mockDesktopAnalytics } from '@suite/analytics/mocks';
+import { renderHook } from '@suite-common/test-utils';
 import { ServicesProvider } from '@trezor/dependency-injection';
 
-import { useTradingDetailStatusAnalytics } from './useTradingDetailStatusAnalytics';
+import { useDetailStatusAnalytics } from './useDetailStatusAnalytics';
 
 const mockReport = jest.fn();
 
-type Props = Parameters<typeof useTradingDetailStatusAnalytics>[0];
+type Props = Parameters<typeof useDetailStatusAnalytics>[0];
 
 const renderStatusAnalytics = (initialProps: Props) => {
     const services = { analytics: mockDesktopAnalytics(mockReport) };
 
-    return renderHook((props: Props) => useTradingDetailStatusAnalytics(props), {
+    return renderHook((props: Props) => useDetailStatusAnalytics(props), {
         initialProps,
         wrapper: ({ children }: PropsWithChildren) => (
             <ServicesProvider services={services}>{children}</ServicesProvider>
@@ -23,7 +22,7 @@ const renderStatusAnalytics = (initialProps: Props) => {
     });
 };
 
-describe('useTradingDetailStatusAnalytics', () => {
+describe('useDetailStatusAnalytics', () => {
     beforeEach(() => {
         jest.clearAllMocks();
     });

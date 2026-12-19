@@ -4,23 +4,27 @@ import { useTimeoutFn, useUnmount } from 'react-use';
 import {
     TRADE_API_RELOAD_QUOTES_AFTER_SECONDS,
     type TradingTransaction,
-    type TradingType,
     isFinalStatus,
     tradingThunks,
 } from '@suite-common/trading';
+import { type Account } from '@suite-common/wallet-types';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
-import { type TradingUseWatchTradeProps } from '#src/types/trading/trading';
+type UseWatchTradeParams = {
+    account: Account | undefined;
+    trade: TradingTransaction | undefined;
+    refreshIntervalSeconds?: number;
+};
 
 const shouldRefreshTrade = (trade: TradingTransaction | undefined) =>
     trade?.data.status !== undefined && !isFinalStatus(trade.tradeType, trade.data.status);
 
-export const useTradingWatchTrade = <T extends TradingType>({
+export const useWatchTrade = ({
     account,
     trade,
     refreshIntervalSeconds = TRADE_API_RELOAD_QUOTES_AFTER_SECONDS,
-}: TradingUseWatchTradeProps<T>) => {
+}: UseWatchTradeParams) => {
     const { dispatch } = useServices(injectDispatch);
     const [refreshCount, setRefreshCount] = useState(0);
     const invokeRefresh = () => {

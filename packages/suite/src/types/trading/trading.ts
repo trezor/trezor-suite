@@ -16,7 +16,6 @@ import type {
     TradingTransactionSell,
     TradingType,
 } from '@suite-common/trading';
-import { type Account } from '@suite-common/wallet-types';
 import { type TokenIconProps } from '@trezor/product-components';
 
 export type TradingTradeBuySellType = Exclude<TradingType, TradingExchangeType>;
@@ -30,12 +29,6 @@ export type TradingTradeMapProps = {
 };
 
 export type TradingTradeDetailBuySellType = BuyTrade | SellFiatTrade;
-
-export interface TradingUseWatchTradeProps<T extends TradingType> {
-    account: Account | undefined;
-    trade: TradingTradeMapProps[T] | undefined;
-    refreshIntervalSeconds?: number;
-}
 
 export type TradingCoinLogoProps = {
     cryptoId: CryptoId;

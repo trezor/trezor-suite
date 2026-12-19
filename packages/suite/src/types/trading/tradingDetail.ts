@@ -1,5 +1,3 @@
-import { type tradeStatusEvent } from '@suite/analytics';
-import { type EventInstance } from '@suite-common/analytics';
 import type { TradingTradeInfoMapProps, TradingType } from '@suite-common/trading';
 import type { Account } from '@suite-common/wallet-types';
 
@@ -10,5 +8,3 @@ export type TradingDetailContextValues<T extends TradingType> = {
     trade: TradingTradeMapProps[T] | undefined;
     info?: TradingTradeInfoMapProps[T] | undefined;
 };
-
-export type TradingDetailStatusStep = EventInstance<typeof tradeStatusEvent>['payload']['status'];

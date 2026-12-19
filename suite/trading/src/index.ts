@@ -1,7 +1,14 @@
 export * from './constants/errorMessages';
 export * from './hooks';
+export {
+    type DetailStatusStep as TradingDetailStatusStep,
+    useDetailStatusAnalytics as useTradingDetailStatusAnalytics,
+} from './hooks/useDetailStatusAnalytics';
+export { useMissingTradeRedirect as useTradingDetailMissingTradeRedirect } from './hooks/useMissingTradeRedirect';
+export { useWatchTrade as useTradingWatchTrade } from './hooks/useWatchTrade';
 export * from './tradingFlow';
 export * from './tradingMiddleware';
+export { AfterTradeExperiment } from './components/AfterTradeExperiment/AfterTradeExperiment';
 export { TradingEnvironmentWarning } from './components/TradingEnvironmentWarning/TradingEnvironmentWarning';
 export { PaymentMethodIcon } from './components/PaymentMethod/PaymentMethodIcon';
 export { PaymentMethodPlainType } from './components/PaymentMethod/PaymentMethodPlainType';
@@ -15,6 +22,7 @@ export {
     mapCurrencyToCurrencyPickerOption,
 } from './components/CurrencyPicker/currencyPickerMapper';
 export { BuyConfirmScreen } from './views/buy/BuyConfirmScreen';
+export { BuyDetailScreen } from './views/buy/BuyDetailScreen';
 export { TradingBuyForm } from './views/buy/TradingBuyForm';
 export { BuyFooter } from './views/buy/components/BuyFooter';
 export { buyFormReceiveSelectors as tradingBuyFormReceiveSelectors } from './views/buy/state/buyFormReceiveSelectors';

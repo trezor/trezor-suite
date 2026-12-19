@@ -1,7 +1,10 @@
+import { useSelector } from 'react-redux';
+
 import { MessageSystemButton } from '@suite/message-system';
 import { selectLanguage } from '@suite/settings';
 import {
     Feature,
+    type MessageSystemRootState,
     type TradingSurveyPayload,
     resolveMessageContent,
     selectFeatureConfig,
@@ -9,8 +12,6 @@ import {
 } from '@suite-common/message-system';
 import { Card, Column, H2, Paragraph } from '@trezor/components';
 import { ArrowSquareOutIcon } from '@trezor/icons';
-
-import { useSelector } from '#src/hooks/suite/useSelector';
 
 const safeValidateTradingSurvey = (data: unknown): TradingSurveyPayload | null => {
     try {
@@ -22,14 +23,16 @@ const safeValidateTradingSurvey = (data: unknown): TradingSurveyPayload | null =
     }
 };
 
-export const TradingDetailSurvey = () => {
-    const surveyRaw = useSelector(state => selectFeatureConfig(state, Feature.trading.survey));
+export const DetailSurvey = () => {
+    const surveyRaw = useSelector((state: MessageSystemRootState) =>
+        selectFeatureConfig(state, Feature.trading.survey),
+    );
     const language = useSelector(selectLanguage);
 
     const survey = surveyRaw?.payload ? safeValidateTradingSurvey(surveyRaw.payload) : null;
 
     if (!survey) {
-        console.error('TradingDetailSurvey: survey is not available');
+        console.error('DetailSurvey: survey is not available');
 
         return null;
     }

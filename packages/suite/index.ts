@@ -261,7 +261,6 @@ export { DiscoveryWarning } from '@suite/discovery';
 export { TradingFooter } from './src/views/wallet/trading/common/TradingFooter/TradingFooter';
 export { useTradingPageHeader } from './src/views/wallet/trading/common/TradingLayout/useTradingPageHeader';
 export { TradingDetail } from './src/views/wallet/trading/common/TradingDetail/TradingDetail';
-export { TradingBuyDetailContent } from './src/views/wallet/trading/buy/TradingBuyDetail/TradingBuyDetailContent';
 export { TradingBuyFormWrapper } from './src/views/wallet/trading/buy/TradingBuyFormWrapper';
 export { TradingContainer } from './src/views/wallet/trading/common/TradingContainer';
 export { TradingLayout } from './src/views/wallet/trading/common/TradingLayout/TradingLayout';

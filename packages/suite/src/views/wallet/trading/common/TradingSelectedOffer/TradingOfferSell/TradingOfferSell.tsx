@@ -3,6 +3,7 @@ import { useSelector } from 'react-redux';
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { AssetSymbol } from '@suite/assets';
 import { Translation } from '@suite/intl';
+import { useTradingWatchTrade } from '@suite/trading';
 import { selectShouldAnimateLoadingSkeleton } from '@suite/ui-animations';
 import { toTokenAddress } from '@suite-common/tokens';
 import {
@@ -27,7 +28,6 @@ import { useAsyncClickHandler } from '@trezor/react-utils';
 
 import { useTradingSellConfirmFees } from '#src/hooks/wallet/trading/useTradingSellConfirmFees';
 import { useTradingSellTradeActions } from '#src/hooks/wallet/trading/useTradingSellTradeActions';
-import { useTradingWatchTrade } from '#src/hooks/wallet/trading/useTradingWatchTrade';
 import { useDeviceReadyGuardWithToast } from '#src/hooks/wallet/useDeviceReadyGuardWithToast';
 import { type TradingGetCryptoQuoteAmountProps } from '#src/types/trading/trading';
 import { type TradingOfferSellProps } from '#src/types/trading/tradingForm';
