@@ -15,7 +15,7 @@ import {
     mockCardanoStakingAccount,
     mockSolanaStakingAccount,
 } from '@suite-common/wallet-types/mocks';
-import { createMockDeps } from '@trezor/dependency-injection';
+import { createMockDeps, mockNotExpected } from '@trezor/dependency-injection';
 import {
     mockGetTrezorBlockchain,
     mockGetTrezorConnect,
@@ -39,6 +39,10 @@ const createAdapters = (queryClient = createQueryClient({ shouldRefetchOnEvents:
         queryClient,
         getTrezorConnect: mockGetTrezorConnect,
         getTrezorBlockchain: mockGetTrezorBlockchain,
+        getBlockchainUrl:
+            mockNotExpected<StakingProductsCompositionRootDeps['getBlockchainUrl']>(
+                'getBlockchainUrl',
+            ),
         platform: 'desktop',
         errorReporter: mockStakingErrorReporter(),
     };
@@ -149,8 +153,12 @@ const createProducts = (symbol: string) => [
         provider: everstakeProvider,
         messageSystemFeatures:
             symbol === 'sol' ? SOLANA_EVERSTAKE_NATIVE_PRODUCT_MESSAGE_SYSTEM_FEATURES : {},
+        sdkSource: '1',
         ...createMockDeps<CreateSolanaProductsDeps>({
             getStakingStats: () => Promise.resolve(stats),
+            getTrezorConnect: mockGetTrezorConnect,
+            getTrezorBlockchain: mockGetTrezorBlockchain,
+            getBlockchainUrl: null,
         }),
     }),
     createSolanaExternalNativeProduct({

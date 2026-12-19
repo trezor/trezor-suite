@@ -172,6 +172,10 @@ const createState = async () => {
             mockNotExpected<GetTrezorBlockchain<StakingProductsBlockchainMethod>>(
                 'getTrezorBlockchain',
             ),
+        getBlockchainUrl:
+            mockNotExpected<StakingProductsCompositionRootDeps['getBlockchainUrl']>(
+                'getBlockchainUrl',
+            ),
         platform: 'desktop',
         errorReporter: mockStakingErrorReporter(),
     };

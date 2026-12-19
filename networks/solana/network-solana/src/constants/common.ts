@@ -23,6 +23,9 @@ export const SOLANA_DECIMALS = 9;
 export const SOLANA_SLOT_TIME_MS = 200;
 export const SOLANA_BLOCKHASH_VALIDITY_BLOCKS = 150;
 export const SOLANA_BLOCKHASH_VALIDITY_MS = SOLANA_BLOCKHASH_VALIDITY_BLOCKS * SOLANA_SLOT_TIME_MS;
+// How long a signed transaction may wait for its push: four fifths of the
+// blockhash validity, so the push still lands before the blockhash expires.
+export const SOLANA_TX_VALIDITY_MS = (SOLANA_BLOCKHASH_VALIDITY_MS * 4) / 5;
 
 // genesisHash is a reliable identifier of the network.
 export const SOLANA_MAINNET_GENESIS_HASH = '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d';

@@ -220,7 +220,26 @@ export const getMevRelayApi = (
     return { ...api, rpc: createThrottledRpcFromTransport(routedTransport, timeout) };
 };
 
-export const selectSolanaConnection = (url?: string, userAgent?: string) => {
+// Each request is bounded as getApi's are, so a backend that accepts the connection
+// and never answers cannot hold the caller, which may be holding the device.
+const withRequestTimeout = <TTransport extends RpcTransport>(
+    transport: TTransport,
+    timeout: number,
+): TTransport =>
+    (<TResponse>(config: Parameters<RpcTransport>[0]) => {
+        const timeoutSignal = AbortSignal.timeout(timeout);
+        const signal = config.signal
+            ? AbortSignal.any([config.signal, timeoutSignal])
+            : timeoutSignal;
+
+        return transport<TResponse>({ ...config, signal });
+    }) as TTransport;
+
+export const selectSolanaConnection = (
+    url?: string,
+    userAgent?: string,
+    timeout = DEFAULT_REQUEST_TIMEOUT,
+) => {
     if (!url) throw new Error('RPC URL is required');
 
     try {
@@ -229,7 +248,7 @@ export const selectSolanaConnection = (url?: string, userAgent?: string) => {
             headers: { 'User-Agent': userAgent || '' },
         });
 
-        return createRpcFromTransport(transport);
+        return createRpcFromTransport(withRequestTimeout(transport, timeout));
     } catch {
         throw new Error('Connection failed. Check your RPC URL and try again.');
     }
