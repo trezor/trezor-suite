@@ -57,6 +57,7 @@ export type FlagsState = {
     showNoDeviceEshopSidebarBanner: boolean;
     areNoDeviceEshopBannersDisabled: boolean;
     isEarnPositionsFeedbackClosed: boolean;
+    hasSeenEvmAccountTip: boolean;
     seenNewContentIndicators: Partial<Record<NewContentIndicatorId, true>>;
 };
 
@@ -111,6 +112,7 @@ export const flagsInitialState: FlagsState = {
     showNoDeviceEshopSidebarBanner: true,
     areNoDeviceEshopBannersDisabled: false,
     isEarnPositionsFeedbackClosed: false,
+    hasSeenEvmAccountTip: false,
     // In a fresh Suite, all content is new, so we don't need to distinguish individual features as "new" → mark all as seen.
     // See the unit test, which specifies this behavior.
     seenNewContentIndicators: typedObjectFromEntries(

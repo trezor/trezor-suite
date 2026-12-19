@@ -2348,6 +2348,53 @@ export const messages = defineMessages({
             'Couldn’t load {networks}. The balance here may be higher than what you see.',
         id: 'TR_EVM_FAILED_NETWORKS',
     },
+    TR_EVM_TIP_TITLE: {
+        defaultMessage: 'Meet your EVM account',
+        id: 'TR_EVM_TIP_TITLE',
+    },
+    TR_EVM_TIP_TEXT: {
+        defaultMessage: 'Ethereum, Base, Arbitrum and more now share one account.',
+        id: 'TR_EVM_TIP_TEXT',
+    },
+    TR_EVM_TIP_ACTION: {
+        defaultMessage: 'How it works',
+        id: 'TR_EVM_TIP_ACTION',
+    },
+    TR_EVM_ONBOARDING_TITLE: {
+        defaultMessage: 'One address, many networks',
+        id: 'TR_EVM_ONBOARDING_TITLE',
+    },
+    TR_EVM_ONBOARDING_ADDRESS_TITLE: {
+        defaultMessage: 'Same address everywhere',
+        id: 'TR_EVM_ONBOARDING_ADDRESS_TITLE',
+    },
+    TR_EVM_ONBOARDING_ADDRESS_TEXT: {
+        defaultMessage:
+            'EVM networks work like Ethereum and use the same address, so you see them as one account.',
+        id: 'TR_EVM_ONBOARDING_ADDRESS_TEXT',
+    },
+    TR_EVM_ONBOARDING_BALANCE_TITLE: {
+        defaultMessage: 'Each network has its own balance',
+        id: 'TR_EVM_ONBOARDING_BALANCE_TITLE',
+    },
+    TR_EVM_ONBOARDING_BALANCE_TEXT: {
+        defaultMessage:
+            'Fees are paid on the network you use. ETH on Arbitrum can’t pay for a transfer on Ethereum.',
+        id: 'TR_EVM_ONBOARDING_BALANCE_TEXT',
+    },
+    TR_EVM_ONBOARDING_NETWORKS_TITLE: {
+        defaultMessage: 'Use only what you need',
+        id: 'TR_EVM_ONBOARDING_NETWORKS_TITLE',
+    },
+    TR_EVM_ONBOARDING_NETWORKS_TEXT: {
+        defaultMessage: 'Networks you don’t use just stay empty. Your Ethereum works as before.',
+        id: 'TR_EVM_ONBOARDING_NETWORKS_TEXT',
+    },
+    TR_EVM_ONBOARDING_POC: {
+        defaultMessage:
+            'This is a POC. There could be an onboarding here, for example to choose all networks or just some. Or there may be none.',
+        id: 'TR_EVM_ONBOARDING_POC',
+    },
     TR_ACCOUNT_ASSETS_BALANCE: {
         defaultMessage: 'Account balance',
         id: 'TR_ACCOUNT_ASSETS_BALANCE',

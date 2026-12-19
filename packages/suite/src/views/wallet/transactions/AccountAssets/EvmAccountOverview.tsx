@@ -23,9 +23,18 @@ import {
     selectIsAccountTransactionListShown,
 } from '@suite-common/wallet-core';
 import { type Account, type AccountKey } from '@suite-common/wallet-types';
-import { Banner, Column, Table, Text, commonFocusStyles } from '@trezor/components';
+import {
+    Banner,
+    Column,
+    Row,
+    Table,
+    Text,
+    TextButton,
+    commonFocusStyles,
+} from '@trezor/components';
 
 import { EvmNetworksTooltip } from '#src/components/wallet/EvmNetworksTooltip';
+import { EvmOnboardingModal } from '#src/components/wallet/EvmOnboardingModal';
 import { useChangeNftCollectionVisibility } from '#src/components/wallet/assets/useChangeNftCollectionVisibility';
 import { useReportNftsToggle } from '#src/components/wallet/assets/useReportNftsToggle';
 import { useSelector } from '#src/hooks/suite/useSelector';
@@ -91,6 +100,7 @@ export const EvmAccountOverview = ({ accountKey }: EvmAccountOverviewProps) => {
         : undefined;
     const [network, setNetwork] = useState(transactionNetwork);
     const [isZeroBalanceOpen, setIsZeroBalanceOpen] = useState(false);
+    const [isOnboardingOpen, setIsOnboardingOpen] = useState(false);
     const [areHiddenTokensOpen, setAreHiddenTokensOpen] = useState(false);
     const total = useSelector(state => selectEvmAccountFiatBalance(state, accountKey));
     const { listed, zeroBalance } = useSelector(state => selectEvmAccountAssets(state, accountKey));
@@ -145,6 +155,12 @@ export const EvmAccountOverview = ({ accountKey }: EvmAccountOverviewProps) => {
 
     return (
         <Column gap={16} alignItems="stretch" data-testid="@wallet/evm-account">
+            {isOnboardingOpen && (
+                <EvmOnboardingModal
+                    networks={networks}
+                    onClose={() => setIsOnboardingOpen(false)}
+                />
+            )}
             {failedNetworks.length > 0 && (
                 <Banner
                     intent="warning"
@@ -165,12 +181,21 @@ export const EvmAccountOverview = ({ accountKey }: EvmAccountOverviewProps) => {
                 <TotalBalanceCard
                     label={<Translation id="TR_ACCOUNT_ASSETS_BALANCE" />}
                     labelAside={
-                        <EvmNetworksTooltip networks={networks} isInline>
-                            <Translation
-                                id="TR_EVM_NETWORK_COUNT"
-                                values={{ count: networks.length }}
-                            />
-                        </EvmNetworksTooltip>
+                        <Row gap={12}>
+                            <TextButton
+                                size="small"
+                                onClick={() => setIsOnboardingOpen(true)}
+                                data-testid="@wallet/evm-account/how-it-works"
+                            >
+                                <Translation id="TR_EVM_TIP_ACTION" />
+                            </TextButton>
+                            <EvmNetworksTooltip networks={networks} isInline>
+                                <Translation
+                                    id="TR_EVM_NETWORK_COUNT"
+                                    values={{ count: networks.length }}
+                                />
+                            </EvmNetworksTooltip>
+                        </Row>
                     }
                     isStretched
                 >

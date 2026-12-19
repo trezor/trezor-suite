@@ -3,6 +3,7 @@ import { type ReactNode, type RefObject, memo, useState } from 'react';
 import { selectCoinjoinIsPreloading } from '@suite/coinjoin';
 import { Translation } from '@suite/intl';
 import { type RouteParams, selectRouterApp, selectRouterParams } from '@suite/router';
+import { selectEvmAccountsByKey } from '@suite-common/wallet-core';
 import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import { type TokenInfo } from '@trezor/blockchain-link-types';
 import {
@@ -33,6 +34,7 @@ import { AccountFolderRow } from './AccountFolderRow';
 import { AccountItemSkeleton } from './AccountItemSkeleton';
 import { AccountSection } from './AccountSection';
 import { AccountsMenuNotice } from './AccountsMenuNotice';
+import { EvmAccountTip } from './EvmAccountTip';
 import { isAccountSelected } from './isAccountSelected';
 import { useAccountSearchResults } from './useAccountSearchResults';
 
@@ -76,6 +78,7 @@ export const AccountsList = memo((props: AccountsListProps) => {
     const folders = useSelector(selectAccountFolders);
     const looseAccountKeys = useSelector(selectLooseAccountKeys);
     const hiddenAccountKeys = useSelector(selectHiddenAccountKeys);
+    const evmAccounts = useSelector(selectEvmAccountsByKey);
     const [isHiddenExpanded, setIsHiddenExpanded] = useState(false);
     const [collapsedFolders, setCollapsedFolders] = useState<string[]>([]);
 
@@ -145,6 +148,11 @@ export const AccountsList = memo((props: AccountsListProps) => {
         items.push({ kind: 'skeleton', height: ESTIMATED_SECTION_HEIGHT });
     }
 
+    const visibleKeys = items.flatMap(item => (item.kind === 'account' ? item.account.key : []));
+    const firstEvmKey = visibleKeys.find(key => evmAccounts.has(key));
+    const evmNetworks =
+        (firstEvmKey && evmAccounts.get(firstEvmKey)?.map(member => member.symbol)) || [];
+
     const getItemKey = (item: AccountsListItem) => {
         if (item.kind === 'divider') return `divider-${item.id}`;
         if (item.kind === 'folder') return item.folder.id;
@@ -190,9 +198,15 @@ export const AccountsList = memo((props: AccountsListProps) => {
                     !isSidebarCollapsed &&
                     (isHidden ? !showHiddenRows : item.group === 'folder' && !isFiltering);
 
-                const section = (
+                const row = (
                     <AccountSection account={account} tokens={tokens} selected={selected} />
                 );
+                const section =
+                    account.key === firstEvmKey ? (
+                        <EvmAccountTip networks={evmNetworks}>{row}</EvmAccountTip>
+                    ) : (
+                        row
+                    );
 
                 if (isHidden && showHiddenRows) {
                     return (
