@@ -15,8 +15,9 @@ export type StakingPushFailure = {
 };
 
 /**
- * What a kit makes of a refused push: the txid when the node already holds the transaction, the
- * code the step fails with when the kit knows the reason, or null for the backend's own code.
+ * What a kit makes of a failed push: the txid when the transaction may still land (the node holds
+ * it, or may have received it), the code the step fails with when the kit knows the reason, or null
+ * for the backend's own code.
  */
 export type StakingPushRecovery = { txid: string } | { code: string } | null;
 
@@ -27,7 +28,9 @@ export type PushStakingTransactionParams = {
     identity: StaticSessionId | undefined;
     isMevProtectionEnabled: boolean;
     getPendingTransaction: () => StakingPendingTransaction | null;
-    recoverFailure?: (failure: StakingPushFailure) => StakingPushRecovery;
+    recoverFailure?: (
+        failure: StakingPushFailure,
+    ) => StakingPushRecovery | Promise<StakingPushRecovery>;
 };
 
 const tryGetPendingTransaction = (
@@ -40,11 +43,11 @@ const tryGetPendingTransaction = (
     }
 };
 
-const getRecoveredTxid = (
+const getRecoveredTxid = async (
     failure: StakingPushFailure,
     recoverFailure: PushStakingTransactionParams['recoverFailure'],
-): string => {
-    const recovery = recoverFailure?.(failure) ?? null;
+): Promise<string> => {
+    const recovery = (await recoverFailure?.(failure)) ?? null;
 
     if (recovery !== null && 'txid' in recovery) {
         return recovery.txid;
@@ -73,7 +76,7 @@ export const pushStakingTransaction = async (
 
     const txid = pushed.success
         ? pushed.payload.txid
-        : getRecoveredTxid(pushed.error, recoverFailure);
+        : await getRecoveredTxid(pushed.error, recoverFailure);
 
     const pendingTransaction = tryGetPendingTransaction(getPendingTransaction);
 

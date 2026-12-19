@@ -210,8 +210,9 @@ export class SolanaStakingMock {
         }));
         this.server.setHandler('simulateTransaction', () => ({ value: this.simulatedTransaction }));
         this.server.setHandler('sendTransaction', () => TRANSACTION_SIGNATURE);
-        // @solana/kit confirms a broadcast by asking for the status of the signature it derived from
-        // the signed transaction, which is the only place the mock can learn that signature.
+        // The push confirms a broadcast by asking for the status of the signature it derived from
+        // the signed transaction, which is the only place the mock can learn that signature. It
+        // reads the slot of the answering bank from the context, as a node reports it.
         this.server.setHandler('getSignatureStatuses', ([signatures]) => {
             const [signature] = signatures as string[];
 
@@ -223,6 +224,7 @@ export class SolanaStakingMock {
             }
 
             return {
+                context: { slot: CONFIRMED_SLOT + this.broadcastTransactions.length },
                 value: [
                     {
                         slot: 48,

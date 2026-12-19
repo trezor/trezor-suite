@@ -118,4 +118,15 @@ describe('pushStakingTransaction', () => {
 
         expect(result).toEqual({ txid: TXID, pendingTransaction });
     });
+
+    it('waits for a recovery the kit resolves later', async () => {
+        const result = await push(
+            createDeps(() => Promise.resolve(refused('confirmation unknown'))),
+            {
+                recoverFailure: () => Promise.resolve({ txid: TXID }),
+            },
+        );
+
+        expect(result).toEqual({ txid: TXID, pendingTransaction });
+    });
 });

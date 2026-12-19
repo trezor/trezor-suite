@@ -1,13 +1,18 @@
 import {
     type ComposedStakingStep,
+    STAKING_PRODUCT_ERROR_CODES,
     type SignedStakingStep,
     type StakingAccount,
     type StakingBroadcastResult,
     type StakingPendingTransaction,
 } from '@suite-common/earn-staking-common';
-import { SOLANA_BLOCKHASH_VALIDITY_BLOCKS } from '@trezor/network-solana/constants';
+import {
+    SOLANA_BLOCKHASH_VALIDITY_BLOCKS,
+    SOLANA_PUSH_ERROR_CODES,
+} from '@trezor/network-solana/constants';
 import { BigNumber } from '@trezor/utils';
 
+import { loadSolanaRuntime } from './connection';
 import {
     type SolanaKitBlockchainDep,
     type SolanaStakeOperation,
@@ -15,7 +20,11 @@ import {
     parseSolanaUnsignedTx,
 } from './types';
 import { ZERO_STAKING_AMOUNT, toStakingAmount } from '../../utils/stakingAmounts';
-import { pushStakingTransaction } from '../pushStakingTransaction';
+import {
+    type StakingPushFailure,
+    type StakingPushRecovery,
+    pushStakingTransaction,
+} from '../pushStakingTransaction';
 
 export type BroadcastSolanaTransactionParams = {
     account: StakingAccount;
@@ -84,6 +93,31 @@ const toSolanaPendingTransaction = ({
     };
 };
 
+// The transport confirms a transaction the node already holds, so a push that fails is one it
+// could not confirm, under a code that says why.
+const recoverSolanaPushFailure =
+    (serializedTx: string) =>
+    async ({ code }: StakingPushFailure): Promise<StakingPushRecovery> => {
+        switch (code) {
+            // Accepted or possibly sent, it may still land: signing again could put a second
+            // transaction on chain, so the step is broadcast with its placeholder, which drops at
+            // its deadline otherwise.
+            case SOLANA_PUSH_ERROR_CODES.confirmationUnknown: {
+                const runtime = await loadSolanaRuntime();
+
+                return { txid: runtime.getTransactionSignature(serializedTx) };
+            }
+            case SOLANA_PUSH_ERROR_CODES.blockhashExpired:
+                return { code: STAKING_PRODUCT_ERROR_CODES.transactionExpired };
+            case SOLANA_PUSH_ERROR_CODES.transactionFailed:
+                return { code: STAKING_PRODUCT_ERROR_CODES.transactionFailed };
+            case SOLANA_PUSH_ERROR_CODES.connectionLost:
+                return { code: STAKING_PRODUCT_ERROR_CODES.backendUnavailable };
+            default:
+                return null;
+        }
+    };
+
 export const broadcastSolanaTransaction = (
     params: BroadcastSolanaTransactionParams,
     deps: SolanaKitBlockchainDep,
@@ -95,6 +129,7 @@ export const broadcastSolanaTransaction = (
             identity: undefined,
             isMevProtectionEnabled: params.isMevProtectionEnabled,
             getPendingTransaction: () => toSolanaPendingTransaction(params),
+            recoverFailure: recoverSolanaPushFailure(params.signedStep.serializedTx),
         },
         deps,
     );

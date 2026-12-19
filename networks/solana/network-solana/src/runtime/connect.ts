@@ -1,27 +1,11 @@
 import {
-    SOLANA_ERROR__BLOCK_HEIGHT_EXCEEDED,
-    SOLANA_ERROR__JSON_RPC__SERVER_ERROR_SEND_TRANSACTION_PREFLIGHT_FAILURE,
-    SOLANA_ERROR__RPC_SUBSCRIPTIONS__CHANNEL_CONNECTION_CLOSED,
-    SOLANA_ERROR__RPC_SUBSCRIPTIONS__CHANNEL_FAILED_TO_CONNECT,
-    SOLANA_ERROR__RPC__TRANSPORT_HTTP_ERROR,
-    SOLANA_ERROR__TRANSACTION_ERROR__BLOCKHASH_NOT_FOUND,
     address,
     appendTransactionMessageInstruction,
     appendTransactionMessageInstructions,
-    assertIsFullySignedTransaction,
-    assertIsSendableTransaction,
     createNoopSigner,
     createTransactionMessage,
-    decompileTransactionMessageFetchingLookupTables,
-    getBase16Encoder,
-    getCompiledTransactionMessageDecoder,
-    getSignatureFromTransaction,
-    getTransactionDecoder,
-    isSolanaError,
-    isTransactionMessageWithDurableNonceLifetime,
     lamports,
     prependTransactionMessageInstructions,
-    sendAndConfirmTransactionFactory,
     setTransactionMessageFeePayer,
     setTransactionMessageLifetimeUsingBlockhash,
 } from '@solana/kit';
@@ -38,15 +22,12 @@ import { BigNumber } from '@trezor/utils';
 
 import {
     MEMO_V3_PROGRAM_PUBLIC_KEY,
-    RPC_COMMITMENT,
-    SOLANA_BLOCKHASH_VALIDITY_MS,
     SOLANA_MEMO_MAX_BYTES,
     SYSTEM_PROGRAM_PUBLIC_KEY,
     tokenProgramsInfo,
 } from '../constants';
 import type {
     Blockhash,
-    SolanaAPI,
     TokenProgramName,
     TransactionMessage,
     TransactionMessageWithFeePayer,
@@ -355,78 +336,4 @@ export const buildTokenTransferTransaction = async (
               }
             : undefined,
     };
-};
-
-const preparePushTransaction = async (rawTx: string, api: SolanaAPI) => {
-    const txByteArray = getBase16Encoder().encode(rawTx);
-    const transaction = getTransactionDecoder().decode(txByteArray);
-    assertIsFullySignedTransaction(transaction);
-    assertIsSendableTransaction(transaction);
-
-    const compiledMessage = getCompiledTransactionMessageDecoder().decode(transaction.messageBytes);
-    const message = await decompileTransactionMessageFetchingLookupTables(compiledMessage, api.rpc);
-    if (isTransactionMessageWithDurableNonceLifetime(message)) {
-        // TODO: Handle durable nonce transactions.
-        throw new Error('Unimplemented: Confirming durable nonce transactions');
-    }
-
-    // If lifetimeConstraint is not provided, fetch the latest blockhash and lastValidBlockHeight
-    const lifetimeConstraint =
-        message.lifetimeConstraint ??
-        (await api.rpc
-            .getLatestBlockhash({ commitment: RPC_COMMITMENT })
-            .send()
-            .then(({ value: { blockhash, lastValidBlockHeight } }) => ({
-                blockhash,
-                lastValidBlockHeight,
-            })));
-
-    return { ...transaction, lifetimeConstraint };
-};
-
-const getSendErrorMessage = (error: any) => {
-    if (isSolanaError(error, SOLANA_ERROR__BLOCK_HEIGHT_EXCEEDED)) {
-        return `Please make sure that you submit the transaction within ${SOLANA_BLOCKHASH_VALIDITY_MS / 1000} seconds after signing.`;
-    }
-    if (
-        isSolanaError(error, SOLANA_ERROR__RPC_SUBSCRIPTIONS__CHANNEL_FAILED_TO_CONNECT) ||
-        isSolanaError(error, SOLANA_ERROR__RPC_SUBSCRIPTIONS__CHANNEL_CONNECTION_CLOSED) ||
-        isSolanaError(error, SOLANA_ERROR__RPC__TRANSPORT_HTTP_ERROR)
-    ) {
-        return 'Solana backend connection failure. The backend might be inaccessible or the connection is unstable.';
-    }
-    if (
-        isSolanaError(
-            error,
-            SOLANA_ERROR__JSON_RPC__SERVER_ERROR_SEND_TRANSACTION_PREFLIGHT_FAILURE,
-        ) &&
-        isSolanaError(error.cause, SOLANA_ERROR__TRANSACTION_ERROR__BLOCKHASH_NOT_FOUND)
-    ) {
-        return 'The transaction has expired because too much time passed between signing and sending. Please try again.';
-    }
-    if (isSolanaError(error)) {
-        return `Solana error code: ${error.context.__code}. Please try again or contact support.`;
-    }
-};
-
-export const sendAndConfirmTransaction = async (
-    rawTx: string,
-    api: SolanaAPI,
-    broadcastApi: SolanaAPI = api,
-) => {
-    const transaction = await preparePushTransaction(rawTx, api);
-
-    try {
-        const signature = getSignatureFromTransaction(transaction);
-        const send = sendAndConfirmTransactionFactory(broadcastApi);
-        await send(transaction, { commitment: RPC_COMMITMENT, skipPreflight: false });
-
-        return signature;
-    } catch (error) {
-        const errorMessage = getSendErrorMessage(error);
-        if (errorMessage) {
-            throw new Error(errorMessage, { cause: error });
-        }
-        throw error;
-    }
 };
