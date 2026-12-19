@@ -17,11 +17,9 @@ export const PinInvalidModal = ({ onCancel }: PinInvalidModalProps) => {
                 data-testid="@modal/pin"
                 width={400}
                 bottomContent={
-                    <>
-                        <Modal.Button onClick={onCancel} intent="neutral" priority="secondary">
-                            <Translation id="TR_CANCEL" />
-                        </Modal.Button>
-                    </>
+                    <Modal.Button onClick={onCancel} intent="neutral" priority="secondary">
+                        <Translation id="TR_CANCEL" />
+                    </Modal.Button>
                 }
             >
                 Looks like you do not remember your PIN. Step away, take a deep breath and try again

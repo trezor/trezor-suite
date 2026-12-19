@@ -7,7 +7,7 @@ interface ExperimentWrapperProps {
     id: ExperimentId;
     components: Array<{
         variant: string;
-        element: ReactElement;
+        element: ReactElement | null;
     }>;
 }
 
@@ -29,5 +29,5 @@ export const ExperimentWrapper = ({
         component => component.variant === activeExperimentVariant.variant,
     );
 
-    return activeComponent?.element ?? defaultComponent?.element ?? null;
+    return activeComponent ? activeComponent.element : (defaultComponent?.element ?? null);
 };

@@ -144,14 +144,10 @@ export const QuotaManagerSettings = () => {
                                     <strong>Device ID:</strong> {device.deviceId}
                                     <br />
                                     <strong>Total Storage Size:</strong>{' '}
-                                    <>
-                                        <Code>{device.totalStorageSize}</Code>&nbsp;B
-                                    </>
+                                    <Code>{device.totalStorageSize}</Code>&nbsp;B
                                     <br />
                                     <strong>Unspent Storage Size:</strong>{' '}
-                                    <>
-                                        <Code>{device.unspentStorageSize}</Code>&nbsp;B
-                                    </>
+                                    <Code>{device.unspentStorageSize}</Code>&nbsp;B
                                 </div>
                             ))
                         )}
@@ -170,10 +166,8 @@ export const QuotaManagerSettings = () => {
                                 <div key={owner.walletDescriptor} style={{ marginBottom: 8 }}>
                                     <strong>walletDescriptor:</strong> {owner.walletDescriptor}
                                     <br />
-                                    <strong>Total Space:</strong>{' '}
-                                    <>
-                                        <Code>{owner.totalSpace}</Code>&nbsp;B
-                                    </>
+                                    <strong>Total Space:</strong> <Code>{owner.totalSpace}</Code>
+                                    &nbsp;B
                                 </div>
                             ))
                         )}

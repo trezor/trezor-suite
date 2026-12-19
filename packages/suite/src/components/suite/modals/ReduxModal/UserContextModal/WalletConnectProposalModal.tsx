@@ -271,7 +271,6 @@ export const WalletConnectProposalModal = ({ eventId }: WalletConnectProposalMod
                     <TxSimulationBanner
                         type="error"
                         title="TR_WALLETCONNECT_IS_SCAM"
-                        description={<></>}
                         isAccepted={ignoreWarning}
                         onChange={setIgnoreWarning}
                     />

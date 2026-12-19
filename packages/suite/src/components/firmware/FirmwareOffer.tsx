@@ -44,17 +44,15 @@ export const FirmwareOffer = ({ isCustomFirmware, targetFirmwareType }: Firmware
     const futureFirmwareType = getSuiteFirmwareTypeString(targetFirmwareType);
 
     const CurrentVersion = () => (
-        <>
-            <Column alignItems="center" gap={4}>
-                <Text typographyStyle="body-xs" intent="neutral" priority="secondary">
-                    <Translation id="TR_ONBOARDING_CURRENT_VERSION" />
-                </Text>
-                <Text typographyStyle="body-sm" data-testid="@firmware/offer-version/current">
-                    {currentFirmwareType ? translationString(currentFirmwareType) : ''}
-                    {currentVersion ? ` ${currentVersion}` : ''}
-                </Text>
-            </Column>
-        </>
+        <Column alignItems="center" gap={4}>
+            <Text typographyStyle="body-xs" intent="neutral" priority="secondary">
+                <Translation id="TR_ONBOARDING_CURRENT_VERSION" />
+            </Text>
+            <Text typographyStyle="body-sm" data-testid="@firmware/offer-version/current">
+                {currentFirmwareType ? translationString(currentFirmwareType) : ''}
+                {currentVersion ? ` ${currentVersion}` : ''}
+            </Text>
+        </Column>
     );
 
     return (

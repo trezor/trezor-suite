@@ -21,11 +21,9 @@ export const BluetoothManualPairingModal = ({ onCancel }: BluetoothManualPairing
             width={600}
             onCancel={handleCancel}
             bottomContent={
-                <>
-                    <Modal.Button onClick={handleCancel} intent="neutral" priority="secondary">
-                        <Translation id="TR_DONE" />
-                    </Modal.Button>
-                </>
+                <Modal.Button onClick={handleCancel} intent="neutral" priority="secondary">
+                    <Translation id="TR_DONE" />
+                </Modal.Button>
             }
         >
             <Paragraph>

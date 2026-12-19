@@ -26,7 +26,7 @@ export const TradingHistoryDetailAfterTradeExperiment = ({
     <ExperimentWrapper
         id={ExperimentId.tradingFeedbackForm}
         components={[
-            { variant: 'A', element: <></> },
+            { variant: 'A', element: null },
             {
                 variant: 'B',
                 element: (

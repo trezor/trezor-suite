@@ -40,12 +40,10 @@ export const SwipeableWalkthrough = ({
     };
 
     return (
-        <>
-            <GestureDetector gesture={panGesture}>
-                <AnimatedBox onLayout={onLayout} ref={breakpointRef} flex={1}>
-                    {children}
-                </AnimatedBox>
-            </GestureDetector>
-        </>
+        <GestureDetector gesture={panGesture}>
+            <AnimatedBox onLayout={onLayout} ref={breakpointRef} flex={1}>
+                {children}
+            </AnimatedBox>
+        </GestureDetector>
     );
 };

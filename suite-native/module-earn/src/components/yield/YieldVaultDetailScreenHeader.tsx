@@ -56,56 +56,54 @@ export const YieldVaultDetailScreenHeader = ({
     });
 
     return (
-        <>
-            <ScreenHeader
-                customContent={
-                    <HStack spacing="sp12" style={applyStyle(headerStyle)}>
-                        <TokenIcon
-                            tokenSymbol={networkSymbol}
+        <ScreenHeader
+            customContent={
+                <HStack spacing="sp12" style={applyStyle(headerStyle)}>
+                    <TokenIcon
+                        tokenSymbol={networkSymbol}
+                        networkSymbol={networkSymbol}
+                        size="small"
+                    />
+                    <Box style={applyStyle(textColumnStyle)}>
+                        <AccountLabel
+                            accountDescriptor={account.descriptor}
                             networkSymbol={networkSymbol}
-                            size="small"
+                            deviceStaticSessionId={deviceStaticSessionId}
+                            variant="body-md-strong"
+                            numberOfLines={1}
+                            ellipsizeMode="tail"
+                            showAccountTypeBadge
                         />
-                        <Box style={applyStyle(textColumnStyle)}>
-                            <AccountLabel
-                                accountDescriptor={account.descriptor}
-                                networkSymbol={networkSymbol}
-                                deviceStaticSessionId={deviceStaticSessionId}
-                                variant="body-md-strong"
-                                numberOfLines={1}
-                                ellipsizeMode="tail"
-                                showAccountTypeBadge
-                            />
 
-                            <BaseCurrencyAmountFormatter
-                                value={fiatBalance}
-                                variant="body-sm"
-                                color="contentSecondary"
-                            />
-                        </Box>
-                    </HStack>
-                }
-                rightIcon={
-                    vault && (
-                        <IconButton
-                            intent="neutral"
-                            priority="secondary"
-                            size="medium"
-                            iconName="info"
-                            onPress={() =>
-                                navigation.navigate(RootStackRoutes.YieldNavigator, {
-                                    screen: YieldStackRoutes.HowYieldWorks,
-                                    params: {
-                                        accountKey: account.key,
-                                        tokenContract,
-                                        isInfoOnly: true,
-                                    },
-                                })
-                            }
+                        <BaseCurrencyAmountFormatter
+                            value={fiatBalance}
+                            variant="body-sm"
+                            color="contentSecondary"
                         />
-                    )
-                }
-                closeActionType="back"
-            />
-        </>
+                    </Box>
+                </HStack>
+            }
+            rightIcon={
+                vault && (
+                    <IconButton
+                        intent="neutral"
+                        priority="secondary"
+                        size="medium"
+                        iconName="info"
+                        onPress={() =>
+                            navigation.navigate(RootStackRoutes.YieldNavigator, {
+                                screen: YieldStackRoutes.HowYieldWorks,
+                                params: {
+                                    accountKey: account.key,
+                                    tokenContract,
+                                    isInfoOnly: true,
+                                },
+                            })
+                        }
+                    />
+                )
+            }
+            closeActionType="back"
+        />
     );
 };

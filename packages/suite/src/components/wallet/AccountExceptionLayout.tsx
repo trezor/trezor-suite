@@ -44,18 +44,16 @@ export const AccountExceptionLayout = (props: AccountExceptionLayoutProps) => (
                 {props.description}
             </Paragraph>
             {props.actions && (
-                <>
-                    <Row justifyContent="center" gap={16} margin={{ top: 16 }}>
-                        {props.actions?.map(action => (
-                            <Button
-                                size="large"
-                                {...action}
-                                key={action.key}
-                                data-testid={action['data-testid']}
-                            />
-                        ))}
-                    </Row>
-                </>
+                <Row justifyContent="center" gap={16} margin={{ top: 16 }}>
+                    {props.actions?.map(action => (
+                        <Button
+                            size="large"
+                            {...action}
+                            key={action.key}
+                            data-testid={action['data-testid']}
+                        />
+                    ))}
+                </Row>
             )}
         </Column>
     </Card>

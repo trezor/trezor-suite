@@ -290,68 +290,66 @@ export const Input = ({
     const animatedPlaceholderStyle = usePlaceholderAnimatedStyle(shouldShowPlaceholder);
 
     return (
-        <>
-            <Box
-                style={applyStyle(inputWrapperStyle, {
-                    hasError,
-                    hasWarning,
-                    isLabelMinimized,
-                    isDisabled,
-                    isFocused,
-                })}
-            >
-                {isInnerLabelDisplayed && (
-                    <Animated.Text
-                        style={[
-                            /*
+        <Box
+            style={applyStyle(inputWrapperStyle, {
+                hasError,
+                hasWarning,
+                isLabelMinimized,
+                isDisabled,
+                isFocused,
+            })}
+        >
+            {isInnerLabelDisplayed && (
+                <Animated.Text
+                    style={[
+                        /*
                         fontSize has to be defined by the animation style itself.
                         Otherwise, it re-renders and blinks when the size is defined
                         in both places (native and animated style).
                         */
-                            animatedInputLabelStyle,
-                            applyStyle(labelStyle, {
-                                isLabelMinimized,
-                            }),
-                        ]}
-                        numberOfLines={1}
-                    >
-                        {label}
-                    </Animated.Text>
-                )}
-                {!!placeholder && (
-                    <AnimatedBox
-                        aria-hidden={!shouldShowPlaceholder}
-                        pointerEvents="none"
-                        style={[applyStyle(placeholderStyle), animatedPlaceholderStyle]}
-                    >
-                        <Text color="contentSecondary">{placeholder}</Text>
-                    </AnimatedBox>
-                )}
-                <Box flexDirection="row" alignItems="center">
-                    <InputComponent
-                        ref={ref as any}
-                        style={[
-                            applyStyle(inputStyle, {
-                                isInnerLabelDisplayed,
-                                isRightIconDisplayed,
-                                isDisabled,
-                            }),
-                            style,
-                        ]}
-                        onFocus={handleOnFocus}
-                        onBlur={handleOnBlur}
-                        hitSlop={inputHitSlop}
-                        value={value}
-                        editable={editable}
-                        {...props}
-                    />
-                </Box>
-                {!!rightIcon && (
-                    <Box style={[applyStyle(iconStyle), applyStyle(rightIconStyle)]}>
-                        {isIconName(rightIcon) ? <Icon name={rightIcon} /> : rightIcon}
-                    </Box>
-                )}
+                        animatedInputLabelStyle,
+                        applyStyle(labelStyle, {
+                            isLabelMinimized,
+                        }),
+                    ]}
+                    numberOfLines={1}
+                >
+                    {label}
+                </Animated.Text>
+            )}
+            {!!placeholder && (
+                <AnimatedBox
+                    aria-hidden={!shouldShowPlaceholder}
+                    pointerEvents="none"
+                    style={[applyStyle(placeholderStyle), animatedPlaceholderStyle]}
+                >
+                    <Text color="contentSecondary">{placeholder}</Text>
+                </AnimatedBox>
+            )}
+            <Box flexDirection="row" alignItems="center">
+                <InputComponent
+                    ref={ref as any}
+                    style={[
+                        applyStyle(inputStyle, {
+                            isInnerLabelDisplayed,
+                            isRightIconDisplayed,
+                            isDisabled,
+                        }),
+                        style,
+                    ]}
+                    onFocus={handleOnFocus}
+                    onBlur={handleOnBlur}
+                    hitSlop={inputHitSlop}
+                    value={value}
+                    editable={editable}
+                    {...props}
+                />
             </Box>
-        </>
+            {!!rightIcon && (
+                <Box style={[applyStyle(iconStyle), applyStyle(rightIconStyle)]}>
+                    {isIconName(rightIcon) ? <Icon name={rightIcon} /> : rightIcon}
+                </Box>
+            )}
+        </Box>
     );
 };

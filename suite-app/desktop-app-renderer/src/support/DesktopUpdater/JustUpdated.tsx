@@ -33,11 +33,9 @@ export const JustUpdated = ({ onCancel }: AvailableProps) => {
             }
             onCancel={onCancel}
             bottomContent={
-                <>
-                    <Modal.Button onClick={onCancel}>
-                        <Translation id="TR_GOT_IT" />
-                    </Modal.Button>
-                </>
+                <Modal.Button onClick={onCancel}>
+                    <Translation id="TR_GOT_IT" />
+                </Modal.Button>
             }
         >
             <Card

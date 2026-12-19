@@ -73,18 +73,16 @@ export const ToggleSuiteSyncCard = () => {
     };
 
     return (
-        <>
-            <TouchableSwitchRow
-                icon="arrowsClockwise"
-                isChecked={isSuiteSyncEnabled}
-                onChange={toggleSuiteSync}
-                text={<Translation id="moduleSettings.items.features.suiteSync.title" />}
-                description={
-                    <Translation id="moduleSettings.items.features.suiteSync.toggleDescription" />
-                }
-                accessibilityLabel="Secure sync toggle"
-                testID="settings/suite-sync-touchable-row"
-            />
-        </>
+        <TouchableSwitchRow
+            icon="arrowsClockwise"
+            isChecked={isSuiteSyncEnabled}
+            onChange={toggleSuiteSync}
+            text={<Translation id="moduleSettings.items.features.suiteSync.title" />}
+            description={
+                <Translation id="moduleSettings.items.features.suiteSync.toggleDescription" />
+            }
+            accessibilityLabel="Secure sync toggle"
+            testID="settings/suite-sync-touchable-row"
+        />
     );
 };
