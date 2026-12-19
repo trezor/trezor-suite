@@ -3,18 +3,18 @@ import { type SellFiatTrade } from 'invity-api';
 import { modalReducer } from '@suite/modal';
 import { type GotoThunkState, type SuiteRouterHistoryDep, routerReducer } from '@suite/router';
 import { mockSuiteRouterHistory } from '@suite/router/mocks';
-import {
-    type TradingFlowReturnRoute,
-    type TradingFlowRootState,
-    tradingFlowActions,
-    tradingFlowReducer,
-} from '@suite/trading';
 import { createTestCompositionRoot, renderHookWithStoreProvider } from '@suite-common/test-utils';
 import { type TradingTransactionSell, type TradingType } from '@suite-common/trading';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices } from '@trezor/redux-utils';
 
-import { useTradingDetailMissingTradeRedirect } from './useTradingDetailMissingTradeRedirect';
+import { useMissingTradeRedirect } from './useMissingTradeRedirect';
+import {
+    type TradingFlowReturnRoute,
+    type TradingFlowRootState,
+    tradingFlowActions,
+    tradingFlowReducer,
+} from '../tradingFlow/tradingFlowReducer';
 
 const trade: TradingTransactionSell = {
     tradeType: 'sell',
@@ -46,14 +46,14 @@ const renderRedirect = (
         services: () => ({ suiteRouterHistory }),
     });
     services.store.dispatch(tradingFlowActions.setReturnRoute(flowReturnRoute));
-    renderHookWithStoreProvider(() => useTradingDetailMissingTradeRedirect(tradeType, hookTrade), {
+    renderHookWithStoreProvider(() => useMissingTradeRedirect(tradeType, hookTrade), {
         services,
     });
 
     return suiteRouterHistory;
 };
 
-describe('useTradingDetailMissingTradeRedirect', () => {
+describe('useMissingTradeRedirect', () => {
     it.each<[TradingType, string]>([
         ['buy', '/accounts/coinmarket/buy'],
         ['sell', '/accounts/coinmarket/sell'],
