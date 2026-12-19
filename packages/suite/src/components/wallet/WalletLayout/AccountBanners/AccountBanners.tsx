@@ -32,7 +32,7 @@ export const AccountBanners = ({ account }: AccountBannersProps) => {
             <DeviceUnavailable />
             <TorDisconnected accountType={account?.accountType} />
             <ReserveBanner account={account} />
-            <AccountImported account={account} />
+            <AccountImported isImported={account?.imported} />
             <AccountOutOfSync account={account} />
             <EvmExplanationBanner networkSymbol={account?.symbol} />
             <TaprootBanner account={account} />

@@ -1,11 +1,15 @@
+import { AssetSymbol } from '@suite/assets';
+import { Translation } from '@suite/intl';
 import {
     selectIsWalletAssetHistoryLimited,
     selectListedWalletAssetContractAddress,
     selectListedWalletAssetNetworkSymbol,
+    selectWalletAssetHasImportedBalance,
 } from '@suite-common/assets';
 import { getNetwork } from '@suite-common/wallet-config';
 import { type WalletAssetKey } from '@suite-common/wallet-core';
 
+import { AccountImported } from '#src/components/wallet/WalletLayout/AccountBanners/AccountImported';
 import { DeviceUnavailable } from '#src/components/wallet/WalletLayout/AccountBanners/DeviceUnavailable';
 import { EvmExplanationBanner } from '#src/components/wallet/WalletLayout/AccountBanners/EvmExplanationBanner';
 import { SolanaLimitedHistoryBanner } from '#src/components/wallet/WalletLayout/AccountBanners/SolanaLimitedHistoryBanner';
@@ -29,6 +33,9 @@ export const AssetDetailAccountBanners = ({ assetKey }: AssetDetailAccountBanner
             networkSymbol !== undefined &&
             selectIsWalletAssetHistoryLimited(state, networkSymbol, contractAddress),
     );
+    const hasImportedBalance = useSelector(state =>
+        selectWalletAssetHasImportedBalance(state, assetKey),
+    );
 
     if (networkSymbol === undefined) {
         return null;
@@ -39,6 +46,23 @@ export const AssetDetailAccountBanners = ({ assetKey }: AssetDetailAccountBanner
     return (
         <>
             <DeviceUnavailable />
+            <AccountImported
+                isImported={hasImportedBalance}
+                description={
+                    <Translation
+                        id="TR_ASSET_DETAIL_IMPORTED_ACCOUNT"
+                        values={{
+                            asset: (
+                                <AssetSymbol
+                                    networkSymbol={networkSymbol}
+                                    contractAddress={contractAddress}
+                                    isTruncated
+                                />
+                            ),
+                        }}
+                    />
+                }
+            />
             <EvmExplanationBanner networkSymbol={networkSymbol} />
             {isHistoryLimited && networkType === 'stellar' && <StellarLimitedHistoryBanner />}
             {isHistoryLimited && networkType === 'solana' && <SolanaLimitedHistoryBanner />}
