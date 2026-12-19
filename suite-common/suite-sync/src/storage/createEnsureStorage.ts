@@ -128,6 +128,7 @@ export const createEnsureStorage =
                     return err(SuiteSyncUnavailableOnDeviceError());
                 }
                 case 'DeviceError':
+                case 'DeviceNotConnectedError':
                 case 'QuotaManagerCommunicationFailed':
                     return err(quotaResult.error);
 

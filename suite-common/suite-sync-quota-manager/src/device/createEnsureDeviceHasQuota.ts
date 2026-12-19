@@ -2,7 +2,11 @@ import { getPublicIdentityKeyFromDelegatedKey } from '@suite-common/delegated-id
 import { type ProofOfDelegatedSignFailedType } from '@suite-common/delegated-identity-key-types';
 import { type QuotaManagerCommunicationFailedErrType } from '@suite-common/suite-sync-types';
 import { type DelegatedIdentityKey, type TrezorDeviceWithState } from '@suite-common/suite-types';
-import type { DeviceErrorType } from '@trezor/device';
+import {
+    type DeviceErrorType,
+    DeviceNotConnectedError,
+    type DeviceNotConnectedErrorType,
+} from '@trezor/device';
 import { type Dispatch } from '@trezor/redux-utils';
 import { type Result, err, exhaustive, ok } from '@trezor/type-utils';
 
@@ -26,7 +30,10 @@ export type EnsureDeviceHasQuota = (
 ) => Promise<
     Result<
         void,
-        QuotaManagerCommunicationFailedErrType | ProofOfDelegatedSignFailedType | DeviceErrorType
+        | QuotaManagerCommunicationFailedErrType
+        | ProofOfDelegatedSignFailedType
+        | DeviceErrorType
+        | DeviceNotConnectedErrorType
     >
 >;
 
@@ -66,6 +73,14 @@ export const createEnsureDeviceHasQuota =
                 return ok();
 
             case 'NoQuota':
+                // The device signs its registration, so a disconnected one is registered once it
+                // connects again.
+                if (!device.connected) {
+                    return err(
+                        DeviceNotConnectedError('Device not connected: createEnsureDeviceHasQuota'),
+                    );
+                }
+
                 return deps.registerDevice({ delegatedKey, device });
 
             default:
