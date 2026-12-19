@@ -144,6 +144,9 @@
         { "path": "../../suite-common/tokens" },
         { "path": "../../suite-common/trading" },
         {
+            "path": "../../suite-common/transaction-review"
+        },
+        {
             "path": "../../suite-common/transaction-search"
         },
         {

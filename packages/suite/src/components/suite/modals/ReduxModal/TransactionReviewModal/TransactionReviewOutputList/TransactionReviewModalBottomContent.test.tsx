@@ -5,6 +5,7 @@ import { fireEvent, screen } from '@testing-library/react';
 import { type DesktopAnalyticsDep } from '@suite/analytics';
 import { mockDesktopAnalytics } from '@suite/analytics/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
+import { type TransactionReview } from '@suite-common/transaction-review';
 import { type FormState, type TransactionReviewOutput } from '@suite-common/wallet-types';
 import { mockAccountToken, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { mock } from '@trezor/dependency-injection';
@@ -20,7 +21,8 @@ import {
     type MockSuiteState,
     mockInitialAppState,
 } from '../../../../../../../mocks/mockInitialAppState';
-import { type TransactionReview } from '../utils';
+import { mockTransactionReviewContext } from '../../../../../../../mocks/mockTransactionReviewContext';
+import { TransactionReviewContext } from '../TransactionReviewContext/TransactionReviewContext';
 
 type RenderReviewParams = {
     txType?: 'yield';
@@ -75,21 +77,19 @@ const renderReview = ({ txType, tokenSymbol, outputs }: RenderReviewParams) => {
     });
     renderWithProviders(
         services,
-        <TransactionReviewModalBottomContent
-            decision={createDeferred<boolean, string | number | undefined>()}
-            isSending={false}
-            onSend={mock()}
-            onCancel={mock()}
-            handleTryAgain={mock()}
-            review={review}
-            actionTranslation={{ id: 'SEND_TRANSACTION' }}
-            hasTxReviewExpired={false}
-            deadline={0}
-            shouldCheckTxTimeValidity={false}
-            account={mockWalletAccount({ symbol })}
-            precomposedForm={precomposedForm}
-            outputs={outputs}
-        />,
+        <TransactionReviewContext.Provider
+            value={mockTransactionReviewContext({
+                review,
+                account: mockWalletAccount({ symbol }),
+                precomposedTx,
+                precomposedForm,
+                serializedTx: txInfoState.serializedTx,
+                outputs,
+                decision: createDeferred<boolean, string | number | undefined>(),
+            })}
+        >
+            <TransactionReviewModalBottomContent />
+        </TransactionReviewContext.Provider>,
     );
 
     fireEvent.click(screen.getByTestId('@modal/send'));

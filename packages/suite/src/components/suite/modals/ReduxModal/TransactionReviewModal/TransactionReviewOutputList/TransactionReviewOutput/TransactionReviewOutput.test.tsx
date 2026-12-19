@@ -6,12 +6,12 @@ import { messages } from '@suite/intl';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
-import { type TransactionReviewOutput as TransactionReviewOutputType } from '@suite-common/wallet-types';
-import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import {
-    EARN_YIELD_CLAIM_PROVIDER,
-    type EvmTransactionPurpose,
-} from '@trezor/network-ethereum-suite-common';
+    type Account,
+    type TransactionReviewOutput as TransactionReviewOutputType,
+} from '@suite-common/wallet-types';
+import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { EARN_YIELD_CLAIM_PROVIDER } from '@trezor/network-ethereum-suite-common';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { renderWithProviders } from '#src/support/test-utils/hooksHelper';
@@ -23,7 +23,9 @@ import {
 import {
     type MockSuiteState,
     mockInitialAppState,
-} from '../../../../../../../mocks/mockInitialAppState';
+} from '../../../../../../../../mocks/mockInitialAppState';
+import { mockTransactionReviewContext } from '../../../../../../../../mocks/mockTransactionReviewContext';
+import { TransactionReviewContext } from '../../TransactionReviewContext/TransactionReviewContext';
 
 const modelOneDevice = mockSuiteDevice(undefined, {
     major_version: 1,
@@ -50,8 +52,8 @@ type RenderOutputParams = {
     device: TrezorDevice;
     output: TransactionReviewOutputType;
     state: TransactionReviewOutputProps['state'];
-    account?: TransactionReviewOutputProps['account'];
-    evmTxType?: EvmTransactionPurpose;
+    account?: Account;
+    transactionData?: string;
 };
 
 const renderOutput = ({
@@ -59,24 +61,23 @@ const renderOutput = ({
     output,
     state,
     account = ethereumAccount,
-    evmTxType,
+    transactionData,
 }: RenderOutputParams) => {
     const { services } = createTestCompositionRoot<void, MockSuiteState>({
-        preloadedState: {
-            ...mockInitialAppState,
-            device: { ...mockInitialAppState.device, selectedDevice: device },
-        },
+        preloadedState: mockInitialAppState,
     });
+    const context = mockTransactionReviewContext({ device, account });
 
     renderWithProviders(
         services,
-        <TransactionReviewOutput
-            {...output}
-            state={state}
-            account={account}
-            isRbf={false}
-            evmTxType={evmTxType}
-        />,
+        <TransactionReviewContext.Provider
+            value={{
+                ...context,
+                precomposedForm: { ...context.precomposedForm, transactionData },
+            }}
+        >
+            <TransactionReviewOutput output={output} state={state} />
+        </TransactionReviewContext.Provider>,
     );
 };
 
@@ -132,7 +133,7 @@ describe('TransactionReviewOutput', () => {
                 device: modelOneDevice,
                 output: { type: 'regular_legacy', value: RECIPIENT },
                 state: 'active',
-                evmTxType: 'claim',
+                transactionData: CLAIM_DATA,
             });
 
             expect(
@@ -147,7 +148,7 @@ describe('TransactionReviewOutput', () => {
                 device: modelOneDevice,
                 output: { type: 'data', value: CLAIM_DATA },
                 state: 'unconfirmed',
-                evmTxType: 'claim',
+                transactionData: CLAIM_DATA,
             });
 
             expect(screen.getByText(messages.DATA.defaultMessage)).toBeInTheDocument();
@@ -162,7 +163,7 @@ describe('TransactionReviewOutput', () => {
                 device: clearSigningDevice,
                 output: { type: 'data', value: EARN_YIELD_CLAIM_PROVIDER },
                 state: 'active',
-                evmTxType: 'claim',
+                transactionData: CLAIM_DATA,
             });
 
             expect(
