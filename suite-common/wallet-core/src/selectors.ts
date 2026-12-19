@@ -10,6 +10,7 @@ import {
 } from '@suite-common/wallet-config';
 import {
     type Account,
+    type AccountKey,
     type DiscoveryTrigger,
     type SuccessfulAccount,
     type TransactionReviewOutput,
@@ -22,7 +23,7 @@ import {
 import { type StaticSessionId, type TrezorConnectCoreMethods } from '@trezor/connect';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { createWeakMapSelector, returnStableArrayIfEmpty } from '@trezor/redux-utils';
-import { arrayToDictionary } from '@trezor/utils';
+import { arrayToDictionary, isArrayMember, typedObjectKeys } from '@trezor/utils';
 
 import { type AccountsRootState } from './accounts/accountsReducer';
 import {
@@ -32,6 +33,13 @@ import {
     selectIsDeviceAccountless,
     selectVisibleDeviceAccounts,
 } from './accounts/accountsSelectors';
+import {
+    type EvmAccountTarget,
+    type EvmAccountType,
+    evmAccountTypes,
+    indexEvmAccounts,
+    isEvmAccountNetwork,
+} from './accounts/evmAccountSelectors';
 import { type BlockchainRootState } from './blockchain/blockchainReducer';
 import { selectEnabledSupportedNetworks } from './device/deviceSelectors';
 import { selectHasRunningDiscovery } from './discovery/discoverySelectors';
@@ -39,6 +47,7 @@ import { type DiscoveryRootState } from './discovery/discoveryTypes';
 import {
     type WalletSettingsRootState,
     selectEnabledNetworks,
+    selectIsEvmAccountEnabled,
 } from './settings/walletSettingsReducer';
 
 /*
@@ -70,6 +79,46 @@ export const selectAllAccountsToList = createMemoizedSelector(
     },
 );
 
+const emptyEvmAccounts = new Map<AccountKey, Account[]>();
+
+export const selectEvmAccountsByKey = createMemoizedSelector(
+    [selectIsEvmAccountEnabled, selectAllAccountsToList],
+    (enabled, accounts) => (enabled ? indexEvmAccounts(accounts) : emptyEvmAccounts),
+);
+
+type EvmAccountRootState = AccountsRootState &
+    WalletSettingsRootState &
+    DeviceRootState &
+    NetworksRootState;
+
+export const selectEvmAccountMembers = (state: EvmAccountRootState, accountKey?: AccountKey) =>
+    returnStableArrayIfEmpty(
+        accountKey ? (selectEvmAccountsByKey(state).get(accountKey) ?? []) : [],
+    );
+
+/** Networks which could not load this address. Their balance is missing from the EVM total. */
+export const selectEvmAccountFailedNetworks =
+    createWeakMapSelector.withTypes<EvmAccountRootState>()(
+        [
+            selectAllAccountsToList,
+            (state: EvmAccountRootState, accountKey: AccountKey) =>
+                selectEvmAccountMembers(state, accountKey)[0],
+        ],
+        (accounts, member): NetworkSymbol[] =>
+            returnStableArrayIfEmpty(
+                accounts
+                    .filter(
+                        account =>
+                            account.failed &&
+                            !account.imported &&
+                            account.accountType === member?.accountType &&
+                            account.path === member.path &&
+                            isEvmAccountNetwork(account.symbol),
+                    )
+                    .map(account => account.symbol),
+            ),
+    );
+
 export const selectAllSuccessfulAccountsToList = createMemoizedSelector(
     [selectAllAccountsToList],
     (accounts): SuccessfulAccount[] => {
@@ -87,7 +136,12 @@ const getDeviceAccountsPerEnabledNetwork = (
 ): { symbol: NetworkSymbol; accounts: Account[] | undefined }[] => {
     const symbols = selectEnabledSupportedNetworks(state);
     const knownAccounts = selectAccountsByDeviceState(state, deviceState);
-    const discoverableAccounts = knownAccounts.filter(isAccountDiscoverable);
+    const grouped = selectIsEvmAccountEnabled(state);
+    const discoverableAccounts = knownAccounts.filter(
+        account =>
+            isAccountDiscoverable(account) &&
+            !(grouped && account.imported && isEvmAccountNetwork(account.symbol)),
+    );
     const symbolMap = arrayToDictionary(discoverableAccounts, acc => acc.symbol, true);
 
     return symbols.map(symbol => ({ symbol, accounts: symbolMap[symbol] }));
@@ -118,30 +172,109 @@ const getAccountChainsPerAccountType = (network: Network, accounts: Account[]) =
         },
     );
 
+const getEvmDerivationPlan = (
+    evmNetworks: ReturnType<typeof getDeviceAccountsPerEnabledNetwork>,
+    type: EvmAccountType,
+) => {
+    // A chain that has not scanned this derivation yet differs from a hidden first address.
+    const visibleIndexes = new Set<number | undefined>();
+    let highestIndex = -1;
+    let hasWork = false;
+
+    for (const { accounts } of evmNetworks) {
+        let last: Account | undefined;
+        let hasFailure = false;
+        let visibleIndex = -1;
+        for (const account of accounts ?? []) {
+            if (account.accountType !== type) continue;
+            if (!last || account.index > last.index) last = account;
+            if (account.failed) hasFailure = true;
+            else if (account.visible) visibleIndex = Math.max(visibleIndex, account.index);
+        }
+
+        highestIndex = Math.max(highestIndex, visibleIndex);
+        if (hasFailure || (last && !last.empty)) hasWork = true;
+        // A failed chain is retried on the next explicit discovery. Retrying on every
+        // account update would keep restarting discovery while a backend is offline.
+        if (!hasFailure) visibleIndexes.add(last ? visibleIndex : undefined);
+    }
+
+    return { type, highestIndex, hasWork, needsBackfill: visibleIndexes.size > 1 };
+};
+
+const selectEvmDiscoveryPlan = (
+    state: WalletSettingsRootState,
+    networks: ReturnType<typeof getDeviceAccountsPerEnabledNetwork>,
+) => {
+    const evmNetworks = selectIsEvmAccountEnabled(state)
+        ? networks.filter(({ symbol }) => isEvmAccountNetwork(symbol))
+        : [];
+    const plans = evmNetworks.length
+        ? evmAccountTypes.map(type => getEvmDerivationPlan(evmNetworks, type))
+        : [];
+
+    return { evmNetworks, plans, needsBackfill: plans.some(plan => plan.needsBackfill) };
+};
+
 export const selectDiscoveryAccountsParam = (
     state: WalletCoreCompoundRootState,
     deviceState: StaticSessionId,
     knownOnly?: boolean,
-): DiscoveryAccountsParam =>
-    getDeviceAccountsPerEnabledNetwork(state, deviceState).map(({ symbol, accounts }) => {
+    addEvmAccount?: EvmAccountTarget,
+): DiscoveryAccountsParam => {
+    const networks = getDeviceAccountsPerEnabledNetwork(state, deviceState);
+    const { evmNetworks, plans } = selectEvmDiscoveryPlan(state, networks);
+    const isAdding = addEvmAccount !== undefined && evmNetworks.length > 0;
+    const isRecovering = (!isAdding && !knownOnly) || evmNetworks.some(({ accounts }) => !accounts);
+    const minAddressIndex: NonNullable<DiscoveryAccountsParam[number]['minAddressIndex']> = {};
+
+    for (const { type, highestIndex, hasWork, needsBackfill } of plans) {
+        const requested = addEvmAccount?.accountType === type;
+        const shouldScan = isRecovering || (isAdding ? requested : hasWork || needsBackfill);
+        if (!shouldScan) continue;
+
+        // Null scans the path without forcing the first empty Ledger or Legacy address visible.
+        const minimum = requested ? Math.max(highestIndex, addEvmAccount.index) : highestIndex;
+        minAddressIndex[type] = minimum < 0 ? null : minimum;
+    }
+    const sharedTypes = typedObjectKeys(minAddressIndex);
+
+    return (isAdding ? evmNetworks : networks).map(({ symbol, accounts }) => {
         const network = getNetwork(symbol);
+        const shared = sharedTypes.length > 0 && isEvmAccountNetwork(symbol);
+        const options = shared ? { minAddressIndex } : {};
 
-        // undiscovered network; discover as a whole
-        if (!accounts) return { symbol } as DiscoveryAccountsParam[number];
+        // A newly enabled network still needs its first scan of every derivation.
+        if (!accounts) return { symbol, ...options } as DiscoveryAccountsParam[number];
 
-        const known = getAccountChainsPerAccountType(network, accounts).map(
+        const chains = getAccountChainsPerAccountType(network, accounts);
+        const known = chains.map(
             ({ type, lastAccount, firstFailedAccount, canDiscoverNextAccount }) => {
-                // some account failed; rediscover the whole chain from the first failed one
                 if (firstFailedAccount) return { type, skip: firstFailedAccount.index };
-                // last account is a used one; skip it and try to discover next one
-                else if (canDiscoverNextAccount) return { type, skip: lastAccount.index + 1 };
-                // last account is an empty one or the only account of its type; skip this type completely
-                else return { type };
+                // A hidden empty address may be used or explicitly added on another chain.
+                if (shared && isArrayMember(type, sharedTypes)) {
+                    return { type, skip: lastAccount.index + Number(lastAccount.visible) };
+                }
+                if (canDiscoverNextAccount) return { type, skip: lastAccount.index + 1 };
+
+                return { type };
             },
         );
 
-        return { symbol, known, knownOnly } as DiscoveryAccountsParam[number];
+        if (shared) {
+            for (const type of sharedTypes) {
+                if (!known.some(entry => entry.type === type)) known.push({ type, skip: 0 });
+            }
+        }
+
+        return {
+            symbol,
+            ...options,
+            known: isAdding ? known.filter(entry => isArrayMember(entry.type, sharedTypes)) : known,
+            knownOnly: isAdding || knownOnly,
+        } as DiscoveryAccountsParam[number];
     });
+};
 
 export const selectShowRediscoverButton = (
     state: WalletCoreCompoundRootState,
@@ -185,12 +318,26 @@ export const selectRediscoveryReason = (
         ({ symbol, accounts }) =>
             accounts &&
             getAccountChainsPerAccountType(getNetwork(symbol), accounts).some(
-                ({ lastAccount, canDiscoverNextAccount }) =>
-                    !lastAccount.failed && canDiscoverNextAccount,
+                ({ lastAccount, firstFailedAccount, canDiscoverNextAccount }) =>
+                    !lastAccount.failed &&
+                    canDiscoverNextAccount &&
+                    // A shared scan would restart at the failed address and never reach the next one.
+                    !(
+                        firstFailedAccount &&
+                        selectIsEvmAccountEnabled(state) &&
+                        isEvmAccountNetwork(symbol)
+                    ),
             ),
     );
 
-    return hasDiscoverableNextAccount ? 'account-update' : undefined;
+    if (
+        hasDiscoverableNextAccount ||
+        selectEvmDiscoveryPlan(state, accountsPerNetwork).needsBackfill
+    ) {
+        return 'account-update';
+    }
+
+    return undefined;
 };
 
 export const selectShouldRediscover = (state: WalletCoreCompoundRootState, device: TrezorDevice) =>
