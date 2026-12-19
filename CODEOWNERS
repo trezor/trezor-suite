@@ -161,3 +161,9 @@
 /suite-native-app/module-assets @trezor/suite-wallet
 /suite-native-app/module-send @trezor/suite-wallet
 /suite-native/price-chart @trezor/suite-wallet
+
+# Policy files: .policy.yml requires vdovhanych AND a trezor/security-policy-bot member.
+/.policy.yml @vdovhanych @trezor/security-policy-bot
+/.policy.yaml @vdovhanych @trezor/security-policy-bot
+/CODEOWNERS @vdovhanych @trezor/security-policy-bot
+/.github/workflows/check-policy-bot.yml @vdovhanych @trezor/security-policy-bot

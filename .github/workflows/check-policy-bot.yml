@@ -1,0 +1,35 @@
+name: "[Check]: Policy-bot config"
+
+permissions:
+  contents: read
+
+on:
+  pull_request:
+    paths:
+      - ".policy.yml"
+      - ".github/workflows/check-policy-bot.yml"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate .policy.yml
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # SHA from `git ls-remote --tags https://github.com/actions/checkout v7.0.1`.
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Digest from `docker buildx imagetools inspect palantirtechnologies/policy-bot:1.42.1`.
+      # Upgrade: change tag and digest together. `validate` checks syntax and rule references
+      # only, not whether the rules mean what was intended.
+      - name: Validate policy with policy-bot
+        run: >-
+          docker run --rm -v "$GITHUB_WORKSPACE:/w:ro"
+          palantirtechnologies/policy-bot:1.42.1@sha256:1d9a1be9ffc3b7c807dc694f2de9bd057b662d5f07787c5b22e0c5624184fc63
+          validate -p /w/.policy.yml
