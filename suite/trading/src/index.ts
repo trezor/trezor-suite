@@ -24,11 +24,5 @@ export {
 export { BuyConfirmScreen } from './views/buy/BuyConfirmScreen';
 export { BuyDetailScreen } from './views/buy/BuyDetailScreen';
 export { TradingBuyForm } from './views/buy/TradingBuyForm';
-export {
-    type BuyDetailStatusStep,
-    getBuyDetailHeaderMessages,
-    getBuyDetailProgress,
-    getBuyDetailStatusStep,
-} from './views/buy/utils/buyDetailUtils';
 export { BuyFooter } from './views/buy/components/BuyFooter';
 export { buyFormReceiveSelectors as tradingBuyFormReceiveSelectors } from './views/buy/state/buyFormReceiveSelectors';

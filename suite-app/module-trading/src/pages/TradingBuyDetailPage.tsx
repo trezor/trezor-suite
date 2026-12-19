@@ -1,7 +1,8 @@
-import { TradingBuyDetailContent, TradingDetail } from '@trezor/suite';
+import { BuyDetailScreen } from '@suite/trading';
+import { useTradingPageHeader } from '@trezor/suite';
 
-export const TradingBuyDetailPage = () => (
-    <TradingDetail tradeType="buy">
-        <TradingBuyDetailContent />
-    </TradingDetail>
-);
+export const TradingBuyDetailPage = () => {
+    useTradingPageHeader();
+
+    return <BuyDetailScreen />;
+};
