@@ -26,7 +26,7 @@ export const HiddenTokensName = ({ isAccountScoped = false }: HiddenTokensNamePr
             <IconButton
                 icon={CaretLeftIcon}
                 intent="neutral"
-                priority="secondary"
+                priority="tertiary"
                 size="large"
                 onClick={goBack}
                 data-testid="@hidden-tokens/back"

@@ -177,7 +177,7 @@ export const OnboardingFeedbackBanner = () => {
                                 <IconButton
                                     icon={XIcon}
                                     intent="neutral"
-                                    priority="secondary"
+                                    priority="tertiary"
                                     onClick={() => handleBannerAction('close')}
                                     tooltip={{ content: <Translation id="TR_CLOSE" /> }}
                                 />

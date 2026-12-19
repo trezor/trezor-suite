@@ -66,7 +66,7 @@ export const GuideHeader = ({ back, label }: GuideHeaderProps) => {
                         icon={ArrowLeftIcon}
                         onClick={goBack}
                         intent="neutral"
-                        priority="secondary"
+                        priority="tertiary"
                         data-testid="@guide/button-back"
                         tooltip={{ content: <Translation id="TR_BACK" /> }}
                     />
@@ -94,7 +94,7 @@ export const GuideHeader = ({ back, label }: GuideHeaderProps) => {
             <IconButton
                 icon={XIcon}
                 intent="neutral"
-                priority="secondary"
+                priority="tertiary"
                 onClick={handleClose}
                 data-testid="@guide/button-close"
                 tooltip={{ content: <Translation id="TR_CLOSE" /> }}

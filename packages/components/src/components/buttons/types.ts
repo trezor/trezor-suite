@@ -15,7 +15,7 @@ export type ButtonIntent = Extract<UIIntent, (typeof buttonIntents)[number]>;
 export const buttonSizes = ['large', 'medium', 'small'] as const;
 export type ButtonSize = Extract<UISize, (typeof buttonSizes)[number]>;
 
-export const buttonPriorities = ['primary', 'secondary'] as const;
+export const buttonPriorities = ['primary', 'secondary', 'tertiary'] as const;
 export type ButtonPriority = Extract<UIPriority, (typeof buttonPriorities)[number]>;
 
 export type CommonButtonProps = {
