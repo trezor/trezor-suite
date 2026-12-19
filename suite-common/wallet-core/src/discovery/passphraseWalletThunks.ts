@@ -48,6 +48,9 @@ export const runPassphraseWalletAddingDiscoveryThunk = createThunk<
             const { event: _, ...action } = message;
             if (!('callId' in action) || !action.callId) return;
             if (action.callId !== callId) return;
+            // Discovery listens to Connect directly; forwarding bundle progress into
+            // Redux has no store consumer and dispatches per discovered account.
+            if (action.type === UI_EVENTS.BUNDLE_PROGRESS) return;
 
             if (action.type === UI_REQUESTS.REQUEST_PASSPHRASE) {
                 const discovery = selectDiscoveryByDevicePath(getState(), device.path);

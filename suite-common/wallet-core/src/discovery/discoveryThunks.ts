@@ -53,8 +53,10 @@ import { createAccountInfoRequestListener } from './accountInfoRequestListener';
 import { DISCOVERY_MODULE_PREFIX, discoveryActions } from './discoveryActions';
 import { isDiscoveryInProgress, selectDiscoveryByDevicePath } from './discoverySelectors';
 import {
+    type DiscoveryProgressStatus,
     type UpdateDiscoveryThunkDeps,
     type UpdateDiscoveryThunkState,
+    updateDiscoveryProgress,
     updateDiscoveryThunk,
 } from './discoveryStateThunks';
 import { getErrorCode, hasDiscoveryEnded, shouldFetchAssetsAfterDiscovery } from './discoveryUtils';
@@ -250,8 +252,8 @@ const transformProgressEventData = (
             : { failed: true, error: response.error, errorCode: response.code }),
     };
 
-    const discoveryPayload: DiscoveryStatus = {
-        status: 'progress' as const,
+    const discoveryPayload: DiscoveryProgressStatus = {
+        status: 'progress',
         progress,
         total,
         hasLoadedAnyNonEmptyAccount: discovery.hasLoadedAnyNonEmptyAccount || !accountInfo.empty,
@@ -591,7 +593,7 @@ export const runDiscoveryThunk = createThunk<
                     }
                 }
 
-                dispatch(updateDiscoveryThunk({ status: discoveryPayload, path: device.path }));
+                dispatch(updateDiscoveryProgress(discoveryPayload, device.path));
             };
 
             const discoveredDevice = device;
@@ -625,10 +627,10 @@ export const runDiscoveryThunk = createThunk<
             // NOTE: sync set discovery status to progress to make sure that there aren't some hanging states
             // before asnyc onBundleProgress is called which sets progress
             dispatch(
-                updateDiscoveryThunk({
-                    status: { status: 'progress', total: Infinity, progress: 0 },
-                    path: device.path,
-                }),
+                updateDiscoveryProgress(
+                    { status: 'progress', total: Infinity, progress: 0 },
+                    device.path,
+                ),
             );
 
             // have Connect check the discovered account with persisted xpub hashes, but those are valid only for standard wallet
@@ -908,7 +910,7 @@ export const runAdditionalDiscoveryThunk = createThunk<
                     selectSupportedNetworkSymbols(getState()),
                 ),
             );
-            dispatch(updateDiscoveryThunk({ status: discoveryPayload, path: device.path }));
+            dispatch(updateDiscoveryProgress(discoveryPayload, device.path));
         };
 
         const onDiscoveryEntropyCheck = ({

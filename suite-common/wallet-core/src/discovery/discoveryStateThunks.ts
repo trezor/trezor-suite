@@ -11,8 +11,10 @@ import { getDiscoveryOutcome, getReportableErrorCode, hasDiscoveryEnded } from '
 import { type AccountsRootState } from '../accounts/accountsReducer';
 import { selectAccountsByDeviceState } from '../accounts/accountsSelectors';
 
-// Private on purpose: a discovery may only change through updateDiscoveryThunk and deleteDiscoveryThunk,
-// which report the outcome of the run. Reducers and middlewares get the matchers.
+// Private on purpose: discovery outcomes may only change through updateDiscoveryThunk and
+// deleteDiscoveryThunk, which report the outcome of the run. Progress updates bypass the thunk via
+// updateDiscoveryProgress to avoid per-account lifecycle actions; reducers and middlewares get the
+// matchers.
 const { create: updateDiscovery, matcher: updateDiscoveryMatcher } = createOwnedAction(
     `${DISCOVERY_MODULE_PREFIX}/update`,
     (status: DiscoveryStatus, path: DeviceUniquePath) => ({
@@ -33,6 +35,11 @@ const { create: deleteDiscovery, matcher: deleteDiscoveryMatcher } = createOwned
 );
 
 export { deleteDiscoveryMatcher, updateDiscoveryMatcher };
+
+export type DiscoveryProgressStatus = Extract<DiscoveryStatus, { status: 'progress' }>;
+
+export const updateDiscoveryProgress = (status: DiscoveryProgressStatus, path: DeviceUniquePath) =>
+    updateDiscovery(status, path);
 
 const DEVICE_CANCELLATION_ERROR_CODES = ['Failure_ActionCancelled', 'Failure_PinCancelled'];
 
