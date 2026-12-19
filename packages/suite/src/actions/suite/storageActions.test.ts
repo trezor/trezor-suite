@@ -578,6 +578,94 @@ describe('Storage actions', () => {
         expect(selectAccountFolders(store.getState())).toEqual([{ ...folder, accountKeys: [] }]);
     });
 
+    it.each([
+        { from: 'Hidden', to: 'loose', status: 'missing' },
+        { from: 'Hidden', to: 'loose', status: 'offline' },
+        { from: 'Savings', to: 'loose', status: 'offline' },
+        { from: 'Savings', to: 'Travel', status: 'missing' },
+        { from: 'Savings', to: 'Travel', status: 'offline' },
+    ])(
+        'keeps the EVM address moved from $from to $to after network recovery ($status)',
+        async ({ from, to, status }) => {
+            const eth = asNetworkSymbol('eth');
+            const base = asNetworkSymbol('base');
+            const networks = [eth, base, btcSymbol];
+            const { deviceState } = acc1;
+            const descriptor = asAccountDescriptor('first');
+            const ethereum = mockWalletAccount({ deviceState, symbol: eth, descriptor });
+            const onBase = mockWalletAccount({ deviceState, symbol: base, descriptor });
+            const failed = mockWalletAccount(
+                {
+                    deviceState,
+                    symbol: base,
+                    descriptor: asAccountDescriptor('failed:0:base:normal'),
+                },
+                undefined,
+                { failed: true, error: 'Offline' },
+            );
+            const previous = networks.map(symbol => ({
+                symbol,
+                accountType: 'normal' as const,
+                index: 0,
+            }));
+            const state = getInitialState({
+                networks: mockNetworksState(networks),
+                wallet: {
+                    accounts: status === 'missing' ? [ethereum] : [ethereum, failed],
+                    accountFolders: {
+                        [deviceState]: {
+                            folders: [
+                                {
+                                    id: 'savings',
+                                    name: 'Savings',
+                                    accounts: from === 'Savings' ? previous : [],
+                                },
+                                { id: 'travel', name: 'Travel', accounts: [] },
+                            ],
+                            looseAccounts: [],
+                            hiddenAccounts: from === 'Hidden' ? previous : [],
+                            tipSeen: true,
+                        },
+                    },
+                },
+            });
+            state.device = { ...state.device, devices: [dev1], selectedDevice: dev1 };
+            const store = mockStore(db, state);
+            store.dispatch(discoveryActions.changeNetworks(networks, networks));
+            await store.dispatch(storageActions.rememberDeviceThunk(dev1));
+            const hidden = selectHiddenAccountKeys(store.getState());
+            const folders = selectAccountFolders(store.getState());
+            expect(from === 'Hidden' ? hidden : folders[0]?.accountKeys).toContain(ethereum.key);
+            await store.dispatch(
+                moveAccountThunk({
+                    accountKey: ethereum.key,
+                    folderId: to === 'Travel' ? 'travel' : undefined,
+                }),
+            );
+
+            await db.getItemsExtended('accounts');
+            store.dispatch((await preloadStore())!);
+            const current = store.getState();
+            const recovered = {
+                ...current,
+                wallet: { ...current.wallet, accounts: [ethereum, onBase, acc1] },
+            };
+            expect(selectHiddenAccountKeys(recovered)).toEqual(from === 'Hidden' ? [acc1.key] : []);
+            expect(selectAccountFolders(recovered).map(folder => folder.accountKeys)).toEqual([
+                from === 'Savings' ? [acc1.key] : [],
+                to === 'Travel' ? [ethereum.key] : [],
+            ]);
+            expect(selectLooseAccountKeys(recovered)).toEqual(to === 'loose' ? [ethereum.key] : []);
+
+            // Either network may finish discovery first when the wallet is reopened.
+            const baseOnly = { ...current, wallet: { ...current.wallet, accounts: [onBase] } };
+            expect(selectAccountFolders(baseOnly)[1]?.accountKeys).toEqual(
+                to === 'Travel' ? [onBase.key] : [],
+            );
+            expect(selectLooseAccountKeys(baseOnly)).toEqual(to === 'loose' ? [onBase.key] : []);
+        },
+    );
+
     it('keeps the custom order when editing a folder by network and reloading the wallet', async () => {
         const litecoin = mockWalletAccount({ deviceState: acc1.deviceState, symbol: ltcSymbol });
         const bitcoin2 = mockWalletAccount({

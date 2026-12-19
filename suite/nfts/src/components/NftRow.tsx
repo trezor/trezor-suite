@@ -5,7 +5,6 @@ import { Translation } from '@suite/intl';
 import { useFormatters } from '@suite-common/formatters';
 import { type TokenAddress } from '@suite-common/tokens';
 import { type WalletAssetKey } from '@suite-common/wallet-core';
-import { type AccountKey } from '@suite-common/wallet-types';
 import { Badge, Box, Icon, Link, Row, Text, TextButton } from '@trezor/components';
 import {
     ArrowUpRightIcon,
@@ -20,6 +19,7 @@ import { NetworkIcon } from '@trezor/product-components';
 import { NFT_ROW_PADDING } from './NftItemRow';
 import { NftUrlBlur } from './NftUrlBlur';
 import {
+    type NftScope,
     type NftState,
     selectNftCollection,
     selectNftCollectionExplorerUrl,
@@ -36,7 +36,7 @@ export type ChangeNftCollectionVisibility = (visibility: NftCollectionVisibility
 type NftRowProps = {
     assetKey: WalletAssetKey;
     isHidden: boolean;
-    accountKey?: AccountKey;
+    scope?: NftScope;
     isOpen: boolean;
     onToggle: (assetKey: WalletAssetKey) => void;
     onVisibilityChange: ChangeNftCollectionVisibility;
@@ -45,17 +45,17 @@ type NftRowProps = {
 export const NftRow = ({
     assetKey,
     isHidden,
-    accountKey,
+    scope,
     isOpen,
     onToggle,
     onVisibilityChange,
 }: NftRowProps) => {
     const collection = useSelector(
-        (state: NftState) => selectNftCollection(state, assetKey, isHidden, accountKey),
+        (state: NftState) => selectNftCollection(state, assetKey, isHidden, scope),
         shallowEqual,
     );
     const explorerUrl = useSelector((state: NftState) =>
-        selectNftCollectionExplorerUrl(state, assetKey, isHidden, accountKey),
+        selectNftCollectionExplorerUrl(state, assetKey, isHidden, scope),
     );
     const { NetworkNameFormatter } = useFormatters();
 

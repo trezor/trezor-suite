@@ -1,7 +1,7 @@
-import { sendFormActions } from '@suite-common/wallet-core';
+import { selectSendFormDraftOutputsByAccountKey, sendFormActions } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { useServices } from '@trezor/dependency-injection';
-import { injectDispatch } from '@trezor/redux-utils';
+import { injectDispatch, injectGetState } from '@trezor/redux-utils';
 
 import { setSendFormPrefill } from '#src/actions/suite/suiteActions';
 
@@ -14,15 +14,25 @@ const getAccountRouteParams = (account: Account) => ({
     accountType: account.accountType,
 });
 
+type StartSendParams = GlobalSendTarget & {
+    preserveMatchingDraft?: boolean;
+};
+
 export const useStartSendReceiveWithAnalytics = () => {
-    const { dispatch } = useServices(injectDispatch);
+    const { dispatch, getState } = useServices(injectDispatch, injectGetState);
     const goToWithAnalytics = useGoToWithAnalytics();
 
-    const startSend = ({ account, contractAddress }: GlobalSendTarget) => {
-        dispatch(sendFormActions.removeDraft({ accountKey: account.key }));
+    const startSend = ({ account, contractAddress, preserveMatchingDraft }: StartSendParams) => {
+        const draftOutput = preserveMatchingDraft
+            ? selectSendFormDraftOutputsByAccountKey(getState(), account.key)?.[0]
+            : undefined;
 
-        if (contractAddress !== undefined) {
-            dispatch(setSendFormPrefill({ contractAddress }));
+        if (draftOutput?.token !== (contractAddress ?? null)) {
+            dispatch(sendFormActions.removeDraft({ accountKey: account.key }));
+
+            if (contractAddress !== undefined) {
+                dispatch(setSendFormPrefill({ contractAddress }));
+            }
         }
 
         goToWithAnalytics({ routeName: 'wallet-send', params: getAccountRouteParams(account) });

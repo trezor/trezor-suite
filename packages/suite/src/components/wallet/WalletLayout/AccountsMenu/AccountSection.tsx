@@ -2,9 +2,18 @@ import {
     selectIsStakingAccountActive,
     selectStakingAccountAmountOutsideBalance,
 } from '@suite-common/earn-staking';
-import { selectBaseCurrency, selectCurrentFiatRates } from '@suite-common/wallet-core';
+import {
+    selectAccountTokens,
+    selectBaseCurrency,
+    selectCurrentFiatRates,
+    selectEvmAccountMembers,
+} from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
-import { areTokenFiatRatesLoading, getAccountFiatBalance } from '@suite-common/wallet-utils';
+import {
+    areTokenFiatRatesLoading,
+    getAccountFiatBalance,
+    getFiatRateKey,
+} from '@suite-common/wallet-utils';
 import { type TokenInfo } from '@trezor/blockchain-link-types';
 import { Row } from '@trezor/components';
 
@@ -29,12 +38,35 @@ export const AccountSection = ({ account, tokens, selected }: AccountSectionProp
     );
 
     const accountWithVisibleTokens = { ...account, tokens };
-    const fiatBalance = getAccountFiatBalance({
-        account: accountWithVisibleTokens,
-        stakingBalance,
-        baseCurrencyCode,
-        rates,
-    });
+    const members = useSelector(state => selectEvmAccountMembers(state, account.key));
+    const isFiatLoading = useSelector(state =>
+        members.length > 0
+            ? members.some(member => {
+                  const rate = rates?.[getFiatRateKey(member.symbol, baseCurrencyCode)];
+
+                  return (
+                      (rate?.isLoading && rate.rate === undefined) ||
+                      areTokenFiatRatesLoading(
+                          {
+                              ...member,
+                              tokens: selectAccountTokens(state, member.key)?.shownWithBalance,
+                          },
+                          baseCurrencyCode,
+                          rates ?? {},
+                      )
+                  );
+              })
+            : areTokenFiatRatesLoading(accountWithVisibleTokens, baseCurrencyCode, rates ?? {}),
+    );
+    const fiatBalance =
+        members.length > 0
+            ? undefined
+            : getAccountFiatBalance({
+                  account: accountWithVisibleTokens,
+                  stakingBalance,
+                  baseCurrencyCode,
+                  rates,
+              });
 
     return (
         <Row>
@@ -45,11 +77,7 @@ export const AccountSection = ({ account, tokens, selected }: AccountSectionProp
                 tokenCount={tokens.length}
                 hasStaking={hasStaking}
                 dataTestKey={`@account-menu/${account.symbol}/${account.accountType}/${account.index}`}
-                isFiatLoading={areTokenFiatRatesLoading(
-                    accountWithVisibleTokens,
-                    baseCurrencyCode,
-                    rates ?? {},
-                )}
+                isFiatLoading={isFiatLoading}
             />
         </Row>
     );

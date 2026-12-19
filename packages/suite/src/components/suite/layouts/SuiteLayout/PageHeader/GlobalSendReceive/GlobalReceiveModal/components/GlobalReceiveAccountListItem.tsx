@@ -4,7 +4,8 @@ import { AssetItemIdentityLayout, AssetItemLayout } from '@suite/assets';
 import { type TradingAssetOption, getUnusedAddressFromAccount } from '@suite-common/trading';
 import { type Account } from '@suite-common/wallet-types';
 import { CardList } from '@trezor/components';
-import { TokenIcon } from '@trezor/product-components';
+
+import { AccountIcon } from '#src/components/wallet/AccountIcon';
 
 import { GlobalReceiveAccountAssetAmount } from './GlobalReceiveAccountAssetAmount';
 import { GlobalReceiveAccountTotalAmount } from './GlobalReceiveAccountTotalAmount';
@@ -31,7 +32,7 @@ export const GlobalReceiveAccountListItem = ({
     const content = (
         <>
             <AssetItemIdentityLayout
-                icon={<TokenIcon networkSymbol={account.symbol} size={iconSize} />}
+                icon={<AccountIcon account={account} size={iconSize} />}
                 primaryContent={
                     <AccountLabel
                         account={account}

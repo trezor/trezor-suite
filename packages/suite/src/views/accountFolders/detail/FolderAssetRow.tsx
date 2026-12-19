@@ -4,12 +4,7 @@ import { useSelector } from 'react-redux';
 import styled from 'styled-components';
 
 import { AccountLabel, AccountTypeBadge } from '@suite/account';
-import {
-    AssetFiatValue,
-    AssetItemIdentity,
-    AssetValue,
-    UNAVAILABLE_ASSET_VALUE,
-} from '@suite/assets';
+import { AssetFiatValue, AssetValue, UNAVAILABLE_ASSET_VALUE } from '@suite/assets';
 import { HiddenPlaceholder } from '@suite/discreet-mode';
 import { Translation } from '@suite/intl';
 import { gotoThunk } from '@suite/router';
@@ -21,9 +16,11 @@ import { asAmountUnit, toFiatCurrency } from '@suite-common/wallet-utils';
 import { Box, Icon, Row, Table, Text, Tooltip, commonFocusStyles } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { ArrowElbowDownRightIcon, CaretDownIcon, CaretRightIcon, CaretUpIcon } from '@trezor/icons';
-import { TokenIcon } from '@trezor/product-components';
 import { injectDispatch } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
+
+import { AccountIcon } from '#src/components/wallet/AccountIcon';
+import { WalletAssetIdentity } from '#src/components/wallet/assets/WalletAssetIdentity';
 
 import { type AccountFolderAsset } from './accountFolderSelectors';
 
@@ -79,7 +76,7 @@ export const FolderAssetRow = ({ asset, holding }: FolderAssetRowProps) => {
     const identity = holding ? (
         <Row gap={8} margin={{ left: 4 }}>
             <Icon as={ArrowElbowDownRightIcon} size={16} priority="secondary" />
-            <TokenIcon networkSymbol={networkSymbol} size={24} />
+            <AccountIcon account={account} size={24} />
             <AccountLabel account={account} typographyStyle="body-sm-strong" />
             <AccountTypeBadge
                 accountType={account.accountType}
@@ -90,11 +87,7 @@ export const FolderAssetRow = ({ asset, holding }: FolderAssetRowProps) => {
             />
         </Row>
     ) : (
-        <AssetItemIdentity
-            networkSymbol={networkSymbol}
-            contractAddress={contractAddress}
-            showNetworkIcon
-        />
+        <WalletAssetIdentity networkSymbol={networkSymbol} contractAddress={contractAddress} />
     );
 
     const handleClick = () => {

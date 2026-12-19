@@ -2301,6 +2301,10 @@ export const messages = defineMessages({
         defaultMessage: 'Choose a network',
         id: 'TR_EVM_CHOOSE_NETWORK',
     },
+    TR_EVM_TOKEN_COUNT: {
+        defaultMessage: '{count, plural, one {# token} other {# tokens}}',
+        id: 'TR_EVM_TOKEN_COUNT',
+    },
     TR_EVM_TOKEN_EXAMPLES: {
         defaultMessage: 'Examples of supported tokens',
         id: 'TR_EVM_TOKEN_EXAMPLES',
@@ -2312,6 +2316,24 @@ export const messages = defineMessages({
     TR_EVM_ACCOUNT_NAME: {
         defaultMessage: 'EVM',
         id: 'TR_EVM_ACCOUNT_NAME',
+    },
+    TR_EVM_RECEIVE_TITLE: {
+        defaultMessage: 'Receive EVM assets',
+        id: 'TR_EVM_RECEIVE_TITLE',
+    },
+    TR_EVM_RECEIVE_NETWORKS: {
+        defaultMessage:
+            '{count, plural, one {One network available} other {One address for # networks}}',
+        id: 'TR_EVM_RECEIVE_NETWORKS',
+    },
+    TR_EVM_RECEIVE_DESCRIPTION: {
+        defaultMessage:
+            'Funds arrive on the network the sender uses. You’ll need its native token to send them later.',
+        id: 'TR_EVM_RECEIVE_DESCRIPTION',
+    },
+    TR_EVM_NO_ASSETS: {
+        defaultMessage: 'No assets to show',
+        id: 'TR_EVM_NO_ASSETS',
     },
     TR_EVM_HISTORY_PLACEHOLDER_TITLE: {
         defaultMessage: 'Transactions from all networks will be here',

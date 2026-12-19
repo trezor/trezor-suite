@@ -11,13 +11,14 @@ import { useDisplayBaseCurrency } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { isUtxoBased } from '@suite-common/wallet-utils';
 import { Column, H2, Row, Text, motionEasing } from '@trezor/components';
-import { TokenIcon } from '@trezor/product-components';
 
 import { AmountUnitSwitchWrapper } from '#src/components/suite/AmountUnitSwitchWrapper';
+import { AccountIcon } from '#src/components/wallet/AccountIcon';
 import { useIsContentBelowBreakpoint } from '#src/support/suite/ContentFlex';
 
 import { AccountAddress } from './AccountAddress';
 import { AccountFreshAddress } from './AccountFreshAddress';
+import { EvmAccountBalance } from './EvmAccountBalance';
 
 const DetailsContainer = styled(motion.div)`
     -webkit-app-region: no-drag;
@@ -37,21 +38,14 @@ export const AccountDetails = ({
 }: AccountDetailsProps) => {
     const hasMountedRef = useRef(false);
     const controls = useAnimation();
-    const { defaultLabel, label } = useAccountLabel({ account: selectedAccount });
+    const { defaultLabel, label, labelAccountKey, replacedLabelAccountKeys, isEvm } =
+        useAccountLabel({ account: selectedAccount });
 
     const isContentBelowBreakpoint = useIsContentBelowBreakpoint();
     const { translationString } = useTranslation();
 
-    const {
-        symbol,
-        key,
-        path,
-        descriptor,
-        accountType,
-        formattedBalance,
-        deviceState,
-        networkType,
-    } = selectedAccount;
+    const { symbol, path, descriptor, accountType, formattedBalance, deviceState, networkType } =
+        selectedAccount;
     const { shallDisplayBaseCurrency } = useDisplayBaseCurrency(symbol);
     const isCompact = isBalanceShown || isAddressShown;
 
@@ -68,12 +62,17 @@ export const AccountDetails = ({
     const accountNameElement = useMemo(
         () => (
             <Labeling
-                key={`account-label-${key}`}
+                key={`account-label-${labelAccountKey}`}
                 payload={{
                     type: 'accountLabel',
-                    entityKey: key,
+                    entityKey: labelAccountKey,
                     defaultValue: path,
                 }}
+                replacedPayloads={replacedLabelAccountKeys.map(entityKey => ({
+                    type: 'accountLabel',
+                    entityKey,
+                    defaultValue: path,
+                }))}
                 deviceStaticSessionId={deviceState}
                 defaultValue={defaultLabel}
                 rightAddon={
@@ -91,7 +90,8 @@ export const AccountDetails = ({
             </Labeling>
         ),
         [
-            key,
+            labelAccountKey,
+            replacedLabelAccountKeys,
             path,
             label,
             deviceState,
@@ -120,7 +120,7 @@ export const AccountDetails = ({
     return (
         <DetailsContainer initial={false} animate={controls}>
             <Row gap={4} overflow="hidden">
-                <TokenIcon size={40} networkSymbol={symbol} />
+                <AccountIcon size={40} account={selectedAccount} />
                 <Column
                     overflow="hidden"
                     // To accommodate the labeling component
@@ -133,7 +133,8 @@ export const AccountDetails = ({
                         ) : (
                             <AccountAddress value={descriptor} />
                         ))}
-                    {isBalanceShown && (
+                    {isBalanceShown && isEvm && <EvmAccountBalance account={selectedAccount} />}
+                    {isBalanceShown && !isEvm && (
                         <Text
                             intent="neutral"
                             priority="secondary"

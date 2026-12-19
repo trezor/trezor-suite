@@ -1,6 +1,7 @@
 import { selectFullSelectedAccount } from '@suite/account';
 import { Translation } from '@suite/intl';
 import { selectIsSuiteOnline } from '@suite/suite-lifecycle';
+import { getNetwork } from '@suite-common/wallet-config';
 import {
     blockchainActions,
     selectIsCustomBackendConfigured,
@@ -18,6 +19,7 @@ import { useSelector } from '#src/hooks/suite/useSelector';
 
 type DisconnectedNotificationProps = {
     symbol: NetworkSymbol;
+    showNetwork?: boolean;
     identity?: string;
     resolveTime: number | undefined;
 };
@@ -26,6 +28,7 @@ const DisconnectedNotification = ({
     symbol,
     identity,
     resolveTime,
+    showNetwork,
 }: DisconnectedNotificationProps) => {
     const { dispatch } = useServices(injectDispatch);
     const { reconnect, isReconnecting, countdownSeconds } = useBackendReconnection(
@@ -38,6 +41,7 @@ const DisconnectedNotification = ({
     return (
         <Banner
             intent="warning"
+            title={showNetwork ? getNetwork(symbol).name : undefined}
             data-testid="@wallet/account-banner/backend-disconnected"
             rightContent={
                 <>
@@ -77,10 +81,14 @@ const DisconnectedNotification = ({
 
 type AccountBackendDisconnectedProps = {
     account: Account;
+    showNetwork?: boolean;
 };
 
 // The backend of one account, for a page that names its account itself rather than selecting it.
-export const AccountBackendDisconnected = ({ account }: AccountBackendDisconnectedProps) => {
+export const AccountBackendDisconnected = ({
+    account,
+    showNetwork,
+}: AccountBackendDisconnectedProps) => {
     const networkBlockchain = useSelector(state =>
         selectNetworkBlockchainInfo(state, account.symbol),
     );
@@ -101,6 +109,7 @@ export const AccountBackendDisconnected = ({ account }: AccountBackendDisconnect
     return (
         <DisconnectedNotification
             symbol={account.symbol}
+            showNetwork={showNetwork}
             identity={identity}
             resolveTime={chain.reconnectionTime}
         />

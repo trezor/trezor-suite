@@ -3,7 +3,10 @@ import { useEffect, useRef } from 'react';
 import { Translation, useTranslation } from '@suite/intl';
 import { selectHasActiveModal } from '@suite/modal';
 import { gotoThunk, selectRouteName, selectRouterHash } from '@suite/router';
-import { selectAllSuccessfulAccountsToList } from '@suite-common/wallet-core';
+import {
+    selectAllSuccessfulAccountsToList,
+    selectEvmAccountsByKey,
+} from '@suite-common/wallet-core';
 import { Badge, Column, IconButton, Row, Text, Tooltip } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { FadersHorizontalIcon, XIcon } from '@trezor/icons';
@@ -13,6 +16,7 @@ import { injectDispatch } from '@trezor/redux-utils';
 import { useSelector } from '#src/hooks/suite/useSelector';
 import {
     dismissAccountFoldersTipThunk,
+    expandAccountKeys,
     selectAccountFoldersTipSeen,
     selectHiddenAccountKeys,
 } from '#src/reducers/wallet/accountFolders';
@@ -25,12 +29,13 @@ export const ManageAccountsButton = ({ onManage }: ManageAccountsButtonProps) =>
     const { translationString } = useTranslation();
     const accounts = useSelector(selectAllSuccessfulAccountsToList);
     const hiddenKeys = useSelector(selectHiddenAccountKeys);
+    const groups = useSelector(selectEvmAccountsByKey);
     const hasSeenTip = useSelector(selectAccountFoldersTipSeen);
     const route = useSelector(selectRouteName);
     const hash = useSelector(selectRouterHash);
     const hasModal = useSelector(selectHasActiveModal);
     const { isSidebarCollapsed } = useResponsiveContext();
-    const hidden = new Set(hiddenKeys);
+    const hidden = new Set(expandAccountKeys(hiddenKeys, groups));
     const visible = accounts.filter(account => !hidden.has(account.key));
     const hasMultipleAccounts =
         new Set(visible.map(account => account.symbol)).size < visible.length;

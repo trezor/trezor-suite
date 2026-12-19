@@ -1,11 +1,15 @@
+import { useSelector } from 'react-redux';
+
 import { AssetItemLayout } from '@suite/assets';
 import { useDevice } from '@suite/device';
 import { Translation } from '@suite/intl';
+import { selectIsEvmAccountEnabled } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { Column, H4, IconCircle, Paragraph, Row, Text } from '@trezor/components';
 import { PlusIcon } from '@trezor/icons';
 
 import { useDiscovery } from '#src/hooks/suite/useDiscovery';
+import { getAccountListKey, groupAccountItems } from '#src/utils/wallet/groupAccountItems';
 
 import { GlobalReceiveAccountListItem } from '../components/GlobalReceiveAccountListItem';
 import { GLOBAL_RECEIVE_LIST_HEIGHT } from '../constants';
@@ -45,6 +49,7 @@ export const GlobalReceiveAccountsTab = ({
 }: GlobalReceiveAccountsTabProps) => {
     const { device } = useDevice();
     const { isDiscoveryRunning } = useDiscovery();
+    const evmEnabled = useSelector(selectIsEvmAccountEnabled);
     const accountsOptions = useAccountsOptions(allowedAccounts);
     const accountOptions = useFilterAccounts(accountsOptions);
     const isAddAccountDisabled = isDiscoveryRunning || !device?.connected || !device?.available;
@@ -55,9 +60,9 @@ export const GlobalReceiveAccountsTab = ({
 
     return (
         <Column padding={{ horizontal: 8, vertical: 8 }}>
-            {accountOptions.map(({ account }) => (
+            {groupAccountItems(accountOptions, evmEnabled).map(([{ account }]) => (
                 <GlobalReceiveAccountListItem
-                    key={account.key}
+                    key={getAccountListKey(account, evmEnabled)}
                     account={account}
                     iconSize={40}
                     onClick={onAccountClick}

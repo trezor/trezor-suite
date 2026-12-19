@@ -10,6 +10,7 @@ import {
     selectRoute,
 } from '@suite/router';
 import { selectAccounts } from '@suite-common/wallet-core';
+import { type AccountKey } from '@suite-common/wallet-types';
 import { Row } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { zIndices } from '@trezor/theme';
@@ -64,9 +65,10 @@ const PageHeaderIndex = () => {
 interface PageHeaderProps {
     children?: ReactNode;
     expandable?: boolean;
+    walletAccountKey?: AccountKey;
 }
 
-export const PageHeader = ({ children, expandable }: PageHeaderProps) => {
+export const PageHeader = ({ children, expandable, walletAccountKey }: PageHeaderProps) => {
     const selectedAccountKey = useSelector(selectSelectedAccountKey);
     const route = useSelector(selectRoute);
     const { suiteRouterHistory } = useServices(injectSuiteRouterHistory);
@@ -74,7 +76,12 @@ export const PageHeader = ({ children, expandable }: PageHeaderProps) => {
         route,
         suiteRouterHistory.getLocation(),
     );
-    const isAccountTabPage = isAccountTabRoute(effectiveRouteName);
+    // During lazy navigation the outgoing header still renders. Its dialogs would disappear
+    // when the wallet header replaces it.
+    const showAccountActions =
+        walletAccountKey &&
+        walletAccountKey === selectedAccountKey &&
+        isAccountTabRoute(effectiveRouteName);
 
     // handle moment when children are not rendered yet in the Trade section
     const isTradeSection = !!effectiveRouteName?.includes('wallet-trading');
@@ -89,7 +96,7 @@ export const PageHeader = ({ children, expandable }: PageHeaderProps) => {
 
             {effectiveRouteName === 'suite-index' && <PageHeaderIndex />}
             {effectiveRouteName === 'suite-asset' && <AssetDetailActions />}
-            {!!selectedAccountKey && isAccountTabPage && <HeaderActions />}
+            {showAccountActions && <HeaderActions />}
         </Container>
     );
 };

@@ -5,7 +5,11 @@ import { Address, AddressLabeling, copyAddressToClipboard } from '@suite/address
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { Translation } from '@suite/intl';
 import { type ReceiveRootState, selectCurrentFreshAddress } from '@suite-common/receive';
-import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
+import {
+    type AccountsRootState,
+    isGroupableEvmAccount,
+    selectAccountByKey,
+} from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { isUtxoBased } from '@suite-common/wallet-utils';
 import { Box, Button, Column, Grid, Row, Text, Tooltip, useMediaQuery } from '@trezor/components';
@@ -171,7 +175,10 @@ export const AddressCardDetail = ({
                 </Column>
                 <Box aspectRatio="1" width={qrCodeSize} maxWidth="100%">
                     {!isReceiveDisabled && (
-                        <CoinQrCode value={item.address} symbol={account.symbol} />
+                        <CoinQrCode
+                            value={item.address}
+                            symbol={isGroupableEvmAccount(account) ? undefined : account.symbol}
+                        />
                     )}
                 </Box>
             </Grid>

@@ -3,7 +3,8 @@ import styled, { css } from 'styled-components';
 import { type Account, type BaseCurrencyAmount } from '@suite-common/wallet-types';
 import { Box, Row } from '@trezor/components';
 import { commonFocusStyles } from '@trezor/components/src/utils/utils';
-import { TokenIcon } from '@trezor/product-components';
+
+import { AccountIcon } from '#src/components/wallet/AccountIcon';
 
 import { AccountItemContent } from './AccountItemContent/AccountItemContent';
 
@@ -89,7 +90,7 @@ export const AccountRow = ({
     >
         <Row gap={8} width="100%">
             <Box position={{ type: 'relative' }} zIndex={0}>
-                <TokenIcon size={24} networkSymbol={account.symbol} />
+                <AccountIcon size={24} account={account} />
             </Box>
             {!isCollapsed && (
                 <AccountItemContent

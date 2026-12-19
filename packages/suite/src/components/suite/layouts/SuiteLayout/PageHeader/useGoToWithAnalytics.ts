@@ -13,10 +13,12 @@ export const useGoToWithAnalytics = (account?: Account) => {
     const symbol = account?.symbol ?? selectedAccountSymbol;
 
     return (...[payload]: Parameters<typeof gotoThunk>) => {
-        if (symbol) {
+        const targetSymbol =
+            payload.params && 'symbol' in payload.params ? payload.params.symbol : symbol;
+        if (targetSymbol) {
             analytics.report({
                 type: events.accountsActionsEvent.name,
-                payload: { symbol, action: payload.routeName },
+                payload: { symbol: targetSymbol, action: payload.routeName },
             });
         }
         dispatch(gotoThunk(payload));

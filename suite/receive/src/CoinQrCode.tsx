@@ -7,13 +7,13 @@ const COIN_LOGO_SIZE = 32;
 
 type CoinQrCodeProps = {
     value: string;
-    symbol: NetworkSymbol;
+    symbol?: NetworkSymbol;
 };
 
 export const CoinQrCode = ({ value, symbol }: CoinQrCodeProps) => (
     <QrCode
         value={value}
-        centerIcon={<TokenIcon networkSymbol={symbol} size={COIN_LOGO_SIZE} />}
+        centerIcon={symbol && <TokenIcon networkSymbol={symbol} size={COIN_LOGO_SIZE} />}
         data-testid="@wallet/receive/qr-code"
     />
 );

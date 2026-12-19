@@ -3,8 +3,9 @@ import { type ReactNode } from 'react';
 import { AccountTypeBadge, selectFullSelectedAccount } from '@suite/account';
 import { useDevice } from '@suite/device';
 import { LearnMoreButton } from '@suite/external-links';
-import { Translation, type TranslationKey } from '@suite/intl';
+import { Translation, type TranslationKey, useTranslation } from '@suite/intl';
 import { useReceiveDisabled } from '@suite/receive';
+import { selectEvmAccountMembers } from '@suite-common/wallet-core';
 import { getAccountTypeTech } from '@suite-common/wallet-utils';
 import { Button, Card, Column, InfoItem, Paragraph } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
@@ -59,7 +60,11 @@ const DetailsRow = ({ title, description, learnMoreUrl, children }: DetailsRowPr
 
 export const WalletDetailsPage = () => {
     const { device, isLocked } = useDevice();
+    const { translationString } = useTranslation();
     const selectedAccount = useSelector(selectFullSelectedAccount);
+    const isEvm = useSelector(
+        state => selectEvmAccountMembers(state, selectedAccount.account?.key).length > 0,
+    );
     const { isReceiveDisabled, ReceiveDisabledWrapper } = useReceiveDisabled();
 
     const { dispatch } = useServices(injectDispatch);
@@ -77,7 +82,9 @@ export const WalletDetailsPage = () => {
     const locked = isLocked(true);
     const disabled = locked || isReceiveDisabled || selectedAccount.status !== 'loaded';
 
-    const accountTypeTech = getAccountTypeTech(account.path);
+    const networkName = isEvm
+        ? translationString('TR_EVM_ACCOUNT_NAME')
+        : (selectedAccount.network?.name ?? account.symbol);
 
     const isCoinjoinAccount = account.backendType === 'coinjoin';
 
@@ -97,7 +104,7 @@ export const WalletDetailsPage = () => {
                             <AccountTypeDescription
                                 bip43Path={account.path}
                                 accountType={account.accountType}
-                                symbol={account.symbol}
+                                networkName={networkName}
                                 networkType={account.networkType}
                             />
                         }
@@ -108,9 +115,11 @@ export const WalletDetailsPage = () => {
                             path={account.path}
                             networkType={account.networkType}
                         />
-                        <Paragraph typographyStyle="body-xs" textWrap="nowrap">
-                            (<Translation id={accountTypeTech} />)
-                        </Paragraph>
+                        {account.networkType !== 'ethereum' && (
+                            <Paragraph typographyStyle="body-xs" textWrap="nowrap">
+                                (<Translation id={getAccountTypeTech(account.path)} />)
+                            </Paragraph>
+                        )}
                     </DetailsRow>
                     <DetailsRow
                         title="TR_ACCOUNT_DETAILS_PATH_HEADER"

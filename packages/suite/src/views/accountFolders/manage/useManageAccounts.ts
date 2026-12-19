@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useSelector } from 'react-redux';
 
 import { type AssetAccount, selectDeviceAssetAccounts } from '@suite-common/assets';
-import { selectVisibleDeviceAccountsMap } from '@suite-common/wallet-core';
+import { selectEvmAccountsByKey, selectVisibleDeviceAccountsMap } from '@suite-common/wallet-core';
 import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import { isPositiveBalance, isZero } from '@suite-common/wallet-utils';
 import { useServices } from '@trezor/dependency-injection';
@@ -35,19 +35,24 @@ export type FolderDialogState =
     | { action: 'edit'; folder?: AccountFolder; accountKey?: AccountKey }
     | { action: 'remove'; folder: AccountFolder };
 
-const getHideWarning = (account: Account, balances: readonly AssetAccount[]) => {
-    if (account.failed) return 'TR_HIDE_ACCOUNT_UNKNOWN';
+const getHideWarning = (accounts: Account[], balances: readonly AssetAccount[]) => {
+    const keys = new Set(accounts.map(account => account.key));
     if (
         balances.some(
-            balance =>
-                balance.accountKey === account.key && isPositiveBalance(balance.cryptoBalance),
+            balance => keys.has(balance.accountKey) && isPositiveBalance(balance.cryptoBalance),
         )
     ) {
         return 'TR_HIDE_ACCOUNT_FUNDS';
     }
     if (
-        !isZero(account.balance) ||
-        account.tokens?.some(token => token.balance === undefined || !isZero(token.balance))
+        accounts.some(
+            account =>
+                account.failed ||
+                !isZero(account.balance) ||
+                account.tokens?.some(
+                    token => token.balance === undefined || !isZero(token.balance),
+                ),
+        )
     ) {
         return 'TR_HIDE_ACCOUNT_UNKNOWN';
     }
@@ -59,6 +64,7 @@ export const useManageAccounts = () => {
     const looseSort = useSelector(selectLooseAccountSort);
     const hiddenAccountKeys = useSelector(selectHiddenAccountKeys);
     const byKey = useSelector(selectVisibleDeviceAccountsMap);
+    const groups = useSelector(selectEvmAccountsByKey);
     const balances = useSelector(selectDeviceAssetAccounts);
     const [dragged, setDragged] = useState<ManagedItem>();
     const [dialog, setDialog] = useState<FolderDialogState | HideDialogState>();
@@ -86,7 +92,7 @@ export const useManageAccounts = () => {
             if (!account) return;
 
             const folder = folders.find(entry => entry.accountKeys.includes(item.key));
-            const warning = getHideWarning(account, balances);
+            const warning = getHideWarning(groups.get(account.key) ?? [account], balances);
             if (folder || warning) {
                 setDialog({
                     action: 'hide',
@@ -111,7 +117,7 @@ export const useManageAccounts = () => {
             return;
         }
 
-        const warning = getHideWarning(account, balances);
+        const warning = getHideWarning(groups.get(account.key) ?? [account], balances);
         if (warning !== confirmation.warning) {
             setDialog({ ...confirmation, warning });
 

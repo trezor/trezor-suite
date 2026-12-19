@@ -33,6 +33,8 @@ import { selectIsLabelActionEnabled } from './selectIsLabelActionEnabled';
 
 export type LabelingProps = {
     payload: Without<MetadataAddPayload, 'value'>; // dropping value, as a process of decoupling from legacy labeling
+    /** Older entries of the same label. Saving the label removes them. */
+    replacedPayloads?: Without<MetadataAddPayload, 'value'>[];
     deviceStaticSessionId: StaticSessionId;
     children?: ReactNode;
     isDisabled?: boolean;
@@ -43,6 +45,7 @@ type LabelingState = MetadataRootState & DesktopSuiteSyncRootState & MessageSyst
 
 export const Labeling = ({
     payload,
+    replacedPayloads,
     deviceStaticSessionId,
     children,
     isDisabled,
@@ -142,12 +145,12 @@ export const Labeling = ({
         }, 100);
     }, []);
 
-    const handleSubmit = useCallback(
-        async (value: string | undefined) => {
+    const save = useCallback(
+        async (target: LabelingProps['payload'], value: string | undefined) => {
             if (isSuiteSyncEnabled) {
                 const result = await dispatch(
                     processLegacyMetadataIntoSuiteSyncThunk({
-                        payload,
+                        payload: target,
                         deviceStaticSessionId,
                         value,
                     }),
@@ -167,13 +170,27 @@ export const Labeling = ({
             } else {
                 return await dispatch(
                     metadataLabelingActions.addMetadataThunk({
-                        ...payload,
+                        ...target,
                         value: value || undefined,
                     }),
                 );
             }
         },
-        [deviceStaticSessionId, dispatch, isSuiteSyncEnabled, payload],
+        [deviceStaticSessionId, dispatch, isSuiteSyncEnabled],
+    );
+
+    const handleSubmit = useCallback(
+        async (value: string | undefined) => {
+            const isSaved = await save(payload, value);
+            if (!isSaved) return isSaved;
+
+            for (const replaced of replacedPayloads ?? []) {
+                await save(replaced, undefined);
+            }
+
+            return isSaved;
+        },
+        [payload, replacedPayloads, save],
     );
 
     return (

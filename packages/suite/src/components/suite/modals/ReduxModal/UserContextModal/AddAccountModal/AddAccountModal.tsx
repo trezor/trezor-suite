@@ -4,7 +4,7 @@ import { useSelector } from 'react-redux';
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { selectIsPublic } from '@suite/coinjoin';
 import { selectIsDebugModeActive } from '@suite/debug';
-import { Translation } from '@suite/intl';
+import { Translation, useTranslation } from '@suite/intl';
 import { preserveModal } from '@suite/modal';
 import { selectIsTestnetNetworksEnabled } from '@suite/settings';
 import { selectSupportedNetworkSymbols } from '@suite-common/networks';
@@ -14,9 +14,17 @@ import { type Network, type NetworkAccount, getNetwork } from '@suite-common/wal
 import {
     accountsActions,
     changeCoinVisibilityThunk,
+    changeEvmAccountVisibilityThunk,
+    isEvmAccountNetwork,
+    isEvmAccountType,
+    isGroupableEvmAccount,
     reportWalletBalanceThunk,
+    runAdditionalDiscoveryThunk,
     selectAccounts,
+    selectAccountsByDeviceState,
     selectEnabledNetworks,
+    selectHasRunningDiscovery,
+    selectIsEvmAccountEnabled,
 } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { getAvailableAccountTypes, prepareNewAccountPayload } from '@suite-common/wallet-utils';
@@ -25,11 +33,11 @@ import { useServices } from '@trezor/dependency-injection';
 import { hasBitcoinOnlyFirmware } from '@trezor/device-utils';
 import { InfoIcon } from '@trezor/icons';
 import { type NetworkSymbol } from '@trezor/network-module-types';
-import { injectDispatch } from '@trezor/redux-utils';
+import { injectDispatch, injectGetState } from '@trezor/redux-utils';
 
+import { GroupedNetworkList } from '#src/components/suite/NetworkList/GroupedNetworkList';
 import { NetworkSettingsSearchInput } from '#src/components/suite/NetworkList/NetworkSettingsSearchInput';
 import { AddAccountBannerAboutNetworks } from '#src/components/suite/modals/ReduxModal/UserContextModal/AddAccountModal/AddAccountBannerAboutNetworks';
-import { useAvailableNetworkSymbols } from '#src/components/wallet/WalletLayout/AccountsMenu/useAvailableNetworkSymbols';
 import { useNetworkSupport } from '#src/hooks/settings/useNetworkSupport';
 import { useReduxAccountSearchActions } from '#src/hooks/suite/useAccountSearch';
 import { selectAccountSearch } from '#src/reducers/wallet/accountSearchReducer';
@@ -38,8 +46,14 @@ import { useNetworkSettingsSearch } from '#src/views/settings/SettingsCoins/useN
 
 import { AccountTypeSelect } from './AccountTypeSelect/AccountTypeSelect';
 import { AddAccountButton } from './AddAccountButton/AddAccountButton';
+import { AddButton } from './AddAccountButton/AddButton';
+import { AddEvmAccountRow } from './AddEvmAccountRow';
 import { SelectNetwork } from './SelectNetwork';
-import { getSortedNetworks, getVisibleAccountCounts } from './addAccountModalUtils';
+import {
+    getEvmAccountOptions,
+    getSortedNetworks,
+    getVisibleAccountCounts,
+} from './addAccountModalUtils';
 import { useNetworkActivationQueue } from './useNetworkActivationQueue';
 import { verifyAvailability } from './verifyAvailability';
 import { AdvancedCoinSettingsModal } from '../AdvancedCoinSettingsModal/AdvancedCoinSettingsModal';
@@ -77,7 +91,13 @@ export const AddAccountModal = ({
     const { activateNetwork, activatingNetworkSymbols, activationErrors } =
         useNetworkActivationQueue(device);
 
-    const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
+    const { analytics, dispatch, getState } = useServices(
+        injectDesktopAnalytics,
+        injectDispatch,
+        injectGetState,
+    );
+    const { translationString } = useTranslation();
+    const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
     const { setCoinFilter, setSearchString } = useReduxAccountSearchActions();
     const { coinFilter, searchString } = useSelector(selectAccountSearch);
 
@@ -177,13 +197,11 @@ export const AddAccountModal = ({
         setAddingAccountNetworkSymbol(undefined);
     };
 
-    const availableNetworksSymbols = useAvailableNetworkSymbols();
-
-    const enabledNetworks = availableNetworksSymbols.map(networkSymbol =>
-        getNetwork(networkSymbol),
+    const enabledNetworks = supportedNetworks.filter(network =>
+        enabledNetworkSymbols.includes(network.symbol),
     );
     const disabledNetworks = supportedNetworks.filter(
-        network => !availableNetworksSymbols.includes(network.symbol),
+        network => !enabledNetworkSymbols.includes(network.symbol),
     );
     // `getSortedNetworks` sorts first enabled, then disabled networks. But we call it only once to maintain
     // a stable order, so that the network rows don't jump around when networks are enabled/disabled.
@@ -193,7 +211,7 @@ export const AddAccountModal = ({
                 ...supportedMainnets,
                 ...(useTestnetNetworks ? supportedTestnets : []),
             ],
-            enabledNetworkSymbols: availableNetworksSymbols,
+            enabledNetworkSymbols,
         }),
     );
     const allSearchableNetworks = networkPinned ? [] : stableNetworks;
@@ -206,14 +224,38 @@ export const AddAccountModal = ({
         handleSearchClear,
     } = useNetworkSettingsSearch(allSearchableNetworks, { origin: 'add-account' });
 
-    const filteredNetworks = filterNetworks(stableNetworks);
+    const matches = filterNetworks(stableNetworks);
+    const evmEnabled = useSelector(selectIsEvmAccountEnabled);
+    const evmNetworks = supportedMainnets
+        .map(network => network.symbol)
+        .filter(isEvmAccountNetwork);
+    const pinnedEvm = evmEnabled && symbol && evmNetworks.includes(symbol) ? symbol : undefined;
+    const isEvmEnabled =
+        evmEnabled && evmNetworks.every(network => enabledNetworkSymbols.includes(network));
+    const canAddEvmAddress =
+        isEvmEnabled || (!!pinnedEvm && enabledNetworkSymbols.includes(pinnedEvm));
+    const currentType = selectedAccount?.accountType ?? 'normal';
+    const isEvmTypeSelection =
+        evmEnabled &&
+        !!accountTypeSelectionNetwork &&
+        isEvmAccountNetwork(accountTypeSelectionNetwork.symbol) &&
+        isEvmAccountType(currentType);
+    const evmAccountType = isEvmTypeSelection ? currentType : 'normal';
+    const { accountCount: evmAccountCount, nextIndex: nextEvmAccountIndex } = getEvmAccountOptions({
+        accounts,
+        deviceState: device.state?.staticSessionId,
+        accountType: evmAccountType,
+        pinnedNetwork: pinnedEvm,
+    });
+    const isPreviousEvmAccountEmpty = canAddEvmAddress && nextEvmAccountIndex === undefined;
+    const isAddingEvm =
+        !!addingAccountNetworkSymbol && isEvmAccountNetwork(addingAccountNetworkSymbol);
     const accountCounts = useMemo(
         () => getVisibleAccountCounts(accounts, device.state?.staticSessionId),
         [accounts, device.state?.staticSessionId],
     );
 
     // Collect all empty accounts related to selected device and selected accountType
-    const currentType = selectedAccount?.accountType ?? 'normal';
     const scopedAccounts = accountTypeSelectionNetwork
         ? accounts
               .filter(
@@ -287,6 +329,79 @@ export const AddAccountModal = ({
         dispatch(changeCoinVisibilityThunk({ symbol: network.symbol, shouldBeVisible: true }));
         closeModalAndNotifyCompletion();
     }
+
+    const addEvmAccount = async (target: NetworkSymbol | undefined) => {
+        const staticSessionId = device.state?.staticSessionId;
+        if (
+            !staticSessionId ||
+            !target ||
+            isDiscoveryRunning ||
+            activatingNetworkSymbols.length ||
+            !shouldStartAddingAccount(target)
+        )
+            return;
+
+        if (shouldKeepModalOpen) dispatch(preserveModal());
+
+        try {
+            // A network-pinned picker has already asked for a new address on that network.
+            if (!canAddEvmAddress) {
+                await dispatch(changeEvmAccountVisibilityThunk({ shouldBeVisible: true }));
+                if (!shouldKeepModalOpen) closeModalAndNotifyCompletion();
+
+                return;
+            }
+
+            const index = nextEvmAccountIndex;
+            if (index === undefined) return;
+
+            await dispatch(
+                runAdditionalDiscoveryThunk({
+                    staticSessionId,
+                    trigger: 'add-account',
+                    addEvmAccount: { accountType: evmAccountType, index },
+                }),
+            );
+            const added = selectAccountsByDeviceState(getState(), staticSessionId).find(
+                account =>
+                    isGroupableEvmAccount(account) &&
+                    account.accountType === evmAccountType &&
+                    account.index === index &&
+                    (!networkPinned || account.symbol === target),
+            );
+
+            if (!added) {
+                dispatch(
+                    notificationsActions.addToast({
+                        type: 'discovery-error',
+                        error: translationString('TR_ACCOUNT_EXCEPTION_DISCOVERY_DESCRIPTION'),
+                    }),
+                );
+
+                return;
+            }
+
+            if (!isEvmEnabled) {
+                dispatch(changeEvmAccountVisibilityThunk({ shouldBeVisible: true }));
+            }
+            setAccountTypeSelectionNetwork(undefined);
+            setSelectedAccount(undefined);
+            resetAccountSearch(added.symbol);
+            reportNewAccountAnalytics(added);
+            dispatch(
+                notificationsActions.addToast({
+                    type: 'account-added',
+                    networkName: translationString('TR_EVM_ACCOUNT_NAME'),
+                }),
+            );
+            if (!shouldKeepModalOpen) {
+                closeModalAndNotifyCompletion();
+                onAddAccount?.(added);
+            }
+        } finally {
+            finishAddingAccount();
+        }
+    };
 
     type EnableAccountParams = {
         selectedAccount?: NetworkAccount;
@@ -509,8 +624,58 @@ export const AddAccountModal = ({
         });
     };
 
+    const accountTypeNetworkName = isEvmTypeSelection
+        ? translationString('TR_EVM_ACCOUNT_NAME')
+        : accountTypeSelectionNetwork?.name;
     const isAccountTypeSelectionStep =
-        !!accountTypeSelectionNetwork && !!accountTypes && accountTypes.length > 1;
+        !!accountTypeNetworkName &&
+        !!accountTypeSelectionNetwork &&
+        !!accountTypes &&
+        accountTypes.length > 1;
+
+    const evmTarget =
+        pinnedEvm ?? matches.find(network => isEvmAccountNetwork(network.symbol))?.symbol;
+    const canChooseEvmType =
+        !networkPinned &&
+        canAddEvmAddress &&
+        !!evmTarget &&
+        (getAccountTypesForNetwork(getNetwork(evmTarget))?.length ?? 0) > 1;
+
+    const evmRow = (
+        <AddEvmAccountRow
+            networks={evmNetworks}
+            canAddAddress={canAddEvmAddress}
+            isPreviousAccountEmpty={!canChooseEvmType && isPreviousEvmAccountEmpty}
+            enabledNetworks={enabledNetworkSymbols}
+            onSettings={!canAddEvmAddress ? setAdvancedSettingsSymbol : undefined}
+            accountCount={evmAccountCount}
+            isLoading={isAddingEvm || (isDiscoveryRunning && !activatingNetworkSymbols.length)}
+            isDisabled={!!addingAccountNetworkSymbol || activatingNetworkSymbols.length > 0}
+            onClick={() => {
+                if (canChooseEvmType) {
+                    void handleNetworkSelection(evmTarget);
+                } else {
+                    void addEvmAccount(evmTarget);
+                }
+            }}
+        />
+    );
+
+    const pinnedNetworkRow = pinnedEvm ? (
+        evmRow
+    ) : (
+        <Column gap={24}>
+            <SelectNetwork
+                networks={visibleNetworks}
+                enabledNetworkSymbols={enabledNetworkSymbols}
+                accountCounts={accountCounts}
+                addingAccountNetworkSymbol={addingAccountNetworkSymbol}
+                handleNetworkSelection={handleNetworkSelection}
+                onSettings={setAdvancedSettingsSymbol}
+                getAddDisabledMessage={getAddDisabledMessage}
+            />
+        </Column>
+    );
 
     const getStepConfig = () =>
         isAccountTypeSelectionStep
@@ -519,7 +684,7 @@ export const AddAccountModal = ({
                       <Translation
                           id="TR_ADD_NETWORK_ACCOUNT"
                           values={{
-                              network: accountTypeSelectionNetwork.name,
+                              network: accountTypeNetworkName,
                           }}
                       />
                   ),
@@ -529,13 +694,26 @@ export const AddAccountModal = ({
                           accountTypes={accountTypes}
                           onSelectAccountType={setSelectedAccount}
                           networkType={accountTypeSelectionNetwork.networkType}
-                          symbol={accountTypeSelectionNetwork.symbol}
+                          networkName={accountTypeNetworkName}
                       />
                   ),
                   onBackClick: !isBackClickDisabled
                       ? () => setAccountTypeSelectionNetwork(undefined)
                       : undefined,
-                  bottomContent: (
+                  bottomContent: isEvmTypeSelection ? (
+                      <AddButton
+                          networkName={accountTypeNetworkName}
+                          isLoading={isAddingEvm || isDiscoveryRunning}
+                          disabledMessage={
+                              isPreviousEvmAccountEmpty && (
+                                  <Translation id="MODAL_ADD_ACCOUNT_NO_EMPTY_ACCOUNT" />
+                              )
+                          }
+                          onClick={() => {
+                              void addEvmAccount(accountTypeSelectionNetwork.symbol);
+                          }}
+                      />
+                  ) : (
                       <AddAccountButton
                           network={accountTypeSelectionNetwork}
                           selectedAccount={selectedAccount}
@@ -567,17 +745,7 @@ export const AddAccountModal = ({
                   heading: <Translation id="TR_ADD_ACCOUNT" />,
                   onBackClick: isBackClickDisabled ? undefined : onBack,
                   children: networkPinned ? (
-                      <Column gap={24}>
-                          <SelectNetwork
-                              networks={visibleNetworks}
-                              enabledNetworkSymbols={enabledNetworkSymbols}
-                              accountCounts={accountCounts}
-                              addingAccountNetworkSymbol={addingAccountNetworkSymbol}
-                              handleNetworkSelection={handleNetworkSelection}
-                              onSettings={setAdvancedSettingsSymbol}
-                              getAddDisabledMessage={getAddDisabledMessage}
-                          />
-                      </Column>
+                      pinnedNetworkRow
                   ) : (
                       <Column gap={24}>
                           <NetworkSettingsSearchInput
@@ -609,17 +777,27 @@ export const AddAccountModal = ({
                                       <NoNetworkSearchResults dataTestId="@modal/account/no-networks-found" />
                                   </Box>
                               ) : (
-                                  <SelectNetwork
-                                      networks={filteredNetworks}
-                                      enabledNetworkSymbols={enabledNetworkSymbols}
-                                      accountCounts={accountCounts}
-                                      activatingNetworkSymbols={activatingNetworkSymbols}
-                                      addingAccountNetworkSymbol={addingAccountNetworkSymbol}
-                                      activationErrors={activationErrors}
-                                      handleNetworkSelection={handleNetworkSelection}
-                                      onSettings={setAdvancedSettingsSymbol}
-                                      getAddDisabledMessage={getAddDisabledMessage}
-                                  />
+                                  <div inert={isAddingEvm}>
+                                      <GroupedNetworkList networks={matches} evmRow={evmRow}>
+                                          {networks => (
+                                              <SelectNetwork
+                                                  networks={networks}
+                                                  enabledNetworkSymbols={enabledNetworkSymbols}
+                                                  accountCounts={accountCounts}
+                                                  activatingNetworkSymbols={
+                                                      activatingNetworkSymbols
+                                                  }
+                                                  addingAccountNetworkSymbol={
+                                                      addingAccountNetworkSymbol
+                                                  }
+                                                  activationErrors={activationErrors}
+                                                  handleNetworkSelection={handleNetworkSelection}
+                                                  onSettings={setAdvancedSettingsSymbol}
+                                                  getAddDisabledMessage={getAddDisabledMessage}
+                                              />
+                                          )}
+                                      </GroupedNetworkList>
+                                  </div>
                               )}
                           </Column>
                       </Column>

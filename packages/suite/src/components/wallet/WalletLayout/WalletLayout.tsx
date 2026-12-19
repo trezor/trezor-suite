@@ -23,7 +23,7 @@ type WalletPageHeaderProps = {
 
 const WalletPageHeader = ({ balanceSectionRef, account, isSubpage }: WalletPageHeaderProps) => (
     <AccountHeaderProvider balanceSectionRef={balanceSectionRef}>
-        <PageHeader />
+        <PageHeader walletAccountKey={account?.key} />
         {!isSubpage && <AccountNavigation account={account} />}
     </AccountHeaderProvider>
 );

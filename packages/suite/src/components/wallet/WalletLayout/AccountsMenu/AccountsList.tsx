@@ -56,6 +56,7 @@ type AccountsListItem = BaseItemProps &
               kind: 'account';
               account: Account;
               tokens: TokenInfo[];
+              selected: boolean;
               group: AccountGroup;
           }
         | { kind: 'folder'; folder: AccountFolder; isExpanded: boolean }
@@ -109,6 +110,9 @@ export const AccountsList = memo((props: AccountsListProps) => {
                     kind: 'account',
                     account: item.account,
                     tokens: item.tokens,
+                    selected: item.members.some(({ account }) =>
+                        isAccountSelected({ account, routerApp, params }),
+                    ),
                     group,
                     height: ESTIMATED_SECTION_HEIGHT,
                 });
@@ -180,8 +184,7 @@ export const AccountsList = memo((props: AccountsListProps) => {
                     />
                 );
             case 'account': {
-                const { account, tokens } = item;
-                const selected = isAccountSelected({ account, routerApp, params });
+                const { account, tokens, selected } = item;
                 const isHidden = item.group === 'hidden';
                 const nested =
                     !isSidebarCollapsed &&

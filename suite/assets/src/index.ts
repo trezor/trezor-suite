@@ -9,6 +9,7 @@ export { AssetItemLayout } from './AssetItem/AssetItemLayout';
 export { ASSET_ITEM_HEIGHT } from './AssetItem/assetItemConstants';
 export { AssetName, selectAssetNameText } from './AssetName';
 export { AssetSearch, type AssetSearchProps } from './AssetSearch/AssetSearch';
+export { useAssetSearchNetworkSelect } from './AssetSearch/useAssetSearchNetworkSelect';
 export { AssetSymbol } from './AssetSymbol';
 export { AssetsList } from './AssetsList';
 export { AssetValue } from './AssetValue';
