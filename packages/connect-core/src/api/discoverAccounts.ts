@@ -1,5 +1,7 @@
 // origin: https://github.com/trezor/connect/blob/develop/src/js/core/methods/GetAccountInfo.js
 
+import { getAddress } from 'viem';
+
 import {
     ACCOUNT_TYPES,
     type AccountTypeItem,
@@ -8,6 +10,7 @@ import {
     type CoinInfo,
     type DiscoverAccountsProgress,
     ERRORS,
+    EVM_ACCOUNT_TYPES,
     type EntropyCheckResult,
     type FirmwareRange,
     UI_EVENTS,
@@ -43,6 +46,7 @@ type Request = {
     coinInfo: CoinInfo;
     offset: number;
     skip: number;
+    minAddressIndex?: number | null;
 };
 // Internal representation of parameters after transformation, see types/api file for the external type interface.
 type DiscoverAccountsLocalParams = { coins: Request[]; entropyCheckResult?: EntropyCheckResult };
@@ -111,6 +115,7 @@ export default class DiscoverAccounts extends AbstractMethod<
                 { name: 'symbol', type: 'string', required: true },
                 { name: 'known', type: 'array', allowEmpty: true },
                 { name: 'knownOnly', type: 'boolean' },
+                { name: 'minAddressIndex', type: 'object' },
             ]);
 
             const { symbol, known: knownAccs, knownOnly } = coin;
@@ -121,7 +126,25 @@ export default class DiscoverAccounts extends AbstractMethod<
             const firmwareRange = getFirmwareRange([payload.method], [coinInfo]);
 
             // Take all the defined account types based on requested coin symbol
-            const symbolAccounts = ACCOUNT_TYPES.filter(a => a.symbol === symbol);
+            const symbolAccounts: AccountTypeItem[] = ACCOUNT_TYPES.filter(
+                a => a.symbol === symbol,
+            );
+            const shared = new Map<AccountTypeItem['type'], number | null>();
+            if (coinInfo.type === 'ethereum') {
+                for (const account of EVM_ACCOUNT_TYPES) {
+                    if (account.symbol !== symbol) continue;
+                    const minIndex = coin.minAddressIndex?.[account.type];
+                    if (coin.minAddressIndex && minIndex !== undefined) {
+                        validateParams(coin.minAddressIndex, [
+                            { name: account.type, type: 'uint' },
+                        ]);
+                        shared.set(account.type, minIndex);
+                    } else if (!knownAccs?.some(known => known.type === account.type)) {
+                        continue;
+                    }
+                    if (!symbolAccounts.includes(account)) symbolAccounts.push(account);
+                }
+            }
 
             knownAccs?.forEach(account => {
                 validateParams(account, [
@@ -142,6 +165,7 @@ export default class DiscoverAccounts extends AbstractMethod<
                     firmwareRange,
                     skip: known?.skip ?? 0, // Use the possibly passed skip param or fall back to zero
                     account,
+                    minAddressIndex: shared.get(account.type),
                     offset: shouldSkipFirstAccountIndex(account, coinInfo) ? 1 : 0,
                     derivation: isCardano(account) ? CARDANO_DERIVATIONS[account.type] : undefined,
                 }));
@@ -194,9 +218,24 @@ export default class DiscoverAccounts extends AbstractMethod<
 
         accounts.forEach(({ account, skip }) => this.updateProgress(account, skip));
 
-        const counts = await Promise.all(
-            accounts.map(account => this.discoverAccount(account, context)),
+        const [evm, independent] = arrayPartition(
+            accounts,
+            request => request.minAddressIndex !== undefined,
         );
+        const groups = new Map<string, Request[]>();
+        for (const request of evm) {
+            const { path } = request.account;
+            const group = groups.get(path) ?? [];
+            group.push(request);
+            groups.set(path, group);
+        }
+        const [evmCounts, otherCounts] = await Promise.all([
+            Promise.all(
+                Array.from(groups.values(), group => this.discoverEvmAccounts(group, context)),
+            ),
+            Promise.all(independent.map(account => this.discoverAccount(account, context))),
+        ]);
+        const counts = [...evmCounts.flat(), ...otherCounts];
         const empty = counts.reduce((sum, acc) => sum + acc.empty, 0);
         const nonempty = counts.reduce((sum, acc) => sum + acc.nonempty, 0);
         const failed = counts.filter(acc => acc.error).length;
@@ -291,13 +330,19 @@ export default class DiscoverAccounts extends AbstractMethod<
                 // we expect two different descriptors from the same path, this must be reworked.
                 // Length 2 to allow root paths of single-account types.
                 const address_n = validatePath(path, 2);
-                const descriptor = await this.getDevice()
-                    .getCommands()
-                    .getAccountDescriptor(coinInfo, address_n, derivationType);
+                const derived =
+                    coinInfo.type === 'ethereum'
+                        ? await this.deriveEthereumDescriptor(address_n)
+                        : undefined;
+                const descriptor =
+                    derived ??
+                    (await this.getDevice()
+                        .getCommands()
+                        .getAccountDescriptor(coinInfo, address_n, derivationType));
                 this.descriptorCache[key] = descriptor;
 
                 this.checkBitcoinEntropy({ xpub: descriptor.legacyXpub, path, sendCoreMessage });
-                if (coinInfo.type === 'ethereum') {
+                if (coinInfo.type === 'ethereum' && !derived) {
                     await this.checkEthereumEntropy({
                         address: descriptor.descriptor,
                         addressN: address_n,
@@ -364,6 +409,50 @@ export default class DiscoverAccounts extends AbstractMethod<
         return this.ethXPubPromise;
     }
 
+    private getEthereumEntropyHashes() {
+        const hashes = this.params.entropyCheckResult?.xpubHashes;
+
+        return hashes?.[ENTROPY_CHECK_ETHEREUM_XPUB_PATH] !== undefined && this.isStandardWallet()
+            ? hashes
+            : undefined;
+    }
+
+    private async deriveEthereumDescriptor(
+        addressN: number[],
+    ): Promise<AccountDescriptor | undefined> {
+        // The entropy check needs an address returned independently by the device.
+        if (this.getEthereumEntropyHashes()) return;
+
+        const device = this.getDevice();
+        const path = getEthereumRelativePath(addressN);
+        if (!path || !device.features?.capabilities?.includes('Capability_Ethereum')) return;
+
+        // Stay within the normal and Legacy path ranges accepted by both firmware families.
+        const index = path.at(-1);
+        if (index === undefined) return;
+        const isNormal = path.length === 2 && path[0] === 0 && index <= 1_000_000;
+        const isLegacy = path.length === 1 && index <= 100;
+        if ((!isNormal && !isLegacy) || !device.atLeast(['1.13.0', '2.6.0'])) return;
+
+        const xpub = await this.getOrFetchEthXPub().catch(error => {
+            // Fall back to the address command only for unsupported exports, never on cancellation.
+            if (
+                error instanceof ERRORS.TrezorError &&
+                (error.code === 'Failure_DataError' || error.code === 'Failure_UnexpectedMessage')
+            ) {
+                return undefined;
+            }
+
+            throw error;
+        });
+        if (!xpub) return;
+
+        return {
+            descriptor: getAddress(deriveEthereumAddressFromXpub(xpub, path)),
+            address_n: addressN,
+        };
+    }
+
     /**
      * Ethereum discovery entropy check: the xpub at `m/44'/60'/0'` must match the hash known from the
      * wallet creation entropy check, and the account address must match the one derived from that xpub.
@@ -376,10 +465,9 @@ export default class DiscoverAccounts extends AbstractMethod<
         path,
         sendCoreMessage,
     }: CheckEthereumEntropyParams) {
-        const knownXPubHashes = this.params.entropyCheckResult?.xpubHashes;
+        const knownXPubHashes = this.getEthereumEntropyHashes();
         const relativePath = getEthereumRelativePath(addressN);
-        const isXpubUnavailable = knownXPubHashes?.[ENTROPY_CHECK_ETHEREUM_XPUB_PATH] === undefined;
-        if (!relativePath || isXpubUnavailable || !this.isStandardWallet()) return;
+        if (!relativePath || !knownXPubHashes) return;
 
         let success: boolean;
         try {
@@ -405,28 +493,12 @@ export default class DiscoverAccounts extends AbstractMethod<
         this.emitEntropyCheck({ success, path, sendCoreMessage });
     }
 
-    private async discoverAccount(
+    private createAccountReader(
         request: Request,
         { sendCoreMessage, createUiPromise }: MethodContext,
-    ): Promise<{ empty: number; nonempty: number; error?: string }> {
-        const { coinInfo, derivation, offset, skip } = request;
-        const { path: bip43, ...accountKey } = request.account;
-        const singleAccount = isSingleAccountType(request.account);
-
-        // The only account of a single-account type is already known; there is nothing to discover.
-        if (singleAccount && skip > 0) {
-            this.updateProgress(accountKey, skip, true);
-
-            return { empty: 0, nonempty: 0 };
-        }
-
-        let index = skip;
-
-        const sendProgress = (response: DiscoverAccountsProgress) =>
-            this.sendProgress(response, sendCoreMessage);
-
+    ) {
         // The caller reads the account from the backend and answers with the getAccountInfo response.
-        const getAccountInfo = async (descriptor: string, details?: 'basic') => {
+        return async (descriptor: string, details?: 'basic') => {
             const uiPromise = createUiPromise(
                 UI_RESPONSE.RECEIVE_DISCOVERY_ACCOUNT_INFO,
                 this.getDevice(),
@@ -445,6 +517,126 @@ export default class DiscoverAccounts extends AbstractMethod<
 
             return response.payload;
         };
+    }
+
+    private async discoverEvmAccounts(requests: Request[], context: MethodContext) {
+        const { sendCoreMessage } = context;
+        const chains = requests.map(request => ({
+            request,
+            empty: 0,
+            nonempty: 0,
+            error: undefined as string | undefined,
+        }));
+        const active = new Set(chains);
+        const lastVisible = Math.max(...requests.map(request => request.minAddressIndex ?? -1));
+        const firstIndex = Math.min(...requests.map(request => request.skip));
+
+        // A chain with a shorter history must still check every address used on a sibling.
+        // All networks reuse the same descriptor for a given path.
+        const read = async (request: Request, index: number, details?: 'basic') => {
+            const { path, ...key } = request.account;
+            try {
+                const descriptor = await this.getDescriptor({
+                    coinInfo: request.coinInfo,
+                    bip43PathTemplate: path,
+                    derivationType: undefined,
+                    index: index + request.offset,
+                    sendCoreMessage,
+                });
+                const info = await this.createAccountReader(request, context)(
+                    descriptor.descriptor,
+                    details,
+                );
+
+                return { ...info, ...descriptor, ...key, index, failed: false as const };
+            } catch (error) {
+                return {
+                    ...key,
+                    index,
+                    path: substituteBip43Path(path, index + request.offset),
+                    failed: true as const,
+                    error: error.message,
+                    code: error.code,
+                };
+            }
+        };
+
+        const retries = new Map<Request, Awaited<ReturnType<typeof read>>>();
+        for (let index = firstIndex; active.size > 0; index++) {
+            const pending = Array.from(active).filter(({ request }) => request.skip <= index);
+            const results = await Promise.all(
+                pending.map(async chain => ({
+                    chain,
+                    result: retries.get(chain.request) ?? (await read(chain.request, index)),
+                })),
+            );
+            retries.clear();
+
+            const canStop =
+                index > lastVisible &&
+                pending.length === active.size &&
+                results.every(({ result }) => result.failed || result.empty);
+            let last = false;
+            if (canStop) {
+                // Only confirmed activity on a network should extend the scan past an empty address.
+                // Retry failed probes once with full details and reuse the result if discovery continues.
+                const probes = await Promise.all(
+                    results.map(async ({ chain, result }) => {
+                        if (result.failed) return true;
+                        const probe = await read(chain.request, index + 1, 'basic');
+                        if (!probe.failed) return probe.empty;
+
+                        const retry = await read(chain.request, index + 1);
+                        retries.set(chain.request, retry);
+
+                        return retry.failed || retry.empty;
+                    }),
+                );
+                last = probes.every(isEmpty => isEmpty);
+            }
+
+            for (const { chain, result } of results) {
+                this.updateProgress(chain.request.account, index + 1, result.failed || last);
+                if (result.failed) {
+                    active.delete(chain);
+                    chain.error = result.error;
+                    this.sendProgress(result, sendCoreMessage);
+                } else {
+                    if (result.empty) {
+                        chain.empty++;
+                    } else {
+                        chain.nonempty++;
+                    }
+                    this.sendProgress({ ...result, last }, sendCoreMessage);
+                }
+            }
+            if (last) break;
+        }
+
+        return chains;
+    }
+
+    private async discoverAccount(
+        request: Request,
+        context: MethodContext,
+    ): Promise<{ empty: number; nonempty: number; error?: string }> {
+        const { sendCoreMessage } = context;
+        const getAccountInfo = this.createAccountReader(request, context);
+        const { coinInfo, derivation, offset, skip } = request;
+        const { path: bip43, ...accountKey } = request.account;
+        const singleAccount = isSingleAccountType(request.account);
+
+        // The only account of a single-account type is already known; there is nothing to discover.
+        if (singleAccount && skip > 0) {
+            this.updateProgress(accountKey, skip, true);
+
+            return { empty: 0, nonempty: 0 };
+        }
+
+        let index = skip;
+
+        const sendProgress = (response: DiscoverAccountsProgress) =>
+            this.sendProgress(response, sendCoreMessage);
 
         let empty = 0;
 

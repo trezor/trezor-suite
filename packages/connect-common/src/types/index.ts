@@ -62,6 +62,7 @@ export { ChangeLanguage } from './api/management/changeLanguage';
 export type { GetAccountInfo } from './api/account/getAccountInfo';
 export {
     ACCOUNT_TYPES,
+    EVM_ACCOUNT_TYPES,
     type AccountTypeItem,
     type AccountTypeKey,
     type DiscoverAccountsProgress,
