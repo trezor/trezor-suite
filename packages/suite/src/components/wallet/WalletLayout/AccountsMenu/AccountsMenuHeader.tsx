@@ -1,116 +1,89 @@
-import { useState } from 'react';
-
-import styled from 'styled-components';
-
 import { Translation } from '@suite/intl';
-import { selectIsCoinsFilterVisible, suiteSettingsActions } from '@suite/settings';
-import { selectSelectedDevice } from '@suite-common/device';
 import { selectAllAccountsToList, selectHasRunningDiscovery } from '@suite-common/wallet-core';
-import { Box, Column, Divider, Icon, Row, Skeleton, Tooltip } from '@trezor/components';
-import { useServices } from '@trezor/dependency-injection';
-import { FunnelSimpleIcon } from '@trezor/icons';
-import { injectDispatch } from '@trezor/redux-utils';
+import { Box, Button, Column, Divider, Row, Skeleton } from '@trezor/components';
+import { CaretRightIcon } from '@trezor/icons';
 
 import { CollapsedSidebarOnly } from '#src/components/suite/layouts/SuiteLayout/Sidebar/CollapsedSidebarOnly';
 import { ExpandedSidebarOnly } from '#src/components/suite/layouts/SuiteLayout/Sidebar/ExpandedSidebarOnly';
 import { useAccountSearch } from '#src/hooks/suite/useAccountSearch';
 import { useSelector } from '#src/hooks/suite/useSelector';
+import { selectAccountFolders } from '#src/reducers/wallet/accountFolders';
 
+import { AccountFilter } from './AccountFilter';
 import { AccountSearchBox } from './AccountSearchBox';
-import { AddAccountButton } from './AddAccountButton';
-import { CoinsFilter } from './CoinsFilter';
-import { useAvailableNetworkSymbols } from './useAvailableNetworkSymbols';
+import { type AccountVisibility } from './AccountsMenu';
+import { ManageAccountsButton } from './ManageAccountsButton';
 
-const Indicator = styled.div`
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background-color: ${({ theme }) => theme.contentBrand};
-    position: absolute;
-    top: 0;
-    right: 0;
-    pointer-events: none;
-`;
+type AccountsMenuHeaderProps = {
+    visibility: AccountVisibility;
+    setVisibility: (visibility: AccountVisibility) => void;
+    isListCollapsed: boolean;
+    setIsListCollapsed: (collapsed: boolean) => void;
+};
 
-const RelativeWrapper = styled.div`
-    position: relative;
-`;
-
-export const AccountsMenuHeader = () => {
-    const { coinFilter } = useAccountSearch();
-
-    const device = useSelector(selectSelectedDevice);
+export const AccountsMenuHeader = ({
+    visibility,
+    setVisibility,
+    isListCollapsed,
+    setIsListCollapsed,
+}: AccountsMenuHeaderProps) => {
     const accounts = useSelector(selectAllAccountsToList);
-    const [isHovered, setIsHovered] = useState(false);
-
-    const isEmpty = accounts.length === 0;
-
+    const folders = useSelector(selectAccountFolders);
     const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
-    const isCoinsFilterVisible = useSelector(selectIsCoinsFilterVisible);
-    const { dispatch } = useServices(injectDispatch);
-    const availableNetworksSymbols = useAvailableNetworkSymbols();
+    const { setCoinFilter, setSearchString } = useAccountSearch();
 
-    const toggleCoinsFilter = () =>
-        dispatch(suiteSettingsActions.setIsCoinsFilterVisible(!isCoinsFilterVisible));
-    const showCoinFilter = availableNetworksSymbols.length > 1;
+    const collapseList = () => {
+        setIsListCollapsed(true);
+        setVisibility('all');
+        setCoinFilter([]);
+        setSearchString(undefined);
+    };
+
+    const hasAccounts = accounts.length > 0;
+    const canManage = hasAccounts || folders.length > 0;
+
+    if (!canManage && !isDiscoveryRunning) return null;
 
     return (
         <>
             <Divider margin={{ top: 0, bottom: 12 }} color="surfaceBorderSunken" />
             <Box margin={{ horizontal: 8 }}>
                 <ExpandedSidebarOnly>
-                    <Row gap={12} padding={{ right: !isEmpty ? 10 : 0 }}>
-                        {isDiscoveryRunning ? (
-                            <Skeleton animate width="100%" height={20} margin={{ left: 4 }} />
-                        ) : (
-                            <>
-                                {!isEmpty && <AccountSearchBox />}
-                                {!isEmpty && showCoinFilter && (
-                                    <Tooltip
-                                        content={
-                                            <Translation
-                                                id={
-                                                    isCoinsFilterVisible
-                                                        ? 'TR_HIDE_COINS_FILTER'
-                                                        : 'TR_SHOW_COINS_FILTER'
-                                                }
-                                            />
-                                        }
-                                    >
-                                        <RelativeWrapper
-                                            onMouseEnter={() => setIsHovered(true)}
-                                            onMouseLeave={() => setIsHovered(false)}
-                                        >
-                                            {coinFilter.length > 0 && <Indicator />}
-                                            <Icon
-                                                size={16}
-                                                intent={
-                                                    isCoinsFilterVisible && !isHovered
-                                                        ? 'brand'
-                                                        : 'neutral'
-                                                }
-                                                priority={
-                                                    isCoinsFilterVisible || isHovered
-                                                        ? 'primary'
-                                                        : 'secondary'
-                                                }
-                                                as={FunnelSimpleIcon}
-                                                onClick={toggleCoinsFilter}
-                                                data-testid="@account-menu/filter-accounts"
-                                            />
-                                        </RelativeWrapper>
-                                    </Tooltip>
-                                )}
-
-                                {!isEmpty && <AddAccountButton device={device} />}
-                            </>
-                        )}
-                    </Row>
-                    {isCoinsFilterVisible && showCoinFilter && !isEmpty && <CoinsFilter />}
+                    {isDiscoveryRunning ? (
+                        <Skeleton animate width="100%" height={20} margin={{ left: 4 }} />
+                    ) : (
+                        <Row gap={4}>
+                            {isListCollapsed ? (
+                                <Button
+                                    flex="1"
+                                    size="small"
+                                    intent="neutral"
+                                    priority="secondary"
+                                    iconLeft={CaretRightIcon}
+                                    onClick={() => setIsListCollapsed(false)}
+                                    data-testid="@account-menu/show-accounts"
+                                >
+                                    <Translation id="TR_SHOW_ACCOUNTS" />
+                                </Button>
+                            ) : (
+                                hasAccounts && (
+                                    <>
+                                        <AccountSearchBox />
+                                        <AccountFilter
+                                            visibility={visibility}
+                                            setVisibility={setVisibility}
+                                            onCollapse={collapseList}
+                                        />
+                                    </>
+                                )
+                            )}
+                            {canManage && <ManageAccountsButton />}
+                        </Row>
+                    )}
                 </ExpandedSidebarOnly>
                 <CollapsedSidebarOnly>
                     <Column alignItems="center" margin={{ bottom: 12 }}>
-                        {!isEmpty && <AddAccountButton device={device} />}
+                        {canManage && <ManageAccountsButton />}
                     </Column>
                 </CollapsedSidebarOnly>
             </Box>

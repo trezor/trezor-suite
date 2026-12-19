@@ -1,0 +1,227 @@
+import { type ReactNode, useState } from 'react';
+
+import styled from 'styled-components';
+
+import { Translation, useTranslation } from '@suite/intl';
+import {
+    Box,
+    type DropdownMenuItemProps,
+    Icon,
+    IconButton,
+    Menu,
+    Popover,
+    Row,
+} from '@trezor/components';
+import {
+    ArrowDownIcon,
+    ArrowUpIcon,
+    DotsSixVerticalIcon,
+    DotsThreeIcon,
+    FolderMinusIcon,
+    FolderOpenIcon,
+    FolderPlusIcon,
+    TrashIcon,
+} from '@trezor/icons';
+
+import { type AccountFolder } from '#src/types/wallet/accountFolders';
+
+import { type AccountManager, type ManagedItem } from './useManageAccounts';
+
+const Line = styled.div`
+    &[data-nested='true'] {
+        position: relative;
+        padding-left: 32px;
+
+        &::before,
+        &::after {
+            content: '';
+            position: absolute;
+            left: 25px;
+            background: ${({ theme }) => theme.surfaceBorderSunken};
+            pointer-events: none;
+        }
+
+        &::before {
+            top: 0;
+            bottom: 0;
+            width: 1px;
+        }
+
+        &:last-child::before {
+            bottom: 50%;
+        }
+
+        &::after {
+            top: 50%;
+            height: 1px;
+            width: 15px;
+        }
+    }
+`;
+
+type OrganizerRowProps = {
+    manager: AccountManager;
+    folder?: AccountFolder;
+    isHidden?: boolean;
+    item?: ManagedItem;
+    index?: number;
+    size?: number;
+    children: ReactNode;
+    testId: string;
+};
+
+export const OrganizerRow = ({
+    manager,
+    folder,
+    isHidden,
+    item,
+    index = 0,
+    size = 0,
+    children,
+    testId,
+}: OrganizerRowProps) => {
+    const { folders, dragged, setDragged, move, setDialog } = manager;
+    const { translationString } = useTranslation();
+    const [isTarget, setIsTarget] = useState(false);
+    const [isOpen, setIsOpen] = useState(false);
+    const folderId = folder?.id;
+    const canDrop =
+        dragged?.kind === 'account' || (dragged?.kind === 'folder' && item?.kind === 'folder');
+
+    const getActions = (entry: ManagedItem) => {
+        const actions: DropdownMenuItemProps[] = [
+            {
+                icon: ArrowUpIcon,
+                label: translationString('TR_MOVE_UP'),
+                isDisabled: index === 0,
+                onClick: () => move(entry, { folderId, isHidden, index: index - 1 }),
+            },
+            {
+                icon: ArrowDownIcon,
+                label: translationString('TR_MOVE_DOWN'),
+                isDisabled: index === size - 1,
+                onClick: () => move(entry, { folderId, isHidden, index: index + 1 }),
+            },
+        ];
+
+        if (entry.kind === 'account') {
+            for (const target of folders) {
+                if (target.id === folderId) continue;
+
+                actions.push({
+                    icon: FolderOpenIcon,
+                    label: translationString('TR_MOVE_TO_FOLDER', { name: target.name }),
+                    onClick: () => move(entry, { folderId: target.id }),
+                });
+            }
+
+            if (folder) {
+                actions.push({
+                    icon: FolderMinusIcon,
+                    label: translationString('TR_NO_FOLDER'),
+                    onClick: () => move(entry, {}),
+                });
+            }
+
+            if (!isHidden) {
+                actions.push({
+                    icon: FolderPlusIcon,
+                    label: translationString('TR_NEW_FOLDER'),
+                    onClick: () => setDialog({ action: 'edit', accountKey: entry.key }),
+                });
+            }
+        } else if (folder) {
+            actions.push({
+                icon: TrashIcon,
+                label: translationString('TR_REMOVE_FOLDER'),
+                onClick: () => setDialog({ action: 'remove', folder }),
+            });
+        }
+
+        return actions;
+    };
+
+    return (
+        <Line
+            data-nested={item?.kind === 'account' && Boolean(folder || isHidden)}
+            data-testid={testId}
+            draggable={!!item}
+            onDragStart={event => {
+                if (!item) return;
+                event.dataTransfer.clearData();
+                event.dataTransfer.effectAllowed = 'move';
+                event.dataTransfer.setData('text/plain', '');
+                setDragged(item);
+            }}
+            onDragEnd={() => setDragged(undefined)}
+            onDragOver={event => {
+                if (!canDrop) return;
+                event.preventDefault();
+                event.dataTransfer.dropEffect = 'move';
+                setIsTarget(true);
+            }}
+            onDragLeave={event => {
+                if (!(
+                    event.relatedTarget instanceof Node &&
+                    event.currentTarget.contains(event.relatedTarget)
+                )) {
+                    setIsTarget(false);
+                }
+            }}
+            onDrop={event => {
+                if (!dragged || !canDrop) return;
+                event.preventDefault();
+                move(dragged, {
+                    folderId,
+                    isHidden,
+                    index: dragged.kind === item?.kind ? index : undefined,
+                });
+                setDragged(undefined);
+                setIsTarget(false);
+            }}
+        >
+            <Box backgroundColor={canDrop && isTarget ? 'elementFillGhostHovered' : undefined}>
+                <Row gap={12} padding={{ horizontal: 16, vertical: 8 }} minHeight={56}>
+                    {item && (
+                        <span style={{ cursor: 'grab' }}>
+                            <Icon
+                                as={DotsSixVerticalIcon}
+                                intent="neutral"
+                                priority="secondary"
+                                size={18}
+                            />
+                        </span>
+                    )}
+                    {children}
+                    {item && (
+                        <Popover
+                            isOpen={isOpen}
+                            onOpenChange={setIsOpen}
+                            placement={{ position: 'bottom', alignment: 'end' }}
+                            content={
+                                isOpen && (
+                                    <Menu
+                                        maxHeight={320}
+                                        onClose={() => setIsOpen(false)}
+                                        items={getActions(item)}
+                                    />
+                                )
+                            }
+                        >
+                            <IconButton
+                                icon={DotsThreeIcon}
+                                size="small"
+                                intent="neutral"
+                                priority="secondary"
+                                onClick={() => setIsOpen(!isOpen)}
+                                aria-label={translationString('TR_FOLDER_OPTIONS')}
+                                tooltip={{ content: <Translation id="TR_FOLDER_OPTIONS" /> }}
+                                data-testid="@manage-accounts/more"
+                            />
+                        </Popover>
+                    )}
+                </Row>
+            </Box>
+        </Line>
+    );
+};

@@ -24,6 +24,16 @@ export const webComponents: Record<PageName, LazyExoticComponent<ComponentType>>
             /* webpackChunkName: "dashboard" */ '@suite-app/module-home/pages/DashboardPage'
         ).then(({ DashboardPage }) => ({ default: DashboardPage })),
     ),
+    'suite-account-folder': lazy(() =>
+        import(
+            /* webpackChunkName: "account-folders" */ '@suite-app/module-home/pages/AccountFolderPage'
+        ).then(({ AccountFolderPage }) => ({ default: AccountFolderPage })),
+    ),
+    'suite-manage-accounts': lazy(() =>
+        import(
+            /* webpackChunkName: "account-folders" */ '@suite-app/module-home/pages/ManageAccountsPage'
+        ).then(({ ManageAccountsPage }) => ({ default: ManageAccountsPage })),
+    ),
     'suite-hidden-tokens': lazy(() =>
         import(
             /* webpackChunkName: "dashboard" */ '@suite-app/module-home/pages/HiddenTokensPage'

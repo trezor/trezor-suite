@@ -1,4 +1,7 @@
+import { type DeviceWithEmptyPath } from '@suite-common/suite-types';
 import { getSupportedNetworks } from '@suite-common/wallet-config';
+
+import { type AccountFoldersState } from '#src/types/wallet/accountFolders';
 
 import { type Db } from './Db';
 
@@ -8,7 +11,7 @@ export const loadStoragePayload = async (db: StoragePayloadDb) => {
     // Load state from database in parallel using Promise.all
     const [
         suiteSettings,
-        devices,
+        storedDevices,
         thp,
         bluetooth,
         accounts,
@@ -84,6 +87,17 @@ export const loadStoragePayload = async (db: StoragePayloadDb) => {
         db.getItemByPK('referAFriend', 'referAFriend'),
     ]);
 
+    // Keep folder names and account references out of device state and device logs.
+    const accountFolders: AccountFoldersState = {};
+    const devices: DeviceWithEmptyPath[] = storedDevices.map(
+        ({ accountFolders: layout, ...device }) => {
+            const sessionId = device.state?.staticSessionId;
+            if (layout && sessionId) accountFolders[sessionId] = layout;
+
+            return device;
+        },
+    );
+
     return {
         // Hydration runs before network metadata is loaded into Redux.
         // TODO(#30572): Supply migration ordering without the legacy registry.
@@ -91,6 +105,7 @@ export const loadStoragePayload = async (db: StoragePayloadDb) => {
         suiteSettings,
         walletSettings,
         devices,
+        accountFolders,
         thp,
         bluetooth,
         accounts,

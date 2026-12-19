@@ -18,6 +18,7 @@ export type SettingsBackRoute = {
 };
 
 type AppParamsTypes = {
+    folderId: string;
     symbol: NetworkSymbol;
     accountIndex: number;
     accountType: NonNullable<AccountType>;
@@ -40,7 +41,8 @@ type AllRouteParams = CommonWalletParams &
     StakingParams &
     ModalAppParams &
     DashboardParams &
-    AssetParams;
+    AssetParams &
+    Pick<AppParamsTypes, 'folderId'>;
 
 export type RouteParams = {
     [K in keyof AllRouteParams]?: AllRouteParams[K];

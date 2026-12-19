@@ -10,6 +10,7 @@ import { isSolanaTxHistoryLimited } from '@trezor/network-solana-suite-common';
 import {
     AccountEmpty,
     AccountOverviewBalance,
+    AccountUTXOs,
     CoinjoinAccountDiscoveryProgress,
     NoTransactions,
     SingleAccountTransactionList,
@@ -84,6 +85,7 @@ export const TransactionsPage = ({ topSection }: TransactionsPageProps) => {
     }
 
     const { account } = selectedAccount;
+    const utxos = <AccountUTXOs accountKey={account.key} />;
 
     if (account.backendType === 'coinjoin') {
         const isLoading = account.status === 'out-of-sync' && !!account.syncing;
@@ -97,15 +99,14 @@ export const TransactionsPage = ({ topSection }: TransactionsPageProps) => {
             );
         }
 
-        // The whole mixing surface lives in the Coinjoin tab, so the Privacy account overview is a
-        // plain balance and history. Trading is unavailable for the account type, so neither the TradeBox nor the
-        // graph (absent from the account type features) is rendered here.
+        // Privacy accounts keep mixing in the Coinjoin tab and support neither trading nor graphs.
         return (
             <Layout selectedAccount={selectedAccount}>
                 <Column gap={20}>
                     <AccountOverviewBalance selectedAccount={selectedAccount} />
                     {isEmpty && <AccountEmpty account={account} />}
                 </Column>
+                {utxos}
                 {!isEmpty && (
                     <SingleAccountTransactionList account={account} symbol={account.symbol} />
                 )}
@@ -118,6 +119,7 @@ export const TransactionsPage = ({ topSection }: TransactionsPageProps) => {
             <Layout selectedAccount={selectedAccount}>
                 <TronResources account={account} />
                 {topSection ?? <TransactionsPageTop selectedAccount={selectedAccount} />}
+                {utxos}
                 {account.networkType === 'solana' &&
                     isSolanaTxHistoryLimited(account.history.total) && (
                         <SolanaLimitedHistoryBanner />
@@ -137,6 +139,7 @@ export const TransactionsPage = ({ topSection }: TransactionsPageProps) => {
         return (
             <Layout selectedAccount={selectedAccount}>
                 {topSection}
+                {utxos}
                 {emptyState}
             </Layout>
         );
@@ -149,6 +152,7 @@ export const TransactionsPage = ({ topSection }: TransactionsPageProps) => {
                 {emptyState}
             </Column>
             <TradeBox account={account} />
+            {utxos}
         </Layout>
     );
 };

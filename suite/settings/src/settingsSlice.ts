@@ -62,7 +62,6 @@ export interface SuiteSettingsState {
     isTestnetNetworksEnabled: boolean;
     isNftSectionEnabled: boolean;
     sidebarWidth: number;
-    isCoinsFilterVisible: boolean;
     suiteSyncRelayUrl: string | null;
     autoEject: boolean;
 }
@@ -106,7 +105,6 @@ export const suiteSettingsInitialState: SuiteSettingsState = {
     isTestnetNetworksEnabled: false,
     isNftSectionEnabled: false,
     sidebarWidth: SIDEBAR_WIDTH_NUMERIC,
-    isCoinsFilterVisible: false,
     suiteSyncRelayUrl: null,
     autoEject: false,
 };
@@ -156,12 +154,6 @@ const suiteSettingsSlice = createSliceWithExtraDeps({
         },
         setSidebarWidth: (state: SuiteSettingsState, { payload }: PayloadAction<number>) => {
             state.sidebarWidth = payload;
-        },
-        setIsCoinsFilterVisible: (
-            state: SuiteSettingsState,
-            { payload }: PayloadAction<boolean>,
-        ) => {
-            state.isCoinsFilterVisible = payload;
         },
         setOnionLinks: (state: SuiteSettingsState, { payload }: PayloadAction<boolean>) => {
             state.torOnionLinks = payload;

@@ -220,6 +220,150 @@ export const messages = defineMessages({
         id: 'TR_ENABLE',
         defaultMessage: 'Enable',
     },
+    TR_MANAGE_ACCOUNTS: {
+        id: 'TR_MANAGE_ACCOUNTS',
+        defaultMessage: 'Manage accounts',
+    },
+    TR_ACCOUNT_FOLDER: {
+        id: 'TR_ACCOUNT_FOLDER',
+        defaultMessage: 'Account folder',
+    },
+    TR_ACCOUNT_FOLDERS_TIP: {
+        id: 'TR_ACCOUNT_FOLDERS_TIP',
+        defaultMessage: 'Group, reorder or hide accounts in your sidebar.',
+    },
+    TR_ACCOUNT_FOLDERS_HIDDEN_ACCOUNTS: {
+        id: 'TR_ACCOUNT_FOLDERS_HIDDEN_ACCOUNTS',
+        defaultMessage: 'Hidden accounts',
+    },
+    TR_HIDE_ACCOUNT: {
+        id: 'TR_HIDE_ACCOUNT',
+        defaultMessage: 'Hide account',
+    },
+    TR_RESTORE_ACCOUNT: {
+        id: 'TR_RESTORE_ACCOUNT',
+        defaultMessage: 'Restore',
+    },
+    TR_HIDE_ACCOUNT_TITLE: {
+        id: 'TR_HIDE_ACCOUNT_TITLE',
+        defaultMessage: 'Move account to Hidden?',
+    },
+    TR_HIDE_ACCOUNT_DROP: {
+        id: 'TR_HIDE_ACCOUNT_DROP',
+        defaultMessage:
+            'Drop accounts here. You can still find them in search and under Hidden accounts in the sidebar.',
+    },
+    TR_HIDE_ACCOUNT_FROM_FOLDER: {
+        id: 'TR_HIDE_ACCOUNT_FROM_FOLDER',
+        defaultMessage:
+            'This removes the account from {folder}. If you restore it, it will appear under No folder.',
+    },
+    TR_HIDE_ACCOUNT_FUNDS: {
+        id: 'TR_HIDE_ACCOUNT_FUNDS',
+        defaultMessage: 'This account still holds funds.',
+    },
+    TR_HIDE_ACCOUNT_UNKNOWN: {
+        id: 'TR_HIDE_ACCOUNT_UNKNOWN',
+        defaultMessage: 'This account may still hold funds.',
+    },
+    TR_HIDE_ACCOUNT_DESCRIPTION: {
+        id: 'TR_HIDE_ACCOUNT_DESCRIPTION',
+        defaultMessage:
+            'Its balance stays in your wallet total. You can still send and receive from this account.',
+    },
+    TR_NEW_FOLDER: {
+        id: 'TR_NEW_FOLDER',
+        defaultMessage: 'New folder',
+    },
+    TR_EDIT_FOLDER: {
+        id: 'TR_EDIT_FOLDER',
+        defaultMessage: 'Edit folder',
+    },
+    TR_REMOVE_FOLDER: {
+        id: 'TR_REMOVE_FOLDER',
+        defaultMessage: 'Remove folder',
+    },
+    TR_REMOVE_FOLDER_DETAIL: {
+        id: 'TR_REMOVE_FOLDER_DETAIL',
+        defaultMessage:
+            'Accounts in this folder will return to the sidebar. Their balances and history will stay the same.',
+    },
+    TR_FOLDER_ICON: {
+        id: 'TR_FOLDER_ICON',
+        defaultMessage: 'Folder icon',
+    },
+    TR_FOLDER_GREEN: {
+        id: 'TR_FOLDER_GREEN',
+        defaultMessage: 'Green folder',
+    },
+    TR_FOLDER_PURPLE: {
+        id: 'TR_FOLDER_PURPLE',
+        defaultMessage: 'Purple folder',
+    },
+    TR_FOLDER_BLUE: {
+        id: 'TR_FOLDER_BLUE',
+        defaultMessage: 'Blue folder',
+    },
+    TR_FOLDER_GOLD: {
+        id: 'TR_FOLDER_GOLD',
+        defaultMessage: 'Gold folder',
+    },
+    TR_FOLDER_NAME: {
+        id: 'TR_FOLDER_NAME',
+        defaultMessage: 'Folder name',
+    },
+    TR_FOLDER_NAME_TAKEN: {
+        id: 'TR_FOLDER_NAME_TAKEN',
+        defaultMessage: 'Choose a different folder name.',
+    },
+    TR_NO_FOLDER: {
+        id: 'TR_NO_FOLDER',
+        defaultMessage: 'No folder',
+    },
+    TR_FOLDER_DROP: {
+        id: 'TR_FOLDER_DROP',
+        defaultMessage: 'Drop accounts here',
+    },
+    TR_MOVE_UP: {
+        id: 'TR_MOVE_UP',
+        defaultMessage: 'Move up',
+    },
+    TR_MOVE_DOWN: {
+        id: 'TR_MOVE_DOWN',
+        defaultMessage: 'Move down',
+    },
+    TR_FOLDER_OPTIONS: {
+        id: 'TR_FOLDER_OPTIONS',
+        defaultMessage: 'More options',
+    },
+    TR_MOVE_TO_FOLDER: {
+        id: 'TR_MOVE_TO_FOLDER',
+        defaultMessage: 'Move to {name}',
+    },
+    TR_CREATE_FOLDER: {
+        id: 'TR_CREATE_FOLDER',
+        defaultMessage: 'Create folder',
+    },
+    TR_FOLDER_EMPTY: {
+        id: 'TR_FOLDER_EMPTY',
+        defaultMessage: 'Move accounts into this folder to see their assets here.',
+    },
+    TR_FOLDER_NO_ASSETS: {
+        id: 'TR_FOLDER_NO_ASSETS',
+        defaultMessage: 'No assets in these accounts yet.',
+    },
+    TR_FOLDER_PARTIAL_BALANCE: {
+        id: 'TR_FOLDER_PARTIAL_BALANCE',
+        defaultMessage: 'Some accounts couldn’t load. Their balances are missing from this total.',
+    },
+    TR_FOLDER_ASSET_VALUE: {
+        id: 'TR_FOLDER_ASSET_VALUE',
+        defaultMessage: 'Value',
+    },
+    TR_FOLDER_OTHER_ASSETS: {
+        id: 'TR_FOLDER_OTHER_ASSETS',
+        defaultMessage: 'Other assets',
+    },
     TR_ADD_ACCOUNT: {
         defaultMessage: 'Add account',
         id: 'TR_ADD_ACCOUNT',
@@ -240,6 +384,18 @@ export const messages = defineMessages({
     TR_OK_GOT_IT: {
         defaultMessage: 'Ok, got it',
         id: 'TR_OK_GOT_IT',
+    },
+    TR_VISIBLE: {
+        id: 'TR_VISIBLE',
+        defaultMessage: 'Visible',
+    },
+    TR_COLLAPSE_ACCOUNT_LIST: {
+        id: 'TR_COLLAPSE_ACCOUNT_LIST',
+        defaultMessage: 'Collapse list',
+    },
+    TR_SHOW_ACCOUNTS: {
+        id: 'TR_SHOW_ACCOUNTS',
+        defaultMessage: 'Show accounts',
     },
     TR_SHOW_COINS_FILTER: {
         defaultMessage: 'Show filter',
@@ -3823,6 +3979,14 @@ export const messages = defineMessages({
     TR_GLOBAL_RECEIVE_DESCRIPTION: {
         defaultMessage: 'Select the <a>right network</a> to receive your assets',
         id: 'TR_GLOBAL_RECEIVE_DESCRIPTION',
+    },
+    TR_GLOBAL_RECEIVE_FOLDER_NETWORK: {
+        defaultMessage: 'Choose the same network as the sending wallet or exchange.',
+        id: 'TR_GLOBAL_RECEIVE_FOLDER_NETWORK',
+    },
+    TR_GLOBAL_RECEIVE_IN_FOLDER: {
+        defaultMessage: 'Receive in {folder}',
+        id: 'TR_GLOBAL_RECEIVE_IN_FOLDER',
     },
     TR_GLOBAL_RECEIVE_GETTING_ACCOUNT_READY: {
         defaultMessage: 'Getting your account ready',
@@ -7533,6 +7697,45 @@ export const messages = defineMessages({
         id: 'TR_MISSING_TO_FEE',
         defaultMessage: "You don't have enough funds selected to cover the fee.",
         description: 'Info in Coin control section',
+    },
+    TR_ACCOUNT_UTXOS: {
+        id: 'TR_ACCOUNT_UTXOS',
+        defaultMessage: 'UTXOs',
+        description: 'Unspent transaction outputs in the Bitcoin account overview',
+    },
+    TR_UTXO_DESCRIPTION: {
+        id: 'TR_UTXO_DESCRIPTION',
+        defaultMessage:
+            'Each row is an unspent transaction output. Two payments to the same address can create separate outputs. Change is bitcoin returned to this account after a payment.',
+    },
+    TR_UTXO_EMPTY: {
+        id: 'TR_UTXO_EMPTY',
+        defaultMessage: 'Unspent outputs will appear here when you receive bitcoin.',
+    },
+    TR_UTXO_UNAVAILABLE: {
+        id: 'TR_UTXO_UNAVAILABLE',
+        defaultMessage: 'Unspent outputs are currently unavailable.',
+    },
+    TR_UTXO_SOURCE: {
+        id: 'TR_UTXO_SOURCE',
+        defaultMessage: 'Source',
+    },
+    TR_UTXO_CHANGE: {
+        id: 'TR_UTXO_CHANGE',
+        defaultMessage: 'Change',
+        description: 'Bitcoin returned to the sender after a transaction',
+    },
+    TR_UTXO_DATE: {
+        id: 'TR_UTXO_DATE',
+        defaultMessage: 'Date',
+    },
+    TR_UTXO_BLOCK: {
+        id: 'TR_UTXO_BLOCK',
+        defaultMessage: 'Block {height}',
+    },
+    TR_UTXO_OUTPUT_INDEX: {
+        id: 'TR_UTXO_OUTPUT_INDEX',
+        defaultMessage: 'Output index',
     },
     TR_NO_SPENDABLE_UTXOS: {
         id: 'TR_NO_SPENDABLE_UTXOS',

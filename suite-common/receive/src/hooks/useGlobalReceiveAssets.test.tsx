@@ -27,6 +27,7 @@ import {
 } from '@suite-common/wallet-core';
 import { mockAccountToken, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { FirmwareType } from '@trezor/device-utils';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {
@@ -105,7 +106,7 @@ describe('useGlobalReceiveAssets', () => {
         jest.mocked(globalReceiveAssetUtils.buildGlobalReceiveAssetSearchIndex).mockClear();
     });
 
-    it('includes zero-balance history only from visible, enabled accounts of the selected wallet', async () => {
+    it('limits assets, balances and history to eligible accounts of the selected wallet', async () => {
         const contract = '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48';
         jest.mocked(fetchRankedTokenDefinitions).mockResolvedValueOnce([
             ...definitions,
@@ -122,6 +123,17 @@ describe('useGlobalReceiveAssets', () => {
             formattedBalance: '0',
             tokens: [mockAccountToken({ contract, balance: '0', totalSent: '1' })],
         });
+        const destination = mockWalletAccount({
+            symbol: usedAccount.symbol,
+            descriptor: asAccountDescriptor('destination'),
+            formattedBalance: '0.5',
+        });
+        const coinjoin = mockWalletAccount({
+            symbol: asNetworkSymbol('btc'),
+            accountType: 'coinjoin',
+            empty: true,
+            history: { total: 0, unconfirmed: 0 },
+        });
         const { services } = createTestCompositionRoot<void, TestRootState>({
             preloadedState: {
                 device: {
@@ -136,11 +148,8 @@ describe('useGlobalReceiveAssets', () => {
                 wallet: {
                     accounts: [
                         usedAccount,
-                        mockWalletAccount({
-                            symbol: asNetworkSymbol('btc'),
-                            empty: true,
-                            history: { total: 0, unconfirmed: 0 },
-                        }),
+                        destination,
+                        coinjoin,
                         mockWalletAccount({ symbol: asNetworkSymbol('sol'), visible: false }),
                         mockWalletAccount({ symbol: asNetworkSymbol('xrp') }),
                         mockWalletAccount({
@@ -157,7 +166,7 @@ describe('useGlobalReceiveAssets', () => {
             },
         });
         const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-        const { result, unmount } = renderHookWithStoreProvider(useGlobalReceiveAssets, {
+        const { result, rerender, unmount } = renderHookWithStoreProvider(useGlobalReceiveAssets, {
             services,
             initialProps: initialFilters,
             wrapper: ({ children }: PropsWithChildren) => (
@@ -170,10 +179,27 @@ describe('useGlobalReceiveAssets', () => {
             getCryptoId(usedAccount.symbol),
             getCryptoId(usedAccount.symbol, contract),
         ]);
+        expect(result.current.myAssets[0]?.balance?.cryptoAmount).toBe('0.5');
+        expect(result.current.myAssets[1]?.balance?.cryptoAmount).toBe('0');
+        expect(result.current.myAssets[1]?.balance?.fiatAmount?.isZero()).toBe(true);
+
+        rerender({ ...initialFilters, allowedAccountKeys: [destination.key, coinjoin.key] });
+        expect(result.current.networks).toEqual([destination.symbol]);
+        expect(result.current.scope?.accounts).toEqual([destination]);
+        expect(result.current.myAssets.map(item => item.balance?.cryptoAmount)).toEqual(['0.5']);
+        expect(result.current.otherAssets.map(item => item.asset.displaySymbol)).toEqual(['USDC']);
+
+        rerender({ ...initialFilters, allowedAccountKeys: [usedAccount.key] });
         result.current.myAssets.forEach(({ balance }) => {
             expect(balance?.cryptoAmount).toBe('0');
             expect(balance?.fiatAmount?.isZero()).toBe(true);
         });
+        expect(result.current.myAssets).toHaveLength(2);
+
+        rerender({ ...initialFilters, allowedAccountKeys: [] });
+        expect(result.current.assets).toEqual([]);
+        expect(result.current.scope?.accounts).toEqual([]);
+
         unmount();
         queryClient.clear();
     });
