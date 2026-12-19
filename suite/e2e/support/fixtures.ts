@@ -2,6 +2,7 @@
 import type { Page } from '@playwright/test';
 
 import { checkEvoluRelayServerRunning } from '@suite-common/e2e-evolu-client';
+import { ReferAFriendMock } from '@trezor/e2e-utils';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import type { PerfMetrics } from '@trezor/perf-e2e';
 
@@ -47,6 +48,7 @@ import { OnboardingPage } from './pageObjects/onboarding/onboardingPage';
 import { PaginationControl } from './pageObjects/pagination';
 import { PromoBanner } from './pageObjects/promoBanner';
 import { RecoveryModal } from './pageObjects/recoveryModal';
+import { ReferAFriendPage } from './pageObjects/referAFriendPage';
 import { SettingsPage } from './pageObjects/settings/settingsPage';
 import { SidebarBannersSection } from './pageObjects/sidebarBannersSection';
 import { EarnStakingDashboardSection } from './pageObjects/staking/earnStakingDashboardSection';
@@ -125,6 +127,8 @@ type Fixtures = {
         ) => Promise<PerfMetrics | null>;
     };
     promoBanner: PromoBanner;
+    referAFriendPage: ReferAFriendPage;
+    referAFriendMock: ReferAFriendMock;
     lighthouseFlow: LighthouseFlow;
 };
 
@@ -327,6 +331,15 @@ const test = suiteBaseTest.extend<Fixtures>({
     },
     promoBanner: async ({ page }, use) => {
         await use(new PromoBanner(page));
+    },
+    referAFriendPage: async ({ page, device, devicePrompt }, use) => {
+        await use(new ReferAFriendPage(page, device, devicePrompt));
+    },
+    referAFriendMock: async ({}, use) => {
+        const referAFriendMock = new ReferAFriendMock({ scenario: 'allStates' });
+        await referAFriendMock.start();
+        await use(referAFriendMock);
+        await referAFriendMock.stop();
     },
     lighthouseFlow: [
         async ({ page, electronApp }, use, testInfo) => {

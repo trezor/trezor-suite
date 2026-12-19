@@ -82,6 +82,14 @@ export class ReferAFriendMock {
         this.app = this.createApp();
     }
 
+    get url() {
+        return `http://127.0.0.1:${this.port}/`;
+    }
+
+    getAccounts() {
+        return Array.from(this.accounts, ([publicKey, account]) => ({ publicKey, ...account }));
+    }
+
     private getAccountResponse(account: MockAccount | undefined) {
         if (!account) {
             return {

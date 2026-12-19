@@ -3,6 +3,7 @@ import { Locator, Page, expect } from '@playwright/test';
 import type { DashboardBannerType } from '@trezor/suite';
 
 import { getPromoBannerJsonContent } from '../../../fixtures/promoBannerFixture';
+import { getReferAFriendEnabledJsonContent } from '../../../fixtures/referAFriendFixture';
 import { step } from '../../common';
 
 export class DebugTab {
@@ -19,6 +20,8 @@ export class DebugTab {
     readonly quotaManagerEnforceCheckbox: Locator;
     readonly suiteSyncDebugToggle: Locator;
     readonly messageSystemLocalButton: Locator;
+    readonly referAFriendApiUrlInput: Locator;
+    readonly referAFriendApiUrlSaveButton: Locator;
 
     constructor(private readonly page: Page) {
         this.suiteSyncUrlInput = page.getByTestId('@settings/debug/suite-sync/relay-url-input');
@@ -44,13 +47,33 @@ export class DebugTab {
         );
         this.suiteSyncDebugToggle = page.getByTestId('@settings/debug/suite-sync/debug-toggle');
         this.messageSystemLocalButton = page.getByTestId('@select-bar/local');
+        this.referAFriendApiUrlInput = page.getByTestId(
+            '@settings/debug/refer-a-friend/api-url-input',
+        );
+        this.referAFriendApiUrlSaveButton = page.getByTestId(
+            '@settings/debug/refer-a-friend/api-url-save-button',
+        );
+    }
+
+    @step()
+    async setReferAFriendApiUrl(url: string) {
+        await this.referAFriendApiUrlInput.fill(url);
+        await this.referAFriendApiUrlSaveButton.click();
     }
 
     @step()
     async addBanner(bannerType: DashboardBannerType) {
         const messageId = crypto.randomUUID();
-        const jsonContent = getPromoBannerJsonContent(messageId, bannerType);
+        await this.addMessage(messageId, getPromoBannerJsonContent(messageId, bannerType));
+    }
 
+    @step()
+    async enableReferAFriend() {
+        const messageId = crypto.randomUUID();
+        await this.addMessage(messageId, getReferAFriendEnabledJsonContent(messageId));
+    }
+
+    private async addMessage(messageId: string, jsonContent: string) {
         await this.messageManagerButton.click();
         await this.addNewMessageButton.click();
 
