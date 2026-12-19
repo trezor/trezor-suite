@@ -9692,6 +9692,10 @@ export const messages = defineMessages({
         id: 'TR_EARN_YOUR_UNSTAKED_FUNDS',
         defaultMessage: 'Your unstaked {networkDisplaySymbol} is ready',
     },
+    TR_EARN_CLAIM_REWARDS_LOAD_ERROR: {
+        id: 'TR_EARN_CLAIM_REWARDS_LOAD_ERROR',
+        defaultMessage: 'Unable to load bonus rewards',
+    },
     TR_EARN_CLAIM_REWARDS_LABEL: {
         id: 'TR_EARN_CLAIM_REWARDS_LABEL',
         defaultMessage: 'Available bonus rewards',

@@ -28,6 +28,7 @@ export const useYieldClaimRewards = ({ account }: UseYieldClaimRewardsParams) =>
     const {
         data: chainsRewards,
         isLoading: isMerklRewardsLoading,
+        isError: isClaimRewardsError,
         refetch: refetchMerklRewards,
         waitForMerklToResolveClaim,
     } = useGetMerklRewards(merklRewardsQueryEntries);
@@ -44,7 +45,7 @@ export const useYieldClaimRewards = ({ account }: UseYieldClaimRewardsParams) =>
     });
 
     const accountRewards: StablecoinYieldAccountRewards | null = useMemo(() => {
-        if (!account) {
+        if (!account || isClaimRewardsError) {
             return null;
         }
 
@@ -52,7 +53,7 @@ export const useYieldClaimRewards = ({ account }: UseYieldClaimRewardsParams) =>
             account,
             chainsRewardsWithFiat,
         });
-    }, [account, chainsRewardsWithFiat]);
+    }, [account, chainsRewardsWithFiat, isClaimRewardsError]);
     const waitForClaimRewardsToResolve = useCallback(async () => {
         try {
             await waitForMerklToResolveClaim();
@@ -64,12 +65,16 @@ export const useYieldClaimRewards = ({ account }: UseYieldClaimRewardsParams) =>
     return useMemo(
         () => ({
             accountRewards,
+            isClaimRewardsError,
+            refetchClaimRewards: refetchMerklRewards,
             isClaimRewardsFiatLoading: missingRateTickersQuery.isLoading,
             isClaimRewardsLoading: merklRewardsQueryEntries.length > 0 && isMerklRewardsLoading,
             waitForMerklToResolveClaim: waitForClaimRewardsToResolve,
         }),
         [
             accountRewards,
+            isClaimRewardsError,
+            refetchMerklRewards,
             isMerklRewardsLoading,
             merklRewardsQueryEntries.length,
             missingRateTickersQuery.isLoading,
