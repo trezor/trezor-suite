@@ -3,7 +3,7 @@ import { type ReactNode } from 'react';
 import { AssetItemBalance, AssetItemIdentity } from '@suite/assets';
 import { type TokenAddress } from '@suite-common/tokens';
 import { type AssetBalance } from '@suite-common/wallet-types';
-import { Column, Table } from '@trezor/components';
+import { Column, Row, Table } from '@trezor/components';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { PriceTicker } from '#src/components/suite/Ticker/PriceTicker';
@@ -15,6 +15,7 @@ type AssetTableRowViewProps = {
     isStaking?: boolean;
     badge?: ReactNode;
     identity?: ReactNode;
+    balanceAction?: ReactNode;
     balance: AssetBalance | null;
     onOpen: () => void;
     hasBorderTop?: boolean;
@@ -28,6 +29,7 @@ export const AssetTableRowView = ({
     isStaking,
     badge,
     identity,
+    balanceAction,
     balance,
     onOpen,
     hasBorderTop,
@@ -55,15 +57,18 @@ export const AssetTableRowView = ({
             )}
         </Table.Cell>
         <Table.Cell align="end">
-            {balance !== null && (
-                <AssetItemBalance
-                    fiatAmountTestId="@asset-table/fiat-balance"
-                    cryptoAmountTestId="@asset-table/crypto-balance"
-                    networkSymbol={networkSymbol}
-                    contractAddress={contractAddress}
-                    balance={balance}
-                />
-            )}
+            <Row gap={8} justifyContent="flex-end">
+                {balance !== null && (
+                    <AssetItemBalance
+                        fiatAmountTestId="@asset-table/fiat-balance"
+                        cryptoAmountTestId="@asset-table/crypto-balance"
+                        networkSymbol={networkSymbol}
+                        contractAddress={contractAddress}
+                        balance={balance}
+                    />
+                )}
+                {balanceAction}
+            </Row>
         </Table.Cell>
     </Table.Row>
 );

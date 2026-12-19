@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useState } from 'react';
 
 import { Nfts } from '@suite/nfts';
 import {
@@ -21,10 +21,13 @@ import { HomeAssetFeedback } from './HomeAssetFeedback';
 import { HomeAssetTable } from './HomeAssetsTable/HomeAssetTable';
 import { HomeBalanceCard } from './HomeBalance/HomeBalanceCard';
 import { getHomeAssetEmptyStateKind } from './homeAssetEmptyStateKind';
+import { HomeAccountsTable } from './portfolio/HomeAccountsTable';
+import { HomePortfolioTabs } from './portfolio/HomePortfolioTabs';
 import { DashboardPromoBanner } from '../dashboard/DashboardPromoBanner/DashboardPromoBanner';
 import { OnboardingFeedbackBanner } from '../dashboard/OnboardingFeedbackBanner/OnboardingFeedbackBanner';
 
 export const HomeAssetDashboard = memo(() => {
+    const [showAccounts, setShowAccounts] = useState(false);
     const reportNftsToggle = useReportNftsToggle({ from: 'dashboard' });
     const changeCollectionVisibility = useChangeNftCollectionVisibility('dashboard');
     const hasDiscoveryFailed = useSelector(selectHasDiscoveryFailed);
@@ -54,8 +57,15 @@ export const HomeAssetDashboard = memo(() => {
                 </Card>
             )}
             <DashboardPromoBanner />
-            <HomeAssetTable />
-            <HomeAssetFeedback />
+            <HomePortfolioTabs showAccounts={showAccounts} onChange={setShowAccounts} />
+            {showAccounts ? (
+                <HomeAccountsTable />
+            ) : (
+                <>
+                    <HomeAssetTable />
+                    <HomeAssetFeedback />
+                </>
+            )}
             <Nfts onToggle={reportNftsToggle} onVisibilityChange={changeCollectionVisibility} />
         </Column>
     );

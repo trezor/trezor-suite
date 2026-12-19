@@ -12,7 +12,7 @@ import { noop } from '@trezor/utils';
 import { type AccountFolder } from '#src/types/wallet/accountFolders';
 
 import { FolderIcon } from '../FolderIcon';
-import { FolderAllocation } from './FolderAllocation';
+import { AssetAllocation } from './AssetAllocation';
 import { FolderAssetRow } from './FolderAssetRow';
 import { selectAccountFolderAssets } from './accountFolderSelectors';
 
@@ -37,7 +37,8 @@ export const AccountFolderDetail = ({ folder, actions }: AccountFolderDetailProp
                     description={<Translation id="TR_FOLDER_PARTIAL_BALANCE" />}
                 />
             )}
-            <FolderAllocation
+            <AssetAllocation
+                variant="folder"
                 assets={assets}
                 total={total}
                 isApproximate={isApproximate}

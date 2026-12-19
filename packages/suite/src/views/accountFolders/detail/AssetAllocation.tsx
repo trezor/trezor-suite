@@ -57,21 +57,21 @@ const getAllocation = (assets: AccountFolderAsset[]) => {
     return calculateAssetsPercentage(slices);
 };
 
-type FolderAllocationProps = {
+type AssetAllocationProps = {
     assets: AccountFolderAsset[];
-    total: BigNumber | undefined;
-    isApproximate: boolean;
-    actions: ReactNode;
-    emptyState?: ReactNode;
-};
+} & (
+    | { variant: 'home' }
+    | {
+          variant: 'folder';
+          total: BigNumber | undefined;
+          isApproximate: boolean;
+          actions: ReactNode;
+          emptyState?: ReactNode;
+      }
+);
 
-export const FolderAllocation = ({
-    assets,
-    total,
-    isApproximate,
-    actions,
-    emptyState,
-}: FolderAllocationProps) => {
+export const AssetAllocation = (props: AssetAllocationProps) => {
+    const { assets, variant } = props;
     const theme = useTheme();
     const isDiscreet = useSelector(selectIsDiscreteModeActive);
     const networks = useSelector(selectNetworkConfigs);
@@ -103,6 +103,28 @@ export const FolderAllocation = ({
         };
     });
 
+    const ring = (
+        <svg aria-hidden="true" width="100%" viewBox="0 0 100 100" fill="none" strokeWidth="10">
+            {isDiscreet || slices.length === 0 ? (
+                <circle cx="50" cy="50" r="45" stroke={theme.borderNeutral} />
+            ) : (
+                slices.map(slice => (
+                    <circle
+                        key={slice.symbol}
+                        cx="50"
+                        cy="50"
+                        r="45"
+                        transform="rotate(-90 50 50)"
+                        stroke={slice.color}
+                        pathLength="100"
+                        strokeDasharray={`${slice.arcLength} 100`}
+                        strokeDashoffset={-slice.fiatPercentageOffset}
+                    />
+                ))
+            )}
+        </svg>
+    );
+
     const legend = single ? (
         <Column gap={4}>
             <Text typographyStyle="headline-sm">
@@ -119,9 +141,13 @@ export const FolderAllocation = ({
         </Column>
     ) : (
         <Grid
-            columns={slices.length > 3 ? 'repeat(auto-fit, minmax(192px, 1fr))' : 1}
-            rowGap={10}
-            columnGap={32}
+            columns={
+                slices.length > 3
+                    ? 'repeat(auto-fit, minmax(min(100%, 176px), 1fr))'
+                    : 'minmax(0, 1fr)'
+            }
+            rowGap={variant === 'home' ? 6 : 10}
+            columnGap={24}
         >
             {slices.map(({ asset, color, fiatPercentage, symbol }) => (
                 <Row key={symbol} gap={8}>
@@ -173,36 +199,42 @@ export const FolderAllocation = ({
         </Grid>
     );
 
+    if (variant === 'home') {
+        return (
+            <Row
+                gap={24}
+                flex="1"
+                minWidth={0}
+                maxWidth={slices.length > 3 ? 592 : 376}
+                margin={{ left: 24 }}
+                alignItems="center"
+                justifyContent="center"
+                flexWrap="wrap"
+            >
+                <Row width={112} maxWidth="100%" flex="none">
+                    {ring}
+                </Row>
+                <Column flex="1" minWidth="min(100%, 176px)">
+                    {legend}
+                </Column>
+            </Row>
+        );
+    }
+
+    const { total, isApproximate, actions, emptyState } = props;
+
     return (
         <Card>
             <Row
                 gap={48}
                 flexWrap="wrap"
-                justifyContent="center"
+                justifyContent={emptyState ? 'center' : 'flex-start'}
                 alignItems="center"
-                padding={{ vertical: 8 }}
+                padding={{ vertical: 8, left: emptyState ? 0 : 32 }}
             >
                 {!emptyState && (
                     <Chart>
-                        <svg aria-hidden="true" viewBox="0 0 100 100" fill="none" strokeWidth="10">
-                            {isDiscreet || slices.length === 0 ? (
-                                <circle cx="50" cy="50" r="45" stroke={theme.borderNeutral} />
-                            ) : (
-                                slices.map(slice => (
-                                    <circle
-                                        key={slice.symbol}
-                                        cx="50"
-                                        cy="50"
-                                        r="45"
-                                        transform="rotate(-90 50 50)"
-                                        stroke={slice.color}
-                                        pathLength="100"
-                                        strokeDasharray={`${slice.arcLength} 100`}
-                                        strokeDashoffset={-slice.fiatPercentageOffset}
-                                    />
-                                ))
-                            )}
-                        </svg>
+                        {ring}
                         <Column alignItems="center">
                             <Text typographyStyle="body-sm" intent="neutral" priority="secondary">
                                 <Translation id="TR_HOME_ASSET_TOTAL_BALANCE" />

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useSelector } from 'react-redux';
 
 import styled from 'styled-components';
@@ -46,6 +47,8 @@ import { useNetworkSupport } from '#src/hooks/settings/useNetworkSupport';
 import { useDiscovery } from '#src/hooks/suite/useDiscovery';
 import { useLayoutSize } from '#src/hooks/suite/useLayoutSize';
 import { selectDiscoveryOverallStatus } from '#src/utils/wallet/selectDiscoveryOverallStatus';
+import { HomeAccountsTable } from '#src/views/home/portfolio/HomeAccountsTable';
+import { HomePortfolioTabs } from '#src/views/home/portfolio/HomePortfolioTabs';
 
 import { AssetCard, AssetCardSkeleton } from './AssetCard/AssetCard';
 import { type AssetData } from './AssetData';
@@ -86,6 +89,7 @@ const useAssetsFiatBalances = (
     }, []);
 
 export const AssetsView = () => {
+    const [showAccounts, setShowAccounts] = useState(false);
     const dashboardAssetsGridMode = useSelector((state: FlagsRootState) =>
         selectFlag(state, 'dashboardAssetsGridMode'),
     );
@@ -177,6 +181,9 @@ export const AssetsView = () => {
     const isDiscoveryEmpty = discoveryStatus?.type === 'discovery-empty';
     const showCards = isBelowTablet || dashboardAssetsGridMode;
 
+    const canSwitchView = accounts.length > 0 && !isDiscoveryRunning;
+    const isShowingAccounts = canSwitchView && showAccounts;
+
     if (isDiscoveryEmpty) {
         return null;
     }
@@ -185,12 +192,16 @@ export const AssetsView = () => {
         <DashboardSection
             data-testid="@dashboard/assets"
             heading={
-                <LoadingContent isLoading={isDiscoveryRunning}>
-                    <Translation id="TR_MY_ASSETS" />
-                </LoadingContent>
+                canSwitchView ? (
+                    <HomePortfolioTabs showAccounts={showAccounts} onChange={setShowAccounts} />
+                ) : (
+                    <LoadingContent isLoading={isDiscoveryRunning}>
+                        <Translation id="TR_MY_ASSETS" />
+                    </LoadingContent>
+                )
             }
             actions={
-                isBelowTablet ? (
+                isBelowTablet || isShowingAccounts ? (
                     <></>
                 ) : (
                     <Row justifyContent="space-around" gap={12}>
@@ -231,27 +242,52 @@ export const AssetsView = () => {
                 )
             }
         >
-            {showCards ? (
-                <>
-                    <GridWrapper>
-                        {assetsData.map((asset, index) => (
-                            <AssetCard
-                                index={index}
-                                key={asset.network.symbol}
-                                network={asset.network}
-                                failed={asset.failed}
-                                cryptoValue={asset.assetNativeCryptoBalance}
-                                assetsFiatBalances={assetsFiatBalances}
-                                assetTokens={asset.assetTokens}
-                                localCurrency={baseCurrencyCode}
-                                currentFiatRates={currentFiatRates}
-                                accounts={asset.accounts}
-                            />
-                        ))}
-                        {discoveryInProgress && <AssetCardSkeleton />}
-                    </GridWrapper>
-                    {isError && (
-                        <Card width="100%">
+            {isShowingAccounts && <HomeAccountsTable />}
+            {!isShowingAccounts &&
+                (showCards ? (
+                    <>
+                        <GridWrapper>
+                            {assetsData.map((asset, index) => (
+                                <AssetCard
+                                    index={index}
+                                    key={asset.network.symbol}
+                                    network={asset.network}
+                                    failed={asset.failed}
+                                    cryptoValue={asset.assetNativeCryptoBalance}
+                                    assetsFiatBalances={assetsFiatBalances}
+                                    assetTokens={asset.assetTokens}
+                                    localCurrency={baseCurrencyCode}
+                                    currentFiatRates={currentFiatRates}
+                                    accounts={asset.accounts}
+                                />
+                            ))}
+                            {discoveryInProgress && <AssetCardSkeleton />}
+                        </GridWrapper>
+                        {isError && (
+                            <Card width="100%">
+                                <InfoMessage>
+                                    <Icon
+                                        as={WarningIcon}
+                                        intent="critical"
+                                        size={14}
+                                        margin={{ right: 4 }}
+                                    />
+                                    <Translation id="TR_DASHBOARD_ASSETS_ERROR" />
+                                </InfoMessage>
+                            </Card>
+                        )}
+                    </>
+                ) : (
+                    <Card paddingType="none">
+                        <AssetTable
+                            assetsData={assetsData}
+                            discoveryInProgress={discoveryInProgress}
+                            assetsFiatBalances={assetsFiatBalances}
+                            baseCurrencyCode={baseCurrencyCode}
+                            currentFiatRates={currentFiatRates}
+                        />
+
+                        {isError && (
                             <InfoMessage>
                                 <Icon
                                     as={WarningIcon}
@@ -261,32 +297,9 @@ export const AssetsView = () => {
                                 />
                                 <Translation id="TR_DASHBOARD_ASSETS_ERROR" />
                             </InfoMessage>
-                        </Card>
-                    )}
-                </>
-            ) : (
-                <Card paddingType="none">
-                    <AssetTable
-                        assetsData={assetsData}
-                        discoveryInProgress={discoveryInProgress}
-                        assetsFiatBalances={assetsFiatBalances}
-                        baseCurrencyCode={baseCurrencyCode}
-                        currentFiatRates={currentFiatRates}
-                    />
-
-                    {isError && (
-                        <InfoMessage>
-                            <Icon
-                                as={WarningIcon}
-                                intent="critical"
-                                size={14}
-                                margin={{ right: 4 }}
-                            />
-                            <Translation id="TR_DASHBOARD_ASSETS_ERROR" />
-                        </InfoMessage>
-                    )}
-                </Card>
-            )}
+                        )}
+                    </Card>
+                ))}
         </DashboardSection>
     );
 };

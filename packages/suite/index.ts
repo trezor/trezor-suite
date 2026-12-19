@@ -353,6 +353,7 @@ export {
 } from './src/components/suite/layouts/SuiteLayout/LayoutStructure';
 export { type ForegroundAppRoute } from './src/types/suite';
 export { AccountsMenu } from './src/components/wallet/WalletLayout/AccountsMenu/AccountsMenu';
+export { SidebarHomeBalance } from './src/components/wallet/WalletLayout/AccountsMenu/SidebarHomeBalance';
 export { MAX_CONTENT_WIDTH_NUMERIC, MIN_CONTENT_WIDTH } from './src/constants/suite/layout';
 export {
     DEVICE_SELECTOR_HEIGHT,

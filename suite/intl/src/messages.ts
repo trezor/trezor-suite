@@ -325,6 +325,18 @@ export const messages = defineMessages({
         defaultMessage:
             '{count, plural, one {# account will move from another folder} other {# accounts will move from other folders}}',
     },
+    TR_ACCOUNTS_AND_FOLDERS: {
+        id: 'TR_ACCOUNTS_AND_FOLDERS',
+        defaultMessage: 'Accounts & folders',
+    },
+    TR_FOLDER_ALLOCATION: {
+        id: 'TR_FOLDER_ALLOCATION',
+        defaultMessage: 'Allocation',
+    },
+    TR_FOLDER_HOLDINGS: {
+        id: 'TR_FOLDER_HOLDINGS',
+        defaultMessage: 'Holdings',
+    },
     TR_FOLDER_DROP: {
         id: 'TR_FOLDER_DROP',
         defaultMessage: 'Drop accounts here',
