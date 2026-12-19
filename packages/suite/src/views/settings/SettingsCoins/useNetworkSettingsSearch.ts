@@ -1,8 +1,10 @@
 import { useCallback, useRef, useState } from 'react';
 
 import { injectDesktopAnalytics } from '@suite/analytics';
+import { useTranslation } from '@suite/intl';
 import { events } from '@suite-common/analytics';
 import { type Network, filterNetworksByName } from '@suite-common/wallet-config';
+import { isEvmAccountNetwork } from '@suite-common/wallet-core';
 import { useServices } from '@trezor/dependency-injection';
 
 type NetworkSettingsSearchOrigin = 'network-settings' | 'add-account';
@@ -19,11 +21,26 @@ export const useNetworkSettingsSearch = (
     const [searchQuery, setSearchQuery] = useState('');
     const hasReportedSearchUsed = useRef(false);
 
+    const { translationString } = useTranslation();
     const hasActiveSearch = searchQuery.trim().length > 0;
+    const matchesEvmAccount =
+        hasActiveSearch &&
+        translationString('TR_EVM_ACCOUNT_NAME')
+            .toLowerCase()
+            .includes(searchQuery.trim().toLowerCase());
 
     const filterNetworks = useCallback(
-        (networks: Network[]) => filterNetworksByName(networks, searchQuery),
-        [searchQuery],
+        (networks: Network[]) => {
+            const matches = filterNetworksByName(networks, searchQuery);
+            if (!matchesEvmAccount) return matches;
+
+            const matchedNetworks = new Set(matches);
+
+            return networks.filter(
+                network => isEvmAccountNetwork(network.symbol) || matchedNetworks.has(network),
+            );
+        },
+        [searchQuery, matchesEvmAccount],
     );
 
     const hasNoSearchResults = hasActiveSearch && filterNetworks(allNetworks).length === 0;

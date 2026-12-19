@@ -1,4 +1,10 @@
 import { prepareSuiteSettingsReducer, suiteSettingsInitialState } from '@suite/settings';
+import {
+    initialWalletSettingsState,
+    prepareWalletSettingsReducer,
+    selectIsEvmAccountEnabled,
+} from '@suite-common/wallet-core';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import * as STORAGE from '#src/actions/suite/constants/storageConstants';
 
@@ -44,5 +50,37 @@ describe('storageLoadSuiteSettings', () => {
         expect(
             loadDebugSettings({ ...debugWithoutTransports, transports: ['BridgeTransport'] }),
         ).toEqual({ ...suiteSettingsInitialState.debug, transports: ['BridgeTransport'] });
+    });
+});
+
+describe('storageLoadWalletSettings', () => {
+    const reducer = prepareWalletSettingsReducer({
+        actionTypes: { storageLoad: STORAGE.LOAD },
+        reducers: { storageLoadWalletSettings: storageLoadReducers.storageLoadWalletSettings },
+    });
+    const supportedNetworks = ['btc', 'eth', 'base', 'pol', 'etc', 'tsep'].map(asNetworkSymbol);
+    const load = (enabledNetworks: string[]) =>
+        reducer(initialWalletSettingsState, {
+            type: STORAGE.LOAD,
+            payload: {
+                supportedNetworks,
+                walletSettings: {
+                    enabledNetworks: enabledNetworks.map(asNetworkSymbol),
+                },
+            },
+        });
+
+    it('expands one stored network to the full EVM group before discovery', () => {
+        const settings = load(['btc', 'base']);
+
+        expect(settings.enabledNetworks).toEqual(['btc', 'base', 'eth', 'pol']);
+        expect(selectIsEvmAccountEnabled({ wallet: { settings } })).toBe(true);
+    });
+
+    it('leaves wallets without an EVM network alone', () => {
+        const disabled = load(['btc', 'etc', 'tsep']);
+
+        expect(disabled.enabledNetworks).toEqual(['btc', 'etc', 'tsep']);
+        expect(selectIsEvmAccountEnabled({ wallet: { settings: disabled } })).toBe(false);
     });
 });

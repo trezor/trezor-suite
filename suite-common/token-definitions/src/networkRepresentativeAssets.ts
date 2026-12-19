@@ -54,3 +54,23 @@ export const buildNetworkRepresentativeAssets = ({
 
     return assetsByNetwork;
 };
+
+export const getEvmRepresentativeAssets = (
+    networks: readonly NetworkSymbol[],
+    assetsByNetwork: ReadonlyMap<NetworkSymbol, readonly RepresentativeAsset[]>,
+) => {
+    const assets: (RepresentativeAsset & { networkSymbol: NetworkSymbol })[] = [];
+    const shown = new Set<string>();
+
+    // Preview one token per network. When ETH repeats, use the next distinct ranked token.
+    for (const networkSymbol of networks) {
+        const asset = assetsByNetwork.get(networkSymbol)?.find(({ symbol }) => !shown.has(symbol));
+        if (!asset) continue;
+
+        assets.push({ ...asset, networkSymbol });
+        shown.add(asset.symbol);
+        if (assets.length === MAX_REPRESENTATIVE_ASSETS) break;
+    }
+
+    return assets;
+};

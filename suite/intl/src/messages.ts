@@ -2293,6 +2293,39 @@ export const messages = defineMessages({
             'This token looks suspicious and may be a scam. If you unhide it, it will appear in your asset list again.',
         id: 'TR_HOME_ASSET_UNHIDE_UNRECOGNIZED_TEXT',
     },
+    TR_EVM_NETWORKS_ENABLED: {
+        defaultMessage: '{enabled} of {total} networks enabled',
+        id: 'TR_EVM_NETWORKS_ENABLED',
+    },
+    TR_EVM_CHOOSE_NETWORK: {
+        defaultMessage: 'Choose a network',
+        id: 'TR_EVM_CHOOSE_NETWORK',
+    },
+    TR_EVM_TOKEN_EXAMPLES: {
+        defaultMessage: 'Examples of supported tokens',
+        id: 'TR_EVM_TOKEN_EXAMPLES',
+    },
+    TR_EVM_NETWORK_COUNT: {
+        defaultMessage: '{count, plural, one {# network} other {# networks}}',
+        id: 'TR_EVM_NETWORK_COUNT',
+    },
+    TR_EVM_ACCOUNT_NAME: {
+        defaultMessage: 'EVM',
+        id: 'TR_EVM_ACCOUNT_NAME',
+    },
+    TR_EVM_HISTORY_PLACEHOLDER_TITLE: {
+        defaultMessage: 'Transactions from all networks will be here',
+        id: 'TR_EVM_HISTORY_PLACEHOLDER_TITLE',
+    },
+    TR_EVM_HISTORY_PLACEHOLDER_TEXT: {
+        defaultMessage: 'Not part of this POC. For now, choose a network to see its transactions.',
+        id: 'TR_EVM_HISTORY_PLACEHOLDER_TEXT',
+    },
+    TR_EVM_FAILED_NETWORKS: {
+        defaultMessage:
+            'Couldn’t load {networks}. The balance here may be higher than what you see.',
+        id: 'TR_EVM_FAILED_NETWORKS',
+    },
     TR_ACCOUNT_ASSETS_BALANCE: {
         defaultMessage: 'Account balance',
         id: 'TR_ACCOUNT_ASSETS_BALANCE',

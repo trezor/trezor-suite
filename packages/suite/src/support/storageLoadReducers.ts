@@ -23,6 +23,7 @@ import {
     type StellarContractTokensState,
     type TransactionsState,
     type WalletSettingsState,
+    isEvmAccountNetwork,
 } from '@suite-common/wallet-core';
 import { type AccountKey, createAccountKey } from '@suite-common/wallet-types';
 import { buildHistoricRatesFromStorage, sortByCoin } from '@suite-common/wallet-utils';
@@ -176,16 +177,22 @@ export const storageLoadReducers = {
             state.drafts[d.key] = d.value;
         });
     },
-    storageLoadWalletSettings: (state: WalletSettingsState, { payload }: StorageLoadAction) =>
-        payload.walletSettings
-            ? {
-                  ...state,
-                  ...payload.walletSettings,
-                  enabledNetworks: payload.walletSettings.enabledNetworks.filter(symbol =>
-                      payload.supportedNetworks.includes(symbol),
-                  ),
-              }
-            : state,
+    storageLoadWalletSettings: (state: WalletSettingsState, { payload }: StorageLoadAction) => {
+        const { walletSettings, supportedNetworks } = payload;
+        if (!walletSettings) return state;
+
+        // Expand older single-network settings before Connect and discovery read the network list.
+        const enabled = walletSettings.enabledNetworks.filter(symbol =>
+            supportedNetworks.includes(symbol),
+        );
+        const added = enabled.some(isEvmAccountNetwork)
+            ? supportedNetworks.filter(
+                  symbol => isEvmAccountNetwork(symbol) && !enabled.includes(symbol),
+              )
+            : [];
+
+        return { ...state, ...walletSettings, enabledNetworks: [...enabled, ...added] };
+    },
     // this is deprecated, bioAuth settings is now stored in electron store
     storageLoadBioAuth: (state: BioAuthState, { payload }: StorageLoadAction) => {
         if (!payload?.bioAuth) return state;
