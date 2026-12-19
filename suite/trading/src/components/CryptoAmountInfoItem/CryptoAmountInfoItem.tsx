@@ -1,25 +1,15 @@
-import { type ComponentProps } from 'react';
-
 import { AccountLabel } from '@suite/account';
 import { Address } from '@suite/address';
-import { BaseCurrencyValue } from '@suite/amount';
-import { AssetIcon, AssetName } from '@suite/assets';
 import { Translation, type TranslationKey, useTranslation } from '@suite/intl';
-import { useFormatters } from '@suite-common/formatters';
 import { type Account } from '@suite-common/wallet-types';
 import { Card, Column, Row, Skeleton, Text } from '@trezor/components';
 
-import { CryptoAmount } from '../CryptoAmount/CryptoAmount';
+import { AssetAmountRow, type AssetAmountRowProps } from '../AssetAmountRow/AssetAmountRow';
 
-type AssetIdentity = Pick<ComponentProps<typeof AssetIcon>, 'networkSymbol' | 'contractAddress'>;
-
-type CryptoAmountInfoItemProps = {
+type CryptoAmountInfoItemProps = Pick<AssetAmountRowProps, 'asset' | 'currencyInfo' | 'amount'> & {
     account?: Account;
     label: TranslationKey;
-    asset: AssetIdentity & { showNetworkIcon: boolean };
-    currencyInfo: Partial<AssetIdentity>;
     isLoading: boolean;
-    amount: string;
     direction: 'send' | 'receive';
     address?: string;
     extraField?: string;
@@ -37,7 +27,6 @@ export const CryptoAmountInfoItem = ({
     extraField,
 }: CryptoAmountInfoItemProps) => {
     const { translationString } = useTranslation();
-    const { NetworkNameFormatter } = useFormatters();
     const accountLabelPrefix = translationString(direction === 'receive' ? 'TR_TO' : 'TR_FROM');
     const testIdPrefix = `@trading/detail/${direction}`;
 
@@ -86,51 +75,13 @@ export const CryptoAmountInfoItem = ({
                 <Skeleton width="100%" height={75} />
             ) : (
                 <Card type="contrast" paddingType="none">
-                    <Row padding={16} gap={8} justifyContent="space-between">
-                        <Row gap={8} alignItems="center">
-                            <AssetIcon size={40} {...asset} />
-                            <Column alignItems="start">
-                                <Text data-testid={`${testIdPrefix}-asset-name`}>
-                                    <AssetName
-                                        networkSymbol={asset.networkSymbol}
-                                        contractAddress={asset.contractAddress}
-                                    />
-                                </Text>
-                                {asset.showNetworkIcon && (
-                                    <Text
-                                        intent="neutral"
-                                        priority="secondary"
-                                        typographyStyle="body-sm"
-                                        data-testid={`${testIdPrefix}-network-name`}
-                                    >
-                                        <NetworkNameFormatter value={asset.networkSymbol} />
-                                    </Text>
-                                )}
-                            </Column>
-                        </Row>
-                        <Column alignItems="flex-end">
-                            <CryptoAmount
-                                amount={amount}
-                                networkSymbol={currencyInfo.networkSymbol}
-                                contractAddress={currencyInfo.contractAddress}
-                            />
-                            {!!currencyInfo.networkSymbol && (
-                                <Text
-                                    intent="neutral"
-                                    priority="secondary"
-                                    typographyStyle="body-sm"
-                                >
-                                    <BaseCurrencyValue
-                                        amount={amount}
-                                        symbol={currencyInfo.networkSymbol}
-                                        rateType="current"
-                                        tokenAddress={currencyInfo.contractAddress}
-                                        showApproximationIndicator
-                                    />
-                                </Text>
-                            )}
-                        </Column>
-                    </Row>
+                    <AssetAmountRow
+                        padding={16}
+                        testIdPrefix={testIdPrefix}
+                        asset={asset}
+                        currencyInfo={currencyInfo}
+                        amount={amount}
+                    />
                 </Card>
             )}
         </Column>
