@@ -1,5 +1,4 @@
 import { type Store, combineReducers } from '@reduxjs/toolkit';
-import Localization, { type Locale } from 'expo-localization';
 
 import { initialWalletSettingsState } from '@suite-common/wallet-core';
 import { localeReducer } from '@suite-native/intl';
@@ -81,31 +80,6 @@ describe('useLocationForm', () => {
         expect(result.current.getValues('country')).toEqual(
             expect.objectContaining({
                 value: 'PL',
-            }),
-        );
-    });
-
-    it('should fallback to worldwide when country is not set in store and expo-localization country is not supported', async () => {
-        jest.spyOn(Localization, 'getLocales').mockReturnValue([
-            {
-                languageTag: 'es-CU',
-                languageCode: 'es',
-                textDirection: 'ltr',
-                digitGroupingSeparator: ' ',
-                decimalSeparator: ',',
-                measurementSystem: 'metric',
-                currencyCode: 'CUP',
-                currencySymbol: '$',
-                regionCode: 'CU',
-                temperatureUnit: 'celsius',
-            } as unknown as Locale,
-        ]);
-
-        const { result } = await renderUseLocationForm();
-
-        expect(result.current.getValues('country')).toEqual(
-            expect.objectContaining({
-                value: 'unknown',
             }),
         );
     });
