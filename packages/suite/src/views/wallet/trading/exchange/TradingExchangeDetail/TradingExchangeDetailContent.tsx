@@ -1,6 +1,7 @@
 import { type ReactNode } from 'react';
 
 import { useTranslation } from '@suite/intl';
+import { useTradingDetailMissingTradeRedirect } from '@suite/trading';
 import {
     type TradingExchangeType,
     selectTradingComposedTransactionInfo,
@@ -9,7 +10,6 @@ import { selectAccounts } from '@suite-common/wallet-core';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { useTradingDetailContext } from '#src/hooks/wallet/trading/useTradingDetail';
-import { useTradingDetailMissingTradeRedirect } from '#src/hooks/wallet/trading/useTradingDetailMissingTradeRedirect';
 import { type TradingGetCryptoQuoteAmountProps } from '#src/types/trading/trading';
 import { TradingDetailLayout } from '#src/views/wallet/trading/common/TradingDetail/TradingDetailLayout';
 import { TradingDetailProcessingStep } from '#src/views/wallet/trading/common/TradingDetail/TradingDetailProcessingStep';

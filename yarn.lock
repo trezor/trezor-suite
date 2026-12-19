@@ -18927,6 +18927,7 @@ __metadata:
   dependencies:
     "@hookform/resolvers": "npm:^5.9.2"
     "@reduxjs/toolkit": "npm:2.13.0"
+    "@suite-common/analytics": "workspace:*"
     "@suite-common/device": "workspace:*"
     "@suite-common/flags": "workspace:*"
     "@suite-common/formatters": "workspace:*"
