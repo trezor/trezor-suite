@@ -36,6 +36,17 @@ const Line = styled.div`
         box-shadow: inset 0 -2px ${({ theme }) => theme.contentBrand};
     }
 
+    &:first-child:has(~ [data-drop='before'], ~ [data-drop='after']) {
+        [data-sort-label='network'] {
+            display: none;
+        }
+
+        [data-sort-label='custom'] {
+            display: inline;
+            color: ${({ theme }) => theme.contentBrand};
+        }
+    }
+
     &[data-nested='true'] {
         position: relative;
         padding-left: 32px;
@@ -104,12 +115,17 @@ export const OrganizerRow = ({
             : dragged?.kind === 'account' &&
               (item?.kind === 'account' ? item.key !== dragged.key : !keys.includes(dragged.key));
 
-    const getDropPosition = (event: DragEvent<HTMLDivElement>): DropPosition => {
+    const getDropPosition = (event: DragEvent<HTMLDivElement>): DropPosition | undefined => {
         if (dragged?.kind !== item?.kind) return 'inside';
 
         const { top, height } = event.currentTarget.getBoundingClientRect();
 
-        return event.clientY < Math.floor(top + height / 2) ? 'before' : 'after';
+        const before = event.clientY < Math.floor(top + height / 2);
+        if (dragged?.kind === 'account' && keys[before ? index - 1 : index + 1] === dragged.key) {
+            return undefined;
+        }
+
+        return before ? 'before' : 'after';
     };
 
     const getDropIndex = (source: ManagedItem, position: DropPosition) => {
@@ -209,11 +225,10 @@ export const OrganizerRow = ({
             onDrop={event => {
                 if (!dragged || !canDrop) return;
                 event.preventDefault();
-                move(dragged, {
-                    folderId,
-                    isHidden,
-                    index: getDropIndex(dragged, getDropPosition(event)),
-                });
+                const position = getDropPosition(event);
+                if (position) {
+                    move(dragged, { folderId, isHidden, index: getDropIndex(dragged, position) });
+                }
                 setDragged(undefined);
                 setDropPosition(undefined);
             }}

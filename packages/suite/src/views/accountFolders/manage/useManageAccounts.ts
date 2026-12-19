@@ -18,8 +18,10 @@ import {
     selectAccountFolders,
     selectHiddenAccountKeys,
     selectLooseAccountKeys,
+    selectLooseAccountSort,
+    setAccountSortThunk,
 } from '#src/reducers/wallet/accountFolders';
-import { type AccountFolder } from '#src/types/wallet/accountFolders';
+import { type AccountFolder, type AccountSort } from '#src/types/wallet/accountFolders';
 
 export type ManagedItem = { kind: 'account'; key: AccountKey } | { kind: 'folder'; id: string };
 export type HideDialogState = {
@@ -54,6 +56,7 @@ const getHideWarning = (account: Account, balances: readonly AssetAccount[]) => 
 export const useManageAccounts = () => {
     const folders = useSelector(selectAccountFolders);
     const looseAccountKeys = useSelector(selectLooseAccountKeys);
+    const looseSort = useSelector(selectLooseAccountSort);
     const hiddenAccountKeys = useSelector(selectHiddenAccountKeys);
     const byKey = useSelector(selectVisibleDeviceAccountsMap);
     const balances = useSelector(selectDeviceAssetAccounts);
@@ -65,6 +68,9 @@ export const useManageAccounts = () => {
             ? Array.from(byKey.values(), account => [getReferenceKey(account), account] as const)
             : [],
     );
+
+    const setSort = (folderId: string | undefined, sort: AccountSort) =>
+        dispatch(setAccountSortThunk({ folderId, sort }));
 
     const move = (item: ManagedItem, destination: AccountPlacement) => {
         if (item.kind === 'folder') {
@@ -136,6 +142,8 @@ export const useManageAccounts = () => {
         folders,
         looseAccountKeys,
         hiddenAccountKeys,
+        looseSort,
+        setSort,
         byKey,
         byReference,
         move,

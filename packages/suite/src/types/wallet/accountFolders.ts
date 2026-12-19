@@ -6,7 +6,10 @@ export const folderEmojis = ['🏠', '💰', '🍆', '🌴', '🚀', '🔒', '�
 export type FolderColor = (typeof folderColors)[number];
 export type FolderIconId = FolderColor | (typeof folderEmojis)[number];
 
+export type AccountSort = 'network' | 'custom';
+
 export type AccountFolder = {
+    sort?: AccountSort;
     icon?: FolderIconId;
     id: string;
     name: string;
@@ -24,6 +27,7 @@ export type AccountReference = Pick<Account, 'symbol' | 'accountType' | 'index'>
 export type StoredAccountFolders = {
     folders: (Omit<AccountFolder, 'accountKeys'> & { accounts: AccountReference[] })[];
     looseAccounts: AccountReference[];
+    looseSort?: AccountSort;
     hiddenAccounts?: AccountReference[];
     tipSeen: boolean;
 };

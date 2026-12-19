@@ -5,12 +5,14 @@ import {
     deviceActions,
     selectDeviceStaticSessionId,
 } from '@suite-common/device';
+import { selectSupportedNetworkSymbols } from '@suite-common/networks';
 import {
     type WalletCoreCompoundRootState,
     selectAllAccountsToList,
     selectVisibleDeviceAccountsMap,
 } from '@suite-common/wallet-core';
 import { type Account, type AccountKey } from '@suite-common/wallet-types';
+import { compareAccountsByCoin } from '@suite-common/wallet-utils';
 import { type StaticSessionId } from '@trezor/connect';
 import { createThunk, createWeakMapSelector } from '@trezor/redux-utils';
 
@@ -20,6 +22,7 @@ import {
     type AccountFolderLayout,
     type AccountFoldersState,
     type AccountReference,
+    type AccountSort,
     type StoredAccountFolders,
 } from '#src/types/wallet/accountFolders';
 
@@ -74,41 +77,61 @@ const selectSelectedLayout = (state: SelectedLayoutState) => {
 export const selectAccountFoldersTipSeen = (state: SelectedLayoutState) =>
     selectSelectedLayout(state).tipSeen;
 
+export const selectLooseAccountSort = (state: SelectedLayoutState): AccountSort =>
+    selectSelectedLayout(state).looseSort ?? 'network';
+
 // Discovery uses a temporary descriptor on failure. Match the same account after a retry.
 export const getReferenceKey = ({ symbol, accountType, index }: AccountReference) =>
     `${symbol}:${accountType}:${index}`;
 
 const selectLayout = createWeakMapSelector.withTypes<LayoutState>()(
-    [selectDeviceStaticSessionId, selectSelectedLayout, selectAllAccountsToList],
-    (sessionId, layout, accounts): AccountFolderLayout => {
+    [
+        selectDeviceStaticSessionId,
+        selectSelectedLayout,
+        selectAllAccountsToList,
+        selectSupportedNetworkSymbols,
+        selectLooseAccountSort,
+    ],
+    (sessionId, layout, accounts, networks, looseSort): AccountFolderLayout => {
         if (!sessionId) return { folders: [], looseAccountKeys: [], hiddenAccountKeys: [] };
 
-        const remaining = new Map(accounts.map(account => [getReferenceKey(account), account.key]));
-        const takeKeys = (references: AccountReference[]) => {
-            const keys: AccountKey[] = [];
+        const remaining = new Map(accounts.map(account => [getReferenceKey(account), account]));
+        const takeAccounts = (references: AccountReference[]) => {
+            const members: Account[] = [];
             for (const reference of references) {
                 const id = getReferenceKey(reference);
-                const key = remaining.get(id);
-                if (key) {
-                    keys.push(key);
+                const account = remaining.get(id);
+                if (account) {
+                    members.push(account);
                     remaining.delete(id);
                 }
             }
 
-            return keys;
+            return members;
+        };
+        const toKeys = (members: Account[], sort?: AccountSort) => {
+            if (sort === 'network') {
+                members.sort((a, b) => {
+                    if (a.symbol === b.symbol && a.index !== b.index) return a.index - b.index;
+
+                    return compareAccountsByCoin(a, b, networks);
+                });
+            }
+
+            return members.map(account => account.key);
         };
 
-        const hiddenAccountKeys = takeKeys(layout.hiddenAccounts ?? []);
+        const hiddenAccountKeys = toKeys(takeAccounts(layout.hiddenAccounts ?? []));
         const folders = layout.folders.map(({ accounts: refs, ...folder }) => ({
             ...folder,
-            accountKeys: takeKeys(refs),
+            accountKeys: toKeys(takeAccounts(refs), folder.sort),
         }));
-        const looseAccountKeys = takeKeys(layout.looseAccounts);
+        const looseAccounts = takeAccounts(layout.looseAccounts);
 
         return {
             folders,
             hiddenAccountKeys,
-            looseAccountKeys: [...looseAccountKeys, ...remaining.values()],
+            looseAccountKeys: toKeys([...looseAccounts, ...remaining.values()], looseSort),
         };
     },
 );
@@ -236,16 +259,47 @@ export const moveAccountThunk = createThunk<
 
                 return {
                     ...folder,
+                    sort: index === undefined ? folder.sort : 'custom',
                     accounts: insert(folder.accounts, visible?.accountKeys ?? []),
                 };
             });
         } else {
             next.looseAccounts = insert(next.looseAccounts, current.looseAccountKeys);
+            if (index !== undefined) next.looseSort = 'custom';
         }
 
         dispatch(updateAccountFolders({ deviceState, layout: next }));
     },
 );
+
+type SetAccountSortParams = { folderId?: string; sort: AccountSort };
+
+type SetAccountSortThunkState = SelectedLayoutState;
+
+// The saved references always hold the manual order. Sorting only changes how they are shown.
+export const setAccountSortThunk = createThunk<
+    void,
+    SetAccountSortParams,
+    { state: SetAccountSortThunkState }
+>('@suite/account-folders/setSort', ({ folderId, sort }, { getState, dispatch }) => {
+    const deviceState = selectDeviceStaticSessionId(getState());
+    if (!deviceState) return;
+
+    const layout = selectSelectedLayout(getState());
+    dispatch(
+        updateAccountFolders({
+            deviceState,
+            layout: folderId
+                ? {
+                      ...layout,
+                      folders: layout.folders.map(folder =>
+                          folder.id === folderId ? { ...folder, sort } : folder,
+                      ),
+                  }
+                : { ...layout, looseSort: sort },
+        }),
+    );
+});
 
 type MoveFolderParams = { folderId: string; index: number };
 

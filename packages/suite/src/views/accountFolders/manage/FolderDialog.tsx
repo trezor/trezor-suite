@@ -97,6 +97,7 @@ export const FolderDialog = ({ manager, dialog }: FolderDialogProps) => {
         manager.saveFolder({
             id: folder?.id ?? crypto.randomUUID(),
             name: trimmed,
+            sort: folder ? (folder.sort ?? 'custom') : 'network',
             icon,
             accountKeys: [...selected],
         });

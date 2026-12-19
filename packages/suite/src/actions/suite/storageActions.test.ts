@@ -68,6 +68,7 @@ import {
     selectAccountsForShortcuts,
     selectHiddenAccountKeys,
     selectLooseAccountKeys,
+    setAccountSortThunk,
 } from '#src/reducers/wallet/accountFolders';
 import graphReducer from '#src/reducers/wallet/graphReducer';
 import { type Db, type DbDep } from '#src/storage/Db';
@@ -577,6 +578,74 @@ describe('Storage actions', () => {
         expect(selectAccountFolders(store.getState())).toEqual([{ ...folder, accountKeys: [] }]);
     });
 
+    it('keeps the custom order when editing a folder by network and reloading the wallet', async () => {
+        const litecoin = mockWalletAccount({ deviceState: acc1.deviceState, symbol: ltcSymbol });
+        const bitcoin2 = mockWalletAccount({
+            deviceState: acc1.deviceState,
+            symbol: btcSymbol,
+            index: 1,
+            descriptor: asAccountDescriptor('second'),
+        });
+        const taproot = mockWalletAccount({
+            deviceState: acc1.deviceState,
+            symbol: btcSymbol,
+            accountType: 'taproot',
+            descriptor: asAccountDescriptor('taproot'),
+        });
+        const state = getInitialState({
+            wallet: { accounts: [litecoin, bitcoin2, taproot, acc1] },
+        });
+        state.device = { ...state.device, devices: [dev1], selectedDevice: dev1 };
+        const store = mockStore(db, state);
+        const networks = [btcSymbol, ltcSymbol];
+        store.dispatch(discoveryActions.changeNetworks(networks, networks));
+        await store.dispatch(storageActions.rememberDeviceThunk(dev1));
+
+        const folder = {
+            id: 'one',
+            name: 'Savings',
+            accountKeys: [litecoin.key, bitcoin2.key, acc1.key],
+        };
+        await store.dispatch(saveFolderThunk(folder));
+        await store.dispatch(setAccountSortThunk({ folderId: folder.id, sort: 'network' }));
+
+        const sortedKeys = [acc1.key, bitcoin2.key, litecoin.key];
+        expect(selectAccountFolders(store.getState())[0]?.accountKeys).toEqual(sortedKeys);
+        await store.dispatch(
+            saveFolderThunk({
+                ...folder,
+                name: 'Family',
+                sort: 'network',
+                accountKeys: [...sortedKeys, taproot.key],
+            }),
+        );
+        await db.getItemsExtended('accounts');
+        store.dispatch((await preloadStore())!);
+        const restored = selectAccountFolders(store.getState());
+        expect(restored[0]?.accountKeys).toEqual([
+            acc1.key,
+            taproot.key,
+            bitcoin2.key,
+            litecoin.key,
+        ]);
+
+        await store.dispatch(setAccountSortThunk({ folderId: folder.id, sort: 'custom' }));
+        expect(selectAccountsForShortcuts(store.getState()).map(account => account.key)).toEqual([
+            ...folder.accountKeys,
+            taproot.key,
+        ]);
+
+        // Dropping between rows starts from the order on screen and switches to custom.
+        await store.dispatch(setAccountSortThunk({ folderId: folder.id, sort: 'network' }));
+        await store.dispatch(
+            moveAccountThunk({ accountKey: litecoin.key, folderId: folder.id, index: 1 }),
+        );
+        expect(selectAccountFolders(store.getState())[0]).toMatchObject({
+            sort: 'custom',
+            accountKeys: [acc1.key, litecoin.key, taproot.key, bitcoin2.key],
+        });
+    });
+
     it('preserves assignments on a temporarily disabled network and lists each account once', async () => {
         const litecoin = mockWalletAccount({ deviceState: acc1.deviceState, symbol: ltcSymbol });
         const state = getInitialState({ wallet: { accounts: [acc1, litecoin] } });
@@ -597,18 +666,18 @@ describe('Storage actions', () => {
             moveAccountThunk({ accountKey: acc1.key, folderId: folder.id, index: 0 }),
         );
         store.dispatch(discoveryActions.changeNetworks(networks, networks));
-        expect(selectAccountFolders(store.getState())).toEqual([folder]);
+        expect(selectAccountFolders(store.getState())).toEqual([{ ...folder, sort: 'custom' }]);
         store.dispatch(discoveryActions.changeNetworks([btcSymbol], networks));
         await store.dispatch(moveAccountThunk({ accountKey: acc1.key }));
         store.dispatch(discoveryActions.changeNetworks(networks, networks));
         expect(selectAccountFolders(store.getState())).toEqual([
-            { ...folder, accountKeys: [litecoin.key] },
+            { ...folder, sort: 'custom', accountKeys: [litecoin.key] },
         ]);
         expect(selectLooseAccountKeys(store.getState())).toEqual([acc1.key]);
         await db.getItemsExtended('accounts');
         store.dispatch((await preloadStore())!);
         expect(selectAccountFolders(store.getState())).toEqual([
-            { ...folder, accountKeys: [litecoin.key] },
+            { ...folder, sort: 'custom', accountKeys: [litecoin.key] },
         ]);
     });
 

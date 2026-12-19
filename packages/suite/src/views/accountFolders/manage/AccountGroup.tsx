@@ -16,6 +16,7 @@ import { isNotUndefined } from '@trezor/utils';
 import { type AccountFolder } from '#src/types/wallet/accountFolders';
 
 import { FolderIcon } from '../FolderIcon';
+import { AccountSortMenu } from './AccountSortMenu';
 import { ManagedAccount } from './ManagedAccount';
 import { ManagedBalance } from './ManagedBalance';
 import { OrganizerRow } from './OrganizerRow';
@@ -44,8 +45,9 @@ export const AccountGroup = ({ manager, folder, isHidden = false, index }: Accou
         ? manager.hiddenAccountKeys
         : (folder?.accountKeys ?? manager.looseAccountKeys);
     const accounts = keys.map(key => manager.byKey.get(key)).filter(isNotUndefined);
-    const showHeader =
-        isHidden || manager.folders.length > 0 || manager.hiddenAccountKeys.length > 0;
+    const hasGroups = manager.folders.length > 0 || manager.hiddenAccountKeys.length > 0;
+    const showHeader = isHidden || hasGroups || keys.length > 1;
+    const sort = folder ? (folder.sort ?? 'custom') : manager.looseSort;
     const emptyMessage = showHeader ? 'TR_FOLDER_DROP' : 'TR_ACCOUNT_NO_ACCOUNTS';
     const headerId = folder ? '@manage-accounts/folder' : '@manage-accounts/loose';
 
@@ -63,59 +65,51 @@ export const AccountGroup = ({ manager, folder, isHidden = false, index }: Accou
                         testId={isHidden ? '@manage-accounts/hidden-group' : headerId}
                     >
                         {folder || isHidden ? (
-                            <>
-                                <FolderToggle
-                                    type="button"
-                                    aria-expanded={isOpen}
-                                    data-testid={isHidden ? '@manage-accounts/hidden' : undefined}
-                                    onClick={() => setIsOpen(!isOpen)}
-                                >
-                                    <Row gap={8}>
-                                        <Icon
-                                            as={isOpen ? CaretDownIcon : CaretRightIcon}
-                                            size={16}
-                                        />
-                                        {folder ? (
-                                            <FolderIcon folder={folder} size={24} />
-                                        ) : (
-                                            <Icon as={EyeSlashIcon} size={24} intent="neutral" />
-                                        )}
-                                        <Text
-                                            typographyStyle="body-md-strong"
-                                            ellipsisLineCount={1}
-                                        >
-                                            {folder ? folder.name : <Translation id="TR_HIDDEN" />}
-                                        </Text>
-                                        <Badge size="small">{keys.length}</Badge>
-                                    </Row>
-                                </FolderToggle>
-                                {folder && (
-                                    <>
-                                        <ManagedBalance accountKeys={keys} />
-                                        <IconButton
-                                            icon={PencilSimpleIcon}
-                                            intent="neutral"
-                                            priority="secondary"
-                                            size="small"
-                                            aria-label={translationString('TR_EDIT_FOLDER')}
-                                            tooltip={{
-                                                content: <Translation id="TR_EDIT_FOLDER" />,
-                                            }}
-                                            onClick={() =>
-                                                manager.setDialog({ action: 'edit', folder })
-                                            }
-                                            data-testid="@manage-accounts/edit"
-                                        />
-                                    </>
-                                )}
-                            </>
+                            <FolderToggle
+                                type="button"
+                                aria-expanded={isOpen}
+                                data-testid={isHidden ? '@manage-accounts/hidden' : undefined}
+                                onClick={() => setIsOpen(!isOpen)}
+                            >
+                                <Row gap={8}>
+                                    <Icon as={isOpen ? CaretDownIcon : CaretRightIcon} size={16} />
+                                    {folder ? (
+                                        <FolderIcon folder={folder} size={24} />
+                                    ) : (
+                                        <Icon as={EyeSlashIcon} size={24} intent="neutral" />
+                                    )}
+                                    <Text typographyStyle="body-md-strong" ellipsisLineCount={1}>
+                                        {folder ? folder.name : <Translation id="TR_HIDDEN" />}
+                                    </Text>
+                                    <Badge size="small">{keys.length}</Badge>
+                                </Row>
+                            </FolderToggle>
                         ) : (
-                            <>
+                            <Row gap={8} margin={{ right: 'auto' }}>
                                 <Text priority="secondary">
-                                    <Translation id="TR_NO_FOLDER" />
+                                    <Translation id={hasGroups ? 'TR_NO_FOLDER' : 'TR_WALLET'} />
                                 </Text>
-                                <Badge size="small">{keys.length}</Badge>
-                            </>
+                                {hasGroups && <Badge size="small">{keys.length}</Badge>}
+                            </Row>
+                        )}
+                        {!isHidden && (
+                            <AccountSortMenu
+                                sort={sort}
+                                onChange={next => manager.setSort(folder?.id, next)}
+                            />
+                        )}
+                        {folder && <ManagedBalance accountKeys={keys} />}
+                        {folder && (
+                            <IconButton
+                                icon={PencilSimpleIcon}
+                                intent="neutral"
+                                priority="secondary"
+                                size="small"
+                                aria-label={translationString('TR_EDIT_FOLDER')}
+                                tooltip={{ content: <Translation id="TR_EDIT_FOLDER" /> }}
+                                onClick={() => manager.setDialog({ action: 'edit', folder })}
+                                data-testid="@manage-accounts/edit"
+                            />
                         )}
                     </OrganizerRow>
                 )}

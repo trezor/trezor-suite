@@ -357,6 +357,10 @@ export const messages = defineMessages({
         id: 'TR_MOVE_DOWN',
         defaultMessage: 'Move down',
     },
+    TR_SORT_BY_NETWORK: {
+        id: 'TR_SORT_BY_NETWORK',
+        defaultMessage: 'By network',
+    },
     TR_FOLDER_OPTIONS: {
         id: 'TR_FOLDER_OPTIONS',
         defaultMessage: 'More options',
