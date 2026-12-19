@@ -13,6 +13,8 @@ export type SuiteSwitch =
     | 'log-ui'
     | 'log-file'
     | 'log-path'
+    | 'log-topics'
+    | 'log-topics-exclude'
     | 'log-no-print'
     | 'silent'
     | 'remove-user-data-on-start'

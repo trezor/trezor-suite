@@ -5,7 +5,7 @@ import TrezorConnect, {
     UI_EVENTS,
     UI_RESPONSE,
 } from '@trezor/connect';
-import { ERRORS, initLog } from '@trezor/connect-common';
+import { ERRORS } from '@trezor/connect-common';
 import { type IpcProxyHandlerOptions, createIpcProxyHandler } from '@trezor/ipc-proxy';
 import { NodeUsbTransport, UdpTransport } from '@trezor/transport';
 import { BridgeTransport } from '@trezor/transport-common';
@@ -17,6 +17,7 @@ import { looselyTypedIpcMain } from '../ipcMain';
 import { APP_NAME } from '../libs/constants';
 import { getComputerName } from '../libs/info';
 import { getSwitchValue } from '../libs/process-switches';
+import { convertILoggerToLog } from '../utils/IloggerToLog';
 
 export const SERVICE_NAME = '@trezor/connect';
 
@@ -132,9 +133,10 @@ export const initBackground: ModuleInitBackground = ({ store, powerSaveBlocker, 
                     }
                     // Core runs in this (main) process; the renderer cannot send a logger factory
                     // across IPC, so build it here from the serializable `debug` enabled hint.
-                    // TODO(logger-unification): build from a unified app-wide logger instead of initLog.
+                    // The connect logs setting (or --log-level=debug) also unlocks its topics.
                     settings.debug = settings.debug || getSwitchValue('log-level') === 'debug';
-                    createLogger = (prefix: string) => initLog(prefix, !!settings.debug);
+                    logger.setEnabledTopicGroups(settings.debug ? ['connect', 'transport'] : []);
+                    createLogger = serviceName => convertILoggerToLog(logger, { serviceName });
                     settings.createLogger = createLogger;
                     settings.transports = getTransportsParam(
                         settings.transports,

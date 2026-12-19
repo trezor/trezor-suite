@@ -1,5 +1,6 @@
 // note: at the moment, there is something in the root of @trezor/connect-common that pulls entire PROTO runtime, thus
 // these targeted imports
+import { LOGGER_TOPICS } from '@trezor/connect-common/src/constants/loggerTopics';
 import { CORE_CALL_CANCEL, POPUP } from '@trezor/connect-common/src/events';
 import { factoryPublic } from '@trezor/connect-common/src/factory';
 import { TrezorConnectDynamic } from '@trezor/connect-common/src/impl/dynamic';
@@ -17,7 +18,9 @@ import { CoreInSuiteWeb } from '@trezor/connect-web/src/impl/core-in-suite-web';
 const impl = new TrezorConnectDynamic({
     implementations: {
         'core-in-suite-desktop': new CoreInSuiteDesktop(),
-        'core-in-suite-web': new CoreInSuiteWeb(),
+        'core-in-suite-web': new CoreInSuiteWeb({
+            loggerTopic: LOGGER_TOPICS.WEBEXTENSION,
+        }),
     },
 });
 

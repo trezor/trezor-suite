@@ -10,6 +10,14 @@ import { type TimerId } from '@trezor/type-utils';
 import { isArrayMember } from '@trezor/utils';
 
 import { getBuildInfo, getComputerInfo } from './info';
+import {
+    LOG_TOPIC_GROUPS,
+    type LogTopicGroup,
+    isDefaultEnabledTopic,
+    isGroupedTopic,
+    matchesTopicSelectors,
+    parseTopicSelection,
+} from './log-topics';
 import { getSwitchValue, hasSwitch } from './process-switches';
 
 const logLevels = ['mute', 'error', 'warn', 'info', 'debug'] as const;
@@ -77,6 +85,11 @@ export type ILogger = {
     get level(): LogLevel;
     set level(level: LogLevel | undefined);
     /**
+     * Enables topic groups at runtime (e.g. `connect`/`transport` when TrezorConnect logs are on).
+     * Replaces the previous runtime selection; `--log-topics` still applies on top of it.
+     */
+    setEnabledTopicGroups: (groups: LogTopicGroup[]) => void;
+    /**
      * Options getter/setter
      */
     get config(): Options;
@@ -99,18 +112,22 @@ const logLevelDefault = getLogLevelDefault();
 type RepeatedLogMessage = LogMessage & {
     repetition?: number;
 };
-
 export class Logger implements ILogger {
     private stream?: Promise<fs.WriteStream | undefined>;
     private defaultOptions: Options;
     private options: Options;
     private logLevel = 0;
     private memory: LogMessage[] = [];
+    private readonly enabledTopics: string[];
+    private readonly excludedTopics: string[];
+    private runtimeEnabledTopics: string[] = [];
 
     constructor(level?: LogLevel, options?: Partial<Options>) {
         const logLevel = level || logLevelDefault;
 
         this.logLevel = logLevels.indexOf(logLevel);
+        this.enabledTopics = parseTopicSelection(getSwitchValue('log-topics'));
+        this.excludedTopics = parseTopicSelection(getSwitchValue('log-topics-exclude'));
 
         const userDataDir = app?.getPath('userData');
 
@@ -176,7 +193,31 @@ export class Logger implements ILogger {
         this.debug('computer', computerInfo);
     }
 
+    private isTopicSuppressed(topic: string) {
+        if (!isGroupedTopic(topic)) {
+            return false;
+        }
+
+        if (matchesTopicSelectors(this.excludedTopics, topic)) {
+            return true;
+        }
+
+        if (isDefaultEnabledTopic(topic)) {
+            return false;
+        }
+
+        return (
+            !matchesTopicSelectors(this.enabledTopics, topic) &&
+            !matchesTopicSelectors(this.runtimeEnabledTopics, topic)
+        );
+    }
+
     private addMessage(level: LogLevel, topic: string, message: string | string[]) {
+        // Errors stay visible, so a muted topic cannot hide a crashing subprocess.
+        if (level !== 'error' && this.isTopicSuppressed(topic)) {
+            return;
+        }
+
         const { writeToConsole, writeToDisk, writeToMemory, logFormat } = this.options;
 
         if ((!writeToConsole && !writeToDisk && !writeToMemory) || !logFormat) {
@@ -317,6 +358,10 @@ export class Logger implements ILogger {
 
     public debug(topic: string, message: string | string[]) {
         this.addMessage('debug', topic, message);
+    }
+
+    public setEnabledTopicGroups(groups: LogTopicGroup[]) {
+        this.runtimeEnabledTopics = groups.flatMap(group => LOG_TOPIC_GROUPS[group]);
     }
 
     public get level(): LogLevel {

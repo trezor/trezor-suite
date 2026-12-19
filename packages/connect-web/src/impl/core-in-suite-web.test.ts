@@ -1,7 +1,9 @@
 import * as ERRORS from '@trezor/connect-common/src/constants/errors';
+import { LOGGER_TOPICS } from '@trezor/connect-common/src/constants/loggerTopics';
 import { createErrorMessage } from '@trezor/connect-common/src/events';
 import { type ConnectImpl, TrezorConnectDynamic } from '@trezor/connect-common/src/impl/dynamic';
 import type { ConnectDynamicSettings } from '@trezor/connect-common/src/types';
+import { getLog } from '@trezor/connect-common/src/utils/debug';
 
 import { CoreInSuiteWeb } from './core-in-suite-web';
 
@@ -172,5 +174,15 @@ describe('CoreInSuiteWeb in a Chrome webextension', () => {
         core.onCallFailed({ code: 'Desktop_ConnectionMissing', message: '' });
 
         expect(createTab).not.toHaveBeenCalled();
+    });
+});
+
+describe('CoreInSuiteWeb logger topic', () => {
+    it('logs under the topic it is constructed with', () => {
+        const core = new CoreInSuiteWeb({ loggerTopic: LOGGER_TOPICS.WEBEXTENSION });
+
+        core.cancel({ reason: 'test' });
+
+        expect(getLog().map(message => message.prefix)).toContain(LOGGER_TOPICS.WEBEXTENSION);
     });
 });
