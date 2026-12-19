@@ -1,5 +1,6 @@
 export * from './constants/errorMessages';
 export * from './hooks';
+export { useWatchTrade as useTradingWatchTrade } from './hooks/useWatchTrade';
 export * from './tradingFlow';
 export * from './tradingMiddleware';
 export { TradingEnvironmentWarning } from './components/TradingEnvironmentWarning/TradingEnvironmentWarning';
