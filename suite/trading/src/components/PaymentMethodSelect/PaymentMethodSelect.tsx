@@ -68,7 +68,7 @@ export const PaymentMethodSelect = ({
                             >
                                 <Row
                                     justifyContent="start"
-                                    gap={16}
+                                    gap={12}
                                     alignItems="start"
                                     width="100%"
                                 >
