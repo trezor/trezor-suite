@@ -349,7 +349,10 @@ describe('yieldReducer', () => {
                 }),
             );
 
-            expect(getSession(state, 'withdraw')?.step).toBe('unwrap');
+            expect(getSession(state, 'withdraw')).toMatchObject({
+                step: 'unwrap',
+                result: { completedReceiptAmount: '10' },
+            });
         });
 
         it('stores the unwrapped amount and completes the flow', () => {
@@ -729,7 +732,11 @@ describe('yieldReducer', () => {
             });
 
             const reopenedAfterConfirmation = [
-                yieldActions.completeAction({ ...withdraw, amount: tx.amount }),
+                yieldActions.completeAction({
+                    ...withdraw,
+                    amount: tx.amount,
+                    receiptAmount: '10.01',
+                }),
                 yieldActions.disposeSession(withdraw),
                 yieldActions.enterSession(withdraw),
                 switchToAssets,
@@ -739,7 +746,7 @@ describe('yieldReducer', () => {
                 step: 'unwrap',
                 withdrawOperation: 'redeem',
                 action: { pendingTransaction: null },
-                result: { completedAmount: '8', completedReceiptAmount: '10' },
+                result: { completedAmount: '8', completedReceiptAmount: '10.01' },
             });
         });
 

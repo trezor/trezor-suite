@@ -143,6 +143,7 @@ describe('useYieldPendingTransactionTracking', () => {
         expect(selectYieldSession(store.getState(), flowType, flowKey)).toMatchObject({
             step: 'unwrap',
             withdrawOperation: 'redeem',
+            result: { completedReceiptAmount: '' },
         });
         expect(mockReport).toHaveBeenCalledWith({
             type: events.yieldWithdrawEvent.name,

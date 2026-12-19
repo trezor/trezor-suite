@@ -34,6 +34,7 @@ const base = {
     token,
     receiptToken,
     pricePerShareState,
+    completedReceiptAmount: '2.1',
 } satisfies Omit<Params, 'operation' | 'completedAmount' | 'unwrappedAmount'>;
 
 describe('getYieldWithdrawCompletedValues', () => {
@@ -53,21 +54,27 @@ describe('getYieldWithdrawCompletedValues', () => {
     });
 
     it.each([
-        { operation: 'redeem', completedAmount: '2' },
-        { operation: 'withdraw', completedAmount: '2.1' },
+        { operation: 'withdraw', completedAmount: '2.1', completedReceiptAmount: '2.1' },
+        {
+            operation: 'redeem',
+            completedAmount: '2',
+            completedReceiptAmount: '2.100000000000000019',
+        },
+        { operation: 'redeem', completedAmount: '2', completedReceiptAmount: '' },
     ] as const)(
-        'shows receipt shares sent and WETH received for $operation',
-        ({ operation, completedAmount }) => {
+        'shows the shares sent and the settled amount "$completedReceiptAmount" for $operation',
+        ({ operation, completedAmount, completedReceiptAmount }) => {
             const result = getYieldWithdrawCompletedValues({
                 ...base,
                 operation,
                 completedAmount,
+                completedReceiptAmount,
                 unwrappedAmount: null,
             });
 
             expect(result).toEqual({
                 input: { token: receiptToken, amount: '2' },
-                output: { token, amount: '2.1' },
+                output: { token, amount: completedReceiptAmount },
             });
         },
     );

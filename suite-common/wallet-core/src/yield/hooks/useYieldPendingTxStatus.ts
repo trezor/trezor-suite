@@ -9,7 +9,7 @@ import { useEvmPendingTxStatus } from '../../transactions/hooks/useEvmPendingTxS
 import { yieldActions } from '../yieldReducer';
 import { type YieldFlowType, type YieldPendingTransactionState } from '../yieldTypes';
 
-type YieldReceiptToken = {
+type YieldTransferToken = {
     address?: string | null;
     decimals: number;
 };
@@ -19,7 +19,8 @@ type UseYieldPendingTxStatusParams = {
     flowType: YieldFlowType;
     flowKey: string | null;
     pendingTransaction: YieldPendingTransactionState | null | undefined;
-    receiptToken?: YieldReceiptToken | null;
+    assetToken?: YieldTransferToken | null;
+    receiptToken?: YieldTransferToken | null;
 };
 
 export type YieldPendingTxTracking = {
@@ -32,6 +33,7 @@ export const useYieldPendingTxStatus = ({
     flowType,
     flowKey,
     pendingTransaction,
+    assetToken,
     receiptToken,
 }: UseYieldPendingTxStatusParams): YieldPendingTxTracking => {
     const { dispatch } = useServices(injectDispatch);
@@ -61,16 +63,18 @@ export const useYieldPendingTxStatus = ({
         );
     }, [dispatch, flowKey, flowType, nonce, speedUpTx, status, storedNonce, txid]);
 
+    const receivedToken = pendingTransaction?.type === 'redeem' ? assetToken : receiptToken;
     const confirmedReceiptAmount =
         status === 'confirmed' &&
-        pendingTransaction?.type === 'deposit' &&
+        (pendingTransaction?.type === 'deposit' || pendingTransaction?.type === 'redeem') &&
         transaction &&
         account &&
-        receiptToken?.address
+        receivedToken?.address
             ? getReceivedTokenAmount({
                   networkSymbol: account.symbol,
+                  recipient: account.descriptor,
                   transaction,
-                  token: { contract: receiptToken.address, decimals: receiptToken.decimals },
+                  token: { contract: receivedToken.address, decimals: receivedToken.decimals },
               })
             : null;
 

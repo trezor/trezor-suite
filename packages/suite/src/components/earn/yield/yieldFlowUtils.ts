@@ -3,10 +3,7 @@ import {
     type YieldAllowanceStatus,
     type YieldFlowDisplayToken,
     type YieldFlowStepId,
-    type YieldFlowToken,
     type YieldPositionFlowType,
-    type YieldWithdrawOperation,
-    getConvertedOutputTokenBalanceToInputTokenAmount,
 } from '@suite-common/wallet-core';
 import {
     fromBaseCurrencyToCryptoUnit,
@@ -79,59 +76,6 @@ export const getYieldStepEntryAmount = ({
         default:
             return exhaustive(step);
     }
-};
-
-type YieldUnwrapDefaultAmountParams = {
-    operation: YieldWithdrawOperation;
-    /** Amount just withdrawn, in the flow's input unit — assets for `withdraw`, shares for `redeem`. */
-    withdrawnAmount: string;
-    /** Vault asset token being unwrapped (the wrapped-native token, e.g. WETH). */
-    token: YieldFlowToken;
-    /** Vault receipt/share token (e.g. trSHETHp). */
-    receiptToken: YieldFlowDisplayToken;
-    pricePerShareState?: Parameters<
-        typeof getConvertedOutputTokenBalanceToInputTokenAmount
-    >[0]['pricePerShareState'];
-    /** Asset-output amount persisted when the withdraw was submitted. */
-    persistedAssetAmount?: string;
-};
-
-/**
- * Amount to pre-fill in the withdraw flow's unwrap (wrapped-native → native) step.
- *
- * It must default to the asset amount that was just withdrawn — never the account's full
- * wrapped-native balance, which would sweep in unrelated WETH (trezor/trezor-suite#30559).
- * When the price can't convert a redeem's shares, the amount persisted at submit is used;
- * failing that the field stays empty (trezor/trezor-suite#30893).
- */
-export const getYieldUnwrapDefaultAmount = ({
-    operation,
-    withdrawnAmount,
-    token,
-    receiptToken,
-    pricePerShareState,
-    persistedAssetAmount,
-}: YieldUnwrapDefaultAmountParams): string => {
-    const withdrawnAssetAmount =
-        operation === 'redeem'
-            ? getConvertedOutputTokenBalanceToInputTokenAmount({
-                  networkSymbol: token.networkSymbol,
-                  token,
-                  outputToken: receiptToken,
-                  outputTokenBalance: withdrawnAmount,
-                  pricePerShareState,
-              })
-            : withdrawnAmount;
-
-    if (withdrawnAssetAmount && new BigNumber(withdrawnAssetAmount).gt(0)) {
-        return withdrawnAssetAmount;
-    }
-
-    if (persistedAssetAmount && new BigNumber(persistedAssetAmount).gt(0)) {
-        return persistedAssetAmount;
-    }
-
-    return '';
 };
 
 type ShouldInitializeYieldAllowanceParams = {

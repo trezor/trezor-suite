@@ -9,7 +9,6 @@ import {
     getYieldMaxFiatInputValue,
     getYieldModifyAmountInput,
     getYieldStepEntryAmount,
-    getYieldUnwrapDefaultAmount,
     shouldInitializeYieldAllowance,
 } from './yieldFlowUtils';
 
@@ -29,46 +28,6 @@ const withdrawWithUnwrapSequence = getYieldFlowStepSequence({
     flowType: 'withdraw',
     isWrappedNativeVault: true,
 });
-
-const VAULT_ADDRESS = '0x58d97b57bb95320f9a05dc918aef65434969c2b2';
-
-// Vault price-per-share: 1 share (trSHETHp) is worth 0.02 WETH.
-const pricePerShareState = {
-    price: '0.02',
-    shareToken: {
-        symbol: 'trSHETHp',
-        network: 'ethereum',
-        name: 'Trezor Staked Holesky ETH',
-        decimals: 18,
-        address: VAULT_ADDRESS,
-    },
-    quoteToken: {
-        symbol: 'WETH',
-        network: 'ethereum',
-        name: 'Wrapped Ether',
-        decimals: 18,
-        address: WETH,
-    },
-};
-
-const baseUnwrapParams: Parameters<typeof getYieldUnwrapDefaultAmount>[0] = {
-    operation: 'withdraw',
-    withdrawnAmount: '0.5',
-    token: {
-        networkSymbol: ethSymbol,
-        symbol: 'WETH',
-        decimals: 18,
-        contractAddress: WETH,
-        balance: '5',
-    },
-    receiptToken: {
-        networkSymbol: ethSymbol,
-        symbol: 'trSHETHp',
-        decimals: 18,
-        contractAddress: VAULT_ADDRESS,
-    },
-    pricePerShareState,
-};
 
 describe('yieldFlowUtils', () => {
     describe('getYieldFlowSteps', () => {
@@ -120,75 +79,6 @@ describe('yieldFlowUtils', () => {
                 unwrap: { state: 'done', indicator: { index: 0, total: 1 } },
                 complete: { state: 'pending', indicator: { index: 0, total: 1 } },
             });
-        });
-    });
-
-    describe('getYieldUnwrapDefaultAmount', () => {
-        // The regression from #30559: the unwrap step must not default to the full WETH balance.
-        it('keeps the withdrawn asset amount independent of the estimate and wallet balance', () => {
-            expect(
-                getYieldUnwrapDefaultAmount({
-                    ...baseUnwrapParams,
-                    persistedAssetAmount: '0.49',
-                }),
-            ).toBe('0.5');
-        });
-
-        it('converts the withdrawn shares to their asset equivalent for a redeem input', () => {
-            expect(
-                getYieldUnwrapDefaultAmount({
-                    ...baseUnwrapParams,
-                    operation: 'redeem',
-                    withdrawnAmount: '1',
-                    persistedAssetAmount: '0.019',
-                }),
-            ).toBe('0.02');
-        });
-
-        it('falls back to the amount persisted at submit when shares cannot be converted', () => {
-            expect(
-                getYieldUnwrapDefaultAmount({
-                    ...baseUnwrapParams,
-                    operation: 'redeem',
-                    withdrawnAmount: '1',
-                    pricePerShareState: undefined,
-                    persistedAssetAmount: '0.019',
-                }),
-            ).toBe('0.019');
-        });
-
-        it('ignores a non-positive persisted amount', () => {
-            expect(
-                getYieldUnwrapDefaultAmount({
-                    ...baseUnwrapParams,
-                    operation: 'redeem',
-                    withdrawnAmount: '1',
-                    pricePerShareState: undefined,
-                    // The reducer's initial `completedReceiptAmount` is '0'.
-                    persistedAssetAmount: '0',
-                }),
-            ).toBe('');
-        });
-
-        it('stays empty when neither the price nor a persisted amount is available', () => {
-            expect(
-                getYieldUnwrapDefaultAmount({
-                    ...baseUnwrapParams,
-                    operation: 'redeem',
-                    withdrawnAmount: '1',
-                    pricePerShareState: undefined,
-                }),
-            ).toBe('');
-        });
-
-        it('stays empty when the withdrawn amount is zero', () => {
-            expect(
-                getYieldUnwrapDefaultAmount({
-                    ...baseUnwrapParams,
-                    operation: 'withdraw',
-                    withdrawnAmount: '0',
-                }),
-            ).toBe('');
         });
     });
 

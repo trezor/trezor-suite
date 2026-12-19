@@ -168,6 +168,7 @@ export const useYieldPendingTransactionTracking = ({
         flowType,
         flowKey,
         pendingTransaction,
+        assetToken: vault?.token,
         receiptToken: vault?.outputToken,
     });
 

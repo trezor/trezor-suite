@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { type UseFormReturn, useForm, useWatch } from 'react-hook-form';
 
 import { type YieldDtoV2 } from '@suite-common/earn-stablecoin-api';
@@ -23,7 +23,6 @@ import { type EarnAmountCardFiatToggleProps } from '#src/components/earn/common/
 import {
     getYieldFiatRateToken,
     getYieldStepEntryAmount,
-    getYieldUnwrapDefaultAmount,
     isAmountGreaterThan,
 } from '../yieldFlowUtils';
 import { useYieldFiatInput } from './useYieldFiatInput';
@@ -69,9 +68,8 @@ export const useYieldForm = ({
         },
     });
     const methodsRef = useCurrentRef(methods);
-    const unwrapDefaultAmountRef = useRef<string | null>(null);
 
-    const { token, receiptToken } = flowData;
+    const { token } = flowData;
     const depositedAmount = flowData.depositedAmount ?? '0';
     const depositedSharesAmount = flowData.depositedSharesAmount ?? '0';
 
@@ -126,6 +124,15 @@ export const useYieldForm = ({
             ? sessionRef.current
             : null;
 
+        if (resumedSession?.step === 'unwrap') {
+            resetAmountsRef.current(
+                resumedSession.action.pendingTransaction?.amount ??
+                    resumedSession.result.completedReceiptAmount,
+            );
+
+            return;
+        }
+
         resetAmountsRef.current(
             resumedSession
                 ? (resumedSession.action.pendingTransaction?.amount ??
@@ -137,31 +144,7 @@ export const useYieldForm = ({
 
     const prevStepRef = useRef<YieldFlowStepId | null>(null);
 
-    // The unwrap step defaults to the amount just withdrawn, not the whole wrapped-native balance
-    // — that would sweep in unrelated WETH (trezor/trezor-suite#30559).
-    const pricePerShareState = vault.state?.pricePerShareState;
-    const unwrapDefaultAmount = useMemo(() => {
-        if (!token || !receiptToken || flowType !== 'withdraw') {
-            return '';
-        }
-
-        return getYieldUnwrapDefaultAmount({
-            operation: withdrawOperation,
-            withdrawnAmount: session.result.completedAmount,
-            token,
-            receiptToken,
-            pricePerShareState,
-            persistedAssetAmount: session.result.completedReceiptAmount,
-        });
-    }, [
-        flowType,
-        pricePerShareState,
-        receiptToken,
-        session.result.completedAmount,
-        session.result.completedReceiptAmount,
-        token,
-        withdrawOperation,
-    ]);
+    const unwrapDefaultAmount = session.result.completedReceiptAmount;
 
     useEffect(() => {
         const prevStep = prevStepRef.current;
@@ -181,25 +164,6 @@ export const useYieldForm = ({
             }),
         );
     }, [session.step, session.action.amount, maxAmount, unwrapDefaultAmount, resetAmountsRef]);
-
-    useEffect(() => {
-        if (session.step !== 'unwrap') {
-            unwrapDefaultAmountRef.current = null;
-
-            return;
-        }
-
-        const currentAmount = methodsRef.current.getValues('amountInput');
-
-        if (
-            unwrapDefaultAmountRef.current === null ||
-            currentAmount === unwrapDefaultAmountRef.current
-        ) {
-            resetAmountsRef.current(unwrapDefaultAmount);
-        }
-
-        unwrapDefaultAmountRef.current = unwrapDefaultAmount;
-    }, [methodsRef, resetAmountsRef, session.step, unwrapDefaultAmount]);
 
     const setAmountInput = useCallback(
         (amount: string) => {
