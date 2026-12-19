@@ -33,6 +33,14 @@ export const messages = defineMessages({
         defaultMessage: 'No assets are active',
         id: 'TR_ACCOUNT_EXCEPTION_DISCOVERY_EMPTY',
     },
+    TR_NETWORKS_ACTIVE_PROTOTYPE: {
+        id: 'TR_NETWORKS_ACTIVE_PROTOTYPE',
+        defaultMessage: 'All networks active · Prototype',
+    },
+    TR_NETWORKS_ACTIVE_POC_NOTICE: {
+        id: 'TR_NETWORKS_ACTIVE_POC_NOTICE',
+        defaultMessage: 'Automatic network activation isn’t implemented in this POC.',
+    },
     TR_DASHBOARD_ACTIVATE_ASSETS_DESC: {
         defaultMessage: 'Add the networks you want to use.',
         id: 'TR_DASHBOARD_ACTIVATE_ASSETS_DESC',
