@@ -292,6 +292,7 @@ export { CoinjoinExplanation } from './src/views/wallet/coinjoin/CoinjoinExplana
 export { CoinjoinSetup } from './src/views/wallet/coinjoin/CoinjoinSetup/CoinjoinSetup';
 export { CoinjoinSummary } from './src/views/wallet/coinjoin/CoinjoinSummary/CoinjoinSummary';
 export { showXpubThunk } from './src/actions/wallet/publicKeyActions';
+export { CardanoLegacyAccountDetails } from './src/components/wallet/WalletLayout/AccountBanners/CardanoLegacyAccountDetails';
 export { AccountTypeDescription } from './src/components/suite/modals/ReduxModal/UserContextModal/AddAccountModal/AccountTypeSelect/AccountTypeDescription';
 export { ContentFlex } from './src/support/suite/ContentFlex';
 export { AccountNonce } from './src/views/wallet/details/AccountNonce';

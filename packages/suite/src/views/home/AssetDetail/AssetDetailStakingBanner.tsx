@@ -3,7 +3,10 @@ import {
     selectListedWalletAssetNetworkSymbol,
     selectWalletAssetUnstakedAccounts,
 } from '@suite-common/assets';
-import { selectStakeableStakingProductDescriptorBySymbol } from '@suite-common/earn-staking';
+import {
+    selectDeviceActiveStakingPositionEntriesBySymbol,
+    selectStakeableStakingProductDescriptorBySymbol,
+} from '@suite-common/earn-staking';
 import { type WalletAssetKey } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 
@@ -38,9 +41,17 @@ export const AssetDetailStakingBanner = ({ assetKey }: AssetDetailStakingBannerP
         canStake ? selectWalletAssetUnstakedAccounts(state, assetKey) : NO_ACCOUNTS,
     );
 
+    const isAlreadyStaking = useSelector(
+        state =>
+            networkSymbol !== undefined &&
+            selectDeviceActiveStakingPositionEntriesBySymbol(state, networkSymbol).length > 0,
+    );
+
     if (!isStakingBannerAccounts(accounts)) {
         return null;
     }
 
-    return <AssetDetailAccountsStakingBanner accounts={accounts} />;
+    return (
+        <AssetDetailAccountsStakingBanner accounts={accounts} isAlreadyStaking={isAlreadyStaking} />
+    );
 };
