@@ -1,3 +1,5 @@
+export { type TronBandwidthFeeLevel, computeBandwidthFeeLevel } from './bandwidthFee';
+
 import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex, hexToBytes } from '@noble/hashes/utils.js';
 
@@ -46,3 +48,7 @@ export const tronBytesToAddress = (bytes: Uint8Array): string | null => {
 
     return result;
 };
+
+// Inverse of tronAddressToHex: the 21 raw bytes in hex → base58check Tron address.
+export const tronHexToAddress = (hex: string): string | null =>
+    /^[0-9a-fA-F]{42}$/.test(hex) ? tronBytesToAddress(hexToBytes(hex)) : null;

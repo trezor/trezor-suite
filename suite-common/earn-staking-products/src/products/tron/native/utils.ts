@@ -4,6 +4,7 @@ import {
     type StakingAmount,
     type StakingOperation,
     type StakingOptionValue,
+    type StakingPosition,
     type StakingPositionBalances,
     type StakingPositionTarget,
     type StakingPositionUnlock,
@@ -16,7 +17,11 @@ import { type NetworkSymbol } from '@trezor/network-module-types';
 import { exhaustive } from '@trezor/type-utils';
 import { BigNumber, getOwnValue } from '@trezor/utils';
 
-import { TRON_RESOURCES, TRON_STAKING_OPERATIONS_BY_CONTRACT_TYPE } from './constants';
+import {
+    TRON_MAX_PENDING_UNSTAKES,
+    TRON_RESOURCES,
+    TRON_STAKING_OPERATIONS_BY_CONTRACT_TYPE,
+} from './constants';
 import {
     type ParsedTronStakingInfo,
     type ParsedTronUnstakingBatch,
@@ -290,6 +295,53 @@ export const getPositionUnlocks = ({
     pendingBatches,
 }: GetPositionUnlocksParams): StakingPositionUnlock[] =>
     pendingBatches.map(({ amount, availableAt }) => ({ amount, availableAt }));
+
+const getTronDetails = (position: StakingPosition | null) =>
+    position?.details?.kind === 'tron-staking' ? position.details : null;
+
+const isOperationOffered = (position: StakingPosition | null, operation: StakingOperation) =>
+    position?.operations.includes(operation) === true;
+
+/** The TRX frozen for the resource, which an unstake is bounded by. */
+export const getTronUnstakableAmount = (
+    position: StakingPosition | null,
+    resource: TronResource,
+): StakingAmount | null =>
+    isOperationOffered(position, 'unstake')
+        ? (getTronDetails(position)?.frozen[resource] ?? null)
+        : null;
+
+/** The chain refuses an unstake while the most it holds are still unlocking. */
+export const isTronUnstakeLimitReached = (position: StakingPosition | null): boolean =>
+    (position?.unlocks.length ?? 0) >= TRON_MAX_PENDING_UNSTAKES;
+
+/** The voting power a vote allocates, in sun. */
+export const getTronVotingPower = (position: StakingPosition | null): StakingAmount | null =>
+    isOperationOffered(position, 'vote') ? (getTronDetails(position)?.votingPower ?? null) : null;
+
+/** What a withdrawal brings in: the unstakes that have unlocked. */
+export const getTronWithdrawableAmount = (
+    position: StakingPosition | null,
+): StakingAmount | null => {
+    const withdrawable = position?.balances.withdrawable;
+
+    return isOperationOffered(position, 'withdraw') &&
+        withdrawable !== undefined &&
+        isPositiveStakingAmount(withdrawable)
+        ? withdrawable
+        : null;
+};
+
+/** What a claim brings in: the reward, once its cooldown passed. */
+export const getTronClaimableReward = (position: StakingPosition | null): StakingAmount | null => {
+    const rewards = position?.balances.rewards;
+
+    return isOperationOffered(position, 'claim') &&
+        rewards !== undefined &&
+        isPositiveStakingAmount(rewards)
+        ? rewards
+        : null;
+};
 
 export const getTronNativeProductTransactions = ({
     transactions,

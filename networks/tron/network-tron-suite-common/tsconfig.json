@@ -21,6 +21,7 @@
         { "path": "../network-tron" },
         { "path": "../network-tron-assets" },
         { "path": "../network-tron-types" },
+        { "path": "../../../packages/protobuf" },
         {
             "path": "../../../packages/type-utils"
         },

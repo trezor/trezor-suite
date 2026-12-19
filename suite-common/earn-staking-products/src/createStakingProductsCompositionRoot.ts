@@ -7,6 +7,7 @@ import {
     createEthereumStakingApi,
     createSolanaStakingApi,
     createTronStakingApi,
+    reportStakingTxIds,
 } from '@suite-common/earn-staking-api';
 import type {
     StakingErrorReporterDep,
@@ -22,6 +23,7 @@ import { asNetworkSymbol } from '@trezor/network-module-types';
 import type { CardanoKitDeps } from './kits/cardano/types';
 import type { EvmKitDeps } from './kits/evm/types';
 import type { GetBlockchainUrlDep, SolanaKitDeps } from './kits/solana/types';
+import type { TronKitDeps } from './kits/tron/types';
 import { createCardanoEverstakeNativeProduct } from './products/cardano/everstake-native/product';
 import { createCardanoExternalNativeProduct } from './products/cardano/external-native/product';
 import { createCardanoFivebinariesNativeProduct } from './products/cardano/fivebinaries-native/product';
@@ -33,6 +35,7 @@ import { createEthereumEverstakePooledProduct } from './products/ethereum/everst
 import { SOLANA_EVERSTAKE_NATIVE_PRODUCT_MESSAGE_SYSTEM_FEATURES } from './products/solana/everstake-native/messageSystemFeatures';
 import { createSolanaEverstakeNativeProduct } from './products/solana/everstake-native/product';
 import { createSolanaExternalNativeProduct } from './products/solana/external-native/product';
+import type { TronVoteReportDeps } from './products/tron/native/broadcast';
 import { TRON_NATIVE_PRODUCT_MESSAGE_SYSTEM_FEATURES } from './products/tron/native/messageSystemFeatures';
 import { createTronNativeProduct } from './products/tron/native/product';
 import { everstakeProvider } from './providers/everstake';
@@ -123,14 +126,16 @@ const createCardanoStakingProducts = (deps: CardanoStakingProductsDeps): Cardano
     return [...managedProducts, externalProduct];
 };
 
-const createTronStakingProducts = (
-    tronStakingApi: TronStakingApi,
-): readonly StakingProductAdapter[] => [
+type TronStakingProductsDeps = TronStakingApi & TronKitDeps & TronVoteReportDeps;
+
+type TronStakingProducts = readonly StakingProductAdapter[];
+
+const createTronStakingProducts = (deps: TronStakingProductsDeps): TronStakingProducts => [
     createTronNativeProduct({
         networkSymbol: asNetworkSymbol('trx'),
         providers: [luganodesProvider, p2pProvider],
         messageSystemFeatures: TRON_NATIVE_PRODUCT_MESSAGE_SYSTEM_FEATURES,
-        ...tronStakingApi,
+        ...deps,
     }),
 ];
 
@@ -145,7 +150,6 @@ export type StakingProductsConnectMethod =
 export type StakingProductsBlockchainMethod =
     'estimateFee' | 'getAccountInfo' | 'getInfo' | 'pushTransaction';
 
-/* eslint-disable local-rules/no-unused-intersection-members -- temporary until the Tron product (P3.4) consumes the error reporter */
 export type StakingProductsCompositionRootDeps = QueryClientDep &
     GetTrezorConnectDep<StakingProductsConnectMethod> &
     GetTrezorBlockchainDep<StakingProductsBlockchainMethod> &
@@ -153,7 +157,6 @@ export type StakingProductsCompositionRootDeps = QueryClientDep &
     StakingErrorReporterDep & {
         platform: StakingPlatform;
     };
-/* eslint-enable local-rules/no-unused-intersection-members */
 
 export const createStakingProductsCompositionRoot = (
     deps: StakingProductsCompositionRootDeps,
@@ -176,5 +179,11 @@ export const createStakingProductsCompositionRoot = (
         getTrezorConnect: deps.getTrezorConnect,
         getTrezorBlockchain: deps.getTrezorBlockchain,
     }),
-    ...createTronStakingProducts(createTronStakingApi(deps)),
+    ...createTronStakingProducts({
+        ...createTronStakingApi(deps),
+        getTrezorConnect: deps.getTrezorConnect,
+        getTrezorBlockchain: deps.getTrezorBlockchain,
+        reportStakingTxIds,
+        errorReporter: deps.errorReporter,
+    }),
 ];

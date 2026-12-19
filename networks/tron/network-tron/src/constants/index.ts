@@ -26,3 +26,13 @@ export const TRON_ACCOUNT_ACTIVATION_FEE_SUN = 1_000_000;
 export const TRON_DATA_MAX_BYTES = 8192;
 
 export const TRON_NOTE_MAX_BYTES = 512;
+
+// The block a staking contract is composed on to learn its bandwidth before the real block is read.
+export const TRON_DUMMY_BLOCK_HASH = '0'.repeat(64);
+export const TRON_DUMMY_BLOCK_HEIGHT = 0;
+
+// Connect stamps a composed transaction with this validity from its timestamp.
+export const TRON_TX_EXPIRATION_MS = 60 * 60 * 1000;
+// How long a signed transaction may wait for its push: four fifths of its validity, so the push
+// still lands before the transaction expires.
+export const TRON_TX_VALIDITY_MS = (TRON_TX_EXPIRATION_MS * 4) / 5;

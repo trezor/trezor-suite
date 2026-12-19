@@ -159,6 +159,7 @@ export type {
 } from './stakingProductAdapter';
 export type {
     StakingErrorReportContext,
+    StakingErrorReportLevel,
     StakingErrorReporter,
     StakingErrorReporterDep,
 } from './stakingErrorReporter';

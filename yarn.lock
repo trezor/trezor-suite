@@ -11469,6 +11469,7 @@ __metadata:
     "@suite-common/device": "workspace:*"
     "@suite-common/discreet-mode": "workspace:*"
     "@suite-common/earn-staking": "workspace:*"
+    "@suite-common/earn-staking-api": "workspace:*"
     "@suite-common/earn-staking-common": "workspace:*"
     "@suite-common/earn-staking-products": "workspace:*"
     "@suite-common/extra-dependencies": "workspace:*"
@@ -12618,6 +12619,7 @@ __metadata:
     "@trezor/network-solana": "workspace:*"
     "@trezor/network-solana-suite-common": "workspace:*"
     "@trezor/network-tron": "workspace:*"
+    "@trezor/network-tron-suite-common": "workspace:*"
     "@trezor/protobuf": "workspace:*"
     "@trezor/requirements": "workspace:*"
     "@trezor/type-utils": "workspace:*"
@@ -21068,6 +21070,7 @@ __metadata:
     "@trezor/network-tron": "workspace:*"
     "@trezor/network-tron-assets": "workspace:*"
     "@trezor/network-tron-types": "workspace:*"
+    "@trezor/protobuf": "workspace:*"
     "@trezor/type-utils": "workspace:*"
     "@trezor/utils": "workspace:*"
   languageName: unknown

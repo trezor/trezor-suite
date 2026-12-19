@@ -1,6 +1,10 @@
+export type StakingErrorReportLevel = 'fatal' | 'error' | 'warning';
+
 export type StakingErrorReportContext = {
     /** Searchable, non-sensitive labels: an error code, a kind, a source. Never a value of the account. */
     tags: Record<string, string>;
+    /** The report's own severity, where it is not the reporter's default. */
+    level?: StakingErrorReportLevel;
 };
 
 /**

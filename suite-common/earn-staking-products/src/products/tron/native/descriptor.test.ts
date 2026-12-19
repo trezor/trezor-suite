@@ -26,7 +26,10 @@ describe('createTronNativeProductDescriptor', () => {
             rateKind: 'apr',
             rewardsKind: 'claimable',
             limits: TRON_NATIVE_PRODUCT_LIMITS,
-            options: [{ key: 'resource', kind: 'choice' }],
+            options: [
+                { key: 'resource', kind: 'choice' },
+                { key: 'votes', kind: 'allocation' },
+            ],
             consentKey: 'staking:curated',
             platforms: {
                 desktop: { access: 'manage' },

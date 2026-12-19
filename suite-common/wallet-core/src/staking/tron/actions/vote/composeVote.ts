@@ -1,15 +1,12 @@
 import { type Account } from '@suite-common/wallet-types';
 import TrezorConnect from '@trezor/connect';
 import { type PrecomposedLevels } from '@trezor/network-module-suite-common-types';
+import { TRON_DUMMY_BLOCK_HASH, TRON_DUMMY_BLOCK_HEIGHT } from '@trezor/network-tron/constants';
 import { createThunk } from '@trezor/redux-utils';
 
 import { type TronVoteAllocation, buildVoteContract } from './voteContract';
 import { composeTronStakingFeeLevels } from '../../shared/composeTronStakingFeeLevels';
-import {
-    TRON_DUMMY_BLOCK_HASH,
-    TRON_DUMMY_BLOCK_HEIGHT,
-    TRON_STAKE_MODULE,
-} from '../../shared/constants';
+import { TRON_STAKE_MODULE } from '../../shared/constants';
 import { type TronStakeError } from '../../tronStakingTypes';
 
 export interface VoteThunkArguments {

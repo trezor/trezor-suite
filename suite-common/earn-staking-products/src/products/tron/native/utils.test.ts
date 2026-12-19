@@ -7,11 +7,26 @@ import {
     MOCK_STAKING_NOW_SECONDS,
     MOCK_TRON_LUGANODES_SR,
     MOCK_TRON_P2P_ORG_SR,
+    type TronStakingScenario,
     mockTronStakingAccount,
 } from '@suite-common/wallet-types/mocks';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
-import { getParsedTronStakingInfo, getTronStakingOperation } from './utils';
+import { createTronNativeProductDescriptor } from './descriptor';
+import { TRON_NATIVE_PRODUCT_MESSAGE_SYSTEM_FEATURES } from './messageSystemFeatures';
+import { getTronNativeProductPosition } from './position';
+import {
+    getParsedTronStakingInfo,
+    getTronClaimableReward,
+    getTronStakingOperation,
+    getTronSuperRepresentatives,
+    getTronUnstakableAmount,
+    getTronVotingPower,
+    getTronWithdrawableAmount,
+    isTronUnstakeLimitReached,
+} from './utils';
+import { luganodesProvider } from '../../../providers/luganodes';
+import { p2pProvider } from '../../../providers/p2p';
 
 type TronStakingInfo = NonNullable<
     NonNullable<NonNullable<StakingAccount['misc']>['tronResources']>['stakingInfo']
@@ -216,5 +231,76 @@ describe('getTronStakingOperation', () => {
         const transaction = mockStakingTransaction({ tronSpecific: { contractType: '__proto__' } });
 
         expect(getTronStakingOperation(transaction)).toBeUndefined();
+    });
+});
+
+describe('the operation readers', () => {
+    const trxSymbol = asNetworkSymbol('trx');
+    const descriptor = createTronNativeProductDescriptor({
+        networkSymbol: trxSymbol,
+        messageSystemFeatures: TRON_NATIVE_PRODUCT_MESSAGE_SYSTEM_FEATURES,
+    });
+    const superRepresentatives = getTronSuperRepresentatives({
+        networkSymbol: trxSymbol,
+        providers: [luganodesProvider, p2pProvider],
+    });
+
+    const toPosition = (scenario: TronStakingScenario) =>
+        getTronNativeProductPosition({
+            descriptor,
+            superRepresentatives,
+            account: mockTronStakingAccount(scenario),
+            productInfo: null,
+            transactions: [],
+        });
+
+    beforeAll(() => {
+        jest.useFakeTimers().setSystemTime(NOW_MS);
+    });
+
+    afterAll(() => {
+        jest.useRealTimers();
+    });
+
+    it.each([
+        ['votedLuganodes', 'energy', '1000000000'],
+        ['votedLuganodes', 'bandwidth', '0'],
+        ['none', 'energy', null],
+    ] as const)(
+        'reads what an unstake of %s may take from %s',
+        (scenario, resource, unstakable) => {
+            expect(getTronUnstakableAmount(toPosition(scenario), resource)).toBe(unstakable);
+        },
+    );
+
+    it('tells when the chain holds the most unstakes still unlocking', () => {
+        expect(isTronUnstakeLimitReached(toPosition('unstakingPending'))).toBe(false);
+        expect(isTronUnstakeLimitReached(toPosition('unstakingAtLimit'))).toBe(true);
+        expect(isTronUnstakeLimitReached(null)).toBe(false);
+    });
+
+    it.each([
+        ['frozenNotVoted', '1000000000'],
+        ['unstakingPending', '500000000'],
+        ['none', null],
+    ] as const)('reads the voting power a vote of %s allocates', (scenario, votingPower) => {
+        expect(getTronVotingPower(toPosition(scenario))).toBe(votingPower);
+    });
+
+    it.each([
+        ['unstakingWithdrawable', '300000000'],
+        ['unstakingPending', null],
+        ['none', null],
+    ] as const)('reads what a withdrawal of %s brings in', (scenario, withdrawable) => {
+        expect(getTronWithdrawableAmount(toPosition(scenario))).toBe(withdrawable);
+    });
+
+    it.each([
+        ['votedLuganodes', '1500000'],
+        ['rewardsOnCooldown', null],
+        ['frozenNotVoted', null],
+        ['none', null],
+    ] as const)('reads what a claim of %s brings in', (scenario, rewards) => {
+        expect(getTronClaimableReward(toPosition(scenario))).toBe(rewards);
     });
 });
