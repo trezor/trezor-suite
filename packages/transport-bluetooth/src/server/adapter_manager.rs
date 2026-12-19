@@ -660,11 +660,24 @@ impl AdapterManager {
                     }
                     CentralEvent::ManufacturerDataAdvertisement {
                         id,
-                        manufacturer_data: _,
+                        manufacturer_data,
                     } => {
                         // log is useful but noisy
                         // info!("ManufacturerDataAdvertisement: {:?} : {:?}", id, manufacturer_data);
-                        let _ = self_ref.update_serviceless_device(&id, false).await;
+                        if let Some(device) = self_ref.get_device(&id).await {
+                            let now = utils::get_timestamp();
+                            if device.update_manufacturer_data(&manufacturer_data, now) {
+                                let devices = self_ref.get_devices().await;
+                                self_ref
+                                    .dispatch_notification(NotificationEvent::DeviceUpdated {
+                                        id: id.to_string(),
+                                        devices,
+                                    })
+                                    .await;
+                            }
+                        } else {
+                            let _ = self_ref.update_serviceless_device(&id, false).await;
+                        }
                     }
                     CentralEvent::ServicesAdvertisement { id, services } => {
                         // info!("ServicesAdvertisement: {:?} : {:?}", id, services);
