@@ -31,6 +31,7 @@ import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { BluetoothAdapterStatusModal } from './BluetoothAdapterStatusModal';
 import { BluetoothConnectionModal } from './BluetoothConnectionModal';
+import { BluetoothInitStatusModal } from './BluetoothInitStatusModal';
 import { BluetoothManualPairingModal } from './BluetoothManualPairingModal';
 import { CantSeeTrezorModal } from './CantSeeTrezorModal';
 import { CableConnectionAnimation } from './DeviceConnectionAnimation';
@@ -209,6 +210,7 @@ export const ConnectDeviceGlobalModal = ({ onCancel }: ConnectDeviceGlobalModalP
         toggleBluetoothMode,
         toggleShowHints,
         isBluetoothMode,
+        bluetoothInitStatus,
         showHints,
         openShowRemoveFromOsBluetooth,
         shouldShowBluetoothUnPairDeviceList,
@@ -238,6 +240,19 @@ export const ConnectDeviceGlobalModal = ({ onCancel }: ConnectDeviceGlobalModalP
         ['disabled', 'permission-denied', 'not-compatible'].includes(bluetoothAdapterStatus)
     ) {
         return <BluetoothAdapterStatusModal onCancel={onCancel} />;
+    }
+
+    // The helper is still starting (or failed to start): the scan flow cannot find anything yet.
+    if (isBluetoothMode && bluetoothInitStatus !== 'ready') {
+        return (
+            <BluetoothInitStatusModal
+                onCancel={onCancel}
+                onBackClick={() => {
+                    setIsModeSelected(false);
+                    toggleBluetoothMode();
+                }}
+            />
+        );
     }
 
     // prompt user to remove the device from OS bluetooth settings

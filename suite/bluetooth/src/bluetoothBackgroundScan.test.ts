@@ -10,7 +10,7 @@ import { createDeferred } from '@trezor/utils';
 
 import { type DesktopBluetoothDevice } from './DesktopBluetoothDevice';
 import { type BackgroundScan, createBackgroundScan } from './bluetoothBackgroundScan';
-import { type DesktopBluetoothState } from './desktopBluetoothReducer';
+import { type BluetoothInitStatus, type DesktopBluetoothState } from './desktopBluetoothReducer';
 
 const disconnectedDevice: DesktopBluetoothDevice = {
     id: asBluetoothDeviceId('test-device'),
@@ -28,6 +28,7 @@ const disconnectedDevice: DesktopBluetoothDevice = {
 describe('createBackgroundScan', () => {
     let knownDevices: DesktopBluetoothDevice[];
     let adapterStatus: DesktopBluetoothState['adapterStatus'];
+    let initStatus: BluetoothInitStatus;
     let scan: BackgroundScan;
 
     const createScan = () =>
@@ -35,6 +36,7 @@ describe('createBackgroundScan', () => {
             createMockDeps({
                 getKnownDevices: () => knownDevices,
                 getAdapterStatus: () => adapterStatus,
+                getInitStatus: () => initStatus,
             }),
         );
 
@@ -45,6 +47,7 @@ describe('createBackgroundScan', () => {
         jest.spyOn(console, 'warn').mockImplementation(() => {});
         knownDevices = [disconnectedDevice];
         adapterStatus = 'enabled';
+        initStatus = 'ready';
         scan = createScan();
     });
 
@@ -130,6 +133,26 @@ describe('createBackgroundScan', () => {
         scan.restartIfNeeded();
         expect(bluetoothIpc.startScan).toHaveBeenCalledTimes(2);
     });
+
+    it.each(['initializing', 'failed'] as const)(
+        'does not scan while the helper is %s, and starts once it is ready',
+        async status => {
+            initStatus = status;
+
+            scan.start();
+            scan.restartIfNeeded();
+            await jest.advanceTimersByTimeAsync(12000);
+
+            expect(bluetoothIpc.startScan).not.toHaveBeenCalled();
+            expect(jest.getTimerCount()).toBe(0);
+
+            initStatus = 'ready';
+            scan.restartIfNeeded();
+
+            expect(bluetoothIpc.startScan).toHaveBeenCalledTimes(1);
+            expect(bluetoothIpc.startScan).toHaveBeenCalledWith('background');
+        },
+    );
 
     it('stops an active scan when no disconnected devices remain', async () => {
         scan.start();

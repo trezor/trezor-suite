@@ -1,7 +1,12 @@
 import { type ReactNode, createContext, useContext, useState } from 'react';
 
-import { type DesktopBluetoothDevice } from '@suite/bluetooth';
-import { NEARBY_DEVICES_LAST_UPDATED_LIMIT, isBluetoothDeviceReachable } from '@suite/bluetooth';
+import {
+    type BluetoothInitStatus,
+    type DesktopBluetoothDevice,
+    NEARBY_DEVICES_LAST_UPDATED_LIMIT,
+    isBluetoothDeviceReachable,
+    selectBluetoothInitStatus,
+} from '@suite/bluetooth';
 import { selectDeviceDefaultConnectionMode, setConnectionMode } from '@suite/device';
 import {
     prepareSelectAllDevices,
@@ -26,6 +31,7 @@ import {
 export type ConnectionGlobalModalContextProps = UseBluetoothScanningReturn &
     UseBluetoothConnectionReturn & {
         isBluetoothMode: boolean;
+        bluetoothInitStatus: BluetoothInitStatus;
         devices: DesktopBluetoothDevice[];
         shouldShowBluetoothUnPairDeviceList: boolean;
         showHints: boolean;
@@ -41,6 +47,7 @@ export type ConnectionGlobalModalContextProps = UseBluetoothScanningReturn &
 
 const ConnectionGlobalModalReactContext = createContext<ConnectionGlobalModalContextProps>({
     isBluetoothMode: false,
+    bluetoothInitStatus: 'initializing',
 
     devices: [],
     selectedDevice: undefined,
@@ -75,6 +82,7 @@ const useConnectionGlobalModal = () => {
 
     const nearbyDevices = useSelector(selectNearbyDevices);
     const knownDevices = useSelector(selectKnownDevices);
+    const bluetoothInitStatus = useSelector(selectBluetoothInitStatus);
 
     const isBluetoothMode = defaultConnectionMode === 'bluetooth' && isDesktop();
 
@@ -120,6 +128,7 @@ const useConnectionGlobalModal = () => {
 
     const { onReScanClick } = useBluetoothScanning({
         bluetoothMode: isBluetoothMode,
+        isBluetoothReady: bluetoothInitStatus === 'ready',
         devices,
         setShowHints,
     });
@@ -148,6 +157,7 @@ const useConnectionGlobalModal = () => {
         shouldPairAgain,
         showHints,
         isBluetoothMode,
+        bluetoothInitStatus,
         devices,
         selectedDevice,
         allDevices,
