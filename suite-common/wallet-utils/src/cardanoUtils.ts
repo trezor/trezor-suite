@@ -1,6 +1,5 @@
 import { MIN_CARDANO_AMOUNT_FOR_SEND } from '@suite-common/wallet-constants';
 import { type Account } from '@suite-common/wallet-types';
-import { type CardanoCertificate, PROTO } from '@trezor/connect';
 import {
     type GeneralPrecomposedTransaction,
     type Output,
@@ -55,47 +54,10 @@ export const getShortFingerprint = (fingerprint: string) => {
     return `${firstPart}…${lastPart}`;
 };
 
-export const getDelegationCertificates = (
-    stakingPath: string,
-    poolHex: string | undefined,
-    shouldRegister: boolean,
-) => {
-    const result: CardanoCertificate[] = [
-        {
-            type: PROTO.CardanoCertificateType.STAKE_DELEGATION,
-            path: stakingPath,
-            pool: poolHex,
-        },
-    ];
-
-    if (shouldRegister) {
-        result.unshift({
-            type: PROTO.CardanoCertificateType.STAKE_REGISTRATION,
-            path: stakingPath,
-        });
-    }
-
-    return result;
-};
-
-export const getVotingCertificates = (
-    stakingPath: string,
-    dRep: { hex?: string; type: PROTO.CardanoDRepType },
-) => {
-    const result: CardanoCertificate[] = [
-        {
-            type: PROTO.CardanoCertificateType.VOTE_DELEGATION,
-            path: stakingPath,
-            dRep: {
-                keyHash: dRep.type === PROTO.CardanoDRepType.KEY_HASH ? dRep.hex : undefined,
-                scriptHash: dRep.type === PROTO.CardanoDRepType.SCRIPT_HASH ? dRep.hex : undefined,
-                type: dRep.type,
-            },
-        },
-    ];
-
-    return result;
-};
+export {
+    getDelegationCertificates,
+    getVotingCertificates,
+} from '@trezor/network-cardano-suite-common';
 
 // Type guard to differentiate between PrecomposedTransactionFinal and PrecomposedTransactionFinalCardano
 export const isCardanoTx = (

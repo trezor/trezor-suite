@@ -1,5 +1,8 @@
 import { stakingProviderSchema } from '@suite-common/earn-staking-common';
-import { CARDANO_EVERSTAKE_DREP } from '@suite-common/wallet-constants';
+import {
+    CARDANO_EVERSTAKE_DREP,
+    CARDANO_EVERSTAKE_STAKING_POOL,
+} from '@suite-common/wallet-constants';
 
 // The DRep Everstake runs on Cardano, by its canonical CIP-129 id: the one the stake and vote flows
 // delegate to, so a vote for it always names Everstake.
@@ -19,7 +22,7 @@ export const everstakeProvider = stakingProviderSchema.parse({
             'pool1sysgx87cwxnqy0pqn8g97gdhd0dmre9rw3jvpn2k7apuwa7cgkn',
             'pool1n0uxgs5qfk5n9xl7qvq9jt8zuu02cntrsjnjayjlqtejyffnemj',
             'pool13rt3ngkek4l876980ect869cu978d36dcyh22ts4nwuf7ncq02u',
-            'pool1xflehvzad4wr6rrvf6eea65jst5af0r4k0rh4xvmnqgvkzt3xjt',
+            CARDANO_EVERSTAKE_STAKING_POOL.bech32,
         ],
     },
 });

@@ -1,8 +1,7 @@
 import type { AccountUtxo, CardanoCertificate } from '@trezor/connect-common';
+import { CARDANO_TX_TTL_SLOTS } from '@trezor/network-cardano/constants';
 import type { types } from '@trezor/network-cardano/types';
 import { MessagesSchema as PROTO } from '@trezor/protobuf';
-
-const CARDANO_DEFAULT_TTL_OFFSET = 7200;
 
 export const transformUtxos = (utxos: AccountUtxo[]): types.Utxo[] => {
     const result: types.Utxo[] = [];
@@ -95,7 +94,7 @@ export const getTtl = (testnet: boolean) => {
     const currentTimestamp = Math.floor(new Date().getTime() / 1000);
     const currentSlot = shelleySlot + currentTimestamp - shelleyTimestamp;
 
-    return currentSlot + CARDANO_DEFAULT_TTL_OFFSET;
+    return currentSlot + CARDANO_TX_TTL_SLOTS;
 };
 
 export const getCoinSelectionParams = (

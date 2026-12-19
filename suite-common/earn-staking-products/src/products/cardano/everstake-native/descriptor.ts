@@ -6,6 +6,7 @@ import {
 } from '@suite-common/earn-staking-common';
 import type { NetworkSymbol } from '@trezor/network-module-types';
 
+import { CARDANO_DREP_OPTION_FIELD } from '../constants';
 import { CARDANO_EVERSTAKE_NATIVE_PRODUCT_LIMITS } from './limits';
 
 export type CreateCardanoEverstakeNativeProductDescriptorParams = {
@@ -36,7 +37,7 @@ export const createCardanoEverstakeNativeProductDescriptor = ({
         rateKind: 'apy',
         rewardsKind: 'compounded',
         limits: CARDANO_EVERSTAKE_NATIVE_PRODUCT_LIMITS,
-        options: [],
+        options: [CARDANO_DREP_OPTION_FIELD],
         consentKey: `staking:${provider.id}`,
         platforms: {
             desktop: { access: 'manage' },
