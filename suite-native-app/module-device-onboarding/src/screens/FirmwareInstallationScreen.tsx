@@ -12,7 +12,7 @@ export const FirmwareInstallationScreen = () => {
         <FirmwareInstallationScreenContent
             onCancelAction={handleExitButtonPress}
             onFirmwareInstallationSuccess={navigateToNextScreenAfterFirmwareInstallation}
-            isTemporaryRememeberAllowed={false}
+            isTemporaryRememberAllowed={false}
             navigationLocation="onboarding"
         />
     );
