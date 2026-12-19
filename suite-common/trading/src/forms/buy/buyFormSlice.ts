@@ -1,5 +1,10 @@
 import { type PayloadAction, createSlice } from '@reduxjs/toolkit';
-import { type BuyTrade, type CryptoId, type FiatCurrencyCode } from 'invity-api';
+import {
+    type BuyTrade,
+    type BuyTradeQuoteRequest,
+    type CryptoId,
+    type FiatCurrencyCode,
+} from 'invity-api';
 
 import { type AccountKey } from '@suite-common/wallet-types';
 import {
@@ -40,6 +45,12 @@ export type BuyFormState = {
     instanceId: number;
     isOpen: boolean;
     isFetchingQuotes: boolean;
+    debouncedQuotesRequest: BuyFormDebouncedQuotesRequest | undefined;
+};
+
+export type BuyFormDebouncedQuotesRequest = {
+    request: BuyTradeQuoteRequest;
+    receiveAccountKey: AccountKey | undefined;
 };
 
 export type BuyFormRootState = {
@@ -110,6 +121,7 @@ const buyFormInitialState: BuyFormState = {
     instanceId: 0,
     isOpen: false,
     isFetchingQuotes: false,
+    debouncedQuotesRequest: undefined,
 };
 
 const resetForm = (state: BuyFormState): BuyFormState => ({
@@ -117,6 +129,7 @@ const resetForm = (state: BuyFormState): BuyFormState => ({
     instanceId: state.instanceId + 1,
     isOpen: state.isOpen,
     isFetchingQuotes: state.isFetchingQuotes,
+    debouncedQuotesRequest: state.debouncedQuotesRequest,
 });
 
 const convertCryptoAmountUnit = (
@@ -229,6 +242,12 @@ const buyFormSlice = createSlice({
         },
         quotesFetchFinished(state: BuyFormState) {
             state.isFetchingQuotes = false;
+        },
+        quotesRequestDebounced(
+            state: BuyFormState,
+            { payload }: PayloadAction<BuyFormDebouncedQuotesRequest | undefined>,
+        ) {
+            state.debouncedQuotesRequest = payload;
         },
     },
     extraReducers: builder => {
