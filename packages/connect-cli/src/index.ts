@@ -141,12 +141,18 @@ const runTestCase = async (device: Device) => {
                 // button_protection: true,
             });
             break;
-        case 'authenticate-device':
-            result = await TrezorConnect.authenticateDevice({
-                device,
-                allowDebugKeys: true,
-            });
+        case 'authenticate-device': {
+            // Suite is expected to persist the device model and verify its integrity (see deviceInvariabilityCheck), but for CLI purposes we can simply feed it back from features.
+            const features = await getFeatures(device);
+            result = features.success
+                ? await TrezorConnect.authenticateDevice({
+                      device,
+                      expectedDeviceModel: features.payload.internal_model,
+                      allowDebugKeys: true,
+                  })
+                : features;
             break;
+        }
         case 'nostr-get-public-key':
             result = await TrezorConnect.nostrGetPublicKey({
                 device,

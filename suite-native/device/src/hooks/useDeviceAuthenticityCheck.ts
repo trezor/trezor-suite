@@ -11,7 +11,11 @@ import {
     type MessageSystemRootState,
     selectIsFeatureDisabled,
 } from '@suite-common/message-system';
-import { persistentDeviceDataActions } from '@suite-common/persistent-device-data';
+import {
+    type PersistentDeviceDataRootState,
+    persistentDeviceDataActions,
+    selectPersistentDeviceDataById,
+} from '@suite-common/persistent-device-data';
 import { type StoredAuthenticateDeviceResult } from '@suite-common/suite-types';
 import {
     type DeviceAuthenticityCheckResult,
@@ -51,6 +55,11 @@ export const useDeviceAuthenticityCheck = () => {
     );
     const { analytics, dispatch } = useServices(injectNativeAnalytics, injectDispatch);
     const device = useSelector(selectSelectedDevice);
+    // The model persisted on the first connection of this device id is the one that DAC verifies.
+    const expectedDeviceModel = useSelector(
+        (state: PersistentDeviceDataRootState) =>
+            selectPersistentDeviceDataById(state, device?.id)?.internal_model,
+    );
     const isDeviceBootloaderUnlocked = !!device && !device?.features?.bootloader_locked;
     const reportCheckResult = useCallback(
         (
@@ -175,6 +184,13 @@ export const useDeviceAuthenticityCheck = () => {
                 return;
             }
 
+            // Without it, nothing is stored, so the model stays unverified.
+            if (expectedDeviceModel === undefined) {
+                handleDeviceAccessError('Missing device data');
+
+                return;
+            }
+
             // Clear previous result
             dispatch(
                 persistentDeviceDataActions.setDeviceAuthenticityResult({
@@ -188,6 +204,7 @@ export const useDeviceAuthenticityCheck = () => {
                     device: {
                         path: device.path,
                     },
+                    expectedDeviceModel,
                     allowDebugKeys,
                 }),
             );
@@ -216,6 +233,9 @@ export const useDeviceAuthenticityCheck = () => {
 
             if (storedResult?.valid === false) {
                 handleFailure();
+                if ('overallError' in storedResult && storedResult.overallError) {
+                    reportCheckResult('compromised', storedResult.overallError, storedResult);
+                }
                 if ('optigaResult' in storedResult && storedResult.optigaResult.error) {
                     reportCheckResult('compromised', storedResult.optigaResult.error, storedResult);
                 }
@@ -233,6 +253,7 @@ export const useDeviceAuthenticityCheck = () => {
         [
             allowDebugKeys,
             device,
+            expectedDeviceModel,
             dispatch,
             createStoredResult,
             handleDeviceAccessError,

@@ -88,7 +88,8 @@ export const selectDelegatedIdentityKeyByDeviceId = createMemoizedSelector(
  * Return `null` if the model isn't verified (no record of a successful DAC for this deviceId).
  *
  * While `device.internal_model` is only reported by the device, during the DAC flow it is cross-checked with the model
- * on each authenticity proof. The `deviceInvariabilityCheck` then makes sure that the model never changes.
+ * on each authenticity proof, as well as with the persisted `internal_model`.
+ * The `deviceInvariabilityCheck` then makes sure that the model from device features never changes on later connections.
  */
 export const selectVerifiedModelByDeviceId = createMemoizedSelector(
     [selectPersistentDeviceDataById],

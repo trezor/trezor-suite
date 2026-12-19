@@ -16,73 +16,71 @@ describe(validateSerialNumbers.name, () => {
     });
 
     describe('when all results have valid: false', () => {
-        it('returns all results as-is', () => {
+        it('returns no error', () => {
             const optigaResult = createInvalidResult();
             const tropicResult = createInvalidResult();
             const mcuResult = createInvalidResult();
 
             const results = { optigaResult, tropicResult, mcuResult };
-            expect(validateSerialNumbers(results)).toEqual(results);
+            expect(validateSerialNumbers(results)).toBeNull();
         });
     });
 
     describe('when some results are null', () => {
-        it('returns all results as-is when only optiga is defined', () => {
+        it('returns no error when only optiga is defined', () => {
             const optigaResult = createValidResult('1234567890abcdef');
 
             const results = { optigaResult, tropicResult: null, mcuResult: null };
-            expect(validateSerialNumbers(results)).toEqual(results);
+            expect(validateSerialNumbers(results)).toBeNull();
         });
 
-        it('returns all results as-is when optiga and tropic are defined', () => {
+        it('returns no error when optiga and tropic are defined', () => {
             const optigaResult = createValidResult('1234567890abcdef');
             const tropicResult = createValidResult('1234567890abcdef');
 
             const results = { optigaResult, tropicResult, mcuResult: null };
-            expect(validateSerialNumbers(results)).toEqual(results);
+            expect(validateSerialNumbers(results)).toBeNull();
         });
     });
 
     describe('when any result has valid: false', () => {
-        it('returns all results as-is when tropic is invalid', () => {
+        it('returns no error when tropic is invalid', () => {
             const optigaResult = createValidResult('1234567890abcdef');
             const tropicResult = createInvalidResult();
             const mcuResult = createValidResult('1234567890abcdef');
 
             const results = { optigaResult, tropicResult, mcuResult };
-            expect(validateSerialNumbers(results)).toEqual(results);
+            expect(validateSerialNumbers(results)).toBeNull();
         });
-        it('returns all results as-is when mcu is invalid', () => {
+        it('returns no error when mcu is invalid', () => {
             const optigaResult = createValidResult('1234567890abcdef');
             const tropicResult = createValidResult('1234567890abcdef');
             const mcuResult = createInvalidResult();
 
             const results = { optigaResult, tropicResult, mcuResult };
-            expect(validateSerialNumbers(results)).toEqual(results);
+            expect(validateSerialNumbers(results)).toBeNull();
         });
-        it('returns all results as-is when both tropic and optiga are invalid', () => {
+        it('returns no error when both tropic and optiga are invalid', () => {
             const optigaResult = createInvalidResult();
             const tropicResult = createInvalidResult();
             const mcuResult = createValidResult('1234567890abcdef');
 
             const results = { optigaResult, tropicResult, mcuResult };
-            expect(validateSerialNumbers(results)).toEqual(results);
+            expect(validateSerialNumbers(results)).toBeNull();
         });
     });
 
     describe('when a valid result is missing serialNumber', () => {
-        it('returns all results with valid: false and SERIAL_NUMBER_MISMATCH error', () => {
+        it('returns SERIAL_NUMBER_MISMATCH naming the proof type', () => {
             const optigaResult = createValidResult(undefined);
             const tropicResult = createValidResult('1234567890abcdef');
             const mcuResult = createValidResult('1234567890abcdef');
 
             const results = { optigaResult, tropicResult, mcuResult };
-            const validated = validateSerialNumbers(results);
 
-            expect(validated).toEqual({
-                optigaResult: { ...optigaResult, valid: false, error: 'SERIAL_NUMBER_MISMATCH' },
-                tropicResult: { ...tropicResult, valid: false, error: 'SERIAL_NUMBER_MISMATCH' },
-                mcuResult: { ...mcuResult, valid: false, error: 'SERIAL_NUMBER_MISMATCH' },
+            expect(validateSerialNumbers(results)).toEqual({
+                overallError: 'SERIAL_NUMBER_MISMATCH',
+                overallErrorDetails: 'Missing serial number: optiga',
             });
         });
 
@@ -91,63 +89,57 @@ describe(validateSerialNumbers.name, () => {
             const tropicResult = createValidResult('');
 
             const results = { optigaResult, tropicResult, mcuResult: null };
-            const validated = validateSerialNumbers(results);
 
-            expect(validated).toEqual({
-                optigaResult: { ...optigaResult, valid: false, error: 'SERIAL_NUMBER_MISMATCH' },
-                tropicResult: { ...tropicResult, valid: false, error: 'SERIAL_NUMBER_MISMATCH' },
-                mcuResult: null,
+            expect(validateSerialNumbers(results)).toEqual({
+                overallError: 'SERIAL_NUMBER_MISMATCH',
+                overallErrorDetails: 'Missing serial number: tropic',
             });
         });
     });
 
     describe('when serial numbers do not match', () => {
-        it('returns all results with valid: false and SERIAL_NUMBER_MISMATCH error', () => {
+        it('returns SERIAL_NUMBER_MISMATCH naming the proof type that differs', () => {
             const optigaResult = createValidResult('1111111111111111');
             const tropicResult = createValidResult('2222222222222222');
             const mcuResult = createValidResult('1111111111111111');
 
             const results = { optigaResult, tropicResult, mcuResult };
-            const validated = validateSerialNumbers(results);
 
-            expect(validated).toEqual({
-                optigaResult: { ...optigaResult, valid: false, error: 'SERIAL_NUMBER_MISMATCH' },
-                tropicResult: { ...tropicResult, valid: false, error: 'SERIAL_NUMBER_MISMATCH' },
-                mcuResult: { ...mcuResult, valid: false, error: 'SERIAL_NUMBER_MISMATCH' },
+            expect(validateSerialNumbers(results)).toEqual({
+                overallError: 'SERIAL_NUMBER_MISMATCH',
+                overallErrorDetails: 'Serial number differs from optiga: tropic',
             });
         });
 
-        it('returns all results with valid: false when optiga and tropic differ', () => {
+        it('returns SERIAL_NUMBER_MISMATCH when optiga and tropic differ', () => {
             const optigaResult = createValidResult('aaaaaaaaaaaaaaaa');
             const tropicResult = createValidResult('bbbbbbbbbbbbbbbb');
 
             const results = { optigaResult, tropicResult, mcuResult: null };
-            const validated = validateSerialNumbers(results);
 
-            expect(validated).toEqual({
-                optigaResult: { ...optigaResult, valid: false, error: 'SERIAL_NUMBER_MISMATCH' },
-                tropicResult: { ...tropicResult, valid: false, error: 'SERIAL_NUMBER_MISMATCH' },
-                mcuResult: null,
+            expect(validateSerialNumbers(results)).toEqual({
+                overallError: 'SERIAL_NUMBER_MISMATCH',
+                overallErrorDetails: 'Serial number differs from optiga: tropic',
             });
         });
     });
 
     describe('when all serial numbers match', () => {
-        it('returns all results unchanged', () => {
+        it('returns no error', () => {
             const optigaResult = createValidResult('1234567890abcdef');
             const tropicResult = createValidResult('1234567890abcdef');
             const mcuResult = createValidResult('1234567890abcdef');
 
             const results = { optigaResult, tropicResult, mcuResult };
-            expect(validateSerialNumbers(results)).toEqual(results);
+            expect(validateSerialNumbers(results)).toBeNull();
         });
 
-        it('returns optiga and tropic results unchanged when mcu is null', () => {
+        it('returns no error when mcu is null', () => {
             const optigaResult = createValidResult('fedcba0987654321');
             const tropicResult = createValidResult('fedcba0987654321');
 
             const results = { optigaResult, tropicResult, mcuResult: null };
-            expect(validateSerialNumbers(results)).toEqual(results);
+            expect(validateSerialNumbers(results)).toBeNull();
         });
     });
 });

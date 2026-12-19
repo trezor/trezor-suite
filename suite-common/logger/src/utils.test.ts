@@ -113,7 +113,7 @@ describe('logsUtils', () => {
                 tropicResult: { valid: true, rootPubKey: 'root', serialNumber: 'tropic-serial' },
                 mcuResult: {
                     valid: false,
-                    error: 'SERIAL_NUMBER_MISMATCH',
+                    error: 'INVALID_DEVICE_SIGNATURE',
                     serialNumber: 'mcu-serial',
                 },
             },
@@ -142,7 +142,7 @@ describe('logsUtils', () => {
                     },
                     mcuResult: {
                         valid: false,
-                        error: 'SERIAL_NUMBER_MISMATCH',
+                        error: 'INVALID_DEVICE_SIGNATURE',
                         serialNumber: REDACTED_REPLACEMENT,
                     },
                 },

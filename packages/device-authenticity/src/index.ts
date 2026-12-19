@@ -1,6 +1,6 @@
 export { verifyAuthenticityProof, prepareDeviceAuthenticityData } from './verifyAuthenticityProof';
 export { validateCaCertExtensions } from './validateCaCertExtensions';
-export { validateSerialNumbers } from './validateSerialNumbers';
+export { getOverallError } from './getOverallError';
 export {
     verifySignatureEd25519,
     verifySignatureP256,
@@ -12,6 +12,7 @@ export type {
     VerifySignature,
     VerifyAuthenticityProofParams,
     VerifyAuthenticityProofResult,
+    DeviceAuthenticityOverallError,
 } from './types';
 export { deviceAuthenticityBlacklistConfig } from './config/deviceAuthenticityBlacklistConfig';
 export { DeviceAuthenticityBlacklistConfig } from './config/deviceAuthenticityBlacklistConfigTypes';

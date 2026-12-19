@@ -48,8 +48,7 @@ export type VerifyAuthenticityProofResult =
               | 'INVALID_DEVICE_CERTIFICATE'
               | 'INVALID_DEVICE_SIGNATURE'
               | 'RESPONSE_PAYLOAD_MISSING'
-              | 'RESPONSE_MALFORMED'
-              | 'SERIAL_NUMBER_MISMATCH';
+              | 'RESPONSE_MALFORMED';
           errorDetails?: string;
       };
 
@@ -57,4 +56,12 @@ export type ResultsToValidate = {
     optigaResult: VerifyAuthenticityProofResult;
     tropicResult: VerifyAuthenticityProofResult | null;
     mcuResult: VerifyAuthenticityProofResult | null;
+};
+
+/**
+ * Failure of Device Authenticity Check as a whole, regardless of the results of individual proof types.
+ */
+export type DeviceAuthenticityOverallError = {
+    overallError: 'DEVICE_MODEL_MISMATCH' | 'SERIAL_NUMBER_MISMATCH';
+    overallErrorDetails?: string;
 };

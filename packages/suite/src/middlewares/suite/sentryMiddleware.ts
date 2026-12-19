@@ -142,6 +142,10 @@ const sentryMiddleware =
             if ('error' in result) {
                 reportToSentryThunk(result.error);
             }
+            // Report failure of the check as a whole.
+            if ('overallError' in result && result.overallError) {
+                reportToSentryThunk(result.overallError, result.overallErrorDetails);
+            }
             // report errors from either one of the secure elements (or both)
             if ('optigaResult' in result && result.optigaResult.error) {
                 const { error, errorDetails } = result.optigaResult;

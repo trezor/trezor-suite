@@ -17,6 +17,7 @@ export default class AuthenticateDevice extends AbstractMethod<
         Assert(AuthenticateDeviceParams, payload);
 
         const params = {
+            expectedDeviceModel: payload.expectedDeviceModel,
             config: payload.config,
             blacklistConfig: payload.blacklistConfig,
             allowDebugKeys: payload.allowDebugKeys,
@@ -144,9 +145,9 @@ export default class AuthenticateDevice extends AbstractMethod<
         const {
             deviceAuthenticityBlacklistConfig,
             deviceAuthenticityConfig,
+            getOverallError,
             getRandomChallenge,
             prepareDeviceAuthenticityData,
-            validateSerialNumbers,
             verifyAuthenticityProof,
         } = await import('@trezor/device-authenticity');
 
@@ -164,7 +165,7 @@ export default class AuthenticateDevice extends AbstractMethod<
         const blacklistConfig = this.params.blacklistConfig || deviceAuthenticityBlacklistConfig;
         const commonParams = {
             signedData: prepareDeviceAuthenticityData({ payload: challenge }),
-            deviceModel: this.getDevice().features.internal_model,
+            deviceModel: this.params.expectedDeviceModel,
             allowDebugKeys: this.params.allowDebugKeys,
             config,
             blacklistConfig,
@@ -228,8 +229,14 @@ export default class AuthenticateDevice extends AbstractMethod<
         ]);
 
         const results = { optigaResult, tropicResult, mcuResult };
+        const overallError = getOverallError({
+            results,
+            expectedDeviceModel: this.params.expectedDeviceModel,
+            reportedDeviceModel: this.getDevice().features.internal_model,
+            // Only T3W1 and later have serialNumber (i.e. devices that support Tropic authentication).
+            isSerialNumberCheckRequired: hasTropicAbility,
+        });
 
-        // Only T3W1 and later have serialNumber (i.e. devices that support Tropic authentication), this validation is skipped for all older models.
-        return hasTropicAbility ? validateSerialNumbers(results) : results;
+        return { ...results, ...overallError };
     }
 }

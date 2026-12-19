@@ -1,10 +1,15 @@
 import { messageSystemInitialState } from '@suite-common/message-system';
 import { persistentDeviceDataActions } from '@suite-common/persistent-device-data';
-import type { StoredAuthenticateDeviceResult, TrezorDevice } from '@suite-common/suite-types';
-import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
+import type {
+    PersistentDeviceData,
+    StoredAuthenticateDeviceResult,
+    TrezorDevice,
+} from '@suite-common/suite-types';
+import { defaultDevicePersistentData, mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { createTestCompositionRoot, testMocks } from '@suite-common/test-utils';
 import { type ToastPayload, notificationsActions } from '@suite-common/toast-notifications';
-import type { AuthenticateDeviceResult, Response } from '@trezor/connect';
+import TrezorConnect, { type AuthenticateDeviceResult, type Response } from '@trezor/connect';
+import { DeviceModelInternal } from '@trezor/device-utils';
 import type { Err, Ok } from '@trezor/type-utils';
 
 import {
@@ -12,7 +17,15 @@ import {
     checkDeviceAuthenticityThunk,
 } from './checkDeviceAuthenticityThunk';
 
-const initStore = (device?: TrezorDevice) =>
+const persistedDeviceModel = DeviceModelInternal.T3T1;
+
+const getPersistentDeviceData = (device: TrezorDevice): PersistentDeviceData => ({
+    ...defaultDevicePersistentData,
+    device_id: device.features?.device_id ?? null,
+    internal_model: persistedDeviceModel,
+});
+
+const initStore = (device?: TrezorDevice, isDeviceDataPersisted = true) =>
     createTestCompositionRoot<void, CheckDeviceAuthenticityThunkState>({
         preloadedState: {
             device: {
@@ -20,6 +33,9 @@ const initStore = (device?: TrezorDevice) =>
                 devices: device ? [device] : [],
             },
             messageSystem: messageSystemInitialState,
+            persistentDeviceData: {
+                devices: device && isDeviceDataPersisted ? [getPersistentDeviceData(device)] : [],
+            },
         },
     }).services.store;
 
@@ -71,14 +87,25 @@ const verifyFailureResponseBlacklisted: Ok<AuthenticateDeviceResult> = {
     },
 };
 
+const verifyFailureResponseOverallError: Ok<AuthenticateDeviceResult> = {
+    success: true,
+    payload: {
+        ...verificationSuccessResponse.payload,
+        overallError: 'SERIAL_NUMBER_MISMATCH',
+        overallErrorDetails: 'Serial number differs from optiga: tropic',
+    },
+};
+
 const deviceWithLockedBootloader = getDevice(true);
 
 type Fixture = {
     description: string;
     device: TrezorDevice | undefined;
+    isDeviceDataPersisted?: boolean;
     mockedConnectResponse?: Awaited<Response<AuthenticateDeviceResult>>;
     expectedFulfilled: boolean;
     expectedToastType?: ToastPayload['type'];
+    expectedToastError?: string;
     expectedResult?: StoredAuthenticateDeviceResult;
 };
 
@@ -128,6 +155,22 @@ const fixtures: Fixture[] = [
         expectedResult: { valid: false, ...verifyFailureResponseBlacklisted.payload },
     },
     {
+        description: 'Error - overall error while all proofs are valid',
+        device: deviceWithLockedBootloader,
+        mockedConnectResponse: verifyFailureResponseOverallError,
+        expectedFulfilled: false,
+        expectedToastType: 'device-authenticity-error',
+        expectedToastError: 'Device is not authentic: SERIAL_NUMBER_MISMATCH',
+        expectedResult: { valid: false, ...verifyFailureResponseOverallError.payload },
+    },
+    {
+        description: 'Error - missing persisted device data',
+        device: deviceWithLockedBootloader,
+        isDeviceDataPersisted: false,
+        expectedFulfilled: false,
+        expectedToastType: 'error',
+    },
+    {
         description: 'Error - bootloader unlocked',
         device: getDevice(false),
         mockedConnectResponse: connectCallFailResponse,
@@ -140,7 +183,8 @@ const fixtures: Fixture[] = [
 describe('Check device authenticity', () => {
     fixtures.forEach(f => {
         it(f.description, async () => {
-            const store = initStore(f.device);
+            const isDeviceDataPersisted = f.isDeviceDataPersisted ?? true;
+            const store = initStore(f.device, isDeviceDataPersisted);
             testMocks.setTrezorConnectFixtures(f.mockedConnectResponse);
             await store.dispatch(
                 checkDeviceAuthenticityThunk({
@@ -155,14 +199,17 @@ describe('Check device authenticity', () => {
             // expected to have emitted toast
             if (f.expectedToastType) {
                 expectedActions.splice(1, 0, notificationsActions.addToast.type);
-                const toastAction = actions[actions.length - 3];
+                const toastAction = actions.find(notificationsActions.addToast.match);
                 expect(notificationsActions.addToast.match(toastAction)).toBe(true);
                 if (notificationsActions.addToast.match(toastAction)) {
                     expect(toastAction.payload.type).toBe(f.expectedToastType);
+                    if (f.expectedToastError) {
+                        expect(toastAction.payload).toHaveProperty('error', f.expectedToastError);
+                    }
                 }
             }
             // thunk is expected to fail fast if there is no device, and not emit a result, which is always bound to device
-            if (f.device) {
+            if (f.device && isDeviceDataPersisted) {
                 expectedActions.push(persistentDeviceDataActions.setDeviceAuthenticityResult.type);
             }
             if (f.expectedFulfilled) {
@@ -179,5 +226,28 @@ describe('Check device authenticity', () => {
             }
             expect(actions.map(action => action.type)).toEqual(expectedActions);
         });
+    });
+
+    it('passes the model persisted for the device to Connect', async () => {
+        const authenticateDeviceSpy = jest.spyOn(TrezorConnect, 'authenticateDevice');
+        const store = initStore(deviceWithLockedBootloader);
+        testMocks.setTrezorConnectFixtures(verificationSuccessResponse);
+
+        await store.dispatch(checkDeviceAuthenticityThunk({ allowDebugKeys: false }));
+
+        expect(authenticateDeviceSpy).toHaveBeenCalledWith(
+            expect.objectContaining({ expectedDeviceModel: persistedDeviceModel }),
+        );
+        authenticateDeviceSpy.mockRestore();
+    });
+
+    it('does not call Connect without persisted device data', async () => {
+        const authenticateDeviceSpy = jest.spyOn(TrezorConnect, 'authenticateDevice');
+        const store = initStore(deviceWithLockedBootloader, false);
+
+        await store.dispatch(checkDeviceAuthenticityThunk({ allowDebugKeys: false }));
+
+        expect(authenticateDeviceSpy).not.toHaveBeenCalled();
+        authenticateDeviceSpy.mockRestore();
     });
 });
