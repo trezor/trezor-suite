@@ -12,6 +12,13 @@ import { MIN_ETH_BALANCE_FOR_FEE_BUFFER } from './ethereumConstants';
  */
 export const WRAPPED_NATIVE_MIN_FIRMWARE: VersionArray = [2, 12, 4];
 
+// The source the Everstake Wallet SDK attributes a contract call to: each app that integrates the
+// SDK has its own. The staking products and the legacy stake flows read them from here alone.
+export const EVERSTAKE_SDK_SOURCE = {
+    desktop: '1',
+    mobile: '111',
+} as const;
+
 // Native balance kept aside for the yield flow's follow-up fees when no fee estimate is available
 // to derive the dynamic reserve from (trezor/trezor-suite#31192).
 export const YIELD_GAS_RESERVE_FALLBACK = MIN_ETH_BALANCE_FOR_FEE_BUFFER;

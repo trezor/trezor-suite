@@ -1,5 +1,19 @@
 export { mockAccountKey } from './mockAccountKey';
 export { mockAccountToken } from './mockAccountToken';
+export {
+    MOCK_ETHEREUM_STAKING_GOLDEN_AMOUNTS,
+    MOCK_ETHEREUM_STAKING_GOLDEN_DEVICE,
+    MOCK_ETHEREUM_STAKING_GOLDEN_FEE_INFO,
+    MOCK_ETHEREUM_STAKING_GOLDEN_RESPONSES,
+    MOCK_ETHEREUM_STAKING_GOLDEN_SCENARIOS,
+    MOCK_ETHEREUM_STAKING_GOLDEN_SETTINGS,
+    createEthereumStakingGoldenRecorder,
+    mockEthereumStakingGoldenPayloads,
+    type EthereumStakingGoldenCall,
+    type EthereumStakingGoldenOperation,
+    type EthereumStakingGoldenPlatform,
+    type EthereumStakingGoldenRecording,
+} from './mockEthereumStakingGoldenPayloads';
 export { mockGetTradedAccountKeys } from './mockGetTradedAccountKeys';
 export {
     MOCK_CARDANO_EVERSTAKE_DREP_ID,

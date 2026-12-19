@@ -36,7 +36,7 @@ export const createEthereumEverstakePooledProductDescriptor = ({
         rateKind: 'apy',
         rewardsKind: 'compounded',
         limits: createEthereumEverstakePooledProductLimits(deployment),
-        options: [{ key: 'instant', kind: 'boolean' }],
+        options: [],
         consentKey: 'staking:everstake',
         platforms: {
             desktop: { access: 'manage' },

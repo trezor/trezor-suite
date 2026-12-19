@@ -37,7 +37,7 @@ describe('createEthereumEverstakePooledProductDescriptor', () => {
                 minStakeAmountForDashboard: minStakeAmount,
                 registrationDeposit: '0',
             },
-            options: [{ key: 'instant', kind: 'boolean' }],
+            options: [],
             consentKey: 'staking:everstake',
             platforms: {
                 desktop: { access: 'manage' },

@@ -24,6 +24,9 @@ const VALID_PRECOMPOSED_ERRORS: PrecomposedTransactionError['error'][] = [
     'TR_STAKE_SOL_FEE_ESTIMATE_INVALID',
     'TR_STAKE_SOL_NOTHING_TO_CLAIM',
     'NOT-ENOUGH-FUNDS',
+    'AMOUNT_IS_NOT_IN_RANGE_DECIMALS',
+    'CUSTOM_PRIORITY_HIGHER_THAN_MAX',
+    'CUSTOM_FEE_LIMIT_BELOW_RECOMMENDED',
 ];
 
 /**
@@ -108,6 +111,21 @@ export const usePrecomposedTransactionError = ({
             case 'TR_STAKE_SOL_NOTHING_TO_CLAIM':
                 return (
                     <Translation id="transactionManagement.precomposedTransaction.errors.solanaStakingNothingToClaim" />
+                );
+
+            case 'AMOUNT_IS_NOT_IN_RANGE_DECIMALS':
+                return (
+                    <Translation id="transactionManagement.fees.custom.bottomSheet.errors.decimals" />
+                );
+
+            case 'CUSTOM_PRIORITY_HIGHER_THAN_MAX':
+                return (
+                    <Translation id="transactionManagement.fees.custom.bottomSheet.errors.maxPriorityFee.higherThanMaxFee" />
+                );
+
+            case 'CUSTOM_FEE_LIMIT_BELOW_RECOMMENDED':
+                return (
+                    <Translation id="transactionManagement.precomposedTransaction.errors.customFeeLimitBelowRecommended" />
                 );
 
             default:

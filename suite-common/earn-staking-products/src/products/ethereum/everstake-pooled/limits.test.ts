@@ -6,6 +6,7 @@ import { createEthereumEverstakePooledProductLimits } from './limits';
 const createDeployment = (minStakeAmount: string): EverstakePoolDeployment => ({
     poolAddress: '0xD523794C879D9eC028960a231F866758e405bE34',
     withdrawTreasuryAddress: '0x19449f0f696703Aa3b1485DfA2d855F33659397a',
+    accountingAddress: '0x7a7f0b3c23C23a31cFcb0c44709be70d4D545c6e',
     minStakeAmount: stakingAmountSchema.parse(minStakeAmount),
 });
 

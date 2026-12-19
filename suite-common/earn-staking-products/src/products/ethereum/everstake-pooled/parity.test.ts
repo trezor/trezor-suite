@@ -15,6 +15,10 @@ import {
     mockEthereumStakingAccount,
 } from '@suite-common/wallet-types/mocks';
 import { createMockDeps } from '@trezor/dependency-injection';
+import {
+    mockGetTrezorBlockchain,
+    mockGetTrezorConnect,
+} from '@trezor/network-module-suite-common-types/mocks';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
@@ -42,9 +46,12 @@ const validatorsQueue: EthValidatorsQueue = {
 const createProduct = (symbol: string, queue = validatorsQueue): StakingProductAdapter =>
     createEthereumEverstakePooledProduct({
         networkSymbol: asNetworkSymbol(symbol),
+        sdkSource: '1',
         ...createMockDeps<EthereumEverstakePooledProductDeps>({
             getStakingStats: () => Promise.resolve(stats),
             getEthereumValidatorsQueue: () => Promise.resolve(queue),
+            getTrezorConnect: mockGetTrezorConnect,
+            getTrezorBlockchain: mockGetTrezorBlockchain,
         }),
     });
 

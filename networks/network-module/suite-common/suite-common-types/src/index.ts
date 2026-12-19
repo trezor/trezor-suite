@@ -70,6 +70,7 @@ export {
     type NetworkAccount,
 } from './SuiteCommonNetworkConfig';
 export {
+    COMMON_PRECOMPOSE_ERRORS,
     SUITE_NATIVE_PRECOMPOSE_ERRORS,
     SUITE_PRECOMPOSE_ERRORS,
     isFinalPrecomposedTransaction,

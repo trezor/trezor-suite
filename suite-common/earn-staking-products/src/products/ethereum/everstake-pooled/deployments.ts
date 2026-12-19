@@ -6,6 +6,8 @@ export type EverstakePoolDeployment = {
     poolAddress: string;
     /** The treasury the pool pays unstakes from, and an instant stake into. */
     withdrawTreasuryAddress: string;
+    /** The contract a filled withdraw request is claimed from. */
+    accountingAddress: string;
     minStakeAmount: StakingAmount;
 };
 
@@ -14,11 +16,13 @@ const EVERSTAKE_POOL_DEPLOYMENTS: Partial<Record<NetworkSymbol, EverstakePoolDep
     [asNetworkSymbol('eth')]: {
         poolAddress: EVERSTAKE_ETHEREUM_POOL_ADDRESSES.eth.pool,
         withdrawTreasuryAddress: EVERSTAKE_ETHEREUM_POOL_ADDRESSES.eth.withdrawTreasury,
+        accountingAddress: EVERSTAKE_ETHEREUM_POOL_ADDRESSES.eth.accounting,
         minStakeAmount: stakingAmountSchema.parse('10000000000000000'),
     },
     [asNetworkSymbol('thod')]: {
         poolAddress: EVERSTAKE_ETHEREUM_POOL_ADDRESSES.thod.pool,
         withdrawTreasuryAddress: EVERSTAKE_ETHEREUM_POOL_ADDRESSES.thod.withdrawTreasury,
+        accountingAddress: EVERSTAKE_ETHEREUM_POOL_ADDRESSES.thod.accounting,
         minStakeAmount: stakingAmountSchema.parse('100000000000000000'),
     },
 };

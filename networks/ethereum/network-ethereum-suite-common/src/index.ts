@@ -15,6 +15,12 @@ export {
 } from './wrappedNativeToken';
 
 export { networkConfigBySymbol } from './networkConfig';
+export {
+    type EvmSignTransactionFee,
+    type ToEvmSignTransactionParams,
+    toEvmSignTransaction,
+} from './evmSignTransaction';
+export { getEvmTransactionHash } from './evmTransactionHash';
 
 export { Calldata } from './calldata/calldata';
 export { Verifier } from './calldata/verifier';
@@ -54,9 +60,14 @@ export {
 export { ethereumValidator } from './addressValidator/ethereumAddressValidator';
 export {
     type EvmNonceInfo,
+    type EvmNonceTransaction,
+    type GetEvmNonceInfoFromOwnTransactionsParams,
     getEvmNonceInfo,
     getEvmNonceInfoFromConfirmedNonce,
+    getEvmNonceInfoFromOwnTransactions,
+    getEvmNonceSets,
     getOwnEvmNonceSets,
+    isEvmTransactionSignedByDescriptor,
     isSignedByAccount,
 } from './send/evmNonce';
 export {

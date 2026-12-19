@@ -9,10 +9,12 @@ export {
     getStakingSigningErrorCode,
     isStakingAdapterError,
     STAKING_OPERATION_ERROR_CODES,
+    STAKING_PRODUCT_ERROR_CODES,
     STAKING_SIGNING_ERROR_CODES,
     StakingAdapterError,
     type StakingConnectFailure,
     type StakingOperationErrorCode,
+    type StakingProductErrorCode,
     type StakingSigningErrorCode,
 } from './stakingAdapterError';
 export { stakingAmountSchema, ZERO_STAKING_AMOUNT, type StakingAmount } from './stakingAmount';
