@@ -1,3 +1,4 @@
+import { NETWORK } from '@trezor/connect-common';
 import type { EthereumNetworkSymbol } from '@trezor/network-ethereum-types';
 import {
     DEFAULT_ACCOUNT_SYNC_INTERVAL,
@@ -39,6 +40,20 @@ type NetworkConfig = SuiteCommonNetworkConfig & {
 
 const ethSymbol = asNetworkSymbol('eth');
 
+const evmAccountTypes = {
+    ledger: {
+        // Ledger Live skips its first path because it matches the standard address.
+        accountType: 'ledger',
+        bip43Path: NETWORK.EVM_PATHS.ledger,
+        isDebugOnlyAccountType: true,
+    },
+    legacy: {
+        accountType: 'legacy',
+        bip43Path: NETWORK.EVM_PATHS.legacy,
+        isDebugOnlyAccountType: true,
+    },
+} as const;
+
 export const networkConfigBySymbol = {
     eth: {
         color: '#454a75',
@@ -48,7 +63,7 @@ export const networkConfigBySymbol = {
         name: 'Ethereum',
         networkType: 'ethereum',
         chainId: 1,
-        bip43Path: "m/44'/60'/0'/0/i",
+        bip43Path: NETWORK.EVM_PATHS.normal,
         decimals: 18,
         testnet: false,
         explorer: getExplorerUrls('https://etherscan.io'),
@@ -65,20 +80,7 @@ export const networkConfigBySymbol = {
             'graph',
         ],
         backendOptions: [{ type: 'blockbook' }, { type: 'evm-rpc' }],
-        accountTypes: {
-            ledger: {
-                // ledger (live), #1 acc is same as Trezor, so it is skipped
-                accountType: 'ledger',
-                bip43Path: "m/44'/60'/i'/0/0",
-                isDebugOnlyAccountType: true,
-            },
-            legacy: {
-                // ledger (legacy)
-                accountType: 'legacy',
-                bip43Path: "m/44'/60'/0'/i",
-                isDebugOnlyAccountType: true,
-            },
-        },
+        accountTypes: evmAccountTypes,
         coingeckoId: 'ethereum',
         tradeCryptoId: 'ethereum',
         nativeAssetCryptoId: 'ethereum',
@@ -94,7 +96,7 @@ export const networkConfigBySymbol = {
         name: 'Polygon PoS',
         networkType: 'ethereum',
         chainId: 137,
-        bip43Path: "m/44'/60'/0'/0/i",
+        bip43Path: NETWORK.EVM_PATHS.normal,
         decimals: 18,
         testnet: false,
         explorer: getExplorerUrls('https://polygonscan.com'),
@@ -109,14 +111,7 @@ export const networkConfigBySymbol = {
             'graph',
         ],
         backendOptions: [{ type: 'blockbook', isExternalBackend: true }, { type: 'evm-rpc' }],
-        accountTypes: {
-            ledger: {
-                // ledger (live), #1 acc is same as Trezor, so it is skipped
-                accountType: 'ledger',
-                bip43Path: "m/44'/60'/i'/0/0",
-                isDebugOnlyAccountType: true,
-            },
-        },
+        accountTypes: evmAccountTypes,
         coingeckoId: 'polygon-pos',
         tradeCryptoId: 'polygon-ecosystem-token',
         nativeAssetCryptoId: 'polygon-ecosystem-token',
@@ -132,7 +127,7 @@ export const networkConfigBySymbol = {
         name: 'BNB Smart Chain',
         networkType: 'ethereum',
         chainId: 56,
-        bip43Path: "m/44'/60'/0'/0/i",
+        bip43Path: NETWORK.EVM_PATHS.normal,
         decimals: 18,
         testnet: false,
         explorer: getExplorerUrls('https://bscscan.com'),
@@ -147,14 +142,7 @@ export const networkConfigBySymbol = {
             'graph',
         ],
         backendOptions: [{ type: 'blockbook', isExternalBackend: true }, { type: 'evm-rpc' }],
-        accountTypes: {
-            ledger: {
-                // ledger (live), #1 acc is same as Trezor, so it is skipped
-                accountType: 'ledger',
-                bip43Path: "m/44'/60'/i'/0/0",
-                isDebugOnlyAccountType: true,
-            },
-        },
+        accountTypes: evmAccountTypes,
         coingeckoId: 'binance-smart-chain',
         tradeCryptoId: 'binancecoin',
         nativeAssetCryptoId: 'binancecoin',
@@ -176,7 +164,7 @@ export const networkConfigBySymbol = {
         name: 'Arbitrum One',
         networkType: 'ethereum',
         chainId: 42161,
-        bip43Path: "m/44'/60'/0'/0/i",
+        bip43Path: NETWORK.EVM_PATHS.normal,
         decimals: 18,
         testnet: false,
         explorer: getExplorerUrls('https://arbiscan.io'),
@@ -192,14 +180,7 @@ export const networkConfigBySymbol = {
             'graph',
         ],
         backendOptions: [{ type: 'blockbook', isExternalBackend: true }, { type: 'evm-rpc' }],
-        accountTypes: {
-            ledger: {
-                // ledger (live), #1 acc is same as Trezor, so it is skipped
-                accountType: 'ledger',
-                bip43Path: "m/44'/60'/i'/0/0",
-                isDebugOnlyAccountType: true,
-            },
-        },
+        accountTypes: evmAccountTypes,
         coingeckoId: 'arbitrum-one',
         tradeCryptoId: 'arbitrum-one--0x0000000000000000000000000000000000000000',
         nativeAssetCryptoId: 'ethereum',
@@ -216,7 +197,7 @@ export const networkConfigBySymbol = {
         name: 'Base',
         networkType: 'ethereum',
         chainId: 8453,
-        bip43Path: "m/44'/60'/0'/0/i",
+        bip43Path: NETWORK.EVM_PATHS.normal,
         decimals: 18,
         testnet: false,
         explorer: getExplorerUrls('https://basescan.org'),
@@ -232,14 +213,7 @@ export const networkConfigBySymbol = {
             'graph',
         ],
         backendOptions: [{ type: 'blockbook', isExternalBackend: true }, { type: 'evm-rpc' }],
-        accountTypes: {
-            ledger: {
-                // ledger (live), #1 acc is same as Trezor, so it is skipped
-                accountType: 'ledger',
-                bip43Path: "m/44'/60'/i'/0/0",
-                isDebugOnlyAccountType: true,
-            },
-        },
+        accountTypes: evmAccountTypes,
         coingeckoId: 'base',
         tradeCryptoId: 'base--0x0000000000000000000000000000000000000000',
         nativeAssetCryptoId: 'ethereum',
@@ -257,7 +231,7 @@ export const networkConfigBySymbol = {
         name: 'Optimism',
         networkType: 'ethereum',
         chainId: 10,
-        bip43Path: "m/44'/60'/0'/0/i",
+        bip43Path: NETWORK.EVM_PATHS.normal,
         decimals: 18,
         testnet: false,
         explorer: getExplorerUrls('https://optimistic.etherscan.io'),
@@ -272,14 +246,7 @@ export const networkConfigBySymbol = {
             'graph',
         ],
         backendOptions: [{ type: 'blockbook', isExternalBackend: true }, { type: 'evm-rpc' }],
-        accountTypes: {
-            ledger: {
-                // ledger (live), #1 acc is same as Trezor, so it is skipped
-                accountType: 'ledger',
-                bip43Path: "m/44'/60'/i'/0/0",
-                isDebugOnlyAccountType: true,
-            },
-        },
+        accountTypes: evmAccountTypes,
         coingeckoId: 'optimistic-ethereum',
         tradeCryptoId: 'optimistic-ethereum--0x0000000000000000000000000000000000000000',
         nativeAssetCryptoId: 'ethereum',
@@ -297,7 +264,7 @@ export const networkConfigBySymbol = {
         name: 'Robinhood Chain',
         networkType: 'ethereum',
         chainId: 4663,
-        bip43Path: "m/44'/60'/0'/0/i",
+        bip43Path: NETWORK.EVM_PATHS.normal,
         decimals: 18,
         testnet: false,
         explorer: getExplorerUrls('https://robin.etherscan.io'),
@@ -312,14 +279,7 @@ export const networkConfigBySymbol = {
             'graph',
         ],
         backendOptions: [{ type: 'blockbook', isExternalBackend: true }, { type: 'evm-rpc' }],
-        accountTypes: {
-            ledger: {
-                // ledger (live), #1 acc is same as Trezor, so it is skipped
-                accountType: 'ledger',
-                bip43Path: "m/44'/60'/i'/0/0",
-                isDebugOnlyAccountType: true,
-            },
-        },
+        accountTypes: evmAccountTypes,
         coingeckoId: 'robinhood',
         tradeCryptoId: 'robinhood--0x0000000000000000000000000000000000000000',
         nativeAssetCryptoId: 'ethereum',
@@ -336,7 +296,7 @@ export const networkConfigBySymbol = {
         displaySymbolName: 'Hyperliquid',
         networkType: 'ethereum',
         chainId: 999,
-        bip43Path: "m/44'/60'/0'/0/i",
+        bip43Path: NETWORK.EVM_PATHS.normal,
         decimals: 18,
         testnet: false,
         explorer: getExplorerUrls('https://hyperevmscan.io'),
@@ -351,14 +311,7 @@ export const networkConfigBySymbol = {
             'graph',
         ],
         backendOptions: [{ type: 'blockbook', isExternalBackend: true }, { type: 'evm-rpc' }],
-        accountTypes: {
-            ledger: {
-                // ledger (live), #1 acc is same as Trezor, so it is skipped
-                accountType: 'ledger',
-                bip43Path: "m/44'/60'/i'/0/0",
-                isDebugOnlyAccountType: true,
-            },
-        },
+        accountTypes: evmAccountTypes,
         coingeckoId: 'hyperevm',
         tradeCryptoId: 'hyperliquid',
         nativeAssetCryptoId: 'hyperliquid',
@@ -374,7 +327,7 @@ export const networkConfigBySymbol = {
         name: 'Avalanche C-Chain',
         networkType: 'ethereum',
         chainId: 43114,
-        bip43Path: "m/44'/60'/0'/0/i",
+        bip43Path: NETWORK.EVM_PATHS.normal,
         decimals: 18,
         testnet: false,
         explorer: getExplorerUrls('https://snowscan.xyz'),
@@ -389,14 +342,7 @@ export const networkConfigBySymbol = {
             'graph',
         ],
         backendOptions: [{ type: 'blockbook', isExternalBackend: true }, { type: 'evm-rpc' }],
-        accountTypes: {
-            ledger: {
-                // ledger (live), #1 acc is same as Trezor, so it is skipped
-                accountType: 'ledger',
-                bip43Path: "m/44'/60'/i'/0/0",
-                isDebugOnlyAccountType: true,
-            },
-        },
+        accountTypes: evmAccountTypes,
         coingeckoId: 'avalanche',
         tradeCryptoId: 'avalanche-2',
         nativeAssetCryptoId: 'avalanche-2',
@@ -432,13 +378,13 @@ export const networkConfigBySymbol = {
         name: 'Arc',
         networkType: 'ethereum',
         chainId: 5042,
-        bip43Path: "m/44'/60'/0'/0/i",
+        bip43Path: NETWORK.EVM_PATHS.normal,
         decimals: 18,
         testnet: false,
         explorer: getExplorerUrls('https://explorer.arc.io'),
         features: ['rbf', 'sign-verify', 'tokens', 'coin-definitions', 'eip1559'],
         backendOptions: [{ type: 'evm-rpc', isExternalBackend: true }],
-        accountTypes: {},
+        accountTypes: evmAccountTypes,
         // Arc's native asset is USDC, so the balance prices against the USDC market; the platform
         // id only names the token definitions, which are built from CoinGecko's `arc` platform.
         coingeckoId: 'arc',

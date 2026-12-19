@@ -4,6 +4,7 @@ import { type NetworksRootState, selectSupportedNetworkSymbols } from '@suite-co
 import { type DiscoveryTrigger } from '@suite-common/wallet-types';
 import TrezorConnect, { PROTO } from '@trezor/connect';
 import { asCoinSymbol } from '@trezor/connect-common';
+import { isNative } from '@trezor/env-utils';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { createThunk } from '@trezor/redux-utils';
 
@@ -19,9 +20,50 @@ import {
     selectEnabledNetworks,
 } from './walletSettingsReducer';
 import { accountsActions } from '../accounts/accountsActions';
+import { isEvmAccountNetwork } from '../accounts/evmAccountSelectors';
+import { selectDeviceSupportedNetworks } from '../device/deviceSelectors';
 import { type WalletCoreCompoundRootState, selectAccountsToBeForgotten } from '../selectors';
 
-export type ChangeCoinVisibilityThunkState = WalletCoreCompoundRootState & NetworksRootState;
+export type ChangeEvmAccountVisibilityThunkState = WalletCoreCompoundRootState & NetworksRootState;
+
+export const changeEvmAccountVisibilityThunk = createThunk<
+    void,
+    { shouldBeVisible: boolean },
+    { state: ChangeEvmAccountVisibilityThunkState }
+>(
+    '@wallet-settings/change-evm-account-visibility',
+    async ({ shouldBeVisible }, { dispatch, getState }) => {
+        const enabled = selectEnabledNetworks(getState());
+        const added = shouldBeVisible
+            ? selectDeviceSupportedNetworks(getState()).filter(
+                  symbol => isEvmAccountNetwork(symbol) && !enabled.includes(symbol),
+              )
+            : [];
+        const changed = shouldBeVisible ? added : enabled.filter(isEvmAccountNetwork);
+        if (!changed.length) return;
+
+        const next = shouldBeVisible
+            ? [...enabled, ...added]
+            : enabled.filter(symbol => !isEvmAccountNetwork(symbol));
+        dispatch(changeNetworks(next, selectSupportedNetworkSymbols(getState())));
+
+        if (!shouldBeVisible) {
+            const removed = selectAccountsToBeForgotten(getState());
+            if (removed.length > 0) dispatch(accountsActions.removeAccount(removed));
+        }
+        if (added.length) {
+            await TrezorConnect.updateConnectSettings({
+                enabledNetworks: added.map(symbol => ({ coin: asCoinSymbol(symbol) })),
+            });
+        }
+
+        for (const symbol of changed) {
+            dispatch(changeCoinVisibilityEvent({ symbol, shouldBeVisible }));
+        }
+    },
+);
+
+export type ChangeCoinVisibilityThunkState = ChangeEvmAccountVisibilityThunkState;
 
 export const changeCoinVisibilityThunk = createThunk<
     void,
@@ -34,6 +76,12 @@ export const changeCoinVisibilityThunk = createThunk<
 >(
     WALLET_SETTINGS.CHANGE_COIN_VISIBILITY,
     async ({ symbol, shouldBeVisible }, { dispatch, getState }) => {
+        if (!isNative() && isEvmAccountNetwork(symbol)) {
+            await dispatch(changeEvmAccountVisibilityThunk({ shouldBeVisible })).unwrap();
+
+            return;
+        }
+
         let enabledNetworks = selectEnabledNetworks(getState());
         const isAlreadyEnabled = enabledNetworks.find(enabledSymbol => enabledSymbol === symbol);
         if (!shouldBeVisible) {
