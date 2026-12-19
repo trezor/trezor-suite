@@ -32,6 +32,7 @@ import {
 } from './discoveryThunks';
 import { reportWalletBalanceDebounced } from '../accounts/accountBalanceAnalytics';
 import { accountsActions } from '../accounts/accountsActions';
+import { fetchAndUpdateAccountThunk } from '../accounts/accountsThunks';
 import { blockchainInitialState } from '../blockchain/blockchainReducer';
 import {
     type WalletSettingsRootState,
@@ -371,32 +372,57 @@ describe('runAdditionalDiscoveryThunk accounts', () => {
             runAdditionalDiscoveryThunk({ staticSessionId: existingWalletState, trigger: 'retry' }),
         );
 
-        return actions.find(accountsActions.createAccount.match)?.payload.account;
+        return {
+            account: actions.find(accountsActions.createAccount.match)?.payload.account,
+            refreshKey: actions.find(fetchAndUpdateAccountThunk.pending.match)?.meta.arg.accountKey,
+        };
     };
 
-    it('gives a discovered account the type of the custom backend', async () => {
-        const eth = asNetworkSymbol('eth');
-        const state = createState({ status: 'progress', total: 1, progress: 0 }, existingWallet);
-        state.wallet.blockchain = {
-            ...blockchainInitialState,
-            [eth]: {
-                ...blockchainInitialState[eth]!,
-                backends: { selected: 'evm-rpc' },
-            },
-        };
+    it.each([
+        { symbol: 'eth', isShared: true },
+        { symbol: 'etc', isShared: false },
+    ] as const)(
+        'refreshes tokens on a direct RPC backend only for shared EVM discovery ($symbol)',
+        async ({ symbol, isShared }) => {
+            const network = asNetworkSymbol(symbol);
+            const state = createState(
+                { status: 'progress', total: 1, progress: 0 },
+                existingWallet,
+            );
+            state.networks = mockNetworksState([network]);
+            state.wallet.settings = {
+                ...initialWalletSettingsState,
+                enabledNetworks: [network],
+            };
+            state.wallet.blockchain = {
+                ...blockchainInitialState,
+                [network]: {
+                    ...blockchainInitialState[network]!,
+                    backends: { selected: 'evm-rpc' },
+                },
+            };
 
-        expect(await discoverAccount({ symbol: 'eth' }, state)).toMatchObject({
-            backendType: 'evm-rpc',
-        });
-    });
+            const { account, refreshKey } = await discoverAccount({ symbol, empty: false }, state);
+            expect(account).toMatchObject({ backendType: 'evm-rpc' });
+            expect(refreshKey).toBe(isShared ? account?.key : undefined);
+        },
+    );
 
     it("gives a discovered account the type of the network's default backend", async () => {
-        expect(await discoverAccount({ symbol: 'xrp' })).toMatchObject({ backendType: 'ripple' });
+        expect((await discoverAccount({ symbol: 'xrp' })).account).toMatchObject({
+            backendType: 'ripple',
+        });
     });
 
     it('keeps the error code of an account that failed to load', async () => {
         expect(
-            await discoverAccount({ symbol: 'btc', failed: true, code: 'blockchain_link/connect' }),
+            (
+                await discoverAccount({
+                    symbol: 'btc',
+                    failed: true,
+                    code: 'blockchain_link/connect',
+                })
+            ).account,
         ).toMatchObject({ failed: true, errorCode: 'blockchain_link/connect' });
     });
 });

@@ -65,6 +65,7 @@ import {
     reportDeviceAccountsInfoThunk,
     reportWalletBalanceThunk,
 } from '../accounts/accountsThunks';
+import { type EvmAccountTarget, isEvmAccountNetwork } from '../accounts/evmAccountSelectors';
 import { selectEffectiveBackendType } from '../blockchain/blockchainSelectors';
 import {
     type WalletCoreCompoundRootState,
@@ -74,6 +75,7 @@ import {
 import {
     type WalletSettingsRootState,
     selectIsDeviceAutoEjectEnabled,
+    selectIsEvmAccountEnabled,
 } from '../settings/walletSettingsReducer';
 
 const USER_UI_CANCEL_CODE = 'USER_UI_CANCEL';
@@ -815,6 +817,7 @@ export const startDiscoveryThunk = createThunk<
 type RunAdditionalDiscoveryThunkParams = {
     staticSessionId: StaticSessionId;
     trigger: DiscoveryTrigger;
+    addEvmAccount?: EvmAccountTarget;
 };
 
 export type RunAdditionalDiscoveryThunkState = RunDiscoveryThunkState;
@@ -828,7 +831,7 @@ export const runAdditionalDiscoveryThunk = createThunk<
     { state: RunAdditionalDiscoveryThunkState; extra: RunAdditionalDiscoveryThunkDeps }
 >(
     `${DISCOVERY_MODULE_PREFIX}/runAdditional`,
-    async ({ staticSessionId, trigger }, { dispatch, getState }): Promise<void> => {
+    async ({ staticSessionId, trigger, addEvmAccount }, { dispatch, getState }): Promise<void> => {
         // todo: not now, but in the future, there could be more devices (wallets) sharing the same static session id, for example
         // an imported wallet + wallet on the physical device. So this should run for all the applicable devices/wallets
 
@@ -885,6 +888,7 @@ export const runAdditionalDiscoveryThunk = createThunk<
             getState(),
             staticSessionId,
             device.discovered,
+            addEvmAccount,
         );
 
         const onBundleProgress = (event: ProgressEvent) => {
@@ -902,12 +906,19 @@ export const runAdditionalDiscoveryThunk = createThunk<
                 selectEffectiveBackendType(getState(), asNetworkSymbol(event.response.symbol)),
             );
 
-            dispatch(
+            const { account } = dispatch(
                 accountsActions.createAccount(
                     accountPayload,
                     selectSupportedNetworkSymbols(getState()),
                 ),
-            );
+            ).payload;
+            if (
+                selectIsEvmAccountEnabled(getState()) &&
+                isEvmAccountNetwork(account.symbol) &&
+                shouldFetchAssetsAfterDiscovery(accountPayload)
+            ) {
+                dispatch(fetchAndUpdateAccountThunk({ accountKey: account.key }));
+            }
             dispatch(updateDiscoveryThunk({ status: discoveryPayload, path: device.path }));
         };
 
