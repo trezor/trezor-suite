@@ -8,7 +8,7 @@ export const BUTTON_INTENTS = [
 ] as const;
 export type ButtonIntent = (typeof BUTTON_INTENTS)[number];
 
-export const BUTTON_PRIORITIES = ['primary', 'secondary'] as const;
+export const BUTTON_PRIORITIES = ['primary', 'secondary', 'tertiary'] as const;
 export type ButtonPriority = (typeof BUTTON_PRIORITIES)[number];
 
 export const BUTTON_SIZES = ['small', 'medium', 'large'] as const;
