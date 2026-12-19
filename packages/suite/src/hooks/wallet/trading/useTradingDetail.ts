@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react';
 
+import { useTradingWatchTrade } from '@suite/trading';
 import {
     type TradingType,
     type TradingUseDetailOutputProps,
@@ -8,7 +9,6 @@ import {
 } from '@suite-common/trading';
 import { throwError } from '@trezor/utils';
 
-import { useTradingWatchTrade } from '#src/hooks/wallet/trading/useTradingWatchTrade';
 import type { TradingDetailContextValues } from '#src/types/trading/tradingDetail';
 
 import { useTradingFormAccount } from './form/useTradingFormAccount';
