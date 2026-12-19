@@ -15,5 +15,7 @@ export const mockNetworkSuiteCommonModuleApi = (
     getAccountTransactions: () => [],
     getBlockchainUrl: () => undefined,
     storeResolvedEthereumNonce: () => {},
+    getUtxoTransactionsAccount: () => undefined,
+    storeAccountTransactions: () => {},
     ...overrides,
 });

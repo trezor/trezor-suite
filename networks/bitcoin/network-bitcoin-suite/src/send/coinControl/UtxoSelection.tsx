@@ -1,4 +1,5 @@
 import { type MouseEventHandler, type ReactNode } from 'react';
+import { useSelector } from 'react-redux';
 
 import { Address, selectAddressLabel } from '@suite/address';
 import { BaseCurrencyValue, FormattedCryptoAmount } from '@suite/amount';
@@ -9,9 +10,11 @@ import {
     selectLabelingDataForSelectedAccount,
 } from '@suite/metadata';
 import { openModal } from '@suite/modal';
+import { TransactionTimestamp, UtxoAnonymity } from '@suite/wallet';
 import { selectIsSuiteSyncEnabled, selectSuiteSyncOutputLabels } from '@suite-common/suite-sync';
 import { type SuiteSyncOutput } from '@suite-common/suite-sync-storage';
 import { useDisplayBaseCurrency } from '@suite-common/wallet-core';
+import { type Account } from '@suite-common/wallet-types';
 import { formatNetworkAmount, getUtxoOutpoint } from '@suite-common/wallet-utils';
 import {
     Checkbox,
@@ -25,21 +28,20 @@ import {
     TextButton,
     Tooltip,
 } from '@trezor/components';
-import { type AccountUtxo } from '@trezor/connect';
 import { useServices } from '@trezor/dependency-injection';
 import { ChangeIcon, ClockIcon, TagFilledIcon, TagIcon, XCircleIcon } from '@trezor/icons';
 import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
+import {
+    type CoinControlSelection,
+    type CoinControlUtxo,
+} from '@trezor/network-module-suite-types';
 import { injectDispatch, returnStableArrayIfEmpty } from '@trezor/redux-utils';
 
-import { TransactionTimestamp } from '#src/components/wallet/TransactionTimestamp';
-import { UtxoAnonymity } from '#src/components/wallet/UtxoAnonymity';
-import { useSelector } from '#src/hooks/suite/useSelector';
-import { useCoinjoinUnavailableUtxos } from '#src/hooks/wallet/form/useCoinjoinUnavailableUtxos';
-import { useSendFormContext } from '#src/hooks/wallet/useSendForm';
+import { useCoinjoinUnavailableUtxos } from './useCoinjoinUnavailableUtxos';
 
 type ResolveUtxoSpendableProps = {
-    utxo: AccountUtxo;
-    coinjoinRegisteredUtxos: AccountUtxo[];
+    utxo: CoinControlUtxo;
+    coinjoinRegisteredUtxos: CoinControlUtxo[];
 };
 
 // Same as MINIMAL_COINBASE_CONFIRMATIONS in '@trezor/utxo-lib'; It is redeclared here to avoid
@@ -68,22 +70,20 @@ const resolveUtxoSpendable = ({
 };
 
 type UtxoSelectionProps = {
+    account: Account;
+    selection: CoinControlSelection;
     transaction?: WalletAccountTransaction;
-    utxo: AccountUtxo;
+    utxo: CoinControlUtxo;
 };
 
-export const UtxoSelection = ({ transaction, utxo }: UtxoSelectionProps) => {
+export const UtxoSelection = ({ account, selection, transaction, utxo }: UtxoSelectionProps) => {
     const {
-        account,
-        network,
-        utxoSelection: {
-            selectedUtxoOutpoints,
-            coinjoinRegisteredUtxos,
-            composedInputs,
-            toggleUtxoSelection,
-            isCoinControlEnabled,
-        },
-    } = useSendFormContext();
+        selectedUtxoOutpoints,
+        coinjoinRegisteredUtxos,
+        composedInputs,
+        toggleUtxoSelection,
+        isCoinControlEnabled,
+    } = selection;
 
     const isSuiteSyncEnabled = useSelector(selectIsSuiteSyncEnabled);
     const isLegacyLabelingVisible = useSelector(selectIsLegacyLabelingVisible);
@@ -91,15 +91,16 @@ export const UtxoSelection = ({ transaction, utxo }: UtxoSelectionProps) => {
     // selecting metadata from store rather than send form context which does not update on metadata change
     const { outputLabels } = useSelector(selectLabelingDataForSelectedAccount);
     const { shallDisplayBaseCurrency } = useDisplayBaseCurrency(account.symbol);
-    const suiteSyncOutputLabels = useSelector(state =>
-        isSuiteSyncEnabled
-            ? selectSuiteSyncOutputLabels(state, account.deviceState)
-            : returnStableArrayIfEmpty<SuiteSyncOutput>(),
+    const suiteSyncOutputLabels = useSelector(
+        (state: Parameters<typeof selectSuiteSyncOutputLabels>[0]) =>
+            isSuiteSyncEnabled
+                ? selectSuiteSyncOutputLabels(state, account.deviceState)
+                : returnStableArrayIfEmpty<SuiteSyncOutput>(),
     );
     const { translationString } = useTranslation();
 
     const { dispatch } = useServices(injectDispatch);
-    const addressLabel = useSelector(state =>
+    const addressLabel = useSelector((state: Parameters<typeof selectAddressLabel>[0]) =>
         selectAddressLabel(state, {
             address: utxo.address,
             deviceStaticId: account.deviceState,
@@ -148,6 +149,7 @@ export const UtxoSelection = ({ transaction, utxo }: UtxoSelectionProps) => {
             padding={12}
             margin={{ horizontal: -12 }}
             as="div"
+            data-testid="@coin-control/utxo"
         >
             <Row gap={24} width="100%">
                 <Tooltip content={unspendableTooltip}>
@@ -296,7 +298,7 @@ export const UtxoSelection = ({ transaction, utxo }: UtxoSelectionProps) => {
                             >
                                 <BaseCurrencyValue
                                     amount={formatNetworkAmount(utxo.amount, account.symbol, false)}
-                                    symbol={network.symbol}
+                                    symbol={account.symbol}
                                 />
                             </Text>
                         )}

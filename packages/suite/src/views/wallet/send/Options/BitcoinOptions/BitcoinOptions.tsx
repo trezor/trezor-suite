@@ -2,7 +2,9 @@ import { useWatch } from 'react-hook-form';
 
 import { Translation } from '@suite/intl';
 import { Button, Column, Row, Tooltip } from '@trezor/components';
+import { useServices } from '@trezor/dependency-injection';
 import { CircleDashedIcon, PlusIcon } from '@trezor/icons';
+import { injectHasCoinControl } from '@trezor/network-module-suite-types';
 
 import { OpenGuideFromTooltip } from '#src/components/guide/OpenGuideFromTooltip';
 import { useSendFormContext } from '#src/hooks/wallet/useSendForm';
@@ -17,7 +19,9 @@ export const BitcoinOptions = () => {
     // `useWatch` or out of render.
     'use no memo';
 
+    const { hasCoinControl } = useServices(injectHasCoinControl);
     const {
+        account,
         addOutput,
         control,
         utxoSelection: { isCoinControlEnabled },
@@ -52,7 +56,7 @@ export const BitcoinOptions = () => {
     return (
         <Column gap={16}>
             <Row justifyContent="space-between">
-                {!utxoSelectionEnabled && (
+                {!utxoSelectionEnabled && hasCoinControl(account.symbol) && (
                     <Tooltip
                         addon={
                             <OpenGuideFromTooltip id="/3_send-and-receive/transactions-in-depth/coin-control.md" />
