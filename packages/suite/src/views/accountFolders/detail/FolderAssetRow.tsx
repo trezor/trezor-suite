@@ -59,7 +59,7 @@ type FolderAssetRowProps = {
 export const FolderAssetRow = ({ asset, holding }: FolderAssetRowProps) => {
     const { dispatch } = useServices(injectDispatch);
     const { BaseCurrencyAmountFormatter } = useFormatters();
-    const [isExpanded, setIsExpanded] = useState(true);
+    const [isExpanded, setIsExpanded] = useState(false);
     const accounts = useSelector(selectVisibleDeviceAccountsMap);
     const { networkSymbol, contractAddress, holders, rate } = asset;
     const hasBreakdown = !holding && holders.length > 1;
