@@ -1,11 +1,10 @@
 import { type BuyProviderInfo, type BuyTrade } from 'invity-api';
 
 import { Translation } from '@suite/intl';
+import { getBuyDetailStatusStep } from '@suite/trading';
 import { getStatusUrl } from '@suite-common/trading';
 import { Banner } from '@trezor/components';
 import { ArrowSquareOutIcon } from '@trezor/icons';
-
-import { getBuyDetailStatusStep } from './utils';
 
 type TradingBuyDetailPaymentBannerProps = {
     trade: BuyTrade;
