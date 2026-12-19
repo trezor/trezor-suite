@@ -60,7 +60,9 @@ describe(createEnsureOwnerHasAllocatedQuota.name, () => {
     });
 
     it('delegates allocation when owner storage is missing', async () => {
-        const allocateOwnerQuota = mock<AllocateOwnerQuota>(() => Promise.resolve(ok()));
+        const allocateOwnerQuota = mock<AllocateOwnerQuota>(() =>
+            Promise.resolve(ok({ status: 'Allocated', allocatedBytes: 1024 })),
+        );
         const deps = createEnsureOwnerHasAllocatedQuotaDepsMock({
             checkStorageByOwnerIdResponses: [ok({ status: 'NoQuota' })],
             patch: {
@@ -75,7 +77,7 @@ describe(createEnsureOwnerHasAllocatedQuota.name, () => {
             isWriteMode: true,
         });
 
-        expect(result).toEqual(ok());
+        expect(result).toEqual(ok({ status: 'Allocated', allocatedBytes: 1024 }));
         expect(allocateOwnerQuota).toHaveBeenCalledWith({
             ownerId,
             delegatedKey: DELEGATED_IDENTITY_KEY,
