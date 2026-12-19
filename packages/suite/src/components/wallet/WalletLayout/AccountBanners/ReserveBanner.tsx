@@ -1,41 +1,64 @@
+import { type ReactNode } from 'react';
+
 import { AssetSymbol } from '@suite/assets';
 import { Translation } from '@suite/intl';
-import { getNetwork } from '@suite-common/wallet-config';
+import { type NetworkType, getNetwork } from '@suite-common/wallet-config';
 import type { Account } from '@suite-common/wallet-types';
-import { formatNetworkAmount } from '@suite-common/wallet-utils';
+import { formatNetworkAmount, isAccountBelowReserve } from '@suite-common/wallet-utils';
 import { Banner } from '@trezor/components';
 import { HELP_CENTER_XLM_URL, HELP_CENTER_XRP_URL } from '@trezor/urls';
-import { BigNumber } from '@trezor/utils';
+
+const getReserveLearnMoreUrl = (networkType: NetworkType) => {
+    switch (networkType) {
+        case 'ripple':
+            return HELP_CENTER_XRP_URL;
+        case 'stellar':
+            return HELP_CENTER_XLM_URL;
+        default:
+            return undefined;
+    }
+};
+
+type ReserveWarningProps = {
+    networkType: NetworkType;
+    description: ReactNode;
+};
+
+export const ReserveWarning = ({ networkType, description }: ReserveWarningProps) => {
+    const learnMoreUrl = getReserveLearnMoreUrl(networkType);
+
+    if (learnMoreUrl === undefined) return null;
+
+    return (
+        <Banner
+            intent="warning"
+            data-testid="@wallet/account-banner/reserve"
+            rightContent={
+                <Banner.Button href={learnMoreUrl}>
+                    <Translation id="TR_LEARN_MORE" />
+                </Banner.Button>
+            }
+            description={description}
+        />
+    );
+};
 
 interface ReserveBannerProps {
     account: Account | undefined;
 }
 
 export const ReserveBanner = ({ account }: ReserveBannerProps) => {
-    let learnMoreUrl: string;
-
-    switch (account?.networkType) {
-        case 'ripple':
-            learnMoreUrl = HELP_CENTER_XRP_URL;
-            break;
-        case 'stellar':
-            learnMoreUrl = HELP_CENTER_XLM_URL;
-            break;
-        default:
-            return null;
+    if (
+        account === undefined ||
+        (account.networkType !== 'ripple' && account.networkType !== 'stellar') ||
+        !isAccountBelowReserve(account)
+    ) {
+        return null;
     }
 
-    const bigBalance = new BigNumber(account.balance);
-    const bigReserve = new BigNumber(account.misc.reserve);
-
-    return bigBalance.isLessThan(bigReserve) ? (
-        <Banner
-            intent="warning"
-            rightContent={
-                <Banner.Button href={learnMoreUrl}>
-                    <Translation id="TR_LEARN_MORE" />
-                </Banner.Button>
-            }
+    return (
+        <ReserveWarning
+            networkType={account.networkType}
             description={
                 <Translation
                     id="TR_RESERVE_INFO"
@@ -47,5 +70,5 @@ export const ReserveBanner = ({ account }: ReserveBannerProps) => {
                 />
             }
         />
-    ) : null;
+    );
 };

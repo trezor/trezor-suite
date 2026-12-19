@@ -18,6 +18,7 @@ import { WalletBackendDisconnected } from '#src/components/wallet/WalletLayout/A
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { AssetDetailCardanoLegacyBanner } from './AssetDetailCardanoLegacyBanner';
+import { AssetDetailReserveBanner } from './AssetDetailReserveBanner';
 
 type AssetDetailAccountBannersProps = {
     assetKey: WalletAssetKey;
@@ -50,6 +51,7 @@ export const AssetDetailAccountBanners = ({ assetKey }: AssetDetailAccountBanner
         <>
             <WalletBackendDisconnected networkSymbol={networkSymbol} />
             <DeviceUnavailable />
+            <AssetDetailReserveBanner assetKey={assetKey} networkSymbol={networkSymbol} />
             <AccountImported
                 isImported={hasImportedBalance}
                 description={

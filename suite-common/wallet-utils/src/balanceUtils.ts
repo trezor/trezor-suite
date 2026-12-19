@@ -1,4 +1,5 @@
 import { type Locale } from '@suite-common/locale';
+import { type Account } from '@suite-common/wallet-types';
 import { BigNumber, localizeNumber } from '@trezor/utils';
 
 export const isZero = (value: string) => {
@@ -8,6 +9,10 @@ export const isZero = (value: string) => {
 };
 
 export const isPositiveBalance = (value: string) => new BigNumber(value).isGreaterThan(0);
+
+export const isAccountBelowReserve = (account: Account) =>
+    (account.networkType === 'ripple' || account.networkType === 'stellar') &&
+    new BigNumber(account.balance).isLessThan(account.misc.reserve);
 
 export const formatCoinBalance = (value: string, locale: Locale = 'en-US') => {
     const MAX_NUMBERS = 9;

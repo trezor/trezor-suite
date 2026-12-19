@@ -2063,6 +2063,11 @@ export const messages = defineMessages({
             "{accounts} {count, plural, one {is an older legacy account} other {are older legacy accounts}} that we'll soon stop supporting. Send your ADA to a “Default” Cardano account to keep it easy to access.",
         id: 'TR_ASSET_DETAIL_CARDANO_LEGACY_BANNER',
     },
+    TR_ASSET_DETAIL_RESERVE_BANNER: {
+        defaultMessage:
+            '{accounts} {count, plural, one {is} other {are}} below the minimum balance that {networkName} requires to activate and maintain an account.',
+        id: 'TR_ASSET_DETAIL_RESERVE_BANNER',
+    },
     TR_ASSET_DETAIL_SUSPICIOUS_TOKEN_TITLE: {
         defaultMessage: 'Flagged as suspicious',
         id: 'TR_ASSET_DETAIL_SUSPICIOUS_TOKEN_TITLE',

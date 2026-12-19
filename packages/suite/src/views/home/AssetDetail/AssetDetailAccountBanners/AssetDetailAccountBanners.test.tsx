@@ -34,6 +34,9 @@ const POL = asNetworkSymbol('pol');
 const CARDANO_TOKEN =
     'f43a62fdc3965df486de8a0d32fe800963589c41b38946602a0dc53541474958' as TokenAddress;
 
+const STELLAR_RESERVE = { misc: { reserve: '100' } };
+
+const RESERVE_BANNER = '@wallet/account-banner/reserve';
 const IMPORTED_BANNER = '@wallet/account-banner/imported';
 const CARDANO_LEGACY_BANNER = '@wallet/account-banner/cardano-legacy';
 const BACKEND_BANNER = '@wallet/account-banner/backend-disconnected';
@@ -54,21 +57,22 @@ const getAccountLabel = ({ symbol, index }: GetAccountLabelParams) =>
 
 type MockAssetAccountParams = Pick<Account, 'symbol'> & Partial<Account>;
 
-const mockAssetAccount = ({
-    symbol,
-    index = 0,
-    balance = '1000',
-    ...rest
-}: MockAssetAccountParams) =>
-    mockWalletAccount({
-        symbol,
-        descriptor: asAccountDescriptor(`${symbol}${index}${rest.accountType ?? 'normal'}`),
-        deviceState: DEVICE_STATE,
-        index,
-        balance,
-        formattedBalance: balance,
-        ...rest,
-    });
+const mockAssetAccount = (
+    { symbol, index = 0, balance = '1000', ...rest }: MockAssetAccountParams,
+    networkSpecific?: Parameters<typeof mockWalletAccount>[1],
+) =>
+    mockWalletAccount(
+        {
+            symbol,
+            descriptor: asAccountDescriptor(`${symbol}${index}${rest.accountType ?? 'normal'}`),
+            deviceState: DEVICE_STATE,
+            index,
+            balance,
+            formattedBalance: balance,
+            ...rest,
+        },
+        networkSpecific,
+    );
 
 type RenderBannersParams = {
     symbol: NetworkSymbol;
@@ -128,6 +132,27 @@ const renderBanners = ({
 };
 
 describe('AssetDetailAccountBanners', () => {
+    it('names every funded account below the reserve in one warning', () => {
+        const belowReserveAccounts = [
+            mockAssetAccount({ symbol: XLM, index: 1, balance: '50' }, STELLAR_RESERVE),
+            mockAssetAccount({ symbol: XLM, index: 2, balance: '30' }, STELLAR_RESERVE),
+        ];
+        renderBanners({
+            symbol: XLM,
+            accounts: [
+                mockAssetAccount({ symbol: XLM, index: 0, balance: '0' }, STELLAR_RESERVE),
+                ...belowReserveAccounts,
+                mockAssetAccount({ symbol: XLM, index: 3, balance: '500' }, STELLAR_RESERVE),
+            ],
+        });
+
+        const banner = screen.getByTestId(RESERVE_BANNER);
+
+        belowReserveAccounts.forEach(account =>
+            expect(banner).toHaveTextContent(getAccountLabel(account)),
+        );
+    });
+
     it('says nothing about a watch-only account with none of the asset', () => {
         renderBanners({
             symbol: XLM,

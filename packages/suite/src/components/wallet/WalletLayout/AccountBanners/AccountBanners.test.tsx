@@ -19,6 +19,9 @@ import { type MockSuiteState, mockInitialAppState } from '../../../../../mocks/m
 const XLM = asNetworkSymbol('xlm');
 const ADA = asNetworkSymbol('ada');
 
+const STELLAR_RESERVE = { misc: { reserve: '100' } };
+
+const RESERVE_BANNER = '@wallet/account-banner/reserve';
 const BACKEND_BANNER = '@wallet/account-banner/backend-disconnected';
 const CARDANO_LEGACY_BANNER = '@wallet/account-banner/cardano-legacy';
 
@@ -64,6 +67,22 @@ const renderAccountBanners = ({ account, isBackendConnected = true }: RenderPara
 };
 
 describe('AccountBanners on the account page', () => {
+    it('warns about a balance below the reserve', () => {
+        renderAccountBanners({
+            account: mockWalletAccount({ symbol: XLM, balance: '50' }, STELLAR_RESERVE),
+        });
+
+        expect(screen.getByTestId(RESERVE_BANNER)).toBeInTheDocument();
+    });
+
+    it('says nothing about the reserve once the balance covers it', () => {
+        renderAccountBanners({
+            account: mockWalletAccount({ symbol: XLM, balance: '500' }, STELLAR_RESERVE),
+        });
+
+        expect(screen.queryByTestId(RESERVE_BANNER)).not.toBeInTheDocument();
+    });
+
     it('reports the backend of the account when it is disconnected', () => {
         renderAccountBanners({
             account: mockWalletAccount({ symbol: XLM, balance: '500' }),

@@ -1,4 +1,32 @@
-import { formatCoinBalance } from './balanceUtils';
+import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { asNetworkSymbol } from '@trezor/network-module-types';
+
+import { formatCoinBalance, isAccountBelowReserve } from './balanceUtils';
+
+describe('an account below the reserve', () => {
+    it.each([
+        { balance: '99', isBelow: true },
+        { balance: '100', isBelow: false },
+    ])(
+        'Stellar balance $balance against a reserve of 100 is below: $isBelow',
+        ({ balance, isBelow }) => {
+            const account = mockWalletAccount(
+                { symbol: asNetworkSymbol('xlm'), balance },
+                { misc: { reserve: '100' } },
+            );
+
+            expect(isAccountBelowReserve(account)).toBe(isBelow);
+        },
+    );
+
+    it('never applies to a network without a reserve', () => {
+        expect(
+            isAccountBelowReserve(
+                mockWalletAccount({ symbol: asNetworkSymbol('btc'), balance: '0' }),
+            ),
+        ).toBe(false);
+    });
+});
 
 test('formatBalanceUtils', () => {
     // @ts-expect-error
