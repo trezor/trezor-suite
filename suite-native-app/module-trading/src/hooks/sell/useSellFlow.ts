@@ -1,12 +1,11 @@
 import { useCallback } from 'react';
 import { useSelector } from 'react-redux';
 
-import type { BankAccount, SellFiatTrade, SellFiatTradeResponse } from 'invity-api';
+import type { SellFiatTrade, SellFiatTradeResponse } from 'invity-api';
 
 import {
     selectTradingSellSelectedQuote,
     sellThunks,
-    sellUtils,
     useTradingSellProviders,
 } from '@suite-common/trading';
 import { buildTradingUrl, useBrowserAuth } from '@suite-native/trading-browser-auth';
@@ -96,42 +95,9 @@ export const useSellFlow = () => {
         [dispatch, getCommonFunctions, sendAccount],
     );
 
-    const confirmTrade = useCallback(
-        async (bankAccount: BankAccount) => {
-            if (!selectedQuote) {
-                console.warn('No selected quote for confirm trade');
-
-                return;
-            }
-
-            const quote = { ...selectedQuote, bankAccount };
-
-            const commonFunctions = getCommonFunctions(quote);
-            if (!commonFunctions || !sendAccount) {
-                console.warn('No common functions or send account for confirm trade');
-
-                return;
-            }
-
-            const { processResponseData, triggerAnalyticsTradeConfirmation, returnUrl } =
-                commonFunctions;
-
-            await dispatch(
-                sellThunks.confirmTradeThunk({
-                    account: sendAccount,
-                    bankAccount,
-                    returnUrl,
-                    triggerAnalyticsTradeConfirmation,
-                    processResponseData,
-                }),
-            );
-        },
-        [dispatch, getCommonFunctions, selectedQuote, sendAccount],
-    );
-
-    const doBankAccountVerificationCheck = useCallback(async () => {
+    const requestTradeWhenRequired = useCallback(async () => {
         if (!selectedQuote) {
-            console.warn('No selected quote for bank account check');
+            console.warn('No selected quote for trade request');
 
             return;
         }
@@ -141,10 +107,7 @@ export const useSellFlow = () => {
             ? sellProviders?.[selectedQuote.exchange]
             : undefined;
 
-        if (
-            sellUtils.needToRegisterOrVerifyBankAccount({ quote: selectedQuote, provider }) ||
-            !selectedQuote.quoteId
-        ) {
+        if (provider?.flow === 'BANK_ACCOUNT' || !selectedQuote.quoteId) {
             await doSellTrade(selectedQuote);
         }
     }, [selectedQuote, sellProviders, doSellTrade]);
@@ -157,7 +120,6 @@ export const useSellFlow = () => {
         resolveTransactionSendConsent,
         isTransactionSendConsentRequested,
         doSellTrade,
-        confirmTrade,
-        doBankAccountVerificationCheck,
+        requestTradeWhenRequired,
     };
 };

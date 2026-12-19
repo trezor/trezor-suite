@@ -385,7 +385,7 @@ describe('handleSellTradeThunk', () => {
         expect(result).toBeUndefined();
         expect(tradingState.sell.transactionId).toBeUndefined();
         expect(tradingState.sell.selectedQuote).toBeUndefined();
-        expect(tradingState.sell.formStep).toEqual('BANK_ACCOUNT');
+        expect(tradingState.sell.formStep).toEqual('PREVIEW');
         expect(tradingState.trades).toEqual([]);
         expect(mockProcessResponseData).toHaveBeenCalledTimes(0);
     });

@@ -128,7 +128,7 @@ describe('tradingSlice', () => {
                 quotes: [],
                 isFromRedirect: false,
                 isLoading: false,
-                formStep: 'BANK_ACCOUNT',
+                formStep: 'PREVIEW',
             });
         });
 

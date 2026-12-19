@@ -30,7 +30,6 @@ describe('SellPreviewView', () => {
                         sell: {
                             tradingAccountKey: eth1NormalAccount.key,
                             selectedQuote: quote,
-                            formStep: 'BANK_ACCOUNT',
                         },
                         trades: [
                             {
@@ -38,7 +37,6 @@ describe('SellPreviewView', () => {
                                 data: {
                                     ...getSellTrade({ status: undefined }).data,
                                     orderId: quote.orderId,
-                                    bankAccounts: quote.bankAccounts,
                                 },
                             },
                         ],
@@ -72,10 +70,9 @@ describe('SellPreviewView', () => {
         ).toBeOnTheScreen();
     });
 
-    it('does not render completion-only bank account or fee controls', async () => {
+    it('does not render completion-only fee controls', async () => {
         const { queryByTestId } = await renderSellPreviewView();
 
-        expect(queryByTestId('@trading/sell/bank-account-item')).not.toBeOnTheScreen();
         expect(queryByTestId('@transactionManagement/fee-selector-row')).not.toBeOnTheScreen();
     });
 });
