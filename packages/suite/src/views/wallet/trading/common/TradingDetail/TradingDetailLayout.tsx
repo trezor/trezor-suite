@@ -2,7 +2,11 @@ import { type ReactNode } from 'react';
 
 import styled from 'styled-components';
 
-import { type TradingDetailStatusStep, useTradingDetailStatusAnalytics } from '@suite/trading';
+import {
+    AfterTradeExperiment,
+    type TradingDetailStatusStep,
+    useTradingDetailStatusAnalytics,
+} from '@suite/trading';
 import {
     type TradingProviderInfo,
     type TradingTransactionStatus,
@@ -11,7 +15,6 @@ import {
 import { Card, Column } from '@trezor/components';
 
 import { type TradingGetCryptoQuoteAmountProps } from '#src/types/trading/trading';
-import { AfterTradeExperiment } from '#src/views/wallet/trading/common/TradingDetail/AfterTradeExperiment';
 import { TradingDetailSupportBanner } from '#src/views/wallet/trading/common/TradingDetail/TradingDetailSupportBanner';
 import { TradingWrapper } from '#src/views/wallet/trading/common/TradingWrapper';
 
@@ -58,7 +61,8 @@ export const TradingDetailLayout = ({
                     type={tradeType}
                     provider={provider?.name}
                     id={tradeId}
-                    quoteAmounts={quoteAmounts}
+                    sendCurrency={quoteAmounts.sendCurrency}
+                    receiveCurrency={quoteAmounts.receiveCurrency}
                     country={country}
                 />
                 <TradingDetailSupportBanner provider={provider} />

@@ -8,6 +8,7 @@ export { useMissingTradeRedirect as useTradingDetailMissingTradeRedirect } from 
 export { useWatchTrade as useTradingWatchTrade } from './hooks/useWatchTrade';
 export * from './tradingFlow';
 export * from './tradingMiddleware';
+export { AfterTradeExperiment } from './components/AfterTradeExperiment/AfterTradeExperiment';
 export { TradingEnvironmentWarning } from './components/TradingEnvironmentWarning/TradingEnvironmentWarning';
 export { PaymentMethodIcon } from './components/PaymentMethod/PaymentMethodIcon';
 export { PaymentMethodPlainType } from './components/PaymentMethod/PaymentMethodPlainType';
