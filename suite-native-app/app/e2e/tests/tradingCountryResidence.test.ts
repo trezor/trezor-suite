@@ -69,6 +69,7 @@ describe('Country selection onboarding [@noDevice @iosOnly]', () => {
         await onTabBar.navigateToSettings();
 
         await onSettings.openSection('trading');
+        await onTradingResidence.openFromSettings();
 
         await onTradingResidence.selectCountry({
             searchValue: 'Czech',
@@ -76,6 +77,7 @@ describe('Country selection onboarding [@noDevice @iosOnly]', () => {
             countryCodeAlpha3: 'CZE',
         });
         await onTradingResidence.confirmSettingsCountrySelection();
+        await onTabBar.tapBackButton();
 
         await onTabBar.navigateToTrade();
     });

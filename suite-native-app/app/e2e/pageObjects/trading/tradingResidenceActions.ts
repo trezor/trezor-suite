@@ -25,6 +25,7 @@ class TradingResidenceActions {
     private readonly confirmOnboardingButton = element(by.id('@onboarding/confirmLocation'));
     private readonly skipOnboardingButton = element(by.id('@onboarding/skipLocation'));
     private readonly confirmSettingsButton = element(by.id('@settings/confirmLocation'));
+    private readonly settingsResidenceCard = element(by.id('@settings/trading/residence'));
 
     async expectOnboardingScreenVisible() {
         await waitForVisible(by.id('@screen/TradingLocation'));
@@ -73,9 +74,15 @@ class TradingResidenceActions {
         await this.skipOnboardingButton.tap();
     }
 
+    async openFromSettings() {
+        await waitForVisible(this.settingsResidenceCard);
+        await this.settingsResidenceCard.tap();
+    }
+
     async confirmSettingsCountrySelection() {
         await waitForVisible(this.confirmSettingsButton);
         await this.confirmSettingsButton.tap();
+        await waitForVisible(this.settingsResidenceCard);
     }
 
     async confirmOnboardingCountrySelection() {
