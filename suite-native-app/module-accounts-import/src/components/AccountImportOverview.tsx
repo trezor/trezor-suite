@@ -7,7 +7,7 @@ import {
     AccountLabelFieldHint,
     MAX_ACCOUNT_LABEL_LENGTH,
 } from '@suite-native/accounts';
-import { Discreet, VStack } from '@suite-native/atoms';
+import { VStack } from '@suite-native/atoms';
 import {
     BaseCurrencyAmountLargeFormatter,
     ExactCryptoAmountFormatter,
@@ -55,9 +55,11 @@ export const AccountImportOverview = ({ balance, symbol, formControl }: AssetsOv
         >
             <VStack spacing="sp24">
                 {shallDisplayBaseCurrency && (
-                    <Discreet textVariant="headline-lg">
-                        <BaseCurrencyAmountLargeFormatter value={fiatBalanceValue} />
-                    </Discreet>
+                    <BaseCurrencyAmountLargeFormatter
+                        value={fiatBalanceValue}
+                        symbol={symbol}
+                        isDiscreet
+                    />
                 )}
                 <VStack spacing="sp8">
                     <TextInputField
