@@ -107,7 +107,8 @@ test.describe('Account sync on EVM backend connect', { tag: ['@T3W1', '@T3T1'] }
 
             await test.step('The account shows the new transaction', async () => {
                 await walletPage.openAccount({ symbol: ethSymbol });
-                await expect(walletPage.topPanelBalanceWithSymbol).toHaveText('1,234.5 ETH');
+                await walletPage.filterEvmNetwork(ethSymbol);
+                await expect(walletPage.accountAssetBalance(ethSymbol)).toHaveText('1,234.50 ETH');
                 await expect(walletPage.transactionItem).toHaveCount(2);
             });
         },
@@ -150,7 +151,8 @@ test.describe('Account sync on EVM backend connect', { tag: ['@T3W1', '@T3T1'] }
 
             await test.step('The account shows the new transaction', async () => {
                 await walletPage.openAccount({ symbol: ethSymbol });
-                await expect(walletPage.topPanelBalanceWithSymbol).toHaveText('1,234.5 ETH');
+                await walletPage.filterEvmNetwork(ethSymbol);
+                await expect(walletPage.accountAssetBalance(ethSymbol)).toHaveText('1,234.50 ETH');
                 await expect(walletPage.transactionItem).toHaveCount(2);
             });
         },
@@ -196,7 +198,8 @@ test.describe('Account sync on EVM backend connect', { tag: ['@T3W1', '@T3T1'] }
 
             await test.step('The account shows the new transaction', async () => {
                 await walletPage.openAccount({ symbol: ethSymbol });
-                await expect(walletPage.topPanelBalanceWithSymbol).toHaveText('1,234.5 ETH');
+                await walletPage.filterEvmNetwork(ethSymbol);
+                await expect(walletPage.accountAssetBalance(ethSymbol)).toHaveText('1,234.50 ETH');
                 await expect(walletPage.transactionItem).toHaveCount(2);
             });
         },
@@ -261,10 +264,9 @@ test.describe(
                     });
                 });
 
-                await test.step('The hidden wallet account shows its balance', async () => {
-                    await expect(walletPage.balanceOfAccount({ symbol: ethSymbol })).toHaveText(
-                        '0',
-                    );
+                await test.step('The hidden wallet account has no assets', async () => {
+                    await walletPage.openAccount({ symbol: ethSymbol });
+                    await walletPage.expectEmptyAccount(ethSymbol);
                 });
             },
         );

@@ -34,12 +34,16 @@ test.describe('Export transactions', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, ()
 
         for (const symbol of symbols) {
             await walletPage.openAccount({ symbol });
+            if (symbol === 'eth') {
+                await walletPage.filterEvmNetwork(symbol);
+            }
 
             const typesOfExport: ExportType[] = ['pdf', 'csv', 'json'];
             await onboardingPage.completeTransactionOnboarding();
             for (const type of typesOfExport) {
+                const downloadPromise = page.waitForEvent('download');
                 await walletPage.exportTransactions(type);
-                const download = await page.waitForEvent('download');
+                const download = await downloadPromise;
                 expect(await download.failure()).toBeNull();
 
                 const fileName = download.suggestedFilename();

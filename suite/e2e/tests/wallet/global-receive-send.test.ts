@@ -14,17 +14,21 @@ const REGTEST_ADDRESS = 'bcrt1qkvwu9g3k2pdxewfqr7syz89r3gj557l374sg5v';
 test.describe('Global receive and send', { tag: ['@T3T1', '@T3W1'] }, () => {
     test.use({ deviceSetup: { mnemonic: 'mnemonic_all' } });
 
-    test.beforeEach(async ({ onboardingPage, settingsPage, dashboardPage }) => {
+    test.beforeEach(async ({ onboardingPage, settingsPage }) => {
         await onboardingPage.completeOnboarding();
-        await settingsPage.changeNetworks({ enableNetworks: [asNetworkSymbol('btc')] });
-        await dashboardPage.navigateTo();
+        await settingsPage.navigateTo('application');
+        await settingsPage.toggleDebugModeInSettings();
+        await settingsPage.toggleTestnetNetworks();
     });
 
     test(
         `Global receive`,
         { annotation: createTestAnnotation({ stream: TestStream.Wallet }) },
-        async ({ page, devicePrompt, tradingPage, walletPage }) => {
+        async ({ page, devicePrompt, tradingPage, walletPage, settingsPage, dashboardPage }) => {
             await test.step('Open receive form', async () => {
+                // Start with a local Bitcoin account so Ethereum is still inactive.
+                await settingsPage.changeNetworks({ enableNetworks: [regtestSymbol] });
+                await dashboardPage.navigateTo();
                 await page.getByTestId('@wallet/menu/wallet-global-receive').click();
                 await expect(page.modalHeader).toHaveTranslation('TR_NAV_RECEIVE');
             });
@@ -61,8 +65,11 @@ test.describe('Global receive and send', { tag: ['@T3T1', '@T3W1'] }, () => {
                 await expect(
                     page.getByTestId("@metadata/accountLabel/m/44'/60'/0'/0/2/hover-container"),
                 ).toHaveTranslation('LABELING_ACCOUNT', {
-                    values: { networkName: 'Ethereum', index: '3' },
+                    values: { networkName: 'EVM', index: '3' },
                 });
+                await expect(walletPage.evmReceiveBanner).toContainTranslation(
+                    'TR_EVM_RECEIVE_DESCRIPTION',
+                );
                 // The address is rendered on the receive screen itself, so there is no modal to read
                 // it from; the labeling container is keyed by the address it renders.
                 await expect(
@@ -90,9 +97,6 @@ test.describe('Global receive and send', { tag: ['@T3T1', '@T3W1'] }, () => {
                     address: REGTEST_ADDRESS,
                     btc_amount: 1,
                 });
-                await settingsPage.navigateTo('application');
-                await settingsPage.toggleDebugModeInSettings();
-                await settingsPage.toggleTestnetNetworks();
                 await settingsPage.changeNetworks({ enableNetworks: [regtestSymbol] });
                 await dashboardPage.navigateTo();
             });

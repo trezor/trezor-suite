@@ -12,7 +12,7 @@ const ethSymbol = asNetworkSymbol('eth');
 
 const sendAmount = '0.08';
 const formattedSendAmount = `${localizeNumber(sendAmount)} ETH`;
-const accountLabel = 'Ethereum #3';
+const accountLabel = 'EVM #3';
 
 // Typed rather than left to the live fee estimate, so every fee assertion stays exact.
 const gasLimit = '26000';
@@ -33,14 +33,7 @@ test.describe('Trading - Sell ETH', { tag: ['@T3W1', '@T3T1'] }, () => {
     test.use({ deviceSetup: { mnemonic: 'mnemonic_secret', passphrase_protection: true } });
 
     test.beforeEach(
-        async ({
-            onboardingPage,
-            dashboardPage,
-            settingsPage,
-            walletPage,
-            tradingPage,
-            tradingMock,
-        }) => {
+        async ({ onboardingPage, dashboardPage, settingsPage, walletPage, tradingMock }) => {
             tradingMock.setTradeFlow('sell');
             await tradingMock.rewriteProviderRedirect();
             await tradingMock.setWatchFields({ destinationAddress: depositAddress });
@@ -53,8 +46,9 @@ test.describe('Trading - Sell ETH', { tag: ['@T3W1', '@T3T1'] }, () => {
             });
             await dashboardPage.deviceSwitchingOpenButton.click();
             await dashboardPage.addHiddenWallet(process.env.E2E_TEST_PASSPHRASE!);
-            await walletPage.openTrading({ symbol: ethSymbol, atIndex: 2 });
-            await tradingPage.sellTabButton.click();
+            await walletPage.openAccount({ symbol: ethSymbol, atIndex: 2 });
+            await walletPage.openSellGlobalButton.click();
+            await walletPage.evmNetworkOption(ethSymbol).click();
         },
     );
 

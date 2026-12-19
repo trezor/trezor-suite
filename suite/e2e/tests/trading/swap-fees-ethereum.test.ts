@@ -78,7 +78,7 @@ test.describe('Trading - Swap fees', { tag: ['@T3W1', '@T3T1'] }, () => {
 
             await test.step('Continue Swap flow towards Send section', async () => {
                 await tradingPage.confirmation.openConfirmAndSendModal();
-                await expect(devicePrompt.header.accountLabel).toHaveText('Ethereum #3');
+                await expect(devicePrompt.header.accountLabel).toHaveText('EVM #3');
                 const recipientAddress = (
                     await devicePrompt.outputValueOf('address').innerText()
                 ).replace(/\s/g, '');

@@ -1,8 +1,11 @@
-import { Locator, Page, expect } from '@playwright/test';
+import { Locator, Page } from '@playwright/test';
+import { uniqBy } from 'lodash';
 
 import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
 import { step } from '../common';
+import { getNetworkRowId } from './settings/coinsTab';
+import { expect } from '../testExtends/customMatchers';
 
 export class AssetsSection {
     readonly section: Locator;
@@ -14,7 +17,7 @@ export class AssetsSection {
     readonly activateAssetsModalSaveButton: Locator;
     readonly activateAssetsModalNoteGotItButton: Locator;
     readonly activateAssetsModalNetworkButton = (symbol: NetworkSymbol) =>
-        this.page.getByTestId(`@settings/wallet/network/${symbol}`);
+        this.page.getByTestId(`@settings/wallet/network/${getNetworkRowId(symbol)}`);
     readonly assetName = (symbol: NetworkSymbol) =>
         this.page
             .getByTestId(`@dashboard/asset-item/${symbol}`)
@@ -43,8 +46,8 @@ export class AssetsSection {
     async enableNetworkViaActivateAssetsModal(symbol: NetworkSymbol | NetworkSymbol[]) {
         const symbols = Array.isArray(symbol) ? symbol : [symbol];
 
-        for (const s of symbols) {
-            await this.activateAssetsModalNetworkButton(s).click();
+        for (const networkSymbol of uniqBy(symbols, getNetworkRowId)) {
+            await this.activateAssetsModalNetworkButton(networkSymbol).click();
         }
 
         await this.activateAssetsModalSaveButton.click();

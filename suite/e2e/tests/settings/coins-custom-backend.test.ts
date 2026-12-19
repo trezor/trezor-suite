@@ -78,9 +78,7 @@ test.describe('Coin Settings', { tag: ['@T3W1', '@T3T1'] }, () => {
 
                 await test.step(`Open ${coin.toUpperCase()} account & verify it is loaded successfully`, async () => {
                     await walletPage.openAccount({ symbol: coin });
-                    await expect(walletPage.emptyAccount).toContainTranslation(
-                        'TR_ACCOUNT_IS_EMPTY_TITLE',
-                    );
+                    await walletPage.expectEmptyAccount(coin);
                 });
             },
         );
@@ -178,9 +176,7 @@ test.describe('Coin Settings', { tag: ['@T3W1', '@T3T1'] }, () => {
 
                 await test.step('Open BTC account & verify it is loaded successfully', async () => {
                     await walletPage.openAccount({ symbol: btcSymbol });
-                    await expect(walletPage.emptyAccount).toContainTranslation(
-                        'TR_ACCOUNT_IS_EMPTY_TITLE',
-                    );
+                    await walletPage.expectEmptyAccount(btcSymbol);
                     await expect(dashboardPage.customBackendButton).toBeVisible();
                 });
 
@@ -196,9 +192,7 @@ test.describe('Coin Settings', { tag: ['@T3W1', '@T3T1'] }, () => {
                         })
                         .toBe(0);
                     await walletPage.openAccount({ symbol: btcSymbol });
-                    await expect(walletPage.emptyAccount).toContainTranslation(
-                        'TR_ACCOUNT_IS_EMPTY_TITLE',
-                    );
+                    await walletPage.expectEmptyAccount(btcSymbol);
                 });
             } finally {
                 await backendProxy.stop();

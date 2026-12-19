@@ -4,17 +4,17 @@ import { TestStream } from '@trezor/e2e-utils';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { localizeNumber } from '@trezor/utils';
 
-import { formatAddressWithNewlines, toCompactAmount } from '../../support/common';
+import { formatAddressWithNewlines, toCompactAmountWithSymbol } from '../../support/common';
 import { expect, test } from '../../support/fixtures';
 import { createTestAnnotation } from '../../support/reporters/annotations';
 import { transformAddress } from '../../support/testExtends/customMatchers';
 
 const ethSymbol = asNetworkSymbol('eth');
-const accountLabel = 'Ethereum #1';
+const accountLabel = 'EVM #1';
 // Seeds and addresses generated for this test, so neither side has mainnet history that the fork
 // would carry over. Public test seeds do: balances, tokens, even EIP-7702 delegations.
 const mnemonic = 'lava trip guilt grit violin illness bike meadow engage clutch pizza away';
-// Ethereum #1 of the mnemonic above (m/44'/60'/0'/0/0)
+// EVM #1 of the mnemonic above (m/44'/60'/0'/0/0)
 const senderAddress = '0xc58062A48aCb6Cc1928E0DD7810B03cBC387ecA7';
 const recipientAddress = '0xb872C226B395E8c4070182AD0486ba0AF5767Fe4';
 const formattedRecipientAddress = formatAddressWithNewlines(recipientAddress);
@@ -42,12 +42,15 @@ test.describe('Send ETH on a mainnet fork', { tag: ['@T3W1', '@T3T1'] }, () => {
             const recipientBalanceBefore = await anvil.getBalance(recipientAddress);
             const senderNonceBefore = await anvil.getTransactionCount(senderAddress);
 
-            await expect(walletPage.balanceOfAccount({ symbol: ethSymbol })).toHaveText(
-                toCompactAmount(fundedAmount),
+            await expect(walletPage.accountAssetBalance(ethSymbol)).toHaveText(
+                toCompactAmountWithSymbol(`${fundedAmount} ETH`),
             );
 
             await test.step('Fill in a Send form', async () => {
                 await walletPage.openSendFormButton.click();
+                await walletPage.assetPicker
+                    .sendOption({ accountSymbol: ethSymbol, accountType: 'normal', index: 0 })
+                    .click();
                 await tradingPage.sendAddressInput.fill(recipientAddress);
                 await tradingPage.sendAmountInput.fill(sendAmount);
             });
@@ -140,9 +143,13 @@ test.describe('Send ETH on a mainnet fork', { tag: ['@T3W1', '@T3T1'] }, () => {
                 await expect(walletPage.transactionDetailFee).toHaveText(
                     `–${localizeNumber(formatEther(receipt.gasUsed * receipt.effectiveGasPrice))}`,
                 );
+                // The transaction toast can cover the close button.
+                await page.keyboard.press('Escape');
+                await expect(tradingPage.transactionDetailModalTxid).toBeHidden();
+                await walletPage.openAccount({ symbol: ethSymbol });
                 const senderBalanceAfter = await anvil.getBalance(senderAddress);
-                await expect(walletPage.balanceOfAccount({ symbol: ethSymbol })).toHaveText(
-                    toCompactAmount(formatEther(senderBalanceAfter)),
+                await expect(walletPage.accountAssetBalance(ethSymbol)).toHaveText(
+                    toCompactAmountWithSymbol(`${formatEther(senderBalanceAfter)} ETH`),
                 );
             });
         },
@@ -195,6 +202,9 @@ test.describe(
             }) => {
                 await test.step('Send ETH', async () => {
                     await walletPage.openSendFormButton.click();
+                    await walletPage.assetPicker
+                        .sendOption({ accountSymbol: ethSymbol, accountType: 'normal', index: 0 })
+                        .click();
                     await tradingPage.sendAddressInput.fill(recipientAddress);
                     await tradingPage.sendAmountInput.fill(sendAmount);
                     await tradingPage.sendButton.click();
@@ -223,6 +233,7 @@ test.describe(
                 await test.step('Leave the account and come back', async () => {
                     await dashboardPage.navigateTo();
                     await walletPage.openAccount({ symbol: ethSymbol });
+                    await walletPage.filterEvmNetwork(ethSymbol);
                 });
 
                 await test.step('History shows the confirmed transaction', async () => {
