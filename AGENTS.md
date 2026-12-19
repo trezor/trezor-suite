@@ -5,6 +5,7 @@ one wins on conflict. An `AGENTS.md` wins over a conflicting skill.
 
 Read before a matching task:
 
+- All changes and reviews: [Architecture decisions](skills/architecture-decisions/SKILL.md).
 - TypeScript: [Syntax](skills/basic-syntax/SKILL.md), [TypeScript](skills/typescript/SKILL.md),
   [Naming](skills/naming/SKILL.md), [Imports](skills/import-export/SKILL.md),
   [Defensive programming](skills/defensive-programming/SKILL.md), [Comments](skills/comments/SKILL.md).

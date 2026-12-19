@@ -1,6 +1,6 @@
 # 🗣️ ADR-002: Ubiquitous Language
 
-Status: 📝 Proposed
+Status: ✅ Accepted
 
 ## 🧭 Context
 
