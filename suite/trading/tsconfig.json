@@ -12,6 +12,7 @@
             "path": "../../suite-common/analytics"
         },
         { "path": "../../suite-common/device" },
+        { "path": "../../suite-common/feedback" },
         { "path": "../../suite-common/flags" },
         {
             "path": "../../suite-common/formatters"
@@ -56,6 +57,7 @@
         { "path": "../device" },
         { "path": "../discovery" },
         { "path": "../discreet-mode" },
+        { "path": "../feature-feedback" },
         { "path": "../form" },
         { "path": "../forms" },
         { "path": "../intl" },

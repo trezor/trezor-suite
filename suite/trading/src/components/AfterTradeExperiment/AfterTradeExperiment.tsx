@@ -1,5 +1,6 @@
 import {
     type BuyTradeStatus,
+    type CryptoId,
     type ExchangeProviderInfo,
     type ExchangeTradeStatus,
     type SellTradeStatus,
@@ -8,26 +9,26 @@ import {
 import { ExperimentId, ExperimentWrapper } from '@suite-common/message-system';
 import { type TradingType } from '@suite-common/trading';
 
-import { type TradingGetCryptoQuoteAmountProps } from '#src/types/trading/trading';
+import { DetailFeedback } from './DetailFeedback';
+import { DetailSurvey } from './DetailSurvey';
 
-import { TradingDetailFeedback } from './TradingDetailFeedback';
-import { TradingDetailSurvey } from './TradingDetailSurvey';
-
-interface AfterTradeExperimentProps {
+type AfterTradeExperimentProps = {
     status: ExchangeTradeStatus | SellTradeStatus | BuyTradeStatus | undefined;
     type: TradingType;
     provider?: ExchangeProviderInfo['name'];
     id?: string;
-    quoteAmounts: TradingGetCryptoQuoteAmountProps;
+    sendCurrency: string | undefined;
+    receiveCurrency: CryptoId | undefined;
     country?: string;
-}
+};
 
 export const AfterTradeExperiment = ({
     status,
     type,
     provider,
     id,
-    quoteAmounts,
+    sendCurrency,
+    receiveCurrency,
     country,
 }: AfterTradeExperimentProps) => (
     <ExperimentWrapper
@@ -37,19 +38,20 @@ export const AfterTradeExperiment = ({
             {
                 variant: 'B',
                 element: (
-                    <TradingDetailFeedback
+                    <DetailFeedback
                         status={status}
                         type={type}
                         provider={provider}
                         id={id}
-                        quoteAmounts={quoteAmounts}
+                        sendCurrency={sendCurrency}
+                        receiveCurrency={receiveCurrency}
                         country={country}
                     />
                 ),
             },
             {
                 variant: 'C',
-                element: <TradingDetailSurvey />,
+                element: <DetailSurvey />,
             },
         ]}
     />

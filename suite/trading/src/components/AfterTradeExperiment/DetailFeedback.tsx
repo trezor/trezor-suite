@@ -1,5 +1,8 @@
+import { useSelector } from 'react-redux';
+
 import {
     type BuyTradeStatus,
+    type CryptoId,
     type ExchangeProviderInfo,
     type ExchangeTradeStatus,
     type SellTradeStatus,
@@ -19,26 +22,25 @@ import { type TradingType } from '@suite-common/trading';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
-import { useSelector } from '#src/hooks/suite/useSelector';
-import { type TradingGetCryptoQuoteAmountProps } from '#src/types/trading/trading';
-
-type TradingDetailFeedbackProps = {
+type DetailFeedbackProps = {
     status: ExchangeTradeStatus | SellTradeStatus | BuyTradeStatus | undefined;
     type: TradingType;
     provider?: ExchangeProviderInfo['name'];
     id?: string;
-    quoteAmounts: TradingGetCryptoQuoteAmountProps;
+    sendCurrency: string | undefined;
+    receiveCurrency: CryptoId | undefined;
     country?: string;
 };
 
-export const TradingDetailFeedback = ({
+export const DetailFeedback = ({
     status,
     type,
     provider,
     id,
-    quoteAmounts: { sendCurrency, receiveCurrency },
+    sendCurrency,
+    receiveCurrency,
     country,
-}: TradingDetailFeedbackProps) => {
+}: DetailFeedbackProps) => {
     const { device } = useDevice();
     const geolocation = useSelector(selectCountryCode);
     const activeExperimentsWithVariants = useSelector(selectActiveExperimentsWithVariants);
