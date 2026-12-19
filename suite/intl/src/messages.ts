@@ -12830,17 +12830,9 @@ export const messages = defineMessages({
         id: 'TR_EARN_TRON_MY_BANDWIDTH',
         defaultMessage: 'My bandwidth',
     },
-    TR_EARN_TRON_RESOURCE_FROM_STAKING: {
-        id: 'TR_EARN_TRON_RESOURCE_FROM_STAKING',
-        defaultMessage: 'From staking',
-    },
     TR_EARN_TRON_RESOURCE_FREE: {
         id: 'TR_EARN_TRON_RESOURCE_FREE',
         defaultMessage: 'Free',
-    },
-    TR_EARN_TRON_RESOURCE_DELEGATED_TO_OTHERS: {
-        id: 'TR_EARN_TRON_RESOURCE_DELEGATED_TO_OTHERS',
-        defaultMessage: 'Delegated to others',
     },
     TR_EARN_TRON_FREE_BANDWIDTH_TOOLTIP: {
         id: 'TR_EARN_TRON_FREE_BANDWIDTH_TOOLTIP',

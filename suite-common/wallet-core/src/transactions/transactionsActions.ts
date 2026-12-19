@@ -13,7 +13,7 @@ type TransactionBroadcastStatusPayload = {
     flow: events.TransactionBroadcastStatusFlow;
     isCancellation?: boolean;
     isRbf?: boolean;
-} & ({ status: 'success'; txid: string } | { status: 'error' });
+} & ({ status: 'success'; txid: string; cancelledTxid?: string } | { status: 'error' });
 
 const transactionBroadcastStatus = createAction<TransactionBroadcastStatusPayload>(
     `${TRANSACTIONS_MODULE_PREFIX}/transactionBroadcastStatus`,

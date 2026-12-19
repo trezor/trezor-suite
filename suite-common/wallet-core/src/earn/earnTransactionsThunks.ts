@@ -6,7 +6,7 @@ import {
     selectIsEarnTransactionConfirmationNotified,
 } from '@suite-common/toast-notifications';
 import { type Account } from '@suite-common/wallet-types';
-import { isRbfBumpFeeTransaction, isRbfCancelTransaction } from '@suite-common/wallet-utils';
+import { isRbfCancelTransaction } from '@suite-common/wallet-utils';
 import {
     type PrecomposedTransactionFinalBumpFeeRbf,
     type PrecomposedTransactionFinalCancelRbf,
@@ -141,7 +141,7 @@ export const handleEarnTransactionReplacementThunk = createThunk<
             return false;
         }
 
-        if (isRbfBumpFeeTransaction(precomposedTransaction)) {
+        if (!isCancellation) {
             dispatch(
                 notifyEarnTransactionBroadcastThunk({
                     ...transaction,
@@ -152,13 +152,14 @@ export const handleEarnTransactionReplacementThunk = createThunk<
                 }),
             );
 
-            return !isCancellation && !!EARN_TRANSACTION_TOAST_TYPE[previous.flow];
+            return !!EARN_TRANSACTION_TOAST_TYPE[previous.flow];
         }
 
         dispatch(
             transactionsActions.transactionBroadcastStatus({
                 ...transaction,
                 txid,
+                cancelledTxid: previous.cancelledTxid ?? previous.txid,
                 status: 'success',
                 isRbf: true,
             }),

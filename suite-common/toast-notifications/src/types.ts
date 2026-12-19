@@ -83,6 +83,10 @@ type UnwrapTransactionNotification = {
 } & YieldFlowStepFlag &
     TransactionNotificationPayload;
 
+type FailedTransactionNotification = {
+    type: 'tx-failed';
+} & BaseTransactionNotificationPayload;
+
 type ReceivedTransactionNotification = {
     type: 'tx-received' | 'tx-confirmed';
     token?: Pick<TokenInfo, 'contract' | 'name' | 'symbol' | 'decimals'>;
@@ -202,6 +206,7 @@ export type ToastPayload<TranslationKey extends UnknownTranslationKey = UnknownT
           added: number;
           skipped: number;
       }
+    | FailedTransactionNotification
     | SentTransactionNotification
     | ApproveTransactionNotification
     | RevokeTransactionNotification
@@ -278,6 +283,7 @@ export type NotificationEventPayload = (
     | {
           type: typeof AUTH_DEVICE;
       }
+    | FailedTransactionNotification
     | ReceivedTransactionNotification
     | {
           type: typeof DEVICE.CONNECT | typeof DEVICE.CONNECT_UNACQUIRED;

@@ -21,7 +21,10 @@ export const selectTransactionNotifications = createMemoizedSelector(
 export const selectHasUnseenTransactionNotifications = (state: NotificationsRootState): boolean =>
     selectNotifications(state)?.some(n => !n.seen && isTransactionNotification(n)) ?? false;
 
-type EarnTransactionNotification = Extract<NotificationEntry, { stage: EarnTransactionStage }>;
+type EarnTransactionNotification = Extract<
+    NotificationEntry,
+    { stage: EarnTransactionStage } | { type: 'tx-failed' }
+>;
 
 type EarnTransactionNotificationRef = Pick<
     EarnTransactionNotification,
@@ -34,7 +37,7 @@ export const selectEarnTransactionNotifications = (
 ): EarnTransactionNotification[] =>
     selectNotifications(state)?.filter(
         (notification): notification is EarnTransactionNotification =>
-            'stage' in notification &&
+            ('stage' in notification || notification.type === 'tx-failed') &&
             notification.txid === txid &&
             notification.descriptor === descriptor &&
             notification.symbol === symbol,
@@ -45,7 +48,7 @@ export const selectIsEarnTransactionConfirmationNotified = (
     ref: EarnTransactionNotificationRef,
 ): boolean =>
     selectEarnTransactionNotifications(state, ref).some(
-        notification => notification.stage === 'confirmed',
+        notification => notification.type === 'tx-failed' || notification.stage === 'confirmed',
     );
 
 export const selectVisibleNotificationsByType = createMemoizedSelector(

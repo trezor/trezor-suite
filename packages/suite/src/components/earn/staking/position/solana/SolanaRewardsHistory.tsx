@@ -57,13 +57,10 @@ export const SolanaRewardsHistory = ({ actions }: SolanaRewardsHistoryProps) => 
         sectionRef.current?.scrollIntoView();
     };
 
-    const hasNoRewards =
-        isTestnet(account.symbol) ||
-        (rewardsQueryResult.isSuccess && rewardsQueryResult.data.rewards.length === 0);
+    const hasNoRewards = isTestnet(account.symbol) || rewardsQueryResult.data?.rewards.length === 0;
 
-    // A failed refetch keeps the page already shown; only a failed first request has nothing to show.
-    const hasFailedToLoad = rewardsQueryResult.isError && rewardsQueryResult.data === undefined;
-    const isListShown = !hasNoRewards && !hasFailedToLoad;
+    const hasCachedPage = rewardsQueryResult.data !== undefined;
+    const isListShown = !hasNoRewards && (!rewardsQueryResult.isError || hasCachedPage);
 
     return (
         <DashboardSection
@@ -75,11 +72,14 @@ export const SolanaRewardsHistory = ({ actions }: SolanaRewardsHistoryProps) => 
             <Column gap={32}>
                 <SolanaRewardsWarning />
 
-                {hasNoRewards && <SolanaRewardsHistoryEmpty />}
-
-                {hasFailedToLoad && (
-                    <SolanaRewardsHistoryError onRetry={() => rewardsQueryResult.refetch()} />
+                {rewardsQueryResult.isError && (
+                    <SolanaRewardsHistoryError
+                        hasCachedPage={hasCachedPage}
+                        onRetry={() => rewardsQueryResult.refetch()}
+                    />
                 )}
+
+                {hasNoRewards && <SolanaRewardsHistoryEmpty />}
 
                 {isListShown &&
                     (rewardsQueryResult.isLoading || rewardsQueryResult.data === undefined ? (

@@ -22,6 +22,8 @@ import { useAnnouncedInstantFill } from './useAnnouncedInstantFill';
 import { type MockSuiteState } from '../../../../../../mocks/mockInitialAppState';
 import {
     ETH,
+    ZERO_BALANCES,
+    amount,
     createEarnStakingTableState,
     ethProduct,
     mockAccount,
@@ -95,7 +97,9 @@ describe('EthereumInstantStakeBanner', () => {
         renderBanner({
             account: ethAccount,
             descriptor: ethProduct,
-            position: mockStakedPosition(ethProduct.id, ONE_ETH),
+            position: mockStakedPosition(ethProduct.id, ONE_ETH, {
+                balances: { ...ZERO_BALANCES, staked: amount(ONE_ETH), pending: amount(ONE_ETH) },
+            }),
             productInfo: periodsInfo,
         });
 

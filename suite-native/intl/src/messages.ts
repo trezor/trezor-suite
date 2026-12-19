@@ -2917,7 +2917,7 @@ export const messages = {
         stakingOperatedByProviders: 'Staking is operated by independent providers',
         portfolioTracker: {
             alert: {
-                title: 'Staking is disabled in the portfolio tracker',
+                title: 'Earn is disabled in the portfolio tracker.',
                 description: 'Connect your device for full functionality or use our desktop app.',
                 copyLabel: 'Tap to copy',
             },
@@ -5332,6 +5332,7 @@ export const messages = {
             txSent: 'Sent from {account}',
             txReceived: 'Received to {account}',
             txConfirmed: 'Transaction in {account} confirmed',
+            txFailed: 'Transaction in {account} failed',
             txStaked: 'Staked from {account}',
             txUnstaked: 'Unstaked from {account}',
             txClaimed: 'Claimed from {account}',

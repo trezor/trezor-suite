@@ -567,6 +567,17 @@ export const NotificationRenderer = ({
                 />
             );
 
+        case 'tx-failed':
+            return (
+                <TransactionRenderer
+                    render={render}
+                    notification={notification}
+                    variant="error"
+                    message="TR_FAILED_TRANSACTION"
+                    messageValues={{}}
+                />
+            );
+
         case 'tx-confirmed':
             return (
                 <TransactionRenderer
