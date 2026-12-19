@@ -4,8 +4,8 @@ name: "[Build] develop ESLint cache"
 # default branch. "[Check] Validation" only restores the ESLint cache on `develop` (it lints only
 # the projects affected by the push), so this workflow is the sole writer under the default
 # branch's scope and keeps every pull request's first lint run warm. Each push to `develop` runs
-# the basic lint job here with the same cache key as the validation workflow and saves the result;
-# the type-aware run is never cached (see its job in check-code-validation.yml). A run restores
+# the basic lint job here with the same cache key as the validation workflow and saves the result.
+# GitHub Actions only stores the basic rule set's ESLint cache. A run restores
 # the newest `develop` entry for the same toolchain and lints the projects affected since the
 # commit that entry was saved for, so the entry accumulates across pushes. Without such an entry,
 # after a toolchain change or an eviction, it lints every project, which fills the new key in one
@@ -20,11 +20,6 @@ on:
     branches:
       - develop
   workflow_dispatch:
-
-env:
-  # workflow_dispatch can run on any branch; only develop may write to the shared remote cache.
-  NX_CLOUD_ACCESS_TOKEN: ${{ github.ref == 'refs/heads/develop' && secrets.NX_CLOUD_GHACTIONS_TOKEN_WRITE || secrets.NX_CLOUD_GHACTIONS_TOKEN }}
-  NX_NO_CLOUD: ${{ vars.NX_NO_CLOUD || 'false' }}
 
 concurrency:
   # Runs queue instead of cancelling each other: a cancelled run saves nothing, and on a busy day
@@ -60,6 +55,9 @@ jobs:
             ${{ runner.os }}-eslint-basic-${{ steps.eslint-cache-inputs.outputs.toolchain }}-
       - name: Lint JS
         env:
+          # Run ESLint even if Nx has a task result so ESLint can update its file cache.
+          NX_SKIP_NX_CACHE: "true"
+          NX_NO_CLOUD: "true"
           MATCHED_KEY: ${{ steps.eslint-cache.outputs.cache-matched-key }}
           KEY_PREFIX: ${{ runner.os }}-eslint-basic-${{ steps.eslint-cache-inputs.outputs.toolchain }}-
         # The restored entry's key ends in the commit it was saved for, so only the projects

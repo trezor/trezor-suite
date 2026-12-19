@@ -18,6 +18,11 @@
     "tui": {
         "autoExit": true
     },
+    // IMPORTANT: Treat remote cache outputs as untrusted. Never cache code that tests, tools or
+    // apps may execute, import or bundle, even in a later command. Keep outputs narrow, but list
+    // directories rather than file globs: restoring a glob leaves other matching files in place.
+    // Outputs only matter for cached targets; review package-level output overrides whenever
+    // adding or changing a cached target.
     "targetDefaults": {
         "build:lib": {
             // Compiling a package reads the type declarations (`libDev`) of the packages it imports,
@@ -29,8 +34,7 @@
                 "{workspaceRoot}/tsconfig.base.json",
                 "{workspaceRoot}/tsconfig.lib.json"
             ],
-            "outputs": ["{projectRoot}/lib", "{projectRoot}/build"],
-            "cache": true
+            "cache": false
         },
         "type-check": {
             "dependsOn": [
@@ -81,11 +85,7 @@
                     "externalDependencies": ["eslint", "typescript-eslint", "typescript"]
                 }
             ],
-            "outputs": [
-                "{projectRoot}/.eslintcache",
-                "{projectRoot}/.eslintcache-type-aware",
-                "{projectRoot}/.eslintcache-all"
-            ],
+            "outputs": [],
             "cache": true
         },
         "lint:styles": {
@@ -94,8 +94,7 @@
                 "{workspaceRoot}/.stylelintrc",
                 "{workspaceRoot}/stylelint-local-rules/**/*"
             ],
-            "outputs": ["{projectRoot}/.stylelintcache"],
-            "cache": true
+            "cache": false
         },
         "depcheck": {
             "inputs": ["default", "{workspaceRoot}/.depcheckrc.json"],
