@@ -853,47 +853,51 @@ export class Device extends TypedEmitter<DeviceEvents> implements IDevice {
     }
 
     // Ensure that FW version is invariable except for firmware update
-    private deviceVersionCheck(feat: Features) {
-        const version = this.getVersion();
-        const oldId = this.features?.device_id;
-        // unacquired, bootloader, or nothing otherwise nothing compare
-        if (!oldId || !!feat.bootloader_mode || !version) return;
+    private deviceVersionCheck(newFeatures: Features) {
+        const oldFeatures = this.features;
+        const oldVersion = this.getVersion();
+        // Early return if device is becoming acquired from unacquired, or from/to bootloader (version change is allowed in bootloader), or no version to compare.
+        if (
+            !oldFeatures?.device_id ||
+            oldFeatures.bootloader_mode ||
+            newFeatures.bootloader_mode ||
+            !oldVersion
+        ) {
+            return;
+        }
 
-        const newVersion = getFirmwareOrBootloaderVersionArray(feat); // guaranteed to be FW mode here
-        // This should never happen, it's indicative of a transport-level bug, so log to Sentry via console.error
-        if (feat.device_id !== oldId) {
-            // during wipe device, the same device (same path) changes id. This also ignores rare transport-level errors of mismatched response
-            if (feat.initialized === this.features?.initialized) {
-                // This is logged to Sentry via captureConsoleIntegration, so confidential fields
-                // (device id, label, session id) must be stripped first. The mismatch itself plus the
-                // firmware/model info left in features is enough to diagnose the transport-level bug.
-                const stripConfidential = (f: Features) => ({
-                    ...f,
-                    device_id: undefined,
-                    session_id: undefined,
-                    label: undefined,
-                });
-                // this.features is overwritten with feat right after this method returns, so capture
-                // the old features reference synchronously; it is redacted at the log site below.
-                const oldFeatures = this.features;
-                const { uniquePath: path } = this;
-                // transport descriptors are useful debug info, but no need to await, the side-effect to log to Sentry can run async
-                this.transport.enumerate().then(res => {
-                    const descriptors = res.success ? res.payload : undefined;
-                    console.error('getFeatures device id mismatch', {
-                        path,
-                        oldFeatures: oldFeatures && stripConfidential(oldFeatures),
-                        newFeatures: stripConfidential(feat),
-                        descriptors,
-                    });
+        const newVersion = getFirmwareOrBootloaderVersionArray(newFeatures);
+        const didVersionChange = !versionUtils.isEqual(oldVersion, newVersion);
+
+        // If deviceId differs at the same path, it's either a just wiped device, or a different device (likely transport bug) → early return.
+        if (newFeatures.device_id !== oldFeatures.device_id) {
+            const oldModel = oldFeatures.internal_model;
+            const newModel = newFeatures.internal_model;
+            const oldRevision = oldFeatures.revision;
+            const newRevision = newFeatures.revision;
+            const didModelChange = newModel !== oldModel;
+            const didRevisionChange = newRevision !== oldRevision;
+
+            // During wipe, deviceId does change, but model, version and revision should never change, those must stay same.
+            // If none of these have changed, it is likely wipe → do not emit Sentry error.
+            // Note: if version did not change, early return is no-op, because the version check would pass anyway.
+            if (didModelChange || didVersionChange || didRevisionChange) {
+                console.error('Different deviceId on the same session', {
+                    oldModel,
+                    newModel,
+                    oldVersion: oldVersion.join('.'),
+                    newVersion: newVersion.join('.'),
+                    oldRevision,
+                    newRevision,
                 });
             }
 
             return;
         }
-        if (!versionUtils.isEqual(version, newVersion)) {
+
+        if (didVersionChange) {
             this.emit(DEVICE.FIRMWARE_VERSION_CHANGED, {
-                oldVersion: version,
+                oldVersion,
                 newVersion,
                 device: this.toMessageObject(),
             });
