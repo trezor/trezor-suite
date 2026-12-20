@@ -823,6 +823,14 @@ export class Device extends TypedEmitter<DeviceEvents> implements IDevice {
         const newVersion = getFirmwareOrBootloaderVersionArray(feat);
         this.deviceVersionCheck(feat);
 
+        // The authenticityChecks results are tied to firmware & device, so clear them if either changes → rerun at next run().
+        const oldDeviceId = this.features?.device_id;
+        const isDeviceIdChanged =
+            !!oldDeviceId && !!feat.device_id && feat.device_id !== oldDeviceId;
+        if (version && (!versionUtils.isEqual(version, newVersion) || isDeviceIdChanged)) {
+            this.authenticityChecks = { firmwareRevision: null, firmwareHash: null };
+        }
+
         const firmwareType = getFirmwareType(feat);
 
         // check if FW version or capabilities did change
