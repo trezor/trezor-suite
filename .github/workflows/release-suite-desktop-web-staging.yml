@@ -269,10 +269,12 @@ jobs:
       - name: Prepare versions for autoupdate
         id: prepare-versions
         run: |
+          # Set Suite version to 0.MM.PP, which is older than any Suite version ever released.
           sed -E 's/"suiteVersion": "([0-9]+)\.([0-9]+)\.([0-9]+)"/"suiteVersion": "0.\1.\2"/' packages/suite/package.json > version0.json
-          sed -E 's/"suiteVersion": "2([0-9]+)\.([0-9]+)\.([0-9]+)"/"suiteVersion": "3\1.\2.\3"/' packages/suite/package.json > version3.json
+          # Set Suite version to YY.MM.99, which is newer than any release candidate of this month's release cycle.
+          sed -E 's/"suiteVersion": "([0-9]+)\.([0-9]+)\.([0-9]+)"/"suiteVersion": "\1.\2.99"/' packages/suite/package.json > version99.json
           echo "VERSION0=$(jq -r .suiteVersion version0.json)" >> $GITHUB_OUTPUT
-          echo "VERSION3=$(jq -r .suiteVersion version3.json)" >> $GITHUB_OUTPUT
+          echo "VERSION99=$(jq -r .suiteVersion version99.json)" >> $GITHUB_OUTPUT
 
       - name: Build ${{ matrix.platform }} suite-desktop autoupdate version 0.xx.x
         env:
@@ -293,25 +295,25 @@ jobs:
             latest*.yml
           retention-days: 3
 
-      - name: Remove suite-desktop autoupdate version 0.xx.x before building version 3x.x.x
+      - name: Remove suite-desktop autoupdate version 0.xx.x before building version xx.x.99
         run: |
           rm -rf Trezor-Suite*
           rm -rf latest*.yml
 
-      - name: Build ${{ matrix.platform }} suite-desktop autoupdate version 3x.x.x
+      - name: Build ${{ matrix.platform }} suite-desktop autoupdate version xx.x.99
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
         run: |
-          mv version3.json packages/suite/package.json
+          mv version99.json packages/suite/package.json
           yarn workspace @suite-app/desktop-app build:${{ matrix.platform }}
           bash suite-app/desktop-app-main/scripts/gnupg-sign.sh
           mv suite-app/desktop-app/build-electron/Trezor-Suite* .
           mv suite-app/desktop-app/build-electron/latest*.yml .
 
-      - name: Upload suite-desktop autoupdate version 3x.x.x artifacts
+      - name: Upload suite-desktop autoupdate version xx.x.99 artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: AUTOUPDATE-TEST-suite-desktop-${{steps.prepare-versions.outputs.VERSION3}}-${{ matrix.platform }}
+          name: AUTOUPDATE-TEST-suite-desktop-${{steps.prepare-versions.outputs.VERSION99}}-${{ matrix.platform }}
           path: |
             Trezor-Suite*
             latest*.yml
@@ -328,7 +330,7 @@ jobs:
       - name: Download suite-desktop apps
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          pattern: AUTOUPDATE-TEST-suite-desktop-3*-*
+          pattern: AUTOUPDATE-TEST-suite-desktop-*.99-*
           merge-multiple: true
           path: /home/github-runner/files/trezor-suite-release/autoupdate-test/
 
