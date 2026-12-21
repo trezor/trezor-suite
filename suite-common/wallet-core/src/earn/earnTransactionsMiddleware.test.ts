@@ -331,6 +331,7 @@ describe('Earn transaction status', () => {
 
     it.each<events.TransactionBroadcastStatusFlow>([
         'stake',
+        'freeze',
         'unstake',
         'claim',
         'withdraw',

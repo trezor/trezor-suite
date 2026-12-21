@@ -4,6 +4,7 @@ import type { AttributeDef, EventDef } from '../eventDefinition';
 // TODO: Extend this union to send and trading when those flows report transaction/broadcast-status.
 export type TransactionBroadcastStatusFlow =
     | 'stake'
+    | 'freeze'
     | 'unstake'
     | 'claim'
     | 'withdraw'
@@ -60,9 +61,15 @@ export const transactionBroadcastStatusEvent: EventDef<
                 'True for a replacement transaction, including fee bumps and on-chain cancellations. A speedup has isRbf=true and isCancellation=false. Preserved for broadcast and confirmation outcomes.',
         },
         flow: {
-            changelog: [{ version: '26.11.0', notes: 'added' }],
+            changelog: [
+                { version: '26.11.0', notes: 'added' },
+                {
+                    version: '27.1.0',
+                    notes: 'Tron staking reports freeze for its first transaction, which reported stake before',
+                },
+            ],
             description:
-                'Staking operation or yield step. Approvals, revokes, wraps and unwraps use generic operation names; merkl-claim identifies Merkl reward claims. Withdraw and redeem retain their distinct yield flow types.',
+                'Staking operation or yield step. Tron staking takes two transactions: freeze, then the vote that completes it and reports stake. A vote on its own reports vote. Approvals, revokes, wraps and unwraps use generic operation names; merkl-claim identifies Merkl reward claims. Withdraw and redeem retain their distinct yield flow types.',
         },
     },
 };

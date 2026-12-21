@@ -26,6 +26,7 @@ export type EarnTransactionsRootState = {
 
 export const EARN_TRANSACTION_TOAST_TYPE = {
     stake: 'tx-staked',
+    freeze: 'tx-staked',
     unstake: 'tx-unstaked',
     claim: 'tx-claimed',
     withdraw: 'tx-withdrawn',
