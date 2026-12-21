@@ -14,10 +14,7 @@ import {
     solanaStakeAccountStatusSchema,
     stakingAmountSchema,
 } from '@suite-common/earn-staking-common';
-import {
-    MAX_DEACTIVATE_ACCOUNTS_WITH_SPLIT,
-    MIN_STAKE_DELEGATION,
-} from '@trezor/network-solana/constants';
+import { selectSolanaUnstakeStakeAccounts } from '@trezor/network-solana/staking';
 import { exhaustive } from '@trezor/type-utils';
 import { BigNumber, getOwnValue } from '@trezor/utils';
 
@@ -282,39 +279,21 @@ export type GetSolanaUnstakeSplitParams = {
 
 export type SolanaUnstakeSplit = 'none' | 'valid' | 'invalid';
 
+// The runtime's own selection over the position's stake accounts. They carry no address, so a tie
+// between equal stakes falls to the listed order: it decides which account is taken, never whether
+// one is split.
 export const getSolanaUnstakeSplit = ({
     stakeAccounts,
     amount,
 }: GetSolanaUnstakeSplitParams): SolanaUnstakeSplit => {
-    const activeStakes = stakeAccounts
-        .filter(({ status }) => status === 'active')
-        .map(({ stake }) => new BigNumber(stake));
-
-    const sortedStakes = activeStakes.toSorted((a, b) =>
-        activeStakes.length < MAX_DEACTIVATE_ACCOUNTS_WITH_SPLIT
-            ? (a.comparedTo(b) ?? 0)
-            : (b.comparedTo(a) ?? 0),
+    const selection = selectSolanaUnstakeStakeAccounts(
+        stakeAccounts
+            .filter(({ status }) => status === 'active')
+            .map(({ stake }) => ({ stake: BigInt(stake) })),
+        BigInt(amount),
     );
 
-    const minDelegation = new BigNumber(MIN_STAKE_DELEGATION.toString());
+    if (selection.status === 'invalid-split') return 'invalid';
 
-    let remaining = new BigNumber(amount);
-    let deactivatedCount = 0;
-
-    for (const stake of sortedStakes) {
-        if (remaining.lte(0)) return 'none';
-
-        if (stake.gt(remaining)) {
-            return remaining.gte(minDelegation) && stake.minus(remaining).gte(minDelegation)
-                ? 'valid'
-                : 'invalid';
-        }
-
-        remaining = remaining.minus(stake);
-        deactivatedCount += 1;
-
-        if (deactivatedCount === MAX_DEACTIVATE_ACCOUNTS_WITH_SPLIT) return 'none';
-    }
-
-    return 'none';
+    return selection.split === null ? 'none' : 'valid';
 };

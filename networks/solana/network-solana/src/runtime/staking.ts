@@ -13,11 +13,10 @@ import {
     EVERSTAKE_SOLANA_MAINNET_VALIDATOR,
     EVERSTAKE_VOTER_PUBKEYS,
     MAX_CLAIM_ACCOUNTS,
-    MAX_DEACTIVATE_ACCOUNTS_WITH_SPLIT,
-    MIN_STAKE_DELEGATION,
     STAKE_ACCOUNT_V2_SIZE,
     StakeState,
 } from '../constants';
+import { selectSolanaUnstakeStakeAccounts } from '../staking';
 import type {
     Account,
     Address,
@@ -254,76 +253,49 @@ export const unstake = async ({
 
         if (totalActiveStake < lamports) throw new InsufficientActiveStakeError();
 
-        // ASC sort if num of accounts less than threshold otherwise DESC sorting
-        activeStakeAccounts.sort((a, b): number => {
-            const stakeA = isStake(a.data.state) ? a.data.state.fields[1].delegation.stake : 0n;
-            const stakeB = isStake(b.data.state) ? b.data.state.fields[1].delegation.stake : 0n;
+        const selection = selectSolanaUnstakeStakeAccounts(
+            activeStakeAccounts.flatMap(account =>
+                isStake(account.data.state)
+                    ? [
+                          {
+                              address: account.address,
+                              stake: account.data.state.fields[1].delegation.stake,
+                              account,
+                          },
+                      ]
+                    : [],
+            ),
+            lamports,
+        );
 
-            const byStake =
-                activeStakeAccounts.length < MAX_DEACTIVATE_ACCOUNTS_WITH_SPLIT
-                    ? Number(stakeA - stakeB)
-                    : Number(stakeB - stakeA);
+        if (selection.status === 'invalid-split') throw new InvalidUnstakeSplitError();
 
-            if (byStake !== 0) return byStake;
-
-            // Equal stakes are ordered by address, not as the RPC listed them, so the same chain
-            // state always selects the same accounts: at compose and again at signing.
-            if (a.address === b.address) return 0;
-
-            return a.address < b.address ? -1 : 1;
-        });
-
-        const accountsToDeactivate: Delegations = [];
-        const accountsToSplit: [Account<StakeStateAccount, Address>, bigint][] = [];
-        const sourceStakeAccounts: SolanaSourceStakeAccount[] = [];
-
-        let remaining = lamports;
-        let unstakeAmount = 0n;
-        let i = 0;
-        while (remaining > 0n && i < activeStakeAccounts.length) {
-            const acc = activeStakeAccounts[i];
-            if (acc === undefined || !isStake(acc.data.state)) {
-                i++;
-                continue;
-            }
-
-            const stakeAmount = acc.data.state.fields[1].delegation.stake;
-
-            // The whole account is needed to reach the requested amount: deactivate it entirely.
-            if (stakeAmount <= remaining) {
-                accountsToDeactivate.push(acc);
-                sourceStakeAccounts.push({
-                    address: acc.address,
-                    lamports: stakeAmount.toString(),
-                });
-                unstakeAmount += stakeAmount;
-                remaining -= stakeAmount;
-                i++;
-
-                // Same cap as the split path, so a full unstake hits the same per-tx account limit.
-                if (accountsToDeactivate.length === MAX_DEACTIVATE_ACCOUNTS_WITH_SPLIT) {
-                    break;
-                }
-                continue;
-            }
-
-            // Max num of deactivate instructions with split reached
-            if (accountsToDeactivate.length > MAX_DEACTIVATE_ACCOUNTS_WITH_SPLIT) {
-                break;
-            }
-
-            // Invalid splits must never increase the amount the user asked to unstake.
-            const splitProducesValidAccount = remaining >= MIN_STAKE_DELEGATION;
-            const splitLeavesValidRemainder = stakeAmount - remaining >= MIN_STAKE_DELEGATION;
-            if (!splitProducesValidAccount || !splitLeavesValidRemainder) {
-                throw new InvalidUnstakeSplitError();
-            }
-
-            accountsToSplit.push([acc, remaining]);
-            sourceStakeAccounts.push({ address: acc.address, lamports: remaining.toString() });
-            unstakeAmount += remaining;
-            break;
-        }
+        const accountsToDeactivate: Delegations = selection.deactivate.map(
+            ({ account }) => account,
+        );
+        const accountsToSplit: [Account<StakeStateAccount, Address>, bigint][] =
+            selection.split === null
+                ? []
+                : [[selection.split.account.account, selection.split.lamports]];
+        const sourceStakeAccounts: SolanaSourceStakeAccount[] = [
+            ...selection.deactivate.map(({ address: accountAddress, stake: stakeLamports }) => ({
+                address: accountAddress,
+                lamports: stakeLamports.toString(),
+            })),
+            ...(selection.split === null
+                ? []
+                : [
+                      {
+                          address: selection.split.account.address,
+                          lamports: selection.split.lamports.toString(),
+                      },
+                  ]),
+        ];
+        const unstakeAmount =
+            selection.deactivate.reduce(
+                (sum, { stake: stakeLamports }) => sum + stakeLamports,
+                0n,
+            ) + (selection.split?.lamports ?? 0n);
 
         const senderPublicKey = address(sender);
         let transactionMessage = await baseTx(connection, sender, params);

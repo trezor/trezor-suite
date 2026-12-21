@@ -12,6 +12,7 @@
     "exports": {
         "./constants": "./src/constants/index.ts",
         "./runtime": "./src/runtime/index.ts",
+        "./staking": "./src/staking/index.ts",
         "./types": "./src/types/index.ts",
         ".": "./src/index.ts"
     },
@@ -26,6 +27,10 @@
             "./runtime": {
                 "types": "./lib/runtime/index.d.ts",
                 "default": "./lib/runtime/index.js"
+            },
+            "./staking": {
+                "types": "./lib/staking/index.d.ts",
+                "default": "./lib/staking/index.js"
             },
             "./types": {
                 "types": "./lib/types/index.d.ts",
