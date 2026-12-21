@@ -1,6 +1,10 @@
+import type { PROTO } from '@trezor/connect-common';
 import { parseConnectSettings } from '@trezor/connect-common/src/data/connectSettings';
+import { DeviceModelInternal } from '@trezor/device-utils';
 import { noopCreateLogger } from '@trezor/logger';
+import { protobufManager } from '@trezor/protobuf';
 
+import type { Device } from './Device';
 import { DeviceList } from './DeviceList';
 import { getLocalFirmwareConfig } from '../data/firmwareInfo';
 import * as firmwareReleaseStore from '../data/firmwareReleaseStore';
@@ -8,6 +12,8 @@ import { loadProtobufModules } from '../data/protobufLoader';
 import * as settingsStore from '../data/settingsStore';
 
 const { createTestTransport } = global.JestMocks;
+
+const CANCEL_RESPONSE = '3f2323000300000000000000000000000000000000';
 
 const waitForNthEventOfType = (
     emitter: { on: (...args: any[]) => any },
@@ -306,6 +312,155 @@ describe('DeviceList', () => {
         expect(spyEvent.mock.calls[0][0]).toMatchObject({
             oldVersion: [2, 0, 0],
             newVersion: [2, 0, 1],
+        });
+    });
+
+    describe('features change at the same path', () => {
+        const firmwareFeatures: Partial<PROTO.Features> = {
+            major_version: 2,
+            minor_version: 0,
+            patch_version: 0,
+            model: 'T',
+            internal_model: DeviceModelInternal.T2T1,
+            revision: 'aa',
+            initialized: false,
+            device_id: 'device-a',
+        };
+
+        const encodeFeaturesResponse = (features: Partial<PROTO.Features>) => {
+            const { messageType, message } = protobufManager.encode('Features', features);
+            const header = Buffer.alloc(9);
+            header.write('?##', 0, 'ascii');
+            header.writeUInt16BE(messageType, 3);
+            header.writeUInt32BE(message.length, 5);
+
+            return Buffer.concat([header, message]);
+        };
+
+        // Reads the first features on connect, then the second ones on initialize.
+        const connectAndReinitialize = async (
+            connectFeatures: Partial<PROTO.Features>,
+            initializeFeatures: Partial<PROTO.Features>,
+            beforeReinitialize?: (device: Device) => void,
+        ) => {
+            let readCount = 0;
+            const transport = createTestTransport({
+                read: () => {
+                    let payload: Buffer;
+                    if (readCount === 0) {
+                        payload = Buffer.from(CANCEL_RESPONSE, 'hex');
+                    } else if (readCount === 1) {
+                        payload = encodeFeaturesResponse(connectFeatures);
+                    } else {
+                        payload = encodeFeaturesResponse(initializeFeatures);
+                    }
+                    readCount++;
+
+                    return Promise.resolve({ success: true, payload });
+                },
+            });
+
+            await list.init({ transports: [transport] });
+            await waitForNthEventOfType(list, 'device-connect', 1);
+
+            const device = list.getOnlyDevice();
+            if (!device) throw new Error('Device is missing');
+
+            const versionChangedSpy = jest.fn();
+            device.on('device-firmware_version_changed', versionChangedSpy);
+            beforeReinitialize?.(device);
+
+            await device.acquire();
+            await device.initialize(false);
+            await device.release();
+
+            return { device, versionChangedSpy };
+        };
+
+        let consoleErrorSpy: jest.SpyInstance;
+
+        beforeEach(() => {
+            consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+        });
+
+        afterEach(() => {
+            consoleErrorSpy.mockRestore();
+        });
+
+        it('does not emit FIRMWARE_VERSION_CHANGED after bootloader mode', async () => {
+            const { versionChangedSpy } = await connectAndReinitialize(
+                {
+                    ...firmwareFeatures,
+                    bootloader_mode: true,
+                    minor_version: 1,
+                    patch_version: 10,
+                    revision: undefined,
+                },
+                { ...firmwareFeatures, minor_version: 8, patch_version: 10 },
+            );
+
+            expect(versionChangedSpy).not.toHaveBeenCalled();
+            expect(consoleErrorSpy).not.toHaveBeenCalled();
+        });
+
+        it('logs the changed fields when a different device appears', async () => {
+            const { versionChangedSpy } = await connectAndReinitialize(firmwareFeatures, {
+                ...firmwareFeatures,
+                internal_model: DeviceModelInternal.T3T1,
+                patch_version: 1,
+                revision: 'bb',
+                device_id: 'device-b',
+            });
+
+            expect(versionChangedSpy).not.toHaveBeenCalled();
+            expect(consoleErrorSpy).toHaveBeenCalledWith('Different deviceId on the same session', {
+                oldModel: 'T2T1',
+                newModel: 'T3T1',
+                oldVersion: '2.0.0',
+                newVersion: '2.0.1',
+                oldRevision: 'aa',
+                newRevision: 'bb',
+            });
+        });
+
+        it('does not log when only the device id changes', async () => {
+            const { versionChangedSpy } = await connectAndReinitialize(firmwareFeatures, {
+                ...firmwareFeatures,
+                initialized: true,
+                device_id: 'device-b',
+            });
+
+            expect(versionChangedSpy).not.toHaveBeenCalled();
+            expect(consoleErrorSpy).not.toHaveBeenCalled();
+        });
+
+        const setPassedHashCheck = (device: Device) =>
+            device.setAuthenticityChecks({ success: true });
+
+        it.each<[string, Partial<PROTO.Features>]>([
+            ['the version changes', { patch_version: 1 }],
+            ['the device id changes', { device_id: 'device-b' }],
+        ])('resets the authenticity checks when %s', async (_, changedFeatures) => {
+            const { device } = await connectAndReinitialize(
+                firmwareFeatures,
+                { ...firmwareFeatures, ...changedFeatures },
+                setPassedHashCheck,
+            );
+
+            expect(device.getAuthenticityChecks()).toEqual({
+                firmwareRevision: null,
+                firmwareHash: null,
+            });
+        });
+
+        it('keeps the authenticity checks when the features are the same', async () => {
+            const { device } = await connectAndReinitialize(
+                firmwareFeatures,
+                firmwareFeatures,
+                setPassedHashCheck,
+            );
+
+            expect(device.getAuthenticityChecks().firmwareHash).toEqual({ success: true });
         });
     });
 });
