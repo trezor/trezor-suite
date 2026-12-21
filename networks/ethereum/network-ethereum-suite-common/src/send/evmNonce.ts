@@ -1,6 +1,11 @@
+import type { AccountTransaction } from '@trezor/connect-common';
 import type { WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 
-const isPending = (tx: Pick<WalletAccountTransaction, 'blockHeight'>) =>
+// The fields the nonce walk reads, so a caller with its own transaction shape, as the staking kit,
+// walks the same way.
+export type EvmNonceTransaction = Pick<AccountTransaction, 'blockHeight' | 'ethereumSpecific'>;
+
+const isPending = (tx: Pick<EvmNonceTransaction, 'blockHeight'>) =>
     !tx.blockHeight || tx.blockHeight < 0;
 
 // isAccountOwned is set by enhanceVinVout at transform time; the descriptor comparison is the
@@ -16,12 +21,18 @@ const isPending = (tx: Pick<WalletAccountTransaction, 'blockHeight'>) =>
  * nonce, which says nothing about this account, while an own failed or contract-deployment
  * transaction consumes a nonce exactly like a plain send.
  */
-export const isSignedByAccount = (tx: Pick<WalletAccountTransaction, 'details' | 'descriptor'>) =>
-    !!tx.details?.vin?.some(
+export const isEvmTransactionSignedByDescriptor = (
+    details: AccountTransaction['details'] | undefined,
+    descriptor: string,
+): boolean =>
+    !!details?.vin?.some(
         vin =>
             vin.isAccountOwned ||
-            vin.addresses?.some(address => address.toLowerCase() === tx.descriptor.toLowerCase()),
+            vin.addresses?.some(address => address.toLowerCase() === descriptor.toLowerCase()),
     );
+
+export const isSignedByAccount = (tx: Pick<WalletAccountTransaction, 'details' | 'descriptor'>) =>
+    isEvmTransactionSignedByDescriptor(tx.details, tx.descriptor);
 
 export type EvmNonceInfo = {
     confirmedNonce: number;
@@ -33,9 +44,7 @@ export type EvmNonceInfo = {
     confirmedNonces: number[];
 };
 
-export const getOwnEvmNonceSets = (transactions: readonly WalletAccountTransaction[]) => {
-    const ownNonceTxs = transactions.filter(isSignedByAccount);
-
+export const getEvmNonceSets = (ownNonceTxs: readonly EvmNonceTransaction[]) => {
     // A nonce that's confirmed locally is ground truth. If a stale "pending" record for the same
     // nonce also lingers (e.g. a speed-up/cancel replacement got confirmed but the original's
     // local record was never swept — see replaceTransactionThunk), drop the pending duplicate so
@@ -57,6 +66,9 @@ export const getOwnEvmNonceSets = (transactions: readonly WalletAccountTransacti
 
     return { confirmedNonces, pendingNonceSet };
 };
+
+export const getOwnEvmNonceSets = (transactions: readonly WalletAccountTransaction[]) =>
+    getEvmNonceSets(transactions.filter(isSignedByAccount));
 
 /**
  * Returns the next EVM nonce to use, walking past any contiguous outgoing pending txs starting
@@ -107,6 +119,30 @@ export const getEvmNonceInfo = (
     };
 };
 
+export type GetEvmNonceInfoFromOwnTransactionsParams = {
+    confirmedNonce: number;
+    ownTransactions: readonly EvmNonceTransaction[];
+};
+
+// The walk of getEvmNonceInfoFromConfirmedNonce, over transactions the caller already knows the
+// account signed.
+export const getEvmNonceInfoFromOwnTransactions = ({
+    confirmedNonce,
+    ownTransactions,
+}: GetEvmNonceInfoFromOwnTransactionsParams): EvmNonceInfo => {
+    const { confirmedNonces, pendingNonceSet } = getEvmNonceSets(ownTransactions);
+
+    let nextNonce = confirmedNonce;
+    while (pendingNonceSet.has(nextNonce) || confirmedNonces.has(nextNonce)) nextNonce += 1;
+
+    return {
+        confirmedNonce,
+        nextNonce,
+        pendingNonces: [...pendingNonceSet],
+        confirmedNonces: [...confirmedNonces],
+    };
+};
+
 /**
  * Same shape as `getEvmNonceInfo`, but for a `confirmedNonce` that's already trustworthy (fetched
  * live from the backend). Skips `getEvmNonceInfo`'s local-data reconciliation entirely — that
@@ -128,16 +164,8 @@ export const getEvmNonceInfo = (
 export const getEvmNonceInfoFromConfirmedNonce = (
     confirmedNonce: number,
     transactions: readonly WalletAccountTransaction[],
-): EvmNonceInfo => {
-    const { confirmedNonces, pendingNonceSet } = getOwnEvmNonceSets(transactions);
-
-    let nextNonce = confirmedNonce;
-    while (pendingNonceSet.has(nextNonce) || confirmedNonces.has(nextNonce)) nextNonce += 1;
-
-    return {
+): EvmNonceInfo =>
+    getEvmNonceInfoFromOwnTransactions({
         confirmedNonce,
-        nextNonce,
-        pendingNonces: [...pendingNonceSet],
-        confirmedNonces: [...confirmedNonces],
-    };
-};
+        ownTransactions: transactions.filter(isSignedByAccount),
+    });
