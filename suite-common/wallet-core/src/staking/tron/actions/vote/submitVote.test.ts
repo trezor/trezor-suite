@@ -434,6 +434,33 @@ it('finishes a Tron unstake after transaction preparation rejects and permits a 
     }
 });
 
+it('reports the freeze of a Tron stake as freeze and the vote that completes it as stake', async () => {
+    const store = initStore();
+    const submission = {
+        account: buildAccount(),
+        device,
+        requestPushApproval: () => Promise.resolve(true),
+    };
+
+    await store.dispatch(
+        submitTronFreezeThunk({ ...submission, amount: '1', resourceType: 'energy' }),
+    );
+    await store.dispatch(
+        submitTronVoteThunk({ ...submission, flow: 'stake', allocations: ALLOCATIONS }),
+    );
+
+    expect(
+        store
+            .getActions()
+            .filter(transactionsActions.transactionBroadcastStatus.match)
+            .map(({ payload }) => payload.flow),
+    ).toEqual(['freeze', 'stake']);
+    expect(getSubmitFinishedActions(store).map(({ payload }) => payload.flow)).toEqual([
+        'stake',
+        'stake',
+    ]);
+});
+
 describe('Tron signing cancellation analytics', () => {
     const submissions = [
         [

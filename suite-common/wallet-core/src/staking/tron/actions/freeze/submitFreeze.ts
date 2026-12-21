@@ -165,7 +165,7 @@ export const submitTronFreezeThunk = createThunk<
                 dispatch(
                     transactionsActions.transactionBroadcastStatus({
                         account,
-                        flow,
+                        flow: 'freeze',
                         status: 'error',
                     }),
                 );
@@ -207,7 +207,9 @@ export const submitTronFreezeThunk = createThunk<
                 }),
             );
 
-            dispatch(notifyEarnTransactionBroadcastThunk({ account, device, txid, flow }));
+            dispatch(
+                notifyEarnTransactionBroadcastThunk({ account, device, txid, flow: 'freeze' }),
+            );
             dispatch(
                 tronStakeActions.submitFinished({
                     accountKey,
