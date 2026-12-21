@@ -3,31 +3,22 @@ import {
     STAKING_OPERATION_ERROR_CODES,
     STAKING_PRODUCT_ERROR_CODES,
     type SolanaStakeAccount,
-    StakingAdapterError,
     type StakingPlan,
     type StakingPlanTarget,
     type StakingPosition,
     type StakingProductDescriptor,
-    type StakingStep,
     type StakingStepReview,
 } from '@suite-common/earn-staking-common';
 import { exhaustive } from '@trezor/type-utils';
-import { BigNumber } from '@trezor/utils';
 
-import { isPositiveStakingAmount } from '../../../utils/stakingAmounts';
-import { type SolanaStepPayload } from '../types';
+import {
+    checkStakeAmount,
+    checkUnstakeAmount,
+    checkWithdrawableAmount,
+    createStakingPlanner,
+    toStakingStep,
+} from '../../../utils/stakingPlan';
 import { getSolanaUnstakeSplit } from '../utils';
-
-const toStep = (
-    payload: SolanaStepPayload,
-    review: StakingStepReview = 'app-and-device',
-): StakingStep => ({
-    id: payload.kind,
-    kind: payload.kind,
-    awaitConfirmation: false,
-    review,
-    payload,
-});
 
 const getStakeAccounts = (position: StakingPosition | null): readonly SolanaStakeAccount[] =>
     position?.details?.kind === 'solana-stake-accounts' ? position.details.stakeAccounts : [];
@@ -50,45 +41,32 @@ export const planSolanaEverstakeNativeOperation = ({
         providerId: descriptor.providerId,
     };
 
-    const plan = (steps: StakingStep[], targets: StakingPlanTarget[]): Promise<StakingPlan> =>
-        Promise.resolve({
-            productId: descriptor.id,
-            operation,
-            amount,
-            options: {},
-            steps,
-            targets,
-        });
-
-    const refuse = (code: string): Promise<StakingPlan> =>
-        Promise.reject(new StakingAdapterError(code));
+    const { plan, refuse } = createStakingPlanner({ productId: descriptor.id, operation, amount });
 
     switch (operation) {
         case 'stake': {
-            if (amount === null || !isPositiveStakingAmount(amount)) {
-                return refuse(STAKING_PRODUCT_ERROR_CODES.amountRequired);
-            }
-
             // A stake account delegates at least the protocol minimum, which the limits state.
-            if (new BigNumber(amount).lt(descriptor.limits.minStakeAmount)) {
-                return refuse(STAKING_PRODUCT_ERROR_CODES.amountBelowMinimum);
-            }
+            const check = checkStakeAmount({
+                amount,
+                minStakeAmount: descriptor.limits.minStakeAmount,
+            });
 
-            return plan([toStep({ kind: 'stake', amount })], [voteAccountTarget]);
+            if (check.kind === 'refused') return refuse(check.code);
+
+            return plan(
+                [toStakingStep({ kind: 'stake', amount: check.amount })],
+                [voteAccountTarget],
+            );
         }
         case 'unstake': {
-            if (amount === null || !isPositiveStakingAmount(amount)) {
-                return refuse(STAKING_PRODUCT_ERROR_CODES.amountRequired);
-            }
-
             // The runtime refuses it too, but only once composed, as a stale stake level.
-            if (new BigNumber(amount).gt(position?.balances.staked ?? 0)) {
-                return refuse(STAKING_PRODUCT_ERROR_CODES.unstakeAboveStaked);
-            }
+            const check = checkUnstakeAmount({ amount, position });
+
+            if (check.kind === 'refused') return refuse(check.code);
 
             const split = getSolanaUnstakeSplit({
                 stakeAccounts: getStakeAccounts(position),
-                amount,
+                amount: check.amount,
             });
 
             if (split === 'invalid') {
@@ -97,20 +75,21 @@ export const planSolanaEverstakeNativeOperation = ({
 
             const review: StakingStepReview = split === 'valid' ? 'device-only' : 'app-and-device';
 
-            return plan([toStep({ kind: 'unstake', amount }, review)], [voteAccountTarget]);
+            return plan(
+                [toStakingStep({ kind: 'unstake', amount: check.amount }, { review })],
+                [voteAccountTarget],
+            );
         }
         case 'withdraw': {
-            const withdrawable = position?.balances.withdrawable ?? null;
-
-            if (
-                !position?.operations.includes('withdraw') ||
-                withdrawable === null ||
-                !isPositiveStakingAmount(withdrawable)
-            ) {
+            if (!position?.operations.includes('withdraw')) {
                 return refuse(STAKING_PRODUCT_ERROR_CODES.nothingToWithdraw);
             }
 
-            return plan([toStep({ kind: 'withdraw', amount: withdrawable })], []);
+            const check = checkWithdrawableAmount(position);
+
+            if (check.kind === 'refused') return refuse(check.code);
+
+            return plan([toStakingStep({ kind: 'withdraw', amount: check.amount })], []);
         }
         case 'claim':
         case 'vote':
