@@ -268,6 +268,7 @@ describe('signStakingStepThunk', () => {
             composedStep: composed,
             feeLevel: 'normal',
             reportDetails: expect.any(Function),
+            getAccount: expect.any(Function),
             getTransactions: expect.any(Function),
             runOnDevice: expect.any(Function),
         });
@@ -808,16 +809,17 @@ describe('signStakingStepThunk', () => {
         expect(started.analytics.report).toHaveBeenCalledWith(cancelledPayload);
     });
 
-    it('gives the kit the transactions as they are when it asks, after its own awaits', async () => {
+    it('gives the kit the account and the transactions as they are when it asks, after its own awaits', async () => {
         let store: Store | null = null;
-        let transactionsWhenSigningStarted: readonly unknown[] | null = null;
-        let transactionsWhenAsked: readonly unknown[] | null = null;
+        let whenSigningStarted: { balance: string; transactions: readonly unknown[] } | null = null;
+        let whenAsked: { balance: string; transactions: readonly unknown[] } | null = null;
         const started = initStore({
             signStep: mock<StakingProductAdapter['signStep']>(
-                ({ transactions, getTransactions }) => {
-                    transactionsWhenSigningStarted = transactions;
+                ({ account: startAccount, transactions, getAccount, getTransactions }) => {
+                    whenSigningStarted = { balance: startAccount.balance, transactions };
+                    store?.dispatch(accountsChanged([{ ...account, balance: '1' }]));
                     store?.dispatch(transactionsChanged([pendingTransaction]));
-                    transactionsWhenAsked = getTransactions();
+                    whenAsked = { balance: getAccount().balance, transactions: getTransactions() };
 
                     return Promise.resolve(signed);
                 },
@@ -828,7 +830,7 @@ describe('signStakingStepThunk', () => {
 
         await sign(store);
 
-        expect(transactionsWhenSigningStarted).toEqual([]);
-        expect(transactionsWhenAsked).toEqual([pendingTransaction]);
+        expect(whenSigningStarted).toEqual({ balance: account.balance, transactions: [] });
+        expect(whenAsked).toEqual({ balance: '1', transactions: [pendingTransaction] });
     });
 });

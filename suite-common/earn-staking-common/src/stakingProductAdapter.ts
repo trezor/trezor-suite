@@ -93,9 +93,10 @@ export type SignStepParams = StakingStepParams & {
     /** Reports what the review shows during the device prompt, as the EVM nonce, before it. */
     reportDetails: (details: SignedStakingStepDetails) => void;
     /**
-     * The account's transactions as they are now, for a kit that awaits the backend before it
-     * reads them: `transactions` is the state when the signing started.
+     * The account and its transactions as they are now, for a kit that awaits the backend before
+     * it reads them: `account` and `transactions` are the state when the signing started.
      */
+    getAccount: () => StakingAccount;
     getTransactions: () => readonly StakingTransaction[];
     /**
      * Runs the kit's Connect call on the device, with the device as it is once the device is free.

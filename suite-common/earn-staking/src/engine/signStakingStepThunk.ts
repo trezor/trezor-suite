@@ -221,6 +221,7 @@ export const signStakingStepThunk = createThunk<
             }
         };
 
+        const getAccount = () => selectAccountByKey(getState(), session.accountKey) ?? account;
         const getTransactions = () => selectAccountTransactions(getState(), session.accountKey);
 
         // The kit's backend work runs before this, outside the device slot. On mobile the slot may
@@ -272,6 +273,7 @@ export const signStakingStepThunk = createThunk<
                 composedStep: signingStep.composed,
                 feeLevel,
                 reportDetails,
+                getAccount,
                 getTransactions,
                 runOnDevice,
             }),
