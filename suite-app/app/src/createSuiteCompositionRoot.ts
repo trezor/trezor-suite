@@ -47,6 +47,7 @@ import { type GetBinFilesBaseUrlDep, type ReloadAppDep } from '@suite-common/sui
 import { type ThpHostNameDep, selectThpCredentials } from '@suite-common/thp';
 import { selectTradedAccountKeys, tradeApi } from '@suite-common/trading';
 import {
+    createFiatRatesCoordinator,
     createTransactionRetriever,
     fetchAllTransactionsForAccountThunk,
     fetchTransactionsPageThunk,
@@ -224,6 +225,11 @@ export const createSuiteServicesCompositionRoot = (deps: SuiteAppDeps): SuiteSer
         connectInitDeviceEventHooks: createConnectInitDeviceEventHooks({
             dispatch: deps.dispatch,
             bluetooth,
+        }),
+        fiatRatesCoordinator: createFiatRatesCoordinator({
+            defaultRateTypes: ['current', 'lastWeek'],
+            dispatch: deps.dispatch,
+            getState: deps.getState,
         }),
         transactionRetriever: createTransactionRetriever({
             fetchTransactionsPage: params =>

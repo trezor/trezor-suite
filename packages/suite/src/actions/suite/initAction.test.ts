@@ -69,12 +69,12 @@ import {
     configureBlockchainThunk,
     connectAccountBackendsThunk,
     feesActions,
-    fetchFiatRatesThunk,
     initDevicesThunk,
     periodicFetchFiatRatesThunk,
     preloadFeeInfoThunk,
     updateMissingTxFiatRatesThunk,
 } from '@suite-common/wallet-core';
+import { mockFiatRatesCoordinator } from '@suite-common/wallet-core/mocks';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import {
     type WalletConnectInitThunkDeps,
@@ -208,12 +208,8 @@ const fixtures: Fixture[] = [
             initTokenDefinitionsThunk.fulfilled.type,
             periodicCheckTokenDefinitionsThunk.fulfilled.type,
             periodicFetchFiatRatesThunk.pending.type,
-            fetchFiatRatesThunk.pending.type,
-            fetchFiatRatesThunk.fulfilled.type,
             periodicFetchFiatRatesThunk.fulfilled.type,
             periodicFetchFiatRatesThunk.pending.type,
-            fetchFiatRatesThunk.pending.type,
-            fetchFiatRatesThunk.fulfilled.type,
             periodicFetchFiatRatesThunk.fulfilled.type,
             updateMissingTxFiatRatesThunk.pending.type,
             updateMissingTxFiatRatesThunk.fulfilled.type,
@@ -258,12 +254,8 @@ const fixtures: Fixture[] = [
             initTokenDefinitionsThunk.fulfilled.type,
             periodicCheckTokenDefinitionsThunk.fulfilled.type,
             periodicFetchFiatRatesThunk.pending.type,
-            fetchFiatRatesThunk.pending.type,
-            fetchFiatRatesThunk.fulfilled.type,
             periodicFetchFiatRatesThunk.fulfilled.type,
             periodicFetchFiatRatesThunk.pending.type,
-            fetchFiatRatesThunk.pending.type,
-            fetchFiatRatesThunk.fulfilled.type,
             periodicFetchFiatRatesThunk.fulfilled.type,
             updateMissingTxFiatRatesThunk.pending.type,
             updateMissingTxFiatRatesThunk.fulfilled.type,
@@ -335,6 +327,7 @@ const initStore = (state: InitThunkState) => {
         services: () => ({
             ...createDesktopApiDep(),
             analytics: mockDesktopAnalytics(),
+            fiatRatesCoordinator: mockFiatRatesCoordinator(),
             getTradedAccountKeys: asGetter(() => []),
             connectInitDeviceEventHooks: mockConnectInitDeviceEventHooks(),
             connectInitSettings: mockConnectInitSettings(),

@@ -11,7 +11,6 @@ type MockRejectWithValueThunkApi = {
 };
 
 const mockSelectActiveKillswitchMessage = jest.fn();
-const mockSelectBaseCurrency = jest.fn(() => 'usd');
 const mockConnectInit = jest.fn();
 const mockConnectAccountBackends = jest.fn();
 const mockPeriodicCheckTokenDefinitions = jest.fn();
@@ -69,7 +68,6 @@ jest.mock('@suite-common/wallet-core', () => {
             '@test/periodicFetchFiatRates',
             (payload: unknown) => mockPeriodicFetchFiatRates(payload),
         ),
-        selectBaseCurrency: () => mockSelectBaseCurrency(),
     };
 });
 
@@ -95,10 +93,7 @@ const runThunk = () => {
 
 const expectFollowUpServicesToHaveStarted = () => {
     expect(mockPeriodicCheckTokenDefinitions).toHaveBeenCalledTimes(1);
-    expect(mockPeriodicFetchFiatRates).toHaveBeenCalledWith({
-        rateType: 'current',
-        localCurrency: 'usd',
-    });
+    expect(mockPeriodicFetchFiatRates).toHaveBeenCalledWith({ rateType: 'current' });
     expect(mockWalletConnectInit).toHaveBeenCalledTimes(1);
 };
 

@@ -12,6 +12,7 @@ import {
     prepareTokenDefinitionsMiddleware,
 } from '@suite-common/token-definitions';
 import {
+    type FiatRatesCoordinatorDep,
     prepareAccountsMiddleware,
     prepareBlockchainMiddleware,
     prepareBlockchainSubscriptionMiddleware,
@@ -33,7 +34,12 @@ import {
 
 export type GetWalletMiddlewaresDeps = WalletConnectMiddlewareDeps &
     TokenDefinitionsMiddlewareDeps & {
-        services: SuiteSyncDep & DbDep & DesktopAnalyticsDep & StakingDep & QueryClientDep;
+        services: SuiteSyncDep &
+            DbDep &
+            DesktopAnalyticsDep &
+            StakingDep &
+            QueryClientDep &
+            FiatRatesCoordinatorDep;
     };
 
 export const getWalletMiddlewares = (

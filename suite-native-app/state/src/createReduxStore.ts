@@ -7,6 +7,7 @@ import { type QueryClientDep } from '@suite-common/react-query';
 import { prepareSuiteSyncMiddleware } from '@suite-common/suite-sync';
 import { type SuiteSyncDep } from '@suite-common/suite-sync-types';
 import {
+    type FiatRatesCoordinatorDep,
     prepareBlockchainSubscriptionMiddleware,
     prepareEarnTransactionsMiddleware,
     prepareFiatRatesMiddleware,
@@ -63,7 +64,7 @@ export type PreloadedState = DeepPartial<FullPersistedAppState> | undefined;
 const ENABLE_REDUX_LOGGER = false;
 
 type GetMiddlewaresDeps = WithServices<
-    NativeAnalyticsDep & SuiteSyncDep & StakingDep & QueryClientDep
+    NativeAnalyticsDep & SuiteSyncDep & StakingDep & QueryClientDep & FiatRatesCoordinatorDep
 >;
 
 const getMiddlewares = (getExtra: () => GetMiddlewaresDeps | null) => {
