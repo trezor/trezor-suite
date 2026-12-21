@@ -2,36 +2,31 @@ import { type CryptoId } from 'invity-api';
 
 import { type AccountKey } from '@suite-common/wallet-types';
 
-import {
-    type BuyFormDebouncedQuotesRequest,
-    buyFormActions as actions,
-    buyFormReducer as reduce,
-} from './buyFormSlice';
+import { buyFormActions as actions, buyFormReducer as reduce } from './buyFormSlice';
+import { mockBuyQuote } from '../../../mocks/mockBuyQuote';
 import { tradingBuyActions } from '../../reducers/buyReducer';
 
 const accountKey = 'test-account' as AccountKey;
-const quotesRequest: BuyFormDebouncedQuotesRequest = {
-    request: {
-        wantCrypto: false,
-        fiatStringAmount: '100',
-        fiatCurrency: 'EUR',
-        receiveCurrency: 'bitcoin' as CryptoId,
-    },
-    receiveAccountKey: accountKey,
-};
 
 it('keeps the resolved destination separate from the original choice until reopening', () => {
     const receive = { type: 'account', accountKey, address: 'resolved' } as const;
-    const selection = actions.quoteSelected({ quote: { exchange: 'provider' }, receive });
+    const selection = actions.formSubmitted({
+        quote: mockBuyQuote({ exchange: 'provider' }),
+        receive,
+    });
 
     const initial = reduce(undefined, actions.receiveAccountChanged({ accountKey }));
     const closed = reduce(reduce(initial, selection), actions.closed());
     expect(closed.receive).toEqual(initial.receive);
-    expect(closed.selection).toEqual(selection.payload);
+    expect(closed.selectedQuote).toEqual(selection.payload.quote);
+    expect(closed.submittedReceive).toEqual(receive);
+    const lateRefresh = reduce(closed, actions.quoteUpdated(mockBuyQuote()));
+    expect(lateRefresh.selectedQuote).toEqual(selection.payload.quote);
 
     const reopened = reduce(closed, actions.opened());
     expect(reopened.receive).toEqual(initial.receive);
-    expect(reopened.selection).toBeUndefined();
+    expect(reopened.selectedQuote).toBeUndefined();
+    expect(reopened.submittedReceive).toBeUndefined();
 });
 
 it('replaces the external address and extra field when selecting a Suite account', () => {
@@ -136,31 +131,19 @@ it('keeps an empty crypto amount when the asset changes', () => {
     ).toBe('');
 });
 
-it('clears the pending quote request when the form closes', () => {
+it('updates the selected quote and preferences together and drops the live quote on close', () => {
     const opened = reduce(undefined, actions.opened());
-    const fetching = reduce(opened, actions.quotesFetchStarted());
-    expect(fetching).toMatchObject({ isOpen: true, isFetchingQuotes: true });
-    expect(reduce(fetching, actions.closed())).toMatchObject({
-        isOpen: false,
-        isFetchingQuotes: false,
+    const card = mockBuyQuote();
+    const bank = mockBuyQuote({ paymentMethod: 'bankTransfer' });
+    const chosen = reduce(opened, actions.providerChanged(card));
+    expect(chosen).toMatchObject({ provider: card.provider.id, selectedQuote: card });
+    const changed = reduce(chosen, actions.paymentMethodChanged(bank));
+    expect(changed).toMatchObject({
+        provider: undefined,
+        paymentMethod: 'bankTransfer',
+        selectedQuote: bank,
     });
-});
-
-it('replaces the debounced quotes request', () => {
-    const debounced = reduce(undefined, actions.quotesRequestDebounced(quotesRequest));
-
-    expect(debounced.debouncedQuotesRequest).toBe(quotesRequest);
-    expect(
-        reduce(debounced, actions.quotesRequestDebounced(undefined)).debouncedQuotesRequest,
-    ).toBeUndefined();
-});
-
-it('keeps the debounced quotes request when the form resets', () => {
-    const debounced = reduce(undefined, actions.quotesRequestDebounced(quotesRequest));
-
-    expect(reduce(debounced, tradingBuyActions.clearQuotesAndParams()).debouncedQuotesRequest).toBe(
-        quotesRequest,
-    );
+    expect(reduce(changed, actions.closed()).selectedQuote).toBeUndefined();
 });
 
 it.each([
@@ -177,7 +160,7 @@ it.each([
         actions.fiatCurrencyChanged({ fiatCurrency: 'czk' }),
         actions.countrySubdivisionChanged({ country: 'US', countrySubdivision: 'CA' }),
         actions.externalReceiveAddressChanged({ address: 'external', extraField: '123' }),
-        actions.providerChanged({ provider: 'provider' }),
+        actions.providerChanged(mockBuyQuote()),
     ].reduce((state, change) => reduce(state, change), opened);
 
     const reset = reduce(filled, action);
@@ -199,12 +182,4 @@ it('clears the subdivision when the country changes', () => {
         country: 'CZ',
         countrySubdivision: undefined,
     });
-});
-
-it('clears the selected provider when the payment method changes', () => {
-    const selected = reduce(undefined, actions.providerChanged({ provider: 'banxa' }));
-    expect(selected.provider).toBe('banxa');
-    expect(
-        reduce(selected, actions.paymentMethodChanged({ paymentMethod: 'applePay' })),
-    ).toMatchObject({ paymentMethod: 'applePay', provider: undefined });
 });

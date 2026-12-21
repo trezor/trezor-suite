@@ -14,25 +14,19 @@ export type UseFormatCryptoValueParams = {
     formatStyle?: CryptoAmountFormatterFormatStyle;
 };
 
-export const useFormatCryptoValue = ({ formatStyle }: UseFormatCryptoValueParams = {}) => {
+export const useFormatCryptoValueBySymbol = ({ formatStyle }: UseFormatCryptoValueParams = {}) => {
     const { CryptoAmountFormatter } = useFormatters();
-    const { cryptoIdToCoinSymbol } = useTradingUtils();
 
     return useCallback(
         (
             value: string | undefined,
-            cryptoId: CryptoId | undefined,
+            coinSymbol: string | undefined,
             smallestUnitsOverride?: boolean,
         ): string | undefined => {
-            if (value === undefined || cryptoId === undefined) {
+            if (value === undefined || !coinSymbol) {
                 return undefined;
             }
-
-            const coinSymbol = cryptoIdToCoinSymbol(cryptoId);
-            if (!coinSymbol) {
-                return undefined;
-            }
-            const networkDecimals = coinSymbol ? getNetworkDecimals(coinSymbol) : undefined;
+            const networkDecimals = getNetworkDecimals(coinSymbol);
 
             return CryptoAmountFormatter.format(value, {
                 maxDisplayedDecimals: networkDecimals ?? TOKEN_DECIMALS_LENGTH,
@@ -43,6 +37,17 @@ export const useFormatCryptoValue = ({ formatStyle }: UseFormatCryptoValueParams
                 formatStyle,
             });
         },
-        [cryptoIdToCoinSymbol, CryptoAmountFormatter, formatStyle],
+        [CryptoAmountFormatter, formatStyle],
     );
+};
+
+export const useFormatCryptoValue = (params?: UseFormatCryptoValueParams) => {
+    const { cryptoIdToCoinSymbol } = useTradingUtils();
+    const formatBySymbol = useFormatCryptoValueBySymbol(params);
+
+    return (
+        value: string | undefined,
+        cryptoId: CryptoId | undefined,
+        smallestUnitsOverride?: boolean,
+    ) => formatBySymbol(value, cryptoId && cryptoIdToCoinSymbol(cryptoId), smallestUnitsOverride);
 };

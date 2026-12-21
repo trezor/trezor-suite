@@ -1,15 +1,19 @@
 import { type CryptoId } from 'invity-api';
 
 import { type QueryClientDep } from '@suite-common/react-query';
+import { notificationsActions } from '@suite-common/toast-notifications';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
 
 import { getCachedBuyFormAssetDecimals } from './buyFormCatalogs';
+import { getBuyFormQuote } from './buyFormQuoteSelection';
 import {
     type BuyFormSelectorState,
+    selectBuyForm,
     selectBuyFormCryptoId,
     selectBuyFormIsAssetAmountInSats,
 } from './buyFormSelectors';
-import { buyFormActions } from './buyFormSlice';
+import { type BuyFormRootState, buyFormActions } from './buyFormSlice';
+import { type BuyQuotesParams, getBuyQuotesQueryState } from '../../queries/buy/buyQuotesQuery';
 import { tradingBuyActions } from '../../reducers/buyReducer';
 import {
     type TradingFormAccountRootState,
@@ -17,8 +21,46 @@ import {
     selectTradingFormAccount,
 } from '../../selectors/tradingSelectors';
 import { cryptoIdToNetworkSymbol, getNetworkDecimalsWithFallback } from '../../utils';
+import { quotesReceived } from '../tradingFormsActions';
 
 const BUY_FORM_THUNK_PREFIX = '@suite-common/trading/buyForm';
+
+type ApplyBuyQuotesThunkState = BuyFormRootState;
+
+type ApplyBuyQuotesThunkDeps = WithServices<QueryClientDep>;
+
+export const applyBuyQuotesThunk = createThunk<
+    void,
+    BuyQuotesParams,
+    { state: ApplyBuyQuotesThunkState; extra: ApplyBuyQuotesThunkDeps }
+>(`${BUY_FORM_THUNK_PREFIX}/applyQuotes`, (params, { dispatch, getState, extra }) => {
+    const query = getBuyQuotesQueryState(extra.services.queryClient, params);
+    const form = selectBuyForm(getState());
+
+    if (!form.isOpen || query?.fetchStatus !== 'idle') {
+        return;
+    }
+
+    if (query.status === 'error') {
+        dispatch(buyFormActions.quoteUpdated(undefined));
+        dispatch(tradingBuyActions.setAmountLimits(undefined));
+        dispatch(
+            notificationsActions.addToast({ type: 'trading-error', errorCode: 'no_response' }),
+        );
+
+        return;
+    }
+
+    if (!query.data) {
+        return;
+    }
+
+    const { quotes, amountLimits } = query.data;
+    dispatch(buyFormActions.quoteUpdated(getBuyFormQuote(quotes, form)));
+    dispatch(tradingBuyActions.saveQuoteRequest(params.request));
+    dispatch(tradingBuyActions.setAmountLimits(amountLimits));
+    dispatch(quotesReceived({ type: 'buy', count: quotes.length, input: form.amountInput }));
+});
 
 export type ChangeBuyFormAssetThunkState = BuyFormSelectorState;
 

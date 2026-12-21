@@ -1,15 +1,15 @@
 import { useEffect } from 'react';
 import { useSelector } from 'react-redux';
 
-import type { BuyTrade, BuyTradeResponse } from 'invity-api';
-
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { injectDesktopApi } from '@suite/desktop-app-api';
 import { gotoThunk } from '@suite/router';
 import {
     buyThunks,
+    getBuyTradeFromQuote,
+    selectSelectedBuyQuote,
     selectSelectedBuyReceiveAccount,
-    selectSubmittedBuySelection,
+    selectSubmittedBuyReceive,
     selectTradingBuyAccountKey,
     selectTradingBuyIsLoading,
     tradingBuyActions,
@@ -30,7 +30,8 @@ export const useBuyConfirm = () => {
         injectDispatch,
     );
 
-    const selection = useSelector(selectSubmittedBuySelection);
+    const quote = useSelector(selectSelectedBuyQuote);
+    const receive = useSelector(selectSubmittedBuyReceive);
     const isLoading = useSelector(selectTradingBuyIsLoading);
     const accountKey = useSelector(selectTradingBuyAccountKey);
     const account = useSelector(
@@ -38,7 +39,7 @@ export const useBuyConfirm = () => {
     );
     const receiveAccount = useSelector(selectSelectedBuyReceiveAccount);
 
-    const isReady = !!selection?.receive.address && !!account;
+    const isReady = !!quote && !!receive?.address && !!account;
 
     useEffect(() => {
         if (!isReady) {
@@ -50,7 +51,7 @@ export const useBuyConfirm = () => {
         }
     }, [isReady, dispatch]);
 
-    const confirmTrade = async (): Promise<BuyTrade | undefined> => {
+    const confirmTrade = async () => {
         if (!isReady) {
             return;
         }
@@ -59,12 +60,14 @@ export const useBuyConfirm = () => {
         const returnUrl = await createBuyTradeLink(
             { desktopApi },
             {
-                paymentId: selection.quote.paymentId,
+                paymentId: quote.paymentId,
                 account: tradeAccount,
             },
         );
 
-        const processResponseData = (response: BuyTradeResponse) => {
+        const processResponseData: Parameters<
+            typeof buyThunks.confirmTradeThunk
+        >[0]['processResponseData'] = response => {
             const form = response.tradeForm?.form;
 
             if (form) {
@@ -95,7 +98,10 @@ export const useBuyConfirm = () => {
 
         return dispatch(
             buyThunks.confirmTradeThunk({
-                selection,
+                selection: {
+                    quote: getBuyTradeFromQuote(quote),
+                    receive,
+                },
                 returnUrl,
                 account: tradeAccount,
                 processResponseData,
@@ -105,7 +111,7 @@ export const useBuyConfirm = () => {
     };
 
     return {
-        hasQuote: !!selection,
+        hasQuote: !!quote && !!receive,
         confirmTrade,
         isConfirmDisabled: isLoading || !isReady,
     };

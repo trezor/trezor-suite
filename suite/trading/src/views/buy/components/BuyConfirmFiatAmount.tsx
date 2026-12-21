@@ -14,7 +14,7 @@ export const BuyConfirmFiatAmount = () => {
     return (
         <FiatAmountInfoItem
             label="TR_TRADING_YOU_PAY"
-            amount={quote.fiatStringAmount}
+            amount={quote.fiatAmount}
             fiatCurrency={quote.fiatCurrency}
         />
     );

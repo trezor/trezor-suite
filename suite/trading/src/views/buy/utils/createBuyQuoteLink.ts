@@ -1,12 +1,11 @@
-import { type BuyTradeQuoteRequest } from 'invity-api';
-
 import { type DesktopApiDep } from '@suite/desktop-app-api';
+import { type BuyQuotesRequest } from '@suite-common/trading';
 import { type Account } from '@suite-common/wallet-types';
 import { getLocationOrigin, isDesktop } from '@trezor/env-utils';
 
 export const createBuyQuoteLink = async (
     { desktopApi }: DesktopApiDep<'getHttpReceiverAddress'>,
-    request: BuyTradeQuoteRequest,
+    request: BuyQuotesRequest,
     account: Account,
 ): Promise<string> => {
     const assetPrefix = process.env.ASSET_PREFIX || '';

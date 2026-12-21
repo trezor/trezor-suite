@@ -28,6 +28,7 @@ import {
     tradingFormsReducer,
     tradingSellActions,
 } from '@suite-common/trading';
+import { mockBuyQuote } from '@suite-common/trading/mocks';
 import { type AccountsState, prepareAccountsReducer } from '@suite-common/wallet-core';
 import { mockSetAccountAddMetadata } from '@suite-common/wallet-core/mocks';
 import { type AccountKey, type SelectedAccountStatus } from '@suite-common/wallet-types';
@@ -643,7 +644,7 @@ describe('tradingMiddleware', () => {
                 router: tradingMiddlewareFixtures.TRADING_BUY_ROUTE,
             }),
         );
-        const quote = { exchange: 'provider' };
+        const quote = mockBuyQuote({ exchange: 'provider' });
         const confirm = routerLocationChange(
             createRouterStateMockForRoute('wallet-trading-buy-confirm'),
         );
@@ -652,7 +653,7 @@ describe('tradingMiddleware', () => {
         const expected = createSaltedTradeApiKey({ descriptor: RECEIVE_ACCOUNT.descriptor, salt });
 
         store.dispatch(
-            buyFormActions.quoteSelected({
+            buyFormActions.formSubmitted({
                 quote,
                 receive: {
                     type: 'account',
@@ -666,7 +667,7 @@ describe('tradingMiddleware', () => {
         expect(tradeApi.setApiKey).toHaveBeenLastCalledWith(expected);
 
         store.dispatch(
-            buyFormActions.quoteSelected({
+            buyFormActions.formSubmitted({
                 quote,
                 receive: { type: 'external', address: 'custom-address' },
             }),

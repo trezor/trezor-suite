@@ -20,7 +20,7 @@ import {
     type TradingRootState,
     type TradingType,
     buyFormActions,
-    selectHasSelectedBuyQuote,
+    selectIsBuyFormSubmitted,
     selectSelectedBuyReceiveAccount,
     selectTradeApiKeyAccount,
     selectTradingAccountKeyByTradeType,
@@ -194,7 +194,7 @@ export const tradingMiddleware =
         // The trade API key follows the account of the section in use: buy keys by its receive account.
         const shouldUpdateTradeApiKey =
             !!routeSection ||
-            buyFormActions.quoteSelected.match(action) ||
+            buyFormActions.formSubmitted.match(action) ||
             tradingActions.bindTradingAccount.match(action) ||
             tradingExchangeActions.setTradingAccountKey.match(action) ||
             tradingSellActions.setTradingAccountKey.match(action) ||
@@ -204,7 +204,7 @@ export const tradingMiddleware =
         if (shouldUpdateTradeApiKey) {
             const activeSection = selectTradingActiveSection(api.getState());
             const account =
-                activeSection === 'buy' && selectHasSelectedBuyQuote(api.getState())
+                activeSection === 'buy' && selectIsBuyFormSubmitted(api.getState())
                     ? selectSelectedBuyReceiveAccount(api.getState())
                     : selectTradeApiKeyAccount(
                           api.getState(),

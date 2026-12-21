@@ -2,9 +2,9 @@ import { useSelector } from 'react-redux';
 
 import { useTranslation } from '@suite/intl';
 import {
-    selectBuyFormCanUseExternalAddress,
     selectBuyFormCryptoId,
     selectBuyFormReceiveExtraField,
+    selectSelectedBuyQuote,
 } from '@suite-common/trading';
 import { type Account } from '@suite-common/wallet-types';
 
@@ -24,6 +24,7 @@ import {
 import { getBuyReceiveExtraFieldDescription } from '../utils/getBuyReceiveExtraFieldDescription';
 
 export const BuyReceiveAccountField = () => {
+    const quote = useSelector(selectSelectedBuyQuote);
     const asset = useBuyFormAsset();
     const cryptoId = useSelector(selectBuyFormCryptoId);
     const receiveAccount = useSelector(selectBuyFormReceiveAccount);
@@ -31,7 +32,7 @@ export const BuyReceiveAccountField = () => {
     const receiveExtraField = useSelector(selectBuyFormReceiveExtraField);
     const receiveAccounts = useSelector(selectBuyFormReceiveAccounts);
     const canAddReceiveAccount = useSelector(selectBuyFormCanAddReceiveAccount);
-    const canUseExternalAddress = useSelector(selectBuyFormCanUseExternalAddress);
+    const canUseExternalAddress = quote?.canUseExternalAddress ?? true;
 
     const { changeReceiveAccount, changeReceiveAccountAddress, changeExternalReceiveAddress } =
         useBuyFormActions();

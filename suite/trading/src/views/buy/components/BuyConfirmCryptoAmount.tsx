@@ -10,7 +10,6 @@ import {
     selectSelectedBuyReceiveAccount,
     selectSelectedBuyReceiveAddress,
     selectSubmittedBuyReceiveExtraField,
-    useTradingAssets,
 } from '@suite-common/trading';
 
 import { CryptoAmountInfoItem } from '../../../components/CryptoAmountInfoItem/CryptoAmountInfoItem';
@@ -20,14 +19,14 @@ export const BuyConfirmCryptoAmount = () => {
     const account = useSelector(selectSelectedBuyReceiveAccount);
     const address = useSelector(selectSelectedBuyReceiveAddress);
     const extraField = useSelector(selectSubmittedBuyReceiveExtraField);
-    const { createAssetOptionFromCryptoId } = useTradingAssets();
-    const cryptoId = quote?.receiveCurrency;
-    const asset = createAssetOptionFromCryptoId(cryptoId);
-    const isNetworkNameRedundant = useSelector((state: NetworksRootState) =>
-        selectIsNativeTokenNetworkNameRedundant(state, asset.networkSymbol),
+    const currencyInfo = cryptoIdToNetworkSymbolAndContractAddress(quote?.cryptoId);
+    const { networkSymbol, contractAddress } = currencyInfo;
+    const isNetworkNameRedundant = useSelector(
+        (state: NetworksRootState) =>
+            networkSymbol && selectIsNativeTokenNetworkNameRedundant(state, networkSymbol),
     );
 
-    if (!cryptoId || !quote.receiveStringAmount) {
+    if (!quote || !networkSymbol) {
         return null;
     }
 
@@ -38,14 +37,14 @@ export const BuyConfirmCryptoAmount = () => {
             account={account}
             address={address}
             extraField={extraField}
-            amount={quote.receiveStringAmount}
-            isLoading={asset.id !== cryptoId}
+            amount={quote.cryptoAmount}
+            isLoading={false}
             asset={{
-                networkSymbol: asset.networkSymbol,
-                contractAddress: asset.isNativeToken ? undefined : asset.contractAddress,
-                showNetworkIcon: !asset.isNativeToken || !isNetworkNameRedundant,
+                networkSymbol,
+                contractAddress,
+                showNetworkIcon: !!contractAddress || !isNetworkNameRedundant,
             }}
-            currencyInfo={cryptoIdToNetworkSymbolAndContractAddress(cryptoId)}
+            currencyInfo={currencyInfo}
         />
     );
 };

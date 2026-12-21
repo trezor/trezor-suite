@@ -12,8 +12,10 @@ import { mockActionType } from '@trezor/redux-utils/mocks';
 
 import { type SelectBuyQuoteThunkDeps, type SelectBuyQuoteThunkState } from './selectBuyQuoteThunk';
 import { mockTradingQueryClient } from '../../../mocks';
+import { mockBuyQuote } from '../../../mocks/mockBuyQuote';
 import { MIN_MAX_QUOTES_OK } from '../../__fixtures__/buyUtils';
 import { buyFormActions } from '../../forms/buy/buyFormSlice';
+import { getBuyTradeFromQuote } from '../../queries/buy/buyQuote';
 import {
     type BuyCatalog,
     getBuyCatalogQueryOptions,
@@ -170,24 +172,24 @@ describe('selectBuyQuoteThunk', () => {
     });
 
     it('does not also save the quote in legacy state when the form owns the selection', async () => {
-        const { quote, state } = getDataMocks();
+        const { quote: raw, state } = getDataMocks();
+        const quote = mockBuyQuote(raw);
         const { store, mockNextStep, mockLoginRequest } = getMocks(state);
         const receive = { type: 'external', address: 'external' } as const;
 
         await store
             .dispatch(
                 buyThunks.selectQuoteThunk({
-                    quote,
+                    quote: getBuyTradeFromQuote(quote),
                     returnUrl: 'returnUrl',
                     loginRequest: mockLoginRequest,
-                    saveSelectedQuote: selected =>
-                        buyFormActions.quoteSelected({ quote: selected, receive }),
+                    saveSelectedQuote: () => buyFormActions.formSubmitted({ quote, receive }),
                     nextStep: mockNextStep,
                 }),
             )
             .unwrap();
 
-        expect(store.getActions()).toContainEqual(buyFormActions.quoteSelected({ quote, receive }));
+        expect(store.getActions()).toContainEqual(buyFormActions.formSubmitted({ quote, receive }));
         expect(store.getState().wallet.trading.buy.selectedQuote).toBeUndefined();
         expect(mockNextStep).toHaveBeenCalledTimes(1);
     });

@@ -18,6 +18,7 @@ export const buyFormReceiveSelectors = createBuyFormReceiveSelectors<BuyFormRece
 });
 
 export const {
+    selectBuyQuotesParams,
     selectBuyFormReceiveAccounts,
     selectBuyFormReceiveAccount,
     selectBuyFormReceiveAddress,

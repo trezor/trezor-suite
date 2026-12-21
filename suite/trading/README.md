@@ -63,9 +63,37 @@ trading/
 
 ### Buy Form and Confirmation State
 
-The Buy form keeps editable inputs and preferences in `tradingForms.buy`. Live quotes stay in `wallet.trading.buy`. The form resolves defaults from current data without overwriting the user's preferences.
+```text
+Redux inputs + catalogs → request → React Query → validated offers
+                                       │                │
+                                  field hooks     form effect → thunk
+                                       │                │
+                                   user choice ──→ Redux selection → confirmation
+```
 
-When **Continue** opens confirmation, it captures the selected quote and resolved receive destination together in `tradingForms.buy.selection`. Confirmation displays and submits this snapshot so a quote refresh cannot change the trade under review. Reopening the form clears the snapshot but preserves the user's inputs and preferences.
+The rebuilt Buy form keeps editable inputs, preferences and one `selectedQuote` in `tradingForms.buy`. `selectBuyQuotesParams` derives the request from form inputs, the receive account and the two catalogs. The query key changes immediately; amount edits delay the HTTP call by 300 ms inside the cancellable query function.
+
+- **Form root:** call `useBuyFormLifecycle(selectBuyQuotesParams)` once. It opens the form, runs the query, applies results to Redux and closes the form on unmount.
+- **Desktop fields:** call `useBuyQuotes()` to read offers and loading state without starting another fetch or refresh timer. Pickers select an offer without another request. Refresh preserves the user's preferences.
+
+[`buyQuotesQuery.ts`](../../suite-common/trading/src/queries/buy/buyQuotesQuery.ts) defines the cache key, loads both catalogs, fetches and validates offers, and configures refresh. [`useBuyFormQuotes.ts`](../../suite-common/trading/src/forms/buy/useBuyFormQuotes.ts) connects the form and its readers to that query.
+
+The form effect forwards the current request to `applyBuyQuotesThunk` on a result change or cache hit. The thunk reads the result from the cache and updates Redux, not the network. Only a quote belonging to the current successful, idle query can be submitted. A failed request hides stale offers, clears the editable selection and shows a trading error toast.
+
+When **Continue** opens confirmation, it freezes `selectedQuote` and stores the resolved destination in `submittedReceive`. Confirmation displays and submits this snapshot so a quote refresh cannot change the trade under review. Reopening the form clears the snapshot but preserves the user's inputs and preferences.
+
+### Buy picker pattern (POC)
+
+- The mapper builds `quote.provider` and `quote.paymentMethod` with a stable `id` and a display `name`. Compare IDs, not display names or object references. Keep the original trade for submission.
+- `useBuyProvider` and `useBuyPaymentMethod` expose `{ value, options, isLoading, onChange }`. `value` is the selected ID, `options` are verified quotes, and `onChange` resolves an ID against the cached offers. Block changes while loading. A payment method previews its best rate but selects its first offer. For duplicate providers the first offer wins.
+- The desktop field maps quotes to UI options and controls visibility (e.g. the receive address requirement). Keep JSX, translations and modal behavior out of picker hooks.
+- Apply the Rule of Two to the implementation, not just similar-looking UI. Keep these hooks in Buy until another view or platform actually consumes the same behavior. Native, Sell and Exchange are not yet verified consumers.
+
+### Buy POC verification
+
+In a local webpack build with synthetic offers, `BuyProviderField` ran twice per refresh versus three times on `ca13fc9149c` (function calls, not React commits). Both builds made one request for four typed digits, two refreshes in 61 seconds and no extra requests for picker changes or warm catalogs. The mocked purchase used the selected provider and payment method after refresh and back navigation.
+
+Before rollout, add automated regression coverage for mapper rejection, catalog ordering, cache hits on reopen, invalidation with passive readers, paused or failed refreshes, and stale selections at submission.
 
 ### Fractal Organization
 

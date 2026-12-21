@@ -3,7 +3,7 @@ import { type CryptoId } from 'invity-api';
 import { type NetworkMetadata, selectNetworkConfigs } from '@suite-common/networks';
 import { type QueryClient } from '@suite-common/react-query';
 
-import { type BuyFormSelectorState, selectBuyFormCryptoId } from './buyFormSelectors';
+import { type BuyFormSelectorState } from './buyFormSelectors';
 import { getCachedBuyCatalog } from '../../queries/catalogs/useBuyCatalogQuery';
 import {
     type TradingInfoCatalog,
@@ -33,16 +33,6 @@ export const getBuyFormAsset = (
         }) ?? undefined
     );
 };
-
-export const getCachedBuyFormAsset = (
-    queryClient: QueryClient | undefined,
-    state: BuyFormSelectorState,
-) =>
-    getBuyFormAsset(
-        selectBuyFormCryptoId(state),
-        queryClient ? getCachedTradingInfoCatalog(queryClient) : undefined,
-        selectNetworkConfigs(state),
-    );
 
 export const getCachedBuyFormAssetDecimals = (
     queryClient: QueryClient,

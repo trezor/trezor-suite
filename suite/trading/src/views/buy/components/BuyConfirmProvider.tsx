@@ -1,8 +1,21 @@
+import { useSelector } from 'react-redux';
+
+import { selectSelectedBuyProvider } from '@suite-common/trading';
+
 import { ProviderInfoItem } from '../../../components/ProviderInfoItem/ProviderInfoItem';
-import { useSelectedBuyProvider } from '../hooks/useSelectedBuyProvider';
 
 export const BuyConfirmProvider = () => {
-    const { name, logoUrl, isLoading } = useSelectedBuyProvider();
+    const provider = useSelector(selectSelectedBuyProvider);
 
-    return <ProviderInfoItem isLoading={isLoading} name={name} logoUrl={logoUrl} />;
+    if (!provider) {
+        return null;
+    }
+
+    return (
+        <ProviderInfoItem
+            isLoading={false}
+            name={provider.companyName}
+            logoUrl={provider.logoUrl}
+        />
+    );
 };

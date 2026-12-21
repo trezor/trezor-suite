@@ -17,4 +17,3 @@ export {
 export { BuyConfirmScreen } from './views/buy/BuyConfirmScreen';
 export { TradingBuyForm } from './views/buy/TradingBuyForm';
 export { BuyFooter } from './views/buy/components/BuyFooter';
-export { buyFormReceiveSelectors as tradingBuyFormReceiveSelectors } from './views/buy/state/buyFormReceiveSelectors';

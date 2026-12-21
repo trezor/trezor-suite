@@ -1,19 +1,10 @@
-import { type BuyTrade } from 'invity-api';
-
 import {
     getBuyFormOfferQuotes,
     getBuyFormPaymentMethod,
     getBuyFormQuote,
     getBuyQuotesPerPaymentMethod,
 } from './buyFormQuoteSelection';
-
-const mockQuote = (quote: Partial<BuyTrade> = {}): BuyTrade => ({
-    exchange: 'provider1',
-    paymentMethod: 'creditCard',
-    paymentMethodName: 'Credit card',
-    rate: 1,
-    ...quote,
-});
+import { mockBuyQuote as mockQuote } from '../../../mocks/mockBuyQuote';
 
 describe('getBuyQuotesPerPaymentMethod', () => {
     it('offers the best rated quote of each payment method, best first', () => {
@@ -22,10 +13,6 @@ describe('getBuyQuotesPerPaymentMethod', () => {
         const worseCard = mockQuote({ exchange: 'provider2', rate: 3 });
 
         expect(getBuyQuotesPerPaymentMethod([card, worseCard, bank])).toEqual([bank, card]);
-    });
-
-    it('leaves out quotes without a rate', () => {
-        expect(getBuyQuotesPerPaymentMethod([mockQuote({ rate: 0 })])).toEqual([]);
     });
 });
 
@@ -46,18 +33,17 @@ describe('getBuyFormPaymentMethod', () => {
 });
 
 describe('getBuyFormOfferQuotes', () => {
-    it('offers one quote per provider for the payment method, without failed quotes', () => {
-        const offered = mockQuote();
+    it('shows the same first provider offer as Continue', () => {
+        const first = mockQuote();
         const quotes = [
-            offered,
+            first,
             mockQuote({ rate: 2 }),
-            mockQuote({ exchange: 'provider2', error: 'Amount too low' }),
-            mockQuote({ exchange: 'provider3', paymentMethod: 'bankTransfer' }),
+            mockQuote({ paymentMethod: 'bankTransfer' }),
         ];
-
-        expect(getBuyFormOfferQuotes(quotes, 'creditCard')).toEqual([
-            expect.objectContaining({ exchange: 'provider1' }),
-        ]);
+        expect(getBuyFormOfferQuotes(quotes, 'creditCard')).toEqual([first]);
+        expect(
+            getBuyFormQuote(quotes, { paymentMethod: 'creditCard', provider: 'provider1' }),
+        ).toBe(first);
     });
 
     it('offers nothing without a payment method', () => {

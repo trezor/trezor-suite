@@ -1,10 +1,5 @@
 import { type PayloadAction, createSlice } from '@reduxjs/toolkit';
-import {
-    type BuyTrade,
-    type BuyTradeQuoteRequest,
-    type CryptoId,
-    type FiatCurrencyCode,
-} from 'invity-api';
+import { type CryptoId, type FiatCurrencyCode } from 'invity-api';
 
 import { type AccountKey } from '@suite-common/wallet-types';
 import {
@@ -16,12 +11,13 @@ import {
 import { BigNumber } from '@trezor/utils';
 
 import { TRADING_DEFAULT_PAYMENT_METHOD } from '../../constants';
-import { tradingBuyActions } from '../../reducers/buyReducer';
 import {
-    type TradingAmountInputSource,
-    type TradingCountryCode,
-    type TradingPaymentMethodProps,
-} from '../../types';
+    type BuyQuote,
+    type BuyQuotePaymentMethod,
+    type BuyQuoteProvider,
+} from '../../queries/buy/buyQuote';
+import { tradingBuyActions } from '../../reducers/buyReducer';
+import { type TradingAmountInputSource, type TradingCountryCode } from '../../types';
 import { type ExternalReceiveChange, type ReceiveSelection } from '../../types/receiveSelection';
 
 const sliceName = 'tradingForms/buy';
@@ -39,18 +35,12 @@ export type BuyFormState = {
     receive: ReceiveSelection | undefined;
     country: TradingCountryCode | undefined;
     countrySubdivision: string | undefined;
-    paymentMethod: TradingPaymentMethodProps;
-    provider: string | undefined;
-    selection: BuyQuoteSelection | undefined;
+    paymentMethod: BuyQuotePaymentMethod['id'];
+    provider: BuyQuoteProvider['id'] | undefined;
+    selectedQuote: BuyQuote | undefined;
+    submittedReceive: ResolvedReceiveSelection | undefined;
     instanceId: number;
     isOpen: boolean;
-    isFetchingQuotes: boolean;
-    debouncedQuotesRequest: BuyFormDebouncedQuotesRequest | undefined;
-};
-
-export type BuyFormDebouncedQuotesRequest = {
-    request: BuyTradeQuoteRequest;
-    receiveAccountKey: AccountKey | undefined;
 };
 
 export type BuyFormRootState = {
@@ -82,7 +72,7 @@ export type BuyFormReceiveAccountAddressChange = {
 type ResolvedReceiveSelection = ReceiveSelection & { address: string };
 
 export type BuyQuoteSelection = {
-    quote: BuyTrade;
+    quote: BuyQuote;
     receive: ResolvedReceiveSelection;
 };
 
@@ -92,14 +82,6 @@ export type BuyFormFiatCurrencyChange = {
 
 export type BuyFormCountryChange = {
     country: TradingCountryCode;
-};
-
-export type BuyFormPaymentMethodChange = {
-    paymentMethod: TradingPaymentMethodProps;
-};
-
-export type BuyFormProviderChange = {
-    provider: string;
 };
 
 export type BuyFormCountrySubdivisionChange = {
@@ -117,19 +99,16 @@ const buyFormInitialState: BuyFormState = {
     countrySubdivision: undefined,
     paymentMethod: TRADING_DEFAULT_PAYMENT_METHOD,
     provider: undefined,
-    selection: undefined,
+    selectedQuote: undefined,
+    submittedReceive: undefined,
     instanceId: 0,
     isOpen: false,
-    isFetchingQuotes: false,
-    debouncedQuotesRequest: undefined,
 };
 
 const resetForm = (state: BuyFormState): BuyFormState => ({
     ...buyFormInitialState,
     instanceId: state.instanceId + 1,
     isOpen: state.isOpen,
-    isFetchingQuotes: state.isFetchingQuotes,
-    debouncedQuotesRequest: state.debouncedQuotesRequest,
 });
 
 const convertCryptoAmountUnit = (
@@ -147,11 +126,14 @@ const buyFormSlice = createSlice({
         opened(state: BuyFormState) {
             state.instanceId += 1;
             state.isOpen = true;
-            state.selection = undefined;
+            state.selectedQuote = undefined;
+            state.submittedReceive = undefined;
         },
         closed(state: BuyFormState) {
             state.isOpen = false;
-            state.isFetchingQuotes = false;
+            if (!state.submittedReceive) {
+                state.selectedQuote = undefined;
+            }
         },
         amountChanged(state: BuyFormState, { payload }: PayloadAction<BuyFormAmountChange>) {
             state.amount = payload.amount;
@@ -223,31 +205,32 @@ const buyFormSlice = createSlice({
             state.country = payload.country;
             state.countrySubdivision = payload.countrySubdivision;
         },
-        paymentMethodChanged(
-            state: BuyFormState,
-            { payload }: PayloadAction<BuyFormPaymentMethodChange>,
-        ) {
-            state.paymentMethod = payload.paymentMethod;
+        paymentMethodChanged(state: BuyFormState, { payload }: PayloadAction<BuyQuote>) {
+            if (!state.isOpen) {
+                return;
+            }
+
+            state.selectedQuote = payload;
+            state.paymentMethod = payload.paymentMethod.id;
             state.provider = undefined;
         },
-        providerChanged(state: BuyFormState, { payload }: PayloadAction<BuyFormProviderChange>) {
-            state.provider = payload.provider;
+        providerChanged(state: BuyFormState, { payload }: PayloadAction<BuyQuote>) {
+            if (!state.isOpen) {
+                return;
+            }
+
+            state.selectedQuote = payload;
+            state.provider = payload.provider.id;
         },
-        quoteSelected(state: BuyFormState, { payload }: PayloadAction<BuyQuoteSelection>) {
-            state.selection = payload;
+        quoteUpdated(state: BuyFormState, { payload }: PayloadAction<BuyQuote | undefined>) {
+            if (state.isOpen) {
+                state.selectedQuote = payload;
+            }
+        },
+        formSubmitted(state: BuyFormState, { payload }: PayloadAction<BuyQuoteSelection>) {
+            state.selectedQuote = payload.quote;
+            state.submittedReceive = payload.receive;
             state.isOpen = false;
-        },
-        quotesFetchStarted(state: BuyFormState) {
-            state.isFetchingQuotes = true;
-        },
-        quotesFetchFinished(state: BuyFormState) {
-            state.isFetchingQuotes = false;
-        },
-        quotesRequestDebounced(
-            state: BuyFormState,
-            { payload }: PayloadAction<BuyFormDebouncedQuotesRequest | undefined>,
-        ) {
-            state.debouncedQuotesRequest = payload;
         },
     },
     extraReducers: builder => {

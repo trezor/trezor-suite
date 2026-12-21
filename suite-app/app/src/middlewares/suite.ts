@@ -3,13 +3,12 @@ import type { MiddlewareAPI } from 'redux';
 import { metadataMiddleware } from '@suite/metadata';
 import { presenceTorMiddleware } from '@suite/regions';
 import { routerMiddleware } from '@suite/router';
-import { tradingBuyFormReceiveSelectors, tradingMiddleware } from '@suite/trading';
+import { tradingMiddleware } from '@suite/trading';
 import { logsMiddleware } from '@suite-common/logger';
-import {
-    type TradingBuyQuotesListenerDeps,
-    prepareTradingBuyQuotesListenerMiddleware,
-} from '@suite-common/trading';
+import { type QueryClientDep } from '@suite-common/react-query';
+import { prepareTradingBuyFormListenerMiddleware } from '@suite-common/trading';
 import { preparePushNotificationMiddleware } from '@suite-common/wallet-core';
+import { type WithServices } from '@trezor/redux-utils';
 import {
     type PrepareAnalyticsMiddlewareDeps,
     type PrepareSuiteMiddlewareDeps,
@@ -26,7 +25,7 @@ import {
 
 export type GetSuiteMiddlewareDeps = PrepareSuiteMiddlewareDeps &
     PrepareAnalyticsMiddlewareDeps &
-    TradingBuyQuotesListenerDeps;
+    WithServices<QueryClientDep>;
 
 export const getSuiteMiddleware = (
     getExtra: () => GetSuiteMiddlewareDeps | null,
@@ -45,6 +44,6 @@ export const getSuiteMiddleware = (
     protocol,
     routerMiddleware(getExtra),
     tradingMiddleware(getExtra),
-    prepareTradingBuyQuotesListenerMiddleware(getExtra, tradingBuyFormReceiveSelectors),
+    prepareTradingBuyFormListenerMiddleware(),
     sentry,
 ];

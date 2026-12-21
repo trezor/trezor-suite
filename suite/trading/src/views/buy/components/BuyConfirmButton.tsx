@@ -1,8 +1,10 @@
+import { useSelector } from 'react-redux';
+
 import { Translation } from '@suite/intl';
+import { selectSelectedBuyProvider } from '@suite-common/trading';
 import { ArrowSquareOutIcon } from '@trezor/icons';
 
 import { OfferConfirmButton } from '../../../components/OfferConfirmButton/OfferConfirmButton';
-import { useSelectedBuyProvider } from '../hooks/useSelectedBuyProvider';
 
 type BuyConfirmButtonProps = {
     onConfirm: () => Promise<unknown>;
@@ -10,7 +12,11 @@ type BuyConfirmButtonProps = {
 };
 
 export const BuyConfirmButton = ({ onConfirm, isDisabled }: BuyConfirmButtonProps) => {
-    const { name: providerName } = useSelectedBuyProvider();
+    const provider = useSelector(selectSelectedBuyProvider);
+
+    if (!provider) {
+        return null;
+    }
 
     return (
         <OfferConfirmButton
@@ -19,7 +25,7 @@ export const BuyConfirmButton = ({ onConfirm, isDisabled }: BuyConfirmButtonProp
             isDisabled={isDisabled}
             onConfirm={onConfirm}
         >
-            <Translation id="TR_TRADING_BUY_VIA" values={{ providerName }} />
+            <Translation id="TR_TRADING_BUY_VIA" values={{ providerName: provider.companyName }} />
         </OfferConfirmButton>
     );
 };

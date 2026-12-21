@@ -3,9 +3,8 @@ import { useSelector } from 'react-redux';
 import { Translation } from '@suite/intl';
 import {
     type BuyFormSelectorState,
-    selectBuyFormHasQuote,
-    selectBuyFormIsFetchingQuotes,
     selectBuyFormIsQuoteReady,
+    selectSelectedBuyQuote,
     useBuyCatalogQuery,
 } from '@suite-common/trading';
 import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
@@ -16,28 +15,25 @@ import { useReceiveContext } from '../../../components/ReceiveContext/receiveCon
 import { useStartTradingFlow } from '../../../tradingFlow/useStartTradingFlow';
 import { useBuyFormActions } from '../hooks/useBuyFormActions';
 import { useBuyFormTokenActivation } from '../hooks/useBuyFormTokenActivation';
-import {
-    type BuyFormReceiveSelectorState,
-    selectBuyFormReceiveAddress,
-} from '../state/buyFormReceiveSelectors';
+import { useBuyQuotes } from '../hooks/useBuyQuotes';
+import { selectBuyFormReceiveAddress } from '../state/buyFormReceiveSelectors';
 
 export const BuyContinueButton = () => {
     const { data: buyCatalog } = useBuyCatalogQuery();
-    const hasQuote = useSelector(selectBuyFormHasQuote);
+    const quote = useSelector(selectSelectedBuyQuote);
+    const { data, isLoading } = useBuyQuotes();
     const isQuoteReady = useSelector((state: BuyFormSelectorState) =>
         selectBuyFormIsQuoteReady(state, buyCatalog?.buyInfo),
     );
-    const isFetchingQuotes = useSelector(selectBuyFormIsFetchingQuotes);
-    const hasReceiveAddress = useSelector(
-        (state: BuyFormReceiveSelectorState) => !!selectBuyFormReceiveAddress(state),
-    );
+
+    const hasReceiveAddress = !!useSelector(selectBuyFormReceiveAddress);
     const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
     const receiveContext = useReceiveContext();
     const startTradingFlow = useStartTradingFlow();
     const { submit } = useBuyFormActions();
-    const tokenActivation = useBuyFormTokenActivation(hasQuote && hasReceiveAddress);
+    const tokenActivation = useBuyFormTokenActivation(!!quote && hasReceiveAddress);
 
-    if (!hasQuote) {
+    if (!quote) {
         return null;
     }
 
@@ -65,8 +61,10 @@ export const BuyContinueButton = () => {
     return (
         <Button
             onClick={handleClick}
-            isDisabled={!isQuoteReady || isDiscoveryRunning}
-            isLoading={isFetchingQuotes}
+            isDisabled={
+                !isQuoteReady || !data?.quotes.includes(quote) || isLoading || isDiscoveryRunning
+            }
+            isLoading={isLoading}
             intent="brand"
             size="large"
             width="100%"

@@ -6,7 +6,6 @@ import {
     type BuyFormReceiveAccountAddressChange,
     type ExternalReceiveChange,
     type TradingCountryCode,
-    type TradingPaymentMethodProps,
     buyFormActions,
     changeBuyFormAssetThunk,
 } from '@suite-common/trading';
@@ -38,10 +37,6 @@ export const useBuyFormActions = () => {
             dispatch(buyFormActions.countryChanged({ country })),
         changeCountrySubdivision: (change: BuyFormCountrySubdivisionChange) =>
             dispatch(buyFormActions.countrySubdivisionChanged(change)),
-        changePaymentMethod: (paymentMethod: TradingPaymentMethodProps) =>
-            dispatch(buyFormActions.paymentMethodChanged({ paymentMethod })),
-        changeProvider: (provider: string) =>
-            dispatch(buyFormActions.providerChanged({ provider })),
         fillAmountLimit: () => dispatch(fillBuyFormAmountLimitThunk()),
         submit: () => dispatch(continueBuyFormThunk()),
     };

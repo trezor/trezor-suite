@@ -1,4 +1,4 @@
-import type { BuyTrade, CryptoId, FiatCurrencyCode } from 'invity-api';
+import type { CryptoId, FiatCurrencyCode } from 'invity-api';
 
 import { type DesktopAnalyticsDep } from '@suite/analytics';
 import { mockDesktopAnalytics } from '@suite/analytics/mocks';
@@ -9,12 +9,15 @@ import { type GotoThunkState, type SuiteRouterHistoryDep, routerReducer } from '
 import { mockSuiteRouterHistory } from '@suite/router/mocks';
 import { createTestCompositionRoot, renderHookWithStoreProvider } from '@suite-common/test-utils';
 import {
+    type BuyQuote,
     type TradingFormsState,
     type TradingRootState,
     buyFormActions,
+    getBuyTradeFromQuote,
     tradingFormsReducer,
     initialState as tradingInitialState,
 } from '@suite-common/trading';
+import { mockBuyQuote } from '@suite-common/trading/mocks';
 import { type AccountsRootState } from '@suite-common/wallet-core';
 import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
@@ -49,7 +52,7 @@ const RECEIVE_ACCOUNT = mockWalletAccount({ symbol: asNetworkSymbol('eth') });
 const BITCOIN_CRYPTO_ID = 'bitcoin' as CryptoId;
 const EURO_FIAT_CURRENCY = 'EUR' as FiatCurrencyCode;
 
-const SELECTED_QUOTE: BuyTrade = {
+const SELECTED_QUOTE = mockBuyQuote({
     fiatStringAmount: '47.12',
     fiatCurrency: EURO_FIAT_CURRENCY,
     receiveCurrency: BITCOIN_CRYPTO_ID,
@@ -63,10 +66,10 @@ const SELECTED_QUOTE: BuyTrade = {
     maxCrypto: 0.19952,
     paymentMethod: 'creditCard',
     paymentId: 'payment-1',
-};
+});
 
 type StateOverrides = {
-    selectedQuote?: BuyTrade;
+    selectedQuote?: BuyQuote;
     receiveAddress?: string;
     extraField?: string;
     isLoading?: boolean;
@@ -109,7 +112,7 @@ const buildState = (overrides: StateOverrides = {}): Pick<State, 'wallet' | 'tra
     const tradingForms = tradingFormsReducer(
         undefined,
         selectedQuote
-            ? buyFormActions.quoteSelected({
+            ? buyFormActions.formSubmitted({
                   quote: selectedQuote,
                   receive: receiveAccountKey
                       ? { type: 'account', accountKey: receiveAccountKey, address: receiveAddress }
@@ -220,7 +223,7 @@ describe('useBuyConfirm', () => {
             expect(mockConfirmTradeThunk).toHaveBeenCalledWith(
                 expect.objectContaining({
                     selection: {
-                        quote: SELECTED_QUOTE,
+                        quote: getBuyTradeFromQuote(SELECTED_QUOTE),
                         receive: { type: 'external', address: 'bc1qreceive', extraField: '12345' },
                     },
                     account: ACCOUNT,
@@ -249,7 +252,7 @@ describe('useBuyConfirm', () => {
                 expect.objectContaining({
                     account: RECEIVE_ACCOUNT,
                     selection: {
-                        quote: SELECTED_QUOTE,
+                        quote: getBuyTradeFromQuote(SELECTED_QUOTE),
                         receive: {
                             type: 'account',
                             accountKey: RECEIVE_ACCOUNT.key,

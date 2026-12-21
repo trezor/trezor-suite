@@ -1,8 +1,11 @@
+import { useSelector } from 'react-redux';
+
+import { selectSelectedBuyProvider } from '@suite-common/trading';
+
 import { Footer } from '../../../components/Footer/Footer';
-import { useSelectedBuyProvider } from '../hooks/useSelectedBuyProvider';
 
 export const BuyFooter = () => {
-    const { companyName, termsUrl } = useSelectedBuyProvider();
+    const provider = useSelector(selectSelectedBuyProvider);
 
-    return <Footer companyName={companyName} termsUrl={termsUrl} />;
+    return <Footer companyName={provider?.companyName} termsUrl={provider?.termsUrl} />;
 };

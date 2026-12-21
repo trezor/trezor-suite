@@ -2,16 +2,15 @@ import { useSelector } from 'react-redux';
 
 import { selectLanguage } from '@suite/settings';
 import {
-    type BuyFormSelectorState,
     selectBuyFormAmountError,
     selectBuyFormAmountInCrypto,
     selectBuyFormCryptoAmount,
     selectBuyFormFiatAmount,
-    selectBuyFormIsAmountLoading,
 } from '@suite-common/trading';
 
 import { AmountInput } from '../../../components/AmountInput/AmountInput';
 import { useBuyFormActions } from '../hooks/useBuyFormActions';
+import { useBuyQuotes } from '../hooks/useBuyQuotes';
 
 type BuyAmountFieldProps = {
     side: 'fiat' | 'crypto';
@@ -24,9 +23,7 @@ export const BuyAmountField = ({ side, 'data-testid': dataTestId }: BuyAmountFie
     const value = useSelector(isCrypto ? selectBuyFormCryptoAmount : selectBuyFormFiatAmount);
     const amountInCrypto = useSelector(selectBuyFormAmountInCrypto);
     const amountError = useSelector(selectBuyFormAmountError);
-    const isLoading = useSelector((state: BuyFormSelectorState) =>
-        selectBuyFormIsAmountLoading(state, side),
-    );
+    const { isLoading } = useBuyQuotes();
     const { changeAmount } = useBuyFormActions();
 
     const isActive = amountInCrypto === isCrypto;
@@ -37,7 +34,7 @@ export const BuyAmountField = ({ side, 'data-testid': dataTestId }: BuyAmountFie
             onChange={amount => changeAmount({ amount, amountInput: side })}
             locale={locale}
             hasError={isActive && !!amountError}
-            isLoading={isLoading}
+            isLoading={!isActive && isLoading}
             data-testid={dataTestId}
         />
     );

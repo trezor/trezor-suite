@@ -63,6 +63,7 @@ export const PaymentMethodSelect = ({
                         {options.map(option => (
                             <CardList.Item
                                 key={option.value}
+                                isDisabled={isLoading}
                                 onClick={() => handleSelect(option.value)}
                                 data-testid={`@trading/form/payment-method-select/option/${option.value}`}
                             >

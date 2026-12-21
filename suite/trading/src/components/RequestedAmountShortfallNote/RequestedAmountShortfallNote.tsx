@@ -3,7 +3,7 @@ import { useSelector } from 'react-redux';
 import { Translation } from '@suite/intl';
 import { selectLanguage } from '@suite/settings';
 import { useFormatters } from '@suite-common/formatters';
-import { type RequestedAmountShortfall, useFormatCryptoValue } from '@suite-common/trading';
+import { type RequestedAmountShortfall, useFormatCryptoValueBySymbol } from '@suite-common/trading';
 import { asBaseCurrencyAmount } from '@suite-common/wallet-types';
 import { localizePercentage } from '@suite-common/wallet-utils';
 import { Text } from '@trezor/components';
@@ -11,16 +11,20 @@ import { BigNumber } from '@trezor/utils';
 
 type RequestedAmountShortfallNoteProps = {
     shortfall: RequestedAmountShortfall;
+    cryptoSymbol: string;
 };
 
-export const RequestedAmountShortfallNote = ({ shortfall }: RequestedAmountShortfallNoteProps) => {
+export const RequestedAmountShortfallNote = ({
+    shortfall,
+    cryptoSymbol,
+}: RequestedAmountShortfallNoteProps) => {
     const language = useSelector(selectLanguage);
     const { BaseCurrencyAmountFormatter } = useFormatters();
-    const formatCryptoValue = useFormatCryptoValue();
+    const formatCryptoValue = useFormatCryptoValueBySymbol();
 
     const { cryptoShortfall, fiatShortfall } = shortfall;
     const formattedShortfall = cryptoShortfall
-        ? formatCryptoValue(cryptoShortfall.amount, cryptoShortfall.cryptoId)
+        ? formatCryptoValue(cryptoShortfall.amount, cryptoSymbol)
         : fiatShortfall &&
           BaseCurrencyAmountFormatter.format(
               asBaseCurrencyAmount(new BigNumber(fiatShortfall.amount)),

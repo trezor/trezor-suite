@@ -1,11 +1,7 @@
-import { useEffect } from 'react';
-
 import { ContextMessage } from '@suite/message-system';
 import { Context } from '@suite-common/message-system';
-import { buyFormActions, openBuyFormThunk } from '@suite-common/trading';
+import { useBuyFormLifecycle } from '@suite-common/trading';
 import { Column } from '@trezor/components';
-import { useServices } from '@trezor/dependency-injection';
-import { injectDispatch } from '@trezor/redux-utils';
 
 import { BuyContinueButton } from './components/BuyContinueButton';
 import { BuyDetails } from './components/BuyDetails';
@@ -14,6 +10,7 @@ import { BuyOtcBanner } from './components/BuyOtcBanner';
 import { BuyTorWarning } from './components/BuyTorWarning';
 import { BuyYouGet } from './components/BuyYouGet';
 import { BuyYouPay } from './components/BuyYouPay';
+import { selectBuyQuotesParams } from './state/buyFormReceiveSelectors';
 import { FormCard } from '../../components/FormCard/FormCard';
 import { ReceiveContextProvider } from '../../components/ReceiveContext/ReceiveContextProvider';
 
@@ -22,15 +19,7 @@ type TradingBuyFormProps = {
 };
 
 export const TradingBuyForm = ({ onOpenDestinationTagGuide }: TradingBuyFormProps) => {
-    const { dispatch } = useServices(injectDispatch);
-
-    useEffect(() => {
-        dispatch(openBuyFormThunk());
-
-        return () => {
-            dispatch(buyFormActions.closed());
-        };
-    }, [dispatch]);
+    useBuyFormLifecycle(selectBuyQuotesParams);
 
     return (
         <ReceiveContextProvider onOpenDestinationTagGuide={onOpenDestinationTagGuide}>
