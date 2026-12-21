@@ -19,6 +19,12 @@
             "path": "../../networks/ethereum/network-ethereum"
         },
         {
+            "path": "../../networks/ethereum/network-ethereum-suite-common"
+        },
+        {
+            "path": "../../networks/network-module/suite-common/suite-common-types"
+        },
+        {
             "path": "../../networks/network-module/network-module-types"
         },
         {
@@ -30,9 +36,6 @@
         { "path": "../wallet-types" },
         {
             "path": "../../packages/dependency-injection"
-        },
-        {
-            "path": "../../networks/network-module/suite-common/suite-common-types"
         },
         { "path": "../../packages/requirements" }
     ]

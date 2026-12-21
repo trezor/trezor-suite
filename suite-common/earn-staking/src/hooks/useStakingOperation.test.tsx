@@ -1545,7 +1545,7 @@ describe('useStakingOperation', () => {
             fees: { [account.symbol]: { status: 'error' } },
             composeStep: mock<StakingProductAdapter['composeStep']>(({ feeInfo }) =>
                 feeInfo.levels.length === 0
-                    ? Promise.reject(new StakingAdapterError('network-rates-unavailable'))
+                    ? Promise.reject(new StakingAdapterError('network-fee-levels-unavailable'))
                     : Promise.resolve(composed),
             ),
         });
@@ -1553,7 +1553,7 @@ describe('useStakingOperation', () => {
         await waitFor(() => {
             expect(rendered.result.current.error).toMatchObject({
                 kind: 'compose-failed',
-                code: 'network-rates-unavailable',
+                code: 'network-fee-levels-unavailable',
             });
         });
 
@@ -1686,13 +1686,13 @@ describe('useStakingOperation', () => {
             composeStep: mock<StakingProductAdapter['composeStep']>(({ feeInfo }) =>
                 feeInfo.levels.some(({ label }) => label === 'normal')
                     ? Promise.resolve(composed)
-                    : Promise.reject(new StakingAdapterError('network-rates-unavailable')),
+                    : Promise.reject(new StakingAdapterError('network-fee-levels-unavailable')),
             ),
         });
 
         await waitFor(() => {
             expect(rendered.result.current.error).toMatchObject({
-                code: 'network-rates-unavailable',
+                code: 'network-fee-levels-unavailable',
             });
         });
 

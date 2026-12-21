@@ -56,6 +56,7 @@ describe('createUnimplementedStakingOperations', () => {
                     composedStep: mockComposedStakingStep(),
                     feeLevel: 'normal',
                     reportDetails: () => {},
+                    getAccount: () => stepParams.account,
                     getTransactions: () => [],
                     runOnDevice: mockStakingRunOnDevice({ chunkify: false }),
                 }),

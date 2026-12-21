@@ -5184,6 +5184,7 @@ export const messages = {
                     'After sending this amount, your account will have SOL remaining lower than the rent.',
                 amountNotEnoughCurrencyFeeWithEthAmount:
                     'Insufficient {networkDisplaySymbol} to cover the current transaction fee',
+                customFeeLimitBelowRecommended: 'Gas limit is too low.',
             },
         },
     },
