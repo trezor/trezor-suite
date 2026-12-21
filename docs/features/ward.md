@@ -20,7 +20,7 @@ flowchart LR
         UI["Suite UI"]
         Connect["Connect"]
         Prov["wardProvider<br/>socket + token / MessagePort /<br/>direct call"]
-        Wardd["wardd<br/>trezor-ward (wasm or native)<br/>Evolu SQLite"]
+        Wardd["wardd<br/>WARD trie (TypeScript)<br/>Evolu SQLite"]
     end
 
     subgraph Third["Third-party wallets"]
@@ -60,7 +60,6 @@ The platforms differ only in how each part is built:
 | Connect             | main process                     | in the page                  | in the app                              |
 | `wardProvider`      | socket + pairing token           | `MessagePort`                | direct call                             |
 | wardd               | bundled utility process          | Web Worker in Suite's origin | in-process                              |
-| Trie                | `trezor-ward.wasm`               | `trezor-ward.wasm`           | native build of `trezor-ward`           |
 | Store               | SQLite in the data dir           | SQLite-wasm in OPFS          | Evolu React Native SQLite               |
 | Device link         | USB, BLE                         | WebUSB                       | USB or BLE (Android), BLE only (iPhone) |
 | Serves outside apps | HWI, Liana, native apps (socket) | —                            | —                                       |
@@ -92,14 +91,15 @@ one-writer lock differ:
 - **Suite web** runs wardd as a Web Worker in its own origin, reached through a `MessagePort`. It
   takes a browser lock per wallet, and asks the browser to keep its storage.
 
-**Android and iPhone.** Suite mobile runs wardd inside the app, with a native build of the trie and
-Evolu's React Native SQLite. Third-party mobile wallets reach it by deep link through
+**Android and iPhone.** Suite mobile runs wardd inside the app, with Evolu's React Native
+SQLite. Third-party mobile wallets reach it by deep link through
 `@trezor/connect-mobile`. See [Android and iPhone](./ward/mobile.md).
 
-**The trie.** wardd uses the firmware's own crate, `rust/trezor-ward`, compiled to WebAssembly and
-embedded in `ward-core`. The same module runs in Node and in the browser, and trezorlib uses it too.
-Mobile uses a native build of the same crate. So the host and the device build and check the same
-tree with the same code.
+**The trie.** wardd's trie is written in TypeScript, in `ward-core`, and runs unchanged on desktop,
+web and mobile, with no WebAssembly and no native module. It builds the same tree as the firmware's
+`rust/trezor-ward`: CI checks it against test vectors generated from the firmware's code. The host's
+trie needs no trust: the device checks every proof against its own head, so a bug in it can only
+make the device refuse a step.
 
 **Third-party wallets.**
 

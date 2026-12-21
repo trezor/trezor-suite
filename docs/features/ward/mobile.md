@@ -1,7 +1,7 @@
 # WARD on Android and iPhone
 
-**Summary.** Suite mobile runs WARD like the other Suite hosts, with three differences: wardd runs
-inside the app, the trie is a native build, and third-party wallets reach it by deep link.
+**Summary.** Suite mobile runs WARD like the other Suite hosts, with two differences: wardd runs
+inside the app, and third-party wallets reach it by deep link.
 
 ```mermaid
 flowchart LR
@@ -10,7 +10,7 @@ flowchart LR
         UI["Suite UI"]
         Connect["Connect"]
         Prov["wardProvider<br/>direct call"]
-        Wardd["wardd in-process<br/>native trezor-ward<br/>Evolu RN SQLite"]
+        Wardd["wardd in-process<br/>Evolu RN SQLite"]
     end
     Wallet["Mobile wallet"]
     Cloud["Suite Sync<br/>(relay, Quota Manager,<br/>WARD Manager)"]
@@ -31,11 +31,6 @@ consistency. So Suite mobile runs wardd inside the app:
 
 - The `wardProvider` is a direct call, with no socket and no token.
 - wardd stores its records with Evolu's React Native SQLite, which Suite Sync on mobile already uses.
-
-## The trie
-
-The firmware crate `rust/trezor-ward` is built natively: an Android library and an iOS static
-library, behind a React Native module with the same interface as the wasm prover.
 
 ## Device link
 
