@@ -8,6 +8,10 @@ The package `electron-updater` (part of `electron-builder`) is used to manage up
 
 In addition of what `electron-updater` provides us, we check signatures of downloaded files. For this to work, all files uploaded on Github need to have a signature attached with them. The signature will be checked against the SL signing key which is included in the application at build time. The key is located in `suite-app/desktop-app-main/scripts/app-key.asc` and should be updated if the private key is changed.
 
+To prevent downgrades to an older genuine release, `scripts/gnupg-sign.sh` signs the Suite version into each signature as the non-critical OpenPGP notation `suite-desktop-version@trezor.io`.
+Suite Desktop installs an update only if this signed version equals the version announced by the update manifest and is newer than the running version.
+The notation must stay non-critical: older Suite versions and `gpg --verify` reject signatures with an unknown critical notation.
+
 ## Minimum supported OS versions
 
 The oldest supported OS kernel versions are defined in `../../suite-app/desktop-app-main/scripts/minimumSystemKernelVersions.mjs`.
