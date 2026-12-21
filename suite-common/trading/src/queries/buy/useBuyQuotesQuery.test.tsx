@@ -16,11 +16,10 @@ import { asNetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices } from '@trezor/redux-utils';
 
 import {
-    useTradingBuyFormQuote,
-    useTradingBuyQuotes,
-    useTradingBuyQuotesPerPaymentMethod,
-    useTradingBuyQuotesRefresh,
-} from './useTradingBuyQuotes';
+    useBuyFormQuote,
+    useBuyQuotesPerPaymentMethod,
+    useBuyQuotesQuery,
+} from './useBuyQuotesQuery';
 import { mockTradingQueryClient } from '../../../mocks';
 import { TRADE_API_RELOAD_QUOTES_AFTER_SECONDS } from '../../constants';
 import { buyFormActions } from '../../forms/buy/buyFormSlice';
@@ -90,7 +89,7 @@ const renderWithBuyForm = <Result,>(callback: () => Result) => {
     };
 };
 
-describe('useTradingBuyQuotesRefresh', () => {
+describe('useBuyQuotesQuery', () => {
     let fetchBuyQuotes: jest.SpyInstance;
 
     beforeEach(() => {
@@ -102,12 +101,8 @@ describe('useTradingBuyQuotesRefresh', () => {
         jest.restoreAllMocks();
     });
 
-    it('fetches the quotes of the debounced request for the readers', async () => {
-        const { result, debounce } = renderWithBuyForm(() => {
-            useTradingBuyQuotesRefresh();
-
-            return useTradingBuyQuotesPerPaymentMethod().data;
-        });
+    it('fetches the quotes of the debounced request', async () => {
+        const { result, debounce } = renderWithBuyForm(() => useBuyQuotesPerPaymentMethod().data);
 
         await debounce();
 
@@ -116,11 +111,7 @@ describe('useTradingBuyQuotesRefresh', () => {
     });
 
     it('fetches nothing while no request is debounced', async () => {
-        const { result } = renderWithBuyForm(() => {
-            useTradingBuyQuotesRefresh();
-
-            return useTradingBuyQuotes().isFetching;
-        });
+        const { result } = renderWithBuyForm(() => useBuyQuotesQuery().isFetching);
 
         await act(() => Promise.resolve());
 
@@ -128,28 +119,17 @@ describe('useTradingBuyQuotesRefresh', () => {
         expect(fetchBuyQuotes).not.toHaveBeenCalled();
     });
 
-    it('leaves fetching to it, so readers alone fetch nothing', async () => {
-        const { result, debounce } = renderWithBuyForm(
-            () => useTradingBuyQuotesPerPaymentMethod().data,
-        );
-
-        await debounce();
-
-        expect(result.current).toBeUndefined();
-        expect(fetchBuyQuotes).not.toHaveBeenCalled();
-    });
-
-    it('refreshes the quotes once per interval however many readers mount, and when', async () => {
+    it('refreshes the quotes once per interval however many components mount, and when', async () => {
         jest.useFakeTimers();
         const { mount, debounce } = renderWithBuyForm(() => {
-            useTradingBuyQuotesRefresh();
-            useTradingBuyQuotesPerPaymentMethod();
+            useBuyQuotesQuery();
+            useBuyQuotesPerPaymentMethod();
         });
 
         await debounce();
         await act(() => jest.advanceTimersByTimeAsync(10_000));
-        // A reader that mounts later, as the provider picker in its modal does.
-        mount(() => useTradingBuyFormQuote());
+        // A component that mounts later, as the provider picker in its modal does.
+        mount(() => useBuyFormQuote());
         await act(() =>
             jest.advanceTimersByTimeAsync(TRADE_API_RELOAD_QUOTES_AFTER_SECONDS * 1000),
         );
@@ -160,7 +140,7 @@ describe('useTradingBuyQuotesRefresh', () => {
     it('stops refreshing when the form offers no quote', async () => {
         jest.useFakeTimers();
         fetchBuyQuotes.mockResolvedValue([]);
-        const { debounce } = renderWithBuyForm(() => useTradingBuyQuotesRefresh());
+        const { debounce } = renderWithBuyForm(() => useBuyQuotesQuery());
 
         await debounce();
         await act(() =>
@@ -170,24 +150,9 @@ describe('useTradingBuyQuotesRefresh', () => {
         expect(fetchBuyQuotes).toHaveBeenCalledTimes(1);
     });
 
-    it('does not re-render its component when the quotes arrive', async () => {
-        let renderCount = 0;
-        const { debounce } = renderWithBuyForm(() => {
-            renderCount += 1;
-            useTradingBuyQuotesRefresh();
-        });
-
-        await debounce();
-        const renderCountAfterRequest = renderCount;
-        await waitFor(() => expect(fetchBuyQuotes).toHaveBeenCalled());
-        await act(() => Promise.resolve());
-
-        expect(renderCount).toBe(renderCountAfterRequest);
-    });
-
     it('salts the trade API key with the receive account of the request', async () => {
         const setApiKey = jest.spyOn(tradeApi, 'setApiKey');
-        const { debounce, getState } = renderWithBuyForm(() => useTradingBuyQuotesRefresh());
+        const { debounce, getState } = renderWithBuyForm(() => useBuyQuotesQuery());
 
         await debounce(receiveAccount.key);
         await waitFor(() => expect(fetchBuyQuotes).toHaveBeenCalled());
@@ -202,7 +167,7 @@ describe('useTradingBuyQuotesRefresh', () => {
 
     it('uses the install trade API key without a receive account', async () => {
         const setApiKey = jest.spyOn(tradeApi, 'setApiKey');
-        const { debounce, getState } = renderWithBuyForm(() => useTradingBuyQuotesRefresh());
+        const { debounce, getState } = renderWithBuyForm(() => useBuyQuotesQuery());
 
         await debounce();
         await waitFor(() => expect(fetchBuyQuotes).toHaveBeenCalled());
@@ -211,52 +176,15 @@ describe('useTradingBuyQuotesRefresh', () => {
             createInstallTradeApiKey(selectTradeApiInstallSalt(getState()) ?? ''),
         );
     });
-});
 
-describe('useTradingBuyFormQuote', () => {
-    beforeEach(() => {
-        jest.spyOn(tradeApi, 'fetchBuyQuotes').mockResolvedValue(quotes);
-    });
-
-    afterEach(() => {
-        jest.restoreAllMocks();
-    });
-
-    it('follows the provider the user chooses', async () => {
-        const { result, debounce, dispatch } = renderWithBuyForm(() => {
-            useTradingBuyQuotesRefresh();
-
-            return useTradingBuyFormQuote().data;
-        });
-
-        await debounce();
-        await waitFor(() => expect(result.current).toEqual(best));
-
-        act(() => {
-            dispatch(buyFormActions.providerChanged({ provider: 'provider2' }));
-        });
-
-        expect(result.current).toEqual(chosen);
-    });
-});
-
-describe('useTradingBuyQuotes', () => {
-    afterEach(() => {
-        jest.restoreAllMocks();
-    });
-
-    it('is true while the quotes are being fetched', async () => {
+    it('reports fetching while the quotes are being fetched', async () => {
         let resolveQuotes: (value: BuyTrade[]) => void = () => {};
-        jest.spyOn(tradeApi, 'fetchBuyQuotes').mockReturnValue(
+        fetchBuyQuotes.mockReturnValue(
             new Promise(resolve => {
                 resolveQuotes = resolve;
             }),
         );
-        const { result, debounce } = renderWithBuyForm(() => {
-            useTradingBuyQuotesRefresh();
-
-            return useTradingBuyQuotes().isFetching;
-        });
+        const { result, debounce } = renderWithBuyForm(() => useBuyQuotesQuery().isFetching);
 
         await debounce();
         expect(result.current).toBe(true);
@@ -267,5 +195,28 @@ describe('useTradingBuyQuotes', () => {
         });
 
         await waitFor(() => expect(result.current).toBe(false));
+    });
+});
+
+describe('useBuyFormQuote', () => {
+    beforeEach(() => {
+        jest.spyOn(tradeApi, 'fetchBuyQuotes').mockResolvedValue(quotes);
+    });
+
+    afterEach(() => {
+        jest.restoreAllMocks();
+    });
+
+    it('follows the provider the user chooses', async () => {
+        const { result, debounce, dispatch } = renderWithBuyForm(() => useBuyFormQuote().data);
+
+        await debounce();
+        await waitFor(() => expect(result.current).toEqual(best));
+
+        act(() => {
+            dispatch(buyFormActions.providerChanged({ provider: 'provider2' }));
+        });
+
+        expect(result.current).toEqual(chosen);
     });
 });
