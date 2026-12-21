@@ -50,15 +50,14 @@ export {
     useTradingInfoCatalogQuery,
 } from './catalogs/useTradingInfoCatalogQuery';
 export {
-    type TradingBuyQuotesQueryKey,
-    getTradingBuyQuotesQueryKey,
-    getTradingBuyQuotesQueryOptions,
-} from './buy/tradingBuyQuotesQueryOptions';
+    type BuyQuotesQueryKey,
+    getBuyQuotesQueryKey,
+    getBuyQuotesQueryOptions,
+} from './buy/buyQuotesQueryOptions';
 export {
-    type UseTradingBuyQuotesParams,
-    useTradingBuyFormOfferQuotes,
-    useTradingBuyFormQuote,
-    useTradingBuyQuotes,
-    useTradingBuyQuotesPerPaymentMethod,
-    useTradingBuyQuotesRefresh,
-} from './buy/useTradingBuyQuotes';
+    type UseBuyQuotesQueryParams,
+    useBuyFormOfferQuotes,
+    useBuyFormQuote,
+    useBuyQuotesQuery,
+    useBuyQuotesPerPaymentMethod,
+} from './buy/useBuyQuotesQuery';

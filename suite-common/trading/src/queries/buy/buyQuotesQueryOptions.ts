@@ -22,26 +22,26 @@ import { tradeApi } from '../../tradeApi';
 import { type BuyQuotesResult, processBuyQuotes } from '../../utils/buy/processBuyQuotes';
 import { getCachedTradingCoinSymbol } from '../catalogs/useTradingInfoCatalogQuery';
 
-const TRADING_BUY_QUOTES_REFETCH_INTERVAL_MS = TRADE_API_RELOAD_QUOTES_AFTER_SECONDS * 1000;
+const BUY_QUOTES_REFETCH_INTERVAL_MS = TRADE_API_RELOAD_QUOTES_AFTER_SECONDS * 1000;
 
-export const getTradingBuyQuotesQueryKey = (request: BuyTradeQuoteRequest | undefined) =>
+export const getBuyQuotesQueryKey = (request: BuyTradeQuoteRequest | undefined) =>
     [...tradingQueryKeys.all(), 'quotes', 'buy', request] as const;
 
-export type TradingBuyQuotesQueryKey = ReturnType<typeof getTradingBuyQuotesQueryKey>;
+export type BuyQuotesQueryKey = ReturnType<typeof getBuyQuotesQueryKey>;
 
-type FetchTradingBuyQuotesParams = BuyFormDebouncedQuotesRequest & {
+type FetchBuyQuotesParams = BuyFormDebouncedQuotesRequest & {
     signal: AbortSignal;
     queryClient: QueryClient;
     store: Store<BuyFormSelectorState>;
 };
 
-const fetchTradingBuyQuotes = async ({
+const fetchBuyQuotes = async ({
     request,
     receiveAccountKey,
     signal,
     queryClient,
     store,
-}: FetchTradingBuyQuotesParams): Promise<BuyQuotesResult> => {
+}: FetchBuyQuotesParams): Promise<BuyQuotesResult> => {
     const state = store.getState();
     const amountInput = selectBuyFormAmountInput(state);
 
@@ -72,7 +72,7 @@ const fetchTradingBuyQuotes = async ({
     return result;
 };
 
-export type GetTradingBuyQuotesQueryOptionsParams = {
+export type GetBuyQuotesQueryOptionsParams = {
     debouncedQuotesRequest: BuyFormDebouncedQuotesRequest | undefined;
     store: Store<BuyFormSelectorState>;
 };
@@ -81,16 +81,16 @@ export type GetTradingBuyQuotesQueryOptionsParams = {
  * The buy quotes of a debounced request, refreshed while any quote is offered. Without a request the
  * query is skipped.
  */
-export const getTradingBuyQuotesQueryOptions = ({
+export const getBuyQuotesQueryOptions = ({
     debouncedQuotesRequest,
     store,
-}: GetTradingBuyQuotesQueryOptionsParams) =>
+}: GetBuyQuotesQueryOptionsParams) =>
     // eslint-disable-next-line @tanstack/query/exhaustive-deps -- cache identity is the request body
     queryOptions({
-        queryKey: getTradingBuyQuotesQueryKey(debouncedQuotesRequest?.request),
+        queryKey: getBuyQuotesQueryKey(debouncedQuotesRequest?.request),
         queryFn: debouncedQuotesRequest
             ? ({ signal, client }) =>
-                  fetchTradingBuyQuotes({
+                  fetchBuyQuotes({
                       ...debouncedQuotesRequest,
                       signal,
                       queryClient: client,
@@ -99,7 +99,7 @@ export const getTradingBuyQuotesQueryOptions = ({
             : skipToken,
         retry: false,
         refetchInterval: query =>
-            query.state.data?.quotes.length ? TRADING_BUY_QUOTES_REFETCH_INTERVAL_MS : false,
-        staleTime: TRADING_BUY_QUOTES_REFETCH_INTERVAL_MS,
+            query.state.data?.quotes.length ? BUY_QUOTES_REFETCH_INTERVAL_MS : false,
+        staleTime: BUY_QUOTES_REFETCH_INTERVAL_MS,
         gcTime: 0,
     });
