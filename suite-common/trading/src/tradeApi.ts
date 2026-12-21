@@ -280,7 +280,7 @@ class TradeApi {
         params: BuyTradeQuoteRequest,
         signal?: SignalType,
     ): Promise<BuyTradeQuoteResponse> => {
-        const response: BuyTradeQuoteResponse = await this.request(
+        const response: BuyTradeQuoteResponse | Record<string, unknown> = await this.request(
             this.BUY_QUOTES,
             params,
             'POST',
@@ -288,7 +288,16 @@ class TradeApi {
             signal,
         );
 
-        return Array.isArray(response) ? response : [];
+        if (Array.isArray(response)) {
+            return response;
+        }
+
+        // The Buy endpoint can also return an empty object when there are no offers.
+        if (response && typeof response === 'object' && Object.keys(response).length === 0) {
+            return [];
+        }
+
+        throw new Error('Invalid buy quotes response');
     };
 
     doBuyTrade = async (tradeRequest: BuyTradeRequest): Promise<BuyTradeResponse> => {
