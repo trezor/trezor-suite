@@ -864,7 +864,7 @@ export class Device extends TypedEmitter<DeviceEvents> implements IDevice {
     private deviceVersionCheck(newFeatures: Features) {
         const oldFeatures = this.features;
         const oldVersion = this.getVersion();
-        // unacquired, bootloader, or nothing otherwise nothing compare
+        // Early return if device is becoming acquired from unacquired, or from/to bootloader (version change is allowed in bootloader), or no version to compare.
         if (
             !oldFeatures?.device_id ||
             oldFeatures.bootloader_mode ||
@@ -875,20 +875,35 @@ export class Device extends TypedEmitter<DeviceEvents> implements IDevice {
         }
 
         const newVersion = getFirmwareOrBootloaderVersionArray(newFeatures);
-        // If deviceId differs at the same path, it's either just wiped device, or a different device (transport bug).
+        const didVersionChange = !versionUtils.isEqual(oldVersion, newVersion);
+
+        // If deviceId differs at the same path, it's either a just wiped device, or a different device (likely transport bug) → early return.
         if (newFeatures.device_id !== oldFeatures.device_id) {
-            console.error('Different deviceId on the same session', {
-                oldModel: oldFeatures.internal_model,
-                newModel: newFeatures.internal_model,
-                oldVersion,
-                newVersion,
-                oldRevision: oldFeatures.revision,
-                newRevision: newFeatures.revision,
-            });
+            const oldModel = oldFeatures.internal_model;
+            const newModel = newFeatures.internal_model;
+            const oldRevision = oldFeatures.revision;
+            const newRevision = newFeatures.revision;
+            const didModelChange = newModel !== oldModel;
+            const didRevisionChange = newRevision !== oldRevision;
+
+            // During wipe, deviceId does change, but model, version and revision should never change, those must stay same.
+            // If none of these have changed, it is likely wipe → do not emit Sentry error.
+            // Note: if version did not change, early return is no-op, because the version check would pass anyway.
+            if (didModelChange || didVersionChange || didRevisionChange) {
+                console.error('Different deviceId on the same session', {
+                    oldModel,
+                    newModel,
+                    oldVersion: oldVersion.join('.'),
+                    newVersion: newVersion.join('.'),
+                    oldRevision,
+                    newRevision,
+                });
+            }
 
             return;
         }
-        if (!versionUtils.isEqual(oldVersion, newVersion)) {
+
+        if (didVersionChange) {
             this.emit(DEVICE.FIRMWARE_VERSION_CHANGED, {
                 oldVersion,
                 newVersion,
