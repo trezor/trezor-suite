@@ -4,7 +4,6 @@ import { type Account } from '@suite-common/wallet-types';
 import { createThunk } from '@trezor/redux-utils';
 
 import { TRADING_BUY_THUNK_PREFIX } from '../../constants';
-import { type BuyQuoteSelection } from '../../forms/buy/buyFormSlice';
 import { tradingBuyActions } from '../../reducers/buyReducer';
 import { type TradingRootState, tradingActions } from '../../reducers/tradingCommonReducer';
 import {
@@ -12,6 +11,7 @@ import {
     selectTradingBuySelectedQuote,
 } from '../../selectors/tradingSelectors';
 import { tradeApi } from '../../tradeApi';
+import { type ReceiveSelection } from '../../types/receiveSelection';
 import {
     getReceiveExtraField,
     getSelectedReceiveAccountKey,
@@ -19,7 +19,11 @@ import {
 import { logErrorThunk } from '../common/logErrorThunk';
 
 type BuyConfirmation =
-    | { selection: BuyQuoteSelection; address?: never; extraField?: never }
+    | {
+          selection: { quote: BuyTrade; receive: ReceiveSelection & { address: string } };
+          address?: never;
+          extraField?: never;
+      }
     | { selection?: never; address: string; extraField?: string };
 
 export type ConfirmTradeThunkProps = BuyConfirmation & {
