@@ -30,6 +30,7 @@ export const fetchTradingInfoCatalog = async (): Promise<TradingInfoCatalog> => 
 export const {
     getQueryOptions: getTradingInfoCatalogQueryOptions,
     getCachedCatalog: getCachedTradingInfoCatalog,
+    ensureCatalog: ensureTradingInfoCatalog,
     useCatalogQuery: useTradingInfoCatalogQuery,
 } = createCatalogQuery('info', fetchTradingInfoCatalog);
 

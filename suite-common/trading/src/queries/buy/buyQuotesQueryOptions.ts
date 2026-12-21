@@ -3,12 +3,14 @@ import { type BuyTradeQuoteRequest } from 'invity-api';
 
 import {
     type QueryClient,
+    SILENT_QUERY_META,
     queryOptions,
     skipToken,
     tradingQueryKeys,
 } from '@suite-common/react-query';
 import { selectAccountByKey } from '@suite-common/wallet-core';
 
+import { type BuyQuote, mapBuyQuote } from './buyQuote';
 import { TRADE_API_RELOAD_QUOTES_AFTER_SECONDS } from '../../constants';
 import {
     type BuyFormSelectorState,
@@ -19,8 +21,10 @@ import { quotesReceived } from '../../forms/tradingFormsActions';
 import { tradingBuyActions } from '../../reducers/buyReducer';
 import { resolveTradeApiKey } from '../../thunks/common/setTradeApiKeyThunk';
 import { tradeApi } from '../../tradeApi';
-import { type BuyQuotesResult, processBuyQuotes } from '../../utils/buy/processBuyQuotes';
-import { getCachedTradingCoinSymbol } from '../catalogs/useTradingInfoCatalogQuery';
+import { processBuyQuotes } from '../../utils/buy/processBuyQuotes';
+import { getTradingCoinSymbolByCryptoId } from '../../utils/infoUtils';
+import { ensureBuyCatalog } from '../catalogs/useBuyCatalogQuery';
+import { ensureTradingInfoCatalog } from '../catalogs/useTradingInfoCatalogQuery';
 
 const BUY_QUOTES_REFETCH_INTERVAL_MS = TRADE_API_RELOAD_QUOTES_AFTER_SECONDS * 1000;
 
@@ -41,7 +45,7 @@ const fetchBuyQuotes = async ({
     signal,
     queryClient,
     store,
-}: FetchBuyQuotesParams): Promise<BuyQuotesResult> => {
+}: FetchBuyQuotesParams): Promise<BuyQuote[]> => {
     const state = store.getState();
     const amountInput = selectBuyFormAmountInput(state);
 
@@ -54,22 +58,31 @@ const fetchBuyQuotes = async ({
         ),
     );
 
-    const quotes = await tradeApi.fetchBuyQuotes(request, signal);
-    const result = processBuyQuotes({
-        quotes,
+    const [rawQuotes, buyCatalog, infoCatalog] = await Promise.all([
+        tradeApi.fetchBuyQuotes(request, signal),
+        ensureBuyCatalog(queryClient),
+        ensureTradingInfoCatalog(queryClient),
+    ]);
+
+    const { amountLimits, quotes: filteredQuotes } = processBuyQuotes({
+        quotes: rawQuotes,
         request,
         cryptoCurrencyLabel:
-            getCachedTradingCoinSymbol(queryClient, request.receiveCurrency) ??
+            getTradingCoinSymbolByCryptoId(infoCatalog.coins, request.receiveCurrency) ??
             request.receiveCurrency,
     });
 
+    const quotes: BuyQuote[] = filteredQuotes
+        .map(raw => mapBuyQuote({ raw, buyCatalog, infoCatalog, request }))
+        .filter(q => q !== undefined);
+
     // The amount validation of the form reads the limits from the trading state.
-    store.dispatch(tradingBuyActions.setAmountLimits(result.amountLimits));
+    store.dispatch(tradingBuyActions.setAmountLimits(amountLimits));
     store.dispatch(
-        quotesReceived({ type: 'buy', count: result.quotes.length, input: amountInput }),
+        quotesReceived({ type: 'buy', count: filteredQuotes.length, input: amountInput }),
     );
 
-    return result;
+    return quotes;
 };
 
 export type GetBuyQuotesQueryOptionsParams = {
@@ -98,8 +111,9 @@ export const getBuyQuotesQueryOptions = ({
                   })
             : skipToken,
         retry: false,
+        meta: SILENT_QUERY_META,
         refetchInterval: query =>
-            query.state.data?.quotes.length ? BUY_QUOTES_REFETCH_INTERVAL_MS : false,
+            query.state.data?.length ? BUY_QUOTES_REFETCH_INTERVAL_MS : false,
         staleTime: BUY_QUOTES_REFETCH_INTERVAL_MS,
         gcTime: 0,
     });
