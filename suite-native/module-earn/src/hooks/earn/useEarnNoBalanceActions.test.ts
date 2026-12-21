@@ -20,6 +20,7 @@ jest.mock('@react-navigation/native', () => ({
 }));
 
 const account = mockWalletAccount({ symbol: asNetworkSymbol('eth') });
+const testnetAccount = mockWalletAccount({ symbol: asNetworkSymbol('thod') });
 const tokenContract = toTokenAddress('0xdAC17F958D2ee523a2206206994597C13D831ec7');
 const device = mockSuiteDevice();
 const compromisedDevice = {
@@ -34,17 +35,19 @@ type RenderOptions = {
     isRegionRestricted?: boolean;
     selectedDevice?: typeof device;
     vaultTokenContract?: TokenAddress;
+    walletAccount?: typeof account;
 };
 
 const renderNoBalanceActions = ({
     isRegionRestricted = false,
     selectedDevice = device,
     vaultTokenContract,
+    walletAccount = account,
 }: RenderOptions = {}) =>
     renderHookWithStoreProvider(
         () =>
             useEarnNoBalanceActions({
-                accountKey: account.key,
+                accountKey: walletAccount.key,
                 tokenContract: vaultTokenContract,
             }),
         {
@@ -60,7 +63,7 @@ const renderNoBalanceActions = ({
                 ),
                 geolocation: mockGeolocationStateInCountry('US'),
                 wallet: {
-                    accounts: [account],
+                    accounts: [walletAccount],
                     trading: { residence: { wasOnboardingVisited: false } },
                 },
             },
@@ -85,6 +88,14 @@ describe(useEarnNoBalanceActions.name, () => {
             screen: ReceiveStackRoutes.ReceiveAddress,
             params: { accountKey: account.key, tokenContract, closeActionType: 'close' },
         });
+    });
+
+    it('allows only receiving on a testnet account', async () => {
+        const { result } = await renderNoBalanceActions({ walletAccount: testnetAccount });
+
+        expect(result.current.handleBuyPress).toBeUndefined();
+        expect(result.current.handleSwapPress).toBeUndefined();
+        expect(result.current.handleReceivePress).toBeDefined();
     });
 
     it('opens buy with the native asset and the account preselected', async () => {

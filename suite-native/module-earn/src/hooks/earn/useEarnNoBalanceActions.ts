@@ -7,7 +7,7 @@ import { type TokenAddress } from '@suite-common/tokens';
 import { getNetwork } from '@suite-common/wallet-config';
 import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
-import { getContractAddressForNetworkSymbol } from '@suite-common/wallet-utils';
+import { getContractAddressForNetworkSymbol, isTestnet } from '@suite-common/wallet-utils';
 import { selectHasFirmwareAuthenticityCheckHardFailedForSelectedDevice } from '@suite-native/device';
 import {
     AppTabsRoutes,
@@ -96,9 +96,11 @@ export const useEarnNoBalanceActions = ({
         });
     };
 
+    const canTrade = isTradingEnabled && !!account && !isTestnet(account.symbol);
+
     return {
-        handleBuyPress: isTradingEnabled && isBuyEnabled ? handleBuyPress : undefined,
-        handleSwapPress: isTradingEnabled && isSwapEnabled ? handleSwapPress : undefined,
+        handleBuyPress: canTrade && isBuyEnabled ? handleBuyPress : undefined,
+        handleSwapPress: canTrade && isSwapEnabled ? handleSwapPress : undefined,
         handleReceivePress: hasFirmwareAuthenticityCheckHardFailed ? undefined : handleReceivePress,
     };
 };
