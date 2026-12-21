@@ -7,14 +7,16 @@ import {
     StakingAdapterError,
     getStakingSigningErrorCode,
 } from '@suite-common/earn-staking-common';
-import type { SolanaTxMeta } from '@trezor/network-solana/types';
+import type { Connection, SolanaTxMeta } from '@trezor/network-solana/types';
 
 import { getSolanaConnection, loadSolanaRuntime } from './connection';
 import {
     type SolanaKitDeps,
+    type SolanaRuntime,
     type SolanaSignedPayload,
     type SolanaStakingBuild,
     getSolanaBuildFailure,
+    isSameSolanaSourceStakeAccounts,
     parseSolanaUnsignedTx,
 } from './types';
 
@@ -30,7 +32,21 @@ const isSameTransaction = (composed: SolanaTxMeta, built: SolanaTxMeta): boolean
     composed.feeLamports === built.feeLamports &&
     composed.rentLamports === built.rentLamports &&
     composed.feeIncludingRentLamports === built.feeIncludingRentLamports &&
-    composed.hasSplitInstruction === built.hasSplitInstruction;
+    composed.hasSplitInstruction === built.hasSplitInstruction &&
+    isSameSolanaSourceStakeAccounts(composed.sourceStakeAccounts, built.sourceStakeAccounts);
+
+// a backend that fails here is named, not recorded as a failure with no code.
+const simulate = async (
+    runtime: SolanaRuntime,
+    connection: Connection,
+    serializedTx: string,
+): Promise<ReturnType<SolanaRuntime['simulateSerializedTransaction']>> => {
+    try {
+        return await runtime.simulateSerializedTransaction(connection, serializedTx);
+    } catch {
+        throw new StakingAdapterError(STAKING_PRODUCT_ERROR_CODES.backendUnavailable);
+    }
+};
 
 export const signSolanaTransaction = async (
     { account, build, composedStep, runOnDevice }: SignSolanaTransactionParams,
@@ -56,10 +72,7 @@ export const signSolanaTransaction = async (
 
     // The meta shows the amounts, not everything the chain checks, such as a balance spent
     // elsewhere since compose: a transaction the chain would refuse is not put on the device.
-    const simulationError = await runtime.simulateSerializedTransaction(
-        connection,
-        built.txShim.serialize(),
-    );
+    const simulationError = await simulate(runtime, connection, built.txShim.serialize());
 
     if (simulationError !== null) {
         throw new StakingAdapterError(STAKING_PRODUCT_ERROR_CODES.composedStepStale, {

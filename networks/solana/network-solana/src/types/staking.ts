@@ -27,6 +27,12 @@ export type TransactionShim = {
     serialize(): string;
 };
 
+export type SolanaSourceStakeAccount = {
+    address: string;
+    /** What the transaction takes from the account: its whole stake, the part split off, or the withdrawn balance. */
+    lamports: string;
+};
+
 export type SolanaTxMeta = {
     deviceAmountLamports: string;
     feeLamports: string;
@@ -34,6 +40,8 @@ export type SolanaTxMeta = {
     feeIncludingRentLamports: string;
     hasSplitInstruction: boolean;
     lastValidBlockHeight: number;
+    /** The existing stake accounts the transaction draws on; none for a stake, which creates its own. */
+    sourceStakeAccounts: readonly SolanaSourceStakeAccount[];
 };
 
 export type Fee = {
@@ -60,7 +68,11 @@ export type PrepareUnstakeSolTxParams = PrepareStakeSolTxParams & {
 export type PrepareClaimSolTxParams = Omit<PrepareUnstakeSolTxParams, 'amount' | 'validator'>;
 
 export type PrepareStakeSolTxErrorCode =
-    'INSUFFICIENT_ACTIVE_STAKE' | 'INVALID_FEE' | 'NO_CLAIMABLE_STAKE' | 'UNKNOWN';
+    | 'INSUFFICIENT_ACTIVE_STAKE'
+    | 'INVALID_FEE'
+    | 'INVALID_SPLIT'
+    | 'NO_CLAIMABLE_STAKE'
+    | 'UNKNOWN';
 
 export type PrepareStakeSolTxResponse =
     | {

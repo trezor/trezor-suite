@@ -31,6 +31,7 @@ const unsignedTx = solanaUnsignedTxSchema.parse({
         feeIncludingRentLamports: '2325380',
         hasSplitInstruction: false,
         lastValidBlockHeight: 1_000_000,
+        sourceStakeAccounts: [],
     },
 });
 

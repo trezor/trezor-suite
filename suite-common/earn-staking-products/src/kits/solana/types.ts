@@ -13,6 +13,7 @@ import type {
     Fee,
     PrepareStakeSolTxErrorCode,
     PrepareStakeSolTxResponse,
+    SolanaSourceStakeAccount,
     SolanaTxMeta,
 } from '@trezor/network-solana/types';
 import { getOwnValue } from '@trezor/utils';
@@ -63,33 +64,39 @@ export type SolanaBuildFailure = {
     isAccountStale: boolean;
 };
 
-// A build the chain state refuses is a fee level the form shows, under the message the legacy
-// compose showed for it, stale when the stake accounts moved under the plan; any other failure
-// is the kit's own error.
+// A build the chain state refuses under a legacy message is a fee level the form shows, stale when
+// the stake accounts moved under the plan. A split the accounts no longer admit has no message:
+// the plan refused it on the position, so the account is stale and the form plans again. Any other
+// failure is the kit's own error.
 const SOLANA_REFUSED_BUILDS = {
     INSUFFICIENT_ACTIVE_STAKE: {
+        code: 'INSUFFICIENT_ACTIVE_STAKE',
         messageId: 'TR_STAKE_SOL_STAKED_BALANCE_CHANGED',
         isAccountStale: true,
     },
-    NO_CLAIMABLE_STAKE: { messageId: 'TR_STAKE_SOL_NOTHING_TO_CLAIM', isAccountStale: true },
-    INVALID_FEE: { messageId: 'TR_STAKE_SOL_FEE_ESTIMATE_INVALID', isAccountStale: false },
-} as const satisfies Partial<Record<PrepareStakeSolTxErrorCode, Omit<SolanaBuildFailure, 'code'>>>;
+    NO_CLAIMABLE_STAKE: {
+        code: 'NO_CLAIMABLE_STAKE',
+        messageId: 'TR_STAKE_SOL_NOTHING_TO_CLAIM',
+        isAccountStale: true,
+    },
+    INVALID_FEE: {
+        code: 'INVALID_FEE',
+        messageId: 'TR_STAKE_SOL_FEE_ESTIMATE_INVALID',
+        isAccountStale: false,
+    },
+    INVALID_SPLIT: {
+        code: STAKING_PRODUCT_ERROR_CODES.unstakeSplitInvalid,
+        messageId: null,
+        isAccountStale: true,
+    },
+} as const satisfies Partial<Record<PrepareStakeSolTxErrorCode, SolanaBuildFailure>>;
 
-export const getSolanaBuildFailure = (
-    errorCode: PrepareStakeSolTxErrorCode,
-): SolanaBuildFailure => {
-    const refused = getOwnValue(SOLANA_REFUSED_BUILDS, errorCode);
-
-    if (refused === undefined) {
-        return {
-            code: STAKING_PRODUCT_ERROR_CODES.buildFailed,
-            messageId: null,
-            isAccountStale: false,
-        };
-    }
-
-    return { code: errorCode, ...refused };
-};
+export const getSolanaBuildFailure = (errorCode: PrepareStakeSolTxErrorCode): SolanaBuildFailure =>
+    getOwnValue(SOLANA_REFUSED_BUILDS, errorCode) ?? {
+        code: STAKING_PRODUCT_ERROR_CODES.buildFailed,
+        messageId: null,
+        isAccountStale: false,
+    };
 
 export const solanaComposedFeeSchema = z.strictObject({
     feePerUnit: stakingFeeRateSchema,
@@ -98,6 +105,11 @@ export const solanaComposedFeeSchema = z.strictObject({
 });
 
 export type SolanaComposedFee = z.infer<typeof solanaComposedFeeSchema>;
+
+const solanaSourceStakeAccountSchema = z.strictObject({
+    address: z.string().min(1),
+    lamports: stakingAmountSchema,
+});
 
 // Strict over a type the runtime owns: a field the runtime adds fails
 // to compile here, instead of failing every compose at parse.
@@ -108,7 +120,28 @@ const solanaTxMetaSchema = z.strictObject({
     feeIncludingRentLamports: stakingAmountSchema,
     hasSplitInstruction: z.boolean(),
     lastValidBlockHeight: z.number().int().nonnegative(),
+    sourceStakeAccounts: z.array(solanaSourceStakeAccountSchema).readonly(),
 }) satisfies z.ZodType<SolanaTxMeta>;
+
+const byAddress = (a: SolanaSourceStakeAccount, b: SolanaSourceStakeAccount): number =>
+    a.address.localeCompare(b.address);
+
+export const isSameSolanaSourceStakeAccounts = (
+    composed: readonly SolanaSourceStakeAccount[],
+    built: readonly SolanaSourceStakeAccount[],
+): boolean => {
+    if (composed.length !== built.length) return false;
+
+    const sortedBuilt = built.toSorted(byAddress);
+
+    return composed
+        .toSorted(byAddress)
+        .every(
+            (account, index) =>
+                account.address === sortedBuilt[index]?.address &&
+                account.lamports === sortedBuilt[index]?.lamports,
+        );
+};
 
 export const solanaUnsignedTxSchema = z.strictObject({
     fee: solanaComposedFeeSchema,

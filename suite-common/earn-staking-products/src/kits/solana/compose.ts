@@ -29,6 +29,7 @@ import {
     type SolanaStakingBuild,
     type SolanaUnsignedTx,
     getSolanaBuildFailure,
+    isSameSolanaSourceStakeAccounts,
     solanaComposedFeeSchema,
     solanaUnsignedTxSchema,
 } from './types';
@@ -43,7 +44,8 @@ export type ComposeSolanaTransactionParams = {
 };
 
 // The chain state refused the transaction: the form shows why, and when the stake accounts moved
-// the engine refreshes the account and the form plans again from it. Any other failure is the kit's.
+// the engine refreshes the account and the form plans again from it. A refusal with no message
+// to show is the kit's error, stale or not as the table says.
 const toRefusedBuildStep = (
     errorCode: PrepareStakeSolTxErrorCode,
     outputs: readonly StakingStepOutput[],
@@ -51,7 +53,7 @@ const toRefusedBuildStep = (
     const { code, messageId, isAccountStale } = getSolanaBuildFailure(errorCode);
 
     if (messageId === null) {
-        throw new StakingAdapterError(code);
+        throw new StakingAdapterError(code, { isAccountStale });
     }
 
     const normal: StakingFeeLevel = {
@@ -174,7 +176,8 @@ const buildPriced = async (
 const isSameSelection = (draftMeta: SolanaTxMeta, meta: SolanaTxMeta): boolean =>
     draftMeta.deviceAmountLamports === meta.deviceAmountLamports &&
     draftMeta.rentLamports === meta.rentLamports &&
-    draftMeta.hasSplitInstruction === meta.hasSplitInstruction;
+    draftMeta.hasSplitInstruction === meta.hasSplitInstruction &&
+    isSameSolanaSourceStakeAccounts(draftMeta.sourceStakeAccounts, meta.sourceStakeAccounts);
 
 const buildPricedOnStableSelection = async (
     params: SolanaBuildParams,
