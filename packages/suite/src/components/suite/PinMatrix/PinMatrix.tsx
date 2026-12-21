@@ -158,8 +158,10 @@ export const PinMatrix = ({
                     ) : undefined
                 }
                 paddingType="none"
+                width={220}
+                margin={{ horizontal: 'auto' }}
             >
-                <Column gap={20} padding={20} data-testid="@pin" alignItems="stretch">
+                <Column gap={20} padding={20} data-testid="@pin">
                     <Grid columns={3} gap={20}>
                         {
                             // Order follows standard numeric keypad layout
