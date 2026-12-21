@@ -156,6 +156,7 @@ const getPlugins = (): ExpoPlugins => {
                 subdomains: '*',
             },
         ],
+        './plugins/withDetoxReleaseProguardRules.js',
         ['react-native-edge-to-edge'],
         [
             '@sentry/react-native/expo',
