@@ -33,6 +33,7 @@ const composedStep = mockComposedStakingStep({
             feeIncludingRentLamports: '42500',
             hasSplitInstruction: false,
             lastValidBlockHeight: 1_000_000,
+            sourceStakeAccounts: [],
         },
     }),
 });

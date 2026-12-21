@@ -203,6 +203,87 @@ describe('stake account layout', () => {
         expect(consoleErrorSpy).not.toHaveBeenCalled();
     });
 
+    it('reports a split the stake accounts do not admit as an invalid split', async () => {
+        const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+        jest.spyOn(console, 'warn').mockImplementation(() => {});
+        const { rpcResults } = stakeTransactionFixtures.unstakeWithSplit;
+
+        // The 5 SOL account cannot leave a valid remainder for a 4.5 SOL unstake.
+        const response = await prepareUnstakeSolTx({
+            from: mockSender,
+            amount: '4.5',
+            connection: mockConnection(rpcResults),
+            validator,
+        });
+
+        expect(response).toEqual({
+            success: false,
+            errorCode: 'INVALID_SPLIT',
+            errorMessage: expect.stringContaining('Unstake amount cannot be split'),
+        });
+        expect(consoleErrorSpy).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        {
+            operation: 'a stake, which creates its own account',
+            prepare: () =>
+                prepareStakeSolTx({
+                    from: mockSender,
+                    amount: '1',
+                    connection: mockConnection(stakeTransactionFixtures.stake.rpcResults),
+                    validator,
+                    source: '1',
+                }),
+            sourceStakeAccounts: [],
+        },
+        {
+            operation: 'an unstake of whole accounts, the smaller first',
+            prepare: () =>
+                prepareUnstakeSolTx({
+                    from: mockSender,
+                    amount: '7',
+                    connection: mockConnection(stakeTransactionFixtures.unstake.rpcResults),
+                    validator,
+                }),
+            sourceStakeAccounts: [
+                { address: 'CktRuQ2mttgRGkXJtyksdKHjUdc2C4TgDzyB98oEzy8', lamports: '2000000000' },
+                { address: 'GgBaCs3NCBuZN12kCJgAW63ydqohFkHEdfdEXBPzLHq', lamports: '5000000000' },
+            ],
+        },
+        {
+            operation: 'an unstake that splits an account, with the part it takes',
+            prepare: () =>
+                prepareUnstakeSolTx({
+                    from: mockSender,
+                    amount: '2',
+                    connection: mockConnection(
+                        stakeTransactionFixtures.unstakeWithSplit.rpcResults,
+                    ),
+                    validator,
+                }),
+            sourceStakeAccounts: [
+                { address: 'GgBaCs3NCBuZN12kCJgAW63ydqohFkHEdfdEXBPzLHq', lamports: '2000000000' },
+            ],
+        },
+        {
+            operation: 'a claim, with the withdrawn balance of each account',
+            prepare: () =>
+                prepareClaimSolTx({
+                    from: mockSender,
+                    connection: mockConnection(stakeTransactionFixtures.claim.rpcResults),
+                }),
+            sourceStakeAccounts: [
+                { address: 'LbUiWL3xVV8hTFYBVdbTNrpDo41NKS6o3LHHuDzjfcY', lamports: '3002282880' },
+            ],
+        },
+    ])('names the stake accounts $operation draws on', async ({ prepare, sourceStakeAccounts }) => {
+        await expect(prepare()).resolves.toMatchObject({
+            success: true,
+            solanaTxMeta: { sourceStakeAccounts },
+        });
+    });
+
     it('reports any other unstake failure as unknown', async () => {
         jest.spyOn(console, 'error').mockImplementation(() => {});
 

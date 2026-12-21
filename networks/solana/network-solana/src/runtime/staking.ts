@@ -33,6 +33,7 @@ import type {
     Rpc,
     RpcMainnet,
     SolanaRpcApiMainnet,
+    SolanaSourceStakeAccount,
     SolanaStakingAccount,
     SolanaTxMeta,
     StakeParams,
@@ -66,6 +67,12 @@ const WALLET_SDK_SOURCE = '1';
 class InsufficientActiveStakeError extends Error {
     constructor() {
         super('Active stake less than requested');
+    }
+}
+
+class InvalidUnstakeSplitError extends Error {
+    constructor() {
+        super('Unstake amount cannot be split into valid stake accounts');
     }
 }
 
@@ -192,6 +199,7 @@ export const stake = async ({
             lastValidBlockHeight: Number(
                 transactionMessage.lifetimeConstraint.lastValidBlockHeight,
             ),
+            sourceStakeAccounts: [],
         };
 
         return {
@@ -267,6 +275,7 @@ export const unstake = async ({
 
         const accountsToDeactivate: Delegations = [];
         const accountsToSplit: [Account<StakeStateAccount, Address>, bigint][] = [];
+        const sourceStakeAccounts: SolanaSourceStakeAccount[] = [];
 
         let remaining = lamports;
         let unstakeAmount = 0n;
@@ -283,6 +292,10 @@ export const unstake = async ({
             // The whole account is needed to reach the requested amount: deactivate it entirely.
             if (stakeAmount <= remaining) {
                 accountsToDeactivate.push(acc);
+                sourceStakeAccounts.push({
+                    address: acc.address,
+                    lamports: stakeAmount.toString(),
+                });
                 unstakeAmount += stakeAmount;
                 remaining -= stakeAmount;
                 i++;
@@ -303,10 +316,11 @@ export const unstake = async ({
             const splitProducesValidAccount = remaining >= MIN_STAKE_DELEGATION;
             const splitLeavesValidRemainder = stakeAmount - remaining >= MIN_STAKE_DELEGATION;
             if (!splitProducesValidAccount || !splitLeavesValidRemainder) {
-                throw new Error('Unstake amount cannot be split into valid stake accounts');
+                throw new InvalidUnstakeSplitError();
             }
 
             accountsToSplit.push([acc, remaining]);
+            sourceStakeAccounts.push({ address: acc.address, lamports: remaining.toString() });
             unstakeAmount += remaining;
             break;
         }
@@ -379,6 +393,7 @@ export const unstake = async ({
             lastValidBlockHeight: Number(
                 transactionMessage.lifetimeConstraint.lastValidBlockHeight,
             ),
+            sourceStakeAccounts,
         };
 
         return { unstakeTx: transactionMessage, unstakeAmount, txMeta };
@@ -416,6 +431,7 @@ export const claim = async ({
 
         let totalClaimableStake = 0n;
         let accountsForClaim = 0;
+        const sourceStakeAccounts: SolanaSourceStakeAccount[] = [];
         for (const acc of deactivatedStakeAccounts) {
             // Create the withdraw instruction
             const withdrawInstruction = getWithdrawInstructionWithSysvars({
@@ -431,6 +447,7 @@ export const claim = async ({
             );
 
             totalClaimableStake += acc.lamports;
+            sourceStakeAccounts.push({ address: acc.address, lamports: acc.lamports.toString() });
             accountsForClaim++;
 
             if (accountsForClaim === MAX_CLAIM_ACCOUNTS) {
@@ -448,6 +465,7 @@ export const claim = async ({
             lastValidBlockHeight: Number(
                 transactionMessage.lifetimeConstraint.lastValidBlockHeight,
             ),
+            sourceStakeAccounts,
         };
 
         return {
@@ -544,6 +562,17 @@ export const prepareUnstakeSolTx = async ({
             return {
                 success: false,
                 errorCode: 'INSUFFICIENT_ACTIVE_STAKE',
+                errorMessage: e.message,
+            };
+        }
+
+        // The stake accounts no longer admit the requested split: the caller plans again on them.
+        if (e.cause instanceof InvalidUnstakeSplitError) {
+            console.warn(e.message);
+
+            return {
+                success: false,
+                errorCode: 'INVALID_SPLIT',
                 errorMessage: e.message,
             };
         }

@@ -67,6 +67,7 @@ const mockTxMeta = (overrides: Partial<SolanaTxMeta> = {}): SolanaTxMeta => ({
     feeIncludingRentLamports: '2325380',
     hasSplitInstruction: false,
     lastValidBlockHeight: 1_000_000,
+    sourceStakeAccounts: [],
     ...overrides,
 });
 
@@ -246,6 +247,19 @@ describe('composeSolanaTransaction', () => {
         ).rejects.toThrow(new StakingAdapterError(STAKING_PRODUCT_ERROR_CODES.buildFailed));
     });
 
+    it('refuses a split the stake accounts no longer admit as a stale account', async () => {
+        await expect(
+            compose({
+                build: mock<SolanaStakingBuild>(() =>
+                    Promise.resolve(buildFailure('INVALID_SPLIT')),
+                ),
+            }),
+        ).rejects.toMatchObject({
+            code: STAKING_PRODUCT_ERROR_CODES.unstakeSplitInvalid,
+            isAccountStale: true,
+        });
+    });
+
     it('answers a rebuild the estimated budget invalidates as an error level', async () => {
         const build = mock<SolanaStakingBuild>(({ estimatedFee }: SolanaStakingBuildParams) =>
             Promise.resolve(
@@ -329,6 +343,63 @@ describe('composeSolanaTransaction', () => {
         expect(build).toHaveBeenCalledTimes(4);
         expect(deps.blockchain.estimateFee).toHaveBeenCalledTimes(2);
         expect(composed.unsignedTx).toEqual({ fee: ESTIMATED_FEE, meta: splitMeta });
+    });
+
+    it('prices the transaction again when the priced build draws on other stake accounts to the same total', async () => {
+        // One 5 SOL account at the draft; at the priced build the epoch moved and the runtime takes
+        // a 2 and a 3 SOL account instead: the amount, the rent and the split flag all agree.
+        const draftMeta = mockTxMeta({
+            deviceAmountLamports: '5000000000',
+            rentLamports: '0',
+            feeIncludingRentLamports: '42500',
+            sourceStakeAccounts: [{ address: 'stake-account-1', lamports: '5000000000' }],
+        });
+        const movedMeta = mockTxMeta({
+            ...draftMeta,
+            sourceStakeAccounts: [
+                { address: 'stake-account-2', lamports: '2000000000' },
+                { address: 'stake-account-3', lamports: '3000000000' },
+            ],
+        });
+        const metas = [draftMeta, movedMeta, movedMeta, movedMeta];
+        const build = mock<SolanaStakingBuild>(({ estimatedFee }: SolanaStakingBuildParams) =>
+            Promise.resolve({
+                success: true,
+                txShim: mockTxShim(estimatedFee === undefined ? 'draft' : 'composed'),
+                solanaTxMeta: metas.shift() ?? movedMeta,
+            }),
+        );
+        const deps = createDeps();
+
+        const composed = await compose({ build, spentFromBalance: ZERO_STAKING_AMOUNT }, deps);
+
+        expect(build).toHaveBeenCalledTimes(4);
+        expect(deps.blockchain.estimateFee).toHaveBeenCalledTimes(2);
+        expect(composed.unsignedTx).toEqual({ fee: ESTIMATED_FEE, meta: movedMeta });
+    });
+
+    it('keeps the estimate when the priced build lists the same stake accounts in another order', async () => {
+        const accounts = [
+            { address: 'stake-account-2', lamports: '2000000000' },
+            { address: 'stake-account-3', lamports: '3000000000' },
+        ];
+        const metas = [
+            mockTxMeta({ sourceStakeAccounts: accounts }),
+            mockTxMeta({ sourceStakeAccounts: accounts.toReversed() }),
+        ];
+        const build = mock<SolanaStakingBuild>(() =>
+            Promise.resolve({
+                success: true,
+                txShim: mockTxShim('built'),
+                solanaTxMeta: metas.shift() ?? mockTxMeta(),
+            }),
+        );
+        const deps = createDeps();
+
+        await compose({ build }, deps);
+
+        expect(build).toHaveBeenCalledTimes(2);
+        expect(deps.blockchain.estimateFee).toHaveBeenCalledTimes(1);
     });
 
     it('refuses when the selection keeps changing between the builds', async () => {

@@ -70,6 +70,7 @@ const meta: SolanaTxMeta = {
     feeIncludingRentLamports: '2325380',
     hasSplitInstruction: false,
     lastValidBlockHeight: 1_000_000,
+    sourceStakeAccounts: [{ address: 'stake-account-1', lamports: '1000000000' }],
 };
 
 const unsignedTx = solanaUnsignedTxSchema.parse({
@@ -190,6 +191,10 @@ describe('signSolanaTransaction', () => {
             diff: { rentLamports: '0', feeIncludingRentLamports: '42500' },
         },
         { change: 'a transaction with other instructions', diff: { feeLamports: '45000' } },
+        {
+            change: 'a withdrawal that takes another account of the same balance',
+            diff: { sourceStakeAccounts: [{ address: 'stake-account-2', lamports: '1000000000' }] },
+        },
     ])(
         'refuses before the device when the rebuild differs from the composed step: $change',
         async ({ diff }) => {
@@ -234,6 +239,29 @@ describe('signSolanaTransaction', () => {
         await expect(
             sign(() => Promise.resolve(buildFailure('INSUFFICIENT_ACTIVE_STAKE'))),
         ).rejects.toMatchObject({ code: 'INSUFFICIENT_ACTIVE_STAKE', isAccountStale: true });
+    });
+
+    it('refuses a split the stake accounts no longer admit as a stale account', async () => {
+        const deps = createDeps();
+
+        await expect(
+            sign(() => Promise.resolve(buildFailure('INVALID_SPLIT')), deps),
+        ).rejects.toMatchObject({
+            code: STAKING_PRODUCT_ERROR_CODES.unstakeSplitInvalid,
+            isAccountStale: true,
+        });
+        expect(deps.connect.solanaSignTransaction).not.toHaveBeenCalled();
+    });
+
+    it('names a backend that fails during the simulation, without touching the device', async () => {
+        const deps = createDeps();
+        mockSimulateSerializedTransaction.mockRejectedValueOnce(new Error('fetch failed'));
+
+        await expect(sign(undefined, deps)).rejects.toMatchObject({
+            code: STAKING_PRODUCT_ERROR_CODES.backendUnavailable,
+            isAccountStale: false,
+        });
+        expect(deps.connect.solanaSignTransaction).not.toHaveBeenCalled();
     });
 
     it('refuses a rebuild that fails for another reason', async () => {

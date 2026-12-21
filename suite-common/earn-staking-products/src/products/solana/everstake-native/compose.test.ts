@@ -33,6 +33,7 @@ const stakeMeta: SolanaTxMeta = {
     feeIncludingRentLamports: '2325380',
     hasSplitInstruction: false,
     lastValidBlockHeight: 1_000_000,
+    sourceStakeAccounts: [],
 };
 
 // What the runtime withdraws: the whole claimable account, its rent included.
