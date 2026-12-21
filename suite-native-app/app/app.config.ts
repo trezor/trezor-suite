@@ -164,8 +164,17 @@ const getPlugins = (): ExpoPlugins => {
                 url: 'https://sentry.io/',
                 project: 'suite-native',
                 organization: 'satoshilabs',
+                experimental_android: {
+                    enableAndroidGradlePlugin: true,
+                    includeProguardMapping: true,
+                    autoUploadProguardMapping: true,
+                    uploadNativeSymbols: false,
+                    autoUploadNativeSymbols: false,
+                    includeNativeSources: false,
+                },
             },
         ],
+        './plugins/withSentryAndroidGradleDefaults.js',
         ['expo-secure-store'],
         ['react-native-ble-plx', {}],
         [
