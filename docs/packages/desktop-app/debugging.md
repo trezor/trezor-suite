@@ -18,6 +18,13 @@ modify suite-app/desktop-app/package.json
 "dev:run": "electron --inspect=5858 ."
 ```
 
+## Codesigned builds
+
+Codesigned builds refuse to start with Chromium switches that are deemed unsafe, such as:
+`--remote-debugging-port`, `--remote-debugging-pipe`, `--inspect`, `--ignore-certificate-errors` or `--log-net-log`.
+See `UNSAFE_SWITCHES` in `suite-app/desktop-app-main/src/libs/unsafe-switches.ts` for the full list.
+Use a build that is not codesigned to debug.
+
 ## Debugging build
 
 #### Linux
