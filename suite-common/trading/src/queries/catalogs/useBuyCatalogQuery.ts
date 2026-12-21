@@ -45,6 +45,7 @@ export const fetchBuyCatalog = async (): Promise<BuyCatalog> => {
 export const {
     getQueryOptions: getBuyCatalogQueryOptions,
     getCachedCatalog: getCachedBuyCatalog,
+    ensureCatalog: ensureBuyCatalog,
     useCatalogQuery: useBuyCatalogQuery,
 } = createCatalogQuery('buy', fetchBuyCatalog);
 
