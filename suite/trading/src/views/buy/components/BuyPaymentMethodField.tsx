@@ -1,10 +1,4 @@
-import { useSelector } from 'react-redux';
-
-import {
-    selectBuyFormIsFetchingQuotes,
-    selectBuyFormPaymentMethod,
-    selectTradingBuyQuotesPerPaymentMethod,
-} from '@suite-common/trading';
+import { getBuyQuotesPerPaymentMethod, useBuyQuotesQuery } from '@suite-common/trading';
 
 import { BuyQuoteAmount } from './BuyQuoteAmount';
 import { BuyQuoteShortfallNote } from './BuyQuoteShortfallNote';
@@ -13,31 +7,31 @@ import {
     type PaymentMethodSelectOption,
 } from '../../../components/PaymentMethodSelect/PaymentMethodSelect';
 import { useBuyFormActions } from '../hooks/useBuyFormActions';
+import { useBuyFormQuoteState } from '../hooks/useBuyFormQuoteState';
 
 export const BuyPaymentMethodField = () => {
-    const paymentMethod = useSelector(selectBuyFormPaymentMethod);
-    const quotes = useSelector(selectTradingBuyQuotesPerPaymentMethod);
-    const isFetchingQuotes = useSelector(selectBuyFormIsFetchingQuotes);
+    const { quote, isLoading } = useBuyFormQuoteState();
+    const { data: quotes = [] } = useBuyQuotesQuery({ select: getBuyQuotesPerPaymentMethod });
     const { changePaymentMethod } = useBuyFormActions();
 
-    if (quotes.length === 0 || !paymentMethod) {
+    if (quotes.length === 0 || !quote) {
         return null;
     }
 
-    const options = quotes.map((quote): PaymentMethodSelectOption => ({
-        value: quote.paymentMethod,
-        label: quote.paymentMethodName,
-        amount: <BuyQuoteAmount quote={quote} />,
-        note: <BuyQuoteShortfallNote quote={quote} />,
+    const options = quotes.map((paymentMethodQuote): PaymentMethodSelectOption => ({
+        value: paymentMethodQuote.paymentMethod.id,
+        label: paymentMethodQuote.paymentMethod.name,
+        amount: <BuyQuoteAmount quote={paymentMethodQuote} />,
+        note: <BuyQuoteShortfallNote quote={paymentMethodQuote} />,
     }));
 
     return (
         <PaymentMethodSelect
-            value={paymentMethod}
+            value={quote.paymentMethod.id}
             onChange={changePaymentMethod}
             options={options}
             label="TR_TRADING_PAYMENT_METHOD"
-            isLoading={isFetchingQuotes}
+            isLoading={isLoading}
         />
     );
 };

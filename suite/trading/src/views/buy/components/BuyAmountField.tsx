@@ -7,11 +7,12 @@ import {
     selectBuyFormAmountInCrypto,
     selectBuyFormCryptoAmount,
     selectBuyFormFiatAmount,
-    selectBuyFormIsAmountLoading,
+    selectBuyFormIsAmountQuoted,
 } from '@suite-common/trading';
 
 import { AmountInput } from '../../../components/AmountInput/AmountInput';
 import { useBuyFormActions } from '../hooks/useBuyFormActions';
+import { useBuyFormQuoteState } from '../hooks/useBuyFormQuoteState';
 
 type BuyAmountFieldProps = {
     side: 'fiat' | 'crypto';
@@ -21,11 +22,14 @@ type BuyAmountFieldProps = {
 export const BuyAmountField = ({ side, 'data-testid': dataTestId }: BuyAmountFieldProps) => {
     const isCrypto = side === 'crypto';
     const locale = useSelector(selectLanguage);
-    const value = useSelector(isCrypto ? selectBuyFormCryptoAmount : selectBuyFormFiatAmount);
+    const { quote, isLoading: isQuotesLoading } = useBuyFormQuoteState();
+    const value = useSelector((state: BuyFormSelectorState) =>
+        isCrypto ? selectBuyFormCryptoAmount(state, quote) : selectBuyFormFiatAmount(state, quote),
+    );
     const amountInCrypto = useSelector(selectBuyFormAmountInCrypto);
     const amountError = useSelector(selectBuyFormAmountError);
-    const isLoading = useSelector((state: BuyFormSelectorState) =>
-        selectBuyFormIsAmountLoading(state, side),
+    const isAmountQuoted = useSelector((state: BuyFormSelectorState) =>
+        selectBuyFormIsAmountQuoted(state, side),
     );
     const { changeAmount } = useBuyFormActions();
 
@@ -37,7 +41,7 @@ export const BuyAmountField = ({ side, 'data-testid': dataTestId }: BuyAmountFie
             onChange={amount => changeAmount({ amount, amountInput: side })}
             locale={locale}
             hasError={isActive && !!amountError}
-            isLoading={isLoading}
+            isLoading={isQuotesLoading && isAmountQuoted}
             data-testid={dataTestId}
         />
     );

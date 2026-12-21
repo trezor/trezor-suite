@@ -11,7 +11,7 @@ import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { mockActionType } from '@trezor/redux-utils/mocks';
 
 import { type SelectBuyQuoteThunkDeps, type SelectBuyQuoteThunkState } from './selectBuyQuoteThunk';
-import { mockTradingQueryClient } from '../../../mocks';
+import { mockBuyQuote, mockTradingQueryClient } from '../../../mocks';
 import { MIN_MAX_QUOTES_OK } from '../../__fixtures__/buyUtils';
 import { buyFormActions } from '../../forms/buy/buyFormSlice';
 import {
@@ -172,7 +172,11 @@ describe('selectBuyQuoteThunk', () => {
     it('does not also save the quote in legacy state when the form owns the selection', async () => {
         const { quote, state } = getDataMocks();
         const { store, mockNextStep, mockLoginRequest } = getMocks(state);
-        const receive = { type: 'external', address: 'external' } as const;
+        const quoteSelected = buyFormActions.quoteSelected({
+            quote: mockBuyQuote(),
+            receive: { type: 'external', address: 'external' },
+            request: state.quotesRequest,
+        });
 
         await store
             .dispatch(
@@ -180,15 +184,33 @@ describe('selectBuyQuoteThunk', () => {
                     quote,
                     returnUrl: 'returnUrl',
                     loginRequest: mockLoginRequest,
-                    saveSelectedQuote: selected =>
-                        buyFormActions.quoteSelected({ quote: selected, receive }),
+                    saveSelectedQuote: () => quoteSelected,
                     nextStep: mockNextStep,
                 }),
             )
             .unwrap();
 
-        expect(store.getActions()).toContainEqual(buyFormActions.quoteSelected({ quote, receive }));
+        expect(store.getActions()).toContainEqual(quoteSelected);
         expect(store.getState().wallet.trading.buy.selectedQuote).toBeUndefined();
+        expect(mockNextStep).toHaveBeenCalledTimes(1);
+    });
+
+    it('selects the quote of the given request when the trading state has none', async () => {
+        const { quote, state } = getDataMocks();
+        const { store, mockNextStep, mockLoginRequest } = getMocks();
+
+        await store
+            .dispatch(
+                buyThunks.selectQuoteThunk({
+                    quote,
+                    quotesRequest: state.quotesRequest,
+                    returnUrl: 'returnUrl',
+                    loginRequest: mockLoginRequest,
+                    nextStep: mockNextStep,
+                }),
+            )
+            .unwrap();
+
         expect(mockNextStep).toHaveBeenCalledTimes(1);
     });
 
