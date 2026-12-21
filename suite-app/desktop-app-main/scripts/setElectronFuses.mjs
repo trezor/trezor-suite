@@ -1,4 +1,10 @@
-import { FuseV1Options, FuseVersion, flipFuses } from '@electron/fuses';
+import {
+    FuseState,
+    FuseV1Options,
+    FuseVersion,
+    flipFuses,
+    getCurrentFuseWire,
+} from '@electron/fuses';
 import path from 'node:path';
 /**
  * @typedef {import('app-builder-lib').Hooks} Hooks
@@ -55,6 +61,30 @@ const fusesToFlipByPlatformNameMap = {
     },
 };
 
+/**
+ * Reads the fuses back from the binary, so that a build whose fuses are not set as configured fails
+ * instead of shipping.
+ * @param {string} binaryPath
+ * @param {Partial<Record<FuseV1Options, boolean>>} expectedFuses
+ */
+const verifyElectronFuses = async (binaryPath, expectedFuses) => {
+    const fuseWire = await getCurrentFuseWire(binaryPath);
+    const mismatchedFuseNames = Object.entries(expectedFuses)
+        .filter(([fuse, isEnabled]) => {
+            const expectedState = isEnabled ? FuseState.ENABLE : FuseState.DISABLE;
+            const fuseNumber = /** @type {FuseV1Options} */ (Number(fuse));
+
+            return fuseWire[fuseNumber] !== expectedState;
+        })
+        .map(([fuse]) => FuseV1Options[Number(fuse)]);
+
+    if (mismatchedFuseNames.length > 0) {
+        throw new Error(
+            `Electron fuses in ${binaryPath} are not set as configured: ${mismatchedFuseNames.join(', ')}`,
+        );
+    }
+};
+
 /** @type {Hooks['afterPack']} **/
 const afterPackHookSetElectronFuses = async context => {
     const { electronPlatformName, appOutDir } = context;
@@ -76,6 +106,8 @@ const afterPackHookSetElectronFuses = async context => {
         version: FuseVersion.V1,
         ...fusesToFlip,
     });
+
+    await verifyElectronFuses(binaryPath, fusesToFlip);
 
     console.info('Successfully set electron fuses');
 };
