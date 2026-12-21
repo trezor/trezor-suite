@@ -37,7 +37,7 @@ The system of messages is based on a configuration file in which messages with s
 
 Current configuration file is located in `suite-common/message-system/config` folder. Its name is `config.vX.json`. The `X` express current version messaging system.
 
-The config is fetched at launch of the application and then every minute. It remembers the previously fetched config to inform the user even if he is offline. For this reason, the latest available config during build time is bundled with the application.
+The config is fetched at launch of the application and then every minute. It remembers the previously fetched config to inform the user even if he is offline. For this reason, codesign builds bundle the released production config, see [Bundled config](#bundled-config-suite-remote-config).
 
 If fetching of a new config fails, the fetching process is repeated every 30 seconds.
 
@@ -70,6 +70,25 @@ Types are generated from JSON-schema during the `build:libs` process or can be g
 
 To ensure the authenticity of a configuration file, JSON Web Signatures are used. The configuration file is signed by a private key using elliptic curves (ES256) and the data specified in the config are used. The authenticity is verified on client side using corresponding public key.
 
+### Bundled config (Suite Remote Config)
+
+Production configs move to the private repository `trezor/trezor-suite-remote-config`, which signs and releases both channels without a Suite commit or release. Suite commits only the released production JWS and never signs a config with the production key.
+
+| Build                                             | Bundled config                                     | Remote channel                     |
+| ------------------------------------------------- | -------------------------------------------------- | ---------------------------------- |
+| Codesign (production, staging, mobile production) | `suite-common/message-system/pinned/config.v1.jws` | `stable`                           |
+| Develop and CI preview, forks included            | `suite-common/message-system/stub/config.v1.jws`   | `develop`                          |
+| Local development                                 | The stub, or a source from `--source`              | `develop`, Local mode bundled only |
+| Unit and E2E tests                                | An explicit fixture (`build-mock`, E2E mocks)      | Per test                           |
+
+The stub is an empty config with sequence 0 signed by the develop key. A build without codesign has the real config only online. `yarn remote-config:build` writes the chosen config to `files/config.v1.ts`; lib builds run it too and keep a config built with `--source`.
+
+- `yarn remote-config:update` downloads the live `stable` config, verifies its algorithm, production signature, version and schema, and requires the same bytes in `https://data.trezor.io/config/releases/production-<sequence>/`. It refuses a lower sequence than the committed one and changed bytes under the same sequence. Run it when preparing a Suite release and commit the file in a regular pull request.
+- `yarn remote-config:build --source ../trezor-suite-remote-config/config/develop/config.v1.json` signs a source from a checkout of the private repository with the develop key and test metadata (sequence 0, so it never blocks the live develop config). Switch the **Config source** to **Local** to use it.
+- CI (`remote-config:verify`, no network) checks the signature, version and schema of the pinned config, and that against the target branch its sequence did not drop and the same sequence kept its bytes.
+
+Until the first production release from the new repository, codesign builds keep signing `config/config.v1.json` with the production key (`IS_PINNED_CONFIG_ENABLED` in `scripts/remoteConfig.ts`), and `yarn message-system-sign-config` with the release workflow stays the way to publish.
+
 ### CI job
 
 #### Validation
@@ -77,17 +96,14 @@ To ensure the authenticity of a configuration file, JSON Web Signatures are used
 - Validation of configuration file is performed in CI job in `validation` phase. It is used to detect possible structure and semantic errors.
 - It can be run locally by `yarn workspace @suite-common/message-system validate-config` script.
 
-#### Signing
+#### Signing (until the switch to the pinned config)
 
-- Signing of the configuration file is performed:
-    - in CI job in `prebuild` phase for distribution and
-    - manually by `yarn message-system-sign-config` (or `yarn build:libs`) script for local development.
-- The results are saved into `suite-common/message-system/files` as two files:
+- `yarn message-system-sign-config` signs `config/config.v1.json` into `suite-common/message-system/files`:
     - `config.v1.jws` to be uploaded to `https://data.trezor.io/config/$environment/config.vX.jws`
     - `config.v1.ts` to be bundled with application
 - Development private key is baked into project structure together with public keys for both development and production.
 - Production private key is available only on `codesign` branch in Github CI.
-- Development private key can be found in `suite-common/message-system/scripts/sign-config.ts` file, the public keys can be found in `packages/env-utils/src/jws.ts` file.
+- Development private key can be found in `suite-common/message-system/scripts/signConfigJws.ts` file, the public keys can be found in `packages/env-utils/src/jws.ts` file.
 
 ### Versioning of implementation
 
