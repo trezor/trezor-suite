@@ -1,5 +1,5 @@
 import { type Reducer } from '@reduxjs/toolkit';
-import { type Transform, persistReducer } from 'redux-persist';
+import { FLUSH, type Transform, persistReducer } from 'redux-persist';
 import autoMergeLevel1 from 'redux-persist/lib/stateReconciler/autoMergeLevel1';
 import autoMergeLevel2 from 'redux-persist/lib/stateReconciler/autoMergeLevel2';
 
@@ -42,5 +42,15 @@ export const preparePersistReducer = <TReducer extends Reducer<any, any>>({
         throttle,
     };
 
-    return persistReducer(persistConfig, reducer) as TReducer;
+    const persistedReducer = persistReducer(persistConfig, reducer);
+
+    // FLUSH only writes pending changes, but redux-persist returns a new state object for it. That
+    // re-renders subscribers and makes a parent persistor re-serialize this reducer's state.
+    const flushStableReducer: typeof persistedReducer = (state, action) => {
+        const nextState = persistedReducer(state, action);
+
+        return action.type === FLUSH && state !== undefined ? state : nextState;
+    };
+
+    return flushStableReducer as TReducer;
 };
