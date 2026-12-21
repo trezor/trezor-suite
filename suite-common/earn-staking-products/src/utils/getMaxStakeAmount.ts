@@ -16,3 +16,29 @@ export const getMaxStakeAmount = (balance: string, limits: StakingProductLimits)
 
     return toStakingAmount(BigNumber.min(maxAmount, limits.maxStakeAmount));
 };
+
+type GetMaxStakeAmountAfterFeeParams = {
+    availableBalance: string;
+    fee: string;
+    limits: StakingProductLimits;
+};
+
+export const getMaxStakeAmountAfterFee = ({
+    availableBalance,
+    fee,
+    limits,
+}: GetMaxStakeAmountAfterFeeParams): StakingAmount | null => {
+    const balanceAfterFee = new BigNumber(availableBalance).minus(fee);
+
+    if (balanceAfterFee.lt(limits.minStakeAmount)) {
+        return null;
+    }
+
+    if (balanceAfterFee.lt(limits.minBalanceForStaking)) {
+        return limits.minStakeAmount;
+    }
+
+    return toStakingAmount(
+        BigNumber.min(balanceAfterFee.minus(limits.minWithdrawalAmount), limits.maxStakeAmount),
+    );
+};

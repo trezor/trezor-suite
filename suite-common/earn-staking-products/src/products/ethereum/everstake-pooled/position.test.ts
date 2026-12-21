@@ -29,6 +29,25 @@ const ETH_POOL_ADDRESS = '0xD523794C879D9eC028960a231F866758e405bE34';
 const THOD_POOL_ADDRESS = '0x7967AcFc9EB46cA2d20076B61B05e224F2d0B8b3';
 const ETH_TREASURY_ADDRESS = '0x19449f0f696703Aa3b1485DfA2d855F33659397a';
 const THOD_TREASURY_ADDRESS = '0xCDd543223b6ef6CE26E7f80F7837c5C1A88aF683';
+const ETH_ACCOUNTING_ADDRESS = '0x7a7f0b3c23C23a31cFcb0c44709be70d4D545c6e';
+const THOD_ACCOUNTING_ADDRESS = '0x6Cf2F03804b171ef9CAFC71e302CA0e08A3FDC28';
+
+// The account's call to the contract the method belongs to, as the backend reports it.
+const everstakeCallDetails = (methodId: string): StakingTransaction['details'] => ({
+    vin: [],
+    vout: [
+        {
+            n: 0,
+            isAddress: true,
+            addresses: [
+                methodId.toLowerCase() === '0x33986ffa' ? ETH_ACCOUNTING_ADDRESS : ETH_POOL_ADDRESS,
+            ],
+        },
+    ],
+    size: 0,
+    totalInput: '0',
+    totalOutput: '0',
+});
 
 const createDescriptor = (symbol: string) => {
     const networkSymbol = asNetworkSymbol(symbol);
@@ -82,6 +101,7 @@ const stakingTransaction = (methodId: string, blockHeight: number | undefined) =
             gasLimit: 300_000,
             parsedData: { methodId, name: 'staking' },
         },
+        details: everstakeCallDetails(methodId),
     });
 
 const readPosition = (scenario: EthereumStakingScenario) =>
@@ -89,6 +109,7 @@ const readPosition = (scenario: EthereumStakingScenario) =>
         productId: eth.id,
         poolAddress: ETH_POOL_ADDRESS,
         withdrawTreasuryAddress: ETH_TREASURY_ADDRESS,
+        accountingAddress: ETH_ACCOUNTING_ADDRESS,
         account: mockEthereumStakingAccount(scenario),
         productInfo: null,
         transactions: [],
@@ -192,6 +213,7 @@ describe('getEthereumEverstakePooledProductPosition', () => {
             productId: thod.id,
             poolAddress: THOD_POOL_ADDRESS,
             withdrawTreasuryAddress: THOD_TREASURY_ADDRESS,
+            accountingAddress: THOD_ACCOUNTING_ADDRESS,
             account: mockEthereumStakingAccount('active', { symbol: asNetworkSymbol('thod') }),
             productInfo: null,
             transactions: [],
@@ -209,6 +231,7 @@ describe('getEthereumEverstakePooledProductPosition', () => {
             productId: eth.id,
             poolAddress: ETH_POOL_ADDRESS,
             withdrawTreasuryAddress: ETH_TREASURY_ADDRESS,
+            accountingAddress: ETH_ACCOUNTING_ADDRESS,
             account: mockEthereumStakingAccount('none'),
             productInfo: null,
             transactions: [stakingTransaction('0x3a29dbae', undefined)],
@@ -234,6 +257,7 @@ describe('getEthereumEverstakePooledProductPosition', () => {
                     productId: eth.id,
                     poolAddress: ETH_POOL_ADDRESS,
                     withdrawTreasuryAddress: ETH_TREASURY_ADDRESS,
+                    accountingAddress: ETH_ACCOUNTING_ADDRESS,
                     account: {
                         ...account,
                         misc: { ...account.misc, stakingPools: [{ ...pool!, claimableAmount }] },
@@ -251,6 +275,7 @@ describe('getEthereumEverstakePooledProductPosition', () => {
                 productId: eth.id,
                 poolAddress: ETH_POOL_ADDRESS,
                 withdrawTreasuryAddress: ETH_TREASURY_ADDRESS,
+                accountingAddress: ETH_ACCOUNTING_ADDRESS,
                 account: mockEthereumStakingAccount('none'),
                 productInfo: null,
                 transactions: [
@@ -266,6 +291,7 @@ describe('getEthereumEverstakePooledProductPosition', () => {
             productId: eth.id,
             poolAddress: ETH_POOL_ADDRESS,
             withdrawTreasuryAddress: ETH_TREASURY_ADDRESS,
+            accountingAddress: ETH_ACCOUNTING_ADDRESS,
             account: mockEthereumStakingAccount('active'),
             productInfo: null,
             transactions: [
@@ -304,6 +330,7 @@ describe('getEthereumEverstakePooledProductPosition', () => {
                 productId: eth.id,
                 poolAddress: ETH_POOL_ADDRESS,
                 withdrawTreasuryAddress: ETH_TREASURY_ADDRESS,
+                accountingAddress: ETH_ACCOUNTING_ADDRESS,
                 account: mockEthereumStakingAccount('active'),
                 productInfo: null,
                 transactions: [transaction],
@@ -317,6 +344,7 @@ describe('getEthereumEverstakePooledProductPosition', () => {
                 productId: eth.id,
                 poolAddress: ETH_POOL_ADDRESS,
                 withdrawTreasuryAddress: ETH_TREASURY_ADDRESS,
+                accountingAddress: ETH_ACCOUNTING_ADDRESS,
                 account: mockEthereumStakingAccount('none'),
                 productInfo: null,
                 transactions: [
@@ -334,6 +362,7 @@ describe('getEthereumEverstakePooledProductPosition', () => {
                 productId: eth.id,
                 poolAddress: ETH_POOL_ADDRESS,
                 withdrawTreasuryAddress: ETH_TREASURY_ADDRESS,
+                accountingAddress: ETH_ACCOUNTING_ADDRESS,
                 account: mockEthereumStakingAccount('active'),
                 productInfo: null,
                 transactions: [stakingTransaction(methodId, undefined)],
@@ -349,6 +378,7 @@ describe('getEthereumEverstakePooledProductPosition', () => {
                 productId: eth.id,
                 poolAddress: ETH_POOL_ADDRESS,
                 withdrawTreasuryAddress: ETH_TREASURY_ADDRESS,
+                accountingAddress: ETH_ACCOUNTING_ADDRESS,
                 account: mockEthereumStakingAccount('claimable'),
                 productInfo: null,
                 transactions: [stakingTransaction(methodId, undefined)],
@@ -384,6 +414,7 @@ describe('getEthereumEverstakePooledProductPosition', () => {
                 productId: eth.id,
                 poolAddress: ETH_POOL_ADDRESS,
                 withdrawTreasuryAddress: ETH_TREASURY_ADDRESS,
+                accountingAddress: ETH_ACCOUNTING_ADDRESS,
                 account: mockEthereumStakingAccount('active'),
                 productInfo: null,
                 transactions,
@@ -474,6 +505,7 @@ describe('getEthereumEverstakePooledProductPosition', () => {
                     gasLimit: 300_000,
                     parsedData: { methodId, name: 'staking' },
                 },
+                details: everstakeCallDetails(methodId),
             });
 
         const readTimes = (
@@ -485,6 +517,7 @@ describe('getEthereumEverstakePooledProductPosition', () => {
                 productId: eth.id,
                 poolAddress: ETH_POOL_ADDRESS,
                 withdrawTreasuryAddress: ETH_TREASURY_ADDRESS,
+                accountingAddress: ETH_ACCOUNTING_ADDRESS,
                 account: mockEthereumStakingAccount(scenario),
                 productInfo: info,
                 transactions,
@@ -511,6 +544,7 @@ describe('getEthereumEverstakePooledProductPosition', () => {
                 productId: eth.id,
                 poolAddress: ETH_POOL_ADDRESS,
                 withdrawTreasuryAddress: ETH_TREASURY_ADDRESS,
+                accountingAddress: ETH_ACCOUNTING_ADDRESS,
                 account: mockEthereumStakingAccount(scenario),
                 productInfo,
                 transactions: [

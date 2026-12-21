@@ -15,9 +15,14 @@ import {
     mockEthereumStakingAccount,
 } from '@suite-common/wallet-types/mocks';
 import { createMockDeps } from '@trezor/dependency-injection';
+import {
+    mockGetTrezorBlockchain,
+    mockGetTrezorConnect,
+} from '@trezor/network-module-suite-common-types/mocks';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
+import { getEverstakePoolDeployment } from './deployments';
 import {
     type EthereumEverstakePooledProductDeps,
     createEthereumEverstakePooledProduct,
@@ -42,9 +47,12 @@ const validatorsQueue: EthValidatorsQueue = {
 const createProduct = (symbol: string, queue = validatorsQueue): StakingProductAdapter =>
     createEthereumEverstakePooledProduct({
         networkSymbol: asNetworkSymbol(symbol),
+        sdkSource: '1',
         ...createMockDeps<EthereumEverstakePooledProductDeps>({
             getStakingStats: () => Promise.resolve(stats),
             getEthereumValidatorsQueue: () => Promise.resolve(queue),
+            getTrezorConnect: mockGetTrezorConnect,
+            getTrezorBlockchain: mockGetTrezorBlockchain,
         }),
     });
 
@@ -144,6 +152,25 @@ const ETHEREUM_ACTIVE_READING: LegacyReading = {
     cryptoBalanceWithStaking: '3.55',
 };
 
+// Sent to the contract the method belongs to, as the backend reports the account's own calls.
+const everstakeCallDetails = (methodId: string): StakingTransaction['details'] => {
+    const { poolAddress, accountingAddress } = getEverstakePoolDeployment(asNetworkSymbol('eth'));
+
+    return {
+        vin: [],
+        vout: [
+            {
+                n: 0,
+                isAddress: true,
+                addresses: [methodId === '0x33986ffa' ? accountingAddress : poolAddress],
+            },
+        ],
+        size: 0,
+        totalInput: '0',
+        totalOutput: '0',
+    };
+};
+
 const pendingEverstakeTransaction = (methodId: string, name: string): StakingTransaction =>
     mockStakingTransaction({
         txid: `0x${name}pending`,
@@ -154,6 +181,7 @@ const pendingEverstakeTransaction = (methodId: string, name: string): StakingTra
             gasLimit: 300_000,
             parsedData: { methodId, name },
         },
+        details: everstakeCallDetails(methodId),
     });
 
 const pendingStakeTransaction = () => pendingEverstakeTransaction('0x3a29dbae', 'stake');
@@ -348,6 +376,7 @@ describe('everstake pooled product parity with the P0.1 snapshots', () => {
                     gasLimit: 300_000,
                     parsedData: { methodId, name },
                 },
+                details: everstakeCallDetails(methodId),
             });
 
         // getDaysToAddToPool and getDaysToUnstake in the legacy ethereumStaking.ts: the days from
