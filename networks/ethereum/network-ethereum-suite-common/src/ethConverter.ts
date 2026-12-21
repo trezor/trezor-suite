@@ -12,7 +12,7 @@ interface EthValue {
     toEther(format?: 'string'): Ether & DecimalString;
 }
 
-const GWEI_DECIMALS = 9;
+export const GWEI_DECIMALS = 9;
 const ETHER_DECIMALS = 18;
 
 const error = (value: unknown, reason: string) =>

@@ -43,11 +43,18 @@ import { Calldata } from '../calldata/calldata';
 import { EVM_ABI } from '../calldata/constants/evm';
 import { type VerifyIssue } from '../calldata/types/verifier';
 import { Verifier } from '../calldata/verifier';
-import { fromEther, fromGwei, fromIntegerString, fromWei } from '../ethConverter';
-import { sanitizeHex } from '../ethUtils';
+import { fromEther, fromWei } from '../ethConverter';
+import { toEvmSignTransaction } from '../evmSignTransaction';
 import { getNetworkConfig } from '../networkConfig';
 
-const WALLET_SDK_SOURCE = '1';
+// The source the Everstake Wallet SDK attributes a contract call to: each app that integrates the
+// SDK has its own. The staking products and the legacy stake flows read them from here alone.
+export const EVERSTAKE_SDK_SOURCE = {
+    desktop: '1',
+    mobile: '111',
+} as const;
+
+const WALLET_SDK_SOURCE = EVERSTAKE_SDK_SOURCE.desktop;
 
 const getEstimateFeeParams = (to: string, amount: string, data: string) => ({
     to,
@@ -539,37 +546,21 @@ export const transformTx = (
     maxFeePerGas?: string,
     maxPriorityFeePerGas?: string,
 ): EthereumTransaction | EthereumTransactionEIP1559 => {
-    let result: EthereumTransaction | EthereumTransactionEIP1559;
-
-    const commonTxData = {
-        to: tx.to,
-        // in send form, the amount is in ether, here in wei because it is converted earlier in stake, unstake, claimToWithdraw methods
-        value: fromWei(tx.value).toWei('hex'),
-        chainId,
-        nonce: fromIntegerString(nonce).toHex(),
-        gasLimit: fromIntegerString(tx.gasLimit).toHex(),
-        data: sanitizeHex(tx.data),
-    };
-
-    if (maxFeePerGas) {
-        result = {
-            ...commonTxData,
-            gasPrice: undefined,
-            maxFeePerGas: fromGwei(maxFeePerGas).toWei('hex'),
-            maxPriorityFeePerGas: fromGwei(maxPriorityFeePerGas || '0').toWei('hex'),
-        };
-    } else if (gasPrice) {
-        result = {
-            ...commonTxData,
-            gasPrice: fromGwei(gasPrice).toWei('hex'),
-            maxFeePerGas: undefined,
-            maxPriorityFeePerGas: undefined,
-        };
-    } else {
+    if (!maxFeePerGas && !gasPrice) {
         throw new Error('No gas price or maxFeePerGas and maxPriorityFeePerGas provided');
     }
 
-    return result;
+    return toEvmSignTransaction({
+        to: tx.to,
+        value: tx.value,
+        data: tx.data,
+        gasLimit: String(tx.gasLimit),
+        nonce,
+        chainId,
+        gasPrices: maxFeePerGas
+            ? { maxFeePerGas, maxPriorityFeePerGas: maxPriorityFeePerGas || '0' }
+            : { gasPrice: gasPrice ?? '' },
+    });
 };
 
 type PrepareStakeEthTxResponse =

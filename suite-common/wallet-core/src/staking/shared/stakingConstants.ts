@@ -1,7 +1,6 @@
-// source is a required parameter for some functions in the Everstake Wallet SDK.
-// This parameter is used for some contract calls.
-// It is a constant which allows the SDK to define which app calls its functions.
-// Each app which integrates the SDK has its own source, e.g. source for Trezor Suite is '1'.
-export const WALLET_SDK_SOURCE = '1';
+import { EVERSTAKE_SDK_SOURCE } from '@trezor/network-ethereum-suite-common';
 
-export const WALLET_SDK_SOURCE_MOBILE = '111';
+// The Everstake Wallet SDK source of each app, which some of its contract calls require.
+export const WALLET_SDK_SOURCE = EVERSTAKE_SDK_SOURCE.desktop;
+
+export const WALLET_SDK_SOURCE_MOBILE = EVERSTAKE_SDK_SOURCE.mobile;

@@ -15,6 +15,14 @@ export {
 } from './wrappedNativeToken';
 
 export { networkConfigBySymbol } from './networkConfig';
+export {
+    type EvmFeeLevelRates,
+    type EvmGasPrices,
+    type ToEvmSignTransactionParams,
+    getEvmGasPrices,
+    toEvmSignTransaction,
+} from './evmSignTransaction';
+export { getEvmTransactionHash } from './evmTransactionHash';
 
 export { Calldata } from './calldata/calldata';
 export { Verifier } from './calldata/verifier';
@@ -54,9 +62,13 @@ export {
 export { ethereumValidator } from './addressValidator/ethereumAddressValidator';
 export {
     type EvmNonceInfo,
+    type EvmNonceTransaction,
+    type GetEvmNonceInfoFromOwnTransactionsParams,
     getEvmNonceInfo,
     getEvmNonceInfoFromConfirmedNonce,
+    getEvmNonceInfoFromOwnTransactions,
     getOwnEvmNonceSets,
+    isEvmTransactionSignedByDescriptor,
     isSignedByAccount,
 } from './send/evmNonce';
 export {
@@ -67,6 +79,7 @@ export {
     createResolveEthereumNonce,
 } from './send/resolveEthereumNonce';
 export {
+    GWEI_DECIMALS,
     fromBigInt,
     fromEther,
     fromGwei,
@@ -107,9 +120,11 @@ export {
 } from './earnRewardsProvider';
 export {
     ETH_NETWORK_ADDRESSES,
+    EVERSTAKE_ETHEREUM_POOL_ADDRESSES,
     type EthNetworkAddresses,
 } from './staking/ethereumNetworkAddresses';
 export {
+    EVERSTAKE_SDK_SOURCE,
     type EthereumStakingLiveStateReason,
     type EthereumStakingLiveStateValidation,
     type EthereumStakingPoolLiveState,
