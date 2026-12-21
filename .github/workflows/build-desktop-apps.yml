@@ -62,7 +62,7 @@ jobs:
           focus: "trezor-suite @suite-app/desktop-app-renderer @trezor/suite @suite/app-assets @trezor/transport-bridge @suite-common/message-system"
       - name: Build libs
         run: |
-          yarn message-system-sign-config
+          yarn remote-config:build
           yarn workspace @suite/app-assets build:lib
           yarn workspace @trezor/transport-bridge build:lib
       - name: Build Electron Renderer bundle
@@ -121,7 +121,7 @@ jobs:
       - name: Install deps and build libs
         run: |
           yarn workspaces focus trezor-suite @suite-app/desktop-app @suite-app/desktop-app-renderer @suite-app/desktop-app-main @trezor/suite @suite/app-assets @trezor/transport-bridge @suite-common/message-system
-          yarn message-system-sign-config
+          yarn remote-config:build
           yarn workspace @suite/app-assets build:lib
           yarn workspace @trezor/transport-bridge build:lib
 
@@ -200,7 +200,7 @@ jobs:
       - name: Install deps and build libs
         run: |
           yarn workspaces focus trezor-suite @suite-app/desktop-app @suite-app/desktop-app-renderer @suite-app/desktop-app-main @trezor/suite @suite/app-assets @trezor/transport-bridge @suite-common/message-system
-          yarn message-system-sign-config
+          yarn remote-config:build
 
       - name: Build libs
         run: |

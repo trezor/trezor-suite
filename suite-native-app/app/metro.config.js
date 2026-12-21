@@ -76,7 +76,7 @@ const cardanoSerializationLibPath = path.resolve(
     '../../networks/cardano/network-cardano/generated/csl-asmjs/cardano_serialization_lib.js',
 );
 
-// Matched by path without resolving it, because `sign-config` generates the file only during the
+// Matched by path without resolving it, because `remote-config:build` generates the file only during the
 // lib build.
 const messageSystemLocalConfigPath = path.resolve(
     __dirname,

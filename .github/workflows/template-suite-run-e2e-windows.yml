@@ -76,7 +76,7 @@ jobs:
         run: node node_modules/electron/install.js
 
       - name: Build message system config
-        run: yarn message-system-sign-config
+        run: yarn remote-config:build
 
       - name: Download desktop build
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8

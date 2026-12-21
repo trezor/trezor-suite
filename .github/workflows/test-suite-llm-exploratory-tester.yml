@@ -168,7 +168,7 @@ jobs:
           safedep: "false"
 
       - name: Build Message System Config
-        run: yarn message-system-sign-config
+        run: yarn remote-config:build
 
       - name: Install Playwright dependencies
         run: yarn workspace @trezor/suite-e2e exec playwright install-deps chromium

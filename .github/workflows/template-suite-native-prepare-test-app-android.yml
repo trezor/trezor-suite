@@ -73,9 +73,9 @@ jobs:
         working-directory: ./suite-native-app/app
         run: yarn prebuild:e2e --platform android
 
-      - name: Sign message system config
+      - name: Build message system config
         working-directory: ./suite-common/message-system
-        run: yarn sign-config
+        run: yarn remote-config:build
 
       - name: get Expo app fingerprint
         id: expo-fingerprint

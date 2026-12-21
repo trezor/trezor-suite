@@ -332,6 +332,10 @@ jobs:
         run: yarn react-compiler:check
       - name: Msg-system Config Validation
         run: yarn workspace @suite-common/message-system validate-config
+      # No network: signature, version and schema of the pinned production config, and no rollback
+      # of its sequence or bytes against the base the Nx checkout fetched.
+      - name: Pinned remote config
+        run: yarn workspace @suite-common/message-system remote-config:verify --base "$NX_BASE"
       - name: Translation Duplicates
         run: yarn workspace @suite/intl translations:list-duplicates
       - name: Translation Unused
