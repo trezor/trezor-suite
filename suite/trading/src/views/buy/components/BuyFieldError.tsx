@@ -6,11 +6,11 @@ import {
     getTradingAmountErrorValues,
     selectBuyFormAmountError,
     selectBuyFormAmountInCrypto,
-    selectBuyFormIsFetchingQuotes,
 } from '@suite-common/trading';
 
 import { FieldErrorBadge } from '../../../components/FieldErrorBadge/FieldErrorBadge';
 import { useBuyFormActions } from '../hooks/useBuyFormActions';
+import { useBuyFormQuoteState } from '../hooks/useBuyFormQuoteState';
 import { selectBuyFormCanFillAmountLimit } from '../state/buyFormAmountLimitSelectors';
 
 type BuyFieldErrorProps = {
@@ -23,12 +23,12 @@ export const BuyFieldError = ({ side, 'data-testid': dataTestId }: BuyFieldError
     const locale = useSelector(selectLanguage);
     const amountError = useSelector(selectBuyFormAmountError);
     const amountInCrypto = useSelector(selectBuyFormAmountInCrypto);
-    const isFetchingQuotes = useSelector(selectBuyFormIsFetchingQuotes);
+    const { isLoading: isQuotesLoading } = useBuyFormQuoteState();
     const canFillAmountLimit = useSelector(selectBuyFormCanFillAmountLimit);
     const { fillAmountLimit } = useBuyFormActions();
 
     const isActive = amountInCrypto === (side === 'crypto');
-    const isVisible = isActive && !isFetchingQuotes && !!amountError;
+    const isVisible = isActive && !isQuotesLoading && !!amountError;
 
     return (
         <FieldErrorBadge

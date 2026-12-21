@@ -2,21 +2,20 @@ import { type DesktopAnalyticsDep, events } from '@suite/analytics';
 import { type DesktopApiDep } from '@suite/desktop-app-api';
 import { type GotoThunkDeps, type GotoThunkState, gotoThunk } from '@suite/router';
 import {
+    type BuyQuote,
     type SelectBuyQuoteThunkDeps,
     type TradingFormAccountRootState,
     buyFormActions,
     buyThunks,
     cryptoIdToNetworkSymbolAndContractAddress,
-    getCachedBuyFormBuyInfo,
-    getCachedBuyProvider,
+    getBuyTradeFromQuote,
     getCachedTradingCoinInfo,
+    selectBuyFormDebouncedQuotesRequest,
     selectBuyFormInstanceId,
     selectBuyFormIsOpen,
     selectBuyFormReceiveExtraField,
-    selectSelectedBuyQuote,
     selectTradingActiveSection,
     selectTradingBuyAccountKey,
-    selectTradingBuyQuotesRequest,
     selectTradingFormAccount,
     tradingBuyActions,
     tradingThunks,
@@ -26,7 +25,6 @@ import { type WithServices, createSingleInstanceThunk } from '@trezor/redux-util
 import { submitRequestForm } from '../../../utils/submitRequestForm';
 import {
     type BuyFormReceiveSelectorState,
-    selectBuyFormIsSubmittable,
     selectBuyFormReceiveAccount,
     selectBuyFormReceiveAddress,
 } from '../state/buyFormReceiveSelectors';
@@ -40,25 +38,23 @@ export type ContinueBuyFormThunkDeps = GotoThunkDeps &
     SelectBuyQuoteThunkDeps &
     WithServices<DesktopAnalyticsDep & DesktopApiDep<'getHttpReceiverAddress'>>;
 
+export type ContinueBuyFormThunkProps = {
+    /** The quote the form shows as ready to continue with. */
+    quote: BuyQuote;
+};
+
 export const continueBuyFormThunk = createSingleInstanceThunk<
-    void,
+    ContinueBuyFormThunkProps,
     void,
     { state: ContinueBuyFormThunkState; extra: ContinueBuyFormThunkDeps }
->('@suite/trading/buyForm/continue', async (_, { dispatch, getState, extra }) => {
+>('@suite/trading/buyForm/continue', async ({ quote }, { dispatch, getState, extra }) => {
     const { queryClient } = extra.services;
-    const quote = selectSelectedBuyQuote(getState());
-
-    if (!quote || !selectBuyFormIsSubmittable(getState(), getCachedBuyFormBuyInfo(queryClient))) {
-        return;
-    }
-
-    const quotesRequest = selectTradingBuyQuotesRequest(getState());
+    const quotesRequest = selectBuyFormDebouncedQuotesRequest(getState())?.request;
     const account = selectTradingFormAccount(getState(), 'buy');
     const receiveAccount = selectBuyFormReceiveAccount(getState());
-    const address = selectBuyFormReceiveAddress(getState());
-    const provider = getCachedBuyProvider(queryClient, quote.exchange);
+    const address = selectBuyFormReceiveAddress(getState(), quote.canUseExternalAddress);
 
-    if (!quotesRequest || !provider || !account || !address) {
+    if (!quotesRequest || !account || !address) {
         return;
     }
 
@@ -77,7 +73,7 @@ export const continueBuyFormThunk = createSingleInstanceThunk<
     const formInstanceId = selectBuyFormInstanceId(getState());
     const returnUrl = await createBuyQuoteLink(
         extra.services,
-        { ...quotesRequest, paymentMethod: quote.paymentMethod },
+        { ...quotesRequest, paymentMethod: quote.paymentMethod.id },
         receiveAccount ?? account,
     );
 
@@ -101,22 +97,23 @@ export const continueBuyFormThunk = createSingleInstanceThunk<
             cryptoLabel,
             cryptoNetworkSymbol,
             cryptoContractAddress,
-            exchangeName: quote.exchange,
-            paymentMethod: quote.paymentMethod,
+            exchangeName: quote.provider.id,
+            paymentMethod: quote.paymentMethod.id,
             countryOfResidence: quotesRequest.country,
         },
     });
 
     // Provider login submits a trade before a quote can be selected.
-    if (!quote.quoteId) {
+    if (quote.requiresProviderLogin) {
         dispatch(tradingThunks.setTradeApiKeyThunk({ account: receiveAccount ?? undefined }));
     }
 
     await dispatch(
         buyThunks.selectQuoteThunk({
-            quote,
-            saveSelectedQuote: selected =>
-                buyFormActions.quoteSelected({ quote: selected, receive }),
+            quote: getBuyTradeFromQuote(quote),
+            quotesRequest,
+            saveSelectedQuote: () =>
+                buyFormActions.quoteSelected({ quote, receive, request: quotesRequest }),
             returnUrl,
             loginRequest: form => {
                 if (!form) {

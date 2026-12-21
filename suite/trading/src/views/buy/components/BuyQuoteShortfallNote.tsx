@@ -1,18 +1,10 @@
-import { useSelector } from 'react-redux';
-
-import { type BuyTrade } from 'invity-api';
-
-import { getBuyQuoteShortfall, selectTradingBuyQuotesRequest } from '@suite-common/trading';
+import { type BuyQuote } from '@suite-common/trading';
 
 import { RequestedAmountShortfallNote } from '../../../components/RequestedAmountShortfallNote/RequestedAmountShortfallNote';
 
 type BuyQuoteShortfallNoteProps = {
-    quote: BuyTrade;
+    quote: BuyQuote;
 };
 
-export const BuyQuoteShortfallNote = ({ quote }: BuyQuoteShortfallNoteProps) => {
-    const quotesRequest = useSelector(selectTradingBuyQuotesRequest);
-    const shortfall = getBuyQuoteShortfall(quote, quotesRequest);
-
-    return shortfall ? <RequestedAmountShortfallNote shortfall={shortfall} /> : null;
-};
+export const BuyQuoteShortfallNote = ({ quote }: BuyQuoteShortfallNoteProps) =>
+    quote.shortfall ? <RequestedAmountShortfallNote shortfall={quote.shortfall} /> : null;

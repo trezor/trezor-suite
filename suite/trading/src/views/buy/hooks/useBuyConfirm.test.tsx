@@ -1,4 +1,4 @@
-import type { BuyTrade, CryptoId, FiatCurrencyCode } from 'invity-api';
+import { type BuyTradeQuoteRequest, type CryptoId } from 'invity-api';
 
 import { type DesktopAnalyticsDep } from '@suite/analytics';
 import { mockDesktopAnalytics } from '@suite/analytics/mocks';
@@ -9,12 +9,15 @@ import { type GotoThunkState, type SuiteRouterHistoryDep, routerReducer } from '
 import { mockSuiteRouterHistory } from '@suite/router/mocks';
 import { createTestCompositionRoot, renderHookWithStoreProvider } from '@suite-common/test-utils';
 import {
+    type BuyQuote,
     type TradingFormsState,
     type TradingRootState,
     buyFormActions,
+    getBuyTradeFromQuote,
     tradingFormsReducer,
     initialState as tradingInitialState,
 } from '@suite-common/trading';
+import { mockBuyQuote } from '@suite-common/trading/mocks';
 import { type AccountsRootState } from '@suite-common/wallet-core';
 import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
@@ -46,27 +49,17 @@ jest.mock('@suite-common/trading', () => {
 
 const ACCOUNT = mockWalletAccount({ symbol: asNetworkSymbol('btc') });
 const RECEIVE_ACCOUNT = mockWalletAccount({ symbol: asNetworkSymbol('eth') });
-const BITCOIN_CRYPTO_ID = 'bitcoin' as CryptoId;
-const EURO_FIAT_CURRENCY = 'EUR' as FiatCurrencyCode;
+const SELECTED_QUOTE = mockBuyQuote();
 
-const SELECTED_QUOTE: BuyTrade = {
-    fiatStringAmount: '47.12',
-    fiatCurrency: EURO_FIAT_CURRENCY,
-    receiveCurrency: BITCOIN_CRYPTO_ID,
-    receiveStringAmount: '0.004705020432603938',
-    rate: 10014.834297738,
-    quoteId: 'd369ba9e-7370-4a6e-87dc-aefd3851c735',
-    exchange: 'paybis',
-    minFiat: 20.03,
-    maxFiat: 2000.05,
-    minCrypto: 0.002,
-    maxCrypto: 0.19952,
-    paymentMethod: 'creditCard',
-    paymentId: 'payment-1',
+const QUOTES_REQUEST: BuyTradeQuoteRequest = {
+    wantCrypto: false,
+    fiatStringAmount: '100',
+    fiatCurrency: 'EUR',
+    receiveCurrency: 'bitcoin' as CryptoId,
 };
 
 type StateOverrides = {
-    selectedQuote?: BuyTrade;
+    selectedQuote?: BuyQuote;
     receiveAddress?: string;
     extraField?: string;
     isLoading?: boolean;
@@ -114,6 +107,7 @@ const buildState = (overrides: StateOverrides = {}): Pick<State, 'wallet' | 'tra
                   receive: receiveAccountKey
                       ? { type: 'account', accountKey: receiveAccountKey, address: receiveAddress }
                       : { type: 'external', address: receiveAddress, extraField },
+                  request: QUOTES_REQUEST,
               })
             : buyFormActions.closed(),
     );
@@ -220,8 +214,9 @@ describe('useBuyConfirm', () => {
             expect(mockConfirmTradeThunk).toHaveBeenCalledWith(
                 expect.objectContaining({
                     selection: {
-                        quote: SELECTED_QUOTE,
+                        quote: getBuyTradeFromQuote(SELECTED_QUOTE),
                         receive: { type: 'external', address: 'bc1qreceive', extraField: '12345' },
+                        request: QUOTES_REQUEST,
                     },
                     account: ACCOUNT,
                     returnUrl: expect.any(String),
@@ -249,12 +244,13 @@ describe('useBuyConfirm', () => {
                 expect.objectContaining({
                     account: RECEIVE_ACCOUNT,
                     selection: {
-                        quote: SELECTED_QUOTE,
+                        quote: getBuyTradeFromQuote(SELECTED_QUOTE),
                         receive: {
                             type: 'account',
                             accountKey: RECEIVE_ACCOUNT.key,
                             address: 'bc1qreceive',
                         },
+                        request: QUOTES_REQUEST,
                     },
                     returnUrl: expect.stringContaining(
                         `detail/${RECEIVE_ACCOUNT.symbol}/${RECEIVE_ACCOUNT.accountType}/${RECEIVE_ACCOUNT.index}/`,

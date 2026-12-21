@@ -6,9 +6,9 @@ import {
 } from '@suite-common/networks';
 import {
     cryptoIdToNetworkSymbolAndContractAddress,
-    selectSelectedBuyQuote,
     selectSelectedBuyReceiveAccount,
     selectSelectedBuyReceiveAddress,
+    selectSubmittedBuyQuote,
     selectSubmittedBuyReceiveExtraField,
     useTradingAssets,
 } from '@suite-common/trading';
@@ -16,18 +16,18 @@ import {
 import { CryptoAmountInfoItem } from '../../../components/CryptoAmountInfoItem/CryptoAmountInfoItem';
 
 export const BuyConfirmCryptoAmount = () => {
-    const quote = useSelector(selectSelectedBuyQuote);
+    const quote = useSelector(selectSubmittedBuyQuote);
     const account = useSelector(selectSelectedBuyReceiveAccount);
     const address = useSelector(selectSelectedBuyReceiveAddress);
     const extraField = useSelector(selectSubmittedBuyReceiveExtraField);
     const { createAssetOptionFromCryptoId } = useTradingAssets();
-    const cryptoId = quote?.receiveCurrency;
+    const cryptoId = quote?.cryptoId;
     const asset = createAssetOptionFromCryptoId(cryptoId);
     const isNetworkNameRedundant = useSelector((state: NetworksRootState) =>
         selectIsNativeTokenNetworkNameRedundant(state, asset.networkSymbol),
     );
 
-    if (!cryptoId || !quote.receiveStringAmount) {
+    if (!quote || !cryptoId) {
         return null;
     }
 
@@ -38,7 +38,7 @@ export const BuyConfirmCryptoAmount = () => {
             account={account}
             address={address}
             extraField={extraField}
-            amount={quote.receiveStringAmount}
+            amount={quote.cryptoAmount}
             isLoading={asset.id !== cryptoId}
             asset={{
                 networkSymbol: asset.networkSymbol,

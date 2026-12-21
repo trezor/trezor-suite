@@ -1,7 +1,7 @@
 import { type PropsWithChildren } from 'react';
 
 import { combineReducers } from '@reduxjs/toolkit';
-import { type BuyTrade, type BuyTradeQuoteRequest, type CryptoId } from 'invity-api';
+import { type BuyTrade, type BuyTradeQuoteRequest } from 'invity-api';
 
 import { type QueryClientDep, QueryClientProvider } from '@suite-common/react-query';
 import {
@@ -15,39 +15,28 @@ import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices } from '@trezor/redux-utils';
 
+import { type BuyQuote } from './buyQuote';
+import { useBuyFormQuote, useBuyQuotesQuery } from './useBuyQuotesQuery';
 import {
-    useBuyFormQuote,
-    useBuyQuotesPerPaymentMethod,
-    useBuyQuotesQuery,
-} from './useBuyQuotesQuery';
-import { mockTradingQueryClient } from '../../../mocks';
+    mockBuyCatalog,
+    mockBuyInfoCatalog,
+    mockBuyRequest,
+    mockRawBuyQuote,
+    mockTradingQueryClient,
+} from '../../../mocks';
 import { TRADE_API_RELOAD_QUOTES_AFTER_SECONDS } from '../../constants';
 import { buyFormActions } from '../../forms/buy/buyFormSlice';
+import { quotesReceived } from '../../forms/tradingFormsActions';
 import { tradingFormsReducer } from '../../forms/tradingFormsReducer';
 import { type TradingState, tradingCommonReducer } from '../../reducers/tradingCommonReducer';
 import { selectTradeApiInstallSalt } from '../../selectors/tradingSelectors';
 import { tradeApi } from '../../tradeApi';
 import { createInstallTradeApiKey, createSaltedTradeApiKey } from '../../utils/tradeApiSaltUtils';
 
-const request: BuyTradeQuoteRequest = {
-    wantCrypto: false,
-    fiatStringAmount: '100',
-    fiatCurrency: 'EUR',
-    receiveCurrency: 'bitcoin' as CryptoId,
-    country: 'CZ',
-};
+const quotes = [mockRawBuyQuote(), mockRawBuyQuote({ exchange: 'provider2', rate: 2 })];
 
-const mockQuote = (quote: Partial<BuyTrade> = {}): BuyTrade => ({
-    exchange: 'provider1',
-    paymentMethod: 'creditCard',
-    paymentMethodName: 'Credit card',
-    rate: 1,
-    ...quote,
-});
-
-const best = mockQuote();
-const chosen = mockQuote({ exchange: 'provider2', rate: 2 });
-const quotes = [best, chosen];
+const getProviderIds = (buyQuotes: BuyQuote[] | undefined) =>
+    buyQuotes?.map(({ provider }) => provider.id);
 
 const receiveAccount = mockWalletAccount({ symbol: asNetworkSymbol('btc') });
 
@@ -56,8 +45,16 @@ type TestState = {
     wallet: { trading: TradingState; accounts: Account[] };
 };
 
+type DebounceParams = {
+    request?: BuyTradeQuoteRequest;
+    receiveAccountKey?: AccountKey;
+};
+
 const renderWithBuyForm = <Result,>(callback: () => Result) => {
-    const queryClient = mockTradingQueryClient();
+    const queryClient = mockTradingQueryClient({
+        infoCatalog: mockBuyInfoCatalog,
+        buyCatalog: mockBuyCatalog('provider1', 'provider2'),
+    });
     const { services } = createTestCompositionRoot<WithServices<QueryClientDep>, TestState>({
         reducer: combineReducers({
             tradingForms: tradingFormsReducer,
@@ -78,13 +75,14 @@ const renderWithBuyForm = <Result,>(callback: () => Result) => {
         ...render(callback),
         // Another component of the same form, mounted when the test calls it.
         mount: render,
-        debounce: (receiveAccountKey?: AccountKey) =>
+        debounce: ({ request = mockBuyRequest, receiveAccountKey }: DebounceParams = {}) =>
             act(() => {
                 services.store.dispatch(
                     buyFormActions.quotesRequestDebounced({ request, receiveAccountKey }),
                 );
             }),
         dispatch: services.store.dispatch,
+        getActions: services.store.getActions,
         getState: services.store.getState,
     };
 };
@@ -102,12 +100,14 @@ describe('useBuyQuotesQuery', () => {
     });
 
     it('fetches the quotes of the debounced request', async () => {
-        const { result, debounce } = renderWithBuyForm(() => useBuyQuotesPerPaymentMethod().data);
+        const { result, debounce } = renderWithBuyForm(() => useBuyQuotesQuery().data);
 
         await debounce();
 
-        await waitFor(() => expect(result.current).toEqual([best]));
-        expect(fetchBuyQuotes).toHaveBeenCalledWith(request, expect.any(AbortSignal));
+        await waitFor(() =>
+            expect(getProviderIds(result.current)).toEqual(['provider1', 'provider2']),
+        );
+        expect(fetchBuyQuotes).toHaveBeenCalledWith(mockBuyRequest, expect.any(AbortSignal));
     });
 
     it('fetches nothing while no request is debounced', async () => {
@@ -123,7 +123,7 @@ describe('useBuyQuotesQuery', () => {
         jest.useFakeTimers();
         const { mount, debounce } = renderWithBuyForm(() => {
             useBuyQuotesQuery();
-            useBuyQuotesPerPaymentMethod();
+            useBuyFormQuote();
         });
 
         await debounce();
@@ -154,7 +154,7 @@ describe('useBuyQuotesQuery', () => {
         const setApiKey = jest.spyOn(tradeApi, 'setApiKey');
         const { debounce, getState } = renderWithBuyForm(() => useBuyQuotesQuery());
 
-        await debounce(receiveAccount.key);
+        await debounce({ receiveAccountKey: receiveAccount.key });
         await waitFor(() => expect(fetchBuyQuotes).toHaveBeenCalled());
 
         expect(setApiKey).toHaveBeenCalledWith(
@@ -174,6 +174,57 @@ describe('useBuyQuotesQuery', () => {
 
         expect(setApiKey).toHaveBeenCalledWith(
             createInstallTradeApiKey(selectTradeApiInstallSalt(getState()) ?? ''),
+        );
+    });
+
+    it('keeps the previous quotes while a new request loads', async () => {
+        const { result, debounce } = renderWithBuyForm(() => useBuyQuotesQuery().data);
+        await debounce();
+        await waitFor(() => expect(result.current).toHaveLength(2));
+        fetchBuyQuotes.mockReturnValue(new Promise(() => {}));
+
+        await debounce({ request: { ...mockBuyRequest, fiatStringAmount: '200' } });
+
+        expect(fetchBuyQuotes).toHaveBeenCalledTimes(2);
+        expect(result.current).toHaveLength(2);
+    });
+
+    it('drops the quotes when the request is cleared', async () => {
+        const { result, debounce, dispatch } = renderWithBuyForm(() => useBuyQuotesQuery().data);
+        await debounce();
+        await waitFor(() => expect(result.current).toHaveLength(2));
+
+        act(() => {
+            dispatch(buyFormActions.quotesRequestDebounced(undefined));
+        });
+
+        expect(result.current).toBeUndefined();
+    });
+
+    it('dispatches the received quotes with the amount input of the form', async () => {
+        const { debounce, dispatch, getActions } = renderWithBuyForm(() => useBuyQuotesQuery());
+        dispatch(buyFormActions.amountChanged({ amount: '100', amountInput: 'base-currency' }));
+
+        await debounce();
+
+        await waitFor(() =>
+            expect(getActions()).toContainEqual(
+                quotesReceived({ type: 'buy', count: 2, input: 'base-currency' }),
+            ),
+        );
+    });
+
+    it('does not dispatch received quotes for a failed request', async () => {
+        fetchBuyQuotes.mockRejectedValue(new Error('Quotes failed'));
+        const { result, debounce, getActions } = renderWithBuyForm(
+            () => useBuyQuotesQuery().isError,
+        );
+
+        await debounce();
+
+        await waitFor(() => expect(result.current).toBe(true));
+        expect(getActions()).not.toContainEqual(
+            expect.objectContaining({ type: quotesReceived.type }),
         );
     });
 
@@ -211,12 +262,12 @@ describe('useBuyFormQuote', () => {
         const { result, debounce, dispatch } = renderWithBuyForm(() => useBuyFormQuote().data);
 
         await debounce();
-        await waitFor(() => expect(result.current).toEqual(best));
+        await waitFor(() => expect(result.current?.provider.id).toBe('provider1'));
 
         act(() => {
             dispatch(buyFormActions.providerChanged({ provider: 'provider2' }));
         });
 
-        expect(result.current).toEqual(chosen);
+        expect(result.current?.provider.id).toBe('provider2');
     });
 });

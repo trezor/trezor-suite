@@ -1,42 +1,43 @@
+import { useCallback } from 'react';
 import { useSelector } from 'react-redux';
 
 import {
-    selectBuyFormIsFetchingQuotes,
-    selectBuyFormOfferQuotes,
-    selectSelectedBuyQuote,
-    useBuyProviders,
+    type BuyQuote,
+    getBuyFormOfferQuotes,
+    getBuyFormPaymentMethod,
+    selectBuyFormChosenPaymentMethod,
+    useBuyQuotesQuery,
 } from '@suite-common/trading';
 
 import { BuyQuoteAmount } from './BuyQuoteAmount';
 import { BuyQuoteShortfallNote } from './BuyQuoteShortfallNote';
-import { mapProviderToProviderLabel } from '../../../components/ProviderLabel/providerLabelMapper';
 import { ProviderSelect } from '../../../components/ProviderSelect/ProviderSelect';
 import { useBuyFormActions } from '../hooks/useBuyFormActions';
-import { selectBuyFormReceiveAddress } from '../state/buyFormReceiveSelectors';
+import { useBuyFormQuoteState } from '../hooks/useBuyFormQuoteState';
 
 export const BuyProviderField = () => {
-    const quote = useSelector(selectSelectedBuyQuote);
-    const offerQuotes = useSelector(selectBuyFormOfferQuotes);
-    const providers = useBuyProviders();
-    const receiveAddress = useSelector(selectBuyFormReceiveAddress);
-    const isFetchingQuotes = useSelector(selectBuyFormIsFetchingQuotes);
+    const { quote, isLoading, receiveAddress } = useBuyFormQuoteState();
+    const chosenPaymentMethod = useSelector(selectBuyFormChosenPaymentMethod);
+    const { data: offerQuotes = [] } = useBuyQuotesQuery({
+        select: useCallback(
+            (quotes: BuyQuote[]) =>
+                getBuyFormOfferQuotes(quotes, getBuyFormPaymentMethod(quotes, chosenPaymentMethod)),
+            [chosenPaymentMethod],
+        ),
+    });
     const { changeProvider } = useBuyFormActions();
 
     if (!quote || !receiveAddress) {
         return null;
     }
 
-    const options = offerQuotes.map(offerQuote => {
-        const providerId = offerQuote.exchange;
-        const provider = providerId ? providers?.[providerId] : undefined;
-
-        return {
-            ...mapProviderToProviderLabel(provider, providerId),
-            value: providerId ?? '',
-            amount: <BuyQuoteAmount quote={offerQuote} />,
-            note: <BuyQuoteShortfallNote quote={offerQuote} />,
-        };
-    });
+    const options = offerQuotes.map(offerQuote => ({
+        name: offerQuote.provider.name,
+        logoUrl: offerQuote.provider.logoUrl,
+        value: offerQuote.provider.id,
+        amount: <BuyQuoteAmount quote={offerQuote} />,
+        note: <BuyQuoteShortfallNote quote={offerQuote} />,
+    }));
 
     const handleProviderChange = (provider: string) => {
         if (provider) {
@@ -46,10 +47,10 @@ export const BuyProviderField = () => {
 
     return (
         <ProviderSelect
-            value={quote.exchange ?? ''}
+            value={quote.provider.id}
             onChange={handleProviderChange}
             options={options}
-            isLoading={isFetchingQuotes}
+            isLoading={isLoading}
         />
     );
 };

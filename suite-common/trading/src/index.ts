@@ -54,7 +54,6 @@ export {
 } from './forms/buy/buyFormSlice';
 export * from './forms/buy/buyFormSelectors';
 export * from './forms/buy/buyFormOtcSelectors';
-export * from './forms/buy/buyFormQuoteSelection';
 export { changeBuyFormAssetThunk, openBuyFormThunk } from './forms/buy/buyFormThunks';
 export * from './forms/buy/createBuyFormReceiveSelectors';
 export { getBuyFormAsset, getCachedBuyFormBuyInfo } from './forms/buy/buyFormCatalogs';
@@ -156,13 +155,20 @@ export {
     useTradingCoins,
     useTradingCoinSymbol,
     useTradingInfoCatalogQuery,
+    type BuyFormQuoteChoice,
+    type BuyQuote,
+    type BuyQuotePaymentMethod,
+    type BuyQuoteProvider,
     type BuyQuotesQueryKey,
     type UseBuyQuotesQueryParams,
+    getBuyFormOfferQuotes,
+    getBuyFormPaymentMethod,
+    getBuyFormQuote,
+    getBuyQuotesPerPaymentMethod,
     getBuyQuotesQueryKey,
     getBuyQuotesQueryOptions,
-    useBuyFormOfferQuotes,
+    getBuyTradeFromQuote,
     useBuyFormQuote,
     useBuyQuotesQuery,
-    useBuyQuotesPerPaymentMethod,
 } from './queries';
 export * from './utils/currencyUtils';

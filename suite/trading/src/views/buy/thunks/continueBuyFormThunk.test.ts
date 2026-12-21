@@ -1,6 +1,5 @@
 import {
     type BuyCryptoPaymentMethod,
-    type BuyTrade,
     type BuyTradeQuoteRequest,
     type CryptoId,
     type FiatCurrencyCode,
@@ -16,7 +15,7 @@ import {
     type TradingCountryCode,
     buyFormActions,
     type buyThunks,
-    selectSelectedBuyQuote,
+    getBuyTradeFromQuote,
     selectTradingActiveSection,
     tradeApi,
     tradingBuyActions,
@@ -24,7 +23,11 @@ import {
     initialState as tradingInitialState,
     tradingThunks,
 } from '@suite-common/trading';
-import { mockTradingInfoCatalog, mockTradingQueryClient } from '@suite-common/trading/mocks';
+import {
+    mockBuyQuote,
+    mockTradingInfoCatalog,
+    mockTradingQueryClient,
+} from '@suite-common/trading/mocks';
 import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
@@ -37,8 +40,8 @@ import {
 } from './continueBuyFormThunk';
 import { submitRequestForm } from '../../../utils/submitRequestForm';
 import {
-    selectBuyFormIsSubmittable,
     selectBuyFormReceiveAccount,
+    selectBuyFormReceiveAddress,
 } from '../state/buyFormReceiveSelectors';
 
 const RECEIVE_ACCOUNT: Account = mockWalletAccount({
@@ -64,7 +67,6 @@ const mockSelectQuoteThunk = jest.fn((args: SelectQuoteArgs) =>
 
 jest.mock('@suite-common/trading', () => ({
     ...jest.requireActual('@suite-common/trading'),
-    selectSelectedBuyQuote: jest.fn(),
     selectTradingActiveSection: jest.fn(),
     selectBuyFormReceiveExtraField: () => RECEIVE_EXTRA_FIELD,
     buyThunks: {
@@ -88,9 +90,8 @@ jest.mock('../../../utils/submitRequestForm', () => ({
 }));
 
 jest.mock('../state/buyFormReceiveSelectors', () => ({
-    selectBuyFormIsSubmittable: jest.fn(),
     selectBuyFormReceiveAccount: jest.fn(),
-    selectBuyFormReceiveAddress: () => RECEIVE_ADDRESS,
+    selectBuyFormReceiveAddress: jest.fn(),
 }));
 
 const ACCOUNT: Account = mockWalletAccount({
@@ -98,12 +99,16 @@ const ACCOUNT: Account = mockWalletAccount({
     descriptor: asAccountDescriptor('0xAccount'),
 });
 
-const QUOTE: BuyTrade = {
+const QUOTE = mockBuyQuote({
     exchange: 'testExchange',
-    paymentMethod: 'creditCard',
-    quoteId: 'quote-1',
     receiveCurrency: 'ethereum' as CryptoId,
-};
+});
+
+const LOGIN_QUOTE = mockBuyQuote({
+    exchange: 'testExchange',
+    receiveCurrency: 'ethereum' as CryptoId,
+    quoteId: undefined,
+});
 
 const LOGIN_FORM: LoginForm = {
     formMethod: 'POST',
@@ -151,7 +156,14 @@ type BuildStateParams = {
 const buildState = ({ hasQuotesRequest = true, tradingAccountKey }: BuildStateParams = {}) => ({
     device: { selectedDevice: { state: { staticSessionId: '1stTestnetAddress@device_id:0' } } },
     tokenDefinitions: {},
-    tradingForms: tradingFormsReducer(undefined, buyFormActions.opened()),
+    tradingForms: [
+        buyFormActions.opened(),
+        buyFormActions.quotesRequestDebounced(
+            hasQuotesRequest
+                ? { request: DEFAULT_QUOTES_REQUEST, receiveAccountKey: undefined }
+                : undefined,
+        ),
+    ].reduce(tradingFormsReducer, undefined),
     wallet: {
         accounts: [ACCOUNT],
         trading: {
@@ -159,7 +171,6 @@ const buildState = ({ hasQuotesRequest = true, tradingAccountKey }: BuildStatePa
             buy: {
                 ...tradingInitialState.buy,
                 tradingAccountKey,
-                quotesRequest: hasQuotesRequest ? DEFAULT_QUOTES_REQUEST : undefined,
             },
         },
     },
@@ -196,9 +207,8 @@ const initStore = (report: jest.Mock, preloadedState: ReturnType<typeof buildSta
 describe('continueBuyFormThunk', () => {
     beforeEach(() => {
         jest.mocked(selectTradingActiveSection).mockReturnValue('buy');
-        jest.mocked(selectSelectedBuyQuote).mockReturnValue(QUOTE);
-        jest.mocked(selectBuyFormIsSubmittable).mockReturnValue(true);
         jest.mocked(selectBuyFormReceiveAccount).mockReturnValue(RECEIVE_ACCOUNT);
+        jest.mocked(selectBuyFormReceiveAddress).mockReturnValue(RECEIVE_ADDRESS);
     });
 
     afterEach(() => {
@@ -206,11 +216,11 @@ describe('continueBuyFormThunk', () => {
         jest.clearAllMocks();
     });
 
-    it('reports analytics derived from the redux quotesRequest and selects the quote', async () => {
+    it('reports analytics derived from the debounced request and selects the quote', async () => {
         const report = jest.fn();
         const store = initStore(report, buildState());
 
-        await store.dispatch(continueBuyFormThunk());
+        await store.dispatch(continueBuyFormThunk({ quote: QUOTE }));
 
         expect(report).toHaveBeenCalledWith(
             expect.objectContaining({
@@ -229,7 +239,8 @@ describe('continueBuyFormThunk', () => {
         expect(mockSelectQuoteThunk).toHaveBeenCalledTimes(1);
         expect(mockSelectQuoteThunk).toHaveBeenCalledWith(
             expect.objectContaining({
-                quote: QUOTE,
+                quote: getBuyTradeFromQuote(QUOTE),
+                quotesRequest: DEFAULT_QUOTES_REQUEST,
             }),
         );
     });
@@ -237,7 +248,7 @@ describe('continueBuyFormThunk', () => {
     it('goes to the confirm screen when the quote is selected', async () => {
         const store = initStore(jest.fn(), buildState());
 
-        await store.dispatch(continueBuyFormThunk());
+        await store.dispatch(continueBuyFormThunk({ quote: QUOTE }));
         getSelectQuoteArgs().nextStep();
 
         expect(store.getActions()).toContainEqual(
@@ -251,11 +262,10 @@ describe('continueBuyFormThunk', () => {
     });
 
     it('submits the provider login form in the same window by default', async () => {
-        jest.mocked(selectSelectedBuyQuote).mockReturnValue({ ...QUOTE, quoteId: undefined });
         jest.spyOn(tradeApi, 'setApiKey').mockImplementation(() => {});
         const store = initStore(jest.fn(), buildState());
 
-        await store.dispatch(continueBuyFormThunk());
+        await store.dispatch(continueBuyFormThunk({ quote: LOGIN_QUOTE }));
         getSelectQuoteArgs().loginRequest(LOGIN_FORM);
 
         const actions = store.getActions();
@@ -278,11 +288,10 @@ describe('continueBuyFormThunk', () => {
     it.each(['closed', 'sell'])(
         'skips provider login when Buy becomes inactive (%s) while preparing the return URL',
         async reason => {
-            jest.mocked(selectSelectedBuyQuote).mockReturnValue({ ...QUOTE, quoteId: undefined });
             const setApiKey = jest.spyOn(tradeApi, 'setApiKey').mockImplementation(() => {});
             const store = initStore(jest.fn(), buildState());
 
-            const pending = store.dispatch(continueBuyFormThunk());
+            const pending = store.dispatch(continueBuyFormThunk({ quote: LOGIN_QUOTE }));
             if (reason === 'closed') {
                 store.dispatch(buyFormActions.closed());
             } else {
@@ -295,19 +304,16 @@ describe('continueBuyFormThunk', () => {
         },
     );
 
-    it.each(['quote', 'login'])(
-        'ignores a pending %s when Buy is reopened while preparing the return URL',
-        async flow => {
-            if (flow === 'login') {
-                jest.mocked(selectSelectedBuyQuote).mockReturnValue({
-                    ...QUOTE,
-                    quoteId: undefined,
-                });
-            }
+    it.each([
+        { flow: 'quote', quote: QUOTE },
+        { flow: 'login', quote: LOGIN_QUOTE },
+    ])(
+        'ignores a pending $flow when Buy is reopened while preparing the return URL',
+        async ({ quote }) => {
             const setApiKey = jest.spyOn(tradeApi, 'setApiKey').mockImplementation(() => {});
             const store = initStore(jest.fn(), buildState());
 
-            const pending = store.dispatch(continueBuyFormThunk());
+            const pending = store.dispatch(continueBuyFormThunk({ quote }));
             store.dispatch(buyFormActions.closed());
             store.dispatch(buyFormActions.opened());
             await pending.unwrap();
@@ -317,21 +323,25 @@ describe('continueBuyFormThunk', () => {
         },
     );
 
-    it('keeps the chosen quote when offers refresh while preparing the return URL', async () => {
+    it('keeps the request of the quote when the form requests new quotes while preparing the return URL', async () => {
         const store = initStore(jest.fn(), buildState());
 
-        const pending = store.dispatch(continueBuyFormThunk());
-        store.dispatch(buyFormActions.quotesFetchStarted());
-        jest.mocked(selectSelectedBuyQuote).mockReturnValue({ ...QUOTE, quoteId: 'refreshed' });
+        const pending = store.dispatch(continueBuyFormThunk({ quote: QUOTE }));
+        store.dispatch(
+            buyFormActions.quotesRequestDebounced({
+                request: { ...DEFAULT_QUOTES_REQUEST, fiatStringAmount: '200' },
+                receiveAccountKey: undefined,
+            }),
+        );
         await pending.unwrap();
 
-        expect(getSelectQuoteArgs().quote).toBe(QUOTE);
+        expect(getSelectQuoteArgs().quotesRequest).toEqual(DEFAULT_QUOTES_REQUEST);
     });
 
     it('ignores a login request without a provider form', async () => {
         const store = initStore(jest.fn(), buildState());
 
-        await store.dispatch(continueBuyFormThunk());
+        await store.dispatch(continueBuyFormThunk({ quote: QUOTE }));
         getSelectQuoteArgs().loginRequest(undefined);
 
         expect(submitRequestForm).not.toHaveBeenCalled();
@@ -341,24 +351,24 @@ describe('continueBuyFormThunk', () => {
         const store = initStore(jest.fn(), buildState());
 
         await Promise.all([
-            store.dispatch(continueBuyFormThunk()),
-            store.dispatch(continueBuyFormThunk()),
+            store.dispatch(continueBuyFormThunk({ quote: QUOTE })),
+            store.dispatch(continueBuyFormThunk({ quote: QUOTE })),
         ]);
         expect(mockSelectQuoteThunk).toHaveBeenCalledTimes(1);
 
-        await store.dispatch(continueBuyFormThunk());
+        await store.dispatch(continueBuyFormThunk({ quote: QUOTE }));
         expect(mockSelectQuoteThunk).toHaveBeenCalledTimes(2);
     });
 
     it('stores the trading account and the receive selection when no trading account is set', async () => {
         const store = initStore(jest.fn(), buildState());
 
-        await store.dispatch(continueBuyFormThunk());
+        await store.dispatch(continueBuyFormThunk({ quote: QUOTE }));
 
         expect(store.getActions()).toContainEqual(
             tradingBuyActions.setTradingAccountKey(ACCOUNT.key),
         );
-        expect(getSelectQuoteArgs().saveSelectedQuote?.(QUOTE)).toEqual(
+        expect(getSelectQuoteArgs().saveSelectedQuote?.(getBuyTradeFromQuote(QUOTE))).toEqual(
             buyFormActions.quoteSelected({
                 quote: QUOTE,
                 receive: {
@@ -366,6 +376,7 @@ describe('continueBuyFormThunk', () => {
                     accountKey: RECEIVE_ACCOUNT.key,
                     address: RECEIVE_ADDRESS,
                 },
+                request: DEFAULT_QUOTES_REQUEST,
             }),
         );
         expect(store.getActions()).not.toContainEqual(
@@ -377,9 +388,9 @@ describe('continueBuyFormThunk', () => {
         jest.mocked(selectBuyFormReceiveAccount).mockReturnValue(null);
         const store = initStore(jest.fn(), buildState());
 
-        await store.dispatch(continueBuyFormThunk());
+        await store.dispatch(continueBuyFormThunk({ quote: QUOTE }));
 
-        expect(getSelectQuoteArgs().saveSelectedQuote?.(QUOTE)).toEqual(
+        expect(getSelectQuoteArgs().saveSelectedQuote?.(getBuyTradeFromQuote(QUOTE))).toEqual(
             buyFormActions.quoteSelected({
                 quote: QUOTE,
                 receive: {
@@ -387,6 +398,7 @@ describe('continueBuyFormThunk', () => {
                     address: RECEIVE_ADDRESS,
                     extraField: RECEIVE_EXTRA_FIELD,
                 },
+                request: DEFAULT_QUOTES_REQUEST,
             }),
         );
     });
@@ -397,7 +409,7 @@ describe('continueBuyFormThunk', () => {
             buildState({ tradingAccountKey: 'prefilled-account-key' as AccountKey }),
         );
 
-        await store.dispatch(continueBuyFormThunk());
+        await store.dispatch(continueBuyFormThunk({ quote: QUOTE }));
 
         expect(store.getActions()).not.toContainEqual(
             expect.objectContaining({ type: tradingBuyActions.setTradingAccountKey.type }),
@@ -405,12 +417,12 @@ describe('continueBuyFormThunk', () => {
         expect(mockSelectQuoteThunk).toHaveBeenCalledTimes(1);
     });
 
-    it('does nothing when the form is not submittable', async () => {
-        jest.mocked(selectBuyFormIsSubmittable).mockReturnValue(false);
+    it('does nothing without a receive address', async () => {
+        jest.mocked(selectBuyFormReceiveAddress).mockReturnValue(undefined);
         const report = jest.fn();
         const store = initStore(report, buildState());
 
-        await store.dispatch(continueBuyFormThunk());
+        await store.dispatch(continueBuyFormThunk({ quote: QUOTE }));
 
         expect(report).not.toHaveBeenCalled();
         expect(mockSelectQuoteThunk).not.toHaveBeenCalled();
@@ -423,7 +435,7 @@ describe('continueBuyFormThunk', () => {
         const report = jest.fn();
         const store = initStore(report, buildState({ hasQuotesRequest: false }));
 
-        await store.dispatch(continueBuyFormThunk());
+        await store.dispatch(continueBuyFormThunk({ quote: QUOTE }));
 
         expect(report).not.toHaveBeenCalled();
         expect(mockSelectQuoteThunk).not.toHaveBeenCalled();

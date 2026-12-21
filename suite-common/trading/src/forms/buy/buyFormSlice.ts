@@ -1,10 +1,5 @@
 import { type PayloadAction, createSlice } from '@reduxjs/toolkit';
-import {
-    type BuyTrade,
-    type BuyTradeQuoteRequest,
-    type CryptoId,
-    type FiatCurrencyCode,
-} from 'invity-api';
+import { type BuyTradeQuoteRequest, type CryptoId, type FiatCurrencyCode } from 'invity-api';
 
 import { type AccountKey } from '@suite-common/wallet-types';
 import {
@@ -16,6 +11,7 @@ import {
 import { BigNumber } from '@trezor/utils';
 
 import { TRADING_DEFAULT_PAYMENT_METHOD } from '../../constants';
+import { type BuyQuote } from '../../queries/buy/buyQuote';
 import { tradingBuyActions } from '../../reducers/buyReducer';
 import {
     type TradingAmountInputSource,
@@ -44,8 +40,8 @@ export type BuyFormState = {
     selection: BuyQuoteSelection | undefined;
     instanceId: number;
     isOpen: boolean;
-    isFetchingQuotes: boolean;
     debouncedQuotesRequest: BuyFormDebouncedQuotesRequest | undefined;
+    isDebouncingQuotes: boolean;
 };
 
 export type BuyFormDebouncedQuotesRequest = {
@@ -82,8 +78,9 @@ export type BuyFormReceiveAccountAddressChange = {
 type ResolvedReceiveSelection = ReceiveSelection & { address: string };
 
 export type BuyQuoteSelection = {
-    quote: BuyTrade;
+    quote: BuyQuote;
     receive: ResolvedReceiveSelection;
+    request: BuyTradeQuoteRequest;
 };
 
 export type BuyFormFiatCurrencyChange = {
@@ -120,16 +117,16 @@ const buyFormInitialState: BuyFormState = {
     selection: undefined,
     instanceId: 0,
     isOpen: false,
-    isFetchingQuotes: false,
     debouncedQuotesRequest: undefined,
+    isDebouncingQuotes: false,
 };
 
 const resetForm = (state: BuyFormState): BuyFormState => ({
     ...buyFormInitialState,
     instanceId: state.instanceId + 1,
     isOpen: state.isOpen,
-    isFetchingQuotes: state.isFetchingQuotes,
     debouncedQuotesRequest: state.debouncedQuotesRequest,
+    isDebouncingQuotes: state.isDebouncingQuotes,
 });
 
 const convertCryptoAmountUnit = (
@@ -151,7 +148,6 @@ const buyFormSlice = createSlice({
         },
         closed(state: BuyFormState) {
             state.isOpen = false;
-            state.isFetchingQuotes = false;
         },
         amountChanged(state: BuyFormState, { payload }: PayloadAction<BuyFormAmountChange>) {
             state.amount = payload.amount;
@@ -237,17 +233,15 @@ const buyFormSlice = createSlice({
             state.selection = payload;
             state.isOpen = false;
         },
-        quotesFetchStarted(state: BuyFormState) {
-            state.isFetchingQuotes = true;
-        },
-        quotesFetchFinished(state: BuyFormState) {
-            state.isFetchingQuotes = false;
+        quotesDebounceStarted(state: BuyFormState) {
+            state.isDebouncingQuotes = true;
         },
         quotesRequestDebounced(
             state: BuyFormState,
             { payload }: PayloadAction<BuyFormDebouncedQuotesRequest | undefined>,
         ) {
             state.debouncedQuotesRequest = payload;
+            state.isDebouncingQuotes = false;
         },
     },
     extraReducers: builder => {
