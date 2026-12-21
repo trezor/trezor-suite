@@ -16,8 +16,10 @@ import type {
 import type { QueryClientDep } from '@suite-common/react-query';
 import type { GetTrezorBlockchainDep } from '@trezor/blockchain-core';
 import type { GetTrezorConnectDep } from '@trezor/connect-common';
+import { EVERSTAKE_SDK_SOURCE } from '@trezor/network-ethereum-suite-common';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
+import type { EvmKitDeps } from './kits/evm/types';
 import { createCardanoEverstakeNativeProduct } from './products/cardano/everstake-native/product';
 import { createCardanoExternalNativeProduct } from './products/cardano/external-native/product';
 import { createCardanoFivebinariesNativeProduct } from './products/cardano/fivebinaries-native/product';
@@ -37,17 +39,19 @@ import { luganodesProvider } from './providers/luganodes';
 import { p2pProvider } from './providers/p2p';
 import { getStakingProvider } from './providers/stakingProviders';
 
+type EthereumStakingProductsDeps = EthereumStakingApi &
+    EvmKitDeps & {
+        sdkSource: string;
+    };
+
+// A factory that takes deps names its service: the repo's DI lint rule asks for the alias.
+type EthereumStakingProducts = readonly StakingProductAdapter[];
+
 const createEthereumStakingProducts = (
-    ethereumStakingApi: EthereumStakingApi,
-): readonly StakingProductAdapter[] => [
-    createEthereumEverstakePooledProduct({
-        networkSymbol: asNetworkSymbol('eth'),
-        ...ethereumStakingApi,
-    }),
-    createEthereumEverstakePooledProduct({
-        networkSymbol: asNetworkSymbol('thod'),
-        ...ethereumStakingApi,
-    }),
+    deps: EthereumStakingProductsDeps,
+): EthereumStakingProducts => [
+    createEthereumEverstakePooledProduct({ networkSymbol: asNetworkSymbol('eth'), ...deps }),
+    createEthereumEverstakePooledProduct({ networkSymbol: asNetworkSymbol('thod'), ...deps }),
 ];
 
 const createSolanaStakingProducts = (
@@ -129,7 +133,7 @@ export type StakingProductsConnectMethod =
 export type StakingProductsBlockchainMethod =
     'estimateFee' | 'getAccountInfo' | 'getInfo' | 'pushTransaction';
 
-/* eslint-disable local-rules/no-unused-intersection-members -- temporary until the kit PRs consume the write-side deps, the error reporter last (P3.4) */
+/* eslint-disable local-rules/no-unused-intersection-members -- temporary until the Tron product (P3.4) consumes the error reporter */
 export type StakingProductsCompositionRootDeps = QueryClientDep &
     GetTrezorConnectDep<StakingProductsConnectMethod> &
     GetTrezorBlockchainDep<StakingProductsBlockchainMethod> &
@@ -141,7 +145,12 @@ export type StakingProductsCompositionRootDeps = QueryClientDep &
 export const createStakingProductsCompositionRoot = (
     deps: StakingProductsCompositionRootDeps,
 ): readonly StakingProductAdapter[] => [
-    ...createEthereumStakingProducts(createEthereumStakingApi(deps)),
+    ...createEthereumStakingProducts({
+        ...createEthereumStakingApi(deps),
+        getTrezorConnect: deps.getTrezorConnect,
+        getTrezorBlockchain: deps.getTrezorBlockchain,
+        sdkSource: EVERSTAKE_SDK_SOURCE[deps.platform],
+    }),
     ...createSolanaStakingProducts(createSolanaStakingApi(deps)),
     ...createCardanoStakingProducts(createCardanoStakingApi(deps)),
     ...createTronStakingProducts(createTronStakingApi(deps)),

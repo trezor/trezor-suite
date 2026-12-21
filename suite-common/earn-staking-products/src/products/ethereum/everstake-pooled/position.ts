@@ -6,9 +6,9 @@ import {
 
 import {
     findEverstakePoolByAccount,
+    getEthereumEverstakePooledProductTransactions,
     getEverstakeInstantFills,
     getEverstakeLatestTxBlockTimeByOperation,
-    getEverstakeOperation,
     getEverstakePoolBalances,
     getPeriodEnd,
     getPositionActivations,
@@ -18,28 +18,30 @@ import {
     isEverstakeStakeQueued,
 } from './utils';
 import { getStakingPositionStatus } from '../../../utils/getStakingPositionStatus';
-import { getStakingPositionTransactions } from '../../../utils/getStakingPositionTransactions';
 import { isStakingOperationPending } from '../../../utils/isStakingOperationPending';
 
 export type GetEthereumEverstakePooledPositionParams = GetPositionParams & {
     productId: StakingProductId;
     poolAddress: string;
     withdrawTreasuryAddress: string;
+    accountingAddress: string;
 };
 
 export const getEthereumEverstakePooledProductPosition = ({
     productId,
     poolAddress,
     withdrawTreasuryAddress,
+    accountingAddress,
     account,
     productInfo,
     transactions,
 }: GetEthereumEverstakePooledPositionParams): StakingPosition | null => {
     const pool = findEverstakePoolByAccount(account);
+    const addresses = { poolAddress, accountingAddress };
 
-    const { pendingTransactions } = getStakingPositionTransactions({
+    const { pendingTransactions } = getEthereumEverstakePooledProductTransactions({
         transactions,
-        getOperation: getEverstakeOperation,
+        ...addresses,
     });
 
     const isStakePending = isStakingOperationPending({ operation: 'stake', pendingTransactions });
@@ -57,6 +59,7 @@ export const getEthereumEverstakePooledProductPosition = ({
     const stakeStartedAt = getEverstakeLatestTxBlockTimeByOperation({
         operation: 'stake',
         transactions,
+        addresses,
     });
 
     const activations = getPositionActivations({
@@ -74,6 +77,7 @@ export const getEthereumEverstakePooledProductPosition = ({
             startedAt: getEverstakeLatestTxBlockTimeByOperation({
                 operation: 'unstake',
                 transactions,
+                addresses,
             }),
             periodDays: productInfo?.exitPeriodDays ?? null,
         }),
