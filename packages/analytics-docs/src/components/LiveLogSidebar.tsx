@@ -90,28 +90,26 @@ const EventPayload = ({ event, isPayloadOpen, showMetaInPayload }: EventPayloadP
 
     return (
         <Box margin={{ top: 8 }} cursor="auto">
-            <>
-                <Table typographyStyle="body-xs">
-                    <Table.Header>
-                        <Table.Row>
-                            <Table.Cell>Key</Table.Cell>
-                            <Table.Cell>Value</Table.Cell>
+            <Table typographyStyle="body-xs">
+                <Table.Header>
+                    <Table.Row>
+                        <Table.Cell>Key</Table.Cell>
+                        <Table.Cell>Value</Table.Cell>
+                    </Table.Row>
+                </Table.Header>
+                <Table.Body>
+                    {tableEntries.map(([key, value]) => (
+                        <Table.Row key={key}>
+                            <Table.Cell>
+                                <Text isMonospaced>{key}</Text>
+                            </Table.Cell>
+                            <Table.Cell>
+                                <Text isMonospaced>{String(value)}</Text>
+                            </Table.Cell>
                         </Table.Row>
-                    </Table.Header>
-                    <Table.Body>
-                        {tableEntries.map(([key, value]) => (
-                            <Table.Row key={key}>
-                                <Table.Cell>
-                                    <Text isMonospaced>{key}</Text>
-                                </Table.Cell>
-                                <Table.Cell>
-                                    <Text isMonospaced>{String(value)}</Text>
-                                </Table.Cell>
-                            </Table.Row>
-                        ))}
-                    </Table.Body>
-                </Table>
-            </>
+                    ))}
+                </Table.Body>
+            </Table>
         </Box>
     );
 };

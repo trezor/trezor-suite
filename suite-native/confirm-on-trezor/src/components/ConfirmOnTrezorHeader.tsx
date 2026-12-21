@@ -17,7 +17,7 @@ export const ConfirmOnTrezorHeader = ({
     isCloseButtonDisabled = false,
 }: ConfirmOnTrezorHeaderProps) => {
     const backButtonProps = useMemo(
-        () => (isCloseButtonDisabled ? { closeActionType: undefined, leftIcon: <></> } : {}),
+        () => (isCloseButtonDisabled ? { closeActionType: undefined, leftIcon: null } : {}),
         [isCloseButtonDisabled],
     );
 

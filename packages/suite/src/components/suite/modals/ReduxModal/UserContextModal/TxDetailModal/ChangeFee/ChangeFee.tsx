@@ -67,18 +67,16 @@ const ChangeFeeLoaded = (props: ChangeFeeProps) => {
                 <InfoItem
                     direction="row"
                     label={
-                        <>
-                            <Translation
-                                id={
-                                    getNetwork(tx.symbol).networkType === 'ethereum'
-                                        ? 'TR_CURRENT_MAXIMUM_FEE_SPEED_UP'
-                                        : 'TR_CURRENT_FEE_SPEED_UP'
-                                }
-                                values={{
-                                    feeRate: getFeeRate(tx, networkType),
-                                }}
-                            />
-                        </>
+                        <Translation
+                            id={
+                                getNetwork(tx.symbol).networkType === 'ethereum'
+                                    ? 'TR_CURRENT_MAXIMUM_FEE_SPEED_UP'
+                                    : 'TR_CURRENT_FEE_SPEED_UP'
+                            }
+                            values={{
+                                feeRate: getFeeRate(tx, networkType),
+                            }}
+                        />
                     }
                     typographyStyle="body-md"
                 >

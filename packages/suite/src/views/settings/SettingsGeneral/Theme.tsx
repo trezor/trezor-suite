@@ -90,26 +90,24 @@ export const Theme = () => {
     };
 
     return (
-        <>
-            <Anchor anchorId={SettingsAnchor.Theme}>
-                {({ anchorId, anchorRef, shouldHighlight }) => (
-                    <SectionItem
-                        data-testid={anchorId}
-                        ref={anchorRef}
-                        shouldHighlight={shouldHighlight}
-                        title={<Translation id="TR_COLOR_SCHEME" />}
-                        description={<Translation id="TR_COLOR_SCHEME_DESCRIPTION" />}
-                        actions={
-                            <SectionItem.Select
-                                value={selectedValue}
-                                options={optionGroups}
-                                onChange={onChange}
-                                data-testid="@theme/color-scheme-select"
-                            />
-                        }
-                    />
-                )}
-            </Anchor>
-        </>
+        <Anchor anchorId={SettingsAnchor.Theme}>
+            {({ anchorId, anchorRef, shouldHighlight }) => (
+                <SectionItem
+                    data-testid={anchorId}
+                    ref={anchorRef}
+                    shouldHighlight={shouldHighlight}
+                    title={<Translation id="TR_COLOR_SCHEME" />}
+                    description={<Translation id="TR_COLOR_SCHEME_DESCRIPTION" />}
+                    actions={
+                        <SectionItem.Select
+                            value={selectedValue}
+                            options={optionGroups}
+                            onChange={onChange}
+                            data-testid="@theme/color-scheme-select"
+                        />
+                    }
+                />
+            )}
+        </Anchor>
     );
 };

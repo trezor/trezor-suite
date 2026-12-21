@@ -103,13 +103,9 @@ export const DEFAULT_THEME: DocsThemeConfig = {
             </>
         );
     },
-    head: (
-        <>
-            <meta httpEquiv="Content-Language" content="en" />
-        </>
-    ),
+    head: <meta httpEquiv="Content-Language" content="en" />,
     i18n: [],
-    logo: <></>,
+    logo: () => null,
     logoLink: true,
     navbar: {
         component: Navbar,

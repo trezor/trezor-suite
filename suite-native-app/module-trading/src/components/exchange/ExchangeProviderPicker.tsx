@@ -52,16 +52,14 @@ export const ExchangeProviderPicker = ({
     }
 
     return (
-        <>
-            <OverviewRow
-                title={translate('moduleTrading.tradingScreen.provider')}
-                noBottomBorder
-                onPress={handleProviderPress}
-                noCaret={isLoading}
-                testID={PROVIDER_PICKER_TEST_ID}
-            >
-                <ExchangeProviderPickerRight isLoading={isLoading} selectedValue={selectedValue} />
-            </OverviewRow>
-        </>
+        <OverviewRow
+            title={translate('moduleTrading.tradingScreen.provider')}
+            noBottomBorder
+            onPress={handleProviderPress}
+            noCaret={isLoading}
+            testID={PROVIDER_PICKER_TEST_ID}
+        >
+            <ExchangeProviderPickerRight isLoading={isLoading} selectedValue={selectedValue} />
+        </OverviewRow>
     );
 };

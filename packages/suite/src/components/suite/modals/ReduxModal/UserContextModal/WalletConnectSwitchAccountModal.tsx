@@ -77,11 +77,9 @@ export const WalletConnectSwitchAccountModal = ({
     return (
         <Modal
             bottomContent={
-                <>
-                    <Modal.Button intent="brand" onClick={handleSwitch}>
-                        <Translation id="TR_CONFIRM" />
-                    </Modal.Button>
-                </>
+                <Modal.Button intent="brand" onClick={handleSwitch}>
+                    <Translation id="TR_CONFIRM" />
+                </Modal.Button>
             }
             heading={<Translation id="TR_SWITCH_ACCOUNT" />}
             onCancel={handleCancel}

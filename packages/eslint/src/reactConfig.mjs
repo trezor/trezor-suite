@@ -17,6 +17,7 @@ export const reactConfig = [
             // Additions
             'react/jsx-filename-extension': ['error', { extensions: ['.tsx', '.jsx'] }],
             'react/jsx-curly-brace-presence': ['warn', { props: 'never', children: 'never' }],
+            'react/jsx-no-useless-fragment': ['error', { allowExpressions: true }],
 
             // Offs
             'react/react-in-jsx-scope': 'off', // We are not importing React in every file
