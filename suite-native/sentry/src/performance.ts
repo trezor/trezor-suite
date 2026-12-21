@@ -1,5 +1,6 @@
 import { type TransactionEvent } from '@sentry/core';
 
+import { sanitizeDiscoveryPerformanceTransaction } from './discoveryPerformance';
 import { sanitizeNavigationPerformanceTransaction } from './navigationPerformance';
 import { getSentryPerformanceEnabledOnAppStart } from './performanceConsent';
 import { sanitizeStartupPerformanceTransaction } from './startupPerformance';
@@ -19,6 +20,7 @@ export const beforeSendPerformanceTransaction = (
 
     return (
         sanitizeStartupPerformanceTransaction(event) ??
-        sanitizeNavigationPerformanceTransaction(event)
+        sanitizeNavigationPerformanceTransaction(event) ??
+        sanitizeDiscoveryPerformanceTransaction(event)
     );
 };
