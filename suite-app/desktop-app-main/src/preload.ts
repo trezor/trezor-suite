@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron';
 
 import { createDesktopApiBridge } from '@suite/desktop-app-api-electron';
+import { isCodesignBuild } from '@trezor/env-utils';
 import { exposeIpcProxy } from '@trezor/ipc-proxy';
 
 import '@sentry/electron/preload'; // With this only IPCMode.Classic is ever taken into account
@@ -26,8 +27,10 @@ contextBridge.exposeInMainWorld(
 const desktopApi = createDesktopApiBridge(ipcRenderer);
 contextBridge.exposeInMainWorld('desktopApi', desktopApi);
 contextBridge.exposeInMainWorld('desktopFlags', {
-    exposeStore: hasSwitch('expose-store'),
-    automationTools: hasSwitch('automation-tools'),
+    // Restrict expose-store on codesign builds, because only E2E tests need it. Note that --state is intentionally allowed even on production.
+    exposeStore: !isCodesignBuild() && hasSwitch('expose-store'),
+    // Similarly restrict automation-tools, but only for consistency, because this one is primarily handled in suite/automation-tools/src/gate.ts
+    automationTools: !isCodesignBuild() && hasSwitch('automation-tools'),
 });
 
 contextBridge.exposeInMainWorld('electronFind', {
