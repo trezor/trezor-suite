@@ -1,4 +1,4 @@
-import { useCallback, useImperativeHandle, useMemo, useState } from 'react';
+import { useCallback, useImperativeHandle, useLayoutEffect, useMemo, useState } from 'react';
 import { type LayoutChangeEvent, useWindowDimensions } from 'react-native';
 import { Gesture } from 'react-native-gesture-handler';
 import { clamp, useSharedValue, withSpring } from 'react-native-reanimated';
@@ -44,7 +44,10 @@ export const useConfirmOnTrezorSheet = ({ controlRef }: Props) => {
 
     const [isFullscreen, setIsFullscreen] = useState(!params?.initialSnapIndex);
 
-    const animatedOffset = useSharedValue(inset.top);
+    // A fold or a banner can move the header while the sheet is already open.
+    useLayoutEffect(() => {
+        translateY.set(snapPoints[currentIndex.get()] ?? 0);
+    }, [currentIndex, snapPoints, translateY]);
 
     const snapToIndex = useCallback(
         (index: number) => {
@@ -133,7 +136,6 @@ export const useConfirmOnTrezorSheet = ({ controlRef }: Props) => {
         snapPoints,
         translateY,
         currentIndex,
-        animatedOffset,
         panGesture,
         containerHeight,
         headerHeight,

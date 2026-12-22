@@ -1,5 +1,5 @@
 import { useAlert } from '@suite-native/alerts';
-import { IconButton } from '@suite-native/atoms';
+import { ToolbarIconButton } from '@suite-native/atoms';
 import { useTranslate } from '@suite-native/intl';
 import { ScreenHeader } from '@suite-native/navigation';
 
@@ -33,11 +33,10 @@ export const CoinControlPickerHeader = ({
             closeActionType="close"
             rightIcon={
                 hasSelection && (
-                    <IconButton
+                    <ToolbarIconButton
                         iconName="trash"
                         intent="critical"
-                        priority="secondary"
-                        size="medium"
+                        accessibilityLabel={translate('moduleSend.coinControl.disable.buttonLabel')}
                         onPress={handleDelete}
                         testID="coin-control-delete-button"
                     />

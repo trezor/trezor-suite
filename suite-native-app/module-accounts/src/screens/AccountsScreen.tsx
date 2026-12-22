@@ -35,8 +35,10 @@ export const AccountsScreen = ({ navigation, route }: ScreenNavigationProps) => 
             isScrollable={false}
             noHorizontalPadding
             noBottomPadding
+            hasBottomInset={false}
         >
             <AccountsListWithFilter
+                hasSectionHeaderWithSideBar
                 title={<Translation id="moduleAccountManagement.accountsScreen.accountsTitle" />}
                 onSelectAccount={handleSelectAccount}
                 flowType="accounts"

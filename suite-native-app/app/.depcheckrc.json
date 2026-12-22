@@ -24,7 +24,6 @@
         "expo-localization",
         "expo-mcp",
         "expo-secure-store",
-        "expo-status-bar",
         "expo-system-ui",
         "expo-updates",
         "expo-video",

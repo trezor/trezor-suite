@@ -1,29 +1,28 @@
-import { useSelector } from 'react-redux';
-
 import { type BottomTabBarProps, createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 
-import { selectHasBitcoinOnlyFirmware } from '@suite-common/device';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
 import { EarnStackNavigator } from '@suite-native/module-earn';
-import { type AppTabsParamList, AppTabsRoutes, TabBar } from '@suite-native/navigation';
+import {
+    type AppTabsParamList,
+    AppTabsRoutes,
+    TabBar,
+    useSideBarEdge,
+} from '@suite-native/navigation';
 import { DEFAULT_TRADING_TYPE } from '@suite-native/trading-consts';
-import { selectIsTradingEnabled } from '@suite-native/trading-shared';
 import { AccountsStackNavigator } from '@suite-native-app/module-accounts';
 import { HomeStackNavigator } from '@suite-native-app/module-home';
 import { SettingsScreen } from '@suite-native-app/module-settings';
 import { TradingScreen } from '@suite-native-app/module-trading';
 import { useServices } from '@trezor/dependency-injection';
 
-import { rootTabsOptions, rootTabsOptionsWithoutEarn } from './routes';
+import { useRootTabsOptions } from './routes';
 
 const Tab = createBottomTabNavigator<AppTabsParamList>();
 
 export const AppTabNavigator = () => {
     const { analytics } = useServices(injectNativeAnalytics);
-    const isTradingEnabled = useSelector(selectIsTradingEnabled);
-    const isBitcoinOnlyFirmware = useSelector(selectHasBitcoinOnlyFirmware);
-
-    const tabItemOptions = isBitcoinOnlyFirmware ? rootTabsOptionsWithoutEarn : rootTabsOptions;
+    const sideBarEdge = useSideBarEdge();
+    const tabItemOptions = useRootTabsOptions();
 
     const handleTradeTabPress = () => {
         analytics.report({
@@ -49,6 +48,9 @@ export const AppTabNavigator = () => {
         <Tab.Navigator
             initialRouteName={AppTabsRoutes.HomeStack}
             screenOptions={{
+                // React Navigation reserves the tab bar height only for the bottom position.
+                // The side tab bar floats over the screens, which then own the bottom inset.
+                tabBarPosition: sideBarEdge ?? 'bottom',
                 headerShown: false,
                 popToTopOnBlur: true,
             }}
@@ -64,7 +66,7 @@ export const AppTabNavigator = () => {
                     tabPress: () => handleAccountsTabPress(navigation.isFocused()),
                 })}
             />
-            {isTradingEnabled && (
+            {tabItemOptions[AppTabsRoutes.Trading] && (
                 <Tab.Screen
                     name={AppTabsRoutes.Trading}
                     component={TradingScreen}

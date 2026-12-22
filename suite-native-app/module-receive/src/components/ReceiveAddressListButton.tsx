@@ -5,7 +5,7 @@ import { useNavigation } from '@react-navigation/native';
 import { type TokenAddress } from '@suite-common/tokens';
 import { type AccountsRootState, selectIsAccountUtxoBased } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
-import { IconButton } from '@suite-native/atoms';
+import { ToolbarIconButton } from '@suite-native/atoms';
 import { useTranslate } from '@suite-native/intl';
 import {
     type ReceiveStackParamList,
@@ -39,11 +39,8 @@ export const ReceiveAddressListButton = ({
     }
 
     return (
-        <IconButton
+        <ToolbarIconButton
             iconName="listBullets"
-            intent="neutral"
-            priority="secondary"
-            size="medium"
             onPress={() =>
                 navigation.navigate(ReceiveStackRoutes.ReceiveAddressList, {
                     accountKey,

@@ -39,6 +39,7 @@ export * from './Sheet/BottomSheetGrabber';
 export * from './Sheet/useAlertAnimation';
 export * from './Button/Button';
 export * from './Button/IconButton';
+export * from './Button/ToolbarIconButton';
 export * from './Button/TextButton';
 export * from './Flag/Flag';
 export { buttonSizeToDimensionsMap } from './Button/utils';

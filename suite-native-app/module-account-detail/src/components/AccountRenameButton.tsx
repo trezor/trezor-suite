@@ -1,8 +1,8 @@
 import { useSelector } from 'react-redux';
 
 import { type AccountKey } from '@suite-common/wallet-types';
-import { BottomSheetModal, Box, IconButton, useBottomSheetModal } from '@suite-native/atoms';
-import { Translation } from '@suite-native/intl';
+import { BottomSheetModal, Box, ToolbarIconButton, useBottomSheetModal } from '@suite-native/atoms';
+import { Translation, useTranslate } from '@suite-native/intl';
 import { selectIsLabellingAllowed } from '@suite-native/labeling';
 import { useTurnOnSuiteSyncGuard } from '@suite-native/suite-sync';
 
@@ -14,6 +14,7 @@ type AccountRenameModalProps = {
 
 export const AccountRenameButton = ({ accountKey }: AccountRenameModalProps) => {
     const { bottomSheetRef, openModal, closeModal } = useBottomSheetModal();
+    const { translate } = useTranslate();
 
     const isLabellingAllowed = useSelector(selectIsLabellingAllowed);
     const { handleAddLabel, isInProgress } = useTurnOnSuiteSyncGuard();
@@ -33,11 +34,11 @@ export const AccountRenameButton = ({ accountKey }: AccountRenameModalProps) => 
 
     return (
         <Box>
-            <IconButton
-                intent="neutral"
-                priority="secondary"
+            <ToolbarIconButton
                 iconName="pencilSimple"
-                size="medium"
+                accessibilityLabel={translate(
+                    'moduleAccountManagement.accountSettingsScreen.renameForm.title',
+                )}
                 onPress={handleTriggerAccountRename}
                 testID="@account-detail/settings/edit-button"
                 isLoading={isInProgress}

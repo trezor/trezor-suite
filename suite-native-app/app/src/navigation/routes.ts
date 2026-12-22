@@ -1,4 +1,8 @@
+import { useSelector } from 'react-redux';
+
+import { selectHasBitcoinOnlyFirmware } from '@suite-common/device';
 import { AccountsStackRoutes, AppTabsRoutes, type TabsOptions } from '@suite-native/navigation';
+import { selectIsTradingEnabled } from '@suite-native/trading-shared';
 
 import { enhanceTabOption } from './enhanceTabOption';
 
@@ -35,14 +39,15 @@ const settings = enhanceTabOption({
     focusedIconName: 'gearFilled',
 });
 
-export const rootTabsOptionsWithoutEarn: TabsOptions = {
-    ...homeStack,
-    ...accountsStack,
-    ...trading,
-    ...settings,
-};
+export const useRootTabsOptions = (): TabsOptions => {
+    const isTradingEnabled = useSelector(selectIsTradingEnabled);
+    const isBitcoinOnlyFirmware = useSelector(selectHasBitcoinOnlyFirmware);
 
-export const rootTabsOptions: TabsOptions = {
-    ...rootTabsOptionsWithoutEarn,
-    ...earnStack,
+    return {
+        ...homeStack,
+        ...accountsStack,
+        ...(isTradingEnabled && trading),
+        ...(!isBitcoinOnlyFirmware && earnStack),
+        ...settings,
+    };
 };

@@ -3,9 +3,9 @@ import { type RouteProp, useNavigation, useRoute } from '@react-navigation/nativ
 import { getNetwork } from '@suite-common/wallet-config';
 import { parseAccountKey } from '@suite-common/wallet-utils';
 import { AccountLabel } from '@suite-native/accounts';
-import { Box, HStack, IconButton, Text } from '@suite-native/atoms';
+import { Box, HStack, Text, ToolbarIconButton } from '@suite-native/atoms';
 import { TokenIcon } from '@suite-native/icons';
-import { Translation } from '@suite-native/intl';
+import { Translation, useTranslate } from '@suite-native/intl';
 import {
     type RootStackParamList,
     RootStackRoutes,
@@ -26,6 +26,7 @@ const textColumnStyle = prepareNativeStyle(() => ({
 
 export const StakingManagementScreenHeader = () => {
     const { applyStyle } = useNativeStyles();
+    const { translate } = useTranslate();
     const navigation =
         useNavigation<
             StackNavigationProps<RootStackParamList, RootStackRoutes.StakingManagement>
@@ -66,11 +67,9 @@ export const StakingManagementScreenHeader = () => {
             }
             rightIcon={
                 hasHowItWorks && (
-                    <IconButton
+                    <ToolbarIconButton
                         iconName="info"
-                        intent="neutral"
-                        priority="secondary"
-                        size="medium"
+                        accessibilityLabel={translate('generic.buttons.learnMore')}
                         onPress={() =>
                             navigation.navigate(RootStackRoutes.HowStakeWorksScreen, {
                                 accountKey,
