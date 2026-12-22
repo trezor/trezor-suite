@@ -1,13 +1,20 @@
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { type BottomTabBarProps } from '@react-navigation/bottom-tabs';
+import { StackActions } from '@react-navigation/native';
 
 import { Box } from '@suite-native/atoms';
 import { type TxKeyPath, useTranslate } from '@suite-native/intl';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
-import { AppTabsRoutes } from '../routes';
+import { AppTabsRoutes, RootStackRoutes } from '../routes';
 import { type TabsOptions } from '../types';
+import {
+    SideNavigationButton,
+    SideTabBarPortal,
+    sideBarStyle,
+    useSideNavigation,
+} from './SideNavigation';
 import { TabBarItem } from './TabBarItem';
 
 interface TabBarProps extends BottomTabBarProps {
@@ -43,14 +50,19 @@ export const TabBar = ({ state, navigation, tabItemOptions }: TabBarProps) => {
     const { translate } = useTranslate();
     const { applyStyle } = useNativeStyles();
     const insets = useSafeAreaInsets();
+    const edge = useSideNavigation();
 
-    return (
+    const bar = (
         <Box
-            style={applyStyle(tabBarStyle, {
-                insetLeft: insets.left,
-                insetRight: insets.right,
-                insetsBottom: insets.bottom,
-            })}
+            style={
+                edge
+                    ? applyStyle(sideBarStyle)
+                    : applyStyle(tabBarStyle, {
+                          insetLeft: insets.left,
+                          insetRight: insets.right,
+                          insetsBottom: insets.bottom,
+                      })
+            }
         >
             {state.routes.map((route, index) => {
                 const isFocused = state.index === index;
@@ -66,10 +78,32 @@ export const TabBar = ({ state, navigation, tabItemOptions }: TabBarProps) => {
                         canPreventDefault: true,
                     });
 
-                    if (!isFocused && !event.defaultPrevented) {
+                    if (event.defaultPrevented) return;
+
+                    if (edge && !navigation.isFocused()) {
+                        navigation.getParent()?.dispatch(
+                            StackActions.popTo(RootStackRoutes.AppTabs, {
+                                screen: routeName,
+                                params,
+                            }),
+                        );
+                    } else if (!isFocused) {
                         navigation.navigate(routeName, { ...params });
                     }
                 };
+
+                if (edge) {
+                    return (
+                        <SideNavigationButton
+                            key={route.key}
+                            isSelected={isFocused}
+                            iconName={isFocused ? focusedIconName : iconName}
+                            title={translate(tabBarLabelTxKey)}
+                            onPress={handleTabBarItemPress}
+                            testID={`@tabBar/${route.name}`}
+                        />
+                    );
+                }
 
                 return (
                     <TabBarItem
@@ -85,4 +119,6 @@ export const TabBar = ({ state, navigation, tabItemOptions }: TabBarProps) => {
             })}
         </Box>
     );
+
+    return edge ? <SideTabBarPortal>{bar}</SideTabBarPortal> : bar;
 };

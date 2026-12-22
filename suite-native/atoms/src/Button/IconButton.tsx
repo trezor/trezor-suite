@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { createContext, useContext, useState } from 'react';
 import { type PressableProps, type ViewStyle } from 'react-native';
 import { type AnimatedStyle } from 'react-native-reanimated';
 
@@ -33,6 +33,17 @@ export type IconButtonProps = Omit<
     isDisabled?: boolean;
 } & ButtonColorProps;
 
+export const IconButtonToolbarContext = createContext(false);
+
+const toolbarButtonStyle = prepareNativeStyle(utils => ({
+    borderRadius: utils.borders.radii.round,
+    width: utils.spacings.sp48,
+    height: utils.spacings.sp48,
+    paddingHorizontal: 0,
+    paddingVertical: 0,
+    ...utils.boxShadows.medium,
+}));
+
 const iconButtonStyle = mergeNativeStyles([
     buttonStyle,
     prepareNativeStyle<ButtonStyleProps>((_, { size }) => ({
@@ -56,16 +67,23 @@ export const IconButton = ({
     isDisabled = false,
     ...pressableProps
 }: IconButtonProps) => {
+    const isInToolbar = useContext(IconButtonToolbarContext);
     const [isPressed, setIsPressed] = useState(false);
     const { applyStyle } = useNativeStyles();
     const hasDisabledState = isDisabled || isLoading;
-    const { backgroundColor, onPressColor, contentColor } = getButtonColors({
+    const {
+        backgroundColor: defaultBackground,
+        onPressColor,
+        contentColor,
+    } = getButtonColors({
         intent,
         priority,
         isInverse,
         isDisabled: hasDisabledState,
     });
 
+    const backgroundColor =
+        isInToolbar && !hasDisabledState ? 'elementFillElevated' : defaultBackground;
     const animatedPressStyles = useButtonPressAnimatedStyles(
         isPressed,
         hasDisabledState,
@@ -88,6 +106,7 @@ export const IconButton = ({
                     isFullWidth: false,
                     backgroundColor,
                 }),
+                isInToolbar ? applyStyle(toolbarButtonStyle) : undefined,
                 style,
             ]}
             testID={testID}
@@ -96,7 +115,11 @@ export const IconButton = ({
             {isLoading ? (
                 <Loader color={contentColor} />
             ) : (
-                <Icon name={iconName} color={contentColor} size={iconButtonToIconSizeMap[size]} />
+                <Icon
+                    name={iconName}
+                    color={contentColor}
+                    size={isInToolbar ? 26 : iconButtonToIconSizeMap[size]}
+                />
             )}
         </AnimatedPressable>
     );

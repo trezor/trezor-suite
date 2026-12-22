@@ -1,6 +1,12 @@
 import { type ReactNode, useContext } from 'react';
 
-import { IsNavigationReadyContext } from '@suite-native/navigation';
+import { type NavigationState } from '@react-navigation/native';
+
+import {
+    IsNavigationReadyContext,
+    type RootStackParamList,
+    SideNavigationLayout,
+} from '@suite-native/navigation';
 
 import { useGlobalHooks } from '../hooks/useGlobalHooks';
 
@@ -10,14 +16,19 @@ const GlobalHooksWrapper = () => {
     return null;
 };
 
-export const NavigatorLayoutWithGlobalHooks = ({ children }: { children: ReactNode }) => {
+type NavigatorLayoutProps = {
+    children: ReactNode;
+    state: NavigationState<RootStackParamList>;
+};
+
+export const NavigatorLayoutWithGlobalHooks = ({ children, state }: NavigatorLayoutProps) => {
     const isNavigationReady = useContext(IsNavigationReadyContext);
 
     return (
         <>
             {/* If the navigation is not ready, we don't want to mount the global hooks yet, since they are relying on the navigation. */}
             {isNavigationReady && <GlobalHooksWrapper />}
-            {children}
+            <SideNavigationLayout state={state}>{children}</SideNavigationLayout>
         </>
     );
 };

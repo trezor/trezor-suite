@@ -7,8 +7,14 @@ import {
     withTiming,
 } from 'react-native-reanimated';
 
-import { AnimatedView, Box, HStack, IconButton, Text } from '@suite-native/atoms';
-import { type AddCoinFlowType, type CloseActionType, GoBackIcon } from '@suite-native/navigation';
+import { AnimatedView, Box, HStack, Text } from '@suite-native/atoms';
+import {
+    type AddCoinFlowType,
+    type CloseActionType,
+    GoBackIcon,
+    HeaderIconButton,
+    SideActionGroup,
+} from '@suite-native/navigation';
 import { SEARCH_INPUT_ANIMATION_DURATION, SearchForm } from '@suite-native/search';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
@@ -115,12 +121,10 @@ export const SearchableAccountsListHeader = ({
                                     closeAction={closeAction}
                                 />
                             )}
-                            <IconButton
+                            <HeaderIconButton
                                 iconName="magnifyingGlass"
                                 onPress={() => onSearchActiveChange(true)}
-                                size="medium"
-                                intent="neutral"
-                                priority="secondary"
+                                isSecondary={!!closeActionType}
                             />
                         </HStack>
                         <Text
@@ -137,14 +141,18 @@ export const SearchableAccountsListHeader = ({
                             spacing="sp8"
                             style={applyStyle(sideActionsStyle)}
                         >
-                            {!hideNetworkFilter && <NetworkFilterButton filter={networkFilter} />}
-                            {flowType && (
-                                <AddAccountButton
-                                    flowType={flowType}
-                                    onPress={onAddAccount}
-                                    testID="@myAssets/addAccountButton"
-                                />
-                            )}
+                            <SideActionGroup offset={closeActionType ? 2 : 1} isInlineWhenTight>
+                                {!hideNetworkFilter && (
+                                    <NetworkFilterButton filter={networkFilter} />
+                                )}
+                                {flowType && (
+                                    <AddAccountButton
+                                        flowType={flowType}
+                                        onPress={onAddAccount}
+                                        testID="@myAssets/addAccountButton"
+                                    />
+                                )}
+                            </SideActionGroup>
                         </HStack>
                     </HStack>
                 </AnimatedView>

@@ -25,6 +25,7 @@ export const messages = {
             copy: 'Copy',
             understand: 'I understand',
             goBack: 'Go back',
+            search: 'Search',
         },
         validateForm: 'Validate form',
         savedToClipboard: 'Saved to clipboard',

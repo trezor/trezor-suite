@@ -5,7 +5,12 @@ import { type BottomTabBarProps, createBottomTabNavigator } from '@react-navigat
 import { selectHasBitcoinOnlyFirmware } from '@suite-common/device';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
 import { EarnStackNavigator } from '@suite-native/module-earn';
-import { type AppTabsParamList, AppTabsRoutes, TabBar } from '@suite-native/navigation';
+import {
+    type AppTabsParamList,
+    AppTabsRoutes,
+    TabBar,
+    useSideNavigation,
+} from '@suite-native/navigation';
 import { DEFAULT_TRADING_TYPE } from '@suite-native/trading-consts';
 import { selectIsTradingEnabled } from '@suite-native/trading-shared';
 import { AccountsStackNavigator } from '@suite-native-app/module-accounts';
@@ -20,6 +25,7 @@ const Tab = createBottomTabNavigator<AppTabsParamList>();
 
 export const AppTabNavigator = () => {
     const { analytics } = useServices(injectNativeAnalytics);
+    const edge = useSideNavigation();
     const isTradingEnabled = useSelector(selectIsTradingEnabled);
     const isBitcoinOnlyFirmware = useSelector(selectHasBitcoinOnlyFirmware);
 
@@ -49,6 +55,7 @@ export const AppTabNavigator = () => {
         <Tab.Navigator
             initialRouteName={AppTabsRoutes.HomeStack}
             screenOptions={{
+                tabBarPosition: edge ?? 'bottom',
                 headerShown: false,
                 popToTopOnBlur: true,
             }}

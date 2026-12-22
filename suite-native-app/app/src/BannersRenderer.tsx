@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useSetAtom } from 'jotai';
 
@@ -36,10 +36,10 @@ export const BannersRenderer = () => {
         isOfflineBannerVisible || isDeviceDangerBannerVisible ? 0 : top;
 
     return (
-        <>
+        <SafeAreaView edges={['left', 'right']}>
             <OfflineBanner topSafeAreaInset={topInsetOfflineBanner} />
             <DeviceDangerBanner topSafeAreaInset={topInsetDeviceCompromisedBanner} />
             <MessageSystemBannerRenderer topSafeAreaInset={topInsetMessageSystemBanner} />
-        </>
+        </SafeAreaView>
     );
 };

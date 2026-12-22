@@ -35,6 +35,7 @@ export const AccountsScreen = ({ navigation, route }: ScreenNavigationProps) => 
             isScrollable={false}
             noHorizontalPadding
             noBottomPadding
+            hasBottomInset={false}
         >
             <AccountsListWithFilter
                 title={<Translation id="moduleAccountManagement.accountsScreen.accountsTitle" />}

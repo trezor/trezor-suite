@@ -10,12 +10,13 @@ import {
 } from '@suite-common/wallet-core';
 import { useAlert } from '@suite-native/alerts';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
-import { IconButton, ScreenHeaderWrapper } from '@suite-native/atoms';
+import { ScreenHeaderWrapper } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import {
     AppTabsRoutes,
     type AuthorizeDeviceStackParamList,
     type AuthorizeDeviceStackRoutes,
+    HeaderIconButton,
     HomeStackRoutes,
     type RootStackParamList,
     RootStackRoutes,
@@ -87,13 +88,8 @@ export const PassphraseScreenHeader = () => {
 
     return (
         <ScreenHeaderWrapper>
-            <IconButton
+            <HeaderIconButton
                 iconName="x"
-                intent="neutral"
-                priority="secondary"
-                size="medium"
-                accessibilityRole="button"
-                accessibilityLabel="close"
                 onPress={handleCancel}
                 testID="@passphrase/closeButton"
             />

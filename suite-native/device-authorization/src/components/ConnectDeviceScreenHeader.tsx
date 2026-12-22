@@ -8,16 +8,18 @@ import {
     selectIsCreatingNewPassphraseWallet,
 } from '@suite-common/wallet-core';
 import { useAlert } from '@suite-native/alerts';
-import { IconButton, ScreenHeaderWrapper } from '@suite-native/atoms';
+import { ScreenHeaderWrapper } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import {
     type AuthorizeDeviceStackParamList,
     type AuthorizeDeviceStackRoutes,
     type CloseActionType,
+    GoBackIcon,
     type NavigateParameters,
     type RootStackParamList,
     type StackToStackCompositeNavigationProps,
     useInterceptNativeNavigation,
+    useSideNavigation,
 } from '@suite-native/navigation';
 import TrezorConnect from '@trezor/connect';
 
@@ -43,6 +45,7 @@ export const ConnectDeviceScreenHeader = ({
     onCancel,
 }: ConnectDeviceScreenHeaderProps) => {
     const navigation = useNavigation<NavigationProps>();
+    const edge = useSideNavigation();
     const { showAlert, hideAlert } = useAlert();
 
     const hasDiscovery = useSelector(selectHasRunningDiscovery);
@@ -103,20 +106,13 @@ export const ConnectDeviceScreenHeader = ({
         };
     }, [hideAlert]);
 
-    return (
-        <ScreenHeaderWrapper>
-            {shouldDisplayCancelButton && (
-                <IconButton
-                    iconName={closeActionType === 'back' ? 'caretLeft' : 'x'}
-                    intent="neutral"
-                    priority="secondary"
-                    size="medium"
-                    accessibilityRole="button"
-                    accessibilityLabel="close"
-                    onPress={handleCancel}
-                    testID="@connect-device/header/close"
-                />
-            )}
-        </ScreenHeaderWrapper>
+    const button = shouldDisplayCancelButton && (
+        <GoBackIcon
+            closeActionType={closeActionType}
+            closeAction={handleCancel}
+            testID="@connect-device/header/close"
+        />
     );
+
+    return edge ? button : <ScreenHeaderWrapper>{button}</ScreenHeaderWrapper>;
 };

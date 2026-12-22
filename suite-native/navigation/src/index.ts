@@ -9,6 +9,12 @@ export * from './hooks/useNavigateToTransactionDetail';
 export * from './hooks/useLastRouteName';
 export * from './routeUtils';
 export * from './components/TabBar';
+export {
+    HeaderIconButton,
+    SideActionGroup,
+    SideNavigationLayout,
+    useSideNavigation,
+} from './components/SideNavigation';
 export * from './components/Screen';
 export * from './components/ScreenHeader';
 export * from './components/DynamicHeader/DynamicScreenHeader';

@@ -1,6 +1,13 @@
 import { navigationContainerRef } from './components/NavigationContainerWithAnalytics';
-import { checkIsActiveRouteAnyOf, checkIsHomeStackFocused } from './routeUtils';
-import { DeviceOnboardingStackRoutes, HomeStackRoutes, RootStackRoutes } from './routes';
+import { canShowSideTabs, checkIsActiveRouteAnyOf, checkIsHomeStackFocused } from './routeUtils';
+import {
+    ActivityCenterStackRoutes,
+    AppTabsRoutes,
+    DeviceOnboardingStackRoutes,
+    HomeStackRoutes,
+    RootStackRoutes,
+    SettingsStackRoutes,
+} from './routes';
 
 jest.mock('./components/NavigationContainerWithAnalytics', () => ({
     navigationContainerRef: {
@@ -145,5 +152,53 @@ describe('Navigation Utils', () => {
 
             expect(result).toBe(false);
         });
+    });
+});
+
+describe('canShowSideTabs', () => {
+    const tabs = {
+        key: 'tabs',
+        name: RootStackRoutes.AppTabs,
+        params: { screen: AppTabsRoutes.Settings },
+    } as const;
+    const networks = {
+        key: 'settings',
+        name: RootStackRoutes.SettingsScreenStack,
+        params: { screen: SettingsStackRoutes.SettingsNetworks },
+    } as const;
+
+    it('keeps tabs available when opening Networks and when returning from its editor', () => {
+        expect(canShowSideTabs([tabs, networks])).toBe(true);
+        expect(
+            canShowSideTabs([
+                tabs,
+                {
+                    ...networks,
+                    state: { routes: [{ name: SettingsStackRoutes.SettingsNetworks }] },
+                },
+            ]),
+        ).toBe(true);
+    });
+
+    it('does not allow a tab switch to bypass a pending editor even under another detail', () => {
+        expect(
+            canShowSideTabs([
+                tabs,
+                {
+                    ...networks,
+                    state: {
+                        routes: [
+                            { name: SettingsStackRoutes.SettingsNetworks },
+                            { name: SettingsStackRoutes.SettingsNetworkBackends },
+                        ],
+                    },
+                },
+                {
+                    key: 'activity',
+                    name: RootStackRoutes.ActivityCenterStack,
+                    params: { screen: ActivityCenterStackRoutes.ActivityCenter },
+                },
+            ]),
+        ).toBe(false);
     });
 });

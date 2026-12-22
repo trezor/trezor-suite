@@ -2,9 +2,8 @@ import { useCallback } from 'react';
 
 import { useNavigation } from '@react-navigation/native';
 
-import { IconButton } from '@suite-native/atoms';
-
 import { type CloseActionType } from '../navigators';
+import { HeaderIconButton } from './SideNavigation';
 
 type GoBackIconProps = {
     closeActionType?: CloseActionType;
@@ -24,15 +23,10 @@ export const GoBackIcon = ({ closeActionType = 'back', closeAction, testID }: Go
     }, [closeAction, navigation]);
 
     return (
-        <IconButton
+        <HeaderIconButton
             testID={testID}
             iconName={closeActionType === 'back' ? 'caretLeft' : 'x'}
-            intent="neutral"
-            priority="secondary"
-            size="medium"
             onPress={handleGoBack}
-            accessibilityRole="button"
-            accessibilityLabel="Go back"
         />
     );
 };
