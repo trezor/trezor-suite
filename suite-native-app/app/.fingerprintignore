@@ -1,3 +1,4 @@
 ios/**/*
 
 !ios/Podfile.lock
+**/android/expo-handler/build/**/*
