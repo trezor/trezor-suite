@@ -302,6 +302,7 @@
   "TR_ACCOUNT_TYPE_BIP86_DESC": "Taproot es un nuevo tipo de dirección que puede mejorar la privacidad y la eficiencia de la red. Ten en cuenta que es posible que algunos servicios no sean compatibles con las direcciones Taproot.",
   "TR_ACCOUNT_TYPE_BIP86_NAME": "Taproot",
   "TR_ACCOUNT_TYPE_BIP86_TECH": "BIP86, P2TR, Bech32m",
+  "TR_ACCOUNT_TYPE_CARDANO_LEGACY_BANNER": "Cuenta Cardano de legado detectada; migra a una cuenta por defecto, ya que las cuentas de legado no serán descubiertas automáticamente en el futuro.",
   "TR_ACCOUNT_TYPE_CARDANO_LEGACY_DESC": "Las cuentas Cardano de legado ya no son soportadas. Usa una cuenta por defecto para gestionar tus fondos.",
   "TR_ACCOUNT_TYPE_COINJOIN": "CoinJoin",
   "TR_ACCOUNT_TYPE_DEFAULT": "Predeterminado",

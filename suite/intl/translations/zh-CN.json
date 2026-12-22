@@ -302,6 +302,7 @@
   "TR_ACCOUNT_TYPE_BIP86_DESC": "主根（Taproot）是一个能够增强隐私和网络效率的新地址类型。注意某些服务可能尚不支持主根地址。",
   "TR_ACCOUNT_TYPE_BIP86_NAME": "主根（Taproot）",
   "TR_ACCOUNT_TYPE_BIP86_TECH": "BIP86, P2TR, Bech32m",
+  "TR_ACCOUNT_TYPE_CARDANO_LEGACY_BANNER": "已检测到传统 Cardano 账户——请迁移至默认账户；传统账户在未来将不再被自动发现。",
   "TR_ACCOUNT_TYPE_CARDANO_LEGACY_DESC": "传统 Cardano 账户已不再被支持。请使用默认账户来管理您的资金。",
   "TR_ACCOUNT_TYPE_COINJOIN": "CoinJoin 混币",
   "TR_ACCOUNT_TYPE_DEFAULT": "默认",

@@ -302,6 +302,7 @@
   "TR_ACCOUNT_TYPE_BIP86_DESC": "Taproot adalah jenis alamat baru yang dapat meningkatkan privasi dan efisiensi jaringan. Perlu diperhatikan bahwa beberapa layanan mungkin belum mendukung alamat Taproot.",
   "TR_ACCOUNT_TYPE_BIP86_NAME": "Taproot",
   "TR_ACCOUNT_TYPE_BIP86_TECH": "BIP86, P2TR, Bech32m",
+  "TR_ACCOUNT_TYPE_CARDANO_LEGACY_BANNER": "Akun Cardano format lama terdeteksi—migrasikan ke akun default, karena akun format lama tidak akan terdeteksi secara otomatis di masa mendatang.",
   "TR_ACCOUNT_TYPE_CARDANO_LEGACY_DESC": "Akun Cardano format lama tidak lagi didukung. Gunakan akun default untuk mengelola dana Anda.",
   "TR_ACCOUNT_TYPE_COINJOIN": "Coinjoin",
   "TR_ACCOUNT_TYPE_DEFAULT": "Default",

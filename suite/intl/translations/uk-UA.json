@@ -240,6 +240,7 @@
   "TR_ACCOUNT_TYPE_BIP86_DESC": "Taproot - це новий тип облікового запису, який може підвищити ефективність конфіденційності та мережі. Деякі послуги можуть ще не підтримувати адреси формату Taproot.",
   "TR_ACCOUNT_TYPE_BIP86_NAME": "Taproot",
   "TR_ACCOUNT_TYPE_BIP86_TECH": "BIP86, P2TR, Bech32m",
+  "TR_ACCOUNT_TYPE_CARDANO_LEGACY_BANNER": "Виявлено Legacy-акаунт Cardano. Перейдіть на стандартний акаунт, оскільки в майбутньому Legacy-акаунти більше не виявлятимуться автоматично.",
   "TR_ACCOUNT_TYPE_CARDANO_LEGACY_DESC": "Legacy-акаунти Cardano більше не підтримуються. Керуйте коштами через стандартний акаунт.",
   "TR_ACCOUNT_TYPE_COINJOIN": "Coinjoin",
   "TR_ACCOUNT_TYPE_DEFAULT": "Стандартний",

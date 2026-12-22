@@ -302,6 +302,7 @@
   "TR_ACCOUNT_TYPE_BIP86_DESC": "Taproot is a new address type that can enhance privacy and network efficiency. Note that some services may not support Taproot addresses.",
   "TR_ACCOUNT_TYPE_BIP86_NAME": "Taproot",
   "TR_ACCOUNT_TYPE_BIP86_TECH": "BIP86, P2TR, Bech32m",
+  "TR_ACCOUNT_TYPE_CARDANO_LEGACY_BANNER": "Legacy Cardano account detected—migrate to a default account, as legacy accounts won't be automatically discovered in future.",
   "TR_ACCOUNT_TYPE_CARDANO_LEGACY_DESC": "Legacy Cardano accounts are no longer supported. Use a default account to manage your funds.",
   "TR_ACCOUNT_TYPE_COINJOIN": "Coinjoin",
   "TR_ACCOUNT_TYPE_DEFAULT": "Default",
