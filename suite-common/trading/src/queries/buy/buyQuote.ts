@@ -4,7 +4,6 @@ import { BigNumber } from '@trezor/utils';
 import { z } from '@trezor/zod';
 
 import { tradeApi } from '../../tradeApi';
-import { type TradingAmountLimitProps } from '../../types';
 import { getBuyQuoteShortfall } from '../../utils/buy/buyQuoteShortfallUtils';
 import { getTradingCoinInfoByCryptoId } from '../../utils/infoUtils';
 import { type BuyCatalog } from '../catalogs/useBuyCatalogQuery';
@@ -14,13 +13,6 @@ declare const rawBuyQuote: unique symbol;
 export type RawBuyQuote = { readonly [rawBuyQuote]: true };
 
 export type BuyQuote = NonNullable<ReturnType<typeof mapBuyQuote>>;
-export type BuyQuoteProvider = BuyQuote['provider'];
-export type BuyQuotePaymentMethod = BuyQuote['paymentMethod'];
-
-export type TradingBuyQuotesResult = {
-    quotes: BuyQuote[];
-    amountLimits: TradingAmountLimitProps | undefined;
-};
 
 type MapBuyQuoteParams = {
     raw: BuyTrade;

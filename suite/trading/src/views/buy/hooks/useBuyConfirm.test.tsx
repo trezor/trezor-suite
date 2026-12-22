@@ -1,5 +1,3 @@
-import { type BuyTradeQuoteRequest, type CryptoId } from 'invity-api';
-
 import { type DesktopAnalyticsDep } from '@suite/analytics';
 import { mockDesktopAnalytics } from '@suite/analytics/mocks';
 import { type DesktopApiDep } from '@suite/desktop-app-api';
@@ -51,13 +49,6 @@ const ACCOUNT = mockWalletAccount({ symbol: asNetworkSymbol('btc') });
 const RECEIVE_ACCOUNT = mockWalletAccount({ symbol: asNetworkSymbol('eth') });
 const SELECTED_QUOTE = mockBuyQuote();
 
-const QUOTES_REQUEST: BuyTradeQuoteRequest = {
-    wantCrypto: false,
-    fiatStringAmount: '100',
-    fiatCurrency: 'EUR',
-    receiveCurrency: 'bitcoin' as CryptoId,
-};
-
 type StateOverrides = {
     selectedQuote?: BuyQuote;
     receiveAddress?: string;
@@ -107,7 +98,6 @@ const buildState = (overrides: StateOverrides = {}): Pick<State, 'wallet' | 'tra
                   receive: receiveAccountKey
                       ? { type: 'account', accountKey: receiveAccountKey, address: receiveAddress }
                       : { type: 'external', address: receiveAddress, extraField },
-                  request: QUOTES_REQUEST,
               })
             : buyFormActions.closed(),
     );
@@ -216,7 +206,6 @@ describe('useBuyConfirm', () => {
                     selection: {
                         quote: getBuyTradeFromQuote(SELECTED_QUOTE),
                         receive: { type: 'external', address: 'bc1qreceive', extraField: '12345' },
-                        request: QUOTES_REQUEST,
                     },
                     account: ACCOUNT,
                     returnUrl: expect.any(String),
@@ -250,7 +239,6 @@ describe('useBuyConfirm', () => {
                             accountKey: RECEIVE_ACCOUNT.key,
                             address: 'bc1qreceive',
                         },
-                        request: QUOTES_REQUEST,
                     },
                     returnUrl: expect.stringContaining(
                         `detail/${RECEIVE_ACCOUNT.symbol}/${RECEIVE_ACCOUNT.accountType}/${RECEIVE_ACCOUNT.index}/`,

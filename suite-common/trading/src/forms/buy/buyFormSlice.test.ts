@@ -26,7 +26,6 @@ it('keeps the resolved destination separate from the original choice until reope
     const selection = actions.quoteSelected({
         quote: mockBuyQuote(),
         receive,
-        request: quotesRequest.request,
     });
 
     const initial = reduce(undefined, actions.receiveAccountChanged({ accountKey }));

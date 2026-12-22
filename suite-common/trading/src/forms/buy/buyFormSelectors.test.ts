@@ -21,7 +21,7 @@ import {
     selectSubmittedBuyReceiveExtraField,
 } from './buyFormSelectors';
 import { type BuyFormAmountInput, buyFormActions, buyFormReducer } from './buyFormSlice';
-import { mockBuyQuote, mockBuyRequest } from '../../../mocks';
+import { mockBuyQuote } from '../../../mocks';
 import { initialState as tradingInitialState } from '../../reducers/tradingCommonReducer';
 import { selectTradingFormCryptoId } from '../../selectors/tradingSelectors';
 
@@ -108,7 +108,6 @@ describe('selectSubmittedBuyQuote', () => {
             buyFormActions.quoteSelected({
                 quote,
                 receive: { type: 'external', address: 'selected-address' },
-                request: mockBuyRequest,
             }),
         );
         const closed = buyFormReducer(selected, buyFormActions.closed());
@@ -131,7 +130,6 @@ describe('selectSubmittedBuyQuote', () => {
             buyFormActions.quoteSelected({
                 quote,
                 receive: { type: 'external', address: 'confirmed', extraField: '456' },
-                request: mockBuyRequest,
             }),
         );
         expect(selectSelectedBuyReceiveAddress({ tradingForms: { buy } })).toBe('confirmed');

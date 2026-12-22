@@ -2,9 +2,12 @@ import { Translation } from '@suite/intl';
 import { Image, Row } from '@trezor/components';
 import { type SpacingValue } from '@trezor/theme';
 
-type ProviderLabelProps = {
+export type ProviderLabelValues = {
     name: string | undefined;
     logoUrl: string | undefined;
+};
+
+type ProviderLabelProps = ProviderLabelValues & {
     iconSize?: number;
     gap?: SpacingValue;
 };

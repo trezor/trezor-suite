@@ -80,7 +80,6 @@ type ResolvedReceiveSelection = ReceiveSelection & { address: string };
 export type BuyQuoteSelection = {
     quote: BuyQuote;
     receive: ResolvedReceiveSelection;
-    request: BuyTradeQuoteRequest;
 };
 
 export type BuyFormFiatCurrencyChange = {

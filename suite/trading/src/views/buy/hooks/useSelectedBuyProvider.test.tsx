@@ -9,7 +9,7 @@ import {
     tradingBuyActions,
     tradingFormsReducer,
 } from '@suite-common/trading';
-import { mockBuyQuote, mockBuyRequest } from '@suite-common/trading/mocks';
+import { mockBuyQuote } from '@suite-common/trading/mocks';
 
 import { useSelectedBuyProvider } from './useSelectedBuyProvider';
 
@@ -25,7 +25,6 @@ it('is the provider of the submitted quote until it is cleared', () => {
             buyFormActions.quoteSelected({
                 quote: mockBuyQuote(),
                 receive: { type: 'external', address: 'external' },
-                request: mockBuyRequest,
             }),
         );
     });
