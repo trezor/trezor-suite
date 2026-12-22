@@ -28,7 +28,6 @@ export const AssetDetailAccountsStakingBanner = ({
 
     const goToEarn = () => dispatch(gotoThunk({ routeName: 'suite-earn' }));
 
-    // Staking is not promoted to a user who already stakes the asset; the earn promo still is.
     if (kind === undefined || (kind === 'staking' && isAlreadyStaking)) {
         return null;
     }
