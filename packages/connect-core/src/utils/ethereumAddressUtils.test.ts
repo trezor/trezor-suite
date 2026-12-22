@@ -32,9 +32,7 @@ describe(deriveEthereumAddressFromXpub.name, () => {
     fixtures.forEach(({ description, xpub, addresses }) => {
         describe(description, () => {
             it.each(addresses)('derives $address at $relativePath', ({ relativePath, address }) => {
-                expect(deriveEthereumAddressFromXpub(xpub, relativePath)).toBe(
-                    address.toLowerCase(),
-                );
+                expect(deriveEthereumAddressFromXpub(xpub, relativePath)).toBe(address);
             });
         });
     });
