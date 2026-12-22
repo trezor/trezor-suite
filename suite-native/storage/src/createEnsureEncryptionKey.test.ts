@@ -26,7 +26,7 @@ const createSecureStore = (
 });
 
 describe('createEnsureEncryptionKey', () => {
-    it('shows the storage alert without replacing the key when both SecureStore reads fail', async () => {
+    it('shows the storage alert without replacing the key when the SecureStore reads keep failing', async () => {
         const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
         const appState = createAppState('active');
         const secureStore = createSecureStore(
