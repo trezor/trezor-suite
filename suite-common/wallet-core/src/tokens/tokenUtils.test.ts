@@ -2,7 +2,7 @@ import { type TokenDefinition } from '@suite-common/token-definitions';
 import { mockAccountToken, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
-import { getAccountAnalyticsTokenSymbols, getTokens } from './tokenUtils';
+import { getAccountAnalyticsTokenSymbols, getAccountShownTokens, getTokens } from './tokenUtils';
 
 const ethSymbol = asNetworkSymbol('eth');
 
@@ -173,6 +173,38 @@ describe('getTokens visibility', () => {
 
         expect(result.shownWithBalance).toEqual([]);
         expect(result.hiddenWithBalance).toEqual([token]);
+    });
+});
+
+describe('getAccountShownTokens', () => {
+    const legitToken = mockAccountToken({ contract: legitContract, balance: '100' });
+    const account = mockWalletAccount({
+        symbol: ethSymbol,
+        balance: '1000',
+        tokens: [legitToken, mockAccountToken({ contract: spamContract, balance: '100' })],
+    });
+
+    it('returns the same array for the same account and token definitions', () => {
+        const shownTokens = getAccountShownTokens(account, ethDefinitions);
+
+        expect(shownTokens).toEqual([legitToken]);
+        expect(getAccountShownTokens(account, ethDefinitions)).toBe(shownTokens);
+    });
+
+    it('returns a fresh result for a new account object', () => {
+        const updatedToken = { ...legitToken, balance: '200' };
+
+        expect(getAccountShownTokens(account, ethDefinitions)).toEqual([legitToken]);
+        expect(
+            getAccountShownTokens({ ...account, tokens: [updatedToken] }, ethDefinitions),
+        ).toEqual([updatedToken]);
+    });
+
+    it('returns a fresh result for new token definitions', () => {
+        expect(getAccountShownTokens(account, ethDefinitions)).toEqual([legitToken]);
+        expect(
+            getAccountShownTokens(account, { ...ethDefinitions, hide: [legitContract] }),
+        ).toEqual([]);
     });
 });
 

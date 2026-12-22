@@ -13,6 +13,7 @@ import { type Account } from '@suite-common/wallet-types';
 import { isNftMatchesSearch, isNftToken, isTokenMatchesSearch } from '@suite-common/wallet-utils';
 import { type TokenInfo } from '@trezor/blockchain-link-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
+import { weakMapMemoize } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
 
 type GetTokensInput<T extends TokenInfo> = {
@@ -106,12 +107,12 @@ export const getTokens = <T extends TokenInfo = TokenInfo>({
     };
 };
 
-export const getAccountShownTokens = (
-    account: Account,
-    tokenDefinitions: TokenDefinition | undefined,
-): TokenInfo[] =>
-    getTokens({ tokens: account.tokens ?? [], symbol: account.symbol, tokenDefinitions })
-        .shownWithBalance;
+// A stable array keeps one account's update from re-rendering every row of the accounts sidebar.
+export const getAccountShownTokens = weakMapMemoize(
+    (account: Account, tokenDefinitions: TokenDefinition | undefined): TokenInfo[] =>
+        getTokens({ tokens: account.tokens ?? [], symbol: account.symbol, tokenDefinitions })
+            .shownWithBalance,
+);
 
 export const getAccountAnalyticsTokenSymbols = (
     account: Account,
