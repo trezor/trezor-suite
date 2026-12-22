@@ -195,7 +195,6 @@
   "TR_ACCOUNT_DETAILS_XPUB_BUTTON": "Publikus kulcs mutatása",
   "TR_ACCOUNT_DETAILS_XPUB_HEADER": "Publikus kulcs (XPUB)",
   "TR_ACCOUNT_ENABLE_PASSPHRASE": "Jelmondat engedélyezése",
-  "TR_ACCOUNT_EXCEPTION_DISCOVERY_DESCRIPTION": "Nem tudtuk felderíteni a fiókjaidat.",
   "TR_ACCOUNT_EXCEPTION_DISCOVERY_EMPTY": "Egy coin sincs engedélyezve a Beállításokban.",
   "TR_ACCOUNT_EXCEPTION_DISCOVERY_EMPTY_DESC": "Jelenleg egy coin sincs engedélyezve. Engedélyezés a Beállításokban.",
   "TR_ACCOUNT_EXCEPTION_DISCOVERY_ERROR": "Fiók felderítési hiba",

@@ -195,7 +195,6 @@
   "TR_ACCOUNT_DETAILS_XPUB_BUTTON": "Mostra chiave pubblica",
   "TR_ACCOUNT_DETAILS_XPUB_HEADER": "Chiave pubblica (XPUB)",
   "TR_ACCOUNT_ENABLE_PASSPHRASE": "Abilita passphrase",
-  "TR_ACCOUNT_EXCEPTION_DISCOVERY_DESCRIPTION": "Impossibile individuare i tuoi conti.",
   "TR_ACCOUNT_EXCEPTION_DISCOVERY_EMPTY": "Tutti i coin sono disabilitati nelle impostazioni.",
   "TR_ACCOUNT_EXCEPTION_DISCOVERY_EMPTY_DESC": "Tutti i coin sono attualmente disabilitati. Attiva in Impostazioni.",
   "TR_ACCOUNT_EXCEPTION_DISCOVERY_ERROR": "Errore di individuazione conto",

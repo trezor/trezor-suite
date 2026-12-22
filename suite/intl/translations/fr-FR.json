@@ -272,7 +272,6 @@
   "TR_ACCOUNT_DETAILS_XPUB_BUTTON": "Afficher la clé publique",
   "TR_ACCOUNT_DETAILS_XPUB_HEADER": "Clé publique (XPUB)",
   "TR_ACCOUNT_ENABLE_PASSPHRASE": "Activer la passphrase",
-  "TR_ACCOUNT_EXCEPTION_DISCOVERY_DESCRIPTION": "Nous n’avons pas pu trouver vos comptes.",
   "TR_ACCOUNT_EXCEPTION_DISCOVERY_EMPTY": "Aucun actif n'est activé",
   "TR_ACCOUNT_EXCEPTION_DISCOVERY_EMPTY_DESC": "Accédez aux paramètres pour activer des actifs.",
   "TR_ACCOUNT_EXCEPTION_DISCOVERY_ERROR": "Erreur de découverte de compte",

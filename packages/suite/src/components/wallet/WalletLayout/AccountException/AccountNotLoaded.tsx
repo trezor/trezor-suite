@@ -9,6 +9,7 @@ import { RepeatIcon, WarningIcon } from '@trezor/icons';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { AccountExceptionLayout } from '#src/components/wallet/AccountExceptionLayout';
+import { AccountsLoadFailedBanner } from '#src/components/wallet/AccountsLoadFailedBanner/AccountsLoadFailedBanner';
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { selectIsAccountCustomBackendUnreachable } from '#src/selectors/suite/backendSelectors';
 
@@ -80,13 +81,10 @@ export const AccountNotLoaded = ({ account: routeAccount }: AccountNotLoadedProp
     }
 
     return (
-        <AccountExceptionLayout
+        <AccountsLoadFailedBanner
+            isPartial={false}
             data-testid="@accounts/account-not-loaded"
-            title={<Translation id="TR_ACCOUNT_EXCEPTION_DISCOVERY_ERROR" />}
-            description={<Translation id="TR_ACCOUNT_EXCEPTION_DISCOVERY_DESCRIPTION" />}
-            icon={WarningIcon}
-            iconVariant="warning"
-            actions={[retryAction]}
+            retryTestId="@accounts/account-not-loaded/retry-button"
         />
     );
 };

@@ -57,10 +57,6 @@ export const messages = defineMessages({
         defaultMessage: 'Account discovery error',
         id: 'TR_ACCOUNT_EXCEPTION_DISCOVERY_ERROR',
     },
-    TR_ACCOUNT_EXCEPTION_DISCOVERY_DESCRIPTION: {
-        defaultMessage: 'We were unable to discover your accounts.',
-        id: 'TR_ACCOUNT_EXCEPTION_DISCOVERY_DESCRIPTION',
-    },
     TR_ACCOUNT_EXCEPTION_NOT_ENABLED: {
         defaultMessage: '{networkName} not activated in settings.',
         id: 'TR_ACCOUNT_EXCEPTION_NOT_ENABLED',
@@ -2037,14 +2033,6 @@ export const messages = defineMessages({
         defaultMessage:
             'Each asset is totaled across every account that holds it. Click on it to see more details.',
         id: 'TR_HOME_ASSET_BANNER_TEXT',
-    },
-    TR_HOME_ASSET_FAILED_ACCOUNTS_TITLE: {
-        defaultMessage: "Some accounts couldn't be loaded",
-        id: 'TR_HOME_ASSET_FAILED_ACCOUNTS_TITLE',
-    },
-    TR_HOME_ASSET_FAILED_ACCOUNTS_DESCRIPTION: {
-        defaultMessage: 'Failed to load some accounts. Check your connection and try again.',
-        id: 'TR_HOME_ASSET_FAILED_ACCOUNTS_DESCRIPTION',
     },
     TR_HOME_ASSET_FEEDBACK_TITLE: {
         defaultMessage: 'What do you think of the new asset table?',
@@ -4674,6 +4662,18 @@ export const messages = defineMessages({
         id: 'TR_ACCOUNT_TYPE_BIP84_DESC',
         defaultMessage:
             'SegWit is the default address type in Trezor Suite. It reduces transaction size, boosts capacity, and enhances scalability while enabling smaller transaction fees, but may not work with some older services.',
+    },
+    TR_ACCOUNTS_LOAD_FAILED_TITLE: {
+        defaultMessage: "Account data didn't load properly",
+        id: 'TR_ACCOUNTS_LOAD_FAILED_TITLE',
+    },
+    TR_ACCOUNTS_LOAD_FAILED_PARTIAL_TITLE: {
+        defaultMessage: "Some account data didn't load properly",
+        id: 'TR_ACCOUNTS_LOAD_FAILED_PARTIAL_TITLE',
+    },
+    TR_ACCOUNTS_LOAD_FAILED_DESCRIPTION: {
+        defaultMessage: 'Check your connection and try again.',
+        id: 'TR_ACCOUNTS_LOAD_FAILED_DESCRIPTION',
     },
     TR_ACCOUNT_TYPE_BIP86_DESC: {
         id: 'TR_ACCOUNT_TYPE_BIP86_DESC',

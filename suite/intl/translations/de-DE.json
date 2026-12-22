@@ -272,7 +272,6 @@
   "TR_ACCOUNT_DETAILS_XPUB_BUTTON": "Public Key anzeigen",
   "TR_ACCOUNT_DETAILS_XPUB_HEADER": "Public Key (XPUB)",
   "TR_ACCOUNT_ENABLE_PASSPHRASE": "Passphrase aktivieren",
-  "TR_ACCOUNT_EXCEPTION_DISCOVERY_DESCRIPTION": "Wir konnten deine Konten nicht finden.",
   "TR_ACCOUNT_EXCEPTION_DISCOVERY_EMPTY": "Keine Assets sind aktiv",
   "TR_ACCOUNT_EXCEPTION_DISCOVERY_EMPTY_DESC": "Aktiviere Assets in den Einstellungen.",
   "TR_ACCOUNT_EXCEPTION_DISCOVERY_ERROR": "Fehler bei der Kontofindung",

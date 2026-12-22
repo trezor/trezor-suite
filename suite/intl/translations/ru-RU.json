@@ -209,7 +209,6 @@
   "TR_ACCOUNT_DETAILS_XPUB_BUTTON": "Показать публичный ключ",
   "TR_ACCOUNT_DETAILS_XPUB_HEADER": "Публичный ключ (XPUB)",
   "TR_ACCOUNT_ENABLE_PASSPHRASE": "Включить кодовую фразу",
-  "TR_ACCOUNT_EXCEPTION_DISCOVERY_DESCRIPTION": "Мы не смогли обнаружить ваши счета.",
   "TR_ACCOUNT_EXCEPTION_DISCOVERY_EMPTY": "Все криптовалюты отключены в Настройках.",
   "TR_ACCOUNT_EXCEPTION_DISCOVERY_EMPTY_DESC": "Все криптовалюты отключены в Настройках. Пожалуйста, добавьте новый счёт или включите какую-либо криптовалюту в Настройках.",
   "TR_ACCOUNT_EXCEPTION_DISCOVERY_ERROR": "Ошибка обнаружения счетов",
