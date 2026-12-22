@@ -22,7 +22,6 @@ import {
     DebugCoinjoinApi,
     DebugConnectPopup,
     DebugDefinitionsEnvironmentSelect,
-    DebugDeviceAuthenticity,
     DebugDevkit,
     DebugEarnStakingApi,
     DebugEarnYieldApi,
@@ -116,7 +115,6 @@ export const SettingsDebugPage = () => {
                 <DebugCoinjoinApi />
             </SettingsSection>
             <SettingsSection hasVerticalLayout={hasContentBelowTabletWidth} title="Device">
-                <DebugDeviceAuthenticity />
                 <DebugDevkit />
                 <DebugCheckFirmwareAuthenticity />
                 <DebugClearDevicePersistentData />

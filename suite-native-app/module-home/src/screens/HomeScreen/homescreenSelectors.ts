@@ -33,7 +33,7 @@ import {
     selectIsDeviceSetupSupported,
 } from '@suite-native/device';
 import { selectIsFirmwareUpdateFeatureEnabled } from '@suite-native/firmware';
-import { selectDeviceAuthenticityCheckSettings } from '@suite-native/settings';
+import { selectIsDeviceAuthenticityCheckEnabled } from '@suite-native/settings';
 import { createWeakMapSelector } from '@trezor/redux-utils';
 
 import { type HomeScreenState } from './homescreenTypes';
@@ -116,7 +116,7 @@ export const selectHomeScreenState = (state: NativeDeviceRootState): HomeScreenS
     const isAnyDeviceCheckRequired = selectIsAnyDeviceCheckRequired(
         state,
         selectSelectedDevice(state),
-        selectDeviceAuthenticityCheckSettings(state),
+        selectIsDeviceAuthenticityCheckEnabled(state),
     );
     const isDeviceFirmwareUpdateRequiredAndAvailable =
         selectIsDeviceFirmwareUpdateRequiredAndAvailable(state);

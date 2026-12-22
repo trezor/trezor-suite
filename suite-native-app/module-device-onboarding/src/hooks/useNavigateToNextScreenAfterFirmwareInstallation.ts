@@ -11,7 +11,7 @@ import {
     DeviceOnboardingStackRoutes,
     type StackToStackCompositeNavigationProps,
 } from '@suite-native/navigation';
-import { selectDeviceAuthenticityCheckSettings } from '@suite-native/settings';
+import { selectIsDeviceAuthenticityCheckEnabled } from '@suite-native/settings';
 
 type NavigationProps = StackToStackCompositeNavigationProps<
     DeviceOnboardingStackParamList,
@@ -25,9 +25,9 @@ export const useNavigateToNextScreenAfterFirmwareInstallation = () => {
     const device = useSelector(selectSelectedDevice);
     const thpStep = useSelector(selectThpStep);
     const deviceUnavailableCapabilities = useSelector(selectDeviceUnavailableCapabilities);
-    const deviceAuthenticityCheckSettings = useSelector(selectDeviceAuthenticityCheckSettings);
+    const isDeviceAuthenticityCheckEnabled = useSelector(selectIsDeviceAuthenticityCheckEnabled);
     const isDeviceAuthenticityCheckRequired = useSelector((state: PersistentDeviceDataRootState) =>
-        selectIsDeviceAuthenticityCheckRequired(state, device, deviceAuthenticityCheckSettings),
+        selectIsDeviceAuthenticityCheckRequired(state, device, isDeviceAuthenticityCheckEnabled),
     );
 
     const isDeviceTutorialSupported = !deviceUnavailableCapabilities?.tutorial;

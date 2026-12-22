@@ -2,10 +2,7 @@ import { useSelector } from 'react-redux';
 
 import { useReducedMotion } from 'framer-motion';
 
-import {
-    selectIsDeviceAuthenticityCheckEnabled,
-    selectIsUnlockedBootloaderAllowed,
-} from '@suite/settings';
+import { selectIsDeviceAuthenticityCheckEnabled } from '@suite/settings';
 import { selectSelectedDevice } from '@suite-common/device';
 import { Column } from '@trezor/components';
 
@@ -31,7 +28,6 @@ export const OnboardingStepper = () => {
     const device = useSelector(selectSelectedDevice);
     const onboardingPath = useSelector(selectOnboardingPath);
     const isDeviceAuthenticityCheckEnabled = useSelector(selectIsDeviceAuthenticityCheckEnabled);
-    const isUnlockedBootloaderAllowed = useSelector(selectIsUnlockedBootloaderAllowed);
     const { isSidebarCollapsed } = useResponsiveContext();
     const shouldReduceMotion = useReducedMotion() === true;
     const targetProgress = getOnboardingProgress({
@@ -39,7 +35,6 @@ export const OnboardingStepper = () => {
         device,
         onboardingPath,
         isDeviceAuthenticityCheckEnabled,
-        isUnlockedBootloaderAllowed,
     });
     const { progress, activeCategory, fillDelayMs } = useOnboardingStepperAnimation({
         progress: targetProgress,

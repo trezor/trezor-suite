@@ -3,7 +3,7 @@ import { useSelector } from 'react-redux';
 
 import { selectShouldRouterAppSkipInteractiveDeviceChecks } from '@suite/authenticity-checks';
 import type { RouterRootState } from '@suite/router';
-import { selectDeviceAuthenticityCheckSettings } from '@suite/settings';
+import { selectIsDeviceAuthenticityCheckEnabled } from '@suite/settings';
 import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
 import {
     getIsDeviceAuthenticityCheckSupportedAndEnabled,
@@ -38,7 +38,7 @@ const selectAreDeviceChecksExcludedByPrerequisite = (
  */
 export const useInteractiveDeviceChecksFlowState = () => {
     const selectedDevice = useSelector(selectSelectedDevice);
-    const deviceAuthenticityCheckSettings = useSelector(selectDeviceAuthenticityCheckSettings);
+    const isDeviceAuthenticityCheckEnabled = useSelector(selectIsDeviceAuthenticityCheckEnabled);
     // `selectDeviceNeedsInteractiveDeviceChecks` is not used, because we need granular information about MDC | DAC.
     const deviceNeedsManualCheck = useSelector((state: PersistentDeviceDataRootState) =>
         selectDeviceNeedsManualCheck(state, selectedDevice),
@@ -47,13 +47,13 @@ export const useInteractiveDeviceChecksFlowState = () => {
         selectIsDeviceAuthenticityCheckRequired(
             state,
             selectedDevice,
-            deviceAuthenticityCheckSettings,
+            isDeviceAuthenticityCheckEnabled,
         ),
     );
     const isDeviceAuthenticityCheckSupportedAndEnabled =
         getIsDeviceAuthenticityCheckSupportedAndEnabled({
             device: selectedDevice,
-            ...deviceAuthenticityCheckSettings,
+            isDeviceAuthenticityCheckEnabled,
         });
     const isSkippedRoute = useSelector(selectShouldRouterAppSkipInteractiveDeviceChecks);
 
@@ -124,7 +124,7 @@ export const InteractiveDeviceChecksFlow = ({
     setIsAuthenticityCheckStepActive,
 }: InteractiveDeviceChecksFlowProps) => {
     const selectedDevice = useSelector(selectSelectedDevice);
-    const deviceAuthenticityCheckSettings = useSelector(selectDeviceAuthenticityCheckSettings);
+    const isDeviceAuthenticityCheckEnabled = useSelector(selectIsDeviceAuthenticityCheckEnabled);
     const deviceNeedsManualCheck = useSelector((state: PersistentDeviceDataRootState) =>
         selectDeviceNeedsManualCheck(state, selectedDevice),
     );
@@ -132,7 +132,7 @@ export const InteractiveDeviceChecksFlow = ({
         selectIsDeviceAuthenticityCheckRequired(
             state,
             selectedDevice,
-            deviceAuthenticityCheckSettings,
+            isDeviceAuthenticityCheckEnabled,
         ),
     );
 

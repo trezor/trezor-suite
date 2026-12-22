@@ -1,9 +1,5 @@
 import type { PersistentDeviceDataRootState } from '@suite-common/persistent-device-data';
-import type {
-    DeviceAuthenticityCheckSettings,
-    PersistentDeviceData,
-    TrezorDevice,
-} from '@suite-common/suite-types';
+import type { PersistentDeviceData, TrezorDevice } from '@suite-common/suite-types';
 import {
     defaultDevicePersistentData,
     mockStoredAuthenticateDeviceResult,
@@ -14,11 +10,6 @@ import { DeviceModelInternal } from '@trezor/device-utils';
 import { selectIsAnyDeviceCheckRequired } from './selectIsAnyDeviceCheckRequired';
 
 const DEVICE_ID = 'device-id';
-
-const enabledSettings: DeviceAuthenticityCheckSettings = {
-    isDeviceAuthenticityCheckEnabled: true,
-    isUnlockedBootloaderAllowed: false,
-};
 
 const mockConnectedDevice = (): TrezorDevice =>
     mockSuiteDevice(
@@ -43,17 +34,13 @@ describe(selectIsAnyDeviceCheckRequired.name, () => {
             authenticityResult: mockStoredAuthenticateDeviceResult(),
         });
 
-        expect(selectIsAnyDeviceCheckRequired(state, mockConnectedDevice(), enabledSettings)).toBe(
-            true,
-        );
+        expect(selectIsAnyDeviceCheckRequired(state, mockConnectedDevice(), true)).toBe(true);
     });
 
     it('returns true when only the authenticity check is pending', () => {
         const state = mockState({ manualCheckResult: { success: true } });
 
-        expect(selectIsAnyDeviceCheckRequired(state, mockConnectedDevice(), enabledSettings)).toBe(
-            true,
-        );
+        expect(selectIsAnyDeviceCheckRequired(state, mockConnectedDevice(), true)).toBe(true);
     });
 
     it('returns false when both checks have succeeded', () => {
@@ -62,12 +49,10 @@ describe(selectIsAnyDeviceCheckRequired.name, () => {
             authenticityResult: mockStoredAuthenticateDeviceResult(),
         });
 
-        expect(selectIsAnyDeviceCheckRequired(state, mockConnectedDevice(), enabledSettings)).toBe(
-            false,
-        );
+        expect(selectIsAnyDeviceCheckRequired(state, mockConnectedDevice(), true)).toBe(false);
     });
 
     it('returns false when the device is not connected', () => {
-        expect(selectIsAnyDeviceCheckRequired(mockState(), undefined, enabledSettings)).toBe(false);
+        expect(selectIsAnyDeviceCheckRequired(mockState(), undefined, true)).toBe(false);
     });
 });

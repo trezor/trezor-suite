@@ -7,7 +7,6 @@ describe(getDeviceStepCounts.name, () => {
     const settings = {
         onboardingPath: [],
         isDeviceAuthenticityCheckEnabled: true,
-        isUnlockedBootloaderAllowed: false,
     };
 
     it('counts the Safe 5 tutorial before first install and after installing supported firmware', () => {

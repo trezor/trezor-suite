@@ -18470,7 +18470,6 @@
                         },
                         "debug": {
                             "transports": [],
-                            "isUnlockedBootloaderAllowed": false,
                             "showConnectLogs": false,
                             "isN4w1BackupEnabled": false,
                             "showTranslationKeys": false,
