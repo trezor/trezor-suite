@@ -24,7 +24,7 @@ import {
     ValueContainer,
 } from './customComponents';
 import { type Option as OptionType, type SelectInnerProps } from './types';
-import { createSharedMenuStyles } from './utils';
+import { createSelectStyles } from './utils';
 import { pickFormCellProps } from '../FormCell/FormCell';
 
 /** The react-select part of `Select`, loaded on demand; `Select` renders the form cell around it. */
@@ -64,9 +64,9 @@ export const SelectInner = ({
         {} as Omit<ReactSelectProps<OptionType, false>, 'onChange' | 'menuIsOpen' | 'styles'>,
     );
 
-    const menuStyles = useMemo(
-        () => createSharedMenuStyles<OptionType>({ menuPortalZIndex, menuAlign }),
-        [menuPortalZIndex, menuAlign],
+    const styles = useMemo(
+        () => createSelectStyles<OptionType>({ size, menuPortalZIndex, menuAlign }),
+        [size, menuPortalZIndex, menuAlign],
     );
 
     const closeMenuOnScroll = (e: Event) => {
@@ -140,7 +140,7 @@ export const SelectInner = ({
                     menuPlacement="auto"
                     placeholder={placeholder ?? ''}
                     unstyled
-                    styles={menuStyles}
+                    styles={styles}
                     components={memoizedComponents}
                     instanceId={autoInstanceId}
                     {...reactSelectProps}

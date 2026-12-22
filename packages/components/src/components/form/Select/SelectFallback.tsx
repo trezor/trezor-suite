@@ -18,6 +18,6 @@ export const SelectFallback = ({
     isDisabled,
 }: SelectFallbackProps) => (
     <InputWrapper hasError={hasError} isDisabled={isDisabled} size={size} isClean={isClean}>
-        <Box minHeight={isClean ? undefined : mapSizeToHeight(size)} />
+        <Box minHeight={mapSizeToHeight(size)} />
     </InputWrapper>
 );
