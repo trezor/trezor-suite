@@ -22,7 +22,7 @@ import {
     selectIsFirmwareUpdateRequiredInApp,
 } from '@suite-native/device';
 import { isPassphraseDiscoveryFailure } from '@suite-native/passphrase';
-import { selectDeviceAuthenticityCheckSettings } from '@suite-native/settings';
+import { selectIsDeviceAuthenticityCheckEnabled } from '@suite-native/settings';
 import { hasBitcoinOnlyFirmware } from '@trezor/device-utils';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { createMiddlewareWithExtraDeps } from '@trezor/redux-utils';
@@ -109,7 +109,7 @@ export const prepareDiscoveryMiddleware = createMiddlewareWithExtraDeps<
         const isAnyDeviceCheckRequired = selectIsAnyDeviceCheckRequired(
             getState(),
             device,
-            selectDeviceAuthenticityCheckSettings(getState()),
+            selectIsDeviceAuthenticityCheckEnabled(getState()),
         );
 
         if (

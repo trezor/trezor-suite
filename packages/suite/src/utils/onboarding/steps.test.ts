@@ -30,7 +30,6 @@ const createProps = (overrides?: Partial<IsStepUsedProps>): IsStepUsedProps => (
     onboardingPath: [],
     device: defaultDevice,
     isDeviceAuthenticityCheckEnabled: true,
-    isUnlockedBootloaderAllowed: false,
     ...overrides,
 });
 

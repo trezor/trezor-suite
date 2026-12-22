@@ -12,10 +12,9 @@ import {
     gotoThunk,
     selectRouterApp,
 } from '@suite/router';
-import { type SuiteSettingsRootState } from '@suite/settings';
 import {
+    type SuiteSettingsRootState,
     selectIsDeviceAuthenticityCheckEnabled,
-    selectIsUnlockedBootloaderAllowed,
 } from '@suite/settings';
 import { events as commonEvents } from '@suite-common/analytics';
 import {
@@ -102,7 +101,6 @@ const getAllStepsInPath = (getState: () => GetAllStepsInPathState) => {
         device: selectSelectedDevice(getState()),
         onboardingPath: selectOnboardingPath(getState()),
         isDeviceAuthenticityCheckEnabled: selectIsDeviceAuthenticityCheckEnabled(getState()),
-        isUnlockedBootloaderAllowed: selectIsUnlockedBootloaderAllowed(getState()),
     };
 
     return allSteps.filter(step => isStepUsed(step, isStepUsedProps));

@@ -18,7 +18,7 @@ import {
     type StackToStackCompositeNavigationProps,
     useNavigateToInitialScreen,
 } from '@suite-native/navigation';
-import { selectDeviceAuthenticityCheckSettings } from '@suite-native/settings';
+import { selectIsDeviceAuthenticityCheckEnabled } from '@suite-native/settings';
 
 import { useNavigateToNextScreenAfterFirmwareInstallation } from './useNavigateToNextScreenAfterFirmwareInstallation';
 import { updateOnboardingAnalyticsAtom } from '../../atoms';
@@ -39,9 +39,9 @@ export const useNavigateAfterDeviceVisualCheck = () => {
     const hasDeviceFirmwareInstalled = useSelector(selectHasDeviceFirmwareInstalled);
     // Onboarding offers the latest firmware regardless of its staged rollout, same as on desktop.
     const isFirmwareUpdateAvailable = useSelector(selectIsFirmwareUpdateAvailableInSuiteNative);
-    const deviceAuthenticityCheckSettings = useSelector(selectDeviceAuthenticityCheckSettings);
+    const isDeviceAuthenticityCheckEnabled = useSelector(selectIsDeviceAuthenticityCheckEnabled);
     const isDeviceAuthenticityCheckRequired = useSelector((state: PersistentDeviceDataRootState) =>
-        selectIsDeviceAuthenticityCheckRequired(state, device, deviceAuthenticityCheckSettings),
+        selectIsDeviceAuthenticityCheckRequired(state, device, isDeviceAuthenticityCheckEnabled),
     );
     const updateOnboardingAnalytics = useSetAtom(updateOnboardingAnalyticsAtom);
 

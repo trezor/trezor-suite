@@ -28,7 +28,7 @@ import {
     checkIsHomeStackFocused,
     navigationContainerRef,
 } from '@suite-native/navigation';
-import { selectDeviceAuthenticityCheckSettings } from '@suite-native/settings';
+import { selectIsDeviceAuthenticityCheckEnabled } from '@suite-native/settings';
 import { type DeviceModelInternal, hasBitcoinOnlyFirmware } from '@trezor/device-utils';
 
 import {
@@ -184,7 +184,7 @@ deviceConnectionMiddleware.startListening({
         const isAnyDeviceCheckRequired = selectIsAnyDeviceCheckRequired(
             getState(),
             connectedDevice,
-            selectDeviceAuthenticityCheckSettings(getState()),
+            selectIsDeviceAuthenticityCheckEnabled(getState()),
         );
         if (isDeviceInitialized && isAnyDeviceCheckRequired) {
             navigateToDeviceOnboarding({ deviceModel, wasDeviceOnboardingCancelled });

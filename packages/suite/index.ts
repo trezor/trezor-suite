@@ -197,7 +197,6 @@ export { ClearDevicePersistentData as DebugClearDevicePersistentData } from './s
 export { CoinjoinApi as DebugCoinjoinApi } from './src/views/settings/SettingsDebug/CoinjoinApi';
 export { ConnectPopup as DebugConnectPopup } from './src/views/settings/SettingsDebug/ConnectPopup';
 export { DefinitionsEnvironmentSelect as DebugDefinitionsEnvironmentSelect } from './src/views/settings/SettingsDebug/DefinitionsEnvironmentSelect';
-export { DeviceAuthenticity as DebugDeviceAuthenticity } from './src/views/settings/SettingsDebug/DeviceAuthenticity';
 export { Devkit as DebugDevkit } from './src/views/settings/SettingsDebug/Devkit';
 export { EarnStakingApi as DebugEarnStakingApi } from './src/views/settings/SettingsDebug/EarnStakingApi';
 export { EarnYieldApi as DebugEarnYieldApi } from './src/views/settings/SettingsDebug/EarnYieldApi';

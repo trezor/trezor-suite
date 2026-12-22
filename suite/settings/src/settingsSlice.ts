@@ -29,7 +29,6 @@ export interface DebugModeOptions {
     earnStakingWorkerBaseUrl?: EarnStakingWorkerBaseUrl;
     oauthServerEnvironment?: OAuthServerEnvironment;
     transports: DebugTransport[];
-    isUnlockedBootloaderAllowed: boolean;
     showConnectLogs: boolean;
     definitionsChannel?: DefinitionsChannel;
     isN4w1BackupEnabled: boolean;
@@ -93,7 +92,6 @@ export const suiteSettingsInitialState: SuiteSettingsState = {
         earnYieldWorkerBaseUrl: undefined,
         earnStakingWorkerBaseUrl: undefined,
         transports: [],
-        isUnlockedBootloaderAllowed: false,
         showConnectLogs: false,
         isN4w1BackupEnabled: false,
         showTranslationKeys: false,

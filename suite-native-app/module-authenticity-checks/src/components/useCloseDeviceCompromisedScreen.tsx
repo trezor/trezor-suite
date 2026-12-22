@@ -16,7 +16,7 @@ import {
     type StackToStackCompositeNavigationProps,
     useNavigateToInitialScreen,
 } from '@suite-native/navigation';
-import { selectDeviceAuthenticityCheckSettings } from '@suite-native/settings';
+import { selectIsDeviceAuthenticityCheckEnabled } from '@suite-native/settings';
 
 type NavigationProps = StackToStackCompositeNavigationProps<
     RootStackParamList,
@@ -36,10 +36,10 @@ export const useCloseDeviceCompromisedScreen = () => {
     const isDeviceSetupSupported = useSelector(selectIsDeviceSetupSupported);
     const isAnyNetworkEnabled = useSelector(selectIsAnyNetworkEnabled);
     const device = useSelector(selectSelectedDevice);
-    const deviceAuthenticityCheckSettings = useSelector(selectDeviceAuthenticityCheckSettings);
+    const isDeviceAuthenticityCheckEnabled = useSelector(selectIsDeviceAuthenticityCheckEnabled);
     const doesDeviceNeedInteractiveDeviceChecks = useSelector(
         (state: PersistentDeviceDataRootState) =>
-            selectIsAnyDeviceCheckRequired(state, device, deviceAuthenticityCheckSettings),
+            selectIsAnyDeviceCheckRequired(state, device, isDeviceAuthenticityCheckEnabled),
     );
 
     const deviceModel = getDeviceInternalModel(device);

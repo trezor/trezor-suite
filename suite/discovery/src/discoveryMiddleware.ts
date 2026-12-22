@@ -6,7 +6,7 @@ import {
 } from '@suite/authenticity-checks';
 import { type DeviceLockRootState } from '@suite/device';
 import { type RouterRootState } from '@suite/router';
-import { selectDeviceAuthenticityCheckSettings } from '@suite/settings';
+import { selectIsDeviceAuthenticityCheckEnabled } from '@suite/settings';
 import { selectSelectedDevice } from '@suite-common/device';
 import { selectIsAnyDeviceCheckRequired } from '@suite-common/device-authenticity';
 import { type ThpRootState, selectThpAutoconnectStep } from '@suite-common/thp';
@@ -75,7 +75,7 @@ export const prepareDiscoveryMiddleware = createMiddlewareWithExtraDeps<
     const isAnyDeviceCheckRequired = selectIsAnyDeviceCheckRequired(
         getState(),
         device,
-        selectDeviceAuthenticityCheckSettings(getState()),
+        selectIsDeviceAuthenticityCheckEnabled(getState()),
     );
     if (isAnyDeviceCheckRequired) return action;
 

@@ -23,16 +23,10 @@ export type IsStepUsedProps = {
     device: TrezorDevice | undefined;
     onboardingPath: AnyPath[];
     isDeviceAuthenticityCheckEnabled: boolean;
-    isUnlockedBootloaderAllowed: boolean;
 };
 
 export const isStepUsed = (step: Step, props: IsStepUsedProps): boolean => {
-    const {
-        device,
-        onboardingPath,
-        isDeviceAuthenticityCheckEnabled,
-        isUnlockedBootloaderAllowed,
-    } = props;
+    const { device, onboardingPath, isDeviceAuthenticityCheckEnabled } = props;
     const deviceModelInternal = device?.features?.internal_model;
     const firmwareVersion = getFirmwareVersion(device);
 
@@ -65,10 +59,7 @@ export const isStepUsed = (step: Step, props: IsStepUsedProps): boolean => {
     if (step.id === ID_AUTHENTICATE_DEVICE_STEP) {
         // Step eligibility must survive firmware bootloader/reconnection states.
         // Prerequisites handle whether the device is ready to run the check.
-        return (
-            isDeviceAuthenticityCheckEnabled &&
-            !(isUnlockedBootloaderAllowed && device?.features?.bootloader_locked === false)
-        );
+        return isDeviceAuthenticityCheckEnabled;
     }
 
     if (!step.path) {

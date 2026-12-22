@@ -2,7 +2,7 @@ import {
     type PersistentDeviceDataRootState,
     selectDeviceNeedsManualCheck,
 } from '@suite-common/persistent-device-data';
-import type { DeviceAuthenticityCheckSettings, TrezorDevice } from '@suite-common/suite-types';
+import type { TrezorDevice } from '@suite-common/suite-types';
 
 import { selectIsDeviceAuthenticityCheckRequired } from './selectIsDeviceAuthenticityCheckRequired';
 
@@ -12,7 +12,7 @@ import { selectIsDeviceAuthenticityCheckRequired } from './selectIsDeviceAuthent
 export const selectIsAnyDeviceCheckRequired = (
     state: PersistentDeviceDataRootState,
     device: TrezorDevice | undefined,
-    settings: DeviceAuthenticityCheckSettings,
+    isDeviceAuthenticityCheckEnabled: boolean,
 ): boolean =>
     selectDeviceNeedsManualCheck(state, device) ||
-    selectIsDeviceAuthenticityCheckRequired(state, device, settings);
+    selectIsDeviceAuthenticityCheckRequired(state, device, isDeviceAuthenticityCheckEnabled);

@@ -1,7 +1,6 @@
 import { type ExperimentalFeature } from '@suite/experimental';
 import { defaultEarnYieldWorkerBaseUrl } from '@suite-common/earn-stablecoin-api';
 import { defaultEarnStakingWorkerBaseUrl } from '@suite-common/earn-staking-api';
-import { createWeakMapSelector } from '@trezor/redux-utils';
 
 import { type SuiteSettingsRootState } from './settingsSlice';
 
@@ -16,8 +15,6 @@ export const selectAutodetectTheme = (state: SuiteSettingsRootState) =>
     state.suiteSettings.autodetect.theme;
 export const selectTorOnionLinks = (state: SuiteSettingsRootState) =>
     state.suiteSettings.torOnionLinks;
-export const selectIsUnlockedBootloaderAllowed = (state: SuiteSettingsRootState) =>
-    state.suiteSettings.debug.isUnlockedBootloaderAllowed;
 export const selectDebugTransports = (state: SuiteSettingsRootState) =>
     state.suiteSettings.debug.transports;
 export const selectShowConnectLogs = (state: SuiteSettingsRootState) =>
@@ -63,13 +60,3 @@ export const selectShowTranslationKeys = (state: SuiteSettingsRootState) =>
     state.suiteSettings.debug.showTranslationKeys;
 export const selectIsAppsEmbeddingEnabled = (state: SuiteSettingsRootState) =>
     state.suiteSettings.debug.isAppsEmbeddingEnabled;
-
-// Memoized, so that the returned object is stable for `useSelector`.
-export const selectDeviceAuthenticityCheckSettings =
-    createWeakMapSelector.withTypes<SuiteSettingsRootState>()(
-        [selectIsDeviceAuthenticityCheckEnabled, selectIsUnlockedBootloaderAllowed],
-        (isDeviceAuthenticityCheckEnabled, isUnlockedBootloaderAllowed) => ({
-            isDeviceAuthenticityCheckEnabled,
-            isUnlockedBootloaderAllowed,
-        }),
-    );
