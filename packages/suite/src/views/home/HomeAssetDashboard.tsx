@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useMemo } from 'react';
 
 import { Translation } from '@suite/intl';
 import { Nfts } from '@suite/nfts';
@@ -6,6 +6,7 @@ import {
     selectAllAccountsToList,
     selectDiscoveryForSelectedDevice,
 } from '@suite-common/wallet-core';
+import { isAccountFailed } from '@suite-common/wallet-utils';
 import { Column } from '@trezor/components';
 
 import { AccountsLoadFailedBanner } from '#src/components/wallet/AccountsLoadFailedBanner/AccountsLoadFailedBanner';
@@ -29,6 +30,8 @@ export const HomeAssetDashboard = memo(() => {
     const reportNftsToggle = useReportNftsToggle({ from: 'dashboard' });
     const changeCollectionVisibility = useChangeNftCollectionVisibility('dashboard');
     const hasDiscoveryFailed = useSelector(selectHasDiscoveryFailed);
+    const accounts = useSelector(selectAllAccountsToList);
+    const failedAccounts = useMemo(() => accounts.filter(isAccountFailed), [accounts]);
     const emptyStateKind = useSelector(state =>
         getHomeAssetEmptyStateKind({
             accounts: selectAllAccountsToList(state),
@@ -56,6 +59,7 @@ export const HomeAssetDashboard = memo(() => {
                     description={
                         <Translation id="TR_HOME_ASSET_ACCOUNTS_LOAD_FAILED_DESCRIPTION" />
                     }
+                    failedAccounts={failedAccounts}
                     data-testid="@dashboard/home-asset/failed-accounts"
                     retryTestId="@dashboard/home-asset/failed-accounts/retry"
                 />
