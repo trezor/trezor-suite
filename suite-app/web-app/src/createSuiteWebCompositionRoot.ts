@@ -14,6 +14,7 @@ import TrezorConnect from '@trezor/connect';
 import { asGetter } from '@trezor/dependency-injection';
 import type { CreateLogger } from '@trezor/logger';
 import { createDb, createPreloadStore, loadSuiteAutomationTools } from '@trezor/suite';
+import { type EarlyStorageReadDep } from '@trezor/suite/storage-early-read';
 import { BridgeTransport } from '@trezor/transport-common';
 import { WebUsbTransport } from '@trezor/transport-web';
 import { DATA_URL } from '@trezor/urls';
@@ -24,7 +25,9 @@ import { getWebThpHostName } from './support/getWebThpHostName';
 
 type SuiteWebCompositionRoot = { app: WebApp };
 
-export const createSuiteWebCompositionRoot = (): SuiteWebCompositionRoot => {
+export const createSuiteWebCompositionRoot = ({
+    earlyStorageRead,
+}: EarlyStorageReadDep): SuiteWebCompositionRoot => {
     const history = createBrowserHistory();
     const platformEncryption = createWebauthnPlatformEncryption();
     const reloadApp = () => window.location.reload();
@@ -73,7 +76,7 @@ export const createSuiteWebCompositionRoot = (): SuiteWebCompositionRoot => {
         getTransportsFactories,
         getTrezorConnect: () => TrezorConnect,
     });
-    const preloadStore = createPreloadStore({ db });
+    const preloadStore = createPreloadStore({ db, earlyStorageRead });
     const hydrateReduxStore = createHydrateReduxStore({
         store,
         reducer: rootReducer,

@@ -6,7 +6,7 @@ import { type ReloadAppDep } from '@suite-common/suite-types';
 import { type DispatchDep } from '@trezor/redux-utils';
 import SuiteDB, { type OnUpgradeFunc } from '@trezor/suite-storage';
 
-import type { Db } from './Db';
+import { type Db, SUITE_DB_NAME } from './Db';
 import type { SuiteDBSchema } from './definitions';
 import { runLegacyMigrations } from './migrations/runLegacyMigrations';
 import * as migrations from './migrations/versions';
@@ -84,7 +84,7 @@ export type DbDeps = DispatchDep & ReloadAppDep;
 
 export const createDb = (deps: DbDeps): Db => {
     const db = new SuiteDB<SuiteDBSchema>(
-        'trezor-suite',
+        SUITE_DB_NAME,
         LATEST_MIGRATION_VERSION,
         onUpgrade,
         // Downgrading is not supported – it resets IDB, so reload the app afterwards.

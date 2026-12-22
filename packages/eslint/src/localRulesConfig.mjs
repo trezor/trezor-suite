@@ -97,6 +97,8 @@ export const localRulesConfig = [
                         /^@suite-common\/icons\/scripts$/,
                         // Suite test setup imports global polyfills through this side-effect-only entry point.
                         /^@suite-common\/test-utils\/globalOverrides$/,
+                        // The web entry reads the storage before it loads the rest of Suite.
+                        /^@trezor\/suite\/storage-early-read$/,
                         // e2e tests import the Suite and Suite Native translation catalogs by path.
                         /^@suite(?:-native)?\/intl\/translations\/[\w-]+\.json$/,
                     ],
