@@ -47,14 +47,17 @@ describe('ToggleMevProtectionCard', () => {
         { networks: 'Ethereum', count: 1 },
     );
 
-    it('warns that MEV protection is not applied on a network with a custom RPC backend', async () => {
-        const { getByText } = await renderCard({ ethBackendType: 'evm-rpc' });
+    it.each(['evm-rpc', 'blockbook'] as const)(
+        'warns that MEV protection is not applied on a network with a custom %s backend',
+        async ethBackendType => {
+            const { getByText } = await renderCard({ ethBackendType });
 
-        expect(getByText(unavailableText)).toBeOnTheScreen();
-    });
+            expect(getByText(unavailableText)).toBeOnTheScreen();
+        },
+    );
 
-    it('does not warn when the network uses a backend with the MEV relay', async () => {
-        const { queryByText } = await renderCard({ ethBackendType: 'blockbook' });
+    it('does not warn when the network uses the default backend', async () => {
+        const { queryByText } = await renderCard({});
 
         expect(queryByText(unavailableText)).not.toBeOnTheScreen();
     });
