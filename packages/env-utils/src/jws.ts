@@ -2,7 +2,7 @@
 //
 // Warning: Keys are secp256k1 instead of P-256, which is a deviation from the ES256 specification (RFC 7518). This issue is known and it has been accepted,
 // as it has no security implications.
-// Impact: It is not possible to easily replace `jws` library, as most alternatives verify that the used keys are P-256.
+// Impact: Verification needs a library that accepts such keys for ES256: `jws` on mobile, `@noble/curves` on web and desktop, where the key must be uncompressed.
 
 export const publicKey = {
     dev: `-----BEGIN PUBLIC KEY-----
