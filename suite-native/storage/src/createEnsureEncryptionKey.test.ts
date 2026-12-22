@@ -21,10 +21,6 @@ describe('createEnsureEncryptionKey', () => {
         jest.clearAllMocks();
     });
 
-    afterEach(() => {
-        jest.restoreAllMocks();
-    });
-
     it('shows the storage alert without replacing the key when both SecureStore reads fail', async () => {
         const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
         jest.mocked(SecureStore.getItemAsync).mockRejectedValue(new Error('Keychain unavailable'));
