@@ -14,6 +14,7 @@ import { injectDispatch } from '@trezor/redux-utils';
 
 import { AddressHistory } from './AddressHistory';
 import { NewestAddressCard } from './NewestAddressCard';
+import { ReceiveActivationBanner } from './ReceiveActivationBanner';
 import { type ReceiveAmountComponent } from './receive';
 import { useReceiveDisabled } from './useReceiveDisabled';
 import { AddressCopiedModal } from './verification/AddressCopiedModal';
@@ -63,6 +64,7 @@ export const ReceiveContent = ({ account, locked, AmountComponent }: ReceiveCont
 
     return (
         <Column gap={24} alignItems="stretch">
+            <ReceiveActivationBanner account={account} />
             {account.networkType === 'ethereum' && account.symbol !== 'eth' && (
                 <Banner
                     icon
