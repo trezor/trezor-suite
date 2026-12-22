@@ -191,17 +191,19 @@ if (!isDeviceAcquired(trezorSafeDevice)) {
 }
 
 // Persistent data must match the device model, otherwise device invariability check fails.
-const getPersistentDataWithManualCheckSuccess = (device: AcquiredDevice): PersistentDeviceData => ({
+const getPersistentDataWithDeviceVisualCheckSuccess = (
+    device: AcquiredDevice,
+): PersistentDeviceData => ({
     ...defaultDevicePersistentData,
     device_id: device.features.device_id,
     internal_model: device.features.internal_model,
     manualCheckResult: { success: true },
 });
 
-// By default, the device has passed Manual Device Check, and T2T1 doesn't support Device Authenticity Check,
+// By default, the device has passed Device Visual Check, and T2T1 doesn't support Device Authenticity Check,
 // so the interactive device checks don't block discovery.
-const persistentDataWithManualCheckSuccess =
-    getPersistentDataWithManualCheckSuccess(selectedDevice);
+const persistentDataWithDeviceVisualCheckSuccess =
+    getPersistentDataWithDeviceVisualCheckSuccess(selectedDevice);
 
 const createObserveSelectedDeviceFulfilledAction = (payload: {
     isDeviceChanged: boolean;
@@ -390,12 +392,12 @@ const fixtures: Fixture[] = [
     },
     {
         description:
-            'does not start discovery while Manual Device Check is pending, until it succeeds',
+            'does not start discovery while Device Visual Check is pending, until it succeeds',
         state: {
             router: { app: 'dashboard' },
             persistentDeviceData: {
                 devices: [
-                    { ...persistentDataWithManualCheckSuccess, manualCheckResult: undefined },
+                    { ...persistentDataWithDeviceVisualCheckSuccess, manualCheckResult: undefined },
                 ],
             },
         },
@@ -405,7 +407,7 @@ const fixtures: Fixture[] = [
                 expectedCallCount: 0,
             },
             {
-                action: persistentDeviceDataActions.setManualDeviceCheckSuccess({
+                action: persistentDeviceDataActions.setDeviceVisualCheckSuccess({
                     deviceId: selectedDevice.id,
                 }),
                 expectedCallCount: 1,
@@ -419,7 +421,7 @@ const fixtures: Fixture[] = [
         state: {
             router: { app: 'dashboard' },
             persistentDeviceData: {
-                devices: [getPersistentDataWithManualCheckSuccess(trezorSafeDevice)],
+                devices: [getPersistentDataWithDeviceVisualCheckSuccess(trezorSafeDevice)],
             },
         },
         steps: [
@@ -427,9 +429,9 @@ const fixtures: Fixture[] = [
                 action: deviceActions.selectDevice(trezorSafeDevice),
                 expectedCallCount: 0,
             },
-            // Manual Device Check is now one of the two steps; discovery shall start after both steps are done.
+            // Device Visual Check is now one of the two steps; discovery shall start after both steps are done.
             {
-                action: persistentDeviceDataActions.setManualDeviceCheckSuccess({
+                action: persistentDeviceDataActions.setDeviceVisualCheckSuccess({
                     deviceId: selectedDevice.id,
                 }),
                 expectedCallCount: 0,
@@ -491,7 +493,7 @@ const getInitialState = (state: FixtureState = {}): State => ({
     wallet: { discovery: { ...discoveryInitialState, ...state.discovery } },
     persistentDeviceData: {
         ...persistentDeviceDataReducer(undefined, { type: 'foo' }),
-        devices: [persistentDataWithManualCheckSuccess],
+        devices: [persistentDataWithDeviceVisualCheckSuccess],
         ...state.persistentDeviceData,
     },
 });

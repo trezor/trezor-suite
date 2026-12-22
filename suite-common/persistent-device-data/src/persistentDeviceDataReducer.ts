@@ -88,7 +88,7 @@ const setDeviceAuthenticity = (
     data.authenticityResult = result;
 };
 
-const setManualDeviceCheckSuccess = (
+const setDeviceVisualCheckSuccess = (
     state: PersistentDeviceDataState,
     deviceId: TrezorDevice['id'],
 ) => {
@@ -211,9 +211,9 @@ export const preparePersistentDeviceDataReducer = createReducerWithExtraDeps<
             },
         )
         .addCase(
-            persistentDeviceDataActions.setManualDeviceCheckSuccess,
+            persistentDeviceDataActions.setDeviceVisualCheckSuccess,
             (state: PersistentDeviceDataState, { payload }) => {
-                setManualDeviceCheckSuccess(state, payload.deviceId);
+                setDeviceVisualCheckSuccess(state, payload.deviceId);
             },
         )
         .addCase(deviceActions.connectDevice, (state: PersistentDeviceDataState, { payload }) => {

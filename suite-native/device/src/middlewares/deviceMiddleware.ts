@@ -113,7 +113,7 @@ export const prepareDeviceMiddleware = createMiddlewareWithExtraDeps<
         // relying on the UI not allowing to select a different device while the installation is underway.
         // The logic is duplicated in packages/suite/src/middlewares/onboarding/onboardingMiddleware.ts for desktop/web.
         const deviceId = selectSelectedDevice(getState())?.id;
-        dispatch(persistentDeviceDataActions.setManualDeviceCheckSuccess({ deviceId }));
+        dispatch(persistentDeviceDataActions.setDeviceVisualCheckSuccess({ deviceId }));
     }
 
     if (deviceActions.connectDevice.match(action)) {

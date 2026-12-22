@@ -161,16 +161,16 @@ describe('onboardingMiddleware', () => {
 
             return store
                 .getActions()
-                .filter(persistentDeviceDataActions.setManualDeviceCheckSuccess.match);
+                .filter(persistentDeviceDataActions.setDeviceVisualCheckSuccess.match);
         };
 
-        it('persists the Manual Device Check success for the selected device after the firmware installation is done', async () => {
+        it('persists the Device Visual Check success for the selected device after the firmware installation is done', async () => {
             expect(await dispatchFirmwareStatus('done')).toEqual([
-                persistentDeviceDataActions.setManualDeviceCheckSuccess({ deviceId: DEVICE_ID }),
+                persistentDeviceDataActions.setDeviceVisualCheckSuccess({ deviceId: DEVICE_ID }),
             ]);
         });
 
-        it('does not persist the Manual Device Check success before the firmware installation is done', async () => {
+        it('does not persist the Device Visual Check success before the firmware installation is done', async () => {
             expect(await dispatchFirmwareStatus('started')).toEqual([]);
         });
     });

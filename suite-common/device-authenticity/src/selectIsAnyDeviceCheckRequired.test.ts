@@ -28,7 +28,7 @@ const mockState = (
 });
 
 describe(selectIsAnyDeviceCheckRequired.name, () => {
-    it('returns true when the manual check has not been done', () => {
+    it('returns true when the Device Visual Check has not been done', () => {
         const state = mockState({
             manualCheckResult: undefined,
             authenticityResult: mockStoredAuthenticateDeviceResult(),

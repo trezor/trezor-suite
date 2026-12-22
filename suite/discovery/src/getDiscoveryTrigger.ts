@@ -40,7 +40,7 @@ export const getDiscoveryTrigger = ({
         connectPopupCallInnerThunk.fulfilled.match(action) ||
         deviceActions.dismissFirmwareAuthenticityCheck.match(action) || // may no longer be device compromised
         // interactive device checks are finished
-        persistentDeviceDataActions.setManualDeviceCheckSuccess.match(action) ||
+        persistentDeviceDataActions.setDeviceVisualCheckSuccess.match(action) ||
         persistentDeviceDataActions.setDeviceAuthenticityResult.match(action)
     ) {
         return 'unblocked';

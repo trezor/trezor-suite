@@ -5,7 +5,7 @@ import { type GotoThunkDeps, type GotoThunkState, gotoThunk, selectRouterApp } f
 import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
 import {
     type PersistentDeviceDataRootState,
-    selectDeviceNeedsManualCheck,
+    selectIsDeviceVisualCheckRequired,
 } from '@suite-common/persistent-device-data';
 import { DeviceModelInternal } from '@trezor/device-utils';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
@@ -86,7 +86,7 @@ export const startOnboardingThunk = createThunk<
         }
         dispatch(enableOnboardingReducer(true));
 
-        const initialStepId = selectDeviceNeedsManualCheck(getState(), device)
+        const initialStepId = selectIsDeviceVisualCheckRequired(getState(), device)
             ? STEP.ID_SECURITY_CHECK_STEP
             : STEP.ID_FIRMWARE_STEP;
         dispatch(goToOnboardingStepThunk(initialStepId, { initial: true }));

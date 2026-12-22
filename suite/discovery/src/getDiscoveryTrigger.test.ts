@@ -50,8 +50,8 @@ const fixtures: Fixture[] = [
         expectedTrigger: 'unblocked',
     },
     {
-        description: 'manual device check succeeded',
-        action: { type: persistentDeviceDataActions.setManualDeviceCheckSuccess.type },
+        description: 'Device Visual Check succeeded',
+        action: { type: persistentDeviceDataActions.setDeviceVisualCheckSuccess.type },
         expectedTrigger: 'unblocked',
     },
     {

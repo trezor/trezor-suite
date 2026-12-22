@@ -3,7 +3,7 @@ import { useSelector } from 'react-redux';
 import { selectRecoveryStatus } from '@suite/recovery';
 import { Card } from '@trezor/components';
 
-import { ManualDeviceCheck } from '#src/components/suite/SecurityCheck/ManualDeviceCheck';
+import { DeviceVisualCheck } from '#src/components/suite/SecurityCheck/DeviceVisualCheck';
 import { useOnboarding } from '#src/hooks/suite/useOnboarding';
 
 export const SecurityCheckStep = () => {
@@ -21,7 +21,7 @@ export const SecurityCheckStep = () => {
 
     return (
         <Card paddingType="large">
-            <ManualDeviceCheck onSuccess={handleSuccess} />
+            <DeviceVisualCheck onSuccess={handleSuccess} />
         </Card>
     );
 };

@@ -64,8 +64,8 @@ const setDeviceAuthenticityResult = createAction(
     }),
 );
 
-const setManualDeviceCheckSuccess = createAction(
-    `${PERSISTENT_DEVICE_DATA_MODULE_PREFIX}/setManualDeviceCheckSuccess`,
+const setDeviceVisualCheckSuccess = createAction(
+    `${PERSISTENT_DEVICE_DATA_MODULE_PREFIX}/setDeviceVisualCheckSuccess`,
     (payload: { deviceId: TrezorDevice['id'] }) => ({ payload }),
 );
 
@@ -77,5 +77,5 @@ export const persistentDeviceDataActions = {
     setDiscoveryEntropyCheckResult,
     setDelegatedIdentityKey,
     setDeviceAuthenticityResult,
-    setManualDeviceCheckSuccess,
+    setDeviceVisualCheckSuccess,
 };

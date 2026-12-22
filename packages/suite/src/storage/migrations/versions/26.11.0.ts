@@ -7,7 +7,7 @@ import type { SuiteDBSchema } from '#src/storage/definitions';
  it is assumed that the user has used it intentionally.
 
  Note: migration moved from 26.5.0.2 to 26.11.0, because in the meantime, it was still possible to connect a device
- and avoid the Manual Device Check. In 26.11, all devices are required to pass it at least once.
+ and avoid the Device Visual Check. In 26.11, all devices are required to pass it at least once.
 */
 export default createMigration<SuiteDBSchema>('26.11.0', async (_, tx) => {
     const store = tx.objectStore('persistentDeviceData');
