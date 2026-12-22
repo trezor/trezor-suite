@@ -271,7 +271,7 @@ jobs:
         shell: bash
         run: |
           # Playwright runtime may indirectly import the built config, and that would crash if message-system is not built
-          yarn message-system-sign-config 1>/dev/null
+          yarn remote-config:build 1>/dev/null
 
       - name: Wait for Docker Images
         wait: pull-docker-images

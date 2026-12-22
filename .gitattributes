@@ -19,3 +19,5 @@ networks/cardano/network-cardano/generated/csl-asmjs/*.asm.js filter=lfs diff=lf
 networks/cardano/network-cardano/generated/csl-asmjs/*_bg.js filter=lfs diff=lfs merge=lfs -text
 # Changelog to be merged via union always.
 CHANGELOG.md merge=union
+# Signed configs: one long line, compared by bytes, never merged.
+*.jws -diff -merge -text

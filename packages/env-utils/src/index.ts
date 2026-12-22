@@ -32,3 +32,4 @@ export const {
 } = envUtils;
 
 export { resolveStaticPath, resolveConnectPath } from './resolveStaticPath';
+export { publicKey as jwsPublicKeys } from './jws';

@@ -26,7 +26,7 @@ jobs:
       - name: Build libs
         shell: bash
         run: |
-          yarn message-system-sign-config
+          yarn remote-config:build
           yarn workspace @suite/app-assets build:lib
           yarn workspace @trezor/transport-bridge build:lib
 

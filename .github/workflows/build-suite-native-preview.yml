@@ -87,7 +87,7 @@ jobs:
           working-directory: suite-native-app/app
 
       - name: Build message system config
-        run: yarn message-system-sign-config
+        run: yarn remote-config:build
 
       - name: Create preview update
         uses: expo/expo-github-action/preview@5273c2136bd09c2a341fe3340d3e767ce5a13015 # v9

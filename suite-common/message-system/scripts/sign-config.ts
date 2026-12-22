@@ -65,7 +65,15 @@ export const jws: string = \`${jwsConfig}\`;
     console.log(`JWS saved to ${destination}!`);
 };
 
-const configJws = signConfig();
+// Legacy path, kept until codesign builds switch to the pinned config (IS_PINNED_CONFIG_ENABLED)
+// and the release workflow moves to trezor-suite-remote-config.
+export const signLegacyConfig = () => {
+    const configJws = signConfig();
 
-saveConfigJws(configJws);
-saveConfigTs(configJws);
+    saveConfigJws(configJws);
+    saveConfigTs(configJws);
+};
+
+if (require.main === module) {
+    signLegacyConfig();
+}

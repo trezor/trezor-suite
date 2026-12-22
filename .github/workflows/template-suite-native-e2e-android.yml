@@ -105,9 +105,9 @@ jobs:
         run: yarn install --immutable
 
       # Detox runtime may indirectly import the built config, and that would crash if message-system is not built
-      - name: Sign message system config
+      - name: Build message system config
         working-directory: ./suite-common/message-system
-        run: yarn sign-config
+        run: yarn remote-config:build
 
       - name: Generate GitHub App token
         id: trezor-bot-token

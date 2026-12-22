@@ -73,7 +73,7 @@ jobs:
           DESKTOP_APP_NAME: "Trezor-Suite"
           INSTRUMENT_CODE: ${{ inputs.instrument-code }}
         run: |
-          yarn message-system-sign-config
+          yarn remote-config:build
           yarn workspace @suite/app-assets build:lib
           yarn workspace @suite-app/web-app build
 

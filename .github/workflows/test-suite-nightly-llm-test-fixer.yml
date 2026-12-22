@@ -140,7 +140,7 @@ jobs:
           safedep: "false"
 
       - name: Build message system config
-        run: yarn message-system-sign-config 1>/dev/null
+        run: yarn remote-config:build 1>/dev/null
 
       - name: Build app-assets lib
         run: yarn workspace @suite/app-assets build:lib
@@ -208,7 +208,7 @@ jobs:
         run: npx playwright trace install-skill
 
       - name: Build message system config
-        run: yarn message-system-sign-config 1>/dev/null
+        run: yarn remote-config:build 1>/dev/null
 
       - name: Build libs required for web/desktop rebuilds
         run: |

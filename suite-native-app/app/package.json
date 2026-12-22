@@ -14,7 +14,7 @@
         "test:unit": "yarn g:jest:native src e2e/support",
         "prebuild": "expo prebuild",
         "prebuild:e2e": "node ./scripts/withE2eEnv.js expo prebuild",
-        "eas-build-post-install": "yarn workspace @suite-common/message-system sign-config",
+        "eas-build-post-install": "yarn workspace @suite-common/message-system remote-config:build",
         "eas-build-on-success": "./eas-post-success.sh",
         "prebuild:no-clean": "expo prebuild --no-clean",
         "build:e2e": "detox build --configuration",

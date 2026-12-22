@@ -74,9 +74,9 @@ jobs:
         run: yarn prebuild:e2e --platform ios
 
       # Detox runtime may indirectly import the built config, and that would crash if message-system is not built
-      - name: Sign message system config
+      - name: Build message system config
         working-directory: ./suite-common/message-system
-        run: yarn sign-config
+        run: yarn remote-config:build
 
       - name: Cache CocoaPods
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v5
@@ -144,9 +144,9 @@ jobs:
         run: yarn install --immutable
 
       # Detox runtime may indirectly import the built config, and that would crash if message-system is not built
-      - name: Sign message system config
+      - name: Build message system config
         working-directory: ./suite-common/message-system
-        run: yarn sign-config
+        run: yarn remote-config:build
 
       - name: Generate GitHub App token
         id: trezor-bot-token

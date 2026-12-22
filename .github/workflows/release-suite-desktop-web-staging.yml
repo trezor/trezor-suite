@@ -72,7 +72,7 @@ jobs:
         run: |
           # Must be the same list of workspaces as in .github/workflows/build-desktop-apps.yml
           yarn workspaces focus trezor-suite @suite-app/desktop-app @suite-app/desktop-app-renderer @suite-app/desktop-app-main @trezor/suite @suite/app-assets @trezor/transport-bridge @suite-common/message-system
-          yarn message-system-sign-config
+          yarn remote-config:build
           yarn workspace @suite/app-assets build:lib
           yarn workspace @trezor/transport-bridge build:lib
       - name: Build ${{ matrix.platform }} suite-desktop
@@ -211,7 +211,7 @@ jobs:
           STAGING_SUITE_SERVER_URL: https://staging-suite.trezor.io
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
         run: |
-          yarn message-system-sign-config
+          yarn remote-config:build
           yarn workspace @suite/app-assets build:lib
           yarn workspace @suite-app/web-app build
 
@@ -262,7 +262,7 @@ jobs:
         run: |
           # Must be the same list of workspaces as in .github/workflows/build-desktop-apps.yml
           yarn workspaces focus trezor-suite @suite-app/desktop-app @suite-app/desktop-app-renderer @suite-app/desktop-app-main @trezor/suite @suite/app-assets @trezor/transport-bridge @suite-common/message-system
-          yarn message-system-sign-config
+          yarn remote-config:build
           yarn workspace @suite/app-assets build:lib
           yarn workspace @trezor/transport-bridge build:lib
 

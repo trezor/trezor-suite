@@ -57,7 +57,7 @@ jobs:
 
       - name: Install dependencies
         uses: ./.github/actions/minimal-yarn-install
-      - run: yarn message-system-sign-config
+      - run: yarn remote-config:build
       - name: Unit Tests - Suite, Connect, Common
         run: yarn test:unit:all --exclude='@suite-native/*,@suite-native-app/*' -- --silent
       - name: Unit Tests - Native
