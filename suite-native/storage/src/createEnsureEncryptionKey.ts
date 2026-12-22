@@ -3,7 +3,6 @@ import { type AppStateStatus } from 'react-native';
 
 import { captureException } from '@sentry/react-native';
 import { getRandomBytes } from 'expo-crypto';
-import * as SecureStore from 'expo-secure-store';
 
 import { type Branded } from '@trezor/type-utils';
 
@@ -21,7 +20,14 @@ export type AppStateDep = {
     };
 };
 
-type EnsureEncryptionKeyDeps = AppStateDep;
+export type SecureStoreDep = {
+    secureStore: {
+        getItemAsync: (key: string) => Promise<string | null>;
+        setItemAsync: (key: string, value: string) => Promise<void>;
+    };
+};
+
+type EnsureEncryptionKeyDeps = AppStateDep & SecureStoreDep;
 
 export type EnsureEncryptionKeyDep = {
     ensureEncryptionKey: EnsureEncryptionKey;
@@ -38,7 +44,8 @@ const resolveEncryptionKey = (
         }
     };
 
-    return SecureStore.getItemAsync(ENCRYPTION_KEY)
+    return deps.secureStore
+        .getItemAsync(ENCRYPTION_KEY)
         .catch(error => {
             // If there is an error, report it and try to read one more time.
             captureReadError(error, { tags: { attempt: 1 } });
@@ -46,7 +53,7 @@ const resolveEncryptionKey = (
             // There were some trouble reading from the SecureStore,
             // let's wait a bit to make sure it wasn't just temporary error.
             return new Promise(resolve => setTimeout(resolve, 100))
-                .then(() => SecureStore.getItemAsync(ENCRYPTION_KEY))
+                .then(() => deps.secureStore.getItemAsync(ENCRYPTION_KEY))
                 .catch(errorOnGet => {
                     captureReadError(errorOnGet, { tags: { attempt: 2 } });
 
@@ -67,7 +74,8 @@ const resolveEncryptionKey = (
                 'hex',
             ) as StorageEncryptionKey;
 
-            return SecureStore.setItemAsync(ENCRYPTION_KEY, newSecureKey)
+            return deps.secureStore
+                .setItemAsync(ENCRYPTION_KEY, newSecureKey)
                 .then(() => newSecureKey)
                 .catch(err => {
                     captureException(err);
