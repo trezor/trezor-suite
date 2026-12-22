@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { ThemeProvider } from 'styled-components';
 
 import { Select, SelectOption } from './Select';
+import { SelectFallback } from './SelectFallback';
 import { intermediaryTheme } from '../../../config/colors';
 
 const options = [
@@ -17,6 +18,15 @@ const renderWithTheme = (children: ReactNode) =>
         <ThemeProvider theme={{ ...intermediaryTheme.light, variant: 'light' }}>
             {children}
         </ThemeProvider>,
+    );
+
+// jsdom has no layout, so the tallest `min-height` inside stands for the rendered height.
+const getReservedHeight = (container: HTMLElement) =>
+    Math.max(
+        ...Array.from(
+            container.querySelectorAll('*'),
+            element => parseFloat(getComputedStyle(element).minHeight) || 0,
+        ),
     );
 
 describe('Select', () => {
@@ -47,6 +57,25 @@ describe('Select', () => {
             expect.objectContaining({ clearValue: expect.any(Function) }),
         );
     });
+
+    it.each([
+        { size: 'small', isClean: false, height: 36 },
+        { size: 'small', isClean: true, height: 36 },
+        { size: 'medium', isClean: false, height: 44 },
+        { size: 'large', isClean: false, height: 56 },
+    ] as const)(
+        'is as high as its placeholder (size $size, isClean $isClean)',
+        async ({ size, isClean, height }) => {
+            const placeholder = renderWithTheme(<SelectFallback size={size} isClean={isClean} />);
+            const select = renderWithTheme(
+                <Select data-testid="@select" options={options} size={size} isClean={isClean} />,
+            );
+            await screen.findByTestId('@select/input');
+
+            expect(getReservedHeight(placeholder.container)).toBe(height);
+            expect(getReservedHeight(select.container)).toBe(height);
+        },
+    );
 
     it('renders the default option inside a custom option component', async () => {
         renderWithTheme(
