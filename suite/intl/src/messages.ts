@@ -14656,75 +14656,92 @@ export const messages = defineMessages({
         defaultMessage:
             'You can verify the shared addresses on your Trezor to make sure they are correct.',
     },
-    TR_DYK_TITLE: {
-        id: 'TR_DYK_TITLE',
-        defaultMessage: 'Did you know?',
+    TR_FIRMWARE_INSTALL_TIME: {
+        id: 'TR_FIRMWARE_INSTALL_TIME',
+        defaultMessage: 'Firmware installation may take a while.',
     },
-    TR_DYK_ITEM_1: {
-        id: 'TR_DYK_ITEM_1',
+    TR_FIRMWARE_INSTALL_KEEP_OPEN: {
+        id: 'TR_FIRMWARE_INSTALL_KEEP_OPEN',
         defaultMessage:
-            'Born in Prague and created by SatoshiLabs, Trezor continues to stand proudly independent.',
+            '<highlight>Keep the app open during installation</highlight> - closing it could corrupt the firmware.',
     },
-    TR_DYK_ITEM_2: {
-        id: 'TR_DYK_ITEM_2',
+    TR_FIRMWARE_INSTALL_WAIT: {
+        id: 'TR_FIRMWARE_INSTALL_WAIT',
+        defaultMessage: 'Let the installation finish before you continue.',
+    },
+    TR_GOOD_TO_KNOW: {
+        id: 'TR_GOOD_TO_KNOW',
+        defaultMessage: 'Good to know',
+    },
+    TR_FIRMWARE_TIP_DEVICE_TITLE: {
+        id: 'TR_FIRMWARE_TIP_DEVICE_TITLE',
+        defaultMessage: 'Trezor device',
+    },
+    TR_FIRMWARE_TIP_DEVICE: {
+        id: 'TR_FIRMWARE_TIP_DEVICE',
         defaultMessage:
-            "In 2014, Trezor introduced the world's first hardware wallet, the Trezor Model One.",
+            "You're in control. Nothing leaves your wallet until you confirm it on your Trezor.",
     },
-    TR_DYK_ITEM_3: {
-        id: 'TR_DYK_ITEM_3',
+    TR_FIRMWARE_TIP_ASSETS_TITLE: {
+        id: 'TR_FIRMWARE_TIP_ASSETS_TITLE',
+        defaultMessage: 'Your assets',
+    },
+    TR_FIRMWARE_TIP_ASSETS: {
+        id: 'TR_FIRMWARE_TIP_ASSETS',
         defaultMessage:
-            'Trezor began as a side project in 2011, created by its founders, Stick and Slush.',
+            'Your assets live on the blockchain, not on your Trezor. Your Trezor lets you access them.',
     },
-    TR_DYK_ITEM_4: {
-        id: 'TR_DYK_ITEM_4',
+    TR_FIRMWARE_TIP_SUITE_TITLE: {
+        id: 'TR_FIRMWARE_TIP_SUITE_TITLE',
+        defaultMessage: 'Trezor Suite',
+    },
+    TR_FIRMWARE_TIP_SUITE: {
+        id: 'TR_FIRMWARE_TIP_SUITE',
         defaultMessage:
-            'Trezor, which means "vault" in Czech, is designed with security at its core.',
+            'Trezor Suite is where you view and manage your assets. Your Trezor keeps them secure.',
     },
-    TR_DYK_ITEM_5: {
-        id: 'TR_DYK_ITEM_5',
+    TR_FIRMWARE_TIP_BACKUP: {
+        id: 'TR_FIRMWARE_TIP_BACKUP',
         defaultMessage:
-            "Trezor's hardware and firmware are completely open-source, giving you full transparency and control.",
+            'If your Trezor ever gets lost or stolen, your wallet backup lets you recover your funds.',
     },
-    TR_DYK_ITEM_6: {
-        id: 'TR_DYK_ITEM_6',
-        defaultMessage: "Trezor's initial prototypes were created on Raspberry Pi boards.",
+    TR_FIRMWARE_TIP_OPEN_SOURCE_TITLE: {
+        id: 'TR_FIRMWARE_TIP_OPEN_SOURCE_TITLE',
+        defaultMessage: 'Open source',
     },
-    TR_DYK_ITEM_7: {
-        id: 'TR_DYK_ITEM_7',
+    TR_FIRMWARE_TIP_OPEN_SOURCE: {
+        id: 'TR_FIRMWARE_TIP_OPEN_SOURCE',
         defaultMessage:
-            'Trezor played a key role in shaping industry wallet standards, including BIP-39 and BIP-44.',
+            "Trezor's hardware and firmware are open source, so anyone can check how they work.",
     },
-    TR_DYK_ITEM_8: {
-        id: 'TR_DYK_ITEM_8',
+    TR_FIRMWARE_TIP_HISTORY_TITLE: {
+        id: 'TR_FIRMWARE_TIP_HISTORY_TITLE',
+        defaultMessage: 'Since 2014',
+    },
+    TR_FIRMWARE_TIP_HISTORY: {
+        id: 'TR_FIRMWARE_TIP_HISTORY',
+        defaultMessage: 'Trezor pioneered hardware wallets back in 2014.',
+    },
+    TR_FIRMWARE_TIP_NAME_TITLE: {
+        id: 'TR_FIRMWARE_TIP_NAME_TITLE',
+        defaultMessage: 'The name',
+    },
+    TR_FIRMWARE_TIP_NAME: {
+        id: 'TR_FIRMWARE_TIP_NAME',
+        defaultMessage: '"Trezor" means "vault" in Czech.',
+    },
+    TR_FIRMWARE_TIP_WORLDWIDE_TITLE: {
+        id: 'TR_FIRMWARE_TIP_WORLDWIDE_TITLE',
+        defaultMessage: 'Worldwide',
+    },
+    TR_FIRMWARE_TIP_WORLDWIDE: {
+        id: 'TR_FIRMWARE_TIP_WORLDWIDE',
         defaultMessage:
-            'Trezor co-founder Marek "Slush" Palatinus launched the first Bitcoin mining pool.',
-    },
-    TR_DYK_ITEM_9: {
-        id: 'TR_DYK_ITEM_9',
-        defaultMessage:
-            'Since 2023, Trezor has taken direct control of its chip supply chain to enhance security.',
-    },
-    TR_DYK_ITEM_10: {
-        id: 'TR_DYK_ITEM_10',
-        defaultMessage: 'Trezor has earned the trust of users in over 150 countries worldwide.',
+            'From Prague to the other side of the world, Trezor is used in over 150 countries.',
     },
     TR_JUST_INSTALL: {
         id: 'TR_JUST_INSTALL',
         defaultMessage: 'Install',
-    },
-    TR_DYK_ITEM_11: {
-        id: 'TR_DYK_ITEM_11',
-        defaultMessage:
-            'In January 2025, Trezor introduced the Trezor Safe 5 Freedom Edition, a limited release of just 2,100 devices.',
-    },
-    TR_FIRMWARE_UPDATE_TIME_WARNING: {
-        id: 'TR_FIRMWARE_UPDATE_TIME_WARNING',
-        defaultMessage: 'This firmware update may take some time to complete.',
-    },
-    TR_FIRMWARE_DONT_CLOSE_APP: {
-        id: 'TR_FIRMWARE_DONT_CLOSE_APP',
-        defaultMessage:
-            '<highlight>Keep the app open</highlight> while installing—closing it may corrupt the firmware.',
     },
     TR_PUBLIC_KEY: {
         id: 'TR_PUBLIC_KEY',

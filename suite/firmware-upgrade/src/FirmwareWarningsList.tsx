@@ -1,23 +1,31 @@
 import { Translation } from '@suite/intl';
-import { IconCircle, List, Paragraph, Text } from '@trezor/components';
-import { ClockIcon, ProhibitIcon } from '@trezor/icons';
+import { Card, Column, IconCircle, Paragraph, Row, Text } from '@trezor/components';
+import { CheckIcon, ClockIcon, ProhibitIcon } from '@trezor/icons';
+
+const FIRMWARE_WARNINGS = [
+    { icon: ClockIcon, message: 'TR_FIRMWARE_INSTALL_TIME' },
+    { icon: ProhibitIcon, message: 'TR_FIRMWARE_INSTALL_KEEP_OPEN' },
+    { icon: CheckIcon, message: 'TR_FIRMWARE_INSTALL_WAIT' },
+] as const;
 
 export const FirmwareWarningsList = () => (
-    <List bulletGap={12} gap={16}>
-        <List.Item bulletComponent={<IconCircle icon={ClockIcon} intent="neutral" size={40} />}>
-            <Paragraph>
-                <Translation id="TR_FIRMWARE_UPDATE_TIME_WARNING" />
-            </Paragraph>
-        </List.Item>
-        <List.Item bulletComponent={<IconCircle icon={ProhibitIcon} intent="neutral" size={40} />}>
-            <Paragraph>
-                <Translation
-                    id="TR_FIRMWARE_DONT_CLOSE_APP"
-                    values={{
-                        highlight: chunks => <Text typographyStyle="body-md-strong">{chunks}</Text>,
-                    }}
-                />
-            </Paragraph>
-        </List.Item>
-    </List>
+    <Card type="contrast">
+        <Column gap={24} hasDivider>
+            {FIRMWARE_WARNINGS.map(({ icon, message }) => (
+                <Row key={message} gap={12} alignItems="center">
+                    <IconCircle icon={icon} intent="neutral" size={32} />
+                    <Paragraph>
+                        <Translation
+                            id={message}
+                            values={{
+                                highlight: chunks => (
+                                    <Text typographyStyle="body-md-strong">{chunks}</Text>
+                                ),
+                            }}
+                        />
+                    </Paragraph>
+                </Row>
+            ))}
+        </Column>
+    </Card>
 );

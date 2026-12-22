@@ -3,21 +3,23 @@ import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 
 import { Translation, type TranslationKey } from '@suite/intl';
-import { Card, H4, Paragraph, motionEasing } from '@trezor/components';
+import { Card, Column, H4, Paragraph, motionEasing } from '@trezor/components';
 
-const PHRASES: TranslationKey[] = [
-    'TR_DYK_ITEM_1',
-    'TR_DYK_ITEM_2',
-    'TR_DYK_ITEM_3',
-    'TR_DYK_ITEM_4',
-    'TR_DYK_ITEM_5',
-    'TR_DYK_ITEM_6',
-    'TR_DYK_ITEM_7',
-    'TR_DYK_ITEM_8',
-    'TR_DYK_ITEM_9',
-    'TR_DYK_ITEM_10',
-    'TR_DYK_ITEM_11',
-];
+type FirmwareTip = {
+    title: TranslationKey;
+    body: TranslationKey;
+};
+
+const FIRMWARE_TIPS = [
+    { title: 'TR_FIRMWARE_TIP_DEVICE_TITLE', body: 'TR_FIRMWARE_TIP_DEVICE' },
+    { title: 'TR_FIRMWARE_TIP_ASSETS_TITLE', body: 'TR_FIRMWARE_TIP_ASSETS' },
+    { title: 'TR_FIRMWARE_TIP_SUITE_TITLE', body: 'TR_FIRMWARE_TIP_SUITE' },
+    { title: 'TR_BACKUP', body: 'TR_FIRMWARE_TIP_BACKUP' },
+    { title: 'TR_FIRMWARE_TIP_OPEN_SOURCE_TITLE', body: 'TR_FIRMWARE_TIP_OPEN_SOURCE' },
+    { title: 'TR_FIRMWARE_TIP_HISTORY_TITLE', body: 'TR_FIRMWARE_TIP_HISTORY' },
+    { title: 'TR_FIRMWARE_TIP_NAME_TITLE', body: 'TR_FIRMWARE_TIP_NAME' },
+    { title: 'TR_FIRMWARE_TIP_WORLDWIDE_TITLE', body: 'TR_FIRMWARE_TIP_WORLDWIDE' },
+] as const satisfies readonly FirmwareTip[];
 
 type RotatingPhrasesProps = {
     interval?: number;
@@ -26,9 +28,11 @@ type RotatingPhrasesProps = {
 export const RotatingPhrases = ({ interval = 10000 }: RotatingPhrasesProps) => {
     const [index, setIndex] = useState(0);
 
+    const tip = FIRMWARE_TIPS[index] ?? FIRMWARE_TIPS[0];
+
     useEffect(() => {
         const id = setInterval(() => {
-            setIndex(prev => (prev + 1) % PHRASES.length);
+            setIndex(prev => (prev + 1) % FIRMWARE_TIPS.length);
         }, interval);
 
         return () => clearInterval(id);
@@ -41,9 +45,9 @@ export const RotatingPhrases = ({ interval = 10000 }: RotatingPhrasesProps) => {
                 intent="neutral"
                 priority="secondary"
                 align="center"
-                margin={{ bottom: 12 }}
+                margin={{ bottom: 4 }}
             >
-                <Translation id="TR_DYK_TITLE" />
+                <Translation id="TR_GOOD_TO_KNOW" />
             </H4>
             <div role="status" aria-live="polite" aria-atomic>
                 <AnimatePresence mode="wait" initial={false}>
@@ -54,9 +58,14 @@ export const RotatingPhrases = ({ interval = 10000 }: RotatingPhrasesProps) => {
                         exit={{ opacity: 0, y: 20 }}
                         transition={{ duration: 0.3, ease: motionEasing.enter }}
                     >
-                        <Paragraph align="center">
-                            <Translation id={PHRASES[index] ?? 'TR_DYK_ITEM_1'} />
-                        </Paragraph>
+                        <Column gap={2}>
+                            <Paragraph typographyStyle="headline-sm" align="center">
+                                <Translation id={tip.title} />
+                            </Paragraph>
+                            <Paragraph align="center">
+                                <Translation id={tip.body} />
+                            </Paragraph>
+                        </Column>
                     </motion.div>
                 </AnimatePresence>
             </div>
