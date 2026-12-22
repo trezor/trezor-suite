@@ -17,10 +17,6 @@ const createAppState = (currentState: AppStateStatus): AppStateDep['appState'] =
 });
 
 describe('createEnsureEncryptionKey', () => {
-    beforeEach(() => {
-        jest.clearAllMocks();
-    });
-
     it('shows the storage alert without replacing the key when both SecureStore reads fail', async () => {
         const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
         jest.mocked(SecureStore.getItemAsync).mockRejectedValue(new Error('Keychain unavailable'));
@@ -45,6 +41,7 @@ describe('createEnsureEncryptionKey', () => {
     });
 
     it('reads the key again, without reporting, after it was unreadable in the background', async () => {
+        jest.mocked(captureException).mockClear();
         jest.mocked(SecureStore.getItemAsync)
             .mockRejectedValueOnce(new Error('User interaction is not allowed.'))
             .mockRejectedValueOnce(new Error('User interaction is not allowed.'))
