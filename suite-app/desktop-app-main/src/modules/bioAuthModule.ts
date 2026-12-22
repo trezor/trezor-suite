@@ -45,7 +45,17 @@ abstract class BioAuth extends TypedEmitter<{
     private validated: number = 0;
 
     public setEnabled(enabled: boolean) {
+        const wasEnabled = this.enabled;
         this.enabled = enabled;
+
+        // Validation may have happened while disabled (enabling validates first), in which case
+        // the master timeout was skipped. Schedule it for the remaining time of the current session.
+        if (enabled && !wasEnabled && this.isValidated()) {
+            this.attachInvalidationTimeout(
+                'master',
+                this.validated + MASTER_LOCK_TIMEOUT_MS - Date.now(),
+            );
+        }
     }
 
     private invalidate() {
