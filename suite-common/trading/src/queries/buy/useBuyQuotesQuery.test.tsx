@@ -16,7 +16,8 @@ import { asNetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices } from '@trezor/redux-utils';
 
 import { type BuyQuote } from './buyQuote';
-import { useBuyFormQuote, useBuyQuotesQuery } from './useBuyQuotesQuery';
+import { useBuyFormQuote } from './useBuyFormQuote';
+import { useBuyQuotesQuery } from './useBuyQuotesQuery';
 import {
     mockBuyCatalog,
     mockBuyInfoCatalog,
@@ -201,6 +202,24 @@ describe('useBuyQuotesQuery', () => {
         expect(result.current).toBeUndefined();
     });
 
+    it('drops the quotes when a refresh fails until the next one succeeds', async () => {
+        jest.useFakeTimers();
+        const { result, debounce } = renderWithBuyForm(() => useBuyQuotesQuery().data);
+        const waitForRefresh = () =>
+            act(() => jest.advanceTimersByTimeAsync(TRADE_API_RELOAD_QUOTES_AFTER_SECONDS * 1000));
+        await debounce();
+        // Past the first fetch, so every refresh settles within the interval the test waits for.
+        await act(() => jest.advanceTimersByTimeAsync(1_000));
+        expect(result.current).toHaveLength(2);
+
+        fetchBuyQuotes.mockRejectedValueOnce(new Error('Quotes failed'));
+        await waitForRefresh();
+        expect(result.current).toBeUndefined();
+
+        await waitForRefresh();
+        expect(result.current).toHaveLength(2);
+    });
+
     it('dispatches the received quotes with the amount input of the form', async () => {
         const { debounce, dispatch, getActions } = renderWithBuyForm(() => useBuyQuotesQuery());
         dispatch(buyFormActions.amountChanged({ amount: '100', amountInput: 'base-currency' }));
@@ -210,6 +229,22 @@ describe('useBuyQuotesQuery', () => {
         await waitFor(() =>
             expect(getActions()).toContainEqual(
                 quotesReceived({ type: 'buy', count: 2, input: 'base-currency' }),
+            ),
+        );
+    });
+
+    it('counts only the received quotes the form can offer', async () => {
+        fetchBuyQuotes.mockResolvedValue([...quotes, mockRawBuyQuote({ exchange: 'unknown' })]);
+        const { debounce, getActions } = renderWithBuyForm(() => useBuyQuotesQuery());
+
+        await debounce();
+
+        await waitFor(() =>
+            expect(getActions()).toContainEqual(
+                expect.objectContaining({
+                    type: quotesReceived.type,
+                    payload: expect.objectContaining({ count: 2 }),
+                }),
             ),
         );
     });
@@ -246,28 +281,5 @@ describe('useBuyQuotesQuery', () => {
         });
 
         await waitFor(() => expect(result.current).toBe(false));
-    });
-});
-
-describe('useBuyFormQuote', () => {
-    beforeEach(() => {
-        jest.spyOn(tradeApi, 'fetchBuyQuotes').mockResolvedValue(quotes);
-    });
-
-    afterEach(() => {
-        jest.restoreAllMocks();
-    });
-
-    it('follows the provider the user chooses', async () => {
-        const { result, debounce, dispatch } = renderWithBuyForm(() => useBuyFormQuote().data);
-
-        await debounce();
-        await waitFor(() => expect(result.current?.provider.id).toBe('provider1'));
-
-        act(() => {
-            dispatch(buyFormActions.providerChanged({ provider: 'provider2' }));
-        });
-
-        expect(result.current?.provider.id).toBe('provider2');
     });
 });

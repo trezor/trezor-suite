@@ -279,9 +279,13 @@ export const selectBuyFormCryptoAmount = (
 };
 
 /**
- * Whether the amount of the side comes from the quote, so it loads with the quotes.
+ * Whether the amount of the side comes from the quote, so it loads with the quotes. With no amount
+ * entered there is nothing to quote, so neither side does.
  */
-export const selectBuyFormIsAmountQuoted = (state: BuyFormSelectorState, side: 'fiat' | 'crypto') =>
+export const selectBuyFormIsAmountFromQuote = (
+    state: BuyFormSelectorState,
+    side: 'fiat' | 'crypto',
+) =>
     selectBuyFormAmountInCrypto(state) !== (side === 'crypto') && selectBuyFormAmount(state) !== '';
 
 export const selectBuyFormBaseCurrencyAmount = createMemoizedSelector(

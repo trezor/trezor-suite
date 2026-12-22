@@ -7,12 +7,12 @@ import {
     selectBuyFormFiatCurrency,
     selectBuyFormIsAmountInSats,
     selectBuyFormNetworkSymbol,
+    useBuyFormQuote,
 } from '@suite-common/trading';
 
 import { FieldErrorBadge } from '../../../components/FieldErrorBadge/FieldErrorBadge';
 import { useAmountErrorMessage } from '../../../hooks/useAmountErrorMessage';
 import { useBuyFormActions } from '../hooks/useBuyFormActions';
-import { useBuyFormQuoteState } from '../hooks/useBuyFormQuoteState';
 import { selectBuyFormCanFillAmountLimit } from '../state/buyFormAmountLimitSelectors';
 
 type BuyFieldErrorProps = {
@@ -27,7 +27,7 @@ export const BuyFieldError = ({ side, 'data-testid': dataTestId }: BuyFieldError
     const networkSymbol = useSelector(selectBuyFormNetworkSymbol);
     const isAmountInSats = useSelector(selectBuyFormIsAmountInSats);
     const amountInCrypto = useSelector(selectBuyFormAmountInCrypto);
-    const { isLoading: isQuotesLoading } = useBuyFormQuoteState();
+    const { isLoading: isQuotesLoading } = useBuyFormQuote();
     const canFillAmountLimit = useSelector(selectBuyFormCanFillAmountLimit);
     const amountErrorMessage = useAmountErrorMessage({
         amountError,

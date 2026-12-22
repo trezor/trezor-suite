@@ -40,7 +40,7 @@ export const getBuyFormPaymentMethod = (
 /**
  * The first quote of each provider for the payment method, in the order the API sent them.
  */
-export const getBuyFormOfferQuotes = (
+export const getBuyFormProviderQuotes = (
     quotes: BuyQuote[],
     paymentMethod: TradingPaymentMethodProps | undefined,
 ): BuyQuote[] => {
@@ -65,7 +65,7 @@ export const getBuyFormQuote = (
     quotes: BuyQuote[],
     { paymentMethod, provider }: BuyFormQuoteChoice,
 ): BuyQuote | undefined => {
-    const offerQuotes = getBuyFormOfferQuotes(
+    const offerQuotes = getBuyFormProviderQuotes(
         quotes,
         getBuyFormPaymentMethod(quotes, paymentMethod),
     );

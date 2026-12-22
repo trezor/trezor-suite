@@ -1,4 +1,4 @@
-import { getBuyQuotesPerPaymentMethod, useBuyQuotesQuery } from '@suite-common/trading';
+import { useBuyFormQuote, useBuyPaymentMethodQuotes } from '@suite-common/trading';
 
 import { BuyQuoteAmount } from './BuyQuoteAmount';
 import { BuyQuoteShortfallNote } from './BuyQuoteShortfallNote';
@@ -7,18 +7,17 @@ import {
     type PaymentMethodSelectOption,
 } from '../../../components/PaymentMethodSelect/PaymentMethodSelect';
 import { useBuyFormActions } from '../hooks/useBuyFormActions';
-import { useBuyFormQuoteState } from '../hooks/useBuyFormQuoteState';
 
 export const BuyPaymentMethodField = () => {
-    const { quote, isLoading } = useBuyFormQuoteState();
-    const { data: quotes = [] } = useBuyQuotesQuery({ select: getBuyQuotesPerPaymentMethod });
+    const { quote, isLoading } = useBuyFormQuote();
+    const paymentMethodQuotes = useBuyPaymentMethodQuotes();
     const { changePaymentMethod } = useBuyFormActions();
 
-    if (quotes.length === 0 || !quote) {
+    if (!quote) {
         return null;
     }
 
-    const options = quotes.map((paymentMethodQuote): PaymentMethodSelectOption => ({
+    const options = paymentMethodQuotes.map((paymentMethodQuote): PaymentMethodSelectOption => ({
         value: paymentMethodQuote.paymentMethod.id,
         label: paymentMethodQuote.paymentMethod.name,
         amount: <BuyQuoteAmount quote={paymentMethodQuote} />,

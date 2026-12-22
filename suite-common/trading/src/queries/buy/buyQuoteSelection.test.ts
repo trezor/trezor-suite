@@ -1,6 +1,6 @@
 import {
-    getBuyFormOfferQuotes,
     getBuyFormPaymentMethod,
+    getBuyFormProviderQuotes,
     getBuyFormQuote,
     getBuyQuotesPerPaymentMethod,
 } from './buyQuoteSelection';
@@ -32,7 +32,7 @@ describe('getBuyFormPaymentMethod', () => {
     });
 });
 
-describe('getBuyFormOfferQuotes', () => {
+describe('getBuyFormProviderQuotes', () => {
     it('offers the first quote of each provider for the payment method', () => {
         const first = mockBuyQuote();
         const other = mockBuyQuote({ exchange: 'provider2' });
@@ -43,11 +43,11 @@ describe('getBuyFormOfferQuotes', () => {
             mockBuyQuote({ exchange: 'provider3', paymentMethod: 'bankTransfer' }),
         ];
 
-        expect(getBuyFormOfferQuotes(quotes, 'creditCard')).toEqual([first, other]);
+        expect(getBuyFormProviderQuotes(quotes, 'creditCard')).toEqual([first, other]);
     });
 
     it('offers nothing without a payment method', () => {
-        expect(getBuyFormOfferQuotes([mockBuyQuote()], undefined)).toEqual([]);
+        expect(getBuyFormProviderQuotes([mockBuyQuote()], undefined)).toEqual([]);
     });
 });
 
