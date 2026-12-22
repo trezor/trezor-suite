@@ -1,3 +1,5 @@
+import { type ReactNode } from 'react';
+
 import { useDevice } from '@suite/device';
 import { Translation } from '@suite/intl';
 import { startOrRestartDiscoveryThunk } from '@suite-common/wallet-core';
@@ -7,13 +9,15 @@ import { RepeatIcon } from '@trezor/icons';
 import { injectDispatch } from '@trezor/redux-utils';
 
 type AccountsLoadFailedBannerProps = {
-    isPartial: boolean;
+    title: ReactNode;
+    description: ReactNode;
     'data-testid'?: string;
     retryTestId?: string;
 };
 
 export const AccountsLoadFailedBanner = ({
-    isPartial,
+    title,
+    description,
     'data-testid': testId,
     retryTestId,
 }: AccountsLoadFailedBannerProps) => {
@@ -24,16 +28,8 @@ export const AccountsLoadFailedBanner = ({
         <Banner
             intent="warning"
             data-testid={testId}
-            title={
-                <Translation
-                    id={
-                        isPartial
-                            ? 'TR_ACCOUNTS_LOAD_FAILED_PARTIAL_TITLE'
-                            : 'TR_ACCOUNTS_LOAD_FAILED_TITLE'
-                    }
-                />
-            }
-            description={<Translation id="TR_ACCOUNTS_LOAD_FAILED_DESCRIPTION" />}
+            title={title}
+            description={description}
             rightContent={
                 <Banner.Button
                     iconLeft={RepeatIcon}

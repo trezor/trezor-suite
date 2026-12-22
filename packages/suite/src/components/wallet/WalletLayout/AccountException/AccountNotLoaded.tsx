@@ -82,7 +82,8 @@ export const AccountNotLoaded = ({ account: routeAccount }: AccountNotLoadedProp
 
     return (
         <AccountsLoadFailedBanner
-            isPartial={false}
+            title={<Translation id="TR_ACCOUNT_LOAD_FAILED_TITLE" />}
+            description={<Translation id="TR_ACCOUNT_LOAD_FAILED_DESCRIPTION" />}
             data-testid="@accounts/account-not-loaded"
             retryTestId="@accounts/account-not-loaded/retry-button"
         />

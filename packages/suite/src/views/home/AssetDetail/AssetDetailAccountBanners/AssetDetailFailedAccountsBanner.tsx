@@ -1,3 +1,4 @@
+import { Translation } from '@suite/intl';
 import { selectVisibleDeviceAccountsByNetworkSymbol } from '@suite-common/wallet-core';
 import { isAccountFailed } from '@suite-common/wallet-utils';
 import { type NetworkSymbol } from '@trezor/network-module-types';
@@ -25,7 +26,16 @@ export const AssetDetailFailedAccountsBanner = ({
 
     return (
         <AccountsLoadFailedBanner
-            isPartial={failure === 'some'}
+            title={
+                <Translation
+                    id={
+                        failure === 'some'
+                            ? 'TR_ASSET_DETAIL_ACCOUNTS_LOAD_FAILED_PARTIAL_TITLE'
+                            : 'TR_ASSET_DETAIL_ACCOUNTS_LOAD_FAILED_TITLE'
+                    }
+                />
+            }
+            description={<Translation id="TR_ASSET_DETAIL_ACCOUNTS_LOAD_FAILED_DESCRIPTION" />}
             data-testid="@asset-detail/failed-accounts"
             retryTestId="@asset-detail/failed-accounts/retry"
         />

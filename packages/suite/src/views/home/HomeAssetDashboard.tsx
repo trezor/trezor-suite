@@ -1,5 +1,6 @@
 import { memo } from 'react';
 
+import { Translation } from '@suite/intl';
 import { Nfts } from '@suite/nfts';
 import {
     selectAllAccountsToList,
@@ -51,7 +52,10 @@ export const HomeAssetDashboard = memo(() => {
             <DashboardPromoBanner />
             {hasDiscoveryFailed && (
                 <AccountsLoadFailedBanner
-                    isPartial
+                    title={<Translation id="TR_HOME_ASSET_ACCOUNTS_LOAD_FAILED_TITLE" />}
+                    description={
+                        <Translation id="TR_HOME_ASSET_ACCOUNTS_LOAD_FAILED_DESCRIPTION" />
+                    }
                     data-testid="@dashboard/home-asset/failed-accounts"
                     retryTestId="@dashboard/home-asset/failed-accounts/retry"
                 />
