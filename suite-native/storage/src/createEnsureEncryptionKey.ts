@@ -1,4 +1,6 @@
 export const ENCRYPTION_KEY = 'STORAGE_ENCRYPTION_KEY';
+import { type AppStateStatus } from 'react-native';
+
 import { captureException } from '@sentry/react-native';
 import { getRandomBytes } from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
@@ -9,22 +11,44 @@ export type StorageEncryptionKey = string & Branded<'StorageEncryptionKey'>;
 
 export type EnsureEncryptionKey = () => Promise<StorageEncryptionKey | null>;
 
+export type AppStateDep = {
+    appState: {
+        currentState?: string | null;
+        addEventListener: (
+            type: 'change',
+            listener: (appState: AppStateStatus) => void,
+        ) => { remove: () => void };
+    };
+};
+
+type EnsureEncryptionKeyDeps = AppStateDep;
+
 export type EnsureEncryptionKeyDep = {
     ensureEncryptionKey: EnsureEncryptionKey;
 };
 
-const resolveEncryptionKey = (): Promise<StorageEncryptionKey | null> =>
-    SecureStore.getItemAsync(ENCRYPTION_KEY)
+const resolveEncryptionKey = (
+    deps: EnsureEncryptionKeyDeps,
+): Promise<StorageEncryptionKey | null> => {
+    // iOS keeps the keychain locked while the phone is locked, so a failed read is expected
+    // whenever the app runs outside the foreground.
+    const captureReadError = (error: unknown, attempt: number) => {
+        if (deps.appState.currentState === 'active') {
+            captureException(error, { tags: { attempt } });
+        }
+    };
+
+    return SecureStore.getItemAsync(ENCRYPTION_KEY)
         .catch(error => {
             // If there is an error, report it and try to read one more time.
-            captureException(error, { tags: { attempt: 1 } });
+            captureReadError(error, 1);
 
             // There were some trouble reading from the SecureStore,
             // let's wait a bit to make sure it wasn't just temporary error.
             return new Promise(resolve => setTimeout(resolve, 100))
                 .then(() => SecureStore.getItemAsync(ENCRYPTION_KEY))
                 .catch(errorOnGet => {
-                    captureException(errorOnGet, { tags: { attempt: 2 } });
+                    captureReadError(errorOnGet, 2);
 
                     // It's not possible to read from SecureStore,
                     // and we don't want to set a new key or reset storage without user interaction.
@@ -51,12 +75,13 @@ const resolveEncryptionKey = (): Promise<StorageEncryptionKey | null> =>
                     return null;
                 });
         });
+};
 
-export const createEnsureEncryptionKey = (): EnsureEncryptionKey => {
+export const createEnsureEncryptionKey = (deps: EnsureEncryptionKeyDeps): EnsureEncryptionKey => {
     let secureKeyPromise: Promise<StorageEncryptionKey | null> | null = null;
 
     return () => {
-        secureKeyPromise ??= resolveEncryptionKey().then(secureKey => {
+        secureKeyPromise ??= resolveEncryptionKey(deps).then(secureKey => {
             // An unreadable key must not stick: the next call can succeed once the phone is unlocked.
             if (secureKey === null) secureKeyPromise = null;
 

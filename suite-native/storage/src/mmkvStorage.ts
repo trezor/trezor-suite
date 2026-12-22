@@ -7,7 +7,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { type Storage } from 'redux-persist';
 
 import { unecryptedJotaiStorage } from './atomWithUnecryptedStorage';
-import { type EnsureEncryptionKeyDep } from './createEnsureEncryptionKey';
+import { type AppStateDep, type EnsureEncryptionKeyDep } from './createEnsureEncryptionKey';
 
 export const ENCRYPTED_STORAGE_ID = 'trezorSuite-app-storage';
 
@@ -55,7 +55,17 @@ const tryInitStorage = (encryptionKey: string) => {
     }
 };
 
-type MMKVStorageDeps = EnsureEncryptionKeyDep;
+const waitUntilAppIsActive = ({ appState }: AppStateDep) =>
+    new Promise<void>(resolve => {
+        const subscription = appState.addEventListener('change', nextAppState => {
+            if (nextAppState === 'active') {
+                subscription.remove();
+                resolve();
+            }
+        });
+    });
+
+type MMKVStorageDeps = EnsureEncryptionKeyDep & AppStateDep;
 
 type GetMMKVRaw = {
     getMMKV: () => Promise<MMKV>;
@@ -76,7 +86,7 @@ export const injectGetMMKVStorage = (services: GetMMKVStorageDep): GetMMKVStorag
 export const createMMKVStorage = (deps: MMKVStorageDeps): MMKVStorage => {
     let mmkv: MMKV | null = null;
 
-    const ensureMMKV = async () => {
+    const ensureMMKV = async (): Promise<MMKV> => {
         if (mmkv !== null) {
             return mmkv;
         }
@@ -84,6 +94,14 @@ export const createMMKVStorage = (deps: MMKVStorageDeps): MMKVStorage => {
         const encryptionKey = await deps.ensureEncryptionKey();
 
         if (encryptionKey === null) {
+            // The key is unreadable while the phone is locked, which is not a failure the user
+            // can act on. Storage becomes available once the app is brought to the foreground.
+            if (deps.appState.currentState !== 'active') {
+                await waitUntilAppIsActive(deps);
+
+                return ensureMMKV();
+            }
+
             alertUser({ mmkvInstance: mmkv });
             throw new Error('Encryption key is unreadable!');
         }
