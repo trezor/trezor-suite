@@ -11,6 +11,7 @@ import {
 import { type BackupState, backupMiddleware, backupReducer } from '@suite/backup';
 import { type DesktopBluetoothState, prepareDesktopBluetoothReducer } from '@suite/bluetooth';
 import { type RecoveryState, recoveryReducer } from '@suite/recovery';
+import { type ServiceWorkerUpdateState, serviceWorkerUpdateReducer } from '@suite/service-worker';
 import { type DesktopSuiteSyncState, prepareSuiteSyncReducer } from '@suite/suite-sync';
 import { type TradingFlowState, tradingFlowReducer } from '@suite/trading';
 import { type FirmwareUpdateState, prepareFirmwareReducer } from '@suite-common/firmware';
@@ -87,6 +88,7 @@ export type AppState = SuiteReducersState & {
     persistentDeviceData: PersistentDeviceDataState;
     referAFriend: ReferAFriendState;
     tradingForms: TradingFormsState;
+    serviceWorkerUpdate: ServiceWorkerUpdateState;
 };
 
 export type SuiteRootReducer = Reducer<AppState, UnknownAction, Partial<AppState>>;
@@ -115,6 +117,7 @@ export const rootReducer: SuiteRootReducer = combineReducers({
     persistentDeviceData: persistentDeviceDataReducer,
     referAFriend: referAFriendReducer,
     tradingForms: tradingFormsReducer,
+    serviceWorkerUpdate: serviceWorkerUpdateReducer,
 } satisfies ReducersMapObject<AppState, never, Record<keyof AppState, never>>);
 
 type GetCustomMiddlewareDeps = GetSuiteMiddlewareDeps & GetWalletMiddlewaresDeps;

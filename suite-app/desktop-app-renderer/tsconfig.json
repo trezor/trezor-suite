@@ -42,6 +42,7 @@
         { "path": "../../suite/regions" },
         { "path": "../../suite/router" },
         { "path": "../../suite/sentry" },
+        { "path": "../../suite/service-worker" },
         { "path": "../../suite/tor-desktop" },
         { "path": "../../packages/components" },
         {
