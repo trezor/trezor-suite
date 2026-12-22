@@ -378,10 +378,10 @@ describe('persistentDeviceDataReducer', () => {
         );
     });
 
-    it('stores manual device check success on setManualDeviceCheckSuccess', () => {
+    it('stores Device Visual Check success on setDeviceVisualCheckSuccess', () => {
         const state = reduceMultipleActions(
             deviceActions.connectDevice({ device: usbDevice }),
-            persistentDeviceDataActions.setManualDeviceCheckSuccess({ deviceId: 'device-id-1' }),
+            persistentDeviceDataActions.setDeviceVisualCheckSuccess({ deviceId: 'device-id-1' }),
         );
 
         expect(state.devices).toHaveLength(1);

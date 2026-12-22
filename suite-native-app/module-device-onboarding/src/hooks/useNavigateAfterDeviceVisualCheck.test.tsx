@@ -110,7 +110,7 @@ describe(useNavigateAfterDeviceVisualCheck.name, () => {
         expect(mockNavigateToInitialScreen).toHaveBeenCalled();
     });
 
-    it('continues to the 2nd step of the manual check for device without firmware', async () => {
+    it('continues to the 2nd step of the Device Visual Check for device without firmware', async () => {
         const { result } = await renderUseNavigateAfterDeviceVisualCheck({
             device: withoutFirmwareRelease(
                 mockSuiteDevice(

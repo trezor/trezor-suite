@@ -26,11 +26,11 @@ export const selectEntropyCheckResultByDeviceId = createMemoizedSelector(
 );
 
 /**
- * Selects if a device is eligible for Manual Device Check:
+ * Selects if a device is eligible for Device Visual Check:
  * - either a fresh or factory-reset device in bootloader (has no deviceId).
  * - or any device that hasn't been successfully confirmed before and has an Id (so its confirmation can be persisted).
  */
-export const selectDeviceNeedsManualCheck = createMemoizedSelector(
+export const selectIsDeviceVisualCheckRequired = createMemoizedSelector(
     [
         (_state, device?: TrezorDevice) => device,
         (state, device?: TrezorDevice) => selectPersistentDeviceDataById(state, device?.id),

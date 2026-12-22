@@ -558,7 +558,7 @@ export const prepareStorageMiddleware = createMiddlewareWithExtraDeps<
             persistentDeviceDataActions.clearEntropyCheckXPubHashes,
             persistentDeviceDataActions.setDiscoveryEntropyCheckResult,
             persistentDeviceDataActions.setDeviceAuthenticityResult,
-            persistentDeviceDataActions.setManualDeviceCheckSuccess,
+            persistentDeviceDataActions.setDeviceVisualCheckSuccess,
             persistentDeviceDataActions.clearDevicePersistentData,
             persistentDeviceDataActions.forgetDevicePersistentData,
         )(action)

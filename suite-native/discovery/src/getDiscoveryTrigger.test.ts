@@ -56,8 +56,8 @@ const fixtures: Fixture[] = [
         expectedTrigger: 'device-check',
     },
     {
-        description: 'device visual check passed',
-        action: persistentDeviceDataActions.setManualDeviceCheckSuccess({ deviceId: 'device-id' }),
+        description: 'Device Visual Check passed',
+        action: persistentDeviceDataActions.setDeviceVisualCheckSuccess({ deviceId: 'device-id' }),
         expectedTrigger: 'device-check',
     },
     {

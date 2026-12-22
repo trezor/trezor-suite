@@ -306,7 +306,7 @@ describe('selectHomeScreenState', () => {
             });
         };
 
-        it('should return deviceChecksRequired when initialized device has not passed the manual check', () => {
+        it('should return deviceChecksRequired when initialized device has not passed the Device Visual Check', () => {
             const state = buildInitializedDeviceState(DeviceModelInternal.T2T1);
 
             expect(selectHomeScreenState(state)).toBe('deviceChecksRequired');
@@ -318,7 +318,7 @@ describe('selectHomeScreenState', () => {
             expect(selectHomeScreenState(state)).toBe('deviceChecksRequired');
         });
 
-        it('should not return deviceChecksRequired when the manual check has been passed', () => {
+        it('should not return deviceChecksRequired when the Device Visual Check has been passed', () => {
             const state = buildInitializedDeviceState(DeviceModelInternal.T2T1, [
                 { device_id: 'device_id', manualCheckResult: { success: true } },
             ]);

@@ -95,7 +95,7 @@ describe('startOnboardingThunk', () => {
         expect(analytics.report).not.toHaveBeenCalled();
     });
 
-    it('initializes a direct onboarding route using the saved manual check', async () => {
+    it('initializes a direct onboarding route using the saved Device Visual Check', async () => {
         const initial = getInitialState();
         initial.router = createRouterStateMockForRoute('onboarding-index');
         initial.persistentDeviceData.devices = [defaultDevicePersistentData];
@@ -209,7 +209,7 @@ describe('startOnboardingThunk', () => {
         expect(navigate).not.toHaveBeenCalled();
     });
 
-    it('respects the saved manual check when explicitly restarting an open onboarding flow', async () => {
+    it('respects the saved Device Visual Check when explicitly restarting an open onboarding flow', async () => {
         const state = getInitialState();
         state.router = createRouterStateMockForRoute('onboarding-index');
         state.persistentDeviceData.devices = [defaultDevicePersistentData];

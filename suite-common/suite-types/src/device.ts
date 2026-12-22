@@ -103,7 +103,7 @@ type PersistedFeatureKey = UnionSubset<
 >;
 
 // Only successful result is persisted, because rejection by user is treated the same as check not done yet → check will pop up.
-export type ManualCheckResult = { success: true };
+export type DeviceVisualCheckResult = { success: true };
 
 export type StoredEntropyCheckResult = EntropyCheckResult & {
     /**
@@ -122,7 +122,8 @@ export type PersistentDeviceData = Pick<AcquiredDevice, PersistedDeviceKey> &
         lastEntropyCheckResult?: StoredEntropyCheckResult;
         delegatedIdentityKey: EncryptedHex<DelegatedIdentityKey> | null;
         descriptors: AcquiredDevice['descriptor'][];
-        manualCheckResult?: ManualCheckResult;
+        // Stored under its former name (Manual Device Check) to avoid migrating the persisted data.
+        manualCheckResult?: DeviceVisualCheckResult;
         authenticityResult?: StoredAuthenticateDeviceResult;
     };
 

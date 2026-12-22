@@ -12,7 +12,7 @@ import {
 import {
     type PersistentDeviceDataRootState,
     persistentDeviceDataActions,
-    selectDeviceNeedsManualCheck,
+    selectIsDeviceVisualCheckRequired,
 } from '@suite-common/persistent-device-data';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
 import { Box, Button, Text, TextButton, VStack } from '@suite-native/atoms';
@@ -66,7 +66,7 @@ const DeviceVisualCheckScreenContent = ({ deviceModel }: DeviceVisualCheckScreen
 };
 
 /**
- * First step of Device Visual check, which is shared for both devices with and without firmware.
+ * First step of Device Visual Check, which is shared for both devices with and without firmware.
  * It is also the entry point of the device onboarding flow, so if the check has been already passed,
  * it is skipped right away.
  *
@@ -88,7 +88,7 @@ export const DeviceVisualCheckScreen = ({
     const device = useSelector(selectSelectedDevice);
     const deviceId = device?.id;
     const shouldDoDeviceVisualCheck = useSelector((state: PersistentDeviceDataRootState) =>
-        selectDeviceNeedsManualCheck(state, device),
+        selectIsDeviceVisualCheckRequired(state, device),
     );
     // Decided only on mount, because confirming the check on this screen changes the record.
     const [isDeviceVisualCheckSkipped] = useState(!shouldDoDeviceVisualCheck);
@@ -98,7 +98,7 @@ export const DeviceVisualCheckScreen = ({
     const { navigateAfterDeviceVisualCheck } = useNavigateAfterDeviceVisualCheck();
 
     const handleConfirmButtonPress = () => {
-        dispatch(persistentDeviceDataActions.setManualDeviceCheckSuccess({ deviceId }));
+        dispatch(persistentDeviceDataActions.setDeviceVisualCheckSuccess({ deviceId }));
         navigateAfterDeviceVisualCheck();
     };
 

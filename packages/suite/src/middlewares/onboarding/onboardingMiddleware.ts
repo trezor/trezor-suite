@@ -34,7 +34,7 @@ const onboardingMiddleware =
         const firmware = selectFirmware(api.getState());
         const isOnboardingActive = selectIsOnboardingActive(api.getState());
 
-        // Having just installed FW, we can mark the device as known, so that Manual Device Check is not seen again.
+        // Having just installed FW, we can mark the device as known, so that Device Visual Check is not seen again.
         // A device without FW has no id, so the check confirmed before the installation couldn't be persisted then.
         // `firmware.cachedDevice` is unusable: it's a snapshot from before the installation, so its id is outdated
         // and its path changes with the reconnection during the installation. The selected device is used instead,
@@ -42,7 +42,7 @@ const onboardingMiddleware =
         // The logic is duplicated in suite-native/device/src/middlewares/deviceMiddleware.ts for mobile.
         if (isFwInstallationDone) {
             const deviceId = selectSelectedDevice(api.getState())?.id;
-            api.dispatch(persistentDeviceDataActions.setManualDeviceCheckSuccess({ deviceId }));
+            api.dispatch(persistentDeviceDataActions.setDeviceVisualCheckSuccess({ deviceId }));
         }
 
         if (isFwInstallationDone && isOnboardingActive && firmware.status === 'thp-pairing') {

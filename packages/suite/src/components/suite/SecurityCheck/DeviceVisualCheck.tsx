@@ -43,7 +43,7 @@ import { type SecurityConfirmationItem } from './types';
 ABOUT THIS FILE:
 
 The component structure in this file may seem confusing at first, but it has its reason: a device
-can undergo a Manual Device Check in three distinct cases:
+can undergo a Device Visual Check in three distinct cases:
   A) uninitialized device without FW (fresh or factory-reset)
   B) uninitialized device with FW (after a wipe or partial onboarding)
   C) initialized device with FW, which hasn't been confirmed yet
@@ -57,9 +57,14 @@ The complexity is there because of the overlap:
   A) shows routine check UI, goes to onboarding.
   B) shows suspicious UI, goes to onboarding.
   C) shows suspicious UI, goes to suite.
+
+Comparison with mobile: there, the Device Visual Check is split into two consecutive screens instead,
+DeviceVisualCheckScreen for all devices, followed by PackagingVisualCheckScreen only for devices without FW.
+The routine UI (UILayoutWithoutFirmware) is analogous to the Packaging Visual Check,
+and the suspicious UI (UILayoutWithFirmware) is analogous to the mobile DeviceVisualCheckScreen with FW.
 */
 
-type CommonManualDeviceCheckProps = { onSuccess?: () => void };
+type CommonDeviceVisualCheckProps = { onSuccess?: () => void };
 
 const firmwareInstalledConfirmationItems = [
     {
@@ -281,6 +286,7 @@ const BaseLayoutWithFlow = ({
 
 /**
  * UI Layout with soft wording to routinely check a fresh device.
+ * Analogous to the Packaging Visual Check on mobile (PackagingVisualCheckScreen).
  */
 const UILayoutWithoutFirmware = ({
     onPrimaryButtonClick,
@@ -310,6 +316,7 @@ const UILayoutWithoutFirmware = ({
 
 /**
  * UI Layout with a more severe wording to raise suspicion, because the device already has a firmware.
+ * Analogous to DeviceVisualCheckScreen on mobile for a device with firmware.
  */
 const UILayoutWithFirmware = ({
     onPrimaryButtonClick,
@@ -351,16 +358,16 @@ const TakesManyMinutesTooltip = ({ children }: PropsWithChildren) => {
 };
 
 /**
- * Manual Device Check for an uninitialized device during onboarding.
+ * Device Visual Check for an uninitialized device during onboarding.
  */
-const UninitializedManualDeviceCheck = ({ onSuccess }: CommonManualDeviceCheckProps) => {
+const UninitializedDeviceVisualCheck = ({ onSuccess }: CommonDeviceVisualCheckProps) => {
     const { dispatch } = useServices(injectDispatch);
     const device = useSelector(selectSelectedDevice);
     const deviceId = device?.id;
     const isFirmwareInstalled = device?.firmware !== 'none';
 
     const handleSetupButtonClick = () => {
-        dispatch(persistentDeviceDataActions.setManualDeviceCheckSuccess({ deviceId }));
+        dispatch(persistentDeviceDataActions.setDeviceVisualCheckSuccess({ deviceId }));
         onSuccess?.();
     };
 
@@ -377,15 +384,15 @@ const UninitializedManualDeviceCheck = ({ onSuccess }: CommonManualDeviceCheckPr
 };
 
 /**
- * Manual Device Check for an already initialized device, which is simply dismissed on success.
+ * Device Visual Check for an already initialized device, which is simply dismissed on success.
  */
-const InitializedManualDeviceCheck = ({ onSuccess }: CommonManualDeviceCheckProps) => {
+const InitializedDeviceVisualCheck = ({ onSuccess }: CommonDeviceVisualCheckProps) => {
     const { dispatch } = useServices(injectDispatch);
     const device = useSelector(selectSelectedDevice);
     const deviceId = device?.id;
 
     const handleContinueButtonClick = () => {
-        dispatch(persistentDeviceDataActions.setManualDeviceCheckSuccess({ deviceId }));
+        dispatch(persistentDeviceDataActions.setDeviceVisualCheckSuccess({ deviceId }));
         onSuccess?.();
     };
 
@@ -400,16 +407,16 @@ const InitializedManualDeviceCheck = ({ onSuccess }: CommonManualDeviceCheckProp
 };
 
 /**
- * Manual Device Check either for uninitialized, or initialized device (see subcomponents for their different behaviors).
+ * Device Visual Check either for uninitialized, or initialized device (see subcomponents for their different behaviors).
  */
-export const ManualDeviceCheck = ({ onSuccess }: CommonManualDeviceCheckProps) => {
+export const DeviceVisualCheck = ({ onSuccess }: CommonDeviceVisualCheckProps) => {
     const device = useSelector(selectSelectedDevice);
 
     const initialized = !!device?.features?.initialized;
 
     return initialized ? (
-        <InitializedManualDeviceCheck onSuccess={onSuccess} />
+        <InitializedDeviceVisualCheck onSuccess={onSuccess} />
     ) : (
-        <UninitializedManualDeviceCheck onSuccess={onSuccess} />
+        <UninitializedDeviceVisualCheck onSuccess={onSuccess} />
     );
 };

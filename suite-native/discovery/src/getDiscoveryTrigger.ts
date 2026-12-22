@@ -23,7 +23,7 @@ export const getDiscoveryTrigger = (action: UnknownAction): DiscoveryTrigger | u
 
     // Interactive device checks may be finished.
     if (
-        persistentDeviceDataActions.setManualDeviceCheckSuccess.match(action) ||
+        persistentDeviceDataActions.setDeviceVisualCheckSuccess.match(action) ||
         persistentDeviceDataActions.setDeviceAuthenticityResult.match(action)
     ) {
         return 'device-check';

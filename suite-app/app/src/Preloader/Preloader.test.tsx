@@ -147,7 +147,7 @@ const getInitialState = ({
     router,
     device,
     analytics,
-    // Manual Device Check already passed by default, so that InteractiveDeviceChecksFlow is not displayed
+    // Device Visual Check already passed by default, so that InteractiveDeviceChecksFlow is not displayed
     persistentDeviceData = { devices: [matchingDevicePersistentData] },
     onboarding,
     modal = mockInitialAppState.modal,
@@ -873,7 +873,7 @@ describe(`${Preloader.name} component`, () => {
         unmount();
     });
 
-    it('detects a device swap before the manual check can be completed and restarts using the new device history', () => {
+    it('detects a device swap before the Device Visual Check can be completed and restarts using the new device history', () => {
         const firstDevice = mockSuiteDevice(
             { mode: 'initialize', connected: true, available: true, firmware: 'valid' },
             { initialized: false },
@@ -1297,8 +1297,8 @@ describe(`${Preloader.name} component`, () => {
     });
 
     it.each([true, false])(
-        'opens the appropriate standalone check for a configured Safe device (manual check passed: %s)',
-        isManualCheckPassed => {
+        'opens the appropriate standalone check for a configured Safe device (Device Visual Check passed: %s)',
+        isDeviceVisualCheckPassed => {
             const { services, unmount } = renderPreloader({
                 device: {
                     selectedDevice: mockSuiteDevice(
@@ -1307,7 +1307,7 @@ describe(`${Preloader.name} component`, () => {
                     ),
                 },
                 persistentDeviceData: {
-                    devices: isManualCheckPassed
+                    devices: isDeviceVisualCheckPassed
                         ? [
                               {
                                   ...defaultDevicePersistentData,
@@ -1318,7 +1318,7 @@ describe(`${Preloader.name} component`, () => {
                 },
             });
 
-            if (isManualCheckPassed) {
+            if (isDeviceVisualCheckPassed) {
                 expect(screen.getByTestId('TR_LETS_CHECK_YOUR_DEVICE')).not.toBeNull();
                 expect(screen.queryByTestId('@onboarding/complete-onboarding')).toBeNull();
             } else {

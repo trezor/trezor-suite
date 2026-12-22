@@ -115,13 +115,13 @@ export const NeedsAttentionBanner = ({
                     dispatch(selectDeviceThunk({ device }));
                     dispatch(gotoThunk({ routeName: 'firmware-index' }));
                 };
-            // If onboarding is pending, then it should pass through Manual Device Check.
+            // If onboarding is pending, then it should pass through Device Visual Check.
             case 'initialize': // Wiped device with firmware present.
             case 'bootloader': // Fresh or factory-reset device? Can also be initalized device manually put into BL,
                 // but we cannot tell (device.features.initialized is null)
                 return () => {
                     selectDevice();
-                    // ensure that Manual Device Check is not obscured by a route which overrides it (see SHOULD_ROUTER_APP_SKIP_INTERACTIVE_DEVICE_CHECKS)
+                    // ensure that Device Visual Check is not obscured by a route which overrides it (see SHOULD_ROUTER_APP_SKIP_INTERACTIVE_DEVICE_CHECKS)
                     dispatch(gotoThunk({ routeName: 'suite-index' }));
                 };
 

@@ -92,7 +92,7 @@ const toNumberedSteps = (steps: CardStepperStep[]): CardStepperMap<DeviceSuspici
     Object.fromEntries(steps.map((step, index) => [index + 1, step]));
 
 /**
- * Second step of Device Visual check, displayed only for devices without firmware (fresh or factory-reset).
+ * Second step of Device Visual Check, displayed only for devices without firmware (fresh or factory-reset).
  */
 export const PackagingVisualCheckScreen = ({
     navigation,
