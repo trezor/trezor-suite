@@ -175,7 +175,6 @@ describe('selectBuyQuoteThunk', () => {
         const quoteSelected = buyFormActions.quoteSelected({
             quote: mockBuyQuote(),
             receive: { type: 'external', address: 'external' },
-            request: state.quotesRequest,
         });
 
         await store

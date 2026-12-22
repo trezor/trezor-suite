@@ -376,7 +376,6 @@ describe('continueBuyFormThunk', () => {
                     accountKey: RECEIVE_ACCOUNT.key,
                     address: RECEIVE_ADDRESS,
                 },
-                request: DEFAULT_QUOTES_REQUEST,
             }),
         );
         expect(store.getActions()).not.toContainEqual(
@@ -398,7 +397,6 @@ describe('continueBuyFormThunk', () => {
                     address: RECEIVE_ADDRESS,
                     extraField: RECEIVE_EXTRA_FIELD,
                 },
-                request: DEFAULT_QUOTES_REQUEST,
             }),
         );
     });

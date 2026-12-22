@@ -52,10 +52,6 @@ export const {
 export const getCachedBuyProvider = (queryClient: QueryClient, name: string | undefined) =>
     name ? getCachedBuyCatalog(queryClient)?.providerInfos[name] : undefined;
 
-const getProviderInfos = (catalog: BuyCatalog) => catalog.providerInfos;
-
-export const useBuyProviders = () => useBuyCatalogQuery({ select: getProviderInfos }).data;
-
 const getSupportedFiatCurrencies = (catalog: BuyCatalog) => catalog.supportedFiatCurrencies;
 
 export const useBuySupportedFiatCurrencies = () =>

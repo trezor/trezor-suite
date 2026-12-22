@@ -112,8 +112,7 @@ export const continueBuyFormThunk = createSingleInstanceThunk<
         buyThunks.selectQuoteThunk({
             quote: getBuyTradeFromQuote(quote),
             quotesRequest,
-            saveSelectedQuote: () =>
-                buyFormActions.quoteSelected({ quote, receive, request: quotesRequest }),
+            saveSelectedQuote: () => buyFormActions.quoteSelected({ quote, receive }),
             returnUrl,
             loginRequest: form => {
                 if (!form) {

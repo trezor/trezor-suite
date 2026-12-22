@@ -344,7 +344,7 @@ export const selectBuyFormIsSubdivisionMissing = (
         selectBuyFormCountrySubdivision(state, buyInfo),
     );
 
-export const selectBuyFormIsQuotesRequestAllowed = (
+const selectBuyFormIsQuotesRequestAllowed = (
     state: BuyFormSelectorState,
     buyInfo: BuyFormBuyInfo | undefined,
 ) =>

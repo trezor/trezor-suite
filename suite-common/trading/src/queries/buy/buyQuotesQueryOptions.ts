@@ -31,8 +31,6 @@ const BUY_QUOTES_REFETCH_INTERVAL_MS = TRADE_API_RELOAD_QUOTES_AFTER_SECONDS * 1
 export const getBuyQuotesQueryKey = (request: BuyTradeQuoteRequest | undefined) =>
     [...tradingQueryKeys.all(), 'quotes', 'buy', request] as const;
 
-export type BuyQuotesQueryKey = ReturnType<typeof getBuyQuotesQueryKey>;
-
 type FetchBuyQuotesParams = BuyFormDebouncedQuotesRequest & {
     signal: AbortSignal;
     queryClient: QueryClient;
