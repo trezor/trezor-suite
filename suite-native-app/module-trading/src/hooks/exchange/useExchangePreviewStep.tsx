@@ -135,7 +135,7 @@ export const useExchangePreviewStep = ({ onApprovalRequired }: UseExchangePrevie
         }
     }, [quote?.status]);
 
-    // Clearing the trading state is left to the screen, because a step unmounts within the flow
+    // Clearing the trading state is left to the flow screen, because a step unmounts within the flow
     // while the selected quote is still needed.
     useEffect(() => () => abortConfirmTrade(), [abortConfirmTrade]);
 

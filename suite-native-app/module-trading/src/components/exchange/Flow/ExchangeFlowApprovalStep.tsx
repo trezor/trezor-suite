@@ -3,30 +3,31 @@ import { useSelector } from 'react-redux';
 
 import { BannerInline } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
-import { Screen, ScreenHeader, type TradingStackRoutes } from '@suite-native/navigation';
+import { Screen, ScreenHeader } from '@suite-native/navigation';
 import {
     selectExchangeFlowApprovalStatus,
     selectExchangeSelectedSendAccount,
 } from '@suite-native/trading-state';
-import { type TradingStackScreenProps } from '@suite-native/trading-types';
 
-import { ApprovalButton } from '../components/exchange/Approval/ApprovalButton';
-import { LimitPicker } from '../components/exchange/Approval/LimitPicker';
-import { ExchangeFlowApprovalFeeSelectorRow } from '../components/exchange/Flow/ExchangeFlowApprovalFeeSelectorRow';
-import { ExchangeFlowApproveStepContent } from '../components/exchange/Flow/ExchangeFlowApproveStepContent';
-import { ExchangeFlowIncreaseStepContent } from '../components/exchange/Flow/ExchangeFlowIncreaseStepContent';
-import { ExchangeFlowScreenHeader } from '../components/exchange/Flow/ExchangeFlowScreenHeader';
-import { ExchangeFlowStepsLayout } from '../components/exchange/Flow/ExchangeFlowStepsLayout';
-import { useExchangeApprovalStep } from '../hooks/exchange/Approval/useExchangeApprovalStep';
-import { getExchangeApprovalFlowStatus } from '../utils/exchange/exchangeFlowSteps';
+import { ExchangeFlowApprovalFeeSelectorRow } from './ExchangeFlowApprovalFeeSelectorRow';
+import { ExchangeFlowApproveStepContent } from './ExchangeFlowApproveStepContent';
+import { ExchangeFlowIncreaseStepContent } from './ExchangeFlowIncreaseStepContent';
+import { ExchangeFlowScreenHeader } from './ExchangeFlowScreenHeader';
+import { ExchangeFlowStepsLayout } from './ExchangeFlowStepsLayout';
+import { useExchangeApprovalStep } from '../../../hooks/exchange/Approval/useExchangeApprovalStep';
+import { getExchangeApprovalFlowStatus } from '../../../utils/exchange/exchangeFlowSteps';
+import { ApprovalButton } from '../Approval/ApprovalButton';
+import { LimitPicker } from '../Approval/LimitPicker';
 
-type TradingExchangeApprovalScreenProps =
-    TradingStackScreenProps<TradingStackRoutes.TradingExchangeApproval>;
+export type ExchangeFlowApprovalStepProps = {
+    shouldIncreaseLimit?: boolean;
+    isAfterRevoke?: boolean;
+};
 
-export const TradingExchangeApprovalScreen = ({
-    route: { params },
-}: TradingExchangeApprovalScreenProps) => {
-    const { shouldIncreaseLimit, isAfterRevoke } = params;
+export const ExchangeFlowApprovalStep = ({
+    shouldIncreaseLimit,
+    isAfterRevoke,
+}: ExchangeFlowApprovalStepProps) => {
     const paramsApprovalStatus = getExchangeApprovalFlowStatus({
         isAfterRevoke,
         shouldIncreaseLimit,

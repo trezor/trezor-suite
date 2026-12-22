@@ -1,9 +1,14 @@
 import { type ApprovalStatus } from '@suite-common/trading';
-import { type ConfirmingScreenFlowType } from '@suite-native/navigation';
+import {
+    type ExchangeConfirmingFlowType,
+    type ExchangeFlowStepParams,
+} from '@suite-native/navigation';
 import { type ExchangeFlowApprovalStatus } from '@suite-native/trading-types';
 import { exhaustive } from '@trezor/type-utils';
 
 export type ExchangeFlowStep = 'revoke' | 'approval' | 'preview';
+
+export type ExchangeFlowGoToStep = (step: ExchangeFlowStepParams) => void;
 
 export type ExchangeFlowNextStep = {
     step: ExchangeFlowStep;
@@ -82,7 +87,7 @@ export const getExchangeApprovalFlowStatus = ({
 };
 
 type GetExchangeConfirmingStepStatusParams = {
-    flowType: ConfirmingScreenFlowType;
+    flowType: ExchangeConfirmingFlowType;
     shouldIncreaseLimit?: boolean;
 };
 

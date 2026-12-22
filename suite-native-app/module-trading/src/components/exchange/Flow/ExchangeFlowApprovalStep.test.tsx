@@ -15,10 +15,16 @@ import { fireEvent, within } from '@suite-native/test-utils-store';
 import { eth1NormalAccount, mercuryoFixedWorstQuote } from '@suite-native/trading-fixtures';
 import { type TradingRootState, tradingActions } from '@suite-native/trading-state';
 
-import { TradingExchangeApprovalScreen } from './TradingExchangeApprovalScreen';
-import { APPROVAL_CONTINUE_BUTTON_TEST_ID } from '../components/exchange/Approval/ApprovalButton';
-import { type useEvmApprovalFees } from '../hooks/exchange/Approval/useEvmApprovalFees';
-import { createTradingTestStore, renderWithTradingProvider } from '../test-utils/tradingTestUtils';
+import {
+    ExchangeFlowApprovalStep,
+    type ExchangeFlowApprovalStepProps,
+} from './ExchangeFlowApprovalStep';
+import { type useEvmApprovalFees } from '../../../hooks/exchange/Approval/useEvmApprovalFees';
+import {
+    createTradingTestStore,
+    renderWithTradingProvider,
+} from '../../../test-utils/tradingTestUtils';
+import { APPROVAL_CONTINUE_BUTTON_TEST_ID } from '../Approval/ApprovalButton';
 
 type State = TradingRootState;
 
@@ -40,7 +46,7 @@ const triggerRemovalAttempt = (action: NavigationAction = { type: 'GO_BACK' }) =
     params?.onRemoveAttempt?.(action);
 };
 
-jest.mock('../hooks/exchange/Approval/useApprovalFlow', () => ({
+jest.mock('../../../hooks/exchange/Approval/useApprovalFlow', () => ({
     useApprovalFlow: () => ({
         quote: undefined,
         isReady: true,
@@ -56,7 +62,7 @@ let mockEvmApprovalFees: Pick<
     'fee' | 'isLoading' | 'error' | 'isFeeUnavailable'
 >;
 
-jest.mock('../hooks/exchange/Approval/useEvmApprovalFees', () => ({
+jest.mock('../../../hooks/exchange/Approval/useEvmApprovalFees', () => ({
     useEvmApprovalFees: () => ({ ...mockEvmApprovalFees, composeFees: jest.fn() }),
 }));
 
@@ -64,10 +70,10 @@ jest.mock('@react-navigation/native', () => ({
     ...jest.requireActual('@react-navigation/native'),
     useRoute: () =>
         ({
-            key: TradingStackRoutes.TradingExchangeApproval,
-            name: TradingStackRoutes.TradingExchangeApproval,
-            params: {},
-        }) as RouteProp<TradingStackParamList, TradingStackRoutes.TradingExchangeApproval>,
+            key: TradingStackRoutes.TradingExchangeFlow,
+            name: TradingStackRoutes.TradingExchangeFlow,
+            params: { step: { type: 'approval' } },
+        }) as RouteProp<TradingStackParamList, TradingStackRoutes.TradingExchangeFlow>,
     useNavigation: () => ({
         setOptions: jest.fn(),
     }),
@@ -88,24 +94,21 @@ const testQuote = mercuryoFixedWorstQuote;
 const APPROVE_TITLE = getTranslation('moduleTrading.tradingExchangeFlowScreen.approveStep.title');
 const INCREASE_TITLE = getTranslation('moduleTrading.tradingExchangeFlowScreen.increaseStep.title');
 
-describe('TradingExchangeApprovalScreen', () => {
+describe('ExchangeFlowApprovalStep', () => {
     let store: Store<State>;
     let unmount: (() => void) | undefined;
 
     const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
 
-    const renderScreen = async (params: Record<string, unknown> = {}) => {
-        const result = await renderWithTradingProvider(
-            <TradingExchangeApprovalScreen route={{ params } as any} navigation={{} as any} />,
-            {
-                services: {
-                    analytics: mockNativeAnalytics(mockAnalyticsReport),
-                    store,
-                    networks: mockNetworksServices(),
-                },
-                tradeType: 'exchange',
+    const renderStep = async (props: ExchangeFlowApprovalStepProps = {}) => {
+        const result = await renderWithTradingProvider(<ExchangeFlowApprovalStep {...props} />, {
+            services: {
+                analytics: mockNativeAnalytics(mockAnalyticsReport),
+                store,
+                networks: mockNetworksServices(),
             },
-        );
+            tradeType: 'exchange',
+        });
 
         ({ unmount } = result);
 
@@ -134,7 +137,7 @@ describe('TradingExchangeApprovalScreen', () => {
     });
 
     it('should confirm approval on mount', async () => {
-        await renderScreen();
+        await renderStep();
 
         expect(mockConfirmApproval).toHaveBeenCalledTimes(1);
         expect(mockConfirmApproval).toHaveBeenCalledWith(
@@ -143,7 +146,7 @@ describe('TradingExchangeApprovalScreen', () => {
     });
 
     it('should render the approval as the first step with the swap as the next step', async () => {
-        const { getByText, getByTestId, queryByText, queryByTestId } = await renderScreen();
+        const { getByText, getByTestId, queryByText, queryByTestId } = await renderStep();
 
         expect(getByText(APPROVE_TITLE)).toBeOnTheScreen();
         expect(queryByText(INCREASE_TITLE)).toBeNull();
@@ -163,7 +166,7 @@ describe('TradingExchangeApprovalScreen', () => {
     });
 
     it('should render the increase step when shouldIncreaseLimit is true', async () => {
-        const { getByText, queryByText, queryByTestId } = await renderScreen({
+        const { getByText, queryByText, queryByTestId } = await renderStep({
             shouldIncreaseLimit: true,
         });
 
@@ -173,7 +176,7 @@ describe('TradingExchangeApprovalScreen', () => {
     });
 
     it('should open bottom sheet when limit row is pressed', async () => {
-        const { findByText } = await renderScreen();
+        const { findByText } = await renderStep();
 
         const pressableElement = await findByText(
             getTranslation('moduleTrading.tradingExchangeApprovalScreen.limitLabel'),
@@ -184,7 +187,7 @@ describe('TradingExchangeApprovalScreen', () => {
     });
 
     it('should render continue button', async () => {
-        const { getByText } = await renderScreen();
+        const { getByText } = await renderStep();
 
         expect(getByText(getTranslation('generic.buttons.continue'))).toBeOnTheScreen();
     });
@@ -197,7 +200,7 @@ describe('TradingExchangeApprovalScreen', () => {
             isFeeUnavailable: true,
         };
 
-        const { getByText, queryByTestId } = await renderScreen();
+        const { getByText, queryByTestId } = await renderStep();
 
         expect(getByText(getTranslation('generic.buttons.continue'))).toBeDisabled();
         expect(queryByTestId(`${APPROVAL_CONTINUE_BUTTON_TEST_ID}/loading`)).toBeNull();
@@ -206,7 +209,7 @@ describe('TradingExchangeApprovalScreen', () => {
     it('should render alert when no quote is provided', async () => {
         store.dispatch(tradingExchangeActions.saveSelectedQuote(undefined));
 
-        const { getByText, queryByText } = await renderScreen();
+        const { getByText, queryByText } = await renderStep();
 
         expect(
             getByText(
@@ -220,7 +223,7 @@ describe('TradingExchangeApprovalScreen', () => {
 
     it.each(['GO_BACK', 'POP'])('should clear selected quote on %s', async actionType => {
         store.dispatch(tradingExchangeActions.saveSelectedQuote(testQuote));
-        await renderScreen();
+        await renderStep();
 
         const backAction: NavigationAction = { type: actionType };
 
@@ -235,7 +238,7 @@ describe('TradingExchangeApprovalScreen', () => {
     });
 
     it('should render the revoke as the finished step when isAfterRevoke is true', async () => {
-        const { getByText, getByTestId } = await renderScreen({ isAfterRevoke: true });
+        const { getByText, getByTestId } = await renderStep({ isAfterRevoke: true });
 
         expect(getByText(APPROVE_TITLE)).toBeOnTheScreen();
         expect(
@@ -252,7 +255,7 @@ describe('TradingExchangeApprovalScreen', () => {
     it('should render the step number of the flow stored on quote selection', async () => {
         store.dispatch(tradingActions.setExchangeFlowApprovalStatus('needs_revoke'));
 
-        const { getByTestId } = await renderScreen();
+        const { getByTestId } = await renderStep();
 
         expect(getByTestId('@step-cards/current')).toHaveTextContent(
             getTranslation('stepCards.stepper', { stepNumber: 2, stepCount: 3 }),
@@ -263,7 +266,7 @@ describe('TradingExchangeApprovalScreen', () => {
     it('should render alert when no account is selected', async () => {
         store.dispatch(tradingExchangeActions.setTradingAccountKey(undefined));
 
-        const { getByText, queryByTestId } = await renderScreen();
+        const { getByText, queryByTestId } = await renderStep();
 
         expect(
             getByText(
@@ -276,7 +279,7 @@ describe('TradingExchangeApprovalScreen', () => {
 
     describe('analytics', () => {
         it('should report approval-preview visit ', async () => {
-            await renderScreen();
+            await renderStep();
 
             expect(mockAnalyticsReport).toHaveBeenCalledWith({
                 type: events.tradingExchangeEvent.name,
@@ -287,7 +290,7 @@ describe('TradingExchangeApprovalScreen', () => {
 
         it('should report approval-preview cancel on back navigation', async () => {
             store.dispatch(tradingExchangeActions.saveSelectedQuote(testQuote));
-            await renderScreen();
+            await renderStep();
 
             triggerRemovalAttempt({ type: 'GO_BACK' });
 

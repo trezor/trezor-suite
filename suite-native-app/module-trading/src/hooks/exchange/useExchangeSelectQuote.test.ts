@@ -411,7 +411,7 @@ describe('useExchangeSelectQuote', () => {
             });
         });
 
-        it('should navigate to TradingExchangePreview when nextStep callback is executed', async () => {
+        it('should navigate to the preview step when nextStep callback is executed', async () => {
             const dispatchSpy = jest.spyOn(store, 'dispatch');
 
             const { result } = await renderUseExchangeSelectQuote();
@@ -432,8 +432,8 @@ describe('useExchangeSelectQuote', () => {
             });
 
             expect(mockNavigation.navigate).toHaveBeenCalledWith('TradingStack', {
-                screen: 'TradingExchangePreview',
-                params: {},
+                screen: 'TradingExchangeFlow',
+                params: { step: { type: 'preview' } },
             });
         });
 
@@ -505,7 +505,7 @@ describe('useExchangeSelectQuote', () => {
             exchangeForm = result.current;
         });
 
-        it('should navigate to TradingExchangePreview when quote status is CONFIRM', async () => {
+        it('should navigate to the preview step when quote status is CONFIRM', async () => {
             const quote = { ...mercuryoFixedBestQuote, status: 'CONFIRM' as const };
 
             await act(() => {
@@ -533,8 +533,8 @@ describe('useExchangeSelectQuote', () => {
             });
 
             expect(mockNavigation.navigate).toHaveBeenCalledWith('TradingStack', {
-                screen: 'TradingExchangePreview',
-                params: {},
+                screen: 'TradingExchangeFlow',
+                params: { step: { type: 'preview' } },
             });
             expect(selectExchangeFlowApprovalStatus(store.getState())).toBe(undefined);
             expect(dispatchSpy).toHaveBeenCalledWith({
@@ -545,7 +545,7 @@ describe('useExchangeSelectQuote', () => {
             expect(dispatchedTypes).not.toContain('@trading-exchange/savePreselectedQuote');
         });
 
-        it('should navigate to TradingExchangePreview when quote status is SIGN_DATA', async () => {
+        it('should navigate to the preview step when quote status is SIGN_DATA', async () => {
             const quote = { ...mercuryoFixedBestQuote, status: 'SIGN_DATA' as const };
 
             await act(() => {
@@ -571,8 +571,8 @@ describe('useExchangeSelectQuote', () => {
             });
 
             expect(mockNavigation.navigate).toHaveBeenCalledWith('TradingStack', {
-                screen: 'TradingExchangePreview',
-                params: {},
+                screen: 'TradingExchangeFlow',
+                params: { step: { type: 'preview' } },
             });
             expect(dispatchSpy).toHaveBeenCalledWith({
                 type: '@trading-exchange/saveSelectedQuote',
@@ -580,7 +580,7 @@ describe('useExchangeSelectQuote', () => {
             });
         });
 
-        it('should navigate to TradingExchangeApproval when quote status is APPROVAL_REQ with no preapproval', async () => {
+        it('should navigate to the approval step when quote status is APPROVAL_REQ with no preapproval', async () => {
             const quote = { ...invityDexQuote, status: 'APPROVAL_REQ' as const };
 
             await act(() => {
@@ -606,8 +606,8 @@ describe('useExchangeSelectQuote', () => {
             });
 
             expect(mockNavigation.navigate).toHaveBeenCalledWith('TradingStack', {
-                screen: 'TradingExchangeApproval',
-                params: {},
+                screen: 'TradingExchangeFlow',
+                params: { step: { type: 'approval' } },
             });
             expect(selectExchangeFlowApprovalStatus(store.getState())).toBe('needs_approval');
             expect(dispatchSpy).toHaveBeenCalledWith({
@@ -618,7 +618,7 @@ describe('useExchangeSelectQuote', () => {
             expect(dispatchedTypes).not.toContain('@trading-exchange/savePreselectedQuote');
         });
 
-        it('should navigate to TradingExchangeApproval with shouldIncreaseLimit when status is APPROVAL_REQ, preapproved, token supports increase', async () => {
+        it('should navigate to the approval step with shouldIncreaseLimit when status is APPROVAL_REQ, preapproved, token supports increase', async () => {
             const quote = {
                 ...invityDexQuote,
                 status: 'APPROVAL_REQ' as const,
@@ -648,10 +648,8 @@ describe('useExchangeSelectQuote', () => {
             });
 
             expect(mockNavigation.navigate).toHaveBeenCalledWith('TradingStack', {
-                screen: 'TradingExchangeApproval',
-                params: {
-                    shouldIncreaseLimit: true,
-                },
+                screen: 'TradingExchangeFlow',
+                params: { step: { type: 'approval', shouldIncreaseLimit: true } },
             });
             expect(selectExchangeFlowApprovalStatus(store.getState())).toBe('needs_increase');
             expect(dispatchSpy).toHaveBeenCalledWith({
@@ -662,7 +660,7 @@ describe('useExchangeSelectQuote', () => {
             expect(dispatchedTypes).not.toContain('@trading-exchange/savePreselectedQuote');
         });
 
-        it('should navigate to TradingExchangeRevoke with shouldIncreaseLimit when status is APPROVAL_REQ, preapproved, token does not support increase (USDT)', async () => {
+        it('should navigate to the revoke step with shouldIncreaseLimit when status is APPROVAL_REQ, preapproved, token does not support increase (USDT)', async () => {
             const quote = {
                 ...invityDexQuote,
                 status: 'APPROVAL_REQ' as const,
@@ -694,10 +692,8 @@ describe('useExchangeSelectQuote', () => {
             });
 
             expect(mockNavigation.navigate).toHaveBeenCalledWith('TradingStack', {
-                screen: 'TradingExchangeRevoke',
-                params: {
-                    shouldIncreaseLimit: true,
-                },
+                screen: 'TradingExchangeFlow',
+                params: { step: { type: 'revoke', shouldIncreaseLimit: true } },
             });
             expect(selectExchangeFlowApprovalStatus(store.getState())).toBe('needs_revoke');
             expect(dispatchSpy).toHaveBeenCalledWith({
@@ -706,7 +702,7 @@ describe('useExchangeSelectQuote', () => {
             });
         });
 
-        it('selectQuoteForRevoke should navigate to TradingExchangeRevoke with shouldIncreaseLimit: false when quote has preapproval', async () => {
+        it('selectQuoteForRevoke should navigate to the revoke step with shouldIncreaseLimit: false when quote has preapproval', async () => {
             const quote = {
                 ...invityDexQuote,
                 preapprovedStringAmount: '10',
@@ -737,10 +733,8 @@ describe('useExchangeSelectQuote', () => {
             });
 
             expect(mockNavigation.navigate).toHaveBeenCalledWith('TradingStack', {
-                screen: 'TradingExchangeRevoke',
-                params: {
-                    shouldIncreaseLimit: false,
-                },
+                screen: 'TradingExchangeFlow',
+                params: { step: { type: 'revoke', shouldIncreaseLimit: false } },
             });
             expect(selectExchangeFlowApprovalStatus(store.getState())).toBe(undefined);
             expect(dispatchSpy).toHaveBeenCalledWith({

@@ -9,40 +9,42 @@ import {
 } from '@suite-common/trading';
 import { sendFormActions, useAllowanceTxTracking } from '@suite-common/wallet-core';
 import { Translation } from '@suite-native/intl';
-import { TradingStackRoutes } from '@suite-native/navigation';
+import { type ExchangeConfirmingFlowType } from '@suite-native/navigation';
 import { useExchangeAnalyticsStepReport } from '@suite-native/trading-analytics';
 import { useTransactionStatusOverride } from '@suite-native/trading-debug';
 import {
     selectExchangeFlowApprovalStatus,
     selectExchangeSelectedSendAccount,
 } from '@suite-native/trading-state';
-import { type TradingStackScreenProps } from '@suite-native/trading-types';
 import { useNavigationRemoveInterceptorAlert } from '@suite-native/transaction-management';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
-import { LimitInfoRow } from '../components/exchange/Approval/LimitInfoRow';
-import { ConfirmationQuoteDebugView } from '../components/exchange/Confirmation/ConfirmationQuoteDebugView';
-import { ExchangeConfirmationFooter } from '../components/exchange/Confirmation/ExchangeConfirmationFooter';
-import { ExchangeConfirmationStepRows } from '../components/exchange/Confirmation/ExchangeConfirmationStepRows';
-import { ExchangeFlowApproveStepContent } from '../components/exchange/Flow/ExchangeFlowApproveStepContent';
-import { ExchangeFlowIncreaseStepContent } from '../components/exchange/Flow/ExchangeFlowIncreaseStepContent';
-import { ExchangeFlowRevokeStepContent } from '../components/exchange/Flow/ExchangeFlowRevokeStepContent';
-import { ExchangeFlowScreenHeader } from '../components/exchange/Flow/ExchangeFlowScreenHeader';
-import { ExchangeFlowStepsLayout } from '../components/exchange/Flow/ExchangeFlowStepsLayout';
-import { useCloseTradingFlow } from '../hooks/general/useCloseTradingFlow';
-import { getExchangeConfirmingStepStatus } from '../utils/exchange/exchangeFlowSteps';
-import { hasPreapprovedLimit } from '../utils/exchange/quotesUtils';
+import { ExchangeFlowApproveStepContent } from './ExchangeFlowApproveStepContent';
+import { ExchangeFlowIncreaseStepContent } from './ExchangeFlowIncreaseStepContent';
+import { ExchangeFlowRevokeStepContent } from './ExchangeFlowRevokeStepContent';
+import { ExchangeFlowScreenHeader } from './ExchangeFlowScreenHeader';
+import { ExchangeFlowStepsLayout } from './ExchangeFlowStepsLayout';
+import { useCloseTradingFlow } from '../../../hooks/general/useCloseTradingFlow';
+import {
+    type ExchangeFlowGoToStep,
+    getExchangeConfirmingStepStatus,
+} from '../../../utils/exchange/exchangeFlowSteps';
+import { hasPreapprovedLimit } from '../../../utils/exchange/quotesUtils';
+import { LimitInfoRow } from '../Approval/LimitInfoRow';
+import { ConfirmationQuoteDebugView } from '../Confirmation/ConfirmationQuoteDebugView';
+import { ExchangeConfirmationFooter } from '../Confirmation/ExchangeConfirmationFooter';
+import { ExchangeConfirmationStepRows } from '../Confirmation/ExchangeConfirmationStepRows';
 
-export type TradingConfirmingScreenProps =
-    TradingStackScreenProps<TradingStackRoutes.TradingConfirming>;
+export type ExchangeFlowConfirmingStepProps = {
+    flowType: ExchangeConfirmingFlowType;
+    goToStep: ExchangeFlowGoToStep;
+};
 
-export const TradingConfirmingScreen = ({
-    route: { params },
-    navigation,
-}: TradingConfirmingScreenProps) => {
-    const { flowType } = params;
-
+export const ExchangeFlowConfirmingStep = ({
+    flowType,
+    goToStep,
+}: ExchangeFlowConfirmingStepProps) => {
     const { dispatch } = useServices(injectDispatch);
     const sendAccount = useSelector(selectExchangeSelectedSendAccount);
     const activeQuote = useSelector(selectTradingExchangeSelectedQuote);
@@ -124,16 +126,7 @@ export const TradingConfirmingScreen = ({
         if (activeQuote.status === 'CONFIRM') {
             hasNavigatedRef.current = true;
             dispatch(sendFormActions.dispose());
-            // Reset drops the finished approval steps, so going back leaves the flow.
-            navigation.reset({
-                index: 0,
-                routes: [
-                    {
-                        name: TradingStackRoutes.TradingExchangePreview,
-                        params: { isApproved: true },
-                    },
-                ],
-            });
+            goToStep({ type: 'preview', isApproved: true });
             reportToAnalytics('continue');
 
             return;
@@ -149,15 +142,7 @@ export const TradingConfirmingScreen = ({
                     approvalType: undefined,
                 }),
             );
-            navigation.reset({
-                index: 0,
-                routes: [
-                    {
-                        name: TradingStackRoutes.TradingExchangeApproval,
-                        params: { isAfterRevoke: flowType === 'revoke-and-approve' },
-                    },
-                ],
-            });
+            goToStep({ type: 'approval', isAfterRevoke: flowType === 'revoke-and-approve' });
             reportToAnalytics('continue');
         }
     }, [
@@ -166,7 +151,7 @@ export const TradingConfirmingScreen = ({
         isConfirmed,
         dispatch,
         closeTradingFlow,
-        navigation,
+        goToStep,
         reportToAnalytics,
     ]);
 

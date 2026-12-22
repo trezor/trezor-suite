@@ -2,15 +2,9 @@ import { TradingActions } from './TradingActions';
 import { waitForEnabled, waitForVisible, waitToHaveRegex } from '../../support/utils';
 
 class ExchangeApprovalActions extends TradingActions {
-    constructor(
-        screenPrefix: 'exchange-approval' | 'exchange-revoke',
-        private readonly screenName: 'TradingExchangeApproval' | 'TradingExchangeRevoke',
-    ) {
-        super(screenPrefix);
-    }
-
+    // All swap steps share the exchange flow screen.
     getScreen() {
-        return element(by.id(`@screen/${this.screenName}`));
+        return element(by.id('@screen/TradingExchangeFlow'));
     }
 
     async expectScreenToBeVisible() {
@@ -30,12 +24,6 @@ class ExchangeApprovalActions extends TradingActions {
     }
 }
 
-export const exchangeApprovalActions = new ExchangeApprovalActions(
-    'exchange-approval',
-    'TradingExchangeApproval',
-);
+export const exchangeApprovalActions = new ExchangeApprovalActions('exchange-approval');
 
-export const exchangeRevokeActions = new ExchangeApprovalActions(
-    'exchange-revoke',
-    'TradingExchangeRevoke',
-);
+export const exchangeRevokeActions = new ExchangeApprovalActions('exchange-revoke');

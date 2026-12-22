@@ -11,7 +11,7 @@ import {
 import { events } from '@suite-native/analytics';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
 import { getTranslation } from '@suite-native/intl';
-import { type TradingStackParamList, TradingStackRoutes } from '@suite-native/navigation';
+import { type ExchangeConfirmingFlowType, TradingStackRoutes } from '@suite-native/navigation';
 import { act, renderWithStoreProvider, userEvent, within } from '@suite-native/test-utils-store';
 import { exchangeQuotes } from '@suite-native/trading-fixtures';
 import { type TradingRootState, tradingActions } from '@suite-native/trading-state';
@@ -20,13 +20,13 @@ import {
     useTransactionDetails,
 } from '@suite-native/transaction-management';
 
-import { TradingConfirmingScreen } from './TradingConfirmingScreen';
-import { EXCHANGE_CONFIRMATION_BUTTON_TEST_ID } from '../components/exchange/Confirmation/ExchangeConfirmationFooter';
-import { EXCHANGE_CONFIRMATION_TRANSACTION_ID_ROW_TEST_ID } from '../components/exchange/Confirmation/ExchangeConfirmationTransactionIdRow';
+import { ExchangeFlowConfirmingStep } from './ExchangeFlowConfirmingStep';
 import {
     createTradingTestQueryClient,
     createTradingTestStore,
-} from '../test-utils/tradingTestUtils';
+} from '../../../test-utils/tradingTestUtils';
+import { EXCHANGE_CONFIRMATION_BUTTON_TEST_ID } from '../Confirmation/ExchangeConfirmationFooter';
+import { EXCHANGE_CONFIRMATION_TRANSACTION_ID_ROW_TEST_ID } from '../Confirmation/ExchangeConfirmationTransactionIdRow';
 
 type State = TradingRootState & AccountsRootState;
 
@@ -68,20 +68,19 @@ const mockNavigation = {
     navigate: jest.fn(),
     goBack: jest.fn(),
     dispatch: jest.fn(),
-    reset: jest.fn(),
     setOptions: jest.fn(),
     addListener: mockAddListener,
     getParent: () => mockParentNavigation,
 } as any;
 
-let routeParams: TradingStackParamList[TradingStackRoutes.TradingConfirming] = {
-    flowType: 'approve',
-};
+const mockGoToStep = jest.fn();
+
+let mockFlowType: ExchangeConfirmingFlowType = 'approve';
 
 const mockUseRoute = () => ({
     key: 'route-key',
-    name: TradingStackRoutes.TradingConfirming as const,
-    params: routeParams,
+    name: TradingStackRoutes.TradingExchangeFlow,
+    params: { step: { type: 'confirming', flowType: mockFlowType } },
 });
 
 jest.mock('@react-navigation/native', () => ({
@@ -107,19 +106,16 @@ jest.mock('@suite-common/wallet-core', () => ({
 const mockAnalyticsReport = jest.fn();
 const mockUseAllowanceTxTracking = useAllowanceTxTracking as jest.Mock;
 
-describe('TradingConfirmingScreen', () => {
+describe('ExchangeFlowConfirmingStep', () => {
     let store: Store<State>;
 
-    const renderScreen = (
-        routeProps: Partial<TradingStackParamList[TradingStackRoutes.TradingConfirming]> = {},
-    ) => {
-        routeParams = {
-            flowType: 'approve',
-            ...routeProps,
-        };
+    const renderStep = ({
+        flowType = 'approve',
+    }: { flowType?: ExchangeConfirmingFlowType } = {}) => {
+        mockFlowType = flowType;
 
         return renderWithStoreProvider(
-            <TradingConfirmingScreen navigation={mockNavigation} route={mockUseRoute()} />,
+            <ExchangeFlowConfirmingStep flowType={flowType} goToStep={mockGoToStep} />,
             {
                 services: {
                     analytics: mockNativeAnalytics(mockAnalyticsReport),
@@ -162,7 +158,7 @@ describe('TradingConfirmingScreen', () => {
     it.each(['approve', 'revoke'] as const)(
         'should render the trade header when variant is %s',
         async flowType => {
-            const { getByTestId } = await renderScreen({ flowType });
+            const { getByTestId } = await renderStep({ flowType });
 
             expect(getByTestId('@screen/sub-header/title')).toHaveTextContent(
                 getTranslation('moduleTrading.tradingExchangeFlowScreen.screenTitle'),
@@ -171,18 +167,18 @@ describe('TradingConfirmingScreen', () => {
     );
 
     it('should not navigate when transaction is not confirmed', async () => {
-        await renderScreen();
+        await renderStep();
 
         expect(mockParentNavigation.dispatch).not.toHaveBeenCalled();
-        expect(mockNavigation.reset).not.toHaveBeenCalled();
+        expect(mockGoToStep).not.toHaveBeenCalled();
     });
 
-    it('approve: navigates to TradingExchangePreview when the quote status becomes CONFIRM', async () => {
+    it('approve: goes to the preview step when the quote status becomes CONFIRM', async () => {
         mockUseAllowanceTxTracking.mockReturnValue(confirmedStatus);
 
-        await renderScreen({ flowType: 'approve' });
+        await renderStep({ flowType: 'approve' });
 
-        expect(mockNavigation.reset).not.toHaveBeenCalled();
+        expect(mockGoToStep).not.toHaveBeenCalled();
 
         // Simulate the backend advancing the status (what the watch poll saves).
         await act(() => {
@@ -191,15 +187,7 @@ describe('TradingConfirmingScreen', () => {
             );
         });
 
-        expect(mockNavigation.reset).toHaveBeenCalledWith({
-            index: 0,
-            routes: [
-                {
-                    name: TradingStackRoutes.TradingExchangePreview,
-                    params: { isApproved: true },
-                },
-            ],
-        });
+        expect(mockGoToStep).toHaveBeenCalledWith({ type: 'preview', isApproved: true });
     });
 
     it('approve: does not navigate while status stays APPROVAL_PENDING', async () => {
@@ -208,13 +196,13 @@ describe('TradingConfirmingScreen', () => {
             tradingExchangeActions.saveSelectedQuote({ ...testQuote, status: 'APPROVAL_PENDING' }),
         );
 
-        await renderScreen({ flowType: 'approve' });
+        await renderStep({ flowType: 'approve' });
 
         expect(mockParentNavigation.dispatch).not.toHaveBeenCalled();
-        expect(mockNavigation.reset).not.toHaveBeenCalled();
+        expect(mockGoToStep).not.toHaveBeenCalled();
     });
 
-    it('revoke-and-approve: navigates to TradingExchangeApproval and strips revoke-tx artifacts from selectedQuote', async () => {
+    it('revoke-and-approve: goes to the approval step and strips revoke-tx artifacts from selectedQuote', async () => {
         // Seed selectedQuote with revoke artifacts that the post-revoke confirmExchangeTradeThunk would have written.
         store.dispatch(
             tradingExchangeActions.saveSelectedQuote({
@@ -226,9 +214,9 @@ describe('TradingConfirmingScreen', () => {
         );
         mockUseAllowanceTxTracking.mockReturnValue(confirmedStatus);
 
-        await renderScreen({ flowType: 'revoke-and-approve' });
+        await renderStep({ flowType: 'revoke-and-approve' });
 
-        expect(mockNavigation.reset).not.toHaveBeenCalled();
+        expect(mockGoToStep).not.toHaveBeenCalled();
 
         // Simulate the backend reporting the follow-up approval is required.
         await act(() => {
@@ -242,15 +230,7 @@ describe('TradingConfirmingScreen', () => {
             );
         });
 
-        expect(mockNavigation.reset).toHaveBeenCalledWith({
-            index: 0,
-            routes: [
-                {
-                    name: TradingStackRoutes.TradingExchangeApproval,
-                    params: { isAfterRevoke: true },
-                },
-            ],
-        });
+        expect(mockGoToStep).toHaveBeenCalledWith({ type: 'approval', isAfterRevoke: true });
         const persisted = selectTradingExchangeSelectedQuote(store.getState());
         expect(persisted).toBeDefined();
         expect(persisted?.approvalSendTxHash).toBeUndefined();
@@ -261,10 +241,10 @@ describe('TradingConfirmingScreen', () => {
     it('revoke: closes the trading flow and clears selectedQuote', async () => {
         mockUseAllowanceTxTracking.mockReturnValue(confirmedStatus);
 
-        await renderScreen({ flowType: 'revoke' });
+        await renderStep({ flowType: 'revoke' });
 
         expect(mockParentNavigation.dispatch).toHaveBeenCalledWith(closeTradingFlowAction);
-        expect(mockNavigation.reset).not.toHaveBeenCalled();
+        expect(mockGoToStep).not.toHaveBeenCalled();
         expect(selectTradingExchangeSelectedQuote(store.getState())).toBeUndefined();
     });
 
@@ -275,7 +255,7 @@ describe('TradingConfirmingScreen', () => {
             setApprovalTxid: jest.fn(),
         });
 
-        const { getByTestId, getByText, queryByText } = await renderScreen({
+        const { getByTestId, getByText, queryByText } = await renderStep({
             flowType: 'approve',
         });
 
@@ -303,7 +283,7 @@ describe('TradingConfirmingScreen', () => {
             }),
         );
 
-        const { getByTestId } = await renderScreen({ flowType: 'approve' });
+        const { getByTestId } = await renderStep({ flowType: 'approve' });
 
         expect(getByTestId('@step-cards/current')).toHaveTextContent(
             getTranslation('moduleTrading.tradingExchangeFlowScreen.increaseStep.title'),
@@ -314,7 +294,7 @@ describe('TradingConfirmingScreen', () => {
     it('approve: renders the approval after a revoke as the second of three steps', async () => {
         store.dispatch(tradingActions.setExchangeFlowApprovalStatus('needs_revoke'));
 
-        const { getByTestId, getAllByTestId } = await renderScreen({ flowType: 'approve' });
+        const { getByTestId, getAllByTestId } = await renderStep({ flowType: 'approve' });
 
         expect(getByTestId('@step-cards/current')).toHaveTextContent(
             getTranslation('stepCards.stepper', { stepNumber: 2, stepCount: 3 }) +
@@ -330,7 +310,7 @@ describe('TradingConfirmingScreen', () => {
     });
 
     it('revoke-and-approve: renders the revoke step as the first of three steps', async () => {
-        const { getByTestId, getAllByTestId } = await renderScreen({
+        const { getByTestId, getAllByTestId } = await renderStep({
             flowType: 'revoke-and-approve',
         });
 
@@ -350,7 +330,7 @@ describe('TradingConfirmingScreen', () => {
         });
         store.dispatch(tradingActions.setExchangeFlowApprovalStatus('needs_revoke'));
 
-        const { getByTestId, queryByTestId } = await renderScreen({ flowType: 'revoke' });
+        const { getByTestId, queryByTestId } = await renderStep({ flowType: 'revoke' });
 
         expect(getByTestId('@step-cards/current')).toHaveTextContent(
             getTranslation('moduleTrading.tradingExchangeFlowScreen.revokeStep.title') +
@@ -371,7 +351,7 @@ describe('TradingConfirmingScreen', () => {
             setApprovalTxid: jest.fn(),
         });
 
-        const { getByTestId } = await renderScreen();
+        const { getByTestId } = await renderStep();
 
         await userEvent.press(getByTestId(EXCHANGE_CONFIRMATION_TRANSACTION_ID_ROW_TEST_ID));
 
@@ -379,7 +359,7 @@ describe('TradingConfirmingScreen', () => {
     });
 
     it('renders the confirming footer while the transaction is not failed', async () => {
-        const { getByTestId, getByText } = await renderScreen({ flowType: 'approve' });
+        const { getByTestId, getByText } = await renderStep({ flowType: 'approve' });
 
         expect(getByTestId(`${EXCHANGE_CONFIRMATION_BUTTON_TEST_ID}/loading`)).toBeOnTheScreen();
         expect(
@@ -394,7 +374,7 @@ describe('TradingConfirmingScreen', () => {
             setApprovalTxid: jest.fn(),
         });
 
-        const { getByText, queryByTestId } = await renderScreen({ flowType: 'approve' });
+        const { getByText, queryByTestId } = await renderStep({ flowType: 'approve' });
 
         expect(
             getByText(getTranslation('moduleTrading.tradingConfirmationScreen.error')),
@@ -403,7 +383,7 @@ describe('TradingConfirmingScreen', () => {
     });
 
     it('should clear selected quote on back navigation', async () => {
-        await renderScreen();
+        await renderStep();
 
         const interceptorOptions = mockUseNavigationRemoveInterceptorAlert.mock.calls.at(-1)?.[0];
 
@@ -432,7 +412,7 @@ describe('TradingConfirmingScreen', () => {
             setApprovalTxid: jest.fn(),
         });
 
-        await renderScreen();
+        await renderStep();
 
         expect(mockUseNavigationRemoveInterceptorAlert).toHaveBeenCalledWith(
             expect.objectContaining({
@@ -445,17 +425,17 @@ describe('TradingConfirmingScreen', () => {
         mockUseAllowanceTxTracking.mockReturnValue(confirmedStatus);
         store.dispatch(tradingExchangeActions.saveSelectedQuote({ ...testQuote, status: 'ERROR' }));
 
-        await renderScreen({ flowType: 'approve' });
+        await renderStep({ flowType: 'approve' });
 
         expect(mockUseNavigationRemoveInterceptorAlert).toHaveBeenCalledWith(
             expect.objectContaining({ shouldPrevent: false }),
         );
-        expect(mockNavigation.reset).not.toHaveBeenCalled();
+        expect(mockGoToStep).not.toHaveBeenCalled();
     });
 
     describe('analytics', () => {
         it('should report approval-confirming visit ', async () => {
-            await renderScreen();
+            await renderStep();
 
             expect(mockAnalyticsReport).toHaveBeenCalledWith({
                 type: events.tradingExchangeEvent.name,
@@ -466,7 +446,7 @@ describe('TradingConfirmingScreen', () => {
 
         it('should report approval-confirming cancel on back navigation', async () => {
             store.dispatch(tradingExchangeActions.saveSelectedQuote(testQuote));
-            await renderScreen();
+            await renderStep();
 
             const interceptorOptions =
                 mockUseNavigationRemoveInterceptorAlert.mock.calls.at(-1)?.[0];
@@ -489,7 +469,7 @@ describe('TradingConfirmingScreen', () => {
         });
 
         it('should report revoke-confirming visit for revoke', async () => {
-            await renderScreen({ flowType: 'revoke' });
+            await renderStep({ flowType: 'revoke' });
 
             expect(mockAnalyticsReport).toHaveBeenCalledWith({
                 type: events.tradingExchangeEvent.name,
@@ -501,7 +481,7 @@ describe('TradingConfirmingScreen', () => {
         it('should report continue when on navigation to next screen', async () => {
             mockUseAllowanceTxTracking.mockReturnValue(confirmedStatus);
 
-            await renderScreen({ flowType: 'approve' });
+            await renderStep({ flowType: 'approve' });
 
             await act(() => {
                 store.dispatch(

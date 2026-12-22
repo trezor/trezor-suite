@@ -3,19 +3,19 @@ import { useSelector } from 'react-redux';
 
 import { BannerInline } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
-import { Screen, ScreenHeader, type TradingStackRoutes } from '@suite-native/navigation';
+import { Screen, ScreenHeader } from '@suite-native/navigation';
 import { selectExchangeSelectedSendAccount } from '@suite-native/trading-state';
-import { type TradingStackScreenProps } from '@suite-native/trading-types';
 
-import { ApprovalButton } from '../components/exchange/Approval/ApprovalButton';
-import { ExchangeFlowApprovalFeeSelectorRow } from '../components/exchange/Flow/ExchangeFlowApprovalFeeSelectorRow';
-import { ExchangeFlowRevokeStepContent } from '../components/exchange/Flow/ExchangeFlowRevokeStepContent';
-import { ExchangeFlowScreenHeader } from '../components/exchange/Flow/ExchangeFlowScreenHeader';
-import { ExchangeFlowStepsLayout } from '../components/exchange/Flow/ExchangeFlowStepsLayout';
-import { useExchangeApprovalStep } from '../hooks/exchange/Approval/useExchangeApprovalStep';
+import { ExchangeFlowApprovalFeeSelectorRow } from './ExchangeFlowApprovalFeeSelectorRow';
+import { ExchangeFlowRevokeStepContent } from './ExchangeFlowRevokeStepContent';
+import { ExchangeFlowScreenHeader } from './ExchangeFlowScreenHeader';
+import { ExchangeFlowStepsLayout } from './ExchangeFlowStepsLayout';
+import { useExchangeApprovalStep } from '../../../hooks/exchange/Approval/useExchangeApprovalStep';
+import { ApprovalButton } from '../Approval/ApprovalButton';
 
-type TradingExchangeRevokeScreenProps =
-    TradingStackScreenProps<TradingStackRoutes.TradingExchangeRevoke>;
+export type ExchangeFlowRevokeStepProps = {
+    shouldIncreaseLimit?: boolean;
+};
 
 const RevokeErrorScreen = () => (
     <Screen header={<ScreenHeader closeActionType="back" />}>
@@ -26,10 +26,7 @@ const RevokeErrorScreen = () => (
     </Screen>
 );
 
-export const TradingExchangeRevokeScreen = ({
-    route: { params },
-}: TradingExchangeRevokeScreenProps) => {
-    const { shouldIncreaseLimit } = params;
+export const ExchangeFlowRevokeStep = ({ shouldIncreaseLimit }: ExchangeFlowRevokeStepProps) => {
     const { quote, coinSymbol, isReady, isDisabled } = useExchangeApprovalStep({
         variant: 'revoke',
     });

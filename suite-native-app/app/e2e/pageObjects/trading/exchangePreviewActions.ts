@@ -6,8 +6,9 @@ class ExchangePreviewActions extends TradingActions {
         super('exchange-preview');
     }
 
+    // All swap steps share the exchange flow screen.
     getScreen() {
-        return element(by.id('@screen/TradingExchangePreview'));
+        return element(by.id('@screen/TradingExchangeFlow'));
     }
 
     async expectExchangePreviewScreenToBeVisible() {

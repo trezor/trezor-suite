@@ -1,5 +1,5 @@
 import { type TxKeyPath, getTranslation } from '@suite-native/intl';
-import type { ConfirmingScreenFlowType } from '@suite-native/navigation';
+import type { ExchangeConfirmingFlowType } from '@suite-native/navigation';
 import { renderWithBasicProvider, screen } from '@suite-native/test-utils';
 
 import {
@@ -8,7 +8,7 @@ import {
 } from './ExchangeConfirmationFooter';
 
 describe('ExchangeConfirmationFooter', () => {
-    it.each<[ConfirmingScreenFlowType, TxKeyPath, TxKeyPath]>([
+    it.each<[ExchangeConfirmingFlowType, TxKeyPath, TxKeyPath]>([
         [
             'approve',
             'moduleTrading.tradingConfirmationScreen.approveHint',
