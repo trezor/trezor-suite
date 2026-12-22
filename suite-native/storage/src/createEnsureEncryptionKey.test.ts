@@ -1,5 +1,6 @@
-import { Alert } from 'react-native';
+import { Alert, AppState } from 'react-native';
 
+import { captureException } from '@sentry/react-native';
 import { getRandomBytes } from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 
@@ -11,7 +12,16 @@ jest.mock('expo-crypto', () => ({ getRandomBytes: jest.fn(() => new Uint8Array(1
 jest.mock('expo-secure-store', () => ({ getItemAsync: jest.fn(), setItemAsync: jest.fn() }));
 
 describe('createEnsureEncryptionKey', () => {
+    beforeEach(() => {
+        jest.clearAllMocks();
+    });
+
+    afterEach(() => {
+        jest.restoreAllMocks();
+    });
+
     it('shows the storage alert without replacing the key when both SecureStore reads fail', async () => {
+        AppState.currentState = 'active';
         const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
         jest.mocked(SecureStore.getItemAsync).mockRejectedValue(new Error('Keychain unavailable'));
         jest.mocked(SecureStore.setItemAsync).mockResolvedValue(undefined);
@@ -28,5 +38,20 @@ describe('createEnsureEncryptionKey', () => {
             expect.any(String),
             expect.any(Array),
         );
+    });
+
+    it('reads the key again, without reporting, after it was unreadable in the background', async () => {
+        AppState.currentState = 'background';
+        jest.mocked(SecureStore.getItemAsync)
+            .mockRejectedValueOnce(new Error('User interaction is not allowed.'))
+            .mockRejectedValueOnce(new Error('User interaction is not allowed.'))
+            .mockResolvedValue('stored-key');
+        const ensureEncryptionKey = createEnsureEncryptionKey();
+
+        expect(await ensureEncryptionKey()).toBeNull();
+        expect(await ensureEncryptionKey()).toBe('stored-key');
+
+        expect(captureException).not.toHaveBeenCalled();
+        expect(SecureStore.setItemAsync).not.toHaveBeenCalled();
     });
 });

@@ -1,4 +1,4 @@
-import { Alert } from 'react-native';
+import { Alert, AppState } from 'react-native';
 import { type MMKV, createMMKV } from 'react-native-mmkv';
 import RNRestart from 'react-native-restart';
 
@@ -55,6 +55,16 @@ const tryInitStorage = (encryptionKey: string) => {
     }
 };
 
+const waitUntilAppIsActive = () =>
+    new Promise<void>(resolve => {
+        const subscription = AppState.addEventListener('change', appState => {
+            if (appState === 'active') {
+                subscription.remove();
+                resolve();
+            }
+        });
+    });
+
 type MMKVStorageDeps = EnsureEncryptionKeyDep;
 
 type GetMMKVRaw = {
@@ -76,7 +86,7 @@ export const injectGetMMKVStorage = (services: GetMMKVStorageDep): GetMMKVStorag
 export const createMMKVStorage = (deps: MMKVStorageDeps): MMKVStorage => {
     let mmkv: MMKV | null = null;
 
-    const ensureMMKV = async () => {
+    const ensureMMKV = async (): Promise<MMKV> => {
         if (mmkv !== null) {
             return mmkv;
         }
@@ -84,6 +94,14 @@ export const createMMKVStorage = (deps: MMKVStorageDeps): MMKVStorage => {
         const encryptionKey = await deps.ensureEncryptionKey();
 
         if (encryptionKey === null) {
+            // The key is unreadable while the phone is locked, which is not a failure the user
+            // can act on. Storage becomes available once the app is brought to the foreground.
+            if (AppState.currentState !== 'active') {
+                await waitUntilAppIsActive();
+
+                return ensureMMKV();
+            }
+
             alertUser({ mmkvInstance: mmkv });
             throw new Error('Encryption key is unreadable!');
         }
