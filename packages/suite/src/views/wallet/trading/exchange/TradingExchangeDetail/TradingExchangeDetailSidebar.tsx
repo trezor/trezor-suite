@@ -44,6 +44,11 @@ export const TradingExchangeDetailSidebar = ({
     const supportedMevProtectionNetworks = networksCollection
         .filter(network => network.features.includes('mev-protection'))
         .map(network => network.name);
+    const isMevProtectionInfoShown =
+        trade.isDex &&
+        isMevProtected !== undefined &&
+        isMevProtectionFeatureEnabled &&
+        isMevProtectionSupported;
 
     const provider = trade.exchange ? providers?.[trade.exchange] : undefined;
     const rateType = provider?.isFixedRate ? 'fixed' : 'floating';
@@ -97,15 +102,12 @@ export const TradingExchangeDetailSidebar = ({
                         provider={provider}
                         trade={trade}
                     >
-                        {trade.isDex &&
-                            isMevProtected !== undefined &&
-                            isMevProtectionFeatureEnabled &&
-                            isMevProtectionSupported && (
-                                <TradingExchangeMevProtectionInfoItem
-                                    isMevProtectionEnabled={isMevProtected}
-                                    supportedNetworks={supportedMevProtectionNetworks}
-                                />
-                            )}
+                        {isMevProtectionInfoShown && (
+                            <TradingExchangeMevProtectionInfoItem
+                                isMevProtectionEnabled={isMevProtected}
+                                supportedNetworks={supportedMevProtectionNetworks}
+                            />
+                        )}
 
                         {trade.isDex && swapSlippage !== undefined && (
                             <TradingExchangeSlippageInfoItem slippage={swapSlippage} />
