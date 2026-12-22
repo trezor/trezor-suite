@@ -75,28 +75,29 @@ export const AssetTableRowView = ({
                     </Tooltip>
                 )
             ) : (
-                <Row gap={4} alignItems="flex-start" justifyContent="flex-end" minWidth={0}>
-                    {hasFailedAccount && (
-                        <Tooltip
-                            content={<Translation id="TR_ASSET_PARTIALLY_FAILED_TO_LOAD_TOOLTIP" />}
-                        >
-                            <Icon
-                                size={16}
-                                as={WarningIcon}
-                                color="contentTertiary"
-                                margin={{ top: 4 }}
-                                data-testid="@asset-table/failed-account-warning"
-                            />
-                        </Tooltip>
-                    )}
-                    <AssetItemBalance
-                        fiatAmountTestId="@asset-table/fiat-balance"
-                        cryptoAmountTestId="@asset-table/crypto-balance"
-                        networkSymbol={networkSymbol}
-                        contractAddress={contractAddress}
-                        balance={balance}
-                    />
-                </Row>
+                <AssetItemBalance
+                    fiatAmountTestId="@asset-table/fiat-balance"
+                    cryptoAmountTestId="@asset-table/crypto-balance"
+                    networkSymbol={networkSymbol}
+                    contractAddress={contractAddress}
+                    balance={balance}
+                    fiatAdornment={
+                        hasFailedAccount && (
+                            <Tooltip
+                                content={
+                                    <Translation id="TR_ASSET_PARTIALLY_FAILED_TO_LOAD_TOOLTIP" />
+                                }
+                            >
+                                <Icon
+                                    size={16}
+                                    as={WarningIcon}
+                                    color="contentTertiary"
+                                    data-testid="@asset-table/failed-account-warning"
+                                />
+                            </Tooltip>
+                        )
+                    }
+                />
             )}
         </Table.Cell>
     </Table.Row>

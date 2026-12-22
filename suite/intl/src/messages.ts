@@ -4679,11 +4679,11 @@ export const messages = defineMessages({
             'Replaces the description of the account data load failure banners and screens when the device is disconnected, as retrying needs the device',
         id: 'TR_ACCOUNTS_LOAD_FAILED_CONNECT_DEVICE',
     },
-    TR_ACCOUNTS_LOAD_FAILED_MORE_NETWORKS: {
-        defaultMessage: '+{count} more',
+    TR_ACCOUNT_MENU_ACCOUNT_FAILED_TO_LOAD: {
+        defaultMessage: 'Failed to load',
         description:
-            'Last line of the list of networks whose accounts failed to load, when the list is cut short. {count} is the number of lines left out',
-        id: 'TR_ACCOUNTS_LOAD_FAILED_MORE_NETWORKS',
+            'Sidebar accounts list, in place of the balance of an account that failed to load',
+        id: 'TR_ACCOUNT_MENU_ACCOUNT_FAILED_TO_LOAD',
     },
     TR_ASSET_DETAIL_ACCOUNT_FAILED_TO_LOAD: {
         defaultMessage: 'Failed to load',

@@ -4,16 +4,11 @@ import { Translation } from '@suite/intl';
 import { selectIsSuiteOnline } from '@suite/suite-lifecycle';
 import { blockchainActions, startOrRestartDiscoveryThunk } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
-import { isAccountFailed } from '@suite-common/wallet-utils';
 import { useServices } from '@trezor/dependency-injection';
 import { RepeatIcon, WarningIcon } from '@trezor/icons';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { AccountExceptionLayout } from '#src/components/wallet/AccountExceptionLayout';
-import {
-    FailedAccountsErrors,
-    hasOnlyFirmwareErrors,
-} from '#src/components/wallet/AccountsLoadFailedBanner/FailedAccountsErrors';
 import { useAccountsLoadRetry } from '#src/components/wallet/AccountsLoadFailedBanner/useAccountsLoadRetry';
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { selectIsAccountCustomBackendUnreachable } from '#src/selectors/suite/backendSelectors';
@@ -35,7 +30,6 @@ export const AccountNotLoaded = ({ account: routeAccount }: AccountNotLoadedProp
     const { isDeviceDisconnected, isRetryLoading, retry } = useAccountsLoadRetry();
     const selectedAccount = useSelector(selectSelectedAccount);
     const account = routeAccount ?? selectedAccount;
-    const failedAccounts = account && isAccountFailed(account) ? [account] : [];
 
     // discovery also fails for reasons unrelated to the backend, e.g. unsupported firmware or device errors
     const isCustomBackendUnreachable = useSelector(
@@ -91,18 +85,13 @@ export const AccountNotLoaded = ({ account: routeAccount }: AccountNotLoadedProp
             data-testid="@accounts/account-not-loaded"
             title={<Translation id="TR_ACCOUNT_LOAD_FAILED_TITLE" />}
             description={
-                <>
-                    {!hasOnlyFirmwareErrors(failedAccounts) && (
-                        <Translation
-                            id={
-                                isDeviceDisconnected
-                                    ? 'TR_ACCOUNTS_LOAD_FAILED_CONNECT_DEVICE'
-                                    : 'TR_ACCOUNT_LOAD_FAILED_DESCRIPTION'
-                            }
-                        />
-                    )}
-                    <FailedAccountsErrors accounts={failedAccounts} />
-                </>
+                <Translation
+                    id={
+                        isDeviceDisconnected
+                            ? 'TR_ACCOUNTS_LOAD_FAILED_CONNECT_DEVICE'
+                            : 'TR_ACCOUNT_LOAD_FAILED_DESCRIPTION'
+                    }
+                />
             }
             icon={WarningIcon}
             iconVariant="warning"

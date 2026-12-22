@@ -1,18 +1,14 @@
 import { type ReactNode } from 'react';
 
 import { Translation } from '@suite/intl';
-import { type FailedAccount } from '@suite-common/wallet-types';
 import { Banner } from '@trezor/components';
 import { RepeatIcon } from '@trezor/icons';
 
-import { FailedAccountsErrors, hasOnlyFirmwareErrors } from './FailedAccountsErrors';
 import { useAccountsLoadRetry } from './useAccountsLoadRetry';
 
 type AccountsLoadFailedBannerProps = {
     title: ReactNode;
     description: ReactNode;
-    failedAccounts: FailedAccount[];
-    errorLimit?: number;
     'data-testid'?: string;
     retryTestId?: string;
 };
@@ -20,17 +16,10 @@ type AccountsLoadFailedBannerProps = {
 export const AccountsLoadFailedBanner = ({
     title,
     description,
-    failedAccounts,
-    errorLimit,
     'data-testid': testId,
     retryTestId,
 }: AccountsLoadFailedBannerProps) => {
     const { isDeviceDisconnected, isRetryLoading, retry } = useAccountsLoadRetry();
-    const advice = isDeviceDisconnected ? (
-        <Translation id="TR_ACCOUNTS_LOAD_FAILED_CONNECT_DEVICE" />
-    ) : (
-        description
-    );
 
     return (
         <Banner
@@ -38,10 +27,11 @@ export const AccountsLoadFailedBanner = ({
             data-testid={testId}
             title={title}
             description={
-                <>
-                    {!hasOnlyFirmwareErrors(failedAccounts) && advice}
-                    <FailedAccountsErrors accounts={failedAccounts} limit={errorLimit} />
-                </>
+                isDeviceDisconnected ? (
+                    <Translation id="TR_ACCOUNTS_LOAD_FAILED_CONNECT_DEVICE" />
+                ) : (
+                    description
+                )
             }
             rightContent={
                 <Banner.Button

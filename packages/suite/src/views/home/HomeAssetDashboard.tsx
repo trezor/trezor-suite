@@ -23,12 +23,10 @@ import { getHomeAssetEmptyStateKind } from './homeAssetEmptyStateKind';
 import { DashboardPromoBanner } from '../dashboard/DashboardPromoBanner/DashboardPromoBanner';
 import { OnboardingFeedbackBanner } from '../dashboard/OnboardingFeedbackBanner/OnboardingFeedbackBanner';
 
-const FAILED_NETWORKS_LIMIT = 3;
-
 export const HomeAssetDashboard = memo(() => {
     const reportNftsToggle = useReportNftsToggle({ from: 'dashboard' });
     const changeCollectionVisibility = useChangeNftCollectionVisibility('dashboard');
-    const failedAccounts = useSelector(selectAllFailedAccountsToList);
+    const hasFailedAccount = useSelector(state => selectAllFailedAccountsToList(state).length > 0);
     const emptyStateKind = useSelector(state =>
         getHomeAssetEmptyStateKind({
             accounts: selectAllAccountsToList(state),
@@ -50,14 +48,12 @@ export const HomeAssetDashboard = memo(() => {
         <Column gap={16} data-testid="@dashboard/home-asset">
             <HomeBalanceCard />
             <DashboardPromoBanner />
-            {failedAccounts.length > 0 && (
+            {hasFailedAccount && (
                 <AccountsLoadFailedBanner
                     title={<Translation id="TR_HOME_ASSET_ACCOUNTS_LOAD_FAILED_TITLE" />}
                     description={
                         <Translation id="TR_HOME_ASSET_ACCOUNTS_LOAD_FAILED_DESCRIPTION" />
                     }
-                    failedAccounts={failedAccounts}
-                    errorLimit={FAILED_NETWORKS_LIMIT}
                     data-testid="@dashboard/home-asset/failed-accounts"
                     retryTestId="@dashboard/home-asset/failed-accounts/retry"
                 />
