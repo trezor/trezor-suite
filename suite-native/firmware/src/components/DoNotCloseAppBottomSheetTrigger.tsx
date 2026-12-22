@@ -1,4 +1,4 @@
-import { FadeInDown, FadeOutDown } from 'react-native-reanimated';
+import { FadeInUp, FadeOutUp } from 'react-native-reanimated';
 
 import {
     AnimatedBox,
@@ -18,25 +18,22 @@ type DoNotCloseAppBottomSheetTriggerProps = {
 
 const triggerStyle = prepareNativeStyle(utils => ({
     position: 'absolute',
-    bottom: 0,
+    top: utils.spacings.sp24,
     width: '100%',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: utils.spacings.sp32,
 }));
 
 export const DoNotCloseAppBottomSheetTrigger = ({
     isTriggerDisplayed,
 }: DoNotCloseAppBottomSheetTriggerProps) => {
-    const { bottomSheetRef, openModal, closeModal } = useBottomSheetModal();
     const { applyStyle } = useNativeStyles();
+    const { bottomSheetRef, openModal, closeModal } = useBottomSheetModal();
 
     return (
         <>
             {isTriggerDisplayed && (
                 <AnimatedBox
-                    entering={FadeInDown}
-                    exiting={FadeOutDown}
+                    entering={FadeInUp}
+                    exiting={FadeOutUp}
                     style={applyStyle(triggerStyle)}
                 >
                     <BannerInline

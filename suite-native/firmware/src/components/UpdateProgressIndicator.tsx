@@ -24,9 +24,10 @@ import {
 
 import { useNativeStyles } from '@trezor/styles-native';
 
-const CIRCLE_DIAMETER = 144;
-// 1.25 is used to make sure that the circle is not cut off when animating using withSpring
-const CANVAS_SIZE = CIRCLE_DIAMETER * 1.25;
+const CIRCLE_DIAMETER = 150;
+// Leave room for the progress ring to expand during the spring animation.
+export const PROGRESS_RING_PADDING = 18;
+const CANVAS_SIZE = CIRCLE_DIAMETER + 2 * PROGRESS_RING_PADDING;
 const CIRCLE_CENTER = CANVAS_SIZE / 2;
 
 const PROGRESS_STROKE_WIDTH = 3;
