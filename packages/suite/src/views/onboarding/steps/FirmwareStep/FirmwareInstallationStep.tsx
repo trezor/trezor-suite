@@ -60,9 +60,9 @@ export const FirmwareInstallationStep = ({ install, onSuccess }: FirmwareInstall
                 isActionAbortable={true}
                 innerActions={getInnerActionComponent()}
             >
-                <Column gap={64}>
+                <Column gap={16}>
                     <Card type="contrast">
-                        <Column gap={8}>
+                        <Column gap={16}>
                             <FirmwareOffer
                                 isCustomFirmware={false}
                                 targetFirmwareType={targetType}

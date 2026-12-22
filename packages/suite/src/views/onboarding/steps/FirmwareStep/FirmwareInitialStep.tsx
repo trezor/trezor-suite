@@ -335,7 +335,7 @@ export const FirmwareInitialStep = ({ onClose }: FirmwareInitialStepProps) => {
                     outerActions={content.outerActions}
                     isActionAbortable={false}
                 >
-                    <Column gap={32}>
+                    <Column gap={16}>
                         {deviceWillBeWiped && <FirmwareWipeWarning />}
                         <Card type="contrast">
                             <FirmwareOffer targetFirmwareType={targetType} />
