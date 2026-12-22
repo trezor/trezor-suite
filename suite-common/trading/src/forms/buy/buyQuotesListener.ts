@@ -15,7 +15,6 @@ import {
 } from './buyFormSelectors';
 import { buyFormActions } from './buyFormSlice';
 import { type BuyFormReceiveSelectors } from './createBuyFormReceiveSelectors';
-import { tradingBuyActions } from '../../reducers/buyReducer';
 import { getNetworkDecimalsWithFallback } from '../../utils';
 
 const BUY_QUOTES_DEBOUNCE_MS = 300;
@@ -60,18 +59,6 @@ export const prepareBuyQuotesListenerMiddleware = <TState extends BuyFormSelecto
             receiveCurrency: asset.id,
         });
     };
-
-    buyQuotesListenerMiddleware.startListening({
-        matcher: isAnyOf(
-            buyFormActions.assetChanged,
-            buyFormActions.fiatCurrencyChanged,
-            buyFormActions.countryChanged,
-            buyFormActions.countrySubdivisionChanged,
-        ),
-        effect: (_action, api) => {
-            api.dispatch(tradingBuyActions.setAmountLimits(undefined));
-        },
-    });
 
     buyQuotesListenerMiddleware.startListening({
         actionCreator: setBitcoinAmountUnits,

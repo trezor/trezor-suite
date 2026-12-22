@@ -15,6 +15,7 @@ import { type BuyQuote } from '../../queries/buy/buyQuote';
 import { tradingBuyActions } from '../../reducers/buyReducer';
 import {
     type TradingAmountInputSource,
+    type TradingAmountLimitProps,
     type TradingCountryCode,
     type TradingPaymentMethodProps,
 } from '../../types';
@@ -42,6 +43,7 @@ export type BuyFormState = {
     isOpen: boolean;
     debouncedQuotesRequest: BuyFormDebouncedQuotesRequest | undefined;
     isDebouncingQuotes: boolean;
+    amountLimits: TradingAmountLimitProps | undefined;
 };
 
 export type BuyFormDebouncedQuotesRequest = {
@@ -118,6 +120,7 @@ const buyFormInitialState: BuyFormState = {
     isOpen: false,
     debouncedQuotesRequest: undefined,
     isDebouncingQuotes: false,
+    amountLimits: undefined,
 };
 
 const resetForm = (state: BuyFormState): BuyFormState => ({
@@ -155,6 +158,7 @@ const buyFormSlice = createSlice({
         assetChanged(state: BuyFormState, { payload }: PayloadAction<BuyFormAssetChange>) {
             state.cryptoId = payload.cryptoId;
             state.receive = undefined;
+            state.amountLimits = undefined;
 
             const cryptoAmount = new BigNumber(state.amount);
 
@@ -206,10 +210,12 @@ const buyFormSlice = createSlice({
             { payload }: PayloadAction<BuyFormFiatCurrencyChange>,
         ) {
             state.fiatCurrency = payload.fiatCurrency;
+            state.amountLimits = undefined;
         },
         countryChanged(state: BuyFormState, { payload }: PayloadAction<BuyFormCountryChange>) {
             state.country = payload.country;
             state.countrySubdivision = undefined;
+            state.amountLimits = undefined;
         },
         countrySubdivisionChanged(
             state: BuyFormState,
@@ -217,6 +223,7 @@ const buyFormSlice = createSlice({
         ) {
             state.country = payload.country;
             state.countrySubdivision = payload.countrySubdivision;
+            state.amountLimits = undefined;
         },
         paymentMethodChanged(
             state: BuyFormState,
@@ -241,6 +248,12 @@ const buyFormSlice = createSlice({
         ) {
             state.debouncedQuotesRequest = payload;
             state.isDebouncingQuotes = false;
+        },
+        amountLimitsChanged(
+            state: BuyFormState,
+            { payload }: PayloadAction<TradingAmountLimitProps | undefined>,
+        ) {
+            state.amountLimits = payload;
         },
     },
     extraReducers: builder => {

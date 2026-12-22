@@ -61,7 +61,6 @@
         { "path": "../router" },
         { "path": "../settings" },
         { "path": "../tor" },
-        { "path": "../ui-animations" },
         {
             "path": "../../packages/blockchain-link-types"
         },

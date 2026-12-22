@@ -18,16 +18,11 @@ export const useBuyFormQuote = () => {
     const provider = useSelector(selectBuyFormChosenProvider);
     const isDebouncing = useSelector(selectBuyFormIsDebouncingQuotes);
     const hasRequest = !!useSelector(selectBuyFormDebouncedQuotesRequest);
-    const {
-        data: quote,
-        isFetching,
-        isPaused,
-    } = useBuyQuotesQuery({
+    const { data: quote, isFetching } = useBuyQuotesQuery({
         select: quotes => getBuyFormQuote(quotes, { paymentMethod, provider }),
     });
 
-    // Offline, keeps the skeletons because of isPaused.
-    const isLoading = isDebouncing || isFetching || isPaused;
+    const isLoading = isDebouncing || isFetching;
     const hasNoOffer = hasRequest && !isLoading && !quote;
 
     return { quote, isLoading, hasNoOffer };

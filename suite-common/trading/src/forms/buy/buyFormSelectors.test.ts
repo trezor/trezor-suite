@@ -51,16 +51,17 @@ const createState = ({
             buy: [
                 buyFormActions.opened(),
                 buyFormActions.assetChanged({ cryptoId, cryptoDecimals: 8 }),
+                buyFormActions.amountLimitsChanged({
+                    currency: 'btc',
+                    minCrypto: '0.0002',
+                    maxCrypto: '0.5',
+                }),
                 buyFormActions.amountChanged({ amount, amountInput }),
             ].reduce(buyFormReducer, undefined),
         },
         wallet: {
             trading: {
                 ...tradingInitialState,
-                buy: {
-                    ...tradingInitialState.buy,
-                    amountLimits: { currency: 'btc', minCrypto: '0.0002', maxCrypto: '0.5' },
-                },
             },
             settings: {
                 ...initialWalletSettingsState,
