@@ -50,6 +50,8 @@ export const REDACTED_MESSAGE_PATTERNS: readonly RegExp[] = [
     // Transactions with the data of a contract call, which embeds the addresses and amounts of the call.
     // The data is nested in them, so it cannot be hidden by a field of its own.
     /^Tron(SignTx|TriggerSmartContract)/,
+    // A contact's identity key with the name the user gives the contact.
+    /^ContactAuthorize$/,
 ];
 
 // Names hidden wherever they appear, at any depth: an exact name for a field that occurs once, a
@@ -92,6 +94,12 @@ export const REDACTED_FIELD_NAMES: ReadonlySet<string> = new Set([
     'witness',
     'serialized_tx',
     'cvote_registration_signature',
+    // ContactInfo, hidden whole: a contact's identity key, its attestation of an address, and the name
+    // the user gave the contact with the device's code that binds the name to the key, sent with an
+    // address and with an output that pays it.
+    'contact',
+    // The key that a wallet's contacts use to send it messages.
+    'messaging_pubkey',
     // Arguments of a Soroban contract call, which embed the addresses and amounts of the call.
     'args',
     'constructor_args',

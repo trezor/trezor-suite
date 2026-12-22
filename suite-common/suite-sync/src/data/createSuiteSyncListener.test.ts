@@ -45,6 +45,8 @@ describe(createSuiteSyncListener.name, () => {
                 accounts: {},
                 addresses: {},
                 outputs: {},
+                contacts: {},
+                contactAddresses: {},
             },
         });
     });

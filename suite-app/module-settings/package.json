@@ -27,6 +27,7 @@
         "@suite/analytics": "workspace:*",
         "@suite/backup": "workspace:*",
         "@suite/coinjoin": "workspace:*",
+        "@suite/contacts": "workspace:*",
         "@suite/device": "workspace:*",
         "@suite/flags": "workspace:*",
         "@suite/intl": "workspace:*",

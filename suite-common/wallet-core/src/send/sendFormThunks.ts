@@ -48,6 +48,7 @@ import {
     isEvmYieldTxByTextSignature,
 } from '@trezor/network-ethereum-suite-common';
 import {
+    type ContactOutputAttestation,
     type GeneralPrecomposedTransactionFinal,
     type PrecomposedLevels,
     type PrecomposedLevelsCardano,
@@ -695,6 +696,8 @@ type SignTransactionThunkParams = {
     precomposedTransaction: PrecomposedTransactionFinal | PrecomposedTransactionFinalCardano;
     selectedAccount: Account;
     paymentRequests?: PROTO.PaymentRequest[];
+    /** Bitcoin only. */
+    contactOutputs?: ContactOutputAttestation[];
 };
 
 export type SignTransactionThunkState = DeviceRootState;
@@ -712,7 +715,7 @@ export const signTransactionThunk = createThunk<
 >(
     `${SEND_MODULE_PREFIX}/signTransactionThunk`,
     async (
-        { formState, precomposedTransaction, selectedAccount, paymentRequests },
+        { formState, precomposedTransaction, selectedAccount, paymentRequests, contactOutputs },
         { dispatch, rejectWithValue, getState, extra },
     ) => {
         const device = selectSelectedDevice(getState());
@@ -731,6 +734,7 @@ export const signTransactionThunk = createThunk<
                 selectedAccount,
                 device,
                 paymentRequests,
+                contactOutputs,
             });
         } catch {
             // Preserve prior inner-thunk rejection handling (toast + rejectWithValue(undefined)).

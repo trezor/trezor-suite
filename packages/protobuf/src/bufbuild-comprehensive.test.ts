@@ -21,6 +21,7 @@ const protoFiles = [
     'messages-bootloader',
     'messages-cardano',
     'messages-common',
+    'messages-contacts',
     'messages-crypto',
     'messages-debug',
     'messages-definitions',

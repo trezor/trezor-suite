@@ -61,8 +61,12 @@ const Container = styled.button<{ $isActive?: boolean }>`
         `}
 `;
 
-export type NavigationItemProps = {
-    nameId: TranslationKey;
+// An untranslated `name` is only for experimental features hidden from regular users.
+type NavigationItemName =
+    | { nameId: TranslationKey; values?: ExtendedMessageDescriptor['values']; name?: never }
+    | { name: string; nameId?: never; values?: never };
+
+export type NavigationItemProps = NavigationItemName & {
     icon: IconComponent;
     expanded?: boolean;
     routes?: Route['name'][];
@@ -77,38 +81,33 @@ export type NavigationItemProps = {
     newContentBadgeLabelId?: TranslationKey;
     isNewContentIndicatorAnimated?: boolean;
     'data-testid'?: string;
-    values?: ExtendedMessageDescriptor['values'];
     onClick?: () => void;
     shortcut?: ShortcutBadgeProps['shortcut'];
 };
 
-type TitleProps = {
-    nameId: TranslationKey;
-    values?: ExtendedMessageDescriptor['values'];
-};
+const Title = (props: NavigationItemName) =>
+    props.name !== undefined ? props.name : <Translation id={props.nameId} values={props.values} />;
 
-const Title = ({ nameId, values }: TitleProps) => <Translation id={nameId} values={values} />;
-
-const NavItem = ({
-    nameId,
-    icon,
-    expanded,
-    routes,
-    goToRoute,
-    isActive,
-    isDisabled,
-    tooltipContent,
-    tooltipMaxWidth,
-    hasIndicator,
-    hasNewContentIndicator,
-    newContentBadgeLabelId = 'TR_NEW',
-    isNewContentIndicatorAnimated,
-    'data-testid': dataTest,
-    values,
-    preserveParams,
-    onClick,
-    shortcut,
-}: NavigationItemProps) => {
+const NavItem = (props: NavigationItemProps) => {
+    const {
+        icon,
+        expanded,
+        routes,
+        goToRoute,
+        isActive,
+        isDisabled,
+        tooltipContent,
+        tooltipMaxWidth,
+        hasIndicator,
+        hasNewContentIndicator,
+        newContentBadgeLabelId = 'TR_NEW',
+        isNewContentIndicatorAnimated,
+        'data-testid': dataTest,
+        preserveParams,
+        onClick,
+        shortcut,
+    } = props;
+    const title = <Title {...props} />;
     const activeRoute = useSelector(selectRouteName);
     const { dispatch } = useServices(injectDispatch);
 
@@ -132,11 +131,11 @@ const NavItem = ({
 
     const defaultTooltipContent = shortcut ? (
         <Row gap={12}>
-            <Title nameId={nameId} values={values} />
+            {title}
             <ShortcutBadge shortcut={shortcut} />
         </Row>
     ) : (
-        <Title nameId={nameId} values={values} />
+        title
     );
     const isTooltipActive = !!tooltipContent || !expanded || shortcut !== undefined;
     const isNewContentBadgeShown = expanded === true && hasNewContentIndicator === true;
@@ -199,7 +198,7 @@ const NavItem = ({
                             minWidth={0}
                             overflowWrap="anywhere"
                         >
-                            <Translation id={nameId} values={values} />
+                            {title}
                         </Paragraph>
                         {isNewContentBadgeShown && (
                             <Badge

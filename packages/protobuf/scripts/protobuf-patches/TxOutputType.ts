@@ -3,6 +3,7 @@
 // TxOutputType replacement
 // TxOutputType needs more exact types
 // differences: external output (no address_n), opreturn output (no address_n, no address)
+// contact: only on external outputs
 
 export type ChangeOutputScriptType = Exclude<OutputScriptType, 'PAYTOOPRETURN'>;
 
@@ -16,6 +17,7 @@ export type TxOutputType =
           orig_hash?: string;
           orig_index?: number;
           payment_req_index?: number;
+          contact?: ContactInfo;
       }
     | {
           address?: never;
@@ -26,6 +28,7 @@ export type TxOutputType =
           orig_hash?: string;
           orig_index?: number;
           payment_req_index?: number;
+          contact?: never;
       }
     | {
           address?: never;
@@ -36,6 +39,7 @@ export type TxOutputType =
           orig_hash?: string;
           orig_index?: number;
           payment_req_index?: number;
+          contact?: never;
       };
 
 export type TxOutput = TxOutputType;

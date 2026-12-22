@@ -25,6 +25,10 @@ type GetReceiveAddressToAddParams = GetReceiveAddressParams & {
     currentFreshAddress?: CurrentFreshAddress;
 };
 
+type GetReceiveAddressesToAddParams = GetReceiveAddressToAddParams & {
+    count: number;
+};
+
 type GetReceiveAddressHistoryListParams = {
     account: Account;
     touchedAddresses: ReceiveInfo[];
@@ -102,27 +106,33 @@ export const getReceiveAddressForFlowEntry = ({
     return sortReceiveAddressesByHighestPath(loadedAddressesNotBlockedByDurableState)[0];
 };
 
-export const getReceiveAddressToAdd = ({
+/** Up to `count` fresh addresses, each above every address Suite already reserved. */
+export const getReceiveAddressesToAdd = ({
     account,
     touchedAddresses,
     labeledUnusedAddresses,
     pendingAddresses,
     currentFreshAddress,
     isAccountUtxoBased,
-}: GetReceiveAddressToAddParams): AccountAddress | undefined => {
+    count,
+}: GetReceiveAddressesToAddParams): AccountAddress[] => {
     const alreadyReservedAddresses = touchedAddresses
         .concat(labeledUnusedAddresses)
         .concat(getPendingUnusedAddresses(account, pendingAddresses))
         .concat(getTransferredUnusedAddresses(account))
         .concat(currentFreshAddress ? [currentFreshAddress] : []);
 
-    return getFirstFreshAddress(
+    return getFreshAddresses(
         account,
         alreadyReservedAddresses,
         pendingAddresses,
         isAccountUtxoBased,
-    );
+    ).slice(0, count);
 };
+
+export const getReceiveAddressToAdd = (
+    params: GetReceiveAddressToAddParams,
+): AccountAddress | undefined => getReceiveAddressesToAdd({ ...params, count: 1 })[0];
 
 export const getReceiveAddressHistoryList = ({
     account,
