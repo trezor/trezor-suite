@@ -8,7 +8,9 @@ import {
     type WalletCoreCompoundRootState,
     changeCoinVisibilityThunk,
     changeNetworks,
+    deleteDiscoveryMatcher,
     deleteDiscoveryThunk,
+    discoveryActions,
     selectDiscoveryForSelectedDevice,
     selectIsAnyNetworkEnabled,
     selectIsBitcoinEnabled,
@@ -16,12 +18,18 @@ import {
     startOrRestartDiscoveryThunk,
     updateDiscoveryMatcher,
 } from '@suite-common/wallet-core';
+import { type DiscoveryStatus } from '@suite-common/wallet-types';
 import {
     type NativeDeviceRootState,
     selectCompromisedDeviceFailedCheck,
     selectIsFirmwareUpdateRequiredInApp,
 } from '@suite-native/device';
 import { isPassphraseDiscoveryFailure } from '@suite-native/passphrase';
+import {
+    type DiscoveryPerformanceOutcome,
+    finishDiscoveryPerformanceTransaction,
+    startDiscoveryPerformanceTransaction,
+} from '@suite-native/sentry';
 import { selectDeviceAuthenticityCheckSettings } from '@suite-native/settings';
 import { hasBitcoinOnlyFirmware } from '@trezor/device-utils';
 import { asNetworkSymbol } from '@trezor/network-module-types';
@@ -39,6 +47,22 @@ type DiscoveryMiddlewareState = NativeDeviceRootState &
     PendingCoinVisibilityRootState &
     WalletCoreCompoundRootState;
 
+const DISCOVERY_PERFORMANCE_OUTCOMES: Record<
+    Exclude<DiscoveryStatus['status'], 'progress'>,
+    DiscoveryPerformanceOutcome | undefined
+> = {
+    starting: undefined,
+    'enter-passphrase': undefined,
+    complete: 'complete',
+    // Account discovery has already finished when waiting for empty-passphrase confirmation;
+    // finishing here excludes the confirmation prompt wait time and prevents a leak on mismatch.
+    'confirm-empty-passphrase': 'complete',
+    failed: 'failed',
+    cancelled: 'cancelled',
+    'passphrase-mismatch': 'cancelled',
+    'passphrase-duplicate': 'cancelled',
+};
+
 export const prepareDiscoveryMiddleware = createMiddlewareWithExtraDeps<
     void,
     UnknownAction,
@@ -51,6 +75,32 @@ export const prepareDiscoveryMiddleware = createMiddlewareWithExtraDeps<
     // We need to wait until `authorizeDeviceThunk` action is fulfilled, because we need
     // to know the device state when starting discovery of newly authorized device.
     next(action);
+
+    if (updateDiscoveryMatcher.match(action)) {
+        const { status, path } = action.payload;
+
+        // Start on `progress` rather than `starting`/`enter-passphrase` so initial passphrase entry time is excluded.
+        // Known limitation: `runAdditionalDiscoveryThunk` (retry, add-account, restart) emits its first
+        // `progress` only after the first account lookup, so those runs are reported shorter than they are,
+        // and runs that fail before the first account are not reported at all.
+        if (status.status === 'progress') {
+            startDiscoveryPerformanceTransaction(path);
+        } else {
+            const outcome = DISCOVERY_PERFORMANCE_OUTCOMES[status.status];
+
+            if (outcome !== undefined) {
+                finishDiscoveryPerformanceTransaction(path, outcome);
+            }
+        }
+    } else if (
+        // Forgetting a device (`deleteDiscovery`) or restarting discovery (`startDiscovery`)
+        // can end an in-progress run without emitting a terminal `updateDiscovery` action.
+        discoveryActions.startDiscovery.match(action) ||
+        deleteDiscoveryMatcher.match(action)
+    ) {
+        finishDiscoveryPerformanceTransaction(action.payload.path, 'cancelled');
+    }
+
     const device = selectSelectedDevice(getState());
     if (!device) return action;
 
