@@ -1,30 +1,30 @@
-import { useMemo } from 'react';
-
-import { HStack, IconButton, Text } from '@suite-native/atoms';
-import { Translation } from '@suite-native/intl';
+import { HStack, Text, ToolbarIconButton } from '@suite-native/atoms';
+import { Translation, useTranslate } from '@suite-native/intl';
 import { ScreenHeader, type ScreenHeaderProps } from '@suite-native/navigation';
 
 import { ConfirmOnTrezorIndicator } from './ConfirmOnTrezorIndicator';
 
 type ConfirmOnTrezorHeaderProps = ScreenHeaderProps & {
+    areActionsHidden: boolean;
     onToggleSheet: () => void;
     isCloseButtonDisabled?: boolean;
 };
 export const ConfirmOnTrezorHeader = ({
+    areActionsHidden,
     onToggleSheet,
-    closeAction = undefined,
+    closeAction,
     closeActionType = 'back',
     isCloseButtonDisabled = false,
 }: ConfirmOnTrezorHeaderProps) => {
-    const backButtonProps = useMemo(
-        () => (isCloseButtonDisabled ? { closeActionType: undefined, leftIcon: <></> } : {}),
-        [isCloseButtonDisabled],
-    );
+    const { translate } = useTranslate();
+    const backButtonProps =
+        isCloseButtonDisabled || areActionsHidden
+            ? { leftIcon: null }
+            : { closeAction, closeActionType };
 
     return (
         <ScreenHeader
-            closeAction={closeAction}
-            closeActionType={closeActionType}
+            {...backButtonProps}
             customContent={
                 <HStack alignItems="center">
                     <Text variant="body-md-strong">
@@ -34,15 +34,14 @@ export const ConfirmOnTrezorHeader = ({
                 </HStack>
             }
             rightIcon={
-                <IconButton
-                    intent="neutral"
-                    priority="secondary"
-                    size="medium"
-                    iconName="caretUpDown"
-                    onPress={onToggleSheet}
-                />
+                !areActionsHidden && (
+                    <ToolbarIconButton
+                        iconName="caretUpDown"
+                        accessibilityLabel={translate('device.continueOnTrezor.toggleDetails')}
+                        onPress={onToggleSheet}
+                    />
+                )
             }
-            {...backButtonProps}
         />
     );
 };

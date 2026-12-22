@@ -33,6 +33,7 @@ export const DynamicScreenHeader = ({
     return (
         <ScreenHeader
             {...screenHeaderProps}
+            isCollapsible={!isCompactOnly}
             title={shouldRenderScreenHeaderContent && !compactContent ? title : undefined}
             customContent={shouldRenderScreenHeaderContent ? compactContent : undefined}
         />

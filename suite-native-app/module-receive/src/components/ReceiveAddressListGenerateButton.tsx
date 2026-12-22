@@ -4,7 +4,7 @@ import { useSelector } from 'react-redux';
 import { getReceiveAddressToAdd } from '@suite-common/address';
 import { selectCurrentFreshAddress } from '@suite-common/receive';
 import { type AccountKey } from '@suite-common/wallet-types';
-import { IconButton } from '@suite-native/atoms';
+import { ToolbarIconButton } from '@suite-native/atoms';
 import { useTranslate } from '@suite-native/intl';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
@@ -79,11 +79,8 @@ export const ReceiveAddressListGenerateButton = ({
     }
 
     return (
-        <IconButton
+        <ToolbarIconButton
             iconName="plus"
-            intent="neutral"
-            priority="secondary"
-            size="medium"
             onPress={handleAddAddress}
             accessibilityLabel={translate(
                 'moduleReceive.addressList.generateButtonAccessibilityLabel',

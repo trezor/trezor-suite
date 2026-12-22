@@ -25,6 +25,7 @@ export const messages = {
             copy: 'Copy',
             understand: 'I understand',
             goBack: 'Go back',
+            search: 'Search',
         },
         validateForm: 'Validate form',
         savedToClipboard: 'Saved to clipboard',
@@ -1961,6 +1962,7 @@ export const messages = {
             showToken: 'Show token',
         },
         accountSettingsScreen: {
+            title: 'Account settings',
             coin: 'Network',
             accountType: 'Account type',
             derivationPath: 'Derivation path',
@@ -2316,6 +2318,7 @@ export const messages = {
         },
         continueOnTrezor: {
             headerTitle: 'Continue on your Trezor',
+            toggleDetails: 'Show or hide details',
             title: 'Confirm the action on Trezor.',
             subtitle: 'Follow the on-screen instructions.',
         },
@@ -2583,6 +2586,7 @@ export const messages = {
                 description: 'Trezor Suite will auto-select coins to match your amount.',
                 primaryButton: 'Turn off',
                 secondaryButton: 'Cancel',
+                buttonLabel: 'Turn off Coin Control',
             },
         },
         review: {

@@ -1,3 +1,4 @@
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSelector } from 'react-redux';
 
 import { AnimatedBox } from '@suite-native/atoms';
@@ -17,7 +18,9 @@ export const TradingScreenHeader = () => {
     return (
         <AnimatedBox entering={TRADING_HEADER_ENTERING} exiting={TRADING_HEADER_EXITING}>
             <DeviceManagerScreenHeader />
-            <TradingTypeAwareContextMessage marginHorizontal="sp16" marginBottom="sp16" />
+            <SafeAreaView edges={['left', 'right']}>
+                <TradingTypeAwareContextMessage marginHorizontal="sp16" marginBottom="sp16" />
+            </SafeAreaView>
         </AnimatedBox>
     );
 };

@@ -9,12 +9,12 @@ import {
 } from '@suite-common/wallet-core';
 import {
     BottomSheetModal,
-    IconButton,
     Text,
+    ToolbarIconButton,
     VStack,
     useBottomSheetModal,
 } from '@suite-native/atoms';
-import { Translation, type TxKeyPath } from '@suite-native/intl';
+import { Translation, type TxKeyPath, useTranslate } from '@suite-native/intl';
 
 type ConnectionInfoButtonProps = {
     network: Network;
@@ -36,6 +36,7 @@ const InfoLine = ({ title, value }: InfoLineProps) => (
 
 export const ConnectionInfoButton = ({ network }: ConnectionInfoButtonProps) => {
     const { bottomSheetRef, openModal } = useBottomSheetModal();
+    const { translate } = useTranslate();
 
     const { connected, blockHash, blockHeight, version } = useSelector(
         (state: BlockchainRootState) => selectNetworkBlockchainInfo(state, network.symbol),
@@ -51,11 +52,11 @@ export const ConnectionInfoButton = ({ network }: ConnectionInfoButtonProps) => 
 
     return (
         <>
-            <IconButton
+            <ToolbarIconButton
                 iconName="info"
-                intent="neutral"
-                priority="secondary"
-                size="medium"
+                accessibilityLabel={translate(
+                    'moduleSettings.networkBackends.connectionInfo.title',
+                )}
                 onPress={openBottomSheet}
             />
             <BottomSheetModal

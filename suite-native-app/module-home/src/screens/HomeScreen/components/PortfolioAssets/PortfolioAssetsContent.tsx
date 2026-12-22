@@ -13,7 +13,13 @@ import {
 } from '@suite-common/assets';
 import { setAreHomeAssetSmallBalancesShown } from '@suite-common/wallet-core';
 import { WalletAssetCardSegment, WalletAssetListItem } from '@suite-native/assets';
-import { Box, useBottomSheetModal, useScrollDivider } from '@suite-native/atoms';
+import {
+    Box,
+    useBannerAwareSafeAreaInsets,
+    useBottomSheetModal,
+    useScrollDivider,
+} from '@suite-native/atoms';
+import { useIsBottomInsetApplicable } from '@suite-native/navigation';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
@@ -43,9 +49,12 @@ const getEntryKey = (entry: PortfolioAssetListEntry) => {
     }
 };
 
-const listContentStyle = prepareNativeStyle(utils => ({
-    paddingHorizontal: utils.spacings.sp16,
-}));
+const listContentStyle = prepareNativeStyle<{ bottomInset: number }>(
+    ({ spacings }, { bottomInset }) => ({
+        paddingHorizontal: spacings.sp16,
+        paddingBottom: bottomInset,
+    }),
+);
 
 const getEntryType = (entry: PortfolioAssetListEntry) => entry.type;
 
@@ -73,6 +82,8 @@ export const PortfolioAssetsContent = () => {
     const { bottomSheetRef, openModal, closeModal } = useBottomSheetModal();
     const { dispatch } = useServices(injectDispatch);
     const { scrollDivider, handleScroll } = useScrollDivider();
+    const { bottom } = useBannerAwareSafeAreaInsets();
+    const isBottomInsetApplicable = useIsBottomInsetApplicable();
     const { applyStyle } = useNativeStyles();
 
     const renderEntryContent = (entry: PortfolioAssetListEntry) => {
@@ -125,7 +136,9 @@ export const PortfolioAssetsContent = () => {
             {scrollDivider}
             <FlashList
                 testID="@home/portfolio-assets"
-                contentContainerStyle={applyStyle(listContentStyle)}
+                contentContainerStyle={applyStyle(listContentStyle, {
+                    bottomInset: isBottomInsetApplicable ? bottom : 0,
+                })}
                 data={entries}
                 renderItem={renderEntry}
                 keyExtractor={getEntryKey}

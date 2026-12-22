@@ -4,7 +4,10 @@ import { PressableOpacity, TITLE_MAX_FONT_MULTIPLIER, Text } from '@suite-native
 import { Icon, type IconName } from '@suite-native/icons';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
+import { SIDE_BUTTON_SIZE } from '../utils/sideBarLayout';
+
 type TabBarItemProps = {
+    isSideTab?: boolean;
     isFocused: boolean;
     onPress: () => void;
     iconName: IconName;
@@ -12,6 +15,15 @@ type TabBarItemProps = {
     title?: string;
     testID: string;
 };
+
+const sideTabItemStyle = prepareNativeStyle<{ isFocused: boolean }>((utils, { isFocused }) => ({
+    width: SIDE_BUTTON_SIZE,
+    height: SIDE_BUTTON_SIZE,
+    borderRadius: utils.borders.radii.round,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: isFocused ? utils.colors.elementFillBrandSofter : 'transparent',
+}));
 
 const tabBarItemStyle = prepareNativeStyle(_ => ({
     flex: 1,
@@ -27,6 +39,7 @@ const tabBarItemContainerStyle = prepareNativeStyle(utils => ({
 
 export const TabBarItem = ({
     isFocused,
+    isSideTab = false,
     onPress,
     iconName,
     focusedIconName,
@@ -38,6 +51,7 @@ export const TabBarItem = ({
     return (
         <PressableOpacity
             accessibilityRole="button"
+            accessibilityLabel={title}
             accessibilityState={isFocused ? { selected: true } : {}}
             onPress={() => {
                 /*
@@ -46,16 +60,20 @@ export const TabBarItem = ({
              */
                 onPress();
             }}
-            style={applyStyle(tabBarItemStyle)}
+            style={
+                isSideTab
+                    ? applyStyle(sideTabItemStyle, { isFocused })
+                    : applyStyle(tabBarItemStyle)
+            }
             testID={`@tabBar/${testID}`}
         >
-            <View style={applyStyle(tabBarItemContainerStyle)}>
+            <View style={isSideTab ? undefined : applyStyle(tabBarItemContainerStyle)}>
                 <Icon
                     name={isFocused ? focusedIconName : iconName}
                     size="large"
                     color={isFocused ? 'contentBrand' : 'contentDisabled'}
                 />
-                {title && (
+                {!isSideTab && title && (
                     <Text
                         maxFontSizeMultiplier={TITLE_MAX_FONT_MULTIPLIER}
                         variant="body-xs"
