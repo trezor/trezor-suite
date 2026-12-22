@@ -326,14 +326,14 @@ describe('the home-asset table', () => {
             }),
         );
 
-        const failedIn = (row: string) =>
+        const warningIn = (row: string) =>
             within(screen.getByTestId(`@dashboard/home-asset-item/${row}`)).queryByTestId(
-                '@asset-table/failed-to-load',
+                '@asset-table/failed-account-warning',
             );
 
-        expect(failedIn('eth/coin')).toBeInTheDocument();
-        expect(failedIn(`eth/${USDC_ON_ETH}`)).toBeInTheDocument();
-        expect(failedIn('btc/coin')).not.toBeInTheDocument();
+        expect(warningIn('eth/coin')).toBeInTheDocument();
+        expect(warningIn(`eth/${USDC_ON_ETH}`)).toBeInTheDocument();
+        expect(warningIn('btc/coin')).not.toBeInTheDocument();
     });
 
     it('lists a network whose only account failed to load, its value unknown', () => {
@@ -348,7 +348,7 @@ describe('the home-asset table', () => {
         const failedRow = within(screen.getByTestId('@dashboard/home-asset-item/eth/coin'));
 
         expect(failedRow.getByTestId('@asset-table/failed-to-load')).toBeInTheDocument();
-        expect(failedRow.getByTestId('@asset-table/fiat-balance')).toHaveTextContent('$-');
+        expect(failedRow.queryByTestId('@asset-table/fiat-balance')).not.toBeInTheDocument();
     });
 
     it('says the wallet holds nothing once every balance is zero, and keeps the menu over it', () => {

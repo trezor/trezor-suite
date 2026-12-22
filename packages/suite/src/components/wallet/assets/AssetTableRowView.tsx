@@ -54,32 +54,39 @@ export const AssetTableRowView = ({
             {!isStaking && (
                 <Column alignItems="flex-end">
                     <PriceTicker symbol={networkSymbol} contractAddress={contractAddress} />
-                    {hasFailedAccount ? (
-                        <Row gap={4} data-testid="@asset-table/failed-to-load">
-                            <Text
-                                typographyStyle="body-xs"
-                                color="contentTertiary"
-                                textWrap="nowrap"
-                            >
-                                <Translation id="TR_ASSET_FAILED_TO_LOAD" />
-                            </Text>
-                            <Icon size={16} as={WarningIcon} color="contentTertiary" />
-                        </Row>
-                    ) : (
-                        <TrendTicker symbol={networkSymbol} contractAddress={contractAddress} />
-                    )}
+                    <TrendTicker symbol={networkSymbol} contractAddress={contractAddress} />
                 </Column>
             )}
         </Table.Cell>
         <Table.Cell align="end">
-            {balance !== null && (
-                <AssetItemBalance
-                    fiatAmountTestId="@asset-table/fiat-balance"
-                    cryptoAmountTestId="@asset-table/crypto-balance"
-                    networkSymbol={networkSymbol}
-                    contractAddress={contractAddress}
-                    balance={balance}
-                />
+            {balance === null ? (
+                hasFailedAccount && (
+                    <Row gap={4} data-testid="@asset-table/failed-to-load">
+                        <Text typographyStyle="body-xs" color="contentTertiary" textWrap="nowrap">
+                            <Translation id="TR_ASSET_FAILED_TO_LOAD" />
+                        </Text>
+                        <Icon size={16} as={WarningIcon} color="contentTertiary" />
+                    </Row>
+                )
+            ) : (
+                <Row gap={4} alignItems="flex-start" justifyContent="flex-end" minWidth={0}>
+                    {hasFailedAccount && (
+                        <Icon
+                            size={16}
+                            as={WarningIcon}
+                            color="contentTertiary"
+                            margin={{ top: 4 }}
+                            data-testid="@asset-table/failed-account-warning"
+                        />
+                    )}
+                    <AssetItemBalance
+                        fiatAmountTestId="@asset-table/fiat-balance"
+                        cryptoAmountTestId="@asset-table/crypto-balance"
+                        networkSymbol={networkSymbol}
+                        contractAddress={contractAddress}
+                        balance={balance}
+                    />
+                </Row>
             )}
         </Table.Cell>
     </Table.Row>

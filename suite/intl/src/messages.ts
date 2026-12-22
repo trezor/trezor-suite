@@ -649,7 +649,7 @@ export const messages = defineMessages({
     TR_ASSET_FAILED_TO_LOAD: {
         defaultMessage: 'Failed to load',
         description:
-            'Home asset row, in place of the 7-day change, when an account of the network failed to load',
+            'Home asset row, in place of the balance, when an account of the network failed to load and none holds a balance',
         id: 'TR_ASSET_FAILED_TO_LOAD',
     },
     TR_SELECT_TOKEN: {

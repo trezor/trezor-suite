@@ -10,6 +10,7 @@ import {
     type WalletAssetKey,
     selectHasDeviceAnyFailedAccountForNetworkSymbol,
 } from '@suite-common/wallet-core';
+import { BigNumber } from '@trezor/utils';
 
 import { AssetApyBadge } from '#src/components/wallet/assets/AssetApyBadge';
 import { AssetTableRowView } from '#src/components/wallet/assets/AssetTableRowView';
@@ -58,12 +59,9 @@ export const HomeAssetRowContainer = ({
                 />
             }
             balance={
-                amount === undefined
+                amount === undefined || (hasFailedAccount && !new BigNumber(amount).gt(0))
                     ? null
-                    : {
-                          cryptoAmount: amount,
-                          fiatAmount: hasFailedAccount ? null : (fiatAmount ?? null),
-                      }
+                    : { cryptoAmount: amount, fiatAmount: fiatAmount ?? null }
             }
             hasFailedAccount={hasFailedAccount}
             onOpen={() => openAsset({ networkSymbol, contractAddress })}
