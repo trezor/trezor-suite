@@ -76,9 +76,7 @@ const fetchBuyQuotes = async ({
 
     // The amount validation of the form reads the limits from the trading state.
     store.dispatch(tradingBuyActions.setAmountLimits(amountLimits));
-    store.dispatch(
-        quotesReceived({ type: 'buy', count: filteredQuotes.length, input: amountInput }),
-    );
+    store.dispatch(quotesReceived({ type: 'buy', count: quotes.length, input: amountInput }));
 
     return quotes;
 };

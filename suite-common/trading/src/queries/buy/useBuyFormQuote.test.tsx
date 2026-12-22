@@ -9,36 +9,31 @@ import {
     renderHookWithStoreProvider,
     waitFor,
 } from '@suite-common/test-utils';
-import {
-    type TradingFormsState,
-    type TradingState,
-    buyFormActions,
-    tradeApi,
-    tradingFormsReducer,
-    initialState as tradingInitialState,
-} from '@suite-common/trading';
+import { type Account } from '@suite-common/wallet-types';
+import { type WithServices } from '@trezor/redux-utils';
+
+import { useBuyFormQuote } from './useBuyFormQuote';
 import {
     mockBuyCatalog,
     mockBuyInfoCatalog,
     mockBuyRequest,
     mockRawBuyQuote,
     mockTradingQueryClient,
-} from '@suite-common/trading/mocks';
-import { type Account } from '@suite-common/wallet-types';
-import { type WithServices } from '@trezor/redux-utils';
-
-import { useBuyFormQuoteState } from './useBuyFormQuoteState';
-
-jest.mock('../state/buyFormReceiveSelectors', () => ({
-    selectBuyFormReceiveAddress: () => 'receive-address',
-}));
+} from '../../../mocks';
+import { buyFormActions } from '../../forms/buy/buyFormSlice';
+import { type TradingFormsState, tradingFormsReducer } from '../../forms/tradingFormsReducer';
+import {
+    type TradingState,
+    initialState as tradingInitialState,
+} from '../../reducers/tradingCommonReducer';
+import { tradeApi } from '../../tradeApi';
 
 type TestState = {
     tradingForms: TradingFormsState;
     wallet: { trading: TradingState; accounts: Account[] };
 };
 
-const renderQuoteState = () => {
+const renderWithBuyForm = <Result,>(callback: () => Result) => {
     const queryClient = mockTradingQueryClient({
         infoCatalog: mockBuyInfoCatalog,
         buyCatalog: mockBuyCatalog('provider1', 'provider2'),
@@ -53,28 +48,28 @@ const renderQuoteState = () => {
         }),
         services: () => ({ queryClient }),
     });
-    const { result } = renderHookWithStoreProvider(useBuyFormQuoteState, {
+    const { result } = renderHookWithStoreProvider(callback, {
         services,
         wrapper: ({ children }: PropsWithChildren) => (
             <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
         ),
     });
+    const dispatch = (action: Parameters<typeof services.store.dispatch>[0]) =>
+        act(() => {
+            services.store.dispatch(action);
+        });
 
     return {
         result,
-        startDebounce: () =>
-            act(() => {
-                services.store.dispatch(buyFormActions.quotesDebounceStarted());
-            }),
+        dispatch,
+        startDebounce: () => dispatch(buyFormActions.quotesDebounceStarted()),
         requestQuotes: (fiatStringAmount: string) =>
-            act(() => {
-                services.store.dispatch(
-                    buyFormActions.quotesRequestDebounced({
-                        request: { ...mockBuyRequest, fiatStringAmount },
-                        receiveAccountKey: undefined,
-                    }),
-                );
-            }),
+            dispatch(
+                buyFormActions.quotesRequestDebounced({
+                    request: { ...mockBuyRequest, fiatStringAmount },
+                    receiveAccountKey: undefined,
+                }),
+            ),
     };
 };
 
@@ -83,23 +78,37 @@ const setOnline = (isOnline: boolean) =>
         window.dispatchEvent(new Event(isOnline ? 'online' : 'offline'));
     });
 
-describe('useBuyFormQuoteState', () => {
-    let fetchBuyQuotes: jest.SpyInstance;
+let fetchBuyQuotes: jest.SpyInstance;
 
-    beforeEach(() => {
-        jest.spyOn(tradeApi, 'setApiKey').mockImplementation(() => {});
-        fetchBuyQuotes = jest
-            .spyOn(tradeApi, 'fetchBuyQuotes')
-            .mockResolvedValue([mockRawBuyQuote()]);
-    });
+beforeEach(() => {
+    jest.spyOn(tradeApi, 'setApiKey').mockImplementation(() => {});
+    fetchBuyQuotes = jest
+        .spyOn(tradeApi, 'fetchBuyQuotes')
+        .mockResolvedValue([
+            mockRawBuyQuote(),
+            mockRawBuyQuote({ exchange: 'provider2', rate: 2 }),
+        ]);
+});
 
-    afterEach(() => {
-        setOnline(true);
-        jest.restoreAllMocks();
+afterEach(() => {
+    setOnline(true);
+    jest.restoreAllMocks();
+});
+
+describe('useBuyFormQuote', () => {
+    it('follows the provider the user chooses', async () => {
+        const { result, requestQuotes, dispatch } = renderWithBuyForm(useBuyFormQuote);
+
+        requestQuotes('100');
+        await waitFor(() => expect(result.current.quote?.provider.id).toBe('provider1'));
+
+        dispatch(buyFormActions.providerChanged({ provider: 'provider2' }));
+
+        expect(result.current.quote?.provider.id).toBe('provider2');
     });
 
     it('is loading from the start of the debounce until the quote arrives', async () => {
-        const { result, startDebounce, requestQuotes } = renderQuoteState();
+        const { result, startDebounce, requestQuotes } = renderWithBuyForm(useBuyFormQuote);
         expect(result.current).toMatchObject({ isLoading: false, hasNoOffer: false });
 
         startDebounce();
@@ -112,8 +121,20 @@ describe('useBuyFormQuoteState', () => {
         expect(result.current.hasNoOffer).toBe(false);
     });
 
+    it('is loading while the quote of the previous amount stays', async () => {
+        const { result, requestQuotes } = renderWithBuyForm(useBuyFormQuote);
+        requestQuotes('100');
+        await waitFor(() => expect(result.current.isLoading).toBe(false));
+        fetchBuyQuotes.mockReturnValue(new Promise(() => {}));
+
+        requestQuotes('200');
+
+        expect(result.current.quote?.provider.id).toBe('provider1');
+        expect(result.current.isLoading).toBe(true);
+    });
+
     it('is loading while the request of a new amount waits for the connection', async () => {
-        const { result, requestQuotes } = renderQuoteState();
+        const { result, requestQuotes } = renderWithBuyForm(useBuyFormQuote);
         requestQuotes('100');
         await waitFor(() => expect(result.current.isLoading).toBe(false));
         fetchBuyQuotes.mockResolvedValue([mockRawBuyQuote({ exchange: 'provider2' })]);
@@ -131,7 +152,7 @@ describe('useBuyFormQuoteState', () => {
 
     it('has no offer when the request returns no quotes', async () => {
         fetchBuyQuotes.mockResolvedValue([]);
-        const { result, requestQuotes } = renderQuoteState();
+        const { result, requestQuotes } = renderWithBuyForm(useBuyFormQuote);
 
         requestQuotes('100');
         expect(result.current.hasNoOffer).toBe(false);

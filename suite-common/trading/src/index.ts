@@ -152,11 +152,11 @@ export {
     useTradingCoinSymbol,
     useTradingInfoCatalogQuery,
     type BuyQuote,
-    getBuyFormOfferQuotes,
-    getBuyFormPaymentMethod,
-    getBuyQuotesPerPaymentMethod,
     getBuyTradeFromQuote,
+    useBuyFormAmount,
+    useBuyFormBaseCurrencyAmount,
     useBuyFormQuote,
-    useBuyQuotesQuery,
+    useBuyPaymentMethodQuotes,
+    useBuyProviderQuotes,
 } from './queries';
 export * from './utils/currencyUtils';
