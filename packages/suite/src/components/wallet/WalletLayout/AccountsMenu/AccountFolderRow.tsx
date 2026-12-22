@@ -76,6 +76,14 @@ export const AccountFolderRow = (props: AccountFolderRowProps) => {
     }
 
     const { folder, isSelected } = props;
+    const canToggle = isSelected && !isSidebarCollapsed;
+    const openFolder = () =>
+        dispatch(
+            gotoThunk({
+                routeName: 'suite-account-folder',
+                params: { folderId: folder.id },
+            }),
+        );
 
     return (
         <Row gap={4} alignItems="center">
@@ -90,14 +98,8 @@ export const AccountFolderRow = (props: AccountFolderRowProps) => {
                     data-testid="@account-menu/folder"
                     aria-label={folder.name}
                     aria-current={isSelected ? 'page' : undefined}
-                    onClick={() =>
-                        dispatch(
-                            gotoThunk({
-                                routeName: 'suite-account-folder',
-                                params: { folderId: folder.id },
-                            }),
-                        )
-                    }
+                    aria-expanded={canToggle ? isExpanded : undefined}
+                    onClick={canToggle ? onToggle : openFolder}
                 >
                     <FolderIcon folder={folder} size={isSidebarCollapsed ? 22 : 20} />
                     {!isSidebarCollapsed && (
