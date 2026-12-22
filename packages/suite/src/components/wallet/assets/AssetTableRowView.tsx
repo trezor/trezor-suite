@@ -4,7 +4,7 @@ import { AssetItemBalance, AssetItemIdentity } from '@suite/assets';
 import { Translation } from '@suite/intl';
 import { type TokenAddress } from '@suite-common/tokens';
 import { type AssetBalance } from '@suite-common/wallet-types';
-import { Column, Icon, Row, Table, Text } from '@trezor/components';
+import { Column, Icon, Row, Table, Text, Tooltip } from '@trezor/components';
 import { WarningIcon } from '@trezor/icons';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
@@ -61,23 +61,33 @@ export const AssetTableRowView = ({
         <Table.Cell align="end">
             {balance === null ? (
                 hasFailedAccount && (
-                    <Row gap={4} data-testid="@asset-table/failed-to-load">
-                        <Text typographyStyle="body-xs" color="contentTertiary" textWrap="nowrap">
-                            <Translation id="TR_ASSET_FAILED_TO_LOAD" />
-                        </Text>
-                        <Icon size={16} as={WarningIcon} color="contentTertiary" />
-                    </Row>
+                    <Tooltip content={<Translation id="TR_ASSET_FAILED_TO_LOAD_TOOLTIP" />}>
+                        <Row gap={4} data-testid="@asset-table/failed-to-load">
+                            <Text
+                                typographyStyle="body-xs"
+                                color="contentTertiary"
+                                textWrap="nowrap"
+                            >
+                                <Translation id="TR_ASSET_FAILED_TO_LOAD" />
+                            </Text>
+                            <Icon size={16} as={WarningIcon} color="contentTertiary" />
+                        </Row>
+                    </Tooltip>
                 )
             ) : (
                 <Row gap={4} alignItems="flex-start" justifyContent="flex-end" minWidth={0}>
                     {hasFailedAccount && (
-                        <Icon
-                            size={16}
-                            as={WarningIcon}
-                            color="contentTertiary"
-                            margin={{ top: 4 }}
-                            data-testid="@asset-table/failed-account-warning"
-                        />
+                        <Tooltip
+                            content={<Translation id="TR_ASSET_PARTIALLY_FAILED_TO_LOAD_TOOLTIP" />}
+                        >
+                            <Icon
+                                size={16}
+                                as={WarningIcon}
+                                color="contentTertiary"
+                                margin={{ top: 4 }}
+                                data-testid="@asset-table/failed-account-warning"
+                            />
+                        </Tooltip>
                     )}
                     <AssetItemBalance
                         fiatAmountTestId="@asset-table/fiat-balance"

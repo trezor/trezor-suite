@@ -652,6 +652,17 @@ export const messages = defineMessages({
             'Home asset row, in place of the balance, when an account of the network failed to load and none holds a balance',
         id: 'TR_ASSET_FAILED_TO_LOAD',
     },
+    TR_ASSET_FAILED_TO_LOAD_TOOLTIP: {
+        defaultMessage: "Account data didn't load properly.",
+        description: 'Home asset row, tooltip of "Failed to load" in place of the balance',
+        id: 'TR_ASSET_FAILED_TO_LOAD_TOOLTIP',
+    },
+    TR_ASSET_PARTIALLY_FAILED_TO_LOAD_TOOLTIP: {
+        defaultMessage: "Some account data didn't load properly.",
+        description:
+            'Home asset row, tooltip of the warning icon next to a balance missing an account that failed to load',
+        id: 'TR_ASSET_PARTIALLY_FAILED_TO_LOAD_TOOLTIP',
+    },
     TR_SELECT_TOKEN: {
         defaultMessage: 'Select asset',
         id: 'TR_SELECT_TOKEN',
