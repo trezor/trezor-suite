@@ -1,5 +1,3 @@
-import { AppState } from 'react-native';
-
 import { getSupportedNetworks } from '@suite-common/wallet-config';
 import { launchArguments } from '@suite-native/config';
 import { createEnsureEncryptionKey, createMMKVStorage } from '@suite-native/storage';
@@ -24,8 +22,8 @@ export const createSuiteNativeCompositionRoot = (
     // Detox passes a serialized value, but react-native-launch-arguments parses it into an object.
     preloadedState = launchArguments.preloadedState as PreloadedState,
 ): SuiteNativeCompositionRoot => {
-    const ensureEncryptionKey = createEnsureEncryptionKey({ appState: AppState });
-    const mmkvStorage = createMMKVStorage({ ensureEncryptionKey, appState: AppState });
+    const ensureEncryptionKey = createEnsureEncryptionKey();
+    const mmkvStorage = createMMKVStorage({ ensureEncryptionKey });
     const { store, injectServicesIntoReduxExtra } = createReduxStore({
         // Passing runtime dependencies into reducer setup is an anti-pattern: reducers should
         // remain pure and receive runtime data through action payloads, not services or extra.
