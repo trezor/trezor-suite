@@ -272,6 +272,7 @@
   "TR_ACCOUNT_DETAILS_XPUB_BUTTON": "Tampilkan kunci publik",
   "TR_ACCOUNT_DETAILS_XPUB_HEADER": "Kunci publik (XPUB)",
   "TR_ACCOUNT_ENABLE_PASSPHRASE": "Aktifkan passphrase",
+  "TR_ACCOUNT_EXCEPTION_DISCOVERY_DESCRIPTION": "Kami tidak dapat menemukan akun Anda.",
   "TR_ACCOUNT_EXCEPTION_DISCOVERY_EMPTY": "Tidak ada aset yang aktif",
   "TR_ACCOUNT_EXCEPTION_DISCOVERY_EMPTY_DESC": "Buka pengaturan untuk mengaktifkan aset.",
   "TR_ACCOUNT_EXCEPTION_DISCOVERY_ERROR": "Terjadi kesalahan penemuan akun",

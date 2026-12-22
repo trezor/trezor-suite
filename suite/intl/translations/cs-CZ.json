@@ -272,6 +272,7 @@
   "TR_ACCOUNT_DETAILS_XPUB_BUTTON": "Zobrazit veřejný klíč",
   "TR_ACCOUNT_DETAILS_XPUB_HEADER": "Veřejný klíč (XPUB)",
   "TR_ACCOUNT_ENABLE_PASSPHRASE": "Povolit passphrase",
+  "TR_ACCOUNT_EXCEPTION_DISCOVERY_DESCRIPTION": "Nepodařilo se nám najít vaše účty.",
   "TR_ACCOUNT_EXCEPTION_DISCOVERY_EMPTY": "Žádná aktiva nejsou aktivní",
   "TR_ACCOUNT_EXCEPTION_DISCOVERY_EMPTY_DESC": "V nastavení zapněte jednotlivá aktiva.",
   "TR_ACCOUNT_EXCEPTION_DISCOVERY_ERROR": "Chyba při načítání účtu",

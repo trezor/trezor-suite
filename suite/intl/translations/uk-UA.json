@@ -212,6 +212,7 @@
   "TR_ACCOUNT_DETAILS_XPUB_BUTTON": "Показати публічний ключ",
   "TR_ACCOUNT_DETAILS_XPUB_HEADER": "Публічний ключ (XPUB)",
   "TR_ACCOUNT_ENABLE_PASSPHRASE": "Увімкнути кодову фразу",
+  "TR_ACCOUNT_EXCEPTION_DISCOVERY_DESCRIPTION": "Ми не змогли знайти ваші аккаунти.",
   "TR_ACCOUNT_EXCEPTION_DISCOVERY_EMPTY": "Усі монети вимкнено в налаштуваннях.",
   "TR_ACCOUNT_EXCEPTION_DISCOVERY_EMPTY_DESC": "Всі монети зараз відключені. Будь ласка, додайте новий аккаунт або ввімкніть монети в налаштуваннях.",
   "TR_ACCOUNT_EXCEPTION_DISCOVERY_ERROR": "Помилка виявлення аккаунту",

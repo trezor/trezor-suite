@@ -2,7 +2,7 @@ import { A, F, G, pipe } from '@mobily/ts-belt';
 
 import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
 import { type AccountType, isNetworkWithTokens } from '@suite-common/wallet-config';
-import { type Account, type AccountKey } from '@suite-common/wallet-types';
+import { type Account, type AccountKey, type FailedAccount } from '@suite-common/wallet-types';
 import { isAccountFailed, isTestnet, isUtxoBased } from '@suite-common/wallet-utils';
 import { type DeviceState, type StaticSessionId } from '@trezor/connect';
 import type { Bip43Path } from '@trezor/crypto-utils';
@@ -180,10 +180,15 @@ export const selectVisibleDeviceAccountsByNetworkSymbol = createMemoizedSelector
         ),
 );
 
+export const selectFailedDeviceAccountsByNetworkSymbol = createMemoizedSelector(
+    [selectVisibleDeviceAccountsByNetworkSymbol],
+    (accounts): FailedAccount[] => returnStableArrayIfEmpty(accounts.filter(isAccountFailed)),
+);
+
 export const selectHasDeviceAnyFailedAccountForNetworkSymbol = (
     state: AccountsRootState & DeviceRootState,
     networkSymbol: NetworkSymbol,
-) => selectVisibleDeviceAccountsByNetworkSymbol(state, networkSymbol).some(isAccountFailed);
+) => selectFailedDeviceAccountsByNetworkSymbol(state, networkSymbol).length > 0;
 
 export type AccountsLoadFailure = 'some' | 'all';
 
@@ -191,12 +196,13 @@ export const selectDeviceAccountsLoadFailureByNetworkSymbol = (
     state: AccountsRootState & DeviceRootState,
     networkSymbol: NetworkSymbol,
 ): AccountsLoadFailure | undefined => {
-    const accounts = selectVisibleDeviceAccountsByNetworkSymbol(state, networkSymbol);
-    const failedCount = accounts.filter(isAccountFailed).length;
+    const failedCount = selectFailedDeviceAccountsByNetworkSymbol(state, networkSymbol).length;
 
     if (failedCount === 0) return undefined;
 
-    return failedCount === accounts.length ? 'all' : 'some';
+    const accountCount = selectVisibleDeviceAccountsByNetworkSymbol(state, networkSymbol).length;
+
+    return failedCount === accountCount ? 'all' : 'some';
 };
 
 export const selectVisibleNonEmptyDeviceAccountsByNetworkSymbol = createMemoizedSelector(

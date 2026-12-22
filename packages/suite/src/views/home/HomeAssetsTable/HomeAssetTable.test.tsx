@@ -351,6 +351,33 @@ describe('the home-asset table', () => {
         expect(failedRow.queryByTestId('@asset-table/fiat-balance')).not.toBeInTheDocument();
     });
 
+    it('shows what the loaded account holds, even nothing, when another account failed to load', () => {
+        const emptyEthereumAccount = {
+            ...ethereumAccount,
+            balance: '0',
+            availableBalance: '0',
+            formattedBalance: '0',
+            tokens: [],
+        };
+        const failedEthereumAccount = mockWalletAccount(
+            { symbol: ETH, descriptor: asAccountDescriptor('failedEth'), index: 1 },
+            undefined,
+            { failed: true, error: 'Backend unreachable' },
+        );
+
+        renderTable(
+            getInitialState({
+                accounts: [emptyEthereumAccount, failedEthereumAccount, bitcoinAccount],
+            }),
+        );
+
+        const row = within(screen.getByTestId('@dashboard/home-asset-item/eth/coin'));
+
+        expect(row.getByTestId('@asset-table/failed-account-warning')).toBeInTheDocument();
+        expect(row.queryByTestId('@asset-table/failed-to-load')).not.toBeInTheDocument();
+        expect(row.getByTestId('@asset-table/crypto-balance')).toBeInTheDocument();
+    });
+
     it('says the wallet holds nothing once every balance is zero, and keeps the menu over it', () => {
         renderTable(
             getInitialState({

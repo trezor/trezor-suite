@@ -213,8 +213,11 @@ describe('AssetDetailAccountBanners', () => {
         expect(screen.getByText(intl.formatMessage(allFailedMessage))).toBeInTheDocument();
     });
 
-    it('tells why the account data did not load', () => {
-        renderBanners({ symbol: XLM, accounts: [mockFailedAccount(XLM, 0)] });
+    it('tells once why the accounts of the asset did not load', () => {
+        renderBanners({
+            symbol: XLM,
+            accounts: [mockFailedAccount(XLM, 0), mockFailedAccount(XLM, 1)],
+        });
 
         expect(screen.getByText('Stellar: Backend unreachable')).toBeInTheDocument();
     });

@@ -272,6 +272,7 @@
   "TR_ACCOUNT_DETAILS_XPUB_BUTTON": "Mostrar clave pública",
   "TR_ACCOUNT_DETAILS_XPUB_HEADER": "Clave pública (XPUB)",
   "TR_ACCOUNT_ENABLE_PASSPHRASE": "Activar passphrase",
+  "TR_ACCOUNT_EXCEPTION_DISCOVERY_DESCRIPTION": "No hemos podido descubrir tus cuentas.",
   "TR_ACCOUNT_EXCEPTION_DISCOVERY_EMPTY": "No hay activos habilitados",
   "TR_ACCOUNT_EXCEPTION_DISCOVERY_EMPTY_DESC": "Ve a Configuración para habilitar los activos.",
   "TR_ACCOUNT_EXCEPTION_DISCOVERY_ERROR": "Error al descubrir la cuenta",

@@ -10,7 +10,11 @@ import { RepeatIcon, WarningIcon } from '@trezor/icons';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { AccountExceptionLayout } from '#src/components/wallet/AccountExceptionLayout';
-import { FailedAccountsErrors } from '#src/components/wallet/AccountsLoadFailedBanner/FailedAccountsErrors';
+import {
+    FailedAccountsErrors,
+    hasOnlyFirmwareErrors,
+} from '#src/components/wallet/AccountsLoadFailedBanner/FailedAccountsErrors';
+import { useAccountsLoadRetry } from '#src/components/wallet/AccountsLoadFailedBanner/useAccountsLoadRetry';
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { selectIsAccountCustomBackendUnreachable } from '#src/selectors/suite/backendSelectors';
 
@@ -27,11 +31,11 @@ type AccountNotLoadedProps = {
 
 export const AccountNotLoaded = ({ account: routeAccount }: AccountNotLoadedProps) => {
     const { dispatch } = useServices(injectDispatch);
-    const { device, isLocked } = useDevice();
-    // discovery asks the device for the account keys, so a retry without it cannot load anything
-    const isDeviceDisconnected = !device?.connected;
+    const { isLocked } = useDevice();
+    const { isDeviceDisconnected, isRetryLoading, retry } = useAccountsLoadRetry();
     const selectedAccount = useSelector(selectSelectedAccount);
     const account = routeAccount ?? selectedAccount;
+    const failedAccounts = account && isAccountFailed(account) ? [account] : [];
 
     // discovery also fails for reasons unrelated to the backend, e.g. unsupported firmware or device errors
     const isCustomBackendUnreachable = useSelector(
@@ -40,8 +44,6 @@ export const AccountNotLoaded = ({ account: routeAccount }: AccountNotLoadedProp
             selectIsSuiteOnline(state) &&
             selectIsAccountCustomBackendUnreachable(state, account),
     );
-
-    const handleRetryClick = () => dispatch(startOrRestartDiscoveryThunk({ trigger: 'retry' }));
 
     const handleUseDefaultBackendsClick = () => {
         if (!account) return;
@@ -56,8 +58,8 @@ export const AccountNotLoaded = ({ account: routeAccount }: AccountNotLoadedProp
         'data-testid': '@accounts/account-not-loaded/retry-button',
         iconLeft: RepeatIcon,
         isDisabled: isDeviceDisconnected,
-        isLoading: !isDeviceDisconnected && isLocked(),
-        onClick: handleRetryClick,
+        isLoading: isRetryLoading,
+        onClick: retry,
         children: <Translation id="TR_RETRY" />,
     };
 
@@ -90,16 +92,16 @@ export const AccountNotLoaded = ({ account: routeAccount }: AccountNotLoadedProp
             title={<Translation id="TR_ACCOUNT_LOAD_FAILED_TITLE" />}
             description={
                 <>
-                    <Translation
-                        id={
-                            isDeviceDisconnected
-                                ? 'TR_ACCOUNTS_LOAD_FAILED_CONNECT_DEVICE'
-                                : 'TR_ACCOUNT_LOAD_FAILED_DESCRIPTION'
-                        }
-                    />
-                    {account && isAccountFailed(account) && (
-                        <FailedAccountsErrors accounts={[account]} />
+                    {!hasOnlyFirmwareErrors(failedAccounts) && (
+                        <Translation
+                            id={
+                                isDeviceDisconnected
+                                    ? 'TR_ACCOUNTS_LOAD_FAILED_CONNECT_DEVICE'
+                                    : 'TR_ACCOUNT_LOAD_FAILED_DESCRIPTION'
+                            }
+                        />
                     )}
+                    <FailedAccountsErrors accounts={failedAccounts} />
                 </>
             }
             icon={WarningIcon}

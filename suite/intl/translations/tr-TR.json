@@ -187,6 +187,7 @@
   "TR_ACCOUNT_DETAILS_XPUB_BUTTON": "Genel anahtarı göster",
   "TR_ACCOUNT_DETAILS_XPUB_HEADER": "Genel anahtar (XPUB)",
   "TR_ACCOUNT_ENABLE_PASSPHRASE": "Passphrase etkinleştir",
+  "TR_ACCOUNT_EXCEPTION_DISCOVERY_DESCRIPTION": "Hesaplarınızı bulamadık.",
   "TR_ACCOUNT_EXCEPTION_DISCOVERY_EMPTY": "Tüm coin'ler Ayarlarda devre dışı bırakıldı.",
   "TR_ACCOUNT_EXCEPTION_DISCOVERY_EMPTY_DESC": "Tüm coin'ler şu anda devre dışı. Ayarlar'da etkinleştirin.",
   "TR_ACCOUNT_EXCEPTION_DISCOVERY_ERROR": "Hesap bulma hatası",

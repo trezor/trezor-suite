@@ -1,20 +1,18 @@
 import { type ReactNode } from 'react';
 
-import { useDevice } from '@suite/device';
 import { Translation } from '@suite/intl';
-import { startOrRestartDiscoveryThunk } from '@suite-common/wallet-core';
 import { type FailedAccount } from '@suite-common/wallet-types';
 import { Banner } from '@trezor/components';
-import { useServices } from '@trezor/dependency-injection';
 import { RepeatIcon } from '@trezor/icons';
-import { injectDispatch } from '@trezor/redux-utils';
 
-import { FailedAccountsErrors } from './FailedAccountsErrors';
+import { FailedAccountsErrors, hasOnlyFirmwareErrors } from './FailedAccountsErrors';
+import { useAccountsLoadRetry } from './useAccountsLoadRetry';
 
 type AccountsLoadFailedBannerProps = {
     title: ReactNode;
     description: ReactNode;
     failedAccounts: FailedAccount[];
+    errorLimit?: number;
     'data-testid'?: string;
     retryTestId?: string;
 };
@@ -23,13 +21,16 @@ export const AccountsLoadFailedBanner = ({
     title,
     description,
     failedAccounts,
+    errorLimit,
     'data-testid': testId,
     retryTestId,
 }: AccountsLoadFailedBannerProps) => {
-    const { dispatch } = useServices(injectDispatch);
-    const { device, isLocked } = useDevice();
-    // discovery asks the device for the account keys, so a retry without it cannot load anything
-    const isDeviceDisconnected = !device?.connected;
+    const { isDeviceDisconnected, isRetryLoading, retry } = useAccountsLoadRetry();
+    const advice = isDeviceDisconnected ? (
+        <Translation id="TR_ACCOUNTS_LOAD_FAILED_CONNECT_DEVICE" />
+    ) : (
+        description
+    );
 
     return (
         <Banner
@@ -38,20 +39,16 @@ export const AccountsLoadFailedBanner = ({
             title={title}
             description={
                 <>
-                    {isDeviceDisconnected ? (
-                        <Translation id="TR_ACCOUNTS_LOAD_FAILED_CONNECT_DEVICE" />
-                    ) : (
-                        description
-                    )}
-                    <FailedAccountsErrors accounts={failedAccounts} />
+                    {!hasOnlyFirmwareErrors(failedAccounts) && advice}
+                    <FailedAccountsErrors accounts={failedAccounts} limit={errorLimit} />
                 </>
             }
             rightContent={
                 <Banner.Button
                     iconLeft={RepeatIcon}
                     isDisabled={isDeviceDisconnected}
-                    isLoading={!isDeviceDisconnected && isLocked()}
-                    onClick={() => dispatch(startOrRestartDiscoveryThunk({ trigger: 'retry' }))}
+                    isLoading={isRetryLoading}
+                    onClick={retry}
                     data-testid={retryTestId}
                 >
                     <Translation id="TR_RETRY" />

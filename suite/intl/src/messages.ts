@@ -4679,11 +4679,23 @@ export const messages = defineMessages({
             'Replaces the description of the account data load failure banners and screens when the device is disconnected, as retrying needs the device',
         id: 'TR_ACCOUNTS_LOAD_FAILED_CONNECT_DEVICE',
     },
+    TR_ACCOUNTS_LOAD_FAILED_MORE_NETWORKS: {
+        defaultMessage: '+{count} more',
+        description:
+            'Last line of the list of networks whose accounts failed to load, when the list is cut short. {count} is the number of lines left out',
+        id: 'TR_ACCOUNTS_LOAD_FAILED_MORE_NETWORKS',
+    },
     TR_ASSET_DETAIL_ACCOUNT_FAILED_TO_LOAD: {
         defaultMessage: 'Failed to load',
         description:
             'Asset detail accounts list, in place of the balance of an account that failed to load',
         id: 'TR_ASSET_DETAIL_ACCOUNT_FAILED_TO_LOAD',
+    },
+    TR_ASSET_DETAIL_BALANCE_FAILED_TO_LOAD: {
+        defaultMessage: 'Failed to load',
+        description:
+            'Asset detail balance, in place of the amounts when every account of the asset failed to load',
+        id: 'TR_ASSET_DETAIL_BALANCE_FAILED_TO_LOAD',
     },
     TR_ASSET_DETAIL_BALANCE_FAILED_TOOLTIP: {
         defaultMessage: "Account data didn't load properly.",

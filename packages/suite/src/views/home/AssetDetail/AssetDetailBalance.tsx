@@ -103,7 +103,15 @@ export const AssetDetailBalance = ({ assetKey }: AssetDetailBalanceProps) => {
                 </Row>
                 <Column gap={AMOUNT_GAP} alignItems="flex-start">
                     <Row gap={8} alignItems="center">
-                        {fiatValue !== undefined && (
+                        {loadFailure === 'all' && (
+                            <Text
+                                typographyStyle="headline-md"
+                                data-testid="@asset-detail/balance/failed-to-load"
+                            >
+                                <Translation id="TR_ASSET_DETAIL_BALANCE_FAILED_TO_LOAD" />
+                            </Text>
+                        )}
+                        {loadFailure !== 'all' && fiatValue !== undefined && (
                             <HiddenPlaceholder>
                                 <Text
                                     typographyStyle="headline-md"
@@ -134,15 +142,17 @@ export const AssetDetailBalance = ({ assetKey }: AssetDetailBalanceProps) => {
                             </Tooltip>
                         )}
                     </Row>
-                    <Text typographyStyle="body-md">
-                        <FormattedCryptoAmount
-                            data-testid="@asset-detail/balance/crypto-amount"
-                            value={amount}
-                            networkSymbol={networkSymbol}
-                            contractAddress={contractAddress}
-                            isSymbolSecondary
-                        />
-                    </Text>
+                    {loadFailure !== 'all' && (
+                        <Text typographyStyle="body-md">
+                            <FormattedCryptoAmount
+                                data-testid="@asset-detail/balance/crypto-amount"
+                                value={amount}
+                                networkSymbol={networkSymbol}
+                                contractAddress={contractAddress}
+                                isSymbolSecondary
+                            />
+                        </Text>
+                    )}
                 </Column>
             </Column>
             {isAccountsModalOpen && (

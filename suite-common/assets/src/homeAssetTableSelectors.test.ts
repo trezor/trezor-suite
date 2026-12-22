@@ -851,6 +851,25 @@ describe('the networks the table can be grouped by', () => {
         expect(selectNetworkFiatValue(state, BTC)).toBe('100000');
         expect(selectNetworkFiatValue(state, ETH)).toBeUndefined();
     });
+
+    it('says nothing about what a network is worth when none of its accounts loaded', () => {
+        const state = createState({
+            accounts: [bitcoin, mockFailedAccount({ symbol: ETH, index: 1 })],
+            rates,
+        });
+
+        expect(selectNetworkFiatValue(state, BTC)).toBe('100000');
+        expect(selectNetworkFiatValue(state, ETH)).toBeUndefined();
+    });
+
+    it('tells what the loaded accounts of a network are worth when another failed to load', () => {
+        const state = createState({
+            accounts: [bitcoin, ethereum, mockFailedAccount({ symbol: ETH, index: 1 })],
+            rates,
+        });
+
+        expect(selectNetworkFiatValue(state, ETH)).toBe('3000');
+    });
 });
 
 describe('the tokens the table leaves out', () => {

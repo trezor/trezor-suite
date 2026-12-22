@@ -11,6 +11,7 @@ import {
 import {
     type Account,
     type DiscoveryTrigger,
+    type FailedAccount,
     type SuccessfulAccount,
     type TransactionReviewOutput,
 } from '@suite-common/wallet-types';
@@ -77,6 +78,11 @@ export const selectAllSuccessfulAccountsToList = createMemoizedSelector(
 
         return returnStableArrayIfEmpty(filteredAccounts);
     },
+);
+
+export const selectAllFailedAccountsToList = createMemoizedSelector(
+    [selectAllAccountsToList],
+    (accounts): FailedAccount[] => returnStableArrayIfEmpty(accounts.filter(isAccountFailed)),
 );
 
 type DiscoveryAccountsParam = Parameters<TrezorConnectCoreMethods['discoverAccounts']>[0]['coins'];

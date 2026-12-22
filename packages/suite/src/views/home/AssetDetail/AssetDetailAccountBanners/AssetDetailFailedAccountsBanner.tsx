@@ -1,11 +1,8 @@
-import { useMemo } from 'react';
-
 import { Translation } from '@suite/intl';
 import {
     selectDeviceAccountsLoadFailureByNetworkSymbol,
-    selectVisibleDeviceAccountsByNetworkSymbol,
+    selectFailedDeviceAccountsByNetworkSymbol,
 } from '@suite-common/wallet-core';
-import { isAccountFailed } from '@suite-common/wallet-utils';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { AccountsLoadFailedBanner } from '#src/components/wallet/AccountsLoadFailedBanner/AccountsLoadFailedBanner';
@@ -21,10 +18,9 @@ export const AssetDetailFailedAccountsBanner = ({
     const failure = useSelector(state =>
         selectDeviceAccountsLoadFailureByNetworkSymbol(state, networkSymbol),
     );
-    const accounts = useSelector(state =>
-        selectVisibleDeviceAccountsByNetworkSymbol(state, networkSymbol),
+    const failedAccounts = useSelector(state =>
+        selectFailedDeviceAccountsByNetworkSymbol(state, networkSymbol),
     );
-    const failedAccounts = useMemo(() => accounts.filter(isAccountFailed), [accounts]);
 
     if (failure === undefined) return null;
 

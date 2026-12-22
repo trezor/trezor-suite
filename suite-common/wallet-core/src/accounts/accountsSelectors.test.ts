@@ -285,7 +285,7 @@ describe('accountsSelectors', () => {
         });
     });
 
-    describe('selectHasDeviceAnyFailedAccountForNetworkSymbol', () => {
+    describe('accounts of a network that failed to load', () => {
         const createState = (accounts: Account[]): AccountsRootState & DeviceRootState =>
             getStateWithSelectedDevice(
                 {

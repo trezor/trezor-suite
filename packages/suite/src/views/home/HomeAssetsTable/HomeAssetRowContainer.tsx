@@ -8,9 +8,8 @@ import {
 } from '@suite-common/assets';
 import {
     type WalletAssetKey,
-    selectHasDeviceAnyFailedAccountForNetworkSymbol,
+    selectDeviceAccountsLoadFailureByNetworkSymbol,
 } from '@suite-common/wallet-core';
-import { BigNumber } from '@trezor/utils';
 
 import { AssetApyBadge } from '#src/components/wallet/assets/AssetApyBadge';
 import { AssetTableRowView } from '#src/components/wallet/assets/AssetTableRowView';
@@ -36,10 +35,10 @@ export const HomeAssetRowContainer = ({
     const amount = useSelector(state => selectWalletAssetAmount(state, assetKey));
 
     const fiatAmount = useSelector(state => selectWalletAssetFiatValue(state, assetKey));
-    const hasFailedAccount = useSelector(
-        state =>
-            networkSymbol !== undefined &&
-            selectHasDeviceAnyFailedAccountForNetworkSymbol(state, networkSymbol),
+    const loadFailure = useSelector(state =>
+        networkSymbol === undefined
+            ? undefined
+            : selectDeviceAccountsLoadFailureByNetworkSymbol(state, networkSymbol),
     );
 
     if (networkSymbol === undefined) {
@@ -59,11 +58,11 @@ export const HomeAssetRowContainer = ({
                 />
             }
             balance={
-                amount === undefined || (hasFailedAccount && !new BigNumber(amount).gt(0))
+                amount === undefined || loadFailure === 'all'
                     ? null
                     : { cryptoAmount: amount, fiatAmount: fiatAmount ?? null }
             }
-            hasFailedAccount={hasFailedAccount}
+            hasFailedAccount={loadFailure !== undefined}
             onOpen={() => openAsset({ networkSymbol, contractAddress })}
             hasBorderTop={hasBorderTop}
             assetNameTestId={assetNameTestId}

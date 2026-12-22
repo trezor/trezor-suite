@@ -80,6 +80,13 @@ describe('the balance card on the asset screen', () => {
         ).toBeInTheDocument();
     });
 
+    it('tells that the balance failed to load when no account of the asset loaded', () => {
+        renderBalance([mockFailedEthAccount(0)]);
+
+        expect(screen.getByTestId('@asset-detail/balance/failed-to-load')).toBeInTheDocument();
+        expect(screen.queryByTestId('@asset-detail/balance/crypto-amount')).not.toBeInTheDocument();
+    });
+
     it('does not warn when every account of the asset loaded', () => {
         renderBalance([mockEthAccount(0, '1'), mockEthAccount(1, '2')]);
 
