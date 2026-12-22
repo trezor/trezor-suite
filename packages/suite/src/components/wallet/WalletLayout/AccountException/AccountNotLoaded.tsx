@@ -83,16 +83,8 @@ export const AccountNotLoaded = ({ account: routeAccount }: AccountNotLoadedProp
     return (
         <AccountExceptionLayout
             data-testid="@accounts/account-not-loaded"
-            title={<Translation id="TR_ACCOUNT_LOAD_FAILED_TITLE" />}
-            description={
-                <Translation
-                    id={
-                        isDeviceDisconnected
-                            ? 'TR_ACCOUNTS_LOAD_FAILED_CONNECT_DEVICE'
-                            : 'TR_ACCOUNT_LOAD_FAILED_DESCRIPTION'
-                    }
-                />
-            }
+            title={<Translation id="TR_ACCOUNT_EXCEPTION_DISCOVERY_ERROR" />}
+            description={<Translation id="TR_ACCOUNT_EXCEPTION_DISCOVERY_DESCRIPTION" />}
             icon={WarningIcon}
             iconVariant="warning"
             actions={[retryAction]}

@@ -57,6 +57,10 @@ export const messages = defineMessages({
         defaultMessage: 'Account discovery error',
         id: 'TR_ACCOUNT_EXCEPTION_DISCOVERY_ERROR',
     },
+    TR_ACCOUNT_EXCEPTION_DISCOVERY_DESCRIPTION: {
+        defaultMessage: 'We were unable to discover your accounts.',
+        id: 'TR_ACCOUNT_EXCEPTION_DISCOVERY_DESCRIPTION',
+    },
     TR_ACCOUNT_EXCEPTION_NOT_ENABLED: {
         defaultMessage: '{networkName} not activated in settings.',
         id: 'TR_ACCOUNT_EXCEPTION_NOT_ENABLED',
@@ -4662,16 +4666,6 @@ export const messages = defineMessages({
         id: 'TR_ACCOUNT_TYPE_BIP84_DESC',
         defaultMessage:
             'SegWit is the default address type in Trezor Suite. It reduces transaction size, boosts capacity, and enhances scalability while enabling smaller transaction fees, but may not work with some older services.',
-    },
-    TR_ACCOUNT_LOAD_FAILED_TITLE: {
-        defaultMessage: "Account data didn't load properly",
-        description: 'Account page banner when the account failed to load',
-        id: 'TR_ACCOUNT_LOAD_FAILED_TITLE',
-    },
-    TR_ACCOUNT_LOAD_FAILED_DESCRIPTION: {
-        defaultMessage: 'Check your connection and try again.',
-        description: 'Account page banner when the account failed to load',
-        id: 'TR_ACCOUNT_LOAD_FAILED_DESCRIPTION',
     },
     TR_ACCOUNTS_LOAD_FAILED_CONNECT_DEVICE: {
         defaultMessage: 'Connect your Trezor to try again.',
