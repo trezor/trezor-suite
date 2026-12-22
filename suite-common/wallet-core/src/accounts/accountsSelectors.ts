@@ -185,6 +185,20 @@ export const selectHasDeviceAnyFailedAccountForNetworkSymbol = (
     networkSymbol: NetworkSymbol,
 ) => selectVisibleDeviceAccountsByNetworkSymbol(state, networkSymbol).some(isAccountFailed);
 
+export type AccountsLoadFailure = 'some' | 'all';
+
+export const selectDeviceAccountsLoadFailureByNetworkSymbol = (
+    state: AccountsRootState & DeviceRootState,
+    networkSymbol: NetworkSymbol,
+): AccountsLoadFailure | undefined => {
+    const accounts = selectVisibleDeviceAccountsByNetworkSymbol(state, networkSymbol);
+    const failedCount = accounts.filter(isAccountFailed).length;
+
+    if (failedCount === 0) return undefined;
+
+    return failedCount === accounts.length ? 'all' : 'some';
+};
+
 export const selectVisibleNonEmptyDeviceAccountsByNetworkSymbol = createMemoizedSelector(
     [selectDeviceAccountsByNetworkSymbol],
     accounts =>

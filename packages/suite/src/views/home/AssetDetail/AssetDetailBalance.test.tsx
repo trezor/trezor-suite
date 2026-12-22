@@ -36,6 +36,19 @@ const mockEthAccount = (index: number, formattedBalance: string) =>
         formattedBalance,
     });
 
+const mockFailedEthAccount = (index: number) =>
+    mockWalletAccount(
+        {
+            symbol: ETH,
+            index,
+            descriptor: asAccountDescriptor(`failed:${index}:eth:normal`),
+            formattedBalance: '0',
+            visible: true,
+        },
+        undefined,
+        { failed: true, error: 'Backend unreachable' },
+    );
+
 const renderBalance = (accounts: Account[]) => {
     const { services } = createTestCompositionRoot<void, MockSuiteState>({
         preloadedState: getEthAssetState({ accounts, ethRate: 3000 }),
@@ -57,5 +70,21 @@ describe('the balance card on the asset screen', () => {
         await userEvent.click(screen.getByTestId('@asset-detail/accounts'));
 
         expect(screen.queryByTestId('@asset-detail/accounts')).not.toBeInTheDocument();
+    });
+
+    it('warns that its total misses an account of the asset that failed to load', () => {
+        renderBalance([mockEthAccount(0, '1'), mockFailedEthAccount(1)]);
+
+        expect(
+            screen.getByTestId('@asset-detail/balance/failed-account-warning'),
+        ).toBeInTheDocument();
+    });
+
+    it('does not warn when every account of the asset loaded', () => {
+        renderBalance([mockEthAccount(0, '1'), mockEthAccount(1, '2')]);
+
+        expect(
+            screen.queryByTestId('@asset-detail/balance/failed-account-warning'),
+        ).not.toBeInTheDocument();
     });
 });

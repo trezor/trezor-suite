@@ -10,6 +10,7 @@ import { type AccountsRootState } from './accountsReducer';
 import {
     selectAccountsByDeviceStateAndNetworkSymbol,
     selectDeviceAccountKeyForNetworkSymbolAndAccountTypeWithIndex,
+    selectDeviceAccountsLoadFailureByNetworkSymbol,
     selectHasDeviceAnyFailedAccountForNetworkSymbol,
     selectVisibleDeviceAccountsMap,
 } from './accountsSelectors';
@@ -320,6 +321,26 @@ describe('accountsSelectors', () => {
             const state = createState([failedAccount]);
 
             expect(selectHasDeviceAnyFailedAccountForNetworkSymbol(state, btcSymbol)).toBe(false);
+        });
+
+        it('tells that some accounts of the network failed while another loaded', () => {
+            const state = createState([loadedAccount, failedAccount]);
+
+            expect(selectDeviceAccountsLoadFailureByNetworkSymbol(state, solSymbol)).toBe('some');
+        });
+
+        it('tells that all accounts of the network failed when none loaded', () => {
+            const state = createState([failedAccount]);
+
+            expect(selectDeviceAccountsLoadFailureByNetworkSymbol(state, solSymbol)).toBe('all');
+        });
+
+        it('tells no failure when every account of the network loaded', () => {
+            const state = createState([loadedAccount]);
+
+            expect(
+                selectDeviceAccountsLoadFailureByNetworkSymbol(state, solSymbol),
+            ).toBeUndefined();
         });
     });
 });

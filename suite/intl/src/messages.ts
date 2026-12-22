@@ -4673,6 +4673,24 @@ export const messages = defineMessages({
         description: 'Account page banner when the account failed to load',
         id: 'TR_ACCOUNT_LOAD_FAILED_DESCRIPTION',
     },
+    TR_ASSET_DETAIL_ACCOUNT_FAILED_TO_LOAD: {
+        defaultMessage: 'Failed to load',
+        description:
+            'Asset detail accounts list, in place of the balance of an account that failed to load',
+        id: 'TR_ASSET_DETAIL_ACCOUNT_FAILED_TO_LOAD',
+    },
+    TR_ASSET_DETAIL_BALANCE_FAILED_TOOLTIP: {
+        defaultMessage: "Account data didn't load properly.",
+        description:
+            'Asset detail balance, tooltip of the warning icon when every account of the asset failed to load',
+        id: 'TR_ASSET_DETAIL_BALANCE_FAILED_TOOLTIP',
+    },
+    TR_ASSET_DETAIL_BALANCE_PARTIALLY_FAILED_TOOLTIP: {
+        defaultMessage: "Some account data didn't load properly.",
+        description:
+            'Asset detail balance, tooltip of the warning icon when some accounts of the asset failed to load',
+        id: 'TR_ASSET_DETAIL_BALANCE_PARTIALLY_FAILED_TOOLTIP',
+    },
     TR_ASSET_DETAIL_ACCOUNTS_LOAD_FAILED_TITLE: {
         defaultMessage: "Account data didn't load properly",
         description: 'Asset detail banner when every account of the asset failed to load',

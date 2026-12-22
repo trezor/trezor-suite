@@ -12,7 +12,7 @@ import {
     selectVisibleDeviceAccountsByNetworkSymbol,
 } from '@suite-common/wallet-core';
 import { type Account, type AccountKey } from '@suite-common/wallet-types';
-import { isNftToken } from '@suite-common/wallet-utils';
+import { isAccountFailed, isNftToken } from '@suite-common/wallet-utils';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { createWeakMapSelector, returnStableArrayIfEmpty } from '@trezor/redux-utils';
 import { isNotNullOrUndefined } from '@trezor/utils';
@@ -139,6 +139,20 @@ export const selectWalletAssetAccountKeysCount = (
     tokenContract?: TokenAddress,
 ) => selectWalletAssetAccountKeys(state, networkSymbol, tokenContract).length;
 
+export const selectWalletAssetListedAccountKeys = createMemoizedSelector(
+    [selectVisibleDeviceAccountsByNetworkSymbol, selectWalletAssetAccountKeys],
+    (accounts, assetAccountKeys): readonly AccountKey[] => {
+        const assetAccountKeySet = new Set(assetAccountKeys);
+
+        return returnStableArrayIfEmpty(
+            accounts
+                .filter(account => isAccountFailed(account) || assetAccountKeySet.has(account.key))
+                .map(account => account.key),
+        );
+    },
+    { memoizeOptions: { resultEqualityCheck: shallowEqual } },
+);
+
 export const selectWalletAccountKeysByAssetKey = (
     state: AssetDetailState & AssetTableState,
     assetKey: WalletAssetKey,
@@ -147,7 +161,7 @@ export const selectWalletAccountKeysByAssetKey = (
 
     return networkSymbol === undefined
         ? returnStableArrayIfEmpty([])
-        : selectWalletAssetAccountKeys(
+        : selectWalletAssetListedAccountKeys(
               state,
               networkSymbol,
               selectListedWalletAssetContractAddress(state, assetKey),
