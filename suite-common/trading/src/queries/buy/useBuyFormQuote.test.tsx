@@ -133,21 +133,15 @@ describe('useBuyFormQuote', () => {
         expect(result.current.isLoading).toBe(true);
     });
 
-    it('is loading while the request of a new amount waits for the connection', async () => {
+    it('has no offer when the request fails offline', async () => {
         const { result, requestQuotes } = renderWithBuyForm(useBuyFormQuote);
-        requestQuotes('100');
-        await waitFor(() => expect(result.current.isLoading).toBe(false));
-        fetchBuyQuotes.mockResolvedValue([mockRawBuyQuote({ exchange: 'provider2' })]);
+        fetchBuyQuotes.mockRejectedValue(new Error('Failed to fetch'));
 
         setOnline(false);
-        requestQuotes('200');
-        expect(fetchBuyQuotes).toHaveBeenCalledTimes(1);
-        expect(result.current.quote?.provider.id).toBe('provider1');
-        expect(result.current.isLoading).toBe(true);
+        requestQuotes('100');
 
-        setOnline(true);
-        await waitFor(() => expect(result.current.isLoading).toBe(false));
-        expect(result.current.quote?.provider.id).toBe('provider2');
+        await waitFor(() => expect(result.current.hasNoOffer).toBe(true));
+        expect(result.current.isLoading).toBe(false);
     });
 
     it('has no offer when the request returns no quotes', async () => {

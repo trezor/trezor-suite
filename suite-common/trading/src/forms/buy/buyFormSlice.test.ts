@@ -211,3 +211,16 @@ it('clears the selected provider when the payment method changes', () => {
         reduce(selected, actions.paymentMethodChanged({ paymentMethod: 'applePay' })),
     ).toMatchObject({ paymentMethod: 'applePay', provider: undefined });
 });
+
+it.each([
+    actions.assetChanged({ cryptoId: 'bitcoin' as CryptoId, cryptoDecimals: 8 }),
+    actions.fiatCurrencyChanged({ fiatCurrency: 'usd' }),
+    actions.countryChanged({ country: 'CZ' }),
+    actions.countrySubdivisionChanged({ country: 'US', countrySubdivision: 'CA' }),
+])('clears the amount limits on $type', action => {
+    const limited = reduce(
+        undefined,
+        actions.amountLimitsChanged({ currency: 'EUR', minFiat: '20' }),
+    );
+    expect(reduce(limited, action).amountLimits).toBeUndefined();
+});

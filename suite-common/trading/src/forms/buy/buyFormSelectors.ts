@@ -31,7 +31,6 @@ import { type BuyCatalog } from '../../queries/catalogs/useBuyCatalogQuery';
 import { type TradingRootState } from '../../reducers/tradingCommonReducer';
 import {
     type TradingFormAccountRootState,
-    selectTradingBuyAmountLimits,
     selectTradingFormCryptoId,
 } from '../../selectors/tradingSelectors';
 import {
@@ -75,6 +74,8 @@ export type BuyFormBuyInfo = BuyCatalog['buyInfo'];
 const createMemoizedSelector = createWeakMapSelector.withTypes<BuyFormSelectorState>();
 
 const selectBuyForm = (state: BuyFormRootState) => state.tradingForms.buy;
+
+const selectBuyFormAmountLimits = (state: BuyFormRootState) => selectBuyForm(state).amountLimits;
 
 export const selectBuyFormIsOpen = (state: BuyFormRootState) => selectBuyForm(state).isOpen;
 
@@ -310,7 +311,7 @@ export const selectBuyFormBaseCurrencyAmount = createMemoizedSelector(
 export const selectBuyFormValidationContext = createMemoizedSelector(
     [
         selectBuyFormAmountInCrypto,
-        selectTradingBuyAmountLimits,
+        selectBuyFormAmountLimits,
         selectBuyFormFiatDecimals,
         selectBuyFormCryptoDecimals,
         selectBuyFormIsAmountInSats,

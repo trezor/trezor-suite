@@ -16,9 +16,8 @@ import {
     type BuyFormSelectorState,
     selectBuyFormAmountInput,
 } from '../../forms/buy/buyFormSelectors';
-import { type BuyFormDebouncedQuotesRequest } from '../../forms/buy/buyFormSlice';
+import { type BuyFormDebouncedQuotesRequest, buyFormActions } from '../../forms/buy/buyFormSlice';
 import { quotesReceived } from '../../forms/tradingFormsActions';
-import { tradingBuyActions } from '../../reducers/buyReducer';
 import { resolveTradeApiKey } from '../../thunks/common/setTradeApiKeyThunk';
 import { tradeApi } from '../../tradeApi';
 import { processBuyQuotes } from '../../utils/buy/processBuyQuotes';
@@ -72,10 +71,9 @@ const fetchBuyQuotes = async ({
 
     const quotes: BuyQuote[] = filteredQuotes
         .map(raw => mapBuyQuote({ raw, buyCatalog, infoCatalog, request }))
-        .filter(q => q !== undefined);
+        .filter(quote => quote !== undefined);
 
-    // The amount validation of the form reads the limits from the trading state.
-    store.dispatch(tradingBuyActions.setAmountLimits(amountLimits));
+    store.dispatch(buyFormActions.amountLimitsChanged(amountLimits));
     store.dispatch(quotesReceived({ type: 'buy', count: quotes.length, input: amountInput }));
 
     return quotes;
@@ -107,6 +105,7 @@ export const getBuyQuotesQueryOptions = ({
                   })
             : skipToken,
         retry: false,
+        networkMode: 'always',
         meta: SILENT_QUERY_META,
         refetchInterval: query =>
             query.state.data?.length ? BUY_QUOTES_REFETCH_INTERVAL_MS : false,
