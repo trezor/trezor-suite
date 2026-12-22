@@ -67,13 +67,21 @@ const DeviceAuthenticityCheckFailureCtas = ({
 );
 
 type DeviceAuthenticityCheckProps = {
-    onSuccess: () => void;
+    /**
+     * Acknowledge success on a screen with a Continue button (calls onSuccess).
+     * Otherwise, success is announced by a toast.
+     */
+    hasSuccessScreen: boolean;
+    onSuccess?: () => void;
 };
 
 /**
  * Reusable component encapsulating the entire Device Authenticity Check flow.
  */
-export const DeviceAuthenticityCheck = ({ onSuccess }: DeviceAuthenticityCheckProps) => {
+export const DeviceAuthenticityCheck = ({
+    hasSuccessScreen,
+    onSuccess,
+}: DeviceAuthenticityCheckProps) => {
     const device = useSelector(selectSelectedDevice);
     const buttonRequests = useSelector((state: DeviceRootState) =>
         selectDeviceButtonRequestsByPath(state, device?.path),
@@ -129,7 +137,7 @@ export const DeviceAuthenticityCheck = ({ onSuccess }: DeviceAuthenticityCheckPr
             await dispatch(
                 checkDeviceAuthenticityThunk({
                     allowDebugKeys: isDebugModeActive,
-                    skipSuccessToast: true,
+                    skipSuccessToast: hasSuccessScreen,
                 }),
             );
             setIsLoading(false);
@@ -156,6 +164,10 @@ export const DeviceAuthenticityCheck = ({ onSuccess }: DeviceAuthenticityCheckPr
             </OnboardingCard.Button>
         );
     };
+
+    // Without a success screen, the parent stops rendering this component once success is persisted;
+    // this covers the moment before that.
+    if (isCheckSuccessful && !hasSuccessScreen) return null;
 
     if (isCheckFailed && !isRetryStep) {
         return (

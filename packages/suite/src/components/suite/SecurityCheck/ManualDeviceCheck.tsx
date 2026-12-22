@@ -59,7 +59,7 @@ The complexity is there because of the overlap:
   C) shows suspicious UI, goes to suite.
 */
 
-type CommonManualDeviceCheckProps = { onSuccess: () => void };
+type CommonManualDeviceCheckProps = { onSuccess?: () => void };
 
 const firmwareInstalledConfirmationItems = [
     {
@@ -361,7 +361,7 @@ const UninitializedManualDeviceCheck = ({ onSuccess }: CommonManualDeviceCheckPr
 
     const handleSetupButtonClick = () => {
         dispatch(persistentDeviceDataActions.setManualDeviceCheckSuccess({ deviceId }));
-        onSuccess();
+        onSuccess?.();
     };
 
     const UILayoutComponent = isFirmwareInstalled ? UILayoutWithFirmware : UILayoutWithoutFirmware;
@@ -386,7 +386,7 @@ const InitializedManualDeviceCheck = ({ onSuccess }: CommonManualDeviceCheckProp
 
     const handleContinueButtonClick = () => {
         dispatch(persistentDeviceDataActions.setManualDeviceCheckSuccess({ deviceId }));
-        onSuccess();
+        onSuccess?.();
     };
 
     return (

@@ -4,5 +4,5 @@ import { useOnboarding } from '#src/hooks/suite/useOnboarding';
 export const DeviceAuthenticityStep = () => {
     const { goToNextStep } = useOnboarding();
 
-    return <DeviceAuthenticityCheck onSuccess={() => goToNextStep()} />;
+    return <DeviceAuthenticityCheck hasSuccessScreen={true} onSuccess={() => goToNextStep()} />;
 };
