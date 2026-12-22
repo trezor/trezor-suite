@@ -1,9 +1,9 @@
 import { randomBytes } from 'crypto';
 
 import { isDevEnv } from '@suite-common/suite-utils';
-import { isWindows } from '@trezor/env-utils';
 
 import { BaseProcess, type Status } from './BaseProcess';
+import { parseRustLogLine } from './parseRustLogLine';
 import { electronOrigin } from '../../config';
 import type { ILogger } from '../logger';
 import { getSwitchValue } from '../process-switches';
@@ -26,7 +26,7 @@ export class BluetoothProcess extends BaseProcess {
                     TREZOR_BLUETOOTH_PORT: port.toString(),
                     TREZOR_BLUETOOTH_AUTH_TOKEN: token,
                 },
-                stdio: debug && !isWindows() ? 'inherit' : undefined,
+                logOutput: { parseLine: parseRustLogLine },
             },
             logger,
         });

@@ -21,6 +21,8 @@ Additional command line flags can be found on the [Suite-Desktop page](../packag
 
 If you activate Debug menu, logging to file is automatically started. When you deactivate Debug menu, logging stopped if the app is not running with the command line flag. If you run the app with `--log-write` flag and then activate the Debug menu, logging just continue with the same file.
 
+Some topics log per request, message or event, grouped as `network` (request filter and interceptor, response headers, tor, blockchain backend — logged by default), `connect` (Connect websocket, TrezorConnect IPC and its `@trezor/connect/*` children) and `transport` (bridge, transport client, Bluetooth client and the `trezor-bluetooth` process). `connect` and `transport` are muted unless enabled with `--log-topics=network,transport`, `--log-topics=all`, the Settings → Debug → TrezorConnect logs switch, or `--log-level=debug`. `--log-topics-exclude=request-filter` mutes a single topic or a group, including the default-on `network` group. A selector also covers its `/`-separated children, so `@trezor/connect` mutes `@trezor/connect/Device`. Errors are always logged.
+
 ## API
 
 ### Exported Types

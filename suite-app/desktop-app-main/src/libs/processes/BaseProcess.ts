@@ -1,10 +1,11 @@
-import { type ChildProcess, type IOType, spawn } from 'child_process';
+import { type ChildProcess, spawn } from 'child_process';
 import { app } from 'electron';
 import path from 'path';
+import readline from 'readline';
 
 import { type TimerId } from '@trezor/type-utils';
 
-import type { ILogger } from '../logger';
+import type { ILogger, LogLevel } from '../logger';
 import { b2t } from '../utils';
 
 export type Status = {
@@ -18,7 +19,7 @@ export type Status = {
  * [maxKillAttempts] How many SIGKILLs to send before giving up.
  * [autoRestart] Seconds to wait before auto-restarting the process (seconds). 0 = off.
  * [env] additional env variables.
- * [stdio] inherit process stdio. doesn't work on windows, "inherit" works on linux/macos
+ * [logOutput] pipe process stdout/stderr into the logger; omit `parseLine` to log lines as they are.
  */
 export type BaseProcessOptions = {
     startupCooldown?: number;
@@ -26,8 +27,28 @@ export type BaseProcessOptions = {
     maxKillAttempts?: number;
     autoRestart?: number;
     env?: Record<string, string | undefined>;
-    stdio?: IOType;
+    logOutput?: ProcessOutputOptions;
 };
+
+// `mute` is a valid ILogger level but not a method that can be called.
+type OutputLogLevel = Exclude<LogLevel, 'mute'>;
+
+export type ProcessOutputStream = 'stdout' | 'stderr';
+
+export type ProcessOutputLine = {
+    level: OutputLogLevel;
+    message: string;
+};
+
+export type ProcessOutputOptions = {
+    /** Maps a child log line to a logger entry; defaults to the line as-is. */
+    parseLine?: (line: string, stream: ProcessOutputStream) => ProcessOutputLine;
+};
+
+const defaultParseLine = (line: string, stream: ProcessOutputStream): ProcessOutputLine => ({
+    level: stream === 'stderr' ? 'error' : 'info',
+    message: line,
+});
 
 const DEFAULT_MAX_KILL_ATTEMPTS = 2;
 
@@ -157,10 +178,16 @@ export abstract class BaseProcess {
             this.process = spawn(processPath, params, {
                 cwd: processDir,
                 env: processEnv,
-                stdio: this.options.stdio || ['ignore', 'ignore', 'ignore'],
+                stdio: this.options.logOutput
+                    ? ['ignore', 'pipe', 'pipe']
+                    : ['ignore', 'ignore', 'ignore'],
             });
             this.process.on('error', err => this.onError(err));
             this.process.on('close', code => this.onExit(code));
+
+            if (this.options.logOutput) {
+                this.forwardOutput(this.process);
+            }
 
             if (this.options.autoRestart && this.options.autoRestart > 0) {
                 // When process runs with `autoRestart`, restarting the process is managed by BaseProcess.
@@ -261,6 +288,31 @@ export abstract class BaseProcess {
                     resolve();
                 }
             }, 1000);
+        });
+    }
+
+    private forwardOutput(child: ChildProcess) {
+        const parseLine = this.options.logOutput?.parseLine ?? defaultParseLine;
+        const streams = [
+            { name: 'stdout', stream: child.stdout },
+            { name: 'stderr', stream: child.stderr },
+        ] as const;
+
+        streams.forEach(({ name, stream }) => {
+            if (!stream) {
+                return;
+            }
+
+            const lineReader = readline.createInterface({ input: stream });
+            lineReader.on('line', line => {
+                const { level, message } = parseLine(line, name);
+                this.logger[level](this.logTopic, message);
+            });
+            // Readline forwards input errors (e.g. a broken pipe on Windows teardown) to the
+            // interface; unhandled, that is an uncaught exception.
+            lineReader.on('error', err => {
+                this.logger.warn(this.logTopic, `Output stream error: ${err.message}`);
+            });
         });
     }
 
