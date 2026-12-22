@@ -2027,6 +2027,14 @@ export const messages = defineMessages({
             'Each asset is totaled across every account that holds it. Click on it to see more details.',
         id: 'TR_HOME_ASSET_BANNER_TEXT',
     },
+    TR_HOME_ASSET_FAILED_ACCOUNTS_TITLE: {
+        defaultMessage: "Some accounts couldn't be loaded",
+        id: 'TR_HOME_ASSET_FAILED_ACCOUNTS_TITLE',
+    },
+    TR_HOME_ASSET_FAILED_ACCOUNTS_DESCRIPTION: {
+        defaultMessage: 'Failed to load some accounts. Check your connection and try again.',
+        id: 'TR_HOME_ASSET_FAILED_ACCOUNTS_DESCRIPTION',
+    },
     TR_HOME_ASSET_FEEDBACK_TITLE: {
         defaultMessage: 'What do you think of the new asset table?',
         id: 'TR_HOME_ASSET_FEEDBACK_TITLE',

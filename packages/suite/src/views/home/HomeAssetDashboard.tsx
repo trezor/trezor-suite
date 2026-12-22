@@ -5,7 +5,7 @@ import {
     selectAllAccountsToList,
     selectDiscoveryForSelectedDevice,
 } from '@suite-common/wallet-core';
-import { Card, Column } from '@trezor/components';
+import { Column } from '@trezor/components';
 
 import { useChangeNftCollectionVisibility } from '#src/components/wallet/assets/useChangeNftCollectionVisibility';
 import { useReportNftsToggle } from '#src/components/wallet/assets/useReportNftsToggle';
@@ -15,8 +15,8 @@ import {
     selectHasDiscoveryFailed,
 } from '#src/utils/wallet/selectDiscoveryOverallStatus';
 
-import { HomeAssetDiscoveryException } from './HomeAssetDiscoveryException';
 import { HomeAssetEmptyState } from './HomeAssetEmptyState';
+import { HomeAssetFailedAccountsBanner } from './HomeAssetFailedAccountsBanner';
 import { HomeAssetFeedback } from './HomeAssetFeedback';
 import { HomeAssetTable } from './HomeAssetsTable/HomeAssetTable';
 import { HomeBalanceCard } from './HomeBalance/HomeBalanceCard';
@@ -48,12 +48,8 @@ export const HomeAssetDashboard = memo(() => {
     return (
         <Column gap={16} data-testid="@dashboard/home-asset">
             <HomeBalanceCard />
-            {hasDiscoveryFailed && (
-                <Card>
-                    <HomeAssetDiscoveryException type="discovery-failed" hasDetails={false} />
-                </Card>
-            )}
             <DashboardPromoBanner />
+            {hasDiscoveryFailed && <HomeAssetFailedAccountsBanner />}
             <HomeAssetTable />
             <HomeAssetFeedback />
             <Nfts onToggle={reportNftsToggle} onVisibilityChange={changeCollectionVisibility} />

@@ -90,10 +90,10 @@ describe('HomeAssetDashboard', () => {
         );
 
         expect(screen.getByTestId('@dashboard/home-asset-table')).toBeInTheDocument();
-        expect(screen.getByTestId('@exception/discovery-failed/header')).toBeInTheDocument();
+        expect(screen.getByTestId('@dashboard/home-asset/failed-accounts')).toBeInTheDocument();
         expect(screen.queryByText(/Websocket timeout/)).not.toBeInTheDocument();
         expect(
-            screen.getByTestId('@exception/discovery-failed/warning-button'),
+            screen.getByTestId('@dashboard/home-asset/failed-accounts/retry'),
         ).toBeInTheDocument();
     });
 

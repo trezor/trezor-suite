@@ -11,14 +11,9 @@ import { PortfolioCardException } from '../dashboard/PortfolioCard/PortfolioCard
 
 type HomeAssetDiscoveryExceptionProps = {
     type: Extract<DiscoveryStatusType, { status: 'exception' }>['type'];
-    // Which networks failed and why. Left out next to the assets, where the message alone is enough.
-    hasDetails?: boolean;
 };
 
-export const HomeAssetDiscoveryException = ({
-    type,
-    hasDetails = true,
-}: HomeAssetDiscoveryExceptionProps) => {
+export const HomeAssetDiscoveryException = ({ type }: HomeAssetDiscoveryExceptionProps) => {
     const discovery = useSelector(selectDiscoveryForSelectedDevice);
     const accounts = useSelector(selectAllAccountsToList);
     const failedAccounts = accounts.filter(isAccountFailed);
@@ -26,8 +21,8 @@ export const HomeAssetDiscoveryException = ({
     return (
         <PortfolioCardException
             exception={{ status: 'exception', type }}
-            discovery={hasDetails ? discovery : undefined}
-            failed={hasDetails ? failedAccounts : []}
+            discovery={discovery}
+            failed={failedAccounts}
         />
     );
 };
