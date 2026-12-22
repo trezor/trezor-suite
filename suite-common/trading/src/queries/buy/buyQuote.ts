@@ -34,7 +34,7 @@ const buyTradeSchema = z.object({
     exchange: requiredText,
     paymentId: requiredText,
     paymentMethod: requiredText,
-    paymentMethodName: displayName,
+    paymentMethodName: requiredText,
     fiatStringAmount: positiveAmount,
     fiatCurrency: requiredText,
     receiveCurrency: requiredText,
@@ -89,7 +89,7 @@ export const mapBuyQuote = ({ raw, request, buyCatalog, infoCatalog }: MapBuyQuo
         },
         paymentMethod: {
             id: raw.paymentMethod,
-            name: trade.paymentMethodName ?? raw.paymentMethod,
+            name: trade.paymentMethodName,
         },
         fiatAmount: trade.fiatStringAmount,
         fiatCurrency: trade.fiatCurrency,
