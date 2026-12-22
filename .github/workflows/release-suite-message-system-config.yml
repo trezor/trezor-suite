@@ -47,5 +47,6 @@ jobs:
 
       - name: Upload ${{ env.RELEASE_ENV }}  message-system config file
         run: |
-          aws s3 cp suite-common/message-system/files/config.v1.jws s3://data.trezor.io/config/${{ env.RELEASE_ENV == 'production' && 'stable' || 'develop'}}/config.v1.jws --cache-control no-cache
+          # S3 would store .jws as binary/octet-stream, which is not on CloudFront's list of types to compress.
+          aws s3 cp suite-common/message-system/files/config.v1.jws s3://data.trezor.io/config/${{ env.RELEASE_ENV == 'production' && 'stable' || 'develop'}}/config.v1.jws --cache-control no-cache --content-type text/plain
           aws cloudfront create-invalidation --distribution-id ${AWS_CLOUDFRONT_ID} --paths '/config/${{ env.RELEASE_ENV == 'production' && 'stable' || 'develop'}}/*'
