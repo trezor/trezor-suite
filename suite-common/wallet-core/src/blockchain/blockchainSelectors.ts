@@ -47,7 +47,6 @@ export const selectBlockchainIdentityConnections = (
 export const selectBlockchainSyncTimeout = (state: BlockchainRootState, symbol: NetworkSymbol) =>
     selectNetworkBlockchainInfo(state, symbol).syncTimeout;
 
-/** Only Trezor's own backends forward to the MEV relay; any custom one broadcasts directly. */
 export const selectIsMevRelayAvailable = (
     state: BlockchainRootState,
     symbol: NetworkSymbol,
