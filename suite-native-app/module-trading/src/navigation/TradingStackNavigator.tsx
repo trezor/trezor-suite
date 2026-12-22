@@ -40,7 +40,10 @@ const TradingStackScreens = () => (
             component={TradingSellTransactionReviewScreen}
         />
         <TradingStack.Screen
-            options={{ title: TradingStackRoutes.TradingExchangeTransactionReview }}
+            options={{
+                title: TradingStackRoutes.TradingExchangeTransactionReview,
+                animation: 'slide_from_bottom',
+            }}
             name={TradingStackRoutes.TradingExchangeTransactionReview}
             component={TradingExchangeTransactionReviewScreen}
         />
