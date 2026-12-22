@@ -22,18 +22,27 @@ export const AccountsLoadFailedBanner = ({
     retryTestId,
 }: AccountsLoadFailedBannerProps) => {
     const { dispatch } = useServices(injectDispatch);
-    const { isLocked } = useDevice();
+    const { device, isLocked } = useDevice();
+    // discovery asks the device for the account keys, so a retry without it cannot load anything
+    const isDeviceDisconnected = !device?.connected;
 
     return (
         <Banner
             intent="warning"
             data-testid={testId}
             title={title}
-            description={description}
+            description={
+                isDeviceDisconnected ? (
+                    <Translation id="TR_ACCOUNTS_LOAD_FAILED_CONNECT_DEVICE" />
+                ) : (
+                    description
+                )
+            }
             rightContent={
                 <Banner.Button
                     iconLeft={RepeatIcon}
-                    isLoading={isLocked()}
+                    isDisabled={isDeviceDisconnected}
+                    isLoading={!isDeviceDisconnected && isLocked()}
                     onClick={() => dispatch(startOrRestartDiscoveryThunk({ trigger: 'retry' }))}
                     data-testid={retryTestId}
                 >

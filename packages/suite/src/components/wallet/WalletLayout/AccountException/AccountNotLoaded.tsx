@@ -25,7 +25,9 @@ type AccountNotLoadedProps = {
 
 export const AccountNotLoaded = ({ account: routeAccount }: AccountNotLoadedProps) => {
     const { dispatch } = useServices(injectDispatch);
-    const { isLocked } = useDevice();
+    const { device, isLocked } = useDevice();
+    // discovery asks the device for the account keys, so a retry without it cannot load anything
+    const isDeviceDisconnected = !device?.connected;
     const selectedAccount = useSelector(selectSelectedAccount);
     const account = routeAccount ?? selectedAccount;
 
@@ -51,7 +53,8 @@ export const AccountNotLoaded = ({ account: routeAccount }: AccountNotLoadedProp
         key: 'retry',
         'data-testid': '@accounts/account-not-loaded/retry-button',
         iconLeft: RepeatIcon,
-        isLoading: isLocked(),
+        isDisabled: isDeviceDisconnected,
+        isLoading: !isDeviceDisconnected && isLocked(),
         onClick: handleRetryClick,
         children: <Translation id="TR_RETRY" />,
     };
@@ -83,7 +86,15 @@ export const AccountNotLoaded = ({ account: routeAccount }: AccountNotLoadedProp
         <AccountExceptionLayout
             data-testid="@accounts/account-not-loaded"
             title={<Translation id="TR_ACCOUNT_LOAD_FAILED_TITLE" />}
-            description={<Translation id="TR_ACCOUNT_LOAD_FAILED_DESCRIPTION" />}
+            description={
+                <Translation
+                    id={
+                        isDeviceDisconnected
+                            ? 'TR_ACCOUNTS_LOAD_FAILED_CONNECT_DEVICE'
+                            : 'TR_ACCOUNT_LOAD_FAILED_DESCRIPTION'
+                    }
+                />
+            }
             icon={WarningIcon}
             iconVariant="warning"
             actions={[retryAction]}
