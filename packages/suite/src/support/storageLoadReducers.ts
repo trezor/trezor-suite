@@ -1,4 +1,4 @@
-import type { PayloadAction } from '@reduxjs/toolkit';
+import { type PayloadAction, freeze } from '@reduxjs/toolkit';
 
 import { fixLoadedCoinjoinAccount } from '@suite/coinjoin';
 import type { FlagsState } from '@suite/flags';
@@ -59,6 +59,9 @@ export const storageLoadReducers = {
     },
     storageLoadTransactions: (state: TransactionsState, { payload }: StorageLoadAction) => {
         const { txs, phishing } = payload;
+
+        // Immer skips frozen objects; otherwise it walks every transaction again on each pass.
+        freeze(txs, true);
 
         txs.forEach(item => {
             const k = createAccountKey({
