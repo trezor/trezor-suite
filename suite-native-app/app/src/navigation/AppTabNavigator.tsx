@@ -5,7 +5,12 @@ import { type BottomTabBarProps, createBottomTabNavigator } from '@react-navigat
 import { selectHasBitcoinOnlyFirmware } from '@suite-common/device';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
 import { EarnStackNavigator } from '@suite-native/module-earn';
-import { type AppTabsParamList, AppTabsRoutes, TabBar } from '@suite-native/navigation';
+import {
+    type AppTabsParamList,
+    AppTabsRoutes,
+    TabBar,
+    useSideBarEdge,
+} from '@suite-native/navigation';
 import { DEFAULT_TRADING_TYPE } from '@suite-native/trading-consts';
 import { selectIsTradingEnabled } from '@suite-native/trading-shared';
 import { AccountsStackNavigator } from '@suite-native-app/module-accounts';
@@ -20,6 +25,7 @@ const Tab = createBottomTabNavigator<AppTabsParamList>();
 
 export const AppTabNavigator = () => {
     const { analytics } = useServices(injectNativeAnalytics);
+    const sideBarEdge = useSideBarEdge();
     const isTradingEnabled = useSelector(selectIsTradingEnabled);
     const isBitcoinOnlyFirmware = useSelector(selectHasBitcoinOnlyFirmware);
 
@@ -49,6 +55,9 @@ export const AppTabNavigator = () => {
         <Tab.Navigator
             initialRouteName={AppTabsRoutes.HomeStack}
             screenOptions={{
+                // React Navigation reserves the tab bar height only for the bottom position.
+                // The side tab bar floats over the screens, which then own the bottom inset.
+                tabBarPosition: sideBarEdge ?? 'bottom',
                 headerShown: false,
                 popToTopOnBlur: true,
             }}

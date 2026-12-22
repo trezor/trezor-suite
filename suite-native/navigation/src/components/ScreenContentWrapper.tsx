@@ -19,18 +19,22 @@ type ScreenContentProps = {
     children: ReactNode;
     isScrollable: boolean;
     hasHeader: boolean;
+    scrollIndicatorTopInset: number;
     scrollIndicatorBottomInset: number;
     focusedInputBottomOffset?: number;
     isDynamicHeader?: boolean;
     refreshControl?: ScrollViewProps['refreshControl'];
 };
 
-const screenContentWrapperStyle = prepareNativeStyle(() => ({ flexGrow: 1 }));
+const screenContentWrapperStyle = prepareNativeStyle<{ paddingTop: number }>(
+    (_, { paddingTop }) => ({ flexGrow: 1, paddingTop }),
+);
 
 export const ScreenContentWrapper = ({
     children,
     isScrollable,
     hasHeader,
+    scrollIndicatorTopInset,
     scrollIndicatorBottomInset,
     focusedInputBottomOffset,
     refreshControl,
@@ -59,7 +63,7 @@ export const ScreenContentWrapper = ({
 
     return isScrollable ? (
         <>
-            {scrollDivider}
+            {hasHeader && scrollDivider}
             <KeyboardAwareScrollView
                 ref={scrollViewRef}
                 bottomOffset={focusedInputBottomOffset}
@@ -67,8 +71,15 @@ export const ScreenContentWrapper = ({
                 keyboardShouldPersistTaps="handled"
                 contentInsetAdjustmentBehavior="never"
                 automaticallyAdjustsScrollIndicatorInsets={false}
-                scrollIndicatorInsets={{ left, right, bottom: scrollIndicatorBottomInset }}
-                contentContainerStyle={applyStyle(screenContentWrapperStyle)}
+                scrollIndicatorInsets={{
+                    left,
+                    right,
+                    top: scrollIndicatorTopInset,
+                    bottom: scrollIndicatorBottomInset,
+                }}
+                contentContainerStyle={applyStyle(screenContentWrapperStyle, {
+                    paddingTop: scrollIndicatorTopInset,
+                })}
                 onScroll={scrollHandler}
                 testID="@screen/mainScrollView"
             >

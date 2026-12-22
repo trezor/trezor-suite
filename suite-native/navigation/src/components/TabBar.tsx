@@ -8,11 +8,26 @@ import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
 import { AppTabsRoutes } from '../routes';
 import { type TabsOptions } from '../types';
+import { SideTabBarPortal } from './SideBar/SideTabBarPortal';
+import { SideTabButton } from './SideBar/SideTabButton';
+import { useSideBarEdge } from './SideBar/sideBarContexts';
 import { TabBarItem } from './TabBarItem';
+import { handleTabPress } from '../utils/handleTabPress';
+import { SIDE_TAB_GAP } from '../utils/sideBarLayout';
 
 interface TabBarProps extends BottomTabBarProps {
     tabItemOptions: TabsOptions;
 }
+
+const sideTabBarStyle = prepareNativeStyle(utils => ({
+    position: 'absolute',
+    bottom: 0,
+    padding: SIDE_TAB_GAP,
+    gap: SIDE_TAB_GAP,
+    borderRadius: utils.borders.radii.round,
+    backgroundColor: utils.colors.elementFillElevated,
+    ...utils.boxShadows.medium,
+}));
 
 const tabBarStyle = prepareNativeStyle<{
     insetLeft: number;
@@ -43,33 +58,48 @@ export const TabBar = ({ state, navigation, tabItemOptions }: TabBarProps) => {
     const { translate } = useTranslate();
     const { applyStyle } = useNativeStyles();
     const insets = useSafeAreaInsets();
+    const edge = useSideBarEdge();
 
-    return (
+    const bar = (
         <Box
-            style={applyStyle(tabBarStyle, {
-                insetLeft: insets.left,
-                insetRight: insets.right,
-                insetsBottom: insets.bottom,
-            })}
+            style={
+                edge
+                    ? applyStyle(sideTabBarStyle)
+                    : applyStyle(tabBarStyle, {
+                          insetLeft: insets.left,
+                          insetRight: insets.right,
+                          insetsBottom: insets.bottom,
+                      })
+            }
         >
             {state.routes.map((route, index) => {
                 const isFocused = state.index === index;
                 const tabOption = tabItemOptions[route.name];
                 if (!tabOption) return null;
-                const { routeName, iconName, focusedIconName, params } = tabOption;
+                const { routeName, iconName, focusedIconName } = tabOption;
                 const tabBarLabelTxKey = TabBarLabelTxKeys[routeName];
 
-                const handleTabBarItemPress = () => {
-                    const event = navigation.emit({
-                        type: 'tabPress',
-                        target: route.key,
-                        canPreventDefault: true,
+                const handleTabBarItemPress = () =>
+                    handleTabPress({
+                        navigation,
+                        routeKey: route.key,
+                        tab: tabOption,
+                        isFocused,
+                        isSideTab: !!edge,
                     });
 
-                    if (!isFocused && !event.defaultPrevented) {
-                        navigation.navigate(routeName, { ...params });
-                    }
-                };
+                if (edge) {
+                    return (
+                        <SideTabButton
+                            key={route.key}
+                            isSelected={isFocused}
+                            iconName={isFocused ? focusedIconName : iconName}
+                            accessibilityLabel={translate(tabBarLabelTxKey)}
+                            onPress={handleTabBarItemPress}
+                            testID={`@tabBar/${route.name}`}
+                        />
+                    );
+                }
 
                 return (
                     <TabBarItem
@@ -85,4 +115,6 @@ export const TabBar = ({ state, navigation, tabItemOptions }: TabBarProps) => {
             })}
         </Box>
     );
+
+    return edge ? <SideTabBarPortal>{bar}</SideTabBarPortal> : bar;
 };

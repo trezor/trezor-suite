@@ -7,8 +7,15 @@ import {
     withTiming,
 } from 'react-native-reanimated';
 
-import { AnimatedView, Box, HStack, IconButton, Text } from '@suite-native/atoms';
-import { type AddCoinFlowType, type CloseActionType, GoBackIcon } from '@suite-native/navigation';
+import { AnimatedView, Box, HStack, Text } from '@suite-native/atoms';
+import { useTranslate } from '@suite-native/intl';
+import {
+    type AddCoinFlowType,
+    type CloseActionType,
+    GoBackIcon,
+    HeaderIconButton,
+    SideActionGroup,
+} from '@suite-native/navigation';
 import { SEARCH_INPUT_ANIMATION_DURATION, SearchForm } from '@suite-native/search';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
@@ -17,6 +24,7 @@ import { type NetworkFilter, NetworkFilterButton } from './NetworkFilterButton';
 
 export type SearchableAccountsListHeaderProps = {
     title: ReactNode;
+    isSectionHeader: boolean;
     onSearchInputChange: (value: string) => void;
     isSearchActive: boolean;
     onSearchActiveChange: (value: boolean) => void;
@@ -32,6 +40,7 @@ export type SearchableAccountsListHeaderProps = {
 const HEADER_ANIMATION_DURATION = 100;
 const ICON_SIZE = 40;
 
+const sectionTitleStyle = prepareNativeStyle(() => ({ flex: 1 }));
 const titleStyle = prepareNativeStyle(() => ({ flexShrink: 1 }));
 
 const sideActionsStyle = prepareNativeStyle(({ spacings }) => ({
@@ -48,6 +57,7 @@ const searchFormContainerStyle = prepareNativeStyle<{ noPaddingTop: boolean }>(
 
 export const SearchableAccountsListHeader = ({
     title,
+    isSectionHeader,
     onSearchInputChange,
     isSearchActive,
     onSearchActiveChange,
@@ -61,6 +71,7 @@ export const SearchableAccountsListHeader = ({
 }: SearchableAccountsListHeaderProps) => {
     const isFirstRender = useSharedValue(true);
     const { applyStyle } = useNativeStyles();
+    const { translate } = useTranslate();
 
     const handleHideFilter = () => {
         onSearchActiveChange(false);
@@ -89,6 +100,43 @@ export const SearchableAccountsListHeader = ({
         };
     };
 
+    const searchButton = (
+        <HeaderIconButton
+            iconName="magnifyingGlass"
+            accessibilityLabel={translate('generic.buttons.search')}
+            onPress={() => onSearchActiveChange(true)}
+            slot={closeActionType ? 1 : 0}
+        />
+    );
+    const tools = (
+        <SideActionGroup slot={closeActionType ? 2 : 1} isInlineWhenTight>
+            {!hideNetworkFilter && <NetworkFilterButton filter={networkFilter} />}
+            {flowType && (
+                <AddAccountButton
+                    flowType={flowType}
+                    onPress={onAddAccount}
+                    testID="@myAssets/addAccountButton"
+                />
+            )}
+        </SideActionGroup>
+    );
+
+    if (isSectionHeader) {
+        return (
+            <HStack alignItems="center" marginBottom="sp16">
+                <Text
+                    variant="headline-sm"
+                    color="contentNeutral"
+                    style={applyStyle(sectionTitleStyle)}
+                >
+                    {title}
+                </Text>
+                {searchButton}
+                {tools}
+            </HStack>
+        );
+    }
+
     return (
         <Box style={applyStyle(searchFormContainerStyle, { noPaddingTop })}>
             {isSearchActive ? (
@@ -115,13 +163,7 @@ export const SearchableAccountsListHeader = ({
                                     closeAction={closeAction}
                                 />
                             )}
-                            <IconButton
-                                iconName="magnifyingGlass"
-                                onPress={() => onSearchActiveChange(true)}
-                                size="medium"
-                                intent="neutral"
-                                priority="secondary"
-                            />
+                            {searchButton}
                         </HStack>
                         <Text
                             variant="body-md-strong"
@@ -137,14 +179,7 @@ export const SearchableAccountsListHeader = ({
                             spacing="sp8"
                             style={applyStyle(sideActionsStyle)}
                         >
-                            {!hideNetworkFilter && <NetworkFilterButton filter={networkFilter} />}
-                            {flowType && (
-                                <AddAccountButton
-                                    flowType={flowType}
-                                    onPress={onAddAccount}
-                                    testID="@myAssets/addAccountButton"
-                                />
-                            )}
+                            {tools}
                         </HStack>
                     </HStack>
                 </AnimatedView>

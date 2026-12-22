@@ -9,6 +9,17 @@ export * from './hooks/useNavigateToTransactionDetail';
 export * from './hooks/useLastRouteName';
 export * from './routeUtils';
 export * from './components/TabBar';
+export { HeaderIconButton } from './components/SideBar/HeaderIconButton';
+export { SideActionGroup } from './components/SideBar/SideActionGroup';
+export { SideActionHost } from './components/SideBar/SideActionHost';
+export { SideActionProvider } from './components/SideBar/SideActionProvider';
+export { SideBarProvider } from './components/SideBar/SideBarProvider';
+export {
+    type SideBarEdge,
+    useHasSideBarLayout,
+    useSideBarEdge,
+} from './components/SideBar/sideBarContexts';
+export { SIDE_BAR_WIDTH } from './utils/sideBarLayout';
 export * from './components/Screen';
 export * from './components/ScreenHeader';
 export * from './components/DynamicHeader/DynamicScreenHeader';

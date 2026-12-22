@@ -7,10 +7,11 @@ import { type TokenAddress } from '@suite-common/tokens';
 import { type Account } from '@suite-common/wallet-types';
 import { parseAccountKey } from '@suite-common/wallet-utils';
 import { AccountLabel, type NativeAccountsRootState } from '@suite-native/accounts';
-import { Box, HStack, IconButton } from '@suite-native/atoms';
+import { Box, HStack, ToolbarIconButton } from '@suite-native/atoms';
 import { useYieldFlowData } from '@suite-native/earn';
 import { BaseCurrencyAmountFormatter } from '@suite-native/formatters';
 import { TokenIcon } from '@suite-native/icons';
+import { useTranslate } from '@suite-native/intl';
 import {
     type RootStackParamList,
     RootStackRoutes,
@@ -40,6 +41,7 @@ export const YieldVaultDetailScreenHeader = ({
     tokenContract,
 }: YieldVaultDetailScreenHeaderProps) => {
     const { applyStyle } = useNativeStyles();
+    const { translate } = useTranslate();
     const navigation =
         useNavigation<StackNavigationProps<RootStackParamList, RootStackRoutes.YieldVaultDetail>>();
 
@@ -86,11 +88,9 @@ export const YieldVaultDetailScreenHeader = ({
                 }
                 rightIcon={
                     vault && (
-                        <IconButton
-                            intent="neutral"
-                            priority="secondary"
-                            size="medium"
+                        <ToolbarIconButton
                             iconName="info"
+                            accessibilityLabel={translate('generic.buttons.learnMore')}
                             onPress={() =>
                                 navigation.navigate(RootStackRoutes.YieldNavigator, {
                                     screen: YieldStackRoutes.HowYieldWorks,

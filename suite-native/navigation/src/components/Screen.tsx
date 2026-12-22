@@ -1,4 +1,4 @@
-import { type ComponentProps, type ReactNode, useState } from 'react';
+import { type ComponentProps, type ReactNode, useContext, useState } from 'react';
 import { type ScrollViewProps, View, type ViewProps } from 'react-native';
 import { SystemBars } from 'react-native-edge-to-edge';
 import { KeyboardStickyView } from 'react-native-keyboard-controller';
@@ -21,6 +21,9 @@ import { DynamicHeaderProvider } from './DynamicHeader/DynamicScreenHeaderContex
 import { DynamicScrollableScreenContentHeader } from './DynamicHeader/DynamicScrollableScreenContentHeader';
 import { isScreenHeaderPropDynamic } from './DynamicHeader/dynamicHeaderUtils';
 import { ScreenContentWrapper } from './ScreenContentWrapper';
+import { SideActionHost } from './SideBar/SideActionHost';
+import { SideActionProvider } from './SideBar/SideActionProvider';
+import { SideBarLayoutContext } from './SideBar/sideBarContexts';
 
 export type ScreenProps = {
     children: ReactNode;
@@ -47,22 +50,11 @@ export type ScreenProps = {
 
 const screenContainerStyle = prepareNativeStyle<{
     backgroundColor: Color;
-    insets: EdgeInsets;
-    isMessageBannerDisplayed: boolean;
-}>((utils, { backgroundColor, insets, isMessageBannerDisplayed }) => ({
+    paddingTop: number;
+}>((utils, { backgroundColor, paddingTop }) => ({
     flex: 1,
     backgroundColor: utils.colors[backgroundColor],
-    paddingTop: Math.max(insets.top, utils.spacings.sp8),
-    extend: [
-        {
-            // If the message banner is displayed, the top padding has to be equal to 0
-            // to render the app content right under the banner.
-            condition: isMessageBannerDisplayed,
-            style: {
-                paddingTop: 0,
-            },
-        },
-    ],
+    paddingTop,
 }));
 
 const animatedContentStyle = prepareNativeStyle(() => ({
@@ -115,6 +107,8 @@ export const Screen = ({
     hasBottomInset = true,
     contentLayoutTransition,
 }: ScreenProps) => {
+    const sideBarLayout = useContext(SideBarLayoutContext);
+    const [headerHeight, setHeaderHeight] = useState<number>();
     const [keyboardToolbarHeight, setKeyboardToolbarHeight] = useState(0);
     const {
         applyStyle,
@@ -146,10 +140,17 @@ export const Screen = ({
     const shouldRenderDynamicScrollableHeader =
         isScreenHeaderPropDynamic(header) && !dynamicHeaderProps?.isCompactOnly;
 
+    const topInset = isMessageBannerDisplayed ? 0 : Math.max(insets.top, spacings.sp8);
+    // A header can render only portals after its actions move into the sidebar.
+    // Keep the same header tree when a banner temporarily moves the actions inline.
+    const isHeaderMeasured = !!sideBarLayout && isScrollable && !!header && !dynamicHeaderProps;
+    const isHeaderEmpty = !!sideBarLayout?.hasRoom && isHeaderMeasured && headerHeight === 0;
+
     const content = (
         <ScreenContentWrapper
             isScrollable={isScrollable}
-            hasHeader={!!header}
+            hasHeader={!!header && !isHeaderEmpty}
+            scrollIndicatorTopInset={isHeaderEmpty ? topInset : 0}
             scrollIndicatorBottomInset={applyBottomInset && !footer ? insets.bottom : 0}
             focusedInputBottomOffset={focusedInputBottomOffset}
             refreshControl={refreshControl}
@@ -171,22 +172,28 @@ export const Screen = ({
         </ScreenContentWrapper>
     );
 
-    return (
+    const screen = (
         <DynamicHeaderProvider scrollThreshold={dynamicHeaderProps?.scrollThreshold}>
             <View
                 accessible
                 style={[
                     applyStyle(screenContainerStyle, {
                         backgroundColor,
-                        insets,
-                        isMessageBannerDisplayed,
+                        paddingTop: isHeaderEmpty ? 0 : topInset,
                     }),
                     containerStyle,
                 ]}
                 testID={`@screen/${name}`}
             >
                 <SystemBars style={systemThemeStyle ?? systemBarsStyle} />
-                {header}
+                {isHeaderMeasured ? (
+                    <View onLayout={event => setHeaderHeight(event.nativeEvent.layout.height)}>
+                        {header}
+                    </View>
+                ) : (
+                    header
+                )}
+                <SideActionHost />
                 {contentLayoutTransition ? (
                     <AnimatedView
                         layout={contentLayoutTransition}
@@ -223,4 +230,6 @@ export const Screen = ({
             </View>
         </DynamicHeaderProvider>
     );
+
+    return <SideActionProvider>{screen}</SideActionProvider>;
 };

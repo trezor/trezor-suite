@@ -8,7 +8,7 @@ import {
     selectIsCreatingNewPassphraseWallet,
 } from '@suite-common/wallet-core';
 import { useAlert } from '@suite-native/alerts';
-import { IconButton, ScreenHeaderWrapper } from '@suite-native/atoms';
+import { ScreenHeaderWrapper } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import {
     type AuthorizeDeviceStackParamList,
@@ -16,6 +16,7 @@ import {
     type CloseActionType,
     type NavigateParameters,
     type RootStackParamList,
+    ScreenHeader,
     type StackToStackCompositeNavigationProps,
     useInterceptNativeNavigation,
 } from '@suite-native/navigation';
@@ -103,20 +104,13 @@ export const ConnectDeviceScreenHeader = ({
         };
     }, [hideAlert]);
 
+    if (!shouldDisplayCancelButton) return <ScreenHeaderWrapper>{null}</ScreenHeaderWrapper>;
+
     return (
-        <ScreenHeaderWrapper>
-            {shouldDisplayCancelButton && (
-                <IconButton
-                    iconName={closeActionType === 'back' ? 'caretLeft' : 'x'}
-                    intent="neutral"
-                    priority="secondary"
-                    size="medium"
-                    accessibilityRole="button"
-                    accessibilityLabel="close"
-                    onPress={handleCancel}
-                    testID="@connect-device/header/close"
-                />
-            )}
-        </ScreenHeaderWrapper>
+        <ScreenHeader
+            closeActionType={closeActionType}
+            closeAction={handleCancel}
+            closeActionTestID="@connect-device/header/close"
+        />
     );
 };

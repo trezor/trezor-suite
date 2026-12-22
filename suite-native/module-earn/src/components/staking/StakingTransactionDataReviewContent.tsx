@@ -242,6 +242,7 @@ export const StakingTransactionDataReviewContent = ({
                         closeActionType="back"
                         closeAction={closeReview}
                         rightIcon={timer}
+                        isRightIconInline
                     />
                 }
             >

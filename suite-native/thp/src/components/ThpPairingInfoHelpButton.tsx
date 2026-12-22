@@ -2,23 +2,22 @@ import {
     BottomSheetModal,
     Box,
     Button,
-    IconButton,
     Text,
+    ToolbarIconButton,
     VStack,
     useBottomSheetModal,
 } from '@suite-native/atoms';
-import { Translation } from '@suite-native/intl';
+import { Translation, useTranslate } from '@suite-native/intl';
 
 export const ThpPairingInfoHelpButton = () => {
     const { bottomSheetRef, openModal, closeModal } = useBottomSheetModal();
+    const { translate } = useTranslate();
 
     return (
         <Box>
-            <IconButton
+            <ToolbarIconButton
                 iconName="question"
-                intent="neutral"
-                priority="secondary"
-                size="medium"
+                accessibilityLabel={translate('thp.pairingInfo.help.title')}
                 onPress={openModal}
             />
             <BottomSheetModal ref={bottomSheetRef} isCloseDisplayed={false}>

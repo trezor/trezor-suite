@@ -7,9 +7,10 @@ import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet
 import { type AccountKey } from '@suite-common/wallet-types';
 import { isAccountFailed } from '@suite-common/wallet-utils';
 import { AccountLabel, type NativeAccountsRootState } from '@suite-native/accounts';
-import { HStack, IconButton, VStack } from '@suite-native/atoms';
+import { HStack, ToolbarIconButton, VStack } from '@suite-native/atoms';
 import { BaseCurrencyAmountFormatter } from '@suite-native/formatters';
 import { TokenIcon } from '@suite-native/icons';
+import { useTranslate } from '@suite-native/intl';
 import {
     AccountDetailStackRoutes,
     type RootStackParamList,
@@ -76,6 +77,7 @@ export const AccountOverviewScreenHeader = ({
     flowType,
 }: AccountOverviewScreenHeaderProps) => {
     const navigation = useNavigation<AccountOverviewNavigationProps>();
+    const { translate } = useTranslate();
 
     const handleSettingsNavigation = () => {
         navigation.navigate(RootStackRoutes.AccountDetailStack, {
@@ -89,11 +91,9 @@ export const AccountOverviewScreenHeader = ({
             customContent={<AccountOverviewScreenHeaderContent accountKey={accountKey} />}
             closeActionType={flowType === 'send' ? 'back' : 'close'}
             rightIcon={
-                <IconButton
-                    intent="neutral"
-                    priority="secondary"
-                    size="medium"
+                <ToolbarIconButton
                     iconName="gear"
+                    accessibilityLabel={translate('generic.buttons.settings')}
                     onPress={handleSettingsNavigation}
                     testID="@account-overview/settings-button"
                 />

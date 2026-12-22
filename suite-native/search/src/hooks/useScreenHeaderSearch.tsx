@@ -1,8 +1,12 @@
 import { type ComponentProps, type ReactElement, useCallback, useRef, useState } from 'react';
 
-import { Box, IconButton } from '@suite-native/atoms';
-import type { Translation } from '@suite-native/intl';
-import { type CloseActionType, DynamicScreenHeader } from '@suite-native/navigation';
+import { Box, ScreenHeaderWrapper } from '@suite-native/atoms';
+import { type Translation, useTranslate } from '@suite-native/intl';
+import {
+    type CloseActionType,
+    DynamicScreenHeader,
+    HeaderIconButton,
+} from '@suite-native/navigation';
 
 import { SearchForm } from '../components/SearchForm';
 
@@ -18,6 +22,7 @@ export const useScreenHeaderSearch = ({
     onSearchUsed,
     ...headerProps
 }: ScreenHeaderSearchProps) => {
+    const { translate } = useTranslate();
     const [isSearchActive, setIsSearchActive] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
     const onSearchUsedCalledRef = useRef(false);
@@ -39,18 +44,18 @@ export const useScreenHeaderSearch = ({
     );
 
     const header = isSearchActive ? (
-        <Box marginTop="sp8" marginHorizontal="sp16" marginBottom="sp16">
-            <SearchForm onPressCancel={onPressCancel} onInputChange={onInputChange} />
-        </Box>
+        <ScreenHeaderWrapper>
+            <Box flex={1}>
+                <SearchForm onPressCancel={onPressCancel} onInputChange={onInputChange} />
+            </Box>
+        </ScreenHeaderWrapper>
     ) : (
         <DynamicScreenHeader
             {...headerProps}
             rightIcon={
-                <IconButton
+                <HeaderIconButton
                     iconName="magnifyingGlass"
-                    intent="neutral"
-                    priority="secondary"
-                    size="medium"
+                    accessibilityLabel={translate('generic.buttons.search')}
                     onPress={() => setIsSearchActive(true)}
                 />
             }

@@ -1,6 +1,22 @@
+import { mockAccountKey } from '@suite-common/wallet-types/mocks';
+
 import { navigationContainerRef } from './components/NavigationContainerWithAnalytics';
-import { checkIsActiveRouteAnyOf, checkIsHomeStackFocused } from './routeUtils';
-import { DeviceOnboardingStackRoutes, HomeStackRoutes, RootStackRoutes } from './routes';
+import {
+    canShowSideTabs,
+    checkIsActiveRouteAnyOf,
+    checkIsHomeStackFocused,
+    getSideTabCount,
+} from './routeUtils';
+import {
+    AccountDetailStackRoutes,
+    ActivityCenterStackRoutes,
+    AppTabsRoutes,
+    DeviceOnboardingStackRoutes,
+    HomeStackRoutes,
+    RootStackRoutes,
+    SettingsStackRoutes,
+} from './routes';
+import { MAX_SIDE_TABS } from './utils/sideBarLayout';
 
 jest.mock('./components/NavigationContainerWithAnalytics', () => ({
     navigationContainerRef: {
@@ -145,5 +161,98 @@ describe('Navigation Utils', () => {
 
             expect(result).toBe(false);
         });
+    });
+});
+
+describe('canShowSideTabs', () => {
+    const tabs = {
+        key: 'tabs',
+        name: RootStackRoutes.AppTabs,
+        params: { screen: AppTabsRoutes.Settings },
+    } as const;
+    const networks = {
+        key: 'settings',
+        name: RootStackRoutes.SettingsScreenStack,
+        params: { screen: SettingsStackRoutes.SettingsNetworks },
+    } as const;
+
+    it('keeps tabs available when opening Networks and when returning from its editor', () => {
+        expect(canShowSideTabs([tabs, networks])).toBe(true);
+        expect(
+            canShowSideTabs([
+                tabs,
+                {
+                    ...networks,
+                    state: { routes: [{ name: SettingsStackRoutes.SettingsNetworks }] },
+                },
+            ]),
+        ).toBe(true);
+    });
+
+    it('allows browsing an account but protects the rename sheet in account settings', () => {
+        const accountKey = mockAccountKey();
+        const overview = {
+            key: 'overview',
+            name: RootStackRoutes.AccountOverview,
+            params: { accountKey },
+        } as const;
+
+        expect(canShowSideTabs([tabs, overview])).toBe(true);
+        expect(
+            canShowSideTabs([
+                tabs,
+                overview,
+                {
+                    key: 'accountSettings',
+                    name: RootStackRoutes.AccountDetailStack,
+                    params: {
+                        screen: AccountDetailStackRoutes.AccountSettings,
+                        params: { accountKey },
+                    },
+                },
+            ]),
+        ).toBe(false);
+    });
+
+    it('does not allow a tab switch to bypass a pending editor even under another detail', () => {
+        expect(
+            canShowSideTabs([
+                tabs,
+                {
+                    ...networks,
+                    state: {
+                        routes: [
+                            { name: SettingsStackRoutes.SettingsNetworks },
+                            { name: SettingsStackRoutes.SettingsNetworkBackends },
+                        ],
+                    },
+                },
+                {
+                    key: 'activity',
+                    name: RootStackRoutes.ActivityCenterStack,
+                    params: { screen: ActivityCenterStackRoutes.ActivityCenter },
+                },
+            ]),
+        ).toBe(false);
+    });
+});
+
+describe('getSideTabCount', () => {
+    const tabs = { key: 'tabs', name: RootStackRoutes.AppTabs } as const;
+
+    it('counts the mounted tabs', () => {
+        const routes = [
+            AppTabsRoutes.HomeStack,
+            AppTabsRoutes.AccountsStack,
+            AppTabsRoutes.Settings,
+        ];
+
+        expect(
+            getSideTabCount([{ ...tabs, state: { routes: routes.map(name => ({ name })) } }]),
+        ).toBe(routes.length);
+    });
+
+    it('reserves room for all tabs until the tab navigator mounts', () => {
+        expect(getSideTabCount([tabs])).toBe(MAX_SIDE_TABS);
     });
 });

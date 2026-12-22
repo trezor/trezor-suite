@@ -1,7 +1,7 @@
 import { useSelector } from 'react-redux';
 
 import { selectDeviceHasTradingTrades } from '@suite-common/trading';
-import { IconButton } from '@suite-native/atoms';
+import { ToolbarIconButton } from '@suite-native/atoms';
 import { useTranslate } from '@suite-native/intl';
 
 import { useTradingHistoryExport } from '../hooks/useTradingHistoryExport';
@@ -16,11 +16,8 @@ export const TradingHistoryExportButton = () => {
     }
 
     return (
-        <IconButton
+        <ToolbarIconButton
             iconName="downloadSimple"
-            intent="neutral"
-            priority="secondary"
-            size="medium"
             isLoading={isExporting}
             onPress={handleExport}
             accessibilityLabel={translate('moduleTrading.tradeHistory.export.button')}
