@@ -53,7 +53,7 @@ export const FirmwareInfoScreen = () => {
             footer={
                 <FirmwareInfoScreenFooter
                     onUpdateConfirmation={handleUpdateConfirmation}
-                    onCancel={handleExitButtonPress}
+                    onCancel={hasDeviceFirmwareInstalled ? handleExitButtonPress : undefined}
                 />
             }
         >

@@ -9,7 +9,7 @@ import { selectIsFirmwareUpdateFeatureEnabled } from '../hooks/useIsFirmwareUpda
 
 type FirmwareInfoScreenFooterProps = {
     onUpdateConfirmation: () => void;
-    onCancel: () => void;
+    onCancel: (() => void) | undefined;
 };
 
 export const FirmwareInfoScreenFooter = ({
@@ -34,16 +34,18 @@ export const FirmwareInfoScreenFooter = ({
             >
                 <Translation id={confirmButtonTranslationId} />
             </Button>
-            <Button
-                onPress={onCancel}
-                testID="@firmware-info-footer/cancel-button"
-                isDisabled={isDiscoveryRunning || !isFirmwareUpdateEnabled}
-                isLoading={isDiscoveryRunning}
-                intent="neutral"
-                priority="secondary"
-            >
-                <Translation id="firmware.firmwareInfoScreen.cancelButton" />
-            </Button>
+            {onCancel && (
+                <Button
+                    onPress={onCancel}
+                    testID="@firmware-info-footer/cancel-button"
+                    isDisabled={isDiscoveryRunning || !isFirmwareUpdateEnabled}
+                    isLoading={isDiscoveryRunning}
+                    intent="neutral"
+                    priority="secondary"
+                >
+                    <Translation id="firmware.firmwareInfoScreen.cancelButton" />
+                </Button>
+            )}
         </VStack>
     );
 };
