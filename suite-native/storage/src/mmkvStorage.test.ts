@@ -16,14 +16,14 @@ jest.mock('react-native-mmkv', () => {
 
 const encryptionKey = 'test-encryption-key' as StorageEncryptionKey;
 const encryptionKeyPromise = Promise.resolve(encryptionKey);
-const activeAppState: AppStateDep['appState'] = {
+const deps: EnsureEncryptionKeyDep = {
+    ensureEncryptionKey: () => encryptionKeyPromise,
+};
+
+const createActiveAppState = (): AppStateDep['appState'] => ({
     currentState: 'active',
     addEventListener: jest.fn(),
-};
-const deps: EnsureEncryptionKeyDep & AppStateDep = {
-    ensureEncryptionKey: () => encryptionKeyPromise,
-    appState: activeAppState,
-};
+});
 
 describe('createMMKVStorage', () => {
     beforeEach(() => {
@@ -35,7 +35,7 @@ describe('createMMKVStorage', () => {
     });
 
     it('shares one MMKV instance across concurrent initialization and subsequent operations', async () => {
-        const storage = createMMKVStorage(deps);
+        const storage = createMMKVStorage({ ...deps, appState: createActiveAppState() });
 
         const [firstInstance, secondInstance] = await Promise.all([
             storage.getMMKV(),
@@ -65,7 +65,7 @@ describe('createMMKVStorage', () => {
         jest.mocked(MMKV.createMMKV).mockImplementationOnce(() => {
             throw error;
         });
-        const storage = createMMKVStorage(deps);
+        const storage = createMMKVStorage({ ...deps, appState: createActiveAppState() });
 
         await expect(storage.getMMKV()).rejects.toThrow(error);
         expect(alertSpy).toHaveBeenCalledTimes(1);
@@ -78,11 +78,13 @@ describe('createMMKVStorage', () => {
 
     it('does not create MMKV when the encryption key is unreadable', async () => {
         const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
-        const unreadableKeyDeps: EnsureEncryptionKeyDep & AppStateDep = {
+        const unreadableKeyDeps: EnsureEncryptionKeyDep = {
             ensureEncryptionKey: () => Promise.resolve(null),
-            appState: activeAppState,
         };
-        const storage = createMMKVStorage(unreadableKeyDeps);
+        const storage = createMMKVStorage({
+            ...unreadableKeyDeps,
+            appState: createActiveAppState(),
+        });
 
         await expect(storage.getMMKV()).rejects.toThrow('Encryption key is unreadable!');
 
