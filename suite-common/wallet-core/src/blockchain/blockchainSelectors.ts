@@ -14,9 +14,6 @@ import {
     selectIsMevProtectionEnabled,
 } from '../settings/walletSettingsReducer';
 
-const isMevRelayAvailableOnBackend = (customBackendType: BackendType | undefined) =>
-    customBackendType !== 'evm-rpc' && customBackendType !== 'solana';
-
 export const selectActiveBackendType = (
     state: BlockchainRootState,
     symbol: NetworkSymbol,
@@ -50,10 +47,11 @@ export const selectBlockchainIdentityConnections = (
 export const selectBlockchainSyncTimeout = (state: BlockchainRootState, symbol: NetworkSymbol) =>
     selectNetworkBlockchainInfo(state, symbol).syncTimeout;
 
+/** Only Trezor's own backends forward to the MEV relay; any custom one broadcasts directly. */
 export const selectIsMevRelayAvailable = (
     state: BlockchainRootState,
     symbol: NetworkSymbol,
-): boolean => isMevRelayAvailableOnBackend(selectActiveBackendType(state, symbol));
+): boolean => selectActiveBackendType(state, symbol) === undefined;
 
 export const selectIsPushMevProtected = (
     state: BlockchainRootState & WalletSettingsRootState,
@@ -70,9 +68,8 @@ export const selectNetworksWithoutMevRelay = createWeakMapSelector.withTypes<
 >()([selectCustomBackends, selectEnabledNetworks], (customBackends, enabledNetworks) =>
     customBackends
         .filter(
-            ({ symbol, type }) =>
+            ({ symbol }) =>
                 enabledNetworks.includes(symbol) &&
-                !isMevRelayAvailableOnBackend(type) &&
                 getNetwork(symbol).features.includes('mev-protection'),
         )
         .map(({ symbol }) => symbol),

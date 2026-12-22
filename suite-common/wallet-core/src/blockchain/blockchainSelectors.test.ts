@@ -47,11 +47,8 @@ describe('selectIsMevRelayAvailable', () => {
         expect(selectIsMevRelayAvailable(createState([]), eth)).toBe(true);
     });
 
-    it('returns true for a custom Blockbook backend', () => {
-        expect(selectIsMevRelayAvailable(createState([[eth, 'blockbook']]), eth)).toBe(true);
-    });
-
     it.each([
+        [eth, 'blockbook'],
         [eth, 'evm-rpc'],
         [sol, 'solana'],
     ] as const)('returns false for %s with a custom %s backend', (symbol, type) => {
@@ -60,10 +57,10 @@ describe('selectIsMevRelayAvailable', () => {
 });
 
 describe('selectNetworksWithoutMevRelay', () => {
-    it('returns enabled MEV networks whose custom backend bypasses the relay', () => {
+    it('returns enabled MEV networks with a custom backend', () => {
         const state = createState([
             [btc, 'electrum'],
-            [eth, 'evm-rpc'],
+            [eth, 'blockbook'],
             [sol, 'solana'],
         ]);
 
@@ -94,7 +91,7 @@ describe('selectIsPushMevProtected', () => {
         expect(selectIsPushMevProtected(createState([]), btc, true)).toBe(false);
     });
 
-    it('returns false when a custom backend bypasses the relay', () => {
+    it('returns false with a custom backend', () => {
         expect(selectIsPushMevProtected(createState([[eth, 'evm-rpc']]), eth, true)).toBe(false);
     });
 });
