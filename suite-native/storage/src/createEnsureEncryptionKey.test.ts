@@ -39,7 +39,7 @@ describe('createEnsureEncryptionKey', () => {
 
         await expect(storage.getMMKV()).rejects.toThrow('Encryption key is unreadable!');
 
-        expect(secureStore.getItemAsync).toHaveBeenCalledTimes(2);
+        expect(secureStore.getItemAsync).toHaveBeenCalledTimes(4);
         expect(getRandomBytes).not.toHaveBeenCalled();
         expect(secureStore.setItemAsync).not.toHaveBeenCalled();
         expect(alertSpy).toHaveBeenCalledTimes(1);
