@@ -32,23 +32,23 @@ const resolveEncryptionKey = (
 ): Promise<StorageEncryptionKey | null> => {
     // iOS keeps the keychain locked while the phone is locked, so a failed read is expected
     // whenever the app runs outside the foreground.
-    const captureReadError = (error: unknown, attempt: number) => {
+    const captureReadError = (...args: Parameters<typeof captureException>) => {
         if (deps.appState.currentState === 'active') {
-            captureException(error, { tags: { attempt } });
+            captureException(...args);
         }
     };
 
     return SecureStore.getItemAsync(ENCRYPTION_KEY)
         .catch(error => {
             // If there is an error, report it and try to read one more time.
-            captureReadError(error, 1);
+            captureReadError(error, { tags: { attempt: 1 } });
 
             // There were some trouble reading from the SecureStore,
             // let's wait a bit to make sure it wasn't just temporary error.
             return new Promise(resolve => setTimeout(resolve, 100))
                 .then(() => SecureStore.getItemAsync(ENCRYPTION_KEY))
                 .catch(errorOnGet => {
-                    captureReadError(errorOnGet, 2);
+                    captureReadError(errorOnGet, { tags: { attempt: 2 } });
 
                     // It's not possible to read from SecureStore,
                     // and we don't want to set a new key or reset storage without user interaction.
