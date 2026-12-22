@@ -199,12 +199,12 @@ describe('DiscoverAccounts', () => {
         expect(result).toEqual({ empty: 0, nonempty: 0, failed: 1 });
     });
 
-    it('asks to read each account, and only the basic details of the one after an empty account', async () => {
+    it('asks to read each account once, the one after an empty account included', async () => {
         const { requests } = await discover({ usedIndexes: [] });
 
         expect(requests).toEqual([
             { coin: 'btc', descriptor: '0' },
-            { coin: 'btc', descriptor: '1', details: 'basic' },
+            { coin: 'btc', descriptor: '1' },
         ]);
     });
 });

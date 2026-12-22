@@ -427,55 +427,50 @@ export default class DiscoverAccounts extends AbstractMethod<
 
         let empty = 0;
 
-        let descPromise = this.getDescriptor({
-            coinInfo,
-            bip43PathTemplate: bip43,
-            derivationType: derivation,
-            index: offset + index,
-            sendCoreMessage,
-        });
-        descPromise.catch(() => {});
+        // The next account is read while the current one is still loading: discovery needs it whether
+        // the current one is used or empty, as it also looks past an empty account.
+        const readAccount = (accountIndex: number) => {
+            const descPromise = this.getDescriptor({
+                coinInfo,
+                bip43PathTemplate: bip43,
+                derivationType: derivation,
+                index: offset + accountIndex,
+                sendCoreMessage,
+            });
+            const infoPromise = descPromise.then(({ descriptor }) => getAccountInfo(descriptor));
+            infoPromise.catch(() => {});
+
+            return { descPromise, infoPromise };
+        };
+
+        let account = readAccount(index);
         while (true) {
             try {
-                const { descriptor, ...descRest } = await descPromise;
-                descPromise = this.getDescriptor({
-                    coinInfo,
-                    bip43PathTemplate: bip43,
-                    derivationType: derivation,
-                    index: offset + index + 1,
-                    sendCoreMessage,
-                });
-                descPromise.catch(() => {});
-
-                const info = await getAccountInfo(descriptor);
+                const desc = await account.descPromise;
+                const nextAccount = singleAccount ? undefined : readAccount(index + 1);
+                const info = await account.infoPromise;
 
                 const last =
-                    singleAccount ||
+                    !nextAccount ||
                     (info.empty &&
                         // Suite 25.9.x let users add and use an account right after an empty one.
-                        (await descPromise
-                            .then(nextDesc => getAccountInfo(nextDesc.descriptor, 'basic'))
-                            .then(nextAccount => nextAccount.empty)
+                        (await nextAccount.infoPromise
+                            // When only its full details fail, e.g. its UTXOs, the basic ones
+                            // still tell whether it is used.
+                            .catch(async () =>
+                                getAccountInfo((await nextAccount.descPromise).descriptor, 'basic'),
+                            )
+                            .then(nextInfo => nextInfo.empty)
                             .catch(() => true)));
 
                 this.updateProgress(accountKey, index + 1, last);
-                sendProgress({
-                    ...info,
-                    descriptor,
-                    ...descRest,
-                    ...accountKey,
-                    index,
-                    failed: false,
-                    last,
-                });
+                sendProgress({ ...info, ...desc, ...accountKey, index, failed: false, last });
 
                 if (info.empty) empty++;
 
-                if (last) {
-                    await descPromise.catch(() => {});
+                if (last) return { empty, nonempty: index - skip - empty + 1 };
 
-                    return { empty, nonempty: index - skip - empty + 1 };
-                }
+                account = nextAccount;
             } catch (err) {
                 const path = substituteBip43Path(bip43, offset + index);
                 const { message: error, code } = err;
