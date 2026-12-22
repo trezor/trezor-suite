@@ -17,6 +17,7 @@ export const mockRawBuyQuote = (overrides: Partial<BuyTrade> = {}): BuyTrade => 
     paymentId: 'payment-1',
     quoteId: 'quote-1',
     paymentMethod: 'creditCard',
+    paymentMethodName: 'Credit Card',
     fiatStringAmount: '100',
     fiatCurrency: 'EUR',
     receiveCurrency: mockBuyRequest.receiveCurrency,
