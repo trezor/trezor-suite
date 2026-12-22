@@ -1,5 +1,5 @@
 export const ENCRYPTION_KEY = 'STORAGE_ENCRYPTION_KEY';
-import { AppState } from 'react-native';
+import { type AppStateStatus } from 'react-native';
 
 import { captureException } from '@sentry/react-native';
 import { getRandomBytes } from 'expo-crypto';
@@ -11,20 +11,34 @@ export type StorageEncryptionKey = string & Branded<'StorageEncryptionKey'>;
 
 export type EnsureEncryptionKey = () => Promise<StorageEncryptionKey | null>;
 
+export type AppStateDep = {
+    appState: {
+        currentState?: string | null;
+        addEventListener: (
+            type: 'change',
+            listener: (appState: AppStateStatus) => void,
+        ) => { remove: () => void };
+    };
+};
+
+type EnsureEncryptionKeyDeps = AppStateDep;
+
 export type EnsureEncryptionKeyDep = {
     ensureEncryptionKey: EnsureEncryptionKey;
 };
 
-// iOS keeps the keychain locked while the phone is locked, so a failed read is expected
-// whenever the app runs outside the foreground.
-const captureReadError = (error: unknown, attempt: number) => {
-    if (AppState.currentState === 'active') {
-        captureException(error, { tags: { attempt } });
-    }
-};
+const resolveEncryptionKey = (
+    deps: EnsureEncryptionKeyDeps,
+): Promise<StorageEncryptionKey | null> => {
+    // iOS keeps the keychain locked while the phone is locked, so a failed read is expected
+    // whenever the app runs outside the foreground.
+    const captureReadError = (error: unknown, attempt: number) => {
+        if (deps.appState.currentState === 'active') {
+            captureException(error, { tags: { attempt } });
+        }
+    };
 
-const resolveEncryptionKey = (): Promise<StorageEncryptionKey | null> =>
-    SecureStore.getItemAsync(ENCRYPTION_KEY)
+    return SecureStore.getItemAsync(ENCRYPTION_KEY)
         .catch(error => {
             // If there is an error, report it and try to read one more time.
             captureReadError(error, 1);
@@ -61,12 +75,13 @@ const resolveEncryptionKey = (): Promise<StorageEncryptionKey | null> =>
                     return null;
                 });
         });
+};
 
-export const createEnsureEncryptionKey = (): EnsureEncryptionKey => {
+export const createEnsureEncryptionKey = (deps: EnsureEncryptionKeyDeps): EnsureEncryptionKey => {
     let secureKeyPromise: Promise<StorageEncryptionKey | null> | null = null;
 
     return () => {
-        secureKeyPromise ??= resolveEncryptionKey().then(secureKey => {
+        secureKeyPromise ??= resolveEncryptionKey(deps).then(secureKey => {
             // An unreadable key must not stick: the next call can succeed once the phone is unlocked.
             if (secureKey === null) secureKeyPromise = null;
 

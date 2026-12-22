@@ -1,7 +1,8 @@
-import { Alert, AppState, type AppStateStatus } from 'react-native';
+import { Alert, type AppStateStatus } from 'react-native';
 import * as MMKV from 'react-native-mmkv';
 
 import {
+    type AppStateDep,
     type EnsureEncryptionKeyDep,
     type StorageEncryptionKey,
 } from './createEnsureEncryptionKey';
@@ -15,8 +16,13 @@ jest.mock('react-native-mmkv', () => {
 
 const encryptionKey = 'test-encryption-key' as StorageEncryptionKey;
 const encryptionKeyPromise = Promise.resolve(encryptionKey);
-const deps: EnsureEncryptionKeyDep = {
+const activeAppState: AppStateDep['appState'] = {
+    currentState: 'active',
+    addEventListener: jest.fn(),
+};
+const deps: EnsureEncryptionKeyDep & AppStateDep = {
     ensureEncryptionKey: () => encryptionKeyPromise,
+    appState: activeAppState,
 };
 
 describe('createMMKVStorage', () => {
@@ -71,10 +77,10 @@ describe('createMMKVStorage', () => {
     });
 
     it('does not create MMKV when the encryption key is unreadable', async () => {
-        AppState.currentState = 'active';
         const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
-        const unreadableKeyDeps: EnsureEncryptionKeyDep = {
+        const unreadableKeyDeps: EnsureEncryptionKeyDep & AppStateDep = {
             ensureEncryptionKey: () => Promise.resolve(null),
+            appState: activeAppState,
         };
         const storage = createMMKVStorage(unreadableKeyDeps);
 
@@ -85,24 +91,25 @@ describe('createMMKVStorage', () => {
     });
 
     it('waits for the app to become active when the key is unreadable in the background', async () => {
-        AppState.currentState = 'background';
         const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
         const remove = jest.fn();
-        const activeListenerAdded = new Promise<(appState: AppStateStatus) => void>(resolve => {
-            jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
-                resolve(listener);
+        let notifyAppState = (_appState: AppStateStatus) => {};
+        const appState: AppStateDep['appState'] = {
+            currentState: 'background',
+            addEventListener: (_type, listener) => {
+                notifyAppState = listener;
 
                 return { remove };
-            });
-        });
+            },
+        };
         const ensureEncryptionKey = jest
             .fn<ReturnType<EnsureEncryptionKeyDep['ensureEncryptionKey']>, []>()
             .mockResolvedValueOnce(null)
             .mockResolvedValue(encryptionKey);
-        const storage = createMMKVStorage({ ensureEncryptionKey });
+        const storage = createMMKVStorage({ ensureEncryptionKey, appState });
 
         const mmkvPromise = storage.getMMKV();
-        const notifyAppState = await activeListenerAdded;
+        await new Promise(setImmediate);
 
         expect(MMKV.createMMKV).not.toHaveBeenCalled();
 

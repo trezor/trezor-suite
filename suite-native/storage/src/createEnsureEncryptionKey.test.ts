@@ -1,15 +1,20 @@
-import { Alert, AppState } from 'react-native';
+import { Alert, type AppStateStatus } from 'react-native';
 
 import { captureException } from '@sentry/react-native';
 import { getRandomBytes } from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 
-import { createEnsureEncryptionKey } from './createEnsureEncryptionKey';
+import { type AppStateDep, createEnsureEncryptionKey } from './createEnsureEncryptionKey';
 import { createMMKVStorage } from './mmkvStorage';
 
 jest.mock('@sentry/react-native', () => ({ captureException: jest.fn() }));
 jest.mock('expo-crypto', () => ({ getRandomBytes: jest.fn(() => new Uint8Array(16).fill(1)) }));
 jest.mock('expo-secure-store', () => ({ getItemAsync: jest.fn(), setItemAsync: jest.fn() }));
+
+const createAppState = (currentState: AppStateStatus): AppStateDep['appState'] => ({
+    currentState,
+    addEventListener: jest.fn(),
+});
 
 describe('createEnsureEncryptionKey', () => {
     beforeEach(() => {
@@ -21,11 +26,14 @@ describe('createEnsureEncryptionKey', () => {
     });
 
     it('shows the storage alert without replacing the key when both SecureStore reads fail', async () => {
-        AppState.currentState = 'active';
         const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
         jest.mocked(SecureStore.getItemAsync).mockRejectedValue(new Error('Keychain unavailable'));
         jest.mocked(SecureStore.setItemAsync).mockResolvedValue(undefined);
-        const storage = createMMKVStorage({ ensureEncryptionKey: createEnsureEncryptionKey() });
+        const appState = createAppState('active');
+        const storage = createMMKVStorage({
+            ensureEncryptionKey: createEnsureEncryptionKey({ appState }),
+            appState,
+        });
 
         await expect(storage.getMMKV()).rejects.toThrow('Encryption key is unreadable!');
 
@@ -41,12 +49,13 @@ describe('createEnsureEncryptionKey', () => {
     });
 
     it('reads the key again, without reporting, after it was unreadable in the background', async () => {
-        AppState.currentState = 'background';
         jest.mocked(SecureStore.getItemAsync)
             .mockRejectedValueOnce(new Error('User interaction is not allowed.'))
             .mockRejectedValueOnce(new Error('User interaction is not allowed.'))
             .mockResolvedValue('stored-key');
-        const ensureEncryptionKey = createEnsureEncryptionKey();
+        const ensureEncryptionKey = createEnsureEncryptionKey({
+            appState: createAppState('background'),
+        });
 
         expect(await ensureEncryptionKey()).toBeNull();
         expect(await ensureEncryptionKey()).toBe('stored-key');
