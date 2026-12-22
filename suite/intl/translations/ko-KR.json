@@ -302,7 +302,6 @@
   "TR_ACCOUNT_TYPE_BIP86_DESC": "탭루트는 프라이버시와 네트워크 효율성을 향상시키는 새로운 주소 유형입니다. 단, 일부 서비스에서는 탭루트 주소를 지원하지 않을 수 있습니다.",
   "TR_ACCOUNT_TYPE_BIP86_NAME": "탭루트",
   "TR_ACCOUNT_TYPE_BIP86_TECH": "BIP86, P2TR, Bech32m",
-  "TR_ACCOUNT_TYPE_CARDANO_LEGACY_BANNER": "기존 카르다노 계정 감지됨—기본 계정으로 마이그레이션하세요. 레거시 계정은 앞으로 자동으로 검색되지 않습니다.",
   "TR_ACCOUNT_TYPE_CARDANO_LEGACY_DESC": "기존 카르다노 계정은 더 이상 지원되지 않습니다. 자금을 관리하려면 기본 계정을 사용하세요.",
   "TR_ACCOUNT_TYPE_COINJOIN": "코인조인",
   "TR_ACCOUNT_TYPE_DEFAULT": "기본",

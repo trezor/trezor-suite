@@ -271,7 +271,6 @@
   "TR_ACCOUNT_TYPE_BIP86_DESC": "Taproot 是一種新的位址類型，有更強的隱私保護，以及更佳的網路效率。但要注意的是，有些服務可能還不支援 Taproot 位址。",
   "TR_ACCOUNT_TYPE_BIP86_NAME": "Taproot",
   "TR_ACCOUNT_TYPE_BIP86_TECH": "BIP86, P2TR, Bech32m",
-  "TR_ACCOUNT_TYPE_CARDANO_LEGACY_BANNER": "偵測到舊版 Cardano 帳戶——請將其遷移至預設帳戶，舊版帳戶未來將不會自動被偵測。",
   "TR_ACCOUNT_TYPE_CARDANO_LEGACY_DESC": "舊版 Cardano 帳戶已不再受支援。請使用預設帳戶管理你的資金。",
   "TR_ACCOUNT_TYPE_COINJOIN": "Coinjoin",
   "TR_ACCOUNT_TYPE_DEFAULT": "預設",

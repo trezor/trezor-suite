@@ -302,7 +302,6 @@
   "TR_ACCOUNT_TYPE_BIP86_DESC": "Taprootはプライバシーとネットワーク効率を高めることができる新しいアドレスタイプです。 一部のサービスはTaprootアドレスをサポートしていない可能性があります。",
   "TR_ACCOUNT_TYPE_BIP86_NAME": "Taproot",
   "TR_ACCOUNT_TYPE_BIP86_TECH": "BIP86, P2TR, Bech32m",
-  "TR_ACCOUNT_TYPE_CARDANO_LEGACY_BANNER": "レガシー Cardano アカウントが検出されました。今後レガシー アカウントは自動的に検出されないため、デフォルトのアカウントに移行してください。",
   "TR_ACCOUNT_TYPE_CARDANO_LEGACY_DESC": "レガシーCardanoアカウントはサポート対象外となりました。資金の管理にはデフォルトアカウントをご利用ください。",
   "TR_ACCOUNT_TYPE_COINJOIN": "Coinjoin",
   "TR_ACCOUNT_TYPE_DEFAULT": "基本的なタイプ",

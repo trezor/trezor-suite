@@ -4705,10 +4705,10 @@ export const messages = defineMessages({
         defaultMessage:
             'Legacy Cardano accounts are no longer supported. Use a default account to manage your funds.',
     },
-    TR_CARDANO_LEGACY_ACCOUNT_BANNER: {
-        id: 'TR_CARDANO_LEGACY_ACCOUNT_BANNER',
+    TR_CARDANO_LEGACY_ACCOUNT_MOVE_ADA_BANNER: {
+        id: 'TR_CARDANO_LEGACY_ACCOUNT_MOVE_ADA_BANNER',
         defaultMessage:
-            "This is an old legacy Cardano account that we'll soon stop supporting (<details>see details</details>). Send your ADA to a “Default” Cardano account to keep it easy to access.",
+            "Move your ADA out of this legacy account by sending it to a default Cardano account. Legacy accounts won't load automatically in future.",
     },
     TR_CARDANO_LEGACY_ACCOUNT_DETAILS_NOTE: {
         id: 'TR_CARDANO_LEGACY_ACCOUNT_DETAILS_NOTE',
