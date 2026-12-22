@@ -58,7 +58,6 @@ import {
     selectIsTradingSellEnabled,
     selectIsTradingSlip24Enabled,
     selectIsTradingTxSimulationEnabled,
-    selectTradeToBeOpened,
     selectTradesToWatchByAccount,
     selectTradingEnvironment,
     selectTradingFormResetRequestedFor,
@@ -479,36 +478,6 @@ describe('commonSelectors', () => {
                         getPreloadedState({ buy: true, isRegionRestricted: false }),
                     ),
                 ).toBe(true);
-            });
-        });
-    });
-
-    describe('selectTradeToBeOpened', () => {
-        const getMockStateForTradeToBeOpened = (orderId: string | undefined) =>
-            ({
-                wallet: {
-                    trading: {
-                        tradeOrderIdToBeOpened: orderId,
-                        trades: [{ data: { orderId: 'order1' } }, { data: { orderId: 'order2' } }],
-                    },
-                },
-            }) as unknown as TradingRootState;
-
-        it('should return undefined when "tradeOrderIdToBeOpened" is not specified', () => {
-            expect(
-                selectTradeToBeOpened(getMockStateForTradeToBeOpened(undefined)),
-            ).toBeUndefined();
-        });
-
-        it('should return undefined when "tradeOrderIdToBeOpened" is not found', () => {
-            expect(
-                selectTradeToBeOpened(getMockStateForTradeToBeOpened('non-existing-order')),
-            ).toBeUndefined();
-        });
-
-        it('should return trade with same orderId as "tradeOrderIdToBeOpened"', () => {
-            expect(selectTradeToBeOpened(getMockStateForTradeToBeOpened('order1'))).toEqual({
-                data: { orderId: 'order1' },
             });
         });
     });

@@ -24,7 +24,6 @@ import {
     selectDeviceTradingTrades,
     selectTradingIsSlip24Allowed,
     selectTradingIsSlip24SellAllowed,
-    selectTradingTradeByOrderId,
     toTokenCryptoId,
 } from '@suite-common/trading';
 import { getNetwork, getNetworkDisplaySymbolName } from '@suite-common/wallet-config';
@@ -168,14 +167,6 @@ export const selectEnabledTradingTypes = createFeatureFlagsMemoizedSelector(
 
 export const selectIsTradingBlacklisted = (state: MessageSystemRootState) =>
     selectIsFeatureEnabled(state, Feature.trading.restrictions.blacklist, false);
-
-// trade for opening in detail
-export const selectTradeToBeOpened = (state: TradingRootState) => {
-    const orderId = state.wallet.trading.tradeOrderIdToBeOpened;
-    if (!orderId) return undefined;
-
-    return selectTradingTradeByOrderId(state, orderId);
-};
 
 export const selectTradingFormResetRequestedFor = (state: TradingRootState) =>
     state.wallet.trading.formResetRequestedFor;
