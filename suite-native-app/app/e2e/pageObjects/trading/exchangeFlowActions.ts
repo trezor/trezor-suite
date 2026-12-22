@@ -1,17 +1,18 @@
 import { TradingActions } from './TradingActions';
 import { waitForEnabled, waitForVisible, waitToHaveRegex } from '../../support/utils';
 
-class ExchangePreviewActions extends TradingActions {
+type ExchangeFlowStep = 'preview' | 'approval' | 'revoke';
+
+class ExchangeFlowActions extends TradingActions {
     constructor() {
-        super('exchange-preview');
+        super('exchange');
     }
 
-    // All swap steps share the exchange flow screen.
     getScreen() {
         return element(by.id('@screen/TradingExchangeFlow'));
     }
 
-    async expectExchangePreviewScreenToBeVisible() {
+    async expectScreenToBeVisible() {
         await waitForVisible(this.getScreen());
     }
 
@@ -21,11 +22,11 @@ class ExchangePreviewActions extends TradingActions {
         });
     }
 
-    async goToTransactionSigning() {
-        const button = this.getElementById('continue-button');
+    async goToTransactionReview(step: ExchangeFlowStep) {
+        const button = element(by.id(`@trading/exchange-${step}/continue-button`));
         await waitForEnabled(button, { timeout: this.DOUBLE_LONG_TIMEOUT });
         await button.tap();
     }
 }
 
-export const exchangePreviewActions = new ExchangePreviewActions();
+export const exchangeFlowActions = new ExchangeFlowActions();
