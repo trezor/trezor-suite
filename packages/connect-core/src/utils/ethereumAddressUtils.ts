@@ -12,9 +12,19 @@ export const ETHEREUM_XPUB_ADDRESS_N = validatePath(ENTROPY_CHECK_ETHEREUM_XPUB_
 
 const ADDRESS_BYTE_LENGTH = 20;
 
+// EIP-55: https://eips.ethereum.org/EIPS/eip-55
+const toChecksumAddress = (lowercaseAddressHex: string) => {
+    const hashHex = bytesToHex(keccak_256(new TextEncoder().encode(lowercaseAddressHex)));
+    const checksummed = [...lowercaseAddressHex]
+        .map((char, i) => (parseInt(hashHex.charAt(i), 16) >= 8 ? char.toUpperCase() : char))
+        .join('');
+
+    return `0x${checksummed}`;
+};
+
 /**
- * Derives a lowercase Ethereum address from an xpub, e.g. the one at `m/44'/60'/0'`.
- * It is not EIP-55 checksummed, so compare it with other addresses case-insensitively.
+ * Derives an EIP-55 checksummed Ethereum address from an xpub, e.g. the one at `m/44'/60'/0'`,
+ * the same as the device returns for `m/44'/60'/...` paths.
  * The version bytes of the xpub don't matter, only its key and chain code.
  * @param xpub extended public key of the node, e.g. the legacy-format xpub at m/44'/60'/0'
  * @param relativePath non-hardened indexes relative to the xpub node, e.g. `[0, 3]` for `<xpub path>/0/3`
@@ -32,7 +42,7 @@ export const deriveEthereumAddressFromXpub = (xpub: string, relativePath: number
     // The address is the end of the hash of the public key without its 0x04 prefix.
     const publicKeyHash = keccak_256(uncompressedPublicKey.subarray(1));
 
-    return `0x${bytesToHex(publicKeyHash.subarray(-ADDRESS_BYTE_LENGTH))}`;
+    return toChecksumAddress(bytesToHex(publicKeyHash.subarray(-ADDRESS_BYTE_LENGTH)));
 };
 
 /** Path relative to `m/44'/60'/0'`, or undefined if the path is not its non-hardened descendant. */

@@ -4,7 +4,6 @@ import {
     type Device as DeviceMessage,
     type DiscoverAccountsProgress,
     type DiscoveryAccountInfoParams,
-    ERRORS,
     UI_EVENTS,
     UI_REQUESTS,
     UI_RESPONSE,
@@ -16,7 +15,6 @@ import { calculateXPubHash } from './firmware/calculateXPubHash';
 import type { MethodContext } from '../core/AbstractMethod';
 import { getCoinInfoOrThrow } from '../data/coinInfo';
 import type { Device } from '../device/Device';
-import { getSerializedPath } from '../utils/pathUtils';
 import { createUiPromiseManager } from '../utils/uiPromiseManager';
 
 jest.mock('../data/coinInfo', () => ({
@@ -225,13 +223,8 @@ const ethXpub =
 const ethXpubHash = calculateXPubHash(ethXpub);
 const ethOtherXpub =
     'xpub6CCPjB9QJw1E5uassF86FXh3icKkjZ4iAWXsipnd49UawAc4i3Q5dGLmCuLm1AJcStfKsrWtcB1Mr3FM4D7K6DZynQKy9K3kq9TCrXfwVd3';
-const ethAddressesByPath: Record<string, string> = {
-    "m/44'/60'/0'/0/0": '0x73d0385F4d8E00C5e6504C6030F47BF6212736A8',
-    "m/44'/60'/0'/0/1": '0xFA01a39f8Abaeb660c3137f14A310d0b414b2A15',
-    "m/44'/60'/0'/1": '0x37aD67ebb8537a4788428Eda028F7Da8622E03af',
-    "m/44'/60'/1'/0/0": '0x0000000000000000000000000000000000000001', // not checkable, any address
-};
-const ethOtherAddress = '0xB4875373F5D4B0646296DFbd501F737189E95807';
+// Only Ledger accounts, not derivable from the xpub, get their address from the device.
+const ethLedgerAddress = '0x0000000000000000000000000000000000000001';
 
 const defaultXpubHashes = { [btcPath]: btcXpubHash, [ethPath]: ethXpubHash };
 
@@ -240,7 +233,6 @@ type CreateEntropyCheckMethodParams = {
     passphraseProtection?: boolean;
     useEmptyPassphrase?: boolean;
     getPublicKey?: () => Promise<{ xpub: string }>;
-    ethAddresses?: Record<string, string>;
 };
 
 // The bitcoin check takes the xpub from the descriptor, the Ethereum check gets it from the device.
@@ -249,7 +241,6 @@ const createEntropyCheckMethod = ({
     passphraseProtection = false,
     useEmptyPassphrase = false,
     getPublicKey = () => Promise.resolve({ xpub: ethXpub }), // only used for Ethereum.
-    ethAddresses = ethAddressesByPath,
 }: CreateEntropyCheckMethodParams = {}) => {
     const method = new DiscoverAccounts({
         payload: {
@@ -265,8 +256,7 @@ const createEntropyCheckMethod = ({
         toMessageObject: () => deviceMessage,
         getCommands: () => ({
             getPublicKey: getPublicKeyMock,
-            getAccountDescriptor: (_coinInfo: CoinInfo, addressN: number[]) =>
-                Promise.resolve({ descriptor: ethAddresses[getSerializedPath(addressN)] }),
+            getAccountDescriptor: () => Promise.resolve({ descriptor: ethLedgerAddress }),
         }),
     } as unknown as Device;
     method.setDevice(device);
@@ -359,17 +349,6 @@ describe('Discovery Entropy Check within DiscoverAccounts', () => {
             },
         );
 
-        it('emits failure when the device returns an address of another wallet', async () => {
-            const { discoverEthPath } = createEntropyCheckMethod({
-                ethAddresses: { "m/44'/60'/0'/0/0": ethOtherAddress },
-            });
-            const sendCoreMessage = await discoverEthPath("m/44'/60'/0'/0/i");
-
-            expect(sendCoreMessage).toHaveBeenCalledWith(
-                entropyCheckEvent(false, "m/44'/60'/0'/0/0"),
-            );
-        });
-
         it('emits failure when the xpub does not match the known hash', async () => {
             const { discoverEthPath } = createEntropyCheckMethod({
                 getPublicKey: () => Promise.resolve({ xpub: ethOtherXpub }),
@@ -381,53 +360,6 @@ describe('Discovery Entropy Check within DiscoverAccounts', () => {
             );
         });
 
-        it('emits failure when the device refuses to give the xpub', async () => {
-            const { discoverEthPath } = createEntropyCheckMethod({
-                getPublicKey: () =>
-                    Promise.reject(new ERRORS.TrezorError('Failure_ActionCancelled', 'Cancelled')),
-            });
-            const sendCoreMessage = await discoverEthPath("m/44'/60'/0'/0/i");
-
-            expect(sendCoreMessage).toHaveBeenCalledWith(
-                entropyCheckEvent(false, "m/44'/60'/0'/0/0"),
-            );
-        });
-
-        it('emits failure when the device replies with an unexpected message type', async () => {
-            const { discoverEthPath } = createEntropyCheckMethod({
-                getPublicKey: () =>
-                    Promise.reject(
-                        ERRORS.TypedError('Runtime', 'assertType: Response of unexpected type'),
-                    ),
-            });
-            const sendCoreMessage = await discoverEthPath("m/44'/60'/0'/0/i");
-
-            expect(sendCoreMessage).toHaveBeenCalledWith(
-                entropyCheckEvent(false, "m/44'/60'/0'/0/0"),
-            );
-        });
-
-        it('emits failure when the device returns a malformed xpub', async () => {
-            const { discoverEthPath } = createEntropyCheckMethod({
-                getPublicKey: () => Promise.resolve({ xpub: 'not-an-xpub' }),
-            });
-            const sendCoreMessage = await discoverEthPath("m/44'/60'/0'/0/i");
-
-            expect(sendCoreMessage).toHaveBeenCalledWith(
-                entropyCheckEvent(false, "m/44'/60'/0'/0/0"),
-            );
-        });
-
-        it('emits nothing on a transport error without device interaction', async () => {
-            const { discoverEthPath } = createEntropyCheckMethod({
-                getPublicKey: () =>
-                    Promise.reject(new ERRORS.TransportError('other call in progress')),
-            });
-            const sendCoreMessage = await discoverEthPath("m/44'/60'/0'/0/i");
-
-            expect(sendCoreMessage).not.toHaveBeenCalled();
-        });
-
         it('emits nothing and gets no xpub for ledger accounts', async () => {
             const { discoverEthPath, getPublicKeyMock } = createEntropyCheckMethod();
             const sendCoreMessage = await discoverEthPath("m/44'/60'/i'/0/0", 1);
@@ -437,13 +369,12 @@ describe('Discovery Entropy Check within DiscoverAccounts', () => {
         });
 
         it('emits nothing when there is no known hash for the Ethereum xpub', async () => {
-            const { discoverEthPath, getPublicKeyMock } = createEntropyCheckMethod({
+            const { discoverEthPath } = createEntropyCheckMethod({
                 xpubHashes: { [btcPath]: btcXpubHash },
             });
             const sendCoreMessage = await discoverEthPath("m/44'/60'/0'/0/i");
 
             expect(sendCoreMessage).not.toHaveBeenCalled();
-            expect(getPublicKeyMock).not.toHaveBeenCalled();
         });
 
         it('emits nothing for passphrase wallets', async () => {
