@@ -70,10 +70,7 @@ export { initThunk } from './src/actions/suite/initAction';
 export { resetSuiteAppThunk } from './src/actions/suite/suiteThunks';
 export { Loading } from './src/components/suite/Loading';
 export { PrerequisitesGuide } from './src/components/suite/PrerequisitesGuide/PrerequisitesGuide';
-export {
-    InteractiveDeviceChecksFlow,
-    useInteractiveDeviceChecksFlowState,
-} from './src/components/suite/SecurityCheck/InteractiveDeviceChecksFlow';
+export { InteractiveDeviceChecksFlow } from './src/components/suite/SecurityCheck/InteractiveDeviceChecksFlow';
 export { useDeviceCompromisedNotification } from './src/components/suite/SecurityCheck/useDeviceCompromisedNotification';
 export { useGuideDesktopMenu } from './src/hooks/guide/useGuideDesktopMenu';
 export { useGuideKeyboard } from './src/hooks/guide/useGuideKeyboard';
@@ -85,6 +82,7 @@ export {
     selectIsTransportInitialized,
     selectPrerequisite,
 } from './src/selectors/suite/suiteSelectors';
+export { selectIsInteractiveDeviceChecksFlowDisplayed } from './src/selectors/suite/interactiveDeviceChecksSelectors';
 export { ErrorPage } from './src/views/suite/ErrorPage';
 export { ToasterProvider } from './src/components/suite/notifications/Toaster/ToasterProvider';
 export { TrafficLightDraggableWindowHeader } from '@suite/macos';

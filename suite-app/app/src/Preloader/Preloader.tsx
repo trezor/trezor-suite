@@ -33,13 +33,13 @@ import {
     PrerequisitesGuide,
     analyticsActions,
     initThunk,
+    selectIsInteractiveDeviceChecksFlowDisplayed,
     selectIsOnboardingDeviceDisconnected,
     selectPrerequisite,
     useAppShortcuts,
     useDeviceCompromisedNotification,
     useGuideDesktopMenu,
     useGuideKeyboard,
-    useInteractiveDeviceChecksFlowState,
     useWindowVisibility,
 } from '@trezor/suite';
 
@@ -108,11 +108,9 @@ export const Preloader = memo(({ children }: PropsWithChildren) => {
         }
     }, [isInitialLoading]);
 
-    const {
-        isInteractiveDeviceChecksFlowDisplayed,
-        isAuthenticityCheckStepActive,
-        setIsAuthenticityCheckStepActive,
-    } = useInteractiveDeviceChecksFlowState();
+    const isInteractiveDeviceChecksFlowDisplayed = useSelector(
+        selectIsInteractiveDeviceChecksFlowDisplayed,
+    );
 
     const isOnboarding = routerApp === 'onboarding';
     const isStartingOnboarding =
@@ -174,10 +172,7 @@ export const Preloader = memo(({ children }: PropsWithChildren) => {
     if (isInteractiveDeviceChecksFlowDisplayed) {
         return (
             <WelcomeLayoutWithoutModalSwitcher>
-                <InteractiveDeviceChecksFlow
-                    isAuthenticityCheckStepActive={isAuthenticityCheckStepActive}
-                    setIsAuthenticityCheckStepActive={setIsAuthenticityCheckStepActive}
-                />
+                <InteractiveDeviceChecksFlow />
             </WelcomeLayoutWithoutModalSwitcher>
         );
     }

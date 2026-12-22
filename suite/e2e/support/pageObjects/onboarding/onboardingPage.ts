@@ -33,7 +33,6 @@ export class OnboardingPage {
     readonly setupDeviceButton: Locator;
     readonly deviceCheckCheckboxes: Locator;
     readonly authenticityStartButton: Locator;
-    readonly authenticityContinueButton: Locator;
     readonly createBackupButton: Locator;
     readonly recoverWalletButton: Locator;
     readonly startRecoveryButton: Locator;
@@ -73,9 +72,6 @@ export class OnboardingPage {
             '[data-testid^="@onboarding/device-check/checkbox/"]',
         );
         this.authenticityStartButton = this.page.getByTestId('@authenticity-check/start-button');
-        this.authenticityContinueButton = this.page.getByTestId(
-            '@authenticity-check/continue-button',
-        );
         this.createBackupButton = this.backup.createBackupButton;
         this.recoverWalletButton = this.page.getByTestId('@onboarding/path-recovery-button');
         this.startRecoveryButton = this.page.getByTestId('@onboarding/recovery/start-button');
@@ -321,7 +317,6 @@ export class OnboardingPage {
         await this.devicePrompt.confirmOnDevicePromptIsShown();
         await this.device.expectToContainOnDisplay('to check the authenticity of your');
         await this.device.pressYes();
-        await this.authenticityContinueButton.click();
     }
 
     @step()
