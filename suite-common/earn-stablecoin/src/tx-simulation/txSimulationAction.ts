@@ -26,6 +26,7 @@ const claimUnsignedTxBase = {
 const stablecoinYieldTxSimulationParams = z.discriminatedUnion('flow', [
     z.strictObject({
         flow: z.union([
+            z.literal('staking'),
             z.literal('deposit'),
             z.literal('withdraw'),
             z.literal('redeem'),
@@ -58,6 +59,7 @@ function composeUnsignedEvmTx(
     params: StablecoinYieldTxSimulationParams,
 ): EthereumSignTransaction['transaction'] {
     switch (params.flow) {
+        case 'staking':
         case 'deposit':
         case 'redeem':
         case 'withdraw':
@@ -122,6 +124,7 @@ export function composeStablecoinYieldTxSimulationAction(
         switch (network.networkType) {
             case 'ethereum': {
                 return {
+                    isGasLimitFinal: parsedParams.flow === 'staking',
                     accountKey: account.key as AccountKey,
                     action: {
                         method: 'ethereumSignTransaction',

@@ -19,11 +19,13 @@ import { hasEip1559MaxPriorityFee, isEip1559 } from '@trezor/network-ethereum-su
 import { type GeneralPrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
+import { type LidoReviewState, selectLidoReview } from '#src/selectors/wallet/lidoSelectors';
 
 type TransactionReviewEthereumState = SendRootState &
     StakeRootState &
     TronStakeRootState &
-    YieldRootState;
+    YieldRootState &
+    LidoReviewState;
 
 type TransactionReviewEthereumNotesProps = {
     account: Account & { networkType: 'ethereum' };
@@ -36,6 +38,8 @@ type TransactionReviewEthereumNotesProps = {
 // state). Every flow resolves the exact signed-with nonce before the device button-request fires,
 // so it's normally set by the time this modal renders; the Note simply doesn't render until then.
 const selectReviewEthereumNonce = (state: TransactionReviewEthereumState) => {
+    const lidoReview = selectLidoReview(state);
+    if (lidoReview) return lidoReview.precomposedForm.ethereumNonce;
     if (selectTronStakeTxReview(state).precomposedTx) return undefined; // TRON has no EVM nonce
     const yieldTxReview = selectYieldTxReview(state);
     if (yieldTxReview.precomposedTx) return yieldTxReview.precomposedForm?.ethereumNonce;

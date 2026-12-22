@@ -1,3 +1,4 @@
+export { evmUnsignedTxSchema, type EvmUnsignedTx } from './evmUnsignedTx';
 export {
     firmwareVersionSchema,
     networkSymbolSchema,
@@ -5,6 +6,7 @@ export {
     type FirmwareVersion,
 } from './primitiveSchemas';
 export type { StakingAccount } from './stakingAccount';
+export { stakingAccountDataSchema, type StakingAccountData } from './stakingAccountData';
 export {
     getStakingSigningErrorCode,
     isStakingAdapterError,
@@ -154,6 +156,7 @@ export {
     getStakingPositionRate,
     hasPendingStakingOperation,
     hasStakingPositionWarning,
+    hasUnvaluedLiquidStakingBalance,
     isStakingPositionActive,
     type GetStakingPositionRateParams,
 } from './utils/stakingPositionUtils';
@@ -161,6 +164,7 @@ export { isStakingProductOf, type StakingProductCriteria } from './utils/staking
 export type {
     BroadcastStepParams,
     ComposeStepParams,
+    FetchAccountDataParams,
     FetchProductInfoParams,
     GetAmountBoundsParams,
     GetPositionParams,

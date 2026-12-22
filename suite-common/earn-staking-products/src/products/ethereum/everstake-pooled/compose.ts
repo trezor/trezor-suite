@@ -1,8 +1,6 @@
 import {
     type ComposeStepParams,
     type ComposedStakingStep,
-    STAKING_PRODUCT_ERROR_CODES,
-    StakingAdapterError,
     type StakingProductLimits,
 } from '@suite-common/earn-staking-common';
 import {
@@ -18,19 +16,10 @@ import {
     type EthereumEverstakePooledStepPayload,
     parseEthereumEverstakePooledStepPayload,
 } from './types';
-import { composeEvmContractCall } from '../../../kits/evm/compose';
+import { composeEvmContractCall, getValidCalldata } from '../../../kits/evm/compose';
 import { type EvmContractCall, type EvmKitBlockchainDep } from '../../../kits/evm/types';
 import { withMaxStakeAmounts } from '../../../utils/getMaxStakeAmount';
 import { ZERO_STAKING_AMOUNT } from '../../../utils/stakingAmounts';
-
-// The encoder's calldata, or the refusal when it did not accept the arguments.
-const getValidCalldata = (result: { isValid: boolean; data: string | null }): string => {
-    if (!result.isValid || result.data === null) {
-        throw new StakingAdapterError(STAKING_PRODUCT_ERROR_CODES.calldataInvalid);
-    }
-
-    return result.data;
-};
 
 export type BuildEverstakeContractCallParams = {
     payload: EthereumEverstakePooledStepPayload;

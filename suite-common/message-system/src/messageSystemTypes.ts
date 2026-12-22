@@ -136,6 +136,13 @@ export const Feature = {
             wrap: 'earn.wrappedNative.wrap',
             unwrap: 'earn.wrappedNative.unwrap',
         } as const satisfies Record<WrappedNativeFlowType, string>,
+        // Lido liquid staking shares the network with the Everstake pool, so it is gated apart
+        // from the `eth.staking.*` switches.
+        lido: {
+            stake: 'earn.lido.stake',
+            unstake: 'earn.lido.unstake',
+            claim: 'earn.lido.claim',
+        },
     },
     regions: {
         presenceRestriction: 'regions.presenceRestriction',

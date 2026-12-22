@@ -6,6 +6,7 @@ import { gotoThunk } from '@suite/router';
 import { hasEnoughBalanceForStaking, useStakingAccess } from '@suite-common/earn-staking';
 import {
     getStakingEarningAmount,
+    hasUnvaluedLiquidStakingBalance,
     isStakingPositionActive,
 } from '@suite-common/earn-staking-common';
 import { EarnFlow } from '@suite-common/suite-types/src/staking';
@@ -21,6 +22,7 @@ import { useSelector } from '#src/hooks/suite/useSelector';
 import { getStakingEarnProvider } from './getStakingEarnProvider';
 import { getStakingPositionOperationState } from './getStakingPositionOperationState';
 import { useStakingPositionDetail } from './useStakingPositionDetail';
+import { useNavigateToLidoRoute } from '../lido/useNavigateToLidoRoute';
 
 type UseStakingPositionStakeParams = {
     openFirmwareModal: (featureName: TranslationKey) => void;
@@ -48,8 +50,12 @@ export const useStakingPositionStake = ({
     const isRegionRestricted = useSelector(selectIsRegionRestricted);
 
     const isTron = descriptor.networkType === 'tron';
+    const isLido = descriptor.providerId === 'lido';
+    const navigateToLidoRoute = useNavigateToLidoRoute(account);
     const hasStaked =
-        position !== null && isPositiveBalance(getStakingEarningAmount(position.balances));
+        position !== null &&
+        (hasUnvaluedLiquidStakingBalance(position) ||
+            isPositiveBalance(getStakingEarningAmount(position.balances)));
 
     const {
         availability,
@@ -57,9 +63,10 @@ export const useStakingPositionStake = ({
         isDisabled: isStakeUnavailable,
     } = getStakingPositionOperationState({ position, access, operation: 'stake' });
 
-    // Tron stakes on its own pages; the stake modal of every other product names its provider.
+    // Tron and Lido stake on their own pages; the stake modal of every other product names its
+    // provider.
     const earnProvider = getStakingEarnProvider(descriptor.providerId);
-    const isStakeDisabled = isStakeUnavailable || (!isTron && earnProvider === null);
+    const isStakeDisabled = isStakeUnavailable || (!isTron && !isLido && earnProvider === null);
 
     const stakeTooltipContent = availability === 'withheld' ? stakeMessageContent : null;
 
@@ -95,6 +102,12 @@ export const useStakingPositionStake = ({
 
         if (isFirmwareOutdated) {
             openFirmwareModal('TR_EARN_TRON_STAKE_TITLE');
+
+            return;
+        }
+
+        if (isLido) {
+            navigateToLidoRoute('earn-lido-stake');
 
             return;
         }

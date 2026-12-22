@@ -23,6 +23,15 @@ import { type EvmContractCall, type EvmKitBlockchainDep, type EvmUnsignedTx } fr
 import { toStakingAmount } from '../../utils/stakingAmounts';
 import { getInsufficientBalanceFeeLevel } from '../feeLevels';
 
+// The encoder's calldata, or the refusal when it did not accept the arguments.
+export const getValidCalldata = (result: { isValid: boolean; data: string | null }): string => {
+    if (!result.isValid || result.data === null) {
+        throw new StakingAdapterError(STAKING_PRODUCT_ERROR_CODES.calldataInvalid);
+    }
+
+    return result.data;
+};
+
 export type ComposeEvmContractCallParams = {
     account: StakingAccount;
     call: EvmContractCall;

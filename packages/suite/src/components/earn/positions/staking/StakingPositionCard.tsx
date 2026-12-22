@@ -5,7 +5,9 @@ import {
     type StakingPosition,
     type StakingProductDescriptor,
     getStakingPositionAmount,
+    hasUnvaluedLiquidStakingBalance,
 } from '@suite-common/earn-staking-common';
+import { toTokenAddress } from '@suite-common/tokens';
 import {
     type AccountsRootState,
     type EarnListRootState,
@@ -42,13 +44,17 @@ export const StakingPositionCard = ({
         selectAccountByKey(state, accountKey),
     );
 
-    const cryptoAmount = formatStakingAmount({
-        amount: getStakingPositionAmount(position),
-        networkSymbol,
-    });
+    const cryptoAmount = hasUnvaluedLiquidStakingBalance(position)
+        ? null
+        : formatStakingAmount({
+              amount: getStakingPositionAmount(position),
+              networkSymbol,
+          });
 
     const fiatAmount = useSelector((state: EarnListRootState) =>
-        selectFiatFromCryptoValue(state, cryptoAmount, networkSymbol),
+        cryptoAmount === null
+            ? null
+            : selectFiatFromCryptoValue(state, cryptoAmount, networkSymbol),
     );
 
     const { rate, isPending: isRatePending } = useStakingRate({
@@ -76,6 +82,11 @@ export const StakingPositionCard = ({
     return (
         <EarnPositionCard
             label={productName}
+            iconContractAddress={
+                position.details?.kind === 'liquid-token'
+                    ? toTokenAddress(position.details.contract)
+                    : undefined
+            }
             account={account}
             balance={{ cryptoAmount, fiatAmount }}
             badges={badges}

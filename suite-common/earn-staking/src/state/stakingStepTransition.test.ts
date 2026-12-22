@@ -434,6 +434,19 @@ describe('transitionStakingStep', () => {
         });
     });
 
+    it('keeps the signed EVM nonce to recognize a replacement after the original disappears', () => {
+        const broadcasting = {
+            ...base,
+            ...signable,
+            status: 'broadcasting',
+            details: nonce,
+            signed,
+        } as const;
+        const awaiting = transitionStakingStep(broadcasting, events.broadcast);
+
+        expect(awaiting).toEqual({ ...stepsByStatus.awaiting, nonce: 12 });
+    });
+
     it('keeps every replacement once and settles on the transaction that mined', () => {
         const bumped = transitionStakingStep(
             stepsByStatus.awaiting,

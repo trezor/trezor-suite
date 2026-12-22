@@ -30,6 +30,7 @@ export function EarnTxSimulationModal({ data, decision, closeModal }: EarnTxSimu
         <EarnTxSimulationModalInner
             account={account}
             action={parsedData.action}
+            isGasLimitFinal={parsedData.isGasLimitFinal}
             decision={decision}
             closeModal={closeModal}
         />

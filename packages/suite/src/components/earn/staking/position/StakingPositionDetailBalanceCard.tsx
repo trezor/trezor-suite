@@ -1,5 +1,7 @@
 import { Translation } from '@suite/intl';
-import { formatStakingAmount } from '@suite-common/earn-staking';
+import { formatStakingAmount, getStakingPositionDetails } from '@suite-common/earn-staking';
+import { hasUnvaluedLiquidStakingBalance } from '@suite-common/earn-staking-common';
+import { toTokenSymbol } from '@suite-common/tokens';
 import { selectFiatFromCryptoValue } from '@suite-common/wallet-core';
 import { TokenIcon } from '@trezor/product-components';
 
@@ -31,6 +33,17 @@ export const StakingPositionDetailBalanceCard = () => {
         selectFiatFromCryptoValue(state, stakedBalance, account.symbol),
     );
 
+    // A liquid product holds the stake as a token of the account, so the card shows the token and
+    // values it by what it is worth in the network's coin, once that is known.
+    const liquidToken = getStakingPositionDetails(position, 'liquid-token');
+    const stakedToken =
+        liquidToken === null
+            ? undefined
+            : account.tokens?.find(
+                  ({ contract }) => contract.toLowerCase() === liquidToken.contract,
+              );
+    const isValueUnavailable = position !== null && hasUnvaluedLiquidStakingBalance(position);
+
     const note =
         descriptor.networkType === 'cardano' && position !== null && position.targets.length > 0 ? (
             <Translation id="TR_EARN_STAKING_DETAIL_STAKED_IN_FULL_AUTOMATICALLY" />
@@ -57,12 +70,14 @@ export const StakingPositionDetailBalanceCard = () => {
         <EarnPositionBalanceCard
             translationId="TR_EARN_STAKING_DETAIL_STAKED"
             data-testid="@earn/staking-position/balance"
-            fiatAmount={fiatAmount}
-            cryptoAmount={stakedBalance}
-            symbol={account.symbol}
+            fiatAmount={isValueUnavailable ? null : fiatAmount}
+            cryptoAmount={stakedToken?.balance ?? stakedBalance}
+            symbol={stakedToken?.symbol ? toTokenSymbol(stakedToken.symbol) : account.symbol}
+            tokenDecimals={stakedToken?.decimals}
             icon={
                 <TokenIcon
                     networkSymbol={account.symbol}
+                    contractAddress={stakedToken?.contract}
                     size={20}
                     isBordered={false}
                     isTransparent={true}

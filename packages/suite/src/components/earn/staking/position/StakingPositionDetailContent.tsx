@@ -17,6 +17,8 @@ import { CardanoPendingCard } from './cardano/CardanoPendingCard';
 import { CardanoUnstakingCard } from './cardano/CardanoUnstakingCard';
 import { DebugOnlyCardanoStakingCard } from './cardano/DebugOnlyCardanoStakingCard';
 import { EthereumInstantStakeBanner } from './ethereum/EthereumInstantStakeBanner';
+import { LidoPositionBanners } from './lido/LidoPositionBanners';
+import { LidoUnstakingCard } from './lido/LidoUnstakingCard';
 import { TronResourcesCard } from './tron/TronResourcesCard/TronResourcesCard';
 import { TronUnassignedVotesBanner } from './tron/TronUnassignedVotesBanner';
 import { TronUnstakingCard } from './tron/TronUnstakingCard/TronUnstakingCard';
@@ -28,10 +30,12 @@ import {
 import { EarnPositionAccountBanners } from '../../common/position/EarnPositionAccountBanners';
 
 const StakingPositionDetailOverview = () => {
-    const { account } = useStakingPositionDetail();
+    const { account, descriptor } = useStakingPositionDetail();
     const isFirstTimeStaking = useIsFirstTimeStaking();
+    const isLido = descriptor.providerId === 'lido';
 
-    if (isFirstTimeStaking) {
+    // Lido has no offer of a first stake yet, so its page starts on the balance card.
+    if (isFirstTimeStaking && !isLido) {
         return (
             <Column gap={16} alignItems="stretch">
                 <EarnPositionAccountBanners account={account} />
@@ -46,6 +50,7 @@ const StakingPositionDetailOverview = () => {
         <Column width="100%" maxWidth={480} gap={16} margin={{ horizontal: 'auto' }}>
             <EarnPositionAccountBanners account={account} />
             <StakingPositionDetailContextMessage />
+            {isLido && <LidoPositionBanners />}
             <EthereumInstantStakeBanner />
 
             <StakingPositionDetailStakedElsewhereBanner showFor="only-staked-elsewhere" />
@@ -59,6 +64,7 @@ const StakingPositionDetailOverview = () => {
             <StakingPositionDetailUnstakingCard />
             <CardanoUnstakingCard />
             <TronUnstakingCard />
+            {isLido && <LidoUnstakingCard />}
 
             <StakingPositionDetailPendingCard />
             <CardanoPendingCard />

@@ -193,6 +193,7 @@ const createStore = ({ pushedTxids = {} }: CreateStoreParams = {}) => {
                 }),
             ),
         ),
+        evmRpcCall: notExpected('evmRpcCall'),
         estimateFee: notExpected('estimateFee'),
         getAccountInfo: notExpected('getAccountInfo'),
         pushTransaction: mock<StakingBlockchain['pushTransaction']>(

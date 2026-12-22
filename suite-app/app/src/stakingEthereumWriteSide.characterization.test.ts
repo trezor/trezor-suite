@@ -137,6 +137,7 @@ const transactionsReducer = (
 const createStore = (fees: FeesState = feesState) => {
     const recorder = createEthereumStakingGoldenRecorder();
     const blockchain = {
+        evmRpcCall: notExpected('evmRpcCall'),
         estimateFee: mock<StakingBlockchain['estimateFee']>(
             recorder.record(
                 'estimateFee',

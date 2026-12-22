@@ -17,6 +17,7 @@ export type StakingOperation = z.infer<typeof stakingOperationSchema>;
 
 export const STAKING_STEP_KINDS = [
     'stake',
+    'approve',
     'unstake',
     'withdraw',
     'claim',

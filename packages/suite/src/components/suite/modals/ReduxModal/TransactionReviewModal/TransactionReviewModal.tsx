@@ -1,5 +1,6 @@
 import { selectFullSelectedAccount } from '@suite/account';
 import { gotoThunk } from '@suite/router';
+import { cancelStakingStepThunk } from '@suite-common/earn-staking';
 import {
     cancelSignSendFormTransactionThunk,
     selectPrecomposedSendForm,
@@ -29,6 +30,7 @@ import {
 } from '#src/actions/wallet/stakeActions';
 import { cancelSignTronFreezeTxThunk } from '#src/actions/wallet/tron-stake/cancelSignTronFreezeTx';
 import { useSelector } from '#src/hooks/suite/useSelector';
+import { selectLidoReview } from '#src/selectors/wallet/lidoSelectors';
 
 import { TransactionReviewModalBody } from './TransactionReviewModalBody';
 import { TransactionReviewModalExchange } from './TransactionReviewModalExchange';
@@ -39,6 +41,7 @@ import { type TransactionReview } from './utils';
 // This modal is opened either in Device (button request) or User (push tx) context
 // contexts are distinguished by `type` prop
 export const TransactionReviewModal = ({ type, decision }: TransactionReviewModalProps) => {
+    const lidoReview = useSelector(selectLidoReview);
     const send = useSelector(selectSend);
     const stake = useSelector(selectStake);
     const yieldTxReview = useSelector(selectYieldTxReview);
@@ -55,6 +58,16 @@ export const TransactionReviewModal = ({ type, decision }: TransactionReviewModa
         precomposedForm: FormState | undefined;
         cancelSignTx: () => void;
     } => {
+        if (lidoReview) {
+            const { sessionKey, attempt, precomposedForm } = lidoReview;
+
+            return {
+                review: { source: 'lido', txInfoState: lidoReview },
+                precomposedForm,
+                cancelSignTx: () => dispatch(cancelStakingStepThunk({ sessionKey, attempt })),
+            };
+        }
+
         if (tronStakeTxReview.precomposedTx) {
             return {
                 review: { source: 'tronStake', txInfoState: tronStakeTxReview },

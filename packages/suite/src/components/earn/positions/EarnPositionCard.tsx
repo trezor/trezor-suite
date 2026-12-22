@@ -16,6 +16,8 @@ import { CaretRightIcon } from '@trezor/icons';
 
 type EarnPositionCardProps = {
     contractAddress?: TokenAddress;
+    // A liquid staking token represents a position valued in the native token.
+    iconContractAddress?: TokenAddress;
     label: ReactNode;
     account: Account;
     balance: AssetItemBalanceValue;
@@ -25,6 +27,7 @@ type EarnPositionCardProps = {
 
 export const EarnPositionCard = ({
     contractAddress,
+    iconContractAddress = contractAddress,
     label,
     account,
     balance,
@@ -40,8 +43,8 @@ export const EarnPositionCard = ({
                     icon={
                         <AssetIcon
                             networkSymbol={account.symbol}
-                            contractAddress={contractAddress}
-                            showNetworkIcon={contractAddress !== undefined}
+                            contractAddress={iconContractAddress}
+                            showNetworkIcon={iconContractAddress !== undefined}
                             wrappedTokenIcon="network"
                             isBordered={false}
                             isTransparent

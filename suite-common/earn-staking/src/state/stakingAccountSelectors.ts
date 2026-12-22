@@ -197,15 +197,18 @@ export const selectStakingAccountAmount = (
             .toFixed(0),
     );
 
-// What the account stakes outside of Suite: its positions in the products that count in no
-// account total, such as the Solana stake with validators Suite does not offer.
+// Suite manages liquid staking tokens even though their value is already in the token balance.
+// External positions, such as Solana stake with other validators, offer no operations in Suite.
 export const selectStakingAccountAmountStakedElsewhere = (
     state: StakingRootState,
     accountKey: AccountKey,
 ): StakingAmount =>
     stakingAmountSchema.parse(
         selectStakingPositionEntriesByAccount(state, accountKey)
-            .filter(({ descriptor }) => !descriptor.isCountedInAccountTotals)
+            .filter(
+                ({ descriptor }) =>
+                    !descriptor.isCountedInAccountTotals && descriptor.operations.length === 0,
+            )
             .reduce(
                 (sum, { position }) => sum.plus(getStakingPositionAmount(position)),
                 new BigNumber(0),

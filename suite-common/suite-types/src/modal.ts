@@ -64,6 +64,7 @@ export type UserContextPayload =
       }
     | {
           type: 'review-transaction';
+          stakingSessionKey?: string;
           decision: Deferred<boolean>;
       }
     | {
@@ -244,6 +245,8 @@ export type UserContextPayload =
               | {
                     value: true;
                     selectedFee: EvmSelectedFee | null;
+                    /** The user can still dismiss the simulation while signing is prepared. */
+                    signal?: AbortSignal;
                     selectedFeeLevel: FeeLevelLabel;
                     /**
                      * Send a signal from the thunk to the modal that the related business logic has finished.

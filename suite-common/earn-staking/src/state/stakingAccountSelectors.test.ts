@@ -530,7 +530,7 @@ describe('selectStakingAccountAmount', () => {
 });
 
 describe('selectStakingAccountAmountStakedElsewhere', () => {
-    it('is what the account holds in the products that count in no total', () => {
+    it('counts stake with external validators', () => {
         expect(selectStakingAccountAmountStakedElsewhere(createState(), solAccount.key)).toBe(
             '10000000000',
         );

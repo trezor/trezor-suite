@@ -146,6 +146,7 @@ const createStore = () => {
     const recorder = createSolanaStakingGoldenRecorder();
     const blockchain = {
         getInfo: mockNotExpected<StakingBlockchain['getInfo']>('getInfo'),
+        evmRpcCall: mockNotExpected<StakingBlockchain['evmRpcCall']>('evmRpcCall'),
         estimateFee: mock<StakingBlockchain['estimateFee']>(
             recorder.record(
                 'estimateFee',

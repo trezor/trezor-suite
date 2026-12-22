@@ -1,7 +1,10 @@
-import { type StakingAmount, stakingAmountSchema } from '@suite-common/earn-staking-common';
+import {
+    type EvmUnsignedTx,
+    type StakingAmount,
+    evmUnsignedTxSchema,
+} from '@suite-common/earn-staking-common';
 import type { GetTrezorBlockchainDep } from '@trezor/blockchain-core';
 import type { GetTrezorConnectDep } from '@trezor/connect-common';
-import { z } from '@trezor/zod';
 
 export type EvmKitBlockchainDep = GetTrezorBlockchainDep<
     'estimateFee' | 'getAccountInfo' | 'pushTransaction'
@@ -17,14 +20,7 @@ export type EvmContractCall = {
     value: StakingAmount;
 };
 
-export const evmUnsignedTxSchema = z.strictObject({
-    to: z.string().min(1),
-    data: z.string(),
-    value: stakingAmountSchema,
-    chainId: z.number().int().positive(),
-});
-
-export type EvmUnsignedTx = z.infer<typeof evmUnsignedTxSchema>;
+export type { EvmUnsignedTx };
 
 export const parseEvmUnsignedTx = (unsignedTx: unknown): EvmUnsignedTx =>
     evmUnsignedTxSchema.parse(unsignedTx);

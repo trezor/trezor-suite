@@ -12,11 +12,14 @@ import {
 import { type Account, type FormState } from '@suite-common/wallet-types';
 import { getTxValidityTimeoutInMs } from '@suite-common/wallet-utils';
 
+import { type LidoReview } from '#src/selectors/wallet/lidoSelectors';
+
 /**
  * The flow whose transaction the review modal shows, with that flow's state, as picked in the order
  * the modal resolves it. Keyed by the source, so a state can only travel with its own flow.
  */
 export type TransactionReview =
+    | { source: 'lido'; txInfoState: LidoReview }
     | { source: 'tronStake'; txInfoState: TronStakeTxReviewState }
     | { source: 'yield'; txInfoState: YieldTxReviewState }
     | { source: 'send'; txInfoState: SendState }
