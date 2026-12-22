@@ -4670,7 +4670,7 @@ export const messages = defineMessages({
     TR_ACCOUNTS_LOAD_FAILED_CONNECT_DEVICE: {
         defaultMessage: 'Connect your Trezor to try again.',
         description:
-            'Replaces the description of the account data load failure banners and screens when the device is disconnected, as retrying needs the device',
+            'Replaces the description of the account data load failure banners when the device is disconnected, as retrying needs the device',
         id: 'TR_ACCOUNTS_LOAD_FAILED_CONNECT_DEVICE',
     },
     TR_ACCOUNT_MENU_ACCOUNT_FAILED_TO_LOAD: {
