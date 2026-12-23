@@ -1,6 +1,7 @@
 import { type RouteProp, useRoute } from '@react-navigation/native';
 
 import { AssetTransactionList } from '@suite-native/assets';
+import { isLiquidGlassAvailable } from '@suite-native/atoms';
 import {
     type AssetsStackParamList,
     type AssetsStackRoutes,
@@ -15,6 +16,7 @@ import { AssetDetailScreenHeader } from '../components/AssetDetailScreenHeader';
 export const AssetDetailScreen = () => {
     const { networkSymbol, tokenContract } =
         useRoute<RouteProp<AssetsStackParamList, AssetsStackRoutes.AssetDetail>>().params;
+    const actions = <AssetDetailActions />;
 
     return (
         <AssetDetailAccountsBottomSheetProvider>
@@ -22,12 +24,15 @@ export const AssetDetailScreen = () => {
                 header={<AssetDetailScreenHeader />}
                 isScrollable={false}
                 noHorizontalPadding
-                footer={<AssetDetailActions />}
+                noBottomPadding={isLiquidGlassAvailable}
+                hasBottomInset={!isLiquidGlassAvailable}
+                footer={isLiquidGlassAvailable ? undefined : actions}
             >
                 <AssetTransactionList
                     networkSymbol={networkSymbol}
                     tokenContract={tokenContract}
                     listHeaderComponent={<AssetDetailHeader />}
+                    floatingFooter={isLiquidGlassAvailable ? actions : undefined}
                 />
             </Screen>
         </AssetDetailAccountsBottomSheetProvider>

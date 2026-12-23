@@ -9,6 +9,7 @@ import { type Color, nativeSpacings } from '@trezor/theme';
 import { AnimatedPressable } from '../Animated/AnimatedPressable';
 import { AnimatedHStack } from '../Animated/AnimatedStack';
 import { AnimatedView } from '../Animated/AnimatedView';
+import { GlassBackground } from '../LiquidGlass/GlassBackground';
 import { Loader } from '../Loader';
 import { Text } from '../Text';
 import { type TestProps } from '../types';
@@ -45,6 +46,7 @@ export type ButtonProps = Omit<PressableProps, 'style' | 'onPressIn' | 'onPressO
     size?: ButtonSize;
     style?: NativeStyleObject;
     isFloating?: boolean;
+    hasGlassBackground?: boolean;
     isDisabled?: boolean;
     isLoading?: boolean;
     flex?: number;
@@ -101,6 +103,10 @@ export const buttonStyle = prepareNativeStyle<ButtonStyleProps>(
     }),
 );
 
+const capsuleStyle = prepareNativeStyle(({ borders }) => ({
+    borderRadius: borders.radii.round,
+}));
+
 const buttonTextStyle = prepareNativeStyle<ButtonTextStyleProps>((utils, { buttonSize }) => ({
     ...utils.typography[buttonToTextSizeMap[buttonSize]],
     flexShrink: 1,
@@ -129,6 +135,7 @@ export const Button = ({
     iconRight,
     intent = 'brand',
     isFloating = false,
+    hasGlassBackground = false,
     isDisabled = false,
     isFullWidth = false,
     isInverse = false,
@@ -142,6 +149,7 @@ export const Button = ({
 }: ButtonProps) => {
     const [isPressed, setIsPressed] = useState(false);
     const { applyStyle } = useNativeStyles();
+    const capsule = hasGlassBackground ? applyStyle(capsuleStyle) : undefined;
     const hasDisabledState = isDisabled || !!isNativeDisabled;
     const hasDisabledVisualState = hasDisabledState || isLoading;
     const { backgroundColor, onPressColor, contentColor } = getButtonColors({
@@ -151,10 +159,12 @@ export const Button = ({
         isDisabled: hasDisabledVisualState,
     });
 
+    const fillColor =
+        hasGlassBackground && priority === 'secondary' ? 'transparent' : backgroundColor;
     const [buttonPressStyle, buttonColorStyle] = useButtonPressAnimatedStyles(
         isPressed,
         hasDisabledVisualState,
-        backgroundColor,
+        fillColor,
         onPressColor,
     );
 
@@ -174,10 +184,12 @@ export const Button = ({
                     flex,
                     isFullWidth,
                 }),
+                capsule,
             ]}
             testID={testID}
             {...pressableProps}
         >
+            {hasGlassBackground && <GlassBackground shape="capsule" />}
             <AnimatedHStack
                 alignItems="center"
                 justifyContent="center"
@@ -186,9 +198,10 @@ export const Button = ({
                     buttonColorStyle,
                     applyStyle(buttonStyle, {
                         size,
-                        backgroundColor,
+                        backgroundColor: fillColor,
                         isFullWidth,
                     }),
+                    capsule,
                     style,
                 ]}
             >

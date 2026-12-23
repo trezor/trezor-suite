@@ -1,11 +1,16 @@
-import { type JSX } from 'react';
+import { type JSX, useState } from 'react';
 import { RefreshControl } from 'react-native';
 
 import { FlashList } from '@shopify/flash-list';
 
 import { TokenMetadataProvider } from '@suite-common/token';
 import { type TokenAddress } from '@suite-common/tokens';
-import { Box, useScrollDivider } from '@suite-native/atoms';
+import {
+    Box,
+    ScreenBottomEdgeFade,
+    useBannerAwareSafeAreaInsets,
+    useScrollDivider,
+} from '@suite-native/atoms';
 import {
     OlderHistoryStatus,
     TokenTransferListItem,
@@ -21,8 +26,19 @@ import { AssetTransactionSubtitle } from './AssetTransactionSubtitle';
 import { useAssetTransactions } from '../hooks/useAssetTransactions';
 import { type AssetTransactionListItem } from '../utils/assetTransactionsUtils';
 
-const listContainerStyle = prepareNativeStyle(utils => ({
-    paddingTop: utils.spacings.sp8,
+const listContainerStyle = prepareNativeStyle<{ floatingFooterHeight: number }>(
+    (utils, { floatingFooterHeight }) => ({
+        paddingTop: utils.spacings.sp8,
+        paddingBottom: floatingFooterHeight,
+    }),
+);
+
+const floatingFooterStyle = prepareNativeStyle<{ bottomInset: number }>((_, { bottomInset }) => ({
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    paddingBottom: bottomInset,
 }));
 
 const listFooterStyle = prepareNativeStyle(utils => ({
@@ -70,13 +86,18 @@ type AssetTransactionListProps = {
     networkSymbol: NetworkSymbol;
     tokenContract?: TokenAddress;
     listHeaderComponent: JSX.Element;
+    floatingFooter?: JSX.Element;
 };
 
 export const AssetTransactionList = ({
     networkSymbol,
     tokenContract,
     listHeaderComponent,
+    floatingFooter,
 }: AssetTransactionListProps) => {
+    const [footerHeight, setFooterHeight] = useState(0);
+    const floatingFooterHeight = floatingFooter ? footerHeight : 0;
+    const { bottom: bottomInset } = useBannerAwareSafeAreaInsets();
     const {
         applyStyle,
         utils: { colors },
@@ -106,7 +127,9 @@ export const AssetTransactionList = ({
                     data={items}
                     renderItem={renderItem}
                     getItemType={getItemType}
-                    contentContainerStyle={applyStyle(listContainerStyle)}
+                    contentContainerStyle={applyStyle(listContainerStyle, { floatingFooterHeight })}
+                    automaticallyAdjustsScrollIndicatorInsets={!floatingFooter}
+                    scrollIndicatorInsets={{ bottom: floatingFooterHeight }}
                     ListEmptyComponent={
                         <TransactionListEmptyState
                             isLoading={isInitialLoading}
@@ -143,6 +166,16 @@ export const AssetTransactionList = ({
                     refreshing={isRefreshing}
                     onScroll={handleScroll}
                 />
+                {floatingFooter && (
+                    <Box
+                        pointerEvents="box-none"
+                        style={applyStyle(floatingFooterStyle, { bottomInset })}
+                        onLayout={event => setFooterHeight(event.nativeEvent.layout.height)}
+                    >
+                        {footerHeight > bottomInset && <ScreenBottomEdgeFade />}
+                        {floatingFooter}
+                    </Box>
+                )}
             </Box>
         </TokenMetadataProvider>
     );
