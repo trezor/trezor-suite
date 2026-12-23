@@ -74,9 +74,10 @@ import type {
     ComposeStakingStepThunkState,
 } from '../engine/composeStakingStepThunk';
 import type { PlanStakingOperationThunkState } from '../engine/planStakingOperationThunk';
-import type {
-    SignStakingStepThunkDeps,
-    SignStakingStepThunkState,
+import {
+    type SignStakingStepThunkDeps,
+    type SignStakingStepThunkState,
+    signStakingStepThunk,
 } from '../engine/signStakingStepThunk';
 import { stakingActions, stakingReducer } from '../state/stakingReducer';
 import { getStakingSessionKey } from '../state/stakingSessionKey';
@@ -472,6 +473,67 @@ describe('useStakingOperation', () => {
 
         expect(store.getState().earn.staking.sessions[sessionKey]).toBeUndefined();
         expect(result.current.session).toBeNull();
+    });
+
+    it('exposes the sign request of the composed quote, which the sign thunk signs', async () => {
+        const rendered = renderOperation();
+
+        await waitForComposed(rendered);
+
+        const { result, store } = rendered;
+        const { signRequest, session, step } = result.current;
+
+        if (signRequest === null || step?.status !== 'composed') {
+            throw new Error('Expected a composed step with a sign request');
+        }
+
+        expect(signRequest).toEqual({
+            sessionKey,
+            sessionId: session?.id,
+            stepId: 'stake',
+            quoteId: step.quoteId,
+        });
+
+        await act(() =>
+            store.dispatch(signStakingStepThunk({ ...signRequest, feeLevel: 'normal' })),
+        );
+
+        expect(result.current.step?.status).toBe('signed');
+        expect(result.current.signRequest).toBeNull();
+    });
+
+    it('exposes no sign request while the inputs wait for their quote or the form is disabled', async () => {
+        const rendered = renderOperation();
+
+        await waitForComposed(rendered);
+
+        const oneEthRequest = rendered.result.current.signRequest;
+
+        rendered.rerender(props({ amount: twoEth }));
+
+        expect(rendered.result.current.signRequest).toBeNull();
+
+        await settle();
+        await waitForComposed(rendered);
+
+        expect(rendered.result.current.signRequest).toMatchObject({ stepId: 'stake' });
+        expect(rendered.result.current.signRequest?.sessionId).not.toBe(oneEthRequest?.sessionId);
+
+        rendered.rerender(props({ amount: twoEth, enabled: false }));
+
+        expect(rendered.result.current.signRequest).toBeNull();
+    });
+
+    it('exposes no sign request for a step whose compose failed', async () => {
+        const rendered = renderOperation({
+            composeStep: mock(() => Promise.reject(new StakingAdapterError('fee-estimate-failed'))),
+        });
+
+        await waitFor(() => {
+            expect(rendered.result.current.error?.kind).toBe('compose-failed');
+        });
+
+        expect(rendered.result.current.signRequest).toBeNull();
     });
 
     it('keeps a compose failure on the step and composes again on retryPreparation', async () => {
