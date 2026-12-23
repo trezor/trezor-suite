@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 
 import { Translation } from '@suite/intl';
@@ -48,17 +48,18 @@ export const NorthStarHistory = () => {
     const { dispatch } = useServices(injectDispatch);
     const { sidePanel, closeSidePanel } = useSidePanel();
 
-    // "See all" on an account page asks for that account's history. The request is taken once,
-    // when the page opens, so later visits start unfiltered again.
-    const [initialFilters] = useState(() => {
-        const filters = toAccountFilter(multichainAccounts.find(({ id }) => id === accountPreset));
+    // "See all" on an account page asks for that account's history. The request is used by the
+    // page it opens and dropped when that page is left, so later visits start unfiltered again.
+    const [initialFilters] = useState(() =>
+        toAccountFilter(multichainAccounts.find(({ id }) => id === accountPreset)),
+    );
 
-        if (accountPreset !== null) {
+    useEffect(
+        () => () => {
             dispatch(northStarActions.setHistoryAccountPreset(null));
-        }
-
-        return filters;
-    });
+        },
+        [dispatch],
+    );
 
     const listedAccountKeys = new Set(multichainAccounts.flatMap(({ accountKeys }) => accountKeys));
     const accounts = networkAccounts.filter(({ key }) => listedAccountKeys.has(key));
