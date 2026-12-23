@@ -1,6 +1,6 @@
 import { parseSync, types as t } from '@babel/core';
 
-import { REACT_COMPILER_PATHS } from './reactCompiler';
+import { REACT_COMPILER_FROZEN_READS_PATHS, REACT_COMPILER_PATHS } from './reactCompiler';
 import {
     type EditedInPlaceReadFinding,
     type FrozenReadFinding,
@@ -976,6 +976,22 @@ describe('scanDirectories', () => {
         expect(report.compiled).toBeGreaterThan(0);
         expect(report.guards).toBeGreaterThan(0);
         expect(report.transformErrors).toEqual([]);
+    });
+
+    it('checks mobile sources without enabling them for Web/Desktop builds', () => {
+        expect(REACT_COMPILER_FROZEN_READS_PATHS).toContain('suite-native');
+        expect(REACT_COMPILER_FROZEN_READS_PATHS).toContain('suite-native-app');
+        expect(REACT_COMPILER_PATHS).not.toContain('suite-native');
+        expect(REACT_COMPILER_PATHS).not.toContain('suite-native-app');
+
+        const report = scanDirectories(['suite-native-app/module-send/src/hooks']);
+
+        expect(report.files).toBeGreaterThan(0);
+        expect(report.compiled).toBeGreaterThan(0);
+        expect(report.transformErrors).toEqual([]);
+        expect(report.findings).toEqual([]);
+        expect(report.formSpreads).toEqual([]);
+        expect(report.editedInPlaceReads).toEqual([]);
     });
 });
 

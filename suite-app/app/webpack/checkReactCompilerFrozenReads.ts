@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'fs';
 import path from 'path';
 
-import { REACT_COMPILER_PATHS } from './reactCompiler';
+import { REACT_COMPILER_FROZEN_READS_PATHS } from './reactCompiler';
 import {
     OPT_OUT_SNAPSHOT_FILE,
     evaluateFrozenReadReport,
@@ -33,7 +33,7 @@ const readSnapshot = () => {
  * See `reactCompilerFrozenReads.ts` for why nothing else in the repository can catch any of them.
  *
  * Deliberately not a jest test: Nx would key a cached pass on `@trezor/suite`'s dependency graph,
- * and `REACT_COMPILER_PATHS` (all of `suite-common`) reaches beyond it.
+ * and `REACT_COMPILER_FROZEN_READS_PATHS` reaches beyond it.
  */
 (() => {
     const logLabel = 'React Compiler frozen form reads checked in';
@@ -58,13 +58,13 @@ const readSnapshot = () => {
     // eslint-disable-next-line no-console -- build tooling reports progress on the console
     console.log(
         `Compiled ${report.compiled} of ${report.files} file(s) under ` +
-            `${REACT_COMPILER_PATHS.join(', ') || '<no wave enabled>'} and examined ` +
+            `${REACT_COMPILER_FROZEN_READS_PATHS.join(', ') || '<no wave enabled>'} and examined ` +
             `${report.guards} memo-cache guard(s). ${report.optOuts.length} file(s) are not fully ` +
             `compiled; ${OPT_OUT_SNAPSHOT_FILE} lists them.`,
     );
 
-    // Advisory: caching one of these freezes a value that should differ per render. Nothing in scope
-    // has one today, and wave 3 (`packages/components`) will — `Timerange.tsx` caches a `new Date()`.
+    // Advisory: some impure initializers are intentional, such as a ref value reset before use.
+    // Keep these warnings advisory until the analysis can distinguish them from stale render values.
     report.impureCaches.forEach(({ file, line, column, global: name, owner }) =>
         console.warn(
             `Advisory ${file}:${line}:${column}  ${name} cached for the life of ` +

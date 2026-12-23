@@ -58,7 +58,7 @@ export const AccountRenameForm = ({ accountKey, onSubmit }: AccountRenameFormPro
         control,
     } = form;
 
-    const hasErrors = Object.keys(errors).length > 0;
+    const hasErrors = errors.accountLabel !== undefined;
 
     const accountLabelLength = useWatch({ control, name: 'accountLabel' })?.length ?? 0;
 
