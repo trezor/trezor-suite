@@ -3,7 +3,6 @@ import { useCallback } from 'react';
 import { useNavigation, useRoute } from '@react-navigation/native';
 
 import { TokenMetadataProvider } from '@suite-common/token';
-import { activateStellarTokenThunk } from '@suite-common/wallet-core';
 import { formatNetworkAmount } from '@suite-common/wallet-utils';
 import { BannerInline, Box, Button, Text, VStack } from '@suite-native/atoms';
 import { ConfirmOnTrezorWrapper } from '@suite-native/confirm-on-trezor';
@@ -88,7 +87,6 @@ export const ActivationFeeScreen = () => {
         accountKey,
         tokenContract,
         mode: 'activation',
-        thunkAction: activateStellarTokenThunk,
         onSuccess: handleSuccess,
     });
 

@@ -89,6 +89,9 @@
         { "path": "../../packages/protobuf" },
         { "path": "../../packages/react-utils" },
         { "path": "../../packages/redux-utils" },
+        {
+            "path": "../../packages/transport-common"
+        },
         { "path": "../../packages/type-utils" },
         { "path": "../../packages/urls" },
         { "path": "../../packages/utils" },

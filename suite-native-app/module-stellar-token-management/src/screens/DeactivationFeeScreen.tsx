@@ -3,7 +3,6 @@ import { useCallback } from 'react';
 import { useNavigation, useRoute } from '@react-navigation/native';
 
 import { TokenMetadataProvider } from '@suite-common/token';
-import { deactivateStellarTokenThunk } from '@suite-common/wallet-core';
 import { formatNetworkAmount } from '@suite-common/wallet-utils';
 import { Box, Button, Card, HStack, Text, VStack } from '@suite-native/atoms';
 import { ConfirmOnTrezorWrapper } from '@suite-native/confirm-on-trezor';
@@ -80,7 +79,6 @@ export const DeactivationFeeScreen = () => {
         accountKey,
         tokenContract,
         mode: 'deactivation',
-        thunkAction: deactivateStellarTokenThunk,
         onSuccess: handleSuccess,
     });
 
