@@ -35,7 +35,11 @@ export type IconButtonProps = Omit<
     isDisabled?: boolean;
 } & ButtonColorProps;
 
-export const IconButtonToolbarContext = createContext(false);
+export const IconButtonToolbarContext = createContext<'side' | 'header' | undefined>(undefined);
+
+const glassButtonStyle = prepareNativeStyle(({ borders }) => ({
+    borderRadius: borders.radii.round,
+}));
 
 const toolbarButtonStyle = prepareNativeStyle(utils => ({
     borderRadius: utils.borders.radii.round,
@@ -69,7 +73,8 @@ export const IconButton = ({
     isDisabled = false,
     ...pressableProps
 }: IconButtonProps) => {
-    const isInToolbar = useContext(IconButtonToolbarContext);
+    const toolbar = useContext(IconButtonToolbarContext);
+    const isInSideBar = toolbar === 'side';
     const [isPressed, setIsPressed] = useState(false);
     const { applyStyle } = useNativeStyles();
     const hasDisabledState = isDisabled || isLoading;
@@ -84,9 +89,17 @@ export const IconButton = ({
         isDisabled: hasDisabledState,
     });
 
-    const toolbarBackground = isLiquidGlassAvailable ? 'transparent' : 'elementFillElevated';
-    const backgroundColor =
-        isInToolbar && !hasDisabledState ? toolbarBackground : defaultBackground;
+    const hasGlassBackground =
+        isLiquidGlassAvailable &&
+        !hasDisabledState &&
+        (isInSideBar ||
+            (toolbar === 'header' &&
+                intent === 'neutral' &&
+                priority === 'secondary' &&
+                !isInverse));
+    const solidBackground =
+        isInSideBar && !hasDisabledState ? 'elementFillElevated' : defaultBackground;
+    const backgroundColor = hasGlassBackground ? 'transparent' : solidBackground;
     const animatedPressStyles = useButtonPressAnimatedStyles(
         isPressed,
         hasDisabledState,
@@ -109,20 +122,21 @@ export const IconButton = ({
                     isFullWidth: false,
                     backgroundColor,
                 }),
-                isInToolbar ? applyStyle(toolbarButtonStyle) : undefined,
+                isInSideBar ? applyStyle(toolbarButtonStyle) : undefined,
+                hasGlassBackground ? applyStyle(glassButtonStyle) : undefined,
                 style,
             ]}
             testID={testID}
             {...pressableProps}
         >
-            {isInToolbar && !hasDisabledState && <GlassBackground shape="capsule" />}
+            {hasGlassBackground && <GlassBackground shape="capsule" />}
             {isLoading ? (
                 <Loader color={contentColor} />
             ) : (
                 <Icon
                     name={iconName}
                     color={contentColor}
-                    size={isInToolbar ? 26 : iconButtonToIconSizeMap[size]}
+                    size={isInSideBar ? 26 : iconButtonToIconSizeMap[size]}
                 />
             )}
         </AnimatedPressable>

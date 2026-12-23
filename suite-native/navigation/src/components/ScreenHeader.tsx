@@ -1,7 +1,7 @@
 import { type ReactNode, useContext } from 'react';
 import { type EdgeInsets, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Box } from '@suite-native/atoms';
+import { Box, IconButtonToolbarContext } from '@suite-native/atoms';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
 import { type CloseActionType } from '../navigators';
@@ -104,7 +104,9 @@ export const ScreenHeader = ({
                 {moveRightIcon ? (
                     <SideActionGroup offset={hasBackButton ? 1 : 0}>{rightIcon}</SideActionGroup>
                 ) : (
-                    rightIcon
+                    <IconButtonToolbarContext.Provider value="header">
+                        {rightIcon}
+                    </IconButtonToolbarContext.Provider>
                 )}
             </Box>
         </Box>

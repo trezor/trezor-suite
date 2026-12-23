@@ -171,7 +171,7 @@ export const HeaderIconButton = ({
     isSecondary,
 }: HeaderIconButtonProps) => {
     const host = useContext(SideActionContext);
-    const isInSideGroup = useContext(IconButtonToolbarContext);
+    const isInSideGroup = useContext(IconButtonToolbarContext) === 'side';
     const { translate } = useTranslate();
     const label = translate(actionLabels[iconName]);
 
@@ -201,16 +201,18 @@ export const HeaderIconButton = ({
     }
 
     return (
-        <IconButton
-            iconName={iconName}
-            intent="neutral"
-            priority="secondary"
-            size="medium"
-            testID={testID}
-            onPress={onPress}
-            accessibilityRole="button"
-            accessibilityLabel={label}
-        />
+        <IconButtonToolbarContext.Provider value="header">
+            <IconButton
+                iconName={iconName}
+                intent="neutral"
+                priority="secondary"
+                size="medium"
+                testID={testID}
+                onPress={onPress}
+                accessibilityRole="button"
+                accessibilityLabel={label}
+            />
+        </IconButtonToolbarContext.Provider>
     );
 };
 
@@ -240,7 +242,12 @@ export const SideActionGroup = ({
     const layout = useContext(SideActionLayoutContext);
     const { applyStyle } = useNativeStyles();
 
-    if (!layout) return <>{children}</>;
+    if (!layout)
+        return (
+            <IconButtonToolbarContext.Provider value="header">
+                {children}
+            </IconButtonToolbarContext.Provider>
+        );
 
     const target = host && (!isInlineWhenTight || layout.hasRoomForTools) ? host : undefined;
 
@@ -251,7 +258,7 @@ export const SideActionGroup = ({
                     target ? applyStyle(actionGroupStyle, { offset }) : applyStyle(inlineToolsStyle)
                 }
             >
-                <IconButtonToolbarContext.Provider value={!!target}>
+                <IconButtonToolbarContext.Provider value={target ? 'side' : 'header'}>
                     {children}
                 </IconButtonToolbarContext.Provider>
             </Box>
