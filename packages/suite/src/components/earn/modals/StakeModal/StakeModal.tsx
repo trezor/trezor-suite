@@ -41,6 +41,7 @@ export const StakeModal = ({ onCancel, account, flow }: StakeModalProps) => {
     const isUpdateProviderFlow = isStakingActive && account.networkType === 'cardano';
 
     const onCancelClick = () => {
+        stakeContextValues.discard();
         onCancel?.();
 
         analytics.report({

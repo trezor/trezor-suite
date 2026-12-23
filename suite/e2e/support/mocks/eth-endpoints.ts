@@ -53,6 +53,16 @@ export const ETH_MOCKED_ACCOUNT = {
 
 const isFirstAccount = (descriptor: string) => descriptor === ETH_MOCKED_ACCOUNT.address;
 
+// Blockbook adds the mined-only nonce when asked for it. The mock has no pending transaction, so
+// it equals the account's nonce.
+export const withConfirmedNonce = <TAccount extends { nonce?: string }>(
+    account: TAccount,
+    params: { confirmedNonce?: boolean },
+) =>
+    params.confirmedNonce && account.nonce !== undefined
+        ? { ...account, confirmedNonce: account.nonce }
+        : account;
+
 export const fixtures = [
     {
         method: 'getInfo',
@@ -81,7 +91,7 @@ export const fixtures = [
         default: true,
         response: ({ params }: any) => {
             if (isFirstAccount(params.descriptor)) {
-                return { data: ETH_MOCKED_ACCOUNT };
+                return { data: withConfirmedNonce(ETH_MOCKED_ACCOUNT, params) };
             }
         },
     },

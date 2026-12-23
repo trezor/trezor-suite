@@ -159,6 +159,24 @@ export const fixtures = [
         },
     },
     {
+        method: 'GET_PROTOCOL_PARAMETERS',
+        default: true,
+        // The values Connect compiles in as its defaults, so the composed fees do not move.
+        response: {
+            type: 'message',
+            data: {
+                epoch: 600,
+                min_fee_a: 44,
+                min_fee_b: 155381,
+                max_tx_size: 16384,
+                max_val_size: '5000',
+                key_deposit: '2000000',
+                pool_deposit: '500000000',
+                coins_per_utxo_size: '4310',
+            },
+        },
+    },
+    {
         method: 'GET_ACCOUNT_INFO',
         default: true,
         response: ({ params }: any) => ({
