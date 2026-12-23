@@ -69,6 +69,38 @@ describe('toStakingTxReviewState', () => {
         expect(state?.accountKey).toBe(account.key);
     });
 
+    it('reviews a Solana stake at the amount the device shows, with the rent in both rows', () => {
+        // The output is the stake with the rent of its new stake account, the fee carries the rent
+        // too, and the level counts what leaves the balance: the rent once.
+        const solAccount = mockWalletAccount({ symbol: asNetworkSymbol('sol') });
+        const stakeWithRent = stakingAmountSchema.parse('1002282880');
+        const feeWithRent = stakingAmountSchema.parse('2325380');
+        const step = signingStep({
+            id: 'stake',
+            kind: 'stake',
+            composed: mockComposedStakingStep({
+                feeLevels: mockStakingFeeLevels({
+                    normal: mockStakingFinalFeeLevel({
+                        fee: feeWithRent,
+                        totalSpent: stakingAmountSchema.parse('1002325380'),
+                    }),
+                }),
+                outputs: [{ address: solAccount.descriptor, amount: stakeWithRent }],
+            }),
+        });
+
+        const state = toStakingTxReviewState({
+            review: reviewOf(step, 'stake'),
+            account: solAccount,
+        });
+
+        expect(state?.precomposedTx).toMatchObject({
+            fee: feeWithRent,
+            totalSpent: '1004608260',
+        });
+        expect(state?.precomposedForm.cryptoInput).toBe('1.00228288');
+    });
+
     it('builds the stake form the review reads its labels, outputs and analytics from', () => {
         const state = toStakingTxReviewState({ review: reviewOf(signingStep()), account });
 

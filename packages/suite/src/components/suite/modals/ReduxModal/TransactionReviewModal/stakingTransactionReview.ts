@@ -50,8 +50,10 @@ export const toStakingTxReviewState = ({
             ? ''
             : formatStakingAmount({ amount: output.amount, networkSymbol: account.symbol });
 
-    // A fee level counts what leaves the balance, which for an unstake or a withdrawal is the fee
-    // alone. The review subtracts the fee from the total to show the amount of the operation.
+    // The review subtracts the fee from the total to show the amount of the operation, which is
+    // the outputs. A fee level counts what leaves the balance instead: the fee alone for an
+    // unstake or a withdrawal, and the rent of a Solana stake once, where the device shows it both
+    // in the amount and in the fee.
     const reviewedAmount = BigNumber.sum(0, ...step.composed.outputs.map(({ amount }) => amount));
 
     return {
