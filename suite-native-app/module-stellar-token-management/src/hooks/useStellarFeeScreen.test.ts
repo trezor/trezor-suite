@@ -5,11 +5,7 @@ import { type TokenAddress } from '@suite-common/tokens';
 import { type AccountsRootState, type FormDraftRootState } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { mockAccountKey } from '@suite-common/wallet-types/mocks';
-import {
-    AuthorizeDeviceStackRoutes,
-    RootStackRoutes,
-    StellarManageTokenStackRoutes,
-} from '@suite-native/navigation';
+import { AuthorizeDeviceStackRoutes, RootStackRoutes } from '@suite-native/navigation';
 import {
     act,
     createStoreFromPreloadedState,
@@ -22,7 +18,7 @@ import {
 } from '@suite-native/transaction-management';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { STELLAR_BASE_RESERVE } from '@trezor/network-stellar/constants';
-import { BigNumber } from '@trezor/utils';
+import { BigNumber, createDeferred } from '@trezor/utils';
 
 import { useStellarFeeScreen } from './useStellarFeeScreen';
 
@@ -34,6 +30,10 @@ const mockShowAlert = jest.fn();
 const mockTranslate = jest.fn(key => key);
 const mockNavigate = jest.fn();
 const mockGoBack = jest.fn();
+const mockAddListener = jest.fn<
+    () => void,
+    [string, (event: { data: { action: { type: string } } }) => void]
+>(() => jest.fn());
 const mockRevealConfirmOnTrezorSheet = jest.fn();
 const mockCloseSheet = jest.fn();
 const mockFormGetValues = jest.fn();
@@ -75,6 +75,7 @@ jest.mock('@react-navigation/native', () => ({
     useNavigation: () => ({
         navigate: mockNavigate,
         goBack: mockGoBack,
+        addListener: mockAddListener,
     }),
     useFocusEffect: (callback: () => void) => {
         focusEffectCallback = callback;
@@ -102,11 +103,14 @@ jest.mock('@suite-native/atoms', () => ({
 jest.mock('@suite-common/device', () => ({
     ...jest.requireActual('@suite-common/device'),
     selectDeviceButtonRequestsCodes: jest.fn(),
+    selectIsDeviceConnected: jest.fn(),
     selectIsDeviceConnectedAndAuthorized: jest.fn(),
 }));
 
 jest.mock('@suite-common/wallet-core', () => ({
     ...jest.requireActual('@suite-common/wallet-core'),
+    activateStellarTokenThunk: jest.fn(),
+    deactivateStellarTokenThunk: jest.fn(),
     selectAccountByKey: jest.fn(),
     selectDeepCopyOfFormDraft: jest.fn(),
     fetchAndUpdateAccountThunk: jest.fn(),
@@ -153,6 +157,8 @@ jest.mock('../thunks', () => ({
 const mockSelectAccountByKey = jest.requireMock('@suite-common/wallet-core').selectAccountByKey;
 const mockSelectDeviceButtonRequestsCodes =
     jest.requireMock('@suite-common/device').selectDeviceButtonRequestsCodes;
+const mockSelectIsDeviceConnected =
+    jest.requireMock('@suite-common/device').selectIsDeviceConnected;
 const mockSelectIsDeviceConnectedAndAuthorized =
     jest.requireMock('@suite-common/device').selectIsDeviceConnectedAndAuthorized;
 const mockSelectDeepCopyOfFormDraft = jest.requireMock(
@@ -174,25 +180,16 @@ const createFulfilledResult = () => ({
     meta: { requestStatus: 'fulfilled', requestId: 'test-request' },
 });
 
-const createRejectedResult = (payload?: { message?: string }) => ({
+const createRejectedResult = (payload?: { error?: string; message?: string }) => ({
     type: 'stellar-token/rejected',
     payload,
     meta: { requestStatus: 'rejected', requestId: 'test-request' },
 });
 
-const createDeferred = () => {
-    let resolve!: (value: unknown) => void;
-    const promise = new Promise(res => {
-        resolve = res;
-    });
-
-    return { promise, resolve };
-};
-
 describe(useStellarFeeScreen.name, () => {
     let store: Store<State>;
 
-    const mockThunkAction = jest.fn();
+    const mockThunkAction = jest.requireMock('@suite-common/wallet-core').activateStellarTokenThunk;
     const mockOnSuccess = jest.fn();
 
     const KNOWN_USDC_CONTRACT =
@@ -204,7 +201,6 @@ describe(useStellarFeeScreen.name, () => {
         accountKey,
         tokenContract: KNOWN_USDC_CONTRACT,
         mode: 'activation',
-        thunkAction: mockThunkAction,
         onSuccess: mockOnSuccess,
     };
 
@@ -229,6 +225,7 @@ describe(useStellarFeeScreen.name, () => {
 
         mockSelectAccountByKey.mockReturnValue(mockAccount);
         mockSelectDeviceButtonRequestsCodes.mockReturnValue([]);
+        mockSelectIsDeviceConnected.mockReturnValue(true);
         mockSelectIsDeviceConnectedAndAuthorized.mockReturnValue(false);
         mockSelectDeepCopyOfFormDraft.mockReturnValue(undefined);
         mockSelectFeeLevels.mockReturnValue({
@@ -329,38 +326,26 @@ describe(useStellarFeeScreen.name, () => {
         );
     });
 
-    it.each([
-        ['activation', StellarManageTokenStackRoutes.ActivationFee],
-        ['deactivation', StellarManageTokenStackRoutes.DeactivationFee],
-    ])('uses %s screen as cancel target', async (mode, expectedScreen) => {
-        const { result } = await renderUseStellarFeeScreen({
-            ...defaultProps,
-            mode: mode as 'activation' | 'deactivation',
-        });
+    it('clears a pending review if the user dismisses the connection screen', async () => {
+        mockSelectIsDeviceConnectedAndAuthorized.mockReturnValue(true);
+        mockSelectIsDeviceConnected.mockReturnValue(false);
+        const { result } = await renderUseStellarFeeScreen();
 
-        await act(() => {
-            result.current.handleReviewAndSign();
-        });
+        await act(() => result.current.handleReviewAndSign());
+        await act(() => triggerFocusEffect());
 
-        expect(mockNavigate).toHaveBeenCalledWith(
-            RootStackRoutes.AuthorizeDeviceStack,
-            expect.objectContaining({
-                params: expect.objectContaining({
-                    onCancelNavigationTarget: expect.objectContaining({
-                        params: expect.objectContaining({
-                            screen: expectedScreen,
-                        }),
-                    }),
-                }),
-            }),
-        );
+        expect(mockThunkAction).not.toHaveBeenCalled();
+        expect(result.current.isSubmitting).toBe(false);
     });
 
-    it('executes sign flow on focus when device is connected', async () => {
+    it.each([
+        ['activation', mockThunkAction],
+        ['deactivation', jest.requireMock('@suite-common/wallet-core').deactivateStellarTokenThunk],
+    ] as const)('submits the correct transaction for %s on focus', async (mode, thunk) => {
         mockSelectIsDeviceConnectedAndAuthorized.mockReturnValue(true);
-        mockThunkAction.mockImplementation(() => () => Promise.resolve(createFulfilledResult()));
+        thunk.mockImplementation(() => () => Promise.resolve(createFulfilledResult()));
 
-        const { result } = await renderUseStellarFeeScreen();
+        const { result } = await renderUseStellarFeeScreen({ ...defaultProps, mode });
 
         await act(() => {
             result.current.handleReviewAndSign();
@@ -371,8 +356,9 @@ describe(useStellarFeeScreen.name, () => {
             await Promise.resolve();
         });
 
-        expect(mockThunkAction).toHaveBeenCalledWith({
+        expect(thunk).toHaveBeenCalledWith({
             account: mockAccount,
+            signingSignal: expect.any(AbortSignal),
             contractAddress: KNOWN_USDC_CONTRACT,
             selectedFee: 'normal',
             customFeePerUnit: undefined,
@@ -417,6 +403,80 @@ describe(useStellarFeeScreen.name, () => {
         );
     });
 
+    const startSigning = async () => {
+        const deferred =
+            createDeferred<
+                ReturnType<typeof createFulfilledResult | typeof createRejectedResult>
+            >();
+        mockSelectIsDeviceConnectedAndAuthorized.mockReturnValue(true);
+        mockThunkAction.mockImplementation(() => () => deferred.promise);
+
+        const { result, unmount } = await renderUseStellarFeeScreen();
+        await act(() => result.current.handleReviewAndSign());
+        await act(() => triggerFocusEffect());
+
+        const finishSigning = async (outcome: string) => {
+            await act(async () => {
+                deferred.resolve(
+                    outcome === 'submitted'
+                        ? createFulfilledResult()
+                        : createRejectedResult({ error: outcome }),
+                );
+                await deferred.promise;
+            });
+        };
+
+        return { unmount, finishSigning };
+    };
+
+    it('cancels signing as soon as the screen is being removed', async () => {
+        await startSigning();
+        const onBeforeRemove = mockAddListener.mock.calls
+            .filter(([event]) => event === 'beforeRemove')
+            .at(-1)?.[1];
+        onBeforeRemove?.({ data: { action: { type: 'GO_BACK' } } });
+
+        expect(mockThunkAction).toHaveBeenCalledWith(
+            expect.objectContaining({
+                signingSignal: expect.objectContaining({ aborted: true }),
+            }),
+        );
+    });
+
+    it('explains a disconnect even when the navigation reset unmounted the review first', async () => {
+        const { unmount, finishSigning } = await startSigning();
+        await unmount();
+        await finishSigning('device-disconnected');
+
+        expect(mockShowAlert).toHaveBeenCalledWith({
+            title: 'moduleDeviceOnboarding.deviceDisconnectedAlert.title',
+            description: 'moduleDeviceOnboarding.deviceDisconnectedAlert.description',
+            primaryButtonTitle: 'OK',
+        });
+        expect(mockOnSuccess).not.toHaveBeenCalled();
+    });
+
+    it.each(['signing-cancelled', 'submitted'])(
+        'leaving review while the token change is pending (%s)',
+        async outcome => {
+            const { unmount, finishSigning } = await startSigning();
+            await unmount();
+
+            expect(mockThunkAction).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    signingSignal: expect.objectContaining({ aborted: true }),
+                }),
+            );
+
+            await finishSigning(outcome);
+            expect(mockFetchAndUpdateAccountThunk).toHaveBeenCalledTimes(
+                outcome === 'submitted' ? 1 : 0,
+            );
+            expect(mockShowAlert).not.toHaveBeenCalled();
+            expect(mockOnSuccess).not.toHaveBeenCalled();
+        },
+    );
+
     it('shows alert when sign flow is rejected', async () => {
         mockSelectIsDeviceConnectedAndAuthorized.mockReturnValue(true);
         mockThunkAction.mockImplementation(
@@ -443,7 +503,7 @@ describe(useStellarFeeScreen.name, () => {
     });
 
     it('shows and hides confirm on Trezor sheet based on button requests', async () => {
-        const deferred = createDeferred();
+        const deferred = createDeferred<ReturnType<typeof createFulfilledResult>>();
         mockSelectIsDeviceConnectedAndAuthorized.mockReturnValue(true);
         mockSelectDeviceButtonRequestsCodes.mockReturnValue(['button-request']);
         mockThunkAction.mockImplementation(() => () => deferred.promise);

@@ -8,12 +8,15 @@ import {
     type DeviceRootState,
     selectDeviceButtonRequestsCodes,
     selectDevicePath,
+    selectIsDeviceConnected,
     selectIsDeviceConnectedAndAuthorized,
 } from '@suite-common/device';
 import { type TokenAddress } from '@suite-common/tokens';
 import {
     type AccountsRootState,
     type FormDraftRootState,
+    activateStellarTokenThunk,
+    deactivateStellarTokenThunk,
     fetchAndUpdateAccountThunk,
     selectAccountByKey,
     selectDeepCopyOfFormDraft,
@@ -29,7 +32,8 @@ import {
     RootStackRoutes,
     type StackToStackCompositeNavigationProps,
     type StellarManageTokenStackParamList,
-    StellarManageTokenStackRoutes,
+    type StellarManageTokenStackRoutes,
+    useOnNavigationRemove,
 } from '@suite-native/navigation';
 import {
     type NativeSendRootState,
@@ -58,12 +62,6 @@ type UseStellarFeeScreenParams = {
     accountKey: AccountKey;
     tokenContract: TokenAddress;
     mode: StellarFeeScreenMode;
-    thunkAction: (params: {
-        account: NonNullable<ReturnType<typeof selectAccountByKey>>;
-        contractAddress: string;
-        selectedFee: string;
-        customFeePerUnit?: string;
-    }) => any;
     onSuccess: () => void;
 };
 
@@ -71,7 +69,6 @@ export const useStellarFeeScreen = ({
     accountKey,
     tokenContract,
     mode,
-    thunkAction,
     onSuccess,
 }: UseStellarFeeScreenParams) => {
     const { dispatch } = useServices(injectDispatch);
@@ -99,13 +96,17 @@ export const useStellarFeeScreen = ({
     );
     const hasButtonRequest = buttonRequestCodes.length > 0;
 
-    // Check if device is connected and authorized
-    const isDeviceConnectedAndAuthorized = useSelector((state: DeviceRootState) =>
-        selectIsDeviceConnectedAndAuthorized(state),
+    const canSign = useSelector(
+        (state: DeviceRootState) =>
+            selectIsDeviceConnected(state) && selectIsDeviceConnectedAndAuthorized(state),
     );
 
     // Ref to track if we have a pending sign operation after device connection
     const pendingSignRef = useRef(false);
+    const signingControllerRef = useRef<AbortController | null>(null);
+
+    useOnNavigationRemove({ onRemoveAttempt: () => signingControllerRef.current?.abort() });
+    useEffect(() => () => signingControllerRef.current?.abort(), []);
 
     // Generate form draft key for this token operation
     const formDraftKey = getStellarTokenFormDraftKey(accountKey, tokenContract);
@@ -192,6 +193,9 @@ export const useStellarFeeScreen = ({
         navigation.goBack();
     }, [closeSheet, navigation]);
 
+    const thunkAction =
+        mode === 'activation' ? activateStellarTokenThunk : deactivateStellarTokenThunk;
+
     const errorTitleKey =
         mode === 'activation'
             ? 'moduleStellarToken.networkFee.activationFailed'
@@ -202,15 +206,16 @@ export const useStellarFeeScreen = ({
             ? 'moduleStellarToken.networkFee.activationFailedDescription'
             : 'moduleStellarToken.deactivationFee.deactivationFailedDescription';
 
-    const cancelNavigationScreen =
-        mode === 'activation'
-            ? StellarManageTokenStackRoutes.ActivationFee
-            : StellarManageTokenStackRoutes.DeactivationFee;
-
     const executeSign = useCallback(async () => {
-        if (!account || !fee) return;
+        if (!account || !fee) {
+            setIsSubmitting(false);
+
+            return;
+        }
 
         setIsWaitingForDevice(true);
+        const controller = new AbortController();
+        signingControllerRef.current = controller;
 
         try {
             // Get custom fee per unit from form when using custom fee
@@ -220,38 +225,43 @@ export const useStellarFeeScreen = ({
             const result = await dispatch(
                 thunkAction({
                     account,
+                    signingSignal: controller.signal,
                     contractAddress: tokenContract,
                     selectedFee: selectedFeeLevel,
                     customFeePerUnit,
                 }),
             );
 
-            setIsWaitingForDevice(false);
-
             if (isFulfilled(result)) {
                 // Refresh account data
                 await dispatch(fetchAndUpdateAccountThunk({ accountKey }));
 
-                // Execute success callback
-                onSuccess();
+                if (!controller.signal.aborted) onSuccess();
             } else {
-                const errorMessage =
-                    (result.payload as { message?: string })?.message ||
-                    translate(errorDescriptionKey);
+                if (result.payload?.error === 'signing-cancelled') return;
+
+                const disconnected = result.payload?.error === 'device-disconnected';
                 showAlert({
-                    title: translate(errorTitleKey),
-                    description: errorMessage,
+                    title: translate(
+                        disconnected
+                            ? 'moduleDeviceOnboarding.deviceDisconnectedAlert.title'
+                            : errorTitleKey,
+                    ),
+                    description: disconnected
+                        ? translate('moduleDeviceOnboarding.deviceDisconnectedAlert.description')
+                        : result.payload?.message || translate(errorDescriptionKey),
                     primaryButtonTitle: 'OK',
                 });
             }
         } catch {
-            setIsWaitingForDevice(false);
             showAlert({
                 title: translate(errorTitleKey),
                 description: translate('moduleStellarToken.networkFee.unexpectedError'),
                 primaryButtonTitle: 'OK',
             });
         } finally {
+            signingControllerRef.current = null;
+            setIsWaitingForDevice(false);
             setIsSubmitting(false);
         }
     }, [
@@ -270,15 +280,17 @@ export const useStellarFeeScreen = ({
         translate,
     ]);
 
-    // When screen regains focus after device connection, execute pending sign
     useFocusEffect(
         useCallback(() => {
-            if (pendingSignRef.current && isDeviceConnectedAndAuthorized) {
-                // Immediately set to false to prevent re-entry (same pattern as TradingExchangePreviewScreen)
-                pendingSignRef.current = false;
+            if (!pendingSignRef.current) return;
+            pendingSignRef.current = false;
+
+            if (canSign) {
                 executeSign();
+            } else {
+                setIsSubmitting(false);
             }
-        }, [isDeviceConnectedAndAuthorized, executeSign]),
+        }, [canSign, executeSign]),
     );
 
     const handleReviewAndSign = useCallback(() => {
@@ -286,22 +298,11 @@ export const useStellarFeeScreen = ({
 
         setIsSubmitting(true);
         pendingSignRef.current = true;
-
-        // Navigate to device connection guard - it will show connect screen if needed,
-        // or go back immediately if device is already connected
+        // The guard returns to this exact screen, preserving the original trading context.
         navigation.navigate(RootStackRoutes.AuthorizeDeviceStack, {
             screen: AuthorizeDeviceStackRoutes.DeviceConnectionGuard,
-            params: {
-                onCancelNavigationTarget: {
-                    name: RootStackRoutes.StellarManageTokenStack,
-                    params: {
-                        screen: cancelNavigationScreen,
-                        params: { accountKey, tokenContract },
-                    },
-                },
-            },
         });
-    }, [account, accountKey, cancelNavigationScreen, navigation, tokenContract]);
+    }, [account, navigation]);
 
     return {
         // State

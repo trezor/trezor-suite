@@ -1,6 +1,6 @@
 import { G } from '@mobily/ts-belt';
 
-import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceById, selectSelectedDevice } from '@suite-common/device';
 import {
     DefinitionType,
     TokenManagementAction,
@@ -19,6 +19,7 @@ import { asCoinSymbol } from '@trezor/connect-common';
 import stellar from '@trezor/network-stellar/runtime';
 import { StellarAssetType } from '@trezor/protobuf/src/definitions';
 import { createThunk } from '@trezor/redux-utils';
+import { TRANSPORT_ERROR } from '@trezor/transport-common';
 
 import { stellarContractTokensActions } from './stellarContractTokensSlice';
 import { type AccountsRootState } from '../accounts/accountsReducer';
@@ -29,32 +30,46 @@ import {
     fetchAndUpdateAccountThunk,
 } from '../accounts/accountsThunks';
 import { type FeesRootState, selectRawNetworkFeeInfo } from '../fees/feesReducer';
+import { isSigningCancelled } from '../transactions/isSigningCancelled';
 
 export interface TokenThunkPayload {
     account: Account;
     contractAddress: string;
     selectedFee: string;
     customFeePerUnit?: string;
+    signingSignal?: AbortSignal;
 }
+
+type TokenThunkRejectValue = {
+    error: 'sign-transaction-failed' | 'signing-cancelled' | 'device-disconnected';
+    message: string;
+};
 
 const STELLAR_TOKEN_MODULE_PREFIX = '@common/wallet-core/stellar-token';
 
-const manageTrustline = async (
+const manageTrustline = async <TRejected>(
     payload: TokenThunkPayload,
     operation: 'activate' | 'deactivate',
     getState: () => DeviceRootState & FeesRootState,
-    rejectWithValue: (value: any) => any,
+    rejectWithValue: (value: TokenThunkRejectValue) => TRejected,
 ) => {
-    const { account, contractAddress, selectedFee, customFeePerUnit } = payload;
+    const { account, contractAddress, selectedFee, customFeePerUnit, signingSignal } = payload;
     const device = selectSelectedDevice(getState());
     const rawFeeInfo = selectRawNetworkFeeInfo(getState(), account.symbol);
-
+    const rejectDisconnected = () =>
+        rejectWithValue({ error: 'device-disconnected', message: 'Device disconnected' });
     if (G.isNullable(account) || !device || !rawFeeInfo) {
         return rejectWithValue({
             error: 'sign-transaction-failed',
             message: 'Invalid input data.',
         });
     }
+
+    // A disconnect can reset navigation and select another device before Connect replies.
+    const rejectCancelledSigning = () =>
+        selectDeviceById(getState(), device.id)?.connected
+            ? rejectWithValue({ error: 'signing-cancelled', message: 'tx-cancelled' })
+            : rejectDisconnected();
 
     const feeInfo = getConvertedOrDefaultFeeInfo({
         networkType: account.networkType,
@@ -94,6 +109,8 @@ const manageTrustline = async (
 
     const testnet = isTestnet(account.symbol);
     const memo = await getStellarTrustlineMemo(contractAddress);
+    if (signingSignal?.aborted) return rejectCancelledSigning();
+
     const transaction = transactionBuilder({
         descriptor: account.descriptor,
         sequence: misc.stellarSequence,
@@ -104,7 +121,12 @@ const manageTrustline = async (
     });
     const xdrBase64 = transaction.toXdr();
 
+    const callId = signingSignal ? crypto.randomUUID() : undefined;
+    const cancelSigning = () => TrezorConnect.cancel({ callId, reason: 'tx-cancelled' });
+    signingSignal?.addEventListener('abort', cancelSigning, { once: true });
+
     const response = await TrezorConnect.stellarSignTransaction({
+        callId,
         device: {
             path: device.path,
             instance: device.instance,
@@ -114,7 +136,21 @@ const manageTrustline = async (
         path: account.path,
         xdrBase64,
         testnet,
-    });
+    }).finally(() => signingSignal?.removeEventListener('abort', cancelSigning));
+
+    if (
+        !response.success &&
+        (response.error.code === 'Device_Disconnected' ||
+            response.error.message === TRANSPORT_ERROR.DEVICE_DISCONNECTED_DURING_ACTION)
+    ) {
+        return rejectDisconnected();
+    }
+    if (
+        signingSignal &&
+        (signingSignal.aborted || (!response.success && isSigningCancelled(response.error)))
+    ) {
+        return rejectCancelledSigning();
+    }
 
     if (!response.success) {
         return rejectWithValue({
@@ -148,7 +184,7 @@ export const activateStellarTokenThunk = createThunk<
     void,
     TokenThunkPayload,
     {
-        rejectValue: { error: string; message: string };
+        rejectValue: TokenThunkRejectValue;
         state: ActivateStellarTokenThunkState;
     }
 >(
@@ -163,7 +199,7 @@ export const deactivateStellarTokenThunk = createThunk<
     void,
     TokenThunkPayload,
     {
-        rejectValue: { error: string; message: string };
+        rejectValue: TokenThunkRejectValue;
         state: DeactivateStellarTokenThunkState;
     }
 >(
