@@ -33,6 +33,10 @@ import { type TradingState, tradingCommonReducer } from '../../reducers/tradingC
 import { selectTradeApiInstallSalt } from '../../selectors/tradingSelectors';
 import { tradeApi } from '../../tradeApi';
 import { createInstallTradeApiKey, createSaltedTradeApiKey } from '../../utils/tradeApiSaltUtils';
+import {
+    type TradingInfoCatalog,
+    getTradingInfoCatalogQueryOptions,
+} from '../catalogs/useTradingInfoCatalogQuery';
 
 const quotes = [mockRawBuyQuote(), mockRawBuyQuote({ exchange: 'provider2', rate: 2 })];
 
@@ -82,6 +86,7 @@ const renderWithBuyForm = <Result,>(callback: () => Result) => {
                     buyFormActions.quotesRequestDebounced({ request, receiveAccountKey }),
                 );
             }),
+        queryClient,
         dispatch: services.store.dispatch,
         getActions: services.store.getActions,
         getState: services.store.getState,
@@ -258,6 +263,36 @@ describe('useBuyQuotesQuery', () => {
         await debounce();
 
         await waitFor(() => expect(result.current).toBe(true));
+        expect(getActions()).not.toContainEqual(
+            expect.objectContaining({ type: quotesReceived.type }),
+        );
+    });
+
+    it('dispatches nothing for a request cleared while a catalog loads', async () => {
+        let resolveInfo: (value: TradingInfoCatalog) => void = () => {};
+        jest.spyOn(tradeApi, 'getInfo').mockReturnValue(
+            new Promise(resolve => {
+                resolveInfo = resolve;
+            }),
+        );
+        const { debounce, dispatch, getActions, queryClient } = renderWithBuyForm(() =>
+            useBuyQuotesQuery(),
+        );
+        queryClient.removeQueries({ queryKey: getTradingInfoCatalogQueryOptions().queryKey });
+        await debounce();
+        await waitFor(() => expect(fetchBuyQuotes).toHaveBeenCalled());
+
+        act(() => {
+            dispatch(buyFormActions.quotesRequestDebounced(undefined));
+        });
+        await act(async () => {
+            resolveInfo(mockBuyInfoCatalog);
+            await new Promise(resolve => setTimeout(resolve, 0));
+        });
+
+        expect(getActions()).not.toContainEqual(
+            expect.objectContaining({ type: buyFormActions.amountLimitsChanged.type }),
+        );
         expect(getActions()).not.toContainEqual(
             expect.objectContaining({ type: quotesReceived.type }),
         );

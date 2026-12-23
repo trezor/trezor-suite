@@ -61,6 +61,10 @@ const fetchBuyQuotes = async ({
         ensureTradingInfoCatalog(queryClient),
     ]);
 
+    if (signal.aborted) {
+        throw new Error('Buy quotes request was cancelled');
+    }
+
     const { amountLimits, quotes: filteredQuotes } = processBuyQuotes({
         quotes: rawQuotes,
         request,
