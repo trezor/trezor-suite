@@ -6,7 +6,14 @@ import {
     selectDustPhishingIsEnabled,
     selectDustPhishingThreshold,
 } from '@suite-common/wallet-core';
-import { Button, Card, HStack, PressableOpacity, Switch, Text, VStack } from '@suite-native/atoms';
+import {
+    Button,
+    Card,
+    TITLE_MAX_FONT_MULTIPLIER,
+    Text,
+    TouchableSwitchRow,
+    VStack,
+} from '@suite-native/atoms';
 import { Form, TextInputField } from '@suite-native/forms';
 import { Translation, useTranslate } from '@suite-native/intl';
 import { DynamicScreenHeader, Screen } from '@suite-native/navigation';
@@ -23,6 +30,7 @@ export const SettingsDustPhishingScreen = () => {
     const dustPhishingThreshold = useSelector(selectDustPhishingThreshold);
 
     const { form, isDisabled } = useDustPhishingForm();
+    const switchLabel = translate('moduleSettings.security.dustPhishing.enableProtection');
 
     const onSubmit = form.handleSubmit(values => {
         if (isDisabled) return;
@@ -59,48 +67,32 @@ export const SettingsDustPhishingScreen = () => {
             }
         >
             <VStack spacing="sp16">
-                <Card borderColor="borderNeutral" noPadding>
-                    <PressableOpacity
-                        onPress={() => onSwitchChange(!dustPhishingIsEnabled)}
-                        accessibilityLabel=""
-                        accessibilityRole="switch"
-                        accessibilityState={{ checked: true }}
-                    >
-                        <HStack margin="sp16" spacing="sp12">
-                            <VStack flex={1}>
-                                <HStack justifyContent="space-between" flex={1}>
-                                    <Text variant="body-md-strong">
-                                        <Translation id="moduleSettings.security.dustPhishing.enableProtection" />
-                                    </Text>
-                                    <Switch
-                                        isChecked={dustPhishingIsEnabled}
-                                        onChange={onSwitchChange}
-                                    />
-                                </HStack>
-                            </VStack>
-                        </HStack>
-                    </PressableOpacity>
-                </Card>
+                <TouchableSwitchRow
+                    text={switchLabel}
+                    accessibilityLabel={switchLabel}
+                    isChecked={dustPhishingIsEnabled}
+                    onChange={onSwitchChange}
+                />
 
                 {dustPhishingIsEnabled && (
                     <Card borderColor="borderNeutral" noPadding>
                         <VStack margin="sp16" spacing="sp12">
-                            <HStack justifyContent="space-between" flex={1}>
-                                <VStack flex={1} spacing="sp2">
-                                    <Text variant="body-md-strong">
-                                        <Translation id="moduleSettings.security.dustPhishing.dustThresholdTitle" />
-                                    </Text>
+                            <VStack spacing="sp2">
+                                <Text variant="body-md-strong">
+                                    <Translation id="moduleSettings.security.dustPhishing.dustThresholdTitle" />
+                                </Text>
 
-                                    <Text variant="body-sm" color="contentSecondary">
-                                        <Translation id="moduleSettings.security.dustPhishing.dustThresholdDescription" />
-                                    </Text>
-                                </VStack>
-                            </HStack>
+                                <Text variant="body-sm" color="contentSecondary">
+                                    <Translation id="moduleSettings.security.dustPhishing.dustThresholdDescription" />
+                                </Text>
+                            </VStack>
 
                             <Form form={form}>
                                 <VStack>
                                     <TextInputField
                                         name="dustThreshold"
+                                        maxFontSizeMultiplier={TITLE_MAX_FONT_MULTIPLIER}
+                                        labelType="outsideLabel"
                                         label={translate(
                                             'moduleSettings.security.dustPhishing.placeholder',
                                         )}

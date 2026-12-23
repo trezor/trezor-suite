@@ -31,7 +31,7 @@ const LearnMoreButton = ({ onPress }: { onPress: () => void }) => (
 );
 
 export type TouchableSwitchRowProps = {
-    icon: IconName;
+    icon?: IconName;
     text: ReactNode;
     accessibilityLabel?: string;
     description?: ReactNode;
@@ -77,11 +77,13 @@ export const TouchableSwitchRow = ({
             >
                 <VStack margin="sp16" spacing="sp12">
                     <HStack spacing="sp12">
-                        <Box marginVertical="sp2">
-                            <Icon name={icon} size="mediumLarge" />
-                        </Box>
+                        {icon && (
+                            <Box marginVertical="sp2">
+                                <Icon name={icon} size="mediumLarge" />
+                            </Box>
+                        )}
                         <VStack flex={1}>
-                            <HStack justifyContent="space-between" flex={1}>
+                            <HStack justifyContent="space-between">
                                 <VStack flex={1} spacing="sp2">
                                     <Text variant="body-md-strong">{text}</Text>
                                     {description && (
