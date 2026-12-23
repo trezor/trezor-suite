@@ -16,6 +16,9 @@ export const earnParams = ['symbol', 'accountIndex', 'accountType', 'vaultAddres
 // For example #/eth/0/normal/eth:eth:everstake:pooled
 export const stakingParams = ['symbol', 'accountIndex', 'accountType', 'productId'] as const;
 export const assetParams = ['symbol', 'contractAddress'] as const;
+// For example #/2 and #/2/eth/0xa0b8…: the number is the multi-chain account as the user counts it.
+export const multichainAccountParams = ['accountNumber'] as const;
+export const multichainAccountAssetParams = ['accountNumber', 'symbol', 'contractAddress'] as const;
 
 // Do not export, only for type-checking `routes` itself, instead use the inferred `Route` in @suite/router.
 type RouteDefinition = {
@@ -60,6 +63,18 @@ export const routes = [
         pattern: '/asset',
         app: 'dashboard',
         params: assetParams,
+    },
+    {
+        name: 'suite-account',
+        pattern: '/account',
+        app: 'dashboard',
+        params: multichainAccountParams,
+    },
+    {
+        name: 'suite-account-asset',
+        pattern: '/account/asset',
+        app: 'dashboard',
+        params: multichainAccountAssetParams,
     },
     {
         name: 'suite-earn',

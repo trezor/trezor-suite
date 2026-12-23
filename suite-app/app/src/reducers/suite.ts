@@ -27,10 +27,12 @@ import {
 import { type WalletConnectState, prepareWalletConnectReducer } from '@suite-common/walletconnect';
 import {
     type GuideState,
+    type NorthStarState,
     type ProtocolState,
     type SuiteState,
     type WindowState,
     guideReducer,
+    northStarReducer,
     protocolReducer,
     suiteReducer,
     windowReducer,
@@ -66,6 +68,7 @@ export type SuiteReducersState = {
     desktopUpdate: DesktopUpdateState;
     messageSystem: MessageSystemState;
     guide: GuideState;
+    northStar: NorthStarState;
     protocol: ProtocolState;
     featureFeedback: FeatureFeedbackState<FeedbackFeatureName>;
     connectPopup: ConnectPopupState;
@@ -91,6 +94,7 @@ export const suiteReducers: ReducersMapObject<SuiteReducersState, UnknownAction>
     desktopUpdate: desktopUpdateReducer,
     messageSystem,
     guide: guideReducer,
+    northStar: northStarReducer,
     protocol: protocolReducer,
     featureFeedback: featureFeedbackReducer,
     connectPopup: connectPopupReducer,

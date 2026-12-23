@@ -163,6 +163,7 @@ export const Preloader = memo(({ children }: PropsWithChildren) => {
         return (
             <SuiteLayout
                 sidebar={<OnboardingSidebar />}
+                isNorthStarAllowed={false}
                 hideGuideButton={!isOnboardingDeviceDisconnected}
             >
                 {children}

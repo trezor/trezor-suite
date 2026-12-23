@@ -73,6 +73,8 @@ export type NavigationItemProps = {
     tooltipContent?: ReactNode;
     tooltipMaxWidth?: TooltipProps['tooltipMaxWidth'];
     hasIndicator?: boolean;
+    /** A number next to the name, such as how many transactions are pending. Hidden at zero. */
+    count?: number;
     hasNewContentIndicator?: boolean;
     isNewContentIndicatorAnimated?: boolean;
     'data-testid'?: string;
@@ -99,6 +101,7 @@ const NavItem = ({
     tooltipContent,
     tooltipMaxWidth,
     hasIndicator,
+    count = 0,
     hasNewContentIndicator,
     isNewContentIndicatorAnimated,
     'data-testid': dataTest,
@@ -140,7 +143,9 @@ const NavItem = ({
     const isNewContentBadgeShown = expanded === true && hasNewContentIndicator === true;
     const isNewContentDotShown =
         expanded !== true && hasNewContentIndicator === true && hasIndicator !== true;
-    const isIconIndicatorShown = hasIndicator === true || isNewContentDotShown;
+    const isCountShown = count > 0;
+    const isIconIndicatorShown =
+        hasIndicator === true || isNewContentDotShown || (expanded !== true && isCountShown);
     const iconIndicatorIntent = hasIndicator === true ? 'critical' : 'explore';
     const navigationItemTestId = dataTest || `@suite/menu/${goToRoute}`;
 
@@ -199,6 +204,11 @@ const NavItem = ({
                         >
                             <Translation id={nameId} values={values} />
                         </Paragraph>
+                        {isCountShown && (
+                            <Badge size="medium" data-testid={`${navigationItemTestId}/count`}>
+                                {count}
+                            </Badge>
+                        )}
                         {isNewContentBadgeShown && (
                             <Badge
                                 size="medium"

@@ -762,6 +762,14 @@ export const NotificationRenderer = ({
                 values: { appName: notification.appName },
             });
 
+        case 'plain-message':
+            return renderNotificationView(render, notification, {
+                variant: 'transparent',
+                message: notification.translationKey,
+                icon: CheckIcon,
+                values: notification.values,
+            });
+
         case 'bip-329-labels-imported':
             return renderNotificationView(render, notification, {
                 variant: 'success',

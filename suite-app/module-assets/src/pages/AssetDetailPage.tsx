@@ -17,7 +17,9 @@ import {
     AssetDetailTransactions,
     AssetDetailYieldBanner,
     AssetNotExists,
+    NorthStarAssetPage,
     PageHeader,
+    selectIsNorthStarEnabled,
     selectRoutedAssetKey,
     useDiscovery,
     useLayout,
@@ -37,9 +39,15 @@ export const AssetDetailPage = () => {
     const name = useSelector(
         state => networkSymbol && selectAssetNameText(state, networkSymbol, contractAddress),
     );
+    const isNorthStarEnabled = useSelector(selectIsNorthStarEnabled);
     const pageHeader = useMemo(() => <PageHeader />, []);
 
-    useLayout(name ?? translationString('TR_ASSET'), pageHeader);
+    // The North Star top bar stands in for the page header.
+    useLayout(name ?? translationString('TR_ASSET'), isNorthStarEnabled ? undefined : pageHeader);
+
+    if (isNorthStarEnabled) {
+        return <NorthStarAssetPage />;
+    }
 
     if (assetKey === undefined || networkSymbol === undefined) {
         return isDiscoveryRunning ? <AssetDetailBalanceSkeleton /> : <AssetNotExists />;

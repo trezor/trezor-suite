@@ -31,6 +31,8 @@ import { breakpoints } from '@trezor/theme';
 import { SettingsLayout } from '#src/components/settings/SettingsLayout';
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { useIsContentBelowBreakpoint } from '#src/support/suite/ContentFlex';
+import { ArchivedAccountsSettings } from '#src/views/northStar/details/ArchivedAccountsSettings';
+import { selectIsNorthStarEnabled } from '#src/views/northStar/state/northStarSelectors';
 
 import { AddressDisplay } from './AddressDisplay';
 import { Analytics } from './Analytics';
@@ -82,6 +84,7 @@ export const SettingsGeneral = ({ torSettings }: SettingsGeneralProps) => {
     });
 
     const mcpServerEnabled = useSelector(selectHasExperimentalFeature('mcp-server'));
+    const isNorthStarEnabled = useSelector(selectIsNorthStarEnabled);
 
     const isProviderConnected = useSelector(selectSelectedProviderForLabels);
     const isMevProtectionSettingsVisible = useSelector(selectIsMevProtectionSettingsVisible);
@@ -165,6 +168,7 @@ export const SettingsGeneral = ({ torSettings }: SettingsGeneralProps) => {
                 {isNetworkReserveSettingsVisible && <NetworkReserve />}
                 <TestnetNetworks />
                 <NftSection />
+                {isNorthStarEnabled && <ArchivedAccountsSettings />}
             </SettingsSection>
 
             {isDesktop() && (

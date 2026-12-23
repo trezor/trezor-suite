@@ -9,9 +9,13 @@ import { Tor } from './Tor';
 
 type QuickActionsProps = {
     isSidebarCollapsed: boolean;
+    isHideBalancesShown?: boolean;
 };
 
-export const QuickActions = ({ isSidebarCollapsed }: QuickActionsProps) => (
+export const QuickActions = ({
+    isSidebarCollapsed,
+    isHideBalancesShown = true,
+}: QuickActionsProps) => (
     <Flex
         gap={16}
         padding={16}
@@ -24,6 +28,6 @@ export const QuickActions = ({ isSidebarCollapsed }: QuickActionsProps) => (
         <CustomBackend />
         <Tor />
         <SuiteSyncQuickAction />
-        <HideBalances />
+        {isHideBalancesShown && <HideBalances />}
     </Flex>
 );

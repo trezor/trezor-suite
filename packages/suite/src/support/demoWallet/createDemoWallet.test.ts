@@ -18,17 +18,22 @@ import { createDemoBase58, createDemoHash } from './demoWalletFixtureUtils';
 const { accounts, outputLabels } = createDemoWallet();
 const historicRates = createDemoWalletHistoricRates(accounts);
 
-// The tokens of the demo account, as the token definitions of Ethereum list them.
+// The tokens of the demo accounts, as the token definitions of their networks list them: EVM
+// contracts in lower case, a Solana mint as it is written.
 const tokenDefinitions: TokenDefinitions = {
     coin: {
         error: false,
         isLoading: false,
         data: [
-            DEMO_CONTRACTS.usdc,
-            DEMO_CONTRACTS.usdt,
-            DEMO_CONTRACTS.weth,
-            DEMO_CONTRACTS.wstEth,
-        ].map(contract => contract.toLowerCase()),
+            ...[
+                DEMO_CONTRACTS.usdc,
+                DEMO_CONTRACTS.usdt,
+                DEMO_CONTRACTS.weth,
+                DEMO_CONTRACTS.wstEth,
+                DEMO_CONTRACTS.usdcOnBase,
+            ].map(contract => contract.toLowerCase()),
+            DEMO_CONTRACTS.usdcOnSolana,
+        ],
         hide: [],
         show: [],
     },
@@ -560,7 +565,8 @@ describe(createDemoWallet.name, () => {
         accounts.forEach(({ account, transactions }) => {
             expect(account.deviceState).toBe(DEMO_WALLET_STATIC_SESSION_ID);
             expect(account.visible).toBe(true);
-            expect(transactions.length).toBeGreaterThan(0);
+            // Only the account that is ready to receive has no history.
+            expect(transactions.length === 0).toBe(account.empty);
             expect(new Set(transactions.map(({ txid }) => txid)).size).toBe(transactions.length);
         });
     });
@@ -568,19 +574,65 @@ describe(createDemoWallet.name, () => {
     it('holds the balances the transactions add up to', () => {
         const balances = Object.fromEntries(
             accounts.map(({ account }) => [
-                `${account.symbol} #${account.index + 1}`,
+                [
+                    account.symbol,
+                    `#${account.index + 1}`,
+                    ...(account.accountType === 'normal' ? [] : [account.accountType]),
+                ].join(' '),
                 account.formattedBalance,
             ]),
         );
 
         expect(balances).toEqual({
             'btc #1': '0.852706',
+            'btc #1 legacy': '0.134978',
             'btc #2': '0.074985',
+            'btc #3': '0',
             'eth #1': '3.1368356807',
+            'eth #2': '0.359937841',
+            'base #1': '0.199937841',
             'sol #1': '23.49999',
+            'sol #2': '4.2',
             'ada #1': '1249.984005',
             'trx #1': '350',
             'xrp #1': '104.999976',
         });
+    });
+
+    it('spreads the wallet over three account numbers, the third of them empty', () => {
+        const byIndex = (index: number) =>
+            accounts.filter(({ account }) => account.index === index).map(({ account }) => account);
+
+        expect(
+            byIndex(0)
+                .map(({ symbol, accountType }) => `${symbol}/${accountType}`)
+                .toSorted(),
+        ).toEqual([
+            'ada/normal',
+            'base/normal',
+            'btc/legacy',
+            'btc/normal',
+            'eth/normal',
+            'sol/normal',
+            'trx/normal',
+            'xrp/normal',
+        ]);
+        expect(
+            byIndex(1)
+                .map(({ symbol }) => symbol)
+                .toSorted(),
+        ).toEqual(['btc', 'eth', 'sol']);
+        expect(byIndex(2).map(({ symbol, empty }) => [symbol, empty])).toEqual([['btc', true]]);
+    });
+
+    it('holds USDC on Ethereum, Base and Solana, in the first and the second account number', () => {
+        const usdcHolders = accounts
+            .filter(({ account }) =>
+                account.tokens?.some(({ symbol, balance }) => symbol === 'USDC' && balance !== '0'),
+            )
+            .map(({ account }) => `${account.symbol} #${account.index + 1}`)
+            .toSorted();
+
+        expect(usdcHolders).toEqual(['base #1', 'eth #1', 'eth #2', 'sol #1', 'sol #2']);
     });
 });

@@ -270,6 +270,11 @@ export type ToastPayload<TranslationKey extends UnknownTranslationKey = UnknownT
           type: 'connect-popup-success';
           appName: string;
       }
+    | {
+          type: 'plain-message';
+          translationKey: TranslationKey;
+          values?: Record<string, string | number>;
+      }
 ) &
     NotificationOptions;
 
