@@ -26,7 +26,11 @@ import { OnboardingFeedbackBanner } from '../dashboard/OnboardingFeedbackBanner/
 export const HomeAssetDashboard = memo(() => {
     const reportNftsToggle = useReportNftsToggle({ from: 'dashboard' });
     const changeCollectionVisibility = useChangeNftCollectionVisibility('dashboard');
-    const hasFailedAccount = useSelector(state => selectAllFailedAccountsToList(state).length > 0);
+    const hasLoadFailure = useSelector(
+        state =>
+            selectAllFailedAccountsToList(state).length > 0 ||
+            selectDiscoveryOverallStatus(state)?.type === 'discovery-failed',
+    );
     const emptyStateKind = useSelector(state =>
         getHomeAssetEmptyStateKind({
             accounts: selectAllAccountsToList(state),
@@ -48,7 +52,7 @@ export const HomeAssetDashboard = memo(() => {
         <Column gap={16} data-testid="@dashboard/home-asset">
             <HomeBalanceCard />
             <DashboardPromoBanner />
-            {hasFailedAccount && (
+            {hasLoadFailure && (
                 <AccountsLoadFailedBanner
                     title={<Translation id="TR_HOME_ASSET_ACCOUNTS_LOAD_FAILED_TITLE" />}
                     description={

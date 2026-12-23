@@ -11,7 +11,6 @@ import {
 
 export type AssetItemBalanceLayoutProps = Pick<FrameProps, 'width' | 'maxWidth'> & {
     fiatContent?: ReactNode;
-    /** Shown right before the fiat value, e.g. a warning icon. */
     fiatAdornment?: ReactNode;
     cryptoContent?: ReactNode;
     isDisabled?: boolean;

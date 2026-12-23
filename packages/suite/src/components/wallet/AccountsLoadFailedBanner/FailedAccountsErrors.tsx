@@ -26,7 +26,6 @@ type FailedAccountsErrorsProps = {
     accounts: FailedAccount[];
 };
 
-/** Why the accounts failed, once per network and cause, as the cause tells the user what to fix. */
 export const FailedAccountsErrors = ({ accounts }: FailedAccountsErrorsProps) => {
     const linesByKey = new Map<string, ErrorLine>();
 

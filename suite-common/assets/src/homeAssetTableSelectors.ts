@@ -563,8 +563,7 @@ const selectDisplayedAssetKeysByNetwork = createMemoizedSelector(
 );
 /**
  * What each network is worth. Only this is redone when a balance or a rate moves. A network nothing
- * can price — a testnet, rates that have yet to land, or accounts that all failed to load — is left
- * out: a total of zero would be a lie.
+ * can price — a testnet, or rates that have yet to land — is left out: a total of zero would be a lie.
  */
 const selectNetworkFiatValues = createMemoizedSelector(
     [selectShownAssetKeysByNetwork, selectWalletAssetValues, selectFailedNetworkSymbolSet],
@@ -583,7 +582,6 @@ const selectNetworkFiatValues = createMemoizedSelector(
                 ZERO,
             );
 
-            // Nothing loaded of a network whose accounts failed, so its worth is unknown, not zero.
             if (failedNetworks.has(symbol) && total.isZero()) {
                 return;
             }
