@@ -4,6 +4,7 @@ import { BigNumber } from '@trezor/utils';
 import { z } from '@trezor/zod';
 
 import { tradeApi } from '../../tradeApi';
+import { type TradingAmountType } from '../../types';
 import { getBuyQuoteShortfall } from '../../utils/buy/buyQuoteShortfallUtils';
 import { getTradingCoinInfoByCryptoId } from '../../utils/infoUtils';
 import { type BuyCatalog } from '../catalogs/useBuyCatalogQuery';
@@ -75,7 +76,7 @@ export const mapBuyQuote = ({ raw, request, buyCatalog, infoCatalog }: MapBuyQuo
     }
 
     const { provider, coin } = catalog;
-    const requestedSide: 'fiat' | 'crypto' = request.wantCrypto ? 'crypto' : 'fiat';
+    const requestedSide: TradingAmountType = request.wantCrypto ? 'crypto' : 'fiat';
     const original: RawBuyQuote = raw as BuyTrade & RawBuyQuote;
 
     return {

@@ -8,8 +8,8 @@ import { TRADING_DEFAULT_PAYMENT_METHOD } from '../../constants';
 import { type BuyQuote } from '../../queries/buy/buyQuote';
 import { tradingBuyActions } from '../../reducers/buyReducer';
 import {
-    type TradingAmountInputSource,
     type TradingAmountLimitProps,
+    type TradingAmountType,
     type TradingCountryCode,
     type TradingPaymentMethodProps,
 } from '../../types';
@@ -22,10 +22,7 @@ import {
 
 const sliceName = 'tradingForms/buy';
 
-export type BuyFormAmountInput = Extract<
-    TradingAmountInputSource,
-    'fiat' | 'crypto' | 'base-currency'
->;
+export type BuyFormAmountInput = TradingAmountType | 'base-currency';
 
 export type BuyFormState = {
     amount: string;

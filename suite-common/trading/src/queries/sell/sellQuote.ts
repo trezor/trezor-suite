@@ -4,6 +4,7 @@ import { BigNumber } from '@trezor/utils';
 import { z } from '@trezor/zod';
 
 import { tradeApi } from '../../tradeApi';
+import { type TradingAmountType } from '../../types';
 import { type TradingSellCatalog } from '../catalogs/useTradingSellCatalogQuery';
 
 declare const rawSellQuote: unique symbol;
@@ -59,7 +60,7 @@ export const mapSellQuote = ({ raw, request, sellCatalog }: MapSellQuoteParams) 
         return undefined;
     }
 
-    const requestedSide: 'fiat' | 'crypto' = request.amountInCrypto ? 'crypto' : 'fiat';
+    const requestedSide: TradingAmountType = request.amountInCrypto ? 'crypto' : 'fiat';
     const original: RawSellQuote = raw as SellFiatTrade & RawSellQuote;
 
     return {

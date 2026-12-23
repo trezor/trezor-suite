@@ -2,6 +2,7 @@ import { useSelector } from 'react-redux';
 
 import { selectLanguage } from '@suite/settings';
 import {
+    type TradingAmountType,
     selectBuyFormAmountError,
     selectBuyFormAmountInCrypto,
     useBuyFormAmount,
@@ -11,7 +12,7 @@ import { AmountInput } from '../../../components/AmountInput/AmountInput';
 import { useBuyFormActions } from '../hooks/useBuyFormActions';
 
 type BuyAmountFieldProps = {
-    side: 'fiat' | 'crypto';
+    side: TradingAmountType;
     'data-testid': string;
 };
 
