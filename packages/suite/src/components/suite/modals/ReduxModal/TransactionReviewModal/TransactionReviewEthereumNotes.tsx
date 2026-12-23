@@ -3,12 +3,10 @@ import { Translation } from '@suite/intl';
 import { type StakingRootState, selectStakingReview } from '@suite-common/earn-staking';
 import {
     type SendRootState,
-    type StakeRootState,
     type TronStakeRootState,
     type YieldRootState,
     selectPrecomposedSendForm,
     selectResolvedEthereumNonce,
-    selectStake,
     selectTronStakeTxReview,
     selectYieldTxReview,
 } from '@suite-common/wallet-core';
@@ -22,7 +20,6 @@ import { type GeneralPrecomposedTransactionFinal } from '@trezor/network-module-
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 type TransactionReviewEthereumState = SendRootState &
-    StakeRootState &
     StakingRootState &
     TronStakeRootState &
     YieldRootState;
@@ -48,18 +45,9 @@ const selectReviewEthereumNonce = (state: TransactionReviewEthereumState) => {
         );
     }
 
-    const stakingReview = selectStakingReview(state);
-    if (stakingReview !== null) {
-        const { details } = stakingReview.step;
+    const details = selectStakingReview(state)?.step.details;
 
-        if (details?.kind === 'ethereum') {
-            return details.nonce;
-        }
-
-        return undefined;
-    }
-
-    return selectStake(state).resolvedEthereumNonce; // the stake form (getTransactionReview fallback)
+    return details?.kind === 'ethereum' ? details.nonce : undefined;
 };
 
 export const TransactionReviewEthereumNotes = ({

@@ -31,8 +31,8 @@ export type CardanoStakingGoldenCall = {
     params: unknown;
 };
 
-// The desktop push is not recorded: its thunk is private to the review modal's decision and
-// sends the four fields stakeActions.ts shows, without an identity on Cardano.
+// The legacy desktop push was not recorded: its thunk was private to the review modal's decision
+// and sent four fields, without an identity on Cardano.
 export type CardanoStakingGoldenRecording = {
     compose: readonly CardanoStakingGoldenCall[];
     sign: readonly CardanoStakingGoldenCall[];

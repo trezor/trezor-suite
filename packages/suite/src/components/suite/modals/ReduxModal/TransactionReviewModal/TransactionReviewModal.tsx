@@ -6,16 +6,11 @@ import {
     selectPrecomposedSendForm,
     selectSend,
     selectSendPrecomposedTx,
-    selectStake,
-    selectStakeAccount,
-    selectStakePrecomposedForm,
     selectTronStakeTxReview,
     selectYieldTxReview,
     sendFormActions,
-    stakeActions,
 } from '@suite-common/wallet-core';
 import { useServices } from '@trezor/dependency-injection';
-import { type PrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import {
@@ -23,10 +18,6 @@ import {
     signAndPushSendFormTransactionThunk,
 } from '#src/actions/wallet/send/sendFormThunks';
 import { cancelSignYieldTxThunk } from '#src/actions/wallet/stablecoin-yield/cancelSignYieldTx';
-import {
-    cancelSignTxThunk as cancelSignStakingTx,
-    signTransactionThunk,
-} from '#src/actions/wallet/stakeActions';
 import { retryStakingSigningThunk } from '#src/actions/wallet/staking/submitStakingStepThunk';
 import { cancelSignTronFreezeTxThunk } from '#src/actions/wallet/tron-stake/cancelSignTronFreezeTx';
 import { useSelector } from '#src/hooks/suite/useSelector';
@@ -42,13 +33,10 @@ import { getTransactionReview } from './utils';
 // contexts are distinguished by `type` prop
 export const TransactionReviewModal = ({ type, decision }: TransactionReviewModalProps) => {
     const send = useSelector(selectSend);
-    const stake = useSelector(selectStake);
     const yieldTxReview = useSelector(selectYieldTxReview);
     const tronStakeTxReview = useSelector(selectTronStakeTxReview);
     const sendPrecomposedForm = useSelector(selectPrecomposedSendForm);
     const sendPrecomposedTx = useSelector(selectSendPrecomposedTx);
-    const stakePrecomposedForm = useSelector(selectStakePrecomposedForm);
-    const stakeAccount = useSelector(selectStakeAccount);
     const selectedAccount = useSelector(selectFullSelectedAccount);
     const { dispatch } = useServices(injectDispatch);
 
@@ -59,7 +47,6 @@ export const TransactionReviewModal = ({ type, decision }: TransactionReviewModa
         yieldTxReview,
         send,
         stakingTxReview,
-        stake,
     });
     const { precomposedForm } = review.txInfoState;
 
@@ -85,9 +72,6 @@ export const TransactionReviewModal = ({ type, decision }: TransactionReviewModa
                 break;
             case 'staking':
                 cancelStakingStep();
-                break;
-            case 'stake':
-                dispatch(cancelSignStakingTx());
                 break;
         }
     };
@@ -115,20 +99,6 @@ export const TransactionReviewModal = ({ type, decision }: TransactionReviewModa
         }
     };
 
-    const handleStakeTx = async () => {
-        if (!stakeAccount) return;
-
-        dispatch(stakeActions.dispose());
-
-        await dispatch(
-            signTransactionThunk({
-                accountKey: stakeAccount.key,
-                formValues: stakePrecomposedForm!,
-                transactionInfo: stake.precomposedTx as PrecomposedTransactionFinal,
-            }),
-        );
-    };
-
     const handleTryAgainSignTx = async () => {
         if (sendPrecomposedForm && sendPrecomposedTx) {
             dispatch(sendFormActions.clearSignedTransactionData());
@@ -139,8 +109,6 @@ export const TransactionReviewModal = ({ type, decision }: TransactionReviewModa
             await dispatch(
                 retryStakingSigningThunk({ sessionKey: session.key, feeLevel: step.feeLevel }),
             );
-        } else if (stakePrecomposedForm && stake.precomposedTx) {
-            await handleStakeTx();
         }
     };
 

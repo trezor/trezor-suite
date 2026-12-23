@@ -7,7 +7,6 @@ import {
     initialStablecoinYieldState,
     initialStablecoinYieldTxReviewState,
     initialTronStakeTxReview,
-    stakeInitialState,
 } from '@suite-common/wallet-core';
 import { mockYieldSessionState } from '@suite-common/wallet-core/mocks';
 import {
@@ -130,7 +129,6 @@ describe('selectTxType', () => {
 
     it('names a staking review from the staking, the stake and the Tron stake sources', () => {
         expect(selectTxType(createState(false), 'staking', precomposedForm)).toBe('stake');
-        expect(selectTxType(createState(false), 'stake', precomposedForm)).toBe('stake');
         expect(selectTxType(createState(false), 'tronStake', precomposedForm)).toBe('stake');
     });
 
@@ -208,14 +206,12 @@ describe('getTransactionReview', () => {
         precomposedForm: stakeForm,
         accountKey: mockAccountKey({ symbol: asNetworkSymbol('eth') }),
     };
-    const stake = { ...stakeInitialState, precomposedTx, precomposedForm: stakeForm };
 
     const idle = {
         tronStakeTxReview: initialTronStakeTxReview,
         yieldTxReview: initialStablecoinYieldTxReviewState,
         send: idleSend,
         stakingTxReview: null,
-        stake: stakeInitialState,
     };
 
     it('reviews the Tron stake transaction before any other', () => {
@@ -225,39 +221,32 @@ describe('getTransactionReview', () => {
                 yieldTxReview,
                 send,
                 stakingTxReview,
-                stake,
             }),
         ).toEqual({ source: 'tronStake', txInfoState: tronStakeTxReview });
     });
 
-    it('reviews the yield transaction before a send, a staking step and the stake form', () => {
-        expect(
-            getTransactionReview({ ...idle, yieldTxReview, send, stakingTxReview, stake }),
-        ).toEqual({ source: 'yield', txInfoState: yieldTxReview });
+    it('reviews the yield transaction before a send and a staking step', () => {
+        expect(getTransactionReview({ ...idle, yieldTxReview, send, stakingTxReview })).toEqual({
+            source: 'yield',
+            txInfoState: yieldTxReview,
+        });
     });
 
-    it('reviews the send transaction before a staking step and the stake form', () => {
-        expect(getTransactionReview({ ...idle, send, stakingTxReview, stake })).toEqual({
+    it('reviews the send transaction before a staking step', () => {
+        expect(getTransactionReview({ ...idle, send, stakingTxReview })).toEqual({
             source: 'send',
             txInfoState: send,
         });
     });
 
-    it('reviews the staking step under review before the stake form', () => {
-        expect(getTransactionReview({ ...idle, stakingTxReview, stake })).toEqual({
+    it('reviews the staking step under review', () => {
+        expect(getTransactionReview({ ...idle, stakingTxReview })).toEqual({
             source: 'staking',
             txInfoState: stakingTxReview,
         });
     });
 
-    it('falls back to the stake form, also when nothing is composed for a review', () => {
-        expect(getTransactionReview({ ...idle, stake })).toEqual({
-            source: 'stake',
-            txInfoState: stake,
-        });
-        expect(getTransactionReview(idle)).toEqual({
-            source: 'stake',
-            txInfoState: stakeInitialState,
-        });
+    it('falls back to the empty send state while nothing is in review', () => {
+        expect(getTransactionReview(idle)).toEqual({ source: 'send', txInfoState: idleSend });
     });
 });

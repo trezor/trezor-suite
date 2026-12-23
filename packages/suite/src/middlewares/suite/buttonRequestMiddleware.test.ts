@@ -164,8 +164,6 @@ describe('buttonRequest middleware: staking transactions signed from the Earn pa
 
     type CreateStateParams = {
         routeName: Route['name'];
-        // The stake flow names its account only while a transaction is in review.
-        stakeAccountKey?: AccountKey;
         /** The account of a staking step the engine has under review. */
         stakingReviewAccountKey?: AccountKey;
         /** The account a wallet page selected, which may be left over on another page. */
@@ -175,7 +173,6 @@ describe('buttonRequest middleware: staking transactions signed from the Earn pa
     // The Earn pages select no account, so the state has none unless a test leaves one over.
     const createState = ({
         routeName,
-        stakeAccountKey,
         stakingReviewAccountKey,
         selectedAccount,
     }: CreateStateParams): MockSuiteState => ({
@@ -201,7 +198,6 @@ describe('buttonRequest middleware: staking transactions signed from the Earn pa
         wallet: {
             ...mockInitialAppState.wallet,
             accounts: [cardanoAccount, bitcoinAccount],
-            stake: { ...mockInitialAppState.wallet.stake, accountKey: stakeAccountKey },
             selectedAccount: {
                 ...mockInitialAppState.wallet.selectedAccount,
                 account: selectedAccount,
@@ -223,21 +219,6 @@ describe('buttonRequest middleware: staking transactions signed from the Earn pa
 
         return { dispatch, passedOn };
     };
-
-    it.each(['earn-staking-position', 'suite-earn'] as const)(
-        'opens the transaction review on %s for the account the stake flow signs for',
-        routeName => {
-            const { dispatch, passedOn } = handle(
-                createState({ routeName, stakeAccountKey: cardanoAccount.key }),
-            );
-
-            expect(dispatch).toHaveBeenCalledWith({
-                type: UI_EVENTS.BUTTON_REQUEST,
-                payload: { code: 'ButtonRequest_SignTx', device },
-            });
-            expect(passedOn).toEqual([]);
-        },
-    );
 
     it.each(['earn-staking-position', 'suite-earn'] as const)(
         'opens the transaction review on %s for the account of the staking step under review',
@@ -271,7 +252,7 @@ describe('buttonRequest middleware: staking transactions signed from the Earn pa
         const { dispatch } = handle(
             createState({
                 routeName: 'earn-staking-position',
-                stakeAccountKey: cardanoAccount.key,
+                stakingReviewAccountKey: cardanoAccount.key,
                 selectedAccount: bitcoinAccount,
             }),
         );
@@ -282,20 +263,7 @@ describe('buttonRequest middleware: staking transactions signed from the Earn pa
         });
     });
 
-    it('reads the account a wallet page selected over a stake account a timeout left behind', () => {
-        const { dispatch, passedOn } = handle(
-            createState({
-                routeName: 'wallet-send',
-                stakeAccountKey: cardanoAccount.key,
-                selectedAccount: bitcoinAccount,
-            }),
-        );
-
-        expect(dispatch).not.toHaveBeenCalled();
-        expect(passedOn).toEqual([buttonRequestOther]);
-    });
-
-    it('leaves the request alone on an Earn page while no stake transaction is in review', () => {
+    it('leaves the request alone on an Earn page while no staking step is in review', () => {
         const { dispatch, passedOn } = handle(createState({ routeName: 'earn-staking-position' }));
 
         expect(dispatch).not.toHaveBeenCalled();
@@ -304,7 +272,10 @@ describe('buttonRequest middleware: staking transactions signed from the Earn pa
 
     it('leaves the request alone on a route that signs no transaction', () => {
         const { dispatch, passedOn } = handle(
-            createState({ routeName: 'earn-positions', stakeAccountKey: cardanoAccount.key }),
+            createState({
+                routeName: 'earn-positions',
+                stakingReviewAccountKey: cardanoAccount.key,
+            }),
         );
 
         expect(dispatch).not.toHaveBeenCalled();

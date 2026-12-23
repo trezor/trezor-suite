@@ -9,7 +9,7 @@ import { type AccountWithSuiteSyncLabel } from '@suite-common/suite-sync';
 import { toTokenAddress } from '@suite-common/tokens';
 import { mockGetSupportedNetworks } from '@suite-common/wallet-config/mocks';
 import { fiatRatesInitialState, initialWalletSettingsState } from '@suite-common/wallet-core';
-import { mockStakeRootState } from '@suite-common/wallet-core/mocks';
+import { mockDeviceAccountsRootState } from '@suite-common/wallet-core/mocks';
 import { type Account, type CurrentRate, type Timestamp } from '@suite-common/wallet-types';
 import {
     mockAccountKey,
@@ -362,7 +362,7 @@ describe.each(['xlm', 'txlm'])('activated Stellar tokens on %s', networkSymbol =
         error: null,
     });
     const createState = (hide = [hiddenToken.contract]): NativeAccountsRootState => {
-        const state = mockStakeRootState({ accounts: [account] });
+        const state = mockDeviceAccountsRootState({ accounts: [account] });
 
         return {
             ...state,
@@ -443,7 +443,7 @@ describe('selectAccountFiatBalance', () => {
         error: null,
     });
     const createState = (hide = [hiddenContract], show: string[] = []): NativeAccountsRootState => {
-        const state = mockStakeRootState({ accounts: [account] });
+        const state = mockDeviceAccountsRootState({ accounts: [account] });
 
         return {
             ...state,

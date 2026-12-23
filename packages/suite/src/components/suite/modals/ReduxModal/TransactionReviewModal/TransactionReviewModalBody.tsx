@@ -147,8 +147,7 @@ export const TransactionReviewModalBody = ({
         !account ||
         !precomposedTx ||
         !precomposedForm ||
-        (account.networkType === 'cardano' &&
-            (review.source === 'staking' || review.source === 'stake'))
+        (account.networkType === 'cardano' && review.source === 'staking')
     ) {
         // TODO: special case for Connect Popup
         return <ConfirmActionModal device={device} />;
