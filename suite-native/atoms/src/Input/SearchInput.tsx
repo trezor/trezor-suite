@@ -83,6 +83,7 @@ export type SearchInputProps = {
     autoFocus?: boolean;
     isDisabled?: boolean;
     maxLength?: number;
+    maxFontSizeMultiplier?: number;
     size?: SearchInputSize;
     value?: string;
     autoCorrect?: boolean;
@@ -98,6 +99,7 @@ export const SearchInput = ({
     onChange,
     placeholder,
     maxLength,
+    maxFontSizeMultiplier,
     autoFocus,
     onFocus,
     onBlur,
@@ -157,6 +159,7 @@ export const SearchInput = ({
                     }}
                     style={applyStyle(inputStyle)}
                     maxLength={maxLength}
+                    maxFontSizeMultiplier={maxFontSizeMultiplier}
                     value={value}
                     autoCorrect={autoCorrect}
                     testID={testId}
