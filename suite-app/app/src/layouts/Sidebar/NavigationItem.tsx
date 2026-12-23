@@ -22,7 +22,7 @@ import {
 } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
-import { useResponsiveContext } from '@trezor/suite';
+import { SidebarHomeBalance, useResponsiveContext } from '@trezor/suite';
 
 const Container = styled.button<{ $isActive?: boolean }>`
     flex: 1;
@@ -201,6 +201,7 @@ const NavItem = ({
                         >
                             <Translation id={nameId} values={values} />
                         </Paragraph>
+                        {nameId === 'TR_HOME' && <SidebarHomeBalance />}
                         {isNewContentBadgeShown && (
                             <Badge
                                 size="medium"

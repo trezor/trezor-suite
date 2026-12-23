@@ -111,7 +111,7 @@ test.describe('Account metadata', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () =>
                 const newAccountIndex = btcAccountCount;
                 const newAccountLabelId = `m/84'/0'/${newAccountIndex}'` as AccountLabelId;
                 await walletPage.openAccount();
-                await walletPage.addAccountButton.click();
+                await walletPage.openAddAccountModal();
                 await expect(walletPage.addAccountNetworkSearchInput).toBeVisible();
                 await walletPage.addAccountNetworkSearchInput.fill('btc');
                 await expect(

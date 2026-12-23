@@ -24,7 +24,12 @@ import {
     EarnWrapPage,
     EarnYieldVaultPage,
 } from '@suite-app/module-earn';
-import { DashboardPage, HiddenTokensPage } from '@suite-app/module-home';
+import {
+    AccountFolderPage,
+    DashboardPage,
+    HiddenTokensPage,
+    ManageAccountsPage,
+} from '@suite-app/module-home';
 import { PasswordManagerPage } from '@suite-app/module-password-manager';
 import { ReceivePage } from '@suite-app/module-receive';
 import { ReferAFriendPage } from '@suite-app/module-refer-a-friend';
@@ -74,6 +79,8 @@ export const desktopComponents: Record<PageName, ComponentType> = {
     */
     // TODO add a redirect option to routeConfig instead of duplication.
     'suite-start': DashboardPage,
+    'suite-account-folder': AccountFolderPage,
+    'suite-manage-accounts': ManageAccountsPage,
     'suite-hidden-tokens': HiddenTokensPage,
     'suite-asset': AssetDetailPage,
     'suite-earn': EarnPage,

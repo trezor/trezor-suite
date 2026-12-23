@@ -2,14 +2,14 @@ import { useMemo } from 'react';
 import { useSelector } from 'react-redux';
 
 import { selectHasBitcoinOnlyFirmware } from '@suite-common/device';
-import { type TradingAssetOption, selectTradeableAssetBalances } from '@suite-common/trading';
+import { type TradingAssetOption } from '@suite-common/trading';
 import { getMainnets } from '@suite-common/wallet-config';
 import {
-    selectAllAccountsToList,
     selectDeviceSupportedNetworks,
     selectTransactions,
     useRankedTokenDefinitions,
 } from '@suite-common/wallet-core';
+import { type AccountKey } from '@suite-common/wallet-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { getGlobalReceiveAssetIdsWithHistory } from '../getGlobalReceiveAssetIdsWithHistory';
@@ -19,6 +19,7 @@ import {
     buildGlobalReceiveAssetSearchIndex,
     getGlobalReceiveAssetSections,
 } from '../globalReceiveAssetUtils';
+import { type ReceiveScopeRootState, selectReceiveScope } from '../receiveSelectors';
 
 export type GlobalReceiveAssetCatalogStatus = 'loading' | 'ready' | 'error';
 
@@ -26,10 +27,12 @@ export type UseGlobalReceiveAssetsParams = {
     search: string;
     networkSymbols: NetworkSymbol[];
     otherAssetsLimit?: number;
+    allowedAccountKeys?: readonly AccountKey[];
 };
 
 type UseGlobalReceiveAssetsReturn = GlobalReceiveAssetSections & {
     assets: TradingAssetOption[];
+    scope: ReturnType<typeof selectReceiveScope> | undefined;
     networks: NetworkSymbol[];
     catalogStatus: GlobalReceiveAssetCatalogStatus;
     retry: () => void;
@@ -51,11 +54,15 @@ export const useGlobalReceiveAssets = ({
     search,
     networkSymbols,
     otherAssetsLimit,
+    allowedAccountKeys,
 }: UseGlobalReceiveAssetsParams): UseGlobalReceiveAssetsReturn => {
     const isBitcoinOnlyFirmware = useSelector(selectHasBitcoinOnlyFirmware);
+    const scope = useSelector((state: ReceiveScopeRootState) =>
+        selectReceiveScope(state, allowedAccountKeys),
+    );
+    // A folder limits existing destinations and balances, never the networks users can add.
+    const { accounts, balances } = scope;
     const supportedNetworkSymbols = useSelector(selectDeviceSupportedNetworks);
-    const balances = useSelector(selectTradeableAssetBalances);
-    const accounts = useSelector(selectAllAccountsToList);
     const transactions = useSelector(selectTransactions);
     const {
         data: definitions,
@@ -120,6 +127,7 @@ export const useGlobalReceiveAssets = ({
     );
 
     return {
+        scope: allowedAccountKeys ? scope : undefined,
         assets,
         ...assetSections,
         networks,

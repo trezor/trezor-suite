@@ -54,17 +54,15 @@ test.describe('Account types suite', { tag: ['@T3W1', '@T3T1'] }, () => {
 
             // The account menu is virtualized, so only rows inside the rendered window are
             // counted. Filtering to the coin under test keeps every one of its rows rendered.
-            await walletPage.filterAccountsButton.click();
-
             for (const { coin, accounts } of accountTypes) {
-                await walletPage.walletFilter(coin).click();
+                await walletPage.toggleWalletFilter(coin);
 
                 for (const { type } of accounts) {
                     await test.step(`Add and verify ${type} account for ${coin}`, async () => {
-                        const numberOfAccountsBefore =
-                            await walletPage.getAccountsForCoinInTypeCount(type, coin);
+                        const rows = walletPage.accountRowsByType(coin, type);
+                        const numberOfAccountsBefore = await rows.count();
 
-                        await walletPage.addAccountButton.click();
+                        await walletPage.openAddAccountModal();
                         await expect(walletPage.addAccountNetworkSearchInput).toBeVisible();
                         await walletPage.addAccountNetworkSearchInput.fill(coin);
                         await expect(walletPage.addAccountNetworkButton(ethSymbol)).toBeHidden();
@@ -74,14 +72,11 @@ test.describe('Account types suite', { tag: ['@T3W1', '@T3T1'] }, () => {
                         await walletPage.addAccountConfirmButton.click();
                         await walletPage.closeAddAccountModal();
 
-                        const numberOfAccountsAfter =
-                            await walletPage.getAccountsForCoinInTypeCount(type, coin);
-
-                        expect(numberOfAccountsAfter).toEqual(numberOfAccountsBefore + 1);
+                        await expect(rows).toHaveCount(numberOfAccountsBefore + 1);
                     });
                 }
 
-                await walletPage.walletFilter(coin).click();
+                await walletPage.toggleWalletFilter(coin);
             }
         },
     );
@@ -105,17 +100,14 @@ test.describe('Account types suite', { tag: ['@T3W1', '@T3T1'] }, () => {
         await walletPage.openAccount({ symbol: ethSymbol, type: 'normal', atIndex: 0 });
 
         analytics.interceptAnalytics();
-        await walletPage.filterAccountsButton.click();
         for (const coin of coins) {
             await test.step(`Add and verify ${coin.symbol} account`, async () => {
                 analytics.requests = [];
-                await walletPage.walletFilter(coin.symbol).click();
-                const numberOfAccountsBefore = await walletPage.getAccountsForCoinInTypeCount(
-                    'normal',
-                    coin.symbol,
-                );
+                await walletPage.toggleWalletFilter(coin.symbol);
+                const rows = walletPage.accountRowsByType(coin.symbol, 'normal');
+                const numberOfAccountsBefore = await rows.count();
 
-                await walletPage.addAccountButton.click();
+                await walletPage.openAddAccountModal();
                 await expect(walletPage.addAccountNetworkSearchInput).toBeVisible();
                 await walletPage.addAccountNetworkSearchInput.fill(coin.symbol);
                 await expect(
@@ -124,11 +116,7 @@ test.describe('Account types suite', { tag: ['@T3W1', '@T3T1'] }, () => {
                 await walletPage.addAccountNetworkButton(coin.symbol).click();
                 await walletPage.closeAddAccountModal();
 
-                const numberOfAccountsAfter = await walletPage.getAccountsForCoinInTypeCount(
-                    'normal',
-                    coin.symbol,
-                );
-                expect(numberOfAccountsAfter).toEqual(numberOfAccountsBefore + 1);
+                await expect(rows).toHaveCount(numberOfAccountsBefore + 1);
 
                 const newAccountEvent = analytics.findAnalyticsEventByType<
                     ExtractByEventType<(typeof events.accountsNewAccountEvent)['name']>
@@ -136,6 +124,7 @@ test.describe('Account types suite', { tag: ['@T3W1', '@T3T1'] }, () => {
                 expect(newAccountEvent.symbol).toEqual(coin.symbol);
                 expect(newAccountEvent.path).toEqual(coin.path);
                 expect(newAccountEvent.type).toEqual('normal');
+                await walletPage.toggleWalletFilter(coin.symbol);
             });
         }
     };

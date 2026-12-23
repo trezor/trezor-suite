@@ -222,6 +222,12 @@ const validateAssetParams = (hash: HashString): AssetParams | undefined => {
 const getAppParams = (route: Route, hash: HashString = '') => {
     switch (route.app) {
         case 'dashboard':
+            if (route.name === 'suite-account-folder') {
+                const [folderId] = parseHash(hash);
+
+                return folderId ? { folderId } : undefined;
+            }
+
             return route.name === 'suite-asset'
                 ? validateAssetParams(hash)
                 : validateDashboardParams(hash);

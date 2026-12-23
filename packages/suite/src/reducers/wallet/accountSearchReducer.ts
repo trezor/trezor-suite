@@ -40,17 +40,9 @@ const accountSearchSlice = createSlice({
         },
     },
     extraReducers: builder => {
-        // reset coin filter on:
-        // 1) disabling/enabling coins
-        // 2) adding a new account is handled directly in add account modal, reacting on ACCOUNT.CREATE would cause resetting during initial accounts discovery
-        builder.addCase(changeNetworks, state => {
-            state.coinFilter = [];
-            state.searchString = undefined;
-        });
-        // reset coin filter search
-        builder.addCase(deviceActions.selectDevice, state => {
-            state.searchString = undefined;
-        });
+        // Account creation also runs during discovery, so only reset on explicit wallet or network changes.
+        builder.addCase(changeNetworks, () => accountSearchInitialState);
+        builder.addCase(deviceActions.selectDevice, () => accountSearchInitialState);
     },
 });
 

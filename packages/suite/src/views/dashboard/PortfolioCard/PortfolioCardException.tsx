@@ -8,6 +8,7 @@ import { type NetworkType, getNetwork } from '@suite-common/wallet-config';
 import { startOrRestartDiscoveryThunk } from '@suite-common/wallet-core';
 import { type DiscoveryStatus, type FailedAccount } from '@suite-common/wallet-types';
 import {
+    Badge,
     Button,
     Column,
     H3,
@@ -18,7 +19,7 @@ import {
     Row,
 } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
-import { PlusIcon, RepeatIcon, WarningIcon } from '@trezor/icons';
+import { InfoIcon, PlusIcon, RepeatIcon, WarningIcon } from '@trezor/icons';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { applySettingsThunk } from '#src/actions/settings/deviceSettingsActions';
@@ -39,10 +40,11 @@ interface ContainerProps {
     cta: CTA | CTA[];
     dataTestBase: string;
     image?: React.ReactNode;
+    children?: React.ReactNode;
 }
 
 // Common wrapper for all views
-const Container = ({ title, description, cta, dataTestBase, image }: ContainerProps) => {
+const Container = ({ title, description, cta, dataTestBase, image, children }: ContainerProps) => {
     const { isLocked } = useDevice();
     const actions = Array.isArray(cta) ? cta : [cta];
 
@@ -68,6 +70,7 @@ const Container = ({ title, description, cta, dataTestBase, image }: ContainerPr
                     )}
                 </Paragraph>
             )}
+            {children}
             <Row gap={12} margin={{ top: 16 }}>
                 {actions.map(a => (
                     <Button
@@ -164,7 +167,14 @@ export const PortfolioCardException = ({
                         },
                     ]}
                     dataTestBase={exception.type}
-                />
+                >
+                    <Badge intent="info" iconLeft={InfoIcon} margin={{ top: 8 }}>
+                        <Translation id="TR_NETWORKS_ACTIVE_PROTOTYPE" />
+                    </Badge>
+                    <Paragraph typographyStyle="body-sm" priority="secondary" align="center">
+                        <Translation id="TR_NETWORKS_ACTIVE_POC_NOTICE" />
+                    </Paragraph>
+                </Container>
             );
         case 'discovery-failed':
             return (

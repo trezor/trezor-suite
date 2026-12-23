@@ -4,42 +4,44 @@ import { useTranslation } from '@suite/intl';
 import { Icon, Input } from '@trezor/components';
 import { MagnifyingGlassIcon } from '@trezor/icons';
 
-import { useAccountSearch } from '#src/hooks/suite/useAccountSearch';
+type AccountSearchBoxProps = {
+    value?: string;
+    onChange: (value: string) => void;
+    'data-testid': string;
+};
 
-export const AccountSearchBox = () => {
+export const AccountSearchBox = ({
+    value,
+    onChange,
+    'data-testid': testId,
+}: AccountSearchBoxProps) => {
     const inputRef = useRef<HTMLInputElement | null>(null);
     const { translationString } = useTranslation();
-    const { setCoinFilter, searchString, setSearchString } = useAccountSearch();
-
-    const onClear = () => {
-        setSearchString(undefined);
-        setCoinFilter([]);
-    };
 
     return (
         <Input
-            value={searchString ?? ''}
-            isClean
-            onChange={e => {
-                setSearchString(e.target.value);
-            }}
+            value={value ?? ''}
+            onChange={event => onChange(event.target.value)}
             leftContent={
                 <Icon
                     as={MagnifyingGlassIcon}
-                    margin={{ left: 12, right: 20 }}
                     size={16}
                     intent="neutral"
                     onClick={() => {
-                        inputRef?.current?.select();
+                        inputRef.current?.select();
                     }}
                     cursor="pointer"
                 />
             }
             size="small"
-            placeholder={translationString('TR_WALLET')}
-            showClearButton={true}
-            onClear={onClear}
-            data-testid="@account-menu/search-input"
+            placeholder={translationString('TR_SEARCH')}
+            aria-label={translationString('TR_GUIDE_KEYBOARD_SHORTCUTS_SEARCH_ACCOUNTS')}
+            showClearButton
+            onClear={() => {
+                onChange('');
+                inputRef.current?.focus();
+            }}
+            data-testid={testId}
             innerRef={inputRef}
             width="100%"
         />

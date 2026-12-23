@@ -17,9 +17,9 @@ test.describe.skip('Coinjoin', { tag: ['@group=manual'] }, () => {
                     'Coinjoin available - either enabled remotely or Suite running in debug mode',
                 ],
                 steps: [
-                    'Navigate to "Accounts"',
-                    'In the left sidebar, click on the "+" sign next to the "My accounts" header',
-                    '"New account" modal should appear',
+                    'Open "Manage accounts" in the left sidebar',
+                    'Click "Add account"',
+                    'The "Add account" modal opens',
                     'Select "Bitcoin" from coin selection',
                     'Select "Coinjoin" account type from account selection',
                     'Click on "Add account"',
