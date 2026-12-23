@@ -23,7 +23,7 @@ describe('ReceiveActivationBanner', () => {
             />,
         );
 
-        expect(screen.getByText(text)).toBeInTheDocument();
+        expect(screen.getByText(text)).toBeTruthy();
     });
 
     it('says nothing once the account holds the coin', () => {
@@ -36,7 +36,7 @@ describe('ReceiveActivationBanner', () => {
             />,
         );
 
-        expect(screen.queryByTestId(ACTIVATION_BANNER)).not.toBeInTheDocument();
+        expect(screen.queryByTestId(ACTIVATION_BANNER)).toBeNull();
     });
 
     it('says nothing on a network that needs no activation', () => {
@@ -44,6 +44,6 @@ describe('ReceiveActivationBanner', () => {
             <ReceiveActivationBanner account={mockWalletAccount({ symbol: BTC, balance: '0' })} />,
         );
 
-        expect(screen.queryByTestId(ACTIVATION_BANNER)).not.toBeInTheDocument();
+        expect(screen.queryByTestId(ACTIVATION_BANNER)).toBeNull();
     });
 });
