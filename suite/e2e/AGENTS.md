@@ -12,3 +12,4 @@ Apart from [top-level AGENTS.md](../../AGENTS.md), the following skills are mand
 - [Test Tagging](skills/tagging/SKILL.md) – Device models, platforms, execution scope, project filtering
 - [Agentic Test Creation](skills/agentic-test-creation/SKILL.md) – Mandatory discovery-first workflow for writing new tests from user stories
 - [Forked Chain](skills/forked-chain/SKILL.md) – Anvil EVM forks: the `anvil` fixture, funding, mining and time control, driving a fork by hand. Mandatory when a test uses the `anvil` fixture
+- [Solana Fork](skills/solana-fork/SKILL.md) – Surfpool Solana mainnet forks: the `surfpool` fixture, funding SOL and SPL tokens, time travel, inspecting a fork. Mandatory when a test uses the `surfpool` fixture

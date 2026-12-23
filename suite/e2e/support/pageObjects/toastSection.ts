@@ -8,6 +8,8 @@ type VerifyTxSentToastParams = {
     account: string;
     amount: string;
     tokenDecimals?: number;
+    /** Wait for the toast longer than the default, for networks where Suite shows it only once the transaction is final. */
+    timeout?: number;
 };
 
 export class ToastSection {
@@ -47,9 +49,10 @@ export class ToastSection {
     }
 
     @step()
-    async verifyTxSentToast({ account, amount, tokenDecimals }: VerifyTxSentToastParams) {
+    async verifyTxSentToast({ account, amount, tokenDecimals, timeout }: VerifyTxSentToastParams) {
         await expect(this.txSentMessage).toHaveTranslation('TOAST_TX_SENT', {
             values: { account },
+            timeout,
         });
         await expect(this.txSentAmount).toHaveText(
             toCompactAmountWithSymbol(amount, { tokenDecimals }),
