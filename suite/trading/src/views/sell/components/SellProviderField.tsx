@@ -5,6 +5,7 @@ import {
 } from '@suite-common/trading';
 
 import { SellQuoteAmount } from './SellQuoteAmount';
+import { SellQuoteShortfallNote } from './SellQuoteShortfallNote';
 import { ProviderSelect } from '../../../components/ProviderSelect/ProviderSelect';
 import { useSellFormActions } from '../hooks/useSellFormActions';
 
@@ -24,7 +25,7 @@ export const SellProviderField = () => {
         logoUrl: providerQuote.provider.logoUrl,
         value: providerQuote.provider.id,
         amount: <SellQuoteAmount quote={providerQuote} />,
-        note: null,
+        note: <SellQuoteShortfallNote quote={providerQuote} />,
     }));
 
     return (
