@@ -10,10 +10,12 @@ import {
     useNativeStyles,
 } from '@trezor/styles-native';
 
-import { type ButtonStyleProps, buttonStyle } from './Button';
+import { type ButtonStyleProps, buttonStyle, capsuleButtonStyle } from './Button';
 import { type ButtonColorProps, type ButtonSize } from './types';
 import { useButtonPressAnimatedStyles } from './useButtonPressAnimatedStyles';
 import { AnimatedPressable } from '../Animated/AnimatedPressable';
+import { GlassBackground } from '../LiquidGlass/GlassBackground';
+import { isLiquidGlassAvailable } from '../LiquidGlass/isLiquidGlassAvailable';
 import { Loader } from '../Loader';
 import {
     getButtonColors,
@@ -31,6 +33,8 @@ export type IconButtonProps = Omit<
     style?: NativeStyleObject | AnimatedStyle<ViewStyle>;
     isLoading?: boolean;
     isDisabled?: boolean;
+    // Liquid Glass look where it is available: a capsule, with glass in place of the fill.
+    hasGlassStyle?: boolean;
 } & ButtonColorProps;
 
 const iconButtonStyle = mergeNativeStyles([
@@ -54,18 +58,27 @@ export const IconButton = ({
     size = 'large',
     isLoading = false,
     isDisabled = false,
+    hasGlassStyle = false,
     ...pressableProps
 }: IconButtonProps) => {
     const [isPressed, setIsPressed] = useState(false);
     const { applyStyle } = useNativeStyles();
     const hasDisabledState = isDisabled || isLoading;
-    const { backgroundColor, onPressColor, contentColor } = getButtonColors({
+    const hasGlass = hasGlassStyle && isLiquidGlassAvailable;
+    // A disabled or critical fill carries the state, so only the other fills turn into glass.
+    const hasGlassFill = hasGlass && !hasDisabledState && intent !== 'critical';
+    const {
+        backgroundColor: defaultBackground,
+        onPressColor,
+        contentColor,
+    } = getButtonColors({
         intent,
         priority,
         isInverse,
         isDisabled: hasDisabledState,
     });
 
+    const backgroundColor = hasGlassFill ? 'transparent' : defaultBackground;
     const animatedPressStyles = useButtonPressAnimatedStyles(
         isPressed,
         hasDisabledState,
@@ -88,11 +101,13 @@ export const IconButton = ({
                     isFullWidth: false,
                     backgroundColor,
                 }),
+                hasGlass ? applyStyle(capsuleButtonStyle) : undefined,
                 style,
             ]}
             testID={testID}
             {...pressableProps}
         >
+            {hasGlassFill && <GlassBackground />}
             {isLoading ? (
                 <Loader color={contentColor} />
             ) : (

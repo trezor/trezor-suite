@@ -2,6 +2,9 @@ import { type ComponentType, createContext, useContext } from 'react';
 
 import { IconButton, type IconButtonProps } from './IconButton';
 
+// Extends the 40 pt button to the minimum touch target of 44 pt.
+const HIT_SLOP = 2;
+
 export type ToolbarIconButtonProps = Pick<
     IconButtonProps,
     'iconName' | 'isLoading' | 'isDisabled' | 'testID'
@@ -26,6 +29,8 @@ export const ToolbarIconButton = (props: ToolbarIconButtonProps) => {
             intent="neutral"
             priority="secondary"
             size="medium"
+            hitSlop={HIT_SLOP}
+            hasGlassStyle
             {...props}
         />
     );
