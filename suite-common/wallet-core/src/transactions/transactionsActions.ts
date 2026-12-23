@@ -1,10 +1,12 @@
-import { createAction } from '@reduxjs/toolkit';
+import { createAction, freeze } from '@reduxjs/toolkit';
 
 import { type events } from '@suite-common/analytics';
-import { type Account, type AccountKey } from '@suite-common/wallet-types';
+import { type Account, type AccountKey, createAccountKey } from '@suite-common/wallet-types';
 import { enhanceTransaction } from '@suite-common/wallet-utils';
 import { type AccountTransaction } from '@trezor/connect';
 import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
+
+import type { TransactionsState } from './transactionsReducerTypes';
 
 export const TRANSACTIONS_MODULE_PREFIX = '@common/wallet-core/transactions';
 
@@ -72,6 +74,43 @@ const addTransaction = createAction(
     }),
 );
 
+/**
+ * Transactions as they were stored, with their position in the account's list.
+ */
+type RestoreTransactionsParams = {
+    txs: { tx: WalletAccountTransaction; order: number }[];
+    phishing: { key: AccountKey; value: string[] }[];
+};
+
+/**
+ * Fills the state from the storage at startup, before accounts start to sync.
+ */
+const restoreTransactions = createAction(
+    `${TRANSACTIONS_MODULE_PREFIX}/restoreTransactions`,
+    ({ txs, phishing }: RestoreTransactionsParams) => {
+        const transactions: TransactionsState['transactions'] = {};
+
+        // Filling each list in its own order keeps it compact in memory.
+        txs.toSorted((a, b) => a.order - b.order).forEach(({ tx, order }) => {
+            const accountKey = createAccountKey({
+                accountDescriptor: tx.descriptor,
+                networkSymbol: tx.symbol,
+                deviceStaticSessionId: tx.deviceState,
+            });
+            const accountTransactions = (transactions[accountKey] ??= []);
+            accountTransactions[order] = tx;
+        });
+
+        return {
+            payload: {
+                // Immer skips frozen objects; otherwise it walks every transaction again on each pass.
+                transactions: freeze(transactions, true),
+                phishing: Object.fromEntries(phishing.map(({ key, value }) => [key, value])),
+            },
+        };
+    },
+);
+
 export const transactionsActions = {
     transactionBroadcastStatus,
     addTransaction,
@@ -79,4 +118,5 @@ export const transactionsActions = {
     removeTransaction,
     resetTransaction,
     markTransactionAsNotScam,
+    restoreTransactions,
 } as const;

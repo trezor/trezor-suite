@@ -32,9 +32,13 @@ export const createPreloadStore = (deps: PreloadStoreDeps): PreloadStore => {
         if (!db.isSupported()) return;
 
         try {
-            // Settles once its connection is closed, which would otherwise block an upgrade below.
             const earlyRead = await earlyStorageRead;
             earlyStorageRead = undefined;
+
+            // A different version means that the database gets upgraded below, which the connection of
+            // the early read would block. It stays open for as long as the transactions are being read.
+            const currentRead = earlyRead?.version === db.version ? earlyRead : undefined;
+            if (!currentRead) await earlyRead?.closed;
 
             // The runtime handlers dispatch setStorageError into Redux, but during startup the store is
             // not hydrated yet and the outcome must become the preload action itself, so that
@@ -59,9 +63,7 @@ export const createPreloadStore = (deps: PreloadStoreDeps): PreloadStore => {
                 return setStorageError(dbError);
             }
 
-            // A different version means the database was upgraded after the early read.
-            const stored =
-                earlyRead?.version === db.version ? earlyRead.stored : await readStoredState(db);
+            const stored = currentRead?.stored ?? (await readStoredState(db));
 
             return storageLoad(toStoragePayload(stored));
         } catch (error) {

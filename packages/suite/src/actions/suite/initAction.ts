@@ -29,6 +29,7 @@ import {
     selectIsSuiteOnline,
     selectSuiteLifecycleStatus,
     setConnectInitError,
+    setStorageCorrupted,
 } from '@suite/suite-lifecycle';
 import * as trezorConnectActions from '@suite-common/connect-init';
 import { type ConnectInitThunkDeps, type ConnectInitThunkState } from '@suite-common/connect-init';
@@ -64,6 +65,7 @@ import {
     initDevicesThunk,
     periodicFetchFiatRatesThunk,
     selectBaseCurrency,
+    transactionsActions,
     updateMissingTxFiatRatesThunk,
 } from '@suite-common/wallet-core';
 import {
@@ -81,6 +83,7 @@ import {
     selectHasConnectedNetworkBackend,
     selectUnreachableCustomBackendSymbol,
 } from '#src/selectors/suite/backendSelectors';
+import { type LoadStoredTransactionsDep } from '#src/storage/createLoadStoredTransactions';
 
 export type InitThunkState = ConnectInitThunkState &
     DeviceRootState &
@@ -106,7 +109,7 @@ type InitThunkDeps = ConfigureBlockchainThunkDeps &
     PeriodicFetchFiatRatesThunkDeps &
     WalletConnectInitThunkDeps &
     InitPresenceDetectionThunkDeps &
-    WithServices<InitThunkDesktopApiDep>;
+    WithServices<InitThunkDesktopApiDep & LoadStoredTransactionsDep>;
 
 export type InitThunkDesktopApiDep = DesktopApiDep<
     | 'setAutomaticUpdateEnabled'
@@ -132,6 +135,11 @@ export const initThunk =
 
         dispatch(onSuiteInit());
         markSuiteLifecycle(SuiteLifecycleMark.Init);
+
+        // A long history takes a while to load, so it loads during the steps that do not need it.
+        const loadingTransactions = extra.services.loadStoredTransactions();
+        // The error is handled below, but a killswitch ends startup before that.
+        loadingTransactions.catch(() => {});
 
         // Apply the earn worker base URLs from debug settings (or the defaults for this build).
         earnYieldWorkerBaseUrl.set(selectEarnYieldWorkerBaseUrl(getState()));
@@ -169,6 +177,18 @@ export const initThunk =
         // Do not initialize Connect or anything else related to it, if there is an app-wide killswitch via message-system.
         const activeKillswitchMessage = selectActiveKillswitchMessage(getState());
         if (activeKillswitchMessage) return;
+
+        // Has to come before Connect and the backends, which start syncing accounts.
+        // A sync compares with the state and rewrites the storage from it. Without the stored
+        // transactions there, it would announce old ones as new and delete the rest.
+        try {
+            dispatch(transactionsActions.restoreTransactions(await loadingTransactions));
+        } catch (error) {
+            console.error(error); // Report the error to sentry instead of silently failing
+            dispatch(setStorageCorrupted(error.message));
+
+            return;
+        }
 
         // 6. init connect (could throw an error, then the error is caught in <ErrorBoundary /> in Main.tsx.
         try {

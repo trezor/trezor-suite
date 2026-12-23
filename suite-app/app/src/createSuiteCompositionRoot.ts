@@ -62,7 +62,12 @@ import { type GetTrezorConnectPrivilegedDep } from '@trezor/connect';
 import { toGetter } from '@trezor/dependency-injection';
 import { isDesktop } from '@trezor/env-utils';
 import type { CreateLoggerDep } from '@trezor/logger';
-import { type DbDep, reportSecurityCheck, selectIsWindowVisible } from '@trezor/suite';
+import {
+    type DbDep,
+    type LoadStoredTransactionsDep,
+    reportSecurityCheck,
+    selectIsWindowVisible,
+} from '@trezor/suite';
 
 import { createConnectInitDeviceEventHooks } from './createConnectInitDeviceEventHooks';
 import { createConnectInitUIEventHooks } from './createConnectInitUIEventHooks';
@@ -85,6 +90,7 @@ export type StoreAPIDep = Pick<SuiteReduxStore, 'getState' | 'dispatch'>;
 
 export type SuiteAppDeps = StoreAPIDep &
     DbDep &
+    LoadStoredTransactionsDep &
     DesktopApiDep &
     HistoryDep &
     PlatformEncryptionDep &
@@ -202,6 +208,7 @@ export const createSuiteServicesCompositionRoot = (deps: SuiteAppDeps): SuiteSer
 
     return {
         db: deps.db,
+        loadStoredTransactions: deps.loadStoredTransactions,
         desktopApi: deps.desktopApi,
         networks,
         getSignVerify,

@@ -23,7 +23,6 @@ import {
     type StakeState,
     type StellarContractTokensDeps,
     type StellarContractTokensState,
-    type TransactionsReducerDeps,
     type TransactionsState,
     type TronStakeReducerState,
     type WalletSettingsReducerDeps,
@@ -91,7 +90,6 @@ export type WalletReducerDeps = AccountsReducerDeps &
     EarnOnboardingSliceDeps &
     ExplorerReducerDeps &
     SendFormReducerDeps &
-    TransactionsReducerDeps &
     WalletSettingsReducerDeps &
     FiatRatesReducerDeps &
     PhishingReducerDeps &

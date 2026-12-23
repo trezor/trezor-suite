@@ -59,6 +59,7 @@ import {
 import suiteReducer, { type SuiteRootState } from '#src/reducers/suite/suiteReducer';
 import graphReducer from '#src/reducers/wallet/graphReducer';
 import { type Db, type DbDep } from '#src/storage/Db';
+import { createLoadStoredTransactions } from '#src/storage/createLoadStoredTransactions';
 import { type PreloadStore, createPreloadStore } from '#src/support/suite/createPreloadStore';
 
 import * as storageActions from './storageActions';
@@ -274,6 +275,13 @@ describe('Storage actions', () => {
         preloadStore = createPreloadStore({ db });
     });
 
+    const restoreStorage = async (store: ReturnType<typeof mockStore>) => {
+        store.dispatch((await preloadStore())!);
+        store.dispatch(
+            transactionsActions.restoreTransactions(await createLoadStoredTransactions({ db })()),
+        );
+    };
+
     afterEach(async () => {
         await db.removeDatabase();
     });
@@ -467,7 +475,7 @@ describe('Storage actions', () => {
         await store.dispatch(storageActions.rememberDeviceThunk(dev2));
         await store.dispatch(storageActions.rememberDeviceThunk(dev2Instance1));
 
-        store.dispatch((await preloadStore())!);
+        await restoreStorage(store);
 
         // stored devices
         const load1 = store.getState();
@@ -502,7 +510,7 @@ describe('Storage actions', () => {
         // forget dev1
         await store.dispatch(storageActions.forgetDeviceThunk(dev1));
         store = mockStore(db, getInitialState());
-        store.dispatch((await preloadStore())!);
+        await restoreStorage(store);
 
         const load2 = store.getState();
         // device deleted, dev2 and dev2Instance1 should still be there
@@ -556,7 +564,7 @@ describe('Storage actions', () => {
         // remove txs for acc 1
         await storageActions.removeAccountTransactions({ db }, acc1);
         store = mockStore(db, getInitialState());
-        store.dispatch((await preloadStore())!);
+        await restoreStorage(store);
 
         const state = store.getState();
 

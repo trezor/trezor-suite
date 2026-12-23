@@ -64,6 +64,11 @@ export const prepareStakingMiddleware = createMiddlewareWithExtraDeps<
         dispatch(refreshStakingProductInfoThunk());
     }
 
+    // The products register at startup, before the stored transactions are in the state.
+    if (transactionsActions.restoreTransactions.match(action)) {
+        dispatch(syncAllStakingPositionsThunk());
+    }
+
     if (transactionsActions.addTransaction.match(action)) {
         const { account, transactions } = action.payload;
 

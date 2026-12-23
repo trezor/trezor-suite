@@ -44,7 +44,6 @@ export const extraDependencies: ExtraDependenciesStatic = {
         storageLoadExplorer: notImplementedReducer('storageLoadExplorer'),
         storageLoadAccounts: notImplementedReducer('storageLoadAccounts'),
         storageLoadEarnOnboarding: notImplementedReducer('storageLoadEarnOnboarding'),
-        storageLoadTransactions: notImplementedReducer('storageLoadTransactions'),
         storageLoadPhishingMetadata: notImplementedReducer('storageLoadPhishingMetadata'),
         storageLoadHistoricRates: notImplementedReducer('storageLoadHistoricRates'),
         setDeviceMetadataReducer: notImplementedReducer('setDeviceMetadataReducer'),

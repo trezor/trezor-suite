@@ -1,8 +1,9 @@
 import { testMocks } from '@suite-common/test-utils';
+import { type AccountKey } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { type AccountInfo } from '@trezor/connect';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
-import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 
 import * as fixtures from './__fixtures__/transactionsReducer';
 import { transactionsActions } from './transactionsActions';
@@ -12,14 +13,47 @@ import { selectAreAllAccountTransactionsLoaded } from './transactionsSelectors';
 import { fetchTransactionsPageThunk } from './transactionsThunks';
 import { type AccountsRootState } from '../accounts/accountsReducer';
 
-const transactionsReducer = prepareTransactionsReducer({
-    actionTypes: { storageLoad: mockActionType('storageLoad') },
-    reducers: { storageLoadTransactions: mockReducer() },
-});
+const transactionsReducer = prepareTransactionsReducer(undefined);
 
 const account = mockWalletAccount({ symbol: asNetworkSymbol('btc') });
 
 describe(transactionsReducer.name, () => {
+    describe('restoreTransactions', () => {
+        const createStoredRow = (txid: string, order: number, owner = account) => {
+            const { descriptor, deviceState, symbol } = owner;
+
+            return {
+                tx: testMocks.getWalletTransaction({ descriptor, deviceState, symbol, txid }),
+                order,
+            };
+        };
+
+        it('gives each account its transactions in their stored order', () => {
+            const otherAccount = mockWalletAccount({
+                symbol: account.symbol,
+                descriptor: asAccountDescriptor('other'),
+            });
+
+            const result = transactionsReducer(
+                transactionsInitialState,
+                transactionsActions.restoreTransactions({
+                    txs: [
+                        createStoredRow('a', 1),
+                        createStoredRow('b', 0, otherAccount),
+                        createStoredRow('c', 0),
+                    ],
+                    phishing: [{ key: account.key, value: ['a'] }],
+                }),
+            );
+
+            const getTxids = (key: AccountKey) => result.transactions[key]?.map(tx => tx.txid);
+            expect(Object.keys(result.transactions)).toHaveLength(2);
+            expect(getTxids(account.key)).toEqual(['c', 'a']);
+            expect(getTxids(otherAccount.key)).toEqual(['b']);
+            expect(result.phishing).toEqual({ [account.key]: ['a'] });
+        });
+    });
+
     describe('addTransaction', () => {
         it('returns the same state when no tx changes', () => {
             const state: TransactionsState = {

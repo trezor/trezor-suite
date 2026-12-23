@@ -81,7 +81,7 @@ and the MCP reports that as the tool's error.
 | `suite.dispatch`        | `{ action: { type, payload?, meta?, ... } }`          | `{ ok: true }`; plain actions only, thunks go through `suite.thunk`             | yes  |
 | `suite.state`           | `{ path, maxChars? }`                                 | `{ value }` at the dotted path; throws above `maxChars` (default 65536) of JSON | yes  |
 | `suite.services`        | `{ name: store \| connect \| desktopApi \| history }` | the live object, for in-page composition                                        | yes  |
-| `suite.storageDefaults` | `{}`                                                  | the `@storage/load` payload of an empty database, every key present             | yes  |
+| `suite.storageDefaults` | `{}`                                                  | what startup restores from an empty database, every key present                 | yes  |
 | `suite.seed`            | `{ storage, selectedDevice? }`                        | `{ accounts, devices, selectedDevice, filledKeys, unknownKeys }`                | no   |
 | `suite.perf`            | `{ action: read \| reset, from?, to? }`               | `{ installed, wrapped, renderers, commits, longTasks }`                         | yes  |
 | `suite.testIds`         | `{ prefix?, limit? }`                                 | `{ testIds, total }`                                                            | yes  |
@@ -98,12 +98,13 @@ Notes:
   That includes thunks a bundle keeps module-internal,
   so no consumer has to scrape the webpack module registry.
 - `suite.seed` merges the given slices over `suite.storageDefaults`
-  and dispatches the result as one `@storage/load`.
+  and dispatches the result as startup does:
+  `txs` and `phishing` as `transactions/restoreTransactions`, the rest as `@storage/load` before it.
   It then selects `selectedDevice` (a device of `storage.devices`) the way the app does;
   the answer's `selectedDevice` says whether a device is selected afterwards.
   `filledKeys` lists the keys the caller left out; `unknownKeys` the keys no store reads.
   The store was already hydrated from the real database, so seed a fresh profile:
-  `@storage/load` replaces some slices (devices, accounts) but merges others
+  the seed replaces some slices (devices, accounts) but merges into others
   (transactions, send form drafts), and it keeps the selected device.
 - `suite.perf` reads the early perf hook:
   `earlyPerfHook.ts` is the first item of both webpack `main` entries.

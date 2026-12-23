@@ -12,6 +12,10 @@ import {
 
 import { createLazy } from '@trezor/utils';
 
+import { getAllInBatches } from './getAllInBatches';
+
+export { getAllInBatches };
+
 export type OnUpgradeFunc<TDBStructure> = (
     db: IDBPDatabase<TDBStructure>,
     oldVersion: number,
@@ -127,6 +131,17 @@ class CommonDB<TDBStructure> {
 
     getDB = this.lazyDb.getOrInit;
 
+    /**
+     * A store is missing when a migration failed to create it. That must not crash Suite on startup,
+     * so the reads below fall back to empty data and the details go to Sentry.
+     */
+    private hasStore(db: IDBPDatabase<TDBStructure>, store: StoreNames<TDBStructure>) {
+        const isCreated = Object.values(db.objectStoreNames).includes(store);
+        if (!isCreated) console.error(`IDB store ${store} not found!`);
+
+        return isCreated;
+    }
+
     addItem = async <
         TStoreName extends StoreNames<TDBStructure>,
         TItem extends StoreValue<TDBStructure, TStoreName>,
@@ -170,13 +185,7 @@ class CommonDB<TDBStructure> {
     ): Promise<StoreValue<TDBStructure, TStoreName> | undefined> => {
         const db = await this.getDB();
 
-        // Same reasoning as in `getItemsExtended`: a store left uncreated by a failed migration
-        // must not crash Suite on startup → fallback to empty data, log details to Sentry.
-        if (!Object.values(db.objectStoreNames).includes(store)) {
-            console.error(`IDB store ${store} not found!`);
-
-            return undefined;
-        }
+        if (!this.hasStore(db, store)) return undefined;
 
         const tx = db.transaction(store);
         const item = await tx.store.get(primaryKey);
@@ -222,88 +231,33 @@ class CommonDB<TDBStructure> {
         }
     };
 
-    getItemsExtended = async <
-        TStoreName extends StoreNames<TDBStructure>,
-        TIndexName extends IndexNames<TDBStructure, TStoreName>,
-    >(
-        store: TStoreName,
-        indexName?: TIndexName,
-        filters?: { key?: any; offset?: number; count?: number; reverse?: boolean },
-    ) => {
+    getItemsExtended = async <TStoreName extends StoreNames<TDBStructure>>(store: TStoreName) => {
         const db = await this.getDB();
 
-        // Stores are expected to exist, but if a migration silently fails (does not throw, but store is missing), Suite
-        // won't be able to load that data → fallback to empty data, log details to Sentry.
-        if (!Object.values(db.objectStoreNames).includes(store)) {
-            console.error(`IDB store ${store} (indexName: ${indexName ?? ''}) not found!`);
+        if (!this.hasStore(db, store)) return [];
 
-            // this fn always returns an Array, so falling back to an empty one gives a chance that Suite won't crash completely
-            return Promise.resolve([]);
-        }
+        return db.transaction(store).store.getAll();
+    };
 
-        const tx = db.transaction(store);
-        if (indexName) {
-            const index = tx.store.index(indexName);
-            if (filters?.key !== undefined) {
-                if (filters.offset !== undefined || filters.count !== undefined) {
-                    // cursor with keyrange for given accountId (covers all timestamps)
-                    let cursor = await index.openCursor(
-                        IDBKeyRange.bound([filters.key], [filters.key, '']),
-                    );
-                    const items = [];
-                    let counter = 0;
-                    if (cursor) {
-                        // move cursor in position
-                        if (filters.offset) cursor = await cursor.advance(filters.offset);
-                        while (cursor && (!filters.count || counter < filters.count)) {
-                            // iterate unless cursor returns null or we have enough items (count param)
-                            items.push(cursor.value);
+    /**
+     * Returns the same items as `getItemsExtended(store)`, without blocking the page when there are many.
+     * All batches come from one transaction, so they show one state of the store.
+     */
+    getItemsInBatches = async <TStoreName extends StoreNames<TDBStructure>>(
+        store: TStoreName,
+        batchSize: number,
+    ): Promise<StoreValue<TDBStructure, TStoreName>[]> => {
+        const db = await this.getDB();
 
-                            cursor = await cursor.continue();
-                            counter++;
-                        }
-                    }
+        if (!this.hasStore(db, store)) return [];
 
-                    return items;
-                }
-                // if offset and count params are undefined just use getAll on index instead of cursor.
-                // all txs for given accountId
-                // bound([accountId, undefined], [accountId, '']) should cover all timestamps
-                const keyRange = IDBKeyRange.bound([filters.key], [filters.key, '']);
-
-                return index.getAll(keyRange);
-            }
-
-            if (filters?.reverse) {
-                // get items in reverse order
-                let cursor = await index.openCursor(undefined, 'prev');
-                const items = [];
-                while (cursor) {
-                    items.push(cursor.value);
-
-                    cursor = await cursor.continue();
-                }
-
-                return items;
-            }
-
-            return index.getAll();
-        }
-
-        // no accountId, return all txs
-        return tx.store.getAll();
+        return getAllInBatches(db.transaction(store).store, batchSize);
     };
 
     getItemsWithKeys = async <TStoreName extends StoreNames<TDBStructure>>(store: TStoreName) => {
         const db = await this.getDB();
 
-        // Same reasoning as in `getItemsExtended`: a store left uncreated by a failed migration
-        // must not crash Suite on startup → fallback to empty data, log details to Sentry.
-        if (!Object.values(db.objectStoreNames).includes(store)) {
-            console.error(`IDB store ${store} not found!`);
-
-            return [];
-        }
+        if (!this.hasStore(db, store)) return [];
 
         let cursor = await db.transaction(store).store.openCursor();
         const resp = [];

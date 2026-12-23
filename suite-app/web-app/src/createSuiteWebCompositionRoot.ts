@@ -13,7 +13,12 @@ import {
 import TrezorConnect from '@trezor/connect';
 import { asGetter } from '@trezor/dependency-injection';
 import type { CreateLogger } from '@trezor/logger';
-import { createDb, createPreloadStore, loadSuiteAutomationTools } from '@trezor/suite';
+import {
+    createDb,
+    createLoadStoredTransactions,
+    createPreloadStore,
+    loadSuiteAutomationTools,
+} from '@trezor/suite';
 import { type EarlyStorageReadDep } from '@trezor/suite/storage-early-read';
 import { BridgeTransport } from '@trezor/transport-common';
 import { WebUsbTransport } from '@trezor/transport-web';
@@ -63,6 +68,7 @@ export const createSuiteWebCompositionRoot = ({
     const db = createDb({ dispatch: store.dispatch, reloadApp });
     const suiteServices = createSuiteServicesCompositionRoot({
         db,
+        loadStoredTransactions: createLoadStoredTransactions({ db, earlyStorageRead }),
         desktopApi: createWebDesktopApi(),
         dispatch: store.dispatch,
         getState: store.getState,

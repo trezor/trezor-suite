@@ -1,4 +1,4 @@
-import { type PayloadAction, freeze } from '@reduxjs/toolkit';
+import { type PayloadAction } from '@reduxjs/toolkit';
 
 import { fixLoadedCoinjoinAccount } from '@suite/coinjoin';
 import type { FlagsState } from '@suite/flags';
@@ -21,10 +21,9 @@ import {
     type PhishingState,
     type SendState,
     type StellarContractTokensState,
-    type TransactionsState,
     type WalletSettingsState,
 } from '@suite-common/wallet-core';
-import { type AccountKey, createAccountKey } from '@suite-common/wallet-types';
+import { type AccountKey } from '@suite-common/wallet-types';
 import { buildHistoricRatesFromStorage, sortByCoin } from '@suite-common/wallet-utils';
 import { type StaticSessionId } from '@trezor/connect';
 
@@ -55,30 +54,6 @@ export const storageLoadReducers = {
             );
 
             config.custom = { ...config.default, ...storedPaths };
-        });
-    },
-    storageLoadTransactions: (state: TransactionsState, { payload }: StorageLoadAction) => {
-        const { txs, phishing } = payload;
-
-        // Immer skips frozen objects; otherwise it walks every transaction again on each pass.
-        freeze(txs, true);
-
-        txs.forEach(item => {
-            const k = createAccountKey({
-                accountDescriptor: item.tx.descriptor,
-                networkSymbol: item.tx.symbol,
-                deviceStaticSessionId: item.tx.deviceState,
-            });
-
-            if (!state.transactions[k]) {
-                state.transactions[k] = [];
-            }
-
-            state.transactions[k][item.order] = item.tx;
-        });
-
-        phishing.forEach(({ key, value }) => {
-            state.phishing[key] = value;
         });
     },
     storageLoadPhishingMetadata: (state: PhishingState, { payload }: StorageLoadAction) => {

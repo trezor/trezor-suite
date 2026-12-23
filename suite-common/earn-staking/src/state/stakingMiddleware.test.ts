@@ -90,6 +90,10 @@ const transactionsReducer = (
         return withAccountTransactions(action.payload.account.key, action.payload.transactions);
     }
 
+    if (transactionsActions.restoreTransactions.match(action)) {
+        return { ...state, ...action.payload };
+    }
+
     if (transactionsActions.replaceTransaction.match(action)) {
         const { key, txid, tx } = action.payload;
 
@@ -194,6 +198,33 @@ describe('prepareStakingMiddleware', () => {
         });
         expect(selectStakingPositionsByAccount(store.getState(), ethAccount.key)).toEqual([
             position,
+        ]);
+    });
+
+    it('syncs every account again once its stored transactions are restored', async () => {
+        const { store, staking, adapter } = initStore();
+        const transaction = createTransaction();
+
+        staking.loadStakingProducts();
+        await flushThunks();
+        jest.mocked(adapter.getPosition).mockClear();
+
+        store.dispatch(
+            transactionsActions.restoreTransactions({
+                txs: [{ tx: transaction, order: 0 }],
+                phishing: [],
+            }),
+        );
+        await flushThunks();
+
+        expect(jest.mocked(adapter.getPosition).mock.calls).toEqual([
+            [
+                {
+                    account: ethAccount,
+                    productInfo: mockStakingProductInfo(),
+                    transactions: [transaction],
+                },
+            ],
         ]);
     });
 

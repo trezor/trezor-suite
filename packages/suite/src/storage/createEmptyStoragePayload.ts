@@ -1,11 +1,12 @@
 import { getSupportedNetworks } from '@suite-common/wallet-config';
 
 import { type StorageLoadPayload } from './StorageLoadPayload';
+import { type StoredTransactions } from './readStoredTransactions';
 
 /**
- * The payload read from an empty database; the shared type keeps both in sync.
+ * Everything read from an empty database; the shared types keep both in sync.
  */
-export const createEmptyStoragePayload = (): StorageLoadPayload => ({
+export const createEmptyStoragePayload = (): StorageLoadPayload & StoredTransactions => ({
     supportedNetworks: getSupportedNetworks(),
     suiteSettings: undefined,
     walletSettings: undefined,
@@ -13,8 +14,6 @@ export const createEmptyStoragePayload = (): StorageLoadPayload => ({
     thp: undefined,
     bluetooth: undefined,
     accounts: [],
-    txs: [],
-    phishing: [],
     phishingMetadata: undefined,
     graph: [],
     tradingTrades: [],
@@ -44,4 +43,6 @@ export const createEmptyStoragePayload = (): StorageLoadPayload => ({
     debug: undefined,
     earnOnboarding: [],
     referAFriend: undefined,
+    txs: [],
+    phishing: [],
 });
