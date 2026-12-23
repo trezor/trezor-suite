@@ -45,7 +45,8 @@ export const TabBarItem = ({
 
     return (
         <PressableOpacity
-            accessibilityRole="button"
+            accessibilityRole={isLiquidGlassAvailable ? 'tab' : 'button'}
+            accessibilityLabel={title}
             accessibilityState={isFocused ? { selected: true } : {}}
             onPress={() => {
                 /*

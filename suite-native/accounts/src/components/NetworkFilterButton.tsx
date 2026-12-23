@@ -5,6 +5,7 @@ import { useSelector } from 'react-redux';
 import type { BottomSheetModalMethods } from '@gorhom/bottom-sheet/lib/typescript/types';
 
 import { IconButton } from '@suite-native/atoms';
+import { useTranslate } from '@suite-native/intl';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import {
@@ -30,6 +31,7 @@ export const NetworkFilterButton = ({
     filter: { type, filteredNetworks, setFilteredNetworks },
     onPress,
 }: NetworkFilterButtonProps) => {
+    const { translate } = useTranslate();
     const filterBottomSheetRef = useRef<BottomSheetModalMethods>(null);
 
     const isNetworkFilterVisible = useSelector((state: NativeAccountsWithNetworksRootState) =>
@@ -50,6 +52,10 @@ export const NetworkFilterButton = ({
         <>
             <View>
                 <IconButton
+                    accessibilityRole="button"
+                    accessibilityLabel={translate(
+                        'moduleAccountManagement.accountsScreen.networkFilter.title',
+                    )}
                     iconName="funnelSimple"
                     size="medium"
                     onPress={openFilterBottomSheet}

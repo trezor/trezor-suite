@@ -115,6 +115,7 @@ export const IconButton = ({
             onPressIn={handlePressIn}
             onPressOut={handlePressOut}
             disabled={hasDisabledState}
+            hitSlop={hasGlassBackground && !isInSideBar && size === 'medium' ? 2 : undefined}
             style={[
                 ...animatedPressStyles,
                 applyStyle(iconButtonStyle, {
