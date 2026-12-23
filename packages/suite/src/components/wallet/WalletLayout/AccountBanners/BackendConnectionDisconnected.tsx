@@ -2,9 +2,8 @@ import { Translation } from '@suite/intl';
 import { selectIsSuiteOnline } from '@suite/suite-lifecycle';
 import {
     blockchainActions,
-    getBackendConnection,
+    selectBackendConnection,
     selectIsCustomBackendConfigured,
-    selectNetworkBlockchainInfo,
 } from '@suite-common/wallet-core';
 import { Banner } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
@@ -19,23 +18,22 @@ type BackendConnectionDisconnectedProps = {
     identity: string | undefined;
 };
 
-export const BackendConnectionDisconnected = ({
+type DisconnectedNotificationProps = BackendConnectionDisconnectedProps & {
+    resolveTime: number | undefined;
+};
+
+const DisconnectedNotification = ({
     symbol,
     identity,
-}: BackendConnectionDisconnectedProps) => {
+    resolveTime,
+}: DisconnectedNotificationProps) => {
     const { dispatch } = useServices(injectDispatch);
-    const isOnline = useSelector(selectIsSuiteOnline);
-    const connection = useSelector(state =>
-        getBackendConnection(selectNetworkBlockchainInfo(state, symbol), identity),
-    );
     const { reconnect, isReconnecting, countdownSeconds } = useBackendReconnection(
         symbol,
         identity,
-        connection.reconnectionTime,
+        resolveTime,
     );
     const hasCustomBackend = useSelector(state => selectIsCustomBackendConfigured(state, symbol));
-
-    if (!isOnline || connection.connected) return null;
 
     return (
         <Banner
@@ -43,7 +41,7 @@ export const BackendConnectionDisconnected = ({
             data-testid="@wallet/account-banner/backend-disconnected"
             rightContent={
                 <>
-                    {/* A retry against a dead custom URL fails without visible change, so it is not the main action. */}
+                    {/* a retry against a dead custom URL fails without visible change, so it is not the main action */}
                     <Banner.Button
                         onClick={reconnect}
                         isLoading={isReconnecting}
@@ -73,6 +71,24 @@ export const BackendConnectionDisconnected = ({
                     <Translation id="TR_BACKEND_DISCONNECTED" />
                 )
             }
+        />
+    );
+};
+
+export const BackendConnectionDisconnected = ({
+    symbol,
+    identity,
+}: BackendConnectionDisconnectedProps) => {
+    const isOnline = useSelector(selectIsSuiteOnline);
+    const connection = useSelector(state => selectBackendConnection(state, symbol, identity));
+
+    if (!isOnline || connection.connected) return null;
+
+    return (
+        <DisconnectedNotification
+            symbol={symbol}
+            identity={identity}
+            resolveTime={connection.reconnectionTime}
         />
     );
 };

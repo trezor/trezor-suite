@@ -12,7 +12,7 @@ type AccountBackendDisconnectedProps = {
 
 // The backend of one account, for a page that names its account itself rather than selecting it.
 export const AccountBackendDisconnected = ({ account }: AccountBackendDisconnectedProps) => {
-    // TODO: Handle non-standard backends differently.
+    // TODO handle non-standard backends differently
     if (!isTrezorConnectBackendType(account.backendType)) return null;
 
     return (

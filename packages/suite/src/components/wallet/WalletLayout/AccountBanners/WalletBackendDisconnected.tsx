@@ -16,7 +16,6 @@ export const WalletBackendDisconnected = ({ networkSymbol }: WalletBackendDiscon
     const deviceState = useSelector(selectDeviceStaticSessionId);
     const backendType = useSelector(state => selectEffectiveBackendType(state, networkSymbol));
 
-    // TODO: Handle non-standard backends differently.
     if (deviceState === null || !isTrezorConnectBackendType(backendType)) return null;
 
     const { networkType } = getNetwork(networkSymbol);

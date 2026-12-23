@@ -250,9 +250,6 @@ export const selectNetworkBlockchainInfo = (
     symbol: NetworkSymbol,
 ): Blockchain => state.wallet.blockchain[symbol] ?? DEFAULT_BLOCKCHAIN;
 
-export const getBackendConnection = (blockchain: Blockchain, identity: string | undefined) =>
-    (identity === undefined ? undefined : blockchain.identityConnections?.[identity]) ?? blockchain;
-
 export const selectBlockchainUrlBySymbol = (state: BlockchainRootState, symbol: NetworkSymbol) =>
     selectNetworkBlockchainInfo(state, symbol).url;
 
