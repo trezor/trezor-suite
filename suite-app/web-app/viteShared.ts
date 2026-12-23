@@ -59,6 +59,14 @@ const createWorkspaceAliases = () => {
             find: /^@suite-app\/(module-[\w-]+)\/pages\/(.*)$/,
             replacement: `${resolve(packageDir, '..')}/$1/src/pages/$2`,
         },
+        // The same goes for the entry point through which the web entry reads the storage early.
+        {
+            find: '@trezor/suite/storage-early-read',
+            replacement: resolve(
+                packageDir,
+                '../../packages/suite/src/storage/readStorageEarly.ts',
+            ),
+        },
         ...suiteCommonAliases,
         ...trezorPackagesAliases,
         ...suiteAliases,

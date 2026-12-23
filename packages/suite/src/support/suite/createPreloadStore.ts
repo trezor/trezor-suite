@@ -6,9 +6,11 @@ import {
 
 import { storageLoad } from '#src/actions/suite/storageLifecycleActions';
 import { type DbDep } from '#src/storage/Db';
-import { loadStoragePayload } from '#src/storage/loadStoragePayload';
+import { type EarlyStorageReadDep } from '#src/storage/readStorageEarly';
+import { readStoredState } from '#src/storage/readStoredState';
+import { toStoragePayload } from '#src/storage/toStoragePayload';
 
-type PreloadStoreDeps = DbDep;
+type PreloadStoreDeps = DbDep & Partial<EarlyStorageReadDep>;
 
 export type PreloadStoreAction =
     | ReturnType<typeof storageLoad | typeof setStorageError | typeof setStorageCorrupted>
@@ -20,39 +22,52 @@ export type PreloadStoreDep = { preloadStore: PreloadStore };
 
 // Load persisted state before rendering the Redux-connected app. The store is created
 // synchronously during composition and hydrated with this result during initialization.
-export const createPreloadStore =
-    (deps: PreloadStoreDeps): PreloadStore =>
-    async () => {
-        if (!deps.db.isSupported()) return;
+export const createPreloadStore = (deps: PreloadStoreDeps): PreloadStore => {
+    const { db } = deps;
+    // The function below lives as long as the app. It must not capture `deps`, and it drops the
+    // early read once used, or the whole stored state would stay in memory.
+    let { earlyStorageRead } = deps;
+
+    return async () => {
+        if (!db.isSupported()) return;
 
         try {
+            // Settles once its connection is closed, which would otherwise block an upgrade below.
+            const earlyRead = await earlyStorageRead;
+            earlyStorageRead = undefined;
+
             // The runtime handlers dispatch setStorageError into Redux, but during startup the store is
             // not hydrated yet and the outcome must become the preload action itself, so that
             // hydration returns setStorageError instead of storageLoad. Route the same IndexedDB events
             // into this promise while the database opens, then hand the dispatching handlers back.
-            const { onBlocked, onBlocking } = deps.db;
+            const { onBlocked, onBlocking } = db;
             const dbError = await new Promise<StorageErrorPayload | undefined>(
                 (resolve, reject) => {
-                    deps.db.onBlocked = () => resolve('blocked');
-                    deps.db.onBlocking = () => resolve('blocking');
+                    db.onBlocked = () => resolve('blocked');
+                    db.onBlocking = () => resolve('blocking');
                     // Opening can fail without a blocked event (e.g. an Electron profile lock).
                     // Let the storage-error handling below settle startup instead of leaving the loader hanging.
-                    deps.db.getDB().then(() => resolve(undefined), reject);
+                    db.getDB().then(() => resolve(undefined), reject);
                 },
             ).finally(() => {
                 // Restore the runtime lifecycle handlers after checking for startup errors.
-                deps.db.onBlocked = onBlocked;
-                deps.db.onBlocking = onBlocking;
+                db.onBlocked = onBlocked;
+                db.onBlocking = onBlocking;
             });
 
             if (dbError) {
                 return setStorageError(dbError);
             }
 
-            return storageLoad(await loadStoragePayload(deps.db));
+            // A different version means the database was upgraded after the early read.
+            const stored =
+                earlyRead?.version === db.version ? earlyRead.stored : await readStoredState(db);
+
+            return storageLoad(toStoragePayload(stored));
         } catch (error) {
             console.error(error); // Report the error to sentry instead of silently failing
 
             return setStorageCorrupted(error.message);
         }
     };
+};

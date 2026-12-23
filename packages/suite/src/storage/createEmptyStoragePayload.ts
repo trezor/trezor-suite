@@ -3,7 +3,7 @@ import { getSupportedNetworks } from '@suite-common/wallet-config';
 import { type StorageLoadPayload } from './StorageLoadPayload';
 
 /**
- * What `loadStoragePayload` returns for an empty database; the shared type keeps both in sync.
+ * The payload read from an empty database; the shared type keeps both in sync.
  */
 export const createEmptyStoragePayload = (): StorageLoadPayload => ({
     supportedNetworks: getSupportedNetworks(),

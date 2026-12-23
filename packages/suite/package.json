@@ -13,6 +13,10 @@
             "types": "./libDev/mocks/index.d.ts",
             "default": "./mocks/index.ts"
         },
+        "./storage-early-read": {
+            "types": "./libDev/src/storage/readStorageEarly.d.ts",
+            "default": "./src/storage/readStorageEarly.ts"
+        },
         "./jest.sourceConfig": "./jest.sourceConfig.js",
         "./package.json": "./package.json"
     },

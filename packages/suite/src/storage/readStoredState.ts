@@ -1,10 +1,9 @@
-import { getSupportedNetworks } from '@suite-common/wallet-config';
-
 import { type Db } from './Db';
 
 export type StoragePayloadDb = Pick<Db, 'getItemByPK' | 'getItemsExtended' | 'getItemsWithKeys'>;
 
-export const loadStoragePayload = async (db: StoragePayloadDb) => {
+/** The database reads alone, free of app imports, so the web entry can run them before the app loads. */
+export const readStoredState = async (db: StoragePayloadDb) => {
     // Load state from database in parallel using Promise.all
     const [
         suiteSettings,
@@ -85,9 +84,6 @@ export const loadStoragePayload = async (db: StoragePayloadDb) => {
     ]);
 
     return {
-        // Hydration runs before network metadata is loaded into Redux.
-        // TODO(#30572): Supply migration ordering without the legacy registry.
-        supportedNetworks: getSupportedNetworks(),
         suiteSettings,
         walletSettings,
         devices,
@@ -127,3 +123,5 @@ export const loadStoragePayload = async (db: StoragePayloadDb) => {
         referAFriend,
     } as const;
 };
+
+export type StoredState = Awaited<ReturnType<typeof readStoredState>>;

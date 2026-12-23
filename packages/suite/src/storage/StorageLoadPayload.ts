@@ -1,3 +1,7 @@
-import { type loadStoragePayload } from './loadStoragePayload';
+import { type getSupportedNetworks } from '@suite-common/wallet-config';
 
-export type StorageLoadPayload = Awaited<ReturnType<typeof loadStoragePayload>>;
+import { type StoredState } from './readStoredState';
+
+export type StorageLoadPayload = StoredState & {
+    supportedNetworks: ReturnType<typeof getSupportedNetworks>;
+};

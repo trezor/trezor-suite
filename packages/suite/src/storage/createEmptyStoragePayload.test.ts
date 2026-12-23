@@ -1,17 +1,18 @@
 import { createMockDeps } from '@trezor/dependency-injection';
 
 import { createEmptyStoragePayload } from './createEmptyStoragePayload';
-import { type StoragePayloadDb, loadStoragePayload } from './loadStoragePayload';
+import { type StoragePayloadDb, readStoredState } from './readStoredState';
+import { toStoragePayload } from './toStoragePayload';
 
 describe(createEmptyStoragePayload.name, () => {
-    it('matches what loadStoragePayload reads from an empty database, key for key', async () => {
+    it('matches the payload read from an empty database, key for key', async () => {
         const db = createMockDeps<StoragePayloadDb>({
             getItemByPK: () => Promise.resolve(undefined),
             getItemsExtended: () => Promise.resolve([]),
             getItemsWithKeys: () => Promise.resolve([]),
         });
 
-        const loaded = await loadStoragePayload(db);
+        const loaded = toStoragePayload(await readStoredState(db));
         const empty = createEmptyStoragePayload();
 
         expect(Object.keys(empty)).toEqual(Object.keys(loaded));
