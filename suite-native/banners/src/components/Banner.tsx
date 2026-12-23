@@ -1,7 +1,15 @@
 import { type ComponentProps, type ReactNode } from 'react';
 import { TouchableOpacity } from 'react-native';
 
-import { Card, HStack, Image, Text, TextButton, VStack } from '@suite-native/atoms';
+import {
+    Card,
+    HStack,
+    Image,
+    TITLE_MAX_FONT_MULTIPLIER,
+    Text,
+    TextButton,
+    VStack,
+} from '@suite-native/atoms';
 import { Icon, type IconName } from '@suite-native/icons';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
@@ -66,6 +74,8 @@ export const Banner = ({
                             intent="neutral"
                             priority="secondary"
                             iconRight={ctaIcon}
+                            maxFontSizeMultiplier={TITLE_MAX_FONT_MULTIPLIER}
+                            numberOfLines={0}
                             isUnderlined
                             onPress={onPress}
                             testID={testID && `${testID}/link`}
