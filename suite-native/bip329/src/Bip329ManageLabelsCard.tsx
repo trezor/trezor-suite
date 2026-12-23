@@ -23,7 +23,7 @@ export const Bip329ManageLabelsCard = ({
         title={<Translation id="moduleAccounts.accountSettingsBip329.title" />}
     >
         <VStack marginTop="sp2" spacing="sp16">
-            <Text variant="body-sm" color="contentSecondary" adjustsFontSizeToFit numberOfLines={3}>
+            <Text variant="body-sm" color="contentSecondary">
                 <Translation id="moduleAccounts.accountSettingsBip329.description" />
             </Text>
             <HStack spacing="sp12">
