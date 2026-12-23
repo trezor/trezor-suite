@@ -1,12 +1,14 @@
+import { type ReactNode } from 'react';
 import { Text } from 'react-native';
 
 import { type ExchangeFlowStepParams } from '@suite-native/navigation';
-import { fireEvent, renderWithBasicProvider } from '@suite-native/test-utils';
+import { fireEvent } from '@suite-native/test-utils';
 
 import {
     TradingExchangeFlowScreen,
     type TradingExchangeFlowScreenProps,
 } from './TradingExchangeFlowScreen';
+import { renderWithTradingProvider } from '../test-utils/tradingTestUtils';
 import { type ExchangeFlowGoToStep } from '../utils/exchange/exchangeFlowSteps';
 
 const NEXT_STEP: ExchangeFlowStepParams = { type: 'approval', isAfterRevoke: true };
@@ -32,6 +34,27 @@ jest.mock('../components/exchange/Flow/ExchangeFlowConfirmingStep', () => ({
     ExchangeFlowConfirmingStep: mockStep('confirming'),
 }));
 
+jest.mock('../components/exchange/Flow/ExchangeFlowStepsLayout', () => ({
+    ExchangeFlowStepsLayout: ({
+        approvalStatus,
+        currentStep,
+        children,
+    }: {
+        approvalStatus?: string;
+        currentStep: string;
+        children: ReactNode;
+    }) => {
+        const { Text: MockText } = jest.requireActual('react-native');
+
+        return (
+            <>
+                <MockText>{`layout ${currentStep} ${approvalStatus}`}</MockText>
+                {children}
+            </>
+        );
+    },
+}));
+
 jest.mock('../hooks/general/useClearTradingStateOnUnmount', () => ({
     useClearTradingStateOnUnmount: jest.fn(),
 }));
@@ -40,7 +63,7 @@ const mockSetParams = jest.fn();
 
 describe('TradingExchangeFlowScreen', () => {
     const renderScreen = (step: ExchangeFlowStepParams) =>
-        renderWithBasicProvider(
+        renderWithTradingProvider(
             <TradingExchangeFlowScreen
                 navigation={
                     {
@@ -49,6 +72,7 @@ describe('TradingExchangeFlowScreen', () => {
                 }
                 route={{ params: { step } } as TradingExchangeFlowScreenProps['route']}
             />,
+            { tradeType: 'exchange' },
         );
 
     beforeEach(() => {
@@ -58,7 +82,7 @@ describe('TradingExchangeFlowScreen', () => {
     it.each([
         {
             step: { type: 'preview', isApproved: true },
-            expectedText: 'preview {"isApproved":true}',
+            expectedText: 'preview {}',
         },
         {
             step: { type: 'approval', shouldIncreaseLimit: true, isAfterRevoke: false },
@@ -91,6 +115,32 @@ describe('TradingExchangeFlowScreen', () => {
             fireEvent.press(getByText(new RegExp(`^${type}`)));
 
             expect(mockSetParams).toHaveBeenCalledWith({ step: NEXT_STEP });
+        },
+    );
+
+    it.each([
+        {
+            step: { type: 'preview', isApproved: true },
+            expectedText: 'layout preview needs_approval',
+        },
+        {
+            step: { type: 'approval', shouldIncreaseLimit: true },
+            expectedText: 'layout approval needs_increase',
+        },
+        {
+            step: { type: 'revoke' },
+            expectedText: 'layout revoke revoke_only',
+        },
+        {
+            step: { type: 'confirming', flowType: 'revoke-and-approve' },
+            expectedText: 'layout revoke needs_revoke',
+        },
+    ] satisfies { step: ExchangeFlowStepParams; expectedText: string }[])(
+        'should lay out the $step.type step',
+        async ({ step, expectedText }) => {
+            const { getByText } = await renderScreen(step);
+
+            expect(getByText(expectedText)).toBeOnTheScreen();
         },
     );
 });

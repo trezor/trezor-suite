@@ -12,10 +12,7 @@ import { Translation } from '@suite-native/intl';
 import { type ExchangeConfirmingFlowType } from '@suite-native/navigation';
 import { useExchangeAnalyticsStepReport } from '@suite-native/trading-analytics';
 import { useTransactionStatusOverride } from '@suite-native/trading-debug';
-import {
-    selectExchangeFlowApprovalStatus,
-    selectExchangeSelectedSendAccount,
-} from '@suite-native/trading-state';
+import { selectExchangeSelectedSendAccount } from '@suite-native/trading-state';
 import { useNavigationRemoveInterceptorAlert } from '@suite-native/transaction-management';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
@@ -23,8 +20,7 @@ import { injectDispatch } from '@trezor/redux-utils';
 import { ExchangeFlowApproveStepContent } from './ExchangeFlowApproveStepContent';
 import { ExchangeFlowIncreaseStepContent } from './ExchangeFlowIncreaseStepContent';
 import { ExchangeFlowRevokeStepContent } from './ExchangeFlowRevokeStepContent';
-import { ExchangeFlowScreenHeader } from './ExchangeFlowScreenHeader';
-import { ExchangeFlowStepsLayout } from './ExchangeFlowStepsLayout';
+import { useExchangeFlowFooter } from '../../../hooks/exchange/useExchangeFlowFooter';
 import { useCloseTradingFlow } from '../../../hooks/general/useCloseTradingFlow';
 import {
     type ExchangeFlowGoToStep,
@@ -32,8 +28,6 @@ import {
 } from '../../../utils/exchange/exchangeFlowSteps';
 import { hasPreapprovedLimit } from '../../../utils/exchange/quotesUtils';
 import { LimitInfoRow } from '../Approval/LimitInfoRow';
-import { ConfirmationQuoteDebugView } from '../Confirmation/ConfirmationQuoteDebugView';
-import { ExchangeConfirmationFooter } from '../Confirmation/ExchangeConfirmationFooter';
 import { ExchangeConfirmationStepRows } from '../Confirmation/ExchangeConfirmationStepRows';
 
 export type ExchangeFlowConfirmingStepProps = {
@@ -50,7 +44,6 @@ export const ExchangeFlowConfirmingStep = ({
     const activeQuote = useSelector(selectTradingExchangeSelectedQuote);
     const accountKey = sendAccount?.key ?? null;
     const approvalSendTxHash = activeQuote?.approvalSendTxHash;
-    const flowApprovalStatus = useSelector(selectExchangeFlowApprovalStatus);
     const coinSymbol = useTradingCoinSymbol(activeQuote?.send);
     const reportToAnalytics = useExchangeAnalyticsStepReport(
         flowType === 'approve' ? 'approval-confirming' : 'revoke-confirming',
@@ -155,27 +148,22 @@ export const ExchangeFlowConfirmingStep = ({
         reportToAnalytics,
     ]);
 
+    useExchangeFlowFooter({
+        type: 'confirming',
+        flowType,
+        isFailed,
+        forceStatus,
+        approvalTxid,
+        transactionStatus: status,
+    });
+
     const stepStatus = getExchangeConfirmingStepStatus({
         flowType,
         shouldIncreaseLimit: hasPreapprovedLimit(activeQuote),
     });
-    const flowStatus =
-        stepStatus === 'revoke_only' ? stepStatus : (flowApprovalStatus ?? stepStatus);
 
     return (
-        <ExchangeFlowStepsLayout
-            approvalStatus={flowStatus}
-            currentStep={flowType === 'approve' ? 'approval' : 'revoke'}
-            header={<ExchangeFlowScreenHeader closeActionType="close" />}
-            footer={!isFailed && <ExchangeConfirmationFooter flowType={flowType} />}
-            belowCards={
-                <ConfirmationQuoteDebugView
-                    forceStatus={forceStatus}
-                    approvalTxid={approvalTxid}
-                    transactionStatus={status}
-                />
-            }
-        >
+        <>
             {(stepStatus === 'revoke_only' || stepStatus === 'needs_revoke') && (
                 <ExchangeFlowRevokeStepContent coinSymbol={coinSymbol} isCompact>
                     <ExchangeConfirmationStepRows txid={approvalTxid} isFailed={isFailed} />
@@ -199,6 +187,6 @@ export const ExchangeFlowConfirmingStep = ({
                     <ExchangeConfirmationStepRows txid={approvalTxid} isFailed={isFailed} />
                 </ExchangeFlowApproveStepContent>
             )}
-        </ExchangeFlowStepsLayout>
+        </>
     );
 };

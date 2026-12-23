@@ -1,22 +1,16 @@
 import { useEffect } from 'react';
 import { useSelector } from 'react-redux';
 
-import { BannerInline } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
-import { Screen, ScreenHeader } from '@suite-native/navigation';
-import {
-    selectExchangeFlowApprovalStatus,
-    selectExchangeSelectedSendAccount,
-} from '@suite-native/trading-state';
+import { selectExchangeSelectedSendAccount } from '@suite-native/trading-state';
 
 import { ExchangeFlowApprovalFeeSelectorRow } from './ExchangeFlowApprovalFeeSelectorRow';
 import { ExchangeFlowApproveStepContent } from './ExchangeFlowApproveStepContent';
 import { ExchangeFlowIncreaseStepContent } from './ExchangeFlowIncreaseStepContent';
-import { ExchangeFlowScreenHeader } from './ExchangeFlowScreenHeader';
-import { ExchangeFlowStepsLayout } from './ExchangeFlowStepsLayout';
+import { ExchangeFlowStepError } from './ExchangeFlowStepError';
 import { useExchangeApprovalStep } from '../../../hooks/exchange/Approval/useExchangeApprovalStep';
+import { useExchangeFlowFooter } from '../../../hooks/exchange/useExchangeFlowFooter';
 import { getExchangeApprovalFlowStatus } from '../../../utils/exchange/exchangeFlowSteps';
-import { ApprovalButton } from '../Approval/ApprovalButton';
 import { LimitPicker } from '../Approval/LimitPicker';
 
 export type ExchangeFlowApprovalStepProps = {
@@ -32,11 +26,16 @@ export const ExchangeFlowApprovalStep = ({
         isAfterRevoke,
         shouldIncreaseLimit,
     });
-    // The status stored on quote selection covers the steps of the whole flow.
-    const approvalStatus = useSelector(selectExchangeFlowApprovalStatus) ?? paramsApprovalStatus;
     const { quote, coinSymbol, isReady, isDisabled, onApprovalTypeChange } =
         useExchangeApprovalStep({ variant: 'approve', isAfterRevoke });
     const account = useSelector(selectExchangeSelectedSendAccount);
+    const isStepAvailable = !!quote && !!account;
+
+    useExchangeFlowFooter(
+        isStepAvailable
+            ? { type: 'approval', isReady, isDisabled, flowType: 'approve' }
+            : undefined,
+    );
 
     useEffect(() => {
         if (!account) {
@@ -46,36 +45,24 @@ export const ExchangeFlowApprovalStep = ({
 
     if (!quote || !account) {
         return (
-            <Screen header={<ScreenHeader closeActionType="back" />}>
-                <BannerInline
-                    title={
-                        <Translation id="moduleTrading.tradingExchangeApprovalScreen.approveErrorAlert" />
-                    }
-                    intent="critical"
-                />
-            </Screen>
+            <ExchangeFlowStepError
+                title={
+                    <Translation id="moduleTrading.tradingExchangeApprovalScreen.approveErrorAlert" />
+                }
+            />
         );
     }
 
     const limitRow = <LimitPicker onApprovalTypeChange={onApprovalTypeChange} />;
     const feeRow = <ExchangeFlowApprovalFeeSelectorRow accountKey={account.key} />;
 
-    return (
-        <ExchangeFlowStepsLayout
-            approvalStatus={approvalStatus}
-            currentStep="approval"
-            header={<ExchangeFlowScreenHeader />}
-            footer={<ApprovalButton isReady={isReady} isDisabled={isDisabled} flowType="approve" />}
-        >
-            {paramsApprovalStatus === 'needs_increase' ? (
-                <ExchangeFlowIncreaseStepContent coinSymbol={coinSymbol} limitRow={limitRow}>
-                    {feeRow}
-                </ExchangeFlowIncreaseStepContent>
-            ) : (
-                <ExchangeFlowApproveStepContent coinSymbol={coinSymbol} limitRow={limitRow}>
-                    {feeRow}
-                </ExchangeFlowApproveStepContent>
-            )}
-        </ExchangeFlowStepsLayout>
+    return paramsApprovalStatus === 'needs_increase' ? (
+        <ExchangeFlowIncreaseStepContent coinSymbol={coinSymbol} limitRow={limitRow}>
+            {feeRow}
+        </ExchangeFlowIncreaseStepContent>
+    ) : (
+        <ExchangeFlowApproveStepContent coinSymbol={coinSymbol} limitRow={limitRow}>
+            {feeRow}
+        </ExchangeFlowApproveStepContent>
     );
 };

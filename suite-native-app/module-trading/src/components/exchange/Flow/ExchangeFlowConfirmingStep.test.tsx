@@ -12,9 +12,9 @@ import { events } from '@suite-native/analytics';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
 import { getTranslation } from '@suite-native/intl';
 import { type ExchangeConfirmingFlowType, TradingStackRoutes } from '@suite-native/navigation';
-import { act, renderWithStoreProvider, userEvent, within } from '@suite-native/test-utils-store';
+import { act, renderWithStoreProvider, userEvent } from '@suite-native/test-utils-store';
 import { exchangeQuotes } from '@suite-native/trading-fixtures';
-import { type TradingRootState, tradingActions } from '@suite-native/trading-state';
+import { type TradingRootState } from '@suite-native/trading-state';
 import {
     useNavigationRemoveInterceptorAlert,
     useTransactionDetails,
@@ -22,6 +22,7 @@ import {
 
 import { ExchangeFlowConfirmingStep } from './ExchangeFlowConfirmingStep';
 import {
+    ExchangeFlowFooterTestWrapper,
     createTradingTestQueryClient,
     createTradingTestStore,
 } from '../../../test-utils/tradingTestUtils';
@@ -117,6 +118,7 @@ describe('ExchangeFlowConfirmingStep', () => {
         return renderWithStoreProvider(
             <ExchangeFlowConfirmingStep flowType={flowType} goToStep={mockGoToStep} />,
             {
+                wrapper: ExchangeFlowFooterTestWrapper,
                 services: {
                     analytics: mockNativeAnalytics(mockAnalyticsReport),
                     store,
@@ -154,17 +156,6 @@ describe('ExchangeFlowConfirmingStep', () => {
         approvalTxid: 'some-txid',
         setApprovalTxid: jest.fn(),
     };
-
-    it.each(['approve', 'revoke'] as const)(
-        'should render the trade header when variant is %s',
-        async flowType => {
-            const { getByTestId } = await renderStep({ flowType });
-
-            expect(getByTestId('@screen/sub-header/title')).toHaveTextContent(
-                getTranslation('moduleTrading.tradingExchangeFlowScreen.screenTitle'),
-            );
-        },
-    );
 
     it('should not navigate when transaction is not confirmed', async () => {
         await renderStep();
@@ -255,16 +246,14 @@ describe('ExchangeFlowConfirmingStep', () => {
             setApprovalTxid: jest.fn(),
         });
 
-        const { getByTestId, getByText, queryByText } = await renderStep({
+        const { getByText, queryByText } = await renderStep({
             flowType: 'approve',
         });
 
-        expect(getByTestId('@step-cards/current')).toHaveTextContent(
-            getTranslation('stepCards.stepper', { stepNumber: 1, stepCount: 2 }) +
-                getTranslation('moduleTrading.tradingExchangeFlowScreen.approveStep.title'),
-            { exact: false },
-        );
-        expect(within(getByTestId('@step-cards/current')).getByText(TXID)).toBeOnTheScreen();
+        expect(
+            getByText(getTranslation('moduleTrading.tradingExchangeFlowScreen.approveStep.title')),
+        ).toBeOnTheScreen();
+        expect(getByText(TXID)).toBeOnTheScreen();
         expect(
             getByText(getTranslation('moduleTrading.tradingConfirmationScreen.transactionId')),
         ).toBeOnTheScreen();
@@ -283,66 +272,37 @@ describe('ExchangeFlowConfirmingStep', () => {
             }),
         );
 
-        const { getByTestId } = await renderStep({ flowType: 'approve' });
+        const { getByText } = await renderStep({ flowType: 'approve' });
 
-        expect(getByTestId('@step-cards/current')).toHaveTextContent(
-            getTranslation('moduleTrading.tradingExchangeFlowScreen.increaseStep.title'),
-            { exact: false },
-        );
-    });
-
-    it('approve: renders the approval after a revoke as the second of three steps', async () => {
-        store.dispatch(tradingActions.setExchangeFlowApprovalStatus('needs_revoke'));
-
-        const { getByTestId, getAllByTestId } = await renderStep({ flowType: 'approve' });
-
-        expect(getByTestId('@step-cards/current')).toHaveTextContent(
-            getTranslation('stepCards.stepper', { stepNumber: 2, stepCount: 3 }) +
-                getTranslation('moduleTrading.tradingExchangeFlowScreen.approveStep.title'),
-            { exact: false },
-        );
         expect(
-            within(getByTestId('@step-cards/finished')).getByText(
-                getTranslation('moduleTrading.tradingExchangeFlowScreen.revokeStep.nextStepTitle'),
-            ),
+            getByText(getTranslation('moduleTrading.tradingExchangeFlowScreen.increaseStep.title')),
         ).toBeOnTheScreen();
-        expect(getAllByTestId('@step-cards/next')).toHaveLength(1);
     });
 
-    it('revoke-and-approve: renders the revoke step as the first of three steps', async () => {
-        const { getByTestId, getAllByTestId } = await renderStep({
-            flowType: 'revoke-and-approve',
-        });
+    it.each(['revoke', 'revoke-and-approve'] as const)(
+        '%s: renders the revoke step with the transaction ID row',
+        async flowType => {
+            mockUseAllowanceTxTracking.mockReturnValue({
+                status: mockAllowanceTxStatus,
+                approvalTxid: TXID,
+                setApprovalTxid: jest.fn(),
+            });
 
-        expect(getByTestId('@step-cards/current')).toHaveTextContent(
-            getTranslation('stepCards.stepper', { stepNumber: 1, stepCount: 3 }) +
-                getTranslation('moduleTrading.tradingExchangeFlowScreen.revokeStep.title'),
-            { exact: false },
-        );
-        expect(getAllByTestId('@step-cards/next')).toHaveLength(2);
-    });
+            const { getByText } = await renderStep({ flowType });
 
-    it('revoke: renders the standalone revoke as a single step with the transaction ID row', async () => {
-        mockUseAllowanceTxTracking.mockReturnValue({
-            status: mockAllowanceTxStatus,
-            approvalTxid: TXID,
-            setApprovalTxid: jest.fn(),
-        });
-        store.dispatch(tradingActions.setExchangeFlowApprovalStatus('needs_revoke'));
-
-        const { getByTestId, queryByTestId } = await renderStep({ flowType: 'revoke' });
-
-        expect(getByTestId('@step-cards/current')).toHaveTextContent(
-            getTranslation('moduleTrading.tradingExchangeFlowScreen.revokeStep.title') +
-                getTranslation('moduleTrading.tradingExchangeFlowScreen.revokeStep.description', {
-                    symbol: 'USDC',
-                }),
-            { exact: false },
-        );
-        expect(within(getByTestId('@step-cards/current')).getByText(TXID)).toBeOnTheScreen();
-        expect(queryByTestId('@step-cards/finished')).toBeNull();
-        expect(queryByTestId('@step-cards/next')).toBeNull();
-    });
+            expect(
+                getByText(
+                    getTranslation(
+                        'moduleTrading.tradingExchangeFlowScreen.revokeStep.description',
+                        {
+                            symbol: 'USDC',
+                        },
+                    ),
+                ),
+            ).toBeOnTheScreen();
+            expect(getByText(TXID)).toBeOnTheScreen();
+        },
+    );
 
     it('opens the transaction on blockchain when the transaction ID row is pressed', async () => {
         mockUseAllowanceTxTracking.mockReturnValue({

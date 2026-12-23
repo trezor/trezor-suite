@@ -29,7 +29,7 @@ import {
     mercuryoFixedWorstQuote,
     oneInchFusionPlusWithEip712SignDataQuote,
 } from '@suite-native/trading-fixtures';
-import { type TradingRootState, tradingActions } from '@suite-native/trading-state';
+import { type TradingRootState } from '@suite-native/trading-state';
 import { FEE_SELECTOR_ROW_TEST_ID } from '@suite-native/transaction-management';
 import {
     type GeneralPrecomposedLevels,
@@ -40,6 +40,7 @@ import { ExchangeFlowPreviewStep } from './ExchangeFlowPreviewStep';
 import { useDexExchangeTxSimulation } from '../../../hooks/exchange/useDexExchangeTxSimulation';
 import { useExchangeIssue } from '../../../hooks/exchange/useExchangeIssue';
 import {
+    ExchangeFlowFooterTestWrapper,
     createTradingTestQueryClient,
     createTradingTestStore,
 } from '../../../test-utils/tradingTestUtils';
@@ -173,7 +174,7 @@ describe('ExchangeFlowPreviewStep', () => {
     let consoleErrorSpy: jest.SpyInstance;
     let unmount: (() => void) | undefined;
 
-    const renderStep = async (isApproved: boolean = false, customStore?: Store<State>) => {
+    const renderStep = async (customStore?: Store<State>) => {
         const testStore = customStore ?? store;
         const reportMock = jest.fn();
         const services: NativeAnalyticsDep = {
@@ -182,8 +183,9 @@ describe('ExchangeFlowPreviewStep', () => {
         jest.clearAllMocks();
 
         const result = await renderWithStoreProvider(
-            <ExchangeFlowPreviewStep isApproved={isApproved} goToStep={mockGoToStep} />,
+            <ExchangeFlowPreviewStep goToStep={mockGoToStep} />,
             {
+                wrapper: ExchangeFlowFooterTestWrapper,
                 services: {
                     ...services,
                     store: testStore,
@@ -234,100 +236,18 @@ describe('ExchangeFlowPreviewStep', () => {
         expect(result.getByText(getTranslation('generic.buttons.continue'))).toBeOnTheScreen();
     });
 
-    it('should render screen title correctly', async () => {
+    it('should render the you pay and you get rows', async () => {
         const { result } = await renderStep();
 
-        expect(
-            result.getByText(getTranslation('moduleTrading.tradingExchangeFlowScreen.screenTitle')),
-        ).toBeOnTheScreen();
+        expect(result.getByTestId('@trading/history/detail/info/pay')).toBeOnTheScreen();
+        expect(result.getByTestId('@trading/history/detail/info/get')).toBeOnTheScreen();
     });
 
-    it('should render the swap review as the only step when not approved', async () => {
+    it('should render the provider footer', async () => {
         const { result } = await renderStep();
 
-        expect(result.getByTestId('@step-cards/current')).toHaveTextContent(
-            getTranslation('moduleTrading.tradingExchangeFlowScreen.swapStep.title'),
-            { exact: false },
-        );
-        expect(result.queryByTestId('@step-cards/finished')).toBeNull();
-        expect(result.queryByTestId('@step-cards/next')).toBeNull();
+        expect(result.getByText(HOW_TRADING_WORKS)).toBeOnTheScreen();
     });
-
-    it('should render the swap as the last step with the approval as the finished step when approved', async () => {
-        const { result } = await renderStep(true);
-
-        expect(
-            result.getByText(
-                getTranslation('moduleTrading.tradingExchangeFlowScreen.swapStep.title'),
-            ),
-        ).toBeOnTheScreen();
-        expect(
-            within(result.getByTestId('@step-cards/finished')).getByText(
-                getTranslation('moduleTrading.tradingExchangeFlowScreen.approveStep.nextStepTitle'),
-            ),
-        ).toBeOnTheScreen();
-        expect(result.getByTestId('@step-cards/current')).toHaveTextContent(
-            getTranslation('stepCards.stepper', { stepNumber: 2, stepCount: 2 }),
-            { exact: false },
-        );
-        expect(result.queryByTestId('@step-cards/next')).toBeNull();
-        expect(result.getByText(getTranslation('generic.buttons.continue'))).toBeOnTheScreen();
-    });
-
-    it.each([
-        ['needs_approval', 2],
-        ['needs_increase', 2],
-        ['needs_revoke', 3],
-    ] as const)(
-        'should render the swap as the last step for the stored %s flow',
-        async (flowApprovalStatus, stepCount) => {
-            store.dispatch(tradingActions.setExchangeFlowApprovalStatus(flowApprovalStatus));
-
-            const { result } = await renderStep(true);
-
-            expect(result.getByTestId('@step-cards/current')).toHaveTextContent(
-                getTranslation('stepCards.stepper', { stepNumber: stepCount, stepCount }),
-                { exact: false },
-            );
-            expect(
-                within(result.getByTestId('@step-cards/finished')).getByText(
-                    getTranslation(
-                        'moduleTrading.tradingExchangeFlowScreen.approveStep.nextStepTitle',
-                    ),
-                ),
-            ).toBeOnTheScreen();
-        },
-    );
-
-    it('should render the step cards for a stored flow status even without isApproved', async () => {
-        store.dispatch(tradingActions.setExchangeFlowApprovalStatus('needs_approval'));
-
-        const { result } = await renderStep(false);
-
-        expect(result.getByTestId('@step-cards/current')).toBeOnTheScreen();
-    });
-
-    it.each([false, true])(
-        'should render the you pay and you get rows when isApproved is %s',
-        async isApproved => {
-            const { result } = await renderStep(isApproved);
-
-            expect(result.getByTestId('@trading/history/detail/info/pay')).toBeOnTheScreen();
-            expect(result.getByTestId('@trading/history/detail/info/get')).toBeOnTheScreen();
-        },
-    );
-
-    it.each([false, true])(
-        'should render the provider footer outside of the step card when approved is %s',
-        async isApproved => {
-            const { result } = await renderStep(isApproved);
-
-            expect(result.getByText(HOW_TRADING_WORKS)).toBeOnTheScreen();
-            expect(
-                within(result.getByTestId('@step-cards/current')).queryByText(HOW_TRADING_WORKS),
-            ).toBeNull();
-        },
-    );
 
     it('should render transaction details section', async () => {
         const {
@@ -608,7 +528,7 @@ describe('ExchangeFlowPreviewStep', () => {
             };
             const testStore = createStore(approvalReqQuote);
 
-            await renderStep(false, testStore);
+            await renderStep(testStore);
 
             await waitFor(() => {
                 expect(mockGoToStep).toHaveBeenCalledTimes(1);
@@ -624,7 +544,7 @@ describe('ExchangeFlowPreviewStep', () => {
             const testStore = createStore(mercuryoFixedWorstQuote, {
                 normal: { type: 'error', error: 'AMOUNT_NOT_ENOUGH_CURRENCY_FEE' },
             });
-            const { result } = await renderStep(false, testStore);
+            const { result } = await renderStep(testStore);
 
             expect(result.queryByText('Transaction error occurred')).toBeNull();
             expect(result.getByTestId(FEE_SELECTOR_ROW_TEST_ID)).toBeOnTheScreen();
@@ -649,7 +569,7 @@ describe('ExchangeFlowPreviewStep', () => {
             };
 
             const testStore = createStore(quoteWithError);
-            const { result } = await renderStep(false, testStore);
+            const { result } = await renderStep(testStore);
 
             expect(result.getByText('Quote error message')).toBeOnTheScreen();
         });
@@ -663,7 +583,7 @@ describe('ExchangeFlowPreviewStep', () => {
             };
 
             const testStore = createStore(quoteWithoutError);
-            const { result } = await renderStep(false, testStore);
+            const { result } = await renderStep(testStore);
 
             expect(result.queryByText('Transaction error occurred')).toBeNull();
             expect(result.queryByText('Quote error message')).toBeNull();
@@ -678,7 +598,7 @@ describe('ExchangeFlowPreviewStep', () => {
             };
 
             const testStore = createStore(quoteWithError);
-            const { result } = await renderStep(false, testStore);
+            const { result } = await renderStep(testStore);
 
             expect(result.getByText('Transaction error takes priority')).toBeOnTheScreen();
             expect(result.queryByText('Quote error message')).toBeNull();
@@ -693,7 +613,7 @@ describe('ExchangeFlowPreviewStep', () => {
             };
 
             const testStore = createStore(quoteWithEip712SignData);
-            const { result } = await renderStep(false, testStore);
+            const { result } = await renderStep(testStore);
 
             expect(result.queryByText('Transaction error occurred')).toBeNull();
             expect(result.queryByText('Quote error message')).toBeNull();
@@ -713,7 +633,7 @@ describe('ExchangeFlowPreviewStep', () => {
             };
 
             const testStore = createStore(quoteWithNonEip712SignData);
-            const { result } = await renderStep(false, testStore);
+            const { result } = await renderStep(testStore);
 
             expect(result.getByText('Transaction error occurred')).toBeOnTheScreen();
             expect(result.queryByText('Quote error message')).toBeNull();
@@ -723,7 +643,7 @@ describe('ExchangeFlowPreviewStep', () => {
     it('should preserve quote slippage when confirming a DEX quote', async () => {
         const testStore = createStore({ ...mercuryoDexQuote, swapSlippage: '0.5' });
 
-        await renderStep(false, testStore);
+        await renderStep(testStore);
 
         await waitFor(() => {
             expect(mockConfirmTrade).toHaveBeenCalledTimes(1);
@@ -740,7 +660,7 @@ describe('ExchangeFlowPreviewStep', () => {
 
     it('should confirm the trade again with user-confirmed slippage', async () => {
         const testStore = createStore(mercuryoDexQuote);
-        const { result } = await renderStep(false, testStore);
+        const { result } = await renderStep(testStore);
 
         await waitFor(() => {
             expect(mockConfirmTrade).toHaveBeenCalledTimes(1);
@@ -769,7 +689,7 @@ describe('ExchangeFlowPreviewStep', () => {
             }),
         );
         const testStore = createStore({ ...mercuryoDexQuote, swapSlippage: '0.5' });
-        const { result } = await renderStep(false, testStore);
+        const { result } = await renderStep(testStore);
         const slippagePicker = () =>
             within(result.getByTestId('@trading/exchange/slippage-picker'));
         const loadingLabel = getTranslation('tradingAtoms.quotesLoadingLabel');
@@ -787,7 +707,7 @@ describe('ExchangeFlowPreviewStep', () => {
     it('should hide the slippage picker skeleton when the trade confirmation fails', async () => {
         mockConfirmTrade.mockRejectedValueOnce(new Error('Confirmation failed'));
         const testStore = createStore({ ...mercuryoDexQuote, swapSlippage: '0.5' });
-        const { result } = await renderStep(false, testStore);
+        const { result } = await renderStep(testStore);
 
         await waitFor(() => {
             expect(mockShowAlert).toHaveBeenCalled();
@@ -819,10 +739,7 @@ describe('ExchangeFlowPreviewStep', () => {
 
         const renderAndSwitchToFast = async (quotesResult: Promise<ExchangeTrade[]>) => {
             jest.spyOn(tradeApi, 'getExchangeQuotes').mockReturnValue(quotesResult);
-            const { result } = await renderStep(
-                false,
-                createStore(standardQuote, {}, quotesRequest),
-            );
+            const { result } = await renderStep(createStore(standardQuote, {}, quotesRequest));
 
             await waitFor(() => {
                 expect(mockConfirmTrade).toHaveBeenCalledTimes(1);

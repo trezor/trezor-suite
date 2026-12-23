@@ -18,6 +18,7 @@ import { FEE_SELECTOR_ROW_TEST_ID } from '@suite-native/transaction-management';
 import { ExchangeFlowRevokeStep, type ExchangeFlowRevokeStepProps } from './ExchangeFlowRevokeStep';
 import { type useEvmApprovalFees } from '../../../hooks/exchange/Approval/useEvmApprovalFees';
 import {
+    ExchangeFlowFooterTestWrapper,
     createTradingTestStore,
     renderWithTradingProvider,
 } from '../../../test-utils/tradingTestUtils';
@@ -94,6 +95,7 @@ describe('ExchangeFlowRevokeStep', () => {
 
     const renderStep = async (props: ExchangeFlowRevokeStepProps = {}) => {
         const result = await renderWithTradingProvider(<ExchangeFlowRevokeStep {...props} />, {
+            wrapper: ExchangeFlowFooterTestWrapper,
             services: {
                 analytics: mockNativeAnalytics(mockAnalyticsReport),
                 store,
@@ -137,20 +139,18 @@ describe('ExchangeFlowRevokeStep', () => {
         );
     });
 
-    it('should render a standalone revoke as a single step', async () => {
-        const { getByTestId, queryByTestId, queryByText } = await renderStep();
+    it('should render the revoke step with the limit and fee rows', async () => {
+        const { getByText, getByTestId, queryByText } = await renderStep();
 
-        expect(getByTestId('@step-cards/current')).toHaveTextContent(
-            getTranslation('moduleTrading.tradingExchangeFlowScreen.revokeStep.title') +
+        expect(
+            getByText(
                 getTranslation('moduleTrading.tradingExchangeFlowScreen.revokeStep.description', {
                     symbol: 'USDC',
                 }),
-            { exact: false },
-        );
+            ),
+        ).toBeOnTheScreen();
         expect(getByTestId('ExchangeApproval/LimitRevoke')).toBeOnTheScreen();
         expect(getByTestId(FEE_SELECTOR_ROW_TEST_ID)).toBeOnTheScreen();
-        expect(queryByTestId('@step-cards/finished')).toBeNull();
-        expect(queryByTestId('@step-cards/next')).toBeNull();
         expect(queryByText('ETH Account #1')).toBeNull();
         expect(errorSpy).not.toHaveBeenCalled();
     });
@@ -216,46 +216,12 @@ describe('ExchangeFlowRevokeStep', () => {
                     getTranslation('moduleTrading.tradingExchangeRevokeScreen.revokeErrorAlert'),
                 ),
             ).toBeOnTheScreen();
-            expect(queryByTestId('@step-cards/current')).toBeNull();
+            expect(queryByTestId('ExchangeApproval/LimitRevoke')).toBeNull();
             expect(errorSpy).toHaveBeenCalledWith(
                 'No account selected for exchange revoke details',
             );
         },
     );
-
-    describe('when shouldIncreaseLimit is true', () => {
-        it('should render the revoke as the first step with the approval and swap as next steps', async () => {
-            const { getByText, getByTestId, getAllByTestId, queryByText, queryByTestId } =
-                await renderStep({ shouldIncreaseLimit: true });
-
-            expect(
-                getByText(
-                    getTranslation('moduleTrading.tradingExchangeFlowScreen.revokeStep.title'),
-                ),
-            ).toBeOnTheScreen();
-            expect(getByTestId('ExchangeApproval/LimitRevoke')).toBeOnTheScreen();
-            expect(getByTestId(FEE_SELECTOR_ROW_TEST_ID)).toBeOnTheScreen();
-            expect(queryByText('ETH Account #1')).toBeNull();
-            expect(queryByText('Mercuryo')).toBeNull();
-            expect(queryByTestId('@step-cards/finished')).toBeNull();
-
-            const nextStepCards = getAllByTestId('@step-cards/next');
-            expect(nextStepCards).toHaveLength(2);
-            expect(nextStepCards[0]).toHaveTextContent(
-                getTranslation('stepCards.stepper', { stepNumber: 2, stepCount: 3 }) +
-                    getTranslation(
-                        'moduleTrading.tradingExchangeFlowScreen.approveStep.nextStepTitle',
-                    ),
-            );
-            expect(nextStepCards[1]).toHaveTextContent(
-                getTranslation('stepCards.stepper', { stepNumber: 3, stepCount: 3 }) +
-                    getTranslation(
-                        'moduleTrading.tradingExchangeFlowScreen.swapStep.nextStepTitle',
-                    ),
-                { exact: false },
-            );
-        });
-    });
 
     describe('analytics', () => {
         it('should report revoke-preview visit ', async () => {

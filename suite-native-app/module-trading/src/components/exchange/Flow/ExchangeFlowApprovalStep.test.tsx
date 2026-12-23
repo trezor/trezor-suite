@@ -11,9 +11,9 @@ import {
     TradingStackRoutes,
     useOnNavigationRemove,
 } from '@suite-native/navigation';
-import { fireEvent, within } from '@suite-native/test-utils-store';
+import { fireEvent } from '@suite-native/test-utils-store';
 import { eth1NormalAccount, mercuryoFixedWorstQuote } from '@suite-native/trading-fixtures';
-import { type TradingRootState, tradingActions } from '@suite-native/trading-state';
+import { type TradingRootState } from '@suite-native/trading-state';
 
 import {
     ExchangeFlowApprovalStep,
@@ -21,6 +21,7 @@ import {
 } from './ExchangeFlowApprovalStep';
 import { type useEvmApprovalFees } from '../../../hooks/exchange/Approval/useEvmApprovalFees';
 import {
+    ExchangeFlowFooterTestWrapper,
     createTradingTestStore,
     renderWithTradingProvider,
 } from '../../../test-utils/tradingTestUtils';
@@ -102,6 +103,7 @@ describe('ExchangeFlowApprovalStep', () => {
 
     const renderStep = async (props: ExchangeFlowApprovalStepProps = {}) => {
         const result = await renderWithTradingProvider(<ExchangeFlowApprovalStep {...props} />, {
+            wrapper: ExchangeFlowFooterTestWrapper,
             services: {
                 analytics: mockNativeAnalytics(mockAnalyticsReport),
                 store,
@@ -145,34 +147,23 @@ describe('ExchangeFlowApprovalStep', () => {
         );
     });
 
-    it('should render the approval as the first step with the swap as the next step', async () => {
-        const { getByText, getByTestId, queryByText, queryByTestId } = await renderStep();
+    it('should render the approve step without the account and provider rows', async () => {
+        const { getByText, queryByText } = await renderStep();
 
         expect(getByText(APPROVE_TITLE)).toBeOnTheScreen();
         expect(queryByText(INCREASE_TITLE)).toBeNull();
         expect(queryByText('ETH Account #1')).toBeNull();
         expect(queryByText('Mercuryo')).toBeNull();
-        expect(queryByTestId('@step-cards/finished')).toBeNull();
-        expect(getByTestId('@step-cards/current')).toHaveTextContent(
-            getTranslation('stepCards.stepper', { stepNumber: 1, stepCount: 2 }),
-            { exact: false },
-        );
-        expect(
-            within(getByTestId('@step-cards/next')).getByText(
-                getTranslation('moduleTrading.tradingExchangeFlowScreen.swapStep.nextStepTitle'),
-            ),
-        ).toBeOnTheScreen();
         expect(errorSpy).not.toHaveBeenCalled();
     });
 
     it('should render the increase step when shouldIncreaseLimit is true', async () => {
-        const { getByText, queryByText, queryByTestId } = await renderStep({
+        const { getByText, queryByText } = await renderStep({
             shouldIncreaseLimit: true,
         });
 
         expect(getByText(INCREASE_TITLE)).toBeOnTheScreen();
         expect(queryByText(APPROVE_TITLE)).toBeNull();
-        expect(queryByTestId('@step-cards/finished')).toBeNull();
     });
 
     it('should open bottom sheet when limit row is pressed', async () => {
@@ -237,43 +228,27 @@ describe('ExchangeFlowApprovalStep', () => {
         ]);
     });
 
-    it('should render the revoke as the finished step when isAfterRevoke is true', async () => {
-        const { getByText, getByTestId } = await renderStep({ isAfterRevoke: true });
+    it('should render the approve step after a revoke', async () => {
+        const { getByText, queryByText } = await renderStep({
+            isAfterRevoke: true,
+            shouldIncreaseLimit: true,
+        });
 
         expect(getByText(APPROVE_TITLE)).toBeOnTheScreen();
-        expect(
-            within(getByTestId('@step-cards/finished')).getByText(
-                getTranslation('moduleTrading.tradingExchangeFlowScreen.revokeStep.nextStepTitle'),
-            ),
-        ).toBeOnTheScreen();
-        expect(getByTestId('@step-cards/current')).toHaveTextContent(
-            getTranslation('stepCards.stepper', { stepNumber: 2, stepCount: 3 }),
-            { exact: false },
-        );
-    });
-
-    it('should render the step number of the flow stored on quote selection', async () => {
-        store.dispatch(tradingActions.setExchangeFlowApprovalStatus('needs_revoke'));
-
-        const { getByTestId } = await renderStep();
-
-        expect(getByTestId('@step-cards/current')).toHaveTextContent(
-            getTranslation('stepCards.stepper', { stepNumber: 2, stepCount: 3 }),
-            { exact: false },
-        );
+        expect(queryByText(INCREASE_TITLE)).toBeNull();
     });
 
     it('should render alert when no account is selected', async () => {
         store.dispatch(tradingExchangeActions.setTradingAccountKey(undefined));
 
-        const { getByText, queryByTestId } = await renderStep();
+        const { getByText, queryByText } = await renderStep();
 
         expect(
             getByText(
                 getTranslation('moduleTrading.tradingExchangeApprovalScreen.approveErrorAlert'),
             ),
         ).toBeOnTheScreen();
-        expect(queryByTestId('@step-cards/current')).toBeNull();
+        expect(queryByText(APPROVE_TITLE)).toBeNull();
         expect(errorSpy).toHaveBeenCalledWith('No account selected for exchange approval details');
     });
 
