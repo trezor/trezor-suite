@@ -24,6 +24,7 @@ export const UnstakeModalContent = ({ onCancel, account }: UnstakeModalContentPr
     const { isBelowTablet } = useLayoutSize();
 
     const onCancelClick = () => {
+        withdrawalContextValues.discard();
         onCancel?.();
 
         analytics.report({
