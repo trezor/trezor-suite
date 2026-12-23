@@ -1,6 +1,5 @@
 import { useSelector } from 'react-redux';
 
-import { selectLanguage } from '@suite/settings';
 import {
     selectSellFormBaseCurrencyRateTicker,
     useSellFormAmountError,
@@ -13,7 +12,6 @@ import { useBaseCurrencyRate } from '../../../hooks/useBaseCurrencyRate';
 import { useSellFormActions } from '../hooks/useSellFormActions';
 
 export const SellBaseCurrencyAmountField = () => {
-    const locale = useSelector(selectLanguage);
     const baseCurrency = useSelector(selectBaseCurrency);
     const isBaseCurrencyInSats = useSelector(selectIsBaseCurrencyInSats);
     const rateTicker = useSelector(selectSellFormBaseCurrencyRateTicker);
@@ -26,7 +24,6 @@ export const SellBaseCurrencyAmountField = () => {
         <BaseCurrencyAmountInput
             value={value}
             onChange={amount => changeAmount({ amount, amountInput: 'base-currency' })}
-            locale={locale}
             hasError={!!amountError}
             isDisabled={!rate}
             currency={baseCurrency}
