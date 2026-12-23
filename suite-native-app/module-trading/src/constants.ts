@@ -1,5 +1,5 @@
 import { type Insets } from 'react-native';
-import { Easing, FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
+import { Easing, FadeIn, FadeOut } from 'react-native-reanimated';
 
 import type { CryptoId } from 'invity-api';
 
@@ -33,6 +33,7 @@ const TRADING_HEADER_EXITING_DURATION = 150;
 
 export const TRADING_HEADER_ENTERING = FadeIn.duration(TRADING_HEADER_ENTERING_DURATION);
 export const TRADING_HEADER_EXITING = FadeOut.duration(TRADING_HEADER_EXITING_DURATION);
-export const TRADING_CONTENT_LAYOUT_TRANSITION = LinearTransition.duration(
-    TRADING_HEADER_ENTERING_DURATION,
-).easing(Easing.out(Easing.cubic));
+export const TRADING_CONTENT_TRANSITION = {
+    duration: TRADING_HEADER_ENTERING_DURATION,
+    easing: Easing.out(Easing.cubic),
+};

@@ -1,7 +1,8 @@
-import { type ComponentProps, type ReactNode, useState } from 'react';
+import { type ReactNode, useMemo, useState } from 'react';
 import { type ScrollViewProps, View, type ViewProps } from 'react-native';
 import { SystemBars } from 'react-native-edge-to-edge';
 import { KeyboardStickyView } from 'react-native-keyboard-controller';
+import { LinearTransition } from 'react-native-reanimated';
 import { type EdgeInsets } from 'react-native-safe-area-context';
 import { useSelector } from 'react-redux';
 
@@ -27,7 +28,7 @@ import { type DynamicScreenHeaderProps } from './DynamicHeader/DynamicScreenHead
 import { DynamicHeaderProvider } from './DynamicHeader/DynamicScreenHeaderContext';
 import { DynamicScrollableScreenContentHeader } from './DynamicHeader/DynamicScrollableScreenContentHeader';
 import { isScreenHeaderPropDynamic } from './DynamicHeader/dynamicHeaderUtils';
-import { ScreenContentWrapper } from './ScreenContentWrapper';
+import { type ScreenContentTransition, ScreenContentWrapper } from './ScreenContentWrapper';
 import { ScreenFloatingInsetsContext } from './ScreenFloatingInsets';
 import { SideActionHost } from './SideBar/SideActionHost';
 import { SideActionProvider } from './SideBar/SideActionProvider';
@@ -54,7 +55,8 @@ export type ScreenProps = {
     hasBottomInset?: boolean;
     refreshControl?: ScrollViewProps['refreshControl'];
     containerStyle?: ViewProps['style'];
-    contentLayoutTransition?: ComponentProps<typeof AnimatedView>['layout'];
+    // Animates the content when the header changes its height.
+    contentTransition?: ScreenContentTransition;
 } & RequireOneOrNone<{
     keyboardToolbarComponent?: ReactNode;
     keyboardToolbarHostName?: string;
@@ -137,8 +139,14 @@ export const Screen = ({
     focusedInputBottomOffset,
     isFooterKeyboardAware = true,
     hasBottomInset = true,
-    contentLayoutTransition,
+    contentTransition,
 }: ScreenProps) => {
+    const contentLayoutTransition = useMemo(
+        () =>
+            contentTransition &&
+            LinearTransition.duration(contentTransition.duration).easing(contentTransition.easing),
+        [contentTransition],
+    );
     const [headerHeight, setHeaderHeight] = useState<number>();
     const [footerHeight, setFooterHeight] = useState(0);
     const [keyboardToolbarHeight, setKeyboardToolbarHeight] = useState(0);
@@ -201,6 +209,7 @@ export const Screen = ({
             isScrollable={isScrollable}
             hasHeader={!!header && !isHeaderOutOfFlow}
             topInset={scrollInsets.top}
+            topInsetTransition={isHeaderOutOfFlow ? contentTransition : undefined}
             scrollIndicatorBottomInset={
                 applyBottomInset && !footer ? insets.bottom : scrollInsets.bottom
             }
@@ -258,7 +267,8 @@ export const Screen = ({
                 <SideActionHost />
                 {contentLayoutTransition ? (
                     <AnimatedView
-                        layout={contentLayoutTransition}
+                        // A floating header leaves this frame alone and moves the top inset instead.
+                        layout={shouldFloatHeader ? undefined : contentLayoutTransition}
                         style={applyStyle(animatedContentStyle)}
                     >
                         {content}

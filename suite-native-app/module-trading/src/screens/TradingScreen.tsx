@@ -22,7 +22,7 @@ import { HistoryButton, type NavigationProps } from '../components/general/Histo
 import { LegalGatewayContextMessage } from '../components/general/LegalGatewayContextMessage';
 import { TradingScreenHeader } from '../components/general/TradingScreenHeader';
 import { TradingTabContent } from '../components/general/TradingTabContent';
-import { TRADING_CONTENT_LAYOUT_TRANSITION } from '../constants';
+import { TRADING_CONTENT_TRANSITION } from '../constants';
 import { useActiveTradingTypeReaction } from '../hooks/general/useActiveTradingTypeReaction';
 
 const TradingScreenContent = () => {
@@ -74,7 +74,8 @@ export const TradingScreen = () => {
             keyboardToolbarHostName={TRADING_KEYBOARD_TOOLBAR_HOST}
             noHorizontalPadding
             header={<TradingScreenHeader />}
-            contentLayoutTransition={TRADING_CONTENT_LAYOUT_TRANSITION}
+            isHeaderFloating
+            contentTransition={TRADING_CONTENT_TRANSITION}
         >
             <TradingScreenContent />
             <LegalGatewayContextMessage marginVertical="sp16" marginHorizontal="sp16" />
