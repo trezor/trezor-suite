@@ -27,6 +27,7 @@ import {
     cancelSignTxThunk as cancelSignStakingTx,
     signTransactionThunk,
 } from '#src/actions/wallet/stakeActions';
+import { retryStakingSigningThunk } from '#src/actions/wallet/staking/submitStakingStepThunk';
 import { cancelSignTronFreezeTxThunk } from '#src/actions/wallet/tron-stake/cancelSignTronFreezeTx';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
@@ -132,6 +133,12 @@ export const TransactionReviewModal = ({ type, decision }: TransactionReviewModa
         if (sendPrecomposedForm && sendPrecomposedTx) {
             dispatch(sendFormActions.clearSignedTransactionData());
             await handleSignAndPushSendTx();
+        } else if (review.source === 'staking' && stakingReview !== null) {
+            const { session, step } = stakingReview;
+
+            await dispatch(
+                retryStakingSigningThunk({ sessionKey: session.key, feeLevel: step.feeLevel }),
+            );
         } else if (stakePrecomposedForm && stake.precomposedTx) {
             await handleStakeTx();
         }

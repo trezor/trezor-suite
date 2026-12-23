@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { useSelector } from 'react-redux';
 
 import { copyToClipboardWithToast } from '@suite/address';
@@ -9,6 +10,7 @@ import {
 import { type ExtendedMessageDescriptor, Translation } from '@suite/intl';
 import { getTransactionCreatedEventPayload } from '@suite-common/analytics';
 import { selectConnectPopupCall } from '@suite-common/connect-popup';
+import { type NetworkType } from '@suite-common/wallet-config';
 import { type YieldRootState } from '@suite-common/wallet-core';
 import {
     type Account,
@@ -24,6 +26,8 @@ import { injectDispatch } from '@trezor/redux-utils';
 import { type Deferred } from '@trezor/utils';
 
 import { type TransactionReview, hasTxValidityExpired, selectTxType } from '../utils';
+
+const NETWORKS_WITH_SENDING_STATE: readonly NetworkType[] = ['solana', 'stellar', 'tron'];
 
 const mapRbfTypeToReporting: Record<RbfTransactionType, TransactionCreatedEventAction> = {
     'bump-fee': 'replaced',
@@ -66,6 +70,7 @@ export const TransactionReviewModalBottomContent = ({
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
     const connectPopupCall = useSelector(selectConnectPopupCall);
     const { precomposedTx, serializedTx } = review.txInfoState;
+    const sentTxRef = useRef<string | null>(null);
 
     const { networkType } = account;
     const { options } = precomposedForm;
@@ -78,6 +83,8 @@ export const TransactionReviewModalBottomContent = ({
     const isCancelRbfAction = precomposedTx ? isRbfCancelTransaction(precomposedTx) : false;
 
     const hasTxDeadlineExpired = shouldCheckTxTimeValidity && hasTxValidityExpired(deadline);
+    const isSignatureHeld =
+        review.source === 'staking' && review.txInfoState.isSignatureHeld === true;
 
     const reportTransactionCreatedEvent = (action: TransactionCreatedEventAction) =>
         analytics.report({
@@ -98,12 +105,17 @@ export const TransactionReviewModalBottomContent = ({
         });
 
     const handleSend = () => {
-        if (networkType === 'solana' || networkType === 'stellar' || networkType === 'tron') {
+        if (review.source === 'staking' || NETWORKS_WITH_SENDING_STATE.includes(networkType)) {
             onSend(true);
         }
 
         if (decision) {
             decision.resolve(true);
+
+            if (serializedTx?.tx === sentTxRef.current) return;
+
+            sentTxRef.current = serializedTx?.tx ?? null;
+
             reportTransactionCreatedEvent(
                 isRbfTransaction(precomposedTx!)
                     ? mapRbfTypeToReporting[precomposedTx.rbfType]
@@ -159,7 +171,7 @@ export const TransactionReviewModalBottomContent = ({
         return (
             <Modal.Button
                 data-testid="@modal/send"
-                isDisabled={!serializedTx || hasTxDeadlineExpired}
+                isDisabled={!serializedTx || hasTxDeadlineExpired || isSignatureHeld}
                 isLoading={isSending}
                 intent={isCancelRbfAction ? 'critical' : 'brand'}
                 onClick={handleSend}
