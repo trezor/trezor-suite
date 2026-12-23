@@ -4,7 +4,7 @@ import {
     renderHookWithStoreProvider,
 } from '@suite-common/test-utils';
 import {
-    type BuyFormRootState,
+    type TradingFormsState,
     buyFormActions,
     tradingBuyActions,
     tradingFormsReducer,
@@ -14,7 +14,7 @@ import { mockBuyQuote } from '@suite-common/trading/mocks';
 import { useSelectedBuyProvider } from './useSelectedBuyProvider';
 
 it('is the provider of the submitted quote until it is cleared', () => {
-    const { services } = createTestCompositionRoot<void, BuyFormRootState>({
+    const { services } = createTestCompositionRoot<void, { tradingForms: TradingFormsState }>({
         reducer: { tradingForms: tradingFormsReducer },
     });
     const { result } = renderHookWithStoreProvider(useSelectedBuyProvider, { services });

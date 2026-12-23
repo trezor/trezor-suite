@@ -2,7 +2,8 @@ import { type BuyTrade, type BuyTradeQuoteRequest } from 'invity-api';
 
 import { buyUtils } from './buyUtils';
 import { type TradingAmountLimitProps, type TradingBuyType } from '../../types';
-import { addIdsToQuotes, filterQuotesAccordingTags, tradingGetSuccessQuotes } from '../../utils';
+import { filterQuotesAccordingTags, tradingGetSuccessQuotes } from '../../utils';
+import { withQuoteIds } from '../quoteIdsUtils';
 
 export type BuyQuotesResult = {
     quotes: BuyTrade[];
@@ -20,9 +21,7 @@ export const processBuyQuotes = ({
     request,
     cryptoCurrencyLabel,
 }: ProcessBuyQuotesParams): BuyQuotesResult => {
-    const quotesDefault = filterQuotesAccordingTags<TradingBuyType>(
-        addIdsToQuotes<TradingBuyType>(quotes, 'buy'),
-    );
+    const quotesDefault = filterQuotesAccordingTags<TradingBuyType>(quotes.map(withQuoteIds));
 
     return {
         quotes: tradingGetSuccessQuotes<TradingBuyType>(quotesDefault),

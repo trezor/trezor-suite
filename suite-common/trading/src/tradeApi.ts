@@ -341,6 +341,12 @@ class TradeApi {
 
     getSellList = (): Promise<SellListResponse> => this.request(this.SELL_LIST, {}, 'GET');
 
+    fetchSellQuotes = (
+        params: SellFiatTradeQuoteRequest,
+        signal?: SignalType,
+    ): Promise<SellFiatTradeQuoteResponse> =>
+        this.fetchQuotes<SellFiatTrade>(this.SELL_FIAT_QUOTES, params, signal);
+
     getSellQuotes = async (
         params: SellFiatTradeQuoteRequest,
         signal?: SignalType,
