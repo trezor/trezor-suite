@@ -9,8 +9,6 @@ import {
     getCardanoAccountDrepId,
     isCardanoDrepIdCip129,
     normalizeCardanoDrepId,
-    selectVotingDelegationOption,
-    stakeActions,
     validateCardanoDrep,
 } from '@suite-common/wallet-core';
 import { type Account, type AccountWithNetworkType } from '@suite-common/wallet-types';
@@ -27,13 +25,9 @@ import {
     Text,
     Tooltip,
 } from '@trezor/components';
-import { useServices } from '@trezor/dependency-injection';
 import { CheckIcon, QuestionIcon } from '@trezor/icons';
-import { injectDispatch } from '@trezor/redux-utils';
 import { exhaustive } from '@trezor/type-utils';
 import { HELP_CENTER_ADA_STAKING } from '@trezor/urls';
-
-import { useSelector } from '#src/hooks/suite/useSelector';
 
 export type VotingPreferenceOption = {
     type: VotingDelegationOption['type'];
@@ -110,6 +104,8 @@ type VotingPreferenceCardProps = {
     heading: ReactNode;
     description: ReactNode;
     options: VotingPreferenceOption[];
+    value: VotingDelegationOption;
+    onChange: (option: VotingDelegationOption) => void;
     currentDrepId?: string | null;
 };
 
@@ -118,40 +114,27 @@ export const VotingPreferenceCard = ({
     heading,
     description,
     options,
+    value,
+    onChange,
     currentDrepId,
 }: VotingPreferenceCardProps) => {
-    const selectedVotingDelegation = useSelector(state =>
-        selectVotingDelegationOption(state, account.key),
-    );
-    const { dispatch } = useServices(injectDispatch);
     const { translationString } = useTranslation();
     const [isDrepIdConverted, setIsDrepIdConverted] = useState(false);
 
     if (account.networkType !== 'cardano') return null;
 
-    const drepId =
-        selectedVotingDelegation.type === 'another_drep' ? selectedVotingDelegation.drepId : '';
+    const drepId = value.type === 'another_drep' ? value.drepId : '';
     const convertedDrepId = getConvertedDrepId(drepId, account);
     const drepIdErrorId = getDrepIdErrorId(drepId, convertedDrepId, currentDrepId);
 
     const handleOptionSelect = (type: VotingDelegationOption['type']) => {
         setIsDrepIdConverted(false);
-        dispatch(
-            stakeActions.setAccountVotingDelegation({
-                accountKey: account.key,
-                option: getVotingOption(type),
-            }),
-        );
+        onChange(getVotingOption(type));
     };
 
-    const handleDrepIdChange = (value: string) => {
+    const handleDrepIdChange = (nextDrepId: string) => {
         setIsDrepIdConverted(false);
-        dispatch(
-            stakeActions.setAccountVotingDelegation({
-                accountKey: account.key,
-                option: { type: 'another_drep', drepId: value },
-            }),
-        );
+        onChange({ type: 'another_drep', drepId: nextDrepId });
     };
 
     const handleDrepIdConvert = () => {
@@ -212,7 +195,7 @@ export const VotingPreferenceCard = ({
                             {index > 0 && <Divider margin={{ vertical: 16 }} />}
                             <Column gap={12}>
                                 <Radio
-                                    isChecked={selectedVotingDelegation.type === option.type}
+                                    isChecked={value.type === option.type}
                                     verticalAlignment="center"
                                     onChange={() => handleOptionSelect(option.type)}
                                     data-testid={`@staking/voting-preference/option/${option.type}`}
@@ -244,11 +227,11 @@ export const VotingPreferenceCard = ({
                                         )}
                                     </Column>
                                 </Radio>
-                                {selectedVotingDelegation.type === 'another_drep' &&
+                                {value.type === 'another_drep' &&
                                     option.type === 'another_drep' && (
                                         <Input
                                             placeholder={translationString('TR_STAKING_DREP_ID')}
-                                            value={selectedVotingDelegation.drepId}
+                                            value={value.drepId}
                                             inputMode="text"
                                             hasError={drepIdErrorId !== null}
                                             bottomText={getDrepIdBottomText()}

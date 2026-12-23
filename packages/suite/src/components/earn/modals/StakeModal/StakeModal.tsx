@@ -23,11 +23,12 @@ type StakeModalProps = {
     onCancel?: () => void;
     account: Account;
     flow: StakeModalFlow;
+    drep?: string;
 };
 
-export const StakeModal = ({ onCancel, account, flow }: StakeModalProps) => {
+export const StakeModal = ({ onCancel, account, flow, drep }: StakeModalProps) => {
     const { analytics } = useServices(injectDesktopAnalytics);
-    const stakeContextValues = useStakeForm({ account });
+    const stakeContextValues = useStakeForm({ account, drep });
     const { isBelowTablet } = useLayoutSize();
 
     /**

@@ -17,6 +17,17 @@ describe('getStakingFormModal', () => {
         ['vote', { type: 'change-delegate', account }],
         ['redelegate', { type: 'change-delegate', account }],
     ])('returns a %s to its form modal', (operation, modal) => {
-        expect(getStakingFormModal(operation, account)).toEqual(modal);
+        expect(getStakingFormModal({ operation, options: {} }, account)).toEqual(modal);
+    });
+
+    it.each<[StakingOperation, UserContextPayload['type']]>([
+        ['stake', 'stake'],
+        ['vote', 'change-delegate'],
+    ])('returns a %s with the vote its plan was made for', (operation, type) => {
+        const options = { drep: 'drep_always_abstain' };
+
+        expect(getStakingFormModal({ operation, options }, account)).toEqual(
+            expect.objectContaining({ type, drep: 'drep_always_abstain' }),
+        );
     });
 });

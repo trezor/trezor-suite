@@ -1,158 +1,115 @@
-import { createContext, useCallback, useEffect, useMemo } from 'react';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 
-import { useFees } from '@suite/fees';
+import { useStakingAccountPosition } from '@suite-common/earn-staking';
+import { toCardanoDrepOptions } from '@suite-common/earn-staking-common';
+import { getNetwork } from '@suite-common/wallet-config';
 import {
+    type VotingDelegationOption,
+    areCardanoDrepIdsEqual,
+    getCardanoAccountDrepId,
     getStakingContractAddress,
     selectBaseCurrency,
-    selectRawNetworkFeeInfo,
-    selectVotingDelegationOption,
 } from '@suite-common/wallet-core';
-import { type SelectedAccountLoaded } from '@suite-common/wallet-types';
-import { getConvertedOrDefaultFeeInfo } from '@suite-common/wallet-utils';
-import { useServices } from '@trezor/dependency-injection';
+import { type Account } from '@suite-common/wallet-types';
 import { getStakeFormsDefaultValues } from '@trezor/network-ethereum-suite-common';
-import { useCurrentRef } from '@trezor/react-utils';
-import { injectDispatch } from '@trezor/redux-utils';
 
-import { signTransactionThunk } from '#src/actions/wallet/stakeActions';
-import { type ChangeDelegateFormState } from '#src/components/earn/forms/ChangeDelegateFormContext';
+import {
+    type ChangeDelegateContextValues,
+    type ChangeDelegateFormState,
+} from '#src/components/earn/forms/ChangeDelegateFormContext';
 import { useSelector } from '#src/hooks/suite/useSelector';
-import { CRYPTO_INPUT } from '#src/types/earn/earnFormFields';
+import { toCardanoDrepOption, toVotingDelegationOption } from '#src/utils/earn/stakingFormUtils';
 
-import { useStakeCompose } from './form/useStakeCompose';
-import { type ChangeDelegateContextValues } from '../../components/earn/forms/ChangeDelegateFormContext';
+import { useStakingFormOperation } from '../earn/useStakingFormOperation';
 
-export const ChangeDelegateFormContext = createContext<ChangeDelegateContextValues | null>(null);
-ChangeDelegateFormContext.displayName = 'ChangeDelegateFormContext';
-
-type UseChangeDelegateFormsProps = {
-    selectedAccount: SelectedAccountLoaded;
+type UseChangeDelegateFormProps = {
+    account: Account;
+    /** The drep option of the plan a cancelled signing returns to the form with. */
+    drep?: string;
 };
 
 export const useChangeDelegateForm = ({
-    selectedAccount,
-}: UseChangeDelegateFormsProps): ChangeDelegateContextValues => {
-    const { dispatch } = useServices(injectDispatch);
-
-    const { account, network } = selectedAccount;
-
+    account,
+    drep,
+}: UseChangeDelegateFormProps): ChangeDelegateContextValues => {
     const baseCurrencyCode = useSelector(selectBaseCurrency);
-    const rawFeeInfo = useSelector(state => selectRawNetworkFeeInfo(state, account.symbol));
-    const selectedVotingDelegation = useSelector(state =>
-        selectVotingDelegationOption(state, account.key),
+    const network = getNetwork(account.symbol);
+
+    const { productId } = useStakingAccountPosition(account.key);
+
+    // The form opens on the vote the key has, which is no change to sign.
+    const [votingOption, setVotingOption] = useState<VotingDelegationOption>(() =>
+        drep === undefined ? { type: 'current' } : toVotingDelegationOption(drep),
     );
 
-    const feeInfo = getConvertedOrDefaultFeeInfo({
-        networkType: account.networkType,
-        feeInfo: rawFeeInfo,
-    });
+    const drepOption = toCardanoDrepOption(votingOption);
+    // A typed id may name the current delegate in a spelling no plan takes.
+    const typedDrepId = votingOption.type === 'another_drep' ? votingOption.drepId : null;
+    const namedDrepId = drepOption?.kind === 'drep' ? drepOption.drepId : null;
+    const isCurrentDelegate = areCardanoDrepIdsEqual(
+        typedDrepId ?? namedDrepId,
+        getCardanoAccountDrepId(account),
+    );
+    const voteOptions =
+        drepOption?.kind === 'drep' && !isCurrentDelegate ? toCardanoDrepOptions(drepOption) : null;
 
-    const defaultValues = useMemo(() => {
-        const stakingContractAddress = getStakingContractAddress(account, 'change-delegate');
-
-        return {
-            ...getStakeFormsDefaultValues({
-                address: stakingContractAddress,
-                stakeType: 'change-delegate',
-            }),
-        } as ChangeDelegateFormState;
-    }, [account]);
-
-    const state = useMemo(
-        () => ({
-            account,
-            network,
-            feeInfo,
-            formValues: defaultValues,
+    const defaultValues: ChangeDelegateFormState = {
+        ...getStakeFormsDefaultValues({
+            address: getStakingContractAddress(account, 'change-delegate'),
+            stakeType: 'change-delegate',
         }),
-        [account, network, feeInfo, defaultValues],
-    );
+        options: ['broadcast'],
+        setMaxOutputId: undefined,
+    };
 
-    const methods = useForm<ChangeDelegateFormState>({
-        mode: 'onChange',
-        defaultValues,
-    });
-
-    const { register, formState, reset, getValues, clearErrors } = methods;
-
-    // react-hook-form reset, set default values
-    useEffect(() => {
-        if (defaultValues) {
-            reset(defaultValues);
-        }
-    }, [reset, defaultValues]);
+    const methods = useForm<ChangeDelegateFormState>({ mode: 'onChange', defaultValues });
+    const { formState, reset } = methods;
 
     const {
-        isLoading: isComposing,
-        hasComposeError,
-        composeRequest,
         composedLevels,
-        onFeeLevelChange,
-    } = useStakeCompose({
-        ...methods,
-        formState,
-        state,
-    });
-
-    const composeRequestRef = useCurrentRef(composeRequest);
-
-    useEffect(() => {
-        composeRequestRef.current();
-    }, [composeRequestRef, selectedVotingDelegation]);
-
-    const { changeFeeLevel, selectedFee: _selectedFee } = useFees({
-        defaultValue: 'normal',
+        selectedFee,
         feeInfo,
-        onChange: onFeeLevelChange,
-        composeRequest,
-        ...methods,
-        formState,
+        changeFeeLevel,
+        isComposing,
+        hasComposeError,
+        retryCompose,
+        canSubmit,
+        isSubmitting,
+        submit,
+        discard,
+    } = useStakingFormOperation({
+        methods,
+        account,
+        productId,
+        operation: 'vote',
+        amount: null,
+        options: voteOptions ?? undefined,
+        isEnabled: voteOptions !== null,
     });
-    const selectedFee = _selectedFee ?? 'normal';
-
-    const clearForm = useCallback(async () => {
-        reset(defaultValues);
-        await composeRequest(CRYPTO_INPUT);
-    }, [composeRequest, defaultValues, reset]);
-
-    // get response from TransactionReviewModal
-    const signTx = useCallback(async () => {
-        const values = getValues();
-        const composedTx = composedLevels ? composedLevels[selectedFee] : undefined;
-
-        if (composedTx?.type === 'final') {
-            const result = await dispatch(
-                signTransactionThunk({
-                    accountKey: account.key,
-                    formValues: values,
-                    transactionInfo: composedTx,
-                }),
-            );
-
-            if (result?.success) {
-                clearForm();
-            }
-        }
-    }, [getValues, composedLevels, dispatch, account.key, clearForm, selectedFee]);
 
     return {
         ...methods,
         methods,
+        formState,
         account,
         network,
-        formState,
-        register,
         baseCurrencyCode,
+        productId,
         composedLevels,
         hasComposeError,
-        retryCompose: () => composeRequest(),
+        retryCompose,
         isComposing,
         selectedFee,
-        clearForm,
-        signTx,
-        clearErrors,
         feeInfo,
         changeFeeLevel,
+        clearForm: () => reset(defaultValues),
+        signTx: submit,
+        canSubmit,
+        isSubmitting,
+        discard,
+        votingOption,
+        setVotingOption,
+        isCurrentDelegate,
     };
 };

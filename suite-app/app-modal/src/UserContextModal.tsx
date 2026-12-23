@@ -183,7 +183,13 @@ export const UserContextModal = ({ payload }: ReduxModalProps<typeof MODAL_CONTE
         case 'claim':
             return <EarnClaimModal onCancel={onCancel} account={payload.account} />;
         case 'change-delegate':
-            return <StakeChangeDelegateModal onCancel={onCancel} account={payload.account} />;
+            return (
+                <StakeChangeDelegateModal
+                    onCancel={onCancel}
+                    account={payload.account}
+                    drep={payload.drep}
+                />
+            );
         case 'copy-address':
             return (
                 <CopyAddressModal

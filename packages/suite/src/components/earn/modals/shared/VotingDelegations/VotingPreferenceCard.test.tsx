@@ -1,17 +1,13 @@
 import '@suite-common/test-utils/globalOverrides';
 
-import { type UnknownAction } from '@reduxjs/toolkit';
+import { useState } from 'react';
+
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { messages } from '@suite/intl';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
-import {
-    getCardanoAccountDrepId,
-    prepareStakeReducer,
-    stakeActions,
-    stakeInitialState,
-} from '@suite-common/wallet-core';
+import { type VotingDelegationOption, getCardanoAccountDrepId } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { asNetworkSymbol } from '@trezor/network-module-types';
@@ -24,8 +20,6 @@ import {
     mockInitialAppState,
 } from '../../../../../../mocks/mockInitialAppState';
 
-const stakeReducer = prepareStakeReducer({});
-
 const LEGACY_DREP_ID = 'drep1g2d3y3skgr806wj2ryhhc5ca3akx6vmppde87jq7kgknjmv589e';
 const KEY_DREP_ID = 'drep1yfpfkyjxzeqvalf6fgvj7lznrk8kcmfnvy9hyl6gr6ez6wgsqdglp';
 const SCRIPT_DREP_ID = 'drep1ydpfkyjxzeqvalf6fgvj7lznrk8kcmfnvy9hyl6gr6ez6wgsjaelx';
@@ -36,35 +30,35 @@ const createAccount = (drep: { drep_id: string; has_script: boolean } | null = n
         { misc: { staking: { isActive: true, drep } } },
     );
 
-const renderCard = (account: Account = createAccount()) => {
-    const preloadedState = {
-        ...mockInitialAppState,
-        wallet: { ...mockInitialAppState.wallet, stake: stakeInitialState },
-    };
-    const { services } = createTestCompositionRoot<void, MockSuiteState>({
-        preloadedState,
-        reducer: (state = preloadedState, action: UnknownAction) => ({
-            ...state,
-            wallet: { ...state.wallet, stake: stakeReducer(state.wallet.stake, action) },
-        }),
-        serializableCheck: { ignoredActions: [] },
+type CardProps = {
+    account: Account;
+};
+
+// The card as a form holds it: the choice lives in the form's state.
+const Card = ({ account }: CardProps) => {
+    const [value, setValue] = useState<VotingDelegationOption>({
+        type: 'another_drep',
+        drepId: '',
     });
-    services.store.dispatch(
-        stakeActions.setAccountVotingDelegation({
-            accountKey: account.key,
-            option: { type: 'another_drep', drepId: '' },
-        }),
-    );
-    renderWithProviders(
-        services,
+
+    return (
         <VotingPreferenceCard
             account={account}
             heading="Voting preference"
             description="Choose a voting preference"
             options={BASE_VOTING_PREFERENCE_OPTIONS}
+            value={value}
+            onChange={setValue}
             currentDrepId={getCardanoAccountDrepId(account)}
-        />,
+        />
     );
+};
+
+const renderCard = (account: Account = createAccount()) => {
+    const { services } = createTestCompositionRoot<void, MockSuiteState>({
+        preloadedState: mockInitialAppState,
+    });
+    renderWithProviders(services, <Card account={account} />);
 
     return { user: userEvent.setup(), input: screen.getByRole('textbox') };
 };
@@ -73,6 +67,32 @@ const convertedMessage = messages.TR_STAKING_DREP_ID_CONVERTED.defaultMessage;
 const legacyFormatMessage = messages.TR_STAKING_DREP_ID_LEGACY_FORMAT.defaultMessage;
 const convertButtonText = messages.TR_STAKING_CONVERT_DREP_ID.defaultMessage;
 const currentDelegateMessage = messages.TR_STAKING_DREP_ID_IS_CURRENT_DELEGATE.defaultMessage;
+
+describe('VotingPreferenceCard', () => {
+    it('hands the form the option the user picks', async () => {
+        const onChange = jest.fn();
+        const { services } = createTestCompositionRoot<void, MockSuiteState>({
+            preloadedState: mockInitialAppState,
+        });
+        renderWithProviders(
+            services,
+            <VotingPreferenceCard
+                account={createAccount()}
+                heading="Voting preference"
+                description="Choose a voting preference"
+                options={BASE_VOTING_PREFERENCE_OPTIONS}
+                value={{ type: 'abstain' }}
+                onChange={onChange}
+            />,
+        );
+
+        expect(screen.queryByRole('textbox')).toBeNull();
+
+        await userEvent.click(screen.getByTestId('@staking/voting-preference/option/another_drep'));
+
+        expect(onChange).toHaveBeenCalledWith({ type: 'another_drep', drepId: '' });
+    });
+});
 
 describe('VotingPreferenceCard DRep input', () => {
     it.each([LEGACY_DREP_ID, LEGACY_DREP_ID.toUpperCase()])(

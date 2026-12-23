@@ -15,7 +15,6 @@ import {
     getStakingContractAddress,
     selectBaseCurrency,
     selectFiatRatesByFiatRateKey,
-    selectVotingDelegationOption,
     useFormDraft,
 } from '@suite-common/wallet-core';
 import { type Account, type StakeFormState } from '@suite-common/wallet-types';
@@ -31,9 +30,11 @@ import { BigNumber } from '@trezor/utils/src/bigNumber';
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { CRYPTO_INPUT, FIAT_INPUT, OUTPUT_AMOUNT } from '#src/types/earn/earnFormFields';
 import {
+    getInitialStakeVotingOption,
     toCardanoDrepOption,
     toStakingFormAmount,
     toStakingFormLimits,
+    toVotingDelegationOption,
 } from '#src/utils/earn/stakingFormUtils';
 
 import { useStakingFormOperation } from './useStakingFormOperation';
@@ -44,17 +45,16 @@ StakeFormContext.displayName = 'StakeFormContext';
 
 type UseStakeFormProps = {
     account: Account;
+    /** The drep option of the plan a cancelled signing returns to the form with. */
+    drep?: string;
 };
 
-export const useStakeForm = ({ account }: UseStakeFormProps): StakeContextValues => {
+export const useStakeForm = ({ account, drep }: UseStakeFormProps): StakeContextValues => {
     const { symbol } = account;
     const network = getNetwork(symbol);
     const isCardano = account.networkType === 'cardano';
 
     const baseCurrencyCode = useSelector(selectBaseCurrency);
-    const selectedVotingDelegation = useSelector(state =>
-        selectVotingDelegationOption(state, account.key),
-    );
 
     const descriptor = useSelector(state =>
         selectStakeableStakingProductDescriptorBySymbol(state, symbol),
@@ -72,6 +72,9 @@ export const useStakeForm = ({ account }: UseStakeFormProps): StakeContextValues
 
     const [currency, setCurrency] = useState<'crypto' | 'fiat' | undefined>(undefined);
     const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
+    const [votingOption, setVotingOption] = useState(() =>
+        drep === undefined ? getInitialStakeVotingOption(account) : toVotingDelegationOption(drep),
+    );
 
     const bounds = useStakingAmountBounds({
         accountKey: account.key,
@@ -112,7 +115,7 @@ export const useStakeForm = ({ account }: UseStakeFormProps): StakeContextValues
         new BigNumber(stakeAmount).gte(bounds.min) &&
         new BigNumber(stakeAmount).lte(bounds.max);
 
-    const drepOption = isCardano ? toCardanoDrepOption(selectedVotingDelegation) : null;
+    const drepOption = isCardano ? toCardanoDrepOption(votingOption) : null;
     const isStakingDisabled = account.availableBalance === '0' || hasPendingStake;
 
     const {
@@ -307,6 +310,8 @@ export const useStakeForm = ({ account }: UseStakeFormProps): StakeContextValues
         signTx: submit,
         canSubmit,
         discard,
+        votingOption,
+        setVotingOption,
         currentRate,
         isLoading: isSubmitting,
         currency,

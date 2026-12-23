@@ -1,6 +1,7 @@
 import type { FormState as ReactHookFormState, UseFormReturn } from 'react-hook-form';
 
 import type { AmountLimitProps } from '@suite/amount';
+import type { VotingDelegationOption } from '@suite-common/wallet-core';
 import type {
     Account,
     FeeInfo,
@@ -52,6 +53,8 @@ export type StakeContextValues = UseFormReturn<StakeFormState> &
         isStakingDisabled: boolean;
         canSubmit: boolean;
         discard: () => void;
+        votingOption: VotingDelegationOption;
+        setVotingOption: (option: VotingDelegationOption) => void;
     };
 
 export type WithdrawalFormState = Omit<StakeFormState, 'setMaxOutputId'>;

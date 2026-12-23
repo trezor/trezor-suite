@@ -9,7 +9,6 @@ import {
     type CardanoVoteDelegation,
     hasPendingStakingOperation,
 } from '@suite-common/earn-staking-common';
-import { stakeActions } from '@suite-common/wallet-core';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
@@ -44,14 +43,6 @@ export const useCardanoVotingDelegation = (): CardanoVotingDelegation => {
     const openChangeDelegateModal = () => {
         if (!isChangeAvailable) return;
 
-        // The change-delegate form starts from the account's current DRep until the write side
-        // moves onto the engine.
-        dispatch(
-            stakeActions.setAccountVotingDelegation({
-                accountKey: account.key,
-                option: { type: 'current' },
-            }),
-        );
         dispatch(openModal({ type: 'change-delegate', account }));
 
         analytics.report({

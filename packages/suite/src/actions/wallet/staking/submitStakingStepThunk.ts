@@ -127,7 +127,7 @@ const signReviewAndBroadcast = async (
         return;
     }
 
-    const formModal = getStakingFormModal(session.plan.operation, account);
+    const formModal = getStakingFormModal(session.plan, account);
     const isCardano = account.networkType === 'cardano';
 
     // The device prompts replace the form modal and are kept until the review or the form follows.
@@ -338,7 +338,7 @@ export const submitStakingStepThunk = createThunk<
             }
 
             dispatch(closeModal());
-            dispatch(openModal(getStakingFormModal(session.plan.operation, account)));
+            dispatch(openModal(getStakingFormModal(session.plan, account)));
 
             return;
         }

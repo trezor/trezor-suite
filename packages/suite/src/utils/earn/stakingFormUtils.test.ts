@@ -1,12 +1,15 @@
 import { mockStakingProductDescriptor } from '@suite-common/earn-staking-common/mocks';
 import { CARDANO_EVERSTAKE_DREP } from '@suite-common/wallet-constants';
+import { mockCardanoStakingAccount } from '@suite-common/wallet-types/mocks';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {
+    getInitialStakeVotingOption,
     toCardanoDrepOption,
     toStakingCustomFee,
     toStakingFormAmount,
     toStakingFormLimits,
+    toVotingDelegationOption,
 } from './stakingFormUtils';
 
 const eth = asNetworkSymbol('eth');
@@ -117,5 +120,45 @@ describe('toCardanoDrepOption', () => {
             toCardanoDrepOption({ type: 'another_drep', drepId: CARDANO_EVERSTAKE_DREP.bech32 }),
         ).toEqual({ kind: 'drep', drepId: CARDANO_EVERSTAKE_DREP.bech32 });
         expect(toCardanoDrepOption({ type: 'another_drep', drepId: 'drep1abc' })).toBeNull();
+    });
+});
+
+describe('toVotingDelegationOption', () => {
+    it('reads the choice back from the drep option of a plan', () => {
+        expect(toVotingDelegationOption('current')).toEqual({ type: 'current' });
+        expect(toVotingDelegationOption('drep_always_abstain')).toEqual({ type: 'abstain' });
+        expect(toVotingDelegationOption('drep_always_no_confidence')).toEqual({
+            type: 'no_confidence',
+        });
+        expect(toVotingDelegationOption(CARDANO_EVERSTAKE_DREP.bech32)).toEqual({
+            type: 'everstake',
+        });
+        expect(toVotingDelegationOption('drep1abc')).toEqual({
+            type: 'another_drep',
+            drepId: 'drep1abc',
+        });
+    });
+});
+
+describe('getInitialStakeVotingOption', () => {
+    it('keeps the vote a delegated key already has', () => {
+        expect(getInitialStakeVotingOption(mockCardanoStakingAccount('everstake'))).toEqual({
+            type: 'current',
+        });
+    });
+
+    it('abstains for a key without a vote', () => {
+        expect(getInitialStakeVotingOption(mockCardanoStakingAccount('notDelegated'))).toEqual({
+            type: 'abstain',
+        });
+        expect(
+            getInitialStakeVotingOption(mockCardanoStakingAccount('everstakeMissingDrep')),
+        ).toEqual({ type: 'abstain' });
+    });
+
+    it('resets the vote of a key that leaves the FiveBinaries pool', () => {
+        expect(getInitialStakeVotingOption(mockCardanoStakingAccount('fiveBinaries'))).toEqual({
+            type: 'abstain',
+        });
     });
 });

@@ -1,4 +1,5 @@
 import {
+    CARDANO_CURRENT_DREP_OPTION,
     type CardanoDrepOption,
     type StakingAmount,
     type StakingCustomFee,
@@ -6,8 +7,14 @@ import {
     stakingAmountSchema,
 } from '@suite-common/earn-staking-common';
 import { CARDANO_EVERSTAKE_DREP } from '@suite-common/wallet-constants';
-import { type VotingDelegationOption } from '@suite-common/wallet-core';
-import { type FormState, type StakingLimits } from '@suite-common/wallet-types';
+import {
+    DEFAULT_VOTING_OPTION,
+    type VotingDelegationOption,
+    getCardanoVotingOption,
+    hasCardanoLiveVoteDelegation,
+    isCardanoStakedWithFiveBinaries,
+} from '@suite-common/wallet-core';
+import { type Account, type FormState, type StakingLimits } from '@suite-common/wallet-types';
 import { getAccountDecimals } from '@suite-common/wallet-utils';
 import {
     CARDANO_ALWAYS_ABSTAIN_DREP_ID,
@@ -92,3 +99,13 @@ export const toCardanoDrepOption = (option: VotingDelegationOption): CardanoDrep
             return exhaustive(option);
     }
 };
+
+export const toVotingDelegationOption = (drep: string): VotingDelegationOption =>
+    drep === CARDANO_CURRENT_DREP_OPTION
+        ? { type: 'current' }
+        : (getCardanoVotingOption(drep) ?? DEFAULT_VOTING_OPTION);
+
+export const getInitialStakeVotingOption = (account: Account): VotingDelegationOption =>
+    hasCardanoLiveVoteDelegation(account) && !isCardanoStakedWithFiveBinaries(account)
+        ? { type: 'current' }
+        : DEFAULT_VOTING_OPTION;

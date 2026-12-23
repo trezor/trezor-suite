@@ -25,6 +25,7 @@ import {
 import { type QueryClientDep } from '@suite-common/react-query';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { type Account, type FeeInfo } from '@suite-common/wallet-types';
+import { mockCardanoStakingAccount } from '@suite-common/wallet-types/mocks';
 import { mock } from '@trezor/dependency-injection';
 
 import { submitStakingStepThunk } from '#src/actions/wallet/staking/submitStakingStepThunk';
@@ -71,11 +72,13 @@ type HookDeps = { services: StakingDep & QueryClientDep };
 
 type RenderParams = {
     account?: Account;
+    drep?: string;
     composeStep?: StakingProductAdapter['composeStep'];
 };
 
 const renderForm = ({
     account = ethAccount,
+    drep,
     composeStep = mock(() => Promise.resolve(mockComposedStakingStep())),
 }: RenderParams = {}) => {
     const descriptor = account.networkType === 'cardano' ? adaEverstakeProduct : ethProduct;
@@ -126,7 +129,7 @@ const renderForm = ({
         }),
     });
 
-    const rendered = renderHookWithProviders(services, () => useStakeForm({ account }), {
+    const rendered = renderHookWithProviders(services, () => useStakeForm({ account, drep }), {
         queryClient,
     });
 
@@ -302,5 +305,53 @@ describe('useStakeForm', () => {
 
         expect(rendered.result.current.isConfirmModalOpen).toBe(false);
         expect(submitStakingStepThunk).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps the vote a delegated Cardano key has until the user picks another', async () => {
+        const rendered = renderForm({ account: mockCardanoStakingAccount('everstake') });
+
+        await settle();
+        await waitFor(() => {
+            expect(rendered.result.current.canSubmit).toBe(true);
+        });
+
+        expect(rendered.result.current.votingOption).toEqual({ type: 'current' });
+        expect(rendered.planOperation).toHaveBeenLastCalledWith(
+            expect.objectContaining({ options: { drep: 'current' } }),
+        );
+
+        act(() => rendered.result.current.setVotingOption({ type: 'abstain' }));
+        await settle();
+
+        await waitFor(() => {
+            expect(rendered.planOperation).toHaveBeenLastCalledWith(
+                expect.objectContaining({ options: { drep: 'drep_always_abstain' } }),
+            );
+        });
+    });
+
+    it('plans no Cardano delegation on a DRep id that is not valid', async () => {
+        const rendered = renderForm({ account: adaAccount });
+
+        act(() =>
+            rendered.result.current.setVotingOption({ type: 'another_drep', drepId: 'drep1abc' }),
+        );
+        await settle();
+
+        expect(rendered.result.current.canSubmit).toBe(false);
+    });
+
+    it('returns to the vote a cancelled signing was made for', async () => {
+        const rendered = renderForm({ account: adaAccount, drep: 'drep_always_no_confidence' });
+
+        await settle();
+        await waitFor(() => {
+            expect(rendered.result.current.canSubmit).toBe(true);
+        });
+
+        expect(rendered.result.current.votingOption).toEqual({ type: 'no_confidence' });
+        expect(rendered.planOperation).toHaveBeenLastCalledWith(
+            expect.objectContaining({ options: { drep: 'drep_always_no_confidence' } }),
+        );
     });
 });
