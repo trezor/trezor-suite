@@ -57,6 +57,17 @@ export const composeSolanaEverstakeNativeStep = async (
         deps,
     );
 
+    // The review shows what the transaction moves, as the device does. A stake funds a new stake
+    // account with its rent. The runtime takes at most 16 stake accounts: an unstake deactivates
+    // less than asked when the stake is spread over more, and a withdrawal takes whole accounts,
+    // rent included. The position keeps showing the stake.
+    const meta =
+        composed.unsignedTx === null ? null : parseSolanaUnsignedTx(composed.unsignedTx).meta;
+    const outputs =
+        meta === null
+            ? composed.outputs
+            : [{ address: account.descriptor, amount: meta.deviceAmountLamports }];
+
     if (payload.kind === 'stake') {
         const feeLevels = withMaxStakeAmounts({
             feeLevels: composed.feeLevels,
@@ -64,21 +75,10 @@ export const composeSolanaEverstakeNativeStep = async (
             limits,
         });
 
-        return { ...composed, feeLevels };
+        return { ...composed, feeLevels, outputs };
     }
 
-    // The runtime takes at most 16 stake accounts: an unstake deactivates less than asked when the
-    // stake is spread over more, and a withdrawal takes whole accounts, rent included. The review
-    // shows what the transaction moves, the request whenever no cap is hit, while the position
-    // keeps showing the stake.
-    if (composed.unsignedTx !== null) {
-        const { meta } = parseSolanaUnsignedTx(composed.unsignedTx);
-        const outputs = [{ address: account.descriptor, amount: meta.deviceAmountLamports }];
-
-        if (payload.kind === 'withdraw') {
-            return { ...composed, outputs };
-        }
-
+    if (payload.kind === 'unstake' && meta !== null) {
         const review: StakingStepReview = meta.hasSplitInstruction
             ? 'device-only'
             : 'app-and-device';
@@ -86,5 +86,5 @@ export const composeSolanaEverstakeNativeStep = async (
         return { ...composed, outputs, review };
     }
 
-    return composed;
+    return { ...composed, outputs };
 };
