@@ -120,7 +120,7 @@ const compose = (payload: SolanaStepPayload) =>
     );
 
 describe('composeSolanaEverstakeNativeStep', () => {
-    it('composes a stake with its amount as the output to the account', async () => {
+    it('composes a stake and shows what it moves to the new stake account, rent included', async () => {
         const amount = stakingAmountSchema.parse('1000000000');
 
         const composed = await compose({ kind: 'stake', amount });
@@ -144,7 +144,7 @@ describe('composeSolanaEverstakeNativeStep', () => {
                     max: '2477674620',
                 },
             },
-            outputs: [{ address: DESCRIPTOR, amount }],
+            outputs: [{ address: DESCRIPTOR, amount: '1002282880' }],
             unsignedTx: { fee: ESTIMATED_FEE, meta: stakeMeta },
         });
     });
