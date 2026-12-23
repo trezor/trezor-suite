@@ -1,180 +1,83 @@
-import { createContext, useCallback, useEffect, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 
-import { useFees } from '@suite/fees';
+import { useStakingAccountPosition } from '@suite-common/earn-staking';
 import { getNetwork } from '@suite-common/wallet-config';
-import {
-    getStakingContractAddress,
-    selectBaseCurrency,
-    selectRawNetworkFeeInfo,
-} from '@suite-common/wallet-core';
+import { getStakingContractAddress, selectBaseCurrency } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
-import { getConvertedOrDefaultFeeInfo } from '@suite-common/wallet-utils';
-import { useServices } from '@trezor/dependency-injection';
 import { getStakeFormsDefaultValues } from '@trezor/network-ethereum-suite-common';
-import { injectDispatch } from '@trezor/redux-utils';
 
-import { signTransactionThunk } from '#src/actions/wallet/stakeActions';
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { type ClaimContextValues, type ClaimFormState } from '#src/types/earn/claimForm';
-import { CRYPTO_INPUT, OUTPUT_AMOUNT } from '#src/types/earn/earnFormFields';
 
-import { useStakeCompose } from '../wallet/form/useStakeCompose';
+import { useStakingFormOperation } from './useStakingFormOperation';
 
-export const ClaimFormContext = createContext<ClaimContextValues | null>(null);
-ClaimFormContext.displayName = 'ClaimFormContext';
-
-type UseClaimFormsProps = {
+type UseClaimFormProps = {
     account: Account;
 };
 
-export const useClaimForm = ({ account }: UseClaimFormsProps): ClaimContextValues => {
-    const { dispatch } = useServices(injectDispatch);
-
+export const useClaimForm = ({ account }: UseClaimFormProps): ClaimContextValues => {
     const baseCurrencyCode = useSelector(selectBaseCurrency);
-
     const network = getNetwork(account.symbol);
-    const networkFees = useSelector(state => selectRawNetworkFeeInfo(state, account.symbol));
 
-    const defaultValues = useMemo(() => {
-        const stakingContractAddress = getStakingContractAddress(account, 'claim');
+    // Cardano claims its rewards; Ethereum and Solana withdraw the unstaked principal.
+    const { productId, descriptor, position } = useStakingAccountPosition(account.key);
+    const operation = descriptor?.operations.includes('claim') ? 'claim' : 'withdraw';
 
-        return {
-            ...getStakeFormsDefaultValues({
-                address: stakingContractAddress,
-                stakeType: 'claim',
-            }),
-        } as ClaimFormState;
-    }, [account]);
+    const isClaimOffered = position?.operations.includes(operation) ?? false;
 
-    const state = useMemo(() => {
-        const feeInfo = getConvertedOrDefaultFeeInfo({
-            networkType: account.networkType,
-            feeInfo: networkFees,
-        });
+    const defaultValues: ClaimFormState = {
+        ...getStakeFormsDefaultValues({
+            address: getStakingContractAddress(account, 'claim'),
+            stakeType: 'claim',
+        }),
+        options: ['broadcast'],
+    };
 
-        return {
-            account,
-            network,
-            feeInfo,
-            formValues: defaultValues,
-        };
-    }, [account, defaultValues, networkFees, network]);
-
-    const methods = useForm<ClaimFormState>({
-        mode: 'onChange',
-        defaultValues,
-    });
-
-    const { register, formState, setValue, reset, getValues, clearErrors } = methods;
-
-    // react-hook-form auto register custom form fields (without HTMLElement)
-    useEffect(() => {
-        register('outputs');
-        register(CRYPTO_INPUT);
-    }, [register]);
+    const methods = useForm<ClaimFormState>({ mode: 'onChange', defaultValues });
+    const { formState, reset } = methods;
 
     const {
-        isLoading: isComposing,
-        hasComposeError,
-        composeRequest,
         composedLevels,
-        onFeeLevelChange,
-    } = useStakeCompose({
-        ...methods,
-        formState,
-        state,
-    });
-
-    const onCryptoAmountChange = useCallback(
-        async (amount: string) => {
-            setValue(OUTPUT_AMOUNT, amount || '', { shouldDirty: true });
-            await composeRequest(CRYPTO_INPUT);
-        },
-        [composeRequest, setValue],
-    );
-
-    const onClaimChange = useCallback(
-        async (amount: string) => {
-            clearErrors([CRYPTO_INPUT]);
-            setValue(CRYPTO_INPUT, amount, {
-                shouldDirty: true,
-                shouldValidate: true,
-            });
-            await onCryptoAmountChange(amount);
-        },
-        [clearErrors, onCryptoAmountChange, setValue],
-    );
-
-    const clearForm = useCallback(async () => {
-        reset(defaultValues);
-        await composeRequest(CRYPTO_INPUT);
-    }, [composeRequest, defaultValues, reset]);
-
-    // sub-hook, FeeLevels handler
-    const feeInfo = getConvertedOrDefaultFeeInfo({
-        networkType: account.networkType,
-        feeInfo: networkFees,
-    });
-    const { changeFeeLevel, selectedFee: _selectedFee } = useFees({
-        defaultValue: 'normal',
+        selectedFee,
         feeInfo,
-        onChange: onFeeLevelChange,
-        composeRequest,
-        ...methods,
-        formState,
+        changeFeeLevel,
+        isComposing,
+        hasComposeError,
+        retryCompose,
+        canSubmit,
+        isSubmitting,
+        submit,
+        discard,
+    } = useStakingFormOperation({
+        methods,
+        account,
+        productId,
+        operation,
+        // The plan takes what the position holds to claim.
+        amount: null,
+        isEnabled: isClaimOffered,
     });
-    const selectedFee = _selectedFee ?? 'normal';
-
-    // get response from TransactionReviewModal
-    const signTx = useCallback(async () => {
-        const values = getValues();
-        const composedTx = composedLevels ? composedLevels[selectedFee] : undefined;
-
-        if (composedTx?.type === 'final') {
-            try {
-                const result = await dispatch(
-                    signTransactionThunk({
-                        accountKey: account.key,
-                        formValues: values,
-                        transactionInfo: composedTx,
-                    }),
-                );
-
-                if (result?.success) {
-                    clearForm();
-                }
-            } catch (error) {
-                // The sign thunk reaches TrezorConnect, whose rejection messages may embed the
-                // composed account payload, and `signTx` is submitted fire-and-forget. Handling the
-                // rejection here keeps it from being reported verbatim by Sentry's global
-                // unhandled-rejection handler. Only the error name, never its message, is safe to log.
-                console.warn(
-                    'Stake signing failed',
-                    error instanceof Error ? error.name : 'UnknownError',
-                );
-            }
-        }
-    }, [getValues, composedLevels, dispatch, account.key, clearForm, selectedFee]);
 
     return {
         ...methods,
         methods,
+        formState,
         account,
         network,
-        formState,
-        register,
         baseCurrencyCode,
+        productId,
+        operation,
         composedLevels,
         hasComposeError,
-        retryCompose: () => composeRequest(),
+        retryCompose,
         isComposing,
         selectedFee,
-        clearForm,
-        signTx,
-        clearErrors,
-        onClaimChange,
         feeInfo,
         changeFeeLevel,
+        clearForm: () => reset(defaultValues),
+        signTx: submit,
+        canSubmit,
+        isSubmitting,
+        discard,
     };
 };
