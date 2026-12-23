@@ -1,3 +1,5 @@
+import { useWatch } from 'react-hook-form';
+
 import {
     BaseCurrencyValue,
     FormattedCryptoAmount,
@@ -30,11 +32,6 @@ import {
 } from '#src/utils/suite/solanaUnstakeValidation';
 
 export const UnstakeInputs = () => {
-    // React Compiler: `getValues` keeps one identity for the form's whole life, so a compiled
-    // render-time read of it freezes on the first render. Remove once these reads move to
-    // `useWatch` or out of render.
-    'use no memo';
-
     const { translationString } = useTranslation();
     const { CryptoAmountFormatter, BaseCurrencyAmountFormatter } = useFormatters();
 
@@ -46,7 +43,6 @@ export const UnstakeInputs = () => {
         network,
         formState: { errors },
         amountLimits,
-        getValues,
         onCryptoAmountChange,
         onFiatAmountChange,
         baseCurrencyCode,
@@ -72,11 +68,10 @@ export const UnstakeInputs = () => {
     const isRewardsDisabled = !isPositiveBalance(rewards);
     const networkDisplaySymbol = <AssetSymbol networkSymbol={symbol} />;
 
-    const { outputs } = getValues();
-    const amount = outputs?.[0]?.amount;
+    const amount = useWatch({ control, name: OUTPUT_AMOUNT });
 
-    const cryptoError = errors.cryptoInput;
-    const fiatError = errors.fiatInput;
+    const hasAmountError =
+        errors.cryptoInput?.type !== undefined || errors.fiatInput?.type !== undefined;
 
     const validateFiatAmountLimits = validateFiatLimits(translationString, {
         amountLimits,
@@ -133,7 +128,7 @@ export const UnstakeInputs = () => {
                             {networkDisplaySymbol}
                         </Text>
                     ),
-                    hasError: !!(cryptoError || fiatError),
+                    hasError: hasAmountError,
                     onChange: onCryptoAmountChange,
                 }}
                 fiatInputProps={
@@ -150,7 +145,7 @@ export const UnstakeInputs = () => {
                                       {baseCurrencyCode.toUpperCase()}
                                   </Text>
                               ),
-                              hasError: !!(fiatError || cryptoError),
+                              hasError: hasAmountError,
                               onChange: onFiatAmountChange,
                           }
                         : undefined

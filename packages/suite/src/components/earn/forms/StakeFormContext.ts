@@ -60,7 +60,7 @@ export type WithdrawalContextValues = UseFormReturn<WithdrawalFormState> &
     BaseStakeContextValues & {
         methods: UseFormReturn<WithdrawalFormState>;
         formState: ReactHookFormState<StakeFormState>;
-        onCryptoAmountChange: (amount: string) => Promise<void>;
+        onCryptoAmountChange: (amount: string) => void;
         onFiatAmountChange: (amount: string) => void;
         currentRate: Rate | undefined;
     };

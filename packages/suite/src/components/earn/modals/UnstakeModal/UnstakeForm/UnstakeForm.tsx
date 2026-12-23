@@ -1,3 +1,5 @@
+import { useWatch } from 'react-hook-form';
+
 import { BaseCurrencyValue } from '@suite/amount';
 import { AssetSymbol } from '@suite/assets';
 import { Fees } from '@suite/fees';
@@ -16,18 +18,22 @@ import { BigNumber } from '@trezor/utils';
 import { StakePreparationError } from '#src/components/earn/forms/StakePreparationError';
 import { SolanaStakingLimitBanner } from '#src/components/suite/modals/ReduxModal/UserContextModal/SolanaStakingLimitBanner';
 import { useWithdrawalFormContext } from '#src/hooks/earn/useWithdrawalForm';
-import { CRYPTO_INPUT, FIAT_INPUT, OUTPUT_AMOUNT } from '#src/types/earn/earnFormFields';
+import { OUTPUT_AMOUNT } from '#src/types/earn/earnFormFields';
 
 import { ApproximateInstantEthAmount } from './ApproximateInstantEthAmount';
 import { UnstakeInputs } from './UnstakeInputs';
 import { EarnAvailableBalance } from '../../StakeModal/StakeForm/EarnAvailableBalance';
 
-export const UnstakeForm = () => {
-    // React Compiler: `getValues` keeps one identity for the form's whole life, so a compiled
-    // render-time read of it freezes on the first render. Remove once these reads move to
-    // `useWatch` or out of render.
-    'use no memo';
+type InputErrorLeaves = { type: string | undefined; message: string | undefined };
 
+// The first error among the amount fields, as the banner under the inputs shows it.
+const getInputError = (fieldErrors: InputErrorLeaves[]) => {
+    const error = fieldErrors.find(({ type }) => type !== undefined);
+
+    return error?.type === undefined ? null : { type: error.type, message: error.message };
+};
+
+export const UnstakeForm = () => {
     const {
         account,
         formState: { errors },
@@ -40,16 +46,16 @@ export const UnstakeForm = () => {
         hasComposeError,
         retryCompose,
         methods,
+        control,
         onCryptoAmountChange,
-        getValues,
         unstakableBalance,
         isCardanoBalanceEmpty,
     } = useWithdrawalFormContext();
+
     const { CryptoAmountFormatter } = useFormatters();
     const { position, totals, access } = useStakingAccountPosition(account.key);
 
     const { symbol, networkType } = account;
-
     const isCardanoNetwork = networkType === 'cardano';
 
     // The claim banner follows the position's offer; a kill switch disables the claim elsewhere.
@@ -62,12 +68,26 @@ export const UnstakeForm = () => {
         networkSymbol: symbol,
     });
 
-    const inputError = errors[CRYPTO_INPUT] || errors[FIAT_INPUT] || errors?.outputs?.[0]?.amount;
-    const showError = inputError && !['required', 'min'].includes(inputError.type);
+    const outputAmount = useWatch({ control, name: OUTPUT_AMOUNT });
+
+    // Leaf reads: react-hook-form edits `errors` in place, so the object itself never changes.
+    const cryptoErrorType = errors.cryptoInput?.type;
+    const cryptoErrorMessage = errors.cryptoInput?.message;
+    const fiatErrorType = errors.fiatInput?.type;
+    const fiatErrorMessage = errors.fiatInput?.message;
+    const outputErrorType = errors.outputs?.[0]?.amount?.type;
+    const outputErrorMessage = errors.outputs?.[0]?.amount?.message;
+
+    const inputError = getInputError([
+        { type: cryptoErrorType, message: cryptoErrorMessage },
+        { type: fiatErrorType, message: fiatErrorMessage },
+        { type: outputErrorType, message: outputErrorMessage },
+    ]);
+    const showError = inputError !== null && !['required', 'min'].includes(inputError.type);
 
     const unstakeAmountBounds =
         inputError?.type === 'solanaUnstakeAmount'
-            ? getSolanaUnstakeAmountBounds(account, getValues(OUTPUT_AMOUNT) ?? '')
+            ? getSolanaUnstakeAmountBounds(account, outputAmount ?? '')
             : null;
 
     const renderClickableUnstakeAmount = (amount: string) => (
