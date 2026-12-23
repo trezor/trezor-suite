@@ -1,3 +1,5 @@
+import { useWatch } from 'react-hook-form';
+
 import {
     BaseCurrencyValue,
     validateCryptoLimits,
@@ -11,7 +13,7 @@ import { AssetSymbol } from '@suite/assets';
 import { Translation, useTranslation } from '@suite/intl';
 import { selectLanguage } from '@suite/settings';
 import { useFormatters } from '@suite-common/formatters';
-import { AMOUNT_MAX_LENGTH, getStakingLimitsByNetworkSymbol } from '@suite-common/wallet-core';
+import { AMOUNT_MAX_LENGTH } from '@suite-common/wallet-core';
 import { type StakeFormState } from '@suite-common/wallet-types';
 import { Banner, Column, Text } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
@@ -20,16 +22,11 @@ import { BigNumber } from '@trezor/utils';
 
 import { useStakeFormContext } from '#src/hooks/earn/useStakeForm';
 import { useSelector } from '#src/hooks/suite/useSelector';
-import { CRYPTO_INPUT, FIAT_INPUT } from '#src/types/earn/earnFormFields';
+import { CRYPTO_INPUT, FIAT_INPUT, OUTPUT_AMOUNT } from '#src/types/earn/earnFormFields';
 import { validateStakingMax } from '#src/utils/suite/staking';
 import { type FormPercentButtonValue } from '#src/views/wallet/trading/common/TradingForm/tradingFormInputsUtils';
 
 export const StakeInputs = () => {
-    // React Compiler: `getValues` keeps one identity for the form's whole life, so a compiled
-    // render-time read of it freezes on the first render. Remove once these reads move to
-    // `useWatch` or out of render.
-    'use no memo';
-
     const { translationString } = useTranslation();
     const { CryptoAmountFormatter, BaseCurrencyAmountFormatter } = useFormatters();
     const locale = useSelector(selectLanguage);
@@ -41,7 +38,7 @@ export const StakeInputs = () => {
         network,
         formState: { errors },
         amountLimits,
-        getValues,
+        stakingLimits,
         onCryptoAmountChange,
         onFiatAmountChange,
         baseCurrencyCode,
@@ -54,7 +51,7 @@ export const StakeInputs = () => {
         setCurrency,
     } = useStakeFormContext();
 
-    const stakingLimits = getStakingLimitsByNetworkSymbol(account.symbol);
+    const amount = useWatch({ control, name: OUTPUT_AMOUNT });
 
     const formatCryptoAmount = (amount: string) =>
         CryptoAmountFormatter.format(amount, {
@@ -67,11 +64,11 @@ export const StakeInputs = () => {
         return null;
     }
 
-    const cryptoError = errors.cryptoInput;
-    const fiatError = errors.fiatInput;
-
-    const { outputs } = getValues();
-    const amount = outputs?.[0]?.amount;
+    // Leaf reads: react-hook-form edits `errors` in place, so the object itself never changes.
+    const cryptoErrorMessage = errors.cryptoInput?.message ?? null;
+    const fiatErrorMessage = errors.fiatInput?.message ?? null;
+    const hasAmountError =
+        errors.cryptoInput?.type !== undefined || errors.fiatInput?.type !== undefined;
 
     const fiatInputRules = {
         validate: {
@@ -179,8 +176,8 @@ export const StakeInputs = () => {
                             {networkDisplaySymbol}
                         </Text>
                     ),
-                    bottomText: errors[CRYPTO_INPUT]?.message ?? null,
-                    hasError: !!(cryptoError || fiatError),
+                    bottomText: cryptoErrorMessage,
+                    hasError: hasAmountError,
                     onChange: onCryptoAmountChange,
                 }}
                 fiatInputProps={
@@ -197,8 +194,8 @@ export const StakeInputs = () => {
                                       {baseCurrencyCode.toUpperCase()}
                                   </Text>
                               ),
-                              bottomText: errors[FIAT_INPUT]?.message ?? null,
-                              hasError: !!(fiatError || cryptoError),
+                              bottomText: fiatErrorMessage,
+                              hasError: hasAmountError,
                               onChange: onFiatAmountChange,
                           }
                         : undefined

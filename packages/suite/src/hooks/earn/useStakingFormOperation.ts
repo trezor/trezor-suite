@@ -1,0 +1,228 @@
+import { useEffect, useState } from 'react';
+import { type UseFormReturn, useWatch } from 'react-hook-form';
+
+import { useFees } from '@suite/fees';
+import { isTranslationKey, useTranslation } from '@suite/intl';
+import { useStakingOperation } from '@suite-common/earn-staking';
+import {
+    STAKING_FEE_LEVEL_LABELS,
+    type StakingAmount,
+    type StakingOperation,
+    type StakingOperationOptions,
+    type StakingProductId,
+} from '@suite-common/earn-staking-common';
+import { COMPOSE_ERROR_TYPES } from '@suite-common/wallet-constants';
+import { selectRawNetworkFeeInfo } from '@suite-common/wallet-core';
+import { type Account, type StakeFormState } from '@suite-common/wallet-types';
+import { getConvertedOrDefaultFeeInfo } from '@suite-common/wallet-utils';
+import { type FeeLevel } from '@trezor/connect';
+import { useServices } from '@trezor/dependency-injection';
+import { type PrecomposedTransaction } from '@trezor/network-module-suite-common-types';
+import { injectDispatch } from '@trezor/redux-utils';
+import { isArrayMember } from '@trezor/utils';
+
+import { submitStakingStepThunk } from '#src/actions/wallet/staking/submitStakingStepThunk';
+import { useSelector } from '#src/hooks/suite/useSelector';
+import { CRYPTO_INPUT, FIAT_INPUT } from '#src/types/earn/earnFormFields';
+import { toStakingCustomFee } from '#src/utils/earn/stakingFormUtils';
+
+const AMOUNT_FIELDS = [CRYPTO_INPUT, FIAT_INPUT] as const;
+
+type StakingFormErrorField = (typeof AMOUNT_FIELDS)[number];
+
+// Cheapest first: a level the balance cannot pay gives way to the nearest one it can.
+const NETWORK_FEE_LEVELS = ['low', 'normal', 'high'] as const satisfies FeeLevel['label'][];
+
+// A level error the form can name under its input; any other gets the retry banner.
+const getLevelFormError = (level: PrecomposedTransaction | undefined) => {
+    if (level?.type !== 'error' || level.errorMessage === undefined) return null;
+
+    const { id } = level.errorMessage;
+
+    if (
+        !isTranslationKey(id) ||
+        id === 'TR_STAKE_TX_PREPARATION_FAILED' ||
+        id === 'TR_GENERIC_ERROR_TITLE'
+    ) {
+        return null;
+    }
+
+    return { id, values: level.errorMessage.values };
+};
+
+type UseStakingFormOperationParams<TFormValues extends Omit<StakeFormState, 'setMaxOutputId'>> = {
+    methods: UseFormReturn<TFormValues>;
+    account: Account;
+    productId: StakingProductId | null;
+    operation: StakingOperation;
+    /** Null for an operation that takes none; the form passes an amount only once it is valid. */
+    amount: StakingAmount | null;
+    options?: StakingOperationOptions;
+    isEnabled: boolean;
+    errorField?: StakingFormErrorField;
+};
+
+export const useStakingFormOperation = <
+    TFormValues extends Omit<StakeFormState, 'setMaxOutputId'>,
+>({
+    methods,
+    account,
+    productId,
+    operation,
+    amount,
+    options,
+    isEnabled,
+    errorField = CRYPTO_INPUT,
+}: UseStakingFormOperationParams<TFormValues>) => {
+    const { dispatch } = useServices(injectDispatch);
+    const { translationString } = useTranslation();
+
+    // The forms share these fields, which the generic form type hides from the form methods.
+    const form = methods as unknown as UseFormReturn<StakeFormState>;
+    const { control, setValue, setError, clearErrors, getFieldState, getValues } = form;
+
+    const [feePerUnit, feeLimit, maxFeePerGas, maxPriorityFeePerGas] = useWatch({
+        control,
+        name: ['feePerUnit', 'feeLimit', 'maxFeePerGas', 'maxPriorityFeePerGas'],
+    });
+
+    const rawFeeInfo = useSelector(state => selectRawNetworkFeeInfo(state, account.symbol));
+    const feeInfo = getConvertedOrDefaultFeeInfo({
+        networkType: account.networkType,
+        feeInfo: rawFeeInfo,
+    });
+
+    // The level the custom one starts from, shown as the custom level until the engine priced it.
+    const [customLevelSeed, setCustomLevelSeed] = useState<FeeLevel['label'] | null>(null);
+    const [isSubmitting, setIsSubmitting] = useState(false);
+
+    const { changeFeeLevel, selectedFee: watchedFee } = useFees({
+        defaultValue: 'normal',
+        feeInfo,
+        onChange: (previous, current) => {
+            if (current === 'custom') setCustomLevelSeed(previous ?? 'normal');
+        },
+        ...form,
+    });
+    const selectedFee = watchedFee ?? 'normal';
+
+    const { composedLevels, step, signRequest, isComposing, error, retryPreparation, discard } =
+        useStakingOperation({
+            accountKey: account.key,
+            productId,
+            operation,
+            amount,
+            options,
+            customFee: toStakingCustomFee({
+                selectedFee,
+                feePerUnit,
+                feeLimit,
+                maxFeePerGas,
+                maxPriorityFeePerGas,
+            }),
+            enabled: isEnabled,
+        });
+
+    const selectedLevel = composedLevels?.[selectedFee];
+    const customSeedLevel =
+        customLevelSeed === null ? undefined : composedLevels?.[customLevelSeed];
+    const pickerLevels =
+        composedLevels !== null &&
+        selectedFee === 'custom' &&
+        composedLevels.custom === undefined &&
+        customSeedLevel !== undefined
+            ? { ...composedLevels, custom: customSeedLevel }
+            : (composedLevels ?? undefined);
+
+    const levelFormError = getLevelFormError(selectedLevel);
+    const levelErrorMessage =
+        levelFormError === null
+            ? null
+            : translationString(levelFormError.id, levelFormError.values);
+
+    const hasComposeError =
+        error?.kind === 'plan-failed' ||
+        error?.kind === 'compose-failed' ||
+        (selectedLevel?.type === 'error' && levelFormError === null);
+
+    useEffect(() => {
+        if (levelErrorMessage !== null) {
+            setError(errorField, { type: COMPOSE_ERROR_TYPES.COMPOSE, message: levelErrorMessage });
+
+            return;
+        }
+
+        AMOUNT_FIELDS.forEach(field => {
+            if (getFieldState(field).error?.type === COMPOSE_ERROR_TYPES.COMPOSE) {
+                clearErrors(field);
+            }
+        });
+    }, [levelErrorMessage, errorField, setError, clearErrors, getFieldState]);
+
+    // Before the user picked a level, or on Max, a level the
+    // balance cannot pay gives way to the cheapest one it can.
+    useEffect(() => {
+        if (composedLevels === null) return;
+
+        const { selectedFee: pickedFee, setMaxOutputId } = getValues();
+
+        const isSwitchAllowed =
+            !pickedFee || (typeof setMaxOutputId === 'number' && pickedFee !== 'custom');
+
+        if (!isSwitchAllowed || composedLevels[pickedFee ?? 'normal']?.type !== 'error') return;
+
+        const payableFee = NETWORK_FEE_LEVELS.find(
+            label => composedLevels[label] !== undefined && composedLevels[label].type !== 'error',
+        );
+
+        if (payableFee !== undefined) setValue('selectedFee', payableFee);
+    }, [composedLevels, getValues, setValue]);
+
+    const estimatedFeeLimit =
+        selectedLevel?.type === 'final' ? selectedLevel.estimatedFeeLimit : undefined;
+
+    // The custom fee starts from the limit the engine estimated.
+    useEffect(() => {
+        if (estimatedFeeLimit !== undefined) setValue('estimatedFeeLimit', estimatedFeeLimit);
+    }, [estimatedFeeLimit, setValue]);
+
+    const stakingFeeLevel = isArrayMember(selectedFee, STAKING_FEE_LEVEL_LABELS)
+        ? selectedFee
+        : null;
+    const selectedStakingLevel =
+        step !== null && 'composed' in step && stakingFeeLevel !== null
+            ? (step.composed.feeLevels[stakingFeeLevel] ?? null)
+            : null;
+
+    const canSubmit =
+        signRequest !== null && stakingFeeLevel !== null && selectedLevel?.type === 'final';
+
+    const submit = () => {
+        if (signRequest === null || stakingFeeLevel === null || selectedLevel?.type !== 'final') {
+            return;
+        }
+
+        setIsSubmitting(true);
+
+        void dispatch(submitStakingStepThunk({ signRequest, feeLevel: stakingFeeLevel })).then(() =>
+            setIsSubmitting(false),
+        );
+    };
+
+    return {
+        composedLevels: pickerLevels,
+        selectedFee,
+        feeInfo,
+        changeFeeLevel,
+        isComposing,
+        hasComposeError,
+        retryCompose: retryPreparation,
+        /** What the selected level spends on the fee, and the most it leaves to stake. */
+        selectedLevelFee: selectedStakingLevel?.fee ?? null,
+        selectedLevelMax: selectedStakingLevel?.max ?? null,
+        canSubmit,
+        isSubmitting,
+        submit,
+        discard,
+    };
+};

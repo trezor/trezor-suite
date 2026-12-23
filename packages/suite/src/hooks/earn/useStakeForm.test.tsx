@@ -1,0 +1,306 @@
+import '@suite-common/test-utils/globalOverrides';
+
+import { type Reducer } from '@reduxjs/toolkit';
+import { act, waitFor } from '@testing-library/react';
+
+import {
+    STAKING_COMPOSE_DEBOUNCE_MS,
+    type StakingDep,
+    stakingReducer,
+} from '@suite-common/earn-staking';
+import {
+    mockStakingProductRepository,
+    mockStakingQueryClient,
+    mockStakingServices,
+} from '@suite-common/earn-staking/mocks';
+import { type StakingProductAdapter } from '@suite-common/earn-staking-common';
+import {
+    mockComposedStakingStep,
+    mockStakingFeeLevels,
+    mockStakingFinalFeeLevel,
+    mockStakingPlan,
+    mockStakingProductAdapter,
+    mockStakingStep,
+} from '@suite-common/earn-staking-common/mocks';
+import { type QueryClientDep } from '@suite-common/react-query';
+import { createTestCompositionRoot } from '@suite-common/test-utils';
+import { type Account, type FeeInfo } from '@suite-common/wallet-types';
+import { mock } from '@trezor/dependency-injection';
+
+import { submitStakingStepThunk } from '#src/actions/wallet/staking/submitStakingStepThunk';
+import {
+    adaAccount,
+    adaEverstakeProduct,
+    amount,
+    createStakingTestState,
+    ethAccount,
+    ethProduct,
+    mockPosition,
+} from '#src/components/earn/staking/stakingTestState';
+import { renderHookWithProviders } from '#src/support/test-utils/hooksHelper';
+import { CRYPTO_INPUT } from '#src/types/earn/earnFormFields';
+
+import { useStakeForm } from './useStakeForm';
+import { type MockSuiteState } from '../../../mocks/mockInitialAppState';
+
+jest.mock('@suite-common/wallet-core', () => ({
+    ...jest.requireActual('@suite-common/wallet-core'),
+    fetchAndUpdateAccountThunk: jest.fn(() => () => Promise.resolve()),
+    updateFeeInfoThunk: jest.fn(() => () => Promise.resolve()),
+    useFetchFeesOnce: jest.fn(),
+    useRefetchFees: jest.fn(),
+}));
+
+jest.mock('#src/actions/wallet/staking/submitStakingStepThunk', () => ({
+    submitStakingStepThunk: jest.fn(() => () => Promise.resolve()),
+}));
+
+const minStake = amount('100000000000000000');
+const maxStake = amount('2990000000000000000');
+
+const loadedFees: FeeInfo = {
+    blockHeight: 21_000_000,
+    blockTime: 12,
+    minFee: 1,
+    maxFee: 100,
+    minPriorityFee: 1,
+    levels: [{ label: 'normal', feePerUnit: '2100000000', feeLimit: '21000', blocks: 3 }],
+};
+
+type HookDeps = { services: StakingDep & QueryClientDep };
+
+type RenderParams = {
+    account?: Account;
+    composeStep?: StakingProductAdapter['composeStep'];
+};
+
+const renderForm = ({
+    account = ethAccount,
+    composeStep = mock(() => Promise.resolve(mockComposedStakingStep())),
+}: RenderParams = {}) => {
+    const descriptor = account.networkType === 'cardano' ? adaEverstakeProduct : ethProduct;
+    const planOperation = mock<StakingProductAdapter['planOperation']>(({ amount: planned }) =>
+        Promise.resolve(
+            mockStakingPlan({
+                productId: descriptor.id,
+                amount: planned,
+                steps: [mockStakingStep()],
+            }),
+        ),
+    );
+    const adapter = mockStakingProductAdapter({
+        descriptor,
+        getPosition: mock(() => mockPosition(descriptor.id)),
+        getAmountBounds: mock(() => ({ min: minStake, max: maxStake })),
+        planOperation,
+        composeStep,
+    });
+
+    const base = createStakingTestState({ accounts: [account] });
+    const initialState: MockSuiteState = {
+        ...base,
+        wallet: {
+            ...base.wallet,
+            fees: {
+                ...base.wallet.fees,
+                [account.symbol]: { status: 'loaded', data: loadedFees },
+            },
+        },
+    };
+    const reducer: Reducer<MockSuiteState> = (state = initialState, action) => ({
+        ...state,
+        earn: { ...state.earn, staking: stakingReducer(state.earn.staking, action) },
+    });
+    const queryClient = mockStakingQueryClient();
+
+    const { services } = createTestCompositionRoot<HookDeps, MockSuiteState>({
+        preloadedState: initialState,
+        reducer,
+        services: () => ({
+            staking: mockStakingServices({
+                stakingProductRepository: mockStakingProductRepository({
+                    get: mock(() => adapter),
+                }),
+            }),
+            queryClient,
+        }),
+    });
+
+    const rendered = renderHookWithProviders(services, () => useStakeForm({ account }), {
+        queryClient,
+    });
+
+    return { ...rendered, planOperation };
+};
+
+type Rendered = ReturnType<typeof renderForm>;
+
+const settle = () => act(() => jest.advanceTimersByTimeAsync(STAKING_COMPOSE_DEBOUNCE_MS));
+
+const typeAmount = ({ result }: Rendered, value: string) =>
+    act(() => {
+        result.current.setValue(CRYPTO_INPUT, value, { shouldDirty: true });
+        result.current.onCryptoAmountChange(value);
+    });
+
+describe('useStakeForm', () => {
+    beforeEach(() => {
+        jest.useFakeTimers({ legacyFakeTimers: false });
+        jest.mocked(submitStakingStepThunk).mockClear();
+        jest.spyOn(console, 'warn').mockImplementation(() => {});
+    });
+
+    afterEach(async () => {
+        // The draft save and the compose debounce still pending settle inside act.
+        await act(() => jest.runOnlyPendingTimersAsync());
+        jest.useRealTimers();
+        jest.restoreAllMocks();
+    });
+
+    it('validates the amount against the bounds and the limits of the product', async () => {
+        const { result } = renderForm();
+
+        expect(result.current.amountLimits).toEqual({
+            currency: 'eth',
+            minCrypto: '0.1',
+            maxCrypto: '2.99',
+            minFiat: '300.00',
+            maxFiat: '8970.00',
+        });
+        expect(result.current.stakingLimits?.MIN_FOR_WITHDRAWALS.toFixed()).toBe('0.01');
+
+        await settle();
+    });
+
+    it('prices an amount within the bounds and lets it be submitted', async () => {
+        const rendered = renderForm();
+
+        typeAmount(rendered, '1');
+        await settle();
+        await waitFor(() => {
+            expect(rendered.result.current.canSubmit).toBe(true);
+        });
+
+        expect(rendered.planOperation).toHaveBeenCalledWith(
+            expect.objectContaining({ operation: 'stake', amount: '1000000000000000000' }),
+        );
+        expect(rendered.result.current.composedLevels?.normal?.type).toBe('final');
+    });
+
+    it.each(['', '0.05', '2.995', '1.0000000000000000001'])(
+        'plans nothing for the amount "%s", which the bounds refuse',
+        async value => {
+            const rendered = renderForm();
+
+            typeAmount(rendered, value);
+            await settle();
+
+            expect(rendered.planOperation).not.toHaveBeenCalled();
+            expect(rendered.result.current.canSubmit).toBe(false);
+        },
+    );
+
+    it('asks for the entry period confirmation before a stake is signed', async () => {
+        const rendered = renderForm();
+
+        typeAmount(rendered, '1');
+        await settle();
+        await waitFor(() => {
+            expect(rendered.result.current.canSubmit).toBe(true);
+        });
+
+        act(() => rendered.result.current.onSubmit());
+
+        expect(rendered.result.current.isConfirmModalOpen).toBe(true);
+        expect(submitStakingStepThunk).not.toHaveBeenCalled();
+
+        await act(async () => {
+            rendered.result.current.signTx();
+            await Promise.resolve();
+        });
+
+        expect(submitStakingStepThunk).toHaveBeenCalledWith({
+            signRequest: expect.objectContaining({ stepId: 'stake' }),
+            feeLevel: 'normal',
+        });
+    });
+
+    it('stakes the maximum of the bounds on Max, then what the fee of the level leaves', async () => {
+        const maxAfterFee = amount('2989538000000000000');
+        const rendered = renderForm({
+            composeStep: mock(() =>
+                Promise.resolve(
+                    mockComposedStakingStep({
+                        feeLevels: mockStakingFeeLevels({
+                            normal: mockStakingFinalFeeLevel({ max: maxAfterFee }),
+                        }),
+                    }),
+                ),
+            ),
+        });
+
+        act(() => rendered.result.current.setMax());
+
+        expect(rendered.result.current.getValues(CRYPTO_INPUT)).toBe('2.99');
+
+        await settle();
+        await waitFor(() => {
+            expect(rendered.result.current.getValues(CRYPTO_INPUT)).toBe('2.989538');
+        });
+        await settle();
+        await waitFor(() => {
+            expect(rendered.result.current.canSubmit).toBe(true);
+        });
+
+        expect(rendered.planOperation).toHaveBeenLastCalledWith(
+            expect.objectContaining({ amount: maxAfterFee }),
+        );
+    });
+
+    it('leaves a typed amount as it is, whatever the level would leave on Max', async () => {
+        const rendered = renderForm({
+            composeStep: mock(() =>
+                Promise.resolve(
+                    mockComposedStakingStep({
+                        feeLevels: mockStakingFeeLevels({
+                            normal: mockStakingFinalFeeLevel({ max: maxStake }),
+                        }),
+                    }),
+                ),
+            ),
+        });
+
+        typeAmount(rendered, '1');
+        await settle();
+        await waitFor(() => {
+            expect(rendered.result.current.canSubmit).toBe(true);
+        });
+
+        expect(rendered.result.current.getValues(CRYPTO_INPUT)).toBe('1');
+    });
+
+    it('plans a Cardano delegation without an amount, on the vote the form holds', async () => {
+        const rendered = renderForm({ account: adaAccount });
+
+        await settle();
+        await waitFor(() => {
+            expect(rendered.result.current.canSubmit).toBe(true);
+        });
+
+        expect(rendered.planOperation).toHaveBeenCalledWith(
+            expect.objectContaining({
+                operation: 'stake',
+                amount: null,
+                options: { drep: 'drep_always_abstain' },
+            }),
+        );
+
+        await act(async () => {
+            rendered.result.current.onSubmit();
+            await Promise.resolve();
+        });
+
+        expect(rendered.result.current.isConfirmModalOpen).toBe(false);
+        expect(submitStakingStepThunk).toHaveBeenCalledTimes(1);
+    });
+});

@@ -18,10 +18,10 @@ export interface BaseStakeContextValues {
     baseCurrencyCode: BaseCurrencyCode;
     composedLevels?: PrecomposedLevels;
     hasComposeError: boolean;
-    retryCompose: () => Promise<void>;
+    retryCompose: () => void;
     isComposing: boolean;
     clearForm: () => void;
-    signTx: () => Promise<void>;
+    signTx: () => void;
     selectedFee: FeeLevel['label'];
     feeInfo: FeeInfo;
     changeFeeLevel: (level: FeeLevel['label']) => void;
@@ -50,6 +50,8 @@ export type StakeContextValues = UseFormReturn<StakeFormState> &
         currency?: 'crypto' | 'fiat';
         setCurrency: (currency: 'crypto' | 'fiat') => void;
         isStakingDisabled: boolean;
+        canSubmit: boolean;
+        discard: () => void;
     };
 
 export type WithdrawalFormState = Omit<StakeFormState, 'setMaxOutputId'>;
