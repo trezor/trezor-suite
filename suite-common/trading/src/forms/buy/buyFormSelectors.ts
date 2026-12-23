@@ -56,7 +56,10 @@ import {
     getReceiveExtraField,
     getSelectedReceiveAccountKey,
 } from '../../utils/receiveSelectionUtils';
-import { type TradingAmountError } from '../../validation/tradingAmountValidation';
+import {
+    type TradingAmountError,
+    isTradingAmountErrorBlockingQuotes,
+} from '../../validation/tradingAmountValidation';
 import { validateFormSchema } from '../../validation/validateFormSchema';
 
 export type BuyFormAssetSelectorState = BuyFormRootState & TradingFormAccountRootState;
@@ -355,7 +358,7 @@ const selectBuyFormIsQuotesRequestAllowed = (
 ) =>
     selectBuyFormIsOpen(state) &&
     parseFloat(selectBuyFormAmount(state)) > 0 &&
-    !selectBuyFormAmountError(state) &&
+    !isTradingAmountErrorBlockingQuotes(selectBuyFormAmountError(state)) &&
     !selectBuyFormIsSubdivisionMissing(state, buyInfo);
 
 export const selectBuyFormQuotesRequestKey = (

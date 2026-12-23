@@ -42,6 +42,9 @@ export const getTradingAmountErrorLimit = (
         ? { ...TRADING_AMOUNT_LIMIT_ERRORS[error.type], amount: error.amount }
         : undefined;
 
+export const isTradingAmountErrorBlockingQuotes = (error: TradingAmountError | undefined) =>
+    !!error && !getTradingAmountErrorLimit(error);
+
 export const validateTradingAmountIsPositive = (value: string): TradingAmountError | undefined => {
     if (value && Number(value) <= 0) {
         return { type: 'notPositive' };

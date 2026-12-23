@@ -9,12 +9,14 @@ import {
     tradingQueryKeys,
 } from '@suite-common/react-query';
 import { selectAccountByKey } from '@suite-common/wallet-core';
+import { deepEqual } from '@trezor/utils';
 
 import { type BuyQuote, mapBuyQuote } from './buyQuote';
 import { TRADE_API_RELOAD_QUOTES_AFTER_SECONDS } from '../../constants';
 import {
     type BuyFormSelectorState,
     selectBuyFormAmountInput,
+    selectBuyFormDebouncedQuotesRequest,
 } from '../../forms/buy/buyFormSelectors';
 import { type BuyFormDebouncedQuotesRequest, buyFormActions } from '../../forms/buy/buyFormSlice';
 import { quotesReceived } from '../../forms/tradingFormsActions';
@@ -77,8 +79,10 @@ const fetchBuyQuotes = async ({
         .map(raw => mapBuyQuote({ raw, buyCatalog, infoCatalog, request }))
         .filter(quote => quote !== undefined);
 
-    store.dispatch(buyFormActions.amountLimitsChanged(amountLimits));
-    store.dispatch(quotesReceived({ type: 'buy', count: quotes.length, input: amountInput }));
+    if (deepEqual(selectBuyFormDebouncedQuotesRequest(store.getState())?.request, request)) {
+        store.dispatch(buyFormActions.amountLimitsChanged(amountLimits));
+        store.dispatch(quotesReceived({ type: 'buy', count: quotes.length, input: amountInput }));
+    }
 
     return quotes;
 };

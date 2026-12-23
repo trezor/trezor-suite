@@ -337,7 +337,10 @@ describe('selectBuyFormQuotesRequestKey', () => {
             state: createFilledState({ formActions: [buyFormActions.closed()] }),
         },
         { reason: 'an empty amount', state: createFilledState({ amount: '' }) },
-        { reason: 'an amount below the limit', state: createFilledState({ amount: '0.0001' }) },
+        {
+            reason: 'an amount with too many decimals',
+            state: createFilledState({ amount: '0.000000001' }),
+        },
         {
             reason: 'a country without its subdivision',
             state: createFilledState({
@@ -349,6 +352,19 @@ describe('selectBuyFormQuotesRequestKey', () => {
             selectBuyFormQuotesRequestKey(state, createBuyInfo(), receiveAddress),
         ).toBeUndefined();
     });
+
+    it.each(['0.0001', '0.6'])(
+        'is defined for %s outside the limits, so new quotes can lift them',
+        amount => {
+            expect(
+                selectBuyFormQuotesRequestKey(
+                    createFilledState({ amount }),
+                    createBuyInfo(),
+                    receiveAddress,
+                ),
+            ).toBeDefined();
+        },
+    );
 
     it.each([
         {

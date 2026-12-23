@@ -1,4 +1,5 @@
 import { type PropsWithChildren } from 'react';
+import { useStore } from 'react-redux';
 
 import { combineReducers } from '@reduxjs/toolkit';
 import { type BuyTrade, type BuyTradeQuoteRequest } from 'invity-api';
@@ -16,6 +17,7 @@ import { asNetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices } from '@trezor/redux-utils';
 
 import { type BuyQuote } from './buyQuote';
+import { getBuyQuotesQueryOptions } from './buyQuotesQueryOptions';
 import { useBuyFormQuote } from './useBuyFormQuote';
 import { useBuyQuotesQuery } from './useBuyQuotesQuery';
 import {
@@ -26,6 +28,7 @@ import {
     mockTradingQueryClient,
 } from '../../../mocks';
 import { TRADE_API_RELOAD_QUOTES_AFTER_SECONDS } from '../../constants';
+import { type BuyFormSelectorState } from '../../forms/buy/buyFormSelectors';
 import { buyFormActions } from '../../forms/buy/buyFormSlice';
 import { quotesReceived } from '../../forms/tradingFormsActions';
 import { tradingFormsReducer } from '../../forms/tradingFormsReducer';
@@ -268,27 +271,46 @@ describe('useBuyQuotesQuery', () => {
         );
     });
 
-    it('dispatches nothing for a request cleared while a catalog loads', async () => {
+    it('dispatches nothing for a request cancelled while a catalog loads', async () => {
         let resolveInfo: (value: TradingInfoCatalog) => void = () => {};
         jest.spyOn(tradeApi, 'getInfo').mockReturnValue(
             new Promise(resolve => {
                 resolveInfo = resolve;
             }),
         );
-        const { debounce, dispatch, getActions, queryClient } = renderWithBuyForm(() =>
+        const { debounce, getActions, queryClient, unmount } = renderWithBuyForm(() =>
             useBuyQuotesQuery(),
         );
         queryClient.removeQueries({ queryKey: getTradingInfoCatalogQueryOptions().queryKey });
         await debounce();
         await waitFor(() => expect(fetchBuyQuotes).toHaveBeenCalled());
 
-        act(() => {
-            dispatch(buyFormActions.quotesRequestDebounced(undefined));
-        });
+        unmount();
         await act(async () => {
             resolveInfo(mockBuyInfoCatalog);
             await new Promise(resolve => setTimeout(resolve, 0));
         });
+
+        expect(getActions()).not.toContainEqual(
+            expect.objectContaining({ type: buyFormActions.amountLimitsChanged.type }),
+        );
+        expect(getActions()).not.toContainEqual(
+            expect.objectContaining({ type: quotesReceived.type }),
+        );
+    });
+
+    it('dispatches nothing for a request the form no longer holds', async () => {
+        const { result, debounce, getActions, queryClient } = renderWithBuyForm(() =>
+            useStore<BuyFormSelectorState>(),
+        );
+        await debounce({ request: { ...mockBuyRequest, fiatStringAmount: '200' } });
+
+        await queryClient.query(
+            getBuyQuotesQueryOptions({
+                debouncedQuotesRequest: { request: mockBuyRequest, receiveAccountKey: undefined },
+                store: result.current,
+            }),
+        );
 
         expect(getActions()).not.toContainEqual(
             expect.objectContaining({ type: buyFormActions.amountLimitsChanged.type }),
