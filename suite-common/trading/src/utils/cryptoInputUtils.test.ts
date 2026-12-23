@@ -1,6 +1,32 @@
-import { cryptoInputToUnits, unitsToCryptoInput } from './cryptoInputUtils';
+import { convertCryptoInputUnit, cryptoInputToUnits, unitsToCryptoInput } from './cryptoInputUtils';
 
 const BITCOIN_DECIMALS = 8;
+
+describe(convertCryptoInputUnit.name, () => {
+    it('converts to whole sats, dropping a fraction of a sat', () => {
+        expect(
+            convertCryptoInputUnit('0.010000009', {
+                isAmountInSats: true,
+                decimals: BITCOIN_DECIMALS,
+            }),
+        ).toBe('1000000');
+    });
+
+    it('converts sats back to main units', () => {
+        expect(
+            convertCryptoInputUnit('1000000', {
+                isAmountInSats: false,
+                decimals: BITCOIN_DECIMALS,
+            }),
+        ).toBe('0.01');
+    });
+
+    it('keeps an input that is not a number', () => {
+        expect(
+            convertCryptoInputUnit('', { isAmountInSats: true, decimals: BITCOIN_DECIMALS }),
+        ).toBe('');
+    });
+});
 
 describe(cryptoInputToUnits.name, () => {
     it('converts an input in sats to main units', () => {

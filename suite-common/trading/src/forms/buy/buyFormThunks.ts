@@ -13,7 +13,7 @@ import { buyFormActions } from './buyFormSlice';
 import { tradingBuyActions } from '../../reducers/buyReducer';
 import {
     type TradingFormAccountRootState,
-    selectTradingAccountKeyByTradeType,
+    selectTradingBuyAccountKey,
     selectTradingFormAccount,
 } from '../../selectors/tradingSelectors';
 import { cryptoIdToNetworkSymbol, getNetworkDecimalsWithFallback } from '../../utils';
@@ -44,7 +44,7 @@ export const changeBuyFormAssetThunk = createThunk<
                     ? undefined
                     : {
                           isAmountInSats,
-                          networkDecimals: getNetworkDecimalsWithFallback(
+                          decimals: getNetworkDecimalsWithFallback(
                               cryptoIdToNetworkSymbol(isAmountInSats ? cryptoId : previousCryptoId),
                           ),
                       },
@@ -59,7 +59,9 @@ export const openBuyFormThunk = createThunk<void, void, { state: OpenBuyFormThun
     (_, { dispatch, getState }) => {
         const account = selectTradingFormAccount(getState(), 'buy');
 
-        if (account && !selectTradingAccountKeyByTradeType(getState(), 'buy')) {
+        // TODO: the buy account still lives in wallet.trading. Move it out of the wallet with the asset
+        // picker (#36643).
+        if (account && !selectTradingBuyAccountKey(getState())) {
             dispatch(tradingBuyActions.setTradingAccountKey(account.key));
         }
 
