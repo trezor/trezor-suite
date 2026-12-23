@@ -38,6 +38,7 @@ export {
     signStakingStepThunk,
     type SignStakingStepThunkDeps,
     type SignStakingStepThunkState,
+    type StakingSignRequest,
 } from './engine/signStakingStepThunk';
 export {
     STAKING_ENGINE_REJECTIONS,
