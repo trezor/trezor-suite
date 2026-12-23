@@ -146,7 +146,10 @@ export const TabBar = ({ state, navigation, tabItemOptions }: TabBarProps) => {
     if (edge) {
         return (
             <SideTabBarPortal>
-                <Box style={applyStyle(sideBarStyle)}>{items}</Box>
+                <Box style={applyStyle(sideBarStyle)}>
+                    <GlassBackground shape="capsule" />
+                    {items}
+                </Box>
             </SideTabBarPortal>
         );
     }

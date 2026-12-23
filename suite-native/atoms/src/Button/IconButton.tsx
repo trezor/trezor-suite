@@ -13,14 +13,16 @@ import {
 import { type ButtonStyleProps, buttonStyle } from './Button';
 import { type ButtonColorProps, type ButtonSize } from './types';
 import { useButtonPressAnimatedStyles } from './useButtonPressAnimatedStyles';
-import { AnimatedPressable } from '../Animated/AnimatedPressable';
-import { Loader } from '../Loader';
 import {
     getButtonColors,
     iconButtonBorderRadiusMap,
     iconButtonPaddingMap,
     iconButtonToIconSizeMap,
 } from './utils';
+import { AnimatedPressable } from '../Animated/AnimatedPressable';
+import { GlassBackground } from '../LiquidGlass/GlassBackground';
+import { isLiquidGlassAvailable } from '../LiquidGlass/isLiquidGlassAvailable';
+import { Loader } from '../Loader';
 
 export type IconButtonProps = Omit<
     PressableProps,
@@ -41,7 +43,7 @@ const toolbarButtonStyle = prepareNativeStyle(utils => ({
     height: utils.spacings.sp48,
     paddingHorizontal: 0,
     paddingVertical: 0,
-    ...utils.boxShadows.medium,
+    extend: { condition: !isLiquidGlassAvailable, style: { ...utils.boxShadows.medium } },
 }));
 
 const iconButtonStyle = mergeNativeStyles([
@@ -82,8 +84,9 @@ export const IconButton = ({
         isDisabled: hasDisabledState,
     });
 
+    const toolbarBackground = isLiquidGlassAvailable ? 'transparent' : 'elementFillElevated';
     const backgroundColor =
-        isInToolbar && !hasDisabledState ? 'elementFillElevated' : defaultBackground;
+        isInToolbar && !hasDisabledState ? toolbarBackground : defaultBackground;
     const animatedPressStyles = useButtonPressAnimatedStyles(
         isPressed,
         hasDisabledState,
@@ -112,6 +115,7 @@ export const IconButton = ({
             testID={testID}
             {...pressableProps}
         >
+            {isInToolbar && !hasDisabledState && <GlassBackground shape="capsule" />}
             {isLoading ? (
                 <Loader color={contentColor} />
             ) : (

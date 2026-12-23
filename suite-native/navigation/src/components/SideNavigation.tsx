@@ -6,7 +6,14 @@ import { Portal, PortalHost } from 'react-native-teleport';
 
 import { type NavigationState } from '@react-navigation/native';
 
-import { Box, IconButton, IconButtonToolbarContext, PressableOpacity } from '@suite-native/atoms';
+import {
+    Box,
+    GlassBackground,
+    IconButton,
+    IconButtonToolbarContext,
+    PressableOpacity,
+    isLiquidGlassAvailable,
+} from '@suite-native/atoms';
 import { Icon, type IconName } from '@suite-native/icons';
 import { useTranslate } from '@suite-native/intl';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
@@ -62,8 +69,13 @@ export const sideBarStyle = prepareNativeStyle(utils => ({
     padding: TAB_GAP,
     gap: TAB_GAP,
     borderRadius: utils.borders.radii.round,
-    backgroundColor: utils.colors.elementFillElevated,
-    ...utils.boxShadows.medium,
+    extend: {
+        condition: !isLiquidGlassAvailable,
+        style: {
+            backgroundColor: utils.colors.elementFillElevated,
+            ...utils.boxShadows.medium,
+        },
+    },
 }));
 
 const actionHostStyle = prepareNativeStyle<{ edge: SideBarEdge; top: number }>(
@@ -94,12 +106,12 @@ const buttonStyle = prepareNativeStyle<
     borderRadius: utils.borders.radii.round,
     alignItems: 'center',
     justifyContent: 'center',
+    marginTop: isSecondary ? ACTION_STEP : 0,
     backgroundColor: isSelected ? utils.colors.elementFillBrandSofter : 'transparent',
     extend: [
         {
-            condition: isSelected === undefined,
+            condition: isSelected === undefined && !isLiquidGlassAvailable,
             style: {
-                marginTop: isSecondary ? ACTION_STEP : 0,
                 backgroundColor: utils.colors.elementFillElevated,
                 ...utils.boxShadows.medium,
             },
@@ -129,6 +141,7 @@ export const SideNavigationButton = ({
             style={applyStyle(buttonStyle, { isSelected, isSecondary })}
             testID={testID}
         >
+            {isAction && <GlassBackground shape="capsule" />}
             <Icon
                 name={iconName}
                 size={isAction ? actionIconSize : 'large'}
