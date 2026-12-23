@@ -8,6 +8,8 @@ type GetScreenLayoutParams = {
     // Undefined until the header is measured.
     headerHeight?: number;
     hasFooter: boolean;
+    isFooterFloating: boolean;
+    footerHeight: number;
     floatingTabBarHeight: number;
 };
 
@@ -22,6 +24,8 @@ export const getScreenLayout = ({
     isHeaderDynamic,
     headerHeight,
     hasFooter,
+    isFooterFloating,
+    footerHeight,
     floatingTabBarHeight,
 }: GetScreenLayoutParams) => {
     const shouldFloatHeader =
@@ -30,19 +34,26 @@ export const getScreenLayout = ({
     const isHeaderOutOfFlow = shouldFloatHeader && headerHeight !== undefined;
     const headerInset = isHeaderOutOfFlow ? safeAreaTop + headerHeight : 0;
 
+    const shouldFloatFooter = hasFloatingLayout && isFooterFloating && hasFooter;
+    const floatingFooterHeight = shouldFloatFooter ? footerHeight : 0;
     // The footer keeps the floating tab bar free on its own.
     const tabBarInset = hasFooter ? 0 : floatingTabBarHeight;
 
     return {
         shouldFloatHeader,
         isHeaderOutOfFlow,
+        shouldFloatFooter,
         containerTopInset: isHeaderOutOfFlow ? 0 : safeAreaTop,
         topEdgeFade: isHeaderOutOfFlow
             ? { solidHeight: safeAreaTop, fadeHeight: headerHeight }
             : undefined,
         // Kept free by the scroll view of the screen.
-        scrollInsets: isScrollable ? { top: headerInset, bottom: tabBarInset } : NO_INSETS,
+        scrollInsets: isScrollable
+            ? { top: headerInset, bottom: tabBarInset + floatingFooterHeight }
+            : NO_INSETS,
         // Kept free by the list of a screen that is not scrollable.
-        floatingInsets: { top: isScrollable ? 0 : headerInset },
+        floatingInsets: isScrollable
+            ? NO_INSETS
+            : { top: headerInset, bottom: floatingFooterHeight },
     };
 };

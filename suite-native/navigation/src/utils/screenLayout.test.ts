@@ -2,6 +2,7 @@ import { getScreenLayout } from './screenLayout';
 
 const SAFE_AREA_TOP = 59;
 const HEADER_HEIGHT = 72;
+const FOOTER_HEIGHT = 64;
 const TAB_BAR_HEIGHT = 83;
 
 const params = {
@@ -13,28 +14,39 @@ const params = {
     isHeaderDynamic: false,
     headerHeight: undefined,
     hasFooter: false,
+    isFooterFloating: false,
+    footerHeight: 0,
     floatingTabBarHeight: 0,
 };
 
 const floatingHeader = { hasHeader: true, isHeaderFloating: true };
+const floatingFooter = {
+    hasFooter: true,
+    isFooterFloating: true,
+    footerHeight: FOOTER_HEIGHT,
+    floatingTabBarHeight: TAB_BAR_HEIGHT,
+};
 
 const inFlowLayout = {
     shouldFloatHeader: false,
     isHeaderOutOfFlow: false,
+    shouldFloatFooter: false,
     containerTopInset: SAFE_AREA_TOP,
     topEdgeFade: undefined,
     scrollInsets: { top: 0, bottom: 0 },
-    floatingInsets: { top: 0 },
+    floatingInsets: { top: 0, bottom: 0 },
 };
 
 describe('getScreenLayout', () => {
-    it('keeps the header in the flow without the floating layout', () => {
+    it('keeps the header and the footer in the flow without the floating layout', () => {
         expect(
             getScreenLayout({
                 ...params,
                 ...floatingHeader,
+                ...floatingFooter,
                 hasFloatingLayout: false,
                 headerHeight: HEADER_HEIGHT,
+                floatingTabBarHeight: 0,
             }),
         ).toEqual(inFlowLayout);
     });
@@ -88,10 +100,18 @@ describe('getScreenLayout', () => {
         });
     });
 
-    it('leaves the floating tab bar to the footer', () => {
-        expect(
-            getScreenLayout({ ...params, hasFooter: true, floatingTabBarHeight: TAB_BAR_HEIGHT }),
-        ).toEqual(inFlowLayout);
+    it('leaves the floating tab bar to a footer that takes layout space', () => {
+        expect(getScreenLayout({ ...params, ...floatingFooter, isFooterFloating: false })).toEqual(
+            inFlowLayout,
+        );
+    });
+
+    it('keeps a floating footer free below the content', () => {
+        expect(getScreenLayout({ ...params, ...floatingFooter })).toEqual({
+            ...inFlowLayout,
+            shouldFloatFooter: true,
+            scrollInsets: { top: 0, bottom: FOOTER_HEIGHT },
+        });
     });
 
     it('hands the insets over to the list of a screen that is not scrollable', () => {
@@ -99,17 +119,18 @@ describe('getScreenLayout', () => {
             getScreenLayout({
                 ...params,
                 ...floatingHeader,
+                ...floatingFooter,
                 isScrollable: false,
                 headerHeight: HEADER_HEIGHT,
-                floatingTabBarHeight: TAB_BAR_HEIGHT,
             }),
         ).toEqual({
             shouldFloatHeader: true,
             isHeaderOutOfFlow: true,
+            shouldFloatFooter: true,
             containerTopInset: 0,
             topEdgeFade: { solidHeight: SAFE_AREA_TOP, fadeHeight: HEADER_HEIGHT },
             scrollInsets: { top: 0, bottom: 0 },
-            floatingInsets: { top: SAFE_AREA_TOP + HEADER_HEIGHT },
+            floatingInsets: { top: SAFE_AREA_TOP + HEADER_HEIGHT, bottom: FOOTER_HEIGHT },
         });
     });
 });
