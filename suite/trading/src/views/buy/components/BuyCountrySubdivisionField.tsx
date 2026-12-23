@@ -32,7 +32,6 @@ export const BuyCountrySubdivisionField = () => {
             onChange={countrySubdivision =>
                 changeCountrySubdivision({ country, countrySubdivision })
             }
-            label="TR_TRADING_COUNTRY_SUBDIVISION"
         />
     );
 };
