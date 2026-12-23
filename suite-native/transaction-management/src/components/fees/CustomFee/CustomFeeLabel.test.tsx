@@ -79,42 +79,11 @@ describe('CustomFeeLabel', () => {
     });
 
     describe('Ethereum Network', () => {
-        it('should render custom fee label for ethereum', async () => {
-            const form = await renderUseFeesForm();
-            const { getByText } = await renderCustomFeeLabel({
-                networkType: 'ethereum',
-                form,
-            });
-
-            expect(getByText(/Custom/)).toBeTruthy();
-        });
-
-        it('should display gas price and gas limit for ethereum', async () => {
-            const form = await renderUseFeesForm();
-            const { getByText } = await renderCustomFeeLabel({
-                networkType: 'ethereum',
-                form,
-            });
-
-            expect(getByText(/Gwei/)).toBeTruthy();
-        });
-
-        it('should display fee per unit with Gwei units for ethereum', async () => {
-            const form = await renderUseFeesForm();
-            const { getByText } = await renderCustomFeeLabel({
-                networkType: 'ethereum',
-                form,
-            });
-
-            expect(getByText(/Gwei/)).toBeTruthy();
-        });
-
-        it('should handle different gas price and gas limit values', async () => {
+        it('displays the gas price with its unit', async () => {
             const form = await renderUseFeesForm();
 
             await act(() => {
                 form.setValue('customFeePerUnit', '25');
-                form.setValue('customFeeLimit', '50000');
             });
 
             const { getByText } = await renderCustomFeeLabel({

@@ -7,17 +7,21 @@ import {
     selectIsEip1559Fee,
 } from '@suite-common/wallet-core';
 import { getFeeUnits } from '@suite-common/wallet-utils';
-import { Hint, Text, VStack } from '@suite-native/atoms';
-import { TextInputField, useFormContext } from '@suite-native/forms';
-import { decimalTransformer, integerTransformer } from '@suite-native/helpers';
+import { Box, HStack, Hint, Text, VStack } from '@suite-native/atoms';
+import { useFormContext } from '@suite-native/forms';
+import { Icon } from '@suite-native/icons';
 import { Translation, useTranslate } from '@suite-native/intl';
 import { type NetworkSymbol } from '@trezor/network-module-types';
-import { useDebounce } from '@trezor/react-utils';
 import { isNotNullOrUndefined } from '@trezor/utils';
 
-import { EIP1559CustomInputs } from './EIP1559CustomInputs';
 import { type FeesFormValues } from '../../../feesFormSchema';
-import { FEE_LIMIT_FIELD_NAME, FEE_PER_UNIT_FIELD_NAME } from '../../../presets';
+import {
+    FEE_LIMIT_FIELD_NAME,
+    FEE_PER_UNIT_FIELD_NAME,
+    MAX_FEE_PER_GAS_FIELD_NAME,
+    MAX_PRIORITY_FEE_PER_GAS_FIELD_NAME,
+} from '../../../presets';
+import { CustomFeeInput } from '../CustomFeeInput';
 
 export type CustomFeeInputsProps = {
     symbol: NetworkSymbol;
@@ -30,67 +34,74 @@ export const CustomFeeInputs = ({ symbol }: CustomFeeInputsProps) => {
     );
 
     const isEip1559Fee = useSelector((state: FeesRootState) => selectIsEip1559Fee(state, symbol));
-    const debounce = useDebounce();
     const {
         formState: { errors },
-        setValue,
-        trigger,
     } = useFormContext<FeesFormValues>();
-
+    const feeLevel = feeInfo?.levels?.[0];
+    const baseFee = feeLevel?.baseFeePerGas;
     const hasFeePerByteError = isNotNullOrUndefined(errors[FEE_PER_UNIT_FIELD_NAME]);
 
     const networkType = getNetworkType(symbol);
     const feeUnits = getFeeUnits(networkType);
     const formattedFeePerUnit = `${feeInfo?.minFee} ${feeUnits}`;
 
-    const handleFieldChangeValue =
-        (fieldName: keyof FeesFormValues, transformerType: 'crypto' | 'integer') =>
-        (value: string) => {
-            const transformer =
-                transformerType === 'crypto' ? decimalTransformer : integerTransformer;
-            const transformedValue = transformer(value);
-            setValue(fieldName, transformedValue);
-
-            debounce(() => trigger(fieldName));
-        };
-
     return (
         <VStack spacing="sp8">
             {networkType === 'ethereum' && (
-                <TextInputField
+                <CustomFeeInput
                     label={translate(
                         'transactionManagement.fees.custom.bottomSheet.label.gasLimit',
                     )}
                     name={FEE_LIMIT_FIELD_NAME}
-                    testID={`@transactionManagement/${FEE_LIMIT_FIELD_NAME}-input`}
-                    accessibilityLabel="address input"
-                    keyboardType="number-pad"
-                    onChangeText={handleFieldChangeValue(FEE_LIMIT_FIELD_NAME, 'integer')}
                 />
             )}
-            {isEip1559Fee && feeInfo?.levels?.[0] ? (
-                <EIP1559CustomInputs
-                    feeLevel={feeInfo.levels[0]}
-                    feeUnits={feeUnits}
-                    handleFieldChangeValue={handleFieldChangeValue}
-                />
+            {isEip1559Fee && feeLevel ? (
+                <>
+                    <CustomFeeInput
+                        label={translate(
+                            'transactionManagement.fees.custom.bottomSheet.label.maxFeePerGas',
+                        )}
+                        name={MAX_FEE_PER_GAS_FIELD_NAME}
+                        unit={feeUnits}
+                    />
+                    {baseFee && (
+                        <HStack
+                            paddingLeft="sp12"
+                            alignItems="center"
+                            spacing="sp4"
+                            paddingBottom="sp8"
+                        >
+                            <Icon name="gasPump" size="medium" color="contentSecondary" />
+                            <Box flex={1}>
+                                <Text variant="body-xs" color="contentSecondary">
+                                    <Translation
+                                        id="transactionManagement.fees.custom.bottomSheet.currentBaseFeeEthereum"
+                                        values={{
+                                            baseFee: `${Number(baseFee).toFixed(4)} ${feeUnits}`,
+                                        }}
+                                    />
+                                </Text>
+                            </Box>
+                        </HStack>
+                    )}
+                    <CustomFeeInput
+                        label={translate(
+                            'transactionManagement.fees.custom.bottomSheet.label.maxPriorityFeePerGas',
+                        )}
+                        name={MAX_PRIORITY_FEE_PER_GAS_FIELD_NAME}
+                        unit={feeUnits}
+                    />
+                </>
             ) : (
-                <TextInputField
-                    label={
+                <CustomFeeInput
+                    label={translate(
                         networkType === 'ethereum'
-                            ? translate(
-                                  'transactionManagement.fees.custom.bottomSheet.label.gasPrice',
-                              )
-                            : translate(
-                                  'transactionManagement.fees.custom.bottomSheet.label.feeRate',
-                              )
-                    }
+                            ? 'transactionManagement.fees.custom.bottomSheet.label.gasPrice'
+                            : 'transactionManagement.fees.custom.bottomSheet.label.feeRate',
+                    )}
                     name={FEE_PER_UNIT_FIELD_NAME}
-                    testID={`@transactionManagement/${FEE_PER_UNIT_FIELD_NAME}-input`}
-                    accessibilityLabel="address input"
+                    unit={feeUnits}
                     keyboardType={networkType === 'bitcoin' ? 'decimal-pad' : 'number-pad'}
-                    rightIcon={<Text color="contentSecondary">{feeUnits}</Text>}
-                    onChangeText={handleFieldChangeValue(FEE_PER_UNIT_FIELD_NAME, 'crypto')}
                 />
             )}
             {networkType !== 'ethereum' && !hasFeePerByteError && (

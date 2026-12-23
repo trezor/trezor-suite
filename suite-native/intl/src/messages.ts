@@ -4326,6 +4326,7 @@ export const messages = {
                     currentBaseFeeEthereum: 'Current base fee: {baseFee}',
                     title: 'Custom fee',
                     minimumLabel: 'The minimum fee rate is {feePerUnit}',
+                    labelWithUnit: '{label} ({unit})',
                     label: {
                         feeRate: 'Fee rate',
                         gasLimit: 'Gas limit',

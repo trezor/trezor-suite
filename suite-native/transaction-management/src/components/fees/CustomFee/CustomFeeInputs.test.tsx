@@ -2,6 +2,7 @@ import { type Store } from '@reduxjs/toolkit';
 
 import { type FeesRootState } from '@suite-common/wallet-core';
 import type { AccountKey } from '@suite-common/wallet-types';
+import { getFeeUnits } from '@suite-common/wallet-utils';
 import { Form } from '@suite-native/forms';
 import { getTranslation } from '@suite-native/intl';
 import {
@@ -84,43 +85,36 @@ describe('CustomFeeInputs', () => {
         jest.clearAllMocks();
     });
     describe('Rendering', () => {
-        it('should render fee per unit input for bitcoin', async () => {
-            const form = await renderUseFeesForm();
-            const { getByText, getByTestId } = await renderCustomFeeInputs({
-                form,
-            });
-            expect(
-                getByText(
-                    getTranslation('transactionManagement.fees.custom.bottomSheet.label.feeRate'),
-                ),
-            ).toBeTruthy();
-            expect(getByTestId('@transactionManagement/customFeePerUnit-input')).toBeTruthy();
-        });
+        it.each([
+            [btcSymbol, 'bitcoin', 'transactionManagement.fees.custom.bottomSheet.label.feeRate'],
+            [ethSymbol, 'ethereum', 'transactionManagement.fees.custom.bottomSheet.label.gasPrice'],
+        ] as const)(
+            'labels the %s fee input with its unit',
+            async (symbol, networkType, labelId) => {
+                const form = await renderUseFeesForm();
+                const { getByLabelText } = await renderCustomFeeInputs({ form, props: { symbol } });
 
-        it('should render fee per unit input for ethereum', async () => {
-            const form = await renderUseFeesForm();
-            const { getByText, getByTestId } = await renderCustomFeeInputs({
-                form,
-                props: { symbol: ethSymbol },
-            });
+                const label = getTranslation(
+                    'transactionManagement.fees.custom.bottomSheet.labelWithUnit',
+                    {
+                        label: getTranslation(labelId),
+                        unit: getFeeUnits(networkType),
+                    },
+                );
 
-            expect(
-                getByText(
-                    getTranslation('transactionManagement.fees.custom.bottomSheet.label.gasPrice'),
-                ),
-            ).toBeTruthy();
-            expect(getByTestId('@transactionManagement/customFeePerUnit-input')).toBeTruthy();
-        });
+                expect(getByLabelText(label)).toBeTruthy();
+            },
+        );
 
         it('should render fee limit input for ethereum', async () => {
             const form = await renderUseFeesForm();
-            const { getByText, getByTestId } = await renderCustomFeeInputs({
+            const { getByLabelText, getByTestId } = await renderCustomFeeInputs({
                 form,
                 props: { symbol: ethSymbol },
             });
 
             expect(
-                getByText(
+                getByLabelText(
                     getTranslation('transactionManagement.fees.custom.bottomSheet.label.gasLimit'),
                 ),
             ).toBeTruthy();
@@ -129,31 +123,16 @@ describe('CustomFeeInputs', () => {
 
         it('should not render fee limit input for bitcoin', async () => {
             const form = await renderUseFeesForm();
-            const { queryByText, queryByTestId } = await renderCustomFeeInputs({
+            const { queryByLabelText, queryByTestId } = await renderCustomFeeInputs({
                 form,
                 props: { symbol: btcSymbol },
             });
             expect(
-                queryByText(
+                queryByLabelText(
                     getTranslation('transactionManagement.fees.custom.bottomSheet.label.gasLimit'),
                 ),
             ).toBeNull();
             expect(queryByTestId('@transactionManagement/customFeeLimit-input')).toBeNull();
-        });
-
-        it('should display correct units for different networks', async () => {
-            const form = await renderUseFeesForm();
-            const { getByText } = await renderCustomFeeInputs({
-                form,
-                props: { symbol: btcSymbol },
-            });
-            expect(getByText('sat/vB')).toBeTruthy();
-
-            const { getByText: getByText2 } = await renderCustomFeeInputs({
-                form,
-                props: { symbol: ethSymbol },
-            });
-            expect(getByText2('Gwei')).toBeTruthy();
         });
 
         it('should show minimum fee hint for bitcoin', async () => {

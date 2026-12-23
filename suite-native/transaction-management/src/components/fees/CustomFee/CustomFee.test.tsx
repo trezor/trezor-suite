@@ -217,14 +217,14 @@ describe('CustomFee', () => {
             form.setValue('feeLevel', 'custom');
         });
 
-        const { getByText } = await renderCustomFee({
+        const { getByText, getByLabelText } = await renderCustomFee({
             form,
         });
 
         await userEvent.press(getByText(getTranslation('generic.buttons.edit')));
 
         expect(
-            getByText(
+            getByLabelText(
                 getTranslation('transactionManagement.fees.custom.bottomSheet.label.gasLimit'),
             ),
         ).toBeTruthy();

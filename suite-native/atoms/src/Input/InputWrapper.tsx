@@ -12,11 +12,18 @@ import { Text } from '../Text';
 export type InputWrapperProps = {
     children: ReactNode;
     label?: ReactNode;
+    isLabelHiddenFromScreenReader?: boolean;
     hint?: string;
     error?: string;
 };
 
-export const InputWrapper = ({ children, label, hint, error }: InputWrapperProps) => {
+export const InputWrapper = ({
+    children,
+    label,
+    isLabelHiddenFromScreenReader,
+    hint,
+    error,
+}: InputWrapperProps) => {
     const { translate } = useTranslate();
 
     const errorMessage = isTranslationKey(error) ? translate(error) : error;
@@ -24,7 +31,11 @@ export const InputWrapper = ({ children, label, hint, error }: InputWrapperProps
     return (
         <VStack flex={1} spacing="sp6">
             {!!label && (
-                <Text variant="body-md" color="contentPrimary">
+                <Text
+                    variant="body-md"
+                    color="contentPrimary"
+                    aria-hidden={isLabelHiddenFromScreenReader}
+                >
                     {label}
                 </Text>
             )}
