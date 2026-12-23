@@ -59,9 +59,17 @@ export const TransactionReviewModalBody = ({
     const vaultName = useYieldVaultName({ enabled: isYield, account, precomposedForm });
     const availableRewards = isYield ? yieldTxReview.availableRewards : undefined;
     const [isSending, setIsSending] = useState(false);
+    const [reviewedDecision, setReviewedDecision] = useState(decision);
     const { precomposedTx, serializedTx } = review.txInfoState;
     const [hasTxReviewExpired, setHasTxReviewExpired] = useState(false);
     const prevSerializedTxRef = useRef(serializedTx);
+
+    // A failed push may open the review again for the same signature. The modal stays mounted
+    // through it, so the new decision is what says that nothing is being sent any more.
+    if (reviewedDecision !== decision) {
+        setReviewedDecision(decision);
+        setIsSending(false);
+    }
 
     const url = useSelector(selectRouterUrl);
 
