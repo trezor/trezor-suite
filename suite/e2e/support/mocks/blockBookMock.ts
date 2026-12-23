@@ -7,7 +7,7 @@ import {
     fixtures as adaFixtures,
 } from './ada-endpoints';
 import { fixtures as dogeFixtures } from './doge-endpoints';
-import { ETH_MOCKED_ACCOUNT, fixtures as ethFixtures } from './eth-endpoints';
+import { ETH_MOCKED_ACCOUNT, fixtures as ethFixtures, withConfirmedNonce } from './eth-endpoints';
 import { fixtures as ltcFixtures } from './ltc-mw-endpoints';
 import { TRX_MOCKED_ACCOUNT, deriveTrxTxid, fixtures as trxFixtures } from './trx-endpoints';
 
@@ -182,7 +182,7 @@ export class BlockbookMock {
                 default: true,
                 response: ({ params }: any) => {
                     if (params.descriptor === this.accountState[accountId]) {
-                        return { data: this.accountState };
+                        return { data: withConfirmedNonce(this.accountState, params) };
                     } else if (fallbackResponse) {
                         return { data: fallbackResponse };
                     }

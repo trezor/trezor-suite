@@ -1,41 +1,43 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { useDebounce } from 'react-use';
 
 import type { AmountLimitProps } from '@suite/amount';
-import { useFees } from '@suite/fees';
-import { selectIsStakingOperationPending } from '@suite-common/earn-staking';
+import {
+    formatStakingAmount,
+    selectIsStakingOperationPending,
+    selectStakeableStakingProductDescriptorBySymbol,
+    useStakingAmountBounds,
+} from '@suite-common/earn-staking';
+import { type StakingAmount, toCardanoDrepOptions } from '@suite-common/earn-staking-common';
 import { getNetwork } from '@suite-common/wallet-config';
 import {
-    getMaxStakeAmount,
     getStakingContractAddress,
-    getStakingLimitsByNetworkSymbol,
     selectBaseCurrency,
     selectFiatRatesByFiatRateKey,
-    selectRawNetworkFeeInfo,
     selectVotingDelegationOption,
     useFormDraft,
 } from '@suite-common/wallet-core';
 import { type Account, type StakeFormState } from '@suite-common/wallet-types';
 import {
     fromBaseCurrencyToCryptoUnit,
-    getConvertedOrDefaultFeeInfo,
     getFiatRateKey,
     toFiatCurrency,
 } from '@suite-common/wallet-utils';
-import { useServices } from '@trezor/dependency-injection';
-import { fromWei, getStakeFormsDefaultValues } from '@trezor/network-ethereum-suite-common';
-import { useCurrentRef } from '@trezor/react-utils';
-import { injectDispatch } from '@trezor/redux-utils';
+import { getStakeFormsDefaultValues } from '@trezor/network-ethereum-suite-common';
 import { isChanged, throwError } from '@trezor/utils';
 import { BigNumber } from '@trezor/utils/src/bigNumber';
 
-import { signTransactionThunk } from '#src/actions/wallet/stakeActions';
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { CRYPTO_INPUT, FIAT_INPUT, OUTPUT_AMOUNT } from '#src/types/earn/earnFormFields';
+import {
+    toCardanoDrepOption,
+    toStakingFormAmount,
+    toStakingFormLimits,
+} from '#src/utils/earn/stakingFormUtils';
 
+import { useStakingFormOperation } from './useStakingFormOperation';
 import { type StakeContextValues } from '../../components/earn/forms/StakeFormContext';
-import { useStakeCompose } from '../wallet/form/useStakeCompose';
 
 export const StakeFormContext = createContext<StakeContextValues | null>(null);
 StakeFormContext.displayName = 'StakeFormContext';
@@ -45,376 +47,232 @@ type UseStakeFormProps = {
 };
 
 export const useStakeForm = ({ account }: UseStakeFormProps): StakeContextValues => {
-    const { dispatch } = useServices(injectDispatch);
-    const network = getNetwork(account.symbol);
+    const { symbol } = account;
+    const network = getNetwork(symbol);
+    const isCardano = account.networkType === 'cardano';
 
     const baseCurrencyCode = useSelector(selectBaseCurrency);
-    const networkFees = useSelector(state => selectRawNetworkFeeInfo(state, account.symbol));
     const selectedVotingDelegation = useSelector(state =>
         selectVotingDelegationOption(state, account.key),
     );
 
-    const [currency, setCurrency] = useState<'crypto' | 'fiat' | undefined>(undefined);
+    const descriptor = useSelector(state =>
+        selectStakeableStakingProductDescriptorBySymbol(state, symbol),
+    );
+    const productId = descriptor?.id ?? null;
+    const stakingLimits =
+        descriptor === null ? null : toStakingFormLimits(descriptor.limits, symbol);
 
     const currentRate = useSelector(state =>
-        selectFiatRatesByFiatRateKey(
-            state,
-            getFiatRateKey(account.symbol, baseCurrencyCode),
-            'current',
-        ),
+        selectFiatRatesByFiatRateKey(state, getFiatRateKey(symbol, baseCurrencyCode), 'current'),
+    );
+    const hasPendingStake = useSelector(state =>
+        selectIsStakingOperationPending(state, account.key),
     );
 
-    const stakingLimits = useMemo(
-        () => getStakingLimitsByNetworkSymbol(account.symbol),
-        [account.symbol],
-    );
+    const [currency, setCurrency] = useState<'crypto' | 'fiat' | undefined>(undefined);
+    const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
 
-    const defaultValues = useMemo(() => {
-        const stakingContractAddress = getStakingContractAddress(account, 'stake');
+    const bounds = useStakingAmountBounds({
+        accountKey: account.key,
+        productId,
+        operation: 'stake',
+    });
 
-        return {
-            ...getStakeFormsDefaultValues({
-                address: stakingContractAddress,
-                stakeType: 'stake',
-            }),
-            setMaxOutputId: undefined,
-        } as StakeFormState;
-    }, [account]);
+    const stakingContractAddress = getStakingContractAddress(account, 'stake');
+    const defaultValues: StakeFormState = {
+        ...getStakeFormsDefaultValues({ address: stakingContractAddress, stakeType: 'stake' }),
+        options: ['broadcast'],
+        setMaxOutputId: undefined,
+    };
 
     const { saveDraft, draft, removeDraft } = useFormDraft<StakeFormState>('stake', account.key);
     const isDraft = !!draft;
-
-    const state = useMemo(() => {
-        const feeInfo = getConvertedOrDefaultFeeInfo({
-            networkType: account.networkType,
-            feeInfo: networkFees,
-        });
-
-        return {
-            account,
-            network,
-            feeInfo,
-            formValues: defaultValues,
-        };
-    }, [account, defaultValues, networkFees, network]);
 
     const methods = useForm<StakeFormState>({
         mode: 'onChange',
         defaultValues: isDraft ? draft : defaultValues,
     });
 
-    const { register, control, formState, setValue, reset, clearErrors, getValues } = methods;
+    const { register, control, formState, setValue, reset, clearErrors } = methods;
 
     const values = useWatch<StakeFormState>({ control });
+    const { cryptoInput, setMaxOutputId } = values;
 
-    useEffect(() => {
-        if (!isChanged(defaultValues, values)) {
-            removeDraft();
-        }
-    }, [values, removeDraft, defaultValues]);
-
-    // react-hook-form auto register custom form fields (without HTMLElement)
+    // The form's own fields without an input element.
     useEffect(() => {
         register('outputs');
         register('setMaxOutputId');
     }, [register]);
 
-    // react-hook-form reset, set default values
-    useEffect(() => {
-        if (!isDraft && defaultValues) {
-            reset(defaultValues);
-        }
-    }, [reset, isDraft, defaultValues]);
+    const stakeAmount = isCardano ? null : toStakingFormAmount(cryptoInput, symbol);
+    const isAmountInBounds =
+        stakeAmount !== null &&
+        bounds !== null &&
+        new BigNumber(stakeAmount).gte(bounds.min) &&
+        new BigNumber(stakeAmount).lte(bounds.max);
+
+    const drepOption = isCardano ? toCardanoDrepOption(selectedVotingDelegation) : null;
+    const isStakingDisabled = account.availableBalance === '0' || hasPendingStake;
 
     const {
-        isLoading: isComposing,
-        hasComposeError,
-        composeRequest,
         composedLevels,
-        onFeeLevelChange,
-    } = useStakeCompose({
-        ...methods,
-        formState,
-        state,
-    });
-
-    // sub-hook, FeeLevels handler
-    const feeInfo = getConvertedOrDefaultFeeInfo({
-        networkType: account.networkType,
-        feeInfo: networkFees,
-    });
-    const { changeFeeLevel, selectedFee: _selectedFee } = useFees({
-        defaultValue: 'normal',
+        selectedFee,
         feeInfo,
-        onChange: onFeeLevelChange,
-        composeRequest,
-        ...methods,
-        formState,
+        changeFeeLevel,
+        isComposing,
+        hasComposeError,
+        retryCompose,
+        selectedLevelFee,
+        selectedLevelMax,
+        canSubmit,
+        isSubmitting,
+        submit,
+        discard,
+    } = useStakingFormOperation({
+        methods,
+        account,
+        productId,
+        operation: 'stake',
+        amount: stakeAmount,
+        options: drepOption === null ? undefined : toCardanoDrepOptions(drepOption),
+        isEnabled: isCardano ? drepOption !== null && !isStakingDisabled : isAmountInBounds,
+        errorField: currency === 'fiat' ? FIAT_INPUT : CRYPTO_INPUT,
     });
-    const selectedFee = _selectedFee ?? 'normal';
 
-    const composeRequestRef = useCurrentRef(composeRequest);
+    const hasChangedValues = isChanged(defaultValues, values);
 
     useEffect(() => {
-        if (account.networkType !== 'cardano') return;
-
-        composeRequestRef.current();
-    }, [account.networkType, composeRequestRef, selectedVotingDelegation]);
+        if (!hasChangedValues) removeDraft();
+    }, [hasChangedValues, removeDraft]);
 
     useDebounce(
         () => {
-            if (
-                formState.isDirty &&
-                !formState.isValidating &&
-                Object.keys(formState.errors).length === 0 &&
-                !isComposing
-            ) {
+            if (formState.isDirty && isAmountInBounds && !isComposing) {
                 saveDraft(values as StakeFormState);
             }
         },
         200,
-        [
-            saveDraft,
-            values,
-            formState.errors,
-            formState.isDirty,
-            formState.isValidating,
-            isComposing,
-        ],
+        [saveDraft, values, formState.isDirty, isAmountInBounds, isComposing],
     );
 
-    const composedFee = useMemo(() => {
-        const transactionInfo = composedLevels?.[selectedFee];
+    const toFormAmount = (amount: StakingAmount) =>
+        formatStakingAmount({ amount, networkSymbol: symbol });
+    const toFiat = (amount: string) => toFiatCurrency({ amount, rate: currentRate?.rate });
 
-        return transactionInfo !== undefined && transactionInfo.type !== 'error'
-            ? fromWei(transactionInfo.fee).toEther('bignumber')
-            : new BigNumber('0');
-    }, [composedLevels, selectedFee]);
+    const minCrypto = stakingLimits?.MIN_AMOUNT_FOR_STAKING.toFixed();
+    const maxCrypto = bounds === null ? undefined : toFormAmount(bounds.max);
 
-    const amountLimits: AmountLimitProps | undefined = useMemo(() => {
-        if (stakingLimits === null) {
-            return;
+    const amountLimits: AmountLimitProps | undefined =
+        minCrypto === undefined || maxCrypto === undefined
+            ? undefined
+            : {
+                  currency: symbol,
+                  minCrypto,
+                  maxCrypto,
+                  minFiat: toFiat(minCrypto)?.toFixed(2, BigNumber.ROUND_CEIL) ?? undefined,
+                  maxFiat: toFiat(maxCrypto)?.toFixed(2) ?? undefined,
+              };
+
+    const balance = new BigNumber(account.formattedBalance || '0');
+    const typedAmount = new BigNumber(cryptoInput || '0');
+    const composedFee = new BigNumber(
+        selectedLevelFee === null ? '0' : toFormAmount(selectedLevelFee),
+    );
+    const balanceMinusFee = balance.minus(composedFee);
+    const leftInBalance = balance.minus(typedAmount);
+    const isMax = setMaxOutputId != undefined;
+
+    const showAdviceBanner =
+        stakingLimits !== null &&
+        typedAmount.gt(balanceMinusFee.minus(stakingLimits.MIN_FOR_WITHDRAWALS)) &&
+        typedAmount.lt(balanceMinusFee) &&
+        typedAmount.gte(stakingLimits.MIN_AMOUNT_FOR_STAKING);
+
+    const isAmountForWithdrawalWarningShown =
+        isMax && stakingLimits !== null && leftInBalance.gte(stakingLimits.MIN_FOR_WITHDRAWALS);
+    const isLessAmountForWithdrawalWarningShown =
+        isMax && stakingLimits !== null && leftInBalance.lt(stakingLimits.MIN_FOR_WITHDRAWALS);
+
+    const setCryptoAmount = (amount: string) => {
+        setValue(CRYPTO_INPUT, amount, { shouldDirty: true, shouldValidate: true });
+        setValue(OUTPUT_AMOUNT, amount, { shouldDirty: true });
+
+        if (currentRate) {
+            setValue(FIAT_INPUT, toFiat(amount)?.toFixed(2) ?? '', { shouldValidate: true });
         }
+    };
 
-        const maxCrypto = new BigNumber(account.formattedBalance)
-            .minus(stakingLimits.MIN_BALANCE_FOR_FEE_BUFFER)
-            .toString();
+    const onCryptoAmountChange = (amount: string) => {
+        setValue('setMaxOutputId', undefined, { shouldDirty: true });
+        setValue(OUTPUT_AMOUNT, amount || '', { shouldDirty: true });
 
-        return {
-            currency: account.symbol,
-            minCrypto: stakingLimits.MIN_AMOUNT_FOR_STAKING.toString(),
-            maxCrypto,
-            minFiat:
-                toFiatCurrency({
-                    amount: stakingLimits.MIN_AMOUNT_FOR_STAKING.toString(),
-                    rate: currentRate?.rate,
-                })?.toFixed(2, BigNumber.ROUND_CEIL) ?? undefined,
-            maxFiat:
-                toFiatCurrency({ amount: maxCrypto, rate: currentRate?.rate })?.toFixed(2) ??
-                undefined,
-        };
-    }, [stakingLimits, account.symbol, account.formattedBalance, currentRate?.rate]);
-
-    const showAdviceBanner = useMemo(() => {
-        const amount = new BigNumber(values.cryptoInput || '0');
-        const balance = new BigNumber(account.formattedBalance || '0');
-        const balanceMinusFee = balance.minus(composedFee);
-
-        return (
-            stakingLimits != null &&
-            amount.gt(balanceMinusFee.minus(stakingLimits.MIN_FOR_WITHDRAWALS)) &&
-            amount.lt(balanceMinusFee) &&
-            amount.gte(stakingLimits.MIN_AMOUNT_FOR_STAKING)
-        );
-    }, [stakingLimits, values.cryptoInput, account.formattedBalance, composedFee]);
-
-    const { isAmountForWithdrawalWarningShown, isLessAmountForWithdrawalWarningShown } =
-        useMemo(() => {
-            const isSetMax = values.setMaxOutputId != undefined;
-            if (!isSetMax || !stakingLimits) {
-                return {
-                    isAmountForWithdrawalWarningShown: false,
-                    isLessAmountForWithdrawalWarningShown: false,
-                };
-            }
-
-            const balance = new BigNumber(account.formattedBalance || '0');
-            const amount = new BigNumber(values.cryptoInput || '0');
-            const diff = balance.minus(amount);
-
-            return {
-                isAmountForWithdrawalWarningShown: diff.gte(stakingLimits.MIN_FOR_WITHDRAWALS),
-                isLessAmountForWithdrawalWarningShown: diff.lt(stakingLimits.MIN_FOR_WITHDRAWALS),
-            };
-        }, [values.setMaxOutputId, values.cryptoInput, stakingLimits, account.formattedBalance]);
-
-    const onCryptoAmountChange = useCallback(
-        async (amount: string, source: 'input' | 'max' = 'input') => {
-            if (currentRate) {
-                const fiatValue =
-                    toFiatCurrency({ amount, rate: currentRate?.rate })?.toFixed(2) || '';
-
-                setValue(FIAT_INPUT, fiatValue, { shouldValidate: true });
-            }
-
-            if (source != 'max') {
-                setValue('setMaxOutputId', undefined, { shouldDirty: true });
-            }
-            setValue(OUTPUT_AMOUNT, amount || '', { shouldDirty: true });
-            await composeRequest(CRYPTO_INPUT);
-        },
-        [composeRequest, currentRate, setValue],
-    );
-
-    const onFiatAmountChange = useCallback(
-        async (amount: string) => {
-            setValue('setMaxOutputId', undefined, { shouldDirty: true });
-
-            if (!currentRate) return;
-
-            const cryptoValue =
-                fromBaseCurrencyToCryptoUnit({
-                    fiatAmount: amount,
-                    rate: currentRate?.rate,
-                })?.toFixed(network.decimals) || '';
-
-            setValue(CRYPTO_INPUT, cryptoValue, { shouldDirty: true, shouldValidate: true });
-            setValue(OUTPUT_AMOUNT, cryptoValue, {
-                shouldDirty: true,
-            });
-            await composeRequest(FIAT_INPUT);
-        },
-        [composeRequest, currentRate, network.decimals, setValue],
-    );
-
-    const setRatioAmount = useCallback(
-        async (divisor: number) => {
-            setValue('setMaxOutputId', undefined, { shouldDirty: true });
-            clearErrors([FIAT_INPUT, CRYPTO_INPUT]);
-
-            const amount = new BigNumber(account.formattedBalance)
-                .dividedBy(divisor)
-                .decimalPlaces(network.decimals)
-                .toString();
-
-            setValue(CRYPTO_INPUT, amount, { shouldDirty: true, shouldValidate: true });
-            await onCryptoAmountChange(amount);
-        },
-        [account.formattedBalance, clearErrors, network.decimals, onCryptoAmountChange, setValue],
-    );
-
-    const setMax = useCallback(async () => {
-        if (stakingLimits == null) {
-            return;
+        if (currentRate) {
+            setValue(FIAT_INPUT, toFiat(amount)?.toFixed(2) ?? '', { shouldValidate: true });
         }
+    };
+
+    const onFiatAmountChange = (amount: string) => {
+        setValue('setMaxOutputId', undefined, { shouldDirty: true });
+
+        if (!currentRate) return;
+
+        const cryptoValue =
+            fromBaseCurrencyToCryptoUnit({ fiatAmount: amount, rate: currentRate.rate })?.toFixed(
+                network.decimals,
+            ) ?? '';
+
+        setValue(CRYPTO_INPUT, cryptoValue, { shouldDirty: true, shouldValidate: true });
+        setValue(OUTPUT_AMOUNT, cryptoValue, { shouldDirty: true });
+    };
+
+    const setRatioAmount = (divisor: number) => {
+        setValue('setMaxOutputId', undefined, { shouldDirty: true });
+        clearErrors([FIAT_INPUT, CRYPTO_INPUT]);
+
+        setCryptoAmount(balance.dividedBy(divisor).decimalPlaces(network.decimals).toString());
+    };
+
+    const setMax = () => {
+        if (maxCrypto === undefined) return;
 
         setValue('setMaxOutputId', 0, { shouldDirty: true });
         clearErrors([FIAT_INPUT, CRYPTO_INPUT]);
 
-        const amount = getMaxStakeAmount({
-            balance: account.formattedBalance,
-            symbol: account.symbol,
-        });
+        setCryptoAmount(maxCrypto);
+    };
 
-        setValue(CRYPTO_INPUT, amount, { shouldDirty: true, shouldValidate: true });
-
-        await onCryptoAmountChange(amount, 'max');
-    }, [
-        account.formattedBalance,
-        account.symbol,
-        clearErrors,
-        onCryptoAmountChange,
-        setValue,
-        stakingLimits,
-    ]);
-
-    const clearForm = useCallback(async () => {
-        removeDraft();
-        reset(defaultValues);
-        await composeRequest(CRYPTO_INPUT);
-    }, [composeRequest, defaultValues, removeDraft, reset]);
+    // On Max the amount follows what the selected level leaves to stake once its fee is paid.
+    const maxAfterFee = isMax && selectedLevelMax !== null ? toFormAmount(selectedLevelMax) : null;
 
     useEffect(() => {
-        if (!composedLevels) return;
-        const values = getValues();
-        const { setMaxOutputId } = values;
-        const selectedFeeLevel = selectedFee;
-        const composed = composedLevels[selectedFeeLevel];
-        if (!composed) return;
+        if (maxAfterFee === null || maxAfterFee === cryptoInput) return;
 
-        if (composed.type === 'final') {
-            if (typeof setMaxOutputId === 'number' && composed.max) {
-                const { max } = composed;
+        setValue(CRYPTO_INPUT, maxAfterFee, { shouldDirty: true, shouldValidate: true });
+        setValue(OUTPUT_AMOUNT, maxAfterFee, { shouldDirty: true });
+        setValue(
+            FIAT_INPUT,
+            toFiatCurrency({ amount: maxAfterFee, rate: currentRate?.rate })?.toFixed(2) ?? '',
+            { shouldDirty: true, shouldValidate: true },
+        );
+    }, [maxAfterFee, cryptoInput, currentRate?.rate, setValue]);
 
-                setValue(CRYPTO_INPUT, max, { shouldValidate: true, shouldDirty: true });
-                setValue(OUTPUT_AMOUNT, max, { shouldValidate: true, shouldDirty: true });
-                clearErrors(CRYPTO_INPUT);
+    const clearForm = () => {
+        removeDraft();
+        reset(defaultValues);
+    };
 
-                const fiatValue = currentRate
-                    ? toFiatCurrency({ amount: max, rate: currentRate?.rate })?.toFixed(2)
-                    : '';
-
-                setValue(FIAT_INPUT, fiatValue || '', { shouldValidate: true, shouldDirty: true });
-            }
-
-            setValue('estimatedFeeLimit', composed.estimatedFeeLimit, { shouldDirty: true });
-        }
-    }, [clearErrors, composedLevels, getValues, setValue, selectedFee, currentRate]);
-
-    const [isLoading, setIsLoading] = useState(false);
-
-    // get response from TransactionReviewModal
-    const signTx = useCallback(async () => {
-        const values = getValues();
-        const composedTx = composedLevels ? composedLevels[selectedFee] : undefined;
-
-        if (composedTx?.type === 'final') {
-            setIsLoading(true);
-            try {
-                const result = await dispatch(
-                    signTransactionThunk({
-                        accountKey: account.key,
-                        formValues: values,
-                        transactionInfo: composedTx,
-                    }),
-                );
-
-                if (result?.success) {
-                    clearForm();
-                }
-            } catch (error) {
-                // The sign thunk reaches TrezorConnect, whose rejection messages may embed the
-                // composed account payload, and `signTx` is also called fire-and-forget from
-                // `onSubmit`. Handling the rejection here keeps it from being reported verbatim by
-                // Sentry's global unhandled-rejection handler. Only the error name, never its
-                // message, is safe to log.
-                console.warn(
-                    'Stake signing failed',
-                    error instanceof Error ? error.name : 'UnknownError',
-                );
-            } finally {
-                setIsLoading(false);
-            }
-        }
-    }, [getValues, composedLevels, dispatch, account.key, clearForm, selectedFee]);
-
-    const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
     const closeConfirmModal = () => {
         setIsConfirmModalOpen(false);
     };
 
     const onSubmit = () => {
-        if (network.networkType === 'cardano') {
-            signTx();
+        if (isCardano) {
+            submit();
         } else {
             setIsConfirmModalOpen(true);
         }
     };
-
-    const hasPendingStake = useSelector(state =>
-        selectIsStakingOperationPending(state, account.key),
-    );
-    const isStakingDisabled = account.availableBalance === '0' || hasPendingStake;
 
     return {
         ...methods,
@@ -432,7 +290,7 @@ export const useStakeForm = ({ account }: UseStakeFormProps): StakeContextValues
         baseCurrencyCode,
         composedLevels,
         hasComposeError,
-        retryCompose: () => composeRequest(),
+        retryCompose,
         isComposing,
         stakingLimits,
         setMax,
@@ -446,9 +304,11 @@ export const useStakeForm = ({ account }: UseStakeFormProps): StakeContextValues
         clearForm,
         isConfirmModalOpen,
         closeConfirmModal,
-        signTx,
+        signTx: submit,
+        canSubmit,
+        discard,
         currentRate,
-        isLoading,
+        isLoading: isSubmitting,
         currency,
         setCurrency,
         isStakingDisabled,
