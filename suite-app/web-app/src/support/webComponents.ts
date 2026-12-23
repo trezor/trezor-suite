@@ -34,6 +34,16 @@ export const webComponents: Record<PageName, LazyExoticComponent<ComponentType>>
             /* webpackChunkName: "dashboard" */ '@suite-app/module-assets/pages/AssetDetailPage'
         ).then(({ AssetDetailPage }) => ({ default: AssetDetailPage })),
     ),
+    'suite-account': lazy(() =>
+        import(
+            /* webpackChunkName: "dashboard" */ '@suite-app/module-home/pages/MultichainAccountPage'
+        ).then(({ MultichainAccountPage }) => ({ default: MultichainAccountPage })),
+    ),
+    'suite-account-asset': lazy(() =>
+        import(
+            /* webpackChunkName: "dashboard" */ '@suite-app/module-assets/pages/AssetDetailPage'
+        ).then(({ AssetDetailPage }) => ({ default: AssetDetailPage })),
+    ),
     'suite-earn': lazy(() =>
         import(/* webpackChunkName: "earn" */ '@suite-app/module-earn/pages/EarnPage').then(
             ({ EarnPage }) => ({

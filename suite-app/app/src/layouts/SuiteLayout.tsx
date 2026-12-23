@@ -24,6 +24,7 @@ import {
     SwitchDeviceLayer,
     Wrapper,
     selectIsNorthStarEnabled,
+    selectIsSidePanelOpen,
 } from '@trezor/suite';
 
 import { ModalSwitcher } from '../ModalSwitcher/ModalSwitcher';
@@ -54,6 +55,8 @@ export const SuiteLayout = memo((props: SuiteLayoutProps) => {
     } = props;
     const isNorthStarEnabled = useSelector(selectIsNorthStarEnabled);
     const isNorthStarLayout = isNorthStarEnabled && isNorthStarAllowed;
+    // The Guide button floats over the bottom right corner, which is where the side panel is.
+    const isSidePanelOpen = useSelector(selectIsSidePanelOpen);
     const wrapperRef = useRef<HTMLDivElement>(null);
     const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -109,7 +112,7 @@ export const SuiteLayout = memo((props: SuiteLayoutProps) => {
                                     </Columns>
                                 </Body>
                             )}
-                            {!hideGuideButton && (
+                            {!hideGuideButton && !(isNorthStarLayout && isSidePanelOpen) && (
                                 <AboveTabletOnly>
                                     <GuideButton />
                                 </AboveTabletOnly>

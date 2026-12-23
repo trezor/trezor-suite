@@ -411,3 +411,7 @@ export {
     NORTH_STAR_SIDEBAR_WIDTH,
 } from './src/views/northStar/layout/northStarLayoutConstants';
 export { NorthStarHome } from './src/views/northStar/home/NorthStarHome';
+export { NorthStarHistory } from './src/views/northStar/history/NorthStarHistory';
+export { NorthStarAccountPage } from './src/views/northStar/account/NorthStarAccountPage';
+export { NorthStarAssetPage } from './src/views/northStar/asset/NorthStarAssetPage';
+export { selectIsSidePanelOpen } from './src/views/northStar/state/northStarSlice';

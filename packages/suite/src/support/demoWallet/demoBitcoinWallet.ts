@@ -8,9 +8,11 @@ import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { type DemoWalletAccount, createDemoWalletAccount } from './createDemoWalletAccount';
 import {
+    DEMO_BITCOIN_LEGACY_XPUB,
     DEMO_BITCOIN_XPUBS,
     DEMO_COUNTERPARTIES,
     getDemoBitcoinAddress,
+    getDemoBitcoinLegacyAddress,
 } from './demoWalletAddresses';
 import { createDemoHash, getDemoBlockHeight, getDemoTimestamp } from './demoWalletFixtureUtils';
 
@@ -132,7 +134,7 @@ const SPEC_OWN_ADDRESSES: Record<string, string> = {
     '2/receive/0': 'bc1qj5w0r3k8m2z6x9fl4qh7sd1nc5ve8ty3gpa2ku',
 };
 
-type AccountNumber = 1 | 2;
+type AccountNumber = 1 | 2 | 3;
 type AddressChain = 'receive' | 'change';
 
 const getOwnAddress = (accountNumber: AccountNumber, chain: AddressChain, index: number) =>
@@ -148,6 +150,9 @@ const COINJOIN_PEER_COUNT = 9;
 
 const getCoinjoinPeerAddress = (index: number) =>
     `bc1qdemocoinjoinpeer${String(index).padStart(2, '0')}`.padEnd(42, 'x');
+
+const legacyReceive = (index: number) => getDemoBitcoinLegacyAddress({ chain: 'receive', index });
+const legacyChange = (index: number) => getDemoBitcoinLegacyAddress({ chain: 'change', index });
 
 const SELF_SEND_SEED = 'S2';
 const COLD_RESERVE_OUTPUT_INDEX = 1;
@@ -375,6 +380,39 @@ const BITCOIN_TRANSACTIONS: BlockbookTransaction[] = [
         ],
         outputs: [{ address: firstReceive(10), satoshis: 19_998_000 }],
     }),
+    // The Legacy account of the first account number: old coins that arrived twice, part of them
+    // spent since. Its inputs and outputs are sized as native SegWit ones, which only makes the fee
+    // rate of the one send read lower than a real Legacy spend would.
+    createReceivedBitcoinTransaction({
+        seed: 'btc-legacy-received-1',
+        timestamp: getDemoTimestamp({ day: 5, hour: 9, minute: 15 }),
+        from: DEMO_COUNTERPARTIES.bitcoinOther,
+        to: legacyReceive(0),
+        satoshis: 12_000_000,
+    }),
+    createReceivedBitcoinTransaction({
+        seed: 'btc-legacy-received-2',
+        timestamp: getDemoTimestamp({ day: 14, hour: 18, minute: 30 }),
+        from: DEMO_COUNTERPARTIES.bitcoinSender,
+        to: legacyReceive(1),
+        satoshis: 4_500_000,
+    }),
+    createBitcoinTransaction({
+        seed: 'btc-legacy-sent-1',
+        timestamp: getDemoTimestamp({ day: 22, hour: 13, minute: 5 }),
+        isReplaceable: true,
+        inputs: [
+            {
+                address: legacyReceive(0),
+                satoshis: 12_000_000,
+                spends: { seed: 'btc-legacy-received-1', outputIndex: 0 },
+            },
+        ],
+        outputs: [
+            { address: DEMO_COUNTERPARTIES.bitcoinRecipient, satoshis: 3_000_000 },
+            { address: legacyChange(0), satoshis: 8_997_800 },
+        ],
+    }),
     // F5: still in the mempool, and replaceable.
     createBitcoinTransaction({
         seed: 'F5',
@@ -500,20 +538,21 @@ const getUnspentOutputs = ({ addresses, transactions }: GetUnspentOutputsParams)
     );
 };
 
-type CreateDemoBitcoinAccountParams = {
-    accountNumber: AccountNumber;
-    receiveCount: number;
-    changeCount: number;
+type DemoBitcoinAccountIdentity = Pick<
+    DemoWalletAccount['account'],
+    'index' | 'path' | 'accountType'
+> & {
+    descriptor: string;
+    receive: DemoBitcoinAddress[];
+    change: DemoBitcoinAddress[];
 };
 
-const createDemoBitcoinAccount = ({
-    accountNumber,
-    receiveCount,
-    changeCount,
-}: CreateDemoBitcoinAccountParams): DemoWalletAccount => {
-    const index = accountNumber - 1;
-    const receive = getAddressChain({ accountNumber, chain: 'receive', count: receiveCount });
-    const change = getAddressChain({ accountNumber, chain: 'change', count: changeCount });
+const buildDemoBitcoinAccount = ({
+    descriptor,
+    receive,
+    change,
+    ...identity
+}: DemoBitcoinAccountIdentity): DemoWalletAccount => {
     const ownAddresses = new Set([...receive, ...change].map(({ address }) => address));
     const transactions = BITCOIN_TRANSACTIONS.filter(({ vin, vout }) =>
         [...vin, ...vout].some(({ addresses }) =>
@@ -540,10 +579,11 @@ const createDemoBitcoinAccount = ({
         );
 
     const accountInfo: AccountInfo = {
-        descriptor: DEMO_BITCOIN_XPUBS[accountNumber],
+        descriptor,
         balance: getBalance(confirmedTransactions).toString(),
         availableBalance: getBalance(transactions).toString(),
-        empty: false,
+        // An account nothing ever happened on is what discovery calls empty.
+        empty: transactions.length === 0,
         addresses,
         utxo: getUnspentOutputs({ addresses: [...receive, ...change], transactions }),
         history: {
@@ -556,16 +596,50 @@ const createDemoBitcoinAccount = ({
         page: { index: 1, size: 25, total: 1 },
     };
 
-    return createDemoWalletAccount({
-        symbol: BITCOIN,
+    return createDemoWalletAccount({ symbol: BITCOIN, ...identity, accountInfo });
+};
+
+type CreateDemoBitcoinAccountParams = {
+    accountNumber: AccountNumber;
+    receiveCount: number;
+    changeCount: number;
+};
+
+const createDemoBitcoinAccount = ({
+    accountNumber,
+    receiveCount,
+    changeCount,
+}: CreateDemoBitcoinAccountParams): DemoWalletAccount => {
+    const index = accountNumber - 1;
+
+    return buildDemoBitcoinAccount({
         index,
         path: `m/84'/0'/${index}'`,
         accountType: 'normal',
-        accountInfo,
+        descriptor: DEMO_BITCOIN_XPUBS[accountNumber],
+        receive: getAddressChain({ accountNumber, chain: 'receive', count: receiveCount }),
+        change: getAddressChain({ accountNumber, chain: 'change', count: changeCount }),
     });
 };
+
+const getLegacyAddressChain = (chain: AddressChain, count: number): DemoBitcoinAddress[] =>
+    Array.from({ length: count }, (_, index) => ({
+        address: getDemoBitcoinLegacyAddress({ chain, index }),
+        path: `m/44'/0'/0'/${chain === 'receive' ? 0 : 1}/${index}`,
+    }));
 
 export const createDemoBitcoinAccounts = (): DemoWalletAccount[] => [
     createDemoBitcoinAccount({ accountNumber: 1, receiveCount: 14, changeCount: 8 }),
     createDemoBitcoinAccount({ accountNumber: 2, receiveCount: 3, changeCount: 2 }),
+    // The third account number holds nothing yet: an account ready to receive.
+    createDemoBitcoinAccount({ accountNumber: 3, receiveCount: 3, changeCount: 1 }),
+    // A second address type under the first account number, which Suite adds up with the first.
+    buildDemoBitcoinAccount({
+        index: 0,
+        path: "m/44'/0'/0'",
+        accountType: 'legacy',
+        descriptor: DEMO_BITCOIN_LEGACY_XPUB,
+        receive: getLegacyAddressChain('receive', 4),
+        change: getLegacyAddressChain('change', 2),
+    }),
 ];

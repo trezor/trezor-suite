@@ -3,8 +3,10 @@ import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { type DemoWalletAccount, createDemoWalletAccount } from './createDemoWalletAccount';
 import {
+    DEMO_CONTRACTS,
     DEMO_COUNTERPARTIES,
     DEMO_SOLANA_ADDRESS,
+    DEMO_SOLANA_SECOND_ADDRESS,
     DEMO_SOLANA_STAKE_ACCOUNT,
 } from './demoWalletAddresses';
 import { createDemoBase58, getDemoBlockHeight, getDemoTimestamp } from './demoWalletFixtureUtils';
@@ -28,6 +30,9 @@ type CreateSolanaTransactionParams = Pick<
     timestamp: number;
     balanceChanges: DemoSolanaBalanceChange[];
     stakeOperation?: NonNullable<AccountTransaction['solanaSpecific']>['stakeOperation'];
+    tokens?: AccountTransaction['tokens'];
+    /** The account the transaction is listed for; the first one unless said otherwise. */
+    ownAddress?: string;
 };
 
 // The other networks of the demo wallet run backend data through the transformer of their
@@ -39,6 +44,8 @@ const createSolanaTransaction = ({
     timestamp,
     balanceChanges,
     stakeOperation,
+    tokens = [],
+    ownAddress = DEMO_SOLANA_ADDRESS,
     ...transaction
 }: CreateSolanaTransactionParams): AccountTransaction => {
     const txid = createDemoBase58(seed, 88);
@@ -46,12 +53,12 @@ const createSolanaTransaction = ({
     // Only the account's own gains are listed, unless the account sent the transaction.
     const receivers = balanceChanges.filter(
         ({ address, lamports }) =>
-            lamports > 0 && (transaction.type === 'sent' || address === DEMO_SOLANA_ADDRESS),
+            lamports > 0 && (transaction.type === 'sent' || address === ownAddress),
     );
     const toVinVout = ({ address, lamports }: DemoSolanaBalanceChange, n: number) => ({
         txid,
         isAddress: true,
-        isAccountOwned: address === DEMO_SOLANA_ADDRESS,
+        isAccountOwned: address === ownAddress,
         n,
         value: Math.abs(lamports).toString(),
         addresses: [address],
@@ -66,7 +73,7 @@ const createSolanaTransaction = ({
         blockHeight: getDemoBlockHeight('sol', timestamp),
         blockHash: createDemoBase58(`${seed}-blockhash`, 44),
         fee: FEE_LAMPORTS.toString(),
-        tokens: [],
+        tokens,
         details: {
             size: 450,
             totalInput: sumLamports(senders),
@@ -80,6 +87,76 @@ const createSolanaTransaction = ({
         },
     };
 };
+
+const USDC = {
+    standard: 'SPL',
+    contract: DEMO_CONTRACTS.usdcOnSolana,
+    name: 'USD Coin',
+    symbol: 'USDC',
+    decimals: 6,
+} as const;
+
+type CreateReceivedSolanaParams = {
+    seed: string;
+    timestamp: number;
+    to: string;
+};
+
+type CreateReceivedUsdcParams = CreateReceivedSolanaParams & {
+    /** In the smallest unit of the token. */
+    amount: number;
+};
+
+/** Someone else's transfer of USDC: the sender pays the fee, the account's SOL does not move. */
+const createReceivedUsdc = ({ seed, timestamp, to, amount }: CreateReceivedUsdcParams) =>
+    createSolanaTransaction({
+        seed,
+        timestamp,
+        type: 'recv',
+        amount: '0',
+        targets: [],
+        internalTransfers: [],
+        balanceChanges: [{ address: DEMO_COUNTERPARTIES.solanaOther, lamports: -FEE_LAMPORTS }],
+        tokens: [
+            {
+                type: 'recv',
+                ...USDC,
+                amount: amount.toString(),
+                from: DEMO_COUNTERPARTIES.solanaOther,
+                to,
+            },
+        ],
+        ownAddress: to,
+    });
+
+type CreateReceivedSolParams = CreateReceivedSolanaParams & {
+    lamports: number;
+};
+
+const createReceivedSol = ({ seed, timestamp, to, lamports }: CreateReceivedSolParams) =>
+    createSolanaTransaction({
+        seed,
+        timestamp,
+        type: 'recv',
+        amount: lamports.toString(),
+        targets: [
+            {
+                n: 0,
+                addresses: [to],
+                isAddress: true,
+                amount: lamports.toString(),
+                isAccountTarget: true,
+            },
+        ],
+        internalTransfers: [],
+        balanceChanges: [
+            { address: DEMO_COUNTERPARTIES.solanaOther, lamports: -(lamports + FEE_LAMPORTS) },
+            { address: to, lamports },
+        ],
+        ownAddress: to,
+    });
+
+const FIRST_ACCOUNT_USDC = 1_340_500_000;
 
 const RECEIVED_LAMPORTS = 25 * LAMPORTS_PER_SOL;
 const SENT_LAMPORTS = 1.5 * LAMPORTS_PER_SOL;
@@ -110,6 +187,12 @@ const SOLANA_TRANSACTIONS: AccountTransaction[] = [
             },
             { address: DEMO_SOLANA_ADDRESS, lamports: RECEIVED_LAMPORTS },
         ],
+    }),
+    createReceivedUsdc({
+        seed: 'sol-received-usdc',
+        timestamp: getDemoTimestamp({ day: 7, hour: 13, minute: 25 }),
+        to: DEMO_SOLANA_ADDRESS,
+        amount: FIRST_ACCOUNT_USDC,
     }),
     // F17: a new stake account is funded and delegated.
     createSolanaTransaction({
@@ -183,17 +266,63 @@ const BALANCE_LAMPORTS =
     (SENT_LAMPORTS + FEE_LAMPORTS) +
     (CLAIMED_LAMPORTS - FEE_LAMPORTS);
 
-export const createDemoSolanaAccounts = (): DemoWalletAccount[] => {
+const SECOND_ACCOUNT_LAMPORTS = 4.2 * LAMPORTS_PER_SOL;
+const SECOND_ACCOUNT_USDC = 3_100_000_000;
+
+// The second account number: SOL and the token the first account holds too.
+const SECOND_ACCOUNT_TRANSACTIONS: AccountTransaction[] = [
+    createReceivedSol({
+        seed: 'sol-2-received-1',
+        timestamp: getDemoTimestamp({ day: 6, hour: 7, minute: 55 }),
+        to: DEMO_SOLANA_SECOND_ADDRESS,
+        lamports: SECOND_ACCOUNT_LAMPORTS,
+    }),
+    createReceivedUsdc({
+        seed: 'sol-2-received-usdc',
+        timestamp: getDemoTimestamp({ day: 13, hour: 19, minute: 40 }),
+        to: DEMO_SOLANA_SECOND_ADDRESS,
+        amount: SECOND_ACCOUNT_USDC,
+    }),
+];
+
+type DemoSolanaAccount = {
+    index: number;
+    address: string;
+    lamports: number;
+    /** In the smallest unit of the token. */
+    usdc: number;
+    transactions: AccountTransaction[];
+};
+
+const createDemoSolanaAccount = ({
+    index,
+    address,
+    lamports,
+    usdc,
+    transactions,
+}: DemoSolanaAccount): DemoWalletAccount => {
     const accountInfo: AccountInfo = {
-        descriptor: DEMO_SOLANA_ADDRESS,
-        balance: BALANCE_LAMPORTS.toString(),
-        availableBalance: BALANCE_LAMPORTS.toString(),
+        descriptor: address,
+        balance: lamports.toString(),
+        availableBalance: lamports.toString(),
         empty: false,
-        tokens: [],
+        tokens: [
+            {
+                ...USDC,
+                balance: usdc.toString(),
+                // The token account that holds the balance, as unparseable as the wallet's own.
+                accounts: [
+                    {
+                        publicKey: `DEMO0WALLET0SOLANA0USDC0ACCOUNT0${index + 1}`.padEnd(44, '0'),
+                        balance: usdc.toString(),
+                    },
+                ],
+            },
+        ],
         history: {
-            total: SOLANA_TRANSACTIONS.length,
+            total: transactions.length,
             unconfirmed: 0,
-            transactions: SOLANA_TRANSACTIONS,
+            transactions,
         },
         misc: {
             owner: '11111111111111111111111111111111',
@@ -202,13 +331,28 @@ export const createDemoSolanaAccounts = (): DemoWalletAccount[] => {
         page: { index: 1, size: 25, total: 1 },
     };
 
-    return [
-        createDemoWalletAccount({
-            symbol: SOLANA,
-            index: 0,
-            path: "m/44'/501'/0'/0'",
-            accountType: 'normal',
-            accountInfo,
-        }),
-    ];
+    return createDemoWalletAccount({
+        symbol: SOLANA,
+        index,
+        path: `m/44'/501'/${index}'/0'`,
+        accountType: 'normal',
+        accountInfo,
+    });
 };
+
+export const createDemoSolanaAccounts = (): DemoWalletAccount[] => [
+    createDemoSolanaAccount({
+        index: 0,
+        address: DEMO_SOLANA_ADDRESS,
+        lamports: BALANCE_LAMPORTS,
+        usdc: FIRST_ACCOUNT_USDC,
+        transactions: SOLANA_TRANSACTIONS,
+    }),
+    createDemoSolanaAccount({
+        index: 1,
+        address: DEMO_SOLANA_SECOND_ADDRESS,
+        lamports: SECOND_ACCOUNT_LAMPORTS,
+        usdc: SECOND_ACCOUNT_USDC,
+        transactions: SECOND_ACCOUNT_TRANSACTIONS,
+    }),
+];

@@ -161,6 +161,8 @@ export const selectOpenAccountIds = (state: NorthStarRootState) => state.northSt
 export const selectIsAccountOpen = (state: NorthStarRootState, id: MultichainAccountId) =>
     state.northStar.openAccountIds.includes(id);
 export const selectSidePanel = (state: NorthStarRootState) => state.northStar.sidePanel;
+export const selectIsSidePanelOpen = (state: NorthStarRootState) =>
+    state.northStar.sidePanel !== null;
 export const selectIsSidePanelHostedByPage = (state: NorthStarRootState) =>
     state.northStar.isSidePanelHostedByPage;
 export const selectRecentSearches = (state: NorthStarRootState) => state.northStar.recentSearches;

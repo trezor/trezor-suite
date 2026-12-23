@@ -5,7 +5,7 @@ import { selectIsRegionRestricted } from '@suite/regions';
 import { gotoThunk } from '@suite/router';
 import { type TokenAddress } from '@suite-common/tokens';
 import { getTradingPrefilledFromAccountData, tradingActions } from '@suite-common/trading';
-import { selectAccountByKey } from '@suite-common/wallet-core';
+import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { Button, Row } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
@@ -42,7 +42,7 @@ export const ActionButtons = ({
     isTradeHidden = false,
 }: ActionButtonsProps) => {
     const isRegionRestricted = useSelector(selectIsRegionRestricted);
-    const tradeAccount = useSelector((state: Parameters<typeof selectAccountByKey>[0]) =>
+    const tradeAccount = useSelector((state: AccountsRootState) =>
         selectAccountByKey(state, tradeAccountKey),
     );
     const { dispatch } = useServices(injectDispatch);

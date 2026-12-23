@@ -220,7 +220,8 @@ describe('loadDemoWalletThunk', () => {
 
         demoWallet.accounts.forEach(({ account, transactions }) => {
             expect(selectAreAllTransactionsLoaded(state, account.key)).toBe(true);
-            expect(state.wallet.transactions.transactions[account.key]).toEqual(transactions);
+            // An account without a history has no entry in the store at all.
+            expect(state.wallet.transactions.transactions[account.key] ?? []).toEqual(transactions);
         });
     });
 
@@ -228,7 +229,7 @@ describe('loadDemoWalletThunk', () => {
         const store = await loadIntoStore();
 
         expect(store.getState().wallet.settings.enabledNetworks.toSorted()).toEqual(
-            ['ada', 'btc', 'eth', 'ltc', 'sol', 'trx', 'xrp'].map(asNetworkSymbol),
+            ['ada', 'base', 'btc', 'eth', 'ltc', 'sol', 'trx', 'xrp'].map(asNetworkSymbol),
         );
     });
 

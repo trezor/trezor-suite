@@ -17,8 +17,8 @@ const ETHEREUM = asNetworkSymbol('eth');
 
 const TIP_HEIGHT = getDemoBlockHeight('eth', getDemoTimestamp({ day: 31, hour: 23, minute: 59 }));
 
-const GWEI = 1_000_000_000n;
-const ETHER = 1_000_000_000n * GWEI;
+export const GWEI = 1_000_000_000n;
+export const ETHER = 1_000_000_000n * GWEI;
 const ZERO_ADDRESS = '0x0000000000000000000000000000000000000000';
 // SwapRouter02 reads this recipient as "whoever sent the transaction".
 const UNISWAP_MESSAGE_SENDER = '0x0000000000000000000000000000000000000001';
@@ -31,7 +31,7 @@ const { pool: EVERSTAKE_POOL, withdrawTreasury: EVERSTAKE_WITHDRAW_TREASURY } =
 // here, so this one is as made up as the transaction hashes.
 const DEPLOYED_CONTRACT = `0x${createDemoHash('F14-contract').slice(0, 40)}`;
 
-const DEMO_TOKENS = {
+export const DEMO_TOKENS = {
     usdc: { contract: DEMO_CONTRACTS.usdc, name: 'USD Coin', symbol: 'USDC', decimals: 6 },
     usdt: { contract: DEMO_CONTRACTS.usdt, name: 'Tether USD', symbol: 'USDT', decimals: 6 },
     weth: { contract: DEMO_CONTRACTS.weth, name: 'Wrapped Ether', symbol: 'WETH', decimals: 18 },
@@ -43,7 +43,13 @@ const DEMO_TOKENS = {
     },
 } as const;
 
-type DemoToken = (typeof DEMO_TOKENS)[keyof typeof DEMO_TOKENS];
+// Wider than the tokens above, so the accounts of other EVM networks can bring their own.
+export type DemoToken = {
+    contract: string;
+    name: string;
+    symbol: string;
+    decimals: number;
+};
 
 const toWord = (value: string | bigint) =>
     (typeof value === 'bigint'
@@ -51,7 +57,7 @@ const toWord = (value: string | bigint) =>
         : value.replace('0x', '').toLowerCase()
     ).padStart(64, '0');
 
-const encodeCall = (selector: string, ...words: (string | bigint)[]) =>
+export const encodeCall = (selector: string, ...words: (string | bigint)[]) =>
     `${selector}${words.map(toWord).join('')}`;
 
 type GetUniswapSwapCalldataParams = {
@@ -120,7 +126,7 @@ type CreateEthereumTransactionParams = {
     isPending?: boolean;
 };
 
-const createEthereumTransaction = ({
+export const createEthereumTransaction = ({
     seed,
     timestamp,
     from,
