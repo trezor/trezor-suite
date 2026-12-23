@@ -1,6 +1,5 @@
 import { type BuyTrade, type BuyTradeQuoteRequest } from 'invity-api';
 
-import { BigNumber } from '@trezor/utils';
 import { z } from '@trezor/zod';
 
 import { tradeApi } from '../../tradeApi';
@@ -9,6 +8,7 @@ import { getBuyQuoteShortfall } from '../../utils/buy/buyQuoteShortfallUtils';
 import { getTradingCoinInfoByCryptoId } from '../../utils/infoUtils';
 import { type BuyCatalog } from '../catalogs/useBuyCatalogQuery';
 import { type TradingInfoCatalog } from '../catalogs/useTradingInfoCatalogQuery';
+import { displayName, positiveAmount, requiredText } from '../quoteSchemaPrimitives';
 
 declare const rawBuyQuote: unique symbol;
 export type RawBuyQuote = { readonly [rawBuyQuote]: true };
@@ -21,15 +21,6 @@ type MapBuyQuoteParams = {
     buyCatalog: BuyCatalog;
     infoCatalog: TradingInfoCatalog;
 };
-
-const requiredText = z.string().regex(/\S/);
-const displayName = requiredText.optional().catch(undefined);
-
-const positiveAmount = z.string().refine(value => {
-    const amount = new BigNumber(value);
-
-    return amount.isFinite() && amount.gt(0);
-});
 
 const buyTradeSchema = z.object({
     exchange: requiredText,
