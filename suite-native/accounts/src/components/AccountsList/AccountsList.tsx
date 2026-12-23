@@ -23,6 +23,7 @@ const DEFAULT_NETWORK_FILTER: NetworkSymbol[] = [];
 type AccountsListProps = {
     onSelectAccount: OnSelectAccount;
     searchValue?: string;
+    topInset?: number;
     isSendFlow?: boolean;
     tokenContract?: TokenAddress;
     networkFilter?: NetworkSymbol[];
@@ -31,7 +32,8 @@ type AccountsListProps = {
     ListFooterComponent?: ReactElement;
 };
 
-const contentStyle = prepareNativeStyle(({ spacings }) => ({
+const contentStyle = prepareNativeStyle<{ topInset: number }>(({ spacings }, { topInset }) => ({
+    paddingTop: topInset,
     flexGrow: 1,
     marginHorizontal: spacings.sp16,
 }));
@@ -43,6 +45,7 @@ const footerStyle = prepareNativeStyle<{ bottomInset: number }>((_, { bottomInse
 export const AccountsList = ({
     onSelectAccount,
     searchValue = '',
+    topInset = 0,
     isSendFlow = false,
     tokenContract,
     networkFilter = DEFAULT_NETWORK_FILTER,
@@ -53,6 +56,8 @@ export const AccountsList = ({
     const { scrollDivider, handleScroll } = useScrollDivider();
 
     const { bottomInset, hasFloatingTabBar } = useBottomInsets();
+    // A floating header fades the list out instead.
+    const hasScrollDivider = !topInset;
     const { applyStyle } = useNativeStyles();
 
     const accountListRows = useSelector((state: NativeAccountsRootState & NetworksRootState) =>
@@ -79,15 +84,15 @@ export const AccountsList = ({
 
     return (
         <>
-            {scrollDivider}
+            {hasScrollDivider && scrollDivider}
             <FlashList
                 testID="@accountList"
                 // The list reaches the bottom of the screen under the floating tab bar, where
                 // the keyboard would cover its last rows.
                 automaticallyAdjustKeyboardInsets={hasFloatingTabBar}
                 automaticallyAdjustsScrollIndicatorInsets={false}
-                scrollIndicatorInsets={{ bottom: bottomInset }}
-                contentContainerStyle={applyStyle(contentStyle)}
+                scrollIndicatorInsets={{ top: topInset, bottom: bottomInset }}
+                contentContainerStyle={applyStyle(contentStyle, { topInset })}
                 data={accountListRows}
                 keyExtractor={item => item.accountKey}
                 renderItem={renderItem}
@@ -100,7 +105,7 @@ export const AccountsList = ({
                 }
                 keyboardShouldPersistTaps="handled"
                 maintainVisibleContentPosition={{ disabled: true }}
-                onScroll={handleScroll}
+                onScroll={hasScrollDivider ? handleScroll : undefined}
             />
         </>
     );

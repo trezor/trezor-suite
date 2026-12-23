@@ -14,6 +14,7 @@ import {
     type CloseActionType,
     GoBackIcon,
     SideActionGroup,
+    useScreenFloatingInsets,
 } from '@suite-native/navigation';
 import { SEARCH_INPUT_ANIMATION_DURATION, SearchForm } from '@suite-native/search';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
@@ -46,11 +47,11 @@ const sideActionsStyle = prepareNativeStyle(({ spacings }) => ({
     minWidth: 2 * ICON_SIZE + spacings.sp8,
 }));
 
-const searchFormContainerStyle = prepareNativeStyle<{ noPaddingTop: boolean }>(
-    ({ spacings }, { noPaddingTop }) => ({
+const searchFormContainerStyle = prepareNativeStyle<{ noPaddingTop: boolean; topInset: number }>(
+    ({ spacings }, { noPaddingTop, topInset }) => ({
         marginHorizontal: spacings.sp16,
         marginBottom: spacings.sp16,
-        paddingTop: noPaddingTop ? 0 : spacings.sp8,
+        paddingTop: topInset + (noPaddingTop ? 0 : spacings.sp8),
     }),
 );
 
@@ -69,6 +70,7 @@ export const SearchableAccountsListHeader = ({
     noPaddingTop = false,
 }: SearchableAccountsListHeaderProps) => {
     const isFirstRender = useSharedValue(true);
+    const { top: topInset } = useScreenFloatingInsets();
     const { applyStyle } = useNativeStyles();
     const { translate } = useTranslate();
 
@@ -138,7 +140,7 @@ export const SearchableAccountsListHeader = ({
     }
 
     return (
-        <Box style={applyStyle(searchFormContainerStyle, { noPaddingTop })}>
+        <Box style={applyStyle(searchFormContainerStyle, { noPaddingTop, topInset })}>
             {isSearchActive ? (
                 <SearchForm
                     placeholder="accounts.searchForm.searchAccountsPlaceholder"
