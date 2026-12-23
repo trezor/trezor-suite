@@ -1,5 +1,5 @@
 import { combineReducers } from '@reduxjs/toolkit';
-import { type BuyTrade } from 'invity-api';
+import { type BuyTrade, type ExchangeTrade } from 'invity-api';
 
 import { type TestCompositionStore, createTestCompositionRoot } from '@suite-common/test-utils';
 import { type AccountKey } from '@suite-common/wallet-types';
@@ -367,6 +367,60 @@ describe('Testing trading reducer', () => {
             ]);
         },
     );
+
+    describe('MEV protection of a saved exchange trade', () => {
+        const trade = {
+            tradeType: 'exchange' as const,
+            date: '2026-12-18',
+            key: 'tradeKey',
+            data: { orderId: 'tradeKey', status: 'CONFIRMING' } as ExchangeTrade,
+            sendAccountKey: undefined,
+        };
+
+        it.each([true, false])(
+            'keeps %s when the trade is saved again without it',
+            isMevProtected => {
+                const savedState = tradingReducer(
+                    initialState,
+                    tradingActions.saveTrade({ ...trade, isMevProtected }),
+                );
+
+                const state = tradingReducer(
+                    savedState,
+                    tradingActions.saveTrade({
+                        ...trade,
+                        data: { ...trade.data, status: 'SUCCESS' },
+                    }),
+                );
+
+                expect(state.trades).toEqual([
+                    { ...trade, data: { ...trade.data, status: 'SUCCESS' }, isMevProtected },
+                ]);
+            },
+        );
+
+        it('takes the value of the trade saved again', () => {
+            const savedState = tradingReducer(
+                initialState,
+                tradingActions.saveTrade({ ...trade, isMevProtected: true }),
+            );
+
+            const state = tradingReducer(
+                savedState,
+                tradingActions.saveTrade({ ...trade, isMevProtected: false }),
+            );
+
+            expect(state.trades).toEqual([{ ...trade, isMevProtected: false }]);
+        });
+
+        it('stays unset when the trade was never saved with it', () => {
+            const savedState = tradingReducer(initialState, tradingActions.saveTrade(trade));
+
+            const state = tradingReducer(savedState, tradingActions.saveTrade(trade));
+
+            expect(state.trades).toEqual([trade]);
+        });
+    });
 
     it('loads the stored install salt', () => {
         const state = tradingReducer(

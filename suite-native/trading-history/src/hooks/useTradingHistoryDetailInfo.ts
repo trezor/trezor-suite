@@ -12,7 +12,7 @@ import {
     useTradingAssets,
     useTradingProviderByNameAndTradeType,
 } from '@suite-common/trading';
-import { type AccountsRootState, selectIsMevProtectionEnabled } from '@suite-common/wallet-core';
+import { type AccountsRootState } from '@suite-common/wallet-core';
 import { type CombinedLabelingState } from '@suite-native/labeling';
 import { getTradeOperationData } from '@suite-native/trading-quote-utils';
 import { selectAccountLabelWithNetworkFallback } from '@suite-native/trading-state';
@@ -124,7 +124,6 @@ export const useTradingHistoryDetailInfo = (orderId: string) => {
     );
 
     const provider = useTradingProviderByNameAndTradeType(trade?.data.exchange, trade?.tradeType);
-    const isMevProtectionEnabled = useSelector(selectIsMevProtectionEnabled);
     const isMevProtectionFeatureEnabled = useSelector(selectIsMevProtectionFeatureEnabled);
 
     const formatCryptoValue = useFormatCryptoValue();
@@ -149,8 +148,10 @@ export const useTradingHistoryDetailInfo = (orderId: string) => {
             : undefined;
     const sendNetwork =
         trade.tradeType === 'exchange' ? cryptoIdToNetwork(trade.data.send) : undefined;
+    const isMevProtected =
+        trade.tradeType === 'exchange' && isDex ? trade.isMevProtected : undefined;
     const shouldShowMevProtection =
-        isDex &&
+        isMevProtected !== undefined &&
         isMevProtectionFeatureEnabled &&
         !!sendNetwork?.features.includes('mev-protection');
     const providerName = provider?.companyName ?? trade.data.exchange?.toUpperCase();
@@ -192,7 +193,7 @@ export const useTradingHistoryDetailInfo = (orderId: string) => {
     return {
         formattedMinimumReceived,
         getAsset,
-        isMevProtectionEnabled: shouldShowMevProtection ? isMevProtectionEnabled : undefined,
+        isMevProtectionEnabled: shouldShowMevProtection ? isMevProtected : undefined,
         payAsset,
         paymentMethod,
         placedAt: new Date(trade.date),

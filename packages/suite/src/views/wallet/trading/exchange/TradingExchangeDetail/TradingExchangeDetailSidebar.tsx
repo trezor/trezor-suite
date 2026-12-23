@@ -3,7 +3,6 @@ import type { ExchangeTrade } from 'invity-api';
 import { selectIsMevProtectionFeatureEnabled } from '@suite-common/mev';
 import { cryptoIdToNetwork } from '@suite-common/trading';
 import { networksCollection } from '@suite-common/wallet-config';
-import { selectIsMevProtectionEnabled } from '@suite-common/wallet-core';
 import type { Account } from '@suite-common/wallet-types';
 import { Card, Column, Divider } from '@trezor/components';
 
@@ -25,6 +24,8 @@ type TradingExchangeDetailSidebarProps = {
     receiveAccount?: Account;
     sendAccount?: Account;
     trade: ExchangeTrade;
+    // Undefined for trades saved before it was recorded.
+    isMevProtected?: boolean;
     date: string;
 };
 
@@ -33,9 +34,9 @@ export const TradingExchangeDetailSidebar = ({
     receiveAccount,
     sendAccount,
     trade,
+    isMevProtected,
     date,
 }: TradingExchangeDetailSidebarProps) => {
-    const isMevProtectionEnabled = useSelector(selectIsMevProtectionEnabled);
     const isMevProtectionFeatureEnabled = useSelector(selectIsMevProtectionFeatureEnabled);
     const { getAssetDecimals } = useTradingAssetDecimals();
     const sendNetwork = cryptoIdToNetwork(trade.send);
@@ -43,6 +44,11 @@ export const TradingExchangeDetailSidebar = ({
     const supportedMevProtectionNetworks = networksCollection
         .filter(network => network.features.includes('mev-protection'))
         .map(network => network.name);
+    const isMevProtectionInfoShown =
+        trade.isDex &&
+        isMevProtected !== undefined &&
+        isMevProtectionFeatureEnabled &&
+        isMevProtectionSupported;
 
     const provider = trade.exchange ? providers?.[trade.exchange] : undefined;
     const rateType = provider?.isFixedRate ? 'fixed' : 'floating';
@@ -96,14 +102,12 @@ export const TradingExchangeDetailSidebar = ({
                         provider={provider}
                         trade={trade}
                     >
-                        {trade.isDex &&
-                            isMevProtectionFeatureEnabled &&
-                            isMevProtectionSupported && (
-                                <TradingExchangeMevProtectionInfoItem
-                                    isMevProtectionEnabled={isMevProtectionEnabled}
-                                    supportedNetworks={supportedMevProtectionNetworks}
-                                />
-                            )}
+                        {isMevProtectionInfoShown && (
+                            <TradingExchangeMevProtectionInfoItem
+                                isMevProtectionEnabled={isMevProtected}
+                                supportedNetworks={supportedMevProtectionNetworks}
+                            />
+                        )}
 
                         {trade.isDex && swapSlippage !== undefined && (
                             <TradingExchangeSlippageInfoItem slippage={swapSlippage} />

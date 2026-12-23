@@ -36,6 +36,7 @@ let mockApprovalType: 'approve' | 'revoke' = 'approve';
 let mockPushSuccess = false;
 let mockDevicePath = 'test-device';
 let mockSignedTransaction: SerializedTx | undefined;
+let mockIsPushMevProtected = false;
 const mockPushTransaction =
     mock<(params: Parameters<typeof pushSendFormTransactionThunk>[0]) => void>();
 
@@ -47,6 +48,10 @@ jest.mock('@suite-common/suite-sync', () => ({
     ...jest.requireActual('@suite-common/suite-sync'),
     selectIsSuiteSyncEnabled: () => false,
 }));
+jest.mock('@suite-common/mev', () => ({
+    ...jest.requireActual('@suite-common/mev'),
+    selectIsMevProtectionFeatureEnabled: () => true,
+}));
 jest.mock('@suite-common/device', () => ({
     ...jest.requireActual('@suite-common/device'),
     selectSelectedDevice: () => ({ path: mockDevicePath }),
@@ -56,6 +61,7 @@ jest.mock('@suite-common/wallet-core', () => ({
     selectYieldApprovalInReview: () =>
         mockIsYieldTransaction ? { txType: mockApprovalType } : null,
     selectIsMevProtectionEnabled: () => false,
+    selectIsPushMevProtected: () => mockIsPushMevProtected,
     selectSendSerializedTx: () => mockSignedTransaction,
     cancelSignSendFormTransactionThunk: () => ({ type: 'test/clear-send' }),
     pushSendFormTransactionThunk: (params: Parameters<typeof pushSendFormTransactionThunk>[0]) => {
@@ -293,6 +299,7 @@ describe('signAndPushSendFormTransactionThunk result', () => {
         jest.clearAllMocks();
         mockIsYieldTransaction = false;
         mockPushSuccess = false;
+        mockIsPushMevProtected = false;
         mockEnhanceTransaction.mockImplementation(() => () => {
             const result = Promise.resolve(precomposedTransaction);
 
@@ -357,5 +364,17 @@ describe('signAndPushSendFormTransactionThunk result', () => {
         const { result } = await signAndPush();
 
         expect(result).toEqual({ success: false, error: { error: 'push-transaction-failed' } });
+    });
+
+    it('returns the txid and whether the push was MEV protected', async () => {
+        mockPushSuccess = true;
+        mockIsPushMevProtected = true;
+
+        const { result } = await signAndPush();
+
+        expect(result).toEqual({
+            success: true,
+            payload: { txid: 'local-sent', isMevProtected: true },
+        });
     });
 });

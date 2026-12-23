@@ -8,6 +8,7 @@ import {
 import { type QueryClientDep } from '@suite-common/react-query';
 import {
     type TradingExchangeType,
+    type TradingPushedTransaction,
     type TradingSellType,
     type TradingSignAndPushError,
     type TradingSignAndPushSendFormTransactionProps,
@@ -41,6 +42,7 @@ import {
     pushSendFormTransactionThunk,
     selectDeepCopyOfFormDraft,
     selectIsMevProtectionEnabled,
+    selectIsPushMevProtected,
     sendFormActions,
     signTransactionThunk,
 } from '@suite-common/wallet-core';
@@ -500,7 +502,7 @@ export type SignAndPushSendFormTransactionThunkDeps = PushSendFormTransactionThu
     EnhancePrecomposedTransactionThunkDeps;
 
 export const signAndPushSendFormTransactionThunk = createThunk<
-    Ok<{ txid: string }>,
+    Ok<TradingPushedTransaction>,
     SignAndPushSendFormTransactionThunkParams,
     {
         rejectValue: TradingSignAndPushError;
@@ -558,9 +560,14 @@ export const signAndPushSendFormTransactionThunk = createThunk<
             return rejectWithValue({ error: 'push-approval-rejected' });
         }
 
+        const isMevProtectionFeatureEnabled = selectIsMevProtectionFeatureEnabled(getState());
         const isMevProtectionEnabled =
-            selectIsMevProtectionEnabled(getState()) &&
-            selectIsMevProtectionFeatureEnabled(getState());
+            selectIsMevProtectionEnabled(getState()) && isMevProtectionFeatureEnabled;
+        const isMevProtected = selectIsPushMevProtected(
+            getState(),
+            selectedAccount.symbol,
+            isMevProtectionFeatureEnabled,
+        );
         const pushResult = await dispatch(
             pushSendFormTransactionThunk({ selectedAccount, isMevProtectionEnabled }),
         );
@@ -581,7 +588,10 @@ export const signAndPushSendFormTransactionThunk = createThunk<
             }),
         );
 
-        return fulfillWithValue(pushResult.payload);
+        return fulfillWithValue({
+            ...pushResult.payload,
+            payload: { ...pushResult.payload.payload, isMevProtected },
+        });
     },
 );
 

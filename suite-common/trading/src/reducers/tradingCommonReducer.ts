@@ -99,11 +99,19 @@ const tradingCommonSlice = createSlice({
 
         saveTrade(state: TradingState, action: PayloadAction<TradingTransaction>) {
             if (action.payload.key) {
-                const apiKey =
-                    state.trades.find(t => t.key === action.payload.key)?.apiKey ??
-                    action.payload.apiKey;
+                const savedTrade = state.trades.find(t => t.key === action.payload.key);
+                const apiKey = savedTrade?.apiKey ?? action.payload.apiKey;
+                const savedIsMevProtected =
+                    savedTrade?.tradeType === 'exchange' ? savedTrade.isMevProtected : undefined;
+                const trade = apiKey ? { ...action.payload, apiKey } : action.payload;
                 const trades = state.trades.filter(t => t.key !== action.payload.key);
-                trades.push(apiKey ? { ...action.payload, apiKey } : action.payload);
+                trades.push(
+                    trade.tradeType === 'exchange' &&
+                        trade.isMevProtected === undefined &&
+                        savedIsMevProtected !== undefined
+                        ? { ...trade, isMevProtected: savedIsMevProtected }
+                        : trade,
+                );
 
                 state.trades = trades;
             }

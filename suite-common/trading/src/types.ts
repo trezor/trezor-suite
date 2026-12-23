@@ -157,6 +157,7 @@ export type TradingTransactionExchange = TradingCommonTransaction & {
     receiveAccountKey?: Account['key'];
     sendAccountKey: Account['key'] | undefined;
     sendTxid?: string;
+    isMevProtected?: boolean;
 };
 export type TradingTransaction =
     TradingTransactionBuy | TradingTransactionSell | TradingTransactionExchange;
@@ -399,11 +400,17 @@ export type PushApprovalRejectedError = {
 
 export type TradingSignAndPushError = SendFormError | PushApprovalRejectedError;
 
+export type TradingPushedTransaction = {
+    txid: string;
+    isMevProtected?: boolean;
+};
+
 /**
  * Result of signing and pushing a trading transaction.
  * `undefined` means the flow stopped and the user was already informed, so nothing is left to report.
  */
-export type TradingFulfillValue = Ok<{ txid: string }> | Err<TradingSignAndPushError> | undefined;
+export type TradingFulfillValue =
+    Ok<TradingPushedTransaction> | Err<TradingSignAndPushError> | undefined;
 
 export type TradingExchangeAllowanceKey = {
     accountKey: AccountKey;

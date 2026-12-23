@@ -513,4 +513,48 @@ describe('sendDexTransactionThunk', () => {
         expect(nextStep).toHaveBeenCalledTimes(1);
         expect(confirmTradeThunkArgs.nextStep).toBeUndefined();
     });
+
+    it.each([true, false])(
+        'should save the trade with MEV protection %s as the swap was pushed',
+        async isMevProtected => {
+            const { store, returnUrl, account } = getMocks({
+                selectedQuote: {
+                    ...getQuote(),
+                    status: 'CONFIRM',
+                    approvalType: 'INFINITE',
+                },
+            });
+
+            (tradingThunks.recomposeAndSignTxThunk as unknown as jest.Mock) = jest
+                .fn()
+                .mockImplementation(
+                    createThunk('@trading/thunk/recomposeAndSignTx', (_, { fulfillWithValue }) =>
+                        fulfillWithValue({
+                            success: true,
+                            payload: { txid: 'txid', isMevProtected },
+                        }),
+                    ),
+                );
+            (confirmExchangeTradeThunk as unknown as jest.Mock).mockImplementation(
+                createThunk('@trading-exchange/thunk/confirmTrade', () => undefined),
+            );
+
+            await store.dispatch(
+                exchangeThunks.sendDexTransactionThunk({
+                    account,
+                    returnUrl,
+                    decimals: 18,
+                    shouldSendInSats: false,
+                    nextStep: jest.fn(),
+                    triggerAnalyticsTradeConfirmation: jest.fn(),
+                    processResponseData: jest.fn(),
+                    signAndPushSendFormTransaction: jest.fn(),
+                }),
+            );
+
+            expect(store.getState().wallet.trading.trades).toEqual([
+                expect.objectContaining({ isMevProtected }),
+            ]);
+        },
+    );
 });

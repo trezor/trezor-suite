@@ -125,6 +125,7 @@ export const TradingExchangeDetailContent = () => {
                     sendAccount={sendAccount}
                     receiveAccount={receiveAccount}
                     trade={trade.data}
+                    isMevProtected={trade.isMevProtected}
                     providers={info?.providerInfos}
                     date={trade.date}
                 />
