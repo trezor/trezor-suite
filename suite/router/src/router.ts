@@ -4,10 +4,12 @@ import { type Route } from './route';
 import {
     type AssetParams,
     type DashboardParams,
+    type MultichainAccountAssetParams,
     decodeHashSegment,
     parseAssetParams,
     parseDashboardParams,
     parseEarnParams,
+    parseMultichainAccountParams,
     parseStakingParams,
     validateAccountRouteParams,
 } from './routerParams';
@@ -219,12 +221,39 @@ const validateAssetParams = (hash: HashString): AssetParams | undefined => {
     return parseAssetParams({ symbol, contractAddress });
 };
 
+const validateMultichainAccountParams = (hash: HashString) => {
+    const [accountNumber] = parseHash(hash);
+
+    return parseMultichainAccountParams(accountNumber);
+};
+
+const validateMultichainAccountAssetParams = (
+    hash: HashString,
+): MultichainAccountAssetParams | undefined => {
+    const [accountNumber, symbol, contractAddress] = parseHash(hash);
+    const accountParams = parseMultichainAccountParams(accountNumber);
+    const assetParams = parseAssetParams({ symbol, contractAddress });
+
+    return accountParams && assetParams ? { ...accountParams, ...assetParams } : undefined;
+};
+
+const getDashboardParams = (route: Route, hash: HashString) => {
+    switch (route.name) {
+        case 'suite-asset':
+            return validateAssetParams(hash);
+        case 'suite-account':
+            return validateMultichainAccountParams(hash);
+        case 'suite-account-asset':
+            return validateMultichainAccountAssetParams(hash);
+        default:
+            return validateDashboardParams(hash);
+    }
+};
+
 const getAppParams = (route: Route, hash: HashString = '') => {
     switch (route.app) {
         case 'dashboard':
-            return route.name === 'suite-asset'
-                ? validateAssetParams(hash)
-                : validateDashboardParams(hash);
+            return getDashboardParams(route, hash);
         case 'earn':
             return undefined;
         case 'earn-yield':

@@ -9,6 +9,7 @@ import {
     type AssetParams,
     type DashboardParams,
     type EarnParams,
+    type MultichainAccountParams,
     type StakingParams,
 } from './routerParams';
 
@@ -25,6 +26,7 @@ type AppParamsTypes = {
     vaultAddress?: string;
     productId?: string;
     contractAddress?: string;
+    accountNumber: number;
 };
 
 type ExtractType<T extends keyof AppParamsTypes> = {
@@ -40,7 +42,8 @@ type AllRouteParams = CommonWalletParams &
     StakingParams &
     ModalAppParams &
     DashboardParams &
-    AssetParams;
+    AssetParams &
+    MultichainAccountParams;
 
 export type RouteParams = {
     [K in keyof AllRouteParams]?: AllRouteParams[K];

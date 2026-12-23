@@ -37,6 +37,28 @@ export interface DebugModeOptions {
     isAppsEmbeddingEnabled: boolean;
 }
 
+/**
+ * What the user chose for one multi-chain account. Kept on this computer only: it is never
+ * written to Suite Sync or to the per-network account labels.
+ */
+export type MultichainAccountPreferences = {
+    deviceState: string;
+    index: number;
+    name?: string;
+    icon?: string;
+    colour?: string;
+    isArchived?: boolean;
+    isCreatedByUser?: boolean;
+    addedNetworkSymbols?: string[];
+    hiddenNetworkSymbols?: string[];
+    disabledAccountTypes?: string[];
+};
+
+export type UpdateMultichainAccountPayload = {
+    id: string;
+    preferences: MultichainAccountPreferences;
+};
+
 export interface AutodetectSettings {
     language: boolean;
     theme: boolean;
@@ -65,6 +87,7 @@ export interface SuiteSettingsState {
     isCoinsFilterVisible: boolean;
     suiteSyncRelayUrl: string | null;
     autoEject: boolean;
+    multichainAccounts?: Record<string, MultichainAccountPreferences>;
 }
 
 export type SuiteSettingsRootState = {
@@ -186,6 +209,15 @@ const suiteSettingsSlice = createSliceWithExtraDeps({
         },
         toggleEntropyCheck: (state: SuiteSettingsState, { payload }: PayloadAction<boolean>) => {
             state.enabledSecurityChecks.entropy = payload;
+        },
+        updateMultichainAccount: (
+            state: SuiteSettingsState,
+            { payload }: PayloadAction<UpdateMultichainAccountPayload>,
+        ) => {
+            state.multichainAccounts = {
+                ...state.multichainAccounts,
+                [payload.id]: payload.preferences,
+            };
         },
         toggleDeviceMetaChecks: (
             state: SuiteSettingsState,

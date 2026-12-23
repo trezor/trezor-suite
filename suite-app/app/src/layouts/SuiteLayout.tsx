@@ -1,4 +1,5 @@
 import { type ReactNode, memo, useRef } from 'react';
+import { useSelector } from 'react-redux';
 
 import { Modal } from '@trezor/components';
 import {
@@ -15,20 +16,25 @@ import {
     LayoutMetadata,
     LayoutPayloadProvider,
     MainContent,
+    NorthStarShell,
     PageWrapper,
     PowerMonitorManager,
     ScrollProvider,
     SuiteBanners,
     SwitchDeviceLayer,
     Wrapper,
+    selectIsNorthStarEnabled,
 } from '@trezor/suite';
 
 import { ModalSwitcher } from '../ModalSwitcher/ModalSwitcher';
+import { NorthStarSidebar } from './Sidebar/NorthStarSidebar';
 
 interface SuiteLayoutProps {
     children: ReactNode;
     sidebar: ReactNode;
     hideGuideButton?: boolean;
+    /** Onboarding keeps today's frame even while the North Star flag is on. */
+    isNorthStarAllowed?: boolean;
     ['data-testid']?: string;
 }
 
@@ -39,7 +45,15 @@ interface SuiteLayoutProps {
  * referentially stable and React can bail out here.
  */
 export const SuiteLayout = memo((props: SuiteLayoutProps) => {
-    const { children, sidebar, hideGuideButton, 'data-testid': dataTest } = props;
+    const {
+        children,
+        sidebar,
+        hideGuideButton,
+        isNorthStarAllowed = true,
+        'data-testid': dataTest,
+    } = props;
+    const isNorthStarEnabled = useSelector(selectIsNorthStarEnabled);
+    const isNorthStarLayout = isNorthStarEnabled && isNorthStarAllowed;
     const wrapperRef = useRef<HTMLDivElement>(null);
     const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -60,23 +74,41 @@ export const SuiteLayout = memo((props: SuiteLayoutProps) => {
 
                             <DiscoveryProgress />
 
-                            <Body data-testid="@suite-layout/body">
-                                <Columns>
-                                    {sidebar}
-                                    <MainContent>
-                                        <CoinjoinBars />
-                                        <SuiteBanners />
-                                        <AppScrollArea
-                                            scrollRef={scrollRef}
-                                            data-testid={
-                                                dataTest ? `${dataTest}/content` : '@app/content'
-                                            }
-                                        >
-                                            {children}
-                                        </AppScrollArea>
-                                    </MainContent>
-                                </Columns>
-                            </Body>
+                            {isNorthStarLayout ? (
+                                <NorthStarShell
+                                    sidebar={<NorthStarSidebar />}
+                                    banners={
+                                        <>
+                                            <CoinjoinBars />
+                                            <SuiteBanners />
+                                        </>
+                                    }
+                                    scrollRef={scrollRef}
+                                    data-testid={dataTest ? `${dataTest}/content` : '@app/content'}
+                                >
+                                    {children}
+                                </NorthStarShell>
+                            ) : (
+                                <Body data-testid="@suite-layout/body">
+                                    <Columns>
+                                        {sidebar}
+                                        <MainContent>
+                                            <CoinjoinBars />
+                                            <SuiteBanners />
+                                            <AppScrollArea
+                                                scrollRef={scrollRef}
+                                                data-testid={
+                                                    dataTest
+                                                        ? `${dataTest}/content`
+                                                        : '@app/content'
+                                                }
+                                            >
+                                                {children}
+                                            </AppScrollArea>
+                                        </MainContent>
+                                    </Columns>
+                                </Body>
+                            )}
                             {!hideGuideButton && (
                                 <AboveTabletOnly>
                                     <GuideButton />

@@ -6699,6 +6699,55 @@ export const messages = defineMessages({
         id: 'TR_TRON_TX_UNDELEGATE_RESOURCE',
         defaultMessage: 'Undelegate resource',
     },
+    TR_NS_SHRINK_SIDEBAR: {
+        id: 'TR_NS_SHRINK_SIDEBAR',
+        defaultMessage: 'Shrink sidebar',
+    },
+    TR_NS_EXPAND_SIDEBAR: {
+        id: 'TR_NS_EXPAND_SIDEBAR',
+        defaultMessage: 'Expand sidebar',
+    },
+    TR_NS_BACK: {
+        id: 'TR_NS_BACK',
+        defaultMessage: 'Back',
+    },
+    TR_NS_FORWARD: {
+        id: 'TR_NS_FORWARD',
+        defaultMessage: 'Forward',
+    },
+    TR_NS_SEARCH_PLACEHOLDER: {
+        id: 'TR_NS_SEARCH_PLACEHOLDER',
+        defaultMessage: 'Search assets, accounts or addresses…',
+    },
+    TR_NS_REFRESH: {
+        id: 'TR_NS_REFRESH',
+        defaultMessage: 'Refresh balances',
+    },
+    TR_NS_REFRESH_SUCCESS: {
+        id: 'TR_NS_REFRESH_SUCCESS',
+        defaultMessage: 'Balances and prices are up to date',
+    },
+    TR_NS_REFRESH_PARTIAL: {
+        id: 'TR_NS_REFRESH_PARTIAL',
+        defaultMessage: "Couldn't update {networks}. Showing the last known balances.",
+    },
+    TR_NS_REFRESH_OFFLINE: {
+        id: 'TR_NS_REFRESH_OFFLINE',
+        defaultMessage: "You're offline. Showing the last known balances.",
+    },
+    TR_NS_CLOSE: {
+        id: 'TR_NS_CLOSE',
+        defaultMessage: 'Close',
+    },
+    TR_EXPERIMENTAL_NORTH_STAR: {
+        id: 'TR_EXPERIMENTAL_NORTH_STAR',
+        defaultMessage: 'North Star layout (proof of concept)',
+    },
+    TR_EXPERIMENTAL_NORTH_STAR_DESCRIPTION: {
+        id: 'TR_EXPERIMENTAL_NORTH_STAR_DESCRIPTION',
+        defaultMessage:
+            'Multi-chain accounts on Home, a top bar with search and refresh, and details in a side panel. Names, icons and colours of accounts stay on this computer.',
+    },
     TR_EXPERIMENTAL_GAP_LIMIT: {
         id: 'TR_EXPERIMENTAL_GAP_LIMIT',
         defaultMessage: 'Gap limit',
