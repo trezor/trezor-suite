@@ -35,7 +35,6 @@ packages/suite/src/components/suite/troubleshooting/TroubleshootingTips.tsx	bail
 packages/suite/src/hooks/suite/useAppShortcuts.tsx	bail	Cannot access refs during render
 packages/suite/src/hooks/suite/useChangeDeviceLabel.ts	bail	Support value blocks (conditional, logical, optional chaining, etc) within a try/catch statement
 packages/suite/src/hooks/wallet/form/useCompose.ts	bail	(BuildHIR::node.lowerReorderableExpression) Expression type `MemberExpression` cannot be safely reordered
-packages/suite/src/hooks/wallet/form/useStakeCompose.ts	bail	(BuildHIR::node.lowerReorderableExpression) Expression type `MemberExpression` cannot be safely reordered
 packages/suite/src/hooks/wallet/form/useUtxoSelection.ts	opt-out	'use no memo'
 packages/suite/src/hooks/wallet/trading/form/common/useTradingAssetDecimals.ts	bail	(BuildHIR::node.lowerReorderableExpression) Expression type `MemberExpression` cannot be safely reordered
 packages/suite/src/hooks/wallet/trading/form/common/useTradingQuoteRequest.ts	bail	Support value blocks (conditional, logical, optional chaining, etc) within a try/catch statement

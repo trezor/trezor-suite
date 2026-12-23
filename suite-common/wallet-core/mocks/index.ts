@@ -9,5 +9,5 @@ export {
     mockYieldVault,
 } from './mockResolvedYieldFlowData';
 export { mockYieldSessionState } from './mockYieldSessionState';
-export { mockStakeRootState } from './mockStakeRootState';
+export { mockDeviceAccountsRootState } from './mockDeviceAccountsRootState';
 export { mockTronResources } from './mockTronResources';

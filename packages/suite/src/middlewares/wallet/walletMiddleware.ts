@@ -24,7 +24,6 @@ import {
     selectNetworksWithPendingTxs,
     sendFormActions,
     setCustomBackendThunk,
-    stakeActions,
     syncAccountsWithBlockchainThunk,
     transactionsActions,
 } from '@suite-common/wallet-core';
@@ -128,7 +127,6 @@ const walletMiddleware =
             api.dispatch(accountsActions.disposeAccount());
             api.dispatch(sendFormActions.dispose());
             api.dispatch(tradingActions.setVerifiedAddress(undefined));
-            api.dispatch(stakeActions.dispose());
         }
 
         if (action.type === WALLET_SETTINGS.SET_BITCOIN_AMOUNT_UNITS) {

@@ -3,7 +3,6 @@ import { type ExchangeTrade } from 'invity-api';
 import { getProviderTransactionDeadline } from '@suite-common/trading';
 import {
     type SendState,
-    type StakeState,
     type TronStakeTxReviewState,
     type YieldRootState,
     type YieldTxReviewState,
@@ -22,8 +21,7 @@ export type TransactionReview =
     | { source: 'tronStake'; txInfoState: TronStakeTxReviewState }
     | { source: 'yield'; txInfoState: YieldTxReviewState }
     | { source: 'send'; txInfoState: SendState }
-    | { source: 'staking'; txInfoState: StakingTxReviewState }
-    | { source: 'stake'; txInfoState: StakeState };
+    | { source: 'staking'; txInfoState: StakingTxReviewState };
 
 export type TransactionReviewSource = TransactionReview['source'];
 
@@ -34,7 +32,6 @@ type GetTransactionReviewParams = {
     yieldTxReview: YieldTxReviewState;
     send: SendState;
     stakingTxReview: StakingTxReviewState | null;
-    stake: StakeState;
 };
 
 export const getTransactionReview = ({
@@ -42,7 +39,6 @@ export const getTransactionReview = ({
     yieldTxReview,
     send,
     stakingTxReview,
-    stake,
 }: GetTransactionReviewParams): TransactionReview => {
     if (tronStakeTxReview.precomposedTx) {
         return { source: 'tronStake', txInfoState: tronStakeTxReview };
@@ -52,15 +48,13 @@ export const getTransactionReview = ({
         return { source: 'yield', txInfoState: yieldTxReview };
     }
 
-    if (send.precomposedTx) {
-        return { source: 'send', txInfoState: send };
-    }
-
-    if (stakingTxReview !== null) {
+    if (!send.precomposedTx && stakingTxReview !== null) {
         return { source: 'staking', txInfoState: stakingTxReview };
     }
 
-    return { source: 'stake', txInfoState: stake };
+    // The send state also stands in, empty, while nothing of Suite's is in review, as while the
+    // device confirms a transaction of a Connect popup call.
+    return { source: 'send', txInfoState: send };
 };
 
 export const hasTxValidityExpired = (deadline: number) => deadline <= Date.now();
@@ -114,7 +108,7 @@ export const selectTxType = (
         return precomposedForm.txType;
     }
 
-    if (reviewSource === 'staking' || reviewSource === 'stake' || reviewSource === 'tronStake') {
+    if (reviewSource === 'staking' || reviewSource === 'tronStake') {
         return 'stake';
     }
 

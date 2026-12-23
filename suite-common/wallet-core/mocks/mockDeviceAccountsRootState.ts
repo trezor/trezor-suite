@@ -1,14 +1,20 @@
+import type { DeviceRootState } from '@suite-common/device';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import type { Account } from '@suite-common/wallet-types';
 
-import { stakeInitialState } from '../src/staking/stakingReducer';
-import type { StakeRootState } from '../src/staking/stakingReducerTypes';
+import type { AccountsRootState } from '../src/accounts/accountsReducer';
+import type { TransactionsRootState } from '../src/transactions/transactionsReducerTypes';
 
-type MockStakeRootStateParams = {
+type MockDeviceAccountsRootStateParams = {
     accounts: Account[];
 };
 
-export const mockStakeRootState = ({ accounts }: MockStakeRootStateParams): StakeRootState => {
+// The accounts with the connected device that holds the first of them.
+export const mockDeviceAccountsRootState = ({
+    accounts,
+}: MockDeviceAccountsRootStateParams): AccountsRootState &
+    TransactionsRootState &
+    DeviceRootState => {
     const device = mockSuiteDevice({
         state: { staticSessionId: accounts[0]?.deviceState },
         connected: true,
@@ -19,7 +25,6 @@ export const mockStakeRootState = ({ accounts }: MockStakeRootStateParams): Stak
         wallet: {
             accounts,
             transactions: { transactions: {}, phishing: {}, fetchStatusDetail: {} },
-            stake: stakeInitialState,
         },
         device: { devices: [device], selectedDevice: device, buttonRequestsByPath: {} },
     };

@@ -25,6 +25,12 @@ import type { SolanaNetworkSymbol } from '@trezor/network-solana-types';
 import { createThunk } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
 
+import {
+    composeSolanaStakingTransaction,
+    hasSolanaStakingBalanceChangedError,
+    prepareSolanaStakeTxData,
+} from './solanaStakingFormUtils';
+import { isSupportedSolStakingNetworkSymbol } from './solanaStakingUtils';
 import { type AccountsRootState } from '../../accounts/accountsReducer';
 import { selectAccountByKey } from '../../accounts/accountsSelectors';
 import {
@@ -38,13 +44,7 @@ import {
 } from '../../blockchain/blockchainReducer';
 import { selectConvertedNetworkFeeInfo } from '../../fees/feesReducer';
 import { type FeesRootState } from '../../fees/feesSelectors';
-import { STAKE_MODULE_PREFIX } from '../stakingActions';
-import {
-    composeSolanaStakingTransaction,
-    hasSolanaStakingBalanceChangedError,
-    prepareSolanaStakeTxData,
-} from './solanaStakingFormUtils';
-import { isSupportedSolStakingNetworkSymbol } from './solanaStakingUtils';
+import { STAKE_MODULE_PREFIX } from '../shared/stakingConstants';
 
 export type SolanaStakingAccount = Account & {
     networkType: 'solana';
