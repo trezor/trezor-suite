@@ -5,7 +5,7 @@ import {
     mockStakingProductDescriptor,
 } from '@suite-common/earn-staking-common/mocks';
 import { toTokenAddress } from '@suite-common/tokens';
-import { mockStakeRootState } from '@suite-common/wallet-core/mocks';
+import { mockDeviceAccountsRootState } from '@suite-common/wallet-core/mocks';
 import { type Account, type CurrentRate, type Timestamp } from '@suite-common/wallet-types';
 import {
     mockAccountToken,
@@ -104,7 +104,7 @@ const renderAccount = ({
         />,
         {
             preloadedState: {
-                device: mockStakeRootState({ accounts: [account] }).device,
+                device: mockDeviceAccountsRootState({ accounts: [account] }).device,
                 earn: {
                     staking: mockStakingState({
                         descriptors: [mockStakingProductDescriptor(), ada],

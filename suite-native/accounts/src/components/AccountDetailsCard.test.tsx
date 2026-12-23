@@ -2,7 +2,7 @@ import { mockStakingState } from '@suite-common/earn-staking/mocks';
 import { stakingAmountSchema } from '@suite-common/earn-staking-common';
 import { mockStakingPosition } from '@suite-common/earn-staking-common/mocks';
 import { toTokenAddress } from '@suite-common/tokens';
-import { mockStakeRootState } from '@suite-common/wallet-core/mocks';
+import { mockDeviceAccountsRootState } from '@suite-common/wallet-core/mocks';
 import { type CurrentRate, type Timestamp } from '@suite-common/wallet-types';
 import { mockAccountToken, mockEthereumStakingAccount } from '@suite-common/wallet-types/mocks';
 import { getFiatRateKey } from '@suite-common/wallet-utils';
@@ -50,7 +50,7 @@ const createRate = (rate: number): CurrentRate => ({
 const renderCard = () =>
     renderWithStoreProvider(<AccountDetailsCard accountKey={account.key} />, {
         preloadedState: {
-            device: mockStakeRootState({ accounts: [account] }).device,
+            device: mockDeviceAccountsRootState({ accounts: [account] }).device,
             earn: { staking: mockStakingState({ positions: { [account.key]: [activeStake] } }) },
             wallet: {
                 accounts: [account],

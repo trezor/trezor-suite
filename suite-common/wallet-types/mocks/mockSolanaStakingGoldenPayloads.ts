@@ -25,8 +25,8 @@ export type SolanaStakingGoldenCall = {
     params: unknown;
 };
 
-// The desktop push is not recorded: its thunk is private to the review modal's decision and
-// sends the same four fields as the mobile push, which stakeActions.ts shows.
+// The legacy desktop push was not recorded: its thunk was private to the review modal's decision
+// and sent the same four fields as the mobile push.
 export type SolanaStakingGoldenRecording = {
     compose: readonly SolanaStakingGoldenCall[];
     sign: readonly SolanaStakingGoldenCall[];
