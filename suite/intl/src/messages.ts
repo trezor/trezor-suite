@@ -6739,6 +6739,115 @@ export const messages = defineMessages({
         id: 'TR_NS_CLOSE',
         defaultMessage: 'Close',
     },
+    TR_NS_TOTAL_BALANCE: {
+        id: 'TR_NS_TOTAL_BALANCE',
+        defaultMessage: 'Total balance',
+    },
+    TR_NS_SEVEN_DAYS: {
+        id: 'TR_NS_SEVEN_DAYS',
+        defaultMessage: '7 days',
+    },
+    TR_NS_RECEIVE: {
+        id: 'TR_NS_RECEIVE',
+        defaultMessage: 'Receive',
+    },
+    TR_NS_SEND: {
+        id: 'TR_NS_SEND',
+        defaultMessage: 'Send',
+    },
+    TR_NS_BUY: {
+        id: 'TR_NS_BUY',
+        defaultMessage: 'Buy',
+    },
+    TR_NS_SELL: {
+        id: 'TR_NS_SELL',
+        defaultMessage: 'Sell',
+    },
+    TR_NS_ACCOUNTS: {
+        id: 'TR_NS_ACCOUNTS',
+        defaultMessage: 'Accounts',
+    },
+    TR_NS_NEW_ACCOUNT: {
+        id: 'TR_NS_NEW_ACCOUNT',
+        defaultMessage: 'New account',
+    },
+    TR_NS_ACCOUNT_CREATED: {
+        id: 'TR_NS_ACCOUNT_CREATED',
+        defaultMessage: 'Account created',
+    },
+    TR_NS_TOKEN_COUNT: {
+        id: 'TR_NS_TOKEN_COUNT',
+        defaultMessage: '{count, plural, one {# token} other {# tokens}}',
+    },
+    TR_NS_ASSET_COUNT: {
+        id: 'TR_NS_ASSET_COUNT',
+        defaultMessage: '{count, plural, one {# asset} other {# assets}}',
+    },
+    TR_NS_READY_TO_RECEIVE: {
+        id: 'TR_NS_READY_TO_RECEIVE',
+        defaultMessage: 'Ready to receive',
+    },
+    TR_NS_OPEN: {
+        id: 'TR_NS_OPEN',
+        defaultMessage: 'Open',
+    },
+    TR_NS_OPEN_ACCOUNT: {
+        id: 'TR_NS_OPEN_ACCOUNT',
+        defaultMessage: 'Open {name}',
+    },
+    TR_NS_ASSETS: {
+        id: 'TR_NS_ASSETS',
+        defaultMessage: 'Assets',
+    },
+    TR_NS_ACCOUNT_DETAILS: {
+        id: 'TR_NS_ACCOUNT_DETAILS',
+        defaultMessage: 'Account details',
+    },
+    TR_NS_EMPTY_WALLET: {
+        id: 'TR_NS_EMPTY_WALLET',
+        defaultMessage: 'Receive crypto to start using it.',
+    },
+    TR_NS_ACCOUNT_NAME: {
+        id: 'TR_NS_ACCOUNT_NAME',
+        defaultMessage: 'Name',
+    },
+    TR_NS_ACCOUNT_ICON: {
+        id: 'TR_NS_ACCOUNT_ICON',
+        defaultMessage: 'Icon',
+    },
+    TR_NS_ACCOUNT_COLOUR: {
+        id: 'TR_NS_ACCOUNT_COLOUR',
+        defaultMessage: 'Colour',
+    },
+    TR_NS_CREATE_ACCOUNT: {
+        id: 'TR_NS_CREATE_ACCOUNT',
+        defaultMessage: 'Create account',
+    },
+    TR_NS_CANCEL: {
+        id: 'TR_NS_CANCEL',
+        defaultMessage: 'Cancel',
+    },
+    TR_NS_SAVE: {
+        id: 'TR_NS_SAVE',
+        defaultMessage: 'Save',
+    },
+    TR_NS_CHOOSE_ACCOUNT: {
+        id: 'TR_NS_CHOOSE_ACCOUNT',
+        defaultMessage: 'Choose an account',
+    },
+    TR_NS_CHOOSE_ASSET: {
+        id: 'TR_NS_CHOOSE_ASSET',
+        defaultMessage: 'Choose an asset',
+    },
+    TR_NS_NO_NETWORKS_YET: {
+        id: 'TR_NS_NO_NETWORKS_YET',
+        defaultMessage:
+            'This account has no networks yet. Connect your Trezor and add one in Account details.',
+    },
+    TR_NS_NOTHING_TO_SEND: {
+        id: 'TR_NS_NOTHING_TO_SEND',
+        defaultMessage: 'There is nothing to send from this account yet.',
+    },
     TR_EXPERIMENTAL_NORTH_STAR: {
         id: 'TR_EXPERIMENTAL_NORTH_STAR',
         defaultMessage: 'North Star layout (proof of concept)',

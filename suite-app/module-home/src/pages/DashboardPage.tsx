@@ -7,12 +7,15 @@ import {
     DashboardFooter,
     DashboardPromoBanner,
     HomeAssetDashboard,
+    NorthStarHome,
     OnboardingFeedbackBanner,
     OutOfQuotaBanner,
     PageHeader,
     PortfolioCard,
+    selectIsNorthStarEnabled,
     useLayout,
     useNotificationForDisconnectedDevice,
+    useSelector,
 } from '@trezor/suite';
 
 /**
@@ -43,8 +46,15 @@ const DashboardAsItWas = () => (
 );
 
 export const DashboardPage = () => {
-    useLayout('Home', <PageHeader />, <DashboardFooter />);
+    const isNorthStarEnabled = useSelector(selectIsNorthStarEnabled);
+
+    // The North Star top bar stands in for the page header.
+    useLayout('Home', isNorthStarEnabled ? undefined : <PageHeader />, <DashboardFooter />);
     useNotificationForDisconnectedDevice();
+
+    if (isNorthStarEnabled) {
+        return <NorthStarHome notices={<DashboardNotices />} />;
+    }
 
     return (
         <AssetFirstHomeExperiment

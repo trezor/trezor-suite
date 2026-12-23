@@ -14,6 +14,8 @@ import { NorthStarPageScrollArea } from './NorthStarPageScrollArea';
 import { TopBar } from './TopBar/TopBar';
 import { PANEL_GAP } from './northStarLayoutConstants';
 import { useNavigationHistoryTracker } from './useNavigationHistoryTracker';
+import { FlowPickerHost } from '../actions/FlowPickerHost';
+import { NewAccountDialogHost } from '../home/NewAccountDialogHost';
 import { SidePanelHost } from '../sidePanel/SidePanelHost';
 
 const Panels = styled.div`
@@ -65,6 +67,8 @@ export const NorthStarShell = ({
                     </Panels>
                 </NorthStarMain>
             </NorthStarBody>
+            <FlowPickerHost />
+            <NewAccountDialogHost />
         </NorthStarApp>
     );
 };

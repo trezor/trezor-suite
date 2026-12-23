@@ -410,3 +410,4 @@ export {
     NORTH_STAR_SIDEBAR_SLIM_WIDTH,
     NORTH_STAR_SIDEBAR_WIDTH,
 } from './src/views/northStar/layout/northStarLayoutConstants';
+export { NorthStarHome } from './src/views/northStar/home/NorthStarHome';
