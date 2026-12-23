@@ -16,6 +16,11 @@ import {
     mockGetThpSettings,
 } from '@suite-common/connect-init/mocks';
 import { deviceActions, deviceInitialState } from '@suite-common/device';
+import {
+    mockStakingSession,
+    mockStakingSigningStep,
+    mockStakingState,
+} from '@suite-common/earn-staking/mocks';
 import { firmwareInitialState } from '@suite-common/firmware';
 import { messageSystemInitialState } from '@suite-common/message-system';
 import { mockSuiteSync } from '@suite-common/suite-sync/mocks';
@@ -161,6 +166,8 @@ describe('buttonRequest middleware: staking transactions signed from the Earn pa
         routeName: Route['name'];
         // The stake flow names its account only while a transaction is in review.
         stakeAccountKey?: AccountKey;
+        /** The account of a staking step the engine has under review. */
+        stakingReviewAccountKey?: AccountKey;
         /** The account a wallet page selected, which may be left over on another page. */
         selectedAccount?: typeof bitcoinAccount;
     };
@@ -169,9 +176,23 @@ describe('buttonRequest middleware: staking transactions signed from the Earn pa
     const createState = ({
         routeName,
         stakeAccountKey,
+        stakingReviewAccountKey,
         selectedAccount,
     }: CreateStateParams): MockSuiteState => ({
         ...mockInitialAppState,
+        earn: {
+            staking: mockStakingState({
+                sessions:
+                    stakingReviewAccountKey === undefined
+                        ? []
+                        : [
+                              mockStakingSession({
+                                  accountKey: stakingReviewAccountKey,
+                                  steps: [mockStakingSigningStep()],
+                              }),
+                          ],
+            }),
+        },
         router: {
             ...mockInitialAppState.router,
             app: getRoute(routeName)?.app,
@@ -217,6 +238,34 @@ describe('buttonRequest middleware: staking transactions signed from the Earn pa
             expect(passedOn).toEqual([]);
         },
     );
+
+    it.each(['earn-staking-position', 'suite-earn'] as const)(
+        'opens the transaction review on %s for the account of the staking step under review',
+        routeName => {
+            const { dispatch, passedOn } = handle(
+                createState({ routeName, stakingReviewAccountKey: cardanoAccount.key }),
+            );
+
+            expect(dispatch).toHaveBeenCalledWith({
+                type: UI_EVENTS.BUTTON_REQUEST,
+                payload: { code: 'ButtonRequest_SignTx', device },
+            });
+            expect(passedOn).toEqual([]);
+        },
+    );
+
+    it('reads the account a wallet page selected over a staking step under review', () => {
+        const { dispatch, passedOn } = handle(
+            createState({
+                routeName: 'wallet-send',
+                stakingReviewAccountKey: cardanoAccount.key,
+                selectedAccount: bitcoinAccount,
+            }),
+        );
+
+        expect(dispatch).not.toHaveBeenCalled();
+        expect(passedOn).toEqual([buttonRequestOther]);
+    });
 
     it('ignores an account a wallet page left selected, as after the device switcher', () => {
         const { dispatch } = handle(

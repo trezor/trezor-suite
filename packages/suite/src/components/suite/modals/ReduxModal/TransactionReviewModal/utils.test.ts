@@ -1,16 +1,26 @@
 import { type ExchangeTrade } from 'invity-api';
 
 import {
+    type SendState,
     type YieldRootState,
     getYieldSessionKey,
     initialStablecoinYieldState,
     initialStablecoinYieldTxReviewState,
+    initialTronStakeTxReview,
+    stakeInitialState,
 } from '@suite-common/wallet-core';
 import { mockYieldSessionState } from '@suite-common/wallet-core/mocks';
-import { type AllowanceTransactionType, type FormState } from '@suite-common/wallet-types';
+import {
+    type AllowanceTransactionType,
+    type FormState,
+    type StakeFormState,
+} from '@suite-common/wallet-types';
+import { mockAccountKey } from '@suite-common/wallet-types/mocks';
 import { type PrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
-import { getTransactionReviewDeadline, selectTxType } from './utils';
+import { type StakingTxReviewState } from './stakingTransactionReview';
+import { getTransactionReview, getTransactionReviewDeadline, selectTxType } from './utils';
 
 const SELECTED_QUOTE_TIMESTAMP = new Date('2026-10-23T10:00:00Z').getTime();
 const CREATED_TX_TIMESTAMP = SELECTED_QUOTE_TIMESTAMP + 20_000;
@@ -118,7 +128,8 @@ describe('selectTxType', () => {
         },
     });
 
-    it('names a staking review from the stake and the Tron stake sources', () => {
+    it('names a staking review from the staking, the stake and the Tron stake sources', () => {
+        expect(selectTxType(createState(false), 'staking', precomposedForm)).toBe('stake');
         expect(selectTxType(createState(false), 'stake', precomposedForm)).toBe('stake');
         expect(selectTxType(createState(false), 'tronStake', precomposedForm)).toBe('stake');
     });
@@ -162,5 +173,91 @@ describe('selectTxType', () => {
             }),
         ).toBe('trade');
         expect(selectTxType(createState(false), 'send', precomposedForm)).toBeUndefined();
+    });
+});
+
+describe('getTransactionReview', () => {
+    const precomposedTx: PrecomposedTransactionFinal = {
+        type: 'final',
+        fee: '420000',
+        feePerByte: '20',
+        feeLimit: '21000',
+        totalSpent: '420000',
+        bytes: 0,
+        inputs: [],
+        outputs: [],
+        outputsPermutation: [],
+    };
+    const stakeForm: StakeFormState = {
+        stakeType: 'stake',
+        outputs: [],
+        feePerUnit: '',
+        feeLimit: '',
+        options: ['broadcast'],
+        isCoinControlEnabled: false,
+        hasCoinControlBeenOpened: false,
+        selectedUtxos: [],
+    };
+
+    const idleSend: SendState = { drafts: {} };
+    const tronStakeTxReview = { ...initialTronStakeTxReview, precomposedTx };
+    const yieldTxReview = { ...initialStablecoinYieldTxReviewState, precomposedTx };
+    const send: SendState = { ...idleSend, precomposedTx };
+    const stakingTxReview: StakingTxReviewState = {
+        precomposedTx,
+        precomposedForm: stakeForm,
+        accountKey: mockAccountKey({ symbol: asNetworkSymbol('eth') }),
+    };
+    const stake = { ...stakeInitialState, precomposedTx, precomposedForm: stakeForm };
+
+    const idle = {
+        tronStakeTxReview: initialTronStakeTxReview,
+        yieldTxReview: initialStablecoinYieldTxReviewState,
+        send: idleSend,
+        stakingTxReview: null,
+        stake: stakeInitialState,
+    };
+
+    it('reviews the Tron stake transaction before any other', () => {
+        expect(
+            getTransactionReview({
+                tronStakeTxReview,
+                yieldTxReview,
+                send,
+                stakingTxReview,
+                stake,
+            }),
+        ).toEqual({ source: 'tronStake', txInfoState: tronStakeTxReview });
+    });
+
+    it('reviews the yield transaction before a send, a staking step and the stake form', () => {
+        expect(
+            getTransactionReview({ ...idle, yieldTxReview, send, stakingTxReview, stake }),
+        ).toEqual({ source: 'yield', txInfoState: yieldTxReview });
+    });
+
+    it('reviews the send transaction before a staking step and the stake form', () => {
+        expect(getTransactionReview({ ...idle, send, stakingTxReview, stake })).toEqual({
+            source: 'send',
+            txInfoState: send,
+        });
+    });
+
+    it('reviews the staking step under review before the stake form', () => {
+        expect(getTransactionReview({ ...idle, stakingTxReview, stake })).toEqual({
+            source: 'staking',
+            txInfoState: stakingTxReview,
+        });
+    });
+
+    it('falls back to the stake form, also when nothing is composed for a review', () => {
+        expect(getTransactionReview({ ...idle, stake })).toEqual({
+            source: 'stake',
+            txInfoState: stake,
+        });
+        expect(getTransactionReview(idle)).toEqual({
+            source: 'stake',
+            txInfoState: stakeInitialState,
+        });
     });
 });
