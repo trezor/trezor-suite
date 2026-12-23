@@ -1,6 +1,7 @@
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { setConnectionModal, setConnectionMode, useDevice } from '@suite/device';
 import { Translation } from '@suite/intl';
+import { useStakingAccountPosition } from '@suite-common/earn-staking';
 import { selectAreFeesLoading, selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { Modal, Tooltip } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
@@ -8,51 +9,34 @@ import { InfoIcon } from '@trezor/icons';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { useEarnDeviceStatus } from '#src/hooks/earn/useEarnDeviceStatus';
+import { useStakingOperationSwitch } from '#src/hooks/earn/useStakingOperationSwitch';
 import { useWithdrawalFormContext } from '#src/hooks/earn/useWithdrawalForm';
-import { useMessageSystemStaking } from '#src/hooks/suite/useMessageSystemStaking';
 import { useSelector } from '#src/hooks/suite/useSelector';
-import { CRYPTO_INPUT, FIAT_INPUT } from '#src/types/earn/earnFormFields';
 
 export const UnstakeButton = () => {
-    // React Compiler: `watch` keeps one identity for the form's whole life, so a compiled
-    // render-time read of it freezes on the first render. Remove once these reads move to
-    // `useWatch` or out of render.
-    'use no memo';
-
     const deviceStatus = useEarnDeviceStatus();
     const { device, isLocked } = useDevice();
+    const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
+
     const {
         account,
         network,
         isComposing,
-        formState,
+        formState: { isSubmitting },
         handleSubmit,
-        watch,
         signTx,
         currency,
-        isCardanoBalanceEmpty,
-        composedLevels,
-        selectedFee,
+        canSubmit,
     } = useWithdrawalFormContext();
-    const { isUnstakingDisabled, unstakingMessageContent } = useMessageSystemStaking(
-        network.symbol,
-    );
-    const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
-    const { isSubmitting, errors } = formState;
-    const hasValues = Boolean(watch(FIAT_INPUT) || watch(CRYPTO_INPUT));
-    // used instead of formState.isValid, which is sometimes returning false even if there are no errors
-    const formIsValid = Object.keys(errors).length === 0;
+
+    const { descriptor } = useStakingAccountPosition(account.key);
+    const { isDisabled: isUnstakingDisabled, message: unstakingMessageContent } =
+        useStakingOperationSwitch(descriptor?.id ?? null, 'unstake');
 
     const isDeviceConnected = device?.connected && device?.available;
 
-    const isTransactionMissing = composedLevels?.[selectedFee]?.type !== 'final';
-
-    const isDisabled =
-        !(formIsValid && hasValues) ||
-        isSubmitting ||
-        isCardanoBalanceEmpty ||
-        isTransactionMissing ||
-        (isDeviceConnected && isLocked());
+    // The form can submit only what the engine composed for its current, valid inputs.
+    const isDisabled = !canSubmit || isSubmitting || (isDeviceConnected && isLocked());
     const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
     const areFeesLoading = useSelector(state => selectAreFeesLoading(state, network.symbol));
 

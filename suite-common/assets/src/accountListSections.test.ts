@@ -3,7 +3,7 @@ import { stakingAmountSchema } from '@suite-common/earn-staking-common';
 import { mockStakingPosition } from '@suite-common/earn-staking-common/mocks';
 import { type TokenInfoBranded, toTokenAddress } from '@suite-common/tokens';
 import { fiatRatesInitialState, initialWalletSettingsState } from '@suite-common/wallet-core';
-import { mockStakeRootState } from '@suite-common/wallet-core/mocks';
+import { mockDeviceAccountsRootState } from '@suite-common/wallet-core/mocks';
 import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import {
     mockAccountToken,
@@ -172,7 +172,7 @@ describe('selectAccountListSectionsWithZeroBalanceGroup', () => {
     const stakingAccount = mockEthereumStakingAccount('active');
     const idleAccount = mockEthereumStakingAccount('none');
     const createState = (): AccountListSectionsRootState => {
-        const state = mockStakeRootState({ accounts: [stakingAccount, idleAccount] });
+        const state = mockDeviceAccountsRootState({ accounts: [stakingAccount, idleAccount] });
 
         return {
             ...state,
@@ -236,7 +236,7 @@ describe('selectAccountAssetOverview', () => {
     const USDC = toTokenAddress('0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48');
     const ENS = toTokenAddress('0xc18360217d8f7ab5e7c516566761ea12ce7f9d72');
     const createState = (account: Account) => {
-        const baseState = mockStakeRootState({ accounts: [account] });
+        const baseState = mockDeviceAccountsRootState({ accounts: [account] });
 
         return {
             ...baseState,

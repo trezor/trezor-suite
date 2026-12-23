@@ -35,7 +35,7 @@ import {
 } from '../engine/composeStakingStepThunk';
 import { discardStakingSessionThunk } from '../engine/discardStakingSessionThunk';
 import { planStakingOperationThunk } from '../engine/planStakingOperationThunk';
-import { signStakingStepThunk } from '../engine/signStakingStepThunk';
+import { type StakingSignRequest, signStakingStepThunk } from '../engine/signStakingStepThunk';
 import type { StakingEngineRejection } from '../engine/stakingEngineRejection';
 import { toPrecomposedLevels } from '../fees/toPrecomposedLevels';
 import { selectStakingAccountPositionEntry } from '../state/stakingAccountSelectors';
@@ -144,6 +144,7 @@ export type StakingOperationViewModel = {
     /** True from an input or rate change until the plan and the compose that follow it settle. */
     isComposing: boolean;
     error: StakingOperationError | null;
+    signRequest: StakingSignRequest | null;
     sign: (feeLevel: StakingFeeLevelLabel) => Promise<StakingSignOutcome>;
     broadcast: (attempt: StakingSigningAttempt) => Promise<StakingBroadcastOutcome>;
     cancel: () => void;
@@ -371,10 +372,15 @@ export const useStakingOperation = ({
     const isSignable =
         enabled && isComposedForInputs && !isComposing && failedCompose?.refusal == null;
 
-    const signableQuote =
-        isSignable && session !== null && step?.status === 'composed'
-            ? `${session.id}|${step.id}|${step.quoteId}`
+    const signRequest: StakingSignRequest | null =
+        isSignable && sessionKey !== null && session !== null && step?.status === 'composed'
+            ? { sessionKey, sessionId: session.id, stepId: step.id, quoteId: step.quoteId }
             : null;
+
+    const signableQuote =
+        signRequest === null
+            ? null
+            : `${signRequest.sessionId}|${signRequest.stepId}|${signRequest.quoteId}`;
 
     // Insertion effects run before any layout effect of the commit, so a callback kept from an
     // earlier draft is refused even from a layout effect of the same commit.
@@ -588,7 +594,7 @@ export const useStakingOperation = ({
     };
 
     const sign = async (feeLevel: StakingFeeLevelLabel): Promise<StakingSignOutcome> => {
-        if (sessionKey === null || session === null || step?.status !== 'composed' || !isSignable) {
+        if (signRequest === null) {
             return { success: false, rejection: 'step-not-ready' };
         }
 
@@ -602,15 +608,7 @@ export const useStakingOperation = ({
             return { success: false, rejection: 'attempt-superseded' };
         }
 
-        const result = await dispatch(
-            signStakingStepThunk({
-                sessionKey,
-                feeLevel,
-                sessionId: session.id,
-                stepId: step.id,
-                quoteId: step.quoteId,
-            }),
-        );
+        const result = await dispatch(signStakingStepThunk({ ...signRequest, feeLevel }));
 
         if (signStakingStepThunk.fulfilled.match(result)) {
             return { success: true, signed: result.payload, attempt: result.meta.attempt };
@@ -691,6 +689,7 @@ export const useStakingOperation = ({
         composedLevels,
         isComposing,
         error: getError(),
+        signRequest,
         sign,
         broadcast,
         cancel,

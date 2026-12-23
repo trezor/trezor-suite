@@ -36,8 +36,8 @@ jest.mock('@trezor/components', () => ({
         ),
     },
 }));
-jest.mock('#src/hooks/suite/useMessageSystemStaking', () => ({
-    useMessageSystemStaking: () => ({ isStakingDisabled: false }),
+jest.mock('#src/hooks/earn/useStakingOperationSwitch', () => ({
+    useStakingOperationSwitch: () => ({ isDisabled: false, message: null }),
 }));
 jest.mock('#src/hooks/earn/useStakeForm', () => ({
     useStakeFormContext: () => ({
@@ -45,11 +45,10 @@ jest.mock('#src/hooks/earn/useStakeForm', () => ({
         network: { symbol: asNetworkSymbol('eth') },
         onSubmit: mockSubmit,
         handleSubmit: (callback: () => void) => callback,
-        formState: { errors: {}, isSubmitting: false },
-        selectedFee: 'normal',
-        composedLevels: { normal: { type: 'final' } },
-        watch: () => '1',
+        formState: { isSubmitting: false },
+        canSubmit: true,
         currency: 'crypto',
+        votingOption: { type: 'abstain' },
     }),
 }));
 

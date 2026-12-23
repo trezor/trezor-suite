@@ -1,13 +1,12 @@
 import { FeeRate } from '@suite/fees';
 import { Translation } from '@suite/intl';
+import { type StakingRootState, selectStakingReview } from '@suite-common/earn-staking';
 import {
     type SendRootState,
-    type StakeRootState,
     type TronStakeRootState,
     type YieldRootState,
     selectPrecomposedSendForm,
     selectResolvedEthereumNonce,
-    selectStake,
     selectTronStakeTxReview,
     selectYieldTxReview,
 } from '@suite-common/wallet-core';
@@ -21,7 +20,7 @@ import { type GeneralPrecomposedTransactionFinal } from '@trezor/network-module-
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 type TransactionReviewEthereumState = SendRootState &
-    StakeRootState &
+    StakingRootState &
     TronStakeRootState &
     YieldRootState;
 
@@ -31,7 +30,7 @@ type TransactionReviewEthereumNotesProps = {
 };
 
 // The nonce shown must come from the flow whose transaction is actually under review. This mirrors
-// getReviewSource() in TransactionReviewModal.tsx and keys off each flow's own precomposedTx, so a
+// getTransactionReview() in utils.ts and keys off each flow's own precomposedTx, so a
 // nonce resolved for one flow can never leak into another's review (each flow only sets its own
 // state). Every flow resolves the exact signed-with nonce before the device button-request fires,
 // so it's normally set by the time this modal renders; the Note simply doesn't render until then.
@@ -46,7 +45,9 @@ const selectReviewEthereumNonce = (state: TransactionReviewEthereumState) => {
         );
     }
 
-    return selectStake(state).resolvedEthereumNonce; // staking (getReviewSource default branch)
+    const details = selectStakingReview(state)?.step.details;
+
+    return details?.kind === 'ethereum' ? details.nonce : undefined;
 };
 
 export const TransactionReviewEthereumNotes = ({

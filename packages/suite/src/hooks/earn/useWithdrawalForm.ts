@@ -1,45 +1,42 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { useDebounce } from 'react-use';
 
 import type { AmountLimitProps } from '@suite/amount';
-import { useFees } from '@suite/fees';
 import {
     formatStakingAmount,
     useApproximateInstantUnstakeAmount,
     useStakingAccountPosition,
+    useStakingAmountBounds,
 } from '@suite-common/earn-staking';
 import { getNetwork } from '@suite-common/wallet-config';
 import {
+    getSolanaUnstakeAmountBounds,
     getStakingContractAddress,
     selectBaseCurrency,
     selectFiatRatesByFiatRateKey,
-    selectRawNetworkFeeInfo,
     useFormDraft,
 } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import {
     fromBaseCurrencyToCryptoUnit,
-    getConvertedOrDefaultFeeInfo,
     getFiatRateKey,
     isPositiveBalance,
     toFiatCurrency,
 } from '@suite-common/wallet-utils';
-import { useServices } from '@trezor/dependency-injection';
 import { getStakeFormsDefaultValues } from '@trezor/network-ethereum-suite-common';
-import { injectDispatch } from '@trezor/redux-utils';
 import { BigNumber, isChanged, throwError } from '@trezor/utils';
 
-import { signTransactionThunk } from '#src/actions/wallet/stakeActions';
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { CRYPTO_INPUT, FIAT_INPUT, OUTPUT_AMOUNT } from '#src/types/earn/earnFormFields';
+import { toStakingFormAmount } from '#src/utils/earn/stakingFormUtils';
 
 import { useRevalidateAmountOnBalanceChange } from './useRevalidateAmountOnBalanceChange';
+import { useStakingFormOperation } from './useStakingFormOperation';
 import {
     type WithdrawalContextValues as WithdrawalContextValuesBase,
     type WithdrawalFormState,
 } from '../../components/earn/forms/StakeFormContext';
-import { useStakeCompose } from '../wallet/form/useStakeCompose';
 
 type WithdrawalContextValues = WithdrawalContextValuesBase & {
     /** What the position holds to unstake, in the network's main unit. */
@@ -51,6 +48,8 @@ type WithdrawalContextValues = WithdrawalContextValuesBase & {
     setRatioAmount: (divisor: number) => void;
     currency?: 'crypto' | 'fiat';
     setCurrency: (currency: 'crypto' | 'fiat') => void;
+    canSubmit: boolean;
+    discard: () => void;
 };
 
 export const WithdrawalFormContext = createContext<WithdrawalContextValues | null>(null);
@@ -61,72 +60,55 @@ type UseWithdrawalFormProps = {
 };
 
 export const useWithdrawalForm = ({ account }: UseWithdrawalFormProps): WithdrawalContextValues => {
-    // React Hook Form mutates errors in place. Recompute their presence on every render.
-    'use no memo';
-
-    const { dispatch } = useServices(injectDispatch);
     const { symbol } = account;
     const network = getNetwork(symbol);
+    const isCardano = account.networkType === 'cardano';
 
     const baseCurrencyCode = useSelector(selectBaseCurrency);
-    const rawFeeInfo = useSelector(state => selectRawNetworkFeeInfo(state, symbol));
-    const feeInfo = getConvertedOrDefaultFeeInfo({
-        networkType: account.networkType,
-        feeInfo: rawFeeInfo,
-    });
-
-    const [currency, setCurrency] = useState<'crypto' | 'fiat' | undefined>(undefined);
-
     const currentRate = useSelector(state =>
         selectFiatRatesByFiatRateKey(state, getFiatRateKey(symbol, baseCurrencyCode), 'current'),
     );
 
+    const [currency, setCurrency] = useState<'crypto' | 'fiat' | undefined>(undefined);
+
     // The form validates against the amount it shows: the staked balance of the position.
-    const { totals } = useStakingAccountPosition(account.key);
+    const { descriptor, totals } = useStakingAccountPosition(account.key);
+    const productId = descriptor?.id ?? null;
+
     const unstakableBalance = formatStakingAmount({ amount: totals.staked, networkSymbol: symbol });
+    const bounds = useStakingAmountBounds({
+        accountKey: account.key,
+        productId,
+        operation: 'unstake',
+    });
 
     // The staked balance includes the reward balance, which the deregistration withdraws in the
     // same transaction, so the fee check reads the spendable balance alone.
-    const isCardanoBalanceEmpty =
-        account.networkType === 'cardano' && !isPositiveBalance(account.availableBalance);
+    const isCardanoBalanceEmpty = isCardano && !isPositiveBalance(account.availableBalance);
+
+    const toFiat = (amount: string) => toFiatCurrency({ amount, rate: currentRate?.rate });
 
     const amountLimits: AmountLimitProps = {
         currency: symbol,
         maxCrypto: unstakableBalance,
-        maxFiat:
-            toFiatCurrency({ amount: unstakableBalance, rate: currentRate?.rate })?.toFixed(2) ??
-            undefined,
+        maxFiat: toFiat(unstakableBalance)?.toFixed(2) ?? undefined,
     };
 
     const stakingContractAddress = getStakingContractAddress(account, 'unstake');
-
-    // Keyed on strings: the modal passes a fresh account object on every account update, and new
-    // default values reset the untouched fields of a form that has no draft yet.
-    const defaultValues = useMemo(
-        () =>
-            getStakeFormsDefaultValues({
-                address: stakingContractAddress,
-                stakeType: 'unstake',
-                amount: unstakableBalance,
-            }) as WithdrawalFormState,
-        [stakingContractAddress, unstakableBalance],
-    );
+    const defaultValues: WithdrawalFormState = {
+        ...getStakeFormsDefaultValues({
+            address: stakingContractAddress,
+            stakeType: 'unstake',
+            amount: unstakableBalance,
+        }),
+        options: ['broadcast'],
+    };
 
     const { saveDraft, draft, removeDraft } = useFormDraft<WithdrawalFormState>(
         'unstake',
         account.key,
     );
     const isDraft = !!draft;
-
-    const state = useMemo(
-        () => ({
-            account,
-            network,
-            feeInfo,
-            formValues: defaultValues,
-        }),
-        [account, network, feeInfo, defaultValues],
-    );
 
     const methods = useForm<WithdrawalFormState>({
         mode: 'onChange',
@@ -137,170 +119,140 @@ export const useWithdrawalForm = ({ account }: UseWithdrawalFormProps): Withdraw
         methods;
 
     const values = useWatch<WithdrawalFormState>({ control });
+    const { cryptoInput } = values;
 
-    const hasFormErrors = Object.keys(formState.errors).length > 0;
-    const approximatedInstantEthAmount = useApproximateInstantUnstakeAmount({
-        account,
-        amount: hasFormErrors ? undefined : values.cryptoInput,
-    });
-
-    useEffect(() => {
-        if (!isChanged(defaultValues, values)) {
-            removeDraft();
-        }
-    }, [values, removeDraft, defaultValues]);
-
-    // react-hook-form auto register custom form fields (without HTMLElement)
+    // The form's own field without an input element.
     useEffect(() => {
         register('outputs');
     }, [register]);
 
-    // A typed amount survives a balance change; the revalidation below checks it against the new
-    // balance.
-    useEffect(() => {
-        if (!isDraft && defaultValues) {
-            reset(defaultValues, { keepDirtyValues: true, keepDirty: true });
-        }
-    }, [reset, isDraft, defaultValues]);
+    // A Cardano deregistration frees the whole stake, so its plan takes no amount.
+    const unstakeAmount = isCardano ? null : toStakingFormAmount(cryptoInput, symbol);
+    const isAmountInBounds =
+        unstakeAmount !== null &&
+        bounds !== null &&
+        new BigNumber(unstakeAmount).gte(bounds.min) &&
+        new BigNumber(unstakeAmount).lte(bounds.max);
+    // Solana unstakes whole stake accounts or splits one; some amounts fit neither.
+    const isUnstakeAmountValid =
+        isAmountInBounds &&
+        (account.networkType !== 'solana' ||
+            getSolanaUnstakeAmountBounds(account, cryptoInput ?? '') === null);
+
+    const approximatedInstantEthAmount = useApproximateInstantUnstakeAmount({
+        account,
+        amount: isUnstakeAmountValid ? cryptoInput : undefined,
+    });
 
     const {
-        isLoading: isComposing,
-        hasComposeError,
-        composeRequest,
         composedLevels,
-        onFeeLevelChange,
-    } = useStakeCompose({
-        ...methods,
-        formState,
-        state,
+        selectedFee,
+        feeInfo,
+        changeFeeLevel,
+        isComposing,
+        hasComposeError,
+        retryCompose,
+        canSubmit,
+        submit,
+        discard,
+    } = useStakingFormOperation({
+        methods,
+        account,
+        productId,
+        operation: 'unstake',
+        amount: unstakeAmount,
+        isEnabled: isCardano ? !isCardanoBalanceEmpty : isUnstakeAmountValid,
+        errorField: currency === 'fiat' ? FIAT_INPUT : CRYPTO_INPUT,
     });
+
+    const hasChangedValues = isChanged(defaultValues, values);
+
+    useEffect(() => {
+        if (!hasChangedValues) removeDraft();
+    }, [hasChangedValues, removeDraft]);
+
+    // The untouched amount follows the staked balance; a typed one survives a balance change, and
+    // the revalidation below checks it against the new balance.
+    useEffect(() => {
+        if (isDraft) return;
+
+        reset(
+            {
+                ...getStakeFormsDefaultValues({
+                    address: stakingContractAddress,
+                    stakeType: 'unstake',
+                    amount: unstakableBalance,
+                }),
+                options: ['broadcast'],
+            },
+            { keepDirtyValues: true, keepDirty: true },
+        );
+    }, [reset, isDraft, stakingContractAddress, unstakableBalance]);
 
     useRevalidateAmountOnBalanceChange({
         stakedBalance: unstakableBalance,
         getValues,
         trigger,
-        composeRequest,
-    });
+        composeRequest: () => {
+            retryCompose();
 
-    const { changeFeeLevel, selectedFee: _selectedFee } = useFees({
-        defaultValue: 'normal',
-        feeInfo,
-        onChange: onFeeLevelChange,
-        composeRequest,
-        ...methods,
-        formState,
+            return Promise.resolve();
+        },
     });
-    const selectedFee = _selectedFee ?? 'normal';
 
     useDebounce(
         () => {
-            if (formState.isDirty && !formState.isValidating && !hasFormErrors && !isComposing) {
+            if (formState.isDirty && isUnstakeAmountValid && !isComposing) {
                 saveDraft(values as WithdrawalFormState);
             }
         },
         200,
-        [saveDraft, values, hasFormErrors, formState.isDirty, formState.isValidating, isComposing],
+        [saveDraft, values, formState.isDirty, isUnstakeAmountValid, isComposing],
     );
 
-    const onCryptoAmountChange = useCallback(
-        async (amount: string) => {
-            setValue(CRYPTO_INPUT, amount, {
+    const onCryptoAmountChange = (amount: string) => {
+        setValue(CRYPTO_INPUT, amount, { shouldDirty: true, shouldValidate: true });
+        setValue(OUTPUT_AMOUNT, amount || '', { shouldDirty: true, shouldValidate: true });
+
+        if (currentRate) {
+            setValue(FIAT_INPUT, toFiat(amount)?.toFixed(2, BigNumber.ROUND_FLOOR) ?? '', {
                 shouldDirty: true,
                 shouldValidate: true,
             });
-            setValue(OUTPUT_AMOUNT, amount || '', { shouldDirty: true, shouldValidate: true });
+        }
+    };
 
-            if (currentRate) {
-                const fiatValue = toFiatCurrency({ amount, rate: currentRate?.rate })?.toFixed(
-                    2,
-                    BigNumber.ROUND_FLOOR,
-                );
-                setValue(FIAT_INPUT, fiatValue || '', {
-                    shouldDirty: true,
-                    shouldValidate: true,
-                });
-            }
+    const onFiatAmountChange = (amount: string) => {
+        if (!currentRate) return;
 
-            await composeRequest(CRYPTO_INPUT);
-        },
-        [composeRequest, currentRate, setValue],
-    );
+        const cryptoValue =
+            fromBaseCurrencyToCryptoUnit({ fiatAmount: amount, rate: currentRate.rate })?.toFixed(
+                network.decimals,
+            ) ?? '';
 
-    const onFiatAmountChange = useCallback(
-        async (amount: string) => {
-            if (!currentRate) return;
+        setValue(CRYPTO_INPUT, cryptoValue, { shouldDirty: true, shouldValidate: true });
+        setValue(OUTPUT_AMOUNT, cryptoValue, { shouldDirty: true, shouldValidate: true });
+    };
 
-            const cryptoValue = fromBaseCurrencyToCryptoUnit({
-                fiatAmount: amount,
-                rate: currentRate?.rate,
-            })?.toFixed(network.decimals);
+    const setRatioAmount = (divisor: number) => {
+        clearErrors([FIAT_INPUT, CRYPTO_INPUT]);
 
-            setValue(CRYPTO_INPUT, cryptoValue || '', { shouldDirty: true, shouldValidate: true });
-            setValue(OUTPUT_AMOUNT, cryptoValue || '', {
-                shouldDirty: true,
-                shouldValidate: true,
-            });
-            await composeRequest(FIAT_INPUT);
-        },
-        [composeRequest, currentRate, network.decimals, setValue],
-    );
-
-    const setRatioAmount = useCallback(
-        async (divisor: number) => {
-            setValue(CRYPTO_INPUT, undefined, { shouldDirty: true });
-            clearErrors([FIAT_INPUT, CRYPTO_INPUT]);
-
-            const amount = new BigNumber(unstakableBalance)
+        onCryptoAmountChange(
+            new BigNumber(unstakableBalance)
                 .dividedBy(divisor)
                 .decimalPlaces(network.decimals)
-                .toString();
+                .toString(),
+        );
+    };
 
-            setValue(CRYPTO_INPUT, amount, { shouldDirty: true, shouldValidate: true });
-            await onCryptoAmountChange(amount);
-        },
-        [unstakableBalance, clearErrors, network.decimals, onCryptoAmountChange, setValue],
-    );
-
-    const clearForm = useCallback(async () => {
+    const clearForm = () => {
         removeDraft();
         reset(defaultValues);
-        await composeRequest(CRYPTO_INPUT);
-    }, [composeRequest, defaultValues, removeDraft, reset]);
-
-    // get response from TransactionReviewModal
-    const signTx = useCallback(async () => {
-        const values = getValues();
-        const composedTx = composedLevels ? composedLevels[selectedFee] : undefined;
-
-        if (composedTx?.type === 'final') {
-            try {
-                const result = await dispatch(
-                    signTransactionThunk({
-                        accountKey: account.key,
-                        formValues: values,
-                        transactionInfo: composedTx,
-                    }),
-                );
-
-                if (result?.success) {
-                    clearForm();
-                }
-            } catch (error) {
-                // The sign thunk reaches TrezorConnect, whose rejection messages may embed the
-                // composed account payload, and `signTx` is submitted fire-and-forget. Handling the
-                // rejection here keeps it from being reported verbatim by Sentry's global
-                // unhandled-rejection handler. Only the error name, never its message, is safe to log.
-                console.warn(
-                    'Stake signing failed',
-                    error instanceof Error ? error.name : 'UnknownError',
-                );
-            }
-        }
-    }, [getValues, composedLevels, dispatch, account.key, clearForm, selectedFee]);
+    };
 
     return {
         ...methods,
-        methods, // Todo: check, this seems as a mistake
+        methods,
         account,
         network,
         formState,
@@ -313,11 +265,13 @@ export const useWithdrawalForm = ({ account }: UseWithdrawalFormProps): Withdraw
         baseCurrencyCode,
         composedLevels,
         hasComposeError,
-        retryCompose: () => composeRequest(),
+        retryCompose,
         isComposing,
         selectedFee,
         clearForm,
-        signTx,
+        signTx: submit,
+        canSubmit,
+        discard,
         clearErrors,
         setRatioAmount,
         currentRate,

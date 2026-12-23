@@ -7,16 +7,15 @@ import {
     type ConnectPopupStateRootState,
     selectConnectPopupCall,
 } from '@suite-common/connect-popup';
+import { type StakingRootState, selectStakingReview } from '@suite-common/earn-staking';
 import {
     type AccountsRootState,
     PAYMENT_REQUEST_BUTTON_NAMES,
     type SendRootState,
-    type StakeSliceRootState,
     type TronStakeRootState,
     type YieldRootState,
     selectAccountByKey,
     selectSendFormAccountKey,
-    selectStakeAccount,
 } from '@suite-common/wallet-core';
 import { type DeviceButtonRequestCode, UI_EVENTS, isUiEventOfType } from '@trezor/connect';
 
@@ -25,7 +24,7 @@ type ButtonRequestMiddlewareState = SelectedAccountRootState &
     ConnectPopupStateRootState &
     AccountsRootState &
     SendRootState &
-    StakeSliceRootState &
+    StakingRootState &
     YieldRootState &
     TronStakeRootState;
 
@@ -64,8 +63,7 @@ const SIGN_TX_CONNECT_METHODS = [
 const getAccountForButtonRequest = (state: ButtonRequestMiddlewareState) => {
     // Only a wallet page selects an account. One left selected after a foreground app, as the
     // device switcher, opened another page would otherwise stand in for the flow signing there.
-    // The flows' accounts below are not read first, as the stake flow keeps its account after a
-    // signing timeout, which would then stand in for the account of a wallet page.
+    // The flows' accounts below are read only where no wallet page selects one.
     const account = selectRouterApp(state) === 'wallet' ? selectSelectedAccount(state) : undefined;
     if (account) return account;
 
@@ -75,10 +73,10 @@ const getAccountForButtonRequest = (state: ButtonRequestMiddlewareState) => {
     const tronStakeAccountKey = state.wallet.tronStake.txReview.accountKey;
     if (tronStakeAccountKey) return selectAccountByKey(state, tronStakeAccountKey);
 
-    // The stake flow names its account only while a transaction is in review, and the Earn pages
-    // keep no selected account to read instead.
-    const stakeAccount = selectStakeAccount(state);
-    if (stakeAccount) return stakeAccount;
+    // A staking step names its account only while it is in review, and the Earn pages keep no
+    // selected account to read instead.
+    const stakingReview = selectStakingReview(state);
+    if (stakingReview !== null) return selectAccountByKey(state, stakingReview.session.accountKey);
 
     const sendAccountKey = selectSendFormAccountKey(state);
     if (sendAccountKey) return selectAccountByKey(state, sendAccountKey);

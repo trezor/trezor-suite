@@ -11,7 +11,6 @@ import {
     earnOnboardingActions,
     getEarnOpportunityKey,
     getYieldEarnOpportunityKey,
-    stakeActions,
 } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { useServices } from '@trezor/dependency-injection';
@@ -104,8 +103,6 @@ export const useEarnProviderConsentActions = ({
 
     const onCancelClick = () => {
         onCancel();
-
-        dispatch(stakeActions.clearAccountVotingDelegation());
         report('cancel');
     };
 

@@ -178,6 +178,7 @@ export type UserContextPayload =
           type: 'stake';
           flow: StakeModalFlow;
           account: Account;
+          drep?: string;
       }
     | {
           type: 'unstake';
@@ -197,6 +198,7 @@ export type UserContextPayload =
     | {
           type: 'change-delegate';
           account: Account;
+          drep?: string;
       }
     | {
           type: 'copy-address';

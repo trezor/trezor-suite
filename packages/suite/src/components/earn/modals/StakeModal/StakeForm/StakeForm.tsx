@@ -31,6 +31,8 @@ export const StakeForm = ({ flow }: StakeFormProps) => {
         retryCompose,
         selectedFee,
         methods,
+        votingOption,
+        setVotingOption,
     } = useStakeFormContext();
 
     const { formattedBalance, symbol, networkType } = account;
@@ -58,7 +60,12 @@ export const StakeForm = ({ flow }: StakeFormProps) => {
                 {isCardanoNetwork ? (
                     <>
                         <StakeRegistrationDepositCard account={account} />
-                        <CardanoVotingPreference account={account} />
+
+                        <CardanoVotingPreference
+                            account={account}
+                            value={votingOption}
+                            onChange={setVotingOption}
+                        />
                     </>
                 ) : (
                     <>

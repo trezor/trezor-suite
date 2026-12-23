@@ -43,12 +43,15 @@ import {
 import type { StakingSigningAttempt } from '../state/stakingSessionStep';
 import { type StakingStepEvent, transitionStakingStep } from '../state/stakingStepTransition';
 
-type SignStakingStepParams = {
+export type StakingSignRequest = {
     sessionKey: StakingSessionKey;
-    feeLevel: StakingFeeLevelLabel;
     sessionId: string;
     stepId: string;
     quoteId: string;
+};
+
+type SignStakingStepParams = StakingSignRequest & {
+    feeLevel: StakingFeeLevelLabel;
 };
 
 // Only the params of a Connect call reach the kit, not the device entry with its features and

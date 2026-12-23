@@ -4,10 +4,16 @@ import { type Reducer } from '@reduxjs/toolkit';
 import { act, waitFor } from '@testing-library/react';
 
 import { type StakingDep, stakingActions, stakingReducer } from '@suite-common/earn-staking';
-import { mockStakingQueryClient, mockStakingServices } from '@suite-common/earn-staking/mocks';
+import {
+    mockStakingProductRepository,
+    mockStakingQueryClient,
+    mockStakingServices,
+} from '@suite-common/earn-staking/mocks';
 import { type StakingPosition } from '@suite-common/earn-staking-common';
+import { mockStakingProductAdapter } from '@suite-common/earn-staking-common/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { type Account } from '@suite-common/wallet-types';
+import { mock } from '@trezor/dependency-injection';
 import { fromEther, simulateUnstake } from '@trezor/network-ethereum-suite-common';
 import { createDeferred } from '@trezor/utils';
 
@@ -27,18 +33,11 @@ import { renderHookWithProviders, settlePendingUpdates } from '#src/support/test
 import { useWithdrawalForm } from './useWithdrawalForm';
 import { type MockSuiteState } from '../../../mocks/mockInitialAppState';
 
-// The form's compose and fee handling reach the backend; the reads under test do not.
-jest.mock('#src/hooks/wallet/form/useStakeCompose', () => ({
-    useStakeCompose: () => ({
-        isLoading: false,
-        composeRequest: jest.fn(),
-        composedLevels: undefined,
-        onFeeLevelChange: jest.fn(),
-    }),
-}));
-jest.mock('@suite/fees', () => ({
-    ...jest.requireActual('@suite/fees'),
-    useFees: () => ({ changeFeeLevel: jest.fn(), selectedFee: 'normal' }),
+// The staking operation of the form reaches the engine; the reads under test do not.
+const mockUseStakingFormOperation = jest.fn();
+
+jest.mock('./useStakingFormOperation', () => ({
+    useStakingFormOperation: (params: unknown) => mockUseStakingFormOperation(params),
 }));
 jest.mock('@trezor/network-ethereum-suite-common', () => ({
     ...jest.requireActual('@trezor/network-ethereum-suite-common'),
@@ -53,13 +52,28 @@ const zeroBalances = {
     rewards: amount('0'),
 };
 
+// The bounds of an unstake as every product answers them: up to the staked balance.
+const stakingServices = () =>
+    mockStakingServices({
+        stakingProductRepository: mockStakingProductRepository({
+            get: mock(() =>
+                mockStakingProductAdapter({
+                    getAmountBounds: mock(({ position }) => ({
+                        min: amount('1'),
+                        max: position?.balances.staked ?? amount('0'),
+                    })),
+                }),
+            ),
+        }),
+    });
+
 const renderForm = (account: Account, position: StakingPosition | null) => {
     const { services } = createTestCompositionRoot<{ services: StakingDep }, MockSuiteState>({
         preloadedState: createStakingTestState({
             accounts: [account],
             positions: position === null ? {} : { [account.key]: [position] },
         }),
-        services: () => ({ staking: mockStakingServices() }),
+        services: () => ({ staking: stakingServices() }),
     });
 
     return renderHookWithProviders(services, () => useWithdrawalForm({ account }), {
@@ -86,7 +100,7 @@ const renderFormWithPositionSync = (staked: string) => {
     const { services } = createTestCompositionRoot<{ services: StakingDep }, MockSuiteState>({
         preloadedState: initialState,
         reducer,
-        services: () => ({ staking: mockStakingServices() }),
+        services: () => ({ staking: stakingServices() }),
     });
     const rendered = renderHookWithProviders(
         services,
@@ -109,6 +123,71 @@ const renderFormWithPositionSync = (staked: string) => {
 };
 
 describe('useWithdrawalForm', () => {
+    beforeEach(() => {
+        mockUseStakingFormOperation.mockReset().mockReturnValue({
+            composedLevels: undefined,
+            selectedFee: 'normal',
+            feeInfo: undefined,
+            changeFeeLevel: jest.fn(),
+            isComposing: false,
+            hasComposeError: false,
+            retryCompose: jest.fn(),
+            canSubmit: false,
+            submit: jest.fn(),
+            discard: jest.fn(),
+        });
+    });
+
+    it('unstakes a typed amount from the product that holds the position', async () => {
+        const { result } = renderForm(ethAccount, stakedEthPosition('2000000000000000000'));
+
+        await act(() => result.current.setRatioAmount(4));
+
+        expect(mockUseStakingFormOperation).toHaveBeenLastCalledWith(
+            expect.objectContaining({
+                productId: ethProduct.id,
+                operation: 'unstake',
+                amount: '500000000000000000',
+                isEnabled: true,
+            }),
+        );
+
+        await settlePendingUpdates();
+    });
+
+    it('plans no unstake above the staked balance', async () => {
+        const { result } = renderForm(ethAccount, stakedEthPosition('2000000000000000000'));
+
+        await act(() => result.current.onCryptoAmountChange('2.5'));
+
+        expect(mockUseStakingFormOperation).toHaveBeenLastCalledWith(
+            expect.objectContaining({ isEnabled: false }),
+        );
+
+        await settlePendingUpdates();
+    });
+
+    it('unstakes a Cardano delegation whole, without an amount', async () => {
+        renderForm(
+            adaAccount,
+            mockPosition(adaEverstakeProduct.id, {
+                balances: { ...zeroBalances, staked: amount('102000000') },
+                operations: ['unstake'],
+            }),
+        );
+
+        expect(mockUseStakingFormOperation).toHaveBeenLastCalledWith(
+            expect.objectContaining({
+                productId: adaEverstakeProduct.id,
+                operation: 'unstake',
+                amount: null,
+                isEnabled: true,
+            }),
+        );
+
+        await settlePendingUpdates();
+    });
+
     it('lets an Ethereum position unstake its staked balance, restaked rewards included', async () => {
         const { result } = renderForm(
             ethAccount,
@@ -203,7 +282,7 @@ describe('useWithdrawalForm', () => {
                 accounts: [ethAccount],
                 positions: { [ethAccount.key]: [position] },
             }),
-            services: () => ({ staking: mockStakingServices() }),
+            services: () => ({ staking: stakingServices() }),
         });
         const { result, rerender } = renderHookWithProviders(services, useWithdrawalForm, {
             queryClient: mockStakingQueryClient(),
@@ -282,19 +361,18 @@ describe('useWithdrawalForm', () => {
             await waitFor(() => expect(result.current.approximatedInstantEthAmount).toBe('0.25'));
         });
 
-        it('refreshes the estimate when a form error is cleared without changing the amount', async () => {
+        it('estimates nothing for an amount the position cannot unstake, and again once it can', async () => {
             mockSimulateUnstake.mockResolvedValue(fromEther('0.75').toEther());
             const { result } = renderForm(ethAccount, position);
 
             await waitFor(() => expect(result.current.approximatedInstantEthAmount).toBe('0.75'));
 
-            await act(() => result.current.methods.setError('cryptoInput', { type: 'compose' }));
+            await act(() => result.current.onCryptoAmountChange('2.5'));
             expect(result.current.approximatedInstantEthAmount).toBeNull();
 
             mockSimulateUnstake.mockResolvedValue(fromEther('0.5').toEther());
-            await act(() => result.current.methods.clearErrors('cryptoInput'));
+            await act(() => result.current.onCryptoAmountChange('1'));
 
-            expect(result.current.approximatedInstantEthAmount).toBeNull();
             await waitFor(() => expect(result.current.approximatedInstantEthAmount).toBe('0.5'));
         });
 

@@ -20,7 +20,6 @@ import {
     type PhishingState,
     type SendFormReducerDeps,
     type SendState,
-    type StakeState,
     type StellarContractTokensDeps,
     type StellarContractTokensState,
     type TransactionsReducerDeps,
@@ -39,7 +38,6 @@ import {
     prepareFiatRatesReducer,
     preparePhishingReducer,
     prepareSendFormReducer,
-    prepareStakeReducer,
     prepareStellarContractTokensReducer,
     prepareTransactionsReducer,
     prepareWalletSettingsReducer,
@@ -78,7 +76,6 @@ export type WalletState = {
     accountSearch: AccountSearchState;
     formDrafts: FormDraftState;
     coinjoin: CoinjoinState;
-    stake: StakeState;
     settings: WalletSettings;
     stablecoinYield: YieldState;
     stellarContractTokens: StellarContractTokensState;
@@ -113,7 +110,6 @@ export const createWalletReducer = (deps: WalletReducerDeps): WalletReducer => {
     const explorerReducer = prepareExplorerReducer(deps);
     const fiatRatesReducer = prepareFiatRatesReducer(deps);
     const discoveryReducer = prepareDiscoveryReducer(deps);
-    const stakeReducer = prepareStakeReducer(deps);
     const sendFormReducer = prepareSendFormReducer(deps);
     const tradingReducer = prepareTradingReducer(deps);
     const walletSettingsReducer = prepareWalletSettingsReducer(deps);
@@ -136,7 +132,6 @@ export const createWalletReducer = (deps: WalletReducerDeps): WalletReducer => {
         accountSearch: accountSearchReducer,
         formDrafts: formDraftReducer,
         coinjoin: coinjoinReducer,
-        stake: stakeReducer,
         settings: walletSettingsReducer,
         stablecoinYield: yieldReducer,
         stellarContractTokens: stellarContractTokensReducer,

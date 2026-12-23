@@ -3,7 +3,6 @@ import { type ExchangeTrade } from 'invity-api';
 import { getProviderTransactionDeadline } from '@suite-common/trading';
 import {
     type SendState,
-    type StakeState,
     type TronStakeTxReviewState,
     type YieldRootState,
     type YieldTxReviewState,
@@ -11,6 +10,8 @@ import {
 } from '@suite-common/wallet-core';
 import { type Account, type FormState } from '@suite-common/wallet-types';
 import { getTxValidityTimeoutInMs } from '@suite-common/wallet-utils';
+
+import { type StakingTxReviewState } from './stakingTransactionReview';
 
 /**
  * The flow whose transaction the review modal shows, with that flow's state, as picked in the order
@@ -20,11 +21,41 @@ export type TransactionReview =
     | { source: 'tronStake'; txInfoState: TronStakeTxReviewState }
     | { source: 'yield'; txInfoState: YieldTxReviewState }
     | { source: 'send'; txInfoState: SendState }
-    | { source: 'stake'; txInfoState: StakeState };
+    | { source: 'staking'; txInfoState: StakingTxReviewState };
 
 export type TransactionReviewSource = TransactionReview['source'];
 
 export type TxInfoState = TransactionReview['txInfoState'];
+
+type GetTransactionReviewParams = {
+    tronStakeTxReview: TronStakeTxReviewState;
+    yieldTxReview: YieldTxReviewState;
+    send: SendState;
+    stakingTxReview: StakingTxReviewState | null;
+};
+
+export const getTransactionReview = ({
+    tronStakeTxReview,
+    yieldTxReview,
+    send,
+    stakingTxReview,
+}: GetTransactionReviewParams): TransactionReview => {
+    if (tronStakeTxReview.precomposedTx) {
+        return { source: 'tronStake', txInfoState: tronStakeTxReview };
+    }
+
+    if (yieldTxReview.precomposedTx) {
+        return { source: 'yield', txInfoState: yieldTxReview };
+    }
+
+    if (!send.precomposedTx && stakingTxReview !== null) {
+        return { source: 'staking', txInfoState: stakingTxReview };
+    }
+
+    // The send state also stands in, empty, while nothing of Suite's is in review, as while the
+    // device confirms a transaction of a Connect popup call.
+    return { source: 'send', txInfoState: send };
+};
 
 export const hasTxValidityExpired = (deadline: number) => deadline <= Date.now();
 
@@ -77,7 +108,7 @@ export const selectTxType = (
         return precomposedForm.txType;
     }
 
-    if (reviewSource === 'stake' || reviewSource === 'tronStake') {
+    if (reviewSource === 'staking' || reviewSource === 'tronStake') {
         return 'stake';
     }
 

@@ -1,13 +1,9 @@
 import { injectDesktopAnalytics } from '@suite/analytics';
 import { setConnectionModal, setConnectionMode, useDevice } from '@suite/device';
 import { Translation } from '@suite/intl';
+import { selectStakeableStakingProductDescriptorBySymbol } from '@suite-common/earn-staking';
 import { EarnFlow, type StakeModalFlow } from '@suite-common/suite-types/src/staking';
-import {
-    isCardanoDrepIdCip129,
-    selectAreFeesLoading,
-    selectHasRunningDiscovery,
-    selectVotingDelegationOption,
-} from '@suite-common/wallet-core';
+import { selectAreFeesLoading, selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { Modal, Tooltip } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { InfoIcon } from '@trezor/icons';
@@ -16,67 +12,46 @@ import { injectDispatch } from '@trezor/redux-utils';
 import { earnFlowToEventTypeMap } from '#src/constants/suite/staking';
 import { useEarnDeviceStatus } from '#src/hooks/earn/useEarnDeviceStatus';
 import { useStakeFormContext } from '#src/hooks/earn/useStakeForm';
-import { useMessageSystemStaking } from '#src/hooks/suite/useMessageSystemStaking';
+import { useStakingOperationSwitch } from '#src/hooks/earn/useStakingOperationSwitch';
 import { useSelector } from '#src/hooks/suite/useSelector';
-import { CRYPTO_INPUT, FIAT_INPUT } from '#src/types/earn/earnFormFields';
 
 type StakeButtonProps = {
     flow: StakeModalFlow;
 };
 
 export const StakeButton = ({ flow }: StakeButtonProps) => {
-    // React Compiler: `watch` keeps one identity for the form's whole life, so a compiled
-    // render-time read of it freezes on the first render. Remove once these reads move to
-    // `useWatch` or out of render.
-    'use no memo';
-
     const deviceStatus = useEarnDeviceStatus();
     const { device, isLocked } = useDevice();
+    const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
+    const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
+
     const {
         account,
         network,
         onSubmit,
         handleSubmit,
-        formState: { errors, isSubmitting },
+        formState: { isSubmitting },
         isComposing,
         isLoading: isSigning,
-        composedLevels,
-        selectedFee,
-        watch,
+        canSubmit,
         currency,
-        isStakingDisabled: isCardanoStakingDisabled,
+        votingOption,
     } = useStakeFormContext();
-    const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
-    const { isStakingDisabled, stakingMessageContent } = useMessageSystemStaking(network.symbol);
-    const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
-    const areFeesLoading = useSelector(state => selectAreFeesLoading(state, network.symbol));
-    const selectedVotingDelegation = useSelector(state =>
-        selectVotingDelegationOption(state, account.key),
-    );
 
-    const isDeviceConnected = device?.connected && device?.available;
+    const productId = useSelector(
+        state => selectStakeableStakingProductDescriptorBySymbol(state, account.symbol)?.id ?? null,
+    );
+    const { isDisabled: isStakingDisabled, message: stakingMessageContent } =
+        useStakingOperationSwitch(productId, 'stake');
+
+    const areFeesLoading = useSelector(state => selectAreFeesLoading(state, network.symbol));
 
     const isCardano = account.networkType === 'cardano';
+    const isDeviceConnected = device?.connected && device?.available;
 
-    const isDrepValid =
-        selectedVotingDelegation.type !== 'another_drep' ||
-        isCardanoDrepIdCip129(selectedVotingDelegation.drepId);
-
-    const hasValues = Boolean(watch(FIAT_INPUT) || watch(CRYPTO_INPUT));
-    // used instead of formState.isValid, which is sometimes returning false even if there are no errors
-    const formIsValid = Object.keys(errors).length === 0;
-    // there is no input for cardano. Form validation should always pass
-    const isFormInputsValid = !isCardano
-        ? formIsValid && hasValues
-        : !isCardanoStakingDisabled && isDrepValid;
-    // Cardano signs straight from onSubmit without handleSubmit, so isSubmitting stays false, and
-    // the device lock is taken only after the transaction plan is composed.
-    const isDisabled =
-        !isFormInputsValid ||
-        composedLevels?.[selectedFee]?.type !== 'final' ||
-        isSubmitting ||
-        isSigning ||
-        (isDeviceConnected && isLocked());
+    // The form can submit only what the engine composed for its current, valid inputs. Cardano
+    // signs straight from onSubmit without handleSubmit, so isSubmitting stays false there.
+    const isDisabled = !canSubmit || isSubmitting || isSigning || (isDeviceConnected && isLocked());
 
     const onStakeClick = () => {
         analytics.report({
@@ -88,7 +63,7 @@ export const StakeButton = ({ flow }: StakeButtonProps) => {
                 currency,
                 networkSymbol: account.symbol,
                 ...(flow === EarnFlow.UpdateProvider && isCardano
-                    ? { votingDelegation: selectedVotingDelegation.type }
+                    ? { votingDelegation: votingOption.type }
                     : {}),
             },
         });

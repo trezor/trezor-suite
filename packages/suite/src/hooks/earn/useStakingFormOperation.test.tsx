@@ -1,0 +1,378 @@
+import '@suite-common/test-utils/globalOverrides';
+
+import { useForm } from 'react-hook-form';
+
+import { type Reducer } from '@reduxjs/toolkit';
+import { act, waitFor } from '@testing-library/react';
+
+import {
+    STAKING_COMPOSE_DEBOUNCE_MS,
+    type StakingDep,
+    stakingReducer,
+} from '@suite-common/earn-staking';
+import {
+    mockStakingProductRepository,
+    mockStakingQueryClient,
+    mockStakingServices,
+} from '@suite-common/earn-staking/mocks';
+import {
+    StakingAdapterError,
+    type StakingAmount,
+    type StakingProductAdapter,
+} from '@suite-common/earn-staking-common';
+import {
+    mockComposedStakingStep,
+    mockStakingErrorFeeLevel,
+    mockStakingFeeLevels,
+    mockStakingFinalFeeLevel,
+    mockStakingPlan,
+    mockStakingProductAdapter,
+    mockStakingStep,
+} from '@suite-common/earn-staking-common/mocks';
+import { type QueryClientDep } from '@suite-common/react-query';
+import { createTestCompositionRoot } from '@suite-common/test-utils';
+import { type StakeFormState } from '@suite-common/wallet-types';
+import { mock } from '@trezor/dependency-injection';
+
+import { submitStakingStepThunk } from '#src/actions/wallet/staking/submitStakingStepThunk';
+import {
+    amount,
+    createStakingTestState,
+    ethAccount,
+    ethProduct,
+    mockPosition,
+} from '#src/components/earn/staking/stakingTestState';
+import { renderHookWithProviders } from '#src/support/test-utils/hooksHelper';
+import { CRYPTO_INPUT, FIAT_INPUT } from '#src/types/earn/earnFormFields';
+
+import { useStakingFormOperation } from './useStakingFormOperation';
+import { type MockSuiteState } from '../../../mocks/mockInitialAppState';
+
+jest.mock('@suite-common/wallet-core', () => ({
+    ...jest.requireActual('@suite-common/wallet-core'),
+    fetchAndUpdateAccountThunk: jest.fn(() => () => Promise.resolve()),
+    updateFeeInfoThunk: jest.fn(() => () => Promise.resolve()),
+    useFetchFeesOnce: jest.fn(),
+    useRefetchFees: jest.fn(),
+}));
+
+jest.mock('#src/actions/wallet/staking/submitStakingStepThunk', () => ({
+    submitStakingStepThunk: jest.fn(() => () => Promise.resolve()),
+}));
+
+const oneEth = amount('1000000000000000000');
+
+const defaultValues: StakeFormState = {
+    stakeType: 'stake',
+    cryptoInput: '',
+    fiatInput: '',
+    outputs: [],
+    options: ['broadcast'],
+    feePerUnit: '',
+    feeLimit: '',
+    isCoinControlEnabled: false,
+    hasCoinControlBeenOpened: false,
+    selectedUtxos: [],
+};
+
+type HarnessProps = {
+    stakeAmount: StakingAmount | null;
+    isEnabled: boolean;
+};
+
+type RenderParams = Partial<HarnessProps> & {
+    composeStep?: StakingProductAdapter['composeStep'];
+};
+
+type HookDeps = { services: StakingDep & QueryClientDep };
+
+const renderOperation = ({
+    composeStep = mock(() => Promise.resolve(mockComposedStakingStep())),
+    stakeAmount = oneEth,
+    isEnabled = true,
+}: RenderParams = {}) => {
+    const adapter = mockStakingProductAdapter({
+        descriptor: ethProduct,
+        getPosition: mock(() => mockPosition(ethProduct.id)),
+        planOperation: mock(({ amount: planned }) =>
+            Promise.resolve(
+                mockStakingPlan({
+                    productId: ethProduct.id,
+                    amount: planned,
+                    steps: [mockStakingStep()],
+                }),
+            ),
+        ),
+        composeStep,
+    });
+
+    const base = createStakingTestState({ accounts: [ethAccount] });
+    const initialState: MockSuiteState = {
+        ...base,
+        wallet: {
+            ...base.wallet,
+            fees: {
+                ...base.wallet.fees,
+                [ethAccount.symbol]: {
+                    status: 'loaded',
+                    data: {
+                        blockHeight: 21_000_000,
+                        blockTime: 12,
+                        minFee: 1,
+                        maxFee: 100,
+                        minPriorityFee: 1,
+                        levels: [
+                            {
+                                label: 'normal',
+                                feePerUnit: '2100000000',
+                                feeLimit: '21000',
+                                blocks: 3,
+                            },
+                        ],
+                    },
+                },
+            },
+        },
+    };
+    const reducer: Reducer<MockSuiteState> = (state = initialState, action) => ({
+        ...state,
+        earn: { ...state.earn, staking: stakingReducer(state.earn.staking, action) },
+    });
+    const queryClient = mockStakingQueryClient();
+
+    const { services } = createTestCompositionRoot<HookDeps, MockSuiteState>({
+        preloadedState: initialState,
+        reducer,
+        services: () => ({
+            staking: mockStakingServices({
+                stakingProductRepository: mockStakingProductRepository({
+                    get: mock(() => adapter),
+                }),
+            }),
+            queryClient,
+        }),
+    });
+
+    const rendered = renderHookWithProviders(
+        services,
+        (props: HarnessProps) => {
+            const methods = useForm<StakeFormState>({ mode: 'onChange', defaultValues });
+            const operation = useStakingFormOperation({
+                methods,
+                account: ethAccount,
+                productId: ethProduct.id,
+                operation: 'stake',
+                amount: props.stakeAmount,
+                isEnabled: props.isEnabled,
+            });
+
+            return { methods, operation };
+        },
+        { queryClient, initialProps: { stakeAmount, isEnabled } },
+    );
+
+    return { ...rendered, adapter, composeStep };
+};
+
+const settle = () => act(() => jest.advanceTimersByTimeAsync(STAKING_COMPOSE_DEBOUNCE_MS));
+
+describe('useStakingFormOperation', () => {
+    beforeEach(() => {
+        jest.useFakeTimers({ legacyFakeTimers: false });
+        jest.mocked(submitStakingStepThunk).mockClear();
+        jest.spyOn(console, 'warn').mockImplementation(() => {});
+    });
+
+    afterEach(async () => {
+        // The draft save and the compose debounce still pending settle inside act.
+        await act(() => jest.runOnlyPendingTimersAsync());
+        jest.useRealTimers();
+        jest.restoreAllMocks();
+    });
+
+    it('prices the amount for the fee picker and lets the form submit', async () => {
+        const { result } = renderOperation();
+
+        await waitFor(() => {
+            expect(result.current.operation.canSubmit).toBe(true);
+        });
+
+        expect(result.current.operation.composedLevels?.normal).toMatchObject({
+            type: 'final',
+            fee: '462000000000000',
+        });
+        expect(result.current.operation.selectedLevelFee).toBe('462000000000000');
+        expect(result.current.operation.hasComposeError).toBe(false);
+        expect(result.current.operation.isComposing).toBe(false);
+    });
+
+    it('plans nothing while the form is not ready', async () => {
+        const { result, adapter } = renderOperation({ isEnabled: false });
+
+        await settle();
+
+        expect(adapter.planOperation).not.toHaveBeenCalled();
+        expect(result.current.operation.composedLevels).toBeUndefined();
+        expect(result.current.operation.canSubmit).toBe(false);
+    });
+
+    it('hands the quote of the form to the submit thunk at the selected level', async () => {
+        const { result } = renderOperation();
+
+        await waitFor(() => {
+            expect(result.current.operation.canSubmit).toBe(true);
+        });
+
+        await act(async () => {
+            result.current.operation.submit();
+            await Promise.resolve();
+        });
+
+        expect(submitStakingStepThunk).toHaveBeenCalledWith({
+            signRequest: expect.objectContaining({ stepId: 'stake' }),
+            feeLevel: 'normal',
+        });
+        expect(result.current.operation.isSubmitting).toBe(false);
+    });
+
+    it('names a level the balance cannot pay under the amount and refuses to submit', async () => {
+        const { result } = renderOperation({
+            composeStep: mock(() =>
+                Promise.resolve(
+                    mockComposedStakingStep({
+                        feeLevels: mockStakingFeeLevels({
+                            low: mockStakingErrorFeeLevel(),
+                            normal: mockStakingErrorFeeLevel(),
+                            high: mockStakingErrorFeeLevel(),
+                        }),
+                    }),
+                ),
+            ),
+        });
+
+        await waitFor(() => {
+            expect(result.current.methods.getFieldState(CRYPTO_INPUT).error?.type).toBe('compose');
+        });
+
+        expect(result.current.operation.canSubmit).toBe(false);
+        expect(result.current.operation.hasComposeError).toBe(false);
+        expect(result.current.methods.getFieldState(FIAT_INPUT).error).toBeUndefined();
+    });
+
+    it('offers a retry for a level error the form has no words for', async () => {
+        const { result } = renderOperation({
+            composeStep: mock(() =>
+                Promise.resolve(
+                    mockComposedStakingStep({
+                        feeLevels: {
+                            normal: mockStakingErrorFeeLevel({
+                                error: 'INVALID_SPLIT',
+                                errorMessage: null,
+                            }),
+                        },
+                    }),
+                ),
+            ),
+        });
+
+        await waitFor(() => {
+            expect(result.current.operation.hasComposeError).toBe(true);
+        });
+
+        expect(result.current.methods.getFieldState(CRYPTO_INPUT).error).toBeUndefined();
+    });
+
+    it('offers a retry after a failed compose, and composes again on it', async () => {
+        const composeStep = mock<StakingProductAdapter['composeStep']>(() =>
+            Promise.resolve(mockComposedStakingStep()),
+        );
+
+        composeStep.mockRejectedValueOnce(new StakingAdapterError('fee-estimate-failed'));
+
+        const { result } = renderOperation({ composeStep });
+
+        await waitFor(() => {
+            expect(result.current.operation.hasComposeError).toBe(true);
+        });
+
+        act(() => result.current.operation.retryCompose());
+
+        await waitFor(() => {
+            expect(result.current.operation.canSubmit).toBe(true);
+        });
+        expect(result.current.operation.hasComposeError).toBe(false);
+    });
+
+    it('switches to the cheapest level the balance can pay before the user picked one', async () => {
+        const { result } = renderOperation({
+            composeStep: mock(() =>
+                Promise.resolve(
+                    mockComposedStakingStep({
+                        feeLevels: mockStakingFeeLevels({ normal: mockStakingErrorFeeLevel() }),
+                    }),
+                ),
+            ),
+        });
+
+        await waitFor(() => {
+            expect(result.current.operation.selectedFee).toBe('low');
+        });
+
+        expect(result.current.operation.canSubmit).toBe(true);
+    });
+
+    it('composes the custom fee of the picker and shows the level it starts from meanwhile', async () => {
+        const customLevel = mockStakingFinalFeeLevel({ feePerUnit: '5', feeLimit: '250000' });
+        const composeStep = mock<StakingProductAdapter['composeStep']>(({ customFee }) =>
+            Promise.resolve(
+                mockComposedStakingStep({
+                    feeLevels: mockStakingFeeLevels(
+                        customFee === null ? {} : { custom: customLevel },
+                    ),
+                }),
+            ),
+        );
+        const { result } = renderOperation({ composeStep });
+
+        await waitFor(() => {
+            expect(result.current.operation.canSubmit).toBe(true);
+        });
+
+        act(() => result.current.operation.changeFeeLevel('custom'));
+
+        expect(result.current.operation.selectedFee).toBe('custom');
+        expect(result.current.operation.composedLevels?.custom).toMatchObject({
+            feePerByte: '2.1',
+        });
+        expect(result.current.operation.canSubmit).toBe(false);
+
+        await settle();
+        await waitFor(() => {
+            expect(result.current.operation.canSubmit).toBe(true);
+        });
+
+        expect(composeStep).toHaveBeenLastCalledWith(
+            expect.objectContaining({ customFee: expect.objectContaining({ feePerUnit: '2.1' }) }),
+        );
+        expect(result.current.operation.composedLevels?.custom).toMatchObject({ feePerByte: '5' });
+    });
+
+    it('says how much the selected level leaves to stake', async () => {
+        const max = amount('9990000000000000000');
+        const { result } = renderOperation({
+            composeStep: mock(() =>
+                Promise.resolve(
+                    mockComposedStakingStep({
+                        feeLevels: mockStakingFeeLevels({
+                            normal: mockStakingFinalFeeLevel({ max }),
+                        }),
+                    }),
+                ),
+            ),
+        });
+
+        await waitFor(() => {
+            expect(result.current.operation.selectedLevelMax).toBe(max);
+        });
+    });
+});
