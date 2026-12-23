@@ -18,7 +18,6 @@ import { asNetworkSymbol } from '@trezor/network-module-types';
 import {
     selectWalletAssetAccounts,
     selectWalletAssetCardanoLegacyAccounts,
-    selectWalletAssetFundedAccounts,
     selectWalletAssetHasImportedBalance,
     selectWalletAssetHasSpendableBalance,
     selectWalletAssetHoldingAccountKeys,
@@ -71,6 +70,7 @@ type MockAccountParams = {
     availableBalance?: string;
     tokens?: { contract: TokenAddress; balance: string }[];
     imported?: boolean;
+    rewards?: string;
 };
 
 const mockAccount = ({
@@ -81,6 +81,7 @@ const mockAccount = ({
     availableBalance = balance,
     tokens = [],
     imported,
+    rewards = '0',
 }: MockAccountParams): Account =>
     ({
         key: `descriptor${index}-${symbol}-${ALICE}`,
@@ -90,10 +91,12 @@ const mockAccount = ({
         networkType: getNetwork(symbol).networkType,
         index,
         accountType,
+        balance,
         formattedBalance: balance,
         availableBalance,
         visible: true,
         imported,
+        misc: symbol === ADA ? { staking: { rewards } } : undefined,
         tokens: tokens.map(token => ({ ...token, standard: 'ERC20', symbol: 'tkn' })),
     }) as unknown as Account;
 
@@ -216,58 +219,26 @@ describe('whether a watch-only account holds some of the asset', () => {
     });
 });
 
-describe('the accounts with some of the asset on them', () => {
-    const state = createState({
-        accounts: [
-            mockAccount({ symbol: BTC, index: 0, balance: '0.5' }),
-            mockAccount({ symbol: BTC, index: 1, balance: '0' }),
-            mockAccount({
-                symbol: ETH,
-                index: 2,
-                tokens: [{ contract: USDC_ON_ETH, balance: '5' }],
-            }),
-            mockAccount({ symbol: ETH, index: 3 }),
-        ],
-    });
-
-    it('leaves out an empty account of the coin', () => {
-        expect(selectWalletAssetFundedAccounts(state, bitcoin).map(({ key }) => key)).toEqual([
-            `descriptor0-btc-${ALICE}`,
-        ]);
-    });
-
-    it('counts ether staked outside the balance of an otherwise empty account', () => {
-        const staking = mockAccount({ symbol: ETH, index: 0, balance: '0' });
-        const stakingState = createState({
-            accounts: [staking, mockAccount({ symbol: ETH, index: 1, balance: '0' })],
-            stakingPositions: { [staking.key]: [mockStakingPosition()] },
-        });
-
-        expect(
-            selectWalletAssetFundedAccounts(stakingState, ethereum).map(({ key }) => key),
-        ).toEqual([staking.key]);
-    });
-
-    it('takes only the accounts with the token, not every account with its coin', () => {
-        expect(selectWalletAssetFundedAccounts(state, usdc).map(({ key }) => key)).toEqual([
-            `descriptor2-eth-${ALICE}`,
-        ]);
-    });
-});
-
 describe('the legacy Cardano accounts to move ADA out of', () => {
     const state = createState({
         accounts: [
             mockAccount({ symbol: ADA, index: 0 }),
             mockAccount({ symbol: ADA, index: 1, accountType: 'legacy' }),
             mockAccount({ symbol: ADA, index: 2, accountType: 'legacy', balance: '0' }),
+            mockAccount({
+                symbol: ADA,
+                index: 3,
+                accountType: 'legacy',
+                balance: '0',
+                rewards: '2',
+            }),
         ],
     });
 
-    it('takes the legacy accounts that still hold ADA', () => {
+    it('takes the legacy accounts that still hold ADA, unwithdrawn rewards included', () => {
         expect(
             selectWalletAssetCardanoLegacyAccounts(state, cardano).map(({ key }) => key),
-        ).toEqual([`descriptor1-ada-${ALICE}`]);
+        ).toEqual([`descriptor1-ada-${ALICE}`, `descriptor3-ada-${ALICE}`]);
     });
 });
 
