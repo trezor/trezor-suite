@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useState } from 'react';
 import { useSelector } from 'react-redux';
 
 import { getNetwork } from '@suite-common/wallet-config';
@@ -38,13 +38,13 @@ export const useTransactionPanelData = ({ accountKey, txid }: UseTransactionPane
     );
     // A transaction that is just confirming leaves the store for a render or two. Keeping the
     // last copy stops the panel from flashing "not found" at that moment, as the modal does.
-    const lastKnownTransaction = useRef(storedTransaction);
+    const [lastKnownTransaction, setLastKnownTransaction] = useState(storedTransaction);
 
-    if (storedTransaction !== null) {
-        lastKnownTransaction.current = storedTransaction;
+    if (storedTransaction !== null && storedTransaction !== lastKnownTransaction) {
+        setLastKnownTransaction(storedTransaction);
     }
 
-    const transaction = storedTransaction ?? lastKnownTransaction.current;
+    const transaction = storedTransaction ?? lastKnownTransaction;
     const { nonceInfo } = useEvmNonceInfo(
         account?.networkType === 'ethereum' ? account : undefined,
     );

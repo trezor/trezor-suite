@@ -30,35 +30,38 @@ export const useResolveFlowRequest = (request: FlowRequest | null) => {
         request !== null && multichainAccount !== undefined && request.networkSymbol !== undefined;
 
     useEffect(() => {
-        if (!isComplete || request.networkSymbol === undefined) {
+        if (request === null || multichainAccount === undefined) {
+            return;
+        }
+
+        const { kind, networkSymbol, contractAddress, accountType } = request;
+
+        if (networkSymbol === undefined) {
             return;
         }
 
         const account = pickFlowAccount({
-            kind: request.kind,
+            kind,
             accounts: networkAccounts.filter(({ key }) =>
                 multichainAccount.accountKeys.includes(key),
             ),
-            asset: {
-                networkSymbol: request.networkSymbol,
-                contractAddress: request.contractAddress,
-            },
-            accountType: request.accountType,
+            asset: { networkSymbol, contractAddress },
+            accountType,
         });
 
+        // Clearing the request first means this runs once for it, whatever re-renders follow.
         dispatch(northStarActions.requestFlow(null));
 
         if (account === undefined) {
             return;
         }
 
-        if (request.kind === 'receive') {
+        if (kind === 'receive') {
             startReceive(account);
         } else {
-            startSend({ account, contractAddress: request.contractAddress });
+            startSend({ account, contractAddress });
         }
-        // eslint-disable-next-line react-hooks/exhaustive-deps -- Runs once per request.
-    }, [request]);
+    }, [dispatch, multichainAccount, networkAccounts, request, startReceive, startSend]);
 
     return !isComplete;
 };

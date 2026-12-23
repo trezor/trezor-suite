@@ -1,8 +1,11 @@
 import { type PayloadAction, createSlice } from '@reduxjs/toolkit';
 
+import { routerLocationChange } from '@suite/router';
 import { type TokenAddress } from '@suite-common/tokens';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
+
+import { open as openGuide } from '#src/actions/suite/guideActions';
 
 import {
     type MultichainAccountId,
@@ -55,6 +58,8 @@ export type NorthStarState = {
     /** Position in the browser history, kept to know whether Back and Forward lead anywhere. */
     historyPosition: number;
     historyLength: number;
+    /** The address of the page on screen, to tell a page change from a repeated location. */
+    pageUrl: string | null;
 };
 
 export type NorthStarRootState = {
@@ -76,6 +81,7 @@ export const northStarInitialState: NorthStarState = {
     isNewAccountDialogOpen: false,
     historyPosition: 0,
     historyLength: 1,
+    pageUrl: null,
 };
 
 const northStarSlice = createSlice({
@@ -149,6 +155,23 @@ const northStarSlice = createSlice({
                 state.historyLength - 1,
             );
         },
+    },
+    extraReducers: builder => {
+        builder
+            // Going to another page closes the side panel.
+            .addCase(routerLocationChange, (state: NorthStarState, { payload }) => {
+                const pageUrl = `${payload.pathname ?? ''}${payload.hash ?? ''}`;
+
+                if (state.pageUrl !== null && state.pageUrl !== pageUrl) {
+                    state.sidePanel = null;
+                }
+
+                state.pageUrl = pageUrl;
+            })
+            // The Guide lives on the same side as the panel, so the two take turns.
+            .addCase(openGuide, (state: NorthStarState) => {
+                state.sidePanel = null;
+            });
     },
 });
 

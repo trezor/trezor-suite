@@ -1,12 +1,7 @@
-import { useEffect } from 'react';
 import { useSelector } from 'react-redux';
 
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import styled from 'styled-components';
-
-import { selectRouterUrl } from '@suite/router';
-
-import { useGuide } from '#src/hooks/guide/useGuide';
 
 import { SidePanelContent } from './SidePanelContent';
 import { useCloseSidePanelOnEscape } from './useCloseSidePanelOnEscape';
@@ -29,42 +24,17 @@ const EASE = [0.22, 1, 0.36, 1] as const;
 
 /**
  * The side panel next to the page: a panel of its own that narrows the page instead of covering
- * it. The page keeps its scroll position because nothing in it is re-mounted.
+ * it. The page keeps its scroll position because nothing in it is re-mounted. Changing the page
+ * or opening the Guide closes it, which the state handles where those happen.
  */
 export const SidePanelHost = () => {
-    const routerUrl = useSelector(selectRouterUrl);
     const isHostedByPage = useSelector(selectIsSidePanelHostedByPage);
     const { sidePanel, closeSidePanel } = useSidePanel();
-    const { isGuideOpen, closeGuide } = useGuide();
     const shouldReduceMotion = useReducedMotion();
 
     const isOpen = sidePanel !== null;
 
     useCloseSidePanelOnEscape({ isOpen: isOpen && !isHostedByPage, onClose: closeSidePanel });
-
-    // Going to another page closes the panel.
-    useEffect(
-        () => () => {
-            closeSidePanel();
-        },
-        // eslint-disable-next-line react-hooks/exhaustive-deps -- Only a page change may close it.
-        [routerUrl],
-    );
-
-    // The Guide lives on the same side, so the two take turns.
-    useEffect(() => {
-        if (isOpen && isGuideOpen) {
-            closeGuide();
-        }
-        // eslint-disable-next-line react-hooks/exhaustive-deps -- Reacts to the panel opening only.
-    }, [isOpen]);
-
-    useEffect(() => {
-        if (isGuideOpen && isOpen) {
-            closeSidePanel();
-        }
-        // eslint-disable-next-line react-hooks/exhaustive-deps -- Reacts to the Guide opening only.
-    }, [isGuideOpen]);
 
     return (
         <AnimatePresence initial={false}>

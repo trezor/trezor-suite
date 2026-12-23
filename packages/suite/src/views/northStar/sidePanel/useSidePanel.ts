@@ -3,6 +3,8 @@ import { useSelector } from 'react-redux';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
+import { close as closeGuide } from '#src/actions/suite/guideActions';
+
 import { rememberSidePanelOpener, restoreFocusToSidePanelOpener } from './sidePanelOpener';
 import { type SidePanelContent, northStarActions, selectSidePanel } from '../state/northStarSlice';
 
@@ -13,6 +15,8 @@ export const useSidePanel = () => {
 
     const openSidePanel = (content: SidePanelContent, openerElement?: Element | null) => {
         rememberSidePanelOpener(openerElement ?? document.activeElement);
+        // The Guide lives on the same side, so the two take turns.
+        dispatch(closeGuide());
         dispatch(northStarActions.openSidePanel(content));
     };
 

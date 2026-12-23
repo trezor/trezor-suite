@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useState } from 'react';
 import { useSelector } from 'react-redux';
 
 import { AssetIcon, AssetName, AssetSymbol } from '@suite/assets';
@@ -41,13 +41,13 @@ export const AssetDetailsPanel = ({
     );
     // Hiding a token takes it out of the account's assets at once. The panel keeps what it last
     // knew, so the user can still read it and show the token again.
-    const lastKnownAsset = useRef(listedAsset);
+    const [lastKnownAsset, setLastKnownAsset] = useState(listedAsset);
 
-    if (listedAsset !== undefined) {
-        lastKnownAsset.current = listedAsset;
+    if (listedAsset !== undefined && listedAsset !== lastKnownAsset) {
+        setLastKnownAsset(listedAsset);
     }
 
-    const asset = listedAsset ?? lastKnownAsset.current;
+    const asset = listedAsset ?? lastKnownAsset;
     const multichainAccount = useSelector((state: MultichainAccountsRootState) =>
         selectMultichainAccountById(state, asset?.multichainAccountId),
     );
