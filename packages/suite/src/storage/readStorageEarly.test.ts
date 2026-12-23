@@ -1,10 +1,12 @@
 import { type IDBPDatabase, openDB } from 'idb';
 
+import { testMocks } from '@suite-common/test-utils';
 import { installFakeIndexedDb } from '@suite-common/test-utils/fakeIndexedDb';
 
 import { SUITE_DB_NAME } from './Db';
 import { readStorageEarly } from './readStorageEarly';
 import { readStoredState } from './readStoredState';
+import { readStoredTransactions } from './readStoredTransactions';
 import { createInMemoryDbMock } from '../../mocks/createInMemoryDbMock';
 
 const createSuiteDb = () => createInMemoryDbMock({ dispatch: jest.fn(), reloadApp: jest.fn() });
@@ -29,17 +31,49 @@ describe(readStorageEarly.name, () => {
         const db = createSuiteDb();
         await db.addItem('coinjoinDebugSettings', {}, 'debug', true);
         await db.addItem('phishing', ['a'], 'account' as never);
-        // Stored by txid, so the two come back swapped when the order is not respected.
-        const createTx = (txid: string) => ({ deviceState: '', descriptor: '', type: '', txid });
-        await db.addItems('txs', [
-            { tx: createTx('a'), order: 1 },
-            { tx: createTx('b'), order: 0 },
-        ] as never);
+        await db.addItem('txs', { tx: testMocks.getWalletTransaction(), order: 0 });
 
-        expect(await readStorageEarly()).toEqual({
+        const earlyRead = await readStorageEarly();
+
+        expect(earlyRead).toMatchObject({
             version: db.version,
             stored: await readStoredState(db),
         });
+        expect(await earlyRead?.transactions).toEqual(await readStoredTransactions(db));
+    });
+
+    it('does not hold up the rest for the transactions', async () => {
+        await createSuiteDb().getDB();
+        const events: string[] = [];
+
+        const reading = readStorageEarly().then(earlyRead => {
+            events.push('rest');
+
+            return earlyRead?.transactions.then(() => events.push('transactions'));
+        });
+        await reading;
+
+        expect(events).toEqual(['rest', 'transactions']);
+    });
+
+    it('returns the rest when the transactions cannot be read', async () => {
+        const db = createSuiteDb();
+        await db.getDB();
+        const { getAll } = IDBObjectStore.prototype;
+        jest.spyOn(IDBObjectStore.prototype, 'getAll').mockImplementation(function (
+            this: IDBObjectStore,
+            ...args
+        ) {
+            if (this.name === 'txs') throw new Error('unreadable');
+
+            return getAll.apply(this, args);
+        });
+
+        const earlyRead = await readStorageEarly();
+
+        expect(earlyRead?.version).toBe(db.version);
+        await expect(earlyRead?.transactions).rejects.toThrow('unreadable');
+        await expect(earlyRead?.closed).resolves.toBeUndefined();
     });
 
     it('leaves a missing database for the app to create', async () => {
@@ -68,7 +102,8 @@ describe(readStorageEarly.name, () => {
             return transaction.apply(this, args);
         });
 
-        await readStorageEarly();
+        const earlyRead = await readStorageEarly();
+        await earlyRead?.transactions;
 
         expect((await upgrade)?.version).toBe(db.version + 1);
         expect(blocked).not.toHaveBeenCalled();
@@ -102,7 +137,8 @@ describe(readStorageEarly.name, () => {
                 close.apply(this);
             });
 
-            await readStorageEarly();
+            const earlyRead = await readStorageEarly();
+            await earlyRead?.closed;
 
             expect(events).toEqual(['transaction ended', 'connection closed']);
         },

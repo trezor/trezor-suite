@@ -2,7 +2,10 @@ import { type Db } from './Db';
 
 export type StoragePayloadDb = Pick<Db, 'getItemByPK' | 'getItemsExtended' | 'getItemsWithKeys'>;
 
-/** The database reads alone, free of app imports, so the web entry can run them before the app loads. */
+/**
+ * The database reads alone, free of app imports, so the web entry can run them before the app loads.
+ * Everything but the transactions, which are read apart by `readStoredTransactions`.
+ */
 export const readStoredState = async (db: StoragePayloadDb) => {
     // Load state from database in parallel using Promise.all
     const [
@@ -18,8 +21,6 @@ export const readStoredState = async (db: StoragePayloadDb) => {
         graph,
         analytics,
         metadata,
-        txs,
-        phishing,
         phishingMetadata,
         messageSystem,
         backendSettings,
@@ -56,8 +57,6 @@ export const readStoredState = async (db: StoragePayloadDb) => {
         db.getItemsExtended('graph'),
         db.getItemByPK('analytics', 'suite'),
         db.getItemByPK('metadata', 'state'),
-        db.getItemsExtended('txs', 'order'),
-        db.getItemsWithKeys('phishing'),
         db.getItemByPK('phishingMetadata', 'phishingMetadata'),
         db.getItemByPK('messageSystem', 'suite'),
         db.getItemsWithKeys('backendSettings'),
@@ -90,8 +89,6 @@ export const readStoredState = async (db: StoragePayloadDb) => {
         thp,
         bluetooth,
         accounts,
-        txs,
-        phishing,
         phishingMetadata,
         graph,
         tradingTrades,

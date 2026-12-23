@@ -12,7 +12,12 @@ import {
 } from '@suite-app/app';
 import TrezorConnect from '@trezor/connect-electron';
 import { toGetter } from '@trezor/dependency-injection';
-import { createDb, createPreloadStore, loadSuiteAutomationTools } from '@trezor/suite';
+import {
+    createDb,
+    createLoadStoredTransactions,
+    createPreloadStore,
+    loadSuiteAutomationTools,
+} from '@trezor/suite';
 
 import { type DesktopApp, createDesktopApp } from './createDesktopApp';
 
@@ -45,6 +50,7 @@ export const createSuiteDesktopCompositionRoot = (): SuiteDesktopCompositionRoot
     const db = createDb({ dispatch: store.dispatch, reloadApp });
     const suiteServices = createSuiteServicesCompositionRoot({
         db,
+        loadStoredTransactions: createLoadStoredTransactions({ db }),
         desktopApi,
         dispatch: store.dispatch,
         getState: store.getState,

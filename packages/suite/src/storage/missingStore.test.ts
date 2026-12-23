@@ -37,6 +37,7 @@ describe('reading a store that a failed migration never created', () => {
         await createDatabaseWithoutStores();
 
         await expect(openSuiteDb().getItemsWithKeys('missing' as never)).resolves.toEqual([]);
+        await expect(openSuiteDb().getItemsInBatches('missing' as never, 1)).resolves.toEqual([]);
     });
 
     it('still reads a store that does exist', async () => {

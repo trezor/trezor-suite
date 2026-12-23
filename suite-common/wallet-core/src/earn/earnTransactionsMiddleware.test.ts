@@ -19,7 +19,6 @@ import { isNative } from '@trezor/env-utils';
 import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices } from '@trezor/redux-utils';
-import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 
 import {
     type EarnTransactionsMiddlewareState,
@@ -75,10 +74,7 @@ const broadcast = () =>
 const { reducer: notificationsReducer } = createNotificationsReducer();
 
 const analytics = mockAnalytics<AnalyticsSharedEvents>();
-const transactionsReducer = prepareTransactionsReducer({
-    actionTypes: { storageLoad: mockActionType('storageLoad') },
-    reducers: { storageLoadTransactions: mockReducer() },
-});
+const transactionsReducer = prepareTransactionsReducer(undefined);
 const initStore = (trackedTransactions: TrackedEarnTransaction[] = []) =>
     createTestCompositionRoot<WithServices<AnalyticsDep>, EarnTransactionsMiddlewareState>({
         services: () => ({ analytics }),

@@ -8,7 +8,6 @@ import { type SuiteCompatibleThunk } from '@trezor/redux-utils';
 
 type BaseReducer = (state: any, action: { type: any; payload: any }) => void;
 type StorageLoadReducer = (state: any, action: { type: any; payload: any }) => void;
-type StorageLoadTransactionsReducer = (state: any, action: { type: any; payload: any }) => void;
 
 export type ExtraDependenciesStatic = {
     /** @deprecated Do not add any thunks here, this is antipattern. */
@@ -41,7 +40,6 @@ export type ExtraDependenciesStatic = {
         storageLoadExplorer: StorageLoadReducer;
         storageLoadAccounts: StorageLoadReducer;
         storageLoadEarnOnboarding: StorageLoadReducer;
-        storageLoadTransactions: StorageLoadTransactionsReducer;
         storageLoadPhishingMetadata: StorageLoadReducer;
         storageLoadHistoricRates: StorageLoadReducer;
         setDeviceMetadataReducer: BaseReducer;

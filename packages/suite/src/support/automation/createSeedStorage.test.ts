@@ -1,5 +1,6 @@
 import { deviceInitialState } from '@suite-common/device';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
+import { transactionsActions } from '@suite-common/wallet-core';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { createMockDeps } from '@trezor/dependency-injection';
 import { asNetworkSymbol } from '@trezor/network-module-types';
@@ -23,17 +24,20 @@ describe(createSeedStorage.name, () => {
             selectDevice: () => Promise.resolve(undefined),
         });
 
-    it('dispatches one @storage/load with the given slices over the empty defaults', async () => {
+    it('dispatches what startup does, with the given slices over the empty defaults', async () => {
         const deps = createDeps();
-        const storage = { accounts: [account], devices: [device] };
+        const stored = { accounts: [account], devices: [device] };
+        const seededPhishing = [{ key: account.key, value: ['txid'] }];
+        const storage = { ...stored, phishing: seededPhishing };
+
+        const { txs, phishing: _, ...storageDefaults } = createEmptyStoragePayload();
 
         const result = await createSeedStorage(deps)({ storage });
 
-        expect(deps.dispatch).toHaveBeenCalledTimes(1);
-        expect(deps.dispatch).toHaveBeenCalledWith({
-            type: STORAGE.LOAD,
-            payload: { ...createEmptyStoragePayload(), ...storage },
-        });
+        expect(jest.mocked(deps.dispatch).mock.calls).toEqual([
+            [{ type: STORAGE.LOAD, payload: { ...storageDefaults, ...stored } }],
+            [transactionsActions.restoreTransactions({ txs, phishing: seededPhishing })],
+        ]);
         expect(deps.selectDevice).not.toHaveBeenCalled();
         expect(result).toEqual({
             accounts: 1,

@@ -27,6 +27,7 @@ import {
     SuiteLifecycleMark,
     onSuiteInit,
     onSuiteReady,
+    selectSuiteLifecycle,
     setConnectInitError,
     suiteLifecycleInitialState,
     suiteLifecycleReducer,
@@ -54,7 +55,7 @@ import { mockNetworksState } from '@suite-common/networks/mocks';
 import { type InitPresenceDetectionThunkDeps } from '@suite-common/regions';
 import { mockSuiteSync } from '@suite-common/suite-sync/mocks';
 import { mockGetAllowPrerelease, mockGetBinFilesBaseUrl } from '@suite-common/suite-types/mocks';
-import { createTestCompositionRoot } from '@suite-common/test-utils';
+import { createTestCompositionRoot, testMocks } from '@suite-common/test-utils';
 import {
     type InitTokenDefinitionsThunkDeps,
     initTokenDefinitionsThunk,
@@ -73,9 +74,10 @@ import {
     initDevicesThunk,
     periodicFetchFiatRatesThunk,
     preloadFeeInfoThunk,
+    transactionsActions,
     updateMissingTxFiatRatesThunk,
 } from '@suite-common/wallet-core';
-import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { mockAccountKey, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import {
     type WalletConnectInitThunkDeps,
     walletConnectInitThunk,
@@ -85,9 +87,11 @@ import { TrezorBlockchain } from '@trezor/blockchain-core';
 import TrezorConnect from '@trezor/connect';
 import { asGetter, mock, mockNotExpected } from '@trezor/dependency-injection';
 import { noopCreateLogger } from '@trezor/logger';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices } from '@trezor/redux-utils';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
+import { createDeferred, resolveAfter } from '@trezor/utils';
 
 import {
     type InitThunkDesktopApiDep,
@@ -97,6 +101,11 @@ import {
 import { BACKENDS_INIT_TIMEOUT_MS, BACKENDS_POLL_INTERVAL_MS } from '#src/constants/suite/backends';
 import { prepareSuiteMiddleware } from '#src/middlewares/suite/suiteMiddleware';
 import { createWalletReducer } from '#src/reducers/wallet/walletReducer';
+import {
+    type LoadStoredTransactions,
+    type LoadStoredTransactionsDep,
+} from '#src/storage/createLoadStoredTransactions';
+import { type StoredTransactions } from '#src/storage/readStoredTransactions';
 
 import { mockExtraDependenciesForReducers } from '../../../mocks/mockExtraDependenciesForReducers';
 
@@ -193,6 +202,7 @@ const fixtures: Fixture[] = [
             fetchConfigThunk.fulfilled.type,
             initMessageSystemThunk.fulfilled.type,
             initialRedirectionThunk.pending.type,
+            transactionsActions.restoreTransactions.type,
             connectInitThunk.pending.type,
             initialRedirectionThunk.fulfilled.type,
             connectInitThunk.fulfilled.type,
@@ -243,6 +253,7 @@ const fixtures: Fixture[] = [
             fetchConfigThunk.fulfilled.type,
             initMessageSystemThunk.fulfilled.type,
             initialRedirectionThunk.pending.type,
+            transactionsActions.restoreTransactions.type,
             connectInitThunk.pending.type,
             initialRedirectionThunk.fulfilled.type,
             connectInitThunk.fulfilled.type,
@@ -298,6 +309,7 @@ const fixtures: Fixture[] = [
             routerLocationChange.type,
             routerAppChanged.type,
             lockRouter.type,
+            transactionsActions.restoreTransactions.type,
             connectInitThunk.pending.type,
             onLocationChangeThunk.fulfilled.type,
             gotoThunk.fulfilled.type,
@@ -326,14 +338,18 @@ type InitActionTestDeps = ConfigureBlockchainThunkDeps &
     PeriodicFetchFiatRatesThunkDeps &
     WalletConnectInitThunkDeps &
     InitPresenceDetectionThunkDeps &
-    WithServices<InitThunkDesktopApiDep>;
+    WithServices<InitThunkDesktopApiDep & LoadStoredTransactionsDep>;
 
-const initStore = (state: InitThunkState) => {
+const noStoredTransactions: LoadStoredTransactions = () =>
+    Promise.resolve({ txs: [], phishing: [] });
+
+const initStore = (state: InitThunkState, loadStoredTransactions = noStoredTransactions) => {
     const memoryHistory = createMemoryHistory();
     const suiteRouterHistory = createSuiteRouterHistory({ history: memoryHistory });
     const { services } = createTestCompositionRoot<InitActionTestDeps, InitThunkState>({
         services: () => ({
             ...createDesktopApiDep(),
+            loadStoredTransactions,
             analytics: mockDesktopAnalytics(),
             getTradedAccountKeys: asGetter(() => []),
             connectInitDeviceEventHooks: mockConnectInitDeviceEventHooks(),
@@ -423,6 +439,57 @@ describe('Suite init thunk', () => {
         await store.dispatch(initThunk());
 
         expect(mockInitPresenceDetection).toHaveBeenCalledTimes(1);
+    });
+
+    it('starts loading the stored transactions at once, and Connect only with them in the state', async () => {
+        const storedTransactions = createDeferred<StoredTransactions>();
+        const loadStoredTransactions = mock(() => storedTransactions.promise);
+        const { store } = initStore(getInitialState(), loadStoredTransactions);
+        const getActionTypes = () => store.getActions().map(({ type }) => type);
+
+        const init = store.dispatch(initThunk());
+        expect(loadStoredTransactions).toHaveBeenCalledTimes(1);
+
+        await resolveAfter(0);
+        expect(getActionTypes()).toContain(initialRedirectionThunk.fulfilled.type);
+        expect(getActionTypes()).not.toContain(connectInitThunk.pending.type);
+
+        const transactions = { txs: [], phishing: [{ key: mockAccountKey(), value: ['txid'] }] };
+        storedTransactions.resolve(transactions);
+        await init;
+
+        expect(store.getActions()).toContainEqual(
+            transactionsActions.restoreTransactions(transactions),
+        );
+        expect(getActionTypes()).toContain(connectInitThunk.pending.type);
+    });
+
+    it.each<[string, LoadStoredTransactions, string]>([
+        ['cannot be loaded', () => Promise.reject(new Error('unreadable')), 'unreadable'],
+        [
+            'cannot be restored',
+            () => {
+                const descriptor = asAccountDescriptor('not-a-descriptor');
+
+                return Promise.resolve({
+                    txs: [{ tx: testMocks.getWalletTransaction({ descriptor }), order: 0 }],
+                    phishing: [],
+                });
+            },
+            expect.stringContaining('not-a-descriptor'),
+        ],
+    ])('stops before Connect when the stored transactions %s', async (_, load, error) => {
+        const consoleError = jest.spyOn(console, 'error').mockImplementation();
+        const { store } = initStore(getInitialState(), load);
+
+        await store.dispatch(initThunk());
+
+        expect(store.getActions().map(({ type }) => type)).not.toContain(
+            connectInitThunk.pending.type,
+        );
+        expect(selectSuiteLifecycle(store.getState())).toEqual({ status: 'db-corrupted', error });
+
+        consoleError.mockRestore();
     });
 });
 

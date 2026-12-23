@@ -12,7 +12,6 @@ import {
 } from '@suite/router';
 import {
     type SuiteLifecycleRootState,
-    onSuiteInit,
     onSuiteReady,
     updateOnlineStatus,
 } from '@suite/suite-lifecycle';
@@ -87,10 +86,6 @@ export const coinjoinMiddleware =
             return action;
         }
 
-        if (onSuiteInit.match(action)) {
-            api.dispatch(coinjoinAccountActions.logCoinjoinAccountsThunk());
-        }
-
         if (accountsActions.removeAccount.match(action)) {
             action.payload.forEach(account =>
                 api.dispatch(coinjoinAccountActions.stopCoinjoinAccountThunk(account)),
@@ -99,6 +94,10 @@ export const coinjoinMiddleware =
 
         // propagate action to reducers
         next(action);
+
+        if (transactionsActions.restoreTransactions.match(action)) {
+            api.dispatch(coinjoinAccountActions.logCoinjoinAccountsThunk());
+        }
 
         if (accountsActions.removeAccount.match(action)) {
             unique(

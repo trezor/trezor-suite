@@ -4,11 +4,7 @@ import type { AccountKey } from '@suite-common/wallet-types';
 import { isPending } from '@suite-common/wallet-utils';
 import { type AccountInfo } from '@trezor/connect';
 import type { WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
-import {
-    type ActionTypesDep,
-    type ReducersDep,
-    createReducerWithExtraDeps,
-} from '@trezor/redux-utils';
+import { createReducerWithExtraDeps } from '@trezor/redux-utils';
 
 import { mergeTransactions } from './mergeTransactions';
 import { transactionsActions } from './transactionsActions';
@@ -83,13 +79,14 @@ const reopenHistoryWalk = (
     return rest;
 };
 
-export type TransactionsReducerDeps = ActionTypesDep<'storageLoad'> &
-    ReducersDep<'storageLoadTransactions'>;
-
 export const prepareTransactionsReducer = createReducerWithExtraDeps(
     transactionsInitialState,
-    (builder, extra: TransactionsReducerDeps) => {
+    builder => {
         builder
+            .addCase(transactionsActions.restoreTransactions, (state, { payload }) => {
+                Object.assign(state.transactions, payload.transactions);
+                Object.assign(state.phishing, payload.phishing);
+            })
             .addCase(transactionsActions.resetTransaction, (state, { payload }) => {
                 const { account } = payload;
                 delete state.transactions[account.key];
@@ -214,10 +211,6 @@ export const prepareTransactionsReducer = createReducerWithExtraDeps(
                         };
                     }
                 },
-            )
-            .addMatcher(
-                action => action.type === extra.actionTypes.storageLoad,
-                extra.reducers.storageLoadTransactions,
             );
     },
 );

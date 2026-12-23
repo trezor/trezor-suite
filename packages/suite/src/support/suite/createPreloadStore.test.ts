@@ -1,4 +1,4 @@
-import { createDeferred } from '@trezor/utils';
+import { createDeferred, resolveAfter } from '@trezor/utils';
 
 import { storageLoad } from '#src/actions/suite/storageLifecycleActions';
 import { type EarlyStorageRead } from '#src/storage/readStorageEarly';
@@ -17,6 +17,8 @@ const setup = async () => {
     const marked: EarlyStorageRead = {
         version: db.version,
         stored: { ...stored, coinjoinDebugSettings: { marked: true } as never },
+        transactions: Promise.resolve({ txs: [], phishing: [] }),
+        closed: Promise.resolve(),
     };
 
     return { db, stored, marked };
@@ -53,19 +55,39 @@ describe(createPreloadStore.name, () => {
         expect(action).toEqual(storageLoad(toStoragePayload(stored)));
     });
 
-    it('opens the database only after the early read has closed its connection', async () => {
-        const { db } = await setup();
-        const earlyStorageRead = createDeferred<EarlyStorageRead | undefined>();
+    it('does not wait for the transactions', async () => {
+        const { db, marked } = await setup();
+        const pending = new Promise<never>(() => {});
+
+        const action = await createPreloadStore({
+            db,
+            earlyStorageRead: Promise.resolve({
+                ...marked,
+                transactions: pending,
+                closed: pending,
+            }),
+        })();
+
+        expect(action).toEqual(storageLoad(toStoragePayload(marked.stored)));
+    });
+
+    it('upgrades the database only after the early read has closed its connection', async () => {
+        const { db, marked } = await setup();
+        const closed = createDeferred<void>();
         const getDB = jest.spyOn(db, 'getDB');
 
         const preloading = createPreloadStore({
             db,
-            earlyStorageRead: earlyStorageRead.promise,
+            earlyStorageRead: Promise.resolve({
+                ...marked,
+                version: marked.version - 1,
+                closed: closed.promise,
+            }),
         })();
-        await Promise.resolve();
+        await resolveAfter(0);
         expect(getDB).not.toHaveBeenCalled();
 
-        earlyStorageRead.resolve(undefined);
+        closed.resolve();
         await preloading;
         expect(getDB).toHaveBeenCalled();
     });

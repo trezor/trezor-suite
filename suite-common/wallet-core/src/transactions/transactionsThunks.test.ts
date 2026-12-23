@@ -662,10 +662,7 @@ describe('fetchTransactionsPageThunk after an account sync', () => {
         actions: { setAccountAddMetadata: mockSetAccountAddMetadata() },
         reducers: { storageLoadAccounts: mockReducer() },
     });
-    const transactionsReducer = prepareTransactionsReducer({
-        actionTypes: { storageLoad: mockActionType('storageLoad') },
-        reducers: { storageLoadTransactions: mockReducer() },
-    });
+    const transactionsReducer = prepareTransactionsReducer(undefined);
 
     const getTransactions = (from: number, count: number) =>
         Array.from({ length: count }, (_, index) =>

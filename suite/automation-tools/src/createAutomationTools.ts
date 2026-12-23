@@ -49,7 +49,7 @@ const jsonObject = () => z.record(z.string(), z.unknown());
 
 const seedInputSchema = z.strictObject({
     storage: jsonObject().describe(
-        'Slices keyed as @storage/load carries them; the rest comes from the empty defaults.',
+        'Slices keyed as in suite.storageDefaults; the rest comes from those defaults.',
     ),
     selectedDevice: jsonObject()
         .optional()
@@ -81,7 +81,7 @@ export type AutomationToolsDeps = {
     store: AutomationStore;
     services: AutomationServices;
     /**
-     * The `@storage/load` payload of an empty database.
+     * What startup restores from an empty database.
      */
     getStorageDefaults: () => Record<string, unknown>;
     seedStorage: SeedStorage;
@@ -251,7 +251,7 @@ export const createAutomationTools = (deps: AutomationToolsDeps): AutomationTool
 
     const storageDefaults = defineTool({
         name: 'suite.storageDefaults',
-        description: 'The @storage/load payload of an empty database, with every key present.',
+        description: 'What startup restores from an empty database, with every key present.',
         inputSchema: z.strictObject({}),
         execute: () => deps.getStorageDefaults(),
     });
@@ -259,7 +259,7 @@ export const createAutomationTools = (deps: AutomationToolsDeps): AutomationTool
     const seed = defineTool({
         name: 'suite.seed',
         description:
-            'Applies storage slices over the empty defaults as a @storage/load, then selects a device; reports the keys it filled in. Expects a fresh profile.',
+            'Applies storage slices over the empty defaults the way startup does, then selects a device; reports the keys it filled in. Expects a fresh profile.',
         inputSchema: seedInputSchema,
         execute: params => deps.seedStorage(params),
     });
