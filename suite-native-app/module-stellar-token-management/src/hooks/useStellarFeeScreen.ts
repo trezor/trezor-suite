@@ -14,6 +14,8 @@ import { type TokenAddress } from '@suite-common/tokens';
 import {
     type AccountsRootState,
     type FormDraftRootState,
+    type TokenThunkPayload,
+    type activateStellarTokenThunk,
     fetchAndUpdateAccountThunk,
     selectAccountByKey,
     selectDeepCopyOfFormDraft,
@@ -30,6 +32,7 @@ import {
     type StackToStackCompositeNavigationProps,
     type StellarManageTokenStackParamList,
     StellarManageTokenStackRoutes,
+    useOnNavigationRemove,
 } from '@suite-native/navigation';
 import {
     type NativeSendRootState,
@@ -58,12 +61,7 @@ type UseStellarFeeScreenParams = {
     accountKey: AccountKey;
     tokenContract: TokenAddress;
     mode: StellarFeeScreenMode;
-    thunkAction: (params: {
-        account: NonNullable<ReturnType<typeof selectAccountByKey>>;
-        contractAddress: string;
-        selectedFee: string;
-        customFeePerUnit?: string;
-    }) => any;
+    thunkAction: (params: TokenThunkPayload) => ReturnType<typeof activateStellarTokenThunk>;
     onSuccess: () => void;
 };
 
@@ -106,6 +104,10 @@ export const useStellarFeeScreen = ({
 
     // Ref to track if we have a pending sign operation after device connection
     const pendingSignRef = useRef(false);
+    const signingControllerRef = useRef<AbortController | null>(null);
+
+    useOnNavigationRemove({ onRemoveAttempt: () => signingControllerRef.current?.abort() });
+    useEffect(() => () => signingControllerRef.current?.abort(), []);
 
     // Generate form draft key for this token operation
     const formDraftKey = getStellarTokenFormDraftKey(accountKey, tokenContract);
@@ -211,6 +213,8 @@ export const useStellarFeeScreen = ({
         if (!account || !fee) return;
 
         setIsWaitingForDevice(true);
+        const controller = new AbortController();
+        signingControllerRef.current = controller;
 
         try {
             // Get custom fee per unit from form when using custom fee
@@ -220,6 +224,7 @@ export const useStellarFeeScreen = ({
             const result = await dispatch(
                 thunkAction({
                     account,
+                    signingSignal: controller.signal,
                     contractAddress: tokenContract,
                     selectedFee: selectedFeeLevel,
                     customFeePerUnit,
@@ -232,12 +237,11 @@ export const useStellarFeeScreen = ({
                 // Refresh account data
                 await dispatch(fetchAndUpdateAccountThunk({ accountKey }));
 
-                // Execute success callback
-                onSuccess();
+                if (!controller.signal.aborted) onSuccess();
             } else {
-                const errorMessage =
-                    (result.payload as { message?: string })?.message ||
-                    translate(errorDescriptionKey);
+                if (result.payload?.error === 'signing-cancelled') return;
+
+                const errorMessage = result.payload?.message || translate(errorDescriptionKey);
                 showAlert({
                     title: translate(errorTitleKey),
                     description: errorMessage,
@@ -245,6 +249,7 @@ export const useStellarFeeScreen = ({
                 });
             }
         } catch {
+            if (controller.signal.aborted) return;
             setIsWaitingForDevice(false);
             showAlert({
                 title: translate(errorTitleKey),
@@ -252,6 +257,7 @@ export const useStellarFeeScreen = ({
                 primaryButtonTitle: 'OK',
             });
         } finally {
+            signingControllerRef.current = null;
             setIsSubmitting(false);
         }
     }, [
