@@ -53,7 +53,8 @@ export type TradingSellType = 'sell';
 export type TradingExchangeType = 'exchange';
 export type TradingType = TradingBuyType | TradingSellType | TradingExchangeType;
 export type TradingTypeWithConcierge = TradingType | 'concierge';
-export type TradingAmountInputSource = 'crypto' | 'fiat' | 'base-currency' | 'fraction';
+export type TradingAmountType = 'crypto' | 'fiat';
+export type TradingAmountInputSource = TradingAmountType | 'base-currency' | 'fraction';
 
 export type SelectedTradingAsset = {
     symbol: NetworkSymbol;

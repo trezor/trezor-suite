@@ -23,6 +23,7 @@ import {
     selectTradingFormAccount,
     selectTradingFormCryptoId,
 } from '../../selectors/tradingSelectors';
+import { type TradingAmountType } from '../../types';
 import {
     cryptoIdToNetworkSymbolAndContractAddress,
     getNetworkDecimalsWithFallback,
@@ -222,7 +223,7 @@ export const selectSellFormCryptoAmount = (
 
 export const selectSellFormIsAmountFromQuote = (
     state: SellFormSelectorState,
-    side: 'fiat' | 'crypto',
+    side: TradingAmountType,
 ) =>
     selectSellFormAmountInCrypto(state) !== (side === 'crypto') &&
     selectSellFormAmount(state) !== '';
