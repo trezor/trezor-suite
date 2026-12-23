@@ -73,21 +73,21 @@ A malformed call throws naming the tool, the key and the problem,
 and the MCP reports that as the tool's error.
 "sync" tools return a value, never a promise, so synchronous in-page code can poll them.
 
-| Tool                    | Input                                                         | Returns                                                                         | sync |
-| ----------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------- | ---- |
-| `suite.ready`           | `{}`                                                          | `{ ready, marks, route }`                                                       | yes  |
-| `suite.build`           | `{}`                                                          | `{ commit, version, suiteType, codesign, toolsVersion }`                        | yes  |
-| `suite.goto`            | `{ routeName, params?, preserveParams? }`                     | `{ route, pathname }`, or `{ route, locked: true }` when navigation is locked   | no   |
-| `suite.thunk`           | `{ typePrefix, arg? }`                                        | the resolved action of the thunk registered under `typePrefix`                  | no   |
-| `suite.dispatch`        | `{ action: { type, payload?, meta?, ... } }`                  | `{ ok: true }`; plain actions only, thunks go through `suite.thunk`             | yes  |
-| `suite.state`           | `{ path, maxChars? }`                                         | `{ value }` at the dotted path; throws above `maxChars` (default 65536) of JSON | yes  |
-| `suite.actions`         | `{ action: read \| count \| reset, prefix?, since?, limit? }` | `{ entries, total, dropped, capacity, startedAt, … }`; `count`: `{ counts, … }` | yes  |
-| `suite.services`        | `{ name: store \| connect \| desktopApi \| history }`         | the live object, for in-page composition                                        | yes  |
-| `suite.storageDefaults` | `{}`                                                          | the `@storage/load` payload of an empty database, every key present             | yes  |
-| `suite.seed`            | `{ storage, selectedDevice? }`                                | `{ accounts, devices, selectedDevice, filledKeys, unknownKeys }`                | no   |
-| `suite.perf`            | `{ action: read \| reset, from?, to? }`                       | `{ installed, wrapped, renderers, commits, longTasks }`                         | yes  |
-| `suite.testIds`         | `{ prefix?, limit? }`                                         | `{ testIds, total }`                                                            | yes  |
-| `suite.find`            | `{ testId, nth? }`                                            | `{ element, count }`                                                            | yes  |
+| Tool                    | Input                                                         | Returns                                                                                 | sync |
+| ----------------------- | ------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ---- |
+| `suite.ready`           | `{}`                                                          | `{ ready, marks, route }`                                                               | yes  |
+| `suite.build`           | `{}`                                                          | `{ commit, version, suiteType, codesign, toolsVersion }`                                | yes  |
+| `suite.goto`            | `{ routeName, params?, preserveParams? }`                     | `{ route, pathname }`, or `{ route, locked: true }` when navigation is locked           | no   |
+| `suite.thunk`           | `{ typePrefix, arg? }`                                        | the resolved action of the thunk registered under `typePrefix`                          | no   |
+| `suite.dispatch`        | `{ action: { type, payload?, meta?, ... } }`                  | `{ ok: true }`; plain actions only, thunks go through `suite.thunk`                     | yes  |
+| `suite.state`           | `{ path, maxChars? }`                                         | `{ value }` at the dotted path; throws above `maxChars` (default 65536) of JSON         | yes  |
+| `suite.actions`         | `{ action: read \| count \| reset, prefix?, after?, limit? }` | `{ entries, total, dropped, capacity, cursor, startedAt, … }`; `count`: `{ counts, … }` | yes  |
+| `suite.services`        | `{ name: store \| connect \| desktopApi \| history }`         | the live object, for in-page composition                                                | yes  |
+| `suite.storageDefaults` | `{}`                                                          | the `@storage/load` payload of an empty database, every key present                     | yes  |
+| `suite.seed`            | `{ storage, selectedDevice? }`                                | `{ accounts, devices, selectedDevice, filledKeys, unknownKeys }`                        | no   |
+| `suite.perf`            | `{ action: read \| reset, from?, to? }`                       | `{ installed, wrapped, renderers, commits, longTasks }`                                 | yes  |
+| `suite.testIds`         | `{ prefix?, limit? }`                                         | `{ testIds, total }`                                                                    | yes  |
+| `suite.find`            | `{ testId, nth? }`                                            | `{ element, count }`                                                                    | yes  |
 
 Notes:
 
@@ -116,10 +116,13 @@ Notes:
   Sitting before the app's middleware, it also records the actions that middleware stops.
   Actions dispatched before that are not recorded;
   `startedAt` says when recording started, or when it was last reset.
-  `read` lists the entries whose type starts with `prefix` and whose time is at or after `since`, oldest first.
+  `read` lists the entries whose type starts with `prefix` and that were recorded after the cursor `after`, oldest first.
   It answers the newest `limit` of them (default 500): `matched` counts them all, `truncated` says some were left out.
   `count` tallies the same entries by type.
   `total` counts the actions recorded since the last reset, `dropped` the ones the ring overwrote.
+  Every answer carries a `cursor`; pass it as `after` later to get only the actions recorded in between.
+  It is a position, not a time, because Playwright's `page.clock.install()` restarts `performance.now()`.
+  A `reset` keeps it valid, a page reload starts a new log.
   To count the account syncs after a backend reconnect, `reset`, reconnect, then `count` with the thunk's prefix.
 - `suite.perf` reads the early perf hook:
   `earlyPerfHook.ts` is the first item of both webpack `main` entries.

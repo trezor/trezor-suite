@@ -49,6 +49,7 @@ describe(createActionLog.name, () => {
             total: 1,
             dropped: 0,
             capacity: 10,
+            cursor: 1,
             startedAt: 5,
         });
     });
@@ -76,7 +77,7 @@ describe(createActionLog.name, () => {
         });
     });
 
-    it('filters by prefix and time and keeps the newest entries within the limit', () => {
+    it('filters by prefix and keeps the newest entries within the limit', () => {
         const { actionLog, dispatchAt } = createTestStore({ capacity: 10 });
 
         dispatchAt([
@@ -95,12 +96,6 @@ describe(createActionLog.name, () => {
             matched: 3,
             truncated: false,
         });
-        expect(actionLog.read({ since: 30, limit: 10 })).toMatchObject({
-            entries: [
-                { type: '@wallet/sync', time: 30 },
-                { type: '@wallet/update', time: 40 },
-            ],
-        });
         expect(actionLog.read({ prefix: '@wallet/', limit: 2 })).toMatchObject({
             entries: [
                 { type: '@wallet/sync', time: 30 },
@@ -116,6 +111,42 @@ describe(createActionLog.name, () => {
         });
     });
 
+    it('answers the entries after a cursor even when the clock restarts', () => {
+        const { actionLog, dispatchAt } = createTestStore({ capacity: 10 });
+
+        dispatchAt([['@test/before-cursor', 1000]]);
+        const { cursor } = actionLog.count({});
+        dispatchAt([
+            ['@test/before-restart', 1010],
+            ['@test/after-restart', 3],
+        ]);
+
+        expect(actionLog.read({ after: cursor, limit: 10 })).toMatchObject({
+            entries: [
+                { type: '@test/before-restart', time: 1010 },
+                { type: '@test/after-restart', time: 3 },
+            ],
+            matched: 2,
+        });
+        expect(actionLog.count({ after: cursor })).toMatchObject({
+            counts: { '@test/before-restart': 1, '@test/after-restart': 1 },
+        });
+    });
+
+    it('answers the kept entries when the ring overwrote some after the cursor', () => {
+        const { actionLog, dispatchAt } = createTestStore({ capacity: 2 });
+
+        dispatchAt([['@test/a', 1]]);
+        const { cursor } = actionLog.count({});
+        dispatchAt([
+            ['@test/b', 2],
+            ['@test/c', 3],
+            ['@test/d', 4],
+        ]);
+
+        expect(actionLog.count({ after: cursor }).counts).toEqual({ '@test/c': 1, '@test/d': 1 });
+    });
+
     it('counts the matching entries by type', () => {
         const { actionLog, dispatchAt } = createTestStore({ capacity: 4 });
 
@@ -123,6 +154,9 @@ describe(createActionLog.name, () => {
             ['@wallet/sync', 10],
             ['@suite/ready', 20],
             ['@wallet/sync', 30],
+        ]);
+        const { cursor } = actionLog.count({});
+        dispatchAt([
             ['@wallet/update', 40],
             ['@wallet/sync', 50],
         ]);
@@ -132,14 +166,15 @@ describe(createActionLog.name, () => {
             total: 5,
             dropped: 1,
             capacity: 4,
+            cursor: 5,
             startedAt: 0,
         });
-        expect(actionLog.count({ prefix: '@wallet/sync', since: 40 })).toMatchObject({
-            counts: { '@wallet/sync': 1 },
+        expect(actionLog.count({ prefix: '@wallet/sync', after: cursor }).counts).toEqual({
+            '@wallet/sync': 1,
         });
     });
 
-    it('empties the log on reset and records again from the reset time', () => {
+    it('empties the log on reset, records again from the reset time and keeps cursors valid', () => {
         const { actionLog, dispatchAt, setTime } = createTestStore({ capacity: 2 });
 
         dispatchAt([
@@ -147,9 +182,16 @@ describe(createActionLog.name, () => {
             ['@test/b', 2],
             ['@test/c', 3],
         ]);
+        const { cursor } = actionLog.count({});
         setTime(100);
 
-        expect(actionLog.reset()).toEqual({ total: 0, dropped: 0, capacity: 2, startedAt: 100 });
+        expect(actionLog.reset()).toEqual({
+            total: 0,
+            dropped: 0,
+            capacity: 2,
+            cursor: 3,
+            startedAt: 100,
+        });
         expect(actionLog.read({ limit: 10 })).toMatchObject({ entries: [], matched: 0 });
 
         dispatchAt([['@test/d', 101]]);
@@ -160,5 +202,6 @@ describe(createActionLog.name, () => {
             dropped: 0,
             startedAt: 100,
         });
+        expect(actionLog.count({ after: cursor }).counts).toEqual({ '@test/d': 1 });
     });
 });

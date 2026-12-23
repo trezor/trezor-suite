@@ -69,6 +69,7 @@ const actionLogSummary: ActionLogSummary = {
     total: 3,
     dropped: 1,
     capacity: 2,
+    cursor: 3,
     startedAt: 100,
 };
 const actionLogReadResult: ActionLogReadResult = {
@@ -333,21 +334,21 @@ describe(createAutomationTools.name, () => {
             expect(tool.execute({ action: 'read', prefix: '@test/' })).toBe(actionLogReadResult);
             expect(deps.actionLog.read).toHaveBeenLastCalledWith({
                 prefix: '@test/',
-                since: undefined,
+                after: undefined,
                 limit: 500,
             });
 
-            tool.execute({ action: 'read', since: 110, limit: 1 });
+            tool.execute({ action: 'read', after: 2, limit: 1 });
 
             expect(deps.actionLog.read).toHaveBeenLastCalledWith({
                 prefix: undefined,
-                since: 110,
+                after: 2,
                 limit: 1,
             });
-            expect(tool.execute({ action: 'count', prefix: '@test/', since: 110 })).toBe(
+            expect(tool.execute({ action: 'count', prefix: '@test/', after: 2 })).toBe(
                 actionLogCountResult,
             );
-            expect(deps.actionLog.count).toHaveBeenCalledWith({ prefix: '@test/', since: 110 });
+            expect(deps.actionLog.count).toHaveBeenCalledWith({ prefix: '@test/', after: 2 });
             expect(tool.execute({ action: 'reset' })).toBe(actionLogResetResult);
         });
 

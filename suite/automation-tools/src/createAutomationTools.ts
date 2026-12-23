@@ -257,22 +257,23 @@ export const createAutomationTools = (deps: AutomationToolsDeps): AutomationTool
                 .string()
                 .optional()
                 .describe('Only action types that start with it, e.g. @common/wallet-core/.'),
-            since: z
-                .number()
+            after: z
+                .int()
+                .nonnegative()
                 .optional()
-                .describe('Only actions recorded at or after this performance.now() ms.'),
+                .describe('Only actions recorded after this cursor of an earlier answer.'),
             limit: z
                 .int()
                 .nonnegative()
                 .optional()
                 .describe('read: at most this many entries, the newest. Default 500.'),
         }),
-        execute: ({ action, prefix, since, limit = DEFAULT_ACTIONS_LIMIT }) => {
+        execute: ({ action, prefix, after, limit = DEFAULT_ACTIONS_LIMIT }) => {
             switch (action) {
                 case 'read':
-                    return deps.actionLog.read({ prefix, since, limit });
+                    return deps.actionLog.read({ prefix, after, limit });
                 case 'count':
-                    return deps.actionLog.count({ prefix, since });
+                    return deps.actionLog.count({ prefix, after });
                 case 'reset':
                     return deps.actionLog.reset();
             }

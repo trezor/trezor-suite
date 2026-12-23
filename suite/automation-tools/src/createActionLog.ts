@@ -8,7 +8,6 @@ export const ACTION_LOG_CAPACITY = 5000;
 export type ActionLogDeps = {
     /**
      * Timestamps the entries; `performance.now()` in the app.
-     * It must never go back.
      */
     now: () => number;
     capacity: number;
@@ -28,9 +27,10 @@ export type ActionLogFilter = {
      */
     prefix?: string;
     /**
-     * Only entries recorded at or after this time.
+     * Only entries recorded after this `cursor` of an earlier answer.
+     * A position, not a time: Playwright's `clock.install()` restarts `performance.now()`.
      */
-    since?: number;
+    after?: number;
 };
 
 export type ActionLogReadParams = ActionLogFilter & {
@@ -50,6 +50,10 @@ export type ActionLogSummary = {
      */
     dropped: number;
     capacity: number;
+    /**
+     * Position of the newest entry, to pass as `after` later; a reset does not rewind it.
+     */
+    cursor: number;
     /**
      * When the log was created or last reset; nothing earlier is recorded.
      */
@@ -89,42 +93,43 @@ export type ActionLog = {
 export const createActionLog = (deps: ActionLogDeps): ActionLog => {
     const types = new Array<string>(deps.capacity);
     const times = new Float64Array(deps.capacity);
-    let total = 0;
+    let cursor = 0;
+    let resetCursor = 0;
     let startedAt = deps.now();
 
-    const getSummary = (): ActionLogSummary => ({
-        total,
-        dropped: Math.max(0, total - deps.capacity),
-        capacity: deps.capacity,
-        startedAt,
-    });
+    const getSummary = (): ActionLogSummary => {
+        const total = cursor - resetCursor;
+
+        return {
+            total,
+            dropped: Math.max(0, total - deps.capacity),
+            capacity: deps.capacity,
+            cursor,
+            startedAt,
+        };
+    };
 
     const record = (type: string) => {
-        const index = total % deps.capacity;
+        const index = cursor % deps.capacity;
         types[index] = type;
         times[index] = deps.now();
-        total += 1;
+        cursor += 1;
     };
 
     /**
      * Visits the kept entries that match, newest first.
-     * The clock never goes back, so the scan stops at the first entry before `since`.
      */
     const forEachMatchNewestFirst = (
-        { prefix = '', since = -Infinity }: ActionLogFilter,
+        { prefix = '', after = 0 }: ActionLogFilter,
         visit: (type: string, time: number) => void,
     ) => {
-        const kept = Math.min(total, deps.capacity);
+        const oldest = Math.max(after, resetCursor, cursor - deps.capacity);
 
-        for (let back = 1; back <= kept; back += 1) {
-            const index = (total - back) % deps.capacity;
-            const time = times[index];
-            if (time === undefined || time < since) {
-                return;
-            }
-
+        for (let position = cursor - 1; position >= oldest; position -= 1) {
+            const index = position % deps.capacity;
             const type = types[index];
-            if (type?.startsWith(prefix)) {
+            const time = times[index];
+            if (time !== undefined && type?.startsWith(prefix)) {
                 visit(type, time);
             }
         }
@@ -166,7 +171,7 @@ export const createActionLog = (deps: ActionLogDeps): ActionLog => {
     };
 
     const reset = (): ActionLogSummary => {
-        total = 0;
+        resetCursor = cursor;
         startedAt = deps.now();
 
         return getSummary();
