@@ -39,6 +39,8 @@ export type ScreenProps = {
     // that is not scrollable has to apply `useScreenFloatingInsets` inside its own list.
     isHeaderFloating?: boolean;
     footer?: ReactNode;
+    // The same as `isHeaderFloating`, for the footer.
+    isFooterFloating?: boolean;
     footerHorizontalPadding?: NativeSpacing;
     keyboardToolbarComponent?: ReactNode;
     keyboardToolbarHostName?: string;
@@ -100,10 +102,20 @@ const screenFooterStyle = prepareNativeStyle<{
     insets: EdgeInsets;
     bottomInset: number;
     horizontalPadding: number;
-}>((_, { insets, bottomInset, horizontalPadding }) => ({
+    isFloating: boolean;
+}>((_, { insets, bottomInset, horizontalPadding, isFloating }) => ({
     paddingBottom: bottomInset,
     paddingLeft: insets.left + horizontalPadding,
     paddingRight: insets.right + horizontalPadding,
+    extend: {
+        condition: isFloating,
+        style: {
+            position: 'absolute',
+            bottom: 0,
+            left: 0,
+            right: 0,
+        },
+    },
 }));
 
 export const Screen = ({
@@ -111,6 +123,7 @@ export const Screen = ({
     header,
     isHeaderFloating = false,
     footer,
+    isFooterFloating = false,
     footerHorizontalPadding,
     keyboardToolbarComponent,
     keyboardToolbarHostName,
@@ -128,6 +141,7 @@ export const Screen = ({
 }: ScreenProps) => {
     const sideBarLayout = useContext(SideBarLayoutContext);
     const [headerHeight, setHeaderHeight] = useState<number>();
+    const [footerHeight, setFooterHeight] = useState(0);
     const [keyboardToolbarHeight, setKeyboardToolbarHeight] = useState(0);
     const {
         applyStyle,
@@ -138,11 +152,16 @@ export const Screen = ({
     const { isBottomInsetApplicable, floatingTabBarHeight } = useBottomInsets();
     const activeKeyboardToolbarHeight = keyboardToolbarComponent ? keyboardToolbarHeight : 0;
 
+    const shouldFloatFooter = hasFloatingLayout && isFooterFloating && !!footer;
+    const floatingFooterHeight = shouldFloatFooter ? footerHeight : 0;
+
     const horizontalPadding = noHorizontalPadding ? 0 : spacings.sp16;
-    const bottomPadding = noBottomPadding ? 0 : spacings.sp16;
+    // The height of a floating footer is kept free instead of the padding.
+    const bottomPadding = noBottomPadding || shouldFloatFooter ? 0 : spacings.sp16;
     const applyBottomInset = isBottomInsetApplicable && hasBottomInset;
     // Screens with their own list handle the overlap inside that list.
     const tabBarInset = isScrollable && !footer ? floatingTabBarHeight : 0;
+    const footerInset = isScrollable ? floatingFooterHeight : 0;
     const systemBarsStyle = useAndroidNavigationBarStyle({ backgroundColor });
 
     const isMessageBannerDisplayed = useSelector(selectIsAnyBannerMessageActive);
@@ -180,7 +199,9 @@ export const Screen = ({
             isScrollable={isScrollable}
             hasHeader={!!header && !isHeaderEmpty && !shouldFloatHeader}
             scrollIndicatorTopInset={isHeaderEmpty ? topInset : headerInset}
-            scrollIndicatorBottomInset={applyBottomInset && !footer ? insets.bottom : tabBarInset}
+            scrollIndicatorBottomInset={
+                applyBottomInset && !footer ? insets.bottom : tabBarInset + footerInset
+            }
             focusedInputBottomOffset={focusedInputBottomOffset}
             refreshControl={refreshControl}
             isDynamicHeader={isScreenHeaderPropDynamic(header)}
@@ -193,12 +214,13 @@ export const Screen = ({
                     insets,
                     applyBottomInset: applyBottomInset && !footer,
                     horizontalPadding,
-                    bottomPadding: bottomPadding + tabBarInset,
+                    bottomPadding: bottomPadding + tabBarInset + footerInset,
                 })}
             >
                 <ScreenFloatingInsetsContext.Provider
                     value={{
                         top: isScrollable ? 0 : headerInset,
+                        bottom: isScrollable ? 0 : floatingFooterHeight,
                     }}
                 >
                     {children}
@@ -251,13 +273,20 @@ export const Screen = ({
                     <KeyboardStickyView
                         enabled={isFooterKeyboardAware}
                         offset={{ opened: -activeKeyboardToolbarHeight }}
+                        pointerEvents={shouldFloatFooter ? 'box-none' : 'auto'}
                         style={applyStyle(screenFooterStyle, {
                             insets,
                             bottomInset: applyBottomInset ? insets.bottom : floatingTabBarHeight,
                             horizontalPadding: footerHorizontalPadding
                                 ? spacings[footerHorizontalPadding]
                                 : 0,
+                            isFloating: shouldFloatFooter,
                         })}
+                        onLayout={
+                            shouldFloatFooter
+                                ? event => setFooterHeight(event.nativeEvent.layout.height)
+                                : undefined
+                        }
                     >
                         {footer}
                     </KeyboardStickyView>

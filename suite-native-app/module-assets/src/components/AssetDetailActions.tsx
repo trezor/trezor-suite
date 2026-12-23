@@ -13,7 +13,14 @@ import {
     type NativeAccountsWithNetworksRootState,
     selectFilteredDeviceAccountListRows,
 } from '@suite-native/accounts';
-import { Box, Button, HStack, ScreenFooterGradient } from '@suite-native/atoms';
+import {
+    Button,
+    HStack,
+    ScreenBottomEdgeFade,
+    ScreenFooterGradient,
+    hasFloatingLayout,
+    isLiquidGlassAvailable,
+} from '@suite-native/atoms';
 import { selectHasFirmwareAuthenticityCheckHardFailedForSelectedDevice } from '@suite-native/device';
 import { Translation } from '@suite-native/intl';
 import {
@@ -111,12 +118,19 @@ export const AssetDetailActions = () => {
     if (!isReceiveButtonDisplayed && !isSendButtonDisplayed) return null;
 
     return (
-        <Box>
-            <ScreenFooterGradient />
-            <HStack spacing="sp12" paddingHorizontal="sp20" paddingTop="sp8" paddingBottom="sp16">
+        <>
+            {hasFloatingLayout ? <ScreenBottomEdgeFade /> : <ScreenFooterGradient />}
+            <HStack
+                pointerEvents="box-none"
+                spacing="sp12"
+                paddingHorizontal="sp20"
+                paddingTop="sp8"
+                paddingBottom={hasFloatingLayout ? 'sp8' : 'sp16'}
+            >
                 {isReceiveButtonDisplayed && (
                     <Button
                         flex={1}
+                        hasGlassStyle
                         iconRight="arrowLineDown"
                         onPress={handleReceivePress}
                         testID="@assets/asset-detail/receive-button"
@@ -127,6 +141,8 @@ export const AssetDetailActions = () => {
                 {isSendButtonDisplayed && (
                     <Button
                         flex={1}
+                        hasGlassStyle
+                        intent={isLiquidGlassAvailable ? 'neutral' : 'brand'}
                         priority="secondary"
                         iconRight="arrowLineUp"
                         onPress={handleSendPress}
@@ -136,6 +152,6 @@ export const AssetDetailActions = () => {
                     </Button>
                 )}
             </HStack>
-        </Box>
+        </>
     );
 };
