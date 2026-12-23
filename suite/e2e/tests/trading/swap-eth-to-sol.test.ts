@@ -14,7 +14,7 @@ const solSymbol = asNetworkSymbol('sol');
 
 const sendAmount = '0.004';
 const formattedSendAmount = `${localizeNumber(sendAmount)} ETH`;
-const sendAccountLabel = 'Ethereum #3';
+const sendAccountLabel = 'EVM #3';
 const receiveAccountLabel = 'Solana #4';
 
 test.describe('Trading - Swap', { tag: ['@T3W1', '@T3T1'] }, () => {

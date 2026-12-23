@@ -7,6 +7,8 @@ import { Translation } from '@suite/intl';
 import { preserveModal, removePreserveModal } from '@suite/modal';
 import {
     changeCoinVisibilityThunk,
+    changeEvmAccountVisibilityThunk,
+    isEvmAccountNetwork,
     selectEnabledNetworks,
     startOrRestartDiscoveryThunk,
 } from '@suite-common/wallet-core';
@@ -16,6 +18,8 @@ import { InfoIcon } from '@trezor/icons';
 import type { NetworkSymbol } from '@trezor/network-module-types';
 import { injectDispatch } from '@trezor/redux-utils';
 
+import { EvmAccountCard } from '#src/components/suite/NetworkList/EvmAccountCard';
+import { GroupedNetworkList } from '#src/components/suite/NetworkList/GroupedNetworkList';
 import { NetworkList } from '#src/components/suite/NetworkList/NetworkList';
 import { useNetworkSupport } from '#src/hooks/settings/useNetworkSupport';
 import { useDiscovery } from '#src/hooks/suite/useDiscovery';
@@ -88,23 +92,42 @@ export const ActivateAssetsModal = ({ onCancel }: ActivateAssetsModalProps) => {
         });
     };
 
+    const evmNetworks = supportedMainnets
+        .map(network => network.symbol)
+        .filter(isEvmAccountNetwork);
+    const pendingEvm = pendingNetworks.some(isEvmAccountNetwork);
+    const handleEvmToggle = (isEnabled: boolean) => {
+        setPendingNetworks(current =>
+            isEnabled
+                ? [...new Set([...current, ...evmNetworks])]
+                : current.filter(symbol => !isEvmAccountNetwork(symbol)),
+        );
+    };
+
     const applyChanges = useCallback(() => {
         const toEnable = pendingNetworks.filter(symbol => !enabledNetworks.includes(symbol));
         const toDisable = enabledNetworks.filter(symbol => !pendingNetworks.includes(symbol));
 
-        toEnable.forEach(symbol =>
-            dispatch(changeCoinVisibilityThunk({ symbol, shouldBeVisible: true })),
-        );
-        toDisable.forEach(symbol =>
-            dispatch(changeCoinVisibilityThunk({ symbol, shouldBeVisible: false })),
-        );
+        if (toEnable.some(isEvmAccountNetwork) || toDisable.some(isEvmAccountNetwork)) {
+            dispatch(changeEvmAccountVisibilityThunk({ shouldBeVisible: pendingEvm }));
+        }
+        for (const symbol of toEnable) {
+            if (!isEvmAccountNetwork(symbol)) {
+                dispatch(changeCoinVisibilityThunk({ symbol, shouldBeVisible: true }));
+            }
+        }
+        for (const symbol of toDisable) {
+            if (!isEvmAccountNetwork(symbol)) {
+                dispatch(changeCoinVisibilityThunk({ symbol, shouldBeVisible: false }));
+            }
+        }
 
         if (toEnable.length > 0) {
             dispatch(startOrRestartDiscoveryThunk({ trigger: 'coin-toggle' }));
         }
 
         onCancel();
-    }, [dispatch, enabledNetworks, onCancel, pendingNetworks]);
+    }, [dispatch, enabledNetworks, onCancel, pendingNetworks, pendingEvm]);
 
     const onSave = () => {
         if (isDiscoveryRunning) {
@@ -176,21 +199,37 @@ export const ActivateAssetsModal = ({ onCancel }: ActivateAssetsModalProps) => {
                         </motion.div>
                     )}
                 </AnimatePresence>
-                <NetworkList
+                <GroupedNetworkList
                     networks={supportedMainnets}
-                    enabledNetworks={pendingNetworks}
-                    onClick={handleToggle}
-                    onSettings={setAdvancedSettingsSymbol}
-                    renderRightContent={({ network, isEnabled }) => (
-                        <Switch
-                            size="medium"
-                            isChecked={isEnabled}
-                            data-testid={`@settings/wallet/network/${network.symbol}/switch`}
-                            onChange={isChecked => handleToggle(network.symbol, isChecked)}
+                    evmRow={
+                        <EvmAccountCard
+                            networks={evmNetworks}
+                            enabledNetworks={pendingNetworks}
+                            isEnabled={pendingEvm}
+                            isDisabled={isApplyPending}
+                            onSettings={setAdvancedSettingsSymbol}
+                            onToggle={handleEvmToggle}
+                        />
+                    }
+                >
+                    {networks => (
+                        <NetworkList
+                            networks={networks}
+                            enabledNetworks={pendingNetworks}
+                            onClick={handleToggle}
+                            onSettings={setAdvancedSettingsSymbol}
+                            renderRightContent={({ network, isEnabled }) => (
+                                <Switch
+                                    size="medium"
+                                    isChecked={isEnabled}
+                                    data-testid={`@settings/wallet/network/${network.symbol}/switch`}
+                                    onChange={isChecked => handleToggle(network.symbol, isChecked)}
+                                />
+                            )}
+                            ignoreDeviceLock
                         />
                     )}
-                    ignoreDeviceLock
-                />
+                </GroupedNetworkList>
             </Column>
         </Modal>
     );

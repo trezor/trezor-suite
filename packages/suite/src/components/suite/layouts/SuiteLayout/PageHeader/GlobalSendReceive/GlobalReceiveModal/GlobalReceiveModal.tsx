@@ -235,10 +235,6 @@ export const GlobalReceiveModal = ({
         setReceiveStep('search');
     }, []);
 
-    const handleAccountTabSelection = (account: Account) => {
-        onSubmit(account, filledSearch);
-    };
-
     const handleAddAccount = () => {
         if (!device) {
             return;
@@ -270,7 +266,7 @@ export const GlobalReceiveModal = ({
                         assetNetworks={networks}
                         catalogStatus={catalogStatus}
                         isAssetDisabled={isAssetDisabled}
-                        onAccountClick={handleAccountTabSelection}
+                        onAccountClick={submitSelection}
                         onAddAccountClick={handleAddAccount}
                         onAssetClick={continueWithAsset}
                         onCancel={handleCancel}

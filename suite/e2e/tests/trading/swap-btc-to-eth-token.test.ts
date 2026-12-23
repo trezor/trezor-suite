@@ -15,7 +15,7 @@ const ethSymbol = asNetworkSymbol('eth');
 const sendAmount = '0.0001';
 const formattedSendAmount = `${localizeNumber(sendAmount)} BTC`;
 const sendAccountLabel = 'Bitcoin #2';
-const receiveAccountLabel = 'Ethereum #3';
+const receiveAccountLabel = 'EVM #3';
 const receiveTokenSymbol = 'USDC';
 
 test.describe('Trading - Swap', { tag: ['@T3W1', '@T3T1'] }, () => {

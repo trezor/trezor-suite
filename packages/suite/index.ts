@@ -181,6 +181,8 @@ export { ReferralUnavailable } from './src/views/refer-a-friend/ReferralUnavaila
 export { useReferralActions } from './src/views/refer-a-friend/useReferralActions';
 export { selectIsReferAFriendDisabledByMessageSystem } from '#src/views/refer-a-friend/selectIsReferAFriendDisabledByMessageSystem';
 export { SettingsLayout } from './src/components/settings/SettingsLayout';
+export { EvmAccountCard } from './src/components/suite/NetworkList/EvmAccountCard';
+export { GroupedNetworkList } from './src/components/suite/NetworkList/GroupedNetworkList';
 export { NetworkList } from './src/components/suite/NetworkList/NetworkList';
 export { NetworkSettingsSearchInput } from './src/components/suite/NetworkList/NetworkSettingsSearchInput';
 export { useNetworkSupport } from './src/hooks/settings/useNetworkSupport';
@@ -317,6 +319,7 @@ export { isNetworkWithGraphFeature } from './src/utils/wallet/graph/utils';
 export { TradeBox } from './src/views/wallet/transactions/TradeBox/TradeBox';
 export { SingleAccountTransactionList } from './src/views/wallet/transactions/TransactionList/SingleAccountTransactionList';
 export { AccountAssetOverview } from './src/views/wallet/transactions/AccountAssets/AccountAssetOverview';
+export { EvmAccountOverview } from './src/views/wallet/transactions/AccountAssets/EvmAccountOverview';
 export { AccountEmpty } from './src/views/wallet/transactions/components/AccountEmpty';
 export { AccountOverviewBalance } from './src/views/wallet/transactions/components/AccountOverviewBalance';
 export { NoTransactions } from './src/views/wallet/transactions/components/NoTransactions';

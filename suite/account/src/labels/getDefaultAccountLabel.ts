@@ -1,14 +1,21 @@
 import { type TranslationFunction } from '@suite/intl';
 import { getNetwork, isSingleAccountType } from '@suite-common/wallet-config';
+import { isGroupableEvmAccount } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { getTitleForCoinjoinAccount } from '@suite-common/wallet-utils';
 
-type GetDefaultAccountLabelParams = Pick<Account, 'accountType' | 'symbol' | 'index'>;
+type GetDefaultAccountLabelParams = Pick<
+    Account,
+    'accountType' | 'symbol' | 'index' | 'visible' | 'failed' | 'imported'
+>;
 
 export const getDefaultAccountLabel = (
     translationString: TranslationFunction,
-    { accountType, symbol, index = 0 }: GetDefaultAccountLabelParams,
+    account: GetDefaultAccountLabelParams,
+    evmEnabled = false,
 ) => {
+    const { accountType, symbol, index = 0 } = account;
+
     if (accountType === 'coinjoin') {
         return translationString(getTitleForCoinjoinAccount(symbol));
     }
@@ -21,7 +28,10 @@ export const getDefaultAccountLabel = (
     }
 
     return translationString('LABELING_ACCOUNT', {
-        networkName: network.name,
+        networkName:
+            evmEnabled && isGroupableEvmAccount(account)
+                ? translationString('TR_EVM_ACCOUNT_NAME')
+                : network.name,
         index: index + 1,
     });
 };

@@ -41,6 +41,13 @@ test.describe('Send Eth', { tag: ['@T3W1', '@T3T1'] }, () => {
         async ({ device, devicePrompt, walletPage, tradingPage }) => {
             await test.step('Fill in a Send form', async () => {
                 await walletPage.openSendFormButton.click();
+                await walletPage.assetPicker
+                    .sendOption({
+                        accountSymbol: asNetworkSymbol('eth'),
+                        accountType: 'normal',
+                        index: 2,
+                    })
+                    .click();
                 // Race condition 1:5, if input is filled before form completely loads then
                 // input will be cleared and test will fail. As a workaround we wait for fees to be loaded.
                 // Seems to be resolved as fees do not load until form is filled
@@ -62,7 +69,7 @@ test.describe('Send Eth', { tag: ['@T3W1', '@T3T1'] }, () => {
 
             await test.step('Verify Recipient address', async () => {
                 await tradingPage.sendButton.click();
-                await expect(devicePrompt.header.accountLabel).toHaveText('Ethereum #3');
+                await expect(devicePrompt.header.accountLabel).toHaveText('EVM #3');
                 await expect(device).toShowOnDisplay({
                     T3W1: {
                         header: { title: 'Send' },

@@ -1,14 +1,16 @@
+import { formatEther } from 'viem';
+
 import { TestCategory, TestPriority, TestStream } from '@trezor/e2e-utils';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber, localizeNumber } from '@trezor/utils';
 
-import { calculatePercentageOfBalance } from '../../support/common';
+import { calculatePercentageOfBalance, toCompactAmountWithSymbol } from '../../support/common';
 import { expect, test } from '../../support/fixtures';
+import { ETH_MOCKED_ACCOUNT } from '../../support/mocks/eth-endpoints';
 import { createTestAnnotation } from '../../support/reporters/annotations';
 
 const ethSymbol = asNetworkSymbol('eth');
-
-let ethereumStakingBalance: string;
+const availableEthBalance = formatEther(BigInt(ETH_MOCKED_ACCOUNT.balance));
 const WITHDRAWAL_BUFFER = 0.005;
 
 test.describe('ETH staking form', { tag: ['@T3W1', '@T3T1'] }, () => {
@@ -51,10 +53,8 @@ test.describe('ETH staking form', { tag: ['@T3W1', '@T3T1'] }, () => {
         async ({ page, walletPage, stakingSection }) => {
             await test.step('Identify possible staking balance', async () => {
                 await walletPage.openAccount({ symbol: ethSymbol, type: 'normal', atIndex: 0 });
-                await expect(walletPage.topPanelBalance).toHaveText(/\d/);
-                ethereumStakingBalance = (await walletPage.topPanelBalance.innerText()).replace(
-                    /,/g,
-                    '',
+                await expect(walletPage.accountAssetBalance(ethSymbol)).toHaveText(
+                    toCompactAmountWithSymbol(`${availableEthBalance} ETH`),
                 );
                 await stakingSection.openStakingPosition({ symbol: ethSymbol });
                 await stakingSection.stakeButton.click();
@@ -121,7 +121,7 @@ test.describe('ETH staking form', { tag: ['@T3W1', '@T3T1'] }, () => {
                             .click();
                         const expectedValue = calculatePercentageOfBalance({
                             percentage,
-                            balance: ethereumStakingBalance,
+                            balance: availableEthBalance,
                             symbol: ethSymbol,
                         });
                         await expect.soft(stakingSection.cryptoInput).toHaveValue(expectedValue);
@@ -137,9 +137,7 @@ test.describe('ETH staking form', { tag: ['@T3W1', '@T3T1'] }, () => {
                         .toHaveTranslation('TR_STAKE_LEFT_AMOUNT_FOR_WITHDRAWAL', {
                             values: { amount: '0.005', networkDisplaySymbol: 'ETH' },
                         });
-                    const expectedMax = new BigNumber(ethereumStakingBalance).minus(
-                        WITHDRAWAL_BUFFER,
-                    );
+                    const expectedMax = new BigNumber(availableEthBalance).minus(WITHDRAWAL_BUFFER);
                     const formattedExpectedMax = localizeNumber(expectedMax);
                     await expect.soft(stakingSection.cryptoInput).toHaveValue(formattedExpectedMax);
                 });

@@ -16,8 +16,10 @@ import { type Network } from '@suite-common/wallet-config';
 import {
     type WalletCoreCompoundRootState,
     changeCoinVisibilityThunk,
+    isEvmAccountNetwork,
     selectDeviceSupportedNetworks,
     selectEnabledNetworks,
+    selectIsEvmAccountEnabled,
     selectShowRediscoverButton,
     startOrRestartDiscoveryThunk,
 } from '@suite-common/wallet-core';
@@ -29,12 +31,15 @@ import { type NetworkSymbol } from '@trezor/network-module-types';
 import { SettingsSection } from '@trezor/product-components';
 import { injectDispatch } from '@trezor/redux-utils';
 import {
+    EvmAccountCard,
     FirmwareTypeSuggestion,
+    GroupedNetworkList,
     NetworkList,
     NetworkSettingsSearchInput,
     NoNetworkSearchResults,
     SettingsLayout,
     selectIsOnboardingSettingsRestricted,
+    useDiscovery,
     useIsContentBelowBreakpoint,
     useNetworkSettingsSearch,
     useNetworkSupport,
@@ -63,7 +68,7 @@ export const SettingsCoinsPage = () => {
     const {
         showUnsupportedCoins,
         supportedMainnets,
-        unsupportedMainnets,
+        unsupportedMainnets: allUnsupportedMainnets,
         supportedTestnets,
         unsupportedTestnets,
     } = useNetworkSupport();
@@ -75,6 +80,10 @@ export const SettingsCoinsPage = () => {
     );
     const useTestnetNetworks = useSelector(selectIsTestnetNetworksEnabled);
 
+    const unsupportedMainnets = useMemo(
+        () => allUnsupportedMainnets.filter(network => !isEvmAccountNetwork(network.symbol)),
+        [allUnsupportedMainnets],
+    );
     const allSearchableNetworks = useMemo(
         () => [
             ...supportedMainnets,
@@ -170,6 +179,12 @@ export const SettingsCoinsPage = () => {
         />
     );
 
+    const isEvmEnabled = useSelector(selectIsEvmAccountEnabled);
+    const { isDiscoveryRunning } = useDiscovery();
+    const evmNetworks = supportedMainnets
+        .map(network => network.symbol)
+        .filter(isEvmAccountNetwork);
+
     const renderNetworkList = (networks: Network[]) => (
         <NetworkList
             networks={networks}
@@ -221,7 +236,28 @@ export const SettingsCoinsPage = () => {
                         <NoNetworkSearchResults />
                     ) : (
                         <Column gap={32} width="100%">
-                            {showSupportedMainnets && renderNetworkList(filteredSupportedMainnets)}
+                            {showSupportedMainnets && (
+                                <GroupedNetworkList
+                                    networks={filteredSupportedMainnets}
+                                    evmRow={
+                                        <EvmAccountCard
+                                            networks={evmNetworks}
+                                            enabledNetworks={enabledNetworks}
+                                            isEnabled={isEvmEnabled}
+                                            isDisabled={
+                                                isDiscoveryRunning || (!!device && isLocked(true))
+                                            }
+                                            onSettings={onSettings}
+                                            onToggle={isEnabled => {
+                                                const [symbol] = evmNetworks;
+                                                if (symbol) onToggle(symbol, isEnabled);
+                                            }}
+                                        />
+                                    }
+                                >
+                                    {renderNetworkList}
+                                </GroupedNetworkList>
+                            )}
 
                             {showSupportedTestnetsSection && (
                                 <Column gap={12} width="100%">

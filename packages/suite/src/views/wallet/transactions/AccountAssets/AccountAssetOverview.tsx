@@ -27,7 +27,7 @@ export const AccountAssetOverview = ({ accountKey }: AccountAssetOverviewProps) 
             <AccountAssetTable accountKey={accountKey} />
             <Nfts
                 key={accountKey}
-                accountKey={accountKey}
+                scope={accountKey}
                 onToggle={reportNftsToggle}
                 onVisibilityChange={changeCollectionVisibility}
             />

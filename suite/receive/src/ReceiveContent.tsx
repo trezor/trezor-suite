@@ -6,6 +6,7 @@ import {
     getNetworkDisplaySymbol,
     getNetworkFeatures,
 } from '@suite-common/wallet-config';
+import { isGroupableEvmAccount } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { Banner, Column, H2, Icon, Row, Tooltip } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
@@ -13,6 +14,7 @@ import { InfoIcon } from '@trezor/icons';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { AddressHistory } from './AddressHistory';
+import { EvmReceiveBanner } from './EvmReceiveBanner';
 import { NewestAddressCard } from './NewestAddressCard';
 import { type ReceiveAmountComponent } from './receive';
 import { useReceiveDisabled } from './useReceiveDisabled';
@@ -42,6 +44,7 @@ export const ReceiveContent = ({ account, locked, AmountComponent }: ReceiveCont
         [account.symbol],
     );
 
+    const isEvm = isGroupableEvmAccount(account);
     const networkName = getNetwork(account.symbol).name;
     const networkDisplaySymbol = getNetworkDisplaySymbol(account.symbol);
 
@@ -63,7 +66,8 @@ export const ReceiveContent = ({ account, locked, AmountComponent }: ReceiveCont
 
     return (
         <Column gap={24} alignItems="stretch">
-            {account.networkType === 'ethereum' && account.symbol !== 'eth' && (
+            {isEvm && <EvmReceiveBanner />}
+            {!isEvm && account.networkType === 'ethereum' && account.symbol !== 'eth' && (
                 <Banner
                     icon
                     intent="info"
@@ -84,13 +88,15 @@ export const ReceiveContent = ({ account, locked, AmountComponent }: ReceiveCont
 
             <Row gap={4} alignItems="flex-start">
                 <H2>
-                    {supportsTokens ? (
+                    {isEvm && <Translation id="TR_EVM_RECEIVE_TITLE" />}
+                    {!isEvm && supportsTokens && (
                         <Translation id="RECEIVE_TITLE_ASSETS" values={{ network: networkName }} />
-                    ) : (
+                    )}
+                    {!isEvm && !supportsTokens && (
                         <Translation id="RECEIVE_TITLE" values={{ networkDisplaySymbol }} />
                     )}
                 </H2>
-                {supportsTokens && (
+                {!isEvm && supportsTokens && (
                     <Tooltip
                         content={
                             <Translation

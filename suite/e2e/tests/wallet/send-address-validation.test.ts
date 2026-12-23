@@ -63,6 +63,9 @@ test.describe('Recipient address validation', { tag: ['@noDevice', '@optional'] 
         async ({ walletPage, tradingPage }) => {
             await walletPage.openAccount({ symbol: ethSymbol });
             await walletPage.openSendFormButton.click();
+            await walletPage.assetPicker
+                .sendOption({ accountSymbol: ethSymbol, accountType: 'normal', index: 0 })
+                .click();
 
             await test.step('Convert an unused lowercase address', async () => {
                 await tradingPage.sendAddressInput.fill(unusedAddress);

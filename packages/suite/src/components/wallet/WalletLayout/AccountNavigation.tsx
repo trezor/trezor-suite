@@ -9,6 +9,7 @@ import {
     type StakingAccountProductRootState,
     selectStakingAccountShownProductDescriptor,
 } from '@suite-common/earn-staking';
+import { isGroupableEvmAccount, selectIsEvmAccountEnabled } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { hasNetworkFeatures, isTestnet } from '@suite-common/wallet-utils';
 import { useServices } from '@trezor/dependency-injection';
@@ -33,6 +34,9 @@ export const AccountNavigation = ({ account }: AccountNavigationProps) => {
     const enabledNftSection = useSelector(selectIsNftSectionEnabled);
     const isDebugModeActive = useSelector(selectIsDebugModeActive);
     const isAssetFirstHome = useIsAssetFirstHome();
+    const evmEnabled = useSelector(selectIsEvmAccountEnabled);
+    const isAssetOverview =
+        isAssetFirstHome || (evmEnabled && !!account && isGroupableEvmAccount(account));
 
     // The tab opens the account's staking position page, so it shows only when there is one to open.
     const canOpenStakingPosition = useSelector(
@@ -59,7 +63,7 @@ export const AccountNavigation = ({ account }: AccountNavigationProps) => {
                 goToWithAnalytics({ routeName: 'wallet-tokens', preserveParams: true });
             },
             title: <Translation id="TR_NAV_TOKENS" />,
-            isHidden: isAssetFirstHome || !hasNetworkFeatures(account, 'tokens'),
+            isHidden: isAssetOverview || !hasNetworkFeatures(account, 'tokens'),
             activeRoutes: [
                 'wallet-tokens',
                 'wallet-tokens-hidden',
@@ -74,8 +78,7 @@ export const AccountNavigation = ({ account }: AccountNavigationProps) => {
                 goToWithAnalytics({ routeName: 'wallet-nfts', preserveParams: true });
             },
             title: <Translation id="TR_NAV_NFTS" />,
-            isHidden:
-                isAssetFirstHome || !hasNetworkFeatures(account, 'nfts') || !enabledNftSection,
+            isHidden: isAssetOverview || !hasNetworkFeatures(account, 'nfts') || !enabledNftSection,
             activeRoutes: ['wallet-nfts', 'wallet-nfts-hidden'],
             'data-testid': '@wallet/menu/wallet-nfts',
         },
@@ -93,7 +96,7 @@ export const AccountNavigation = ({ account }: AccountNavigationProps) => {
             },
             title: <Translation id="TR_EARN_STAKING" />,
             // The asset-first account overview has a Staking row in its Assets table instead.
-            isHidden: isAssetFirstHome || !canOpenStakingPosition,
+            isHidden: isAssetOverview || !canOpenStakingPosition,
             'data-testid': '@wallet/menu/staking',
         },
         {

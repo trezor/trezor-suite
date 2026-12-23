@@ -15,7 +15,7 @@ const tokenSymbol = 'USDC';
 const tokenDecimals = 6;
 const tokenId = 'eth-0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48';
 const formattedSendAmount = `${localizeNumber(sendAmount)} ${tokenSymbol}`;
-const accountLabel = 'Ethereum #3';
+const accountLabel = 'EVM #3';
 
 // Live Invity never hands out a deposit address for a payment its provider page never initiated,
 // so the test supplies one. It is an address of this same wallet: the broadcast is already blocked
@@ -39,11 +39,9 @@ test.describe('Trading - Sell ETH token', { tag: ['@T3W1', '@T3T1'] }, () => {
             });
             await dashboardPage.deviceSwitchingOpenButton.click();
             await dashboardPage.addHiddenWallet(process.env.E2E_TEST_PASSPHRASE!);
-            await walletPage.openSellTradingOfToken({
-                symbol: ethSymbol,
-                atIndex: 2,
-                tokenName: tokenSymbol,
-            });
+            await walletPage.openAccount({ symbol: ethSymbol, atIndex: 2 });
+            await walletPage.openSellGlobalButton.click();
+            await walletPage.evmNetworkOption(ethSymbol).click();
         },
     );
 
@@ -59,7 +57,16 @@ test.describe('Trading - Sell ETH token', { tag: ['@T3W1', '@T3T1'] }, () => {
             toastSection,
             tradingResponses,
         }) => {
-            await test.step('Fill in a sell request', async () => {
+            await test.step('Select USDC on Ethereum and fill in a sell request', async () => {
+                await tradingPage.waitForFormReset('sell');
+                await tradingPage.assetPicker.selectSellAsset({
+                    networkFilter: 'eth',
+                    networkSymbol: ethSymbol,
+                    tokenSymbol,
+                    searchFilter: tokenSymbol,
+                    accountIndex: 2,
+                });
+                await expect(tradingPage.inputs.youPayAssetSymbol).toHaveText(tokenSymbol);
                 await tradingPage.fillSellForm({
                     cryptoAmount: sendAmount,
                     networkSymbolOrTokenId: tokenId,

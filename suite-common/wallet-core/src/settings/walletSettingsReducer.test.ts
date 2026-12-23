@@ -10,6 +10,7 @@ import {
     type WalletSettingsReducerDeps,
     initialWalletSettingsState,
     prepareWalletSettingsReducer,
+    selectIsEvmAccountEnabled,
     selectIsHideSuspiciousTransactions,
     selectIsHomeAssetTableFeedbackClosed,
     selectIsHomeAssetTableNewBannerClosed,
@@ -30,6 +31,26 @@ const walletSettingsReducerDeps: WalletSettingsReducerDeps = {
 const reducer = prepareWalletSettingsReducer(walletSettingsReducerDeps);
 
 describe('settings reducer', () => {
+    it('keeps the EVM account on while any of its networks is enabled', () => {
+        const networks = [ethSymbol, opSymbol, btcSymbol];
+        const isEnabled = (settings: typeof initialState) =>
+            selectIsEvmAccountEnabled({ wallet: { settings } });
+
+        expect(isEnabled(initialState)).toBe(false);
+        const enabled = reducer(
+            initialState,
+            walletSettingsActions.changeNetworks(networks, networks),
+        );
+        const withoutBtc = reducer(
+            enabled,
+            walletSettingsActions.changeNetworks([ethSymbol, opSymbol], networks),
+        );
+        expect(isEnabled(withoutBtc)).toBe(true);
+        expect(
+            isEnabled(reducer(withoutBtc, walletSettingsActions.changeNetworks([], networks))),
+        ).toBe(false);
+    });
+
     it('uses the network order from each action payload', () => {
         const state = reducer(initialState, {
             type: walletSettingsActions.changeNetworks.type,

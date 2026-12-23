@@ -2293,6 +2293,108 @@ export const messages = defineMessages({
             'This token looks suspicious and may be a scam. If you unhide it, it will appear in your asset list again.',
         id: 'TR_HOME_ASSET_UNHIDE_UNRECOGNIZED_TEXT',
     },
+    TR_EVM_NETWORKS_ENABLED: {
+        defaultMessage: '{enabled} of {total} networks enabled',
+        id: 'TR_EVM_NETWORKS_ENABLED',
+    },
+    TR_EVM_CHOOSE_NETWORK: {
+        defaultMessage: 'Choose a network',
+        id: 'TR_EVM_CHOOSE_NETWORK',
+    },
+    TR_EVM_TOKEN_COUNT: {
+        defaultMessage: '{count, plural, one {# token} other {# tokens}}',
+        id: 'TR_EVM_TOKEN_COUNT',
+    },
+    TR_EVM_TOKEN_EXAMPLES: {
+        defaultMessage: 'Examples of supported tokens',
+        id: 'TR_EVM_TOKEN_EXAMPLES',
+    },
+    TR_EVM_NETWORK_COUNT: {
+        defaultMessage: '{count, plural, one {# network} other {# networks}}',
+        id: 'TR_EVM_NETWORK_COUNT',
+    },
+    TR_EVM_ACCOUNT_NAME: {
+        defaultMessage: 'EVM',
+        id: 'TR_EVM_ACCOUNT_NAME',
+    },
+    TR_EVM_RECEIVE_TITLE: {
+        defaultMessage: 'Receive EVM assets',
+        id: 'TR_EVM_RECEIVE_TITLE',
+    },
+    TR_EVM_RECEIVE_NETWORKS: {
+        defaultMessage:
+            '{count, plural, one {One network available} other {One address for # networks}}',
+        id: 'TR_EVM_RECEIVE_NETWORKS',
+    },
+    TR_EVM_RECEIVE_DESCRIPTION: {
+        defaultMessage:
+            'Funds arrive on the network the sender uses. You’ll need its native token to send them later.',
+        id: 'TR_EVM_RECEIVE_DESCRIPTION',
+    },
+    TR_EVM_NO_ASSETS: {
+        defaultMessage: 'No assets to show',
+        id: 'TR_EVM_NO_ASSETS',
+    },
+    TR_EVM_HISTORY_PLACEHOLDER_TITLE: {
+        defaultMessage: 'Transactions from all networks will be here',
+        id: 'TR_EVM_HISTORY_PLACEHOLDER_TITLE',
+    },
+    TR_EVM_HISTORY_PLACEHOLDER_TEXT: {
+        defaultMessage: 'Not part of this POC. For now, choose a network to see its transactions.',
+        id: 'TR_EVM_HISTORY_PLACEHOLDER_TEXT',
+    },
+    TR_EVM_FAILED_NETWORKS: {
+        defaultMessage:
+            'Couldn’t load {networks}. The balance here may be higher than what you see.',
+        id: 'TR_EVM_FAILED_NETWORKS',
+    },
+    TR_EVM_TIP_TITLE: {
+        defaultMessage: 'Meet your EVM account',
+        id: 'TR_EVM_TIP_TITLE',
+    },
+    TR_EVM_TIP_TEXT: {
+        defaultMessage: 'Ethereum, Base, Arbitrum and more now share one account.',
+        id: 'TR_EVM_TIP_TEXT',
+    },
+    TR_EVM_TIP_ACTION: {
+        defaultMessage: 'How it works',
+        id: 'TR_EVM_TIP_ACTION',
+    },
+    TR_EVM_ONBOARDING_TITLE: {
+        defaultMessage: 'One address, many networks',
+        id: 'TR_EVM_ONBOARDING_TITLE',
+    },
+    TR_EVM_ONBOARDING_ADDRESS_TITLE: {
+        defaultMessage: 'Same address everywhere',
+        id: 'TR_EVM_ONBOARDING_ADDRESS_TITLE',
+    },
+    TR_EVM_ONBOARDING_ADDRESS_TEXT: {
+        defaultMessage:
+            'EVM networks work like Ethereum and use the same address, so you see them as one account.',
+        id: 'TR_EVM_ONBOARDING_ADDRESS_TEXT',
+    },
+    TR_EVM_ONBOARDING_BALANCE_TITLE: {
+        defaultMessage: 'Each network has its own balance',
+        id: 'TR_EVM_ONBOARDING_BALANCE_TITLE',
+    },
+    TR_EVM_ONBOARDING_BALANCE_TEXT: {
+        defaultMessage:
+            'Fees are paid on the network you use. ETH on Arbitrum can’t pay for a transfer on Ethereum.',
+        id: 'TR_EVM_ONBOARDING_BALANCE_TEXT',
+    },
+    TR_EVM_ONBOARDING_NETWORKS_TITLE: {
+        defaultMessage: 'Use only what you need',
+        id: 'TR_EVM_ONBOARDING_NETWORKS_TITLE',
+    },
+    TR_EVM_ONBOARDING_NETWORKS_TEXT: {
+        defaultMessage: 'Networks you don’t use just stay empty. Your Ethereum works as before.',
+        id: 'TR_EVM_ONBOARDING_NETWORKS_TEXT',
+    },
+    TR_EVM_ONBOARDING_POC: {
+        defaultMessage:
+            'This is a POC. There could be an onboarding here, for example to choose all networks or just some. Or there may be none.',
+        id: 'TR_EVM_ONBOARDING_POC',
+    },
     TR_ACCOUNT_ASSETS_BALANCE: {
         defaultMessage: 'Account balance',
         id: 'TR_ACCOUNT_ASSETS_BALANCE',

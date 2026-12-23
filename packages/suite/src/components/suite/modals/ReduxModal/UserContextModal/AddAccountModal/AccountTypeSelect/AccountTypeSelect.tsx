@@ -4,14 +4,13 @@ import { Translation } from '@suite/intl';
 import { type NetworkAccount, type NetworkType } from '@suite-common/wallet-config';
 import { getAccountTypeName, getAccountTypeTech } from '@suite-common/wallet-utils';
 import { Column, Paragraph, Row, Select, Text } from '@trezor/components';
-import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { AccountTypeDescription } from './AccountTypeDescription';
 
 type AccountTypeSelectProps = {
     accountTypes: NetworkAccount[];
     networkType: NetworkType;
-    symbol: NetworkSymbol;
+    networkName: string;
     onSelectAccountType: (account: NetworkAccount) => void;
     selectedAccountType?: NetworkAccount;
 };
@@ -20,7 +19,7 @@ const AccountTypeSelectComponent = ({
     selectedAccountType,
     accountTypes,
     networkType,
-    symbol,
+    networkName,
     onSelectAccountType,
 }: AccountTypeSelectProps) => {
     const buildAccountTypeOption = (account: NetworkAccount) =>
@@ -41,7 +40,11 @@ const AccountTypeSelectComponent = ({
             <Row alignItems="baseline" gap={8}>
                 {accountTypeName && <Translation id={accountTypeName} />}
                 <Text intent="neutral" priority="secondary">
-                    <Translation id={getAccountTypeTech(option.value.bip43Path)} />
+                    {networkType === 'ethereum' ? (
+                        option.value.bip43Path
+                    ) : (
+                        <Translation id={getAccountTypeTech(option.value.bip43Path)} />
+                    )}
                 </Text>
             </Row>
         );
@@ -79,7 +82,7 @@ const AccountTypeSelectComponent = ({
                     bip43Path={bip43PathToDescribe}
                     accountType={selectedAccountType?.accountType || 'normal'}
                     networkType={networkType}
-                    symbol={symbol}
+                    networkName={networkName}
                 />
             </Paragraph>
         </Column>

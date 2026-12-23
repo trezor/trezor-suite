@@ -79,6 +79,11 @@ const state: MockSuiteState = {
     ...mockInitialAppState,
     metadata: initialMetadataState,
     networks: mockNetworksState([ETH]),
+    tokenDefinitions: {
+        [ETH]: {
+            coin: { data: [USDT], error: false, isLoading: false, hide: [], show: [] },
+        },
+    },
     device: {
         ...mockInitialAppState.device,
         selectedDevice: mockSuiteDevice({ state: { staticSessionId: DEVICE_STATE } }),

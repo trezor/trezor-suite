@@ -1,22 +1,28 @@
-import { useEffect, useRef } from 'react';
+import { useCallback } from 'react';
 
+import { selectFlag } from '@suite/flags';
 import { Translation, useTranslation } from '@suite/intl';
 import { selectHasActiveModal } from '@suite/modal';
 import { gotoThunk, selectRouteName, selectRouterHash } from '@suite/router';
-import { selectAllSuccessfulAccountsToList } from '@suite-common/wallet-core';
+import {
+    selectAllSuccessfulAccountsToList,
+    selectEvmAccountsByKey,
+} from '@suite-common/wallet-core';
 import { Badge, Column, IconButton, Row, Text, Tooltip } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { FadersHorizontalIcon, XIcon } from '@trezor/icons';
-import { useOnClickOutside } from '@trezor/react-utils';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
 import {
     dismissAccountFoldersTipThunk,
+    expandAccountKeys,
     selectAccountFoldersTipSeen,
     selectHiddenAccountKeys,
 } from '#src/reducers/wallet/accountFolders';
 import { useResponsiveContext } from '#src/support/suite/ResponsiveContext';
+
+import { useDismissTip } from './useDismissTip';
 
 type ManageAccountsButtonProps = { onManage: () => void };
 
@@ -25,38 +31,29 @@ export const ManageAccountsButton = ({ onManage }: ManageAccountsButtonProps) =>
     const { translationString } = useTranslation();
     const accounts = useSelector(selectAllSuccessfulAccountsToList);
     const hiddenKeys = useSelector(selectHiddenAccountKeys);
+    const groups = useSelector(selectEvmAccountsByKey);
+    const hasSeenEvmTip = useSelector(state => selectFlag(state, 'hasSeenEvmAccountTip'));
     const hasSeenTip = useSelector(selectAccountFoldersTipSeen);
     const route = useSelector(selectRouteName);
     const hash = useSelector(selectRouterHash);
     const hasModal = useSelector(selectHasActiveModal);
     const { isSidebarCollapsed } = useResponsiveContext();
-    const hidden = new Set(hiddenKeys);
+    const hidden = new Set(expandAccountKeys(hiddenKeys, groups));
     const visible = accounts.filter(account => !hidden.has(account.key));
     const hasMultipleAccounts =
         new Set(visible.map(account => account.symbol)).size < visible.length;
+    // One tip at a time: a new EVM account is introduced before folders.
     const showTip =
         !hasSeenTip &&
+        (hasSeenEvmTip || groups.size === 0) &&
         hasMultipleAccounts &&
         !isSidebarCollapsed &&
         !hasModal &&
         !hash &&
         route === 'suite-index';
     const isManaging = route === 'suite-manage-accounts';
-    const dismiss = () => dispatch(dismissAccountFoldersTipThunk());
-
-    const tipRef = useRef<HTMLDivElement>(null);
-    useOnClickOutside(showTip ? [tipRef] : [], dismiss);
-
-    useEffect(() => {
-        if (!showTip) return;
-
-        const onKeyDown = (event: KeyboardEvent) => {
-            if (event.key === 'Escape') dispatch(dismissAccountFoldersTipThunk());
-        };
-        document.addEventListener('keydown', onKeyDown);
-
-        return () => document.removeEventListener('keydown', onKeyDown);
-    }, [dispatch, showTip]);
+    const dismiss = useCallback(() => dispatch(dismissAccountFoldersTipThunk()), [dispatch]);
+    const tipRef = useDismissTip({ isShown: showTip, onDismiss: dismiss });
 
     const open = () => {
         if (showTip) dismiss();

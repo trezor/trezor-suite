@@ -4,6 +4,7 @@ import { isTestnet } from '@suite-common/wallet-utils';
 import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
 import { step } from '../common';
+import { getNetworkRowId } from './settings/coinsTab';
 import { TradingAssetPicker } from './trading/assetsModal';
 import { type TradingResponses } from '../mocks/trading/tradingResponses';
 import { expect } from '../testExtends/customMatchers';
@@ -74,6 +75,7 @@ export class WalletPage {
         this.page.getByRole('heading', { level: 2, name, exact: true });
     readonly totalSent: Locator;
     readonly receiveButton: Locator;
+    readonly evmReceiveBanner: Locator;
     readonly verifyAddressButton: Locator;
     readonly copyAddressButton: Locator;
     readonly receiveAddress: Locator;
@@ -90,6 +92,16 @@ export class WalletPage {
         this.page.getByTestId(`@transaction-item/${index}/heading`);
     readonly transactionAddress: Locator;
     readonly fiatAmount: Locator;
+    readonly evmAccountOverview: Locator;
+    readonly evmNetworkFilter: Locator;
+    readonly evmFilterOption = (symbol: NetworkSymbol) =>
+        this.page.getByTestId(`@wallet/evm-filter/option/${symbol}`);
+    readonly evmNetworkOption = (symbol: NetworkSymbol) =>
+        this.page.getByTestId(`@wallet/evm-network/${symbol}`);
+    readonly accountAssetBalance = (symbol: NetworkSymbol) =>
+        this.page
+            .getByTestId(`@wallet/account-asset/${symbol}/coin`)
+            .getByTestId('@asset-table/crypto-balance');
     readonly walletFilter = (symbol: NetworkSymbol) =>
         this.page.getByTestId(`@account-menu/filter/${symbol}`);
     readonly accountRowsByType = (symbol: NetworkSymbol, type: string): Locator =>
@@ -101,7 +113,7 @@ export class WalletPage {
     readonly addAccountConfirmButton: Locator;
     readonly addAccountNetworkSearchInput: Locator;
     readonly addAccountNetworkButton = (symbol: NetworkSymbol) =>
-        this.page.getByTestId(`@settings/wallet/network/${symbol}/add-button`);
+        this.page.getByTestId(`@settings/wallet/network/${getNetworkRowId(symbol)}/add-button`);
     readonly filterAccountsButton: Locator;
     readonly addAccountTypeSelectInput: Locator;
     readonly addAccountTypeSelectOption = (type: string) =>
@@ -160,6 +172,7 @@ export class WalletPage {
         this.sendForm = this.page.getByTestId('@wallet/send/outputs-and-options');
         this.sendFormHeader = this.page.getByTestId('@wallet/send-header');
         this.totalSent = this.page.getByTestId('@wallet/send/total-sent');
+        this.evmReceiveBanner = this.page.getByTestId('@wallet/receive/evm-networks');
         this.receiveButton = this.page.getByTestId('@wallet/menu/wallet-receive');
         this.verifyAddressButton = this.page.getByTestId('@wallet/receive/verify-address-button');
         this.copyAddressButton = this.page.getByTestId('@wallet/receive/copy-address-button');
@@ -182,6 +195,8 @@ export class WalletPage {
         );
         this.transactionItem = this.page.getByTestId('@wallet/transaction-item');
         this.transactionAddress = this.page.getByTestId('@wallet/transaction/target-address');
+        this.evmNetworkFilter = this.page.getByTestId('@wallet/evm-filter/input');
+        this.evmAccountOverview = this.page.getByTestId('@wallet/evm-account');
         this.fiatAmount = this.page.getByTestId('@wallet/account/fiat-amount').first();
         // The previous tab's balance stays in the DOM hidden while the route switches, so only the
         // visible balance is matched.
@@ -257,9 +272,35 @@ export class WalletPage {
     async openAccount(params: WalletParams = {}) {
         await this.accountButton(params).click();
 
-        if (!params.symbol || !isTestnet(params.symbol)) {
+        if (params.symbol && getNetworkRowId(params.symbol) === 'evm') {
+            await expect(this.evmAccountOverview).toBeVisible({ timeout: 25_000 });
+        } else if (!params.symbol || !isTestnet(params.symbol)) {
             await expect(this.fiatAmount).toBeVisible({ timeout: 25_000 });
         }
+    }
+
+    @step()
+    async filterEvmNetwork(symbol: NetworkSymbol) {
+        await this.evmNetworkFilter.click();
+        await this.evmFilterOption(symbol).click();
+    }
+
+    @step()
+    async expectEmptyAccount(symbol: NetworkSymbol) {
+        if (getNetworkRowId(symbol) === 'evm') {
+            await this.page.expectReduxObjectToEqual('wallet.selectedAccount.account.empty', true);
+            await expect(this.accountButton({ symbol })).toContainTranslation(
+                'TR_EVM_TOKEN_COUNT',
+                {
+                    values: { count: 0 },
+                },
+            );
+            await expect(this.accountAssetBalance(symbol)).toHaveCount(0);
+
+            return;
+        }
+
+        await expect(this.emptyAccount).toContainTranslation('TR_ACCOUNT_IS_EMPTY_TITLE');
     }
 
     @step()

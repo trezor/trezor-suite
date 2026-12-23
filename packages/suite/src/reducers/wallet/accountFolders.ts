@@ -8,7 +8,9 @@ import {
 import { selectSupportedNetworkSymbols } from '@suite-common/networks';
 import {
     type WalletCoreCompoundRootState,
+    isEvmAccountNetwork,
     selectAllAccountsToList,
+    selectEvmAccountsByKey,
     selectVisibleDeviceAccountsMap,
 } from '@suite-common/wallet-core';
 import { type Account, type AccountKey } from '@suite-common/wallet-types';
@@ -84,6 +86,25 @@ export const selectLooseAccountSort = (state: SelectedLayoutState): AccountSort 
 export const getReferenceKey = ({ symbol, accountType, index }: AccountReference) =>
     `${symbol}:${accountType}:${index}`;
 
+// Folders have one row per address. Balances, network actions and saved references need every member.
+export const expandAccountKeys = (
+    keys: readonly AccountKey[],
+    groups: ReadonlyMap<AccountKey, readonly Account[]>,
+) => {
+    const expanded = new Set<AccountKey>();
+    for (const key of keys) {
+        if (expanded.has(key)) continue;
+        const members = groups.get(key);
+        if (members) {
+            for (const member of members) expanded.add(member.key);
+        } else {
+            expanded.add(key);
+        }
+    }
+
+    return [...expanded];
+};
+
 const selectLayout = createWeakMapSelector.withTypes<LayoutState>()(
     [
         selectDeviceStaticSessionId,
@@ -91,20 +112,24 @@ const selectLayout = createWeakMapSelector.withTypes<LayoutState>()(
         selectAllAccountsToList,
         selectSupportedNetworkSymbols,
         selectLooseAccountSort,
+        selectEvmAccountsByKey,
     ],
-    (sessionId, layout, accounts, networks, looseSort): AccountFolderLayout => {
+    (sessionId, layout, accounts, networks, looseSort, groups): AccountFolderLayout => {
         if (!sessionId) return { folders: [], looseAccountKeys: [], hiddenAccountKeys: [] };
 
-        const remaining = new Map(accounts.map(account => [getReferenceKey(account), account]));
+        // Any previously saved member can place the address. Hidden takes precedence over folders.
+        const byReference = new Map<string, Account>();
+        const remaining = new Map<AccountKey, Account>();
+        for (const account of accounts) {
+            const row = groups.get(account.key)?.[0] ?? account;
+            byReference.set(getReferenceKey(account), row);
+            remaining.set(row.key, row);
+        }
         const takeAccounts = (references: AccountReference[]) => {
             const members: Account[] = [];
             for (const reference of references) {
-                const id = getReferenceKey(reference);
-                const account = remaining.get(id);
-                if (account) {
-                    members.push(account);
-                    remaining.delete(id);
-                }
+                const account = byReference.get(getReferenceKey(reference));
+                if (account && remaining.delete(account.key)) members.push(account);
             }
 
             return members;
@@ -171,12 +196,33 @@ const getLayoutEditor = (state: LayoutState) => {
     const available = new Set(Array.from(accounts.values(), getReferenceKey));
     const layout = selectSelectedLayout(state);
     const { looseAccountKeys } = selectLayout(state);
+    const groups = selectEvmAccountsByKey(state);
+    const saved = [
+        ...layout.folders.flatMap(folder => folder.accounts),
+        ...layout.looseAccounts,
+        ...(layout.hiddenAccounts ?? []),
+    ];
 
+    // An EVM row stands for every network on its address, including the ones which are missing
+    // or offline right now.
     const getReferences = (keys: AccountKey[]) =>
         keys.flatMap(key => {
             const account = accounts.get(key);
+            if (!account) return [];
 
-            return account ? [toReference(account)] : [];
+            const members = groups.get(key);
+            if (!members) return [toReference(account)];
+
+            const references = members.map(toReference);
+            const ids = toReferenceKeys(references);
+            const siblings = saved.filter(
+                ({ symbol, accountType, index }) =>
+                    accountType === account.accountType &&
+                    index === account.index &&
+                    isEvmAccountNetwork(symbol),
+            );
+
+            return [...references, ...without(siblings, ids)];
         });
 
     const savedLoose = toReferenceKeys(layout.looseAccounts);
@@ -192,11 +238,14 @@ const getLayoutEditor = (state: LayoutState) => {
         },
         getReferences,
         // Unavailable networks keep their slots while the visible accounts are reordered.
-        reorder: (saved: AccountReference[], visible: AccountReference[]) => {
-            const queue = [...visible];
-            const ordered = saved.flatMap(reference =>
-                available.has(getReferenceKey(reference)) ? queue.splice(0, 1) : [reference],
-            );
+        reorder: (previous: AccountReference[], visible: AccountReference[]) => {
+            const pending = new Map(visible.map(ref => [getReferenceKey(ref), ref]));
+            const queue = [...pending.values()];
+            const ordered = previous.flatMap(reference => {
+                const id = getReferenceKey(reference);
+
+                return available.has(id) || pending.has(id) ? queue.splice(0, 1) : [reference];
+            });
 
             return [...ordered, ...queue];
         },

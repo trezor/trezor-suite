@@ -4,7 +4,11 @@ import { Translation } from '@suite/intl';
 import { selectHasBitcoinOnlyFirmware } from '@suite-common/device';
 import { buildGlobalReceiveAssetOption } from '@suite-common/receive';
 import { selectTokenDefinitions } from '@suite-common/token-definitions';
-import { getTokens, selectAllSuccessfulAccountsToList } from '@suite-common/wallet-core';
+import {
+    getTokens,
+    selectAllSuccessfulAccountsToList,
+    selectEvmAccountsByKey,
+} from '@suite-common/wallet-core';
 import { type GlobalSendReceiveType } from '@suite-common/wallet-types';
 import { isPositiveBalance } from '@suite-common/wallet-utils';
 import { Button, Row, Text } from '@trezor/components';
@@ -18,6 +22,7 @@ import { GlobalSendModal } from '#src/components/suite/layouts/SuiteLayout/PageH
 import { useStartSendReceiveWithAnalytics } from '#src/components/suite/layouts/SuiteLayout/PageHeader/GlobalSendReceive/hooks/useStartSendReceiveWithAnalytics';
 import { useDiscovery } from '#src/hooks/suite/useDiscovery';
 import { useSelector } from '#src/hooks/suite/useSelector';
+import { expandAccountKeys } from '#src/reducers/wallet/accountFolders';
 import { globalSendReceiveFiltersActions } from '#src/slices/wallet/globalSendReceiveFilters';
 import { type AccountFolder } from '#src/types/wallet/accountFolders';
 
@@ -34,7 +39,8 @@ export const AccountFolderActions = ({ folder }: AccountFolderActionsProps) => {
     const allAccounts = useSelector(selectAllSuccessfulAccountsToList);
     const tokenDefinitions = useSelector(selectTokenDefinitions);
     const byKey = new Map(allAccounts.map(account => [account.key, account]));
-    const accounts = folder.accountKeys.flatMap(key => byKey.get(key) ?? []);
+    const accountKeys = expandAccountKeys(folder.accountKeys, useSelector(selectEvmAccountsByKey));
+    const accounts = accountKeys.flatMap(key => byKey.get(key) ?? []);
     const hasDestination = accounts.some(account => account.accountType !== 'coinjoin');
     const canReceive =
         hasDestination || (device?.connected && device.available && !isDiscoveryRunning);
@@ -112,7 +118,7 @@ export const AccountFolderActions = ({ folder }: AccountFolderActionsProps) => {
             )}
             {modal === 'receive' && (
                 <GlobalReceiveModal
-                    folder={folder}
+                    folder={{ ...folder, accountKeys }}
                     initialAsset={
                         isBitcoinOnly && !hasDestination
                             ? buildGlobalReceiveAssetOption({

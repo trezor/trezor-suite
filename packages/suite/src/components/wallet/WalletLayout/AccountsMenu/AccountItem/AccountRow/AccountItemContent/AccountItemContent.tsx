@@ -1,17 +1,24 @@
 import { AccountLabel } from '@suite/account';
+import { UNAVAILABLE_ASSET_VALUE } from '@suite/assets';
 import { useTranslation } from '@suite/intl';
 import { selectIsSuiteOnline } from '@suite/suite-lifecycle';
+import { selectEvmAccountFiatBalance } from '@suite-common/assets';
 import { selectIsDiscreteModeActive } from '@suite-common/discreet-mode';
+import { selectIsStakingAccountActive } from '@suite-common/earn-staking';
+import { selectEvmAccountMembers } from '@suite-common/wallet-core';
 import { type Account, type BaseCurrencyAmount } from '@suite-common/wallet-types';
 import { Column, Icon, Row, TOOLTIP_DELAY_NORMAL, Text, Tooltip } from '@trezor/components';
-import { WarningIcon } from '@trezor/icons';
+import { CoinsIcon, WarningIcon } from '@trezor/icons';
 
 import { CoinBalance } from '#src/components/suite/CoinBalance';
+import { DiscreetTranslation } from '#src/components/suite/DiscreetTranslation';
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { selectIsAccountCustomBackendUnreachable } from '#src/selectors/suite/backendSelectors';
 import { isAccountBalanceOnlyCoin } from '#src/utils/wallet/accountUtils';
 
+import { AccountItemBadge } from './AccountItemBadge';
 import { AccountItemBadges } from './AccountItemBadges';
+import { AccountStakingBadge } from './AccountStakingBadge';
 import { BalancePlaceholder, FiatBalancePlaceholder } from './BalancePlaceholder';
 import { BaseCurrency } from './BaseCurrency';
 
@@ -37,15 +44,28 @@ export const AccountItemContent = ({
     const discreetMode = useSelector(selectIsDiscreteModeActive);
     const { translationString } = useTranslation();
     const isFailed = !!account.failed;
+    const members = useSelector(state => selectEvmAccountMembers(state, account.key));
+    const isEvm = members.length > 0;
+    const evmBalance = useSelector(state =>
+        isEvm ? selectEvmAccountFiatBalance(state, account.key) : undefined,
+    );
+    const stakingMember = useSelector(state =>
+        members.find(member => selectIsStakingAccountActive(state, member.key)),
+    );
     // offline, every backend fails and the custom one is not the problem
     const isCustomBackendUnreachable = useSelector(
         state =>
-            selectIsSuiteOnline(state) && selectIsAccountCustomBackendUnreachable(state, account),
+            selectIsSuiteOnline(state) &&
+            (isEvm
+                ? members.some(member => selectIsAccountCustomBackendUnreachable(state, member))
+                : selectIsAccountCustomBackendUnreachable(state, account)),
     );
     const canShowBalance = account.backendType !== 'coinjoin' || account.status !== 'initial';
     const shouldShowBalancePlaceholder = !isFailed && !canShowBalance;
+    const shouldShowFiatPlaceholder = !isFailed && (!canShowBalance || (isEvm && isFiatLoading));
     const shouldShowCryptoBalance =
         !isFailed &&
+        !isEvm &&
         canShowBalance &&
         isAccountBalanceOnlyCoin({ shownTokenCount: tokenCount, hasStaking });
 
@@ -65,14 +85,32 @@ export const AccountItemContent = ({
                     ellipsisLineCount={1}
                     data-testid={`${dataTestKey}/label`}
                 >
-                    <AccountLabel account={account} />
+                    <AccountLabel
+                        account={account}
+                        showAccountTypeBadge={isEvm}
+                        accountTypeBadgeSize="small"
+                    />
                 </Text>
-                <AccountItemBadges
-                    account={account}
-                    tokenCount={tokenCount}
-                    hasStaking={hasStaking}
-                    isFocused={isFocused}
-                />
+                {evmBalance ? (
+                    <Row gap={4} maxWidth="100%" flexWrap="wrap">
+                        <AccountItemBadge icon={CoinsIcon}>
+                            <DiscreetTranslation
+                                id="TR_EVM_TOKEN_COUNT"
+                                values={{ count: evmBalance.assetCount }}
+                            />
+                        </AccountItemBadge>
+                        {stakingMember && (
+                            <AccountStakingBadge account={stakingMember} isFocused={isFocused} />
+                        )}
+                    </Row>
+                ) : (
+                    <AccountItemBadges
+                        account={account}
+                        tokenCount={tokenCount}
+                        hasStaking={hasStaking}
+                        isFocused={isFocused}
+                    />
+                )}
             </Column>
             <Column gap={2} alignItems="flex-end" justifyContent="center" flex="none">
                 {isFailed && (
@@ -101,17 +139,22 @@ export const AccountItemContent = ({
                         </div>
                     </Tooltip>
                 )}
-                {shouldShowBalancePlaceholder && (
+                {shouldShowFiatPlaceholder && (
                     <FiatBalancePlaceholder networkSymbol={account.symbol} />
                 )}
-                {!isFailed && canShowBalance && (
+                {!isFailed && !shouldShowFiatPlaceholder && (
                     <Text typographyStyle="body-sm" intent="neutral" priority="primary">
-                        <BaseCurrency
-                            isLoading={isFiatLoading}
-                            customFiatValue={customFiatValue}
-                            symbol={account.symbol}
-                            formattedBalance={account.formattedBalance}
-                        />
+                        {evmBalance?.isApproximate && '≈ '}
+                        {evmBalance?.fiatValue === null ? (
+                            UNAVAILABLE_ASSET_VALUE
+                        ) : (
+                            <BaseCurrency
+                                isLoading={isFiatLoading}
+                                customFiatValue={evmBalance?.fiatValue ?? customFiatValue}
+                                symbol={account.symbol}
+                                formattedBalance={account.formattedBalance}
+                            />
+                        )}
                     </Text>
                 )}
                 {shouldShowCryptoBalance && (

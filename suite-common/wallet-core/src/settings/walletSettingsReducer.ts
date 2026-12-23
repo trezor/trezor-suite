@@ -9,6 +9,7 @@ import {
 } from '@suite-common/wallet-types';
 import { isBaseCurrencyWithSats } from '@suite-common/wallet-utils';
 import { PROTO } from '@trezor/connect';
+import { isNative } from '@trezor/env-utils';
 import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 import {
     type ActionTypesDep,
@@ -20,6 +21,7 @@ import {
 
 import * as walletSettingsActions from './walletSettingsActions';
 import { WALLET_SETTINGS } from './walletSettingsConstants';
+import { isEvmAccountNetwork } from '../accounts/evmAccountSelectors';
 
 export type WalletSettingsState = WalletSettings;
 
@@ -157,6 +159,8 @@ export const prepareWalletSettingsReducer = createReducerWithExtraDeps(
 export const selectWalletSettings = (state: WalletSettingsRootState) => state.wallet.settings;
 export const selectEnabledNetworks = (state: WalletSettingsRootState) =>
     returnStableArrayIfEmpty(state.wallet.settings.enabledNetworks);
+export const selectIsEvmAccountEnabled = (state: WalletSettingsRootState) =>
+    !isNative() && state.wallet.settings.enabledNetworks.some(isEvmAccountNetwork);
 export const selectIsNetworkEnabled = (state: WalletSettingsRootState, symbol: NetworkSymbol) =>
     selectEnabledNetworks(state).includes(symbol);
 export const selectBaseCurrency = (state: WalletSettingsRootState) =>

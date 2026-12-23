@@ -1,7 +1,8 @@
 import { AccountLabel } from '@suite/account';
 import { Translation } from '@suite/intl';
 import { Banner, Box, Column, Modal, Row, Text } from '@trezor/components';
-import { TokenIcon } from '@trezor/product-components';
+
+import { AccountIcon } from '#src/components/wallet/AccountIcon';
 
 import { ManagedBalance } from './ManagedBalance';
 import { type AccountManager, type HideDialogState } from './useManageAccounts';
@@ -39,7 +40,7 @@ export const HideAccountDialog = ({ manager, dialog }: HideAccountDialogProps) =
         >
             <Column gap={16}>
                 <Row gap={12}>
-                    <TokenIcon networkSymbol={account.symbol} size={24} />
+                    <AccountIcon account={account} size={24} />
                     <Box flex="1" minWidth={0}>
                         <AccountLabel
                             account={account}

@@ -9,6 +9,7 @@ import {
     type WalletAssetKey,
     selectBaseCurrency,
     selectCurrentFiatRates,
+    selectEvmAccountsByKey,
     selectVisibleDeviceAccountsMap,
 } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
@@ -20,6 +21,8 @@ import {
 } from '@suite-common/wallet-utils';
 import { createWeakMapSelector } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
+
+import { expandAccountKeys } from '#src/reducers/wallet/accountFolders';
 
 const createSelector = createWeakMapSelector.withTypes<AssetTableState>();
 
@@ -47,10 +50,11 @@ const selectFolderHoldings = createSelector(
     [
         selectHoldingsByAccount,
         selectVisibleDeviceAccountsMap,
+        selectEvmAccountsByKey,
         (_state: AssetTableState, keys: readonly AccountKey[] | AccountKey) => keys,
     ],
-    (byAccount, accounts, keys) => {
-        const accountKeys = typeof keys === 'string' ? [keys] : keys;
+    (byAccount, accounts, groups, keys) => {
+        const accountKeys = expandAccountKeys(typeof keys === 'string' ? [keys] : keys, groups);
         const holdings = new Map<WalletAssetKey, [AssetAccount, ...AssetAccount[]]>();
 
         for (const key of accountKeys) {

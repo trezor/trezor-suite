@@ -2,8 +2,10 @@ import { type ReactNode } from 'react';
 
 import { type SelectedAccountState, selectFullSelectedAccount } from '@suite/account';
 import {
+    isGroupableEvmAccount,
     selectAccountTransactionsWithNulls,
     selectIsAccountTransactionListShown,
+    selectIsEvmAccountEnabled,
 } from '@suite-common/wallet-core';
 import { Column } from '@trezor/components';
 import { isSolanaTxHistoryLimited } from '@trezor/network-solana-suite-common';
@@ -12,6 +14,7 @@ import {
     AccountOverviewBalance,
     AccountUtxos,
     CoinjoinAccountDiscoveryProgress,
+    EvmAccountOverview,
     NoTransactions,
     SingleAccountTransactionList,
     SolanaLimitedHistoryBanner,
@@ -71,6 +74,7 @@ type TransactionsPageProps = {
 };
 
 export const TransactionsPage = ({ topSection }: TransactionsPageProps) => {
+    const evmEnabled = useSelector(selectIsEvmAccountEnabled);
     const selectedAccount = useSelector(selectFullSelectedAccount);
     const accountKey = selectedAccount.account?.key || null;
     const accountTransactions = useSelector(state =>
@@ -86,6 +90,14 @@ export const TransactionsPage = ({ topSection }: TransactionsPageProps) => {
 
     const { account } = selectedAccount;
     const utxos = <AccountUtxos accountKey={account.key} />;
+
+    if (evmEnabled && isGroupableEvmAccount(account)) {
+        return (
+            <Layout selectedAccount={selectedAccount}>
+                <EvmAccountOverview key={account.key} accountKey={account.key} />
+            </Layout>
+        );
+    }
 
     if (account.backendType === 'coinjoin') {
         const isLoading = account.status === 'out-of-sync' && !!account.syncing;

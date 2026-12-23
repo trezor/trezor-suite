@@ -272,7 +272,7 @@ test.describe('ETH unstaking and claim', { tag: ['@T3W1', '@T3T1'] }, () => {
                 await expect(stakingSection.withdrawCard).toBeHidden();
                 // The position page has no account balance: the account page shows it.
                 await walletPage.openAccount({ symbol: ethSymbol, type: 'normal', atIndex: 0 });
-                await expect(walletPage.topPanelBalance).toHaveText('4,468');
+                await expect(walletPage.accountAssetBalance(ethSymbol)).toHaveText('4,468.00 ETH');
             });
         },
     );

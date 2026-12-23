@@ -4,8 +4,8 @@ import { AccountLabel } from '@suite/account';
 import { Translation } from '@suite/intl';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { Checkbox, Column, Row, Text } from '@trezor/components';
-import { TokenIcon } from '@trezor/product-components';
 
+import { AccountIcon } from '#src/components/wallet/AccountIcon';
 import { AccountSearchBox } from '#src/components/wallet/WalletLayout/AccountsMenu/AccountSearchBox';
 import { useAccountSearchResults } from '#src/components/wallet/WalletLayout/AccountsMenu/useAccountSearchResults';
 
@@ -69,7 +69,7 @@ export const FolderAccountPicker = ({ folderId, selected, onChange }: FolderAcco
                             data-testid={`@manage-accounts/select/${account.symbol}/${account.accountType}/${account.index}`}
                         >
                             <Row gap={8}>
-                                <TokenIcon networkSymbol={account.symbol} size={20} />
+                                <AccountIcon account={account} size={20} />
                                 <AccountLabel
                                     account={account}
                                     showAccountTypeBadge

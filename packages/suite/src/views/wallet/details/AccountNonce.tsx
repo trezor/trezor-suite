@@ -1,33 +1,37 @@
-import { Translation } from '@suite/intl';
-import { useEvmNonceInfo } from '@suite-common/wallet-core';
+import { useFormatters } from '@suite-common/formatters';
+import { selectEvmAccountMembers } from '@suite-common/wallet-core';
 import { type AccountWithNetworkType } from '@suite-common/wallet-types';
-import { Paragraph, Skeleton } from '@trezor/components';
+import { Column, Row, Text } from '@trezor/components';
+
+import { useSelector } from '#src/hooks/suite/useSelector';
+
+import { NetworkNonce } from './NetworkNonce';
 
 type AccountNonceProps = {
     account: AccountWithNetworkType<'ethereum'>;
 };
 
 export const AccountNonce = ({ account }: AccountNonceProps) => {
-    const { nonceInfo, isLoading } = useEvmNonceInfo(account);
+    const { NetworkNameFormatter } = useFormatters();
+    const members = useSelector(state => selectEvmAccountMembers(state, account.key));
 
-    if (isLoading) return <Skeleton width={80} height={16} />;
-
-    if (!nonceInfo) return null;
+    if (!members.length) return <NetworkNonce account={account} />;
 
     return (
-        <>
-            <Paragraph typographyStyle="body-sm">
-                <Translation id="TR_ACCOUNT_DETAILS_NONCE_CONFIRMED" />
-                {': '}
-                {nonceInfo.confirmedNonce}
-            </Paragraph>
-            {nonceInfo.nextNonce !== nonceInfo.confirmedNonce && (
-                <Paragraph typographyStyle="body-xs" intent="neutral" priority="secondary">
-                    <Translation id="TR_ACCOUNT_DETAILS_NONCE_NEXT" />
-                    {': '}
-                    {nonceInfo.nextNonce}
-                </Paragraph>
+        <Column gap={12} alignItems="flex-end">
+            {members.map(
+                member =>
+                    member.networkType === 'ethereum' && (
+                        <Row key={member.key} gap={12}>
+                            <Text typographyStyle="body-sm" intent="neutral" priority="secondary">
+                                <NetworkNameFormatter value={member.symbol} />
+                            </Text>
+                            <Column alignItems="flex-end">
+                                <NetworkNonce showPlaceholder account={member} />
+                            </Column>
+                        </Row>
+                    ),
             )}
-        </>
+        </Column>
     );
 };

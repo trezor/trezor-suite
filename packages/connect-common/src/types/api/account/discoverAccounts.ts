@@ -1,9 +1,30 @@
 import { MessagesSchema as PROTO } from '@trezor/protobuf';
 
 import type { GetAccountInfo } from './getAccountInfo';
+import { EVM_PATHS } from '../../../constants/network';
 import type { AccountInfo } from '../../account';
 import type { EntropyCheckResult } from '../../device';
 import type { Params, Response } from '../../params';
+
+const evmAccountTypes = <S extends string>(symbol: S) =>
+    [
+        { symbol, type: 'normal', path: EVM_PATHS.normal },
+        { symbol, type: 'ledger', path: EVM_PATHS.ledger },
+        { symbol, type: 'legacy', path: EVM_PATHS.legacy },
+    ] as const;
+
+export const EVM_ACCOUNT_TYPES = [
+    ...evmAccountTypes('eth'),
+    ...evmAccountTypes('arc'),
+    ...evmAccountTypes('pol'),
+    ...evmAccountTypes('bsc'),
+    ...evmAccountTypes('arb'),
+    ...evmAccountTypes('base'),
+    ...evmAccountTypes('op'),
+    ...evmAccountTypes('rhc'),
+    ...evmAccountTypes('hype'),
+    ...evmAccountTypes('avax'),
+] as const;
 
 export const ACCOUNT_TYPES = [
     { symbol: 'btc', type: 'normal', path: "m/84'/0'/i'" },
@@ -18,31 +39,18 @@ export const ACCOUNT_TYPES = [
     { symbol: 'regtest', type: 'taproot', path: "m/86'/1'/i'" },
     { symbol: 'regtest', type: 'segwit', path: "m/49'/1'/i'" },
     { symbol: 'regtest', type: 'legacy', path: "m/44'/1'/i'" },
-    { symbol: 'eth', type: 'normal', path: "m/44'/60'/0'/0/i" },
-    { symbol: 'eth', type: 'ledger', path: "m/44'/60'/i'/0/0" },
-    { symbol: 'eth', type: 'legacy', path: "m/44'/60'/0'/i" },
+    // Independent discovery keeps its original account types on clients without grouped EVM accounts.
+    ...EVM_ACCOUNT_TYPES.filter(
+        account =>
+            account.type === 'normal' ||
+            (account.type === 'ledger' && account.symbol !== 'arc') ||
+            (account.type === 'legacy' && account.symbol === 'eth'),
+    ),
     { symbol: 'tsep', type: 'legacy', path: "m/44'/1'/0'/0/i" },
     { symbol: 'thod', type: 'legacy', path: "m/44'/1'/0'/0/i" },
     { symbol: 'tsep', type: 'normal', path: "m/44'/60'/0'/0/i" },
     { symbol: 'thod', type: 'normal', path: "m/44'/60'/0'/0/i" },
-    { symbol: 'arc', type: 'normal', path: "m/44'/60'/0'/0/i" },
     { symbol: 'tarc', type: 'normal', path: "m/44'/60'/0'/0/i" },
-    { symbol: 'pol', type: 'normal', path: "m/44'/60'/0'/0/i" },
-    { symbol: 'pol', type: 'ledger', path: "m/44'/60'/i'/0/0" },
-    { symbol: 'bsc', type: 'normal', path: "m/44'/60'/0'/0/i" },
-    { symbol: 'bsc', type: 'ledger', path: "m/44'/60'/i'/0/0" },
-    { symbol: 'arb', type: 'normal', path: "m/44'/60'/0'/0/i" },
-    { symbol: 'arb', type: 'ledger', path: "m/44'/60'/i'/0/0" },
-    { symbol: 'base', type: 'normal', path: "m/44'/60'/0'/0/i" },
-    { symbol: 'base', type: 'ledger', path: "m/44'/60'/i'/0/0" },
-    { symbol: 'op', type: 'normal', path: "m/44'/60'/0'/0/i" },
-    { symbol: 'op', type: 'ledger', path: "m/44'/60'/i'/0/0" },
-    { symbol: 'rhc', type: 'normal', path: "m/44'/60'/0'/0/i" },
-    { symbol: 'rhc', type: 'ledger', path: "m/44'/60'/i'/0/0" },
-    { symbol: 'hype', type: 'normal', path: "m/44'/60'/0'/0/i" },
-    { symbol: 'hype', type: 'ledger', path: "m/44'/60'/i'/0/0" },
-    { symbol: 'avax', type: 'normal', path: "m/44'/60'/0'/0/i" },
-    { symbol: 'avax', type: 'ledger', path: "m/44'/60'/i'/0/0" },
     { symbol: 'sol', type: 'normal', path: "m/44'/501'/i'/0'" },
     { symbol: 'sol', type: 'ledger', path: "m/44'/501'/i'" },
     { symbol: 'sol', type: 'root', path: "m/44'/501'" },
@@ -73,7 +81,8 @@ export const CARDANO_DERIVATIONS = {
     ledger: PROTO.CardanoDerivationType.LEDGER,
 } as const;
 
-export type AccountTypeItem = (typeof ACCOUNT_TYPES)[number];
+type EvmAccountType = (typeof EVM_ACCOUNT_TYPES)[number];
+export type AccountTypeItem = (typeof ACCOUNT_TYPES)[number] | EvmAccountType;
 
 type DistributivePick<T, K extends keyof T> = T extends T ? Pick<T, K> : never;
 
@@ -84,6 +93,8 @@ type CoinParam<T extends AccountTypeKey['symbol'] = AccountTypeKey['symbol']> = 
           symbol: T;
           known?: { type: Extract<AccountTypeKey, { symbol: T }>['type']; skip?: number }[];
           knownOnly?: boolean;
+          /** Share each listed derivation across networks. Null means no address is visible yet. */
+          minAddressIndex?: Partial<Record<EvmAccountType['type'], number | null>>;
       }
     : never;
 

@@ -6,14 +6,14 @@ import { AccountLabel } from '@suite/account';
 import { gotoThunk } from '@suite/router';
 import { selectIsStakingAccountActive } from '@suite-common/earn-staking';
 import { selectTokenDefinitions } from '@suite-common/token-definitions';
-import { getAccountShownTokens } from '@suite-common/wallet-core';
+import { getAccountShownTokens, selectEvmAccountMembers } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { Column, Row, Text } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
-import { TokenIcon } from '@trezor/product-components';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { CoinBalance } from '#src/components/suite/CoinBalance';
+import { AccountIcon } from '#src/components/wallet/AccountIcon';
 import { AccountItemBadges } from '#src/components/wallet/WalletLayout/AccountsMenu/AccountItem/AccountRow/AccountItemContent/AccountItemBadges';
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { isAccountBalanceOnlyCoin } from '#src/utils/wallet/accountUtils';
@@ -41,8 +41,14 @@ export const ManagedAccount = ({ account }: ManagedAccountProps) => {
     const hasStaking = useSelector(state => selectIsStakingAccountActive(state, account.key));
     const definitions = useSelector(selectTokenDefinitions);
     const { symbol, accountType, index } = account;
-    const tokenCount = getAccountShownTokens(account, definitions[symbol]?.coin).length;
+    const members = useSelector(state => selectEvmAccountMembers(state, account.key));
+    const tokenCount = (members.length ? members : [account]).reduce(
+        (total, member) =>
+            total + getAccountShownTokens(member, definitions[member.symbol]?.coin).length,
+        0,
+    );
     const showNativeBalance =
+        members.length === 0 &&
         !account.failed &&
         !(account.backendType === 'coinjoin' && account.status === 'initial') &&
         isAccountBalanceOnlyCoin({ shownTokenCount: tokenCount, hasStaking });
@@ -62,7 +68,7 @@ export const ManagedAccount = ({ account }: ManagedAccountProps) => {
             }
         >
             <Row gap={12}>
-                <TokenIcon networkSymbol={symbol} size={24} />
+                <AccountIcon account={account} size={24} />
                 <Column flex="1" minWidth={0} alignItems="flex-start" gap={4}>
                     <Text typographyStyle="body-md" ellipsisLineCount={1} maxWidth="100%">
                         <AccountLabel account={account} />

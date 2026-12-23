@@ -13,7 +13,7 @@ const fiatAmount = '1000';
 const fiatCurrency = 'CZK';
 const formattedFiatAmount = `${fiatCurrency} ${localizeNumber(fiatAmount, 'en-US', 2)}`;
 const detailFiatAmount = localizeNumber(fiatAmount, 'en-US');
-const receiveAccountLabel = 'Ethereum #3';
+const receiveAccountLabel = 'EVM #3';
 
 test.describe('Trading - Buy Ethereum', { tag: ['@T3W1', '@T3T1'] }, () => {
     test.use({ deviceSetup: { mnemonic: 'mnemonic_secret', passphrase_protection: true } });

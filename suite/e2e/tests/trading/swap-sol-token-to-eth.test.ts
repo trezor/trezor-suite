@@ -16,7 +16,7 @@ const sendAmount = '5';
 const tokenSymbol = 'USDT';
 const formattedSendAmount = `${localizeNumber(sendAmount)} ${tokenSymbol}`;
 const sendAccountLabel = 'Solana #4';
-const receiveAccountLabel = 'Ethereum #3';
+const receiveAccountLabel = 'EVM #3';
 
 test.describe('Trading - Swap', { tag: ['@T3W1', '@T3T1'] }, () => {
     test.use({ deviceSetup: { mnemonic: 'mnemonic_secret', passphrase_protection: true } });

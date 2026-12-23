@@ -1,6 +1,7 @@
 import { Translation, type TranslationKey } from '@suite/intl';
 import { closeModal } from '@suite/modal';
 import { getNetwork } from '@suite-common/wallet-config';
+import { isGroupableEvmAccount } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { Column, H2, Modal, Paragraph } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
@@ -30,7 +31,7 @@ export const ConfirmEvmExplanationModal = ({
     };
     const confirmExplanationModalClosed = useSelector(selectConfirmExplanationModalClosed);
 
-    if (!account) {
+    if (!account || (route === 'wallet-receive' && isGroupableEvmAccount(account))) {
         return null;
     }
 

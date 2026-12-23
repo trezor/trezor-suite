@@ -1,6 +1,6 @@
 import { type ReactNode } from 'react';
 
-import { AssetItemBalance, AssetItemIdentity } from '@suite/assets';
+import { AssetItemBalance } from '@suite/assets';
 import { type TokenAddress } from '@suite-common/tokens';
 import { type AssetBalance } from '@suite-common/wallet-types';
 import { Column, Row, Table } from '@trezor/components';
@@ -8,6 +8,8 @@ import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { PriceTicker } from '#src/components/suite/Ticker/PriceTicker';
 import { TrendTicker } from '#src/components/suite/Ticker/TrendTicker';
+
+import { WalletAssetIdentity } from './WalletAssetIdentity';
 
 type AssetTableRowViewProps = {
     networkSymbol: NetworkSymbol;
@@ -39,10 +41,9 @@ export const AssetTableRowView = ({
     <Table.Row hasBorderTop={hasBorderTop} onClick={onOpen} data-testid={testId}>
         <Table.Cell data-testid={assetNameTestId}>
             {identity ?? (
-                <AssetItemIdentity
+                <WalletAssetIdentity
                     networkSymbol={networkSymbol}
                     contractAddress={contractAddress}
-                    showNetworkIcon
                     badge={badge}
                     data-testid="@dashboard/home-asset/name"
                 />

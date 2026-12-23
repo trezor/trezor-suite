@@ -5,6 +5,7 @@ import { getDefaultAccountLabel } from '@suite/account';
 import { Translation, useTranslation } from '@suite/intl';
 import { gotoThunk } from '@suite/router';
 import { type TradingAssetOption } from '@suite-common/trading';
+import { selectIsEvmAccountEnabled } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { Banner, Column, Modal, Row, Text } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
@@ -40,6 +41,7 @@ export const GlobalReceiveFolderStep = ({
     onCancel,
 }: GlobalReceiveFolderStepProps) => {
     const symbol = asset.networkSymbol;
+    const evmEnabled = useSelector(selectIsEvmAccountEnabled);
     const destination = useSelector(
         (state: AddFolderReceiveAccountThunkState) => selectFolderReceiveDestination(state, symbol),
         shallowEqual,
@@ -126,16 +128,22 @@ export const GlobalReceiveFolderStep = ({
                         <Text typographyStyle="body-md-strong" overflowWrap="anywhere">
                             <Translation
                                 id={
-                                    destination.index === 0
+                                    destination.index === 0 ||
+                                    (destination.lastAccount.visible &&
+                                        destination.index === destination.lastAccount.index)
                                         ? 'TR_GLOBAL_RECEIVE_FOLDER_ADD'
                                         : 'TR_GLOBAL_RECEIVE_FOLDER_CREATE'
                                 }
                                 values={{
-                                    account: getDefaultAccountLabel(translationString, {
-                                        symbol,
-                                        accountType: 'normal',
-                                        index: destination.index,
-                                    }),
+                                    account: getDefaultAccountLabel(
+                                        translationString,
+                                        {
+                                            ...destination.lastAccount,
+                                            visible: true,
+                                            index: destination.index,
+                                        },
+                                        evmEnabled,
+                                    ),
                                     folder: folder.name,
                                 }}
                             />

@@ -446,6 +446,25 @@ describe('the collections of one account', () => {
         expect(selectNftCollection(state, punksOnEth)?.itemCount).toBe(3);
     });
 
+    it('keeps the same contract on two EVM networks separate and excludes other addresses', () => {
+        const eth = mockAccount({ tokens: [erc721(PUNKS, 'Punks', ['1'])] });
+        const polygon = mockAccount({ symbol: POL, tokens: [erc721(PUNKS, 'Punks', ['2'])] });
+        const other = mockAccount({ index: 1, tokens: [erc721(PUNKS, 'Punks', ['3'])] });
+        const state = createState({ accounts: [eth, polygon, other] });
+        const members = [eth, polygon];
+        const punksOnPolygon = getWalletAssetKey({
+            deviceState: ALICE,
+            networkSymbol: POL,
+            contractAddress: PUNKS,
+        });
+
+        expect(selectShownNftCollectionCount(state, members)).toBe(2);
+        expect(selectNftCollection(state, punksOnEth, false, members)?.itemCount).toBe(1);
+        expect(selectNftCollectionItems(state, punksOnPolygon, false, members)?.items).toEqual([
+            expect.objectContaining({ id: '2' }),
+        ]);
+    });
+
     it('lists an account asked for by key whatever networks the wallet has enabled', () => {
         const onPolygon = mockAccount({
             symbol: POL,

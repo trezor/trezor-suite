@@ -1,12 +1,13 @@
 import { useMemo } from 'react';
+import { shallowEqual, useSelector } from 'react-redux';
 
 import { getDefaultAccountLabel } from '@suite/account';
 import { useTranslation } from '@suite/intl';
-import { selectAccountLabelsLegacy } from '@suite/metadata';
+import { selectIsEvmAccountEnabled } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { accountSearchFn, isTokenMatchesSearch } from '@suite-common/wallet-utils';
 
-import { useSelector } from '#src/hooks/suite/useSelector';
+import { selectAccountSearchLabels } from '#src/selectors/wallet/accountSearchLabels';
 
 import { type AccountWithOptionalLabel, type AccountWithTokensOption } from '../types';
 
@@ -103,7 +104,8 @@ export function useFilterAccountsWithTokens({
     shouldKeepAccountWithMatchedToken = true,
 }: UseFilterAccountsWithTokensParams) {
     const { translationString } = useTranslation();
-    const accountLegacyLabels = useSelector(selectAccountLabelsLegacy);
+    const evmEnabled = useSelector(selectIsEvmAccountEnabled);
+    const labels = useSelector(search ? selectAccountSearchLabels : () => undefined, shallowEqual);
 
     return useMemo(
         () =>
@@ -111,14 +113,15 @@ export function useFilterAccountsWithTokens({
                 accountsWithTokens,
                 search,
                 getAccountLabel: account =>
+                    labels?.[account.key] ??
                     account.label ??
-                    accountLegacyLabels[account.key] ??
-                    getDefaultAccountLabel(translationString, account) ??
+                    getDefaultAccountLabel(translationString, account, evmEnabled) ??
                     '',
                 shouldKeepAccountWithMatchedToken,
             }),
         [
-            accountLegacyLabels,
+            labels,
+            evmEnabled,
             accountsWithTokens,
             search,
             shouldKeepAccountWithMatchedToken,

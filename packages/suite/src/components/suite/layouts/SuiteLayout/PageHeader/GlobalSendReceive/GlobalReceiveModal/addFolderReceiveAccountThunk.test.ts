@@ -1,13 +1,19 @@
+import { type AnalyticsSharedEvents } from '@suite-common/analytics';
 import { mockNetworksState } from '@suite-common/networks/mocks';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
+import { tokenDefinitionsInitialState } from '@suite-common/token-definitions';
 import {
+    accountsActions,
     blockchainInitialState,
     initialWalletSettingsState,
     prepareAccountsReducer,
+    stellarContractTokensInitialState,
+    transactionsInitialState,
 } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
-import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { mockGetTradedAccountKeys, mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { mockAnalytics } from '@trezor/analytics-uploader/mocks';
 import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
@@ -16,15 +22,31 @@ import {
     selectAccountFolders,
     selectHiddenAccountKeys,
     selectLooseAccountKeys,
+    updateAccountFolders,
 } from '#src/reducers/wallet/accountFolders';
 import { type AccountReference } from '#src/types/wallet/accountFolders';
 
 import {
+    type AddFolderReceiveAccountThunkDeps,
     type AddFolderReceiveAccountThunkState,
     addFolderReceiveAccountThunk,
     selectFolderReceiveDestination,
 } from './addFolderReceiveAccountThunk';
 import { mockExtraDependenciesForReducers } from '../../../../../../../../mocks/mockExtraDependenciesForReducers';
+
+const mockRunAdditionalDiscovery = jest.fn();
+
+jest.mock('@suite-common/wallet-core', () => {
+    const { createThunk } = jest.requireActual('@trezor/redux-utils');
+
+    return {
+        ...jest.requireActual('@suite-common/wallet-core'),
+        runAdditionalDiscoveryThunk: createThunk(
+            '@test/runAdditionalDiscovery',
+            (params: unknown) => mockRunAdditionalDiscovery(params),
+        ),
+    };
+});
 
 const symbol = asNetworkSymbol('btc');
 const first = mockWalletAccount({ symbol, empty: true });
@@ -42,10 +64,14 @@ const createStore = (accounts: Account[], hiddenAccounts: AccountReference[] = [
         networks: mockNetworksState(enabledNetworks),
         device: { devices: [device], selectedDevice: device, buttonRequestsByPath: {} },
         persistentDeviceData: { devices: [] },
+        tokenDefinitions: tokenDefinitionsInitialState,
+        notifications: [],
         wallet: {
             discovery: {},
             blockchain: blockchainInitialState,
             settings: { ...initialWalletSettingsState, enabledNetworks },
+            stellarContractTokens: stellarContractTokensInitialState,
+            transactions: transactionsInitialState,
             accounts,
             accountFolders: {
                 [first.deviceState]: {
@@ -58,7 +84,15 @@ const createStore = (accounts: Account[], hiddenAccounts: AccountReference[] = [
         },
     };
 
-    return createTestCompositionRoot<void, AddFolderReceiveAccountThunkState>({
+    return createTestCompositionRoot<
+        AddFolderReceiveAccountThunkDeps,
+        AddFolderReceiveAccountThunkState
+    >({
+        services: () => ({
+            analytics: mockAnalytics<AnalyticsSharedEvents>(),
+            getTradedAccountKeys: mockGetTradedAccountKeys(),
+            reportSecurityCheck: jest.fn(),
+        }),
         reducer: (state = preloadedState, action) => ({
             ...state,
             wallet: {
@@ -71,6 +105,101 @@ const createStore = (accounts: Account[], hiddenAccounts: AccountReference[] = [
 };
 
 describe(addFolderReceiveAccountThunk.name, () => {
+    const eth = asNetworkSymbol('eth');
+    const base = asNetworkSymbol('base');
+    const address = asAccountDescriptor('first');
+    const ethereum = mockWalletAccount({ symbol: eth, descriptor: address, empty: true });
+    const onBase = mockWalletAccount({ symbol: base, descriptor: address, empty: true });
+
+    it('reuses the unused standard address on Base even when Ledger has activity', async () => {
+        const ledger = mockWalletAccount({
+            symbol: eth,
+            accountType: 'ledger',
+            descriptor: asAccountDescriptor('ledger'),
+            path: "m/44'/60'/1'/0/0",
+        });
+        const store = createStore([ethereum, onBase, ledger]);
+        const result = await store
+            .dispatch(addFolderReceiveAccountThunk({ symbol: base, folderId, index: 0 }))
+            .unwrap();
+
+        expect(result?.key).toBe(onBase.key);
+        expect(selectAccountFolders(store.getState())[0]?.accountKeys).toEqual([ethereum.key]);
+        expect(selectLooseAccountKeys(store.getState())).toEqual([ledger.key]);
+    });
+
+    it('discovers the next address on all chains when only its Ethereum sibling is funded', async () => {
+        const next = {
+            index: 1,
+            empty: true,
+            visible: false,
+            descriptor: asAccountDescriptor('next'),
+        };
+        const nextEth = mockWalletAccount({ ...next, symbol: eth });
+        const nextBase = mockWalletAccount({ ...next, symbol: base });
+        const store = createStore([{ ...ethereum, empty: false }, onBase, nextEth, nextBase]);
+        mockRunAdditionalDiscovery.mockImplementationOnce(() => {
+            store.dispatch(accountsActions.changeAccountVisibility(nextEth));
+            store.dispatch(accountsActions.changeAccountVisibility(nextBase));
+        });
+
+        const result = await store
+            .dispatch(addFolderReceiveAccountThunk({ symbol: base, folderId, index: 1 }))
+            .unwrap();
+
+        expect(mockRunAdditionalDiscovery).toHaveBeenCalledWith({
+            staticSessionId: first.deviceState,
+            trigger: 'add-account',
+            addEvmAccount: { accountType: 'normal', index: 1 },
+        });
+        expect(result?.key).toBe(nextBase.key);
+        expect(selectAccountFolders(store.getState())[0]?.accountKeys).toEqual([nextEth.key]);
+        expect(selectLooseAccountKeys(store.getState())).toEqual([ethereum.key]);
+    });
+
+    it('reuses the loose address left by interrupted discovery without adding another one', async () => {
+        const next = { index: 1, empty: true, descriptor: asAccountDescriptor('next') };
+        const nextEth = mockWalletAccount({ ...next, symbol: eth });
+        const nextBase = mockWalletAccount({ ...next, symbol: base });
+        const store = createStore([{ ...ethereum, empty: false }, onBase, nextEth, nextBase]);
+
+        expect(selectFolderReceiveDestination(store.getState(), base)).toMatchObject({ index: 1 });
+        const result = await store
+            .dispatch(addFolderReceiveAccountThunk({ symbol: base, folderId, index: 1 }))
+            .unwrap();
+
+        expect(result?.key).toBe(nextBase.key);
+        expect(selectAccountFolders(store.getState())[0]?.accountKeys).toEqual([nextEth.key]);
+        expect(selectLooseAccountKeys(store.getState())).toEqual([ethereum.key]);
+    });
+
+    it('never moves a shared address from Hidden or another folder through its Base sibling', async () => {
+        const store = createStore([ethereum, onBase], [ethereum]);
+        const receive = () =>
+            store
+                .dispatch(addFolderReceiveAccountThunk({ symbol: base, folderId, index: 0 }))
+                .unwrap();
+
+        expect(await receive()).toBeUndefined();
+        expect(selectHiddenAccountKeys(store.getState())).toEqual([ethereum.key]);
+
+        store.dispatch(
+            updateAccountFolders({
+                deviceState: first.deviceState,
+                layout: {
+                    folders: [
+                        { id: folderId, name: 'Savings', accounts: [] },
+                        { id: 'other', name: 'Other', accounts: [ethereum] },
+                    ],
+                    looseAccounts: [],
+                    tipSeen: true,
+                },
+            }),
+        );
+        expect(await receive()).toBeUndefined();
+        expect(selectAccountFolders(store.getState())[1]?.accountKeys).toEqual([ethereum.key]);
+    });
+
     it('adds the unused first account discovered on a newly enabled network', async () => {
         const store = createStore([first]);
         const result = await store
@@ -116,7 +245,6 @@ describe(addFolderReceiveAccountThunk.name, () => {
     });
 
     it('does not skip an empty Ethereum account hidden from the sidebar', () => {
-        const eth = asNetworkSymbol('eth');
         const hidden = mockWalletAccount({ symbol: eth, empty: true });
         const store = createStore([hidden], [hidden]);
 
@@ -126,7 +254,6 @@ describe(addFolderReceiveAccountThunk.name, () => {
     });
 
     it('does not activate a discovered account after an unused Ethereum account', async () => {
-        const eth = asNetworkSymbol('eth');
         const unused = mockWalletAccount({
             symbol: eth,
             index: 1,
@@ -152,7 +279,6 @@ describe(addFolderReceiveAccountThunk.name, () => {
     });
 
     it('requires fresh confirmation if the proposed Ethereum account is no longer available', async () => {
-        const eth = asNetworkSymbol('eth');
         const hidden = mockWalletAccount({ symbol: eth });
         const store = createStore([hidden], [hidden]);
 

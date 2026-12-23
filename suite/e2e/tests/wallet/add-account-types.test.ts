@@ -4,7 +4,6 @@ import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-type
 
 import { expect, test } from '../../support/fixtures';
 import { createTestAnnotation } from '../../support/reporters/annotations';
-import { ExtractByEventType } from '../../support/types';
 
 const ethSymbol = asNetworkSymbol('eth');
 
@@ -84,13 +83,14 @@ test.describe('Account types suite', { tag: ['@T3W1', '@T3T1'] }, () => {
     const runNonBtcCoinsTest = async (
         coins: { symbol: NetworkSymbol; path: string }[],
         {
+            page,
             dashboardPage,
             settingsPage,
             walletPage,
             analytics,
         }: Pick<
             Parameters<Parameters<typeof test>[2]>[0],
-            'dashboardPage' | 'settingsPage' | 'walletPage' | 'analytics'
+            'page' | 'dashboardPage' | 'settingsPage' | 'walletPage' | 'analytics'
         >,
     ) => {
         const symbolsToEnable = [...new Set([ethSymbol, ...coins.map(c => c.symbol)])];
@@ -99,10 +99,11 @@ test.describe('Account types suite', { tag: ['@T3W1', '@T3T1'] }, () => {
         await dashboardPage.dashboardMenuButton.click();
         await walletPage.openAccount({ symbol: ethSymbol, type: 'normal', atIndex: 0 });
 
-        analytics.interceptAnalytics();
+        await analytics.interceptAnalytics();
+        const newAccounts = analytics.trackEvents(events.accountsNewAccountEvent.name);
+
         for (const coin of coins) {
             await test.step(`Add and verify ${coin.symbol} account`, async () => {
-                analytics.requests = [];
                 await walletPage.toggleWalletFilter(coin.symbol);
                 const rows = walletPage.accountRowsByType(coin.symbol, 'normal');
                 const numberOfAccountsBefore = await rows.count();
@@ -116,21 +117,21 @@ test.describe('Account types suite', { tag: ['@T3W1', '@T3T1'] }, () => {
                 await walletPage.addAccountNetworkButton(coin.symbol).click();
                 await walletPage.closeAddAccountModal();
 
+                // EVM discovery adds the row during progress and reports the event after completion.
+                await page.discoveryShouldFinish();
                 await expect(rows).toHaveCount(numberOfAccountsBefore + 1);
-
-                const newAccountEvent = analytics.findAnalyticsEventByType<
-                    ExtractByEventType<(typeof events.accountsNewAccountEvent)['name']>
-                >(events.accountsNewAccountEvent.name);
-                expect(newAccountEvent.symbol).toEqual(coin.symbol);
-                expect(newAccountEvent.path).toEqual(coin.path);
-                expect(newAccountEvent.type).toEqual('normal');
+                await newAccounts.expectNext({
+                    symbol: coin.symbol,
+                    path: coin.path,
+                    type: 'normal',
+                });
                 await walletPage.toggleWalletFilter(coin.symbol);
             });
         }
     };
 
     test(
-        'Add-account-types-non-BTC-coins',
+        'Add one EVM address for Ethereum and Base',
         {
             annotation: createTestAnnotation({
                 testCase: 'Verifies that a user can add different account types for non-BTC coins.',
@@ -139,14 +140,20 @@ test.describe('Account types suite', { tag: ['@T3W1', '@T3T1'] }, () => {
                 stream: TestStream.Wallet,
             }),
         },
-        async ({ dashboardPage, settingsPage, walletPage, analytics }) => {
-            await runNonBtcCoinsTest(
-                [
-                    { symbol: ethSymbol, path: `m/44'/60'/0'/0/1` },
-                    { symbol: asNetworkSymbol('base'), path: `m/44'/60'/0'/0/1` },
-                ],
-                { dashboardPage, settingsPage, walletPage, analytics },
-            );
+        async ({ page, dashboardPage, settingsPage, walletPage, analytics }) => {
+            await runNonBtcCoinsTest([{ symbol: ethSymbol, path: `m/44'/60'/0'/0/1` }], {
+                page,
+                dashboardPage,
+                settingsPage,
+                walletPage,
+                analytics,
+            });
+
+            await walletPage.toggleWalletFilter(asNetworkSymbol('base'));
+            await expect(walletPage.accountButton({ symbol: ethSymbol, atIndex: 1 })).toBeVisible();
+            await expect(
+                walletPage.accountRowsByType(asNetworkSymbol('base'), 'normal'),
+            ).toHaveCount(0);
         },
     );
 
@@ -161,10 +168,11 @@ test.describe('Account types suite', { tag: ['@T3W1', '@T3T1'] }, () => {
                 stream: TestStream.Wallet,
             }),
         },
-        async ({ dashboardPage, settingsPage, walletPage, analytics }) => {
+        async ({ page, dashboardPage, settingsPage, walletPage, analytics }) => {
             await runNonBtcCoinsTest(
                 [{ symbol: asNetworkSymbol('ada'), path: `m/1852'/1815'/1'` }],
                 {
+                    page,
                     dashboardPage,
                     settingsPage,
                     walletPage,

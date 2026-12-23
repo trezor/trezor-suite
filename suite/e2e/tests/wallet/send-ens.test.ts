@@ -8,6 +8,7 @@ type AccountInfoRequest = {
     params: { descriptor: string };
 };
 
+const ethSymbol = asNetworkSymbol('eth');
 const ensName = 'vitalik.eth';
 const resolvedAddress = '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045';
 
@@ -38,17 +39,16 @@ test.describe('ENS in the send form', { tag: ['@T3W1', '@T3T1'] }, () => {
         await settingsPage.changeNetworks({
             enableNetworks: [
                 {
-                    symbol: asNetworkSymbol('eth'),
+                    symbol: ethSymbol,
                     backend: { type: 'blockbook', url: blockbookMock.url },
                 },
             ],
         });
-        await walletPage.openAccount({
-            symbol: asNetworkSymbol('eth'),
-            type: 'normal',
-            atIndex: 0,
-        });
+        await walletPage.openAccount({ symbol: ethSymbol, type: 'normal', atIndex: 0 });
         await walletPage.openSendFormButton.click();
+        await walletPage.assetPicker
+            .sendOption({ accountSymbol: ethSymbol, accountType: 'normal', index: 0 })
+            .click();
     });
 
     test(

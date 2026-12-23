@@ -11,10 +11,10 @@ import { asAmountUnit, toFiatCurrency } from '@suite-common/wallet-utils';
 import { Icon, Row, Table, Text } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { ArrowElbowDownRightIcon } from '@trezor/icons';
-import { TokenIcon } from '@trezor/product-components';
 import { injectDispatch } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
 
+import { AccountIcon } from '#src/components/wallet/AccountIcon';
 import { FolderIcon } from '#src/views/accountFolders/FolderIcon';
 import { selectAccountFolderAssets } from '#src/views/accountFolders/detail/accountFolderSelectors';
 
@@ -71,7 +71,7 @@ export const PortfolioAccountRow = ({
                         {isNested && (
                             <Icon as={ArrowElbowDownRightIcon} size={16} priority="secondary" />
                         )}
-                        <TokenIcon networkSymbol={account.symbol} size={isNested ? 24 : 32} />
+                        <AccountIcon account={account} size={isNested ? 24 : 32} />
                         <AccountLabel
                             account={account}
                             showAccountTypeBadge

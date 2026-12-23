@@ -3,12 +3,12 @@ import { useSelector } from 'react-redux';
 
 import { Translation } from '@suite/intl';
 import { type SuiteSettingsRootState, selectIsNftSectionEnabled } from '@suite/settings';
-import { type AccountKey } from '@suite-common/wallet-types';
 import { Card, Collapsible, Column, Row, SubTabs, Text } from '@trezor/components';
 
 import { NftList } from './NftList';
 import { type ChangeNftCollectionVisibility } from './NftRow';
 import {
+    type NftScope,
     type NftState,
     selectHiddenNftCollectionCount,
     selectShownNftCollectionCount,
@@ -23,18 +23,18 @@ export type NftsToggle = {
 };
 
 type NftsProps = {
-    accountKey?: AccountKey;
+    scope?: NftScope;
     onToggle?: (toggle: NftsToggle) => void;
     onVisibilityChange: ChangeNftCollectionVisibility;
 };
 
-export const Nfts = ({ accountKey, onToggle, onVisibilityChange }: NftsProps) => {
+export const Nfts = ({ scope, onToggle, onVisibilityChange }: NftsProps) => {
     const isNftSectionEnabled = useSelector(selectIsNftSectionEnabled);
     const shownCount = useSelector((state: NftState & SuiteSettingsRootState) =>
-        isNftSectionEnabled ? selectShownNftCollectionCount(state, accountKey) : 0,
+        isNftSectionEnabled ? selectShownNftCollectionCount(state, scope) : 0,
     );
     const hiddenCount = useSelector((state: NftState & SuiteSettingsRootState) =>
-        isNftSectionEnabled ? selectHiddenNftCollectionCount(state, accountKey) : 0,
+        isNftSectionEnabled ? selectHiddenNftCollectionCount(state, scope) : 0,
     );
     const [chosenTab, setChosenTab] = useState<NftTab>();
     const [isOpen, setIsOpen] = useState(false);
@@ -110,7 +110,7 @@ export const Nfts = ({ accountKey, onToggle, onVisibilityChange }: NftsProps) =>
                         <NftList
                             key={tab}
                             isHidden={tab === 'hidden'}
-                            accountKey={accountKey}
+                            scope={scope}
                             onVisibilityChange={onVisibilityChange}
                         />
                     </Column>

@@ -1,6 +1,7 @@
 import { ContextMessage } from '@suite/message-system';
 import { selectRouteName } from '@suite/router';
 import { Context } from '@suite-common/message-system';
+import { selectEvmAccountMembers } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { Column } from '@trezor/components';
 
@@ -8,7 +9,7 @@ import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { AccountImported } from './AccountImported';
 import { AccountOutOfSync } from './AccountOutOfSync';
-import { BackendDisconnected } from './BackendDisconnected';
+import { AccountBackendDisconnected, BackendDisconnected } from './BackendDisconnected';
 import { CardanoLegacyBanner } from './CardanoLegacyBanner';
 import { CardanoNotEarningBanner } from './CardanoNotEarningBanner';
 import { DeviceUnavailable } from './DeviceUnavailable';
@@ -25,22 +26,33 @@ type AccountBannersProps = {
 
 export const AccountBanners = ({ account }: AccountBannersProps) => {
     const routeName = useSelector(selectRouteName);
+    const isOverview = routeName === 'wallet-index' || routeName === 'wallet-details';
+    const members = useSelector(state =>
+        selectEvmAccountMembers(state, isOverview ? account?.key : undefined),
+    );
+    const isEvmOverview = members.length > 0;
 
     return (
         <Column gap={12}>
-            <BackendDisconnected />
+            {isEvmOverview ? (
+                members.map(member => (
+                    <AccountBackendDisconnected key={member.key} account={member} showNetwork />
+                ))
+            ) : (
+                <BackendDisconnected />
+            )}
             <DeviceUnavailable />
             <TorDisconnected accountType={account?.accountType} />
             <ReserveBanner account={account} />
             <AccountImported isImported={account?.imported} />
             <AccountOutOfSync account={account} />
-            <EvmExplanationBanner networkSymbol={account?.symbol} />
+            {!isEvmOverview && <EvmExplanationBanner networkSymbol={account?.symbol} />}
             <TaprootBanner account={account} />
             <CardanoLegacyBanner account={account} />
             {account?.networkType === 'stellar' && routeName === 'wallet-index' && (
                 <StellarLimitedHistoryBanner />
             )}
-            {account?.symbol && <StakingBanner account={account} />}
+            {!isEvmOverview && account?.symbol && <StakingBanner account={account} />}
             {account && <CardanoNotEarningBanner account={account} />}
             {account?.symbol && account?.accountType && (
                 <ContextMessage
