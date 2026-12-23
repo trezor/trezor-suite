@@ -1,9 +1,13 @@
-import { mockStakingPlan } from '@suite-common/earn-staking-common/mocks';
+import { mockComposedStakingStep, mockStakingPlan } from '@suite-common/earn-staking-common/mocks';
 import { mockAccountKey } from '@suite-common/wallet-types/mocks';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { getStakingSessionKey } from '../src/state/stakingSessionKey';
-import type { StakingSessionStep, StakingStepError } from '../src/state/stakingSessionStep';
+import type {
+    StakingReviewStep,
+    StakingSessionStep,
+    StakingStepError,
+} from '../src/state/stakingSessionStep';
 import type { StakingSession } from '../src/state/stakingSessionsReducer';
 
 type MockStakingSessionStepParams = {
@@ -25,6 +29,29 @@ export const mockStakingSessionStep = (
     status: 'pending',
     composeAttemptId: null,
     stepOptions: null,
+    ...overrides,
+});
+
+type StakingSigningStep = Extract<StakingReviewStep, { status: 'signing' }>;
+
+export const mockStakingSigningStep = (
+    overrides: Partial<StakingSigningStep> = {},
+): StakingSigningStep => ({
+    id: 'stake',
+    kind: 'stake',
+    awaitConfirmation: false,
+    review: 'app-and-device',
+    error: null,
+    status: 'signing',
+    composed: mockComposedStakingStep(),
+    quoteId: 'quote-1',
+    stepOptions: {},
+    inputsKey: null,
+    attemptId: 'attempt-1',
+    feeLevel: 'normal',
+    signingStartedAt: 1_777_000_000_000,
+    expiresAt: null,
+    details: null,
     ...overrides,
 });
 

@@ -7,6 +7,7 @@ import {
     type ConnectPopupStateRootState,
     selectConnectPopupCall,
 } from '@suite-common/connect-popup';
+import { type StakingRootState, selectStakingReview } from '@suite-common/earn-staking';
 import {
     type AccountsRootState,
     PAYMENT_REQUEST_BUTTON_NAMES,
@@ -26,6 +27,7 @@ type ButtonRequestMiddlewareState = SelectedAccountRootState &
     AccountsRootState &
     SendRootState &
     StakeSliceRootState &
+    StakingRootState &
     YieldRootState &
     TronStakeRootState;
 
@@ -75,8 +77,11 @@ const getAccountForButtonRequest = (state: ButtonRequestMiddlewareState) => {
     const tronStakeAccountKey = state.wallet.tronStake.txReview.accountKey;
     if (tronStakeAccountKey) return selectAccountByKey(state, tronStakeAccountKey);
 
-    // The stake flow names its account only while a transaction is in review, and the Earn pages
-    // keep no selected account to read instead.
+    // A staking step names its account only while it is in review, and the Earn pages keep no
+    // selected account to read instead.
+    const stakingReview = selectStakingReview(state);
+    if (stakingReview !== null) return selectAccountByKey(state, stakingReview.session.accountKey);
+
     const stakeAccount = selectStakeAccount(state);
     if (stakeAccount) return stakeAccount;
 

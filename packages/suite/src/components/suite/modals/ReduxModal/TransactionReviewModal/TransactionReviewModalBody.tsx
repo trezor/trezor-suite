@@ -13,7 +13,7 @@ import {
 } from '@suite-common/token';
 import { selectTradingExchangeSelectedQuoteSwapSlippage } from '@suite-common/trading';
 import { selectYieldTxReview } from '@suite-common/wallet-core';
-import { type FormState } from '@suite-common/wallet-types';
+import { type Account, type FormState } from '@suite-common/wallet-types';
 import {
     constructTransactionReviewOutputsOptional,
     getDecreaseOutputId,
@@ -32,6 +32,7 @@ import { ExpiredTxValidityModal } from '../UserContextModal/TxDetailModal/Expire
 export type TransactionReviewModalBodyProps = {
     decision: Deferred<boolean, string | number | undefined> | undefined;
     review: TransactionReview;
+    account?: Account;
     tryAgainSignTx: () => void;
     cancelSignTx: () => void;
     isRbfConfirmedError?: boolean;
@@ -41,13 +42,15 @@ export type TransactionReviewModalBodyProps = {
 export const TransactionReviewModalBody = ({
     decision,
     review,
+    account: reviewAccount,
     tryAgainSignTx,
     cancelSignTx,
     precomposedForm,
     isRbfConfirmedError,
 }: TransactionReviewModalBodyProps) => {
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
-    const account = useSelector(selectAccountIncludingChosenInTrading);
+    const flowAccount = useSelector(selectAccountIncludingChosenInTrading);
+    const account = reviewAccount ?? flowAccount;
     const device = useSelector(selectSelectedDevice);
     const yieldTxReview = useSelector(selectYieldTxReview);
     const swapSlippage = useSelector(selectTradingExchangeSelectedQuoteSwapSlippage);
@@ -144,7 +147,8 @@ export const TransactionReviewModalBody = ({
         !account ||
         !precomposedTx ||
         !precomposedForm ||
-        (account.networkType === 'cardano' && review.source === 'stake')
+        (account.networkType === 'cardano' &&
+            (review.source === 'staking' || review.source === 'stake'))
     ) {
         // TODO: special case for Connect Popup
         return <ConfirmActionModal device={device} />;
