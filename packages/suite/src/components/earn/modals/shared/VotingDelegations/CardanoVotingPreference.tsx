@@ -1,9 +1,12 @@
 import { AssetSymbol } from '@suite/assets';
 import { Translation } from '@suite/intl';
-import { isCardanoStakedWithFiveBinaries } from '@suite-common/wallet-core';
+import {
+    type VotingDelegationOption,
+    hasCardanoLiveVoteDelegation,
+} from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 
-import { useSeededCardanoVotingDelegation } from '#src/hooks/earn/useCardanoAccountVotingDelegation';
+import { getInitialStakeVotingOption } from '#src/utils/earn/stakingFormUtils';
 
 import {
     BASE_VOTING_PREFERENCE_OPTIONS,
@@ -18,18 +21,19 @@ const KEEP_CURRENT_OPTION: VotingPreferenceOption = {
 
 type CardanoVotingPreferenceProps = {
     account: Account;
+    value: VotingDelegationOption;
+    onChange: (option: VotingDelegationOption) => void;
 };
 
-export const CardanoVotingPreference = ({ account }: CardanoVotingPreferenceProps) => {
-    const accountVotingDelegation = useSeededCardanoVotingDelegation(account);
-
+export const CardanoVotingPreference = ({
+    account,
+    value,
+    onChange,
+}: CardanoVotingPreferenceProps) => {
     if (account.networkType !== 'cardano') return null;
 
-    const defaultType =
-        accountVotingDelegation && !isCardanoStakedWithFiveBinaries(account)
-            ? 'current'
-            : 'abstain';
-    const availableOptions = accountVotingDelegation
+    const defaultType = getInitialStakeVotingOption(account).type;
+    const availableOptions = hasCardanoLiveVoteDelegation(account)
         ? [KEEP_CURRENT_OPTION, ...BASE_VOTING_PREFERENCE_OPTIONS]
         : BASE_VOTING_PREFERENCE_OPTIONS;
     const options: VotingPreferenceOption[] = availableOptions.map(option =>
@@ -49,6 +53,8 @@ export const CardanoVotingPreference = ({ account }: CardanoVotingPreferenceProp
             }
             description={<Translation id="TR_STAKING_VOTING_PREFERENCE_DESCRIPTION" />}
             options={options}
+            value={value}
+            onChange={onChange}
         />
     );
 };

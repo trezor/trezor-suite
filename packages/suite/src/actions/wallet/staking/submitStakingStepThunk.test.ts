@@ -4,15 +4,19 @@ import { events } from '@suite/analytics';
 import { mockDesktopAnalytics } from '@suite/analytics/mocks';
 import { setConnectionModal, verifyDeviceSession } from '@suite/device';
 import {
+    MODAL_CONTEXT_DEVICE,
     MODAL_OPEN_USER_CONTEXT,
     closeModal,
     modalReducer,
     openModal,
+    selectModalContext,
     selectUserContextModalPayload,
 } from '@suite/modal';
 import { deviceInitialState } from '@suite-common/device';
 import {
+    cancelStakingStepThunk,
     composeStakingStepThunk,
+    discardStakingSessionThunk,
     getStakingCurrentStep,
     getStakingSessionKey,
     planStakingOperationThunk,
@@ -61,6 +65,7 @@ import {
 import { type Account, type FeesState } from '@suite-common/wallet-types';
 import { mockGetTradedAccountKeys, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { getFormDraftKey } from '@suite-common/wallet-utils';
+import { UI_EVENTS } from '@trezor/connect';
 import { ERRORS } from '@trezor/connect-common';
 import { mock } from '@trezor/dependency-injection';
 import { asNetworkSymbol } from '@trezor/network-module-types';
@@ -98,8 +103,20 @@ const adaAccount = mockWalletAccount({
     balance: '10000000',
     availableBalance: '10000000',
 });
+const solAccount = mockWalletAccount({
+    symbol: asNetworkSymbol('sol'),
+    balance: '10000000000',
+    availableBalance: '10000000000',
+});
 const ethProduct = mockStakingProductDescriptor();
 const adaProduct = mockStakingProductDescriptor({ networkSymbol: asNetworkSymbol('ada') });
+const solProduct = mockStakingProductDescriptor({ networkSymbol: asNetworkSymbol('sol') });
+
+const getProduct = (account: Account) => {
+    if (account.networkType === 'cardano') return adaProduct;
+
+    return account.networkType === 'solana' ? solProduct : ethProduct;
+};
 
 const ADA_POOL = 'pool1n0uxgs5qfk5n9xl7qvq9jt8zuu02cntrsjnjayjlqtejyffnemj';
 
@@ -139,7 +156,7 @@ const setup = async ({
     broadcastStep = mock(() => Promise.resolve({ txid: 'tx-stake', pendingTransaction: null })),
 }: SetupParams = {}) => {
     const isCardano = account.networkType === 'cardano';
-    const descriptor = isCardano ? adaProduct : ethProduct;
+    const descriptor = getProduct(account);
     const position = mockStakingPosition({ productId: descriptor.id, targets: [] });
     const report = jest.fn();
 
@@ -261,10 +278,21 @@ const setup = async ({
         return { sessionKey, sessionId: session.id, stepId: step.id, quoteId: step.quoteId };
     };
 
-    const submit = () =>
+    const submit = (params: Partial<Parameters<typeof submitStakingStepThunk>[0]> = {}) =>
         store.dispatch(
-            submitStakingStepThunk({ signRequest: getSignRequest(), feeLevel: 'normal' }),
+            submitStakingStepThunk({
+                feeLevel: 'normal',
+                ...params,
+                signRequest: params.signRequest ?? getSignRequest(),
+            }),
         );
+
+    // The device asks to confirm the transaction, which replaces the form with its prompt.
+    const showDevicePrompt = () =>
+        store.dispatch({
+            type: UI_EVENTS.BUTTON_REQUEST,
+            payload: { device, code: 'ButtonRequest_SignTx' },
+        });
 
     const getModal = () => selectUserContextModalPayload(store.getState());
 
@@ -305,7 +333,9 @@ const setup = async ({
         getStep,
         getModal,
         getToasts,
+        getSignRequest,
         submit,
+        showDevicePrompt,
         answerReview,
         waitUntil,
     };
@@ -445,8 +475,31 @@ describe('submitStakingStepThunk', () => {
         expect(getModal()).toEqual(formModal);
     });
 
-    it('leaves an expired signing to the review, which shows it and offers to try again', async () => {
-        const { store, adapter, getToasts, getStep, submit } = await setup({
+    it('leaves a signing that expired under the review to it, which offers to try again', async () => {
+        const context: { showDevicePrompt?: () => void } = {};
+        const { store, adapter, getToasts, getStep, showDevicePrompt, submit } = await setup({
+            account: solAccount,
+            signStep: mock(() => {
+                context.showDevicePrompt?.();
+
+                return Promise.reject(new StakingAdapterError(STAKING_SIGNING_ERROR_CODES.expired));
+            }),
+        });
+
+        context.showDevicePrompt = showDevicePrompt;
+
+        await submit();
+
+        expect(adapter.broadcastStep).not.toHaveBeenCalled();
+        expect(getToasts()).toEqual([]);
+        expect(store.getActions()).not.toContainEqual(closeModal());
+        expect(selectModalContext(store.getState())).toBe(MODAL_CONTEXT_DEVICE);
+        expect(getStep()).toMatchObject({ status: 'composed', error: { kind: 'expired' } });
+    });
+
+    it('says that a signing expired before the device asked, and stays in the form', async () => {
+        const { formModal, getModal, getToasts, getStep, submit } = await setup({
+            account: solAccount,
             signStep: mock(() =>
                 Promise.reject(new StakingAdapterError(STAKING_SIGNING_ERROR_CODES.expired)),
             ),
@@ -454,10 +507,139 @@ describe('submitStakingStepThunk', () => {
 
         await submit();
 
-        expect(adapter.broadcastStep).not.toHaveBeenCalled();
+        expect(getToasts()).toEqual([
+            expect.objectContaining({ type: 'sign-tx-error', error: 'signing-expired' }),
+        ]);
+        expect(getModal()).toEqual(formModal);
+        expect(getStep()).toMatchObject({ status: 'composed', error: { kind: 'expired' } });
+    });
+
+    it('returns an expired Cardano signing to the form, since its prompt has no review', async () => {
+        const context: { showDevicePrompt?: () => void } = {};
+        const { formModal, getModal, getToasts, showDevicePrompt, submit } = await setup({
+            account: adaAccount,
+            signStep: mock(() => {
+                context.showDevicePrompt?.();
+
+                return Promise.reject(new StakingAdapterError(STAKING_SIGNING_ERROR_CODES.expired));
+            }),
+        });
+
+        context.showDevicePrompt = showDevicePrompt;
+
+        await submit();
+
+        expect(getToasts()).toEqual([
+            expect.objectContaining({ type: 'sign-tx-error', error: 'signing-expired' }),
+        ]);
+        expect(getModal()).toEqual(formModal);
+    });
+
+    it('drops a request for a quote the form no longer shows, without a word', async () => {
+        const { store, adapter, formModal, getModal, getToasts, getSignRequest, submit } =
+            await setup();
+
+        await submit({ signRequest: { ...getSignRequest(), quoteId: 'earlier-quote' } });
+
+        expect(verifyDeviceSession).not.toHaveBeenCalled();
+        expect(adapter.signStep).not.toHaveBeenCalled();
+        expect(getToasts()).toEqual([]);
+        expect(store.getActions()).toEqual([
+            expect.objectContaining({ type: submitStakingStepThunk.pending.type }),
+            expect.objectContaining({ type: submitStakingStepThunk.fulfilled.type }),
+        ]);
+        expect(getModal()).toEqual(formModal);
+    });
+
+    it('leaves a signing under way alone when the form is submitted a second time', async () => {
+        let endSigning = () => {};
+        const signStep = mock<StakingProductAdapter['signStep']>(
+            () =>
+                new Promise(resolve => {
+                    endSigning = () => resolve({ serializedTx: 'signed-stake', details: null });
+                }),
+        );
+        const { store, getStep, getToasts, getSignRequest, submit, answerReview, waitUntil } =
+            await setup({ signStep });
+
+        const signRequest = getSignRequest();
+        const submitted = submit({ signRequest });
+
+        await waitUntil(() => getStep()?.status === 'signing');
+        await submit({ signRequest });
+
         expect(getToasts()).toEqual([]);
         expect(store.getActions()).not.toContainEqual(closeModal());
-        expect(getStep()).toMatchObject({ status: 'composed', error: { kind: 'expired' } });
+        expect(getStep()?.status).toBe('signing');
+
+        endSigning();
+        await answerReview(true);
+        await submitted;
+
+        expect(signStep).toHaveBeenCalledTimes(1);
+    });
+
+    it('leaves the screen alone once the form gave its session up during the signing', async () => {
+        let endSigning = (_error: Error) => {};
+        const signStep = mock<StakingProductAdapter['signStep']>(
+            () =>
+                new Promise((_resolve, reject) => {
+                    endSigning = reject;
+                }),
+        );
+        const {
+            store,
+            sessionKey,
+            getStep,
+            getModal,
+            getToasts,
+            getSignRequest,
+            submit,
+            waitUntil,
+        } = await setup({ signStep });
+
+        const { sessionId, stepId } = getSignRequest();
+        const submitted = submit();
+
+        await waitUntil(() => getStep()?.status === 'signing');
+
+        // The form is closed while the signing is prepared, and the user moves on to another one.
+        const step = getStep();
+        const attemptId = step?.status === 'signing' ? step.attemptId : '';
+
+        await store.dispatch(
+            cancelStakingStepThunk({ sessionKey, attempt: { sessionId, stepId, attemptId } }),
+        );
+        await store.dispatch(discardStakingSessionThunk({ sessionKey, sessionId }));
+
+        const otherForm = { type: 'unstake', accountKey: ethAccount.key } as const;
+
+        store.dispatch(openModal(otherForm));
+        store.clearActions();
+
+        endSigning(new StakingAdapterError(STAKING_SIGNING_ERROR_CODES.cancelled));
+        await submitted;
+
+        expect(getToasts()).toEqual([]);
+        expect(store.getActions()).not.toContainEqual(closeModal());
+        expect(getModal()).toEqual(otherForm);
+    });
+
+    it('returns to the stake form in the flow it was submitted from', async () => {
+        const { getModal, submit } = await setup({
+            account: adaAccount,
+            signStep: mock(() =>
+                Promise.reject(new StakingAdapterError(STAKING_SIGNING_ERROR_CODES.cancelled)),
+            ),
+        });
+
+        await submit({ stakeFlow: EarnFlow.UpdateProvider });
+
+        expect(getModal()).toEqual({
+            type: 'stake',
+            flow: EarnFlow.UpdateProvider,
+            account: adaAccount,
+        });
     });
 
     it('drops the signature of a declined review and does not return to the form', async () => {

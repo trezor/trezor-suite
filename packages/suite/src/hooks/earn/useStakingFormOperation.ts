@@ -11,6 +11,7 @@ import {
     type StakingOperationOptions,
     type StakingProductId,
 } from '@suite-common/earn-staking-common';
+import { type StakeModalFlow } from '@suite-common/suite-types/src/staking';
 import { COMPOSE_ERROR_TYPES } from '@suite-common/wallet-constants';
 import { selectRawNetworkFeeInfo } from '@suite-common/wallet-core';
 import { type Account, type StakeFormState } from '@suite-common/wallet-types';
@@ -62,6 +63,8 @@ type UseStakingFormOperationParams<TFormValues extends Omit<StakeFormState, 'set
     options?: StakingOperationOptions;
     isEnabled: boolean;
     errorField?: StakingFormErrorField;
+    /** The flow of the stake form, which a cancelled or failed signing returns to. */
+    stakeFlow?: StakeModalFlow;
 };
 
 export const useStakingFormOperation = <
@@ -75,6 +78,7 @@ export const useStakingFormOperation = <
     options,
     isEnabled,
     errorField = CRYPTO_INPUT,
+    stakeFlow,
 }: UseStakingFormOperationParams<TFormValues>) => {
     const { dispatch } = useServices(injectDispatch);
     const { translationString } = useTranslation();
@@ -125,16 +129,24 @@ export const useStakingFormOperation = <
     const isCustomFeeValid =
         selectedFee !== 'custom' || (customFee !== undefined && !hasCustomFeeErrors);
 
-    const { composedLevels, step, signRequest, isComposing, error, retryPreparation, discard } =
-        useStakingOperation({
-            accountKey: account.key,
-            productId,
-            operation,
-            amount,
-            options,
-            customFee,
-            enabled: isEnabled,
-        });
+    const {
+        composedLevels,
+        step,
+        signRequest,
+        isComposing,
+        error,
+        retryPreparation,
+        cancel: cancelSigning,
+        discard: discardSession,
+    } = useStakingOperation({
+        accountKey: account.key,
+        productId,
+        operation,
+        amount,
+        options,
+        customFee,
+        enabled: isEnabled,
+    });
 
     const selectedLevel = composedLevels?.[selectedFee];
     const customSeedLevel =
@@ -225,7 +237,9 @@ export const useStakingFormOperation = <
 
         const submitValidFee = async () => {
             if (await validateCustomFee()) {
-                await dispatch(submitStakingStepThunk({ signRequest, feeLevel: stakingFeeLevel }));
+                await dispatch(
+                    submitStakingStepThunk({ signRequest, feeLevel: stakingFeeLevel, stakeFlow }),
+                );
             }
 
             setIsSubmitting(false);
@@ -233,6 +247,11 @@ export const useStakingFormOperation = <
 
         setIsSubmitting(true);
         void submitValidFee();
+    };
+
+    const discard = () => {
+        cancelSigning();
+        discardSession();
     };
 
     return {
@@ -250,6 +269,7 @@ export const useStakingFormOperation = <
         isCustomFeeValid,
         isSubmitting,
         submit,
+        cancelSigning,
         discard,
     };
 };

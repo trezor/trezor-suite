@@ -24,6 +24,8 @@ export const StakeForm = ({ flow }: StakeFormProps) => {
         closeConfirmModal,
         signTx,
         isLoading,
+        isComposing,
+        canSubmit,
         changeFeeLevel,
         feeInfo,
         composedLevels,
@@ -31,6 +33,8 @@ export const StakeForm = ({ flow }: StakeFormProps) => {
         retryCompose,
         selectedFee,
         methods,
+        votingOption,
+        setVotingOption,
     } = useStakeFormContext();
 
     const { formattedBalance, symbol, networkType } = account;
@@ -47,7 +51,9 @@ export const StakeForm = ({ flow }: StakeFormProps) => {
             {isConfirmModalOpen && (
                 <ConfirmStakeModal
                     account={account}
-                    isLoading={isLoading}
+                    canSubmit={canSubmit}
+                    isComposing={isComposing}
+                    isSubmitting={isLoading}
                     onConfirm={signTx}
                     onCancel={closeConfirmModal}
                     flow={flow}
@@ -58,7 +64,12 @@ export const StakeForm = ({ flow }: StakeFormProps) => {
                 {isCardanoNetwork ? (
                     <>
                         <StakeRegistrationDepositCard account={account} />
-                        <CardanoVotingPreference account={account} />
+
+                        <CardanoVotingPreference
+                            account={account}
+                            value={votingOption}
+                            onChange={setVotingOption}
+                        />
                     </>
                 ) : (
                     <>

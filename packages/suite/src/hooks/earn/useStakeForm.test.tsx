@@ -6,6 +6,9 @@ import { act, waitFor } from '@testing-library/react';
 import {
     STAKING_COMPOSE_DEBOUNCE_MS,
     type StakingDep,
+    getStakingCurrentStep,
+    selectStakingSession,
+    stakingActions,
     stakingReducer,
 } from '@suite-common/earn-staking';
 import {
@@ -23,8 +26,11 @@ import {
     mockStakingStep,
 } from '@suite-common/earn-staking-common/mocks';
 import { type QueryClientDep } from '@suite-common/react-query';
+import { EarnFlow, type StakeModalFlow } from '@suite-common/suite-types/src/staking';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
-import { type Account, type FeeInfo } from '@suite-common/wallet-types';
+import { formDraftActions } from '@suite-common/wallet-core';
+import { type Account, type FeeInfo, type StakeFormState } from '@suite-common/wallet-types';
+import { mockCardanoStakingAccount } from '@suite-common/wallet-types/mocks';
 import { mock } from '@trezor/dependency-injection';
 
 import { submitStakingStepThunk } from '#src/actions/wallet/staking/submitStakingStepThunk';
@@ -71,11 +77,15 @@ type HookDeps = { services: StakingDep & QueryClientDep };
 
 type RenderParams = {
     account?: Account;
+    drep?: string;
+    flow?: StakeModalFlow;
     composeStep?: StakingProductAdapter['composeStep'];
 };
 
 const renderForm = ({
     account = ethAccount,
+    drep,
+    flow = EarnFlow.Stake,
     composeStep = mock(() => Promise.resolve(mockComposedStakingStep())),
 }: RenderParams = {}) => {
     const descriptor = account.networkType === 'cardano' ? adaEverstakeProduct : ethProduct;
@@ -107,10 +117,17 @@ const renderForm = ({
             },
         },
     };
-    const reducer: Reducer<MockSuiteState> = (state = initialState, action) => ({
-        ...state,
-        earn: { ...state.earn, staking: stakingReducer(state.earn.staking, action) },
-    });
+    const storedDrafts: StakeFormState[] = [];
+    const reducer: Reducer<MockSuiteState> = (state = initialState, action) => {
+        if (formDraftActions.storeDraft.match(action)) {
+            storedDrafts.push(action.payload.formDraft as StakeFormState);
+        }
+
+        return {
+            ...state,
+            earn: { ...state.earn, staking: stakingReducer(state.earn.staking, action) },
+        };
+    };
     const queryClient = mockStakingQueryClient();
 
     const { services } = createTestCompositionRoot<HookDeps, MockSuiteState>({
@@ -126,11 +143,13 @@ const renderForm = ({
         }),
     });
 
-    const rendered = renderHookWithProviders(services, () => useStakeForm({ account }), {
-        queryClient,
-    });
+    const rendered = renderHookWithProviders(
+        services,
+        () => useStakeForm({ account, drep, flow }),
+        { queryClient },
+    );
 
-    return { ...rendered, planOperation };
+    return { ...rendered, planOperation, storedDrafts, store: services.store };
 };
 
 type Rendered = ReturnType<typeof renderForm>;
@@ -200,6 +219,29 @@ describe('useStakeForm', () => {
         },
     );
 
+    it('keeps a draft of a custom fee, but not of one with a required field left empty', async () => {
+        const rendered = renderForm();
+
+        typeAmount(rendered, '1');
+        await settle();
+        act(() => rendered.result.current.changeFeeLevel('custom'));
+        await settle();
+        await waitFor(() => {
+            expect(rendered.storedDrafts.at(-1)?.selectedFee).toBe('custom');
+        });
+
+        const validFeeLimit = rendered.storedDrafts.at(-1)?.feeLimit;
+
+        expect(validFeeLimit).toBeTruthy();
+
+        act(() => rendered.result.current.setValue('feeLimit', '', { shouldDirty: true }));
+        // Past the compose the change starts and the draft save that follows it.
+        await settle();
+        await settle();
+
+        expect(rendered.storedDrafts.at(-1)?.feeLimit).toBe(validFeeLimit);
+    });
+
     it('asks for the entry period confirmation before a stake is signed', async () => {
         const rendered = renderForm();
 
@@ -222,7 +264,76 @@ describe('useStakeForm', () => {
         expect(submitStakingStepThunk).toHaveBeenCalledWith({
             signRequest: expect.objectContaining({ stepId: 'stake' }),
             feeLevel: 'normal',
+            stakeFlow: EarnFlow.Stake,
         });
+    });
+
+    it('submits in the flow the form was opened in, which a return to the form keeps', async () => {
+        const rendered = renderForm({ account: adaAccount, flow: EarnFlow.UpdateProvider });
+
+        await settle();
+        await waitFor(() => {
+            expect(rendered.result.current.canSubmit).toBe(true);
+        });
+
+        await act(async () => {
+            rendered.result.current.onSubmit();
+            await Promise.resolve();
+        });
+
+        expect(submitStakingStepThunk).toHaveBeenCalledWith(
+            expect.objectContaining({ stakeFlow: EarnFlow.UpdateProvider }),
+        );
+    });
+
+    it('gives up a signing still in preparation when the confirmation is cancelled', async () => {
+        const rendered = renderForm();
+        const { result, store } = rendered;
+
+        typeAmount(rendered, '1');
+        await settle();
+        await waitFor(() => {
+            expect(result.current.canSubmit).toBe(true);
+        });
+
+        act(() => result.current.onSubmit());
+        await act(async () => {
+            result.current.signTx();
+            await jest.advanceTimersByTimeAsync(0);
+        });
+
+        // The submit thunk is mocked, so the signing it would start is started here, as it stands
+        // while the kit prepares the transaction and has not asked the device yet.
+        const submitted = jest.mocked(submitStakingStepThunk).mock.lastCall?.[0];
+
+        if (submitted === undefined) throw new Error('Expected a submitted sign request');
+
+        const { signRequest } = submitted;
+
+        const getStep = () => {
+            const session = selectStakingSession(store.getState(), signRequest.sessionKey);
+
+            return session === null ? null : getStakingCurrentStep(session);
+        };
+
+        act(() => {
+            store.dispatch(
+                stakingActions.stepSigning({
+                    sessionKey: signRequest.sessionKey,
+                    stepId: signRequest.stepId,
+                    attemptId: 'attempt-1',
+                    feeLevel: 'normal',
+                    signingStartedAt: Date.now(),
+                }),
+            );
+        });
+
+        expect(getStep()?.status).toBe('signing');
+
+        act(() => result.current.closeConfirmModal());
+
+        expect(result.current.isConfirmModalOpen).toBe(false);
+        expect(getStep()?.status).toBe('composed');
     });
 
     it('stakes the maximum of the bounds on Max, then what the fee of the level leaves', async () => {
@@ -302,5 +413,53 @@ describe('useStakeForm', () => {
 
         expect(rendered.result.current.isConfirmModalOpen).toBe(false);
         expect(submitStakingStepThunk).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps the vote a delegated Cardano key has until the user picks another', async () => {
+        const rendered = renderForm({ account: mockCardanoStakingAccount('everstake') });
+
+        await settle();
+        await waitFor(() => {
+            expect(rendered.result.current.canSubmit).toBe(true);
+        });
+
+        expect(rendered.result.current.votingOption).toEqual({ type: 'current' });
+        expect(rendered.planOperation).toHaveBeenLastCalledWith(
+            expect.objectContaining({ options: { drep: 'current' } }),
+        );
+
+        act(() => rendered.result.current.setVotingOption({ type: 'abstain' }));
+        await settle();
+
+        await waitFor(() => {
+            expect(rendered.planOperation).toHaveBeenLastCalledWith(
+                expect.objectContaining({ options: { drep: 'drep_always_abstain' } }),
+            );
+        });
+    });
+
+    it('plans no Cardano delegation on a DRep id that is not valid', async () => {
+        const rendered = renderForm({ account: adaAccount });
+
+        act(() =>
+            rendered.result.current.setVotingOption({ type: 'another_drep', drepId: 'drep1abc' }),
+        );
+        await settle();
+
+        expect(rendered.result.current.canSubmit).toBe(false);
+    });
+
+    it('returns to the vote a cancelled signing was made for', async () => {
+        const rendered = renderForm({ account: adaAccount, drep: 'drep_always_no_confidence' });
+
+        await settle();
+        await waitFor(() => {
+            expect(rendered.result.current.canSubmit).toBe(true);
+        });
+
+        expect(rendered.result.current.votingOption).toEqual({ type: 'no_confidence' });
+        expect(rendered.planOperation).toHaveBeenLastCalledWith(
+            expect.objectContaining({ options: { drep: 'drep_always_no_confidence' } }),
+        );
     });
 });

@@ -8,6 +8,9 @@ import { act, waitFor } from '@testing-library/react';
 import {
     STAKING_COMPOSE_DEBOUNCE_MS,
     type StakingDep,
+    getStakingCurrentStep,
+    selectStakingSession,
+    stakingActions,
     stakingReducer,
 } from '@suite-common/earn-staking';
 import {
@@ -171,7 +174,7 @@ const renderOperation = ({
         { queryClient, initialProps: { stakeAmount, isEnabled } },
     );
 
-    return { ...rendered, adapter, composeStep };
+    return { ...rendered, adapter, composeStep, store: services.store };
 };
 
 const settle = () => act(() => jest.advanceTimersByTimeAsync(STAKING_COMPOSE_DEBOUNCE_MS));
@@ -355,6 +358,68 @@ describe('useStakingFormOperation', () => {
             expect.objectContaining({ customFee: expect.objectContaining({ feePerUnit: '2.1' }) }),
         );
         expect(result.current.operation.composedLevels?.custom).toMatchObject({ feePerByte: '5' });
+    });
+
+    describe('with a signing in preparation', () => {
+        // The submit thunk is mocked, so the signing it would start is started here, as it stands
+        // while the kit prepares the transaction and has not asked the device yet.
+        const renderSigning = async () => {
+            const rendered = renderOperation();
+            const { result, store } = rendered;
+
+            await waitFor(() => {
+                expect(result.current.operation.canSubmit).toBe(true);
+            });
+
+            await act(async () => {
+                result.current.operation.submit();
+                await jest.advanceTimersByTimeAsync(0);
+            });
+
+            const submitted = jest.mocked(submitStakingStepThunk).mock.lastCall?.[0];
+
+            if (submitted === undefined) throw new Error('Expected a submitted sign request');
+
+            const { signRequest } = submitted;
+
+            const getStep = () => {
+                const session = selectStakingSession(store.getState(), signRequest.sessionKey);
+
+                return session === null ? null : getStakingCurrentStep(session);
+            };
+
+            act(() => {
+                store.dispatch(
+                    stakingActions.stepSigning({
+                        sessionKey: signRequest.sessionKey,
+                        stepId: signRequest.stepId,
+                        attemptId: 'attempt-1',
+                        feeLevel: 'normal',
+                        signingStartedAt: Date.now(),
+                    }),
+                );
+            });
+
+            expect(getStep()?.status).toBe('signing');
+
+            return { ...rendered, signRequest, getStep };
+        };
+
+        it('gives the signing up with the session when the form is closed', async () => {
+            const { result, store, signRequest } = await renderSigning();
+
+            act(() => result.current.operation.discard());
+
+            expect(selectStakingSession(store.getState(), signRequest.sessionKey)).toBeNull();
+        });
+
+        it('gives the signing up and keeps the quote when the user backs out of it', async () => {
+            const { result, getStep } = await renderSigning();
+
+            act(() => result.current.operation.cancelSigning());
+
+            expect(getStep()?.status).toBe('composed');
+        });
     });
 
     describe('with a custom fee', () => {

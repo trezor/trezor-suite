@@ -7,7 +7,6 @@ import { type DesktopAnalyticsDep } from '@suite/analytics';
 import { mockDesktopAnalytics } from '@suite/analytics/mocks';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
-import { getNetwork } from '@suite-common/wallet-config';
 import { CARDANO_EVERSTAKE_DREP } from '@suite-common/wallet-constants';
 import { type Account } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
@@ -18,10 +17,7 @@ import { type WithServices } from '@trezor/redux-utils';
 
 import { type VotingPreferenceOption } from '#src/components/earn/modals/shared/VotingDelegations/VotingPreferenceCard';
 
-import {
-    StakeChangeDelegateModal,
-    StakeChangeDelegateModalLoaded,
-} from './StakeChangeDelegateModal';
+import { StakeChangeDelegateModal } from './StakeChangeDelegateModal';
 import {
     type MockSuiteState,
     mockInitialAppState,
@@ -30,10 +26,34 @@ import {
 const mockAnalytics = mockDesktopAnalytics();
 const mockReport = jest.mocked(mockAnalytics.report);
 const mockSignTx = jest.fn();
+const mockUseChangeDelegateForm = jest.fn();
 const mockVotingPreferenceCard = jest.fn();
 const mockAccount = mockWalletAccount({ symbol: asNetworkSymbol('ada') });
 
 type ModalProps = PropsWithChildren<{ bottomContent: ReactNode }>;
+
+type VotingPreferenceCardProps = {
+    options: VotingPreferenceOption[];
+};
+
+// The form as the engine lets it submit a vote that changes the delegate.
+const mockChangeDelegateForm = (overrides: object = {}) =>
+    mockUseChangeDelegateForm.mockReturnValue({
+        methods: {},
+        composedLevels: { normal: { type: 'final' } },
+        selectedFee: 'normal',
+        formState: { errors: {} },
+        handleSubmit: (callback: () => void) => callback,
+        signTx: mockSignTx,
+        productId: null,
+        canSubmit: true,
+        isSubmitting: false,
+        discard: jest.fn(),
+        votingOption: { type: 'abstain' },
+        setVotingOption: jest.fn(),
+        isCurrentDelegate: false,
+        ...overrides,
+    });
 
 jest.mock('@suite/intl', () => ({ Translation: () => null }));
 jest.mock('react-hook-form', () => ({
@@ -64,19 +84,11 @@ jest.mock('@trezor/components', () => {
         ),
     };
 });
-jest.mock('#src/hooks/suite/useMessageSystemStaking', () => ({
-    useMessageSystemStaking: () => ({ isVotingDisabled: false }),
+jest.mock('#src/hooks/earn/useStakingOperationSwitch', () => ({
+    useStakingOperationSwitch: () => ({ isDisabled: false, message: null }),
 }));
 jest.mock('#src/hooks/wallet/useChangeDelegateForm', () => ({
-    ChangeDelegateFormContext: jest.requireActual('react').createContext(null),
-    useChangeDelegateForm: () => ({
-        methods: {},
-        composedLevels: { normal: { type: 'final' } },
-        selectedFee: 'normal',
-        formState: { errors: {} },
-        handleSubmit: (callback: () => void) => callback,
-        signTx: mockSignTx,
-    }),
+    useChangeDelegateForm: (params: unknown) => mockUseChangeDelegateForm(params),
 }));
 jest.mock('#src/components/earn/modals/shared/VotingDelegations/VotingPreferenceCard', () => ({
     BASE_VOTING_PREFERENCE_OPTIONS: [
@@ -84,7 +96,7 @@ jest.mock('#src/components/earn/modals/shared/VotingDelegations/VotingPreference
         { type: 'everstake', label: 'TR_STAKING_VOTE_LET_EVERSTAKE_VOTE' },
         { type: 'another_drep', label: 'TR_STAKING_VOTE_CHOOSE_OWN_DREP' },
     ],
-    VotingPreferenceCard: (props: { options: VotingPreferenceOption[] }) => {
+    VotingPreferenceCard: (props: VotingPreferenceCardProps) => {
         mockVotingPreferenceCard(props);
 
         return null;
@@ -113,10 +125,6 @@ const renderChangeDelegateModal = (
             wallet: {
                 ...mockInitialAppState.wallet,
                 accounts: liveAccount === undefined ? [] : [liveAccount],
-                stake: {
-                    ...mockInitialAppState.wallet.stake,
-                    votingDelegation: { accountKey: account.key, option: { type: 'abstain' } },
-                },
             },
         },
         services: () => ({ analytics: mockAnalytics }),
@@ -125,26 +133,50 @@ const renderChangeDelegateModal = (
     return render(
         <Provider store={services.store}>
             <ServicesProvider services={services}>
-                {liveAccount === undefined ? (
-                    <StakeChangeDelegateModalLoaded
-                        selectedAccount={{
-                            status: 'loaded',
-                            account,
-                            network: getNetwork(account.symbol),
-                            params: undefined,
-                        }}
-                    />
-                ) : (
-                    <StakeChangeDelegateModal account={account} />
-                )}
+                <StakeChangeDelegateModal account={account} />
             </ServicesProvider>
         </Provider>,
     );
 };
 
-describe('change delegate submit analytics', () => {
-    beforeEach(() => jest.clearAllMocks());
+beforeEach(() => {
+    jest.clearAllMocks();
+    mockChangeDelegateForm();
+});
 
+describe('change delegate submit', () => {
+    it('waits for a vote the engine composed', () => {
+        mockChangeDelegateForm({ canSubmit: false });
+        const view = renderChangeDelegateModal(mockAccount);
+
+        expect(view.getByRole('button')).toBeDisabled();
+    });
+
+    it('opens on the vote a cancelled signing was made for', () => {
+        const { services } = createTestCompositionRoot<
+            WithServices<DesktopAnalyticsDep>,
+            MockSuiteState
+        >({
+            preloadedState: mockInitialAppState,
+            services: () => ({ analytics: mockAnalytics }),
+        });
+
+        render(
+            <Provider store={services.store}>
+                <ServicesProvider services={services}>
+                    <StakeChangeDelegateModal account={mockAccount} drep="drep_always_abstain" />
+                </ServicesProvider>
+            </Provider>,
+        );
+
+        expect(mockUseChangeDelegateForm).toHaveBeenLastCalledWith({
+            account: mockAccount,
+            drep: 'drep_always_abstain',
+        });
+    });
+});
+
+describe('change delegate submit analytics', () => {
     it.each([
         { device: mockSuiteDevice({ connected: true, available: true }), status: 'connected' },
         { device: mockSuiteDevice({ connected: false, available: false }), status: 'disconnected' },
