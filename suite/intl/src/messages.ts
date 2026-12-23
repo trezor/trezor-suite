@@ -7067,10 +7067,6 @@ export const messages = defineMessages({
         id: 'TR_NS_TX_YOU_WOULD_HAVE_GOT',
         defaultMessage: "You'd have got",
     },
-    TR_NS_TX_UNLIMITED: {
-        id: 'TR_NS_TX_UNLIMITED',
-        defaultMessage: 'Unlimited {symbol}',
-    },
     TR_NS_TX_NO_FUNDS_MOVED: {
         id: 'TR_NS_TX_NO_FUNDS_MOVED',
         defaultMessage: 'No funds moved',
@@ -7107,10 +7103,6 @@ export const messages = defineMessages({
         id: 'TR_NS_TX_WITH',
         defaultMessage: 'With',
     },
-    TR_NS_TX_ALLOWED: {
-        id: 'TR_NS_TX_ALLOWED',
-        defaultMessage: 'Allowed',
-    },
     TR_NS_TX_MEMO: {
         id: 'TR_NS_TX_MEMO',
         defaultMessage: 'Memo',
@@ -7122,10 +7114,6 @@ export const messages = defineMessages({
     TR_NS_TX_FEE_RATE: {
         id: 'TR_NS_TX_FEE_RATE',
         defaultMessage: 'Fee rate',
-    },
-    TR_NS_TX_TOTAL: {
-        id: 'TR_NS_TX_TOTAL',
-        defaultMessage: 'Total',
     },
     TR_NS_TX_NETWORK: {
         id: 'TR_NS_TX_NETWORK',
@@ -7146,10 +7134,6 @@ export const messages = defineMessages({
     TR_NS_TX_ID: {
         id: 'TR_NS_TX_ID',
         defaultMessage: 'Transaction ID',
-    },
-    TR_NS_TX_INPUTS_OUTPUTS: {
-        id: 'TR_NS_TX_INPUTS_OUTPUTS',
-        defaultMessage: 'Inputs and outputs',
     },
     TR_NS_TX_PAID_BY_SENDER: {
         id: 'TR_NS_TX_PAID_BY_SENDER',
@@ -7226,10 +7210,6 @@ export const messages = defineMessages({
     TR_NS_TX_NOT_FOUND: {
         id: 'TR_NS_TX_NOT_FOUND',
         defaultMessage: 'This transaction is no longer in the list.',
-    },
-    TR_NS_NO_RESULTS: {
-        id: 'TR_NS_NO_RESULTS',
-        defaultMessage: 'No results',
     },
     TR_NS_ACTIVITY: {
         id: 'TR_NS_ACTIVITY',
@@ -7330,10 +7310,6 @@ export const messages = defineMessages({
     TR_NS_NO_ACTIVITY: {
         id: 'TR_NS_NO_ACTIVITY',
         defaultMessage: 'No transactions yet.',
-    },
-    TR_NS_HOME: {
-        id: 'TR_NS_HOME',
-        defaultMessage: 'Home',
     },
     TR_EXPERIMENTAL_NORTH_STAR: {
         id: 'TR_EXPERIMENTAL_NORTH_STAR',
