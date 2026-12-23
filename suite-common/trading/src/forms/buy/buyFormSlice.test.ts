@@ -99,7 +99,7 @@ it('converts a units amount to whole sats when the asset changes to bitcoin', ()
             actions.assetChanged({
                 cryptoId: 'bitcoin' as CryptoId,
                 cryptoDecimals: 0,
-                amountUnitChange: { isAmountInSats: true, networkDecimals: 8 },
+                amountUnitChange: { isAmountInSats: true, decimals: 8 },
             }),
         ).amount,
     ).toBe('150000');
@@ -113,8 +113,7 @@ it.each([
     ({ isAmountInSats, amount, converted }) => {
         const typed = reduce(undefined, actions.amountChanged({ amount, amountInput: 'crypto' }));
         expect(
-            reduce(typed, actions.cryptoAmountUnitChanged({ isAmountInSats, networkDecimals: 8 }))
-                .amount,
+            reduce(typed, actions.cryptoAmountUnitChanged({ isAmountInSats, decimals: 8 })).amount,
         ).toBe(converted);
     },
 );
@@ -124,10 +123,8 @@ it.each(['fiat', 'base-currency'] as const)(
     amountInput => {
         const typed = reduce(undefined, actions.amountChanged({ amount: '100', amountInput }));
         expect(
-            reduce(
-                typed,
-                actions.cryptoAmountUnitChanged({ isAmountInSats: true, networkDecimals: 8 }),
-            ).amount,
+            reduce(typed, actions.cryptoAmountUnitChanged({ isAmountInSats: true, decimals: 8 }))
+                .amount,
         ).toBe('100');
     },
 );

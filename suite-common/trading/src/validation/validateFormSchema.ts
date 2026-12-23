@@ -1,4 +1,4 @@
-import { type AnyObject, type ObjectSchema, ValidationError } from 'yup';
+import { type AnyObject, type ObjectSchema, type TestFunction, ValidationError } from 'yup';
 
 import { type TradingAmountError, isTradingAmountError } from './tradingAmountValidation';
 
@@ -8,6 +8,36 @@ export type FormValidation = {
 };
 
 export const FORM_FIELD_ERROR_PARAM = 'fieldError';
+
+export type TradingAmountBlock<TContext> = (
+    amount: string,
+    context: TContext,
+) => TradingAmountError | undefined;
+
+export const toTradingAmountYupTest =
+    <TContext>(
+        getBlocks: (context: TContext) => TradingAmountBlock<TContext>[],
+    ): TestFunction<string, TContext> =>
+    (amount, testContext) => {
+        const { context } = testContext.options;
+
+        if (!context) {
+            return true;
+        }
+
+        for (const block of getBlocks(context)) {
+            const error = block(amount, context);
+
+            if (error) {
+                return testContext.createError({
+                    type: error.type,
+                    params: { [FORM_FIELD_ERROR_PARAM]: error },
+                });
+            }
+        }
+
+        return true;
+    };
 
 const VALID_FORM: FormValidation = { isValid: true, errors: {} };
 

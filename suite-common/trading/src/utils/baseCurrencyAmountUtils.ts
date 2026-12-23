@@ -1,10 +1,16 @@
+import { type TokenAddress } from '@suite-common/tokens';
+import { type CurrentRatesByKey, type TickerId } from '@suite-common/wallet-types';
 import {
+    getFiatRateKey,
     parseBaseCurrencyToFormattedCrypto,
     parseCryptoToFormattedBaseCurrency,
 } from '@suite-common/wallet-utils';
 import { type BaseCurrencyCode } from '@trezor/blockchain-link-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
+
+import { type TradingAmountInputSource } from '../types';
+import { mapTestnetSymbol } from '../utils';
 
 // TODO(native-sync): replace suite-native-app/module-trading/src/utils/general/baseCurrencyAmountUtils.ts
 type GetBaseCurrencyAmountFromCryptoParams = {
@@ -69,4 +75,97 @@ export const getCryptoAmountFromBaseCurrency = ({
     });
 
     return cryptoAmount === null ? undefined : new BigNumber(cryptoAmount).toFixed();
+};
+
+type GetBaseCurrencyRateTickerParams = {
+    networkSymbol: NetworkSymbol | undefined;
+    contractAddress: TokenAddress | undefined;
+};
+
+export const getBaseCurrencyRateTicker = ({
+    networkSymbol,
+    contractAddress,
+}: GetBaseCurrencyRateTickerParams): TickerId | undefined =>
+    networkSymbol
+        ? { symbol: mapTestnetSymbol(networkSymbol), tokenAddress: contractAddress }
+        : undefined;
+
+type BaseCurrencyConversion = {
+    rate: number | undefined;
+    symbol: NetworkSymbol;
+    baseCurrency: BaseCurrencyCode;
+    decimals: number;
+    isAmountInSats: boolean;
+    isBaseCurrencyInSats: boolean;
+};
+
+type GetBaseCurrencyConversionParams = {
+    networkSymbol: NetworkSymbol | undefined;
+    ticker: TickerId | undefined;
+    baseCurrency: BaseCurrencyCode;
+    decimals: number;
+    isAmountInSats: boolean;
+    isBaseCurrencyInSats: boolean;
+    currentFiatRates: CurrentRatesByKey | undefined;
+};
+
+export const getBaseCurrencyConversion = ({
+    networkSymbol,
+    ticker,
+    baseCurrency,
+    decimals,
+    isAmountInSats,
+    isBaseCurrencyInSats,
+    currentFiatRates,
+}: GetBaseCurrencyConversionParams): BaseCurrencyConversion | undefined =>
+    networkSymbol && ticker
+        ? {
+              rate: currentFiatRates?.[
+                  getFiatRateKey(ticker.symbol, baseCurrency, ticker.tokenAddress)
+              ]?.rate,
+              symbol: networkSymbol,
+              baseCurrency,
+              decimals,
+              isAmountInSats,
+              isBaseCurrencyInSats,
+          }
+        : undefined;
+
+type GetTradingFormAmountParams = {
+    amount: string;
+    amountInput: TradingAmountInputSource;
+    conversion: BaseCurrencyConversion | undefined;
+};
+
+export const getTradingFormAmount = ({
+    amount,
+    amountInput,
+    conversion,
+}: GetTradingFormAmountParams): string => {
+    if (amountInput !== 'base-currency') {
+        return amount;
+    }
+
+    return conversion
+        ? (getCryptoAmountFromBaseCurrency({ baseCurrencyAmount: amount, ...conversion }) ?? '')
+        : '';
+};
+
+type GetTradingFormBaseCurrencyAmountParams = GetTradingFormAmountParams & {
+    cryptoAmount: string;
+};
+
+export const getTradingFormBaseCurrencyAmount = ({
+    amount,
+    amountInput,
+    cryptoAmount,
+    conversion,
+}: GetTradingFormBaseCurrencyAmountParams): string => {
+    if (amountInput === 'base-currency') {
+        return amount;
+    }
+
+    return conversion
+        ? (getBaseCurrencyAmountFromCrypto({ cryptoAmount, ...conversion }) ?? '')
+        : '';
 };

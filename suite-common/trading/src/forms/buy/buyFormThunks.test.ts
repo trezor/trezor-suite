@@ -18,13 +18,13 @@ import {
 import { mockTradingQueryClient } from '../../../mocks/mockTradingQueryClient';
 import { tradingBuyActions } from '../../reducers/buyReducer';
 import {
-    selectTradingAccountKeyByTradeType,
+    selectTradingBuyAccountKey,
     selectTradingFormAccount,
 } from '../../selectors/tradingSelectors';
 
 jest.mock('../../selectors/tradingSelectors', () => ({
     ...jest.requireActual('../../selectors/tradingSelectors'),
-    selectTradingAccountKeyByTradeType: jest.fn(),
+    selectTradingBuyAccountKey: jest.fn(),
     selectTradingFormAccount: jest.fn(),
 }));
 
@@ -89,7 +89,7 @@ describe(changeBuyFormAssetThunk.typePrefix, () => {
             buyFormActions.assetChanged({
                 cryptoId: usdc,
                 cryptoDecimals: 18,
-                amountUnitChange: { isAmountInSats: false, networkDecimals: 8 },
+                amountUnitChange: { isAmountInSats: false, decimals: 8 },
             }),
         );
     });
@@ -104,7 +104,7 @@ describe(changeBuyFormAssetThunk.typePrefix, () => {
             buyFormActions.assetChanged({
                 cryptoId: bitcoin,
                 cryptoDecimals: 0,
-                amountUnitChange: { isAmountInSats: true, networkDecimals: 8 },
+                amountUnitChange: { isAmountInSats: true, decimals: 8 },
             }),
         );
     });
@@ -128,7 +128,7 @@ describe(openBuyFormThunk.typePrefix, () => {
 
     beforeEach(() => {
         jest.mocked(selectTradingFormAccount).mockReturnValue(formAccount);
-        jest.mocked(selectTradingAccountKeyByTradeType).mockReturnValue(undefined);
+        jest.mocked(selectTradingBuyAccountKey).mockReturnValue(undefined);
     });
 
     it('sets the form account as the buy trading account before opening the form', async () => {
@@ -143,7 +143,7 @@ describe(openBuyFormThunk.typePrefix, () => {
     });
 
     it('only opens the form when the buy trading account is already set', async () => {
-        jest.mocked(selectTradingAccountKeyByTradeType).mockReturnValue(formAccount.key);
+        jest.mocked(selectTradingBuyAccountKey).mockReturnValue(formAccount.key);
 
         const actions = await runOpen();
 

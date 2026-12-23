@@ -3,14 +3,16 @@ import * as yup from 'yup';
 import { type TradingAmountLimitProps } from '../../types';
 import { cryptoInputToUnits } from '../../utils/cryptoInputUtils';
 import {
-    type TradingAmountError,
     validateTradingAmountDecimals,
     validateTradingAmountIsInteger,
     validateTradingAmountIsPositive,
     validateTradingCryptoAmountLimits,
     validateTradingFiatAmountLimits,
 } from '../../validation/tradingAmountValidation';
-import { FORM_FIELD_ERROR_PARAM } from '../../validation/validateFormSchema';
+import {
+    type TradingAmountBlock,
+    toTradingAmountYupTest,
+} from '../../validation/validateFormSchema';
 
 export type BuyFormValidationValues = {
     amount: string;
@@ -24,10 +26,7 @@ export type BuyFormValidationContext = {
     isAmountInSats: boolean;
 };
 
-type AmountBlock = (
-    amount: string,
-    context: BuyFormValidationContext,
-) => TradingAmountError | undefined;
+type AmountBlock = TradingAmountBlock<BuyFormValidationContext>;
 
 const fiatAmountBlocks: AmountBlock[] = [
     validateTradingAmountIsPositive,
@@ -48,28 +47,15 @@ const cryptoAmountBlocks: AmountBlock[] = [
         ),
 ];
 
-// TODO: the block-to-Yup-test wiring is written inline. Replace it with a shared
-// adapter (e.g. `toTradingYupTest(block)`) when validateFormSchema moves to a shared place.
 export const buyFormSchema: yup.ObjectSchema<BuyFormValidationValues, BuyFormValidationContext> =
     yup.object({
         amount: yup
             .string<string, BuyFormValidationContext>()
             .defined()
-            .test('amount', (amount, testContext) => {
-                const { context } = testContext.options;
-
-                if (!context) {
-                    return true;
-                }
-
-                const blocks = context.amountInCrypto ? cryptoAmountBlocks : fiatAmountBlocks;
-                const error = blocks.map(block => block(amount, context)).find(Boolean);
-
-                return error
-                    ? testContext.createError({
-                          type: error.type,
-                          params: { [FORM_FIELD_ERROR_PARAM]: error },
-                      })
-                    : true;
-            }),
+            .test(
+                'amount',
+                toTradingAmountYupTest<BuyFormValidationContext>(context =>
+                    context.amountInCrypto ? cryptoAmountBlocks : fiatAmountBlocks,
+                ),
+            ),
     });
