@@ -4,6 +4,7 @@ import { type CryptoId } from 'invity-api';
 
 import {
     type TradingAmountType,
+    getTradingAmountErrorLimit,
     selectSellFormFiatCurrency,
     selectSellFormIsAmountInSats,
     selectSellFormNetworkSymbol,
@@ -12,6 +13,7 @@ import {
 
 import { FieldErrorBadge } from '../../../components/FieldErrorBadge/FieldErrorBadge';
 import { useAmountErrorMessage } from '../../../hooks/useAmountErrorMessage';
+import { useSellFormActions } from '../hooks/useSellFormActions';
 
 type SellFieldErrorProps = {
     cryptoId: CryptoId;
@@ -30,10 +32,14 @@ export const SellFieldError = ({ cryptoId, side }: SellFieldErrorProps) => {
         networkSymbol,
         isAmountInSats,
     });
+    const { fillAmountLimit } = useSellFormActions();
+
+    const canFillAmountLimit = !!amountError && !!getTradingAmountErrorLimit(amountError);
 
     return (
         <FieldErrorBadge
             errorMessage={isQuoteLoading ? undefined : errorMessage}
+            onClick={canFillAmountLimit ? fillAmountLimit : undefined}
             data-testid={`@trading/form/${side === 'crypto' ? 'you-pay' : 'you-get'}/error`}
         />
     );
