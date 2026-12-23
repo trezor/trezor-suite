@@ -29,7 +29,10 @@ import {
     mockTradingQueryClient,
 } from '../../../mocks';
 import { TRADE_API_RELOAD_QUOTES_AFTER_SECONDS } from '../../constants';
-import { type SellFormSelectorState } from '../../forms/sell/sellFormSelectors';
+import {
+    type SellFormSelectorState,
+    selectSellFormAmountError,
+} from '../../forms/sell/sellFormSelectors';
 import { sellFormActions } from '../../forms/sell/sellFormSlice';
 import { tradingFormsReducer } from '../../forms/tradingFormsReducer';
 import { type TradingState, tradingCommonReducer } from '../../reducers/tradingCommonReducer';
@@ -40,6 +43,11 @@ import {
     type TradingInfoCatalog,
     getTradingInfoCatalogQueryOptions,
 } from '../catalogs/useTradingInfoCatalogQuery';
+
+jest.mock('../../forms/sell/sellFormSelectors', () => ({
+    ...jest.requireActual('../../forms/sell/sellFormSelectors'),
+    selectSellFormAmountError: jest.fn(),
+}));
 
 const quotes = [
     mockRawSellQuote({ rate: 2 }),
@@ -284,6 +292,7 @@ describe('useSellQuotesQuery', () => {
 
 describe('useSellFormQuote', () => {
     beforeEach(() => {
+        jest.mocked(selectSellFormAmountError).mockReturnValue(undefined);
         jest.spyOn(tradeApi, 'fetchSellQuotes').mockResolvedValue(quotes);
     });
 

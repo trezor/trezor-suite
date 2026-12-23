@@ -3,6 +3,7 @@ import { useSelector } from 'react-redux';
 import { getBuyFormQuote } from './buyQuoteSelection';
 import { useBuyQuotesQuery } from './useBuyQuotesQuery';
 import {
+    selectBuyFormAmountError,
     selectBuyFormChosenPaymentMethod,
     selectBuyFormChosenProvider,
     selectBuyFormDebouncedQuotesRequest,
@@ -18,12 +19,13 @@ export const useBuyFormQuote = () => {
     const provider = useSelector(selectBuyFormChosenProvider);
     const isDebouncing = useSelector(selectBuyFormIsDebouncingQuotes);
     const hasRequest = !!useSelector(selectBuyFormDebouncedQuotesRequest);
+    const hasAmountError = !!useSelector(selectBuyFormAmountError);
     const { data: quote, isFetching } = useBuyQuotesQuery({
         select: quotes => getBuyFormQuote(quotes, { paymentMethod, provider }),
     });
 
     const isLoading = isDebouncing || isFetching;
-    const hasNoOffer = hasRequest && !isLoading && !quote;
+    const hasNoOffer = hasRequest && !isLoading && !quote && !hasAmountError;
 
     return { quote, isLoading, hasNoOffer };
 };
