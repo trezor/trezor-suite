@@ -14,10 +14,10 @@ import {
     BottomSheetModal,
     type BottomSheetModalRef,
     Box,
+    Button,
     ScreenFooterGradient,
     SegmentedControl,
 } from '@suite-native/atoms';
-import { Button } from '@suite-native/atoms';
 import { Form, useFormState, useWatch } from '@suite-native/forms';
 import { Translation } from '@suite-native/intl';
 import type { GeneralPrecomposedLevels } from '@trezor/network-module-suite-common-types';
@@ -204,6 +204,7 @@ export const FeesBottomSheet = ({
                 {showCustomTab && (
                     <Box marginBottom="sp16">
                         <SegmentedControl
+                            isCompact
                             options={TAB_OPTIONS}
                             selectedValue={activeTab}
                             onValueChange={handleTabChange}

@@ -121,6 +121,7 @@ export const SegmentedControl = <TValue extends string>({
                             variant="body-md"
                             color={isSelected ? 'contentBrand' : 'contentSecondary'}
                             numberOfLines={isCompact ? 1 : undefined}
+                            adjustsFontSizeToFit={isCompact}
                             textAlign={isCompact ? 'center' : undefined}
                         >
                             {option.label}

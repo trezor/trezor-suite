@@ -67,11 +67,18 @@ export const TextInputField = ({
     const innerLabelOrPlaceholderProps =
         labelType === 'innerLabel' ? { labelType, label } : { labelType, placeholder };
     const wrapperLabel = labelType === 'outsideLabel' ? label : undefined;
+    const accessibilityLabel = otherProps.accessibilityLabel ?? wrapperLabel;
 
     return (
-        <InputWrapper error={errorMessage} hint={hint} label={wrapperLabel}>
+        <InputWrapper
+            error={errorMessage}
+            hint={hint}
+            label={wrapperLabel}
+            isLabelHiddenFromScreenReader={wrapperLabel === accessibilityLabel}
+        >
             <Input
                 {...otherProps}
+                accessibilityLabel={accessibilityLabel}
                 {...innerLabelOrPlaceholderProps}
                 ref={ref}
                 // Forces a native layout reset of multiline read-only inputs after form is cleared.
