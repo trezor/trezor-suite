@@ -81,7 +81,7 @@ export const TouchableSwitchRow = ({
                             <Icon name={icon} size="mediumLarge" />
                         </Box>
                         <VStack flex={1}>
-                            <HStack justifyContent="space-between" flex={1}>
+                            <HStack justifyContent="space-between">
                                 <VStack flex={1} spacing="sp2">
                                     <Text variant="body-md-strong">{text}</Text>
                                     {description && (
