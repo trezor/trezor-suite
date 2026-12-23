@@ -16,5 +16,5 @@ export const SellCountryField = () => {
     );
     const { changeCountry } = useSellFormActions();
 
-    return <CountrySelect value={country} onChange={changeCountry} label="TR_TRADING_COUNTRY" />;
+    return <CountrySelect value={country} onChange={changeCountry} />;
 };

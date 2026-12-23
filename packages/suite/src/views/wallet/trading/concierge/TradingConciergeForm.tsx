@@ -34,7 +34,6 @@ export const TradingConciergeForm = () => {
             <Card paddingType="none">
                 <Column hasDivider>
                     <TradingCountrySelect
-                        label="TR_TRADING_COUNTRY"
                         value={country}
                         onChange={handleCountryChange}
                         isLoading={isLoading}
