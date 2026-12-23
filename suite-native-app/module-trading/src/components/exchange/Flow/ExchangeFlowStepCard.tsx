@@ -1,10 +1,12 @@
 import { type ReactNode } from 'react';
 
-import { CurrentStepCard, FinishedStepCard } from '@suite-native/step-cards';
+import { CollapsibleBox } from '@suite-native/atoms';
+import { StepCard, type StepCardProps } from '@suite-native/step-cards';
 import { exhaustive } from '@trezor/type-utils';
 
-import { ExchangeFlowNextStepCard } from './ExchangeFlowNextStepCard';
+import { ExchangeFlowApprovalRequiredLock } from './ExchangeFlowApprovalRequiredLock';
 import { ExchangeFlowStepTitle } from './ExchangeFlowStepTitle';
+import { useExchangeApprovalRequiredAlert } from '../../../hooks/exchange/useExchangeApprovalRequiredAlert';
 import { type ExchangeFlowStepCard as ExchangeFlowStepCardType } from '../../../utils/exchange/exchangeFlowSteps';
 
 export type ExchangeFlowStepCardProps = ExchangeFlowStepCardType & {
@@ -19,26 +21,34 @@ export const ExchangeFlowStepCard = ({
     stepCount,
     children,
 }: ExchangeFlowStepCardProps) => {
-    switch (role) {
-        case 'hidden':
-            return null;
-        case 'finished':
-            return <FinishedStepCard title={<ExchangeFlowStepTitle step={step} />} />;
-        case 'current':
-            return (
-                <CurrentStepCard stepNumber={stepNumber} stepCount={stepCount}>
-                    {children}
-                </CurrentStepCard>
-            );
-        case 'next':
-            return (
-                <ExchangeFlowNextStepCard
-                    step={step}
-                    stepNumber={stepNumber}
-                    stepCount={stepCount}
-                />
-            );
-        default:
-            return exhaustive(role);
-    }
+    const showApprovalRequiredAlert = useExchangeApprovalRequiredAlert();
+    const title = <ExchangeFlowStepTitle step={step} />;
+    const isApprovalRequired = step === 'preview';
+
+    const getStepCardProps = (): StepCardProps => {
+        switch (role) {
+            case 'hidden':
+            case 'finished':
+                return { variant: 'finished', title };
+            case 'current':
+                return { variant: 'current', stepNumber, stepCount, children };
+            case 'next':
+                return {
+                    variant: 'next',
+                    stepNumber,
+                    stepCount,
+                    title,
+                    accessory: isApprovalRequired && <ExchangeFlowApprovalRequiredLock />,
+                    onPress: isApprovalRequired ? showApprovalRequiredAlert : undefined,
+                };
+            default:
+                return exhaustive(role);
+        }
+    };
+
+    return (
+        <CollapsibleBox isCollapsed={role === 'hidden'}>
+            <StepCard {...getStepCardProps()} />
+        </CollapsibleBox>
+    );
 };
