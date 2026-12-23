@@ -193,6 +193,8 @@ export const Screen = ({
     // The header stays in the normal flow until its measured height can replace it as padding.
     const isHeaderOutOfFlow = shouldFloatHeader && headerHeight !== undefined && headerHeight > 0;
     const headerInset = isHeaderOutOfFlow ? topInset + headerHeight : 0;
+    // The content does not move with a floating header, so there is no layout change to animate.
+    const layoutTransition = shouldFloatHeader ? undefined : contentLayoutTransition;
 
     const content = (
         <ScreenContentWrapper
@@ -259,9 +261,9 @@ export const Screen = ({
                     header
                 )}
                 <SideActionHost />
-                {contentLayoutTransition ? (
+                {layoutTransition ? (
                     <AnimatedView
-                        layout={contentLayoutTransition}
+                        layout={layoutTransition}
                         style={applyStyle(animatedContentStyle)}
                     >
                         {content}
