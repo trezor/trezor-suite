@@ -74,9 +74,11 @@ export const GetTrezorCard = () => {
                             {bulletPointValues.map(({ icon, textId }) => (
                                 <HStack key={icon} spacing="sp8" alignItems="center">
                                     <Icon name={icon} size="medium" color="contentSecondary" />
-                                    <Text variant="body-xs" color="contentSecondary">
-                                        <Translation id={textId} />
-                                    </Text>
+                                    <Box flex={1}>
+                                        <Text variant="body-xs" color="contentSecondary">
+                                            <Translation id={textId} />
+                                        </Text>
+                                    </Box>
                                 </HStack>
                             ))}
                         </VStack>
