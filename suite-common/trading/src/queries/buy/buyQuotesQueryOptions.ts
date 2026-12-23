@@ -1,5 +1,4 @@
 import { type Store } from '@reduxjs/toolkit';
-import { type BuyTradeQuoteRequest } from 'invity-api';
 
 import {
     type QueryClient,
@@ -27,8 +26,16 @@ import { ensureTradingInfoCatalog } from '../catalogs/useTradingInfoCatalogQuery
 
 const BUY_QUOTES_REFETCH_INTERVAL_MS = TRADE_API_RELOAD_QUOTES_AFTER_SECONDS * 1000;
 
-export const getBuyQuotesQueryKey = (request: BuyTradeQuoteRequest | undefined) =>
-    [...tradingQueryKeys.all(), 'quotes', 'buy', request] as const;
+export const getBuyQuotesQueryKey = (
+    debouncedQuotesRequest: BuyFormDebouncedQuotesRequest | undefined,
+) =>
+    [
+        ...tradingQueryKeys.all(),
+        'quotes',
+        'buy',
+        debouncedQuotesRequest?.receiveAccountKey,
+        debouncedQuotesRequest?.request,
+    ] as const;
 
 type FetchBuyQuotesParams = BuyFormDebouncedQuotesRequest & {
     signal: AbortSignal;
@@ -96,9 +103,9 @@ export const getBuyQuotesQueryOptions = ({
     debouncedQuotesRequest,
     store,
 }: GetBuyQuotesQueryOptionsParams) =>
-    // eslint-disable-next-line @tanstack/query/exhaustive-deps -- cache identity is the request body
+    // eslint-disable-next-line @tanstack/query/exhaustive-deps -- cache identity is the receive account and the request body
     queryOptions({
-        queryKey: getBuyQuotesQueryKey(debouncedQuotesRequest?.request),
+        queryKey: getBuyQuotesQueryKey(debouncedQuotesRequest),
         queryFn: debouncedQuotesRequest
             ? ({ signal, client }) =>
                   fetchBuyQuotes({

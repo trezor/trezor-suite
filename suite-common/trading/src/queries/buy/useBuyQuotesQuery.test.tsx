@@ -12,6 +12,7 @@ import {
 } from '@suite-common/test-utils';
 import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices } from '@trezor/redux-utils';
 
@@ -44,6 +45,11 @@ const getProviderIds = (buyQuotes: BuyQuote[] | undefined) =>
     buyQuotes?.map(({ provider }) => provider.id);
 
 const receiveAccount = mockWalletAccount({ symbol: asNetworkSymbol('btc') });
+const otherReceiveAccount = mockWalletAccount({
+    symbol: asNetworkSymbol('btc'),
+    index: 1,
+    descriptor: asAccountDescriptor('otherDescriptor'),
+});
 
 type TestState = {
     tradingForms: ReturnType<typeof tradingFormsReducer>;
@@ -65,7 +71,7 @@ const renderWithBuyForm = <Result,>(callback: () => Result) => {
             tradingForms: tradingFormsReducer,
             wallet: combineReducers({
                 trading: tradingCommonReducer,
-                accounts: (accounts: Account[] = [receiveAccount]) => accounts,
+                accounts: (accounts: Account[] = [receiveAccount, otherReceiveAccount]) => accounts,
             }),
         }),
         services: () => ({ queryClient }),
@@ -167,6 +173,23 @@ describe('useBuyQuotesQuery', () => {
             createSaltedTradeApiKey({
                 salt: selectTradeApiInstallSalt(getState()) ?? '',
                 descriptor: receiveAccount.descriptor,
+            }),
+        );
+    });
+
+    it('fetches the same request again with the key of another receive account', async () => {
+        const setApiKey = jest.spyOn(tradeApi, 'setApiKey');
+        const { debounce, getState } = renderWithBuyForm(() => useBuyQuotesQuery());
+        await debounce({ receiveAccountKey: receiveAccount.key });
+        await waitFor(() => expect(fetchBuyQuotes).toHaveBeenCalledTimes(1));
+
+        await debounce({ receiveAccountKey: otherReceiveAccount.key });
+
+        await waitFor(() => expect(fetchBuyQuotes).toHaveBeenCalledTimes(2));
+        expect(setApiKey).toHaveBeenLastCalledWith(
+            createSaltedTradeApiKey({
+                salt: selectTradeApiInstallSalt(getState()) ?? '',
+                descriptor: otherReceiveAccount.descriptor,
             }),
         );
     });
