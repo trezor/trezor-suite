@@ -66,6 +66,7 @@ export const Banner = ({
                             intent="neutral"
                             priority="secondary"
                             iconRight={ctaIcon}
+                            numberOfLines={0}
                             isUnderlined
                             onPress={onPress}
                             testID={testID && `${testID}/link`}
