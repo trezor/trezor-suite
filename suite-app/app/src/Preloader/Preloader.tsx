@@ -123,8 +123,9 @@ export const Preloader = memo(({ children }: PropsWithChildren) => {
     useGuideDesktopMenu();
     // App-wide keyboard shortcuts; mounted here so they work regardless of the active
     // layout (e.g. also on the device-prerequisite screen). Each shortcut self-guards
-    // on whether a device/account is required.
-    useAppShortcuts();
+    // on whether a device/account is required. Under the loading screen and the killswitch, they
+    // could open an account or start a discovery before the app is ready for it.
+    useAppShortcuts({ isEnabled: !isInitialLoading && !killswitch });
     useWindowVisibility();
 
     // Failed storage loading also prevents persisted analytics consent from loading.

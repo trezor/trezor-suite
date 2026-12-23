@@ -17,9 +17,14 @@ type UseAppShortcutsTestDeps = WithServices<DesktopApiDep<'available'> & SuiteRo
 type RenderAppShortcutsParams = {
     router: RouterState;
     isDeviceConnected: boolean;
+    isEnabled?: boolean;
 };
 
-const renderAppShortcuts = ({ router, isDeviceConnected }: RenderAppShortcutsParams) => {
+const renderAppShortcuts = ({
+    router,
+    isDeviceConnected,
+    isEnabled = true,
+}: RenderAppShortcutsParams) => {
     const initialState: MockSuiteState = {
         ...mockInitialAppState,
         router,
@@ -42,7 +47,7 @@ const renderAppShortcuts = ({ router, isDeviceConnected }: RenderAppShortcutsPar
             suiteRouterHistory: mockSuiteRouterHistory(),
         }),
     });
-    renderHookWithProviders(services, useAppShortcuts);
+    renderHookWithProviders(services, () => useAppShortcuts({ isEnabled }));
 
     return services.store;
 };
@@ -81,10 +86,17 @@ describe(useAppShortcuts.name, () => {
             isDeviceConnected: true,
             isSwitcherOpened: true,
         },
+        {
+            name: 'the dashboard with shortcuts disabled',
+            router: createRouterStateMockForRoute('suite-index'),
+            isDeviceConnected: true,
+            isEnabled: false,
+            isSwitcherOpened: false,
+        },
     ])(
         'ALT+W opens the device switcher=$isSwitcherOpened in $name with device connected=$isDeviceConnected',
-        ({ router, isDeviceConnected, isSwitcherOpened }) => {
-            const store = renderAppShortcuts({ router, isDeviceConnected });
+        ({ router, isDeviceConnected, isEnabled, isSwitcherOpened }) => {
+            const store = renderAppShortcuts({ router, isDeviceConnected, isEnabled });
 
             fireEvent.keyDown(window, { code: 'KeyW', altKey: true });
 

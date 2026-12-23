@@ -39,7 +39,11 @@ const isTypingTarget = (target: EventTarget | null): boolean => {
     return isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(tagName);
 };
 
-export const useAppShortcuts = () => {
+type UseAppShortcutsParams = {
+    isEnabled: boolean;
+};
+
+export const useAppShortcuts = ({ isEnabled }: UseAppShortcutsParams) => {
     const selectedDevice = useSelector(selectSelectedDevice);
     const { desktopApi, dispatch } = useServices(injectDispatch, injectDesktopApi);
 
@@ -59,6 +63,8 @@ export const useAppShortcuts = () => {
     const toggleDebugMode = useToggleDebugMode();
 
     const handleKeyDown = (e: KeyboardEvent) => {
+        if (!isEnabled) return;
+
         const { altKey, metaKey, ctrlKey, shiftKey } = e;
         const isDeviceSelected = selectedDevice !== undefined;
         const isTradingShortcutAllowed = isDeviceSelected && !isRegionRestricted;
