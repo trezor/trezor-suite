@@ -15,6 +15,7 @@ import { type Color } from '@trezor/theme';
 import { AnimatedView } from '../Animated/AnimatedView';
 import { Loader } from '../Loader';
 import { HStack } from '../Stack';
+import { TEXT_MAX_FONT_MULTIPLIER } from '../Text';
 import { pressTimingConfig } from '../constants';
 import { type TestProps } from '../types';
 import { type ButtonColorProps, TEXT_BUTTON_SIZES, type TextButtonSize } from './types';
@@ -157,6 +158,7 @@ export const TextButton = ({
                 )}
                 <Animated.Text
                     numberOfLines={1}
+                    maxFontSizeMultiplier={TEXT_MAX_FONT_MULTIPLIER}
                     style={[
                         applyStyle(textStyle, { isUnderlined, size, isDotted }),
                         animatedTextStyle,

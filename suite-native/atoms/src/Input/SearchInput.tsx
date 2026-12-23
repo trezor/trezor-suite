@@ -18,6 +18,7 @@ import { BottomSheetTextInput } from '@gorhom/bottom-sheet';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
 import { Box } from '../Box';
+import { TITLE_MAX_FONT_MULTIPLIER } from '../Text';
 import { SearchInputClearButton } from './SearchInputClearButton';
 import { SearchInputMagnifyingGlass } from './SearchInputMagnifyingGlass';
 import { useSearchInputCallbacks } from './useSearchInputCallbacks';
@@ -157,6 +158,7 @@ export const SearchInput = ({
                     }}
                     style={applyStyle(inputStyle)}
                     maxLength={maxLength}
+                    maxFontSizeMultiplier={TITLE_MAX_FONT_MULTIPLIER}
                     value={value}
                     autoCorrect={autoCorrect}
                     testID={testId}

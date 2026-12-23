@@ -41,8 +41,9 @@ const inputWrapperStyle = prepareNativeStyle(_ => ({
     flex: 1,
 }));
 
-const buttonWrapperStyle = prepareNativeStyle(({ spacings }) => ({
-    height: spacings.sp24,
+const buttonWrapperStyle = prepareNativeStyle(() => ({
+    alignSelf: 'stretch',
+    justifyContent: 'center',
 }));
 
 const buttonStyle = prepareNativeStyle(({ spacings }) => ({
