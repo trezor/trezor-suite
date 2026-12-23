@@ -12,6 +12,7 @@ import {
     GlassBackground,
     ScreenBottomEdgeFade,
     hasFloatingLayout,
+    isLiquidGlassAvailable,
     useIsLargeTextScale,
 } from '@suite-native/atoms';
 import { type TxKeyPath, useTranslate } from '@suite-native/intl';
@@ -36,8 +37,13 @@ const sideTabBarStyle = prepareNativeStyle(utils => ({
     padding: SIDE_TAB_GAP,
     gap: SIDE_TAB_GAP,
     borderRadius: utils.borders.radii.round,
-    backgroundColor: utils.colors.elementFillElevated,
-    ...utils.boxShadows.medium,
+    extend: {
+        condition: !isLiquidGlassAvailable,
+        style: {
+            backgroundColor: utils.colors.elementFillElevated,
+            ...utils.boxShadows.medium,
+        },
+    },
 }));
 
 const tabBarStyle = prepareNativeStyle<{
@@ -146,7 +152,10 @@ export const TabBar = ({ state, navigation, tabItemOptions }: TabBarProps) => {
     if (edge) {
         return (
             <SideTabBarPortal>
-                <Box style={applyStyle(sideTabBarStyle)}>{items}</Box>
+                <Box style={applyStyle(sideTabBarStyle)}>
+                    <GlassBackground />
+                    {items}
+                </Box>
             </SideTabBarPortal>
         );
     }

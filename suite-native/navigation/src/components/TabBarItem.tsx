@@ -1,6 +1,11 @@
 import { type LayoutChangeEvent, View } from 'react-native';
 
-import { PressableOpacity, TITLE_MAX_FONT_MULTIPLIER, Text } from '@suite-native/atoms';
+import {
+    PressableOpacity,
+    TITLE_MAX_FONT_MULTIPLIER,
+    Text,
+    isLiquidGlassAvailable,
+} from '@suite-native/atoms';
 import { Icon, type IconName } from '@suite-native/icons';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
@@ -64,8 +69,9 @@ export const TabBarItem = ({
 }: TabBarItemProps) => {
     const { applyStyle } = useNativeStyles();
 
-    // The disabled color is too faint over the glass of the floating tab bar.
-    const inactiveColor = isFloating ? 'contentSecondary' : 'contentDisabled';
+    // The disabled color is too faint over the glass of the floating and side tab bars.
+    const isOverGlass = isFloating || (isSideTab && isLiquidGlassAvailable);
+    const inactiveColor = isOverGlass ? 'contentSecondary' : 'contentDisabled';
 
     return (
         <PressableOpacity
