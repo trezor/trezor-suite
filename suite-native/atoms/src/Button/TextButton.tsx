@@ -37,6 +37,7 @@ export type TextButtonProps = Omit<
     iconLeft?: IconName;
     iconRight?: IconName;
     size?: TextButtonSize;
+    numberOfLines?: number;
     style?: NativeStyleObject;
     isLoading?: boolean;
     isDisabled?: boolean;
@@ -85,6 +86,7 @@ export const TextButton = ({
     isDotted = false,
     priority = 'primary',
     size = 'large',
+    numberOfLines = 1,
     style,
     testID,
     ...pressableProps
@@ -157,7 +159,7 @@ export const TextButton = ({
                     />
                 )}
                 <Animated.Text
-                    numberOfLines={1}
+                    numberOfLines={numberOfLines}
                     maxFontSizeMultiplier={TEXT_MAX_FONT_MULTIPLIER}
                     style={[
                         applyStyle(textStyle, { isUnderlined, size, isDotted }),
