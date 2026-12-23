@@ -8,6 +8,7 @@ import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 import { AnimatedView } from '../Animated/AnimatedView';
 import { TextButton } from '../Button/TextButton';
 import { HStack } from '../Stack';
+import { TITLE_MAX_FONT_MULTIPLIER } from '../Text';
 
 type ClearAndBlur = {
     clear?: () => void;
@@ -41,8 +42,9 @@ const inputWrapperStyle = prepareNativeStyle(_ => ({
     flex: 1,
 }));
 
-const buttonWrapperStyle = prepareNativeStyle(({ spacings }) => ({
-    height: spacings.sp24,
+const buttonWrapperStyle = prepareNativeStyle(() => ({
+    alignSelf: 'stretch',
+    justifyContent: 'center',
 }));
 
 const buttonStyle = prepareNativeStyle(({ spacings }) => ({
@@ -103,7 +105,10 @@ export function SearchInputWithCancel<R extends ClearAndBlur | null>({
                         exiting={FadeOut}
                         style={applyStyle(buttonStyle)}
                     >
-                        <TextButton onPress={handleCancel}>
+                        <TextButton
+                            onPress={handleCancel}
+                            maxFontSizeMultiplier={TITLE_MAX_FONT_MULTIPLIER}
+                        >
                             <Translation id="generic.buttons.cancel" />
                         </TextButton>
                     </AnimatedView>

@@ -1,7 +1,14 @@
 import { useEffect, useState } from 'react';
 import { FadeIn, FadeOut, SlideInLeft, SlideOutLeft } from 'react-native-reanimated';
 
-import { AnimatedView, Box, HStack, SearchInput, TextButton } from '@suite-native/atoms';
+import {
+    AnimatedView,
+    Box,
+    HStack,
+    SearchInput,
+    TITLE_MAX_FONT_MULTIPLIER,
+    TextButton,
+} from '@suite-native/atoms';
 import { Translation, type TxKeyPath, useTranslate } from '@suite-native/intl';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
@@ -73,7 +80,10 @@ export const SearchForm = ({ placeholder, onPressCancel, onInputChange }: Search
                     />
                 </AnimatedView>
                 <Box style={applyStyle(cancelButtonContainerStyle)}>
-                    <TextButton onPress={onPressCancel}>
+                    <TextButton
+                        onPress={onPressCancel}
+                        maxFontSizeMultiplier={TITLE_MAX_FONT_MULTIPLIER}
+                    >
                         <Translation id="generic.buttons.cancel" />
                     </TextButton>
                 </Box>
