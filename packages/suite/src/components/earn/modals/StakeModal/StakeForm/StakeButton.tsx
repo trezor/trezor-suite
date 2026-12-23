@@ -3,11 +3,7 @@ import { setConnectionModal, setConnectionMode, useDevice } from '@suite/device'
 import { Translation } from '@suite/intl';
 import { selectStakeableStakingProductDescriptorBySymbol } from '@suite-common/earn-staking';
 import { EarnFlow, type StakeModalFlow } from '@suite-common/suite-types/src/staking';
-import {
-    selectAreFeesLoading,
-    selectHasRunningDiscovery,
-    selectVotingDelegationOption,
-} from '@suite-common/wallet-core';
+import { selectAreFeesLoading, selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { Modal, Tooltip } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { InfoIcon } from '@trezor/icons';
@@ -39,6 +35,7 @@ export const StakeButton = ({ flow }: StakeButtonProps) => {
         isLoading: isSigning,
         canSubmit,
         currency,
+        votingOption,
     } = useStakeFormContext();
 
     const productId = useSelector(
@@ -48,9 +45,6 @@ export const StakeButton = ({ flow }: StakeButtonProps) => {
         useStakingOperationSwitch(productId, 'stake');
 
     const areFeesLoading = useSelector(state => selectAreFeesLoading(state, network.symbol));
-    const selectedVotingDelegation = useSelector(state =>
-        selectVotingDelegationOption(state, account.key),
-    );
 
     const isCardano = account.networkType === 'cardano';
     const isDeviceConnected = device?.connected && device?.available;
@@ -69,7 +63,7 @@ export const StakeButton = ({ flow }: StakeButtonProps) => {
                 currency,
                 networkSymbol: account.symbol,
                 ...(flow === EarnFlow.UpdateProvider && isCardano
-                    ? { votingDelegation: selectedVotingDelegation.type }
+                    ? { votingDelegation: votingOption.type }
                     : {}),
             },
         });

@@ -30,7 +30,9 @@ const getStakeEnteringMessageId = (networkType: NetworkType, entryPeriodDays: nu
 
 type ConfirmStakeModalProps = {
     account: Account;
-    isLoading: boolean;
+    canSubmit: boolean;
+    isComposing: boolean;
+    isSubmitting: boolean;
     onConfirm: () => void;
     onCancel: () => void;
     flow: StakeModalFlow;
@@ -38,7 +40,9 @@ type ConfirmStakeModalProps = {
 
 export const ConfirmStakeModal = ({
     account,
-    isLoading,
+    canSubmit,
+    isComposing,
+    isSubmitting,
     onConfirm,
     onCancel,
     flow,
@@ -48,7 +52,7 @@ export const ConfirmStakeModal = ({
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
     const { entryPeriodDays } = useNetworkStakingPeriods(account.symbol);
 
-    const isDisabled = !hasAgreed || isLoading;
+    const isDisabled = !hasAgreed || !canSubmit || isSubmitting;
 
     const handleOnCancel = () => {
         onCancel();
@@ -98,6 +102,7 @@ export const ConfirmStakeModal = ({
                 <>
                     <Modal.Button
                         isDisabled={isDisabled}
+                        isLoading={isComposing}
                         onClick={onClick}
                         data-testid="@modal/staking/confirm-and-stake-button"
                     >

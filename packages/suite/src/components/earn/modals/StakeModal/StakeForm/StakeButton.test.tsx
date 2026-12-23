@@ -48,6 +48,7 @@ jest.mock('#src/hooks/earn/useStakeForm', () => ({
         formState: { isSubmitting: false },
         canSubmit: true,
         currency: 'crypto',
+        votingOption: { type: 'abstain' },
     }),
 }));
 

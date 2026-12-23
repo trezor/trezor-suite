@@ -13,7 +13,9 @@ import {
     openDeferredModal,
     openModal,
     preserveModal,
+    selectIsDeviceInteractionModalActive,
     selectIsTransactionReviewActive,
+    selectModalType,
 } from '@suite/modal';
 import { getTransactionCreatedEventPayload } from '@suite-common/analytics';
 import { selectSelectedDevice } from '@suite-common/device';
@@ -45,6 +47,7 @@ import {
     type StakingFeeLevelLabel,
 } from '@suite-common/earn-staking-common';
 import { type QueryClientDep } from '@suite-common/react-query';
+import { type StakeModalFlow } from '@suite-common/suite-types/src/staking';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import {
     type SyncAccountsWithBlockchainThunkDeps,
@@ -54,8 +57,9 @@ import {
     syncAccountsWithBlockchainThunk,
 } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
-import { getFormDraftKey } from '@suite-common/wallet-utils';
+import { getFormDraftKey, getTxValidityTimeoutInMs } from '@suite-common/wallet-utils';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
+import { isArrayMember } from '@trezor/utils';
 
 import { toStakingTxReviewState } from '#src/components/suite/modals/ReduxModal/TransactionReviewModal/stakingTransactionReview';
 import { getDeviceErrorMessage } from '#src/utils/wallet/getDeviceErrorMessage';
@@ -74,16 +78,27 @@ type StakingStepFlowApi = {
 type StakingStepFlowParams = {
     signRequest: StakingSignRequest;
     feeLevel: StakingFeeLevelLabel;
+    stakeFlow?: StakeModalFlow;
 };
 
 // A retry asked for while the device still holds the signing it replaces waits for that one to end.
 const signingsUnderWay = new Map<StakingSessionKey, Promise<unknown>>();
 
-const DEVICE_ERROR_CODES: Partial<Record<StakingEngineRejection, string>> = {
+const REJECTION_ERROR_CODES: Partial<Record<StakingEngineRejection, string>> = {
     'device-not-selected': 'Device_Disconnected',
     'device-disconnected': 'Device_Disconnected',
     'device-mismatch': WALLET_MISMATCH_ERROR_CODE,
+    'step-expired': STAKING_SIGNING_ERROR_CODES.expired,
 };
+
+// A signing the engine refused to start because the session moved on from the request. The form
+// already shows what replaced it, so there is nothing to tell the user.
+const SUPERSEDED_REJECTIONS = [
+    'attempt-superseded',
+    'session-replaced',
+    'session-not-found',
+    'step-not-ready',
+] as const satisfies StakingEngineRejection[];
 
 // The toast names a code, never the message of a device or a backend, which may carry account data.
 const getSigningErrorToast = (code: string) =>
@@ -100,6 +115,24 @@ const selectStepUnderWay = (state: SubmitStakingStepThunkState, sessionKey: Stak
     return { session, step: getStakingCurrentStep(session) };
 };
 
+const selectIsSignRequestCurrent = (
+    state: SubmitStakingStepThunkState,
+    { sessionKey, sessionId, stepId, quoteId }: StakingSignRequest,
+) => {
+    const current = selectStepUnderWay(state, sessionKey);
+
+    return (
+        current !== null &&
+        current.session.id === sessionId &&
+        current.step?.id === stepId &&
+        current.step.status === 'composed' &&
+        current.step.quoteId === quoteId
+    );
+};
+
+const selectIsReviewOnScreen = (state: ModalRootState) =>
+    selectIsDeviceInteractionModalActive(state) || selectModalType(state) === 'review-transaction';
+
 const removeFormDraft = ({ plan }: StakingSession, account: Account) => {
     if (plan.operation !== 'stake' && plan.operation !== 'unstake') return null;
 
@@ -107,7 +140,7 @@ const removeFormDraft = ({ plan }: StakingSession, account: Account) => {
 };
 
 const signReviewAndBroadcast = async (
-    { signRequest, feeLevel }: StakingStepFlowParams,
+    { signRequest, feeLevel, stakeFlow }: StakingStepFlowParams,
     { dispatch, getState, extra }: StakingStepFlowApi,
 ) => {
     const { sessionKey } = signRequest;
@@ -116,6 +149,8 @@ const signReviewAndBroadcast = async (
     const device = selectSelectedDevice(getState());
 
     if (session === null || account === null) return;
+
+    if (!selectIsSignRequestCurrent(getState(), signRequest)) return;
 
     if (!device?.connected || !device.available) {
         if (device?.descriptor?.apiType === 'bluetooth') {
@@ -127,7 +162,7 @@ const signReviewAndBroadcast = async (
         return;
     }
 
-    const formModal = getStakingFormModal(session.plan.operation, account);
+    const formModal = getStakingFormModal(session.plan, account, stakeFlow);
     const isCardano = account.networkType === 'cardano';
 
     // The device prompts replace the form modal and are kept until the review or the form follows.
@@ -148,16 +183,26 @@ const signReviewAndBroadcast = async (
             (signStakingStepThunk.rejected.match(signed) ? signed.payload : undefined) ??
             'adapter-failed';
 
-        // The review shows its expired state and offers to try again.
-        if (rejection === 'step-expired') return;
+        const ended = selectStepUnderWay(getState(), sessionKey);
 
-        if (rejection !== 'cancelled') {
-            const stepErrorCode =
+        if (ended?.session.id !== session.id) return;
+        if (ended.step !== null && isStakingReviewStep(ended.step)) return;
+
+        if (
+            rejection === 'step-expired' &&
+            getTxValidityTimeoutInMs(account.networkType) > 0 &&
+            selectIsReviewOnScreen(getState())
+        ) {
+            return;
+        }
+
+        if (rejection !== 'cancelled' && !isArrayMember(rejection, SUPERSEDED_REJECTIONS)) {
+            const errorCode =
                 rejection === 'adapter-failed'
-                    ? selectStepUnderWay(getState(), sessionKey)?.step?.error?.code
-                    : DEVICE_ERROR_CODES[rejection];
+                    ? ended.step?.error?.code
+                    : REJECTION_ERROR_CODES[rejection];
 
-            dispatch(getSigningErrorToast(stepErrorCode ?? rejection));
+            dispatch(getSigningErrorToast(errorCode ?? rejection));
         }
 
         dispatch(closeModal());
@@ -317,6 +362,8 @@ export const submitStakingStepThunk = createThunk<
 
     if (session === null || account === null) return;
 
+    if (!selectIsSignRequestCurrent(getState(), params.signRequest)) return;
+
     if (device?.connected && device.available) {
         if (device.state?.staticSessionId !== account.deviceState) {
             dispatch(getSigningErrorToast(WALLET_MISMATCH_ERROR_CODE));
@@ -338,7 +385,7 @@ export const submitStakingStepThunk = createThunk<
             }
 
             dispatch(closeModal());
-            dispatch(openModal(getStakingFormModal(session.plan.operation, account)));
+            dispatch(openModal(getStakingFormModal(session.plan, account, params.stakeFlow)));
 
             return;
         }
