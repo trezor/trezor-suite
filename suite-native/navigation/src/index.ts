@@ -12,6 +12,8 @@ export * from './components/TabBar';
 export {
     HeaderIconButton,
     SideActionGroup,
+    SideActionHost,
+    SideActionProvider,
     SideNavigationLayout,
     useSideNavigation,
 } from './components/SideNavigation';

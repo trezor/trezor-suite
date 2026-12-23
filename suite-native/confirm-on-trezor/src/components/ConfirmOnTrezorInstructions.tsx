@@ -1,18 +1,30 @@
-import { Box, Text, VStack } from '@suite-native/atoms';
+import { Box, Text, VStack, useBannerAwareSafeAreaInsets } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
+import { useSideNavigation } from '@suite-native/navigation';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
 import { ConfirmOnTrezorAnimation } from './ConfirmOnTrezorAnimation';
 
-const containerStyle = prepareNativeStyle(() => ({
-    marginTop: '25%',
-}));
+const containerStyle = prepareNativeStyle<{ left: number; right: number }>(
+    (_, { left, right }) => ({
+        paddingLeft: left,
+        paddingRight: right,
+        marginTop: '25%',
+    }),
+);
 
 export const ConfirmOnTrezorInstructions = () => {
     const { applyStyle } = useNativeStyles();
+    const edge = useSideNavigation();
+    const insets = useBannerAwareSafeAreaInsets();
 
     return (
-        <VStack flex={1} alignItems="center" spacing="sp20" style={applyStyle(containerStyle)}>
+        <VStack
+            flex={1}
+            alignItems="center"
+            spacing="sp20"
+            style={applyStyle(containerStyle, edge ? insets : { left: 0, right: 0 })}
+        >
             {/* TODO: Replace with the new animation */}
             <ConfirmOnTrezorAnimation />
             <Box>

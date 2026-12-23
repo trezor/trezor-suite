@@ -1,4 +1,4 @@
-import { type ComponentProps, type ReactNode, useId, useState } from 'react';
+import { type ComponentProps, type ReactNode, useState } from 'react';
 import { type ScrollViewProps, View, type ViewProps } from 'react-native';
 import { SystemBars } from 'react-native-edge-to-edge';
 import { KeyboardStickyView } from 'react-native-keyboard-controller';
@@ -21,7 +21,7 @@ import { DynamicHeaderProvider } from './DynamicHeader/DynamicScreenHeaderContex
 import { DynamicScrollableScreenContentHeader } from './DynamicHeader/DynamicScrollableScreenContentHeader';
 import { isScreenHeaderPropDynamic } from './DynamicHeader/dynamicHeaderUtils';
 import { ScreenContentWrapper } from './ScreenContentWrapper';
-import { SideActionContext, SideActionHost, useSideNavigation } from './SideNavigation';
+import { SideActionHost, SideActionProvider } from './SideNavigation';
 
 export type ScreenProps = {
     children: ReactNode;
@@ -123,8 +123,6 @@ export const Screen = ({
     } = useNativeStyles();
 
     const insets = useBannerAwareSafeAreaInsets();
-    const edge = useSideNavigation();
-    const actionHost = useId();
     const isBottomInsetApplicable = useIsBottomInsetApplicable();
     const activeKeyboardToolbarHeight = keyboardToolbarComponent ? keyboardToolbarHeight : 0;
 
@@ -223,14 +221,10 @@ export const Screen = ({
                 {keyboardToolbarHostName !== undefined && !keyboardToolbarComponent && (
                     <KeyboardToolbarHost name={keyboardToolbarHostName} />
                 )}
-                {edge && <SideActionHost name={actionHost} edge={edge} />}
+                <SideActionHost />
             </View>
         </DynamicHeaderProvider>
     );
 
-    return (
-        <SideActionContext.Provider value={edge ? actionHost : null}>
-            {screen}
-        </SideActionContext.Provider>
-    );
+    return <SideActionProvider>{screen}</SideActionProvider>;
 };

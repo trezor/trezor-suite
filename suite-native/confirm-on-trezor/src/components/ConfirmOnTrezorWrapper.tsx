@@ -2,7 +2,12 @@ import { useEffect } from 'react';
 
 import { AnimatedBox, Box, VStack, useBannerAwareSafeAreaInsets } from '@suite-native/atoms';
 import { isDetoxTestBuild } from '@suite-native/config';
-import { DynamicHeaderProvider } from '@suite-native/navigation';
+import {
+    DynamicHeaderProvider,
+    SideActionHost,
+    SideActionProvider,
+    useSideNavigation,
+} from '@suite-native/navigation';
 import { useActiveColorScheme } from '@suite-native/theme';
 import {
     StylesProvider,
@@ -55,6 +60,7 @@ const ConfirmOnTrezor = ({
         controlRef,
     });
     const insets = useBannerAwareSafeAreaInsets();
+    const edge = useSideNavigation();
 
     useEffect(() => {
         if (!headerHeight || !containerHeight || isManualControlEnabled || initialSnapIndex) return;
@@ -82,7 +88,12 @@ const ConfirmOnTrezor = ({
                     })}
                 >
                     <Box onLayout={handleHeaderLayout}>
-                        <ConfirmOnTrezorHeader onToggleSheet={toggleSheet} {...headerProps} />
+                        {/* Keep the header measured for the middle snap point while the sheet covers it. */}
+                        <ConfirmOnTrezorHeader
+                            {...headerProps}
+                            hideActions={!!edge && isFullscreen}
+                            onToggleSheet={toggleSheet}
+                        />
                     </Box>
                     <ConfirmOnTrezorInstructions />
                 </VStack>
@@ -97,6 +108,7 @@ const ConfirmOnTrezor = ({
                         {children}
                     </ConfirmOnTrezorContent>
                 </StylesProvider>
+                <SideActionHost />
             </AnimatedBox>
         </DynamicHeaderProvider>
     );
@@ -107,7 +119,9 @@ export const ConfirmOnTrezorWrapper = (props: ConfirmOnTrezorWrapperProps) => {
 
     return (
         <StylesProvider theme={theme} renderer={renderer}>
-            <ConfirmOnTrezor {...props} />
+            <SideActionProvider>
+                <ConfirmOnTrezor {...props} />
+            </SideActionProvider>
         </StylesProvider>
     );
 };

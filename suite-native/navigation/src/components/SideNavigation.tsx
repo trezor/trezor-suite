@@ -1,4 +1,4 @@
-import { type ReactNode, createContext, useContext, useMemo, useState } from 'react';
+import { type ReactNode, createContext, useContext, useId, useMemo, useState } from 'react';
 import { Platform, useWindowDimensions } from 'react-native';
 import { useKeyboardState } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -246,12 +246,24 @@ export const SideActionGroup = ({
     );
 };
 
-export const SideActionHost = ({ name, edge }: { name: string; edge: SideBarEdge }) => {
-    const { applyStyle } = useNativeStyles();
+export const SideActionProvider = ({ children }: { children: ReactNode }) => {
+    const edge = useSideNavigation();
+    const name = useId();
 
+    return (
+        <SideActionContext.Provider value={edge ? name : null}>
+            {children}
+        </SideActionContext.Provider>
+    );
+};
+
+export const SideActionHost = () => {
+    const { applyStyle } = useNativeStyles();
+    const edge = useSideNavigation();
+    const name = useContext(SideActionContext);
     const layout = useContext(SideActionLayoutContext);
 
-    if (!layout) return null;
+    if (!name || !edge || !layout) return null;
 
     return (
         <PortalHost
