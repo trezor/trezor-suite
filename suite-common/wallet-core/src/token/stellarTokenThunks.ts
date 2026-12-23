@@ -35,6 +35,7 @@ export interface TokenThunkPayload {
     contractAddress: string;
     selectedFee: string;
     customFeePerUnit?: string;
+    signingSignal?: AbortSignal;
 }
 
 const STELLAR_TOKEN_MODULE_PREFIX = '@common/wallet-core/stellar-token';
@@ -45,7 +46,7 @@ const manageTrustline = async (
     getState: () => DeviceRootState & FeesRootState,
     rejectWithValue: (value: any) => any,
 ) => {
-    const { account, contractAddress, selectedFee, customFeePerUnit } = payload;
+    const { account, contractAddress, selectedFee, customFeePerUnit, signingSignal } = payload;
     const device = selectSelectedDevice(getState());
     const rawFeeInfo = selectRawNetworkFeeInfo(getState(), account.symbol);
 
@@ -94,6 +95,10 @@ const manageTrustline = async (
 
     const testnet = isTestnet(account.symbol);
     const memo = await getStellarTrustlineMemo(contractAddress);
+    if (signingSignal?.aborted) {
+        return rejectWithValue({ error: 'signing-cancelled', message: 'tx-cancelled' });
+    }
+
     const transaction = transactionBuilder({
         descriptor: account.descriptor,
         sequence: misc.stellarSequence,
@@ -104,7 +109,12 @@ const manageTrustline = async (
     });
     const xdrBase64 = transaction.toXdr();
 
+    const callId = signingSignal ? crypto.randomUUID() : undefined;
+    const cancelSigning = () => TrezorConnect.cancel({ callId, reason: 'tx-cancelled' });
+    signingSignal?.addEventListener('abort', cancelSigning, { once: true });
+
     const response = await TrezorConnect.stellarSignTransaction({
+        callId,
         device: {
             path: device.path,
             instance: device.instance,
@@ -114,7 +124,12 @@ const manageTrustline = async (
         path: account.path,
         xdrBase64,
         testnet,
-    });
+    }).finally(() => signingSignal?.removeEventListener('abort', cancelSigning));
+
+    // A device response can arrive after the user left the review.
+    if (signingSignal?.aborted) {
+        return rejectWithValue({ error: 'signing-cancelled', message: 'tx-cancelled' });
+    }
 
     if (!response.success) {
         return rejectWithValue({

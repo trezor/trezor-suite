@@ -14,6 +14,8 @@ import { type TokenAddress } from '@suite-common/tokens';
 import {
     type AccountsRootState,
     type FormDraftRootState,
+    type TokenThunkPayload,
+    type activateStellarTokenThunk,
     fetchAndUpdateAccountThunk,
     selectAccountByKey,
     selectDeepCopyOfFormDraft,
@@ -58,12 +60,7 @@ type UseStellarFeeScreenParams = {
     accountKey: AccountKey;
     tokenContract: TokenAddress;
     mode: StellarFeeScreenMode;
-    thunkAction: (params: {
-        account: NonNullable<ReturnType<typeof selectAccountByKey>>;
-        contractAddress: string;
-        selectedFee: string;
-        customFeePerUnit?: string;
-    }) => any;
+    thunkAction: (params: TokenThunkPayload) => ReturnType<typeof activateStellarTokenThunk>;
     onSuccess: () => void;
 };
 
@@ -211,6 +208,9 @@ export const useStellarFeeScreen = ({
         if (!account || !fee) return;
 
         setIsWaitingForDevice(true);
+        // Cancel only signing. A transaction already submitted still needs its account refresh.
+        const controller = new AbortController();
+        const unsubscribe = navigation.addListener('beforeRemove', () => controller.abort());
 
         try {
             // Get custom fee per unit from form when using custom fee
@@ -220,6 +220,7 @@ export const useStellarFeeScreen = ({
             const result = await dispatch(
                 thunkAction({
                     account,
+                    signingSignal: controller.signal,
                     contractAddress: tokenContract,
                     selectedFee: selectedFeeLevel,
                     customFeePerUnit,
@@ -232,12 +233,11 @@ export const useStellarFeeScreen = ({
                 // Refresh account data
                 await dispatch(fetchAndUpdateAccountThunk({ accountKey }));
 
-                // Execute success callback
-                onSuccess();
+                if (!controller.signal.aborted) onSuccess();
             } else {
-                const errorMessage =
-                    (result.payload as { message?: string })?.message ||
-                    translate(errorDescriptionKey);
+                if (result.payload?.error === 'signing-cancelled') return;
+
+                const errorMessage = result.payload?.message || translate(errorDescriptionKey);
                 showAlert({
                     title: translate(errorTitleKey),
                     description: errorMessage,
@@ -245,6 +245,7 @@ export const useStellarFeeScreen = ({
                 });
             }
         } catch {
+            if (controller.signal.aborted) return;
             setIsWaitingForDevice(false);
             showAlert({
                 title: translate(errorTitleKey),
@@ -252,6 +253,7 @@ export const useStellarFeeScreen = ({
                 primaryButtonTitle: 'OK',
             });
         } finally {
+            unsubscribe();
             setIsSubmitting(false);
         }
     }, [
@@ -262,6 +264,7 @@ export const useStellarFeeScreen = ({
         errorTitleKey,
         fee,
         form,
+        navigation,
         onSuccess,
         selectedFeeLevel,
         showAlert,

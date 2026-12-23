@@ -34,6 +34,7 @@ const mockShowAlert = jest.fn();
 const mockTranslate = jest.fn(key => key);
 const mockNavigate = jest.fn();
 const mockGoBack = jest.fn();
+const mockAddListener = jest.fn<() => void, [string, () => void]>(() => jest.fn());
 const mockRevealConfirmOnTrezorSheet = jest.fn();
 const mockCloseSheet = jest.fn();
 const mockFormGetValues = jest.fn();
@@ -75,6 +76,7 @@ jest.mock('@react-navigation/native', () => ({
     useNavigation: () => ({
         navigate: mockNavigate,
         goBack: mockGoBack,
+        addListener: mockAddListener,
     }),
     useFocusEffect: (callback: () => void) => {
         focusEffectCallback = callback;
@@ -174,7 +176,7 @@ const createFulfilledResult = () => ({
     meta: { requestStatus: 'fulfilled', requestId: 'test-request' },
 });
 
-const createRejectedResult = (payload?: { message?: string }) => ({
+const createRejectedResult = (payload?: { error?: string; message?: string }) => ({
     type: 'stellar-token/rejected',
     payload,
     meta: { requestStatus: 'rejected', requestId: 'test-request' },
@@ -373,6 +375,7 @@ describe(useStellarFeeScreen.name, () => {
 
         expect(mockThunkAction).toHaveBeenCalledWith({
             account: mockAccount,
+            signingSignal: expect.any(AbortSignal),
             contractAddress: KNOWN_USDC_CONTRACT,
             selectedFee: 'normal',
             customFeePerUnit: undefined,
@@ -416,6 +419,47 @@ describe(useStellarFeeScreen.name, () => {
             }),
         );
     });
+
+    it.each(['cancelled', 'submitted'])(
+        'leaving review while the token change is pending (%s)',
+        async outcome => {
+            const deferred = createDeferred();
+            mockSelectIsDeviceConnectedAndAuthorized.mockReturnValue(true);
+            mockThunkAction.mockImplementation(() => () => deferred.promise);
+            mockAddListener.mockImplementationOnce((event, listener) => {
+                if (event === 'beforeRemove') mockGoBack.mockImplementationOnce(listener);
+
+                return jest.fn();
+            });
+
+            const { result } = await renderUseStellarFeeScreen();
+
+            await act(() => result.current.handleReviewAndSign());
+            await act(() => triggerFocusEffect());
+            await act(() => result.current.handleCancel());
+
+            expect(mockThunkAction).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    signingSignal: expect.objectContaining({ aborted: true }),
+                }),
+            );
+
+            await act(async () => {
+                deferred.resolve(
+                    outcome === 'submitted'
+                        ? createFulfilledResult()
+                        : createRejectedResult({ error: 'signing-cancelled' }),
+                );
+                await deferred.promise;
+            });
+
+            expect(mockFetchAndUpdateAccountThunk).toHaveBeenCalledTimes(
+                outcome === 'submitted' ? 1 : 0,
+            );
+            expect(mockShowAlert).not.toHaveBeenCalled();
+            expect(mockOnSuccess).not.toHaveBeenCalled();
+        },
+    );
 
     it('shows alert when sign flow is rejected', async () => {
         mockSelectIsDeviceConnectedAndAuthorized.mockReturnValue(true);
