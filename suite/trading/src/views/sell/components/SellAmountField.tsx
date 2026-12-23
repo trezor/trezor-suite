@@ -1,6 +1,3 @@
-import { useSelector } from 'react-redux';
-
-import { selectLanguage } from '@suite/settings';
 import {
     type TradingAmountType,
     useSellFormAmount,
@@ -15,7 +12,6 @@ type SellAmountFieldProps = {
 };
 
 export const SellAmountField = ({ side }: SellAmountFieldProps) => {
-    const locale = useSelector(selectLanguage);
     const { value, isLoading } = useSellFormAmount(side);
     const { amountError } = useSellFormAmountError(side);
     const { changeAmount } = useSellFormActions();
@@ -24,7 +20,6 @@ export const SellAmountField = ({ side }: SellAmountFieldProps) => {
         <AmountInput
             value={value}
             onChange={amount => changeAmount({ amount, amountInput: side })}
-            locale={locale}
             hasError={!!amountError}
             isLoading={isLoading}
             data-testid={`@trading/form/${side}-input`}

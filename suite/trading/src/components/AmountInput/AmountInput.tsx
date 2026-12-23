@@ -1,5 +1,8 @@
+import { useSelector } from 'react-redux';
+
 import { useTheme } from 'styled-components';
 
+import { selectLanguage } from '@suite/settings';
 import { AMOUNT_MAX_LENGTH } from '@suite-common/wallet-core';
 import { Skeleton } from '@trezor/components';
 import { NumberInputBase, type NumberInputBaseProps } from '@trezor/product-components';
@@ -11,7 +14,7 @@ const AMOUNT_SKELETON_WIDTH = 120;
 
 type AmountInputProps = Pick<
     NumberInputBaseProps,
-    'value' | 'onChange' | 'locale' | 'hasError' | 'data-testid'
+    'value' | 'onChange' | 'hasError' | 'data-testid'
 > & {
     isLoading?: boolean;
 };
@@ -19,12 +22,12 @@ type AmountInputProps = Pick<
 export const AmountInput = ({
     value,
     onChange,
-    locale,
     hasError,
     isLoading = false,
     'data-testid': dataTestId,
 }: AmountInputProps) => {
     const theme = useTheme();
+    const locale = useSelector(selectLanguage);
 
     return (
         <NumberInputBase
