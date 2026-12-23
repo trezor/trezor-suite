@@ -5,10 +5,13 @@ import {
     fiatRatesInitialState,
     initialWalletSettingsState,
     setBitcoinAmountUnits,
+    updateFiatRatesThunk,
 } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { getFiatRateKey } from '@suite-common/wallet-utils';
 import { PROTO } from '@trezor/connect';
+import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { type SellFormSelectorState } from './sellFormSelectors';
@@ -16,6 +19,7 @@ import { sellFormActions } from './sellFormSlice';
 import { prepareSellQuotesListenerMiddleware } from './sellQuotesListener';
 import { mockSellCatalog } from '../../../mocks';
 import { mockTradingQueryClient } from '../../../mocks/mockTradingQueryClient';
+import { tradingSellActions, tradingSellReducer } from '../../reducers/sellReducer';
 import { initialState as tradingInitialState } from '../../reducers/tradingCommonReducer';
 import {
     selectTradingFormAccount,
@@ -35,10 +39,47 @@ const account = mockWalletAccount({
     availableBalance: '100000000',
 });
 
+const otherAccount = mockWalletAccount({
+    symbol: asNetworkSymbol('btc'),
+    descriptor: asAccountDescriptor('otherDescriptor'),
+    balance: '100000000',
+    availableBalance: '100000000',
+});
+
+const bitcoinRateKey = getFiatRateKey(asNetworkSymbol('btc'), 'usd');
+
+const getFiatState = (rate: number) => ({
+    ...fiatRatesInitialState,
+    current: {
+        [bitcoinRateKey]: { rate, usdRate: rate, isLoading: false, error: null },
+    },
+});
+
 const walletState = {
     trading: tradingInitialState,
     settings: initialWalletSettingsState,
-    fiat: fiatRatesInitialState,
+    fiat: getFiatState(100_000),
+};
+
+type WalletState = typeof walletState;
+
+const walletReducer = (state: WalletState = walletState, action: UnknownAction): WalletState => {
+    if (setBitcoinAmountUnits.match(action)) {
+        return { ...state, settings: { ...state.settings, bitcoinAmountUnit: action.payload } };
+    }
+
+    if (updateFiatRatesThunk.fulfilled.match(action)) {
+        return { ...state, fiat: getFiatState(200_000) };
+    }
+
+    if (tradingSellActions.setTradingAccountKey.match(action)) {
+        return {
+            ...state,
+            trading: { ...state.trading, sell: tradingSellReducer(state.trading.sell, action) },
+        };
+    }
+
+    return state;
 };
 
 const createStore = () => {
@@ -51,13 +92,7 @@ const createStore = () => {
     return configureStore({
         reducer: {
             tradingForms: tradingFormsReducer,
-            wallet: (state: typeof walletState = walletState, action: UnknownAction) =>
-                setBitcoinAmountUnits.match(action)
-                    ? {
-                          ...state,
-                          settings: { ...state.settings, bitcoinAmountUnit: action.payload },
-                      }
-                    : state,
+            wallet: walletReducer,
         },
         middleware: getDefaultMiddleware =>
             getDefaultMiddleware({ serializableCheck: false, immutableCheck: false }).prepend(
@@ -210,4 +245,42 @@ it('requests nothing for a closed form or without an account', async () => {
     store.dispatch(sellFormActions.amountChanged({ amount: '0.01', amountInput: 'crypto' }));
     await jest.advanceTimersByTimeAsync(300);
     expect(getDebouncedRequest(store)).toBeUndefined();
+});
+
+it('debounces quotes of the base currency amount after a fiat rate update', async () => {
+    const store = createStore();
+
+    store.dispatch(sellFormActions.opened());
+    store.dispatch(sellFormActions.amountChanged({ amount: '1000', amountInput: 'base-currency' }));
+    await jest.advanceTimersByTimeAsync(300);
+    expect(getDebouncedRequest(store)?.request).toMatchObject({ cryptoStringAmount: '0.01' });
+
+    store.dispatch({ type: updateFiatRatesThunk.fulfilled.type });
+    await jest.advanceTimersByTimeAsync(299);
+    expect(isDebouncing(store)).toBe(true);
+    expect(getDebouncedRequest(store)?.request).toMatchObject({ cryptoStringAmount: '0.01' });
+
+    await jest.advanceTimersByTimeAsync(1);
+    expect(isDebouncing(store)).toBe(false);
+    expect(getDebouncedRequest(store)?.request).toMatchObject({ cryptoStringAmount: '0.005' });
+});
+
+it('requests quotes for the new account right away when the account changes', async () => {
+    jest.mocked(selectTradingFormAccount).mockImplementation(state =>
+        state.wallet.trading.sell.tradingAccountKey === otherAccount.key ? otherAccount : account,
+    );
+    const store = createStore();
+
+    store.dispatch(sellFormActions.opened());
+    store.dispatch(sellFormActions.amountChanged({ amount: '0.01', amountInput: 'crypto' }));
+    await jest.advanceTimersByTimeAsync(300);
+    expect(getDebouncedRequest(store)?.accountKey).toBe(account.key);
+
+    store.dispatch(tradingSellActions.setTradingAccountKey(otherAccount.key));
+
+    expect(isDebouncing(store)).toBe(false);
+    expect(getDebouncedRequest(store)).toMatchObject({
+        accountKey: otherAccount.key,
+        request: { cryptoStringAmount: '0.01' },
+    });
 });

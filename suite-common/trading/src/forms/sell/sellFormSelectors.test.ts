@@ -18,6 +18,7 @@ import {
     selectSellFormCryptoAmount,
     selectSellFormFiatAmount,
     selectSellFormIsSubdivisionMissing,
+    selectSellFormQuoteBalanceError,
     selectSellFormQuotesRequest,
     selectSellFormQuotesRequestKey,
 } from './sellFormSelectors';
@@ -113,6 +114,35 @@ beforeEach(() => {
 
 afterEach(() => {
     jest.resetAllMocks();
+});
+
+describe('selectSellFormQuoteBalanceError', () => {
+    it('checks the selected quote against the balance without blocking fiat requests', () => {
+        const state = createState({ amountInput: 'fiat', amount: '1000' });
+        const expensive = mockSellQuote({ cryptoStringAmount: '1.00000001' });
+        const affordable = mockSellQuote({ cryptoStringAmount: '1' });
+
+        expect(selectSellFormQuoteBalanceError(state, undefined)).toBeUndefined();
+        expect(selectSellFormQuoteBalanceError(state, expensive)).toEqual({
+            type: 'notEnoughBalance',
+        });
+        expect(selectSellFormQuotesRequestKey(state, sellCatalog)).toBeDefined();
+        expect(selectSellFormQuoteBalanceError(state, affordable)).toBeUndefined();
+    });
+
+    it('checks the token balance rather than the network balance for a fiat quote', () => {
+        mockFormAsset(tetherAccount, tether);
+        const state = createState({ amountInput: 'fiat', amount: '50' });
+
+        expect(
+            selectSellFormQuoteBalanceError(state, mockSellQuote({ cryptoStringAmount: '50' })),
+        ).toBeUndefined();
+        expect(
+            selectSellFormQuoteBalanceError(state, mockSellQuote({ cryptoStringAmount: '50.01' })),
+        ).toEqual({
+            type: 'notEnoughBalance',
+        });
+    });
 });
 
 describe('selectSellFormAmountError', () => {
