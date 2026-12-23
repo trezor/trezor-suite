@@ -1,11 +1,11 @@
 import { type SellFiatTrade, type SellFiatTradeQuoteRequest } from 'invity-api';
 
-import { BigNumber } from '@trezor/utils';
 import { z } from '@trezor/zod';
 
 import { tradeApi } from '../../tradeApi';
 import { type TradingAmountType } from '../../types';
 import { type TradingSellCatalog } from '../catalogs/useTradingSellCatalogQuery';
+import { displayName, positiveAmount, requiredText } from '../quoteSchemaPrimitives';
 
 declare const rawSellQuote: unique symbol;
 export type RawSellQuote = { readonly [rawSellQuote]: true };
@@ -17,15 +17,6 @@ type MapSellQuoteParams = {
     request: SellFiatTradeQuoteRequest;
     sellCatalog: TradingSellCatalog;
 };
-
-const requiredText = z.string().regex(/\S/);
-const displayName = requiredText.optional().catch(undefined);
-
-const positiveAmount = z.string().refine(value => {
-    const amount = new BigNumber(value);
-
-    return amount.isFinite() && amount.gt(0);
-});
 
 const sellTradeSchema = z.object({
     exchange: requiredText,

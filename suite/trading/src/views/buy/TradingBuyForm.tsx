@@ -1,9 +1,6 @@
 import { useEffect } from 'react';
 
-import { ContextMessage } from '@suite/message-system';
-import { Context } from '@suite-common/message-system';
 import { buyFormActions, openBuyFormThunk } from '@suite-common/trading';
-import { Column } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
@@ -15,6 +12,7 @@ import { BuyTorWarning } from './components/BuyTorWarning';
 import { BuyYouGet } from './components/BuyYouGet';
 import { BuyYouPay } from './components/BuyYouPay';
 import { FormCard } from '../../components/FormCard/FormCard';
+import { FormLayout } from '../../components/FormLayout/FormLayout';
 import { ReceiveContextProvider } from '../../components/ReceiveContext/ReceiveContextProvider';
 
 type TradingBuyFormProps = {
@@ -34,14 +32,7 @@ export const TradingBuyForm = ({ onOpenDestinationTagGuide }: TradingBuyFormProp
 
     return (
         <ReceiveContextProvider onOpenDestinationTagGuide={onOpenDestinationTagGuide}>
-            <Column
-                gap={16}
-                width="100%"
-                maxWidth={400}
-                alignSelf="center"
-                alignItems="stretch"
-                data-testid="@trading/buy/form"
-            >
+            <FormLayout data-testid="@trading/buy/form">
                 <FormCard>
                     <BuyYouPay />
                     <BuyYouGet />
@@ -51,8 +42,7 @@ export const TradingBuyForm = ({ onOpenDestinationTagGuide }: TradingBuyFormProp
                 <BuyTorWarning />
                 <BuyContinueButton />
                 <BuyOtcBanner />
-                <ContextMessage context={Context.getLegal('gateway')} />
-            </Column>
+            </FormLayout>
         </ReceiveContextProvider>
     );
 };
