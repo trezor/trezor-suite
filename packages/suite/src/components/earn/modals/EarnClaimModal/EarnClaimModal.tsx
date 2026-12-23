@@ -1,5 +1,3 @@
-import { useEffect } from 'react';
-
 import { BaseCurrencyValue, FormattedCryptoAmount } from '@suite/amount';
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { AssetSymbol } from '@suite/assets';
@@ -26,9 +24,8 @@ import { StakePreparationError } from '#src/components/earn/forms/StakePreparati
 import { SolanaStakingLimitBanner } from '#src/components/suite/modals/ReduxModal/UserContextModal/SolanaStakingLimitBanner';
 import { useClaimForm } from '#src/hooks/earn/useClaimForm';
 import { useEarnDeviceStatus } from '#src/hooks/earn/useEarnDeviceStatus';
-import { useMessageSystemStaking } from '#src/hooks/suite/useMessageSystemStaking';
+import { useStakingOperationSwitch } from '#src/hooks/earn/useStakingOperationSwitch';
 import { useSelector } from '#src/hooks/suite/useSelector';
-import { CRYPTO_INPUT } from '#src/types/earn/earnFormFields';
 
 type EarnClaimModalProps = {
     onCancel?: () => void;
@@ -36,40 +33,38 @@ type EarnClaimModalProps = {
 };
 
 export const EarnClaimModal = ({ onCancel, account: initialAccount }: EarnClaimModalProps) => {
-    // React Compiler: `watch` keeps one identity for the form's whole life, so a compiled
-    // render-time read of it freezes on the first render. Remove once these reads move to
-    // `useWatch` or out of render.
-    'use no memo';
-
     const account =
         useSelector(state => selectAccountByKey(state, initialAccount.key)) ?? initialAccount;
     const deviceStatus = useEarnDeviceStatus();
     const { device, isLocked } = useDevice();
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
-    const { isClaimingDisabled, claimingMessageContent } = useMessageSystemStaking(account.symbol);
 
     const {
-        formState: { errors, isSubmitting },
+        formState,
         changeFeeLevel,
         feeInfo,
         composedLevels,
         selectedFee,
         hasComposeError,
         retryCompose,
-        watch,
         isComposing,
         handleSubmit,
-        onClaimChange,
         signTx,
         methods,
+        productId,
+        operation,
+        canSubmit,
+        isSubmitting,
+        discard,
     } = useClaimForm({ account });
+
+    const { isDisabled: isClaimingDisabled, message: claimingMessageContent } =
+        useStakingOperationSwitch(productId, operation);
+
     const areFeesLoading = useSelector(state => selectAreFeesLoading(state, account.symbol));
 
     const isCardanoNetworkType = account.networkType === 'cardano';
-
-    const hasValues = Boolean(watch(CRYPTO_INPUT));
-    // used instead of formState.isValid, which is sometimes returning false even if there are no errors
-    const formIsValid = Object.keys(errors).length === 0;
+    const claimErrorMessage = formState.errors.cryptoInput?.message;
 
     // Ethereum and Solana claim the unstaked principal, Cardano its rewards.
     const { position, totals } = useStakingAccountPosition(account.key);
@@ -81,21 +76,15 @@ export const EarnClaimModal = ({ onCancel, account: initialAccount }: EarnClaimM
         amount: totals.rewards,
         networkSymbol: account.symbol,
     });
-    const claimAmount = isCardanoNetworkType ? rewardsAmount : claimableAmount;
 
     const hasClaimableStake =
         account.networkType !== 'solana' || isPositiveBalance(claimableAmount);
     const selectedPlan = composedLevels?.[selectedFee];
-    const isFormInputsValid =
-        isCardanoNetworkType || (formIsValid && hasValues && hasClaimableStake);
 
     const isDeviceConnected = device?.connected && device?.available;
 
-    const isDisabled =
-        !isFormInputsValid ||
-        selectedPlan?.type !== 'final' ||
-        isSubmitting ||
-        (isDeviceConnected && isLocked());
+    // The form can submit only what the engine composed for a claim the position offers.
+    const isDisabled = !canSubmit || isSubmitting || (isDeviceConnected && isLocked());
     const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
 
     // The position withholds the reward withdrawal while rewards wait without a delegated DRep.
@@ -111,10 +100,6 @@ export const EarnClaimModal = ({ onCancel, account: initialAccount }: EarnClaimM
         (isCardanoWithdrawalBalanceInsufficient || isCardanoFeeGreaterThanRewards);
     const shouldShowCardanoClaimRewardsCard =
         isCardanoNetworkType && isPositiveBalance(rewardsAmount);
-
-    useEffect(() => {
-        onClaimChange(claimAmount);
-    }, [onClaimChange, claimAmount]);
 
     const onClaimClick = () => {
         analytics.report({
@@ -140,6 +125,7 @@ export const EarnClaimModal = ({ onCancel, account: initialAccount }: EarnClaimM
     };
 
     const onCancelClick = () => {
+        discard();
         onCancel?.();
 
         analytics.report({
@@ -151,8 +137,6 @@ export const EarnClaimModal = ({ onCancel, account: initialAccount }: EarnClaimM
             },
         });
     };
-
-    const { formState } = methods;
 
     const isLoading = isComposing || isSubmitting || isDiscoveryRunning || areFeesLoading;
 
@@ -184,7 +168,7 @@ export const EarnClaimModal = ({ onCancel, account: initialAccount }: EarnClaimM
                     <Tooltip content={claimingMessageContent}>
                         <Modal.Button
                             type="submit"
-                            isDisabled={isDisabled || isClaimingDisabled || !formIsValid}
+                            isDisabled={isDisabled || isClaimingDisabled}
                             isLoading={isLoading}
                             onClick={onClaimClick}
                             iconLeft={isClaimingDisabled ? InfoIcon : undefined}
@@ -324,8 +308,8 @@ export const EarnClaimModal = ({ onCancel, account: initialAccount }: EarnClaimM
                             description={<Translation id="TR_STAKE_SOL_NOTHING_TO_CLAIM" />}
                         />
                     ) : (
-                        errors[CRYPTO_INPUT] && (
-                            <Banner intent="critical" description={errors[CRYPTO_INPUT]?.message} />
+                        claimErrorMessage !== undefined && (
+                            <Banner intent="critical" description={claimErrorMessage} />
                         )
                     )}
                 </Column>
