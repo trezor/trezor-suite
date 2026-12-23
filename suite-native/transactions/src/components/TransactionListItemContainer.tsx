@@ -172,7 +172,7 @@ export const TransactionListItemContainer = ({
                                 isBlurred={isPhishingTransaction}
                                 style={applyStyle(transactionNameStyle)}
                             >
-                                <HStack alignItems="center" spacing="sp4">
+                                <HStack alignItems="center" spacing="sp4" flexWrap="wrap">
                                     <TransactionName
                                         transaction={transaction}
                                         isPending={isTransactionPending}
