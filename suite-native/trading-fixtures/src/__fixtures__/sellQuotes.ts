@@ -1,7 +1,5 @@
 import type { CryptoId, SellFiatTrade } from 'invity-api';
 
-import { bankAccounts } from './bankAccounts';
-
 export const banxaCreditCardSellQuote = {
     amountInCrypto: false,
     country: 'CZ',
@@ -41,7 +39,6 @@ export const banxaBankTransferSellQuote = {
     paymentMethodName: 'Bank Transfer',
     rate: 3937.6279729091198,
     tags: ['wantFiat'],
-    bankAccounts,
 } satisfies SellFiatTrade;
 
 export const moonpayCreditCardSellQuote = {

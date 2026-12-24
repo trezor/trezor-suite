@@ -1,8 +1,5 @@
-import { type CryptoId, type SellFiatTrade, type SellProviderInfo } from 'invity-api';
-
 import { sellUtilsFixtures } from './__fixtures__/sellUtils';
 import { sellUtils } from './sellUtils';
-import { mockBankAccount } from '../../../mocks/mockBankAccount';
 import { mockSellFiatTrade } from '../../../mocks/mockSellFiatTrade';
 
 describe('sellUtils', () => {
@@ -65,20 +62,6 @@ describe('sellUtils', () => {
         });
     });
 
-    describe('formatIban', () => {
-        it('should stay stable', () => {
-            expect(sellUtils.formatIban('SE35 5000 0000 0549 1000 0003')).toEqual(
-                'SE35 5000 0000 0549 1000 0003',
-            );
-        });
-
-        it('should format correctly', () => {
-            expect(sellUtils.formatIban('CH9300762011623852957')).toEqual(
-                'CH93 0076 2011 6238 5295 7',
-            );
-        });
-    });
-
     describe('getStatusMessage', () => {
         it.each([
             ['PENDING' as const, 'TR_SELL_STATUS_PENDING'],
@@ -92,97 +75,6 @@ describe('sellUtils', () => {
             ['SITE_ACTION_REQUEST' as const, 'TR_SELL_STATUS_PENDING'],
         ])('should return %s for %s', (status, expected) => {
             expect(sellUtils.getStatusMessage(status)).toBe(expected);
-        });
-    });
-
-    describe('needToRegisterOrVerifyBankAccount', () => {
-        const bankAccountProvider: SellProviderInfo = {
-            name: 'test',
-            companyName: 'Test',
-            logo: 'test.jpg',
-            isActive: true,
-            statusUrl: 'https://test.io/sell/txs/{{orderId}}',
-            supportUrl: 'https://support.test.io',
-            tradedCoins: ['bitcoin' as CryptoId],
-            tradedFiatCurrencies: ['CZK', 'USD'],
-            type: 'Fiat',
-            supportedCountries: ['CZ'],
-            flow: 'BANK_ACCOUNT',
-            supportedSubdivisions: {},
-        };
-        const quote: SellFiatTrade = {
-            ...sellUtilsFixtures.MIN_MAX_QUOTES_OK[0],
-            exchange: 'test',
-            orderId: 'orderId',
-            cryptoStringAmount: '0.01',
-            destinationAddress: 'destinationAddress',
-            destinationPaymentExtraId: 'extraId',
-        };
-
-        it('should return false without a provider', () => {
-            expect(
-                sellUtils.needToRegisterOrVerifyBankAccount({
-                    provider: undefined,
-                    quote,
-                }),
-            ).toBe(false);
-        });
-
-        it('should return false when provider flow is not not BANK_ACCOUNT', () => {
-            expect(
-                sellUtils.needToRegisterOrVerifyBankAccount({
-                    provider: { ...bankAccountProvider, flow: 'PAYMENT_GATE' },
-                    quote,
-                }),
-            ).toBe(false);
-        });
-
-        it('should return false when quoteId is not defined', () => {
-            expect(
-                sellUtils.needToRegisterOrVerifyBankAccount({
-                    provider: bankAccountProvider,
-                    quote: {
-                        ...quote,
-                        quoteId: undefined,
-                    },
-                }),
-            ).toBe(false);
-        });
-
-        it('should return false when there are some verified bank accounts', () => {
-            expect(
-                sellUtils.needToRegisterOrVerifyBankAccount({
-                    provider: bankAccountProvider,
-                    quote: {
-                        ...quote,
-                        bankAccounts: [mockBankAccount()],
-                    },
-                }),
-            ).toBe(false);
-        });
-
-        it('should return true when there are not any bank accounts', () => {
-            expect(
-                sellUtils.needToRegisterOrVerifyBankAccount({
-                    provider: bankAccountProvider,
-                    quote: {
-                        ...quote,
-                        bankAccounts: undefined,
-                    },
-                }),
-            ).toBe(true);
-        });
-
-        it('should return true when account is verified', () => {
-            expect(
-                sellUtils.needToRegisterOrVerifyBankAccount({
-                    provider: bankAccountProvider,
-                    quote: {
-                        ...quote,
-                        bankAccounts: [mockBankAccount({ verified: false })],
-                    },
-                }),
-            ).toBe(true);
         });
     });
 

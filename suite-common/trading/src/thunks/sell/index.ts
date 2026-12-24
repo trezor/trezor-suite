@@ -1,5 +1,4 @@
 import { composeSellTradeFeeLevelsThunk } from './composeSellTradeFeeLevelsThunk';
-import { confirmSellTradeThunk } from './confirmSellTradeThunk';
 import { handleSellRequestThunk } from './handleSellRequestThunk';
 import { handleSellTradeThunk } from './handleSellTradeThunk';
 import { selectSellQuoteThunk } from './selectSellQuoteThunk';
@@ -10,6 +9,5 @@ export const sellThunks = {
     handleTradeThunk: handleSellTradeThunk,
     sendTransactionThunk: sendSellTransactionThunk,
     selectQuoteThunk: selectSellQuoteThunk,
-    confirmTradeThunk: confirmSellTradeThunk,
     composeTradeFeeLevelsThunk: composeSellTradeFeeLevelsThunk,
 };

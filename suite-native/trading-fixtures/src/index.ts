@@ -1,6 +1,5 @@
 export * from './__fixtures__/account';
 export * from './__fixtures__/accounts';
-export * from './__fixtures__/bankAccounts';
 export * from './__fixtures__/buyProviders';
 export * from './__fixtures__/buyQuotes';
 export * from './__fixtures__/coins';

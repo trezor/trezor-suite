@@ -3,12 +3,7 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
-import {
-    selectTradingSellIsLoading,
-    sellThunks,
-    tradingSellActions,
-    useTradingSellProviders,
-} from '@suite-common/trading';
+import { selectTradingSellIsLoading, sellThunks } from '@suite-common/trading';
 import { useFormState, useWatch } from '@suite-native/forms';
 import {
     type AppTabsParamList,
@@ -42,7 +37,6 @@ export const useSellSelectQuote = (form: SellFormType): SellSelectQuoteReturn =>
     const { isValid } = useFormState({ control });
     const candidateQuote = useWatch({ control, name: 'quote' });
     const isLoading = useSelector(selectTradingSellIsLoading);
-    const sellProviders = useTradingSellProviders();
 
     const sendAccount = useSelector(selectSellSelectedSendAccount);
 
@@ -56,18 +50,8 @@ export const useSellSelectQuote = (form: SellFormType): SellSelectQuoteReturn =>
 
         analyticsReportCallback('sell-form', 'continue');
 
-        const provider = candidateQuote.exchange
-            ? sellProviders?.[candidateQuote.exchange]
-            : undefined;
-
-        if (provider?.flow === 'BANK_ACCOUNT') {
-            dispatch(tradingSellActions.setFormStep('BANK_ACCOUNT'));
-        } else {
-            dispatch(tradingSellActions.setFormStep('SEND_TRANSACTION'));
-        }
-
         const nextStep = () => {
-            // bank account and txn handling will be done in the next step
+            // txn handling will be done in the next step
             navigation.navigate(RootStackRoutes.TradingStack, {
                 screen: TradingStackRoutes.TradingSellPreview,
             });
@@ -79,7 +63,7 @@ export const useSellSelectQuote = (form: SellFormType): SellSelectQuoteReturn =>
                 nextStep,
             }),
         );
-    }, [candidateQuote, isLoading, analyticsReportCallback, sellProviders, dispatch, navigation]);
+    }, [candidateQuote, isLoading, analyticsReportCallback, dispatch, navigation]);
 
     return {
         canProceed,

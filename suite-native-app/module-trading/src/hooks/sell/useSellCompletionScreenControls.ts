@@ -14,8 +14,8 @@ import {
 import { selectSendPrecomposedTx } from '@suite-common/wallet-core';
 
 import { useComposeSellTransactionWhenRequired } from './useComposeSellTransactionWhenRequired';
-import { useSellBankAccountVerificationOnMount } from './useSellBankAccountVerificationOnMount';
 import { useSellFlow } from './useSellFlow';
+import { useSellTradeRequestOnMount } from './useSellTradeRequestOnMount';
 import { useClearTradingStateOnUnmount } from '../general/useClearTradingStateOnUnmount';
 import { useWatchTrade } from '../general/useWatchTrade';
 
@@ -40,8 +40,7 @@ export const useSellCompletionScreenControls = (): SellCompletionScreenControls 
     const currentQuote = trade?.data ?? selectedQuote;
     const coinInfo = useTradingCoinInfo(currentQuote?.cryptoCurrency);
 
-    const { txnErrorString, doBankAccountVerificationCheck, composeTradingTransaction } =
-        useSellFlow();
+    const { txnErrorString, requestTradeWhenRequired, composeTradingTransaction } = useSellFlow();
 
     useWatchTrade({
         accountKey: trade?.sendAccountKey,
@@ -49,8 +48,8 @@ export const useSellCompletionScreenControls = (): SellCompletionScreenControls 
         isInProgress: true,
     });
 
-    useSellBankAccountVerificationOnMount({
-        doBankAccountVerificationCheck,
+    useSellTradeRequestOnMount({
+        requestTradeWhenRequired,
     });
 
     useComposeSellTransactionWhenRequired({

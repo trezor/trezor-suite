@@ -36,7 +36,7 @@ export const sellInitialState: TradingSellState = {
     tradingAccountKey: undefined,
     isLoading: false,
     amountLimits: undefined,
-    formStep: 'BANK_ACCOUNT',
+    formStep: 'PREVIEW',
 };
 
 const tradingSellSlice = createSlice({
