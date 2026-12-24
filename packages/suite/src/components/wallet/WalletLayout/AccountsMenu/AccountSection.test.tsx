@@ -1,5 +1,7 @@
 import '@suite-common/test-utils/globalOverrides';
 
+import { type MessageDescriptor, createIntl } from 'react-intl';
+
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
@@ -429,6 +431,8 @@ describe('compact account sidebar', () => {
         account: mockTronStakingAccount('frozenNotVoted'),
         position: mockTronStake(amount('2000000')),
     };
+    const votesLeftMessage: MessageDescriptor = messages.TR_EARN_TRON_VOTES_LEFT_BADGE;
+    const twoVotesLeft = createIntl({ locale: 'en' }).formatMessage(votesLeftMessage, { count: 2 });
     it.each([
         {
             account: mockCardanoStakingAccount('externalPool'),
@@ -440,8 +444,8 @@ describe('compact account sidebar', () => {
             isDiscreetMode: false,
             label: messages.TR_STAKING_EXTERNAL_POOL.defaultMessage,
         },
-        { ...tronVotingNotice, isDiscreetMode: false, label: '2 votes left' },
-        { ...tronVotingNotice, isDiscreetMode: true, label: '### votes left' },
+        { ...tronVotingNotice, isDiscreetMode: false, label: twoVotesLeft },
+        { ...tronVotingNotice, isDiscreetMode: true, label: twoVotesLeft.replace('2', '###') },
     ])(
         'shows the staking notice "$label" inline and in the tooltip for $account.symbol',
         async ({ account, position, label, isDiscreetMode }) => {

@@ -1,5 +1,7 @@
 import '@suite-common/test-utils/globalOverrides';
 
+import { type MessageDescriptor, createIntl } from 'react-intl';
+
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
@@ -120,6 +122,12 @@ const renderCard = ({
 const TITLE_ACTIVATING = messages.TR_EARN_STAKING_DETAIL_DELEGATION_ACTIVATING.defaultMessage;
 const TITLE_AWAITING = messages.TR_EARN_STAKING_DETAIL_AWAITING_FIRST_REWARD.defaultMessage;
 
+const intl = createIntl({ locale: 'en' });
+const usuallyDaysAfterDelegationMessage: MessageDescriptor =
+    messages.TR_EARN_STAKING_DETAIL_USUALLY_DAYS_AFTER_DELEGATION;
+const usuallyDaysAfterDelegation = (minDays: number, maxDays: number) =>
+    intl.formatMessage(usuallyDaysAfterDelegationMessage, { minDays, maxDays });
+
 describe('CardanoPendingCard', () => {
     it('steps a confirming first stake through the transaction, the activation and the first reward', async () => {
         const user = userEvent.setup();
@@ -148,12 +156,17 @@ describe('CardanoPendingCard', () => {
         expect(screen.getByTestId(`${CARD}/transaction-step`)).toHaveTextContent(
             messages.TR_TX_CONFIRMING.defaultMessage,
         );
-        expect(screen.getByTestId(`${CARD}/activation-step`)).toHaveTextContent(
-            /Activating stake\s*Usually 5–10 days after delegation/,
+        const activationStep = screen.getByTestId(`${CARD}/activation-step`);
+        expect(activationStep).toHaveTextContent(
+            messages.TR_EARN_STAKING_DETAIL_ACTIVATING_STAKE.defaultMessage,
         );
-        expect(screen.getByTestId(`${CARD}/earning-step`)).toHaveTextContent(
-            /First reward\s*Usually 15–20 days after delegation/,
+        expect(activationStep).toHaveTextContent(usuallyDaysAfterDelegation(5, 10));
+
+        const earningStep = screen.getByTestId(`${CARD}/earning-step`);
+        expect(earningStep).toHaveTextContent(
+            messages.TR_EARN_STAKING_DETAIL_FIRST_REWARD.defaultMessage,
         );
+        expect(earningStep).toHaveTextContent(usuallyDaysAfterDelegation(15, 20));
     });
 
     it('keeps a confirmed delegation activating through the longest activation', async () => {
@@ -192,9 +205,11 @@ describe('CardanoPendingCard', () => {
         expect(screen.getByTestId(`${CARD}/activation-step`)).toHaveTextContent(
             messages.TR_EARN_STAKING_DETAIL_STAKE_ACTIVATED.defaultMessage,
         );
-        expect(screen.getByTestId(`${CARD}/earning-step`)).toHaveTextContent(
-            /First reward\s*Usually 15–20 days after delegation/,
+        const earningStep = screen.getByTestId(`${CARD}/earning-step`);
+        expect(earningStep).toHaveTextContent(
+            messages.TR_EARN_STAKING_DETAIL_FIRST_REWARD.defaultMessage,
         );
+        expect(earningStep).toHaveTextContent(usuallyDaysAfterDelegation(15, 20));
     });
 
     it('ends with a delegation that earned nothing by the latest first reward', () => {
