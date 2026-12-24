@@ -1,5 +1,7 @@
 import '@suite-common/test-utils/globalOverrides';
 
+import { type MessageDescriptor, createIntl } from 'react-intl';
+
 import { screen } from '@testing-library/react';
 
 import { messages } from '@suite/intl';
@@ -35,6 +37,13 @@ const FORTY_TRX = '40000000';
 const TWO_ETH = '2000000000000000000';
 
 const HUNDRED_ADA = '100000000';
+
+const votesLeftMessage: MessageDescriptor = messages.TR_EARN_TRON_VOTES_LEFT_BADGE;
+/** The badge text without its number, which the badge renders as a separate element. */
+const VOTES_LEFT = createIntl({ locale: 'en' })
+    .formatMessage(votesLeftMessage, { count: 40 })
+    .replace('40', '')
+    .trim();
 
 const adaExternalProduct = mockStakingProductDescriptor({
     networkSymbol: ADA,
@@ -122,14 +131,14 @@ describe('StakingPositionBadges', () => {
         renderBadges(FORTY_TRX);
 
         expect(screen.getByText(/APR on assigned votes/)).toBeInTheDocument();
-        expect(screen.getByText(/votes left/)).toBeInTheDocument();
+        expect(screen.getByText(VOTES_LEFT, { exact: false })).toBeInTheDocument();
     });
 
     it('shows the plain APR when every vote is assigned', () => {
         renderBadges('0');
 
         expect(screen.getByText(/APR$/)).toBeInTheDocument();
-        expect(screen.queryByText(/votes left/)).not.toBeInTheDocument();
+        expect(screen.queryByText(VOTES_LEFT, { exact: false })).not.toBeInTheDocument();
     });
 
     it('shows a whole Ethereum position ready to withdraw instead of its APY', () => {

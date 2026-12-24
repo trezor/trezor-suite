@@ -1,5 +1,7 @@
 import '@suite-common/test-utils/globalOverrides';
 
+import { type MessageDescriptor, createIntl } from 'react-intl';
+
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
@@ -32,6 +34,10 @@ import {
 const CARD = '@earn/staking-position/unstaking-card';
 const DAY_MS = 24 * 60 * 60 * 1000;
 const NOW_MS = 1_700_000_000_000;
+
+const intl = createIntl({ locale: 'en' });
+const leavingStakingPoolDaysMessage: MessageDescriptor =
+    messages.TR_EARN_STAKING_DETAIL_LEAVING_STAKING_POOL_DAYS;
 
 const ONE_ETH = '1000000000000000000';
 const HALF_ETH = '500000000000000000';
@@ -106,7 +112,7 @@ describe('StakingPositionDetailUnstakingCard', () => {
             messages.TR_TX_CONFIRMED.defaultMessage,
         );
         expect(screen.getByTestId(`${CARD}/exit-step`)).toHaveTextContent(
-            'Leaving staking pool (~10 days)',
+            intl.formatMessage(leavingStakingPoolDaysMessage, { count: 10 }),
         );
         expect(screen.getByTestId(`${CARD}/claim-step`)).toHaveTextContent(
             messages.TR_EARN_STAKING_DETAIL_UNSTAKED_AND_READY_TO_CLAIM.defaultMessage,

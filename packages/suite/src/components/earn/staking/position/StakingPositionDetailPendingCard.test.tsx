@@ -1,5 +1,7 @@
 import '@suite-common/test-utils/globalOverrides';
 
+import { type MessageDescriptor, createIntl } from 'react-intl';
+
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
@@ -34,6 +36,9 @@ import {
 const CARD = '@earn/staking-position/pending-card';
 const DAY_MS = 24 * 60 * 60 * 1000;
 const NOW_MS = 1_700_000_000_000;
+
+const intl = createIntl({ locale: 'en' });
+const entryPeriodDaysMessage: MessageDescriptor = messages.TR_EARN_STAKING_DETAIL_ENTRY_PERIOD_DAYS;
 
 const ONE_ETH = '1000000000000000000';
 const HALF_ETH = '500000000000000000';
@@ -110,9 +115,8 @@ describe('StakingPositionDetailPendingCard', () => {
             messages.TR_TX_CONFIRMED.defaultMessage,
         );
         expect(screen.getByTestId(`${CARD}/entry-step`)).toHaveTextContent(
-            messages.TR_EARN_STAKING_DETAIL_ENTRY_PERIOD.defaultMessage,
+            intl.formatMessage(entryPeriodDaysMessage, { count: 72 }),
         );
-        expect(screen.getByTestId(`${CARD}/entry-step`)).toHaveTextContent(/72 days/);
         expect(screen.getByTestId(`${CARD}/earning-step`)).toHaveTextContent(
             messages.TR_EARN_STAKING_DETAIL_STAKED_AND_RECEIVING_REWARDS.defaultMessage,
         );
