@@ -394,8 +394,8 @@ describe('useBuyForm', () => {
 
     describe('validations', () => {
         it.each([
-            ['10', 'Minimum is $1,000.00'],
-            ['3000', 'Maximum is $2,000.00'],
+            ['10', 'Min is $1,000.00'],
+            ['3000', 'Max is $2,000.00'],
         ])('should display fiat error for amount %s', async (amount, expectedValue) => {
             const store = getInitializedStore(true);
 
@@ -425,10 +425,10 @@ describe('useBuyForm', () => {
         });
 
         it.each([
-            ['0.01', false, `Minimum is ${joinAmountWithSymbol('0.1', 'BTC')}`],
-            ['3', false, `Maximum is ${joinAmountWithSymbol('2', 'BTC')}`],
-            ['10', true, `Minimum is ${joinAmountWithSymbol('10,000,000', 'sat')}`],
-            ['300000000', true, `Maximum is ${joinAmountWithSymbol('200,000,000', 'sat')}`],
+            ['0.01', false, `Min is ${joinAmountWithSymbol('0.1', 'BTC')}`],
+            ['3', false, `Max is ${joinAmountWithSymbol('2', 'BTC')}`],
+            ['10', true, `Min is ${joinAmountWithSymbol('10,000,000', 'sat')}`],
+            ['300000000', true, `Max is ${joinAmountWithSymbol('200,000,000', 'sat')}`],
         ])(
             'should display crypto error for amount %s',
             async (amount, amountInSats, expectedValue) => {
@@ -522,7 +522,7 @@ describe('useBuyForm', () => {
             expect(invalid).toBe(true);
             expect(error).toEqual(
                 expect.objectContaining({
-                    message: `Minimum is ${joinAmountWithSymbol('0.1', 'BTC')}`,
+                    message: `Min is ${joinAmountWithSymbol('0.1', 'BTC')}`,
                 }),
             );
         });
@@ -569,7 +569,7 @@ describe('useBuyForm', () => {
             expect(invalid).toBe(true);
             expect(error).toEqual(
                 expect.objectContaining({
-                    message: `Maximum is ${joinAmountWithSymbol('2', 'BTC')}`,
+                    message: `Max is ${joinAmountWithSymbol('2', 'BTC')}`,
                 }),
             );
         });
@@ -630,7 +630,7 @@ describe('useBuyForm', () => {
                 });
 
                 expect(result.current.getValues('generalAlert')).toEqual(
-                    'No offers found. Adjust the currency, assets, or amounts.',
+                    'No offers found. Adjust currency, assets, or amounts.',
                 );
             });
 

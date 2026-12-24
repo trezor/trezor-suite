@@ -81,8 +81,8 @@ describe('useSellForm', () => {
     describe('validations', () => {
         describe('cryptoStringAmount', () => {
             it.each([
-                ['0.00001', `Minimum is ${joinAmountWithSymbol('0.0001', 'BTC')}`],
-                ['0.008', `Maximum is ${joinAmountWithSymbol('0.005', 'BTC')}`],
+                ['0.00001', `Min is ${joinAmountWithSymbol('0.0001', 'BTC')}`],
+                ['0.008', `Max is ${joinAmountWithSymbol('0.005', 'BTC')}`],
                 ['1', 'Insufficient funds'],
                 ['100', 'Insufficient funds'],
             ])('should display error for crypto amount %s BTC', async (amount, expectedValue) => {
@@ -109,8 +109,8 @@ describe('useSellForm', () => {
             });
 
             it.each([
-                ['100', `Minimum is ${joinAmountWithSymbol('10,000', 'sat')}`],
-                ['800000', `Maximum is ${joinAmountWithSymbol('500,000', 'sat')}`],
+                ['100', `Min is ${joinAmountWithSymbol('10,000', 'sat')}`],
+                ['800000', `Max is ${joinAmountWithSymbol('500,000', 'sat')}`],
                 ['10000000', 'Insufficient funds'],
                 ['10000000000', 'Insufficient funds'],
             ])('should display error for crypto amount %s SATS', async (amount, expectedValue) => {
@@ -189,8 +189,8 @@ describe('useSellForm', () => {
 
         describe('fiatStringAmount', () => {
             it.each([
-                ['10', 'Minimum is $1,000.00'],
-                ['3000', 'Maximum is $2,000.00'],
+                ['10', 'Min is $1,000.00'],
+                ['3000', 'Max is $2,000.00'],
             ])('should display fiat error for amount %s', async (amount, expectedValue) => {
                 const { result } = await renderUseSellForm();
                 await act(() => {
@@ -317,7 +317,7 @@ describe('useSellForm', () => {
                 });
 
                 expect(result.current.getValues('generalAlert')).toEqual(
-                    'No offers found. Adjust the currency, assets, or amounts.',
+                    'No offers found. Adjust currency, assets, or amounts.',
                 );
             });
 

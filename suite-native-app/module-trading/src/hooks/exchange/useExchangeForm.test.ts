@@ -468,8 +468,8 @@ describe('useExchangeForm', () => {
 
     describe('validations', () => {
         it.each([
-            ['0.00001', `Minimum is ${joinAmountWithSymbol('0.0001', 'BTC')}`],
-            ['0.008', `Maximum is ${joinAmountWithSymbol('0.005', 'BTC')}`],
+            ['0.00001', `Min is ${joinAmountWithSymbol('0.0001', 'BTC')}`],
+            ['0.008', `Max is ${joinAmountWithSymbol('0.005', 'BTC')}`],
             ['1', 'Insufficient funds'],
             ['100', 'Insufficient funds'],
         ])('should display error for crypto amount %s BTC', async (amount, expectedValue) => {
@@ -497,8 +497,8 @@ describe('useExchangeForm', () => {
         });
 
         it.each([
-            ['100', `Minimum is ${joinAmountWithSymbol('10,000', 'sat')}`],
-            ['800000', `Maximum is ${joinAmountWithSymbol('500,000', 'sat')}`],
+            ['100', `Min is ${joinAmountWithSymbol('10,000', 'sat')}`],
+            ['800000', `Max is ${joinAmountWithSymbol('500,000', 'sat')}`],
             ['10000000', 'Insufficient funds'],
             ['10000000000', 'Insufficient funds'],
         ])('should display error for crypto amount %s SATS', async (amount, expectedValue) => {
@@ -677,7 +677,7 @@ describe('useExchangeForm', () => {
                 });
 
                 expect(result.current.getValues('generalAlert')).toEqual(
-                    'No offers found. Adjust the currency, assets, or amounts.',
+                    'No offers found. Adjust currency, assets, or amounts.',
                 );
             });
 
