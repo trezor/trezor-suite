@@ -2226,7 +2226,7 @@ export const messages = {
                     manualCompound:
                         'Bonus rewards are offered for a limited time and claimed separately in the Earn tab.',
                     footerApy: 'APY may change over time.',
-                    footerApyApr: 'APY and APR rates can change over time.',
+                    footerApyApr: 'APY and APR may change over time.',
                     footer: 'APY may change.',
                     apyLabel: '{apy} APY',
                 },
@@ -2384,17 +2384,17 @@ export const messages = {
             wrap: 'Wrap {nativeSymbol} into {wrappedAmount}',
             unwrap: 'Unwrap {wrappedAmount} into {nativeSymbol}',
             tron: {
-                createAccount: 'Create Account',
-                updateAccount: 'Update Account',
-                deploySmartContract: 'Deploy Smart Contract',
-                voteWitness: 'Vote Witness',
+                createAccount: 'Create account',
+                updateAccount: 'Update account',
+                deploySmartContract: 'Deploy smart contract',
+                voteWitness: 'Vote witness',
                 votedVotes: 'Voted with {votes} {votes, plural, one {vote} other {votes}}',
-                freezeBalance: 'Freeze Balance',
-                unfreezeBalance: 'Unfreeze Balance',
-                withdrawBalance: 'Withdraw Balance',
-                claimRewards: 'Claim Rewards',
-                delegateResource: 'Delegate Resource',
-                undelegateResource: 'Undelegate Resource',
+                freezeBalance: 'Freeze balance',
+                unfreezeBalance: 'Unfreeze balance',
+                withdrawBalance: 'Withdraw balance',
+                claimRewards: 'Claim rewards',
+                delegateResource: 'Delegate resource',
+                undelegateResource: 'Undelegate resource',
             },
             stellarAccountMerge: 'Merged account',
             stellarClaimableBalanceClaimed: 'Claimed balance',
@@ -2514,7 +2514,7 @@ export const messages = {
                 description: 'Make your {symbol} work for you. Start staking for rewards.',
             },
             yieldBanner: {
-                description: 'Deposit your {symbol} in a yield vault to earn rewards.',
+                description: 'Deposit your {symbol} in a vault and earn yield on it.',
             },
             discoveryFailedBanner: {
                 title: 'Some accounts couldn’t load',
@@ -2688,7 +2688,7 @@ export const messages = {
             banner: {
                 title: '{token} represents your position in a vault.',
                 description:
-                    'If you transfer this token elsewhere, you will move your entire position and stop future rewards.',
+                    'If you transfer this token, your entire position moves with it and you stop earning yield.',
             },
         },
         outputs: {
@@ -2914,7 +2914,7 @@ export const messages = {
         stakingOperatedByProviders: 'Staking is operated by independent providers',
         portfolioTracker: {
             alert: {
-                title: 'Staking is disabled in the portfolio tracker',
+                title: 'Earn is disabled in the portfolio tracker',
                 description: 'Connect your device for full functionality or use our desktop app.',
                 copyLabel: 'Tap to copy',
             },
@@ -3066,7 +3066,8 @@ export const messages = {
             amountToWrap: 'Amount to wrap',
             reserveRecommendation:
                 'We recommend leaving {amount} {nativeSymbol} so you can pay future network fees.',
-            reserveKept: 'We left {amount} {nativeSymbol} so you can pay future network fees.',
+            reserveKept:
+                "We've left {amount} {nativeSymbol} in your account so you can pay future network fees.",
             insufficientFeeReserve:
                 'You need at least {amount} {nativeSymbol} to cover the network fees.',
             submitButton: 'Wrap',
@@ -3115,11 +3116,11 @@ export const messages = {
             delegatingCard: {
                 eth: {
                     benefits:
-                        "Stake your {displaySymbol} to receive rewards and help enhance the network's security and stability.",
+                        'Stake your {displaySymbol} to help secure the network and earn rewards in return.',
                     firstItem:
-                        'Private keys stay on your Trezor. Only you can stake. Everstake never accesses your private keys.',
+                        'Your private keys stay on your Trezor device. Only you can initiate staking and unstaking, and Everstake never has access to your private keys.',
                     secondItem:
-                        'Staked {displaySymbol} is kept in Everstake smart contracts and faces risks not covered by your Trezor’s protections.',
+                        "Staked {displaySymbol} is held in Everstake's smart contracts and is subject to smart contract and operational risks that are not covered by your Trezor device's security protections.",
                 },
                 sol: {
                     firstItem:
@@ -3261,10 +3262,10 @@ export const messages = {
                 label: 'Instantly available',
                 infoTitle: 'Instantly available',
                 infoDescription:
-                    'The liquidity of the staking pool can allow for instant unstake of some funds. The remaining funds will follow the unstaking period.',
+                    "Thanks to the staking pool's liquidity, part of your funds can be unstaked instantly. The rest follows the standard unstaking period.",
             },
             accountLimitBanner:
-                'Due to Solana transaction size restrictions, you can unstake from {limit} accounts at once. In the next transaction you can unstake up to {amount} {symbol}. To unstake more, repeat the process.',
+                'Unstaking is limited to {limit} accounts per transaction. You can unstake up to {amount} {symbol}. Repeat to unstake more.',
         },
         earnScreen: {
             otherOpportunities: 'Explore earn opportunities',
@@ -3413,8 +3414,8 @@ export const messages = {
             },
             benefits: {
                 first: {
-                    title: 'The deposited amount of {tokenSymbol} is always available.',
-                    description: 'Withdrawal is instant.',
+                    title: 'Your deposited {tokenSymbol} is not locked.',
+                    description: 'Withdraw anytime, subject to vault liquidity.',
                 },
                 second: {
                     title: 'Automatic compounding',
@@ -3534,7 +3535,7 @@ export const messages = {
             perDeposit: 'Per deposit',
             estimatedRewardsLabel: 'Estimated yearly yield',
             approvalLimitSheet: {
-                title: 'Select approval limit',
+                title: 'Choose approval limit',
                 perDeposit: {
                     description:
                         "Approve the exact amount for the vault. Valid until fully used or revoked, then you'll need to approve again and pay a network fee.",
@@ -3580,7 +3581,7 @@ export const messages = {
                     primaryButton: 'Change approval',
                 },
                 approvalIncreaseRequiresRevoke: {
-                    title: 'To increase your approval, you must first revoke the current allowance.',
+                    title: 'To increase the approval limit, first revoke the current one.',
                 },
                 feeReserveTopUp: {
                     title: 'We recommend holding at least {amount} {nativeSymbol} to cover future network fees, including withdrawal.',
@@ -3605,7 +3606,7 @@ export const messages = {
             title: 'Revoke {tokenSymbol} spending',
             subtitle: 'Revoke this vault’s approved spending limit for your {tokenSymbol}.',
             lowLimitInfoAlert:
-                'The spending limit is too low. Revoke the current spending limit and approve a higher amount.',
+                'The approval limit is too low. Revoke it and approve a higher amount.',
             account: 'Account',
             provider: 'Vault',
             limit: 'Limit',
@@ -3627,7 +3628,7 @@ export const messages = {
             amountToWithdraw: 'Amount to withdraw',
             amountExceedsDeposited: 'The amount exceeds your deposited balance.',
             networkFeeWarning:
-                'Network fees may exceed this amount and your balance may decrease. Enter a higher amount.',
+                'Network fees may exceed this amount. Your balance may decrease. Enter a higher amount.',
             maxWithdrawInfo:
                 'Amount switched to {vaultTokenSymbol} to withdraw your entire balance, including yield earned up to the moment the transaction is processed.',
             title: 'Withdraw',
@@ -3769,7 +3770,7 @@ export const messages = {
                     pendingTransactionConflict: {
                         title: 'Wrap was not submitted',
                         description:
-                            'A transaction is already pending for this account. Wait for it to finish before trying again.',
+                            'A transaction is already pending for this account. Wait for it to confirm before trying again.',
                     },
                 },
                 unwrap: {
@@ -3785,7 +3786,7 @@ export const messages = {
                     pendingTransactionConflict: {
                         title: 'Unwrap was not submitted',
                         description:
-                            'A transaction is already pending for this account. Wait for it to finish before trying again.',
+                            'A transaction is already pending for this account. Wait for it to confirm before trying again.',
                     },
                 },
                 approval: {
@@ -3801,7 +3802,7 @@ export const messages = {
                     pendingTransactionConflict: {
                         title: 'Approval was not submitted',
                         description:
-                            'A transaction is already pending for this account. Wait for it to finish before trying again.',
+                            'A transaction is already pending for this account. Wait for it to confirm before trying again.',
                     },
                 },
                 revoke: {
@@ -3817,7 +3818,7 @@ export const messages = {
                     pendingTransactionConflict: {
                         title: 'Approval revocation was not submitted',
                         description:
-                            'An approval revocation transaction is already pending for this account. Wait for it to finish before trying again.',
+                            'An approval revocation transaction is already pending for this account. Wait for it to confirm before trying again.',
                     },
                 },
                 deposit: {
@@ -3828,12 +3829,12 @@ export const messages = {
                     pushTransactionFailed: {
                         title: 'Deposit was not submitted',
                         description:
-                            'The deposit transaction was signed but could not be sent to the network.',
+                            'The deposit transaction was signed but could not be submitted to the network.',
                     },
                     pendingTransactionConflict: {
                         title: 'Deposit was not submitted',
                         description:
-                            'A transaction is already pending for this account. Wait for it to finish before trying again.',
+                            'A transaction is already pending for this account. Wait for it to confirm before trying again.',
                     },
                 },
                 withdraw: {
@@ -3844,12 +3845,12 @@ export const messages = {
                     pushTransactionFailed: {
                         title: 'Withdrawal was not submitted',
                         description:
-                            'The withdrawal transaction was signed but could not be sent to the network.',
+                            'The withdrawal transaction was signed but could not be submitted to the network.',
                     },
                     pendingTransactionConflict: {
                         title: 'Withdrawal was not submitted',
                         description:
-                            'There is already a pending transaction for this account. Wait for it to finish before trying again.',
+                            'A transaction is already pending for this account. Wait for it to confirm before trying again.',
                     },
                 },
                 claim: {
@@ -3865,7 +3866,7 @@ export const messages = {
                     pendingTransactionConflict: {
                         title: 'Claim was not submitted',
                         description:
-                            'A transaction is already pending for this account. Wait for it to finish before trying again.',
+                            'A transaction is already pending for this account. Wait for it to confirm before trying again.',
                     },
                 },
             },
@@ -3909,13 +3910,13 @@ export const messages = {
         tron: {
             votes: 'Votes',
             allVotesAssigned: '{count, plural, one {# vote assigned} other {All # votes assigned}}',
-            votesLeftBadge: '{count, plural, one {# vote left} other {# votes left}}',
+            votesLeftBadge: '{count, plural, one {# unassigned vote} other {# unassigned votes}}',
             votesBottomSheet: {
                 title: 'Assign all votes to earn more rewards.',
                 description: 'Staking management is only available in Trezor Suite for desktop.',
             },
             votesLeftNotice:
-                '{count, plural, one {# vote left} other {# votes left}}. Vote to earn rewards.',
+                '{count, plural, one {# unassigned vote} other {# unassigned votes}}. Vote to earn rewards.',
             readyToWithdrawAlert: '{amount} {displaySymbol} unstaked and ready to withdraw.',
             resources: {
                 title: 'Resources',
@@ -3940,13 +3941,13 @@ export const messages = {
         apyNotAvailable: 'APY not available',
         apyPercentage: '~{apy}% APY',
         aprPercentage: '~{apy}% APR',
-        rewardsEveryBlock: 'Rewards every block',
+        rewardsEveryBlock: 'Yield every block',
         positionValue: 'Position value',
         yearlyRewards: 'Your yearly yield',
         yearlyRewardsDeposited: '{amountWithSymbol} deposited',
         potentialRewards: 'Potential yearly yield',
         potentialRewardsIfYouAdd: 'If you add {amountWithSymbol}',
-        tokenBalance: 'Token balance',
+        tokenBalance: 'Vault token balance',
         notAvailableShort: 'N/A',
         yieldRateBadge: {
             apy: '{value}% APY',
@@ -5193,7 +5194,8 @@ export const messages = {
                 stakedBalanceChanged:
                     'Your staked balance has changed. Check the updated amount and try again.',
                 solanaStakingFeeEstimateInvalid: 'Invalid network fee estimate. Try again.',
-                solanaStakingNothingToClaim: 'No SOL to claim. Staking balance may have changed.',
+                solanaStakingNothingToClaim:
+                    'No SOL is currently available to claim. Your staking balance may have changed.',
                 remainingBalanceLessThanRent:
                     'After sending this amount, your account will have SOL remaining lower than the rent.',
                 amountNotEnoughCurrencyFeeWithEthAmount:
