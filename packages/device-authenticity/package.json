@@ -37,8 +37,8 @@
         "lint:js": "yarn g:eslint '**/*.{ts,tsx,js}'"
     },
     "dependencies": {
-        "@noble/curves": "^2.0.1",
-        "@noble/post-quantum": "^0.7.1",
+        "@noble/curves": "^2.5.0",
+        "@noble/post-quantum": "^0.8.0",
         "@trezor/protobuf": "workspace:*",
         "@trezor/schema-utils": "workspace:*",
         "@trezor/utils": "workspace:*"

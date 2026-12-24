@@ -54,7 +54,7 @@
     },
     "dependencies": {
         "@trezor/network-cardano-coin-selection": "workspace:*",
-        "cbor": "^10.0.12"
+        "cbor": "^11.0.1"
     },
     "devDependencies": {
         "@emurgo/cardano-serialization-lib-asmjs": "13.2.0",

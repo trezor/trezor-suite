@@ -13,7 +13,7 @@
     },
     "dependencies": {
         "@noble/hashes": "^2.0.1",
-        "@scure/base": "^2.0.0",
+        "@scure/base": "^2.5.1",
         "@suite-common/suite-constants": "workspace:*",
         "@suite-common/wallet-constants": "workspace:*",
         "@trezor/blockchain-core": "workspace:*",

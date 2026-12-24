@@ -52,9 +52,9 @@
         "lint:js": "yarn g:eslint '**/*.{ts,tsx,js}'"
     },
     "dependencies": {
-        "@noble/curves": "^2.0.1",
+        "@noble/curves": "^2.5.0",
         "@noble/hashes": "^2.0.1",
-        "@scure/base": "^2.0.0",
+        "@scure/base": "^2.5.1",
         "@sinclair/typebox": "^0.34.52",
         "@trezor/utils": "workspace:*",
         "cashaddrjs": "0.4.4",

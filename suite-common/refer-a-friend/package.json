@@ -13,7 +13,7 @@
         "type-check": "yarn g:tsc --build"
     },
     "dependencies": {
-        "@noble/curves": "^2.0.1",
+        "@noble/curves": "^2.5.0",
         "@noble/hashes": "^2.0.1",
         "@reduxjs/toolkit": "2.13.0",
         "@suite-common/analytics": "workspace:*",

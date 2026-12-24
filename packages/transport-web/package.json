@@ -41,7 +41,7 @@
     },
     "devDependencies": {
         "@trezor/eslint": "workspace:*",
-        "@types/sharedworker": "^0.0.239"
+        "@types/sharedworker": "^0.0.240"
     },
     "dependencies": {
         "@trezor/transport-common": "workspace:*"

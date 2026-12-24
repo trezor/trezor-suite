@@ -16,7 +16,7 @@
         "@trezor/device-utils": "workspace:*",
         "@trezor/network-module-suite-common-types": "workspace:*",
         "@trezor/utils": "workspace:*",
-        "ws": "^8.23.0"
+        "ws": "^8.23.2"
     },
     "devDependencies": {
         "@evolu/common": "8.30.0",

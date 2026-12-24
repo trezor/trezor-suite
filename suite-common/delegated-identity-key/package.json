@@ -12,7 +12,7 @@
         "lint:js": "yarn g:eslint '**/*.{ts,tsx,js}'"
     },
     "dependencies": {
-        "@noble/curves": "^2.0.1",
+        "@noble/curves": "^2.5.0",
         "@reduxjs/toolkit": "2.13.0",
         "@suite-common/delegated-identity-key-types": "workspace:*",
         "@suite-common/device": "workspace:*",

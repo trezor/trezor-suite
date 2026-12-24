@@ -13,8 +13,8 @@
     },
     "dependencies": {
         "@reduxjs/toolkit": "2.13.0",
-        "@reown/walletkit": "^1.6.0",
-        "@scure/base": "^2.0.0",
+        "@reown/walletkit": "^1.7.0",
+        "@scure/base": "^2.5.1",
         "@suite-common/analytics": "workspace:*",
         "@suite-common/connect-popup": "workspace:*",
         "@suite-common/device": "workspace:*",
@@ -37,8 +37,8 @@
         "@trezor/network-stellar": "workspace:*",
         "@trezor/redux-utils": "workspace:*",
         "@trezor/utils": "workspace:*",
-        "@walletconnect/core": "^2.25.0",
-        "@walletconnect/types": "^2.25.0",
-        "@walletconnect/utils": "^2.25.0"
+        "@walletconnect/core": "^2.26.1",
+        "@walletconnect/types": "^2.26.1",
+        "@walletconnect/utils": "^2.26.1"
     }
 }
