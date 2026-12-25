@@ -901,11 +901,23 @@ const handleSendTransaction = async (
     return autoBroadcast(sendPopupCall, coin, signResult, params.broadcast !== false);
 };
 
+type JsonRpcRequest = {
+    id?: string | number;
+    method: string;
+    params?: Record<string, unknown>;
+};
+
+const isJsonRpcRequest = (body: unknown): body is JsonRpcRequest =>
+    typeof body === 'object' &&
+    body !== null &&
+    'method' in body &&
+    typeof body.method === 'string';
+
 /**
  * Handle a JSON-RPC request and return a JSON-RPC response.
  */
 const handleJsonRpcRequest = async (
-    request: { id?: string | number; method: string; params?: Record<string, unknown> },
+    request: JsonRpcRequest,
     sendPopupCall: PopupCallFn,
 ): Promise<Record<string, unknown>> => {
     const { id, method, params } = request;
@@ -1221,12 +1233,13 @@ export const init: ModuleInit = ({ mainWindowProxy, store, logger }) => {
             }
 
             try {
-                const body = await readJsonBody(req);
-                const jsonRpcRequest = body as {
-                    id?: string | number;
-                    method: string;
-                    params?: Record<string, unknown>;
-                };
+                const jsonRpcRequest = await readJsonBody(req);
+                if (!isJsonRpcRequest(jsonRpcRequest)) {
+                    res.writeHead(400, { 'Content-Type': 'application/json' });
+                    res.end(JSON.stringify({ error: 'Invalid JSON-RPC request' }));
+
+                    return;
+                }
 
                 logger.debug(LOG_PREFIX, `Request: ${jsonRpcRequest.method}`);
 

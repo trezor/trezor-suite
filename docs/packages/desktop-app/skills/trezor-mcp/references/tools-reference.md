@@ -412,6 +412,7 @@ No auto-fill is available. You must provide a complete `transaction` object with
 | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `200`  | Success                                                                                                                                                                      |
 | `202`  | Notification accepted (request without `id`)                                                                                                                                 |
+| `400`  | Invalid JSON-RPC request — the body is not a JSON object with a string `method` field (e.g. `null`, `[]`, `{}`)                                                              |
 | `401`  | Unauthorized — provide token via `?token=` query parameter or `Authorization: Bearer <token>` header (token from Trezor Suite Settings → Experimental Features → MCP Server) |
 | `403`  | Forbidden — request not from localhost                                                                                                                                       |
 | `404`  | Session not found — `Mcp-Session-Id` header doesn't match server session                                                                                                     |

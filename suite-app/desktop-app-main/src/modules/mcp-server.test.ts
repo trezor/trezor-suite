@@ -404,7 +404,7 @@ describe('MCP server', () => {
             expect(body.error.message).toBe('Parse error');
         });
 
-        it('treats empty body as empty object', async () => {
+        it('rejects an empty body with 400', async () => {
             const server = await startMcpServer();
             cleanup = server.cleanup;
 
@@ -413,9 +413,22 @@ describe('MCP server', () => {
                 headers: { Authorization: `Bearer ${TEST_TOKEN}` },
             });
 
-            // Empty body → {} → method is undefined → 202 (notification, no id)
-            expect(res.status).toBe(202);
+            expect(res.status).toBe(400);
         });
+
+        it.each(['null', '[]', '{}', '"initialize"', '{"jsonrpc":"2.0","id":1,"method":1}'])(
+            'rejects the body %s, which is not a JSON-RPC request, with 400',
+            async requestBody => {
+                const server = await startMcpServer();
+                cleanup = server.cleanup;
+
+                const res = await mcpFetch(server.port, requestBody);
+
+                expect(res.status).toBe(400);
+                const body = await res.json();
+                expect(body.error).toBe('Invalid JSON-RPC request');
+            },
+        );
     });
 
     describe('session management', () => {
