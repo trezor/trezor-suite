@@ -12,7 +12,7 @@ describe('flatten', () => {
             navigation: {
                 tabs: {
                     home: 'Home',
-                    accounts: 'My assets',
+                    accountsList: 'Accounts',
                     trade: 'Trade',
                     settings: 'Settings',
                 },
@@ -21,7 +21,7 @@ describe('flatten', () => {
 
         const expected = {
             'navigation.tabs.home': 'Home',
-            'navigation.tabs.accounts': 'My assets',
+            'navigation.tabs.accountsList': 'Accounts',
             'navigation.tabs.trade': 'Trade',
             'navigation.tabs.settings': 'Settings',
         };
@@ -76,7 +76,7 @@ describe('unflatten', () => {
     it('should convert flat object with dot notation to nested object', () => {
         const input = {
             'navigation.tabs.home': 'Home',
-            'navigation.tabs.accounts': 'My assets',
+            'navigation.tabs.accountsList': 'Accounts',
             'navigation.tabs.trade': 'Trade',
             'navigation.tabs.settings': 'Settings',
         };
@@ -85,7 +85,7 @@ describe('unflatten', () => {
             navigation: {
                 tabs: {
                     home: 'Home',
-                    accounts: 'My assets',
+                    accountsList: 'Accounts',
                     trade: 'Trade',
                     settings: 'Settings',
                 },
