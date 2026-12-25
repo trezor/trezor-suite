@@ -39,7 +39,7 @@ const ADVANCE_ATTEMPTS = 5;
 
 const TX_SIMULATION_ENDPOINT = /\/evm\/json-rpc\/scan/;
 
-const MOCK_PROVIDER_STATUS_ORIGIN = 'https://mocked.partner.site/orders';
+export const MOCK_PROVIDER_STATUS_ORIGIN = 'https://mocked.partner.site/orders';
 const mockProviderStatusPageHtml = (orderId: string) =>
     `<!DOCTYPE html><html><head><title>Mocked Provider Support</title></head><body><h1>Mocked Provider Support Page</h1><p>Order ID: ${orderId}</p></body></html>`;
 
