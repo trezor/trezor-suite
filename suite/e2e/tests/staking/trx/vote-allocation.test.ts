@@ -324,7 +324,7 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
                 await expect(tronStakingSection.reviewOutputVoteCount(1)).toHaveText(MOVED_VOTES);
                 await devicePrompt.sendButton.click();
                 await expect(tronStakingSection.pendingTransactionTitle).toHaveTranslation(
-                    'TR_EARN_TRON_PENDING_VOTE',
+                    'TR_CONFIRMING_TX',
                 );
                 await expect(tronStakingSection.toastMessage('tx-voted')).toHaveTranslation(
                     'TOAST_TX_EARN_PENDING',

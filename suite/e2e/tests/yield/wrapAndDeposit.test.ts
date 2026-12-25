@@ -238,7 +238,7 @@ test.describe('eth yield deposit with wrap', { tag: ['@webOnly', '@T3W1', '@T3T1
                     DEPOSIT_AMOUNT_FORMATTED,
                 );
                 await expect(yieldFlowSection.pendingTransactionLabel).toHaveTranslation(
-                    'TR_EARN_YIELD_PENDING_WRAP',
+                    'TR_CONFIRMING_TX',
                 );
 
                 const wrapped = confirmEthWrap(blockbookMock, WRAP_TXID, DEPOSIT_AMOUNT);
