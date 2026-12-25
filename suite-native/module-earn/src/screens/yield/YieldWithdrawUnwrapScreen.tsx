@@ -128,7 +128,7 @@ export const YieldWithdrawUnwrapScreen = () => {
                                 <BannerFull
                                     intent="critical"
                                     title={
-                                        <Translation id="earn.unwrapNativeToken.errors.deviceNotConnected" />
+                                        <Translation id="earn.wrappedNativeToken.deviceNotConnected" />
                                     }
                                 />
                             </Box>

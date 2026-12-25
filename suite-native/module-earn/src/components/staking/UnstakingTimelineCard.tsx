@@ -92,13 +92,7 @@ export const UnstakingTimelineCard = ({ accountKey }: UnstakingTimelineCardProps
                         {
                             id: 'unstake.second',
                             title: (
-                                <Translation
-                                    id={
-                                        symbol === 'sol'
-                                            ? 'earn.howStakeWorksScreen.unstakeTimeline.second.titleSolana'
-                                            : 'earn.howStakeWorksScreen.unstakeTimeline.second.titleEthereum'
-                                    }
-                                />
+                                <Translation id="earn.howStakeWorksScreen.unstakeTimeline.second.deactivationTitle" />
                             ),
                             description:
                                 unstakingPeriodInDays !== null ? (

@@ -74,8 +74,8 @@ const yieldActionOutputMessages = {
 } satisfies Record<YieldActionReviewEvmTransactionPurpose, YieldActionOutputMessages>;
 
 const wrappedNativeIntentMessages = {
-    wrap: 'earn.yieldReview.outputs.wrapIntent',
-    unwrap: 'earn.yieldReview.outputs.unwrapIntent',
+    wrap: 'earn.wrapNativeToken.title',
+    unwrap: 'earn.unwrapNativeToken.title',
 } satisfies Record<'wrap' | 'unwrap', TxKeyPath>;
 
 interface UseYieldTransactionReviewOutputsProps {
@@ -212,13 +212,13 @@ export const useYieldTransactionReviewOutputs = ({
                         return;
 
                     const nativeSymbol = getNetworkDisplaySymbol(account.symbol);
-                    const tokenSymbol = getWrappedNativeSymbol(account.symbol) ?? '';
+                    const wrappedSymbol = getWrappedNativeSymbol(account.symbol) ?? '';
 
                     return (
                         <Text variant="body-sm">
                             <Translation
                                 id={wrappedNativeIntentMessages[evmTransactionPurpose]}
-                                values={{ nativeSymbol, tokenSymbol }}
+                                values={{ nativeSymbol, wrappedSymbol }}
                             />
                         </Text>
                     );
