@@ -4,6 +4,7 @@ import { z } from '@trezor/zod';
 
 import { tradeApi } from '../../tradeApi';
 import { type TradingAmountType } from '../../types';
+import { getSellQuoteShortfall } from '../../utils/sell/sellQuoteShortfallUtils';
 import { type TradingSellCatalog } from '../catalogs/useTradingSellCatalogQuery';
 import { displayName, positiveAmount, requiredText } from '../quoteSchemaPrimitives';
 
@@ -70,6 +71,7 @@ export const mapSellQuote = ({ raw, request, sellCatalog }: MapSellQuoteParams) 
         cryptoId: raw.cryptoCurrency,
         rate: trade.rate,
         requestedSide,
+        shortfall: getSellQuoteShortfall(raw, request),
         raw: original,
     };
 };

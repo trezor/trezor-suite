@@ -34,6 +34,7 @@ import {
     selectSellFormAmountError,
 } from '../../forms/sell/sellFormSelectors';
 import { sellFormActions } from '../../forms/sell/sellFormSlice';
+import { quotesReceived } from '../../forms/tradingFormsActions';
 import { tradingFormsReducer } from '../../forms/tradingFormsReducer';
 import { type TradingState, tradingCommonReducer } from '../../reducers/tradingCommonReducer';
 import { selectTradeApiInstallSalt } from '../../selectors/tradingSelectors';
@@ -243,6 +244,19 @@ describe('useSellQuotesQuery', () => {
         expect(result.current.data).toBeUndefined();
         expect(getActions()).not.toContainEqual(
             expect.objectContaining({ type: sellFormActions.amountLimitsChanged.type }),
+        );
+    });
+
+    it('dispatches the received quotes with the amount input of the form', async () => {
+        const { debounce, dispatch, getActions } = renderWithSellForm(() => useSellQuotesQuery());
+        dispatch(sellFormActions.amountChanged({ amount: '100', amountInput: 'base-currency' }));
+
+        await debounce();
+
+        await waitFor(() =>
+            expect(getActions()).toContainEqual(
+                quotesReceived({ type: 'sell', count: 3, input: 'base-currency' }),
+            ),
         );
     });
 

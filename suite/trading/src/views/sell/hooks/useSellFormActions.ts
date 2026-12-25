@@ -10,6 +10,8 @@ import {
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
+import { fillSellFormAmountLimitThunk } from '../state/sellFormThunks';
+
 export const useSellFormActions = () => {
     const { dispatch } = useServices(injectDispatch);
 
@@ -26,5 +28,6 @@ export const useSellFormActions = () => {
             dispatch(sellFormActions.paymentMethodChanged({ paymentMethod })),
         changeProvider: (provider: string) =>
             dispatch(sellFormActions.providerChanged({ provider })),
+        fillAmountLimit: () => dispatch(fillSellFormAmountLimitThunk()),
     };
 };
