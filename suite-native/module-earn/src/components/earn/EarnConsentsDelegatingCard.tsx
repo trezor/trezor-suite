@@ -13,8 +13,19 @@ import {
     Text,
     VStack,
 } from '@suite-native/atoms';
-import { Translation } from '@suite-native/intl';
+import { Translation, type TxKeyPath } from '@suite-native/intl';
 import { type NetworkSymbol } from '@trezor/network-module-types';
+
+const itemTranslationIds = {
+    eth: {
+        firstItem: 'earn.stakingConsentsScreen.delegatingCard.eth.firstItem',
+        secondItem: 'earn.stakingConsentsScreen.delegatingCard.eth.secondItem',
+    },
+    sol: {
+        firstItem: 'earn.stakingConsentsScreen.delegatingCard.sol.firstItem',
+        secondItem: 'earn.stakingConsentsScreen.delegatingCard.sol.secondItem',
+    },
+} as const satisfies Record<'eth' | 'sol', Record<'firstItem' | 'secondItem', TxKeyPath>>;
 
 type EarnConsentsDelegatingCardProps = {
     symbol: NetworkSymbol;
@@ -48,7 +59,7 @@ export const EarnConsentsDelegatingCard = ({
                         icon={itemsTranslationKey === 'eth' ? 'lock' : 'everstakeLogo'}
                     >
                         <Translation
-                            id={`earn.stakingConsentsScreen.delegatingCard.${itemsTranslationKey}.firstItem`}
+                            id={itemTranslationIds[itemsTranslationKey].firstItem}
                             values={{ displaySymbol }}
                         />
                     </IconListTextItem>
@@ -56,7 +67,7 @@ export const EarnConsentsDelegatingCard = ({
                         icon={itemsTranslationKey === 'eth' ? 'shieldWarning' : 'lock'}
                     >
                         <Translation
-                            id={`earn.stakingConsentsScreen.delegatingCard.${itemsTranslationKey}.secondItem`}
+                            id={itemTranslationIds[itemsTranslationKey].secondItem}
                             values={{ displaySymbol }}
                         />
                     </IconListTextItem>
