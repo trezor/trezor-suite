@@ -226,7 +226,7 @@ test.describe('stablecoin yield claim', { tag: ['@webOnly', '@T3W1', '@T3T1'] },
 
                 await expect(yieldFlowSection.claimedToast).toBeVisible();
                 await expect(yieldFlowSection.claimedToastMessage).toHaveTranslation(
-                    'TOAST_TX_CLAIM_PENDING',
+                    'TOAST_TX_EARN_PENDING',
                 );
 
                 await yieldFlowSection.pendingTransactionId.click();

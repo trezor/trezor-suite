@@ -143,7 +143,7 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
                     'TR_EARN_TRON_PENDING_CLAIM',
                 );
                 await expect(tronStakingSection.toastMessage('tx-claimed')).toHaveTranslation(
-                    'TOAST_TX_CLAIM_PENDING',
+                    'TOAST_TX_EARN_PENDING',
                 );
                 await tronStakingSection.dismissToast('tx-claimed');
             });
@@ -168,7 +168,7 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
                     'TR_EARN_TRON_CLAIM_DESCRIPTION',
                 );
                 await expect(tronStakingSection.toastMessage('tx-claimed')).toHaveTranslation(
-                    'TOAST_TX_CLAIM_CONFIRMED',
+                    'TOAST_TX_EARN_CONFIRMED',
                 );
                 await tronStakingSection.dismissToast('tx-claimed');
                 await expect(tronStakingSection.summaryClaimedAmount).toHaveText(

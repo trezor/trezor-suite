@@ -13490,77 +13490,17 @@ export const messages = defineMessages({
         id: 'TR_STAKE_MIN_AMOUNT_TOOLTIP',
         defaultMessage: 'Minimum amount to stake is {amount} {networkDisplaySymbol}',
     },
-    TOAST_TX_STAKE_PENDING: {
-        id: 'TOAST_TX_STAKE_PENDING',
-        defaultMessage: 'Your staking transaction is pending',
+    TOAST_TX_EARN_PENDING: {
+        id: 'TOAST_TX_EARN_PENDING',
+        defaultMessage: 'Your transaction is pending',
     },
-    TOAST_TX_STAKE_SPED_UP: {
-        id: 'TOAST_TX_STAKE_SPED_UP',
-        defaultMessage: 'Your staking transaction has been sped up',
+    TOAST_TX_EARN_SPED_UP: {
+        id: 'TOAST_TX_EARN_SPED_UP',
+        defaultMessage: 'Your transaction has been sped up',
     },
-    TOAST_TX_STAKE_CONFIRMED: {
-        id: 'TOAST_TX_STAKE_CONFIRMED',
-        defaultMessage: 'Your staking transaction has been processed on the blockchain',
-    },
-    TOAST_TX_UNSTAKE_PENDING: {
-        id: 'TOAST_TX_UNSTAKE_PENDING',
-        defaultMessage: 'Your unstaking transaction is pending',
-    },
-    TOAST_TX_UNSTAKE_SPED_UP: {
-        id: 'TOAST_TX_UNSTAKE_SPED_UP',
-        defaultMessage: 'Your unstaking transaction has been sped up',
-    },
-    TOAST_TX_UNSTAKE_CONFIRMED: {
-        id: 'TOAST_TX_UNSTAKE_CONFIRMED',
-        defaultMessage: 'Your unstaking transaction has been processed on the blockchain',
-    },
-    TOAST_TX_CLAIM_PENDING: {
-        id: 'TOAST_TX_CLAIM_PENDING',
-        defaultMessage: 'Your claim is pending',
-    },
-    TOAST_TX_CLAIM_SPED_UP: {
-        id: 'TOAST_TX_CLAIM_SPED_UP',
-        defaultMessage: 'Your claim has been sped up',
-    },
-    TOAST_TX_CLAIM_CONFIRMED: {
-        id: 'TOAST_TX_CLAIM_CONFIRMED',
-        defaultMessage: 'Your claim has been processed on the blockchain',
-    },
-    TOAST_TX_WITHDRAW_PENDING: {
-        id: 'TOAST_TX_WITHDRAW_PENDING',
-        defaultMessage: 'Your withdrawal is pending',
-    },
-    TOAST_TX_WITHDRAW_SPED_UP: {
-        id: 'TOAST_TX_WITHDRAW_SPED_UP',
-        defaultMessage: 'Your withdrawal has been sped up',
-    },
-    TOAST_TX_WITHDRAW_CONFIRMED: {
-        id: 'TOAST_TX_WITHDRAW_CONFIRMED',
-        defaultMessage: 'Your withdrawal has been processed on the blockchain',
-    },
-    TOAST_TX_VOTE_PENDING: {
-        id: 'TOAST_TX_VOTE_PENDING',
-        defaultMessage: 'Your vote is pending',
-    },
-    TOAST_TX_VOTE_SPED_UP: {
-        id: 'TOAST_TX_VOTE_SPED_UP',
-        defaultMessage: 'Your vote has been sped up',
-    },
-    TOAST_TX_VOTE_CONFIRMED: {
-        id: 'TOAST_TX_VOTE_CONFIRMED',
-        defaultMessage: 'Your vote has been processed on the blockchain',
-    },
-    TOAST_TX_DEPOSIT_PENDING: {
-        id: 'TOAST_TX_DEPOSIT_PENDING',
-        defaultMessage: 'Your deposit is pending',
-    },
-    TOAST_TX_DEPOSIT_SPED_UP: {
-        id: 'TOAST_TX_DEPOSIT_SPED_UP',
-        defaultMessage: 'Your deposit has been sped up',
-    },
-    TOAST_TX_DEPOSIT_CONFIRMED: {
-        id: 'TOAST_TX_DEPOSIT_CONFIRMED',
-        defaultMessage: 'Your deposit has been processed on the blockchain',
+    TOAST_TX_EARN_CONFIRMED: {
+        id: 'TOAST_TX_EARN_CONFIRMED',
+        defaultMessage: 'Your transaction has been processed on the blockchain',
     },
     TOAST_ESTIMATED_FEE_ERROR: {
         id: 'TOAST_ESTIMATED_FEE_ERROR',
