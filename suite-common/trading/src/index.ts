@@ -175,6 +175,7 @@ export {
     type SellQuote,
     getSellTradeFromQuote,
     useSellFormAmount,
+    useSellFormAmountError,
     useSellFormBaseCurrencyAmount,
     useSellFormQuote,
     useSellPaymentMethodQuotes,

@@ -4,7 +4,7 @@ import { type NetworkSymbol } from '@trezor/network-module-types';
 import { exhaustive } from '@trezor/type-utils';
 import { BigNumber } from '@trezor/utils';
 
-import { type TradingAmountLimitProps } from '../types';
+import { type TradingAmountLimitProps, type TradingAmountType } from '../types';
 import {
     type TradingAmountLimitType,
     getTradingCryptoLimitAmount,
@@ -23,7 +23,7 @@ export type TradingAmountError =
 
 export type TradingAmountErrorLimit = {
     limit: TradingAmountLimitType;
-    amountType: 'fiat' | 'crypto';
+    amountType: TradingAmountType;
     amount: string;
 };
 

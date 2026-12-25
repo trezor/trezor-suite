@@ -8,10 +8,9 @@ import {
     selectBuyFormFiatAmount,
     selectBuyFormIsAmountFromQuote,
 } from '../../forms/buy/buyFormSelectors';
+import { type TradingAmountType } from '../../types';
 
-type BuyFormAmountSide = 'fiat' | 'crypto';
-
-const useIsAmountLoading = (side: BuyFormAmountSide, isQuoteLoading: boolean) => {
+const useIsAmountLoading = (side: TradingAmountType, isQuoteLoading: boolean) => {
     const isAmountFromQuote = useSelector((state: BuyFormSelectorState) =>
         selectBuyFormIsAmountFromQuote(state, side),
     );
@@ -23,7 +22,7 @@ const useIsAmountLoading = (side: BuyFormAmountSide, isQuoteLoading: boolean) =>
  * The amount of the side, typed or from the quote. Only an amount from the quote loads with the
  * quotes.
  */
-export const useBuyFormAmount = (side: BuyFormAmountSide) => {
+export const useBuyFormAmount = (side: TradingAmountType) => {
     const { quote, isLoading: isQuoteLoading } = useBuyFormQuote();
     const value = useSelector((state: BuyFormSelectorState) =>
         side === 'crypto'

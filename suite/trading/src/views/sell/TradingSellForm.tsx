@@ -1,0 +1,52 @@
+import { useEffect } from 'react';
+
+import { openSellFormThunk, sellFormActions } from '@suite-common/trading';
+import { Banner, Column } from '@trezor/components';
+import { useServices } from '@trezor/dependency-injection';
+import { injectDispatch } from '@trezor/redux-utils';
+
+import { SellCountryField } from './components/SellCountryField';
+import { SellCountrySubdivisionField } from './components/SellCountrySubdivisionField';
+import { SellOfferMessage } from './components/SellOfferMessage';
+import { SellPaymentMethodField } from './components/SellPaymentMethodField';
+import { SellProviderField } from './components/SellProviderField';
+import { SellYouGet } from './components/SellYouGet';
+import { SellYouPay } from './components/SellYouPay';
+import { FormCard } from '../../components/FormCard/FormCard';
+import { FormLayout } from '../../components/FormLayout/FormLayout';
+
+export const TradingSellForm = () => {
+    const { dispatch } = useServices(injectDispatch);
+
+    useEffect(() => {
+        dispatch(openSellFormThunk());
+
+        return () => {
+            dispatch(sellFormActions.closed());
+        };
+    }, [dispatch]);
+
+    return (
+        <FormLayout data-testid="@trading/form">
+            {/* TEMPORARY(POC): Remove once the rebuilt form replaces the current one. */}
+            <Banner
+                intent="warning"
+                icon
+                description="Showing the sell form POC. Turn debug mode off for the current form."
+            />
+            <Column gap={20}>
+                <FormCard>
+                    <SellYouPay />
+                    <SellYouGet />
+                </FormCard>
+                <FormCard>
+                    <SellCountryField />
+                    <SellCountrySubdivisionField />
+                    <SellPaymentMethodField />
+                    <SellProviderField />
+                </FormCard>
+            </Column>
+            <SellOfferMessage />
+        </FormLayout>
+    );
+};

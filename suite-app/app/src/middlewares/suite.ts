@@ -7,7 +7,9 @@ import { tradingBuyFormReceiveSelectors, tradingMiddleware } from '@suite/tradin
 import { logsMiddleware } from '@suite-common/logger';
 import {
     type TradingBuyQuotesListenerDeps,
+    type TradingSellQuotesListenerDeps,
     prepareTradingBuyQuotesListenerMiddleware,
+    prepareTradingSellQuotesListenerMiddleware,
 } from '@suite-common/trading';
 import { preparePushNotificationMiddleware } from '@suite-common/wallet-core';
 import {
@@ -26,7 +28,8 @@ import {
 
 export type GetSuiteMiddlewareDeps = PrepareSuiteMiddlewareDeps &
     PrepareAnalyticsMiddlewareDeps &
-    TradingBuyQuotesListenerDeps;
+    TradingBuyQuotesListenerDeps &
+    TradingSellQuotesListenerDeps;
 
 export const getSuiteMiddleware = (
     getExtra: () => GetSuiteMiddlewareDeps | null,
@@ -46,5 +49,6 @@ export const getSuiteMiddleware = (
     routerMiddleware(getExtra),
     tradingMiddleware(getExtra),
     prepareTradingBuyQuotesListenerMiddleware(getExtra, tradingBuyFormReceiveSelectors),
+    prepareTradingSellQuotesListenerMiddleware(getExtra),
     sentry,
 ];

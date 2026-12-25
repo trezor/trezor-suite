@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { Translation, type TranslationKey } from '@suite/intl';
+import { Translation } from '@suite/intl';
 import { type TradingCountryCode, getDefaultCountrySubdivision } from '@suite-common/trading';
 
 import { CountrySubdivisionSelectModal } from './CountrySubdivisionSelectModal';
@@ -12,14 +12,12 @@ type CountrySubdivisionSelectProps = {
     country: TradingCountryCode;
     value: CountrySubdivisionSelectValue;
     onChange: (subdivision: string) => void;
-    label: TranslationKey;
 };
 
 export const CountrySubdivisionSelect = ({
     country,
     value,
     onChange,
-    label,
 }: CountrySubdivisionSelectProps) => {
     const [isModalOpen, setIsModalOpen] = useState(false);
 
@@ -28,7 +26,7 @@ export const CountrySubdivisionSelect = ({
     return (
         <>
             <FormSelectRow
-                label={<Translation id={label} />}
+                label={<Translation id="TR_TRADING_COUNTRY_SUBDIVISION" />}
                 onClick={() => setIsModalOpen(true)}
                 data-testid="@trading/form/country-subdivision-select"
             >
@@ -39,7 +37,6 @@ export const CountrySubdivisionSelect = ({
             {isModalOpen && (
                 <CountrySubdivisionSelectModal
                     country={country}
-                    heading={label}
                     onSelect={onChange}
                     onClose={() => setIsModalOpen(false)}
                 />

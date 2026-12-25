@@ -1,6 +1,7 @@
 import { useSelector } from 'react-redux';
 
 import {
+    type TradingAmountType,
     selectBuyFormAmountError,
     selectBuyFormAmountInCrypto,
     selectBuyFormCryptoId,
@@ -16,7 +17,7 @@ import { useBuyFormActions } from '../hooks/useBuyFormActions';
 import { selectBuyFormCanFillAmountLimit } from '../state/buyFormAmountLimitSelectors';
 
 type BuyFieldErrorProps = {
-    side: 'fiat' | 'crypto';
+    side: TradingAmountType;
     'data-testid'?: string;
 };
 

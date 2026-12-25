@@ -6,8 +6,8 @@ import { type AccountKey } from '@suite-common/wallet-types';
 import { TRADING_DEFAULT_PAYMENT_METHOD } from '../../constants';
 import { tradingSellActions } from '../../reducers/sellReducer';
 import {
-    type TradingAmountInputSource,
     type TradingAmountLimitProps,
+    type TradingAmountType,
     type TradingCountryCode,
     type TradingPaymentMethodProps,
 } from '../../types';
@@ -15,10 +15,7 @@ import { type CryptoInputUnit, convertCryptoInputUnit } from '../../utils/crypto
 
 const sliceName = 'tradingForms/sell';
 
-export type SellFormAmountInput = Extract<
-    TradingAmountInputSource,
-    'fiat' | 'crypto' | 'base-currency'
->;
+export type SellFormAmountInput = TradingAmountType | 'base-currency';
 
 export type SellFormDebouncedQuotesRequest = {
     request: SellFiatTradeQuoteRequest;

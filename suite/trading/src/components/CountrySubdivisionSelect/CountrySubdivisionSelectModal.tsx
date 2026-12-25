@@ -1,18 +1,16 @@
-import { Translation, type TranslationKey, useTranslation } from '@suite/intl';
+import { Translation, useTranslation } from '@suite/intl';
 import { type TradingCountryCode, useCountrySubdivisionFilteredData } from '@suite-common/trading';
 import { CardList, Column, Icon, Input, Modal, Paragraph, Text } from '@trezor/components';
 import { MagnifyingGlassIcon } from '@trezor/icons';
 
 type CountrySubdivisionSelectModalProps = {
     country: TradingCountryCode;
-    heading: TranslationKey;
     onSelect: (subdivision: string) => void;
     onClose: () => void;
 };
 
 export const CountrySubdivisionSelectModal = ({
     country,
-    heading,
     onSelect,
     onClose,
 }: CountrySubdivisionSelectModalProps) => {
@@ -27,7 +25,7 @@ export const CountrySubdivisionSelectModal = ({
 
     return (
         <Modal
-            heading={<Translation id={heading} />}
+            heading={<Translation id="TR_TRADING_COUNTRY_SUBDIVISION" />}
             onCancel={onClose}
             maxHeight={680}
             width={400}

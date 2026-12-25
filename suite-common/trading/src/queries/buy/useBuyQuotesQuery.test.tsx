@@ -41,6 +41,11 @@ import {
     getTradingInfoCatalogQueryOptions,
 } from '../catalogs/useTradingInfoCatalogQuery';
 
+jest.mock('../../forms/buy/buyFormSelectors', () => ({
+    ...jest.requireActual('../../forms/buy/buyFormSelectors'),
+    selectBuyFormAmountError: jest.fn(),
+}));
+
 const quotes = [mockRawBuyQuote(), mockRawBuyQuote({ exchange: 'provider2', rate: 2 })];
 
 const getProviderIds = (buyQuotes: BuyQuote[] | undefined) =>

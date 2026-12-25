@@ -1,21 +1,16 @@
-import { Translation, type TranslationKey, useTranslation } from '@suite/intl';
+import { Translation, useTranslation } from '@suite/intl';
 import { getCountryFlag } from '@suite-common/flags';
 import { type TradingCountryCode, useCountryFilteredData } from '@suite-common/trading';
 import { Column, Flag, Icon, Input, Modal, Paragraph, Row } from '@trezor/components';
 import { MagnifyingGlassIcon } from '@trezor/icons';
 import { CardList } from '@trezor/product-components';
 
-interface CountrySelectModalProps {
+type CountrySelectModalProps = {
     onClose: () => void;
     onCountrySelect: (country: TradingCountryCode) => void;
-    heading?: TranslationKey;
-}
+};
 
-export const CountrySelectModal = ({
-    heading,
-    onCountrySelect,
-    onClose,
-}: CountrySelectModalProps) => {
+export const CountrySelectModal = ({ onCountrySelect, onClose }: CountrySelectModalProps) => {
     const { translationString } = useTranslation();
     const { filteredData, setFilterValue, filterValue } = useCountryFilteredData();
 
@@ -29,7 +24,7 @@ export const CountrySelectModal = ({
             width={400}
             maxHeight={680}
             onCancel={onClose}
-            heading={heading ? <Translation id={heading} /> : undefined}
+            heading={<Translation id="TR_TRADING_COUNTRY" />}
         >
             <Column gap={16} height="100%">
                 <Input

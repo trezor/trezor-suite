@@ -1,5 +1,8 @@
+import { useSelector } from 'react-redux';
+
 import { useTheme } from 'styled-components';
 
+import { selectLanguage } from '@suite/settings';
 import { getFormattedCurrencySymbol } from '@suite-common/formatters';
 import { AMOUNT_MAX_LENGTH } from '@suite-common/wallet-core';
 import { Row, Skeleton, Text } from '@trezor/components';
@@ -9,7 +12,7 @@ const BASE_CURRENCY_SKELETON_WIDTH = 60;
 
 type BaseCurrencyAmountInputProps = Pick<
     NumberInputBaseProps,
-    'value' | 'onChange' | 'locale' | 'hasError' | 'isDisabled'
+    'value' | 'onChange' | 'hasError' | 'isDisabled'
 > & {
     currency: string;
     isSatsValue: boolean;
@@ -19,7 +22,6 @@ type BaseCurrencyAmountInputProps = Pick<
 export const BaseCurrencyAmountInput = ({
     value,
     onChange,
-    locale,
     hasError = false,
     isDisabled,
     currency,
@@ -27,6 +29,7 @@ export const BaseCurrencyAmountInput = ({
     isLoading = false,
 }: BaseCurrencyAmountInputProps) => {
     const theme = useTheme();
+    const locale = useSelector(selectLanguage);
 
     if (isLoading) {
         return <Skeleton animate width={BASE_CURRENCY_SKELETON_WIDTH} />;
