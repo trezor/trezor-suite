@@ -20,10 +20,12 @@ import { injectDispatch } from '@trezor/redux-utils';
 
 import { getAnalyticsTradingBuyPayload } from '../../utils/buy/quotesUtils';
 import { useCloseTradingFlow } from '../general/useCloseTradingFlow';
+import { useOpenTradeDetail } from '../general/useOpenTradeDetail';
 
 export const useBuyPreviewFlow = () => {
     const { analytics, dispatch } = useServices(injectNativeAnalytics, injectDispatch);
     const closeTradingFlow = useCloseTradingFlow();
+    const openTradeDetail = useOpenTradeDetail();
 
     const selectedQuote = useSelector(selectTradingBuySelectedQuote);
     const receiveAccountKey = useSelector(selectTradingBuyReceiveAccountKey);
@@ -61,12 +63,14 @@ export const useBuyPreviewFlow = () => {
         }
 
         dispatch(tradingActions.requestTradingFormReset('buy'));
-        closeTradingFlow();
-        dispatch(tradingBuyActions.clearQuotesAndParams());
 
         if (response.trade.orderId) {
-            dispatch(tradingActions.setTradeOrderIdToBeOpened(response.trade.orderId));
+            openTradeDetail({ orderId: response.trade.orderId, tradingType: 'buy' });
+        } else {
+            closeTradingFlow();
         }
+
+        dispatch(tradingBuyActions.clearQuotesAndParams());
     };
 
     const confirmTrade = async () => {
