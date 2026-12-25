@@ -8,6 +8,8 @@ export class DevicePrompt {
     readonly confirmOnDevicePrompt: Locator;
     readonly confirmOnDevicePromptSuccess: Locator;
     readonly connectDevicePrompt: Locator;
+    readonly connectDeviceModal: Locator;
+    readonly connectDeviceModalCloseButton: Locator;
     readonly modal: Locator;
     readonly modalCloseButton: Locator;
     readonly chunkedText: Locator;
@@ -49,6 +51,9 @@ export class DevicePrompt {
         this.confirmOnDevicePrompt = page.getByTestId('@prompts/confirm-on-device');
         this.confirmOnDevicePromptSuccess = page.getByTestId('@prompts/confirm-on-device/success');
         this.connectDevicePrompt = page.getByTestId('@connect-device-prompt');
+        this.connectDeviceModal = page.getByTestId('@suite/connection-modal');
+        this.connectDeviceModalCloseButton =
+            this.connectDeviceModal.getByTestId('@modal/close-button');
         this.modalCloseButton = page.modalCloseButton;
         this.modal = page.modal;
         this.chunkedText = page.getByTestId('@device-display/chunked-text');
