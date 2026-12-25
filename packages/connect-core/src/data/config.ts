@@ -296,5 +296,26 @@ export const config: Config = {
             },
             comment: ['Ethereum clear signing for known contracts/function selectors since 2.12.1'],
         },
+        {
+            capabilities: ['contacts'],
+            methods: ['contactGetIdentity', 'contactAuthorize'],
+            // Every model is listed, as one left out would be allowed with any firmware.
+            min: {
+                T1B1: '0',
+                T2T1: '2.13.3',
+                T2B1: '2.13.3',
+                T3B1: '2.13.3',
+                T3T1: '2.13.3',
+                T3W1: '2.13.3',
+                UNKNOWN: '2.13.3',
+            },
+            comment: [
+                'Paying a contact by name, experimental in Core; T1B1 unsupported.',
+                'Required so older firmware, which would ignore the contact of an output and show a bare',
+                'address, is rejected before signing.',
+                'TODO: no released firmware has it. 2.13.3 is the version in development on firmware main;',
+                'raise it unless trezor-firmware#8606 and #8608 are released in 2.13.3.',
+            ],
+        },
     ],
 };

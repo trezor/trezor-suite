@@ -140,27 +140,30 @@ describe('CommonPopupFlow', () => {
         expect(flow['dispatch']).not.toHaveBeenCalled();
     });
 
-    it.each(['wipeDevice', 'firmwareUpdate', 'cancelCoinjoinAuthorization'] as const)(
-        'rejects %s without describing the call',
-        async method => {
-            const flow = createPopupFlow(
-                {
-                    // Host apps can send any method name.
-                    method: method as HostMethodKeys,
-                    payload: {},
-                    source: {
-                        type: 'walletconnect',
-                        origin: 'https://dapp.example',
-                        manifest: { appName: 'dapp' },
-                    },
+    it.each([
+        'wipeDevice',
+        'firmwareUpdate',
+        'cancelCoinjoinAuthorization',
+        'contactGetIdentity',
+        'contactAuthorize',
+    ] as const)('rejects %s without describing the call', async method => {
+        const flow = createPopupFlow(
+            {
+                // Host apps can send any method name.
+                method: method as HostMethodKeys,
+                payload: {},
+                source: {
+                    type: 'walletconnect',
+                    origin: 'https://dapp.example',
+                    manifest: { appName: 'dapp' },
                 },
-                { dispatch: jest.fn(), getState: jest.fn(), signal: new AbortController().signal },
-            );
+            },
+            { dispatch: jest.fn(), getState: jest.fn(), signal: new AbortController().signal },
+        );
 
-            await expect(flow.run()).rejects.toMatchObject({ code: 'Method_NotAllowed' });
-            expect(TrezorConnect.call).not.toHaveBeenCalled();
-        },
-    );
+        await expect(flow.run()).rejects.toMatchObject({ code: 'Method_NotAllowed' });
+        expect(TrezorConnect.call).not.toHaveBeenCalled();
+    });
 
     // Connect core does not serve them.
     it.each(connectPopupMethods)('makes the call of %s by itself', method => {

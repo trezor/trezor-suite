@@ -96,6 +96,7 @@ export default class SignTransaction extends AbstractMethod<'signTransaction', P
 
         const inputs = validateTrezorInputs(payload.inputs, coinInfo);
         const outputs = validateTrezorOutputs(payload.outputs, coinInfo);
+        const hasContact = outputs.some(({ contact }) => contact);
 
         /**
          * Used to sign the transaction according to SLIP-24.
@@ -103,6 +104,12 @@ export default class SignTransaction extends AbstractMethod<'signTransaction', P
          * Currently, `paymentRequests` are used only for trading, and there is a maximum of one PaymentRequests per transaction, therefore payment_req_index = 0.
          */
         if (payload.paymentRequests && payload.paymentRequests.length > 0) {
+            if (hasContact) {
+                throw TypedError(
+                    'Method_InvalidParameter',
+                    'Contact cannot be combined with paymentRequests',
+                );
+            }
             outputs.forEach(output => {
                 output.payment_req_index = 0;
             });
@@ -191,6 +198,10 @@ export default class SignTransaction extends AbstractMethod<'signTransaction', P
         super(message, params);
 
         this.requiredFirmwareCoins = [coinInfo];
+        if (hasContact) {
+            // Older firmware ignores the contact and shows a bare address, without any error.
+            this.requiredFirmwareCapabilities = ['contacts'];
+        }
         this.preauthorized = payload.preauthorized;
     }
 

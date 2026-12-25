@@ -16,6 +16,7 @@ import { isValidAddress } from '../../utils/addressUtils';
 import { convertMultisigPubKey } from '../../utils/hdnodeUtils';
 import { fixPath, getHDPath } from '../../utils/pathUtils';
 import { validateParams } from '../common/paramsValidator';
+import { assertOutputContact } from '../contacts/contactsValidator';
 
 /** *****
  * SignTransaction: validation
@@ -36,6 +37,7 @@ export const validateTrezorOutputs = (
             { name: 'op_return_data', type: 'string' },
             { name: 'script_type', type: 'string' },
             { name: 'multisig', type: 'object' },
+            { name: 'contact', type: 'object' },
         ]);
 
         if (
@@ -68,6 +70,10 @@ export const validateTrezorOutputs = (
                     `Invalid ${coinInfo.label} output address ${externalOutput.address}`,
                 );
             }
+        }
+
+        if (output.contact) {
+            assertOutputContact(output);
         }
     });
 
