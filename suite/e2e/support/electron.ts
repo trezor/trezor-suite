@@ -13,6 +13,7 @@ const logLevelArgument = `--log-level=${process.env.LOGLEVEL ?? 'debug'}`;
 const disableHWAccelerationArgument = '--disable-gpu'; // to fix chromium error GetVSyncParametersIfAvailable()
 const removeUserDataArgument = '--remove-user-data-on-start';
 const exposeStoreArgument = '--expose-store';
+const automationToolsArgument = '--automation-tools';
 
 export type LaunchSuiteParams = {
     keepUserData?: boolean;
@@ -21,6 +22,7 @@ export type LaunchSuiteParams = {
     bridgeDaemon?: 'with-ui' | 'without-ui';
     exposeConnectWs?: boolean;
     offlineMode?: boolean;
+    enableAutomationTools?: boolean;
     locale?: string;
     colorScheme?: 'light' | 'dark' | 'no-preference' | null | undefined;
     artefactFolder: string;
@@ -87,6 +89,10 @@ const buildArgs = (params: LaunchSuiteParams) => {
 
     if (params.offlineMode) {
         args.push('--offline-mode');
+    }
+
+    if (params.enableAutomationTools) {
+        args.push(automationToolsArgument);
     }
 
     const deleteUserData = !params.keepUserData;
