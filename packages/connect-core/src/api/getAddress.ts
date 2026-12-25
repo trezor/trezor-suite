@@ -64,6 +64,7 @@ export default class GetAddress extends AbstractMethod<'getAddress', Params[]> {
                 multisig: batch.multisig,
                 script_type: batch.scriptType,
                 chunkify: typeof batch.chunkify === 'boolean' ? batch.chunkify : false,
+                contact_attestation: batch.contactAttestation,
             };
 
             return {
@@ -79,6 +80,9 @@ export default class GetAddress extends AbstractMethod<'getAddress', Params[]> {
         this.hasBundle = hasBundle;
         this.requiredFirmwareCoins = params.map(({ coinInfo }) => coinInfo);
         this.confirmMissingBackup = true;
+        if (params.some(({ proto }) => proto.contact_attestation)) {
+            this.requiredFirmwareCapabilities = ['contacts'];
+        }
     }
 
     getButtonRequestData(code: DeviceButtonRequestCode) {
@@ -102,12 +106,15 @@ export default class GetAddress extends AbstractMethod<'getAddress', Params[]> {
         }
 
         const response = await cmd.getAddress(proto, coinInfo);
+        // An absent contact is decoded as an empty object.
+        const { pubkey, signature } = response.contact ?? {};
 
         return {
             path: proto.address_n,
             serializedPath: getSerializedPath(proto.address_n),
             address: response.address,
             mac: response.mac,
+            ...(pubkey && signature && { contact: { pubkey, signature } }),
         };
     }
 
@@ -121,9 +128,10 @@ export default class GetAddress extends AbstractMethod<'getAddress', Params[]> {
             // silently get address and compare with requested address
             // or display as default inside popup
             if (batch.proto.show_display) {
+                // The address is attested once, by the call that shows it.
                 const silent = await this._call({
                     ...batch,
-                    proto: { ...batch.proto, show_display: false },
+                    proto: { ...batch.proto, show_display: false, contact_attestation: undefined },
                 });
                 if (typeof batch.address === 'string') {
                     if (batch.address !== silent.address) {
