@@ -50,7 +50,7 @@ export const StakingTransactionReviewSummaryCard = ({
     return (
         <View onLayout={onLayout}>
             <TransactionReviewOutputCard
-                title={translate('earn.earnSummaryOutputItem.title')}
+                title={translate('earn.stakingSummaryOutputItem.title')}
                 outputState={outputState}
             >
                 <VStack spacing="sp16">

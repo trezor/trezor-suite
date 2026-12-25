@@ -39,7 +39,7 @@ const YieldPromoListHeader = () => (
     <HStack alignItems="center" spacing="sp8" paddingHorizontal="sp16" paddingVertical="sp8">
         <Icon name="coins" color="contentSecondary" size="mediumLarge" />
         <Text variant="body-md" color="contentSecondary">
-            <Translation id="earn.defiYield" />
+            <Translation id="earn.yield" />
         </Text>
     </HStack>
 );

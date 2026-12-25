@@ -108,9 +108,9 @@ export const EarnMaxButton = ({
         <HStack alignItems="center" spacing="sp8">
             <Text variant="body-sm">
                 {variant === 'unstake' ? (
-                    <Translation id="earn.earnFormScreen.unstakeMaxButton" />
+                    <Translation id="earn.stakingFormScreen.unstakeMaxButton" />
                 ) : (
-                    <Translation id="earn.earnFormScreen.stakeMaxButton" />
+                    <Translation id="earn.stakingFormScreen.stakeMaxButton" />
                 )}
             </Text>
             <Switch isChecked={isChecked} onChange={handleChange} />

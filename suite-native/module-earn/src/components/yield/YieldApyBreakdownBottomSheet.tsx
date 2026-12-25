@@ -25,9 +25,9 @@ const getYieldApyBreakdownDescriptionKey = (
     switch (yieldSource) {
         case 'protocol_incentive':
         case 'campaign_incentive':
-            return 'moduleAccounts.accountDetail.stablecoinYield.apyBreakdown.manualCompound';
+            return 'moduleAccounts.accountDetail.yield.apyBreakdown.manualCompound';
         default:
-            return 'moduleAccounts.accountDetail.stablecoinYield.apyBreakdown.autoCompounded';
+            return 'moduleAccounts.accountDetail.yield.apyBreakdown.autoCompounded';
     }
 };
 
@@ -151,8 +151,8 @@ export const YieldApyBreakdownBottomSheet = ({
             testID="@account-detail/stablecoin-yield/apy-breakdown-sheet"
             footerId={
                 hasAprReward
-                    ? 'moduleAccounts.accountDetail.stablecoinYield.apyBreakdown.footerApyApr'
-                    : 'moduleAccounts.accountDetail.stablecoinYield.apyBreakdown.footerApy'
+                    ? 'moduleAccounts.accountDetail.yield.apyBreakdown.footerApyApr'
+                    : 'moduleAccounts.accountDetail.yield.apyBreakdown.footerApy'
             }
         >
             {sortedRewards.map((reward, index) => (

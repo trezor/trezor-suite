@@ -24,17 +24,17 @@ const buttonContainerStyle = prepareNativeStyle(utils => ({
 
 const titleTranslationIds = {
     staking: 'earn.earnScreen.enableNetworkModal.title',
-    yield: 'earn.earnScreen.enableNetworkModal.defiYield.title',
+    yield: 'earn.earnScreen.enableNetworkModal.yield.title',
 } satisfies Record<EarnType, TxKeyPath>;
 
 const subtitleTranslationIds = {
     staking: 'earn.earnScreen.enableNetworkModal.subtitle',
-    yield: 'earn.earnScreen.enableNetworkModal.defiYield.subtitle',
+    yield: 'earn.earnScreen.enableNetworkModal.yield.subtitle',
 } satisfies Record<EarnType, TxKeyPath>;
 
 const ctaTranslationIds = {
     staking: 'earn.earnScreen.enableNetworkModal.cta',
-    yield: 'earn.earnScreen.enableNetworkModal.defiYield.cta',
+    yield: 'earn.earnScreen.enableNetworkModal.yield.cta',
 } satisfies Record<EarnType, TxKeyPath>;
 
 type EarnEnableNetworkBottomSheetProps = {

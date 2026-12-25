@@ -73,7 +73,7 @@ describe('EarnWithdrawalFeesBanner', () => {
 
         expect(
             getByText(
-                getTranslation('earn.earnFormScreen.withdrawalFeesRecommendation', {
+                getTranslation('earn.stakingFormScreen.withdrawalFeesRecommendation', {
                     amount: SOL_WITHDRAWAL_RESERVE,
                     displaySymbol: 'SOL',
                 }),
@@ -91,7 +91,7 @@ describe('EarnWithdrawalFeesBanner', () => {
 
         expect(
             getByText(
-                getTranslation('earn.earnFormScreen.withdrawalFeesBanner', {
+                getTranslation('earn.stakingFormScreen.withdrawalFeesBanner', {
                     amount: SOL_WITHDRAWAL_RESERVE,
                     displaySymbol: 'SOL',
                 }),
@@ -110,7 +110,7 @@ describe('EarnWithdrawalFeesBanner', () => {
 
         expect(
             getByText(
-                getTranslation('earn.earnFormScreen.withdrawalFeesRecommendation', {
+                getTranslation('earn.stakingFormScreen.withdrawalFeesRecommendation', {
                     amount: SOL_WITHDRAWAL_RESERVE,
                     displaySymbol: 'SOL',
                 }),

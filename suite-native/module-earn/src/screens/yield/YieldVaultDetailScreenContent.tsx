@@ -426,13 +426,13 @@ export const YieldVaultDetailScreenContent = ({
                     <HStack spacing="sp12" style={applyStyle(stakedSectionStyle)}>
                         <Box flex={1}>
                             <Button iconRight="arrowUp" size="medium" onPress={onDepositPress}>
-                                <Translation id="moduleAccounts.accountDetail.stablecoinYield.deposit" />
+                                <Translation id="moduleAccounts.accountDetail.yield.deposit" />
                             </Button>
                         </Box>
 
                         <Box flex={1}>
                             <Button iconRight="arrowDown" size="medium" onPress={onWithdrawPress}>
-                                <Translation id="moduleAccounts.accountDetail.stablecoinYield.withdraw" />
+                                <Translation id="moduleAccounts.accountDetail.yield.withdraw" />
                             </Button>
                         </Box>
                     </HStack>

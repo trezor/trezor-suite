@@ -13,8 +13,8 @@ export const YieldLoadErrorAlert = ({ onRetry }: YieldLoadErrorAlertProps) => {
             testID="@earn/stablecoin-yield-load-error-alert"
             margin="sp16"
             intent="warning"
-            title={<Translation id="earn.earnScreen.stablecoinYieldLoadError.title" />}
-            description={<Translation id="earn.earnScreen.stablecoinYieldLoadError.description" />}
+            title={<Translation id="earn.earnScreen.yieldLoadError.title" />}
+            description={<Translation id="earn.earnScreen.yieldLoadError.description" />}
             primaryButtonLabel={translate('generic.buttons.tryAgain')}
             onPressPrimaryButton={onRetry}
             primaryButtonProps={{

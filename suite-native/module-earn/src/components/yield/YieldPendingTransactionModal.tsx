@@ -220,9 +220,7 @@ export const YieldPendingTransactionModal = ({
 
                     {vaultName && (
                         <YieldPendingTransactionModalRow
-                            label={
-                                <Translation id="moduleAccounts.accountDetail.stablecoinYield.vault" />
-                            }
+                            label={<Translation id="moduleAccounts.accountDetail.yield.vault" />}
                         >
                             <HStack
                                 spacing="sp4"

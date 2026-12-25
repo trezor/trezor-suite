@@ -2202,9 +2202,8 @@ export const messages = {
             errorMessage: 'Token not found.',
         },
         accountDetail: {
-            stablecoinYield: {
-                defiYieldInfoText:
-                    'This token represents your vault position. It grows as yield accrues.',
+            yield: {
+                infoText: 'This token represents your vault position. It grows as yield accrues.',
                 vault: 'Vault',
                 deposit: 'Deposit',
                 withdraw: 'Withdraw',
@@ -2891,7 +2890,7 @@ export const messages = {
     },
     earn: {
         staking: 'Staking',
-        defiYield: 'DeFi Yield',
+        yield: 'DeFi Yield',
         poweredBy: 'Powered by',
         max: 'Max',
         feeEstimationFailed:
@@ -3073,7 +3072,7 @@ export const messages = {
                 failedTitle: 'Unwrap transaction failed',
             },
         },
-        earnConsentsScreen: {
+        stakingConsentsScreen: {
             maintained: 'Staking infrastructure is maintained by Everstake.',
             acknowledge: 'I acknowledge and consent to stake with Everstake.',
             title: 'Before you continue',
@@ -3114,7 +3113,7 @@ export const messages = {
             tooManyDecimals: 'Too many decimal places.',
             amountExceedsMax: 'The amount exceeds the maximum allowed value of {maxAmount}.',
         },
-        earnTransactionDataReviewScreen: {
+        stakeTransactionDataReviewScreen: {
             pendingTitle: 'Confirming stake…',
             amountLabel: 'Staking amount',
             viewTransactionButton: 'Stake now',
@@ -3125,16 +3124,16 @@ export const messages = {
             viewTransactionButton: 'Unstake now',
             followDeviceInstructions: "Follow the instructions on your Trezor's screen.",
         },
-        earnUnstakeOutputItem: {
+        unstakeOutputItem: {
             title: 'Unstake',
             description: 'Unstake {displaySymbol} from stake account?',
             descriptionEverstake: 'Unstake {displaySymbol} from Everstake?',
         },
-        earnStakeOutputItem: {
+        stakeOutputItem: {
             title: 'Stake',
             description: 'Stake {displaySymbol} on Everstake?',
         },
-        earnSummaryOutputItem: {
+        stakingSummaryOutputItem: {
             title: 'Total including fee',
         },
         claimOutputItem: {
@@ -3142,7 +3141,7 @@ export const messages = {
             description: 'Claim {displaySymbol} from account?',
             descriptionEverstake: 'Claim {displaySymbol} from Everstake?',
         },
-        earnFormScreen: {
+        stakingFormScreen: {
             title: '{assetName} staking',
             unstakeTitle: 'Unstake {displaySymbol}',
             staked: 'Staked balance',
@@ -3192,7 +3191,7 @@ export const messages = {
             depositsCard: {
                 title: 'Earning balance',
                 stakingPositions: 'Staking positions',
-                defiYieldPositions: 'DeFi Yield positions',
+                yieldPositions: 'DeFi Yield positions',
                 availableRewards: 'Bonus rewards',
                 claimRewardsButton: 'Claim rewards',
                 rewardsSummary:
@@ -3203,7 +3202,7 @@ export const messages = {
                 stakingPositionsTitle: 'Staking positions',
                 yieldPositionsTitle: 'Yield positions',
             },
-            stablecoinYieldLoadError: {
+            yieldLoadError: {
                 title: 'Unable to load yield opportunities',
                 description:
                     'This may be due to a network or connectivity issue. Check your connection and try again.',
@@ -3232,7 +3231,7 @@ export const messages = {
                     description:
                         "You can't enable {networkName} while your Trezor is disconnected.",
                 },
-                defiYield: {
+                yield: {
                     title: 'Enable {networkName} to start earning yield',
                     subtitle:
                         'Put your assets to work on the {networkName} network—deposit them into a vault and earn yield.',
@@ -3302,11 +3301,11 @@ export const messages = {
             },
         },
         howYieldWorksScreen: {
-            defiYieldTitle: 'How DeFi Yield works',
-            defiYieldSubtitle: 'Put your assets to work and earn yield.',
+            yieldTitle: 'How DeFi Yield works',
+            yieldSubtitle: 'Put your assets to work and earn yield.',
             wrappedNativeVault: {
-                defiYieldTitle: 'How {nativeSymbol} vaults work',
-                defiYieldSubtitle:
+                title: 'How {nativeSymbol} vaults work',
+                subtitle:
                     'You deposit {nativeSymbol}, other people borrow it, and the interest they pay becomes your earnings.',
             },
             benefits: {
@@ -4642,7 +4641,7 @@ export const messages = {
             description: 'For full history, view on the blockchain explorer.',
             confirmButton: 'Got it',
         },
-        defiYieldPromoBanner: {
+        yieldPromoBanner: {
             title: 'Put your assets to work securely',
             button: 'Get started',
         },

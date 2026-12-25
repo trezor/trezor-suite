@@ -14,7 +14,7 @@ import { useFirmwareUpdateAlert } from './useFirmwareUpdateAlert';
 export const useStablecoinYieldFirmwareUpdateAlert = () => {
     const { translate } = useTranslate();
     const selectedDevice = useSelector(selectSelectedDevice);
-    const showFirmwareUpdateAlert = useFirmwareUpdateAlert(translate('earn.defiYield'));
+    const showFirmwareUpdateAlert = useFirmwareUpdateAlert(translate('earn.yield'));
 
     const isFirmwareSupported = useCallback(
         (flowType: YieldFlowType, vaultToken?: StablecoinYieldVaultToken) =>
