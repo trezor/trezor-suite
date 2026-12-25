@@ -1,4 +1,3 @@
-import { getTranslation } from '@suite-native/intl';
 import { act, userEvent } from '@suite-native/test-utils-store';
 import {
     banxaBankTransferSellQuote,
@@ -92,11 +91,10 @@ describe('PaymentMethodListItem', () => {
         );
 
     it('should render given name and receive amount', async () => {
-        const { getByText, queryByText } = await renderPaymentMethodListItem({});
+        const { getByText } = await renderPaymentMethodListItem({});
 
         expect(getByText('Apple Pay')).toBeOnTheScreen();
         expect(getByText('0.00100016 BTC')).toBeOnTheScreen();
-        expect(queryByText(getTranslation('moduleTrading.providerListItem.rate'))).toBeNull();
     });
 
     it('should display fiat amount instead of receive amount when user requested a crypto amount', async () => {

@@ -11,7 +11,7 @@ describe('NetworkBadge', () => {
     it('should render badge with platform name', async () => {
         const { getByLabelText } = await renderPlatformBadge(asNetworkSymbol('eth'));
 
-        expect(getByLabelText(getTranslation('moduleTrading.networkName'))).toHaveTextContent(
+        expect(getByLabelText(getTranslation('tradingAtoms.networkName'))).toHaveTextContent(
             'Ethereum',
         );
     });
