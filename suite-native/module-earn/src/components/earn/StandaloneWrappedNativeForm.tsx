@@ -112,7 +112,7 @@ export const StandaloneWrappedNativeForm = ({ flowType }: StandaloneWrappedNativ
                     {isDeviceNotConnectedVisible && (
                         <BannerFull
                             intent="critical"
-                            title={<Translation id={messages.deviceNotConnectedError} />}
+                            title={<Translation id="earn.wrappedNativeToken.deviceNotConnected" />}
                         />
                     )}
 
@@ -127,7 +127,9 @@ export const StandaloneWrappedNativeForm = ({ flowType }: StandaloneWrappedNativ
                         <BannerFull
                             intent="critical"
                             title={<Translation id={messages.failedTitle} />}
-                            description={<Translation id={messages.failedSubtitle} />}
+                            description={
+                                <Translation id="earn.wrappedNativeToken.failedSubtitle" />
+                            }
                         />
                     )}
 

@@ -60,10 +60,6 @@ export const YieldDepositApprovalReviewContent = ({
         ? 'earn.yieldDepositRevokeReviewScreen.submitButton'
         : 'earn.yieldDepositApprovalReviewScreen.submitButton';
 
-    const titleTranslationId = isRevokeReview
-        ? 'earn.yieldDepositRevokeReviewScreen.title'
-        : 'earn.yieldDepositApprovalReviewScreen.title';
-
     const review = useYieldApprovalReview({
         approvalLimitType,
         flowData,
@@ -125,7 +121,7 @@ export const YieldDepositApprovalReviewContent = ({
         <TransactionReviewScreen
             accountKey={flowData.account.key}
             reviewOutputs={reviewOutputs}
-            titleTranslationId={titleTranslationId}
+            titleTranslationId="earn.earnReviewTitle"
             summaryTranslationId="transactionManagement.review.outputs.summary.label"
             sendButtonTranslationId={submitButtonTranslationId}
             isTransactionAlreadySigned={review.isApprovalSigned}

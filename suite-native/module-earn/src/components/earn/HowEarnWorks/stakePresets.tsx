@@ -32,18 +32,12 @@ export const useHowStakeWorksPreset = ({
         entryPeriodInDays !== null
             ? 'earn.howStakeWorksScreen.stakingTimeline.second.description'
             : 'earn.notAvailable';
-    const stakingPeriodTitleId = isSolana
-        ? 'earn.howStakeWorksScreen.stakingTimeline.second.titleSolana'
-        : 'earn.howStakeWorksScreen.stakingTimeline.second.titleEthereum';
     const stakingRewardsTitleId = isSolana
         ? 'earn.howStakeWorksScreen.stakingTimeline.third.titleSolana'
         : 'earn.howStakeWorksScreen.stakingTimeline.third.titleEthereum';
     const stakingRewardsDescriptionId = isApyAvailable(apy)
         ? 'earn.howStakeWorksScreen.stakingTimeline.third.description'
         : 'earn.notAvailableShort';
-    const unstakingPeriodTitleId = isSolana
-        ? 'earn.howStakeWorksScreen.unstakeTimeline.second.titleSolana'
-        : 'earn.howStakeWorksScreen.unstakeTimeline.second.titleEthereum';
     const unstakingPeriodDescriptionId =
         unstakingPeriodInDays !== null
             ? 'earn.howStakeWorksScreen.unstakeTimeline.second.description'
@@ -92,11 +86,7 @@ export const useHowStakeWorksPreset = ({
                 ),
                 description: (
                     <Translation
-                        id={
-                            isSolana
-                                ? 'earn.howStakeWorksScreen.benefits.third.description.solana'
-                                : 'earn.howStakeWorksScreen.benefits.third.description.ethereum'
-                        }
+                        id="earn.howStakeWorksScreen.benefits.third.unstakingDescription"
                         values={{ days: unstakingPeriodInDays }}
                     />
                 ),
@@ -119,7 +109,9 @@ export const useHowStakeWorksPreset = ({
                     },
                     {
                         id: 'staking.second',
-                        title: <Translation id={stakingPeriodTitleId} />,
+                        title: (
+                            <Translation id="earn.howStakeWorksScreen.stakingTimeline.second.activationTitle" />
+                        ),
                         description: (
                             <Translation
                                 id={entryPeriodDescriptionId}
@@ -167,7 +159,9 @@ export const useHowStakeWorksPreset = ({
                     },
                     {
                         id: 'unstake.second',
-                        title: <Translation id={unstakingPeriodTitleId} />,
+                        title: (
+                            <Translation id="earn.howStakeWorksScreen.unstakeTimeline.second.deactivationTitle" />
+                        ),
                         description: (
                             <Translation
                                 id={unstakingPeriodDescriptionId}

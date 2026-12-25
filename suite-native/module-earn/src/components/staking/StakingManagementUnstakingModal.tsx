@@ -80,16 +80,8 @@ export const StakingManagementUnstakingModal = ({
     const inProgressLabel = (
         <StakingDaysLabel
             days={exitPeriodDays}
-            withDaysId={
-                isSolanaStaking
-                    ? 'earn.stakingManagementScreen.pendingItemModal.sol.stepCoolDownPeriod'
-                    : 'earn.stakingManagementScreen.pendingItemModal.stepWithdrawalPeriod'
-            }
-            withoutDaysId={
-                isSolanaStaking
-                    ? 'earn.stakingManagementScreen.pendingItemModal.sol.stepCoolDownPeriodWithoutDays'
-                    : 'earn.stakingManagementScreen.pendingItemModal.stepWithdrawalPeriodWithoutDays'
-            }
+            withDaysId="earn.stakingManagementScreen.pendingItemModal.stepWithdrawalPeriod"
+            withoutDaysId="earn.stakingManagementScreen.pendingItemModal.stepWithdrawalPeriodWithoutDays"
         />
     );
 

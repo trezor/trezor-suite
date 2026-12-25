@@ -16,10 +16,10 @@ const getUnwrapStep = (networkSymbol: NetworkSymbol): YieldFlowStep<YieldWithdra
     id: 'unwrap',
     label: (
         <Translation
-            id="earn.yieldWithdrawFlowScreen.unwrapStepTitle"
+            id="earn.unwrapNativeToken.title"
             values={{
                 nativeSymbol: getNetworkDisplaySymbol(networkSymbol),
-                tokenSymbol: getWrappedNativeSymbol(networkSymbol) ?? '',
+                wrappedSymbol: getWrappedNativeSymbol(networkSymbol) ?? '',
             }}
         />
     ),

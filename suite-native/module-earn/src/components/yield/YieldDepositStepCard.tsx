@@ -15,10 +15,10 @@ const getWrapStep = (
     isSkipped,
     label: (
         <Translation
-            id="earn.yieldDepositFlowScreen.wrapStepTitle"
+            id="earn.wrapNativeToken.title"
             values={{
                 nativeSymbol: getNetworkDisplaySymbol(networkSymbol),
-                tokenSymbol: getWrappedNativeSymbol(networkSymbol) ?? '',
+                wrappedSymbol: getWrappedNativeSymbol(networkSymbol) ?? '',
             }}
         />
     ),

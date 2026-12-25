@@ -3004,13 +3004,6 @@ export const messages = {
                 stepWithdrawalPeriodWithoutDays: 'Staking deactivation',
                 stepReadyToClaim: 'Ready to claim',
                 sol: {
-                    stepWarmUpPeriod:
-                        'Staking activation (~{days, plural, one {# day} other {# days}})',
-                    stepWarmUpPeriodWithoutDays: 'Staking activation',
-                    stepStakedReceivingRewards: 'Staked & earning rewards',
-                    stepCoolDownPeriod:
-                        'Staking deactivation (~{days, plural, one {# day} other {# days}})',
-                    stepCoolDownPeriodWithoutDays: 'Staking deactivation',
                     stepUnstakedReadyToClaim: 'Unstaked and ready to claim',
                 },
             },
@@ -3038,6 +3031,8 @@ export const messages = {
             featureName: 'wrapping and unwrapping',
             firmwareOutdated:
                 'Update the firmware on your Trezor to continue with this transaction.',
+            deviceNotConnected: 'Connect your Trezor to continue.',
+            failedSubtitle: 'Transaction not confirmed. Check account history and try again.',
         },
         wrapNativeToken: {
             entryButton: 'Wrap',
@@ -3050,7 +3045,6 @@ export const messages = {
             insufficientFeeReserve:
                 'You need at least {amount} {nativeSymbol} to cover the network fees.',
             submitButton: 'Wrap',
-            closeButton: 'Close',
             pendingTransactionTitle: 'Wrapping in progress',
             review: {
                 title: 'Confirm wrap',
@@ -3060,10 +3054,6 @@ export const messages = {
                 title: 'Wrapping complete',
                 subtitle: '{nativeSymbol} was wrapped and {wrappedSymbol} is now in your account.',
                 failedTitle: 'Wrap transaction failed',
-                failedSubtitle: 'Transaction not confirmed. Check account history and try again.',
-            },
-            errors: {
-                deviceNotConnected: 'Connect your Trezor to continue.',
             },
         },
         unwrapNativeToken: {
@@ -3071,7 +3061,6 @@ export const messages = {
             title: 'Unwrap {wrappedSymbol} to {nativeSymbol}',
             amountToUnwrap: 'Amount to unwrap',
             submitButton: 'Unwrap',
-            closeButton: 'Close',
             pendingTransactionTitle: 'Unwrapping in progress',
             review: {
                 title: 'Confirm unwrap',
@@ -3082,10 +3071,6 @@ export const messages = {
                 subtitle:
                     '{wrappedSymbol} was unwrapped and {nativeSymbol} is now in your account.',
                 failedTitle: 'Unwrap transaction failed',
-                failedSubtitle: 'Transaction not confirmed. Check account history and try again.',
-            },
-            errors: {
-                deviceNotConnected: 'Connect your Trezor to continue.',
             },
         },
         earnConsentsScreen: {
@@ -3123,14 +3108,18 @@ export const messages = {
                     'A transaction is already pending for this account. Wait for it to confirm before trying again.',
             },
         },
+        earnReviewTitle: 'Confirm on Trezor',
+        earnAmountValidation: {
+            amountIsZero: 'Amount must be greater than 0.',
+            tooManyDecimals: 'Too many decimal places.',
+            amountExceedsMax: 'The amount exceeds the maximum allowed value of {maxAmount}.',
+        },
         earnTransactionDataReviewScreen: {
-            title: 'Confirm on Trezor',
             pendingTitle: 'Confirming stake…',
             amountLabel: 'Staking amount',
             viewTransactionButton: 'Stake now',
         },
         unstakeTransactionDataReviewScreen: {
-            title: 'Confirm on Trezor',
             pendingTitle: 'Confirming unstake…',
             amountLabel: 'Unstaking amount',
             viewTransactionButton: 'Unstake now',
@@ -3170,27 +3159,21 @@ export const messages = {
                 'We recommend leaving {amount} {displaySymbol} so you can pay future network fees.',
             estimatedRewardsLabel: 'Estimated yearly rewards',
             validation: {
-                amountIsZero: 'Amount must be greater than 0.',
                 amountBelowMinimum: 'Amount must be at least {amount} {symbol}.',
-                amountExceedsMax: 'The amount exceeds the maximum allowed value of {maxAmount}.',
                 insufficientBalance: 'Insufficient balance to stake this amount.',
                 feeBufferReserve:
                     'Insufficient funds remaining after the reserve for future network fees.',
-                tooManyDecimals: 'Too many decimal places.',
             },
             withdrawalFeesBanner:
                 "We've left {amount} {displaySymbol} in your account so you can pay future network fees.",
         },
         unstakeFormScreen: {
             validation: {
-                amountIsZero: 'Amount must be greater than 0.',
-                amountExceedsMax: 'The amount exceeds the maximum allowed value of {maxAmount}.',
                 invalidUnstakeAmount:
                     "Due to recent Solana blockchain changes, this amount can't be unstaked.\n\nTry {higher}{higherFiat},\n\nor {lower}{lowerFiat}.",
                 invalidUnstakeAmountHigherOnly:
                     "Due to recent Solana blockchain changes, this amount can't be unstaked.\n\nTry {higher}{higherFiat}.",
                 insufficientBalance: 'Insufficient staked balance to unstake this amount.',
-                tooManyDecimals: 'Too many decimal places.',
             },
         },
         unstakeFlowScreen: {
@@ -3275,11 +3258,8 @@ export const messages = {
                 },
                 third: {
                     title: 'Unstake to get your funds in ~{days, plural, one {# day} other {# days}}',
-                    description: {
-                        ethereum:
-                            'After staking activation, you can unstake anytime. In ~{days, plural, one {# day} other {# days}}, your funds will be ready to claim.',
-                        solana: 'After staking activation, you can unstake anytime. In ~{days, plural, one {# day} other {# days}}, your funds will be ready to claim.',
-                    },
+                    unstakingDescription:
+                        'After staking activation, you can unstake anytime. In ~{days, plural, one {# day} other {# days}}, your funds will be ready to claim.',
                 },
             },
             timelineCardTitle: 'Staking timeline',
@@ -3291,8 +3271,7 @@ export const messages = {
                     description: 'Network fee',
                 },
                 second: {
-                    titleEthereum: 'Staking activation',
-                    titleSolana: 'Staking activation',
+                    activationTitle: 'Staking activation',
                     description: '~{entryPeriod, plural, one {# day} other {# days}}',
                 },
                 third: {
@@ -3309,8 +3288,7 @@ export const messages = {
                     description: 'Network fee',
                 },
                 second: {
-                    titleEthereum: 'Staking deactivation',
-                    titleSolana: 'Staking deactivation',
+                    deactivationTitle: 'Staking deactivation',
                     description: '~{unstakingPeriod, plural, one {# day} other {# days}}',
                 },
                 third: {
@@ -3375,7 +3353,6 @@ export const messages = {
             depositTimelineTitle: 'Deposit',
             depositTimeline: {
                 wrap: {
-                    title: 'Wrap {nativeSymbol} to {tokenSymbol}',
                     description: 'Network fee',
                 },
                 first: {
@@ -3398,7 +3375,6 @@ export const messages = {
                     description: 'Network fee',
                 },
                 unwrap: {
-                    title: 'Unwrap {tokenSymbol} to {nativeSymbol}',
                     description: 'Network fee',
                 },
                 second: {
@@ -3436,7 +3412,6 @@ export const messages = {
             approvalStepTitle: 'Select amount & approve',
             modalTitle: 'Deposit',
             depositTransactionStepTitle: 'Deposit transaction',
-            wrapStepTitle: 'Wrap {nativeSymbol} to {tokenSymbol}',
             wrapSubmitButton: 'Wrap {nativeSymbol}',
             wrapSkipButton: 'Skip',
             wrapReceivingLabel: 'Receiving',
@@ -3464,9 +3439,7 @@ export const messages = {
                 },
             },
             validation: {
-                amountIsZero: 'Amount must be greater than 0.',
                 insufficientBalance: 'Insufficient {tokenSymbol} balance.',
-                tooManyDecimals: 'Too many decimal places.',
             },
             alerts: {
                 approvalUnavailable: {
@@ -3524,7 +3497,6 @@ export const messages = {
             withdrawPendingTitle: 'Confirming withdrawal…',
             modalTitle: 'Withdraw',
             withdrawStepTitle: 'Withdraw assets',
-            unwrapStepTitle: 'Unwrap {tokenSymbol} to {nativeSymbol}',
             unwrapStepDescription:
                 'You can also unwrap {tokenSymbol} anytime from the {networkName} account screen.',
             unwrapSubmitButton: 'Unwrap {tokenSymbol}',
@@ -3536,10 +3508,6 @@ export const messages = {
                 'Network fees may exceed this amount. Your balance may decrease. Enter a higher amount.',
             maxWithdrawInfo:
                 'Amount switched to {vaultTokenSymbol} to withdraw your entire balance, including yield earned up to the moment the transaction is processed.',
-            validation: {
-                amountIsZero: 'Amount must be greater than 0.',
-                tooManyDecimals: 'Too many decimal places.',
-            },
         },
         yieldClaimFlowScreen: {
             title: 'Claim rewards',
@@ -3565,24 +3533,19 @@ export const messages = {
             },
         },
         yieldDepositApprovalReviewScreen: {
-            title: 'Confirm on Trezor',
             submitButton: 'Approve',
         },
         yieldDepositRevokeReviewScreen: {
-            title: 'Confirm on Trezor',
             submitButton: 'Revoke approval',
         },
         yieldDepositReviewScreen: {
-            title: 'Confirm on Trezor',
             submitButton: 'Deposit',
         },
         yieldWithdrawReviewScreen: {
-            title: 'Confirm on Trezor',
             submitButton: 'Withdraw',
             redeemSubmitButton: 'Redeem',
         },
         yieldClaimReviewScreen: {
-            title: 'Confirm on Trezor',
             submitButton: 'Claim now',
         },
         yieldDepositCompleteScreen: {
@@ -3638,13 +3601,11 @@ export const messages = {
                 withdrawTitle: 'Withdraw',
                 wrapAmount: 'Wrap amount',
                 wrapDescription: 'Review details to wrap the native coin.',
-                wrapIntent: 'Wrap {nativeSymbol} to {tokenSymbol}',
                 wrapTitle: 'Wrap',
                 wrapTo: 'Wrap via',
                 unwrapAmount: 'Unwrap amount',
                 unwrapDescription: 'Review details to unwrap back to the native coin.',
                 unwrapFrom: 'Unwrap via',
-                unwrapIntent: 'Unwrap {tokenSymbol} to {nativeSymbol}',
                 unwrapTitle: 'Unwrap',
             },
         },
@@ -3722,7 +3683,6 @@ export const messages = {
                 'Due to transaction size limits, you can claim from up to {limit} accounts per transaction. This transaction claims up to {amount} {symbol}. Repeat to claim the rest.',
         },
         claimTransactionDataReviewScreen: {
-            title: 'Confirm on Trezor',
             pendingTitle: 'Confirming claim…',
             amountLabel: 'Claiming amount',
             viewTransactionButton: 'Claim now',

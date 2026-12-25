@@ -90,7 +90,7 @@ export const WrappedNativeTokenCompleteContent = ({
                 networkSymbol: account.symbol,
                 tokenSymbols: [wrappedNative.symbol],
             }}
-            buttonTranslationId={messages.closeButton}
+            buttonTranslationId="generic.buttons.close"
             onButtonPress={handleClose}
             rows={rows}
             title={<Translation id={messages.title} />}
