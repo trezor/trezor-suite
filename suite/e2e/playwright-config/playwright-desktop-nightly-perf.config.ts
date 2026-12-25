@@ -24,6 +24,12 @@ const definition: PlaywrightProjectDefinition[] = nightlyDesktopModels.map(model
 
 const config = defineConfig<SuiteTestOptions & PlaywrightTestOptions, PlaywrightWorkerOptions>({
     ...baseConfig,
+    // One sample swings too much to judge a pull request against. Each repeat is a fresh app: a
+    // measured interaction such as adding a wallet cannot run twice in one test.
+    repeatEach: 3,
+    // One retry, not the CI default of two: a broken night then runs 3 × 2 per test on one runner
+    // rather than 3 × 3, which would outrun the job's timeout and lose every sample with the upload.
+    retries: 1,
     projects: PlaywrightProjectBuilder.buildFromDefinitions(target, definition),
 });
 
