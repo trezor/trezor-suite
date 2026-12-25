@@ -19949,6 +19949,7 @@ __metadata:
   dependencies:
     "@trezor/blockchain-core": "workspace:*"
     "@trezor/connect": "workspace:*"
+    "@trezor/connect-core": "workspace:*"
     "@trezor/protobuf": "workspace:*"
     "@trezor/requirements": "workspace:*"
     "@trezor/transport": "workspace:*"
@@ -20017,6 +20018,7 @@ __metadata:
     "@trezor/type-utils": "workspace:*"
     "@trezor/utils": "workspace:*"
     "@trezor/utxo-lib": "workspace:*"
+    "@trezor/ward-core": "workspace:*"
     "@types/jws": "npm:^3.2.11"
     "@types/node": "npm:22.13.10"
     "@types/w3c-web-usb": "npm:^1.0.14"
@@ -21873,6 +21875,34 @@ __metadata:
     wif: "npm:^5.0.0"
   peerDependencies:
     tslib: ^2.6.2
+  languageName: unknown
+  linkType: soft
+
+"@trezor/ward-core@workspace:*, @trezor/ward-core@workspace:packages/ward-core":
+  version: 0.0.0-use.local
+  resolution: "@trezor/ward-core@workspace:packages/ward-core"
+  dependencies:
+    "@noble/curves": "npm:^2.0.1"
+    "@noble/hashes": "npm:^2.0.1"
+  languageName: unknown
+  linkType: soft
+
+"@trezor/wardd@workspace:packages/wardd":
+  version: 0.0.0-use.local
+  resolution: "@trezor/wardd@workspace:packages/wardd"
+  dependencies:
+    "@evolu/common": "npm:8.30.0"
+    "@evolu/nodejs": "npm:4.6.1"
+    "@noble/curves": "npm:^2.0.1"
+    "@noble/hashes": "npm:^2.0.1"
+    "@trezor/connect-common": "workspace:*"
+    "@trezor/connect-core": "workspace:*"
+    "@trezor/protobuf": "workspace:*"
+    "@trezor/schema-utils": "workspace:*"
+    "@trezor/ward-core": "workspace:*"
+    "@types/ws": "npm:^8.18.2"
+    tsx: "npm:^4.21.0"
+    ws: "npm:^8.23.0"
   languageName: unknown
   linkType: soft
 

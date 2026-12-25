@@ -57,6 +57,67 @@ const fail = (msg: string) =>
 
 export type { TypedCallProvider } from '../types/typed-call-provider';
 
+// The pulls are wardd's conversation, so `relayCall` returns them instead of answering.
+const RELAY_PASS_THROUGH = ['WardEntryRequest', 'WardChainRequest'];
+
+const RELAY_SYNC = [
+    'WardSync',
+    'WardVerifyChain',
+    'WardRollForward',
+    'WardCatchUp',
+    'WardChainLinkAck',
+] as const;
+
+/**
+ * What a relay may put on the device during each wardd method: the messages wardd's conversation
+ * for that method sends (`packages/wardd/src/host.ts`), the answers to the device's pulls
+ * (`WardChainLinkAck`, `WardEntryAck`) included. Anything else -- another method's message,
+ * GetPublicKey, a silent GetAddress, SignTx -- is refused here without reaching the device, so
+ * whatever answers on wardd's socket can neither drive the wallet nor make one method do another's
+ * work. Every method that syncs lists `WardCatchUp`: a wardd without a WM (the MVP) syncs through
+ * it. A REJOIN is further limited by its field: see `relayRefusal`.
+ *
+ * Keep in step with the Python and Rust relay bindings (`trezorlib.ward_relay.DEVICE_CALLS`,
+ * `ward_relay::DEVICE_CALLS`); each pins the table in a test.
+ */
+export const RELAY_DEVICE_CALLS: Readonly<Record<string, readonly string[]>> = {
+    // without a wardId, the wallet is the device's own
+    openStore: ['WardSync'],
+    sync: RELAY_SYNC,
+    catchUp: ['WardCatchUp', 'WardChainLinkAck'],
+    // a sync before and after every transition published
+    flush: [...RELAY_SYNC, 'WardFlushQueue', 'WardEntryAck'],
+    // with `sync`: the sync that adopts the result published
+    applyResult: RELAY_SYNC,
+    // a revert needs the WM, so its closing sync never catches up
+    revert: ['WardSync', 'WardRollback', 'WardChainLinkAck', 'WardVerifyChain', 'WardRollForward'],
+    // a wardd started with --adversarial-tests only; nothing `catchUp` may not send
+    adversarialCatchUpToOlderHead: ['WardCatchUp', 'WardChainLinkAck'],
+};
+
+/** The wardd call a relayed message belongs to: its method, and the params the relay sent it. */
+export type RelayContext = { method: string; params: Record<string, unknown> };
+
+/**
+ * Why a relay may not put `type` on the device during `relay`'s call, or `undefined` when it may.
+ * Beyond `RELAY_DEVICE_CALLS`: a `WardVerifyChain` with `fork_counter` is a REJOIN, which discards
+ * the device's changes above the fork, and only a `sync` the caller asked to rejoin
+ * (`rejoin: true`) may send one.
+ */
+export const relayRefusal = (
+    { method, params }: RelayContext,
+    type: string,
+    msg: Record<string, unknown>,
+): string | undefined => {
+    const allowed = Object.entries(RELAY_DEVICE_CALLS).find(([m]) => m === method)?.[1] ?? [];
+    if (!allowed.includes(type)) return `a relay may not send ${type} during ${method}`;
+    const rejoin =
+        type === 'WardVerifyChain' && msg.fork_counter !== undefined && msg.fork_counter !== null;
+    if (rejoin && !(method === 'sync' && params.rejoin === true)) {
+        return `a relay may not send a rejoin during ${method} without rejoin: true`;
+    }
+};
+
 export class DeviceCurrentSession implements TypedCallProvider {
     private readonly device: IDevice;
     private readonly transport: Transport;
@@ -106,20 +167,7 @@ export class DeviceCurrentSession implements TypedCallProvider {
         // msg is allowed to be undefined for some calls, in that case the schema is an empty object
         Assert(Messages.MessageType.properties[type], msg);
 
-        this.abortController = new AbortController();
-        const { signal } = this.abortController;
-        const abortPromise = new Promise<Error>(resolve =>
-            signal.addEventListener('abort', () => resolve(signal.reason)),
-        );
-        const callPromise = this.callLoop(type, msg, abortPromise);
-        this.callPromise = callPromise;
-        const response = await callPromise;
-        this.callPromise = undefined;
-        this.abortController = undefined;
-
-        if (!response.success) throw response.error;
-
-        const { payload } = response;
+        const payload = await this.runCallLoop(type, msg, []);
         const receivedType = payload.type;
 
         if (isExpectedResponse(payload, expectedType)) {
@@ -145,10 +193,53 @@ export class DeviceCurrentSession implements TypedCallProvider {
         }
     }
 
+    private async runCallLoop(
+        type: Messages.MessageKey,
+        msg: Record<string, unknown>,
+        passThrough: readonly string[],
+    ) {
+        this.abortController = new AbortController();
+        const { signal } = this.abortController;
+        const abortPromise = new Promise<Error>(resolve =>
+            signal.addEventListener('abort', () => resolve(signal.reason)),
+        );
+        const callPromise = this.callLoop(type, msg, abortPromise, passThrough);
+        this.callPromise = callPromise;
+        const response = await callPromise;
+        this.callPromise = undefined;
+        this.abortController = undefined;
+
+        if (!response.success) throw response.error;
+
+        return response.payload;
+    }
+
+    /**
+     * Like `typedCall`, for `wardRelay*`, but returns any response type, since only wardd knows what
+     * it expected, and returns WARD pulls instead of answering them from the `wardProvider`: a
+     * provider backed by wardd would wait on the conversation it is inside of.
+     */
+    relayCall(type: string, msg: Record<string, unknown>, relay: RelayContext) {
+        const refusal = relayRefusal(relay, type, msg);
+        if (refusal) {
+            return Promise.reject(ERRORS.TypedError('Method_InvalidParameter', refusal));
+        }
+        const schema = Messages.MessageType.properties[type as Messages.MessageKey];
+        if (!schema) {
+            return Promise.reject(
+                ERRORS.TypedError('Method_InvalidParameter', `unknown message ${type}`),
+            );
+        }
+        Assert(schema, msg);
+
+        return this.runCallLoop(type as Messages.MessageKey, msg, RELAY_PASS_THROUGH);
+    }
+
     private async callLoop<T extends Messages.MessageKey>(
         type: T,
         msg: Messages.MessagePayload<T>,
         abortPromise: Promise<Error>,
+        passThrough: readonly string[] = [],
     ) {
         let [name, data] = [type, msg];
         let pinUnlocked = false;
@@ -183,6 +274,8 @@ export class DeviceCurrentSession implements TypedCallProvider {
             if (!response.success) return response;
 
             const res = response.payload;
+
+            if (passThrough.includes(res.type)) return success(res);
 
             switch (res.type) {
                 case 'Failure': {
@@ -254,6 +347,24 @@ export class DeviceCurrentSession implements TypedCallProvider {
                         : { passphrase: promptRes.payload.value.normalize('NFKD') };
 
                     [name, data] = ['PassphraseAck', payload];
+                    break;
+                }
+                case 'WardEntryRequest': {
+                    // WARD's PULL model: the device interrupts the call to ask the host for the
+                    // leaf at a keyed path, and resumes once it has the ack. Answered by the
+                    // `wardProvider` Core registered at init -- no UI, unlike its neighbours here.
+                    const promptRes = await Promise.race([
+                        this.device.prompt(DEVICE.WARD_ENTRY, { request: res.message }),
+                        abortPromise.then(nestedError),
+                    ]);
+
+                    if (!promptRes.success) {
+                        const cancelRes = await this.call('Cancel', {});
+
+                        return cancelRes.success ? promptRes : cancelRes;
+                    }
+
+                    [name, data] = ['WardEntryAck', promptRes.payload];
                     break;
                 }
                 case 'WordRequest': {
