@@ -1,9 +1,16 @@
+import { deviceInitialState } from '@suite-common/device';
+import { asDeviceKey } from '@suite-common/suite-types';
+import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
+import { TypedError, serializeError } from '@trezor/connect-common/src/constants/errors';
 import { mockActionType } from '@trezor/redux-utils/mocks';
 
 import { connectPopupActions } from './connectPopupActions';
 import {
     connectPopupInitialState,
     prepareConnectPopupReducer,
+    selectCanSwitchConnectPopupDevice,
+    selectConnectPopupDisplayDevice,
+    selectConnectPopupPromptDevice,
     selectIsConnectAppSilentModeByOrigin,
 } from './connectPopupReducer';
 import {
@@ -194,5 +201,96 @@ describe('selectIsConnectAppSilentModeByOrigin', () => {
 
     it('is not silent when the call has no origin', () => {
         expect(selectSilentMode(undefined, { ...app, silentMode: true })).toBe(false);
+    });
+});
+
+describe('the wallet the popup names', () => {
+    const selected = mockSuiteDevice({
+        key: asDeviceKey('selected'),
+        id: 'device-a',
+        path: '1',
+        state: { staticSessionId: 'selected@device-a:0' },
+    });
+    const bound = mockSuiteDevice({
+        key: asDeviceKey('bound'),
+        id: 'device-b',
+        path: '2',
+        state: { staticSessionId: 'bound@device-b:0' },
+    });
+
+    const initiateCall = (payload: object = {}) =>
+        connectPopupActions.initiateCall({
+            method: 'signMessage',
+            methodInfo: { methodTitle: 'Sign message', permissionTypes: [] },
+            payload,
+            source: {
+                type: CALL_SOURCE_DESKTOP_WS,
+                origin: app.origin,
+                process: appProcess,
+                manifest: app.manifest,
+            },
+        } as Parameters<typeof connectPopupActions.initiateCall>[0]);
+    const bindCall = connectPopupActions.setCallDeviceKey(bound.key);
+    const failCall = (code: 'Device_Disconnected' | 'Method_InvalidParameter') =>
+        connectPopupActions.setError(serializeError(TypedError(code)));
+
+    type Action = Parameters<typeof connectPopupReducer>[1];
+    const createState = (actions: Action[], devices = [selected, bound]) => ({
+        connectPopup: actions.reduce(connectPopupReducer, connectPopupInitialState),
+        device: { ...deviceInitialState, devices, selectedDevice: selected },
+    });
+
+    it.each<[string, Action[]]>([
+        ['before the call is bound', [initiateCall()]],
+        [
+            'while the user switches the wallet',
+            [initiateCall(), bindCall, connectPopupActions.switchDevice()],
+        ],
+        ['after a device error', [initiateCall(), bindCall, failCall('Device_Disconnected')]],
+    ])('is the selected one %s', (_, actions) => {
+        const state = createState(actions);
+
+        expect(selectCanSwitchConnectPopupDevice(state)).toBe(true);
+        expect(selectConnectPopupDisplayDevice(state)).toEqual(selected);
+    });
+
+    it.each<[string, Action[]]>([
+        ['once the call is bound', [initiateCall(), bindCall]],
+        [
+            'after an error which is not of the device',
+            [initiateCall(), bindCall, failCall('Method_InvalidParameter')],
+        ],
+        [
+            'after a device error, when the caller has named the wallet',
+            [initiateCall({ device: bound }), bindCall, failCall('Device_Disconnected')],
+        ],
+    ])('is the one of the call %s', (_, actions) => {
+        const state = createState(actions);
+
+        expect(selectCanSwitchConnectPopupDevice(state)).toBe(false);
+        expect(selectConnectPopupDisplayDevice(state)).toEqual(bound);
+    });
+
+    it.each<[string, Action[], (typeof selected)[]]>([
+        ['the wallet of the call is gone', [initiateCall(), bindCall], [selected]],
+        [
+            'the wallet the caller has named is not known',
+            [initiateCall({ device: { state: { staticSessionId: 'other@device-c:0' } } })],
+            [selected, bound],
+        ],
+    ])('is none, not the selected one, when %s', (_, actions, devices) => {
+        expect(selectConnectPopupDisplayDevice(createState(actions, devices))).toBeUndefined();
+    });
+
+    it('is the one of the call only for a prompt of its device while the call uses it', () => {
+        const ongoing = createState([initiateCall(), bindCall]);
+
+        expect(selectConnectPopupPromptDevice(ongoing)).toEqual(bound);
+        expect(selectConnectPopupPromptDevice(ongoing, bound.path)).toEqual(bound);
+        expect(selectConnectPopupPromptDevice(ongoing, selected.path)).toEqual(selected);
+
+        const finished = createState([initiateCall(), bindCall, connectPopupActions.finishCall()]);
+
+        expect(selectConnectPopupPromptDevice(finished, bound.path)).toEqual(selected);
     });
 });
