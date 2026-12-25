@@ -103,7 +103,13 @@ export const getAddressForNetworkType = ({
             return TrezorConnect.ethereumGetAddress(params);
         case 'cardano':
             return cardano
-                ? TrezorConnect.cardanoGetAddress({ device, chunkify, callId, ...cardano })
+                ? TrezorConnect.cardanoGetAddress({
+                      device,
+                      chunkify,
+                      showOnTrezor,
+                      callId,
+                      ...cardano,
+                  })
                 : methodNotDefinedError('getAddress');
         case 'ripple':
             return TrezorConnect.rippleGetAddress(params);
