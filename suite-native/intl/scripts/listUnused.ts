@@ -1,5 +1,4 @@
 /* eslint-disable no-console */
-import { execSync } from 'child_process';
 import path from 'path';
 
 import { findUsedTranslationKeys } from './findUsedTranslationKeys';
@@ -7,20 +6,13 @@ import { writeMessagesObjectToFile } from './utils';
 import { messages } from '../src/messages';
 import { deleteNestedTranslationKey, flatten } from '../src/utils';
 
-const suiteNativeRoot = path.join(__dirname, '..', '..');
-const messagesPath = path.join(suiteNativeRoot, 'intl', 'src', 'messages.ts');
+const repoRoot = path.resolve(__dirname, '../../..');
+const messagesPath = path.resolve(__dirname, '../src/messages.ts');
 
-function execLocal(cmd: string) {
-    return execSync(cmd, {
-        encoding: 'utf-8',
-        cwd: suiteNativeRoot,
-    });
-}
-
-console.log('Looking up for unused translation keys... 🔎');
+console.log('Looking for unused translation keys... 🔎');
 
 const messageKeys = Object.keys(flatten(messages));
-const usedKeys = findUsedTranslationKeys(messageKeys, suiteNativeRoot);
+const usedKeys = findUsedTranslationKeys(messageKeys, repoRoot);
 const unused = messageKeys.filter(key => !usedKeys.has(key));
 
 if (unused.length > 0) {
@@ -37,7 +29,6 @@ if (unused.length > 0) {
             deleteNestedTranslationKey(messages, unusedId);
         }
         writeMessagesObjectToFile(messages, messagesPath);
-        execLocal(`yarn prettier --write ${messagesPath}`);
         console.log('Unused translation keys cleaned up! 🎉');
     } else {
         process.exit(1);
