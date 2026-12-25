@@ -3,7 +3,11 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
-import { connectPopupActions, selectConnectPopupCall } from '@suite-common/connect-popup';
+import {
+    connectPopupActions,
+    isDeviceReconnectError,
+    selectConnectPopupCall,
+} from '@suite-common/connect-popup';
 // TODO fix deep import
 // eslint-disable-next-line local-rules/no-package-deep-imports
 import { type ConnectPopupCall } from '@suite-common/connect-popup/src/connectPopupTypes';
@@ -62,11 +66,21 @@ export const ConnectPopupScreen = () => {
         }
     }, [popupCall, navigation, addressConfirmation, dispatch]);
 
+    // An error other than a device error ends the call, e.g. invalid params, so no device is waited
+    // for.
+    const isAnsweredError =
+        popupCall?.state === 'error' ||
+        (popupCall?.state === 'call-error' && !isDeviceReconnectError(popupCall.error.code));
     const isAddressConfirmation =
         !discoveryActive && validDevice && popupCall?.state === 'address-confirmation';
     const isLoading =
-        discoveryActive || !validDevice || !popupCall || popupCall.state === 'ongoing';
+        !isAnsweredError &&
+        (discoveryActive || !validDevice || !popupCall || popupCall.state === 'ongoing');
     const mainView = useMemo(() => {
+        if (isAnsweredError) {
+            return <ConnectErrorMessage />;
+        }
+
         if (discoveryActive) {
             return (
                 <ConnectLoader
@@ -93,7 +107,8 @@ export const ConnectPopupScreen = () => {
             return <TxSimulation />;
         }
 
-        if (popupCall?.state === 'call-error' || popupCall?.state === 'error') {
+        // A device error, after which the user can retry.
+        if (popupCall?.state === 'call-error') {
             return <ConnectErrorMessage />;
         }
 
@@ -106,7 +121,7 @@ export const ConnectPopupScreen = () => {
                 title={<Translation id="moduleConnectPopup.connectionStatus.loading" />}
             />
         );
-    }, [validDevice, popupCall, discoveryActive, buttonRequests]);
+    }, [isAnsweredError, validDevice, popupCall, discoveryActive, buttonRequests]);
 
     // The address confirmation has its own screen layout to show the confirm on Trezor sheet.
     if (isAddressConfirmation) {
