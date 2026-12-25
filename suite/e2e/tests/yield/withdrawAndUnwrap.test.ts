@@ -235,7 +235,7 @@ test.describe('eth yield withdrawal with unwrap', { tag: ['@webOnly', '@T3W1', '
                 await devicePrompt.sendButton.click();
 
                 await expect(toastSection.yieldWithdrawMessage).toHaveTranslation(
-                    'TOAST_TX_WITHDRAW_PENDING',
+                    'TOAST_TX_EARN_PENDING',
                 );
                 await expect(yieldFlowSection.pendingTransactionLabel).toHaveTranslation(
                     'TR_EARN_YIELD_PENDING_WITHDRAW',
