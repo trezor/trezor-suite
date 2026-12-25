@@ -29,7 +29,8 @@ describe(parseContactCard.name, () => {
         ['an upper-case scheme', CARD.replace('trezor-contact:', 'TREZOR-CONTACT:')],
         ['an upper-case contact ID', CARD.replace(CONTACT_ID, CONTACT_ID.toUpperCase())],
         ['an upper-case signature', CARD.replace(SIGNATURE, SIGNATURE.toUpperCase())],
-        ['parameters it does not know', `${CARD}&note=hello`],
+        ['an unknown parameter', `${CARD}&note=hello`],
+        ['an unknown parameter with "req-" further on', `${CARD}&note=req-x&prereq-x=1`],
     ])('accepts %s', (_, input) => {
         expect(parseContactCard(input)).toEqual(ok({ contactId: CONTACT_ID, share: SHARE }));
     });
@@ -63,6 +64,10 @@ describe(parseContactCard.name, () => {
             'a swapped address before the attested one',
             CARD.replace('&address', '&address=x&address'),
         ],
+        ['an unknown required parameter', `${CARD}&req-expires=1`],
+        ['an unknown required parameter without a value', `${CARD}&req-expires`],
+        ['a required parameter first', CARD.replace('?coin', '?req-expires=1&coin')],
+        ['a required parameter after a question mark', `${CARD}&note=why?&req-expires=1`],
         ['the contact ID of someone else', CARD.replace(CONTACT_ID, OTHER_CONTACT_ID)],
     ])('refuses a card with %s', (_, input) => {
         expect(parseContactCard(input)).toEqual(err('InvalidContactCard'));

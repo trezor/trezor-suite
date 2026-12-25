@@ -5,6 +5,9 @@ import { decodeContactId, parseContactId } from './contactId';
 
 const CONTACT_CARD_SCHEME = 'trezor-contact:';
 const SLIP44 = /^\d{1,10}$/;
+// As in BIP-21, a card with an unknown parameter of this prefix must not be used; other unknown
+// parameters are ignored. No required parameter is known yet.
+const REQUIRED_PARAM_PREFIX = 'req-';
 
 /**
  * What a user hands a payer, as text or a QR code: their contact ID and, on a payment card, an
@@ -32,6 +35,9 @@ const parseCardParams = (query: string) => {
     }
 };
 
+const hasRequiredParam = (params: URLSearchParams) =>
+    [...params.keys()].some(name => name.startsWith(REQUIRED_PARAM_PREFIX));
+
 /**
  * A typed, pasted or scanned contact ID or payment card. A card counts only with a valid
  * attestation by the contact ID it names: whoever passes it on cannot swap the address.
@@ -45,11 +51,11 @@ export const parseContactCard = (input: string): Result<ContactCard, 'InvalidCon
         return contactId.success ? ok({ contactId: contactId.payload }) : err('InvalidContactCard');
     }
 
-    const [contactIdPart = '', query = ''] = value.slice(CONTACT_CARD_SCHEME.length).split('?');
+    const [contactIdPart = '', ...queryParts] = value.slice(CONTACT_CARD_SCHEME.length).split('?');
     const contactId = parseContactId(contactIdPart);
-    const params = parseCardParams(query);
+    const params = parseCardParams(queryParts.join('?'));
 
-    if (!contactId.success || !params) {
+    if (!contactId.success || !params || hasRequiredParam(params)) {
         return err('InvalidContactCard');
     }
 
