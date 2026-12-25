@@ -136,7 +136,7 @@ describe(findDuplicateWallet.name, () => {
         });
 
         expect(
-            findDuplicateWallet([held, authorizing], {
+            findDuplicateWallet([held, authorizing], authorizing, {
                 staticSessionId: '1stTestnetAddress@device_id:2',
             }),
         ).toEqual(held.state);
@@ -149,7 +149,7 @@ describe(findDuplicateWallet.name, () => {
         });
 
         expect(
-            findDuplicateWallet([otherDevice, authorizing], {
+            findDuplicateWallet([otherDevice, authorizing], authorizing, {
                 staticSessionId: '1stTestnetAddress@device_id:1',
             }),
         ).toBeUndefined();
@@ -162,7 +162,7 @@ describe(findDuplicateWallet.name, () => {
         });
 
         expect(
-            findDuplicateWallet([legacy, authorizing], {
+            findDuplicateWallet([legacy, authorizing], authorizing, {
                 staticSessionId: '1stTestnetAddress@device_id:1',
             }),
         ).toBeUndefined();
