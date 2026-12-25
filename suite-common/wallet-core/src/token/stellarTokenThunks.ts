@@ -35,7 +35,13 @@ export interface TokenThunkPayload {
     contractAddress: string;
     selectedFee: string;
     customFeePerUnit?: string;
+    signingSignal?: AbortSignal;
 }
+
+type TokenThunkRejectValue = {
+    error: 'sign-transaction-failed' | 'signing-cancelled';
+    message: string;
+};
 
 const STELLAR_TOKEN_MODULE_PREFIX = '@common/wallet-core/stellar-token';
 
@@ -43,11 +49,13 @@ const manageTrustline = async (
     payload: TokenThunkPayload,
     operation: 'activate' | 'deactivate',
     getState: () => DeviceRootState & FeesRootState,
-    rejectWithValue: (value: any) => any,
+    rejectWithValue: (value: TokenThunkRejectValue) => any,
 ) => {
-    const { account, contractAddress, selectedFee, customFeePerUnit } = payload;
+    const { account, contractAddress, selectedFee, customFeePerUnit, signingSignal } = payload;
     const device = selectSelectedDevice(getState());
     const rawFeeInfo = selectRawNetworkFeeInfo(getState(), account.symbol);
+    const rejectCancelledSigning = () =>
+        rejectWithValue({ error: 'signing-cancelled', message: 'tx-cancelled' });
 
     if (G.isNullable(account) || !device || !rawFeeInfo) {
         return rejectWithValue({
@@ -94,6 +102,8 @@ const manageTrustline = async (
 
     const testnet = isTestnet(account.symbol);
     const memo = await getStellarTrustlineMemo(contractAddress);
+    if (signingSignal?.aborted) return rejectCancelledSigning();
+
     const transaction = transactionBuilder({
         descriptor: account.descriptor,
         sequence: misc.stellarSequence,
@@ -104,7 +114,12 @@ const manageTrustline = async (
     });
     const xdrBase64 = transaction.toXdr();
 
+    const callId = signingSignal ? crypto.randomUUID() : undefined;
+    const cancelSigning = () => TrezorConnect.cancel({ callId, reason: 'tx-cancelled' });
+    signingSignal?.addEventListener('abort', cancelSigning, { once: true });
+
     const response = await TrezorConnect.stellarSignTransaction({
+        callId,
         device: {
             path: device.path,
             instance: device.instance,
@@ -114,7 +129,9 @@ const manageTrustline = async (
         path: account.path,
         xdrBase64,
         testnet,
-    });
+    }).finally(() => signingSignal?.removeEventListener('abort', cancelSigning));
+
+    if (signingSignal?.aborted) return rejectCancelledSigning();
 
     if (!response.success) {
         return rejectWithValue({
@@ -148,7 +165,7 @@ export const activateStellarTokenThunk = createThunk<
     void,
     TokenThunkPayload,
     {
-        rejectValue: { error: string; message: string };
+        rejectValue: TokenThunkRejectValue;
         state: ActivateStellarTokenThunkState;
     }
 >(
@@ -163,7 +180,7 @@ export const deactivateStellarTokenThunk = createThunk<
     void,
     TokenThunkPayload,
     {
-        rejectValue: { error: string; message: string };
+        rejectValue: TokenThunkRejectValue;
         state: DeactivateStellarTokenThunkState;
     }
 >(
