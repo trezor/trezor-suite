@@ -124,7 +124,7 @@ export const YieldDepositWrapScreen = () => {
                                 <BannerFull
                                     intent="critical"
                                     title={
-                                        <Translation id="earn.wrapNativeToken.errors.deviceNotConnected" />
+                                        <Translation id="earn.wrappedNativeToken.deviceNotConnected" />
                                     }
                                 />
                             </Box>

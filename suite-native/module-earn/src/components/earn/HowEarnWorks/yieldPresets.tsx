@@ -163,10 +163,10 @@ export const useHowYieldWorksPreset = ({
                                   id: 'deposit.wrap',
                                   title: (
                                       <Translation
-                                          id="earn.howYieldWorksScreen.depositTimeline.wrap.title"
+                                          id="earn.wrapNativeToken.title"
                                           values={{
                                               nativeSymbol: wrappedNativeSymbol,
-                                              tokenSymbol,
+                                              wrappedSymbol: tokenSymbol,
                                           }}
                                       />
                                   ),
@@ -238,10 +238,10 @@ export const useHowYieldWorksPreset = ({
                                   id: 'withdraw.unwrap',
                                   title: (
                                       <Translation
-                                          id="earn.howYieldWorksScreen.withdrawTimeline.unwrap.title"
+                                          id="earn.unwrapNativeToken.title"
                                           values={{
                                               nativeSymbol: wrappedNativeSymbol,
-                                              tokenSymbol,
+                                              wrappedSymbol: tokenSymbol,
                                           }}
                                       />
                                   ),

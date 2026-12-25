@@ -80,7 +80,7 @@ export const YieldDepositReviewContent = ({
         <TransactionReviewScreen
             accountKey={accountKey}
             reviewOutputs={reviewOutputs}
-            titleTranslationId="earn.yieldDepositReviewScreen.title"
+            titleTranslationId="earn.earnReviewTitle"
             summaryTranslationId="transactionManagement.review.outputs.summary.label"
             sendButtonTranslationId="earn.yieldDepositReviewScreen.submitButton"
             isTransactionAlreadySigned={isSigned}

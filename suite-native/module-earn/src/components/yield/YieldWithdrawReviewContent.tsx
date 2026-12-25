@@ -92,7 +92,7 @@ export const YieldWithdrawReviewContent = ({
         <TransactionReviewScreen
             accountKey={accountKey}
             reviewOutputs={reviewOutputs}
-            titleTranslationId="earn.yieldWithdrawReviewScreen.title"
+            titleTranslationId="earn.earnReviewTitle"
             summaryTranslationId="transactionManagement.review.outputs.summary.label"
             sendButtonTranslationId={
                 operation === 'redeem'

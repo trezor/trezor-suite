@@ -2,15 +2,9 @@ import { type WrappedNativeFlowType } from '@suite-common/wallet-core';
 import { type TxKeyPath } from '@suite-native/intl';
 
 type WrappedNativeFlowMessages = {
-    complete: Record<'closeButton' | 'subtitle' | 'title', TxKeyPath>;
+    complete: Record<'subtitle' | 'title', TxKeyPath>;
     form: Record<
-        | 'amountLabel'
-        | 'deviceNotConnectedError'
-        | 'failedSubtitle'
-        | 'failedTitle'
-        | 'pendingTransactionTitle'
-        | 'submitButton'
-        | 'title',
+        'amountLabel' | 'failedTitle' | 'pendingTransactionTitle' | 'submitButton' | 'title',
         TxKeyPath
     >;
     review: Record<'submitButton' | 'title', TxKeyPath>;
@@ -20,14 +14,11 @@ type WrappedNativeFlowMessages = {
 export const wrappedNativeFlowMessages = {
     wrap: {
         complete: {
-            closeButton: 'earn.wrapNativeToken.closeButton',
             subtitle: 'earn.wrapNativeToken.complete.subtitle',
             title: 'earn.wrapNativeToken.complete.title',
         },
         form: {
             amountLabel: 'earn.wrapNativeToken.amountToWrap',
-            deviceNotConnectedError: 'earn.wrapNativeToken.errors.deviceNotConnected',
-            failedSubtitle: 'earn.wrapNativeToken.complete.failedSubtitle',
             failedTitle: 'earn.wrapNativeToken.complete.failedTitle',
             pendingTransactionTitle: 'earn.wrapNativeToken.pendingTransactionTitle',
             submitButton: 'earn.wrapNativeToken.submitButton',
@@ -44,14 +35,11 @@ export const wrappedNativeFlowMessages = {
     },
     unwrap: {
         complete: {
-            closeButton: 'earn.unwrapNativeToken.closeButton',
             subtitle: 'earn.unwrapNativeToken.complete.subtitle',
             title: 'earn.unwrapNativeToken.complete.title',
         },
         form: {
             amountLabel: 'earn.unwrapNativeToken.amountToUnwrap',
-            deviceNotConnectedError: 'earn.unwrapNativeToken.errors.deviceNotConnected',
-            failedSubtitle: 'earn.unwrapNativeToken.complete.failedSubtitle',
             failedTitle: 'earn.unwrapNativeToken.complete.failedTitle',
             pendingTransactionTitle: 'earn.unwrapNativeToken.pendingTransactionTitle',
             submitButton: 'earn.unwrapNativeToken.submitButton',

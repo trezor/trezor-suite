@@ -78,7 +78,7 @@ export const YieldClaimReviewContent = ({
         <TransactionReviewScreen
             accountKey={account.key}
             reviewOutputs={reviewOutputs}
-            titleTranslationId="earn.yieldClaimReviewScreen.title"
+            titleTranslationId="earn.earnReviewTitle"
             summaryTranslationId="transactionManagement.review.outputs.summary.label"
             sendButtonTranslationId="earn.yieldClaimReviewScreen.submitButton"
             isTransactionAlreadySigned={isSigned}

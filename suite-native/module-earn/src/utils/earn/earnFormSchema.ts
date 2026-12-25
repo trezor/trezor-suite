@@ -56,7 +56,7 @@ export const earnFormValidationSchema = yup.object({
 
             if (new BigNumber(value).gt(limits.MAX_AMOUNT_FOR_STAKING)) {
                 return this.createError({
-                    message: translate('earn.earnFormScreen.validation.amountExceedsMax', {
+                    message: translate('earn.earnAmountValidation.amountExceedsMax', {
                         maxAmount: formatCryptoAmount(limits.MAX_AMOUNT_FOR_STAKING.toString()),
                     }),
                 });
@@ -71,7 +71,7 @@ export const earnFormValidationSchema = yup.object({
 
             if (new BigNumber(value).isZero()) {
                 return this.createError({
-                    message: translate('earn.earnFormScreen.validation.amountIsZero'),
+                    message: translate('earn.earnAmountValidation.amountIsZero'),
                 });
             }
 
@@ -124,7 +124,7 @@ export const earnFormValidationSchema = yup.object({
 
             if (!isDecimalsValid(value, decimals)) {
                 return this.createError({
-                    message: translate('earn.earnFormScreen.validation.tooManyDecimals'),
+                    message: translate('earn.earnAmountValidation.tooManyDecimals'),
                 });
             }
 

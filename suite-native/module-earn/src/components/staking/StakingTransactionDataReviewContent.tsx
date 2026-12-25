@@ -37,12 +37,6 @@ import { getAmountInBaseUnits } from '../../utils/staking/getAmountInBaseUnits';
 import { resolveStakingFormRoute } from '../../utils/staking/resolveStakingFormRoute';
 import { StakingTransactionReviewSummaryCard } from '../earn/StakingTransactionReviewSummaryCard';
 
-const screenHeaderTranslationId: Record<EarnFormDraftPrefix, TxKeyPath> = {
-    stake: 'earn.earnTransactionDataReviewScreen.title',
-    unstake: 'earn.unstakeTransactionDataReviewScreen.title',
-    claim: 'earn.claimTransactionDataReviewScreen.title',
-};
-
 const actionButtonTranslationId: Record<EarnFormDraftPrefix, TxKeyPath> = {
     stake: 'earn.earnTransactionDataReviewScreen.viewTransactionButton',
     unstake: 'earn.unstakeTransactionDataReviewScreen.viewTransactionButton',
@@ -274,7 +268,7 @@ export const StakingTransactionDataReviewContent = ({
         <TransactionReviewScreen
             accountKey={accountKey}
             reviewOutputs={reviewOutputs}
-            titleTranslationId={screenHeaderTranslationId[stakeType]}
+            titleTranslationId="earn.earnReviewTitle"
             summaryTranslationId="transactionManagement.review.outputs.summary.label"
             sendButtonTranslationId={actionButtonTranslationId[stakeType]}
             sendButtonTestId={actionButtonDataTestId[stakeType]}

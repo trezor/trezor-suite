@@ -19,11 +19,11 @@ export const getYieldWithdrawAmountValidationError = ({
     }
 
     if (new BigNumber(amount).isZero()) {
-        return 'earn.yieldWithdrawFlowScreen.validation.amountIsZero';
+        return 'earn.earnAmountValidation.amountIsZero';
     }
 
     if (!isDecimalsValid(amount, decimals)) {
-        return 'earn.yieldWithdrawFlowScreen.validation.tooManyDecimals';
+        return 'earn.earnAmountValidation.tooManyDecimals';
     }
 
     return null;
