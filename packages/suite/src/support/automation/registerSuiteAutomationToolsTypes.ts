@@ -1,3 +1,4 @@
+import { type AddMiddleware } from '@reduxjs/toolkit';
 import { type UnknownAction } from 'redux';
 import { type ThunkDispatch } from 'redux-thunk';
 
@@ -26,4 +27,8 @@ export type SuiteAutomationToolsDeps = HistoryDep & {
      * The app's own TrezorConnect (web or Electron); also only handed out.
      */
     connect: unknown;
+    /**
+     * The store's automation middleware slot; codesigned stores have none.
+     */
+    addAutomationMiddleware?: AddMiddleware;
 };

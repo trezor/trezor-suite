@@ -9,6 +9,12 @@ import { isCodesignBuild } from '@trezor/env-utils';
 import { createThunk } from '@trezor/redux-utils';
 
 import {
+    type ActionLog,
+    type ActionLogCountResult,
+    type ActionLogReadResult,
+    type ActionLogSummary,
+} from './createActionLog';
+import {
     AUTOMATION_TOOLS_VERSION,
     type AutomationToolsDeps,
     type SeedStorage,
@@ -59,6 +65,25 @@ const liveServices = {
     history: { location: { pathname: '/' } },
 };
 
+const actionLogSummary: ActionLogSummary = {
+    total: 3,
+    dropped: 1,
+    capacity: 2,
+    cursor: 3,
+    startedAt: 100,
+};
+const actionLogReadResult: ActionLogReadResult = {
+    ...actionLogSummary,
+    entries: [{ type: '@test/b', time: 120 }],
+    matched: 2,
+    truncated: true,
+};
+const actionLogCountResult: ActionLogCountResult = {
+    ...actionLogSummary,
+    counts: { '@test/b': 1 },
+};
+const actionLogResetResult: ActionLogSummary = { ...actionLogSummary, total: 0, dropped: 0 };
+
 const createDeps = (
     store: TestStore,
     overrides: Partial<AutomationToolsDeps> = {},
@@ -75,6 +100,11 @@ const createDeps = (
             unknownKeys: [],
         }),
     ),
+    actionLog: {
+        read: mock<ActionLog['read']>(() => actionLogReadResult),
+        count: mock<ActionLog['count']>(() => actionLogCountResult),
+        reset: mock<ActionLog['reset']>(() => actionLogResetResult),
+    },
     document,
     ...overrides,
 });
@@ -121,6 +151,7 @@ describe(createAutomationTools.name, () => {
             'suite.thunk',
             'suite.dispatch',
             'suite.state',
+            'suite.actions',
             'suite.services',
             'suite.storageDefaults',
             'suite.seed',
@@ -292,6 +323,41 @@ describe(createAutomationTools.name, () => {
             expect(() =>
                 getTool(deps, 'suite.state').execute({ path: 'router', maxChars: 10 }),
             ).toThrow(/suite\.state: "router" serializes to \d+ characters, above maxChars 10/);
+        });
+    });
+
+    describe('suite.actions', () => {
+        it('passes read, count and reset to the action log, reading 500 entries by default', () => {
+            const deps = createDeps(createTestStore());
+            const tool = getTool(deps, 'suite.actions');
+
+            expect(tool.execute({ action: 'read', prefix: '@test/' })).toBe(actionLogReadResult);
+            expect(deps.actionLog.read).toHaveBeenLastCalledWith({
+                prefix: '@test/',
+                after: undefined,
+                limit: 500,
+            });
+
+            tool.execute({ action: 'read', after: 2, limit: 1 });
+
+            expect(deps.actionLog.read).toHaveBeenLastCalledWith({
+                prefix: undefined,
+                after: 2,
+                limit: 1,
+            });
+            expect(tool.execute({ action: 'count', prefix: '@test/', after: 2 })).toBe(
+                actionLogCountResult,
+            );
+            expect(deps.actionLog.count).toHaveBeenCalledWith({ prefix: '@test/', after: 2 });
+            expect(tool.execute({ action: 'reset' })).toBe(actionLogResetResult);
+        });
+
+        it('refuses a negative limit', () => {
+            const tool = getTool(createDeps(createTestStore()), 'suite.actions');
+
+            expect(() => tool.execute({ action: 'read', limit: -1 })).toThrow(
+                /suite\.actions: .*→ at limit/s,
+            );
         });
     });
 

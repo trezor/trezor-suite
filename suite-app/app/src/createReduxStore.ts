@@ -1,4 +1,9 @@
-import { type DevToolsEnhancerOptions, configureStore } from '@reduxjs/toolkit';
+import {
+    type AddMiddleware,
+    type DevToolsEnhancerOptions,
+    configureStore,
+    createDynamicMiddleware,
+} from '@reduxjs/toolkit';
 
 import { MODAL_OPEN_USER_CONTEXT } from '@suite/modal';
 import { type ReduxLoggerControl } from '@suite/settings';
@@ -28,6 +33,8 @@ export type ReduxStore = {
     injectServicesIntoReduxExtra: (services: SuiteServices) => void;
     /** Only non-codesign builds have it; the composition root exposes it as a service and on window. */
     reduxLoggerControl?: ReduxLoggerControl;
+    /** Only non-codesign builds have it; the automation tools add their action log through it. */
+    addAutomationMiddleware?: AddMiddleware<AppState>;
 };
 
 export type ReduxStoreDep = { reduxStore: ReduxStore };
@@ -70,6 +77,9 @@ export const createReduxStore = (deps: ReduxStoreDeps): ReduxStore => {
               reduxLoggerStorage: deps.reduxLoggerStorage,
               isEnabledOverride: getReduxLoggerOverride(),
           });
+    const automationMiddleware = isCodesignBuild()
+        ? undefined
+        : createDynamicMiddleware<AppState>();
     const customMiddleware = getCustomMiddleware(getExtra);
     // The logger goes last so that it sees every action after the other middleware ran.
     const middleware = reduxLogger
@@ -92,7 +102,11 @@ export const createReduxStore = (deps: ReduxStoreDeps): ReduxStore => {
                     ],
                 },
             })
-                .prepend(thunkMiddleware)
+                // The automation slot goes before the app's middleware, which can stop an action.
+                .prepend(
+                    thunkMiddleware,
+                    ...(automationMiddleware ? [automationMiddleware.middleware] : []),
+                )
                 .concat(middleware),
         devTools,
     });
@@ -101,5 +115,6 @@ export const createReduxStore = (deps: ReduxStoreDeps): ReduxStore => {
         store,
         injectServicesIntoReduxExtra,
         reduxLoggerControl: reduxLogger?.control,
+        addAutomationMiddleware: automationMiddleware?.addMiddleware,
     };
 };
