@@ -28,7 +28,7 @@ export const GoBackIcon = ({ closeActionType = 'back', closeAction, testID }: Go
             testID={testID}
             iconName={closeActionType === 'back' ? 'caretLeft' : 'x'}
             intent="neutral"
-            priority="secondary"
+            priority="tertiary"
             size="medium"
             onPress={handleGoBack}
             accessibilityRole="button"
