@@ -21,6 +21,7 @@ import { type NetworkSymbol } from '@trezor/network-module-types';
 import { StakingRateTooltip } from '#src/components/earn/staking/StakingRateTooltip';
 
 import { EarnInfoRow, getEarnInfoRowDaysContent } from './EarnInfoRow';
+import { EarnTransactionRow } from './EarnTransactionRow';
 
 interface EarnStakingInfoProps {
     account: Account;
@@ -35,21 +36,6 @@ interface EarnStakingRowsProps {
     rewardPeriodDays: number | null;
 }
 
-const StakingSignRow = ({ flow }: Pick<EarnStakingRowsProps, 'flow'>) => (
-    <EarnInfoRow
-        heading={
-            <Translation
-                id={
-                    flow === EarnFlow.Yield
-                        ? 'TR_EARN_SIGN_WITHDRAWAL_TRANSACTION'
-                        : 'TR_EARN_SIGN_STAKING_TRANSACTION'
-                }
-            />
-        }
-        content={{ text: <Translation id="TR_TRADING_NETWORK_FEE" />, isBadge: true }}
-    />
-);
-
 type RewardsEveryHeadingProps = { days: number | null };
 
 const RewardsEveryHeading = ({ days }: RewardsEveryHeadingProps) =>
@@ -59,14 +45,9 @@ const RewardsEveryHeading = ({ days }: RewardsEveryHeadingProps) =>
         <Translation id="TR_EARN_REWARDS_EVERY" values={{ days }} />
     );
 
-const EthereumStakingRows = ({
-    flow,
-    networkSymbol,
-    rate,
-    entryPeriodDays,
-}: EarnStakingRowsProps) => (
+const EthereumStakingRows = ({ networkSymbol, rate, entryPeriodDays }: EarnStakingRowsProps) => (
     <>
-        <StakingSignRow flow={flow} />
+        <EarnTransactionRow />
         <EarnInfoRow
             heading={<Translation id="TR_EARN_ENTER_THE_STAKING_POOL" />}
             subheading={
@@ -86,14 +67,13 @@ const EthereumStakingRows = ({
 );
 
 const SolanaStakingRows = ({
-    flow,
     networkSymbol,
     rate,
     entryPeriodDays,
     rewardPeriodDays,
 }: EarnStakingRowsProps) => (
     <>
-        <StakingSignRow flow={flow} />
+        <EarnTransactionRow />
         <EarnInfoRow
             heading={<Translation id="TR_EARN_WARM_UP_PERIOD" />}
             subheading={
@@ -119,7 +99,7 @@ const CardanoStakingRows = ({
     hasCurrentProvider,
 }: EarnStakingRowsProps & { hasCurrentProvider: boolean }) => (
     <>
-        <StakingSignRow flow={flow} />
+        <EarnTransactionRow />
         <EarnInfoRow
             heading={
                 <Translation
