@@ -43,9 +43,7 @@ export const TronClaimForm = () => {
 
                 <TronClaimSubmitButton />
 
-                <TronStakePendingTransaction
-                    title={<Translation id="TR_EARN_TRON_PENDING_CLAIM" />}
-                />
+                <TronStakePendingTransaction title={<Translation id="TR_CONFIRMING_TX" />} />
             </Column>
         </Form>
     );

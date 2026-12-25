@@ -45,9 +45,7 @@ export const TronWithdrawForm = () => {
 
                 <TronWithdrawSubmitButton />
 
-                <TronStakePendingTransaction
-                    title={<Translation id="TR_EARN_TRON_PENDING_WITHDRAW" />}
-                />
+                <TronStakePendingTransaction title={<Translation id="TR_CONFIRMING_TX" />} />
             </Column>
         </Form>
     );

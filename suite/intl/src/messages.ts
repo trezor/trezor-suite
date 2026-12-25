@@ -11950,26 +11950,6 @@ export const messages = defineMessages({
         id: 'TR_EARN_YIELD_UNWRAP_DISABLED',
         defaultMessage: 'Unwrapping is currently disabled.',
     },
-    TR_EARN_YIELD_PENDING_DEPOSIT: {
-        id: 'TR_EARN_YIELD_PENDING_DEPOSIT',
-        defaultMessage: 'Confirming deposit…',
-    },
-    TR_EARN_YIELD_PENDING_WITHDRAW: {
-        id: 'TR_EARN_YIELD_PENDING_WITHDRAW',
-        defaultMessage: 'Confirming withdrawal…',
-    },
-    TR_EARN_YIELD_PENDING_WRAP: {
-        id: 'TR_EARN_YIELD_PENDING_WRAP',
-        defaultMessage: 'Confirming wrap…',
-    },
-    TR_EARN_YIELD_PENDING_UNWRAP: {
-        id: 'TR_EARN_YIELD_PENDING_UNWRAP',
-        defaultMessage: 'Confirming unwrap…',
-    },
-    TR_EARN_YIELD_PENDING_CLAIM: {
-        id: 'TR_EARN_YIELD_PENDING_CLAIM',
-        defaultMessage: 'Confirming claim…',
-    },
     TR_EARN_YIELD_APPROVAL_TOO_LOW: {
         id: 'TR_EARN_YIELD_APPROVAL_TOO_LOW',
         defaultMessage: 'Approval is too low. Change approval or lower the deposit amount.',
@@ -12646,22 +12626,6 @@ export const messages = defineMessages({
         id: 'TR_EARN_TRON_SUBMIT_ERROR',
         defaultMessage: 'Transaction failed. Try again.',
     },
-    TR_EARN_TRON_PENDING_FREEZE: {
-        id: 'TR_EARN_TRON_PENDING_FREEZE',
-        defaultMessage: 'Confirming freeze…',
-    },
-    TR_EARN_TRON_PENDING_VOTE: {
-        id: 'TR_EARN_TRON_PENDING_VOTE',
-        defaultMessage: 'Confirming vote…',
-    },
-    TR_EARN_TRON_PENDING_UNSTAKE: {
-        id: 'TR_EARN_TRON_PENDING_UNSTAKE',
-        defaultMessage: 'Confirming unstake…',
-    },
-    TR_EARN_TRON_PENDING_WITHDRAW: {
-        id: 'TR_EARN_TRON_PENDING_WITHDRAW',
-        defaultMessage: 'Confirming withdrawal…',
-    },
     TR_EARN_TRON_WITHDRAW_TITLE: {
         id: 'TR_EARN_TRON_WITHDRAW_TITLE',
         defaultMessage: 'Withdraw',
@@ -12687,10 +12651,6 @@ export const messages = defineMessages({
     TR_EARN_TRON_WITHDRAWN: {
         id: 'TR_EARN_TRON_WITHDRAWN',
         defaultMessage: 'Withdrawn',
-    },
-    TR_EARN_TRON_PENDING_CLAIM: {
-        id: 'TR_EARN_TRON_PENDING_CLAIM',
-        defaultMessage: 'Confirming claim…',
     },
     TR_EARN_TRON_CLAIM_TITLE: {
         id: 'TR_EARN_TRON_CLAIM_TITLE',

@@ -46,9 +46,7 @@ export const TronFreezeStep = () => {
 
                 <TronFreezeSubmitButton />
 
-                <TronStakePendingTransaction
-                    title={<Translation id="TR_EARN_TRON_PENDING_FREEZE" />}
-                />
+                <TronStakePendingTransaction title={<Translation id="TR_CONFIRMING_TX" />} />
             </Column>
         </Form>
     );
