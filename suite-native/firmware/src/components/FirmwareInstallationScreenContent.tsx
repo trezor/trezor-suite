@@ -25,6 +25,7 @@ import { FirmwareInstallationProgressTitles } from './FirmwareInstallationProgre
 import { MayBeStuckBottomSheet } from './MayBeStuckBottomSheet';
 import { TrezorFacts } from './TrezorFacts';
 import {
+    PROGRESS_RING_PADDING,
     UpdateProgressIndicator,
     type UpdateProgressIndicatorStatus,
 } from './UpdateProgressIndicator';
@@ -279,7 +280,12 @@ export const FirmwareInstallationScreenContent = ({
             isCloseButtonDisabled
         >
             <Box flex={1}>
-                <VStack justifyContent="center" alignItems="center" flex={1}>
+                <VStack
+                    flex={1}
+                    justifyContent="center"
+                    alignItems="center"
+                    spacing={operation === 'installing' ? 32 - PROGRESS_RING_PADDING : 'sp8'}
+                >
                     <UpdateProgressIndicator
                         status={indicatorStatus}
                         progress={indicatorProgress}

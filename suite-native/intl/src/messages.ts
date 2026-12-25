@@ -4893,7 +4893,7 @@ export const messages = {
         firmwareInfoScreen: {
             title: {
                 update: 'Firmware update',
-                install: 'Firmware installation',
+                install: 'Install firmware',
             },
             subtitle: "Firmware is your Trezor's OS.",
             list: {
@@ -4904,11 +4904,10 @@ export const messages = {
                 item2: '<b>Keep the app open during installation</b> —closing it could corrupt the firmware. ',
                 item3: {
                     update: 'While the firmware is updating, leave your phone as is. It will remain on throughout the update.',
-                    install:
-                        'While the firmware is installing, leave your phone as is. It will remain on throughout the installation.',
+                    install: 'Let the installation finish before using your phone.',
                 },
             },
-            installButton: 'Install now',
+            installButton: 'Install firmware',
             updateButton: 'Update now',
             cancelButton: 'Cancel installation',
         },
@@ -4938,7 +4937,7 @@ export const messages = {
             },
             doNotCloseApp: {
                 alertBox: {
-                    title: 'Keep the app open',
+                    title: 'Keep the app open.',
                     button: 'Why?',
                 },
                 alert: {
@@ -4946,19 +4945,40 @@ export const messages = {
                     button: 'Got it',
                 },
             },
-            trezorFacts: {
-                '1': 'Born in Prague and created by SatoshiLabs, Trezor continues to stand proudly independent.',
-                '2': 'In 2014, Trezor introduced the world’s first hardware wallet, the Trezor Model One.',
-                '3': 'Trezor began as a side project in 2011, created by its founders, Stick and Slush.',
-                '4': 'Trezor, which means "vault" in Czech, is designed with security at its core.',
-                '5': 'Trezor’s hardware and firmware are completely open-source, giving you full transparency and control.',
-                '6': 'Trezor’s initial prototypes were created on Raspberry Pi boards.',
-                '7': 'Trezor played a key role in shaping industry wallet standards, including BIP-39 and BIP-44.',
-                '8': 'Trezor co-founder Marek "Slush" Palatinus launched the first Bitcoin mining pool.',
-                '9': 'Since 2023, Trezor has taken direct control of its chip supply chain to enhance security.',
-                '10': 'Trezor has earned the trust of users in over 150 countries worldwide.',
-                '11': 'In January 2025, Trezor introduced the Trezor Safe 5 Freedom Edition, a limited release of just 2,100 devices.',
-                title: 'Did you know?',
+            goodToKnow: {
+                title: 'Good to know',
+                device: {
+                    title: 'Trezor device',
+                    body: "You're in control. Nothing leaves your wallet until you confirm it on your Trezor.",
+                },
+                assets: {
+                    title: 'Your assets',
+                    body: 'Your assets live on the blockchain, not on your Trezor. Your Trezor lets you access them.',
+                },
+                suite: {
+                    title: 'Trezor Suite',
+                    body: 'Trezor Suite is where you view and manage your assets. Your Trezor keeps them secure.',
+                },
+                backup: {
+                    title: 'Wallet backup',
+                    body: 'If your Trezor ever gets lost or stolen, your wallet backup lets you recover your funds.',
+                },
+                openSource: {
+                    title: 'Open source',
+                    body: "Trezor's hardware and firmware are open source, so anyone can check how they work.",
+                },
+                history: {
+                    title: 'Since 2014',
+                    body: 'Trezor pioneered hardware wallets back in 2014.',
+                },
+                name: {
+                    title: 'The name',
+                    body: '"Trezor" means "vault" in Czech.',
+                },
+                worldwide: {
+                    title: 'Worldwide',
+                    body: 'From Prague to the other side of the world, Trezor is used in over 150 countries.',
+                },
             },
             retryButton: 'Retry',
             contactSupportButton: 'Contact Trezor Support',

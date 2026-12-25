@@ -8,8 +8,7 @@ type FirmwareInstallationProgressTitlesProps = {
     subtitle?: string;
 };
 
-// to avoid layout shift if the length of the content changes or when is this component substituted with <TrezorFacts/>
-export const firmwareTitlesWrapperStyle = prepareNativeStyle(_ => ({
+const firmwareTitlesWrapperStyle = prepareNativeStyle(_ => ({
     height: 120, // should fit 4 lines of `titleSmall` text
     width: '100%',
 }));
