@@ -10,6 +10,11 @@ type ShowYieldAlertParams = {
     onPressPrimaryButton?: Alert['onPressPrimaryButton'];
 };
 
+export const transactionNotPreparedAlert = {
+    title: 'earn.earnReviewAlerts.notPrepared.title',
+    description: 'earn.earnReviewAlerts.notPrepared.description',
+} as const satisfies ShowYieldAlertParams;
+
 export const useShowYieldAlert = () => {
     const { showAlert } = useAlert();
 

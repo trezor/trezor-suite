@@ -151,8 +151,8 @@ test.describe('eth yield deposit with wrap', { tag: ['@webOnly', '@T3W1', '@T3T1
                 await yieldFlowSection.amountInput.fill('1234');
                 await expect(yieldFlowSection.insufficientFundsWarning).toBeHidden();
                 await expect(yieldFlowSection.reserveRecommendationWarning).toContainTranslation(
-                    'TR_EARN_YIELD_WRAP_RESERVE_RECOMMENDED',
-                    { values: { amount: '0.005', nativeSymbol: 'ETH' } },
+                    'TR_EARN_FEE_RESERVE_RECOMMENDED',
+                    { values: { amount: '0.005', symbol: 'ETH' } },
                 );
                 await expect(yieldFlowSection.wrapButton).toBeEnabled();
                 await yieldFlowSection.maxButton.click();

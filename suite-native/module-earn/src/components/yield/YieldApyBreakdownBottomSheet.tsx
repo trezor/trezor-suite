@@ -152,7 +152,7 @@ export const YieldApyBreakdownBottomSheet = ({
             footerId={
                 hasAprReward
                     ? 'moduleAccounts.accountDetail.yield.apyBreakdown.footerApyApr'
-                    : 'moduleAccounts.accountDetail.yield.apyBreakdown.footerApy'
+                    : 'earn.rateBreakdown.apyFooter'
             }
         >
             {sortedRewards.map((reward, index) => (

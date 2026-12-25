@@ -97,7 +97,7 @@ export const YieldWithdrawReviewContent = ({
             sendButtonTranslationId={
                 operation === 'redeem'
                     ? 'earn.yieldWithdrawReviewScreen.redeemSubmitButton'
-                    : 'earn.yieldWithdrawReviewScreen.submitButton'
+                    : 'moduleAccounts.accountDetail.yield.withdraw'
             }
             isTransactionAlreadySigned={isSigned}
             onSendTransaction={onSendTransaction}

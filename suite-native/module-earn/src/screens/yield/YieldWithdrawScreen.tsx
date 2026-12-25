@@ -123,7 +123,7 @@ export const YieldWithdrawScreen = () => {
                         <VStack spacing="sp12">
                             <HStack justifyContent="space-between" alignItems="center">
                                 <Text variant="body-sm">
-                                    <Translation id="earn.yieldWithdrawFlowScreen.withdrawalAmount" />
+                                    <Translation id="earn.yieldWithdrawFlowScreen.amountToWithdraw" />
                                 </Text>
                                 {depositedRow && (
                                     <EarnMaxSwitch
@@ -281,7 +281,6 @@ export const YieldWithdrawScreen = () => {
                     onExplorePress={pendingModal.onExplorePress}
                     submittedAt={new Date(pendingModal.pendingTransaction.submittedAt ?? 0)}
                     txid={pendingModal.pendingTransaction.txid}
-                    title={<Translation id="earn.yieldWithdrawFlowScreen.withdrawPendingTitle" />}
                     vaultName={yieldFlowData.vaultTokenName}
                     vaultTokenContract={pendingModal.vaultTokenContract}
                 />

@@ -35,7 +35,7 @@ export const getTransactionCompleteRows = ({
         ? [
               {
                   key: 'apy',
-                  label: <Translation id="earn.yieldCompleteScreen.apy" />,
+                  label: <Translation id="earn.apyAbbr" />,
                   value: apyValue,
               },
           ]

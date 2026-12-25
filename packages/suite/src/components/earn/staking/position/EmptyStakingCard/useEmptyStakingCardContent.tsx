@@ -60,7 +60,7 @@ const getTronContent = ({
 
     const title = (
         <Translation
-            id="TR_STAKING_CARD_TITLE_TRON"
+            id="TR_STAKING_BANNER_DETAIL_TITLE_APR"
             values={{ apr: formatApyValue(rate), displaySymbol }}
         />
     );
@@ -99,7 +99,7 @@ const getCardanoContent = ({
 
     const title = (
         <Translation
-            id="TR_STAKING_CARD_TITLE"
+            id="TR_STAKING_BANNER_DETAIL_TITLE"
             values={{ apy: formatApyValue(rate), displaySymbol }}
         />
     );
@@ -159,7 +159,7 @@ const getDefaultContent = ({
 
     const title = (
         <Translation
-            id="TR_STAKING_CARD_TITLE"
+            id="TR_STAKING_BANNER_DETAIL_TITLE"
             values={{ apy: formatApyValue(rate), displaySymbol }}
         />
     );

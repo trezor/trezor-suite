@@ -47,8 +47,8 @@ const STAKE_BUTTON = '@earn/staking-position/stake-button';
 const BUY_BUTTON = '@earn/staking-position/buy-button';
 const UNSTAKE_BUTTON = '@earn/staking-position/unstake-button';
 
-const STAKE_NOW = messages.TR_EARN_STAKING_DETAIL_STAKE_NOW.defaultMessage;
-const STAKE_MORE = messages.TR_EARN_STAKING_DETAIL_STAKE_MORE.defaultMessage;
+const STAKE_NOW = messages.TR_EARN_STAKE_NOW.defaultMessage;
+const STAKE_MORE = messages.TR_EARN_STAKE_MORE.defaultMessage;
 
 const ONE_ETH = '1000000000000000000';
 

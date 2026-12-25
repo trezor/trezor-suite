@@ -26,7 +26,6 @@ type YieldSessionPendingModalProps = {
     amountTokenContract?: TokenAddress;
     withAmountSymbol?: boolean;
     shouldHandleDismiss?: boolean;
-    title: ReactNode;
     vaultName?: string;
     vaultTokenContract?: TokenAddress;
 };

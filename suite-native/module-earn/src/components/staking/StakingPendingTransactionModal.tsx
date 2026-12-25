@@ -9,12 +9,6 @@ import { useEarnAccountLabel } from '../../hooks/earn/useEarnAccountLabel';
 import { type EarnFormDraftPrefix, type StakingPendingModal } from '../../types';
 import { YieldPendingTransactionModal } from '../yield/YieldPendingTransactionModal';
 
-const titleTranslationId: Record<EarnFormDraftPrefix, TxKeyPath> = {
-    stake: 'earn.stakeTransactionDataReviewScreen.pendingTitle',
-    unstake: 'earn.unstakeTransactionDataReviewScreen.pendingTitle',
-    claim: 'earn.claimTransactionDataReviewScreen.pendingTitle',
-};
-
 const amountLabelTranslationId: Record<EarnFormDraftPrefix, TxKeyPath> = {
     stake: 'earn.stakeTransactionDataReviewScreen.amountLabel',
     unstake: 'earn.unstakeTransactionDataReviewScreen.amountLabel',
@@ -64,7 +58,6 @@ export const StakingPendingTransactionModal = ({
             isExploreDisabled={isExploreDisabled}
             onExplorePress={onExplorePress}
             submittedAt={new Date(pendingTransaction.submittedAt)}
-            title={<Translation id={titleTranslationId[stakeType]} />}
             txid={pendingTransaction.txid}
         />
     );

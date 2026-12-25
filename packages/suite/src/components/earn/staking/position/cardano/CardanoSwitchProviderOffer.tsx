@@ -39,6 +39,7 @@ export const CardanoSwitchProviderOffer = ({
     );
 
     const isEarningNothing = kind === 'outdated-provider' || kind === 'no-stake-pool';
+    const gainSign = isEarningNothing ? '+' : '';
 
     const formattedRewards = formatAmount(yearlyRewards);
 
@@ -67,25 +68,14 @@ export const CardanoSwitchProviderOffer = ({
             value={
                 fiatAmount === null ? null : (
                     <Translation
-                        id={
-                            isEarningNothing
-                                ? 'TR_EARN_STAKING_DETAIL_EARN_MORE_A_YEAR'
-                                : 'TR_EARN_STAKING_DETAIL_EARN_A_YEAR'
-                        }
-                        values={{ amount: BaseCurrencyAmountFormatter.format(fiatAmount) }}
+                        id="TR_EARN_AMOUNT_A_YEAR"
+                        values={{
+                            amount: `${gainSign}${BaseCurrencyAmountFormatter.format(fiatAmount)}`,
+                        }}
                     />
                 )
             }
-            valueDescription={
-                isEarningNothing ? (
-                    <Translation
-                        id="TR_EARN_STAKING_DETAIL_EARN_MORE_CRYPTO"
-                        values={{ amount: formattedRewards }}
-                    />
-                ) : (
-                    formattedRewards
-                )
-            }
+            valueDescription={`${gainSign}${formattedRewards}`}
         />
     );
 };

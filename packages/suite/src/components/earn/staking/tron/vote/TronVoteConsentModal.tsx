@@ -49,7 +49,7 @@ export const TronVoteConsentModal = ({
                     values={{ representativeName }}
                 />
             }
-            description={<Translation id="TR_TRON_VOTE_CONSENT_MODAL_DESCRIPTION" />}
+            description={<Translation id="TR_TRON_STAKE_CONSENT_MODAL_DESCRIPTION" />}
             onCancel={onDecline}
             width={600}
             bottomContent={

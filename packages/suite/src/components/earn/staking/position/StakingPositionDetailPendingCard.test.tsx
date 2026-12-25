@@ -38,7 +38,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const NOW_MS = 1_700_000_000_000;
 
 const intl = createIntl({ locale: 'en' });
-const entryPeriodDaysMessage: MessageDescriptor = messages.TR_EARN_STAKING_DETAIL_ENTRY_PERIOD_DAYS;
+const entryPeriodDaysMessage: MessageDescriptor =
+    messages.TR_EARN_STAKING_DETAIL_STAKING_ACTIVATION_DAYS;
 
 const ONE_ETH = '1000000000000000000';
 const HALF_ETH = '500000000000000000';
@@ -140,7 +141,7 @@ describe('StakingPositionDetailPendingCard', () => {
         );
         expect(screen.queryByTestId(`${CARD}/entry-step`)).not.toBeInTheDocument();
         expect(screen.getByTestId(`${CARD}/earning-step`)).toHaveTextContent(
-            messages.TR_EARN_TRON_STAKED.defaultMessage,
+            messages.TR_STAKE_STAKED.defaultMessage,
         );
 
         unmount();

@@ -29,7 +29,7 @@ export const StakingPositionsBottomSheet = ({
     return (
         <BottomSheetModal
             ref={ref}
-            title={<Translation id="earn.earnScreen.activeSheet.stakingPositionsTitle" />}
+            title={<Translation id="earn.earnScreen.depositsCard.stakingPositions" />}
             isCloseDisplayed
             onClose={onClose}
         >

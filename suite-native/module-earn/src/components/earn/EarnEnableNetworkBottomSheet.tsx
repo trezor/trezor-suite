@@ -32,11 +32,6 @@ const subtitleTranslationIds = {
     yield: 'earn.earnScreen.enableNetworkModal.yield.subtitle',
 } satisfies Record<EarnType, TxKeyPath>;
 
-const ctaTranslationIds = {
-    staking: 'earn.earnScreen.enableNetworkModal.cta',
-    yield: 'earn.earnScreen.enableNetworkModal.yield.cta',
-} satisfies Record<EarnType, TxKeyPath>;
-
 type EarnEnableNetworkBottomSheetProps = {
     ref: BottomSheetModalRef;
     type: EarnType;
@@ -83,7 +78,10 @@ export const EarnEnableNetworkBottomSheet = ({
                     />
                     <Box style={applyStyle(buttonContainerStyle)}>
                         <Button onPress={onEnablePress}>
-                            <Translation id={ctaTranslationIds[type]} values={{ networkName }} />
+                            <Translation
+                                id="earn.earnScreen.enableNetworkModal.cta"
+                                values={{ networkName }}
+                            />
                         </Button>
                     </Box>
                 </Box>

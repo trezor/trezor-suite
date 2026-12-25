@@ -52,7 +52,7 @@ export const YieldWrappedNativeStepFooter = ({
             onPress={onSkip}
             testID={`@yield-${flowType}-step/skip-button`}
         >
-            <Translation id={messages.skipButton} />
+            <Translation id="earn.skip" />
         </Button>
     );
 

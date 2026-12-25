@@ -170,9 +170,7 @@ export const useHowYieldWorksPreset = ({
                                           }}
                                       />
                                   ),
-                                  description: (
-                                      <Translation id="earn.howYieldWorksScreen.depositTimeline.wrap.description" />
-                                  ),
+                                  description: <Translation id="earn.networkFee" />,
                               },
                           ]
                         : []),
@@ -181,18 +179,12 @@ export const useHowYieldWorksPreset = ({
                         title: (
                             <Translation id="earn.howYieldWorksScreen.depositTimeline.first.title" />
                         ),
-                        description: (
-                            <Translation id="earn.howYieldWorksScreen.depositTimeline.first.description" />
-                        ),
+                        description: <Translation id="earn.networkFee" />,
                     },
                     {
                         id: 'deposit.second',
-                        title: (
-                            <Translation id="earn.howYieldWorksScreen.depositTimeline.second.title" />
-                        ),
-                        description: (
-                            <Translation id="earn.howYieldWorksScreen.depositTimeline.second.description" />
-                        ),
+                        title: <Translation id="earn.signTransaction" />,
+                        description: <Translation id="earn.networkFee" />,
                     },
                     {
                         id: 'deposit.third',
@@ -225,12 +217,8 @@ export const useHowYieldWorksPreset = ({
                 items: [
                     {
                         id: 'withdraw.first',
-                        title: (
-                            <Translation id="earn.howYieldWorksScreen.withdrawTimeline.first.title" />
-                        ),
-                        description: (
-                            <Translation id="earn.howYieldWorksScreen.withdrawTimeline.first.description" />
-                        ),
+                        title: <Translation id="earn.signTransaction" />,
+                        description: <Translation id="earn.networkFee" />,
                     },
                     ...(wrappedNativeSymbol !== null
                         ? [
@@ -245,9 +233,7 @@ export const useHowYieldWorksPreset = ({
                                           }}
                                       />
                                   ),
-                                  description: (
-                                      <Translation id="earn.howYieldWorksScreen.withdrawTimeline.unwrap.description" />
-                                  ),
+                                  description: <Translation id="earn.networkFee" />,
                               },
                           ]
                         : []),
@@ -255,15 +241,13 @@ export const useHowYieldWorksPreset = ({
                         id: 'withdraw.second',
                         title: (
                             <Translation
-                                id="earn.howYieldWorksScreen.withdrawTimeline.second.title"
+                                id="earn.receiveInAccount"
                                 values={{
-                                    tokenSymbol: wrappedNativeSymbol ?? tokenSymbol,
+                                    symbol: wrappedNativeSymbol ?? tokenSymbol,
                                 }}
                             />
                         ),
-                        description: (
-                            <Translation id="earn.howYieldWorksScreen.withdrawTimeline.second.description" />
-                        ),
+                        description: <Translation id="earn.instantly" />,
                     },
                 ],
             },
@@ -276,24 +260,18 @@ export const useHowYieldWorksPreset = ({
                           items: [
                               {
                                   id: 'claim.first',
-                                  title: (
-                                      <Translation id="earn.howYieldWorksScreen.claimTimeline.first.title" />
-                                  ),
-                                  description: (
-                                      <Translation id="earn.howYieldWorksScreen.claimTimeline.first.description" />
-                                  ),
+                                  title: <Translation id="earn.signTransaction" />,
+                                  description: <Translation id="earn.networkFee" />,
                               },
                               {
                                   id: 'claim.second',
                                   title: (
                                       <Translation
-                                          id="earn.howYieldWorksScreen.claimTimeline.second.title"
-                                          values={{ bonusRewardTokenSymbol }}
+                                          id="earn.receiveInAccount"
+                                          values={{ symbol: bonusRewardTokenSymbol }}
                                       />
                                   ),
-                                  description: (
-                                      <Translation id="earn.howYieldWorksScreen.claimTimeline.second.description" />
-                                  ),
+                                  description: <Translation id="earn.instantly" />,
                               },
                           ],
                       },

@@ -47,7 +47,10 @@ jest.mock('../../thunks/yield/yieldApprovalThunks', () => ({
     ...jest.requireActual('../../thunks/yield/yieldApprovalThunks'),
     prepareYieldAllowanceReviewTransactionThunk: () => mockPrepareReview,
 }));
-jest.mock('./useShowYieldAlert', () => ({ useShowYieldAlert: () => mockShowAlert }));
+jest.mock('./useShowYieldAlert', () => ({
+    ...jest.requireActual('./useShowYieldAlert'),
+    useShowYieldAlert: () => mockShowAlert,
+}));
 
 const fulfilled: ApprovalResult = {
     type: 'approval/fulfilled',

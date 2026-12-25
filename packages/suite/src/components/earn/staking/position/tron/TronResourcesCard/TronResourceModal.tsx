@@ -130,13 +130,7 @@ export const TronResourceModal = ({ resourceType, onClose }: TronResourceModalPr
                     <Icon as={InfoIcon} size={20} intent="neutral" priority="secondary" />
 
                     <Text typographyStyle="body-md" intent="neutral" priority="secondary">
-                        <Translation
-                            id={
-                                isEnergy
-                                    ? 'TR_EARN_TRON_ENERGY_BALANCE_NOTE'
-                                    : 'TR_EARN_TRON_BANDWIDTH_BALANCE_NOTE'
-                            }
-                        />
+                        <Translation id="TR_EARN_TRON_RESOURCE_BALANCE_NOTE" />
                     </Text>
                 </Row>
             </Column>

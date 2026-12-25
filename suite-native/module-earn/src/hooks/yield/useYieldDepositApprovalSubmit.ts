@@ -24,7 +24,7 @@ import {
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
-import { useShowYieldAlert } from './useShowYieldAlert';
+import { transactionNotPreparedAlert, useShowYieldAlert } from './useShowYieldAlert';
 import { prepareYieldAllowanceReviewTransactionThunk } from '../../thunks/yield/yieldApprovalThunks';
 
 type NavigationProps = StackNavigationProps<
@@ -112,11 +112,7 @@ export const useYieldDepositApprovalSubmit = ({
                 );
 
                 if (!isFulfilled(response)) {
-                    showYieldAlert({
-                        title: 'earn.yieldDepositFlowScreen.alerts.approvalUnavailable.title',
-                        description:
-                            'earn.yieldDepositFlowScreen.alerts.approvalUnavailable.description',
-                    });
+                    showYieldAlert(transactionNotPreparedAlert);
 
                     return;
                 }
@@ -124,11 +120,7 @@ export const useYieldDepositApprovalSubmit = ({
                 const session = selectYieldSession(store.getState(), 'deposit', flowKey);
 
                 if (session.error) {
-                    showYieldAlert({
-                        title: 'earn.yieldDepositFlowScreen.alerts.approvalUnavailable.title',
-                        description:
-                            'earn.yieldDepositFlowScreen.alerts.approvalUnavailable.description',
-                    });
+                    showYieldAlert(transactionNotPreparedAlert);
 
                     return;
                 }
@@ -154,11 +146,7 @@ export const useYieldDepositApprovalSubmit = ({
                 );
 
                 if (!isFulfilled(reviewTransactionResponse)) {
-                    showYieldAlert({
-                        title: 'earn.yieldDepositFlowScreen.alerts.approvalReviewUnavailable.title',
-                        description:
-                            'earn.yieldDepositFlowScreen.alerts.approvalReviewUnavailable.description',
-                    });
+                    showYieldAlert(transactionNotPreparedAlert);
 
                     return;
                 }

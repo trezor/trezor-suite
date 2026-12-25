@@ -46,7 +46,7 @@ export const TronFreezeSubmitButton = () => {
         }
 
         if (isStakeFirmwareOutdated) {
-            openFirmwareModal('TR_EARN_TRON_STAKE_TITLE');
+            openFirmwareModal('TR_EARN_STAKING_PROCESS');
 
             return;
         }

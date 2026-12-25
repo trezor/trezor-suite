@@ -15,7 +15,7 @@ export const ApyValue = ({ apy, isNotEarning = false }: ApyValueProps) => {
     }
 
     if (apy == null || !isApyAvailable(apy)) {
-        return <Translation id="TR_EARN_APY_N_A" />;
+        return <Translation id="TR_EARN_N_A" />;
     }
 
     return <>~{PercentageFormatter.format(apy, { withSymbol: true })}</>;

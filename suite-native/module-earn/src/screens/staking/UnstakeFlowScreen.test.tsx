@@ -167,7 +167,7 @@ it('dismisses the amount keyboard before opening the unstake review', async () =
     const dismissKeyboard = jest.spyOn(Keyboard, 'dismiss');
     const view = await renderUnstakeForm();
 
-    await fireEvent.press(view.getByText(getTranslation('earn.stakingFormScreen.reviewAndSign')));
+    await fireEvent.press(view.getByText(getTranslation('earn.reviewAndSign')));
 
     expect(mockNavigation.navigate).toHaveBeenCalledWith(
         RootStackRoutes.StakingTransactionDataReview,
@@ -231,9 +231,7 @@ describe('UnstakeFlowScreen pending transaction', () => {
         expect(view.getByTestId('pending-transaction-modal')).toBeTruthy();
 
         await fireEvent.press(view.getByText('Fiat input'));
-        await fireEvent.press(
-            view.getByText(getTranslation('earn.stakingFormScreen.reviewAndSign')),
-        );
+        await fireEvent.press(view.getByText(getTranslation('earn.reviewAndSign')));
 
         expect(mockFieldPress).not.toHaveBeenCalled();
         expect(view.analytics.report).not.toHaveBeenCalled();

@@ -34,7 +34,7 @@ export const TronUnstakeForm = () => {
             <Column gap={16}>
                 <Column gap={4}>
                     <Text typographyStyle="headline-md" data-testid="@staking/tron-unstake/title">
-                        <Translation id="TR_EARN_TRON_UNSTAKE_TITLE" />
+                        <Translation id="TR_STAKE_UNSTAKE" />
                     </Text>
                     <Text typographyStyle="body-md" intent="neutral" priority="secondary">
                         <Translation

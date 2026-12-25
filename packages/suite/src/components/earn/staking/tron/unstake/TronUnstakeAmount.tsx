@@ -125,7 +125,7 @@ export const TronUnstakeAmount = () => {
                         priority="secondary"
                         data-testid="@staking/tron-unstake/staked-balance"
                     >
-                        <Translation id="TR_EARN_TRON_STAKED" />{' '}
+                        <Translation id="TR_STAKE_STAKED" />{' '}
                         <FormattedCryptoAmount
                             value={stakedBalance}
                             networkSymbol={account.symbol}

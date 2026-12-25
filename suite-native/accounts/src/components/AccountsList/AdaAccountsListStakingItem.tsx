@@ -54,7 +54,7 @@ export const AdaAccountsListStakingItem = ({
             isLast={isLast}
             showDivider={!isLast}
             icon={<IconCircle name="piggyBankFilled" intent="neutral" size={32} />}
-            title={<Translation id="accountList.staking" />}
+            title={<Translation id="earn.staking" />}
             mainValue={mainValue}
             secondaryValue={undefined}
             badges={badges}

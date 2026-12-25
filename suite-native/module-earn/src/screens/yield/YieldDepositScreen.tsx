@@ -163,7 +163,6 @@ export const YieldDepositScreen = () => {
                 accountSymbol={account.symbol}
                 amountLabel={<Translation id="earn.yieldDepositFlowScreen.amountToDeposit" />}
                 amountTokenContract={tokenContract}
-                title={<Translation id="earn.yieldDepositFlowScreen.depositPendingTitle" />}
                 vaultName={yieldFlowData.vaultTokenName}
                 vaultTokenContract={tokenContract}
             />

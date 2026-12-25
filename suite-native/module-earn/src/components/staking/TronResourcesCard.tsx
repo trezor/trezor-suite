@@ -90,12 +90,12 @@ export const TronResourcesCard = ({ accountKey }: TronResourcesCardProps) => {
             <Card>
                 <VStack spacing="sp16">
                     <TronResourceRow
-                        labelId="earn.tron.resources.bandwidth"
+                        labelId="moduleAccounts.tronResources.bandwidth.label"
                         available={bandwidthAvailable}
                         total={bandwidthTotal}
                     />
                     <TronResourceRow
-                        labelId="earn.tron.resources.energy"
+                        labelId="moduleAccounts.tronResources.energy.label"
                         available={resources.availableEnergy}
                         total={resources.totalEnergy}
                     />

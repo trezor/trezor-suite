@@ -182,11 +182,11 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
                     hash: TRX_BEST_BLOCK.hash,
                 });
                 await expect(tronStakingSection.completeHeading).toHaveTranslation(
-                    'TR_EARN_TRON_WITHDRAW_COMPLETE',
+                    'TR_EARN_WITHDRAW_COMPLETE',
                     { timeout: tronStakingSection.chainConfirmationTimeout },
                 );
                 await expect(tronStakingSection.completeDescription).toHaveTranslation(
-                    'TR_EARN_TRON_WITHDRAW_DESCRIPTION',
+                    'TR_EARN_TRON_AMOUNT_ADDED_TO_BALANCE',
                 );
                 await expect(tronStakingSection.toastMessage('tx-withdrawn')).toHaveTranslation(
                     'TOAST_TX_EARN_CONFIRMED',

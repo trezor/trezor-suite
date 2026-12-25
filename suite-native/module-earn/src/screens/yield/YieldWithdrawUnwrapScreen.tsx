@@ -153,7 +153,6 @@ export const YieldWithdrawUnwrapScreen = () => {
                 accountSymbol={account.symbol}
                 amountLabel={<Translation id="earn.unwrapNativeToken.amountToUnwrap" />}
                 amountTokenContract={wrappedTokenContract}
-                title={<Translation id="earn.yieldWithdrawFlowScreen.unwrapPendingTitle" />}
                 vaultName={yieldFlowData.vaultTokenName}
                 vaultTokenContract={tokenContract}
             />

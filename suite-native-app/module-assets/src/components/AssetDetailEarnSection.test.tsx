@@ -98,7 +98,7 @@ describe('AssetDetailEarnSection', () => {
             ),
         ).toBeTruthy();
         expect(
-            screen.getByText(getTranslation('moduleAssets.assetDetailScreen.earnSection.staked')),
+            screen.getByText(getTranslation('earn.stakingManagementScreen.stakedLabel')),
         ).toBeTruthy();
     });
 

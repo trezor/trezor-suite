@@ -29,10 +29,10 @@ const EthereumWithdrawingRows = ({ networkSymbol, exitPeriodDays }: EarnWithdraw
     <>
         <WithdrawingSignRow />
         <EarnInfoRow
-            heading={<Translation id="TR_EARN_LEAVE_STAKING_POOL" />}
+            heading={<Translation id="TR_EARN_STAKING_DEACTIVATION" />}
             subheading={
                 <Translation
-                    id="TR_EARN_STAKING_CONSOLIDATING_FUNDS"
+                    id="TR_EARN_STAKING_WAIT_FOR_DEACTIVATION"
                     values={{ networkDisplaySymbol: <AssetSymbol networkSymbol={networkSymbol} /> }}
                 />
             }
@@ -56,8 +56,8 @@ const EthereumWithdrawingRows = ({ networkSymbol, exitPeriodDays }: EarnWithdraw
         <EarnInfoRow
             heading={
                 <Translation
-                    id="TR_EARN_RECEIVE_IN_ACCOUNT"
-                    values={{ networkDisplaySymbol: <AssetSymbol networkSymbol={networkSymbol} /> }}
+                    id="TR_EARN_TIMELINE_RECEIVE_IN_ACCOUNT"
+                    values={{ symbol: <AssetSymbol networkSymbol={networkSymbol} /> }}
                 />
             }
         />
@@ -68,14 +68,14 @@ const SolanaWithdrawingRows = ({ networkSymbol, exitPeriodDays }: EarnWithdrawin
     <>
         <WithdrawingSignRow />
         <EarnInfoRow
-            heading={<Translation id="TR_EARN_COOL_DOWN_PERIOD" />}
+            heading={<Translation id="TR_EARN_STAKING_DEACTIVATION" />}
             subheading={
                 <Translation
                     id="TR_EARN_STAKING_WAIT_FOR_DEACTIVATION"
                     values={{ networkDisplaySymbol: <AssetSymbol networkSymbol={networkSymbol} /> }}
                 />
             }
-            content={getEarnInfoRowDaysContent(exitPeriodDays, 'TR_UP_TO_DAYS')}
+            content={getEarnInfoRowDaysContent(exitPeriodDays, 'TR_EARN_APPROXIMATE_DAYS')}
         />
         <EarnInfoRow
             heading={
@@ -95,8 +95,8 @@ const SolanaWithdrawingRows = ({ networkSymbol, exitPeriodDays }: EarnWithdrawin
         <EarnInfoRow
             heading={
                 <Translation
-                    id="TR_EARN_RECEIVE_IN_ACCOUNT"
-                    values={{ networkDisplaySymbol: <AssetSymbol networkSymbol={networkSymbol} /> }}
+                    id="TR_EARN_TIMELINE_RECEIVE_IN_ACCOUNT"
+                    values={{ symbol: <AssetSymbol networkSymbol={networkSymbol} /> }}
                 />
             }
         />

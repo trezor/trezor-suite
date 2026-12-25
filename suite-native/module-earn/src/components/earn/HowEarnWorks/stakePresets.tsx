@@ -36,7 +36,7 @@ export const useHowStakeWorksPreset = ({
         ? 'earn.howStakeWorksScreen.stakingTimeline.third.titleSolana'
         : 'earn.howStakeWorksScreen.stakingTimeline.third.titleEthereum';
     const stakingRewardsDescriptionId = isApyAvailable(apy)
-        ? 'earn.howStakeWorksScreen.stakingTimeline.third.description'
+        ? 'earn.apyPercentage'
         : 'earn.notAvailableShort';
     const unstakingPeriodDescriptionId =
         unstakingPeriodInDays !== null
@@ -95,23 +95,17 @@ export const useHowStakeWorksPreset = ({
         timelineSections: [
             {
                 id: 'staking',
-                title: <Translation id="earn.howStakeWorksScreen.stakingTimelineTitle" />,
+                title: <Translation id="earn.staking" />,
                 iconName: 'arrowUpRight',
                 items: [
                     {
                         id: 'staking.first',
-                        title: (
-                            <Translation id="earn.howStakeWorksScreen.stakingTimeline.first.title" />
-                        ),
-                        description: (
-                            <Translation id="earn.howStakeWorksScreen.stakingTimeline.first.description" />
-                        ),
+                        title: <Translation id="earn.signTransaction" />,
+                        description: <Translation id="earn.networkFee" />,
                     },
                     {
                         id: 'staking.second',
-                        title: (
-                            <Translation id="earn.howStakeWorksScreen.stakingTimeline.second.activationTitle" />
-                        ),
+                        title: <Translation id="earn.stakingActivation" />,
                         description: (
                             <Translation
                                 id={entryPeriodDescriptionId}
@@ -150,18 +144,12 @@ export const useHowStakeWorksPreset = ({
                 items: [
                     {
                         id: 'unstake.first',
-                        title: (
-                            <Translation id="earn.howStakeWorksScreen.unstakeTimeline.first.title" />
-                        ),
-                        description: (
-                            <Translation id="earn.howStakeWorksScreen.unstakeTimeline.first.description" />
-                        ),
+                        title: <Translation id="earn.signTransaction" />,
+                        description: <Translation id="earn.networkFee" />,
                     },
                     {
                         id: 'unstake.second',
-                        title: (
-                            <Translation id="earn.howStakeWorksScreen.unstakeTimeline.second.deactivationTitle" />
-                        ),
+                        title: <Translation id="earn.stakingDeactivation" />,
                         description: (
                             <Translation
                                 id={unstakingPeriodDescriptionId}
@@ -184,15 +172,13 @@ export const useHowStakeWorksPreset = ({
                                 }}
                             />
                         ),
-                        description: (
-                            <Translation id="earn.howStakeWorksScreen.unstakeTimeline.third.description" />
-                        ),
+                        description: <Translation id="earn.networkFee" />,
                     },
                     {
                         id: 'unstake.fourth',
                         title: (
                             <Translation
-                                id="earn.howStakeWorksScreen.unstakeTimeline.fourth.title"
+                                id="earn.receiveInAccount"
                                 values={{
                                     symbol: (
                                         <AssetSymbol
@@ -203,9 +189,7 @@ export const useHowStakeWorksPreset = ({
                                 }}
                             />
                         ),
-                        description: (
-                            <Translation id="earn.howStakeWorksScreen.unstakeTimeline.fourth.description" />
-                        ),
+                        description: <Translation id="earn.instantly" />,
                     },
                 ],
             },

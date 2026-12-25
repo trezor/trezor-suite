@@ -158,7 +158,7 @@ describe('CardanoPendingCard', () => {
         );
         const activationStep = screen.getByTestId(`${CARD}/activation-step`);
         expect(activationStep).toHaveTextContent(
-            messages.TR_EARN_STAKING_DETAIL_ACTIVATING_STAKE.defaultMessage,
+            messages.TR_EARN_STAKING_ACTIVATION.defaultMessage,
         );
         expect(activationStep).toHaveTextContent(usuallyDaysAfterDelegation(5, 10));
 
@@ -183,7 +183,7 @@ describe('CardanoPendingCard', () => {
             messages.TR_TX_CONFIRMED.defaultMessage,
         );
         expect(screen.getByTestId(`${CARD}/activation-step`)).toHaveTextContent(
-            messages.TR_EARN_STAKING_DETAIL_ACTIVATING_STAKE.defaultMessage,
+            messages.TR_EARN_STAKING_ACTIVATION.defaultMessage,
         );
     });
 

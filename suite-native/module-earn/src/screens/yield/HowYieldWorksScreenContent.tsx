@@ -153,7 +153,7 @@ export const HowYieldWorksScreenContent = ({ yieldFlowData }: HowYieldWorksScree
                                 <Translation id="earn.howYieldWorksScreen.timelineCardTitle" />
                             }
                             bottomSheetTitle={
-                                <Translation id="earn.howYieldWorksScreen.timelineBottomSheetTitle" />
+                                <Translation id="earn.howYieldWorksScreen.timelineCardTitle" />
                             }
                             onOpen={handleTimelineOpen}
                         >

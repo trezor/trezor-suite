@@ -746,8 +746,7 @@ export const messages = defineMessages({
         id: 'TR_APPROVAL_CURRENT_LIMIT',
     },
     TR_APPROVAL_MODAL_REVOKE_BANNER: {
-        defaultMessage:
-            'The spending limit is too low. Revoke the current spending limit and approve a higher amount.',
+        defaultMessage: 'The approval limit is too low. Revoke it and approve a higher amount.',
         id: 'TR_APPROVAL_MODAL_REVOKE_BANNER',
     },
     TR_EXCHANGE_APPROVAL_FORM_REVOKE_BUTTON: {
@@ -2038,7 +2037,7 @@ export const messages = defineMessages({
         id: 'TR_PRICE_CHART_NO_HISTORY',
     },
     TR_ASSET_DETAIL_UNSTAKED: {
-        defaultMessage: 'Unstaked',
+        defaultMessage: 'Not staked',
         id: 'TR_ASSET_DETAIL_UNSTAKED',
     },
     TR_ASSET_DETAIL_MY_BALANCE: {
@@ -6456,10 +6455,6 @@ export const messages = defineMessages({
         id: 'TR_TRON_VOTE_CONSENT_MODAL_HEADING',
         defaultMessage: 'Vote for {representativeName}',
     },
-    TR_TRON_VOTE_CONSENT_MODAL_DESCRIPTION: {
-        id: 'TR_TRON_VOTE_CONSENT_MODAL_DESCRIPTION',
-        defaultMessage: 'You retain full ownership of your TRX — only your votes are delegated.',
-    },
     TR_TRON_VOTE_CONSENT_MODAL_CONSENT_TEXT: {
         id: 'TR_TRON_VOTE_CONSENT_MODAL_CONSENT_TEXT',
         defaultMessage:
@@ -6490,7 +6485,7 @@ export const messages = defineMessages({
     TR_TRON_BANDWIDTH_TOOLTIP: {
         id: 'TR_TRON_BANDWIDTH_TOOLTIP',
         defaultMessage:
-            'Used for basic transactions, such as sending TRX. If it runs out, TRX is burned to cover network fees. It refills within 24 hours.',
+            'Used for all transactions, such as sending TRX. If it runs out, TRX is burned to cover network fees. It refills within 24 hours.',
     },
     TR_TRON_ENERGY_TOOLTIP: {
         id: 'TR_TRON_ENERGY_TOOLTIP',
@@ -9579,7 +9574,8 @@ export const messages = defineMessages({
     },
     TR_EARN_STAKING_DETAIL_SOL_REWARD_DELAY: {
         id: 'TR_EARN_STAKING_DETAIL_SOL_REWARD_DELAY',
-        defaultMessage: 'Your latest reward may take a little longer to appear here.',
+        defaultMessage:
+            'Your latest reward is already recorded on-chain, but it may take some time to appear in Rewards history.',
     },
     TR_STAKING_STAKE_ADDRESS: {
         id: 'TR_STAKING_STAKE_ADDRESS',
@@ -9685,17 +9681,9 @@ export const messages = defineMessages({
         defaultMessage:
             "You've received {amount} {symbol} instantly. {days, plural, =0 {} one {The remainder is paid out within # day.} other {The remainder is paid out within # days.}}",
     },
-    TR_EARN_STAKING_GETTING_READY: {
-        id: 'TR_EARN_STAKING_GETTING_READY',
-        defaultMessage: 'Time it takes to stake your {networkDisplaySymbol}',
-    },
     TR_EARN_REWARDS_ARE_RESTAKED: {
         id: 'TR_EARN_REWARDS_ARE_RESTAKED',
         defaultMessage: 'Rewards are automatically restaked',
-    },
-    TR_EARN_STAKING_CONSOLIDATING_FUNDS: {
-        id: 'TR_EARN_STAKING_CONSOLIDATING_FUNDS',
-        defaultMessage: 'Time it takes to unstake your {networkDisplaySymbol}',
     },
     TR_EARN_YOUR_UNSTAKED_FUNDS: {
         id: 'TR_EARN_YOUR_UNSTAKED_FUNDS',
@@ -9708,10 +9696,6 @@ export const messages = defineMessages({
     TR_EARN_CLAIM_REWARDS_LABEL: {
         id: 'TR_EARN_CLAIM_REWARDS_LABEL',
         defaultMessage: 'Available bonus rewards',
-    },
-    TR_EARN_CLAIM_REWARDS_BUTTON: {
-        id: 'TR_EARN_CLAIM_REWARDS_BUTTON',
-        defaultMessage: 'Claim',
     },
     TR_EARN_CLAIM_REWARDS_SUMMARY: {
         id: 'TR_EARN_CLAIM_REWARDS_SUMMARY',
@@ -11282,25 +11266,13 @@ export const messages = defineMessages({
         id: 'TR_TO',
         defaultMessage: 'To',
     },
-    TR_EARN_STAKING_DETAIL_STAKED: {
-        id: 'TR_EARN_STAKING_DETAIL_STAKED',
-        defaultMessage: 'Staked',
-    },
-    TR_EARN_STAKING_DETAIL_STAKE_NOW: {
-        id: 'TR_EARN_STAKING_DETAIL_STAKE_NOW',
+    TR_EARN_STAKE_NOW: {
         defaultMessage: 'Stake now',
+        id: 'TR_EARN_STAKE_NOW',
     },
-    TR_EARN_STAKING_DETAIL_STAKE_MORE: {
-        id: 'TR_EARN_STAKING_DETAIL_STAKE_MORE',
+    TR_EARN_STAKE_MORE: {
         defaultMessage: 'Stake more',
-    },
-    TR_EARN_STAKING_DETAIL_UNSTAKE: {
-        id: 'TR_EARN_STAKING_DETAIL_UNSTAKE',
-        defaultMessage: 'Unstake',
-    },
-    TR_EARN_STAKING_DETAIL_RATE: {
-        id: 'TR_EARN_STAKING_DETAIL_RATE',
-        defaultMessage: 'Rate',
+        id: 'TR_EARN_STAKE_MORE',
     },
     TR_EARN_STAKING_DETAIL_APY: {
         id: 'TR_EARN_STAKING_DETAIL_APY',
@@ -11312,9 +11284,9 @@ export const messages = defineMessages({
         defaultMessage: '{percent} APR',
         description: 'An exact staking rate, as 0 % of a provider that pays nothing',
     },
-    TR_EARN_STAKING_DETAIL_ESTIMATED_YEARLY_REWARDS: {
-        id: 'TR_EARN_STAKING_DETAIL_ESTIMATED_YEARLY_REWARDS',
+    TR_EARN_ESTIMATED_YEARLY_REWARDS: {
         defaultMessage: 'Estimated yearly rewards',
+        id: 'TR_EARN_ESTIMATED_YEARLY_REWARDS',
     },
     TR_EARN_STAKING_DETAIL_YEARLY_REWARDS_EXCLUDES_UNRATED: {
         id: 'TR_EARN_STAKING_DETAIL_YEARLY_REWARDS_EXCLUDES_UNRATED',
@@ -11346,9 +11318,9 @@ export const messages = defineMessages({
         id: 'TR_EARN_STAKING_DETAIL_TRON_REPRESENTATIVES_SELECTED',
         defaultMessage: '{count} selected',
     },
-    TR_EARN_STAKING_DETAIL_PROVIDER: {
-        id: 'TR_EARN_STAKING_DETAIL_PROVIDER',
+    TR_EARN_PROVIDER: {
         defaultMessage: 'Provider',
+        id: 'TR_EARN_PROVIDER',
     },
     TR_EARN_STAKING_DETAIL_PRODUCT: {
         id: 'TR_EARN_STAKING_DETAIL_PRODUCT',
@@ -11373,18 +11345,10 @@ export const messages = defineMessages({
         defaultMessage:
             "Automatically restaked in your stake accounts. The total comes from the account's rewards history, so it can include rewards of stake you have since withdrawn.",
     },
-    TR_EARN_STAKING_DETAIL_VOTING_DELEGATION: {
-        id: 'TR_EARN_STAKING_DETAIL_VOTING_DELEGATION',
-        defaultMessage: 'Voting delegation',
-    },
     TR_EARN_STAKING_DETAIL_TRON_UNASSIGNED_VOTES_BANNER: {
         id: 'TR_EARN_STAKING_DETAIL_TRON_UNASSIGNED_VOTES_BANNER',
         defaultMessage:
             '{count, plural, one {You have # unassigned vote that isn’t earning rewards.} other {You have # unassigned votes that aren’t earning rewards.}}',
-    },
-    TR_EARN_STAKING_DETAIL_TRON_UNASSIGNED_VOTES_BANNER_VOTE: {
-        id: 'TR_EARN_STAKING_DETAIL_TRON_UNASSIGNED_VOTES_BANNER_VOTE',
-        defaultMessage: 'Vote',
     },
     TR_EARN_STAKING_DETAIL_UNSTAKED_AND_READY_TO_CLAIM: {
         id: 'TR_EARN_STAKING_DETAIL_UNSTAKED_AND_READY_TO_CLAIM',
@@ -11402,17 +11366,9 @@ export const messages = defineMessages({
         id: 'TR_EARN_STAKING_DETAIL_CUSTOM_DREP',
         defaultMessage: 'Custom DRep',
     },
-    TR_EARN_STAKING_DETAIL_LEAVING_STAKING_POOL: {
-        id: 'TR_EARN_STAKING_DETAIL_LEAVING_STAKING_POOL',
+    TR_EARN_STAKING_DEACTIVATION: {
         defaultMessage: 'Staking deactivation',
-    },
-    TR_EARN_STAKING_DETAIL_LEAVING_STAKING_POOL_DAYS: {
-        id: 'TR_EARN_STAKING_DETAIL_LEAVING_STAKING_POOL_DAYS',
-        defaultMessage: 'Staking deactivation (~{count, plural, one {# day} other {# days}})',
-    },
-    TR_EARN_STAKING_DETAIL_STAKING_DEACTIVATION: {
-        id: 'TR_EARN_STAKING_DETAIL_STAKING_DEACTIVATION',
-        defaultMessage: 'Staking deactivation',
+        id: 'TR_EARN_STAKING_DEACTIVATION',
     },
     TR_EARN_STAKING_DETAIL_STAKING_DEACTIVATION_DAYS: {
         id: 'TR_EARN_STAKING_DETAIL_STAKING_DEACTIVATION_DAYS',
@@ -11421,14 +11377,6 @@ export const messages = defineMessages({
     TR_EARN_STAKING_DETAIL_TOTAL_STAKE_PENDING: {
         id: 'TR_EARN_STAKING_DETAIL_TOTAL_STAKE_PENDING',
         defaultMessage: 'Pending stake',
-    },
-    TR_EARN_STAKING_DETAIL_ENTRY_PERIOD: {
-        id: 'TR_EARN_STAKING_DETAIL_ENTRY_PERIOD',
-        defaultMessage: 'Staking activation',
-    },
-    TR_EARN_STAKING_DETAIL_ENTRY_PERIOD_DAYS: {
-        id: 'TR_EARN_STAKING_DETAIL_ENTRY_PERIOD_DAYS',
-        defaultMessage: 'Staking activation (~{count, plural, one {# day} other {# days}})',
     },
     TR_EARN_STAKING_DETAIL_STAKING_ACTIVATION_DAYS: {
         id: 'TR_EARN_STAKING_DETAIL_STAKING_ACTIVATION_DAYS',
@@ -11442,9 +11390,9 @@ export const messages = defineMessages({
         id: 'TR_EARN_STAKING_DETAIL_AWAITING_FIRST_REWARD',
         defaultMessage: 'Waiting for the first reward',
     },
-    TR_EARN_STAKING_DETAIL_ACTIVATING_STAKE: {
-        id: 'TR_EARN_STAKING_DETAIL_ACTIVATING_STAKE',
+    TR_EARN_STAKING_ACTIVATION: {
         defaultMessage: 'Staking activation',
+        id: 'TR_EARN_STAKING_ACTIVATION',
     },
     TR_EARN_STAKING_DETAIL_STAKE_ACTIVATED: {
         id: 'TR_EARN_STAKING_DETAIL_STAKE_ACTIVATED',
@@ -11486,17 +11434,9 @@ export const messages = defineMessages({
         id: 'TR_EARN_STAKING_DETAIL_EARN_MORE_TITLE',
         defaultMessage: 'Earn more by staking',
     },
-    TR_EARN_STAKING_DETAIL_EARN_MORE_AVAILABLE: {
-        id: 'TR_EARN_STAKING_DETAIL_EARN_MORE_AVAILABLE',
+    TR_EARN_AMOUNT_AVAILABLE: {
         defaultMessage: '{amount} available',
-    },
-    TR_EARN_STAKING_DETAIL_EARN_MORE_A_YEAR: {
-        id: 'TR_EARN_STAKING_DETAIL_EARN_MORE_A_YEAR',
-        defaultMessage: '+{amount} a year',
-    },
-    TR_EARN_STAKING_DETAIL_EARN_MORE_CRYPTO: {
-        id: 'TR_EARN_STAKING_DETAIL_EARN_MORE_CRYPTO',
-        defaultMessage: '+{amount}',
+        id: 'TR_EARN_AMOUNT_AVAILABLE',
     },
     TR_EARN_STAKING_DETAIL_STAKED_IN_FULL_AUTOMATICALLY: {
         id: 'TR_EARN_STAKING_DETAIL_STAKED_IN_FULL_AUTOMATICALLY',
@@ -11546,9 +11486,9 @@ export const messages = defineMessages({
         id: 'TR_EARN_STAKING_DETAIL_EARN_TITLE',
         defaultMessage: 'Earn by staking',
     },
-    TR_EARN_STAKING_DETAIL_EARN_A_YEAR: {
-        id: 'TR_EARN_STAKING_DETAIL_EARN_A_YEAR',
+    TR_EARN_AMOUNT_A_YEAR: {
         defaultMessage: '{amount} a year',
+        id: 'TR_EARN_AMOUNT_A_YEAR',
     },
     TR_EARN_STAKING_DETAIL_MINIMUM_BALANCE_TITLE: {
         id: 'TR_EARN_STAKING_DETAIL_MINIMUM_BALANCE_TITLE',
@@ -11579,29 +11519,21 @@ export const messages = defineMessages({
         id: 'TR_EARN_YIELD_VAULT_DETAIL_TOKEN_BALANCE',
         defaultMessage: 'Vault token balance',
     },
-    TR_EARN_YIELD_VAULT_DETAIL_DEPOSIT_NOW: {
-        id: 'TR_EARN_YIELD_VAULT_DETAIL_DEPOSIT_NOW',
+    TR_EARN_DEPOSIT_NOW: {
         defaultMessage: 'Deposit now',
+        id: 'TR_EARN_DEPOSIT_NOW',
     },
-    TR_EARN_YIELD_VAULT_DETAIL_DEPOSIT_MORE: {
-        id: 'TR_EARN_YIELD_VAULT_DETAIL_DEPOSIT_MORE',
+    TR_EARN_DEPOSIT_MORE: {
         defaultMessage: 'Deposit more',
+        id: 'TR_EARN_DEPOSIT_MORE',
     },
-    TR_EARN_YIELD_VAULT_DETAIL_WITHDRAW: {
-        id: 'TR_EARN_YIELD_VAULT_DETAIL_WITHDRAW',
-        defaultMessage: 'Withdraw',
-    },
-    TR_EARN_YIELD_VAULT_DETAIL_BUY: {
-        id: 'TR_EARN_YIELD_VAULT_DETAIL_BUY',
-        defaultMessage: 'Buy',
-    },
-    TR_EARN_YIELD_VAULT_DETAIL_APY: {
-        id: 'TR_EARN_YIELD_VAULT_DETAIL_APY',
+    TR_EARN_APY: {
         defaultMessage: 'APY',
+        id: 'TR_EARN_APY',
     },
-    TR_EARN_YIELD_VAULT_DETAIL_ESIMATED_YEARLY_REWARDS: {
-        id: 'TR_EARN_YIELD_VAULT_DETAIL_ESIMATED_YEARLY_REWARDS',
+    TR_EARN_ESTIMATED_YEARLY_YIELD: {
         defaultMessage: 'Estimated yearly yield',
+        id: 'TR_EARN_ESTIMATED_YEARLY_YIELD',
     },
     TR_EARN_YIELD_VAULT_DETAIL_REWARD_PAYOUT: {
         id: 'TR_EARN_YIELD_VAULT_DETAIL_REWARD_PAYOUT',
@@ -11615,45 +11547,17 @@ export const messages = defineMessages({
         id: 'TR_EARN_YIELD_VAULT_DETAIL_REPRESENTS',
         defaultMessage: 'Position value',
     },
-    TR_EARN_YIELD_VAULT_DETAIL_PROVIDER: {
-        id: 'TR_EARN_YIELD_VAULT_DETAIL_PROVIDER',
-        defaultMessage: 'Provider',
-    },
-    TR_EARN_YIELD_VAULT_DETAIL_VAULT: {
-        id: 'TR_EARN_YIELD_VAULT_DETAIL_VAULT',
-        defaultMessage: 'Vault',
-    },
     TR_EARN_YIELD_VAULT_DETAIL_EARN_MORE_TITLE: {
         id: 'TR_EARN_YIELD_VAULT_DETAIL_EARN_MORE_TITLE',
         defaultMessage: 'Earn more by depositing',
-    },
-    TR_EARN_YIELD_VAULT_DETAIL_EARN_MORE_AVAILABLE: {
-        id: 'TR_EARN_YIELD_VAULT_DETAIL_EARN_MORE_AVAILABLE',
-        defaultMessage: '{amount} available',
-    },
-    TR_EARN_YIELD_VAULT_DETAIL_EARN_MORE_A_YEAR: {
-        id: 'TR_EARN_YIELD_VAULT_DETAIL_EARN_MORE_A_YEAR',
-        defaultMessage: '+{amount} a year',
     },
     TR_EARN_YIELD_VAULT_DETAIL_REWARDS_WITH_BONUS: {
         id: 'TR_EARN_YIELD_VAULT_DETAIL_REWARDS_WITH_BONUS',
         defaultMessage: '{rewards} and {bonusRewards}',
     },
-    TR_EARN_YIELD_VAULT_DETAIL_EARN_MORE_CRYPTO: {
-        id: 'TR_EARN_YIELD_VAULT_DETAIL_EARN_MORE_CRYPTO',
-        defaultMessage: '+{amount}',
-    },
     TR_EARN_YIELD_VAULT_DETAIL_EARN_TITLE: {
         id: 'TR_EARN_YIELD_VAULT_DETAIL_EARN_TITLE',
         defaultMessage: 'Earn by depositing',
-    },
-    TR_EARN_YIELD_VAULT_DETAIL_EARN_A_YEAR: {
-        id: 'TR_EARN_YIELD_VAULT_DETAIL_EARN_A_YEAR',
-        defaultMessage: '{amount} a year',
-    },
-    TR_EARN_YIELD_VAULT_DETAIL_EARN_CRYPTO: {
-        id: 'TR_EARN_YIELD_VAULT_DETAIL_EARN_CRYPTO',
-        defaultMessage: '{amount}',
     },
     TR_EARN_STAKING: {
         id: 'TR_EARN_STAKING',
@@ -11667,17 +11571,9 @@ export const messages = defineMessages({
         id: 'TR_EARN_DEFI_YIELD_DASHBOARD_TEXT',
         defaultMessage: 'Put your assets to work and earn yield.',
     },
-    TR_EARN_YIELD_DASHBOARD_DEPOSIT_MORE: {
-        id: 'TR_EARN_YIELD_DASHBOARD_DEPOSIT_MORE',
-        defaultMessage: 'Deposit more',
-    },
     TR_EARN_YIELD_MAXIMUM_DEPOSITED: {
         id: 'TR_EARN_YIELD_MAXIMUM_DEPOSITED',
         defaultMessage: 'Maximum deposited',
-    },
-    TR_EARN_YIELD_DASHBOARD_WITHDRAW: {
-        id: 'TR_EARN_YIELD_DASHBOARD_WITHDRAW',
-        defaultMessage: 'Withdraw',
     },
     TR_EARN_YIELD_WITHDRAW: {
         id: 'TR_EARN_YIELD_WITHDRAW',
@@ -11690,10 +11586,6 @@ export const messages = defineMessages({
     TR_EARN_YIELD_REDEEM: {
         id: 'TR_EARN_YIELD_REDEEM',
         defaultMessage: 'Redeem',
-    },
-    TR_EARN_YIELD_DASHBOARD_DEPOSIT_NOW: {
-        id: 'TR_EARN_YIELD_DASHBOARD_DEPOSIT_NOW',
-        defaultMessage: 'Deposit now',
     },
     TR_EARN_YIELD_WRAP_TITLE: {
         id: 'TR_EARN_YIELD_WRAP_TITLE',
@@ -11711,16 +11603,6 @@ export const messages = defineMessages({
     TR_EARN_YIELD_AVAILABLE_TO_WRAP: {
         id: 'TR_EARN_YIELD_AVAILABLE_TO_WRAP',
         defaultMessage: 'Available to wrap',
-    },
-    TR_EARN_YIELD_WRAP_RESERVE_RECOMMENDED: {
-        id: 'TR_EARN_YIELD_WRAP_RESERVE_RECOMMENDED',
-        defaultMessage:
-            'We recommend leaving {amount} {nativeSymbol} so you can pay future network fees.',
-    },
-    TR_EARN_YIELD_WRAP_RESERVE_KEPT: {
-        id: 'TR_EARN_YIELD_WRAP_RESERVE_KEPT',
-        defaultMessage:
-            "We've left {amount} {nativeSymbol} in your account so you can pay future network fees.",
     },
     TR_EARN_YIELD_INSUFFICIENT_FEE_RESERVE: {
         id: 'TR_EARN_YIELD_INSUFFICIENT_FEE_RESERVE',
@@ -11825,10 +11707,6 @@ export const messages = defineMessages({
         defaultMessage:
             'Bonus rewards are offered for a limited time and claimed separately in the Earn tab.',
     },
-    TR_EARN_YIELD_APY_TOOLTIP_FOOTER: {
-        id: 'TR_EARN_YIELD_APY_TOOLTIP_FOOTER',
-        defaultMessage: 'APY may change over time.',
-    },
     TR_EARN_YIELD_APY_APR_TOOLTIP_FOOTER: {
         id: 'TR_EARN_YIELD_APY_APR_TOOLTIP_FOOTER',
         defaultMessage: 'APY and APR may change over time.',
@@ -11857,9 +11735,9 @@ export const messages = defineMessages({
         id: 'TR_EARN_STAKING_APR_DESCRIPTION',
         defaultMessage: 'Estimates yearly staking rewards without compounding.',
     },
-    TR_EARN_STAKING_APY_TOOLTIP_FOOTER: {
-        id: 'TR_EARN_STAKING_APY_TOOLTIP_FOOTER',
+    TR_EARN_APY_MAY_CHANGE: {
         defaultMessage: 'APY may change over time.',
+        id: 'TR_EARN_APY_MAY_CHANGE',
     },
     TR_EARN_STAKING_APR_TOOLTIP_FOOTER: {
         id: 'TR_EARN_STAKING_APR_TOOLTIP_FOOTER',
@@ -11867,11 +11745,11 @@ export const messages = defineMessages({
     },
     TR_EARN_YIELD_AMOUNT_TO_WITHDRAW: {
         id: 'TR_EARN_YIELD_AMOUNT_TO_WITHDRAW',
-        defaultMessage: 'Withdrawal amount',
+        defaultMessage: 'Amount to withdraw',
     },
-    TR_EARN_YIELD_WITHDRAWN: {
-        id: 'TR_EARN_YIELD_WITHDRAWN',
+    TR_EARN_WITHDRAWN: {
         defaultMessage: 'Withdrawn',
+        id: 'TR_EARN_WITHDRAWN',
     },
     TR_EARN_YIELD_APPROVED_AMOUNT: {
         id: 'TR_EARN_YIELD_APPROVED_AMOUNT',
@@ -11885,9 +11763,9 @@ export const messages = defineMessages({
         id: 'TR_EARN_YIELD_DEPOSIT_COMPLETE',
         defaultMessage: 'Deposit complete',
     },
-    TR_EARN_YIELD_WITHDRAW_COMPLETE: {
-        id: 'TR_EARN_YIELD_WITHDRAW_COMPLETE',
+    TR_EARN_WITHDRAW_COMPLETE: {
         defaultMessage: 'Withdrawal complete',
+        id: 'TR_EARN_WITHDRAW_COMPLETE',
     },
     TR_EARN_YIELD_DEPOSIT_COMPLETE_DESCRIPTION: {
         id: 'TR_EARN_YIELD_DEPOSIT_COMPLETE_DESCRIPTION',
@@ -11952,7 +11830,7 @@ export const messages = defineMessages({
     },
     TR_EARN_YIELD_APPROVAL_TOO_LOW: {
         id: 'TR_EARN_YIELD_APPROVAL_TOO_LOW',
-        defaultMessage: 'Approval is too low. Change approval or lower the deposit amount.',
+        defaultMessage: 'The approval limit is too low. Change it or lower the deposit amount.',
     },
     TR_APPROVE_OVER_BALANCE: {
         id: 'TR_APPROVE_OVER_BALANCE',
@@ -11961,7 +11839,7 @@ export const messages = defineMessages({
     },
     TR_EARN_YIELD_MODIFY_APPROVAL: {
         id: 'TR_EARN_YIELD_MODIFY_APPROVAL',
-        defaultMessage: 'Change approval',
+        defaultMessage: 'Change approval limit',
     },
     TR_EARN_YIELD_INCREASE_APPROVAL: {
         id: 'TR_EARN_YIELD_INCREASE_APPROVAL',
@@ -12062,7 +11940,7 @@ export const messages = defineMessages({
     TR_STAKING_MODAL_OUTDATED: {
         id: 'TR_STAKING_MODAL_OUTDATED',
         defaultMessage:
-            'Your Cardano is no longer earning rewards. Switch to our partner Everstake to earn up to {apy}% APY. Your ADA and past rewards are safe.',
+            'Your ADA is no longer earning rewards. Switch to our partner Everstake to earn up to {apy}% APY. Your ADA and past rewards are safe.',
     },
     TR_STAKING_DIFFERENT_PROVIDER: {
         id: 'TR_STAKING_DIFFERENT_PROVIDER',
@@ -12076,10 +11954,6 @@ export const messages = defineMessages({
         id: 'TR_STAKING_REWARDS_REDUCED',
         defaultMessage: 'No rewards',
     },
-    TR_STAKING_MODAL_OUTDATED_BUTTON: {
-        id: 'TR_STAKING_MODAL_OUTDATED_BUTTON',
-        defaultMessage: 'Update provider',
-    },
     TR_EARN_DASHBOARD_TABLE_ACCOUNT_BALANCE: {
         id: 'TR_EARN_DASHBOARD_TABLE_ACCOUNT_BALANCE',
         defaultMessage: 'Account & balance',
@@ -12088,21 +11962,9 @@ export const messages = defineMessages({
         id: 'TR_EARN_DASHBOARD_TABLE_ACCOUNT_VAULT',
         defaultMessage: 'Account & vault',
     },
-    TR_EARN_DASHBOARD_TABLE_APY: {
-        id: 'TR_EARN_DASHBOARD_TABLE_APY',
-        defaultMessage: 'APY',
-    },
-    TR_EARN_DASHBOARD_TABLE_RATE: {
-        id: 'TR_EARN_DASHBOARD_TABLE_RATE',
+    TR_EARN_RATE: {
         defaultMessage: 'Rate',
-    },
-    TR_EARN_DASHBOARD_TABLE_YEARLY_REWARDS: {
-        id: 'TR_EARN_DASHBOARD_TABLE_YEARLY_REWARDS',
-        defaultMessage: 'Your yearly rewards',
-    },
-    TR_EARN_DASHBOARD_TABLE_YEARLY_YIELD: {
-        id: 'TR_EARN_DASHBOARD_TABLE_YEARLY_YIELD',
-        defaultMessage: 'Your yearly yield',
+        id: 'TR_EARN_RATE',
     },
     TR_EARN_DASHBOARD_TABLE_POTENTIAL_REWARDS: {
         id: 'TR_EARN_DASHBOARD_TABLE_POTENTIAL_REWARDS',
@@ -12111,14 +11973,6 @@ export const messages = defineMessages({
     TR_EARN_DASHBOARD_TABLE_POTENTIAL_YIELD: {
         id: 'TR_EARN_DASHBOARD_TABLE_POTENTIAL_YIELD',
         defaultMessage: 'Potential yearly yield',
-    },
-    TR_EARN_STAKING_DASHBOARD_STAKE_NOW: {
-        id: 'TR_EARN_STAKING_DASHBOARD_STAKE_NOW',
-        defaultMessage: 'Stake now',
-    },
-    TR_EARN_STAKING_DASHBOARD_STAKE_MORE: {
-        id: 'TR_EARN_STAKING_DASHBOARD_STAKE_MORE',
-        defaultMessage: 'Stake more',
     },
     TR_EARN_STAKING_DASHBOARD_CLAIM_FUNDS: {
         id: 'TR_EARN_STAKING_DASHBOARD_CLAIM_FUNDS',
@@ -12208,14 +12062,6 @@ export const messages = defineMessages({
     TR_EARN_TOKEN_YIELD_BANNER_TEXT: {
         id: 'TR_EARN_TOKEN_YIELD_BANNER_TEXT',
         defaultMessage: 'Deposit your {displaySymbol} in a vault and earn yield on it.',
-    },
-    TR_STAKING_CARD_TITLE: {
-        id: 'TR_STAKING_CARD_TITLE',
-        defaultMessage: 'Earn ~{apy}% APY by staking your {displaySymbol}',
-    },
-    TR_STAKING_CARD_TITLE_TRON: {
-        id: 'TR_STAKING_CARD_TITLE_TRON',
-        defaultMessage: 'Earn ~{apr}% APR by staking your {displaySymbol}',
     },
     TR_STAKING_NO_POOL_TITLE: {
         id: 'TR_STAKING_NO_POOL_TITLE',
@@ -12449,10 +12295,6 @@ export const messages = defineMessages({
         defaultMessage:
             'A returnable deposit of 2 {networkDisplaySymbol} is required to register your staking key.',
     },
-    TR_EARN_ENTER_ACTIVATION_PERIOD: {
-        id: 'TR_EARN_ENTER_ACTIVATION_PERIOD',
-        defaultMessage: 'Staking activation',
-    },
     TR_EARN_KEEP_EARNING_REWARDS_WITH_CURRENT_PROVIDER: {
         id: 'TR_EARN_KEEP_EARNING_REWARDS_WITH_CURRENT_PROVIDER',
         defaultMessage: 'Keep earning rewards with your current provider.',
@@ -12493,10 +12335,6 @@ export const messages = defineMessages({
         id: 'TR_EARN_N_A',
         defaultMessage: 'N/A',
     },
-    TR_EARN_APY_N_A: {
-        id: 'TR_EARN_APY_N_A',
-        defaultMessage: 'N/A',
-    },
     TR_EARN_APY_NOT_AVAILABLE: {
         id: 'TR_EARN_APY_NOT_AVAILABLE',
         defaultMessage: 'N/A APY',
@@ -12517,22 +12355,6 @@ export const messages = defineMessages({
         id: 'TR_EARN_STAKING_IN_A_NUTSHELL',
         defaultMessage: 'How staking works',
     },
-    TR_EARN_TRON_STAKING_IN_A_NUTSHELL: {
-        id: 'TR_EARN_TRON_STAKING_IN_A_NUTSHELL',
-        defaultMessage: 'How staking works',
-    },
-    TR_EARN_TRON_NUTSHELL_RESOURCES: {
-        id: 'TR_EARN_TRON_NUTSHELL_RESOURCES',
-        defaultMessage: 'Get additional energy or bandwidth for your transactions.',
-    },
-    TR_EARN_TRON_NUTSHELL_FREEZE_VOTE: {
-        id: 'TR_EARN_TRON_NUTSHELL_FREEZE_VOTE',
-        defaultMessage: 'Freeze {displaySymbol} and vote to start earning rewards.',
-    },
-    TR_EARN_TRON_NUTSHELL_UNSTAKE: {
-        id: 'TR_EARN_TRON_NUTSHELL_UNSTAKE',
-        defaultMessage: 'Unstake anytime. You can withdraw your funds after 14 days.',
-    },
     TR_EARN_TRON_FREEZE_TRANSACTION: {
         id: 'TR_EARN_TRON_FREEZE_TRANSACTION',
         defaultMessage: 'Freeze {displaySymbol} transaction',
@@ -12552,10 +12374,6 @@ export const messages = defineMessages({
     TR_TRON_VOTES: {
         id: 'TR_TRON_VOTES',
         defaultMessage: 'Votes',
-    },
-    TR_EARN_TRON_EARN_REWARDS: {
-        id: 'TR_EARN_TRON_EARN_REWARDS',
-        defaultMessage: 'Voting rewards',
     },
     TR_EARN_TRON_REWARDS_CLAIMED_MANUALLY: {
         id: 'TR_EARN_TRON_REWARDS_CLAIMED_MANUALLY',
@@ -12578,10 +12396,6 @@ export const messages = defineMessages({
         id: 'TR_EARN_TRON_ENERGY',
         defaultMessage: '{count, plural, =0 {Energy} one {+# energy} other {+# energy}}',
     },
-    TR_EARN_TRON_STAKE_TITLE: {
-        id: 'TR_EARN_TRON_STAKE_TITLE',
-        defaultMessage: 'Stake',
-    },
     TR_EARN_TRON_STAKE_COMPLETE: {
         id: 'TR_EARN_TRON_STAKE_COMPLETE',
         defaultMessage: 'Staking complete',
@@ -12597,10 +12411,6 @@ export const messages = defineMessages({
     TR_EARN_TRON_EARNED_RESOURCE: {
         id: 'TR_EARN_TRON_EARNED_RESOURCE',
         defaultMessage: 'Earned resource',
-    },
-    TR_EARN_TRON_SUPPLIED: {
-        id: 'TR_EARN_TRON_SUPPLIED',
-        defaultMessage: 'Staked',
     },
     TR_EARN_TRON_VOTE_COMPLETE: {
         id: 'TR_EARN_TRON_VOTE_COMPLETE',
@@ -12640,21 +12450,9 @@ export const messages = defineMessages({
         defaultMessage:
             'We recommend leaving {amount} {networkDisplaySymbol} so you can pay voting fees.',
     },
-    TR_EARN_TRON_WITHDRAW_COMPLETE: {
-        id: 'TR_EARN_TRON_WITHDRAW_COMPLETE',
-        defaultMessage: 'Withdrawal complete',
-    },
-    TR_EARN_TRON_WITHDRAW_DESCRIPTION: {
-        id: 'TR_EARN_TRON_WITHDRAW_DESCRIPTION',
-        defaultMessage: 'The withdrawn amount was added to your balance.',
-    },
-    TR_EARN_TRON_WITHDRAWN: {
-        id: 'TR_EARN_TRON_WITHDRAWN',
-        defaultMessage: 'Withdrawn',
-    },
-    TR_EARN_TRON_CLAIM_TITLE: {
-        id: 'TR_EARN_TRON_CLAIM_TITLE',
-        defaultMessage: 'Claim rewards',
+    TR_EARN_TRON_AMOUNT_ADDED_TO_BALANCE: {
+        defaultMessage: 'The amount was added to your balance.',
+        id: 'TR_EARN_TRON_AMOUNT_ADDED_TO_BALANCE',
     },
     TR_EARN_TRON_CLAIM_CONFIRM: {
         id: 'TR_EARN_TRON_CLAIM_CONFIRM',
@@ -12668,17 +12466,9 @@ export const messages = defineMessages({
         id: 'TR_EARN_TRON_CLAIM_COMPLETE',
         defaultMessage: 'Rewards claimed',
     },
-    TR_EARN_TRON_CLAIM_DESCRIPTION: {
-        id: 'TR_EARN_TRON_CLAIM_DESCRIPTION',
-        defaultMessage: 'The claimed amount was added to your balance.',
-    },
     TR_EARN_TRON_CLAIMED: {
         id: 'TR_EARN_TRON_CLAIMED',
         defaultMessage: 'Claimed',
-    },
-    TR_EARN_TRON_UNSTAKE_TITLE: {
-        id: 'TR_EARN_TRON_UNSTAKE_TITLE',
-        defaultMessage: 'Unstake',
     },
     TR_EARN_TRON_UNSTAKE_DESCRIPTION: {
         id: 'TR_EARN_TRON_UNSTAKE_DESCRIPTION',
@@ -12695,10 +12485,6 @@ export const messages = defineMessages({
     TR_EARN_TRON_RESOURCE_TO_UNSTAKE: {
         id: 'TR_EARN_TRON_RESOURCE_TO_UNSTAKE',
         defaultMessage: 'Resource to unstake',
-    },
-    TR_EARN_TRON_STAKED: {
-        id: 'TR_EARN_TRON_STAKED',
-        defaultMessage: 'Staked',
     },
     TR_EARN_TRON_ASSIGNED_VOTES_LABEL: {
         id: 'TR_EARN_TRON_ASSIGNED_VOTES_LABEL',
@@ -12772,10 +12558,6 @@ export const messages = defineMessages({
         id: 'TR_EARN_TRON_REASSIGN_VOTES_DESCRIPTION',
         defaultMessage: 'Remove votes from one representative to assign them to another.',
     },
-    TR_EARN_TRON_APR_TOOLTIP: {
-        id: 'TR_EARN_TRON_APR_TOOLTIP',
-        defaultMessage: 'Estimated annual return from rewards.',
-    },
     TR_EARN_TRON_REPRESENTATIVE_ALREADY_SELECTED: {
         id: 'TR_EARN_TRON_REPRESENTATIVE_ALREADY_SELECTED',
         defaultMessage: 'This representative is already selected.',
@@ -12791,10 +12573,6 @@ export const messages = defineMessages({
     TR_EARN_TRON_ASSIGN_AT_LEAST_ONE_VOTE: {
         id: 'TR_EARN_TRON_ASSIGN_AT_LEAST_ONE_VOTE',
         defaultMessage: 'Assign at least one vote to continue.',
-    },
-    TR_EARN_TRON_UNSTAKING_TITLE: {
-        id: 'TR_EARN_TRON_UNSTAKING_TITLE',
-        defaultMessage: 'Unstaking',
     },
     TR_EARN_UNSTAKING_READY_IN: {
         id: 'TR_EARN_UNSTAKING_READY_IN',
@@ -12845,13 +12623,9 @@ export const messages = defineMessages({
         id: 'TR_EARN_TRON_AVAILABLE_NOW',
         defaultMessage: 'Available now',
     },
-    TR_EARN_TRON_ENERGY_BALANCE_NOTE: {
-        id: 'TR_EARN_TRON_ENERGY_BALANCE_NOTE',
-        defaultMessage: 'Energy balances may change with network activity and reward rates.',
-    },
-    TR_EARN_TRON_BANDWIDTH_BALANCE_NOTE: {
-        id: 'TR_EARN_TRON_BANDWIDTH_BALANCE_NOTE',
-        defaultMessage: 'Bandwidth balances may change with network activity and reward rates.',
+    TR_EARN_TRON_RESOURCE_BALANCE_NOTE: {
+        defaultMessage: 'Resource balances may change with network activity and reward rates.',
+        id: 'TR_EARN_TRON_RESOURCE_BALANCE_NOTE',
     },
     TR_EARN_TRON_RESOURCES: {
         id: 'TR_EARN_TRON_RESOURCES',
@@ -12937,26 +12711,14 @@ export const messages = defineMessages({
         id: 'TR_EARN_YIELD_CLAIM_AVAILABLE_IN_EARN_SUB',
         defaultMessage: 'Available in Earn tab',
     },
-    TR_EARN_YIELD_RECEIVE_REWARDS_IN_ACCOUNT: {
-        id: 'TR_EARN_YIELD_RECEIVE_REWARDS_IN_ACCOUNT',
-        defaultMessage: 'Receive {rewardsSymbols} in account',
-    },
     TR_EARN_YIELD_EARN_REWARDS_EACH_BLOCK: {
         id: 'TR_EARN_YIELD_EARN_REWARDS_EACH_BLOCK',
         defaultMessage:
             'Your {vaultSymbol} amount stays the same, but its value grows with every block',
     },
-    TR_EARN_YIELD_RECEIVE_IN_ACCOUNT: {
-        id: 'TR_EARN_YIELD_RECEIVE_IN_ACCOUNT',
-        defaultMessage: 'Receive {supplySymbol} in account',
-    },
     TR_EARN_STAKING_PROCESS: {
         id: 'TR_EARN_STAKING_PROCESS',
         defaultMessage: 'Stake',
-    },
-    TR_EARN_DEPOSITING_PROCESS: {
-        id: 'TR_EARN_DEPOSITING_PROCESS',
-        defaultMessage: 'Deposit',
     },
     TR_EARN_CLAIMING_PROCESS: {
         id: 'TR_EARN_CLAIMING_PROCESS',
@@ -12969,7 +12731,7 @@ export const messages = defineMessages({
     TR_EARN_DEPOSIT_RECEIPT_TOKENS_INFO: {
         id: 'TR_EARN_DEPOSIT_RECEIPT_TOKENS_INFO',
         defaultMessage:
-            "Your tokens are transferred to the {providerName} protocol smart contracts. You receive receipt tokens representing your proportional claim on the vault's assets.",
+            "Your tokens are transferred to the {providerName} protocol smart contracts. You receive vault tokens representing your proportional claim on the vault's assets.",
     },
     TR_EARN_DEPOSIT_FULL_CONTROL_INFO: {
         id: 'TR_EARN_DEPOSIT_FULL_CONTROL_INFO',
@@ -12994,14 +12756,6 @@ export const messages = defineMessages({
         id: 'TR_EARN_UNSTAKING_PROCESS',
         defaultMessage: 'Unstake',
     },
-    TR_EARN_WITHDRAWING_PROCESS: {
-        id: 'TR_EARN_WITHDRAWING_PROCESS',
-        defaultMessage: 'Withdraw',
-    },
-    TR_EARN_ENTER_THE_STAKING_POOL: {
-        id: 'TR_EARN_ENTER_THE_STAKING_POOL',
-        defaultMessage: 'Staking activation',
-    },
     TR_EARN_HOW_IT_WORKS: {
         id: 'TR_EARN_HOW_IT_WORKS',
         defaultMessage: 'How it works',
@@ -13009,10 +12763,6 @@ export const messages = defineMessages({
     TR_EARN_STAKE_WAIT_FOR_ACTIVATION: {
         id: 'TR_EARN_STAKE_WAIT_FOR_ACTIVATION',
         defaultMessage: 'Time it takes to stake your {networkDisplaySymbol}',
-    },
-    TR_EARN_WARM_UP_PERIOD: {
-        id: 'TR_EARN_WARM_UP_PERIOD',
-        defaultMessage: 'Staking activation',
     },
     TR_EARN_REWARDS_EVERY: {
         id: 'TR_EARN_REWARDS_EVERY',
@@ -13022,10 +12772,6 @@ export const messages = defineMessages({
         id: 'TR_EARN_REWARDS_EVERY_WITHOUT_DAYS',
         defaultMessage: 'Receive rewards regularly',
     },
-    TR_EARN_COOL_DOWN_PERIOD: {
-        id: 'TR_EARN_COOL_DOWN_PERIOD',
-        defaultMessage: 'Staking deactivation',
-    },
     TR_EARN_STAKING_WAIT_FOR_DEACTIVATION: {
         id: 'TR_EARN_STAKING_WAIT_FOR_DEACTIVATION',
         defaultMessage: 'Time it takes to unstake your {networkDisplaySymbol}',
@@ -13034,42 +12780,27 @@ export const messages = defineMessages({
         id: 'TR_EARN_REWARDS_WEEKLY',
         defaultMessage: 'Receive weekly rewards',
     },
-    TR_EARN_LEAVE_STAKING_POOL: {
-        id: 'TR_EARN_LEAVE_STAKING_POOL',
-        defaultMessage: 'Staking deactivation',
-    },
     TR_EARN_CLAIM_UNSTAKED: {
         id: 'TR_EARN_CLAIM_UNSTAKED',
         defaultMessage: 'Claim unstaked {networkDisplaySymbol}',
     },
-    TR_EARN_RECEIVE_IN_ACCOUNT: {
-        id: 'TR_EARN_RECEIVE_IN_ACCOUNT',
-        defaultMessage: 'Receive {networkDisplaySymbol} in account',
+    TR_EARN_TIMELINE_RECEIVE_IN_ACCOUNT: {
+        defaultMessage: 'Receive {symbol} in account',
+        id: 'TR_EARN_TIMELINE_RECEIVE_IN_ACCOUNT',
     },
     TR_EARN_STAKED_AMOUNT_LOCKED: {
         id: 'TR_EARN_STAKED_AMOUNT_LOCKED',
         defaultMessage: "Staked {networkDisplaySymbol} is locked and can't be sent or swapped.",
     },
-    TR_EARN_ETH_UNSTAKING_TAKES: {
-        id: 'TR_EARN_ETH_UNSTAKING_TAKES',
+    TR_EARN_UNSTAKING_TAKES: {
         defaultMessage:
             'Unstaking currently takes approximately {count, plural, one {# day} other {# days}}. Once completed, just claim your funds and use them freely.',
+        id: 'TR_EARN_UNSTAKING_TAKES',
     },
-    TR_EARN_ETH_UNSTAKING_TAKES_WITHOUT_DAYS: {
-        id: 'TR_EARN_ETH_UNSTAKING_TAKES_WITHOUT_DAYS',
+    TR_EARN_UNSTAKING_TAKES_WITHOUT_DAYS: {
         defaultMessage:
             'Unstaking usually takes a few days. Once completed, claim your funds and use them freely.',
-    },
-    TR_EARN_SOL_UNSTAKING_TAKES: {
-        id: 'TR_EARN_SOL_UNSTAKING_TAKES',
-        defaultMessage:
-            'Unstaking takes approximately {count, plural, one {# day} other {# days}}. Once completed, just claim your funds and use them freely.',
-        description: 'In comparison with ETH, it always takes 1 epoch',
-    },
-    TR_EARN_SOL_UNSTAKING_TAKES_WITHOUT_DAYS: {
-        id: 'TR_EARN_SOL_UNSTAKING_TAKES_WITHOUT_DAYS',
-        defaultMessage:
-            'Unstaking usually takes a few days. Once completed, claim your funds and use them freely.',
+        id: 'TR_EARN_UNSTAKING_TAKES_WITHOUT_DAYS',
     },
     TR_EARN_STAKE_REWARDS: {
         id: 'TR_EARN_STAKE_REWARDS',
@@ -13188,20 +12919,20 @@ export const messages = defineMessages({
         defaultMessage:
             "The fee you're willing to pay network miners to process the transaction. A higher fee may speed up confirmation times.",
     },
-    TR_STAKE_LEFT_AMOUNT_FOR_WITHDRAWAL: {
-        id: 'TR_STAKE_LEFT_AMOUNT_FOR_WITHDRAWAL',
+    TR_EARN_FEE_RESERVE_KEPT: {
         defaultMessage:
-            "We've left {amount} {networkDisplaySymbol} in your account so you can pay future network fees.",
+            "We've left {amount} {symbol} in your account so you can pay future network fees.",
+        id: 'TR_EARN_FEE_RESERVE_KEPT',
     },
     TR_STAKE_LEFT_SMALL_AMOUNT_FOR_WITHDRAWAL: {
         id: 'TR_STAKE_LEFT_SMALL_AMOUNT_FOR_WITHDRAWAL',
         defaultMessage:
             "We've left a small amount of {networkDisplaySymbol} in your account so you can pay future network fees.",
     },
-    TR_STAKE_RECOMMENDED_AMOUNT_FOR_WITHDRAWALS: {
-        id: 'TR_STAKE_RECOMMENDED_AMOUNT_FOR_WITHDRAWALS',
+    TR_EARN_FEE_RESERVE_RECOMMENDED: {
         defaultMessage:
-            'We recommend leaving {amount} {networkDisplaySymbol} so you can pay future network fees.',
+            'We recommend leaving {amount} {symbol} so you can pay future network fees.',
+        id: 'TR_EARN_FEE_RESERVE_RECOMMENDED',
     },
     TR_STAKE_CONFIRM_ENTRY_PERIOD: {
         id: 'TR_STAKE_CONFIRM_ENTRY_PERIOD',
@@ -13253,7 +12984,7 @@ export const messages = defineMessages({
     },
     TR_TX_WRAP: {
         id: 'TR_TX_WRAP',
-        defaultMessage: 'Wrap {nativeSymbol} into {wrappedAmount}',
+        defaultMessage: 'Wrap {nativeSymbol} to {wrappedAmount}',
     },
     TR_TX_UNWRAP: {
         id: 'TR_TX_UNWRAP',
@@ -13294,10 +13025,6 @@ export const messages = defineMessages({
     TR_STAKE_CLAIM_TOKEN: {
         id: 'TR_STAKE_CLAIM_TOKEN',
         defaultMessage: 'Claim {symbol}',
-    },
-    TR_STAKE_APY_ABBR: {
-        id: 'TR_STAKE_APY_ABBR',
-        defaultMessage: 'APY',
     },
     TR_STAKE_WEEKLY: {
         id: 'TR_STAKE_WEEKLY',
@@ -13364,14 +13091,6 @@ export const messages = defineMessages({
         id: 'TR_STAKING_TRANSACTIONS',
         defaultMessage: 'Staking transactions',
     },
-    TR_EARN_STAKING_DETAIL_SOLANA_HISTORY_REWARDS: {
-        id: 'TR_EARN_STAKING_DETAIL_SOLANA_HISTORY_REWARDS',
-        defaultMessage: 'Rewards',
-    },
-    TR_EARN_STAKING_DETAIL_SOLANA_HISTORY_TRANSACTIONS: {
-        id: 'TR_EARN_STAKING_DETAIL_SOLANA_HISTORY_TRANSACTIONS',
-        defaultMessage: 'Transactions',
-    },
     TR_TX_CONFIRMED: {
         id: 'TR_TX_CONFIRMED',
         defaultMessage: 'Transaction confirmed',
@@ -13404,10 +13123,6 @@ export const messages = defineMessages({
         id: 'TR_STAKE_UNSTAKING_APPROXIMATE_DESCRIPTION',
         defaultMessage:
             "Thanks to the staking pool's liquidity, part of your funds can be unstaked instantly. The rest follows the standard unstaking period.",
-    },
-    TR_UP_TO_DAYS: {
-        id: 'TR_UP_TO_DAYS',
-        defaultMessage: '~{count, plural, one {# day} other {# days}}',
     },
     TR_STAKE_NO_REWARDS: {
         id: 'TR_STAKE_NO_REWARDS',
@@ -14776,10 +14491,6 @@ export const messages = defineMessages({
     },
     TR_EARN_YIELD_CLAIM_REWARDS: {
         id: 'TR_EARN_YIELD_CLAIM_REWARDS',
-        defaultMessage: 'Claim rewards',
-    },
-    TR_EARN_YIELD_CLAIM_REWARDS_HEADER: {
-        id: 'TR_EARN_YIELD_CLAIM_REWARDS_HEADER',
         defaultMessage: 'Claim rewards',
     },
     TR_EARN_YIELD_CLAIM_MODAL_TITLE: {

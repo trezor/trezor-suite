@@ -30,7 +30,7 @@ describe('ApyValue', () => {
         { name: 'a zero rate', apy: 0 },
     ])('is not available for $name', ({ apy }) => {
         expect(renderApyValue(<ApyValue apy={apy} />)).toHaveTextContent(
-            messages.TR_EARN_APY_N_A.defaultMessage,
+            messages.TR_EARN_N_A.defaultMessage,
         );
     });
 

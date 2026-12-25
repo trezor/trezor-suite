@@ -100,7 +100,7 @@ describe('TronStakingUnstakeCard', () => {
             { amount: sun(100 * TRX), availableAt: NOW_MS + 6 * DAY_MS + 5 * HOUR_MS },
         ]);
 
-        expect(screen.getByText(getTranslation('earn.tron.unstakingCard.title'))).toBeOnTheScreen();
+        expect(screen.getByText(getTranslation('earn.unstaking'))).toBeOnTheScreen();
         expect(screen.getByText(/150\sTRX/)).toBeOnTheScreen();
         expect(screen.getByText('≈')).toBeOnTheScreen();
         expect(screen.getByTestId('@staking/tron-unstaking-card/container')).toHaveTextContent(

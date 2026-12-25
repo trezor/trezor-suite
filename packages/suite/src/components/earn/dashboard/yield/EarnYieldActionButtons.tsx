@@ -46,7 +46,7 @@ export const EarnYieldActionButtons = ({
                         iconLeft={isDepositDisabled ? InfoIcon : undefined}
                         onClick={onDepositMore}
                     >
-                        <Translation id="TR_EARN_YIELD_DASHBOARD_DEPOSIT_MORE" />
+                        <Translation id="TR_EARN_DEPOSIT_MORE" />
                     </Button>
                 </Tooltip>
                 <Tooltip content={withdrawMessageContent}>
@@ -59,7 +59,7 @@ export const EarnYieldActionButtons = ({
                         iconLeft={isWithdrawDisabled ? InfoIcon : undefined}
                         onClick={onWithdraw}
                     >
-                        <Translation id="TR_EARN_YIELD_DASHBOARD_WITHDRAW" />
+                        <Translation id="TR_EARN_YIELD_WITHDRAW" />
                     </Button>
                 </Tooltip>
             </>
@@ -74,7 +74,7 @@ export const EarnYieldActionButtons = ({
                     iconLeft={isDepositDisabled ? InfoIcon : undefined}
                     onClick={onDepositNow}
                 >
-                    <Translation id="TR_EARN_YIELD_DASHBOARD_DEPOSIT_NOW" />
+                    <Translation id="TR_EARN_DEPOSIT_NOW" />
                 </Button>
             </Tooltip>
         )}

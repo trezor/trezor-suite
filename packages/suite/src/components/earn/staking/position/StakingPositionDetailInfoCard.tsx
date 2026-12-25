@@ -291,13 +291,13 @@ export const StakingPositionDetailInfoCard = () => {
                 rows={[
                     {
                         key: 'apy',
-                        label: <Translation id="TR_EARN_STAKING_DETAIL_RATE" />,
+                        label: <Translation id="TR_EARN_RATE" />,
                         value: getRateValue(),
                     },
                     {
                         key: 'estimated-yearly-rewards',
                         isHidden: position === null,
-                        label: <Translation id="TR_EARN_STAKING_DETAIL_ESTIMATED_YEARLY_REWARDS" />,
+                        label: <Translation id="TR_EARN_ESTIMATED_YEARLY_REWARDS" />,
                         value: getYearlyRewardsValue(),
                     },
                     {
@@ -364,7 +364,7 @@ export const StakingPositionDetailInfoCard = () => {
                     {
                         key: 'provider',
                         isHidden: provider?.name === undefined,
-                        label: <Translation id="TR_EARN_STAKING_DETAIL_PROVIDER" />,
+                        label: <Translation id="TR_EARN_PROVIDER" />,
                         value: provider?.name,
                     },
                     {
@@ -425,7 +425,7 @@ export const StakingPositionDetailInfoCard = () => {
                         onClick: votingDelegation.isChangeAvailable
                             ? votingDelegation.openChangeDelegateModal
                             : undefined,
-                        label: <Translation id="TR_EARN_STAKING_DETAIL_VOTING_DELEGATION" />,
+                        label: <Translation id="TR_STAKE_VOTING_DELEGATION" />,
                         value: (
                             <CardanoVotingDelegationValue
                                 voteDelegation={votingDelegation.voteDelegation}

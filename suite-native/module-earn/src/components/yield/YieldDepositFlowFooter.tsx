@@ -67,9 +67,7 @@ export const YieldDepositFlowFooter = ({
                         accountKey={accountKey}
                         amountValue={amountValue}
                         apy={apy}
-                        label={
-                            <Translation id="earn.yieldDepositFlowScreen.estimatedRewardsLabel" />
-                        }
+                        label={<Translation id="earn.estimatedYearlyYield" />}
                         symbol={networkSymbol}
                         tokenContract={tokenContract}
                     />
@@ -79,13 +77,13 @@ export const YieldDepositFlowFooter = ({
                 onSkipPress && (
                     <Button
                         accessibilityRole="button"
-                        accessibilityLabel={translate('earn.yieldDepositFlowScreen.skipApproval')}
+                        accessibilityLabel={translate('earn.skip')}
                         intent="neutral"
                         priority="secondary"
                         onPress={onSkipPress}
                         isDisabled={isSkipDisabled}
                     >
-                        <Translation id="earn.yieldDepositFlowScreen.skipApproval" />
+                        <Translation id="earn.skip" />
                     </Button>
                 )
             }

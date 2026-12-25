@@ -78,7 +78,7 @@ export const StakingManagementPendingStakeModal = ({
         <StakingDaysLabel
             days={daysUntilActive}
             withDaysId="earn.stakingManagementScreen.pendingItemModal.stepEntryPeriod"
-            withoutDaysId="earn.stakingManagementScreen.pendingItemModal.stepEntryPeriodWithoutDays"
+            withoutDaysId="earn.stakingActivation"
         />
     );
 
@@ -93,7 +93,7 @@ export const StakingManagementPendingStakeModal = ({
         >
             <HStack justifyContent="space-between" alignItems="center" marginVertical="sp8">
                 <Text variant="headline-sm">
-                    <Translation id="earn.stakingManagementScreen.pendingStakesItem.modalTitle" />
+                    <Translation id="earn.stakingManagementScreen.pendingStakesItem.label" />
                 </Text>
                 <VStack style={applyStyle(amountsStyle)} spacing="sp2">
                     <ExactCryptoAmountFormatter
@@ -126,7 +126,7 @@ export const StakingManagementPendingStakeModal = ({
 
             <Button onPress={onClose} style={applyStyle(gotItButtonStyle)}>
                 <Text variant="body-md-strong" color="contentButtonBrandPrimary">
-                    <Translation id="earn.stakingManagementScreen.pendingItemModal.gotIt" />
+                    <Translation id="generic.buttons.gotIt" />
                 </Text>
             </Button>
         </BottomSheetModal>

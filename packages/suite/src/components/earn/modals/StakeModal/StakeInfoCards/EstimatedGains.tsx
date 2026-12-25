@@ -97,7 +97,7 @@ export const EstimatedGains = () => {
                     priority="secondary"
                     margin={{ bottom: -48 }}
                 >
-                    <Translation id="TR_STAKE_APY_ABBR" />
+                    <Translation id="TR_EARN_APY" />
                 </Paragraph>
                 <Image image="GAINS_GRAPH" width="100%" />
             </Column>

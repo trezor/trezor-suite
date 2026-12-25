@@ -26,7 +26,7 @@ export const TronClaim = ({ account }: TronClaimProps) => {
                             flow="claim"
                             productId={context.actions.productId}
                             heading={<Translation id="TR_EARN_TRON_CLAIM_COMPLETE" />}
-                            description={<Translation id="TR_EARN_TRON_CLAIM_DESCRIPTION" />}
+                            description={<Translation id="TR_EARN_TRON_AMOUNT_ADDED_TO_BALANCE" />}
                         >
                             <TronClaimSummaryCard />
                         </TronStakeComplete>

@@ -78,7 +78,7 @@ export const getYieldDepositCompleteRows = ({
     getYieldCompleteStatusRow(),
     {
         key: 'apy',
-        label: <Translation id="earn.yieldCompleteScreen.apy" />,
+        label: <Translation id="earn.apyAbbr" />,
         value: apyValue,
     },
     {
@@ -168,7 +168,7 @@ export const getYieldClaimCompleteRows = (
     getYieldCompleteStatusRow(),
     {
         key: 'rewards',
-        label: <Translation id="earn.yieldCompleteScreen.rewards" />,
+        label: <Translation id="earn.bonusRewards" />,
         content: (
             <VStack spacing="sp12">
                 {rewards.map((reward, index) => (

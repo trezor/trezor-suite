@@ -14,7 +14,7 @@ export const YieldClaimPageHeader = ({ account }: YieldClaimPageHeaderProps) => 
 
     return (
         <EarnAccountPageHeader
-            title={<Translation id="TR_EARN_YIELD_CLAIM_REWARDS_HEADER" />}
+            title={<Translation id="TR_EARN_YIELD_CLAIM_REWARDS" />}
             account={account}
             balanceFormat="compact"
             onBack={onBackClick}
