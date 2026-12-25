@@ -16,7 +16,7 @@
         "translations:verify-structure": "yarn g:tsx ./scripts/verifyTranslationStructure.ts",
         "translations:backport-en": "yarn g:tsx ./scripts/backportEnglish.ts && yarn g:prettier --write src/messages.ts",
         "translations:list-unused": "yarn g:tsx ./scripts/listUnused.ts",
-        "translations:remove-unused": "yarn g:tsx ./scripts/listUnused.ts --cleanup",
+        "translations:remove-unused": "yarn g:tsx ./scripts/listUnused.ts --cleanup && yarn g:prettier --write src/messages.ts",
         "translations:upload": "crowdin upload",
         "translations:download": "crowdin download --all -l en -l cs -l de -l es-ES -l fr -l id -l pt-BR -l ja -l zh-CN",
         "lint:js": "yarn g:eslint '**/*.{ts,tsx,js}'"
