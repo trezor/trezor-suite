@@ -138,6 +138,37 @@ describe('HttpServer', () => {
         expect(muteLogger.info).toHaveBeenLastCalledWith('Request GET /foo aborted');
     });
 
+    test('query string of an aborted request is not logged', async () => {
+        const controller = new AbortController();
+        const requestReceived = new Promise<void>(resolve => {
+            server.get('/foo', [() => resolve()]);
+        });
+        await server.start();
+
+        const { address, port } = server.getServerAddress();
+        fetch(`http://${address}:${port}/foo?token=secret`, {
+            signal: controller.signal,
+        }).catch(() => {});
+        await requestReceived;
+
+        const aborted = new Promise<string>(resolve => {
+            (muteLogger.info as jest.Mock).mockImplementationOnce(resolve);
+        });
+        controller.abort();
+
+        expect(await aborted).toBe('Request GET /foo aborted');
+    });
+
+    test('query string of a request with no usable pathname is not logged', async () => {
+        await server.start();
+
+        const { address, port } = server.getServerAddress();
+        const res = await fetch(`http://${address}:${port}//foo?token=secret`);
+
+        expect(res.status).toBe(400);
+        expect(muteLogger.warn).toHaveBeenLastCalledWith('url //foo has no usable pathname');
+    });
+
     test('allowReferer middleware lets request with allowed referer through', async () => {
         const handler = jest.fn((_request, response) => {
             response.end('ok');
