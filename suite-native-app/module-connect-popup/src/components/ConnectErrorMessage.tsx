@@ -9,6 +9,8 @@ import { Translation } from '@suite-native/intl';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
+import { canRetryConnectPopupCall } from '../utils/canRetryConnectPopupCall';
+
 export const ConnectErrorMessage = () => {
     const { dispatch } = useServices(injectDispatch);
     const navigation = useNavigation();
@@ -41,22 +43,12 @@ export const ConnectErrorMessage = () => {
                 );
         }
     };
-    const canRetry =
-        popupCall?.state === 'call-error' &&
-        ['Device_Disconnected', 'Device_NotFound'].includes(popupCall.error.code);
+    const canRetry = canRetryConnectPopupCall(popupCall);
 
     const onResume = () => {
+        // Runs on the wallet the header shows, unless the caller has named one.
         if (popupCall?.state === 'call-error')
-            dispatch(
-                connectPopupCallInnerThunk({
-                    ...popupCall,
-                    payload: {
-                        ...popupCall.payload,
-                        // override previously selected device
-                        device: selectedDevice,
-                    },
-                }),
-            );
+            dispatch(connectPopupCallInnerThunk({ ...popupCall, deviceKey: selectedDevice?.key }));
     };
     const onClose = () => {
         if (navigation.canGoBack()) {
