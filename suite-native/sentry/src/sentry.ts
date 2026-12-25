@@ -72,6 +72,7 @@ export const initSentry = () => {
         enableNativeFramesTracking: isPerformanceEnabledOnAppStart,
         enableStallTracking: isPerformanceEnabledOnAppStart,
         enableUserInteractionTracing: false,
+        enableAppHangTracking: false,
         enableLogs: true,
         beforeSend: event => redactSentryEvent(redactInvalidParameterValue(event)),
         beforeSendTransaction: beforeSendPerformanceTransaction,
