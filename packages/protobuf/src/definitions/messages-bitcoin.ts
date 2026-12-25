@@ -198,6 +198,43 @@ export const MessageSignature = Type.Object(
     { $id: 'MessageSignature' },
 );
 
+export type MiniscriptDerivation = Static<typeof MiniscriptDerivation>;
+export const MiniscriptDerivation = Type.Object(
+    {
+        internal: Type.Boolean(),
+        index: Type.Number(),
+    },
+    { $id: 'MiniscriptDerivation' },
+);
+
+export type MiniscriptKey = Static<typeof MiniscriptKey>;
+export const MiniscriptKey = Type.Object(
+    {
+        node: HDNodeType,
+        derivation_path: Type.Array(Type.Number()),
+        root_fingerprint: Type.Number(),
+    },
+    { $id: 'MiniscriptKey' },
+);
+
+export type MiniscriptPolicy = Static<typeof MiniscriptPolicy>;
+export const MiniscriptPolicy = Type.Object(
+    {
+        descriptor: Type.String(),
+        keys: Type.Array(MiniscriptKey),
+        own_index: Type.Number(),
+    },
+    { $id: 'MiniscriptPolicy' },
+);
+
+export type MiniscriptRegisteredInfo = Static<typeof MiniscriptRegisteredInfo>;
+export const MiniscriptRegisteredInfo = Type.Object(
+    {
+        name: Type.String(),
+    },
+    { $id: 'MiniscriptRegisteredInfo' },
+);
+
 export type OwnershipId = Static<typeof OwnershipId>;
 export const OwnershipId = Type.Object(
     {
