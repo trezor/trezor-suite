@@ -1,4 +1,4 @@
-import { PressableOpacity } from '@suite-native/atoms';
+import { PressableOpacity, isLiquidGlassAvailable } from '@suite-native/atoms';
 import { Icon, type IconName } from '@suite-native/icons';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
@@ -29,6 +29,8 @@ export const SideTabButton = ({
     testID,
 }: SideTabButtonProps) => {
     const { applyStyle } = useNativeStyles();
+    // The disabled color is too faint over the glass of the side tab bar.
+    const inactiveColor = isLiquidGlassAvailable ? 'contentSecondary' : 'contentDisabled';
 
     return (
         <PressableOpacity
@@ -42,7 +44,7 @@ export const SideTabButton = ({
             <Icon
                 name={iconName}
                 size="large"
-                color={isSelected ? 'contentBrand' : 'contentDisabled'}
+                color={isSelected ? 'contentBrand' : inactiveColor}
             />
         </PressableOpacity>
     );

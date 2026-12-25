@@ -74,6 +74,7 @@ export const TradingScreen = () => {
             keyboardToolbarHostName={TRADING_KEYBOARD_TOOLBAR_HOST}
             noHorizontalPadding
             header={<TradingScreenHeader />}
+            isHeaderFloating
             contentLayoutTransition={TRADING_CONTENT_LAYOUT_TRANSITION}
         >
             <TradingScreenContent />

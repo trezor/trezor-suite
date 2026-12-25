@@ -7,6 +7,7 @@ import {
     type AddCoinFlowType,
     type CloseActionType,
     useHasSideBarLayout,
+    useScreenFloatingInsets,
 } from '@suite-native/navigation';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
@@ -50,6 +51,7 @@ export const AccountsListWithFilter = ({
     children,
 }: AccountsListWithFilterProps) => {
     const hasSideBarLayout = useHasSideBarLayout();
+    const { top: topInset } = useScreenFloatingInsets();
     const [searchValue, setSearchValue] = useState('');
     const [isSearchActive, setIsSearchActive] = useState(false);
     const [filteredNetworks, setFilteredNetworks] = useState<NetworkSymbol[]>(networksFilter);
@@ -116,6 +118,7 @@ export const AccountsListWithFilter = ({
             {!isSectionHeader && header}
             <AccountsList
                 onSelectAccount={handleSelectAccount}
+                topInset={isSectionHeader ? topInset : 0}
                 searchValue={searchValue}
                 networkFilter={filteredNetworks}
                 isSendFlow={networkFilterType === 'send'}

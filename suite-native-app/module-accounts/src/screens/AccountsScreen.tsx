@@ -11,6 +11,7 @@ import {
     RootStackRoutes,
     Screen,
     type StackToStackCompositeScreenProps,
+    useHasSideBarLayout,
 } from '@suite-native/navigation';
 
 type ScreenNavigationProps = StackToStackCompositeScreenProps<
@@ -20,6 +21,7 @@ type ScreenNavigationProps = StackToStackCompositeScreenProps<
 >;
 
 export const AccountsScreen = ({ navigation, route }: ScreenNavigationProps) => {
+    const hasSideBarLayout = useHasSideBarLayout();
     const networksFilter = useMemo(
         () => route.params?.networksFilter ?? [],
         [route.params?.networksFilter],
@@ -32,6 +34,7 @@ export const AccountsScreen = ({ navigation, route }: ScreenNavigationProps) => 
     return (
         <Screen
             header={<DeviceManagerScreenHeader />}
+            isHeaderFloating={hasSideBarLayout}
             isScrollable={false}
             noHorizontalPadding
             noBottomPadding
