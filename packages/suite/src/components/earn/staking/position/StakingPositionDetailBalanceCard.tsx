@@ -55,7 +55,7 @@ export const StakingPositionDetailBalanceCard = () => {
 
     return (
         <EarnPositionBalanceCard
-            translationId="TR_EARN_STAKING_DETAIL_STAKED"
+            translationId="TR_STAKE_STAKED"
             data-testid="@earn/staking-position/balance"
             fiatAmount={fiatAmount}
             cryptoAmount={stakedBalance}

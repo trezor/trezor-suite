@@ -17,7 +17,7 @@ export const YieldFlowCompleteWithdraw = ({
 }: YieldFlowCompleteWithdrawProps) => (
     <YieldFlowComplete
         type="withdraw"
-        heading={<Translation id="TR_EARN_YIELD_WITHDRAW_COMPLETE" />}
+        heading={<Translation id="TR_EARN_WITHDRAW_COMPLETE" />}
         description={
             <Translation
                 id="TR_EARN_YIELD_WITHDRAW_COMPLETE_DESCRIPTION"
@@ -27,7 +27,7 @@ export const YieldFlowCompleteWithdraw = ({
         feedbackContext={{ feature: 'yield', vaultId }}
     >
         <YieldFlowTransferRow
-            inputLabelId="TR_EARN_YIELD_WITHDRAWN"
+            inputLabelId="TR_EARN_WITHDRAWN"
             outputLabelId="TR_RECEIVED"
             input={input}
             output={output}

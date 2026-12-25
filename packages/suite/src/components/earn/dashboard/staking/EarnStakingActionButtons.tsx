@@ -91,7 +91,7 @@ export const EarnStakingActionButtons = ({
                     onClick={onStake}
                     data-testid="@earn/dashboard/stake-more-button"
                 >
-                    <Translation id="TR_EARN_STAKING_DASHBOARD_STAKE_MORE" />
+                    <Translation id="TR_EARN_STAKE_MORE" />
                 </Button>
             </Tooltip>
         )}
@@ -106,7 +106,7 @@ export const EarnStakingActionButtons = ({
                     onClick={onStakeNow}
                     data-testid="@earn/dashboard/stake-now-button"
                 >
-                    <Translation id="TR_EARN_STAKING_DASHBOARD_STAKE_NOW" />
+                    <Translation id="TR_EARN_STAKE_NOW" />
                 </Button>
             </Tooltip>
         )}

@@ -78,9 +78,7 @@ test.describe('sol staking', { tag: ['@T3W1', '@T3T1'] }, () => {
                     },
                 });
                 await expect(stakingSection.unstakeButton).toBeEnabled();
-                await expect(stakingSection.stakeButton).toHaveTranslation(
-                    'TR_EARN_STAKING_DETAIL_STAKE_MORE',
-                );
+                await expect(stakingSection.stakeButton).toHaveTranslation('TR_EARN_STAKE_MORE');
                 await expect(stakingSection.stakeButton).toBeEnabled();
             });
 

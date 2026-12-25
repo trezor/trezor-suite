@@ -114,7 +114,7 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
             await test.step('Read how Tron staking works', async () => {
                 await stakingSection.startStakingButton.click();
                 await expect(earnNutshellModal.heading).toHaveTranslation(
-                    'TR_EARN_TRON_STAKING_IN_A_NUTSHELL',
+                    'TR_EARN_STAKING_IN_A_NUTSHELL',
                 );
                 await earnNutshellModal.continueButton.click();
                 await expect(earnNutshellModal.modalContainer).toBeHidden();
@@ -136,7 +136,7 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
 
             await test.step('Open the stake flow', async () => {
                 await expect(tronStakingSection.stakeTitle).toHaveTranslation(
-                    'TR_EARN_TRON_STAKE_TITLE',
+                    'TR_EARN_STAKING_PROCESS',
                 );
                 await expect(tronStakingSection.freezeStep).toBeVisible();
                 await expect(tronStakingSection.howItWorksButton).toBeVisible();
@@ -376,15 +376,13 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
                 await tronStakingSection.backToOverviewButton.click();
                 await expect(stakingSection.stakingPositionContent).toBeVisible();
                 await expect(tronStakingSection.stakedAmount).toHaveText(STAKE_AMOUNT_ON_POSITION);
-                await expect(tronStakingSection.aprRow).toContainTranslation(
-                    'TR_EARN_STAKING_DETAIL_RATE',
-                );
+                await expect(tronStakingSection.aprRow).toContainTranslation('TR_EARN_RATE');
                 // The position page names the kind of its approximate rate with the figure.
                 await expect(tronStakingSection.aprValue).toHaveTranslation('TR_EARN_APR_APPROX', {
                     values: { aprPercent: `${luganodes?.apr}` },
                 });
                 await expect(tronStakingSection.stakeButton).toHaveTranslation(
-                    'TR_EARN_STAKING_DETAIL_STAKE_MORE',
+                    'TR_EARN_STAKE_MORE',
                 );
                 await expect(tronStakingSection.stakeButton).toBeEnabled();
                 await expect(tronStakingSection.unstakeButton).toBeEnabled();

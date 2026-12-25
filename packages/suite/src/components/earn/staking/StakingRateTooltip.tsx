@@ -52,9 +52,7 @@ export const StakingRateTooltip = ({
                 <EarnRateBreakdown
                     titleId={isApr ? 'TR_EARN_STAKING_APR_TOOLTIP' : 'TR_EARN_STAKING_APY_TOOLTIP'}
                     footerId={
-                        isApr
-                            ? 'TR_EARN_STAKING_APR_TOOLTIP_FOOTER'
-                            : 'TR_EARN_STAKING_APY_TOOLTIP_FOOTER'
+                        isApr ? 'TR_EARN_STAKING_APR_TOOLTIP_FOOTER' : 'TR_EARN_APY_MAY_CHANGE'
                     }
                 >
                     <EarnRateBreakdownRow

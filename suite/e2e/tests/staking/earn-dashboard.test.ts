@@ -89,7 +89,7 @@ test.describe('Staking - Earn dashboard', { tag: ['@T3W1', '@T3T1', '@webOnly'] 
                 await expect(earnStakingDashboardSection.rateOf(row)).toBeVisible();
                 await expect(earnStakingDashboardSection.stakedAmountOf(row)).toBeVisible();
                 await expect(earnStakingDashboardSection.stakeMoreButtonOf(row)).toHaveTranslation(
-                    'TR_EARN_STAKING_DASHBOARD_STAKE_MORE',
+                    'TR_EARN_STAKE_MORE',
                 );
             });
 

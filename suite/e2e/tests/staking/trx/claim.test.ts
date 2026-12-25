@@ -116,7 +116,7 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
             await test.step('Open the claim form', async () => {
                 await tronStakingSection.claimButton.click();
                 await expect(tronStakingSection.claimTitle).toHaveTranslation(
-                    'TR_EARN_TRON_CLAIM_TITLE',
+                    'TR_EARN_CLAIM_REWARDS',
                 );
                 await expect(tronStakingSection.claimAmount).toHaveText(REWARD_AMOUNT_FORMATTED);
                 await tronStakingSection.claimContinueButton.click();
@@ -165,7 +165,7 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
                     { timeout: tronStakingSection.chainConfirmationTimeout },
                 );
                 await expect(tronStakingSection.completeDescription).toHaveTranslation(
-                    'TR_EARN_TRON_CLAIM_DESCRIPTION',
+                    'TR_EARN_TRON_AMOUNT_ADDED_TO_BALANCE',
                 );
                 await expect(tronStakingSection.toastMessage('tx-claimed')).toHaveTranslation(
                     'TOAST_TX_EARN_CONFIRMED',

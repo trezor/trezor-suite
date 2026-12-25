@@ -100,12 +100,10 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
 
             await test.step('Fill the unstake form', async () => {
                 await expect(tronStakingSection.unstakeButton).toHaveTranslation(
-                    'TR_EARN_STAKING_DETAIL_UNSTAKE',
+                    'TR_STAKE_UNSTAKE',
                 );
                 await tronStakingSection.unstakeButton.click();
-                await expect(tronStakingSection.unstakeTitle).toHaveTranslation(
-                    'TR_EARN_TRON_UNSTAKE_TITLE',
-                );
+                await expect(tronStakingSection.unstakeTitle).toHaveTranslation('TR_STAKE_UNSTAKE');
                 await tronStakingSection.unstakeResourceOption('bandwidth').click();
                 await expect(tronStakingSection.unstakeStakedBalanceAmount).toHaveText(
                     `${STAKE_AMOUNT} TRX`,
@@ -205,7 +203,7 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
                     values: { aprPercent: `${luganodes?.apr}` },
                 });
                 await expect(tronStakingSection.unstakingCard).toContainTranslation(
-                    'TR_EARN_TRON_UNSTAKING_TITLE',
+                    'TR_STAKE_UNSTAKING',
                 );
                 await expect(tronStakingSection.unstakingAmount).toHaveText(
                     UNSTAKE_AMOUNT_ON_POSITION,

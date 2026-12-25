@@ -25,15 +25,15 @@ export const EarnDashboardTableHeader = ({
                     <Translation id={accountColumnTranslationId} />
                 </Table.Cell>
                 <Table.Cell>
-                    <Translation id="TR_EARN_DASHBOARD_TABLE_RATE" />
+                    <Translation id="TR_EARN_RATE" />
                 </Table.Cell>
                 <Table.Cell>
                     {showRewardsColumns && (
                         <Translation
                             id={
                                 isYield
-                                    ? 'TR_EARN_DASHBOARD_TABLE_YEARLY_YIELD'
-                                    : 'TR_EARN_DASHBOARD_TABLE_YEARLY_REWARDS'
+                                    ? 'TR_EARN_ESTIMATED_YEARLY_YIELD'
+                                    : 'TR_EARN_ESTIMATED_YEARLY_REWARDS'
                             }
                         />
                     )}

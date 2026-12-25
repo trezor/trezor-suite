@@ -61,7 +61,7 @@ export const TronStake = ({ account }: TronStakeProps) => {
                                 typographyStyle="headline-md"
                                 data-testid="@staking/tron-stake/title"
                             >
-                                <Translation id="TR_EARN_TRON_STAKE_TITLE" />
+                                <Translation id="TR_EARN_STAKING_PROCESS" />
                             </Text>
 
                             <StepList

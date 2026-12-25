@@ -355,7 +355,7 @@ test.describe('stablecoin yield on a mainnet fork', { tag: ['@webOnly', '@T3W1',
                 await expect(async () => {
                     await page.clock.fastForward(CONFIRMATION_FAST_FORWARD);
                     await expect(yieldFlowSection.flowCompleteHeading).toHaveTranslation(
-                        'TR_EARN_YIELD_WITHDRAW_COMPLETE',
+                        'TR_EARN_WITHDRAW_COMPLETE',
                     );
                 }).toPass({ timeout: CONFIRMATION_TIMEOUT });
                 await yieldFlowSection.backToOverviewButton.click();

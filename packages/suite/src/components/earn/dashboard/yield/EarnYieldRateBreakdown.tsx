@@ -69,7 +69,7 @@ export const EarnYieldRateBreakdown = ({
     // Only mention APR in the footer when a row actually shows an APR rate.
     const footerId = sortedRewards.some(isAprReward)
         ? 'TR_EARN_YIELD_APY_APR_TOOLTIP_FOOTER'
-        : 'TR_EARN_YIELD_APY_TOOLTIP_FOOTER';
+        : 'TR_EARN_APY_MAY_CHANGE';
 
     return (
         <EarnRateBreakdown footerId={footerId}>
@@ -88,7 +88,7 @@ export const EarnYieldRateBreakdown = ({
 
                 let rateNode;
                 if (!hasRatePercent) {
-                    rateNode = <Translation id="TR_EARN_APY_N_A" />;
+                    rateNode = <Translation id="TR_EARN_N_A" />;
                 } else if (rateTranslationId) {
                     rateNode = (
                         <Translation

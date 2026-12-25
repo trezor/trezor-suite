@@ -74,7 +74,7 @@ export const YieldEarnInANutshellModal = ({
         {
             processType: 'deposit',
             'data-testid': '@modal/earn-in-a-nutshell/deposit-process',
-            heading: <Translation id="TR_EARN_DEPOSITING_PROCESS" />,
+            heading: <Translation id="TR_EARN_YIELD_DEPOSIT" />,
             badge: (
                 <Translation
                     id="TR_TX_FEE_COUNT"
@@ -95,7 +95,7 @@ export const YieldEarnInANutshellModal = ({
         {
             processType: 'withdraw',
             'data-testid': '@modal/earn-in-a-nutshell/withdraw-process',
-            heading: <Translation id="TR_EARN_WITHDRAWING_PROCESS" />,
+            heading: <Translation id="TR_EARN_YIELD_WITHDRAW_TITLE" />,
             badge: (
                 <Translation
                     id="TR_TX_FEE_COUNT"

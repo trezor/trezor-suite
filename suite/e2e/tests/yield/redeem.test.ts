@@ -160,7 +160,7 @@ test.describe('stablecoin yield redeem', { tag: ['@webOnly', '@T3W1', '@T3T1'] }
                 await blockbookMock.sendNewBlockNotification(YIELD_NEW_BLOCK);
 
                 await expect(yieldFlowSection.flowCompleteHeading).toHaveTranslation(
-                    'TR_EARN_YIELD_WITHDRAW_COMPLETE',
+                    'TR_EARN_WITHDRAW_COMPLETE',
                 );
                 await expect(yieldFlowSection.flowCompleteTransferInputAmount).toHaveText(
                     `${REDEEM_SHARES_AMOUNT}.00 trSHUSDCp`,

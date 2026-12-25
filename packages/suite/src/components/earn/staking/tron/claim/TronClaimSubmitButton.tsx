@@ -70,7 +70,7 @@ export const TronClaimSubmitButton = () => {
         if (isClaimingDisabled) return;
 
         if (isClaimFirmwareOutdated) {
-            openFirmwareModal('TR_EARN_TRON_CLAIM_TITLE');
+            openFirmwareModal('TR_EARN_CLAIM_REWARDS');
 
             return;
         }

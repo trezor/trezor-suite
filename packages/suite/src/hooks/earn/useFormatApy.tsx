@@ -6,7 +6,7 @@ export const useFormatApy = () => {
 
     return (apy?: number | null, dataContext?: PercentageFormatterDataContext) =>
         apy == null ? (
-            <Translation id="TR_EARN_APY_N_A" />
+            <Translation id="TR_EARN_N_A" />
         ) : (
             PercentageFormatter.format(apy, dataContext)
         );

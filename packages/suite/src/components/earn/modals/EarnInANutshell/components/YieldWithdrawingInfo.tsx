@@ -47,8 +47,8 @@ export const YieldWithdrawingInfo = ({
             <EarnInfoRow
                 heading={
                     <Translation
-                        id="TR_EARN_YIELD_RECEIVE_IN_ACCOUNT"
-                        values={{ supplySymbol: receiveSymbol }}
+                        id="TR_EARN_TIMELINE_RECEIVE_IN_ACCOUNT"
+                        values={{ symbol: receiveSymbol }}
                     />
                 }
                 content={{ text: <Translation id="TR_EARN_INSTANTLY" /> }}

@@ -75,7 +75,7 @@ test.describe(
                     );
                     await expect(
                         stakingSection.cardanoOutdatedBannerUpdateProviderButton,
-                    ).toHaveTranslation('TR_STAKING_MODAL_OUTDATED_BUTTON');
+                    ).toHaveTranslation('TR_EARN_UPDATE_PROVIDER');
                 });
 
                 await test.step('Verify outdated staking warning in account menu', async () => {

@@ -58,10 +58,10 @@ export const StakingEarnInANutshellHighlights = ({
                         icon: ArrowBendDoubleUpLeftIcon,
                         content:
                             unstakingPeriod === null ? (
-                                <Translation id="TR_EARN_ETH_UNSTAKING_TAKES_WITHOUT_DAYS" />
+                                <Translation id="TR_EARN_UNSTAKING_TAKES_WITHOUT_DAYS" />
                             ) : (
                                 <Translation
-                                    id="TR_EARN_ETH_UNSTAKING_TAKES"
+                                    id="TR_EARN_UNSTAKING_TAKES"
                                     values={{ count: unstakingPeriod }}
                                 />
                             ),
@@ -91,10 +91,10 @@ export const StakingEarnInANutshellHighlights = ({
                         icon: ArrowBendDoubleUpLeftIcon,
                         content:
                             unstakingPeriod === null ? (
-                                <Translation id="TR_EARN_SOL_UNSTAKING_TAKES_WITHOUT_DAYS" />
+                                <Translation id="TR_EARN_UNSTAKING_TAKES_WITHOUT_DAYS" />
                             ) : (
                                 <Translation
-                                    id="TR_EARN_SOL_UNSTAKING_TAKES"
+                                    id="TR_EARN_UNSTAKING_TAKES"
                                     values={{ count: unstakingPeriod }}
                                 />
                             ),

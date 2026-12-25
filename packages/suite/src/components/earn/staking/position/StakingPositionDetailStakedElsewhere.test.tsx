@@ -38,7 +38,7 @@ const BANNER = '@earn/staking-position/staked-elsewhere-banner';
 const BALANCE_CARD = '@earn/staking-position/balance';
 const STAKE_BUTTON = '@earn/staking-position/stake-button';
 
-const STAKED = messages.TR_EARN_STAKING_DETAIL_STAKED.defaultMessage;
+const STAKED = messages.TR_STAKE_STAKED.defaultMessage;
 
 const isBefore = (first: HTMLElement, second: HTMLElement) =>
     (first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
@@ -119,7 +119,7 @@ describe('the staked-elsewhere state of the staking position page', () => {
         expect(isBefore(banner, balanceCard)).toBe(true);
         expect(screen.getByTestId(STAKE_BUTTON)).toBeEnabled();
         expect(screen.getByTestId(STAKE_BUTTON)).toHaveTextContent(
-            messages.TR_EARN_STAKING_DETAIL_STAKE_NOW.defaultMessage,
+            messages.TR_EARN_STAKE_NOW.defaultMessage,
         );
     });
 

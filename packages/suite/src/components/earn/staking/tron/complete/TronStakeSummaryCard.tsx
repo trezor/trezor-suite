@@ -40,7 +40,7 @@ export const TronStakeSummaryCard = () => {
                 <>
                     {freeze && (
                         <>
-                            <TronStakeInfoRow label={<Translation id="TR_EARN_TRON_SUPPLIED" />}>
+                            <TronStakeInfoRow label={<Translation id="TR_STAKE_STAKED" />}>
                                 <Row alignItems="center" gap={8}>
                                     <TokenIcon networkSymbol={account.symbol} size={24} />
                                     <Column gap={2} alignItems="flex-end">
