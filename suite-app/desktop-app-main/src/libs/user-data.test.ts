@@ -1,9 +1,11 @@
+import { app } from 'electron';
 import fs from 'fs';
 import path from 'path';
 
 import type { ILogger } from './logger';
 import {
     clearAppData,
+    initUserData,
     open,
     read,
     readDir,
@@ -20,11 +22,16 @@ const logger: Pick<ILogger, 'error'> = {
 jest.mock('electron', () => ({
     app: {
         getPath: jest.fn(() => '/tmp/user-data'),
+        setPath: jest.fn(),
     },
 }));
 
+let mockIsDevEnv = false;
+
 jest.mock('@suite-common/suite-utils', () => ({
-    isDevEnv: false,
+    get isDevEnv() {
+        return mockIsDevEnv;
+    },
 }));
 
 describe('resolveDirectoryInUserDataDir', () => {
@@ -197,6 +204,50 @@ describe('user-data path traversal protection', () => {
             success: false,
             error: 'Path traversal attempt detected, directory: "../../OtherApp"',
         });
+    });
+});
+
+describe('initUserData', () => {
+    const localUserDataDir = path.join('/tmp/user-data', '@trezor/suite-desktop-local');
+    const customUserDataDir = path.resolve('/tmp/second-suite');
+
+    const initUserDataWithEnv = (isDevEnv: boolean, SUITE_DESKTOP_USER_DATA_DIR?: string) => {
+        mockIsDevEnv = isDevEnv;
+        jest.replaceProperty(process, 'env', { ...process.env, SUITE_DESKTOP_USER_DATA_DIR });
+        initUserData();
+    };
+
+    beforeEach(() => {
+        jest.spyOn(fs, 'accessSync').mockReturnValue();
+        jest.spyOn(fs, 'mkdirSync').mockReturnValue(undefined);
+        jest.mocked(app.setPath).mockClear();
+    });
+
+    afterEach(() => {
+        mockIsDevEnv = false;
+        jest.restoreAllMocks();
+    });
+
+    it.each([undefined, ''])('uses the local directory in a dev build when set to %p', value => {
+        initUserDataWithEnv(true, value);
+
+        expect(app.setPath).toHaveBeenCalledTimes(1);
+        expect(app.setPath).toHaveBeenCalledWith('userData', localUserDataDir);
+    });
+
+    it('uses and creates the directory from the environment in a dev build', () => {
+        initUserDataWithEnv(true, '/tmp/second-suite');
+
+        expect(fs.mkdirSync).toHaveBeenCalledWith(customUserDataDir, { recursive: true });
+        expect(app.setPath).toHaveBeenCalledTimes(1);
+        expect(app.setPath).toHaveBeenCalledWith('userData', customUserDataDir);
+    });
+
+    it('ignores the environment in a production build', () => {
+        initUserDataWithEnv(false, '/tmp/second-suite');
+
+        expect(fs.mkdirSync).not.toHaveBeenCalled();
+        expect(app.setPath).not.toHaveBeenCalled();
     });
 });
 

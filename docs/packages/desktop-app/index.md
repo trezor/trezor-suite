@@ -36,6 +36,18 @@ Note that locally built Suite is "development (sldev)", while "local dev server"
 
 If you want to run built Suite app with fresh data on every start (similarly to running Suite Web in an anonymous browser window), follow [these instructions](./anon-mode.md).
 
+### Running two local Suites side by side
+
+All local dev builds share the `@trezor/suite-desktop-local` directory, and only one Suite can run on it at a time. To run a second one with its own data, for example to test a feature that needs two users, set `SUITE_DESKTOP_USER_DATA_DIR` to an absolute path. The directory is created if it does not exist. With `yarn suite:dev:desktop` running, start the second Suite on the same dev server:
+
+```
+SUITE_DESKTOP_USER_DATA_DIR=~/suite-second-user yarn workspace @suite-app/desktop-app dev:run
+```
+
+The second Suite uses the bridge of the first one. Port 21335 (Connect calls from web apps, Google OAuth) also stays with the first one.
+
+The variable works only in the local dev server environment, built Suite apps ignore it.
+
 ### Testing the environments
 
 In the codebase, the environment is detected [using these two ENV variables](https://github.com/trezor/trezor-suite/blob/5f77e40c9bd043c34ed84fc5c8b4fb5624b75046/suite-app/desktop-app-main/webpack/core.webpack.config.ts#L21-L22):
