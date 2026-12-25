@@ -5,6 +5,7 @@ import {
     createConsoleStoreOutput,
     createMessageChannel,
     createMessagePort,
+    createRandomBytes,
     createSharedWorker,
     createWorker,
     ok,
@@ -46,6 +47,9 @@ export const testCreateRunWithEvoluDeps = ({
         createMessagePort,
         createWebSocket,
         lockManager,
+        // The default is seeded, so two instances would get the same node ID and take each other's
+        // changes for their own.
+        randomBytes: createRandomBytes(),
     });
 
     const dbWorkerRun = testCreateRun({
