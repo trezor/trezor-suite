@@ -253,6 +253,16 @@ describe(useConnectPopupWeb.name, () => {
             expect(getForwardedTypes()).toEqual(['channel-handshake-request']);
         });
 
+        it('does not take the origin from a message of another page', () => {
+            const { receive } = renderWebLink();
+            receive(handshakeRequest('null', CALLER_PAGE));
+
+            receive(handshakeRequest(OTHER_ORIGIN, OTHER_PAGE));
+
+            expect(getForwardedTypes()).toEqual(['channel-handshake-request']);
+            expect(getLinkOrigin()).toBe('*');
+        });
+
         it('passes on every message the named page sends', () => {
             const { receive } = renderWebLink();
             receive(handshakeRequest(CALLER_ORIGIN, CALLER_PAGE));
@@ -540,6 +550,25 @@ describe(useConnectPopupWeb.name, () => {
             pageId: 'page-c',
         });
         expect(close).toHaveBeenCalledTimes(2);
+    });
+
+    it('closes itself for another popup of its own page before the origin is established', () => {
+        const close = jest.spyOn(window, 'close').mockImplementation(() => {});
+        const { receive } = renderWebLink();
+        const popupRequest = {
+            type: 'channel-handshake-request',
+            channel: {
+                here: '@trezor/connect-bootstrap-iframe',
+                peer: '@trezor/connect-bootstrap-popup',
+            },
+        };
+        receive(handshakeRequest('null', 'page-a'));
+
+        receive({ ...popupRequest, pageId: 'page-b' });
+        expect(close).not.toHaveBeenCalled();
+
+        receive({ ...popupRequest, pageId: 'page-a' });
+        expect(close).toHaveBeenCalledTimes(1);
     });
 
     describe('the handshake timeout', () => {
