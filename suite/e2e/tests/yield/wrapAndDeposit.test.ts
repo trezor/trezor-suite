@@ -471,7 +471,7 @@ test.describe('eth yield deposit with wrap', { tag: ['@webOnly', '@T3W1', '@T3T1
                 await devicePrompt.sendButton.click();
 
                 await expect(toastSection.yieldDepositMessage).toHaveTranslation(
-                    'TOAST_TX_DEPOSIT_PENDING',
+                    'TOAST_TX_EARN_PENDING',
                 );
                 confirmVaultDeposit(blockbookMock, DEPOSIT_TXID, approval);
                 await blockbookMock.sendNewBlockNotification(YIELD_NEW_BLOCK);

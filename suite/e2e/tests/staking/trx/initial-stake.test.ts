@@ -216,7 +216,7 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
                     'TR_EARN_TRON_PENDING_FREEZE',
                 );
                 await expect(tronStakingSection.toastMessage('tx-staked')).toHaveTranslation(
-                    'TOAST_TX_STAKE_PENDING',
+                    'TOAST_TX_EARN_PENDING',
                 );
                 await tronStakingSection.dismissToast('tx-staked');
             });
@@ -242,7 +242,7 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
                     },
                 );
                 await expect(tronStakingSection.toastMessage('tx-staked')).toHaveTranslation(
-                    'TOAST_TX_STAKE_CONFIRMED',
+                    'TOAST_TX_EARN_CONFIRMED',
                 );
                 await tronStakingSection.dismissToast('tx-staked');
             });
@@ -310,7 +310,7 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
                     'TR_EARN_TRON_PENDING_VOTE',
                 );
                 await expect(tronStakingSection.toastMessage('tx-staked')).toHaveTranslation(
-                    'TOAST_TX_STAKE_PENDING',
+                    'TOAST_TX_EARN_PENDING',
                 );
                 await tronStakingSection.dismissToast('tx-staked');
                 expect(tronEarnApiMock.reportedTxIds).toEqual([
@@ -346,7 +346,7 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
                     { timeout: tronStakingSection.chainConfirmationTimeout },
                 );
                 await expect(tronStakingSection.toastMessage('tx-staked')).toHaveTranslation(
-                    'TOAST_TX_STAKE_CONFIRMED',
+                    'TOAST_TX_EARN_CONFIRMED',
                 );
                 await tronStakingSection.dismissToast('tx-staked');
                 await expect(tronStakingSection.summarySuppliedAmount).toHaveText(

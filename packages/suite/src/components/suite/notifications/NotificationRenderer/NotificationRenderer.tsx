@@ -632,108 +632,14 @@ export const NotificationRenderer = ({
             );
 
         case 'tx-staked':
-            return (
-                <EarnTransactionRenderer
-                    render={render}
-                    notification={notification}
-                    messages={{
-                        pending: 'TOAST_TX_STAKE_PENDING',
-                        'sped-up': 'TOAST_TX_STAKE_SPED_UP',
-                        confirmed: 'TOAST_TX_STAKE_CONFIRMED',
-                    }}
-                />
-            );
-
         case 'tx-unstaked':
-            return (
-                <EarnTransactionRenderer
-                    render={render}
-                    notification={notification}
-                    messages={{
-                        pending: 'TOAST_TX_UNSTAKE_PENDING',
-                        'sped-up': 'TOAST_TX_UNSTAKE_SPED_UP',
-                        confirmed: 'TOAST_TX_UNSTAKE_CONFIRMED',
-                    }}
-                />
-            );
-
         case 'tx-claimed':
-            return (
-                <EarnTransactionRenderer
-                    render={render}
-                    notification={notification}
-                    messages={{
-                        pending: 'TOAST_TX_CLAIM_PENDING',
-                        'sped-up': 'TOAST_TX_CLAIM_SPED_UP',
-                        confirmed: 'TOAST_TX_CLAIM_CONFIRMED',
-                    }}
-                />
-            );
-
         case 'tx-withdrawn':
-            return (
-                <EarnTransactionRenderer
-                    render={render}
-                    notification={notification}
-                    messages={{
-                        pending: 'TOAST_TX_WITHDRAW_PENDING',
-                        'sped-up': 'TOAST_TX_WITHDRAW_SPED_UP',
-                        confirmed: 'TOAST_TX_WITHDRAW_CONFIRMED',
-                    }}
-                />
-            );
-
         case 'tx-voted':
-            return (
-                <EarnTransactionRenderer
-                    render={render}
-                    notification={notification}
-                    messages={{
-                        pending: 'TOAST_TX_VOTE_PENDING',
-                        'sped-up': 'TOAST_TX_VOTE_SPED_UP',
-                        confirmed: 'TOAST_TX_VOTE_CONFIRMED',
-                    }}
-                />
-            );
-
         case 'tx-yield-deposit':
-            return (
-                <EarnTransactionRenderer
-                    render={render}
-                    notification={notification}
-                    messages={{
-                        pending: 'TOAST_TX_DEPOSIT_PENDING',
-                        'sped-up': 'TOAST_TX_DEPOSIT_SPED_UP',
-                        confirmed: 'TOAST_TX_DEPOSIT_CONFIRMED',
-                    }}
-                />
-            );
-
         case 'tx-yield-withdraw':
-            return (
-                <EarnTransactionRenderer
-                    render={render}
-                    notification={notification}
-                    messages={{
-                        pending: 'TOAST_TX_WITHDRAW_PENDING',
-                        'sped-up': 'TOAST_TX_WITHDRAW_SPED_UP',
-                        confirmed: 'TOAST_TX_WITHDRAW_CONFIRMED',
-                    }}
-                />
-            );
-
         case 'tx-yield-claim':
-            return (
-                <EarnTransactionRenderer
-                    render={render}
-                    notification={notification}
-                    messages={{
-                        pending: 'TOAST_TX_CLAIM_PENDING',
-                        'sped-up': 'TOAST_TX_CLAIM_SPED_UP',
-                        confirmed: 'TOAST_TX_CLAIM_CONFIRMED',
-                    }}
-                />
-            );
+            return <EarnTransactionRenderer render={render} notification={notification} />;
 
         case 'firmware-language-changed':
             return renderNotificationView(render, notification, {

@@ -327,7 +327,7 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
                     'TR_EARN_TRON_PENDING_VOTE',
                 );
                 await expect(tronStakingSection.toastMessage('tx-voted')).toHaveTranslation(
-                    'TOAST_TX_VOTE_PENDING',
+                    'TOAST_TX_EARN_PENDING',
                 );
                 await tronStakingSection.dismissToast('tx-voted');
                 expect(tronEarnApiMock.reportedTxIds).toEqual([
@@ -367,7 +367,7 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
                     'TR_EARN_TRON_VOTE_COMPLETE_DESCRIPTION',
                 );
                 await expect(tronStakingSection.toastMessage('tx-voted')).toHaveTranslation(
-                    'TOAST_TX_VOTE_CONFIRMED',
+                    'TOAST_TX_EARN_CONFIRMED',
                 );
                 await tronStakingSection.dismissToast('tx-voted');
                 await expect(
