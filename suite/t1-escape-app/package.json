@@ -28,12 +28,12 @@
         "@trezor/type-utils": "workspace:*",
         "@trezor/utils": "workspace:*",
         "@trezor/utxo-lib": "workspace:*",
-        "@vitejs/plugin-react": "^6.1.2",
+        "@vitejs/plugin-react": "^6.3.0",
         "react": "19.3.0",
         "react-dom": "19.3.0",
-        "styled-components": "^6.5.3",
-        "viem": "^2.57.2",
-        "vite": "^8.3.3",
+        "styled-components": "^6.6.0",
+        "viem": "^2.57.16",
+        "vite": "^8.3.8",
         "vite-plugin-node-polyfills": "^0.28.0"
     },
     "devDependencies": {
