@@ -59,9 +59,12 @@ test.describe('ENS in the send form', { tag: ['@T3W1', '@T3T1'] }, () => {
 
             await tradingPage.sendAddressInput.fill(ensName);
 
-            await expect(tradingPage.sendAddressHint).toHaveTranslation('TR_ENS_WALLET_ADDRESS', {
-                values: { address: resolvedAddress },
-            });
+            await expect(tradingPage.sendAddressNamedAddress).toHaveTranslation(
+                'TR_ENS_WALLET_ADDRESS',
+                {
+                    values: { address: resolvedAddress },
+                },
+            );
             await expect(tradingPage.sendAddressRecipientHistoryNote).toHaveTranslation(
                 'TR_ADDRESS_NEW_RECIPIENT',
             );
@@ -110,7 +113,7 @@ test.describe('ENS in the send form', { tag: ['@T3W1', '@T3T1'] }, () => {
 
             await tradingPage.sendAddressInput.fill(ensName);
 
-            await expect(tradingPage.sendAddressHint).toHaveTranslation('TR_ENS_RESOLVE_FAILED');
+            await expect(tradingPage.sendAddressError).toHaveTranslation('TR_ENS_RESOLVE_FAILED');
             // The error is shown only once resolution has settled, so any fallback has had its chance.
             expect(requestedNames).toEqual([]);
         },
@@ -127,9 +130,12 @@ test.describe('ENS in the send form', { tag: ['@T3W1', '@T3T1'] }, () => {
 
             await tradingPage.sendAddressInput.fill(resolvedAddress);
 
-            await expect(tradingPage.sendAddressHint).toHaveTranslation('TR_ENS_PRIMARY_NAME', {
-                values: { name: ensName },
-            });
+            await expect(tradingPage.sendAddressNamedAddress).toHaveTranslation(
+                'TR_ENS_PRIMARY_NAME',
+                {
+                    values: { name: ensName },
+                },
+            );
             await expect(tradingPage.sendAddressRecipientHistoryNote).toHaveTranslation(
                 'TR_ADDRESS_NEW_RECIPIENT',
             );

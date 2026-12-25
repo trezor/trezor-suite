@@ -1,15 +1,14 @@
-import { type ReactNode, useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import { useBitcoinAmountUnit } from '@suite/amount';
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { selectIsDebugModeActive } from '@suite/debug';
 import { useDevice } from '@suite/device';
 import { InputError, type InputErrorProps } from '@suite/form';
-import { Translation, type TranslationKey, useTranslation } from '@suite/intl';
+import { Translation, useTranslation } from '@suite/intl';
 import { Labeling } from '@suite/labeling';
 import { selectIsMetadataEnabled } from '@suite/metadata';
 import { openDeferredModal } from '@suite/modal';
-import { RecipientHistoryNote, useRecipientHistoryNote } from '@suite/recipient-history';
 import { selectIsSuiteOnline } from '@suite/suite-lifecycle';
 import { selectDesktopSuiteSyncInteraction } from '@suite/suite-sync';
 import {
@@ -40,38 +39,31 @@ import {
     tryGetAccountIdentity,
 } from '@suite-common/wallet-utils';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
-import { BottomText, Column, Icon, IconButton, Input, Link, Row, Text } from '@trezor/components';
+import { Column, Icon, IconButton, Input, Row, Text } from '@trezor/components';
 import { asCoinSymbol } from '@trezor/connect-common';
 import { useServices } from '@trezor/dependency-injection';
-import { CheckIcon, InfoIcon, QrCodeIcon, WarningCircleIcon, XIcon } from '@trezor/icons';
-import type {
-    AddressCorrectionType,
-    AppliedAddressCorrection,
-    Output,
-} from '@trezor/network-module-suite-common-types';
-import { TokenIcon } from '@trezor/product-components';
+import { QrCodeIcon, WarningCircleIcon, XIcon } from '@trezor/icons';
+import type { AppliedAddressCorrection, Output } from '@trezor/network-module-suite-common-types';
 import { injectDispatch, injectGetState } from '@trezor/redux-utils';
 import {
     ALL_URLS,
-    HELP_CENTER_EVM_ADDRESS_CHECKSUM,
     HELP_CENTER_EVM_SEND_TO_CONTRACT_URL,
     HELP_CENTER_SOLANA_HELP_URL,
 } from '@trezor/urls';
 import { capitalizeFirstLetter } from '@trezor/utils';
 
-import { AccountLabelForOwnAddress } from '#src/components/suite/labeling/AccountLabelForOwnAddress';
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { useReportEnsResolutionToAnalytics } from '#src/hooks/wallet/useReportEnsResolutionToAnalytics';
 import { useSendFormContext } from '#src/hooks/wallet/useSendForm';
 import { captureSentryMessage } from '#src/utils/suite/sentry';
 
 import { DevAddressBook } from './DevAddressBook';
-
-const autocorrectTranslationKeys: Record<AddressCorrectionType, TranslationKey> = {
-    lowercase: 'TR_CONVERTED_TO_LOWERCASE',
-    bchPrefix: 'TR_ADDED_BITCOINCASH_PREFIX',
-    hexPrefix: 'TR_CONVERTED_HEX_PREFIX_TO_LOWERCASE',
-};
+import { AddressCorrectionHint } from './addressHints/AddressCorrectionHint';
+import { AddressHints } from './addressHints/AddressHints';
+import { ChecksumHint } from './addressHints/ChecksumHint';
+import { NamedAddressHint } from './addressHints/NamedAddressHint';
+import { OwnAccountHint } from './addressHints/OwnAccountHint';
+import { RecipientHistoryHint } from './addressHints/RecipientHistoryHint';
 
 type AddressProps = {
     outputId: number;
@@ -87,7 +79,7 @@ export const Address = ({ output, outputId, outputsCount }: AddressProps) => {
 
     const [addressDeprecatedUrl, setAddressDeprecatedUrl] =
         useState<ReturnType<typeof isAddressDeprecated>>(undefined);
-    const [hasAddressChecksummed, setHasAddressChecksummed] = useState<boolean | undefined>();
+    const [checksummedAddress, setChecksummedAddress] = useState<string | null>(null);
     const [addressCorrection, setAddressCorrection] = useState<AppliedAddressCorrection | null>(
         null,
     );
@@ -149,12 +141,10 @@ export const Address = ({ output, outputId, outputsCount }: AddressProps) => {
     const queryClient = useQueryClient();
     const {
         mode: namedAddressMode,
-        isResolving,
         isFetching: isFetchingNamedAddress,
         isSuccess: isNamedAddressSuccess,
         isError: isNamedAddressError,
         resolvedAddress: resolvedNamedAddress,
-        reverseResolvedName,
     } = useResolveNamedAddress(address, symbol, identity);
     useReportEnsResolutionToAnalytics({
         symbol,
@@ -162,15 +152,6 @@ export const Address = ({ output, outputId, outputsCount }: AddressProps) => {
         isFetching: isFetchingNamedAddress,
         isSuccess: isNamedAddressSuccess,
         isError: isNamedAddressError,
-    });
-    // Reverse resolution runs for every hex address typed; it is a bonus lookup, so it must not
-    // announce itself or occupy the bottom text the way a name the user typed does.
-    const isResolvingNamedAddress = namedAddressMode === 'forward' && isResolving;
-    // A typed name belongs to an own account when the address it resolves to does.
-    const recipientAddress = resolvedNamedAddress ?? address;
-    const recipientHistoryNoteVariant = useRecipientHistoryNote({
-        accountKey: account.key,
-        recipientAddress,
     });
 
     const [isExternalAddressCheckWarningDismissed, setIsExternalAddressCheckWarningDismissed] =
@@ -344,11 +325,9 @@ export const Address = ({ output, outputId, outputsCount }: AddressProps) => {
                     return {
                         buttonProps: {
                             onClick: () => {
-                                setValue(inputName, toChecksumAddress(address), {
-                                    shouldValidate: true,
-                                });
-
-                                setHasAddressChecksummed(true);
+                                const checksummed = toChecksumAddress(address);
+                                setValue(inputName, checksummed, { shouldValidate: true });
+                                setChecksummedAddress(checksummed);
                             },
                             text: translationString('TR_CONVERT_TO_CHECKSUM_ADDRESS'),
                         },
@@ -397,8 +376,6 @@ export const Address = ({ output, outputId, outputsCount }: AddressProps) => {
     const { ref: inputRef, ...inputField } = register(inputName, {
         onChange: () => {
             composeTransaction(amountInputName);
-            setHasAddressChecksummed(false);
-            setAddressCorrection(null);
             setValue(resolvedAddressInputName, undefined);
         },
         required: translationString('RECIPIENT_IS_NOT_SET'),
@@ -515,7 +492,7 @@ export const Address = ({ output, outputId, outputsCount }: AddressProps) => {
                         checkedAddress,
                         payload.history,
                         checksummed => setValue(inputName, checksummed, { shouldValidate: true }),
-                        setHasAddressChecksummed,
+                        () => setChecksummedAddress(toChecksumAddress(checkedAddress)),
                     );
                     if (checksumAndUsageValidationResult) {
                         return translationString('TR_ETH_ADDRESS_NOT_USED_NOT_CHECKSUMMED');
@@ -564,181 +541,106 @@ export const Address = ({ output, outputId, outputsCount }: AddressProps) => {
         },
     });
 
-    // Required for the correct functionality of bottom text in the input.
-    const addressLabelComponent = (
-        <AccountLabelForOwnAddress address={recipientAddress} knownOnly symbol={symbol} />
-    );
-    const isAddressWithLabel = !!addressLabelComponent.type({
-        symbol,
-        address: recipientAddress,
-        knownOnly: true,
-    });
-
-    const getAddressHint = (): { text: ReactNode; icon?: ReactNode } | null => {
-        if (addressError) {
-            return {
-                text: <InputError message={addressError.message} {...getInputErrorProps()} />,
-                icon: <Icon as={WarningCircleIcon} size={16} intent="critical" />,
-            };
-        }
-
-        if (hasAddressChecksummed) {
-            return {
-                text: (
-                    <Translation
-                        id="TR_CHECKSUM_CONVERSION_INFO"
-                        values={{
-                            a: chunks => (
-                                <Link href={HELP_CENTER_EVM_ADDRESS_CHECKSUM}>{chunks}</Link>
-                            ),
-                        }}
-                    />
-                ),
-                icon: <Icon as={CheckIcon} size={16} isDisabled={true} />,
-            };
-        }
-
-        if (isResolvingNamedAddress) {
-            return { text: <Translation id="TR_ENS_RESOLVING" /> };
-        }
-
-        // The own-account label outranks any name: it already tells the user whose address they
-        // are sending to, so the resolved address or primary name would only repeat it.
-        if (isAddressWithLabel) {
-            return {
-                text: addressLabelComponent,
-                icon: <TokenIcon networkSymbol={symbol} size={16} />,
-            };
-        }
-
-        if (resolvedNamedAddress) {
-            return {
-                text: (
-                    <Translation
-                        id="TR_ENS_WALLET_ADDRESS"
-                        values={{ address: resolvedNamedAddress }}
-                    />
-                ),
-            };
-        }
-
-        if (reverseResolvedName) {
-            return {
-                text: (
-                    <Translation id="TR_ENS_PRIMARY_NAME" values={{ name: reverseResolvedName }} />
-                ),
-            };
-        }
-
-        // Shown until the address changes, so the user has time to read it; the hints above
-        // say more about the recipient.
-        if (addressCorrection?.address === address) {
-            return {
-                text: <Translation id={autocorrectTranslationKeys[addressCorrection.type]} />,
-                icon: <Icon as={InfoIcon} size={16} intent="info" />,
-            };
-        }
-
-        return null;
-    };
-
-    const addressHint = getAddressHint();
-    const shouldShowRecipientHistoryNote =
-        !!recipientHistoryNoteVariant && !addressError && !isAddressWithLabel;
-    // Rows of their own, so the note never replaces what a name resolved to.
-    const bottomText = (addressHint || shouldShowRecipientHistoryNote) && (
-        <Column gap={4}>
-            {addressHint && (
-                <BottomText
-                    hasError={!!addressError}
-                    iconComponent={addressHint.icon}
-                    data-testid="@send/address/hint"
-                >
-                    {addressHint.text}
-                </BottomText>
-            )}
-            {shouldShowRecipientHistoryNote && (
-                <RecipientHistoryNote variant={recipientHistoryNoteVariant} />
-            )}
-        </Column>
-    );
-
     return (
-        <Input
-            hasError={!!addressError}
-            rightContent={<Icon as={QrCodeIcon} onClick={handleQrClick} />}
-            label={
-                <Translation
-                    id={namedAddress.isSupported ? 'RECIPIENT_ADDRESS_OR_ENS' : 'RECIPIENT_ADDRESS'}
-                />
-            }
-            labelLeft={
-                <Translation
-                    id={outputsCount > 1 ? 'TR_SEND_RECIPIENT_ADDRESS' : 'TR_SEND_ADDRESS_SECTION'}
-                    values={{ index: recipientId }}
-                />
-            }
-            labelRight={
-                <Row gap={16}>
-                    {isDebug && <DevAddressBook outputId={outputId} account={account} />}
-                    {shouldShowLabelAction && broadcastEnabled && (
-                        <Text typographyStyle="body-sm" as="div">
-                            <Labeling
-                                deviceStaticSessionId={device.state.staticSessionId}
-                                displayValue={
-                                    <Text typographyStyle="body-sm-strong">
-                                        <Translation id="TR_LABELING_ADD_LABEL" />
-                                    </Text>
-                                }
-                                isAlwaysActive
-                                gap={10}
-                                placeholder={translationString('TR_LABELING_OUTPUT_LABEL')}
-                                payload={{
-                                    type: 'outputLabel',
-                                    entityKey: account.key,
-                                    // txid is not known at this moment. metadata is only saved
-                                    // along with other sendForm data and processed in sendFormActions.
-                                    txid: 'will-be-replaced',
-                                    outputIndex: `${outputId}`,
-                                    defaultValue: `${outputId}`,
-                                    networkSymbol: symbol,
-                                    accountDescriptor: descriptor,
-                                }}
-                                maxWidth={300}
-                                onSubmit={value => {
-                                    setValue(`outputs.${outputId}.label`, value || '');
-                                    setDraftSaveRequest(true);
+        <Column gap={8}>
+            <Input
+                hasError={!!addressError}
+                rightContent={<Icon as={QrCodeIcon} onClick={handleQrClick} />}
+                label={
+                    <Translation
+                        id={
+                            namedAddress.isSupported
+                                ? 'RECIPIENT_ADDRESS_OR_ENS'
+                                : 'RECIPIENT_ADDRESS'
+                        }
+                    />
+                }
+                labelLeft={
+                    <Translation
+                        id={
+                            outputsCount > 1
+                                ? 'TR_SEND_RECIPIENT_ADDRESS'
+                                : 'TR_SEND_ADDRESS_SECTION'
+                        }
+                        values={{ index: recipientId }}
+                    />
+                }
+                labelRight={
+                    <Row gap={16}>
+                        {isDebug && <DevAddressBook outputId={outputId} account={account} />}
+                        {shouldShowLabelAction && broadcastEnabled && (
+                            <Text typographyStyle="body-sm" as="div">
+                                <Labeling
+                                    deviceStaticSessionId={device.state.staticSessionId}
+                                    displayValue={
+                                        <Text typographyStyle="body-sm-strong">
+                                            <Translation id="TR_LABELING_ADD_LABEL" />
+                                        </Text>
+                                    }
+                                    isAlwaysActive
+                                    gap={10}
+                                    placeholder={translationString('TR_LABELING_OUTPUT_LABEL')}
+                                    payload={{
+                                        type: 'outputLabel',
+                                        entityKey: account.key,
+                                        // txid is not known at this moment. metadata is only saved
+                                        // along with other sendForm data and processed in sendFormActions.
+                                        txid: 'will-be-replaced',
+                                        outputIndex: `${outputId}`,
+                                        defaultValue: `${outputId}`,
+                                        networkSymbol: symbol,
+                                        accountDescriptor: descriptor,
+                                    }}
+                                    maxWidth={300}
+                                    onSubmit={value => {
+                                        setValue(`outputs.${outputId}.label`, value || '');
+                                        setDraftSaveRequest(true);
 
-                                    return Promise.resolve(true);
+                                        return Promise.resolve(true);
+                                    }}
+                                >
+                                    {label}
+                                </Labeling>
+                            </Text>
+                        )}
+                        {outputsCount > 1 && (
+                            <IconButton
+                                icon={XIcon}
+                                intent="neutral"
+                                size="small"
+                                priority="secondary"
+                                data-testid={`outputs.${outputId}.remove`}
+                                onClick={() => {
+                                    removeOutput(outputId);
+                                    // compose by first Output
+                                    composeTransaction();
                                 }}
-                            >
-                                {label}
-                            </Labeling>
-                        </Text>
-                    )}
-                    {outputsCount > 1 && (
-                        <IconButton
-                            icon={XIcon}
-                            intent="neutral"
-                            size="small"
-                            priority="secondary"
-                            data-testid={`outputs.${outputId}.remove`}
-                            onClick={() => {
-                                removeOutput(outputId);
-                                // compose by first Output
-                                composeTransaction();
-                            }}
-                            tooltip={{ content: <Translation id="TR_REMOVE" /> }}
-                        />
-                    )}
-                </Row>
-            }
-            bottomText={bottomText}
-            data-testid={inputName}
-            defaultValue={addressValue}
-            maxLength={ADDRESS_MAX_LENGTH}
-            innerRef={inputRef}
-            {...inputField}
-        />
+                                tooltip={{ content: <Translation id="TR_REMOVE" /> }}
+                            />
+                        )}
+                    </Row>
+                }
+                bottomText={
+                    addressError && (
+                        <InputError message={addressError.message} {...getInputErrorProps()} />
+                    )
+                }
+                bottomTextIconComponent={
+                    <Icon as={WarningCircleIcon} size={16} intent="critical" />
+                }
+                data-testid={inputName}
+                defaultValue={addressValue}
+                maxLength={ADDRESS_MAX_LENGTH}
+                innerRef={inputRef}
+                {...inputField}
+            />
+            <AddressHints data-testid={`${inputName}/hints`}>
+                <ChecksumHint outputId={outputId} checksummedAddress={checksummedAddress} />
+                <OwnAccountHint outputId={outputId} />
+                <NamedAddressHint outputId={outputId} />
+                <AddressCorrectionHint outputId={outputId} addressCorrection={addressCorrection} />
+                <RecipientHistoryHint outputId={outputId} />
+            </AddressHints>
+        </Column>
     );
 };
