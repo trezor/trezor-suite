@@ -1,7 +1,8 @@
+import { type TrezorDevice } from '@suite-common/suite-types';
 import { type DiscoveryOutcome, type DiscoveryStatus } from '@suite-common/wallet-types';
 import { isDirectRpcBackendType } from '@suite-common/wallet-utils';
 import { isBlockchainLinkErrorCode } from '@trezor/blockchain-link-types';
-import { PROTO } from '@trezor/connect';
+import { type DeviceState, PROTO } from '@trezor/connect';
 import { ERRORS } from '@trezor/connect-common';
 import { exhaustive } from '@trezor/type-utils';
 
@@ -77,3 +78,18 @@ export const getErrorCode = (error: unknown): string =>
  */
 export const shouldFetchAssetsAfterDiscovery = (account: CreateAccountActionProps) =>
     !account.failed && !account.accountInfo.empty && isDirectRpcBackendType(account.backendType);
+
+// The instance is ignored: a newly added hidden wallet always gets a new one.
+export const describesSameWallet = (first: DeviceState) => {
+    const firstParsed = first.staticSessionId?.split(':')[0];
+
+    return (second?: DeviceState) =>
+        firstParsed ? firstParsed === second?.staticSessionId?.split(':')[0] : false;
+};
+
+/**
+ * Finds a wallet Suite already holds for `deviceState`, so that authorizing it again is reported as
+ * a duplicate instead of adding a second entry for the same wallet.
+ */
+export const findDuplicateWallet = (devices: TrezorDevice[], deviceState: DeviceState) =>
+    devices.map(d => d.state).find(describesSameWallet(deviceState));

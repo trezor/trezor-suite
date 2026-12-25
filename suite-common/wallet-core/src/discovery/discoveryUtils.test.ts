@@ -1,9 +1,11 @@
+import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { type DiscoveryStatus } from '@suite-common/wallet-types';
 import { type AccountInfo, type StaticSessionId } from '@trezor/connect';
 import type { Bip43Path } from '@trezor/crypto-utils';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {
+    findDuplicateWallet,
     getDiscoveryOutcome,
     getErrorCode,
     getReportableErrorCode,
@@ -121,5 +123,48 @@ describe(shouldFetchAssetsAfterDiscovery.name, () => {
         expect(shouldFetchAssetsAfterDiscovery({ ...discovered, backendType: undefined })).toBe(
             false,
         );
+    });
+});
+
+describe(findDuplicateWallet.name, () => {
+    const authorizing = mockSuiteDevice({ id: 'device_id' });
+
+    it('finds another instance of the same wallet held by the device', () => {
+        const held = mockSuiteDevice({
+            id: 'device_id',
+            state: { staticSessionId: '1stTestnetAddress@device_id:1' },
+        });
+
+        expect(
+            findDuplicateWallet([held, authorizing], {
+                staticSessionId: '1stTestnetAddress@device_id:2',
+            }),
+        ).toEqual(held.state);
+    });
+
+    it('keeps the wallets of a second device recovered from the same seed apart', () => {
+        const otherDevice = mockSuiteDevice({
+            id: 'other_device_id',
+            state: { staticSessionId: '1stTestnetAddress@other_device_id:1' },
+        });
+
+        expect(
+            findDuplicateWallet([otherDevice, authorizing], {
+                staticSessionId: '1stTestnetAddress@device_id:1',
+            }),
+        ).toBeUndefined();
+    });
+
+    it('ignores a persisted device state that is not a static session id', () => {
+        const legacy = mockSuiteDevice({
+            id: 'device_id',
+            state: { staticSessionId: 'legacy-device-state' as StaticSessionId },
+        });
+
+        expect(
+            findDuplicateWallet([legacy, authorizing], {
+                staticSessionId: '1stTestnetAddress@device_id:1',
+            }),
+        ).toBeUndefined();
     });
 });
