@@ -4,7 +4,11 @@ import { Model } from '@trezor/trezor-user-env-link';
 
 import { toADA } from '../../../support/common';
 import { expect, test } from '../../../support/fixtures';
-import { ADA_MOCKED_ACCOUNT } from '../../../support/mocks/ada-endpoints';
+import {
+    ADA_MOCKED_ACCOUNT,
+    buildAdaHistory,
+    buildAdaStakingTx,
+} from '../../../support/mocks/ada-endpoints';
 
 const adaSymbol = asNetworkSymbol('ada');
 
@@ -81,6 +85,8 @@ test.describe('Staking - Cardano', { tag: ['@T3W1', '@T3T1', '@optional', '@webO
             stakingSection,
             blockbookMock,
         }) => {
+            await page.clock.install();
+
             await test.step('Open change delegate modal', async () => {
                 await stakingSection.openStakingPosition({ symbol: adaSymbol });
                 await stakingSection.votingDelegationRow.click();
@@ -180,8 +186,29 @@ test.describe('Staking - Cardano', { tag: ['@T3W1', '@T3T1', '@optional', '@webO
                 await expect(walletPage.topPanelBalanceWithSymbol).toHaveText(toADA(finalBalance));
             });
 
-            await test.step('Verify abstain is the current delegate', async () => {
+            await test.step('Verify the pending vote locks the position', async () => {
                 await stakingSection.openStakingPosition({ symbol: adaSymbol });
+                await expect(stakingSection.infoRowValue('voting-delegation')).toHaveTranslation(
+                    'TR_STAKING_VOTE_ABSTAIN',
+                );
+                await expect(stakingSection.unstakeButton).toBeDisabled();
+                await expect(stakingSection.infoRowButton('voting-delegation')).toBeHidden();
+            });
+
+            await test.step('Wait for transaction confirmation', async () => {
+                blockbookMock.updateAccountState(
+                    buildAdaHistory(
+                        buildAdaStakingTx({
+                            kind: 'governance_delegation',
+                            inputAmount: balance,
+                            fee: feeAmount,
+                        }),
+                    ),
+                );
+                await stakingSection.waitForConfirmedTransaction();
+            });
+
+            await test.step('Verify abstain is the current delegate', async () => {
                 await stakingSection.votingDelegationRow.click();
                 await expect(stakingSection.votingPreferenceOptionLabels).toHaveTranslation([
                     'TR_STAKING_VOTE_LET_EVERSTAKE_VOTE',

@@ -13,7 +13,7 @@ export const ADA_BROADCAST_TXID =
 export const ADA_BLOCK_HEIGHT = 12822637;
 
 type BuildAdaStakingTxParams = {
-    kind: 'stake_registration' | 'stake_delegation' | 'withdrawal';
+    kind: 'stake_registration' | 'stake_delegation' | 'withdrawal' | 'governance_delegation';
     /** The lovelace the account's input carries. */
     inputAmount: number;
     fee: number;
@@ -62,7 +62,7 @@ export const buildAdaStakingTx = ({
             utxo_count: 2,
             withdrawal_count: kind === 'withdrawal' ? 1 : 0,
             mir_cert_count: 0,
-            delegation_count: kind === 'withdrawal' ? 0 : 1,
+            delegation_count: kind === 'stake_registration' || kind === 'stake_delegation' ? 1 : 0,
             stake_cert_count: kind === 'stake_registration' ? 1 : 0,
             pool_update_count: 0,
             pool_retire_count: 0,
