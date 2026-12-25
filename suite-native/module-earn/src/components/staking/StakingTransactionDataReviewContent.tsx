@@ -38,7 +38,7 @@ import { resolveStakingFormRoute } from '../../utils/staking/resolveStakingFormR
 import { StakingTransactionReviewSummaryCard } from '../earn/StakingTransactionReviewSummaryCard';
 
 const actionButtonTranslationId: Record<EarnFormDraftPrefix, TxKeyPath> = {
-    stake: 'earn.earnTransactionDataReviewScreen.viewTransactionButton',
+    stake: 'earn.stakeTransactionDataReviewScreen.viewTransactionButton',
     unstake: 'earn.unstakeTransactionDataReviewScreen.viewTransactionButton',
     claim: 'earn.claimTransactionDataReviewScreen.viewTransactionButton',
 };

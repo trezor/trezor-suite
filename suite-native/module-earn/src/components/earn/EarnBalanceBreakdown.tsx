@@ -129,7 +129,7 @@ export const EarnBalanceBreakdown = () => {
                 <EarnBalanceLegendItem
                     amount={asBaseCurrencyAmount(new BigNumber(totalYieldFiatAmount))}
                     color="elementFillBrandBold"
-                    title={<Translation id="earn.defiYield" />}
+                    title={<Translation id="earn.yield" />}
                 />
             </HStack>
         </VStack>

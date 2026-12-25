@@ -161,7 +161,7 @@ export const StakingFormScreen = () => {
                 <ScreenHeader
                     title={
                         <Translation
-                            id="earn.earnFormScreen.title"
+                            id="earn.stakingFormScreen.title"
                             values={{ assetName: nativeTokenName }}
                         />
                     }

@@ -63,7 +63,7 @@ export const YieldPositionsCard = () => {
                         <PressableOpacity onPress={openYieldPositionsSheet}>
                             <HStack padding="sp16" justifyContent="space-between">
                                 <Text variant="body-md">
-                                    <Translation id="earn.earnScreen.depositsCard.defiYieldPositions" />
+                                    <Translation id="earn.earnScreen.depositsCard.yieldPositions" />
                                 </Text>
 
                                 <HStack spacing="sp12" alignItems="center">

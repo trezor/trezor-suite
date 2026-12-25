@@ -39,7 +39,7 @@ export const EarnAmountInputs = ({
                 renderTopRow={() => (
                     <>
                         <Text variant="body-sm">
-                            <Translation id="earn.earnFormScreen.amountLabel" />
+                            <Translation id="earn.stakingFormScreen.amountLabel" />
                         </Text>
                         <EarnMaxButton
                             accountKey={accountKey}

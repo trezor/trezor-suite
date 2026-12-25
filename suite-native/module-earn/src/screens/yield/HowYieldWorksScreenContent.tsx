@@ -130,8 +130,8 @@ export const HowYieldWorksScreenContent = ({ yieldFlowData }: HowYieldWorksScree
                                 <Translation
                                     id={
                                         wrappedNativeSymbol !== null
-                                            ? 'earn.howYieldWorksScreen.wrappedNativeVault.defiYieldTitle'
-                                            : 'earn.howYieldWorksScreen.defiYieldTitle'
+                                            ? 'earn.howYieldWorksScreen.wrappedNativeVault.title'
+                                            : 'earn.howYieldWorksScreen.yieldTitle'
                                     }
                                     values={{ nativeSymbol: wrappedNativeSymbol }}
                                 />
@@ -140,8 +140,8 @@ export const HowYieldWorksScreenContent = ({ yieldFlowData }: HowYieldWorksScree
                                 <Translation
                                     id={
                                         wrappedNativeSymbol !== null
-                                            ? 'earn.howYieldWorksScreen.wrappedNativeVault.defiYieldSubtitle'
-                                            : 'earn.howYieldWorksScreen.defiYieldSubtitle'
+                                            ? 'earn.howYieldWorksScreen.wrappedNativeVault.subtitle'
+                                            : 'earn.howYieldWorksScreen.yieldSubtitle'
                                     }
                                     values={{ nativeSymbol: wrappedNativeSymbol }}
                                 />

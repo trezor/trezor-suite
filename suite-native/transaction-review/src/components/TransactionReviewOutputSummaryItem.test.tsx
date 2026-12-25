@@ -60,11 +60,11 @@ describe('TransactionReviewOutputSummaryItem', () => {
 
     it('should use the summary translation id from the review as title', async () => {
         const { getByTestId } = await renderSummary({
-            summaryTranslationId: 'earn.earnSummaryOutputItem.title',
+            summaryTranslationId: 'earn.stakingSummaryOutputItem.title',
         });
 
         expect(getByTestId('review-output-card/title')).toHaveTextContent(
-            getTranslation('earn.earnSummaryOutputItem.title'),
+            getTranslation('earn.stakingSummaryOutputItem.title'),
         );
     });
 

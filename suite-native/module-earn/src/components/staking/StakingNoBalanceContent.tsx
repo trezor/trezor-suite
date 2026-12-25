@@ -72,7 +72,7 @@ export const StakingNoBalanceContent = ({ accountKey }: StakingNoBalanceContentP
                 <ScreenHeader
                     title={
                         <Translation
-                            id="earn.earnFormScreen.title"
+                            id="earn.stakingFormScreen.title"
                             values={{ assetName: nativeTokenName }}
                         />
                     }
