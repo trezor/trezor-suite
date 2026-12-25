@@ -13,7 +13,7 @@ const createPreloadedState = ({
     rates,
 }: {
     knownContracts: TokenAddress[];
-    rates: Record<string, { rate: number }>;
+    rates: Record<string, { rate?: number; isLoading?: boolean; error?: string | null }>;
 }) => ({
     wallet: { accounts: [], fiat: { current: rates, lastWeek: {} } },
     tokenDefinitions: { [ETH]: { coin: { data: knownContracts, hide: [], show: [] } } },
@@ -76,6 +76,39 @@ describe('TokenToFiatAmountFormatter', () => {
         await renderFormatter(createPreloadedState({ knownContracts: [], rates: {} }));
 
         expect(screen.toJSON()).toBeNull();
+    });
+
+    it('renders the unavailable icon when the token rate fetch failed', async () => {
+        await renderFormatter(
+            createPreloadedState({
+                knownContracts: [USDC_CONTRACT],
+                rates: {
+                    [`eth-${USDC_CONTRACT}-usd`]: {
+                        isLoading: false,
+                        error: 'Error: Failed to fetch',
+                    },
+                },
+            }),
+        );
+
+        expect(screen.getByTestId('@formatters/unavailable-amount-icon')).toBeTruthy();
+    });
+
+    it('keeps showing the last known rate when a refresh fails', async () => {
+        await renderFormatter(
+            createPreloadedState({
+                knownContracts: [USDC_CONTRACT],
+                rates: {
+                    [`eth-${USDC_CONTRACT}-usd`]: {
+                        rate: 1,
+                        isLoading: false,
+                        error: 'Error: Failed to fetch',
+                    },
+                },
+            }),
+        );
+
+        expect(screen.getByText('$720.00')).toBeTruthy();
     });
 
     it('converts a value in base units with the token decimals', async () => {

@@ -39,6 +39,8 @@ export const TradeableAssetListItem = ({
         <VStack alignItems="flex-end" spacing={0}>
             <BaseCurrencyAmountFormatter
                 value={balance.fiatAmount}
+                symbol={networkSymbol}
+                tokenAddress={contractAddress}
                 variant="body-md"
                 numberOfLines={1}
             />

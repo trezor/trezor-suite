@@ -14,7 +14,7 @@ import {
 import { type TokenDefinitionsRootState } from '@suite-common/token-definitions';
 import { selectIsTokenFiatRateDisallowed } from '@suite-common/wallet-core';
 import { areBaseCurrencyAmountsEqual } from '@suite-common/wallet-types';
-import { Discreet, VStack } from '@suite-native/atoms';
+import { VStack } from '@suite-native/atoms';
 import {
     BaseCurrencyAmountHeaderFormatter,
     ExactCryptoAmountFormatter,
@@ -72,12 +72,13 @@ export const AssetDetailBalanceSection = () => {
 
             <VStack spacing="sp4">
                 {hasWalletAsset && !isFiatRateDisallowed && (
-                    <Discreet textVariant="headline-sm">
-                        <BaseCurrencyAmountHeaderFormatter
-                            value={fiatValue ?? null}
-                            variant="headline-sm"
-                        />
-                    </Discreet>
+                    <BaseCurrencyAmountHeaderFormatter
+                        value={fiatValue ?? null}
+                        variant="headline-sm"
+                        symbol={networkSymbol}
+                        tokenAddress={tokenContract}
+                        isDiscreet
+                    />
                 )}
                 {tokenContract === undefined ? (
                     <ExactCryptoAmountFormatter

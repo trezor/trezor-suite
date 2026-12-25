@@ -193,4 +193,25 @@ describe('WalletAssetListItem', () => {
         expect(screen.queryByText('$10,523.80')).toBeNull();
         expect(screen.queryByText(/^0\.\d+ BTC$/)).toBeNull();
     });
+
+    it('shows the unavailable icon instead of a skeleton when the fiat rate fetch failed', async () => {
+        await renderWithStoreProvider(<WalletAssetListItem assetKey={bitcoinKey} />, {
+            preloadedState: {
+                ...preloadedState,
+                wallet: {
+                    ...preloadedState.wallet,
+                    fiat: {
+                        current: {
+                            'btc-usd': { isLoading: false, error: 'Error: Failed to fetch' },
+                        },
+                        lastWeek: {},
+                    },
+                },
+            },
+            services,
+        });
+
+        expect(screen.getByTestId('@formatters/unavailable-amount-icon')).toBeTruthy();
+        expect(screen.getByText(/^0\.\d+ BTC$/)).toBeTruthy();
+    });
 });
