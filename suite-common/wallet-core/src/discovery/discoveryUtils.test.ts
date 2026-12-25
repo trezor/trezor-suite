@@ -136,8 +136,24 @@ describe(findDuplicateWallet.name, () => {
         });
 
         expect(
-            findDuplicateWallet([held, authorizing], {
+            findDuplicateWallet([held, authorizing], authorizing, {
                 staticSessionId: '1stTestnetAddress@device_id:2',
+            }),
+        ).toEqual(held.state);
+    });
+
+    it('finds a wallet still keyed by the device_id it was authorized with before the reset', () => {
+        const reprovisioned = mockSuiteDevice({ id: 'fresh_device_id' });
+        // The entry was attached while the device was wiped and recovered, so the reducer re-keyed
+        // it to the fresh `device_id` while its static session id kept the pre-reset one.
+        const held = mockSuiteDevice({
+            id: 'fresh_device_id',
+            state: { staticSessionId: '1stTestnetAddress@device_id:1' },
+        });
+
+        expect(
+            findDuplicateWallet([held, reprovisioned], reprovisioned, {
+                staticSessionId: '1stTestnetAddress@fresh_device_id:1',
             }),
         ).toEqual(held.state);
     });
@@ -149,8 +165,27 @@ describe(findDuplicateWallet.name, () => {
         });
 
         expect(
-            findDuplicateWallet([otherDevice, authorizing], {
+            findDuplicateWallet([otherDevice, authorizing], authorizing, {
                 staticSessionId: '1stTestnetAddress@device_id:1',
+            }),
+        ).toBeUndefined();
+    });
+
+    it('misses an instance that was already detached when the device_id changed', () => {
+        const reprovisioned = mockSuiteDevice({ id: 'fresh_device_id' });
+        // A remembered instance keeps the pre-reset `id` forever: the reducer re-keys only
+        // connected or path-matched entries. This records the known limitation of the filter.
+        const detached = mockSuiteDevice({
+            id: 'device_id',
+            remember: true,
+            connected: false,
+            path: '',
+            state: { staticSessionId: '1stTestnetAddress@device_id:1' },
+        });
+
+        expect(
+            findDuplicateWallet([detached, reprovisioned], reprovisioned, {
+                staticSessionId: '1stTestnetAddress@fresh_device_id:1',
             }),
         ).toBeUndefined();
     });
@@ -162,7 +197,7 @@ describe(findDuplicateWallet.name, () => {
         });
 
         expect(
-            findDuplicateWallet([legacy, authorizing], {
+            findDuplicateWallet([legacy, authorizing], authorizing, {
                 staticSessionId: '1stTestnetAddress@device_id:1',
             }),
         ).toBeUndefined();
