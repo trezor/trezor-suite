@@ -1,6 +1,7 @@
+import { AttentionDot } from '@suite/account';
 import { Translation } from '@suite/intl';
 import { type Account } from '@suite-common/wallet-types';
-import { getAccountTypeName } from '@suite-common/wallet-utils';
+import { getAccountTypeName, isCardanoLegacyAccountWithFunds } from '@suite-common/wallet-utils';
 import { Row } from '@trezor/components';
 
 import { AccountItemBadge } from './AccountItemBadge';
@@ -27,9 +28,11 @@ export const AccountItemBadges = ({
     return (
         <Row gap={4} minWidth={0} maxWidth="100%" flexWrap="wrap">
             {accountTypeName && (
-                <AccountItemBadge>
-                    <Translation id={accountTypeName} />
-                </AccountItemBadge>
+                <AttentionDot isShown={isCardanoLegacyAccountWithFunds(account)}>
+                    <AccountItemBadge>
+                        <Translation id={accountTypeName} />
+                    </AccountItemBadge>
+                </AttentionDot>
             )}
             {hasStaking && <AccountStakingBadge account={account} isFocused={isFocused} />}
             {tokenCount > 0 && <AccountTokensBadge tokenCount={tokenCount} />}

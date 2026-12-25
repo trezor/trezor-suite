@@ -16,6 +16,8 @@ import { SolanaLimitedHistoryBanner } from '#src/components/wallet/WalletLayout/
 import { StellarLimitedHistoryBanner } from '#src/components/wallet/WalletLayout/AccountBanners/StellarLimitedHistoryBanner';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
+import { AssetDetailCardanoLegacyBanner } from './AssetDetailCardanoLegacyBanner';
+
 type AssetDetailAccountBannersProps = {
     assetKey: WalletAssetKey;
 };
@@ -64,6 +66,7 @@ export const AssetDetailAccountBanners = ({ assetKey }: AssetDetailAccountBanner
                 }
             />
             <EvmExplanationBanner networkSymbol={networkSymbol} />
+            <AssetDetailCardanoLegacyBanner assetKey={assetKey} />
             {isHistoryLimited && networkType === 'stellar' && <StellarLimitedHistoryBanner />}
             {isHistoryLimited && networkType === 'solana' && <SolanaLimitedHistoryBanner />}
         </>

@@ -9,6 +9,7 @@ import {
     mockStakingProductDescriptor,
 } from '@suite-common/earn-staking-common/mocks';
 import { type TokenAddress } from '@suite-common/tokens';
+import { getNetwork } from '@suite-common/wallet-config';
 import { getWalletAssetKey } from '@suite-common/wallet-core';
 import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import { type StaticSessionId } from '@trezor/device-utils';
@@ -16,6 +17,7 @@ import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {
     selectWalletAssetAccounts,
+    selectWalletAssetCardanoLegacyAccounts,
     selectWalletAssetHasImportedBalance,
     selectWalletAssetHasSpendableBalance,
     selectWalletAssetHoldingAccountKeys,
@@ -63,31 +65,38 @@ const mockDelegation = () =>
 type MockAccountParams = {
     symbol: Account['symbol'];
     index: number;
+    accountType?: Account['accountType'];
     balance?: string;
     availableBalance?: string;
     tokens?: { contract: TokenAddress; balance: string }[];
     imported?: boolean;
+    rewards?: string;
 };
 
 const mockAccount = ({
     symbol,
     index,
+    accountType = 'normal',
     balance = '1',
     availableBalance = balance,
     tokens = [],
     imported,
+    rewards = '0',
 }: MockAccountParams): Account =>
     ({
         key: `descriptor${index}-${symbol}-${ALICE}`,
         descriptor: `descriptor${index}`,
         deviceState: ALICE,
         symbol,
+        networkType: getNetwork(symbol).networkType,
         index,
-        accountType: 'normal',
+        accountType,
+        balance,
         formattedBalance: balance,
         availableBalance,
         visible: true,
         imported,
+        misc: symbol === ADA ? { staking: { rewards } } : undefined,
         tokens: tokens.map(token => ({ ...token, standard: 'ERC20', symbol: 'tkn' })),
     }) as unknown as Account;
 
@@ -207,6 +216,29 @@ describe('whether a watch-only account holds some of the asset', () => {
         });
 
         expect(selectWalletAssetHasImportedBalance(state, usdc)).toBe(false);
+    });
+});
+
+describe('the legacy Cardano accounts to move ADA out of', () => {
+    const state = createState({
+        accounts: [
+            mockAccount({ symbol: ADA, index: 0 }),
+            mockAccount({ symbol: ADA, index: 1, accountType: 'legacy' }),
+            mockAccount({ symbol: ADA, index: 2, accountType: 'legacy', balance: '0' }),
+            mockAccount({
+                symbol: ADA,
+                index: 3,
+                accountType: 'legacy',
+                balance: '0',
+                rewards: '2',
+            }),
+        ],
+    });
+
+    it('takes the legacy accounts that still hold ADA, unwithdrawn rewards included', () => {
+        expect(
+            selectWalletAssetCardanoLegacyAccounts(state, cardano).map(({ key }) => key),
+        ).toEqual([`descriptor1-ada-${ALICE}`, `descriptor3-ada-${ALICE}`]);
     });
 });
 
