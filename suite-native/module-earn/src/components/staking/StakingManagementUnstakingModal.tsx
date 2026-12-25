@@ -81,7 +81,7 @@ export const StakingManagementUnstakingModal = ({
         <StakingDaysLabel
             days={exitPeriodDays}
             withDaysId="earn.stakingManagementScreen.pendingItemModal.stepWithdrawalPeriod"
-            withoutDaysId="earn.stakingManagementScreen.pendingItemModal.stepWithdrawalPeriodWithoutDays"
+            withoutDaysId="earn.stakingDeactivation"
         />
     );
 
@@ -102,7 +102,7 @@ export const StakingManagementUnstakingModal = ({
                 style={applyStyle(elementStyle)}
             >
                 <Text variant="headline-sm">
-                    <Translation id="earn.stakingManagementScreen.unstakingItem.modalTitle" />
+                    <Translation id="earn.unstaking" />
                 </Text>
                 <VStack style={applyStyle(amountsStyle)} spacing="sp2">
                     <ExactCryptoAmountFormatter
@@ -135,7 +135,7 @@ export const StakingManagementUnstakingModal = ({
 
             <Button onPress={onClose} style={applyStyle(gotItButtonStyle)}>
                 <Text variant="body-md-strong" color="contentButtonBrandPrimary">
-                    <Translation id="earn.stakingManagementScreen.pendingItemModal.gotIt" />
+                    <Translation id="generic.buttons.gotIt" />
                 </Text>
             </Button>
         </BottomSheetModal>

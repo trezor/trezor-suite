@@ -34,9 +34,7 @@ export const CardanoOutdatedStakingBanner = ({
             description={
                 <Translation id="earn.stakingManagementScreen.cardanoNotEarningBanner.description" />
             }
-            primaryButtonLabel={
-                <Translation id="earn.stakingManagementScreen.cardanoNotEarningBanner.button" />
-            }
+            primaryButtonLabel={<Translation id="generic.buttons.learnMore" />}
             onPressPrimaryButton={handleLearnMorePress}
         />
     );

@@ -110,6 +110,7 @@ export const YieldDepositRevokeScreen = () => {
             {pendingModal && (
                 <YieldPendingTransactionModal
                     ref={pendingBottomSheetRef}
+                    titleId="earn.revokingApproval"
                     accountLabel={accountLabel}
                     accountSymbol={account.symbol}
                     amount={pendingModalAmount}
@@ -121,7 +122,6 @@ export const YieldDepositRevokeScreen = () => {
                     onExplorePress={pendingModal.onExplorePress}
                     submittedAt={pendingModal.submittedAt}
                     txid={pendingModal.txid}
-                    title={<Translation id="earn.yieldDepositRevokeScreen.pendingTitle" />}
                     vaultName={vaultTokenName}
                     vaultTokenContract={tokenContract}
                 />

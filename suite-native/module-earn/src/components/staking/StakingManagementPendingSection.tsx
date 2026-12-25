@@ -68,7 +68,7 @@ export const StakingManagementPendingSection = ({
                             <StakingDaysLabel
                                 days={exitPeriodDays}
                                 withDaysId="earn.stakingManagementScreen.unstakingItem.label"
-                                withoutDaysId="earn.stakingManagementScreen.unstakingItem.labelWithoutDays"
+                                withoutDaysId="earn.unstaking"
                             />
                         }
                         amount={unstakingBalance}

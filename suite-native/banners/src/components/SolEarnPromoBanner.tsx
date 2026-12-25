@@ -31,7 +31,7 @@ export const SolEarnPromoBanner = ({ account }: SolEarnPromoBannerProps) => {
             }
             description={
                 <Translation
-                    id="earn.promoStakeBanner.sol.description"
+                    id="earn.promoStakeBanner.description"
                     values={{ symbol: displaySymbol }}
                 />
             }

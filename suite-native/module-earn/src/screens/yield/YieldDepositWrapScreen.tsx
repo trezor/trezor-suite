@@ -151,10 +151,10 @@ export const YieldDepositWrapScreen = () => {
             </Box>
             <YieldSessionPendingModal
                 pendingModal={pendingModal}
+                titleId="earn.wrapNativeToken.pendingTransactionTitle"
                 accountLabel={accountLabel}
                 accountSymbol={account.symbol}
                 amountLabel={<Translation id="earn.wrapNativeToken.amountToWrap" />}
-                title={<Translation id="earn.wrapNativeToken.pendingTransactionTitle" />}
                 vaultName={yieldFlowData.vaultTokenName}
                 vaultTokenContract={tokenContract}
             />

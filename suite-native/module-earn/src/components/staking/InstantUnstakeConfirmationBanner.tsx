@@ -43,8 +43,8 @@ export const InstantUnstakeConfirmationBanner = ({
             iconName="lightning"
             title={
                 <Translation
-                    id="earn.stakingManagementScreen.instantUnstakeBanner.title"
-                    values={{ amount, symbol: <AssetSymbol networkSymbol={symbol} /> }}
+                    id="earn.instantStakeBanner.unstakedTitle"
+                    values={{ amount, displaySymbol: <AssetSymbol networkSymbol={symbol} /> }}
                 />
             }
             description={description}

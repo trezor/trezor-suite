@@ -49,7 +49,7 @@ export const StakingManagementScreenHeader = () => {
                     />
                     <Box style={applyStyle(textColumnStyle)}>
                         <Text variant="body-md-strong" ellipsizeMode="tail" numberOfLines={1}>
-                            <Translation id="earn.stakingDetailScreen.title" />
+                            <Translation id="earn.staking" />
                         </Text>
                         <AccountLabel
                             accountDescriptor={accountDescriptor}

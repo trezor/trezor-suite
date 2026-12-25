@@ -288,7 +288,7 @@ export const YieldVaultDetailScreenContent = ({
                     {yearlyRewards !== null && depositedPosition !== null && (
                         <VStack spacing="sp4" style={applyStyle(stakedSectionStyleWithBorder)}>
                             <Text variant="body-md" color="contentSecondary">
-                                <Translation id="earn.yearlyRewards" />
+                                <Translation id="earn.estimatedYearlyYield" />
                             </Text>
 
                             {wrappedNativeSymbol ? (

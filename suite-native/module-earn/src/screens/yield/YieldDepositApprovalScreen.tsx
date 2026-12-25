@@ -163,13 +163,13 @@ export const YieldDepositApprovalScreen = () => {
             </Box>
             <YieldSessionPendingModal
                 pendingModal={pendingModal}
+                titleId="earn.confirmingApproval"
                 accountLabel={accountLabel}
                 accountSymbol={account.symbol}
                 amount={pendingModalAmount}
                 amountLabel={<Translation id="earn.yieldDepositFlowScreen.approvalLimit" />}
                 amountTokenContract={tokenContract}
                 withAmountSymbol={!pendingModal?.pendingTransaction.isAmountUnlimited}
-                title={<Translation id="moduleTrading.tradingConfirmationScreen.approveTitle" />}
                 vaultName={yieldFlowData.vaultTokenName}
                 vaultTokenContract={tokenContract}
             />

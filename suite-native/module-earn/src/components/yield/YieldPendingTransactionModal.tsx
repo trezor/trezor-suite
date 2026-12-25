@@ -1,14 +1,5 @@
 import { type ReactNode, useCallback, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
-import {
-    Extrapolation,
-    interpolate,
-    useAnimatedStyle,
-    useSharedValue,
-} from 'react-native-reanimated';
-
-import { type BottomSheetBackdropProps } from '@gorhom/bottom-sheet';
-import { type BottomSheetModalMethods } from '@gorhom/bottom-sheet/lib/typescript/types';
 
 import { useFormatters } from '@suite-common/formatters';
 import { TokenMetadataProvider, useTokenMetadataSources } from '@suite-common/token';
@@ -31,7 +22,7 @@ import {
     TransactionIdFormatter,
 } from '@suite-native/formatters';
 import { Icon, NetworkIcon } from '@suite-native/icons';
-import { Translation, useTranslate } from '@suite-native/intl';
+import { Translation, type TxKeyPath, useTranslate } from '@suite-native/intl';
 import { TokenIcon, TokenSymbol } from '@suite-native/tokens';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
@@ -54,7 +45,7 @@ type YieldPendingTransactionModalProps = {
     onExplorePress: () => void;
     ref: BottomSheetModalRef;
     submittedAt: Date;
-    title: ReactNode;
+    titleId: TxKeyPath;
     txid: string;
     vaultName?: string;
     vaultTokenContract?: TokenAddress;
@@ -80,14 +71,6 @@ const roundNetworkIconStyle = prepareNativeStyle(utils => ({
     overflow: 'hidden',
 }));
 
-const getBottomSheet = (ref: BottomSheetModalRef): BottomSheetModalMethods | null => {
-    if (typeof ref === 'object' && ref !== null && 'current' in ref) {
-        return ref.current;
-    }
-
-    return null;
-};
-
 export const YieldPendingTransactionModalContainer = ({ children }: { children?: ReactNode }) => (
     <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
         {children}
@@ -107,7 +90,7 @@ export const YieldPendingTransactionModal = ({
     onExplorePress,
     ref,
     submittedAt,
-    title,
+    titleId,
     txid,
     vaultName,
     vaultTokenContract,
@@ -118,36 +101,7 @@ export const YieldPendingTransactionModal = ({
     const metadataSources = useTokenMetadataSources();
     const { translate } = useTranslate();
     const copyToClipboard = useCopyToClipboard();
-    const animatedIndex = useSharedValue<number>(modalSnap.expandedIndex);
     const snapPoints = useMemo(() => [modalSnap.collapsedHeight], []);
-    const caretAnimatedStyle = useAnimatedStyle(() => {
-        const rotation = interpolate(
-            animatedIndex.value,
-            [modalSnap.collapsedIndex, modalSnap.expandedIndex],
-            [180, 0],
-            Extrapolation.CLAMP,
-        );
-
-        return {
-            transform: [{ rotateZ: `${rotation}deg` }],
-        };
-    });
-
-    const handleToggleSheet = useCallback(() => {
-        const isExpanded = animatedIndex.value >= modalSnap.indexMidpoint;
-        const bottomSheet = getBottomSheet(ref);
-
-        if (isExpanded) {
-            bottomSheet?.collapse();
-        } else {
-            bottomSheet?.expand();
-        }
-    }, [animatedIndex, ref]);
-
-    const renderBackdrop = useCallback(
-        (props: BottomSheetBackdropProps) => <YieldPendingTransactionModalBackdrop {...props} />,
-        [],
-    );
 
     const handleCopyTxid = useCallback(
         () =>
@@ -165,18 +119,11 @@ export const YieldPendingTransactionModal = ({
             ref={ref}
             onDismiss={onDismiss}
             bottomSheetCustomProps={{
-                backdropComponent: renderBackdrop,
+                backdropComponent: YieldPendingTransactionModalBackdrop,
                 enableDynamicSizing: true,
                 enablePanDownToClose: false,
-                handleComponent: () => (
-                    <YieldPendingTransactionModalHeader
-                        caretAnimatedStyle={caretAnimatedStyle}
-                        onToggleSheet={handleToggleSheet}
-                        title={title}
-                    />
-                ),
+                handleComponent: () => <YieldPendingTransactionModalHeader titleId={titleId} />,
                 index: modalSnap.expandedIndex,
-                animatedIndex,
                 containerComponent: YieldPendingTransactionModalContainer,
                 snapPoints,
             }}

@@ -1,6 +1,13 @@
-import { type ReactNode } from 'react';
-import { type ViewStyle } from 'react-native';
-import { type AnimatedStyle } from 'react-native-reanimated';
+import { useState } from 'react';
+import {
+    Extrapolation,
+    interpolate,
+    runOnJS,
+    useAnimatedReaction,
+    useAnimatedStyle,
+} from 'react-native-reanimated';
+
+import { useBottomSheet } from '@gorhom/bottom-sheet';
 
 import {
     AnimatedView,
@@ -11,12 +18,13 @@ import {
     Text,
 } from '@suite-native/atoms';
 import { Icon } from '@suite-native/icons';
+import { Translation, type TxKeyPath, useTranslate } from '@suite-native/intl';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
+import { modalSnap } from './YieldPendingTransactionModalConstants';
+
 type YieldPendingTransactionModalHeaderProps = {
-    caretAnimatedStyle: AnimatedStyle<ViewStyle>;
-    onToggleSheet: () => void;
-    title: ReactNode;
+    titleId: TxKeyPath;
 };
 
 const headerStyle = prepareNativeStyle(utils => ({
@@ -31,11 +39,42 @@ const caretButtonStyle = prepareNativeStyle(utils => ({
 }));
 
 export const YieldPendingTransactionModalHeader = ({
-    caretAnimatedStyle,
-    onToggleSheet,
-    title,
+    titleId,
 }: YieldPendingTransactionModalHeaderProps) => {
     const { applyStyle } = useNativeStyles();
+    const { translate } = useTranslate();
+    const { animatedIndex, collapse, expand } = useBottomSheet();
+    const [isExpanded, setIsExpanded] = useState(true);
+
+    useAnimatedReaction(
+        () => animatedIndex.value >= modalSnap.indexMidpoint,
+        (expanded, previous) => {
+            if (expanded !== previous) {
+                runOnJS(setIsExpanded)(expanded);
+            }
+        },
+    );
+
+    const caretAnimatedStyle = useAnimatedStyle(() => {
+        const rotation = interpolate(
+            animatedIndex.value,
+            [modalSnap.collapsedIndex, modalSnap.expandedIndex],
+            [180, 0],
+            Extrapolation.CLAMP,
+        );
+
+        return {
+            transform: [{ rotateZ: `${rotation}deg` }],
+        };
+    });
+
+    const handleToggleSheet = () => {
+        if (isExpanded) {
+            collapse();
+        } else {
+            expand();
+        }
+    };
 
     return (
         <Box>
@@ -47,11 +86,18 @@ export const YieldPendingTransactionModalHeader = ({
                 alignItems="center"
                 justifyContent="space-between"
             >
-                <Text variant="headline-sm">{title}</Text>
+                <Box flexShrink={1}>
+                    <Text variant="headline-sm">
+                        <Translation id={titleId} />
+                    </Text>
+                </Box>
                 <PressableOpacity
                     accessibilityRole="button"
-                    accessibilityLabel="Toggle pending transaction details"
-                    onPress={onToggleSheet}
+                    accessibilityLabel={translate(
+                        isExpanded ? 'earn.hideTransactionDetails' : 'earn.showTransactionDetails',
+                    )}
+                    accessibilityState={{ expanded: isExpanded }}
+                    onPress={handleToggleSheet}
                     style={applyStyle(caretButtonStyle)}
                 >
                     <AnimatedView style={caretAnimatedStyle}>

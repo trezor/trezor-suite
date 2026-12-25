@@ -47,7 +47,9 @@ jest.mock('../../thunks/yield/yieldApprovalThunks', () => ({
     ...jest.requireActual('../../thunks/yield/yieldApprovalThunks'),
     prepareYieldAllowanceReviewTransactionThunk: () => mockPrepareReview,
 }));
-jest.mock('./useShowYieldAlert', () => ({ useShowYieldAlert: () => mockShowAlert }));
+jest.mock('./useShowYieldAlert', () => ({
+    useShowYieldAlert: () => mockShowAlert,
+}));
 
 const fulfilled: ApprovalResult = {
     type: 'approval/fulfilled',
@@ -251,7 +253,11 @@ describe('useYieldDepositApprovalSubmit', () => {
         await act(() => result.current.handleSubmitApproval('5'));
 
         expect(mockNavigate).not.toHaveBeenCalled();
-        expect(mockShowAlert).toHaveBeenCalled();
+        expect(mockShowAlert).toHaveBeenCalledWith(
+            expect.objectContaining({
+                title: 'earn.yieldDepositFlowScreen.alerts.approvalReviewUnavailable.title',
+            }),
+        );
         expect(isKeyboardVisible).toBe(true);
     });
 });

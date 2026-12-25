@@ -182,7 +182,7 @@ export const StakingManagementStakedCard = ({
                     <HStack alignItems="center" justifyContent="space-between">
                         <HStack alignItems="center" spacing="sp8">
                             <Text variant="body-md" color="contentSecondary">
-                                <Translation id="earn.stakingManagementScreen.stakedLabel" />
+                                <Translation id="earn.staked" />
                             </Text>
 
                             {isCardanoStaking && (
@@ -199,7 +199,7 @@ export const StakingManagementStakedCard = ({
                         {isCardanoStaking && (
                             <PressableOpacity onPress={openAutoStakedModal}>
                                 <Text variant="body-sm" color="contentBrand">
-                                    <Translation id="earn.stakingManagementScreen.cardanoLearnMoreLink" />
+                                    <Translation id="generic.buttons.learnMore" />
                                 </Text>
                             </PressableOpacity>
                         )}

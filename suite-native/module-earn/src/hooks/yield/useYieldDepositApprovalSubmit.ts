@@ -111,23 +111,12 @@ export const useYieldDepositApprovalSubmit = ({
                     }),
                 );
 
-                if (!isFulfilled(response)) {
-                    showYieldAlert({
-                        title: 'earn.yieldDepositFlowScreen.alerts.approvalUnavailable.title',
-                        description:
-                            'earn.yieldDepositFlowScreen.alerts.approvalUnavailable.description',
-                    });
-
-                    return;
-                }
-
                 const session = selectYieldSession(store.getState(), 'deposit', flowKey);
 
-                if (session.error) {
+                if (!isFulfilled(response) || session.error) {
                     showYieldAlert({
                         title: 'earn.yieldDepositFlowScreen.alerts.approvalUnavailable.title',
-                        description:
-                            'earn.yieldDepositFlowScreen.alerts.approvalUnavailable.description',
+                        description: 'earn.earnReviewAlerts.notPrepared.description',
                     });
 
                     return;
@@ -156,8 +145,7 @@ export const useYieldDepositApprovalSubmit = ({
                 if (!isFulfilled(reviewTransactionResponse)) {
                     showYieldAlert({
                         title: 'earn.yieldDepositFlowScreen.alerts.approvalReviewUnavailable.title',
-                        description:
-                            'earn.yieldDepositFlowScreen.alerts.approvalReviewUnavailable.description',
+                        description: 'earn.earnReviewAlerts.notPrepared.description',
                     });
 
                     return;

@@ -47,7 +47,7 @@ export const YieldDepositNoBalanceScreen = () => {
         token,
         tokenSymbol,
         vault,
-        vaultTokenName,
+        vaultName,
         wrappedNativeSymbol,
     } = yieldFlowData;
 
@@ -151,7 +151,7 @@ export const YieldDepositNoBalanceScreen = () => {
                     <YieldFlowScreenHeader
                         account={account}
                         closeAction={navigateToInitialScreen}
-                        title={vaultTokenName}
+                        title={vaultName}
                         tokenContract={route.params.tokenContract}
                     />
                 }

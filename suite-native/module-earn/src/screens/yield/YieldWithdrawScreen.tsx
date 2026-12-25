@@ -85,7 +85,7 @@ export const YieldWithdrawScreen = () => {
                 <YieldFlowScreenHeader
                     account={account}
                     closeAction={header.onClose}
-                    title={yieldFlowData.vaultTokenName}
+                    title={yieldFlowData.vaultName}
                     tokenContract={header.tokenContract}
                 />
             }
@@ -123,7 +123,7 @@ export const YieldWithdrawScreen = () => {
                         <VStack spacing="sp12">
                             <HStack justifyContent="space-between" alignItems="center">
                                 <Text variant="body-sm">
-                                    <Translation id="earn.yieldWithdrawFlowScreen.withdrawalAmount" />
+                                    <Translation id="earn.yieldWithdrawFlowScreen.amountToWithdraw" />
                                 </Text>
                                 {depositedRow && (
                                     <EarnMaxSwitch
@@ -270,6 +270,7 @@ export const YieldWithdrawScreen = () => {
             {pendingModal && (
                 <YieldPendingTransactionModal
                     ref={pendingModal.bottomSheetRef}
+                    titleId="earn.yieldWithdrawFlowScreen.withdrawPendingTitle"
                     accountLabel={accountLabel}
                     accountSymbol={account.symbol}
                     amount={pendingModal.pendingTransaction.amount}
@@ -281,8 +282,7 @@ export const YieldWithdrawScreen = () => {
                     onExplorePress={pendingModal.onExplorePress}
                     submittedAt={new Date(pendingModal.pendingTransaction.submittedAt ?? 0)}
                     txid={pendingModal.pendingTransaction.txid}
-                    title={<Translation id="earn.yieldWithdrawFlowScreen.withdrawPendingTitle" />}
-                    vaultName={yieldFlowData.vaultTokenName}
+                    vaultName={yieldFlowData.vaultName}
                     vaultTokenContract={pendingModal.vaultTokenContract}
                 />
             )}

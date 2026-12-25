@@ -63,7 +63,7 @@ export const YieldDepositRevokeDetailsCard = ({
             </YieldDepositRevokeDetailsRow>
 
             <YieldDepositRevokeDetailsRow
-                label={<Translation id="earn.yieldDepositRevokeScreen.provider" />}
+                label={<Translation id="moduleAccounts.accountDetail.yield.vault" />}
             >
                 <Text
                     color="contentPrimary"

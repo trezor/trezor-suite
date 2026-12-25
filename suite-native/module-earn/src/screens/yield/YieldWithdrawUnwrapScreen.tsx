@@ -148,12 +148,12 @@ export const YieldWithdrawUnwrapScreen = () => {
             </Box>
             <YieldSessionPendingModal
                 pendingModal={pendingModal}
+                titleId="earn.unwrapNativeToken.pendingTransactionTitle"
                 shouldHandleDismiss
                 accountLabel={accountLabel}
                 accountSymbol={account.symbol}
                 amountLabel={<Translation id="earn.unwrapNativeToken.amountToUnwrap" />}
                 amountTokenContract={wrappedTokenContract}
-                title={<Translation id="earn.yieldWithdrawFlowScreen.unwrapPendingTitle" />}
                 vaultName={yieldFlowData.vaultTokenName}
                 vaultTokenContract={tokenContract}
             />

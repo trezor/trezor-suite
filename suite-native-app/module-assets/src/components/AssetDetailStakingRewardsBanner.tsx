@@ -108,7 +108,7 @@ export const AssetDetailStakingRewardsBanner = ({
                     />
                 ) : (
                     <Translation
-                        id="moduleAssets.assetDetailScreen.stakingBanner.description"
+                        id="earn.promoStakeBanner.description"
                         values={{
                             symbol: (
                                 <AssetSymbol

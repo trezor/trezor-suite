@@ -66,7 +66,7 @@ export const YieldDepositStepCard = ({
 }: YieldDepositStepCardProps) => (
     <YieldFlowStepCard
         currentStepId={currentStepId}
-        modalTitle="earn.yieldDepositFlowScreen.modalTitle"
+        modalTitle="earn.howYieldWorksScreen.depositTimelineTitle"
         onEditStep={onEditStep}
         steps={
             hasWrapStep

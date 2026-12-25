@@ -151,11 +151,11 @@ export const StandaloneWrappedNativeForm = ({ flowType }: StandaloneWrappedNativ
 
             <YieldSessionPendingModal
                 pendingModal={pendingModal}
+                titleId={messages.pendingTransactionTitle}
                 accountLabel={accountLabel}
                 accountSymbol={account.symbol}
                 amountLabel={<Translation id={messages.amountLabel} />}
                 amountTokenContract={spentTokenContract}
-                title={<Translation id={messages.pendingTransactionTitle} />}
             />
         </Screen>
     );

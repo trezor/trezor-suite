@@ -242,7 +242,7 @@ describe('AssetDetailStakingBanner', () => {
 
         expect(
             screen.getByText(
-                getTranslation('moduleAssets.assetDetailScreen.stakingBanner.description', {
+                getTranslation('earn.promoStakeBanner.description', {
                     symbol: 'SOL',
                 }),
             ),

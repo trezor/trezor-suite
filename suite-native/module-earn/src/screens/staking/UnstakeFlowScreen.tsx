@@ -140,7 +140,7 @@ export const UnstakeFlowScreen = () => {
                             isDisabled={!isValid || !isFeeReady || isPending}
                             onPress={() => handleReviewAndSign()}
                         >
-                            <Translation id="earn.stakingFormScreen.reviewAndSign" />
+                            <Translation id="earn.reviewAndSign" />
                         </Button>
                     </Box>
                 </>
@@ -213,7 +213,7 @@ export const UnstakeFlowScreen = () => {
                     <Box marginTop="sp16">
                         <BannerInline
                             intent="warning"
-                            title={<Translation id="earn.stakingFormScreen.networkFeeWarning" />}
+                            title={<Translation id="earn.feeExceedsAmountWarning" />}
                         />
                     </Box>
                 )}

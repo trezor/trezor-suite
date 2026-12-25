@@ -82,18 +82,12 @@ export const UnstakingTimelineCard = ({ accountKey }: UnstakingTimelineCardProps
                     items={[
                         {
                             id: 'unstake.first',
-                            title: (
-                                <Translation id="earn.howStakeWorksScreen.unstakeTimeline.first.title" />
-                            ),
-                            description: (
-                                <Translation id="earn.howStakeWorksScreen.unstakeTimeline.first.description" />
-                            ),
+                            title: <Translation id="earn.signTransaction" />,
+                            description: <Translation id="earn.networkFee" />,
                         },
                         {
                             id: 'unstake.second',
-                            title: (
-                                <Translation id="earn.howStakeWorksScreen.unstakeTimeline.second.deactivationTitle" />
-                            ),
+                            title: <Translation id="earn.stakingDeactivation" />,
                             description:
                                 unstakingPeriodInDays !== null ? (
                                     <Translation
@@ -112,21 +106,17 @@ export const UnstakingTimelineCard = ({ accountKey }: UnstakingTimelineCardProps
                                     values={{ symbol: symbol.toUpperCase() }}
                                 />
                             ),
-                            description: (
-                                <Translation id="earn.howStakeWorksScreen.unstakeTimeline.third.description" />
-                            ),
+                            description: <Translation id="earn.networkFee" />,
                         },
                         {
                             id: 'unstake.fourth',
                             title: (
                                 <Translation
-                                    id="earn.howStakeWorksScreen.unstakeTimeline.fourth.title"
+                                    id="earn.receiveInAccount"
                                     values={{ symbol: symbol.toUpperCase() }}
                                 />
                             ),
-                            description: (
-                                <Translation id="earn.howStakeWorksScreen.unstakeTimeline.fourth.description" />
-                            ),
+                            description: <Translation id="earn.instantly" />,
                         },
                     ]}
                 />
