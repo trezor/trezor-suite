@@ -37,7 +37,7 @@ node ./packages/transport-bridge/dist/bin.js hid --port=21329 --origin=localhost
 
 ```bash
 yarn workspace @suite/t1-escape-app test:unit --coverage=0
-ESLINT_RUN_EXPENSIVE_CHECKS=true yarn workspace @suite/t1-escape-app lint:js
+ESLINT_RULE_SET=all yarn workspace @suite/t1-escape-app lint:js
 yarn workspace @suite/t1-escape-app build
 
 # Serves the production build with the production response headers below
