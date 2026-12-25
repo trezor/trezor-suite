@@ -97,6 +97,7 @@ export default [
                 'wss://xrplcluster.com',
                 'wss://xrpl.ws',
                 'wss://s2.ripple.com',
+                'wss://mesh.challenger.sh',
             ],
             debug: true,
         },
