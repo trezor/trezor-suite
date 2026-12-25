@@ -29,7 +29,7 @@ export const CustomFeeLabel = ({ networkType }: CustomFeeLabelProps) => {
 
     if (networkType === 'ethereum') {
         return (
-            <HStack spacing="sp2" flex={1} alignItems="center">
+            <HStack spacing="sp2" flexWrap="wrap" alignItems="center">
                 <Text variant="body-md-strong">
                     <Translation id="transactionManagement.fees.custom.card.label" />
                 </Text>

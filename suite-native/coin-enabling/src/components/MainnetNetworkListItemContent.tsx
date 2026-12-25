@@ -40,15 +40,10 @@ export const MainnetNetworkListItemContent = ({
             </Box>
             <VStack flex={1} spacing="sp8">
                 <VStack justifyContent="flex-start" spacing="sp16">
-                    <HStack
-                        spacing="sp12"
-                        justifyContent="space-between"
-                        alignItems="center"
-                        flex={1}
-                    >
-                        <Text variant="body-sm-strong" numberOfLines={1}>
-                            {networkName}
-                        </Text>
+                    <HStack spacing="sp12" alignItems="center">
+                        <Box flex={1}>
+                            <Text variant="body-sm-strong">{networkName}</Text>
+                        </Box>
                         {accessory}
                     </HStack>
                     <Divider style={applyStyle(dividerStyle)} />

@@ -6,7 +6,16 @@ import {
     selectDustPhishingIsEnabled,
     selectDustPhishingThreshold,
 } from '@suite-common/wallet-core';
-import { Button, Card, HStack, PressableOpacity, Switch, Text, VStack } from '@suite-native/atoms';
+import {
+    Box,
+    Button,
+    Card,
+    HStack,
+    PressableOpacity,
+    Switch,
+    Text,
+    VStack,
+} from '@suite-native/atoms';
 import { Form, TextInputField } from '@suite-native/forms';
 import { Translation, useTranslate } from '@suite-native/intl';
 import { DynamicScreenHeader, Screen } from '@suite-native/navigation';
@@ -68,10 +77,12 @@ export const SettingsDustPhishingScreen = () => {
                     >
                         <HStack margin="sp16" spacing="sp12">
                             <VStack flex={1}>
-                                <HStack justifyContent="space-between" flex={1}>
-                                    <Text variant="body-md-strong">
-                                        <Translation id="moduleSettings.security.dustPhishing.enableProtection" />
-                                    </Text>
+                                <HStack justifyContent="space-between">
+                                    <Box flex={1}>
+                                        <Text variant="body-md-strong">
+                                            <Translation id="moduleSettings.security.dustPhishing.enableProtection" />
+                                        </Text>
+                                    </Box>
                                     <Switch
                                         isChecked={dustPhishingIsEnabled}
                                         onChange={onSwitchChange}
@@ -85,7 +96,7 @@ export const SettingsDustPhishingScreen = () => {
                 {dustPhishingIsEnabled && (
                     <Card borderColor="borderNeutral" noPadding>
                         <VStack margin="sp16" spacing="sp12">
-                            <HStack justifyContent="space-between" flex={1}>
+                            <HStack justifyContent="space-between">
                                 <VStack flex={1} spacing="sp2">
                                     <Text variant="body-md-strong">
                                         <Translation id="moduleSettings.security.dustPhishing.dustThresholdTitle" />

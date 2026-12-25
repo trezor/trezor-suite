@@ -1,12 +1,7 @@
 import { type ReactNode, useCallback, useEffect, useState } from 'react';
-import { View, useWindowDimensions } from 'react-native';
+import { View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import {
-    useAnimatedReaction,
-    useAnimatedStyle,
-    useSharedValue,
-    withSpring,
-} from 'react-native-reanimated';
+import { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { AnimatedVStack, AnimatedView } from '@suite-native/atoms';
@@ -30,8 +25,22 @@ const dotBaseStyle = prepareNativeStyle(() => ({
     borderRadius: 100,
 }));
 
-const slideRowStyle = prepareNativeStyle(() => ({
+const viewportStyle = prepareNativeStyle(({ spacings }) => ({
+    alignSelf: 'stretch',
+    // Offset the portfolio list’s sp16 padding so slides can reach both edges during a swipe.
+    marginHorizontal: -spacings.sp16,
+    overflow: 'hidden',
+}));
+
+// Each slide includes the leading gutter. The trailing gutter stays outside the slide.
+const slideRowStyle = prepareNativeStyle(({ spacings }) => ({
     flexDirection: 'row',
+    marginRight: spacings.sp16,
+}));
+
+const slideStyle = prepareNativeStyle(({ spacings }) => ({
+    width: '100%',
+    paddingLeft: spacings.sp16,
 }));
 
 type DotProps = {
@@ -71,17 +80,13 @@ type PromoBannerCarouselProps = {
 };
 
 export const PromoBannerCarousel = ({ items }: PromoBannerCarouselProps) => {
-    const { applyStyle, utils } = useNativeStyles();
-    const { width: screenWidth } = useWindowDimensions();
-
-    // Slot width = screenWidth - sp16: card sits at [sp16, screenWidth-sp16] at rest,
-    // and the next card's left edge is exactly at the right screen edge.
-    const slotWidth = screenWidth - utils.spacings.sp16;
-
+    const { applyStyle } = useNativeStyles();
+    const [slotWidth, setSlotWidth] = useState(0);
     const [activeIndex, setActiveIndex] = useState(0);
-    const translateX = useSharedValue(0);
-    const dragStartX = useSharedValue(0);
-    const targetTranslateX = useSharedValue<number | null>(null);
+
+    // Keep the position in slides so resizing preserves the current banner.
+    const position = useSharedValue(0);
+    const dragStart = useSharedValue(0);
 
     const count = items.length;
 
@@ -90,35 +95,27 @@ export const PromoBannerCarousel = ({ items }: PromoBannerCarouselProps) => {
         if (activeIndex > maxIndex) {
             const clamped = Math.max(0, maxIndex);
             setActiveIndex(clamped);
-            targetTranslateX.value = -clamped * slotWidth;
+            position.value = withSpring(clamped, SNAP_SPRING);
         }
-    }, [count, activeIndex, slotWidth, targetTranslateX]);
-
-    useAnimatedReaction(
-        () => targetTranslateX.value,
-        target => {
-            if (target !== null) {
-                translateX.value = withSpring(target, SNAP_SPRING);
-            }
-        },
-    );
+    }, [count, activeIndex, position]);
 
     const handleSnapEnd = useCallback((index: number) => {
         setActiveIndex(index);
     }, []);
 
     const panGesture = Gesture.Pan()
+        .enabled(slotWidth > 0)
         .activeOffsetX([-10, 10])
         .onBegin(() => {
-            dragStartX.value = translateX.value;
+            dragStart.value = position.value;
         })
         .onUpdate(e => {
-            const min = -(count - 1) * slotWidth;
+            const next = dragStart.value - e.translationX / slotWidth;
             // eslint-disable-next-line react-hooks/immutability
-            translateX.value = Math.max(min, Math.min(0, dragStartX.value + e.translationX));
+            position.value = Math.max(0, Math.min(count - 1, next));
         })
         .onEnd(e => {
-            const current = Math.round(-translateX.value / slotWidth);
+            const current = Math.round(position.value);
             let next = current;
 
             if (Math.abs(e.velocityX) > 300) {
@@ -127,12 +124,12 @@ export const PromoBannerCarousel = ({ items }: PromoBannerCarouselProps) => {
 
             next = Math.max(0, Math.min(count - 1, next));
             // eslint-disable-next-line react-hooks/immutability
-            translateX.value = withSpring(-next * slotWidth, SNAP_SPRING);
+            position.value = withSpring(next, SNAP_SPRING);
             scheduleOnRN(handleSnapEnd, next);
         });
 
     const slideRowAnimatedStyle = useAnimatedStyle(() => ({
-        transform: [{ translateX: translateX.value }],
+        transform: [{ translateX: -position.value * slotWidth }],
     }));
 
     if (count === 0) return null;
@@ -140,13 +137,13 @@ export const PromoBannerCarousel = ({ items }: PromoBannerCarouselProps) => {
     return (
         <AnimatedVStack spacing="sp12" alignItems="center">
             <GestureDetector gesture={panGesture}>
-                <View style={{ width: screenWidth, overflow: 'hidden' }}>
-                    <AnimatedView style={[applyStyle(slideRowStyle), slideRowAnimatedStyle]}>
+                <View style={applyStyle(viewportStyle)}>
+                    <AnimatedView
+                        onLayout={event => setSlotWidth(event.nativeEvent.layout.width)}
+                        style={[applyStyle(slideRowStyle), slideRowAnimatedStyle]}
+                    >
                         {items.map((item, index) => (
-                            <View
-                                key={index}
-                                style={{ width: slotWidth, paddingLeft: utils.spacings.sp16 }}
-                            >
+                            <View key={index} style={applyStyle(slideStyle)}>
                                 {item}
                             </View>
                         ))}

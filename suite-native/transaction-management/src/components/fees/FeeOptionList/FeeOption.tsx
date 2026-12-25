@@ -42,6 +42,7 @@ import {
     usePrecomposedTransactionError,
 } from '../../../hooks/usePrecomposedTransactionError';
 import { type NativeSupportedPredefinedFeeLevel } from '../../../types';
+import { feeAmountStyle, feeRowStyle } from '../FeeRow.styles';
 
 export type FeeOptionProps = {
     feeKey: NativeSupportedPredefinedFeeLevel;
@@ -67,10 +68,6 @@ const wrapperStyle = prepareNativeStyle(utils => ({
     borderWidth: utils.borders.widths.large,
     backgroundColor: utils.colors.surfaceFillRaised,
     borderColor: utils.colors.surfaceFillPage,
-}));
-
-const valuesWrapperStyle = prepareNativeStyle(utils => ({
-    padding: utils.spacings.sp16,
 }));
 
 const getFeePerUnit = ({
@@ -165,6 +162,8 @@ export const FeeOption = ({
               })
             : null;
     const fee = areFeeValuesComplete ? feeLevel.fee : estimatedFee;
+    const isRateVisible = feePerUnit !== undefined || isLoading;
+    const isAmountVisible = fee !== null || isLoading;
 
     const handleSelectFeeLevel = () => {
         if (feeKey === selectedLevel) return;
@@ -199,20 +198,15 @@ export const FeeOption = ({
             testID={`@transactionManagement/fees-level-container-${feeKey}`}
         >
             <AnimatedView style={[applyStyle(wrapperStyle), animatedCardStyle]}>
-                <Box style={applyStyle(valuesWrapperStyle)}>
-                    <HStack
-                        spacing="sp24"
-                        justifyContent="space-between"
-                        flex={1}
-                        alignItems="center"
-                    >
-                        <VStack alignItems="flex-start" spacing="sp4">
-                            <Box alignItems="center" flexDirection="row">
+                <HStack padding="sp16" spacing="sp12" alignItems="center">
+                    <VStack flex={1} spacing="sp4">
+                        <Box style={applyStyle(feeRowStyle)}>
+                            <Box alignItems="center" flexDirection="row" flexWrap="wrap">
                                 <Text variant="body-md-strong">
                                     <Translation id={label} />
-                                    {(feePerUnit !== undefined || isLoading) && ' • '}
+                                    {isRateVisible && ' • '}
                                 </Text>
-                                {(feePerUnit !== undefined || isLoading) && (
+                                {isRateVisible && (
                                     <Text variant="body-sm" color="contentSecondary">
                                         {isLoading ? (
                                             <EmptyAmountSkeleton variant="body-sm" />
@@ -222,54 +216,59 @@ export const FeeOption = ({
                                     </Text>
                                 )}
                             </Box>
-                            <Text variant="body-sm" color="contentSecondary">
-                                {isLoading ? (
-                                    <EmptyAmountSkeleton variant="body-sm" />
-                                ) : (
-                                    <>
-                                        {fee !== null && feeTimeEstimate && `~ ${feeTimeEstimate}`}
-                                        {fee === null && (
-                                            <Translation id="transactionManagement.fees.levelUnavailable" />
-                                        )}
-                                    </>
-                                )}
-                            </Text>
-                        </VStack>
-                        {(fee !== null || isLoading) && (
-                            <VStack flex={1} alignItems="flex-end" spacing="sp4">
-                                <CryptoToFiatAmountFormatter
-                                    variant="body-md"
-                                    color="contentPrimary"
-                                    value={fee}
-                                    symbol={symbol}
-                                    isLoading={isLoading}
-                                    discreetMode="disabled"
-                                />
-                                <ExactCryptoAmountFormatter
-                                    variant="body-sm"
-                                    color="contentSecondary"
-                                    value={fee}
-                                    symbol={symbol}
-                                    isBalance={false}
-                                    adjustsFontSizeToFit
-                                    numberOfLines={1}
-                                    isLoading={isLoading}
-                                    discreetMode="disabled"
-                                />
-                            </VStack>
-                        )}
-                        {isInteractive && (
-                            <Radio
-                                isChecked={isChecked}
-                                value={feeKey}
-                                onPress={handleSelectFeeLevel}
-                                accessibilityRole="radio"
-                                accessibilityState={{ checked: isChecked }}
-                                testID={`@transactionManagement/fees-level-radio-${feeKey}`}
-                            />
-                        )}
-                    </HStack>
-                </Box>
+                            {isAmountVisible && (
+                                <Box style={applyStyle(feeAmountStyle)}>
+                                    <CryptoToFiatAmountFormatter
+                                        variant="body-md"
+                                        color="contentPrimary"
+                                        textAlign="right"
+                                        value={fee}
+                                        symbol={symbol}
+                                        isLoading={isLoading}
+                                        discreetMode="disabled"
+                                    />
+                                </Box>
+                            )}
+                        </Box>
+                        <Box style={applyStyle(feeRowStyle)}>
+                            {isLoading && <EmptyAmountSkeleton variant="body-sm" />}
+                            {!isLoading && fee === null && (
+                                <Text variant="body-sm" color="contentSecondary">
+                                    <Translation id="transactionManagement.fees.levelUnavailable" />
+                                </Text>
+                            )}
+                            {!isLoading && fee !== null && feeTimeEstimate !== null && (
+                                <Text variant="body-sm" color="contentSecondary">
+                                    {`~ ${feeTimeEstimate}`}
+                                </Text>
+                            )}
+                            {isAmountVisible && (
+                                <Box style={applyStyle(feeAmountStyle)}>
+                                    <ExactCryptoAmountFormatter
+                                        variant="body-sm"
+                                        color="contentSecondary"
+                                        value={fee}
+                                        symbol={symbol}
+                                        isBalance={false}
+                                        textAlign="right"
+                                        isLoading={isLoading}
+                                        discreetMode="disabled"
+                                    />
+                                </Box>
+                            )}
+                        </Box>
+                    </VStack>
+                    {isInteractive && (
+                        <Radio
+                            isChecked={isChecked}
+                            value={feeKey}
+                            onPress={handleSelectFeeLevel}
+                            accessibilityRole="radio"
+                            accessibilityState={{ checked: isChecked }}
+                            testID={`@transactionManagement/fees-level-radio-${feeKey}`}
+                        />
+                    )}
+                </HStack>
 
                 {!areFeeValuesComplete && (
                     <FeeOptionErrorMessage
