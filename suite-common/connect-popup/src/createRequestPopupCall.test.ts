@@ -1,6 +1,7 @@
 import { combineReducers } from '@reduxjs/toolkit';
 
 import { type DeviceReducerState, deviceInitialState } from '@suite-common/device';
+import { asDeviceKey } from '@suite-common/suite-types';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import TrezorConnect from '@trezor/connect';
@@ -34,9 +35,16 @@ const fakeDevice = mockSuiteDevice({
     useEmptyPassphrase: true,
 });
 
+const otherDevice = mockSuiteDevice({
+    key: asDeviceKey('other'),
+    connected: true,
+    path: '2',
+    state: { staticSessionId: 'wallet@other:0' },
+});
+
 const fakeDeviceState: DeviceReducerState = {
     ...deviceInitialState,
-    devices: [fakeDevice],
+    devices: [fakeDevice, otherDevice],
     selectedDevice: fakeDevice,
 };
 
@@ -364,6 +372,19 @@ describe('createRequestPopupCall', () => {
 
         deviceCalls[0]!.answer(signed('done'));
         await response;
+    });
+
+    it('runs the call on the wallet the caller names, not on the selected one', async () => {
+        const { deviceCalls } = mockConnect();
+        const { requestPopupCall } = initPopupCalls({ shouldReplacePendingCalls: false });
+        const { path, state } = otherDevice;
+
+        const response = requestPopupCall(signMessage(dapp, { device: { state } }));
+        await flush();
+        deviceCalls[0]!.answer(signed('done'));
+        await response;
+
+        expect(deviceCalls[0]!.params.device).toMatchObject({ path, state });
     });
 
     it('neither opens the popup nor asks the device for a call cancelled while it started', async () => {
