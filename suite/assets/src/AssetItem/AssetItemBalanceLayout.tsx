@@ -3,6 +3,7 @@ import { type ReactNode } from 'react';
 import {
     Column,
     type FrameProps,
+    Row,
     TOOLTIP_DELAY_LONG,
     Text,
     TruncateWithTooltip,
@@ -10,6 +11,7 @@ import {
 
 export type AssetItemBalanceLayoutProps = Pick<FrameProps, 'width' | 'maxWidth'> & {
     fiatContent?: ReactNode;
+    fiatAdornment?: ReactNode;
     cryptoContent?: ReactNode;
     isDisabled?: boolean;
     fiatAmountTestId?: string;
@@ -18,6 +20,7 @@ export type AssetItemBalanceLayoutProps = Pick<FrameProps, 'width' | 'maxWidth'>
 
 export const AssetItemBalanceLayout = ({
     fiatContent,
+    fiatAdornment,
     cryptoContent,
     isDisabled,
     fiatAmountTestId,
@@ -27,18 +30,21 @@ export const AssetItemBalanceLayout = ({
 }: AssetItemBalanceLayoutProps) => (
     <Column alignItems="flex-end" minWidth={0} overflow="hidden" width={width} maxWidth={maxWidth}>
         {fiatContent && (
-            <Text
-                data-testid={fiatAmountTestId}
-                typographyStyle="body-md"
-                intent="neutral"
-                isDisabled={isDisabled}
-                ellipsisLineCount={1}
-                maxWidth="100%"
-            >
-                <TruncateWithTooltip delayShow={TOOLTIP_DELAY_LONG}>
-                    {fiatContent}
-                </TruncateWithTooltip>
-            </Text>
+            <Row gap={4} alignItems="center" justifyContent="flex-end" minWidth={0} maxWidth="100%">
+                {fiatAdornment}
+                <Text
+                    data-testid={fiatAmountTestId}
+                    typographyStyle="body-md"
+                    intent="neutral"
+                    isDisabled={isDisabled}
+                    ellipsisLineCount={1}
+                    minWidth={0}
+                >
+                    <TruncateWithTooltip delayShow={TOOLTIP_DELAY_LONG}>
+                        {fiatContent}
+                    </TruncateWithTooltip>
+                </Text>
+            </Row>
         )}
         {cryptoContent && (
             <Text

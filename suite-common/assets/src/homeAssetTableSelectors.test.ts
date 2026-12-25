@@ -102,6 +102,7 @@ type MockAccountParams = {
     index?: number;
     balance?: string;
     isVisible?: boolean;
+    isFailed?: boolean;
     tokens?: { contract: TokenAddress; balance: string; symbol?: string }[];
 };
 
@@ -111,6 +112,7 @@ const mockAccount = ({
     index = 0,
     balance = '1',
     isVisible = true,
+    isFailed = false,
     tokens = [],
 }: MockAccountParams = {}): Account =>
     ({
@@ -121,8 +123,12 @@ const mockAccount = ({
         accountType: 'normal',
         formattedBalance: balance,
         visible: isVisible,
+        failed: isFailed || undefined,
         tokens,
     }) as unknown as Account;
+
+const mockFailedAccount = (params: MockAccountParams) =>
+    mockAccount({ ...params, balance: '0', isFailed: true });
 
 // A current rate carries the dollar rate too; in dollars the two are the same number.
 const mockRate = (
@@ -320,6 +326,38 @@ describe('the rows the table is given', () => {
             `${ALICE}/eth/${USDC_ON_ETH}`,
         ]);
         expect(selectSmallBalanceSummary(priced)).toBeUndefined();
+    });
+
+    it('keeps a coin whose only account failed to load, though it holds nothing', () => {
+        const state = createState({
+            accounts: [
+                mockAccount({ symbol: BTC, balance: '2' }),
+                mockFailedAccount({ symbol: ETH, index: 1 }),
+            ],
+            rates: { ...mockRate(BTC, 1), ...mockRate(ETH, 1) },
+        });
+
+        expect(selectHomeAssetRowKeys(state)).toEqual([`${ALICE}/btc/`, `${ALICE}/eth/`]);
+    });
+
+    it('keeps an empty coin once another of its accounts failed to load', () => {
+        const state = createState({
+            accounts: [
+                mockAccount({ symbol: ETH, balance: '0' }),
+                mockFailedAccount({ symbol: ETH, index: 1 }),
+            ],
+        });
+
+        expect(selectHomeAssetRowKeys(state)).toEqual([`${ALICE}/eth/`]);
+    });
+
+    it('keeps no failed coin of a network the user has not enabled', () => {
+        const state = createState({
+            accounts: [mockFailedAccount({ symbol: ETH })],
+            enabledNetworks: [BTC],
+        });
+
+        expect(selectHomeAssetRowKeys(state)).toEqual([]);
     });
 
     it('leaves out a network the user has not enabled', () => {
@@ -813,6 +851,25 @@ describe('the networks the table can be grouped by', () => {
         expect(selectNetworkFiatValue(state, BTC)).toBe('100000');
         expect(selectNetworkFiatValue(state, ETH)).toBeUndefined();
     });
+
+    it('says nothing about what a network is worth when none of its accounts loaded', () => {
+        const state = createState({
+            accounts: [bitcoin, mockFailedAccount({ symbol: ETH, index: 1 })],
+            rates,
+        });
+
+        expect(selectNetworkFiatValue(state, BTC)).toBe('100000');
+        expect(selectNetworkFiatValue(state, ETH)).toBeUndefined();
+    });
+
+    it('tells what the loaded accounts of a network are worth when another failed to load', () => {
+        const state = createState({
+            accounts: [bitcoin, ethereum, mockFailedAccount({ symbol: ETH, index: 1 })],
+            rates,
+        });
+
+        expect(selectNetworkFiatValue(state, ETH)).toBe('3000');
+    });
 });
 
 describe('the tokens the table leaves out', () => {
@@ -1092,6 +1149,30 @@ describe('the small balances the switch hides', () => {
 
         expect(summary?.assetCount).toBe(1);
         expect(summary?.fiatValue.toFixed()).toBe('0.5');
+    });
+
+    it('never hides an asset of a network with an account that failed to load, coin or token', () => {
+        const state = createState({
+            accounts: [
+                mockAccount({ symbol: BTC, balance: '2' }),
+                mockAccount({
+                    symbol: ETH,
+                    index: 1,
+                    balance: '0.1',
+                    tokens: [{ symbol: 'usdc', contract: USDC_ON_ETH, balance: '0.5' }],
+                }),
+                mockFailedAccount({ symbol: ETH, index: 2 }),
+            ],
+            rates: { ...mockRate(BTC, 1), ...mockRate(ETH, 1), ...mockRate(ETH, 1, USDC_ON_ETH) },
+            areSmallBalancesShown: false,
+        });
+
+        expect(selectDisplayedWalletAssetKeys(state)).toEqual([
+            `${ALICE}/btc/`,
+            `${ALICE}/eth/${USDC_ON_ETH}`,
+            `${ALICE}/eth/`,
+        ]);
+        expect(selectSmallBalanceSummary(state)).toBeUndefined();
     });
 
     it('counts nothing the table already leaves out', () => {

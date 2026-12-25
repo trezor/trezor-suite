@@ -40,7 +40,12 @@ import {
     type Rate,
     asBaseCurrencyAmount,
 } from '@suite-common/wallet-types';
-import { getFiatRateKey, hasNetworkFeatures, toFiatCurrency } from '@suite-common/wallet-utils';
+import {
+    getFiatRateKey,
+    hasNetworkFeatures,
+    isAccountFailed,
+    toFiatCurrency,
+} from '@suite-common/wallet-utils';
 import { type BaseCurrencyCode, type TokenInfo } from '@trezor/blockchain-link-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { createWeakMapSelector, lruMemoize, returnStableArrayIfEmpty } from '@trezor/redux-utils';
@@ -321,14 +326,45 @@ const selectAllowedNetworkSymbols = (state: AssetTableState): readonly NetworkSy
         ? selectSupportedNetworkSymbols(state)
         : selectEnabledSupportedNetworks(state);
 
+const haveSameMembers = <Member>(left: ReadonlySet<Member>, right: ReadonlySet<Member>) =>
+    left.size === right.size && [...left].every(member => right.has(member));
+
+const selectFailedNetworkSymbolSet = createMemoizedSelector(
+    [selectVisibleDeviceAccounts],
+    (accounts): ReadonlySet<NetworkSymbol> =>
+        new Set(accounts.filter(isAccountFailed).map(account => account.symbol)),
+    { memoizeOptions: { resultEqualityCheck: haveSameMembers } },
+);
+
+const NO_ASSET_KEYS: ReadonlySet<WalletAssetKey> = new Set();
+
+const selectFailedWalletAssetKeySet = createMemoizedSelector(
+    [selectWalletAssets, selectFailedNetworkSymbolSet],
+    (assets, failedNetworks): ReadonlySet<WalletAssetKey> =>
+        failedNetworks.size === 0
+            ? NO_ASSET_KEYS
+            : new Set(
+                  [...assets.values()]
+                      .filter(asset => failedNetworks.has(asset.networkSymbol))
+                      .map(asset => asset.assetKey),
+              ),
+    { memoizeOptions: { resultEqualityCheck: haveSameMembers } },
+);
+
 export const selectShownWalletAssetKeys = createMemoizedSelector(
-    [selectWalletAssets, selectWalletAssetValues, selectAllowedNetworkSymbols],
-    (assets, values, allowedNetworks): readonly WalletAssetKey[] =>
+    [
+        selectWalletAssets,
+        selectWalletAssetValues,
+        selectAllowedNetworkSymbols,
+        selectFailedWalletAssetKeySet,
+    ],
+    (assets, values, allowedNetworks, failed): readonly WalletAssetKey[] =>
         returnStableArrayIfEmpty(
             [...assets.values()]
                 .filter(
                     asset =>
-                        allowedNetworks.includes(asset.networkSymbol) && asset.cryptoBalance.gt(0),
+                        allowedNetworks.includes(asset.networkSymbol) &&
+                        (asset.cryptoBalance.gt(0) || failed.has(asset.assetKey)),
                 )
                 .map(asset => asset.assetKey)
                 .sort(byValue(values)),
@@ -398,8 +434,13 @@ export const selectSmallBalanceFiatThreshold = (state: AssetTableState): string 
  * small until the USD rate is known, so nothing is hidden by mistake.
  */
 const selectSmallBalanceAssetKeySet = createMemoizedSelector(
-    [selectShownWalletAssetKeys, selectWalletAssetValues, selectSmallBalanceFiatThreshold],
-    (assetKeys, values, threshold): ReadonlySet<WalletAssetKey> => {
+    [
+        selectShownWalletAssetKeys,
+        selectWalletAssetValues,
+        selectSmallBalanceFiatThreshold,
+        selectFailedWalletAssetKeySet,
+    ],
+    (assetKeys, values, threshold, failed): ReadonlySet<WalletAssetKey> => {
         const small = new Set<WalletAssetKey>();
 
         if (threshold === undefined) {
@@ -408,7 +449,7 @@ const selectSmallBalanceAssetKeySet = createMemoizedSelector(
 
         assetKeys.forEach(assetKey => {
             // Rates and balances are never negative, so neither is a value: no `abs` needed.
-            if (values.get(assetKey)?.lt(threshold)) {
+            if (!failed.has(assetKey) && values.get(assetKey)?.lt(threshold)) {
                 small.add(assetKey);
             }
         });
@@ -525,8 +566,8 @@ const selectDisplayedAssetKeysByNetwork = createMemoizedSelector(
  * can price — a testnet, or rates that have yet to land — is left out: a total of zero would be a lie.
  */
 const selectNetworkFiatValues = createMemoizedSelector(
-    [selectShownAssetKeysByNetwork, selectWalletAssetValues],
-    (byNetwork, values): ReadonlyMap<NetworkSymbol, BigNumber> => {
+    [selectShownAssetKeysByNetwork, selectWalletAssetValues, selectFailedNetworkSymbolSet],
+    (byNetwork, values, failedNetworks): ReadonlyMap<NetworkSymbol, BigNumber> => {
         const worth = new Map<NetworkSymbol, BigNumber>();
 
         byNetwork.forEach((assetKeys, symbol) => {
@@ -536,10 +577,16 @@ const selectNetworkFiatValues = createMemoizedSelector(
                 return;
             }
 
-            worth.set(
-                symbol,
-                priced.reduce((total, assetKey) => total.plus(values.get(assetKey) ?? ZERO), ZERO),
+            const total = priced.reduce(
+                (sum, assetKey) => sum.plus(values.get(assetKey) ?? ZERO),
+                ZERO,
             );
+
+            if (failedNetworks.has(symbol) && total.isZero()) {
+                return;
+            }
+
+            worth.set(symbol, total);
         });
 
         return worth;

@@ -90,10 +90,42 @@ describe('HomeAssetDashboard', () => {
         );
 
         expect(screen.getByTestId('@dashboard/home-asset-table')).toBeInTheDocument();
-        expect(screen.getByTestId('@exception/discovery-failed/header')).toBeInTheDocument();
+        expect(screen.getByTestId('@dashboard/home-asset/failed-accounts')).toBeInTheDocument();
         expect(screen.queryByText(/Websocket timeout/)).not.toBeInTheDocument();
         expect(
-            screen.getByTestId('@exception/discovery-failed/warning-button'),
+            screen.getByTestId('@dashboard/home-asset/failed-accounts/retry'),
+        ).toBeInTheDocument();
+    });
+
+    it('warns with a retry when discovery failed as a whole, though no account is marked failed', () => {
+        const state = getInitialState();
+        const { services } = createTestCompositionRoot<HomeAssetDashboardTestDeps, MockSuiteState>({
+            preloadedState: {
+                ...state,
+                wallet: {
+                    ...state.wallet,
+                    discovery: { [DEVICE_PATH]: { status: 'failed', error: 'Websocket timeout' } },
+                    accounts: [
+                        mockWalletAccount({
+                            symbol: BTC,
+                            deviceState: DEVICE_STATE,
+                            balance: '10000000',
+                            formattedBalance: '0.1',
+                        }),
+                    ],
+                },
+            },
+            services: () => ({ analytics: mockDesktopAnalytics() }),
+        });
+
+        renderWithProviders(
+            { ...services, networks: { networkIcon: mockNetworkIcon() } },
+            <HomeAssetDashboard />,
+        );
+
+        expect(screen.getByTestId('@dashboard/home-asset-table')).toBeInTheDocument();
+        expect(
+            screen.getByTestId('@dashboard/home-asset/failed-accounts/retry'),
         ).toBeInTheDocument();
     });
 

@@ -291,4 +291,22 @@ describe('selectWalletAccountKeysByAssetKey', () => {
 
         expect(selectWalletAccountKeysByAssetKey(state, usdcKey)).toEqual([]);
     });
+
+    it('lists an account of the network that failed to load in its place among the others', () => {
+        const first = mockAccount({ index: 0 });
+        const failed = mockAccount({ index: 1, isFailed: true });
+        const third = mockAccount({ index: 2 });
+        const state = createAssetTableState([first, failed, third]);
+        const ethKey = getWalletAssetKey({
+            deviceState: ALICE,
+            networkSymbol: ETH,
+            contractAddress: undefined,
+        });
+
+        expect(selectWalletAccountKeysByAssetKey(state, ethKey)).toEqual([
+            first.key,
+            failed.key,
+            third.key,
+        ]);
+    });
 });

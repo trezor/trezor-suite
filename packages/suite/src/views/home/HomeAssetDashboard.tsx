@@ -1,21 +1,20 @@
 import { memo } from 'react';
 
+import { Translation } from '@suite/intl';
 import { Nfts } from '@suite/nfts';
 import {
     selectAllAccountsToList,
+    selectAllFailedAccountsToList,
     selectDiscoveryForSelectedDevice,
 } from '@suite-common/wallet-core';
-import { Card, Column } from '@trezor/components';
+import { Column } from '@trezor/components';
 
+import { AccountsLoadFailedBanner } from '#src/components/wallet/AccountsLoadFailedBanner/AccountsLoadFailedBanner';
 import { useChangeNftCollectionVisibility } from '#src/components/wallet/assets/useChangeNftCollectionVisibility';
 import { useReportNftsToggle } from '#src/components/wallet/assets/useReportNftsToggle';
 import { useSelector } from '#src/hooks/suite/useSelector';
-import {
-    selectDiscoveryOverallStatus,
-    selectHasDiscoveryFailed,
-} from '#src/utils/wallet/selectDiscoveryOverallStatus';
+import { selectDiscoveryOverallStatus } from '#src/utils/wallet/selectDiscoveryOverallStatus';
 
-import { HomeAssetDiscoveryException } from './HomeAssetDiscoveryException';
 import { HomeAssetEmptyState } from './HomeAssetEmptyState';
 import { HomeAssetFeedback } from './HomeAssetFeedback';
 import { HomeAssetTable } from './HomeAssetsTable/HomeAssetTable';
@@ -27,7 +26,11 @@ import { OnboardingFeedbackBanner } from '../dashboard/OnboardingFeedbackBanner/
 export const HomeAssetDashboard = memo(() => {
     const reportNftsToggle = useReportNftsToggle({ from: 'dashboard' });
     const changeCollectionVisibility = useChangeNftCollectionVisibility('dashboard');
-    const hasDiscoveryFailed = useSelector(selectHasDiscoveryFailed);
+    const hasLoadFailure = useSelector(
+        state =>
+            selectAllFailedAccountsToList(state).length > 0 ||
+            selectDiscoveryOverallStatus(state)?.type === 'discovery-failed',
+    );
     const emptyStateKind = useSelector(state =>
         getHomeAssetEmptyStateKind({
             accounts: selectAllAccountsToList(state),
@@ -48,12 +51,17 @@ export const HomeAssetDashboard = memo(() => {
     return (
         <Column gap={16} data-testid="@dashboard/home-asset">
             <HomeBalanceCard />
-            {hasDiscoveryFailed && (
-                <Card>
-                    <HomeAssetDiscoveryException type="discovery-failed" hasDetails={false} />
-                </Card>
-            )}
             <DashboardPromoBanner />
+            {hasLoadFailure && (
+                <AccountsLoadFailedBanner
+                    title={<Translation id="TR_HOME_ASSET_ACCOUNTS_LOAD_FAILED_TITLE" />}
+                    description={
+                        <Translation id="TR_HOME_ASSET_ACCOUNTS_LOAD_FAILED_DESCRIPTION" />
+                    }
+                    data-testid="@dashboard/home-asset/failed-accounts"
+                    retryTestId="@dashboard/home-asset/failed-accounts/retry"
+                />
+            )}
             <HomeAssetTable />
             <HomeAssetFeedback />
             <Nfts onToggle={reportNftsToggle} onVisibilityChange={changeCollectionVisibility} />

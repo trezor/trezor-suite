@@ -6,6 +6,7 @@ import { Translation } from '@suite/intl';
 import { networksCollection } from '@suite-common/wallet-config';
 import {
     selectAllAccountsToList,
+    selectAllFailedAccountsToList,
     selectBaseCurrency,
     selectCurrentFiatRates,
     selectEnabledNetworks,
@@ -58,7 +59,7 @@ export const PortfolioCard = memo(() => {
     const { device } = useDevice();
     const isBelowLaptop = useIsContentBelowBreakpoint(breakpoints.laptop);
     const isDeviceEmpty = useMemo(() => accounts.every(a => a.empty), [accounts]);
-    const failedAccounts = useMemo(() => accounts.filter(isAccountFailed), [accounts]);
+    const failedAccounts = useSelector(selectAllFailedAccountsToList);
 
     const hasLoadedNonEmptyAccount = useMemo(
         () => accounts.some(a => !a.empty && !isAccountFailed(a)),
