@@ -8,6 +8,9 @@ import { decodeContactId, encodeContactId, parseContactId } from './contactId';
 const PUBKEY = '3bf0c63fcb93463407af97a5e5ee64fa883d107ef9e558472c4eb9aaaefa459d';
 const CONTACT_ID = 'contact180cvv07tjdrrgpa0j7j7tmnyl2yr6yr7l8j4s3evf6u64th6gkwsh4yruf';
 
+// Test vector 5 of BIP-340.
+const PUBKEY_NOT_ON_CURVE = 'eefdea4cdb677750a420fee807eacf21eb9898ae79b9768766e4faa04a2d4a34';
+
 const malformedContactIds = [
     ['empty', ''],
     ['a wrong checksum', `${CONTACT_ID.slice(0, -1)}q`],
@@ -19,6 +22,9 @@ const malformedContactIds = [
     ['bech32m instead of bech32', bech32m.encodeFromBytes('contact', hex.decode(PUBKEY))],
     ['a 31-byte key', bech32.encodeFromBytes('contact', hex.decode(PUBKEY.slice(2)))],
     ['a 33-byte key', bech32.encodeFromBytes('contact', hex.decode(`02${PUBKEY}`))],
+    ['a key off the curve', bech32.encodeFromBytes('contact', hex.decode(PUBKEY_NOT_ON_CURVE))],
+    // The firmware's test_authorize_invalid (tests/device_tests/contacts/test_contacts.py).
+    ['a key over the field size', bech32.encodeFromBytes('contact', hex.decode('f'.repeat(64)))],
 ];
 
 describe(encodeContactId.name, () => {

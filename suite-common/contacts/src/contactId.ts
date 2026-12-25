@@ -1,3 +1,4 @@
+import { secp256k1 } from '@noble/curves/secp256k1.js';
 import { bech32, hex } from '@scure/base';
 
 import { type Result, err, ok } from '@trezor/type-utils';
@@ -6,8 +7,12 @@ import { type Result, err, ok } from '@trezor/type-utils';
 const CONTACT_ID_PREFIX = 'contact';
 const PUBKEY_HEX = /^[0-9a-fA-F]{64}$/;
 const PUBKEY_LENGTH = 32;
+const EVEN_Y_PREFIX = 0x02;
 
 export type ContactIdError = 'InvalidContactId';
+
+const isPubkeyOnCurve = (pubkey: Uint8Array) =>
+    secp256k1.utils.isValidPublicKey(Uint8Array.of(EVEN_Y_PREFIX, ...pubkey));
 
 /** The canonical (lower-case) contact ID of a 64-hex x-only public key. */
 export const encodeContactId = (pubkeyHex: string): Result<string, 'InvalidPubkey'> => {
@@ -20,7 +25,8 @@ export const encodeContactId = (pubkeyHex: string): Result<string, 'InvalidPubke
 
 /**
  * The canonical contact ID of a typed or pasted one. The all-upper-case form QR codes use is
- * accepted; bech32 itself refuses mixed case.
+ * accepted; bech32 itself refuses mixed case. A key that is not on the curve is refused, as the
+ * Trezor refuses to authorize such a contact.
  */
 export const parseContactId = (input: string): Result<string, ContactIdError> => {
     const decoded = bech32.decodeUnsafe(input.trim());
@@ -31,7 +37,7 @@ export const parseContactId = (input: string): Result<string, ContactIdError> =>
 
     const pubkey = bech32.fromWordsUnsafe(decoded.words);
 
-    if (!pubkey || pubkey.length !== PUBKEY_LENGTH) {
+    if (!pubkey || pubkey.length !== PUBKEY_LENGTH || !isPubkeyOnCurve(pubkey)) {
         return err('InvalidContactId');
     }
 
