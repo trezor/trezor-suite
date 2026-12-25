@@ -7,10 +7,7 @@ import { requestPrioritizedDeviceAccess } from '@suite-native/device-mutex';
 
 import { useHandleEarnReviewError } from './useHandleEarnReviewError';
 import { useShowDeviceDisconnectedDuringEarnReviewAlert } from './useShowDeviceDisconnectedDuringEarnReviewAlert';
-import {
-    type ReviewFormType,
-    useShowPushTransactionFailedDuringReviewAlert,
-} from './useShowPushTransactionFailedDuringReviewAlert';
+import { useShowPushTransactionFailedDuringReviewAlert } from './useShowPushTransactionFailedDuringReviewAlert';
 import {
     type YieldReviewActionStatus,
     type YieldReviewSigningResult,
@@ -39,7 +36,6 @@ const isRejectedThunkResult = <TFulfilled, TRejected>(
 ): result is RejectedThunkResult<TRejected> => result.meta.requestStatus === 'rejected';
 
 type UseEarnTransactionReviewParams<TSigned, TPushed> = {
-    formType: ReviewFormType;
     networkSymbol: string;
     /** External signal that a signed transaction is ready to push (session or local state). */
     isSigned: boolean;
@@ -62,7 +58,6 @@ type UseEarnTransactionReviewParams<TSigned, TPushed> = {
  * post-push navigation are injected.
  */
 export const useEarnTransactionReview = <TSigned, TPushed>({
-    formType,
     networkSymbol,
     isSigned,
     navigation,
@@ -74,9 +69,9 @@ export const useEarnTransactionReview = <TSigned, TPushed>({
     signAction,
     pushAction,
 }: UseEarnTransactionReviewParams<TSigned, TPushed>) => {
-    const { showReviewAlert } = useShowPushTransactionFailedDuringReviewAlert(formType);
+    const { showReviewAlert } = useShowPushTransactionFailedDuringReviewAlert();
     const showDeviceDisconnectedAlert = useShowDeviceDisconnectedDuringEarnReviewAlert();
-    const handleReviewError = useHandleEarnReviewError(formType, navigation);
+    const handleReviewError = useHandleEarnReviewError(navigation);
     const isDeviceConnected = useSelector(selectIsDeviceConnected);
     const [actionStatus, setActionStatus] = useState<YieldReviewActionStatus>('idle');
     const isPushingRef = useRef(false);

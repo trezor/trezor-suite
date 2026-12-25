@@ -3140,6 +3140,20 @@ export const messages = {
                 secondItem: "You can't cancel your stake during this time.",
             },
         },
+        earnReviewAlerts: {
+            notSigned: {
+                title: 'Transaction was not signed',
+                description:
+                    'Your account balance may have changed. Review the transaction and try again.',
+            },
+            notSubmitted: {
+                title: 'Transaction was not submitted',
+                description:
+                    'The transaction was signed but could not be submitted to the network. Try again.',
+                pendingTransactionDescription:
+                    'A transaction is already pending for this account. Wait for it to confirm before trying again.',
+            },
+        },
         earnTransactionDataReviewScreen: {
             title: 'Confirm on Trezor',
             pendingTitle: 'Confirming stake…',
@@ -3149,22 +3163,6 @@ export const messages = {
             completeDescription:
                 'Rewards start after {days, plural, one {# day} other {# days}} of warm-up',
             viewTransactionButton: 'Stake now',
-            pushTransactionFailedAlert: {
-                title: 'Transaction failed',
-                description: 'Failed to complete your staking transaction. Try again.',
-                primaryButton: 'Go to Dashboard',
-            },
-            pendingTransactionConflictAlert: {
-                title: 'Pending transaction detected',
-                description:
-                    'A staking transaction is already pending for this account. Wait for it to confirm before staking again.',
-                primaryButton: 'Go to Dashboard',
-            },
-            signTransactionFailedAlert: {
-                title: 'Transaction was not signed',
-                description: 'Your account balance may have changed. Review and try again.',
-                primaryButton: 'Try again',
-            },
             successMessage: 'You’re all set',
         },
         unstakeTransactionDataReviewScreen: {
@@ -3175,22 +3173,6 @@ export const messages = {
             completeAmountLabel: 'Unstaked',
             viewTransactionButton: 'Unstake now',
             followDeviceInstructions: "Follow the instructions on your Trezor's screen.",
-            pushTransactionFailedAlert: {
-                title: 'Transaction failed',
-                description: 'Failed to complete your unstaking transaction. Try again.',
-                primaryButton: 'Dashboard',
-            },
-            pendingTransactionConflictAlert: {
-                title: 'Pending transaction detected',
-                description:
-                    'An unstaking transaction is already pending for this account. Wait for it to confirm before unstaking again.',
-                primaryButton: 'Dashboard',
-            },
-            signTransactionFailedAlert: {
-                title: 'Transaction was not signed',
-                description: 'Your account balance may have changed. Review and try again.',
-                primaryButton: 'Retry',
-            },
             successMessage: 'Ready',
         },
         earnUnstakeOutputItem: {
@@ -3755,121 +3737,6 @@ export const messages = {
                 unwrapIntent: 'Unwrap {tokenSymbol} to {nativeSymbol}',
                 unwrapTitle: 'Unwrap',
             },
-            alerts: {
-                primaryButton: 'Homepage',
-                wrap: {
-                    signTransactionFailed: {
-                        title: 'Transaction was not signed',
-                        description: 'Review the transaction and sign it again.',
-                    },
-                    pushTransactionFailed: {
-                        title: 'Wrap was not submitted',
-                        description:
-                            'The wrap transaction was signed but could not be submitted to the network.',
-                    },
-                    pendingTransactionConflict: {
-                        title: 'Wrap was not submitted',
-                        description:
-                            'A transaction is already pending for this account. Wait for it to confirm before trying again.',
-                    },
-                },
-                unwrap: {
-                    signTransactionFailed: {
-                        title: 'Transaction was not signed',
-                        description: 'Review the transaction and sign it again.',
-                    },
-                    pushTransactionFailed: {
-                        title: 'Unwrap was not submitted',
-                        description:
-                            'The unwrap transaction was signed but could not be submitted to the network.',
-                    },
-                    pendingTransactionConflict: {
-                        title: 'Unwrap was not submitted',
-                        description:
-                            'A transaction is already pending for this account. Wait for it to confirm before trying again.',
-                    },
-                },
-                approval: {
-                    signTransactionFailed: {
-                        title: 'Transaction was not signed',
-                        description: 'Review the transaction and sign it again.',
-                    },
-                    pushTransactionFailed: {
-                        title: 'Approval was not submitted',
-                        description:
-                            'The approval transaction was signed but could not be submitted to the network.',
-                    },
-                    pendingTransactionConflict: {
-                        title: 'Approval was not submitted',
-                        description:
-                            'A transaction is already pending for this account. Wait for it to confirm before trying again.',
-                    },
-                },
-                revoke: {
-                    signTransactionFailed: {
-                        title: 'Transaction was not signed',
-                        description: 'Review the transaction and sign it again.',
-                    },
-                    pushTransactionFailed: {
-                        title: 'Approval revocation was not submitted',
-                        description:
-                            'The approval revocation transaction was signed but could not be submitted to the network.',
-                    },
-                    pendingTransactionConflict: {
-                        title: 'Approval revocation was not submitted',
-                        description:
-                            'An approval revocation transaction is already pending for this account. Wait for it to confirm before trying again.',
-                    },
-                },
-                deposit: {
-                    signTransactionFailed: {
-                        title: 'Transaction was not signed',
-                        description: 'Review the transaction and sign it again.',
-                    },
-                    pushTransactionFailed: {
-                        title: 'Deposit was not submitted',
-                        description:
-                            'The deposit transaction was signed but could not be submitted to the network.',
-                    },
-                    pendingTransactionConflict: {
-                        title: 'Deposit was not submitted',
-                        description:
-                            'A transaction is already pending for this account. Wait for it to confirm before trying again.',
-                    },
-                },
-                withdraw: {
-                    signTransactionFailed: {
-                        title: 'Transaction was not signed',
-                        description: 'Review the transaction and sign it again.',
-                    },
-                    pushTransactionFailed: {
-                        title: 'Withdrawal was not submitted',
-                        description:
-                            'The withdrawal transaction was signed but could not be submitted to the network.',
-                    },
-                    pendingTransactionConflict: {
-                        title: 'Withdrawal was not submitted',
-                        description:
-                            'A transaction is already pending for this account. Wait for it to confirm before trying again.',
-                    },
-                },
-                claim: {
-                    signTransactionFailed: {
-                        title: 'Transaction was not signed',
-                        description: 'Review the transaction and sign it again.',
-                    },
-                    pushTransactionFailed: {
-                        title: 'Claim was not submitted',
-                        description:
-                            'The claim transaction was signed but could not be submitted to the network.',
-                    },
-                    pendingTransactionConflict: {
-                        title: 'Claim was not submitted',
-                        description:
-                            'A transaction is already pending for this account. Wait for it to confirm before trying again.',
-                    },
-                },
-            },
             depositCard: {
                 title: 'Deposit',
             },
@@ -3984,22 +3851,6 @@ export const messages = {
             completeTitle: 'Claim complete',
             completeAmountLabel: 'Claimed',
             viewTransactionButton: 'Claim now',
-            pushTransactionFailedAlert: {
-                title: 'Transaction failed',
-                description: 'Failed to complete your claim transaction. Try again.',
-                primaryButton: 'Dashboard',
-            },
-            pendingTransactionConflictAlert: {
-                title: 'Pending transaction detected',
-                description:
-                    'A claim transaction is already pending for this account. Wait for it to confirm before claiming again.',
-                primaryButton: 'Dashboard',
-            },
-            signTransactionFailedAlert: {
-                title: 'Transaction was not signed',
-                description: 'Your account balance may have changed. Review and try again.',
-                primaryButton: 'Retry',
-            },
             successMessage: 'Ready',
         },
         stakingBottomSheet: {
