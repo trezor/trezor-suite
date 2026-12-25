@@ -7,6 +7,7 @@ import { isCodesignBuild } from '@trezor/env-utils';
 import { createDesktopMainCompositionRoot } from './createDesktopMainCompositionRoot';
 import { hasSwitch } from './libs/process-switches';
 import { exitIfLaunchDeeplinkIsUnpermitted } from './libs/protocol';
+import { exitIfUnsafeSwitchesInCodesignBuild } from './libs/unsafe-switches';
 import { clearUserDataOptimistically, initUserData } from './libs/user-data';
 
 process.traceProcessWarnings = true;
@@ -41,6 +42,6 @@ const startApp = () => {
     app();
 };
 
-if (!exitIfLaunchDeeplinkIsUnpermitted()) {
+if (!exitIfLaunchDeeplinkIsUnpermitted() && !exitIfUnsafeSwitchesInCodesignBuild()) {
     startApp();
 }
