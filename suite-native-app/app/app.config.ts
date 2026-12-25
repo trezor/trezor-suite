@@ -134,7 +134,21 @@ const getPlugins = (): ExpoPlugins => {
             {
                 android: {
                     minSdkVersion: 28,
-                    enableMinifyInReleaseBuilds: false,
+                    enableMinifyInReleaseBuilds: true,
+                    enableShrinkResourcesInReleaseBuilds: true,
+                    extraProguardRules: [
+                        // JNA and the UniFFI bindings of Yttrium (WalletConnect Pay, pulled in by
+                        // @walletconnect/react-native-compat) bind classes, methods and structure
+                        // fields to native code by name, and neither library ships keep rules.
+                        '-dontwarn java.awt.**',
+                        '-keep class com.sun.jna.** { *; }',
+                        '-keep class * extends com.sun.jna.** { *; }',
+                        '-keep class uniffi.** { *; }',
+                        // Gesture handler and keyboard controller look these React Native members
+                        // up by name through reflection, and React Native does not keep them.
+                        '-keepclassmembers class com.facebook.react.uimanager.JSPointerDispatcher { void handleMotionEvent(android.view.MotionEvent, com.facebook.react.uimanager.events.EventDispatcher, boolean); }',
+                        '-keep interface com.facebook.react.uimanager.HasChildPressedStateDelay { *; }',
+                    ].join('\n'),
                 },
                 ios: {
                     deploymentTarget: '16.4',
@@ -156,6 +170,7 @@ const getPlugins = (): ExpoPlugins => {
                 subdomains: '*',
             },
         ],
+        './plugins/withDetoxReleaseProguardRules.js',
         ['react-native-edge-to-edge'],
         [
             '@sentry/react-native/expo',
@@ -163,8 +178,17 @@ const getPlugins = (): ExpoPlugins => {
                 url: 'https://sentry.io/',
                 project: 'suite-native',
                 organization: 'satoshilabs',
+                experimental_android: {
+                    enableAndroidGradlePlugin: true,
+                    includeProguardMapping: true,
+                    autoUploadProguardMapping: true,
+                    uploadNativeSymbols: false,
+                    autoUploadNativeSymbols: false,
+                    includeNativeSources: false,
+                },
             },
         ],
+        './plugins/withSentryAndroidGradleDefaults.js',
         ['expo-secure-store'],
         ['react-native-ble-plx', {}],
         [

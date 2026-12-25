@@ -172,16 +172,21 @@ jobs:
         working-directory: ./suite-native-app/app
         env:
           ORG_GRADLE_PROJECT_reactNativeArchitectures: x86_64
+          # E2E builds are not released, so their R8 mapping files must not go to Sentry.
+          SENTRY_DISABLE_NATIVE_DEBUG_UPLOAD: "true"
         run: yarn exec detox build --configuration android.emu.release
 
       - name: save .apk to the aws s3 bucket
         if: steps.s3_build_cache.outputs.hit == 'false'
         working-directory: ./suite-native-app/app/android/app/build/outputs
-        run: aws s3 cp . s3://dev.suite.sldev.cz/suite-mobile/${{ steps.expo-fingerprint.outputs.HASH }}/ --recursive
+        # The R8 mapping files are large and no E2E step reads them.
+        run: aws s3 cp . s3://dev.suite.sldev.cz/suite-mobile/${{ steps.expo-fingerprint.outputs.HASH }}/ --recursive --exclude "mapping/*"
 
       - name: Upload Android build artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: android-test-build-${{ github.run_id }}
-          path: suite-native-app/app/android/app/build/
+          path: |
+            suite-native-app/app/android/app/build/
+            !suite-native-app/app/android/app/build/outputs/mapping/
           retention-days: 1
