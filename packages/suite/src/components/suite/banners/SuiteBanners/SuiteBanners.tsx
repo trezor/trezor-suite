@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 
+import { AnimatePresence, type MotionProps, motion, useReducedMotion } from 'framer-motion';
 import styled from 'styled-components';
 
 import {
@@ -16,6 +17,7 @@ import {
     selectSelectedDevice,
 } from '@suite-common/device';
 import { selectBannerMessage } from '@suite-common/message-system';
+import { motionEasing } from '@trezor/components';
 import { isWeb } from '@trezor/env-utils';
 
 import { MAX_CONTENT_WIDTH } from '#src/constants/suite/layout';
@@ -33,7 +35,7 @@ import { NoConnectionBanner } from './NoConnectionBanner';
 import { SafetyChecksBanner } from './SafetyChecksBanner';
 import { selectIsCardanoOutdatedStakingBannerShown } from './cardanoOutdatedStakingBannerSelectors';
 
-const Container = styled.div<{ $fill?: boolean }>`
+const Container = styled(motion.div)<{ $fill?: boolean }>`
     width: 100%;
     max-width: ${({ $fill }) => ($fill ? 'none' : MAX_CONTENT_WIDTH)};
     padding: 12px 16px;
@@ -73,13 +75,42 @@ export const SuiteBanners = ({ isOnboarding, fill }: SuiteBannersProps) => {
         setSafetyChecksDismissed(false);
     }, [device?.features?.safety_checks]);
 
+    const shouldReduceMotion = useReducedMotion();
+    const bannersMotion: MotionProps = {
+        initial: false,
+        animate: {
+            height: 'auto',
+            opacity: 1,
+            paddingTop: 12,
+            paddingBottom: 12,
+            overflow: 'visible',
+        },
+        exit: {
+            height: 0,
+            opacity: 0,
+            paddingTop: 0,
+            paddingBottom: 0,
+            overflow: 'hidden',
+        },
+        transition: {
+            duration: shouldReduceMotion ? 0 : 0.24,
+            ease: motionEasing.transition,
+        },
+    };
+
     if (isOnboarding) {
-        return bannerMessage || !isOnline ? (
-            <Container $fill={fill}>
-                {bannerMessage && <MessageSystemBanner message={bannerMessage} />}
-                {!isOnline && <NoConnectionBanner />}
-            </Container>
-        ) : null;
+        const isOnboardingBannerVisible = Boolean(bannerMessage || !isOnline);
+
+        return (
+            <AnimatePresence>
+                {isOnboardingBannerVisible && (
+                    <Container $fill={fill} key="onboarding-banners" {...bannersMotion}>
+                        {bannerMessage && <MessageSystemBanner message={bannerMessage} />}
+                        {!isOnline && <NoConnectionBanner />}
+                    </Container>
+                )}
+            </AnimatePresence>
+        );
     }
 
     let banner = null;
@@ -135,14 +166,19 @@ export const SuiteBanners = ({ isOnboarding, fill }: SuiteBannersProps) => {
         isMessageSystemBannerVisible ||
         !isOnline ||
         (!isMessageSystemBannerVisible && banner !== null);
-    if (!isBannerVisible) return null;
 
     return (
-        <Container $fill={fill}>
-            {isMessageSystemBannerVisible && <MessageSystemBanner message={bannerMessage} />}
-            {!isOnline && <NoConnectionBanner />}
-            {!isMessageSystemBannerVisible && banner}
-            {/* TODO: add Pin not set */}
-        </Container>
+        <AnimatePresence>
+            {isBannerVisible && (
+                <Container $fill={fill} key="banners" {...bannersMotion}>
+                    {isMessageSystemBannerVisible && (
+                        <MessageSystemBanner message={bannerMessage} />
+                    )}
+                    {!isOnline && <NoConnectionBanner />}
+                    {!isMessageSystemBannerVisible && banner}
+                    {/* TODO: add Pin not set */}
+                </Container>
+            )}
+        </AnimatePresence>
     );
 };
