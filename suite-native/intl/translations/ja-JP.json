@@ -1234,7 +1234,7 @@
     "transactions.emptyState.recentWindowSubtitle": "デフォルトでは直近の履歴のみが読み込まれています。過去のトランザクションを読み込むには下のボタンをご利用ください。",
     "transactions.emptyState.button": "受け取り",
     "transactions.detail.header": "<transactionType></transactionType>トランザクション",
-    "transactions.detail.unstakeHeader": "{amount}をアンステーク",
+    "transactions.detail.unstakeHeader": "{amount}のステーキングを解除",
     "transactions.detail.exploreButton": "ブロックチェーンエクスプローラーで表示",
     "transactions.detail.feeLabel": "手数料",
     "transactions.detail.dateLabel": "日付",

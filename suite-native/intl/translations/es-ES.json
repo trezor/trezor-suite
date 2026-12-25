@@ -1288,7 +1288,7 @@
     "transactions.name.tron.createAccount": "Crear cuenta",
     "transactions.name.tron.updateAccount": "Actualizar cuenta",
     "transactions.name.tron.deploySmartContract": "Desplegar contrato inteligente",
-    "transactions.name.tron.voteWitness": "Testigo de voto",
+    "transactions.name.tron.voteWitness": "Votar por testigo",
     "transactions.name.tron.votedVotes": "Votado con {votes} {votes, plural, one {voto} other {votos}}",
     "transactions.name.tron.freezeBalance": "Congelar saldo",
     "transactions.name.tron.unfreezeBalance": "Descongelar saldo",

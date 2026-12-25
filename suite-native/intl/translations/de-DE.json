@@ -1234,7 +1234,7 @@
     "transactions.emptyState.recentWindowSubtitle": "Standardmäßig wird nur die jüngste Historie geladen. Über den Button unten kannst du ältere Transaktionen laden.",
     "transactions.emptyState.button": "Empfangen",
     "transactions.detail.header": "<transactionType></transactionType> Transaktion",
-    "transactions.detail.unstakeHeader": "{amount} abziehen",
+    "transactions.detail.unstakeHeader": "{amount} unstaken",
     "transactions.detail.exploreButton": "Im Blockchain-Explorer anzeigen",
     "transactions.detail.feeLabel": "Gebühr",
     "transactions.detail.dateLabel": "Datum",
