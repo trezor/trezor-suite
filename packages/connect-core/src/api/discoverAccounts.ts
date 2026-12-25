@@ -77,8 +77,7 @@ const isSingleAccountType = (account: AccountTypeItem) => !account.path.includes
 const substituteBip43Path = (path: string, index: number) => path.replace('i', String(index));
 
 type CheckEthereumEntropyParams = {
-    address: string;
-    addressN: number[];
+    xpub: string;
     path: string;
     sendCoreMessage: MethodContext['sendCoreMessage'];
 };
@@ -274,6 +273,8 @@ export default class DiscoverAccounts extends AbstractMethod<
 
     private readonly descriptorLock = getSynchronize();
     private readonly descriptorCache: Record<string, AccountDescriptor | undefined> = {};
+    // Fetched at most once per discovery; a failure is cached too, so all accounts get the same result.
+    private ethXPubPromise: Promise<string> | undefined;
     private async getDescriptor({
         coinInfo,
         bip43PathTemplate,
@@ -282,29 +283,41 @@ export default class DiscoverAccounts extends AbstractMethod<
         sendCoreMessage,
     }: GetDescriptorParams) {
         const path = substituteBip43Path(bip43PathTemplate, index);
+        const key = `${path}-${derivationType}`;
+        // Length 2 to allow root paths of single-account types.
+        const address_n = validatePath(path, 2);
+        const ethRelativePath =
+            coinInfo.type === 'ethereum' ? getEthereumRelativePath(address_n) : undefined;
+
+        // Deriving the addresses under the Ethereum xpub saves a device call per account, and once
+        // the xpub is known, they don't wait in the lock for the device calls of other accounts.
+        if (ethRelativePath) {
+            this.ethXPubPromise ??= this.descriptorLock(() =>
+                this.getDevice().getCommands().getPublicKey({ address_n: ETHEREUM_XPUB_ADDRESS_N }),
+            ).then(({ xpub }) => xpub);
+            const xpub = await this.ethXPubPromise;
+            if (!this.descriptorCache[key]) {
+                this.descriptorCache[key] = {
+                    descriptor: deriveEthereumAddressFromXpub(xpub, ethRelativePath),
+                    address_n,
+                };
+                this.checkEthereumEntropy({ xpub, path, sendCoreMessage });
+            }
+
+            return { path, descriptor: this.descriptorCache[key].descriptor };
+        }
 
         const { address_n: _, ...descriptorRest } = await this.descriptorLock(async () => {
-            const key = `${path}-${derivationType}`;
             if (!this.descriptorCache[key]) {
                 // This works because descriptors returned from getAccountDescriptor depend only
                 // on derivation path (plus type in case of Cardano). When there's a case where
                 // we expect two different descriptors from the same path, this must be reworked.
-                // Length 2 to allow root paths of single-account types.
-                const address_n = validatePath(path, 2);
                 const descriptor = await this.getDevice()
                     .getCommands()
                     .getAccountDescriptor(coinInfo, address_n, derivationType);
                 this.descriptorCache[key] = descriptor;
 
                 this.checkBitcoinEntropy({ xpub: descriptor.legacyXpub, path, sendCoreMessage });
-                if (coinInfo.type === 'ethereum') {
-                    await this.checkEthereumEntropy({
-                        address: descriptor.descriptor,
-                        addressN: address_n,
-                        path,
-                        sendCoreMessage,
-                    });
-                }
             }
 
             return this.descriptorCache[key];
@@ -353,55 +366,21 @@ export default class DiscoverAccounts extends AbstractMethod<
         this.emitEntropyCheck({ success, path, sendCoreMessage });
     }
 
-    private ethXPubPromise: Promise<string> | undefined;
-    // Fetched at most once per discovery; a failure is cached too, so all accounts get the same result.
-    private getOrFetchEthXPub() {
-        this.ethXPubPromise ??= this.getDevice()
-            .getCommands()
-            .getPublicKey({ address_n: ETHEREUM_XPUB_ADDRESS_N })
-            .then(({ xpub }) => xpub);
-
-        return this.ethXPubPromise;
-    }
-
     /**
-     * Ethereum discovery entropy check: the xpub at `m/44'/60'/0'` must match the hash known from the
-     * wallet creation entropy check, and the account address must match the one derived from that xpub.
-     * Only accounts under that node with a non-hardened path can be checked, e.g. not Ledger accounts.
+     * Ethereum discovery entropy check: the xpub at `m/44'/60'/0'`, from which the addresses of the
+     * accounts under it are derived, must match the hash known from the wallet creation entropy check.
      * Like with bitcoin, the result is only reported via event and doesn't interrupt the discovery.
      */
-    private async checkEthereumEntropy({
-        address,
-        addressN,
-        path,
-        sendCoreMessage,
-    }: CheckEthereumEntropyParams) {
+    private checkEthereumEntropy({ xpub, path, sendCoreMessage }: CheckEthereumEntropyParams) {
         const knownXPubHashes = this.params.entropyCheckResult?.xpubHashes;
-        const relativePath = getEthereumRelativePath(addressN);
         const isXpubUnavailable = knownXPubHashes?.[ENTROPY_CHECK_ETHEREUM_XPUB_PATH] === undefined;
-        if (!relativePath || isXpubUnavailable || !this.isStandardWallet()) return;
+        if (isXpubUnavailable || !this.isStandardWallet()) return;
 
-        let success: boolean;
-        try {
-            const xpub = await this.getOrFetchEthXPub();
-            // Because the xpub is independently obtained by device call, we need to check both:
-            // 1. the xpub matches the one generated during wallet creation (it uses the very same device call)
-            // 2. the Eth address matches the xpub
-            // → That proves the Eth address matches the xpub generated during wallet creation.
-            success =
-                checkXPubWithHashes({
-                    xpub,
-                    path: ENTROPY_CHECK_ETHEREUM_XPUB_PATH,
-                    knownXPubHashes,
-                }) &&
-                deriveEthereumAddressFromXpub(xpub, relativePath).toLowerCase() ===
-                    address.toLowerCase();
-        } catch (error) {
-            // Error handling like in resetDevice: any error means failure except transport errors (they occur without device interaction).
-            if (error instanceof ERRORS.TransportError) return;
-            success = false;
-        }
-
+        const success = checkXPubWithHashes({
+            xpub,
+            path: ENTROPY_CHECK_ETHEREUM_XPUB_PATH,
+            knownXPubHashes,
+        });
         this.emitEntropyCheck({ success, path, sendCoreMessage });
     }
 
@@ -448,55 +427,50 @@ export default class DiscoverAccounts extends AbstractMethod<
 
         let empty = 0;
 
-        let descPromise = this.getDescriptor({
-            coinInfo,
-            bip43PathTemplate: bip43,
-            derivationType: derivation,
-            index: offset + index,
-            sendCoreMessage,
-        });
-        descPromise.catch(() => {});
+        // The next account is read while the current one is still loading: discovery needs it whether
+        // the current one is used or empty, as it also looks past an empty account.
+        const readAccount = (accountIndex: number) => {
+            const descPromise = this.getDescriptor({
+                coinInfo,
+                bip43PathTemplate: bip43,
+                derivationType: derivation,
+                index: offset + accountIndex,
+                sendCoreMessage,
+            });
+            const infoPromise = descPromise.then(({ descriptor }) => getAccountInfo(descriptor));
+            infoPromise.catch(() => {});
+
+            return { descPromise, infoPromise };
+        };
+
+        let account = readAccount(index);
         while (true) {
             try {
-                const { descriptor, ...descRest } = await descPromise;
-                descPromise = this.getDescriptor({
-                    coinInfo,
-                    bip43PathTemplate: bip43,
-                    derivationType: derivation,
-                    index: offset + index + 1,
-                    sendCoreMessage,
-                });
-                descPromise.catch(() => {});
-
-                const info = await getAccountInfo(descriptor);
+                const desc = await account.descPromise;
+                const nextAccount = singleAccount ? undefined : readAccount(index + 1);
+                const info = await account.infoPromise;
 
                 const last =
-                    singleAccount ||
+                    !nextAccount ||
                     (info.empty &&
                         // Suite 25.9.x let users add and use an account right after an empty one.
-                        (await descPromise
-                            .then(nextDesc => getAccountInfo(nextDesc.descriptor, 'basic'))
-                            .then(nextAccount => nextAccount.empty)
+                        (await nextAccount.infoPromise
+                            // When only its full details fail, e.g. its UTXOs, the basic ones
+                            // still tell whether it is used.
+                            .catch(async () =>
+                                getAccountInfo((await nextAccount.descPromise).descriptor, 'basic'),
+                            )
+                            .then(nextInfo => nextInfo.empty)
                             .catch(() => true)));
 
                 this.updateProgress(accountKey, index + 1, last);
-                sendProgress({
-                    ...info,
-                    descriptor,
-                    ...descRest,
-                    ...accountKey,
-                    index,
-                    failed: false,
-                    last,
-                });
+                sendProgress({ ...info, ...desc, ...accountKey, index, failed: false, last });
 
                 if (info.empty) empty++;
 
-                if (last) {
-                    await descPromise.catch(() => {});
+                if (last) return { empty, nonempty: index - skip - empty + 1 };
 
-                    return { empty, nonempty: index - skip - empty + 1 };
-                }
+                account = nextAccount;
             } catch (err) {
                 const path = substituteBip43Path(bip43, offset + index);
                 const { message: error, code } = err;
