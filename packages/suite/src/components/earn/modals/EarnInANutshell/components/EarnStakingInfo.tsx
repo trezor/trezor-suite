@@ -49,10 +49,10 @@ const EthereumStakingRows = ({ networkSymbol, rate, entryPeriodDays }: EarnStaki
     <>
         <EarnTransactionRow />
         <EarnInfoRow
-            heading={<Translation id="TR_EARN_ENTER_THE_STAKING_POOL" />}
+            heading={<Translation id="TR_EARN_STAKING_ACTIVATION" />}
             subheading={
                 <Translation
-                    id="TR_EARN_STAKING_GETTING_READY"
+                    id="TR_EARN_STAKE_WAIT_FOR_ACTIVATION"
                     values={{ networkDisplaySymbol: <AssetSymbol networkSymbol={networkSymbol} /> }}
                 />
             }
@@ -75,14 +75,14 @@ const SolanaStakingRows = ({
     <>
         <EarnTransactionRow />
         <EarnInfoRow
-            heading={<Translation id="TR_EARN_WARM_UP_PERIOD" />}
+            heading={<Translation id="TR_EARN_STAKING_ACTIVATION" />}
             subheading={
                 <Translation
                     id="TR_EARN_STAKE_WAIT_FOR_ACTIVATION"
                     values={{ networkDisplaySymbol: <AssetSymbol networkSymbol={networkSymbol} /> }}
                 />
             }
-            content={getEarnInfoRowDaysContent(entryPeriodDays, 'TR_UP_TO_DAYS')}
+            content={getEarnInfoRowDaysContent(entryPeriodDays, 'TR_EARN_APPROXIMATE_DAYS')}
         />
         <EarnInfoRow
             heading={<RewardsEveryHeading days={rewardPeriodDays} />}
@@ -106,7 +106,7 @@ const CardanoStakingRows = ({
                     id={
                         flow === EarnFlow.UpdateProvider && hasCurrentProvider
                             ? 'TR_EARN_KEEP_EARNING_REWARDS_WITH_CURRENT_PROVIDER'
-                            : 'TR_EARN_ENTER_ACTIVATION_PERIOD'
+                            : 'TR_EARN_STAKING_ACTIVATION'
                     }
                 />
             }

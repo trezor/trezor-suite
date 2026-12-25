@@ -32,7 +32,7 @@ export const CardanoOutdatedStakingBanner = () => {
                     onClick={() => dispatch(gotoThunk({ routeName: 'suite-earn' }))}
                     data-testid="@staking/cardano-outdated-banner/update-provider-button"
                 >
-                    <Translation id="TR_STAKING_MODAL_OUTDATED_BUTTON" />
+                    <Translation id="TR_EARN_UPDATE_PROVIDER" />
                 </Banner.Button>
             }
             description={

@@ -290,13 +290,14 @@ export const StakeInputs = () => {
                             id={
                                 isLessAmountForWithdrawalWarningShown
                                     ? 'TR_STAKE_LEFT_SMALL_AMOUNT_FOR_WITHDRAWAL'
-                                    : 'TR_STAKE_LEFT_AMOUNT_FOR_WITHDRAWAL'
+                                    : 'TR_EARN_FEE_RESERVE_KEPT'
                             }
                             values={{
                                 amount: formatCryptoAmount(
                                     stakingLimits.MIN_FOR_WITHDRAWALS.toString(),
                                 ),
                                 networkDisplaySymbol,
+                                symbol: networkDisplaySymbol,
                             }}
                         />
                     }
@@ -309,12 +310,12 @@ export const StakeInputs = () => {
                     width="100%"
                     description={
                         <Translation
-                            id="TR_STAKE_RECOMMENDED_AMOUNT_FOR_WITHDRAWALS"
+                            id="TR_EARN_FEE_RESERVE_RECOMMENDED"
                             values={{
                                 amount: formatCryptoAmount(
                                     stakingLimits.MIN_FOR_WITHDRAWALS.toString(),
                                 ),
-                                networkDisplaySymbol,
+                                symbol: networkDisplaySymbol,
                             }}
                         />
                     }

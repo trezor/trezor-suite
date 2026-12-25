@@ -26,7 +26,7 @@ export const StakingPositionDetailUnstakeButton = ({
             isDisabled={isDisabled}
             data-testid="@earn/staking-position/unstake-button"
         >
-            <Translation id="TR_EARN_STAKING_DETAIL_UNSTAKE" />
+            <Translation id="TR_STAKE_UNSTAKE" />
         </Button>
     </Tooltip>
 );

@@ -94,7 +94,7 @@ export const useStakingPositionStake = ({
         if (isStakeDisabled) return;
 
         if (isFirmwareOutdated) {
-            openFirmwareModal('TR_EARN_TRON_STAKE_TITLE');
+            openFirmwareModal('TR_EARN_STAKING_PROCESS');
 
             return;
         }

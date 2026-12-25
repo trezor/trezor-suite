@@ -12,10 +12,7 @@ interface EarnInfoRowProps {
     content?: EarnInfoRowContent;
 }
 
-type EarnDaysMessageId = Extract<
-    TranslationKey,
-    'TR_EARN_APPROXIMATE_DAYS' | 'TR_UP_TO_DAYS' | 'TR_STAKE_DAYS'
->;
+type EarnDaysMessageId = Extract<TranslationKey, 'TR_EARN_APPROXIMATE_DAYS' | 'TR_STAKE_DAYS'>;
 
 // A period that is not cached yet omits the row's day count instead of a fallback.
 export const getEarnInfoRowDaysContent = (

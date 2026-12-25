@@ -66,7 +66,7 @@ export const SolanaStakingHistory = () => {
                     onClick={() => setSelectedTab('rewards')}
                     data-testid={`${TEST_ID}/tab/rewards`}
                 >
-                    <Translation id="TR_EARN_STAKING_DETAIL_SOLANA_HISTORY_REWARDS" />
+                    <Translation id="TR_STAKE_REWARDS" />
                 </SubTabs.Item>
 
                 <SubTabs.Item
@@ -74,7 +74,7 @@ export const SolanaStakingHistory = () => {
                     onClick={() => setSelectedTab('transactions')}
                     data-testid={`${TEST_ID}/tab/transactions`}
                 >
-                    <Translation id="TR_EARN_STAKING_DETAIL_SOLANA_HISTORY_TRANSACTIONS" />
+                    <Translation id="TR_ALL_TRANSACTIONS" />
                 </SubTabs.Item>
             </SubTabs>
         ) : undefined;

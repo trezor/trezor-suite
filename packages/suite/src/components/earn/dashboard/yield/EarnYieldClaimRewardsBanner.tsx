@@ -159,7 +159,7 @@ export const EarnYieldClaimRewardsBanner = ({
                         onClick={handleOnClaim}
                         data-testid="@earn/dashboard/claim-rewards-button"
                     >
-                        <Translation id="TR_EARN_CLAIM_REWARDS_BUTTON" />
+                        <Translation id="TR_EARN_YIELD_CLAIM_REWARDS" />
                     </Banner.Button>
                 </Tooltip>
             }

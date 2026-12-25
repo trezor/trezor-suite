@@ -81,7 +81,7 @@ export const StakingPositionDetailClaimCard = () => {
         if (isClaimDisabled) return;
 
         if (claim.isFirmwareOutdated) {
-            openFirmwareModal(isTron ? 'TR_EARN_TRON_CLAIM_TITLE' : 'TR_EARN_CLAIM_REWARDS');
+            openFirmwareModal('TR_EARN_CLAIM_REWARDS');
 
             return;
         }

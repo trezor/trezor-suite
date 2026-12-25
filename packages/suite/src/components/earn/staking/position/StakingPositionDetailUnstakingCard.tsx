@@ -47,20 +47,10 @@ export const StakingPositionDetailUnstakingCard = () => {
     const daysToUnstake = daysUntilUnlock ?? exitPeriodDays;
     const exitStepTitle =
         daysToUnstake === null ? (
-            <Translation
-                id={
-                    isEthereum
-                        ? 'TR_EARN_STAKING_DETAIL_LEAVING_STAKING_POOL'
-                        : 'TR_EARN_STAKING_DETAIL_STAKING_DEACTIVATION'
-                }
-            />
+            <Translation id="TR_EARN_STAKING_DEACTIVATION" />
         ) : (
             <Translation
-                id={
-                    isEthereum
-                        ? 'TR_EARN_STAKING_DETAIL_LEAVING_STAKING_POOL_DAYS'
-                        : 'TR_EARN_STAKING_DETAIL_STAKING_DEACTIVATION_DAYS'
-                }
+                id="TR_EARN_STAKING_DETAIL_STAKING_DEACTIVATION_DAYS"
                 values={{ count: daysToUnstake }}
             />
         );

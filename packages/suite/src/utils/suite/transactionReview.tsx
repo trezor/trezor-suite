@@ -143,7 +143,7 @@ export const getTransactionReviewModalActionTranslation = ({
     }
 
     if (routeName === 'earn-tron-claim') {
-        return { id: 'TR_EARN_TRON_CLAIM_TITLE' };
+        return { id: 'TR_EARN_CLAIM_REWARDS' };
     }
 
     if (
@@ -153,7 +153,7 @@ export const getTransactionReviewModalActionTranslation = ({
         return {
             id:
                 precomposedForm.tronStaking.kind === 'unstake'
-                    ? 'TR_EARN_TRON_UNSTAKE_TITLE'
+                    ? 'TR_STAKE_UNSTAKE'
                     : 'TR_EARN_TRON_FREEZE',
         };
     }

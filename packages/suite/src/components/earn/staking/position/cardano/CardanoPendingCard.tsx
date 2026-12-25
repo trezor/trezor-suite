@@ -99,7 +99,7 @@ export const CardanoPendingCard = () => {
                     <StepList.Item
                         state={isStakeConfirming ? 'pending' : 'default'}
                         icon={isStakeConfirming ? undefined : ClockIcon}
-                        title={<Translation id="TR_EARN_STAKING_DETAIL_ACTIVATING_STAKE" />}
+                        title={<Translation id="TR_EARN_STAKING_ACTIVATION" />}
                         data-testid={`${TEST_ID}/activation-step`}
                     >
                         {entryPeriodDays !== null && rewardPeriodDays !== null && (

@@ -37,7 +37,7 @@ const NOW_MS = 1_700_000_000_000;
 
 const intl = createIntl({ locale: 'en' });
 const leavingStakingPoolDaysMessage: MessageDescriptor =
-    messages.TR_EARN_STAKING_DETAIL_LEAVING_STAKING_POOL_DAYS;
+    messages.TR_EARN_STAKING_DETAIL_STAKING_DEACTIVATION_DAYS;
 
 const ONE_ETH = '1000000000000000000';
 const HALF_ETH = '500000000000000000';

@@ -14,9 +14,8 @@ export const YieldVaultDetailBalanceCardPromo = () => {
     const { underlyingToken, hasPositionInUnderlying, depositableBalance, potentialRewards } =
         useYieldVaultDetail();
 
-    const rewardsCryptoTranslationId = hasPositionInUnderlying
-        ? 'TR_EARN_YIELD_VAULT_DETAIL_EARN_MORE_CRYPTO'
-        : 'TR_EARN_YIELD_VAULT_DETAIL_EARN_CRYPTO';
+    // Yield on top of what the position earns already reads as a gain.
+    const gainSign = hasPositionInUnderlying ? '+' : '';
 
     const formattedDepositableBalance = CryptoAmountFormatter.format(depositableBalance, {
         symbol: toTokenSymbol(underlyingToken.symbol),
@@ -39,17 +38,15 @@ export const YieldVaultDetailBalanceCardPromo = () => {
                 ? rewards
                 : translationString('TR_EARN_YIELD_VAULT_DETAIL_REWARDS_WITH_BONUS', {
                       rewards,
-                      bonusRewards: translationString(rewardsCryptoTranslationId, {
-                          amount: CryptoAmountFormatter.format(crypto, {
-                              symbol: bonusToken.symbol,
-                              isBalance: true,
-                              withSymbol: true,
-                              formatStyle: 'compact-balance',
-                              tokenDecimals: bonusToken.decimals,
-                          }),
-                      }),
+                      bonusRewards: `${gainSign}${CryptoAmountFormatter.format(crypto, {
+                          symbol: bonusToken.symbol,
+                          isBalance: true,
+                          withSymbol: true,
+                          formatStyle: 'compact-balance',
+                          tokenDecimals: bonusToken.decimals,
+                      })}`,
                   }),
-        formattedPotentialRewards,
+        `${gainSign}${formattedPotentialRewards}`,
     );
 
     const formattedPotientialRewardsInFiat = potentialRewards.fiat
@@ -75,7 +72,7 @@ export const YieldVaultDetailBalanceCardPromo = () => {
                     <Text typographyStyle="body-xs" intent="neutral" priority="secondary">
                         <HiddenPlaceholder>
                             <Translation
-                                id="TR_EARN_YIELD_VAULT_DETAIL_EARN_MORE_AVAILABLE"
+                                id="TR_EARN_AMOUNT_AVAILABLE"
                                 values={{ amount: formattedDepositableBalance }}
                             />
                         </HiddenPlaceholder>
@@ -87,24 +84,17 @@ export const YieldVaultDetailBalanceCardPromo = () => {
                         <Text typographyStyle="body-sm-strong" intent="brand">
                             <HiddenPlaceholder>
                                 <Translation
-                                    id={
-                                        hasPositionInUnderlying
-                                            ? 'TR_EARN_YIELD_VAULT_DETAIL_EARN_MORE_A_YEAR'
-                                            : 'TR_EARN_YIELD_VAULT_DETAIL_EARN_A_YEAR'
-                                    }
-                                    values={{ amount: formattedPotientialRewardsInFiat }}
+                                    id="TR_EARN_AMOUNT_A_YEAR"
+                                    values={{
+                                        amount: `${gainSign}${formattedPotientialRewardsInFiat}`,
+                                    }}
                                 />
                             </HiddenPlaceholder>
                         </Text>
                     )}
 
                     <Text typographyStyle="body-xs" intent="neutral" priority="secondary">
-                        <HiddenPlaceholder>
-                            <Translation
-                                id={rewardsCryptoTranslationId}
-                                values={{ amount: formattedPotentialRewardsWithBonus }}
-                            />
-                        </HiddenPlaceholder>
+                        <HiddenPlaceholder>{formattedPotentialRewardsWithBonus}</HiddenPlaceholder>
                     </Text>
                 </Column>
             </Row>

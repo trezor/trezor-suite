@@ -58,16 +58,10 @@ export const StakingPositionDetailPendingCard = () => {
 
     const entryStepTitle =
         daysToActivate === null ? (
-            <Translation
-                id={isEthereum ? 'TR_EARN_STAKING_DETAIL_ENTRY_PERIOD' : 'TR_EARN_WARM_UP_PERIOD'}
-            />
+            <Translation id="TR_EARN_STAKING_ACTIVATION" />
         ) : (
             <Translation
-                id={
-                    isEthereum
-                        ? 'TR_EARN_STAKING_DETAIL_ENTRY_PERIOD_DAYS'
-                        : 'TR_EARN_STAKING_DETAIL_STAKING_ACTIVATION_DAYS'
-                }
+                id="TR_EARN_STAKING_DETAIL_STAKING_ACTIVATION_DAYS"
                 values={{ count: daysToActivate }}
             />
         );
@@ -106,7 +100,7 @@ export const StakingPositionDetailPendingCard = () => {
                         <Translation
                             id={
                                 isTron
-                                    ? 'TR_EARN_TRON_STAKED'
+                                    ? 'TR_STAKE_STAKED'
                                     : 'TR_EARN_STAKING_DETAIL_STAKED_AND_RECEIVING_REWARDS'
                             }
                         />

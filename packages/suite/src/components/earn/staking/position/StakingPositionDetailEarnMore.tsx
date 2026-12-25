@@ -36,6 +36,9 @@ export const StakingPositionDetailEarnMore = () => {
         selectFiatFromCryptoValue(state, yearlyRewards, symbol),
     );
 
+    // Rewards on top of what the position earns already read as a gain.
+    const gainSign = isEarningMore ? '+' : '';
+
     if (!hasEnoughBalance) {
         return (
             <StakingPositionDetailMinimumBalanceRow
@@ -81,32 +84,21 @@ export const StakingPositionDetailEarnMore = () => {
             }
             description={
                 <Translation
-                    id="TR_EARN_STAKING_DETAIL_EARN_MORE_AVAILABLE"
+                    id="TR_EARN_AMOUNT_AVAILABLE"
                     values={{ amount: formatAmount(stakeableBalance) }}
                 />
             }
             value={
                 fiatAmount === null ? null : (
                     <Translation
-                        id={
-                            isEarningMore
-                                ? 'TR_EARN_STAKING_DETAIL_EARN_MORE_A_YEAR'
-                                : 'TR_EARN_STAKING_DETAIL_EARN_A_YEAR'
-                        }
-                        values={{ amount: BaseCurrencyAmountFormatter.format(fiatAmount) }}
+                        id="TR_EARN_AMOUNT_A_YEAR"
+                        values={{
+                            amount: `${gainSign}${BaseCurrencyAmountFormatter.format(fiatAmount)}`,
+                        }}
                     />
                 )
             }
-            valueDescription={
-                isEarningMore ? (
-                    <Translation
-                        id="TR_EARN_STAKING_DETAIL_EARN_MORE_CRYPTO"
-                        values={{ amount: formatAmount(yearlyRewards) }}
-                    />
-                ) : (
-                    formatAmount(yearlyRewards)
-                )
-            }
+            valueDescription={`${gainSign}${formatAmount(yearlyRewards)}`}
         />
     );
 };

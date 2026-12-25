@@ -59,7 +59,7 @@ export const YieldVaultDetailInfoCard = () => {
             rows={[
                 {
                     key: 'apy',
-                    label: <Translation id="TR_EARN_YIELD_VAULT_DETAIL_APY" />,
+                    label: <Translation id="TR_EARN_APY" />,
                     value: (
                         <EarnYieldApyTooltip
                             vault={vault}
@@ -72,7 +72,7 @@ export const YieldVaultDetailInfoCard = () => {
                 {
                     key: 'estimated-yearly-rewards',
                     isHidden: !hasPositionInUnderlying,
-                    label: <Translation id="TR_EARN_YIELD_VAULT_DETAIL_ESIMATED_YEARLY_REWARDS" />,
+                    label: <Translation id="TR_EARN_ESTIMATED_YEARLY_YIELD" />,
                     value: (
                         <>
                             {apy === null ? (
@@ -142,7 +142,7 @@ export const YieldVaultDetailInfoCard = () => {
                 },
                 {
                     key: 'provider',
-                    label: <Translation id="TR_EARN_YIELD_VAULT_DETAIL_PROVIDER" />,
+                    label: <Translation id="TR_EARN_PROVIDER" />,
                     value: (
                         <>
                             {isEarnProviderId(vault.providerId) ? (
@@ -155,7 +155,7 @@ export const YieldVaultDetailInfoCard = () => {
                 },
                 {
                     key: 'vault',
-                    label: <Translation id="TR_EARN_YIELD_VAULT_DETAIL_VAULT" />,
+                    label: <Translation id="TR_EARN_YIELD_VAULT" />,
                     value: vault.outputToken?.name ?? '',
                 },
             ]}

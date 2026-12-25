@@ -330,7 +330,7 @@ describe('StakingPositionDetailInfoCard', () => {
             });
 
             const row = screen.getByTestId(RATE_ROW);
-            expect(row).toHaveTextContent(messages.TR_EARN_STAKING_DETAIL_RATE.defaultMessage);
+            expect(row).toHaveTextContent(messages.TR_EARN_RATE.defaultMessage);
             // One message names the approximate figure with its kind.
             expect(screen.getByTestId('@earn/staking-position/rate')).toHaveTextContent(
                 /^~4\s?% APY$/,
@@ -475,7 +475,7 @@ describe('StakingPositionDetailInfoCard', () => {
     });
 
     describe('voting delegation', () => {
-        const VOTING_DELEGATION = messages.TR_EARN_STAKING_DETAIL_VOTING_DELEGATION.defaultMessage;
+        const VOTING_DELEGATION = messages.TR_STAKE_VOTING_DELEGATION.defaultMessage;
 
         // The account's own data says nothing of the DRep, so the row can only read the position.
         const everstakeAccount = mockCardanoStakingAccount('everstakeMissingDrep');

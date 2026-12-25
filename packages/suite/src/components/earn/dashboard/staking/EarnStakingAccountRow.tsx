@@ -64,7 +64,7 @@ const TRON_EARN_FLOWS: Record<TronEarnFlow, TronEarnFlowConfig> = {
     stake: {
         routeName: 'earn-tron-stake',
         eventType: events.stakingStakeEvent.name,
-        featureName: 'TR_EARN_TRON_STAKE_TITLE',
+        featureName: 'TR_EARN_STAKING_PROCESS',
     },
     vote: {
         routeName: 'earn-tron-vote',

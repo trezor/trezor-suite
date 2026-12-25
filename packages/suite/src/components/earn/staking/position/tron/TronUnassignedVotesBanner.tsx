@@ -111,7 +111,7 @@ export const TronUnassignedVotesBanner = () => {
                                 isDisabled={isVoteDisabled}
                                 data-testid="@earn/staking-position/tron-unassigned-votes-banner/vote-button"
                             >
-                                <Translation id="TR_EARN_STAKING_DETAIL_TRON_UNASSIGNED_VOTES_BANNER_VOTE" />
+                                <Translation id="TR_EARN_TRON_VOTE" />
                             </Button>
                         </Tooltip>
                     )
