@@ -26,15 +26,18 @@ import { type RequestPopupCallDeps, createRequestPopupCall } from './createReque
 
 const CLIENT_CALL_ID = '11111111-1111-4111-8111-111111111111';
 
+const fakeDevice = mockSuiteDevice({
+    connected: true,
+    path: '1',
+    instance: 0,
+    state: undefined,
+    useEmptyPassphrase: true,
+});
+
 const fakeDeviceState: DeviceReducerState = {
     ...deviceInitialState,
-    selectedDevice: mockSuiteDevice({
-        connected: true,
-        path: '1',
-        instance: 0,
-        state: undefined,
-        useEmptyPassphrase: true,
-    }),
+    devices: [fakeDevice],
+    selectedDevice: fakeDevice,
 };
 
 const connectPopupReducer = prepareConnectPopupReducer({
@@ -403,8 +406,8 @@ describe('createRequestPopupCall', () => {
         if (failedCall?.state !== 'call-error') throw new Error('Expected a call error');
         expect(await isAnswered(response)).toBe(false);
 
-        // The way the error modal retries the call.
-        store.dispatch(connectPopupCallInnerThunk({ ...failedCall }));
+        // The way the error modal retries the call, on the wallet the user picks there.
+        store.dispatch(connectPopupCallInnerThunk({ ...failedCall, deviceKey: fakeDevice.key }));
         await flush();
         deviceCalls[1]!.answer(signed('after the retry'));
 
