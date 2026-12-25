@@ -2749,7 +2749,7 @@
   "TR_STAKING_EXTERNAL_POOL": "Pool externo",
   "TR_STAKING_INVALID_DREP_ID": "DRep ID inválido",
   "TR_STAKING_KEEP_CURRENT_DELEGATION": "Mantén tu delegación actual",
-  "TR_STAKING_MODAL_OUTDATED": "Tu Cardano ya no genera recompensas. Cambiate a nuestro socio Everstake para ganar hasta {apy}% de APY. Tus ADA y recompensas pasadas permanecen a salvo.",
+  "TR_STAKING_MODAL_OUTDATED": "Tus ADA ya no generan recompensas. Cambiate a nuestro socio Everstake para ganar hasta {apy}% de APY. Tus ADA y recompensas pasadas permanecen a salvo.",
   "TR_STAKING_MODAL_OUTDATED_BUTTON": "Actualizar el proveedor",
   "TR_STAKING_NEW_PREFERENCE": "Nueva preferencia",
   "TR_STAKING_NEW_PREFERENCE_DESCRIPTION": "Elige quién vota con tu {displaySymbol} en la gobernanza de Cardano. No mueve tus fondos ni afecta tus recompensas en staking.",
