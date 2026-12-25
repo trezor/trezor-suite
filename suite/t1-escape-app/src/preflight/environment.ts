@@ -9,9 +9,9 @@ export type EnvironmentInfo = {
 const CHROMIUM_OR_FIREFOX = /(Chrome|Chromium|CriOS|Edg|OPR|Firefox|FxiOS)\//;
 
 /**
- * The bridge with HID support exists in Trezor Suite for Windows and macOS only, and Safari
- * cannot call a plain-HTTP localhost server from an HTTPS page. Everything else is refused
- * before the user spends time on steps that cannot work.
+ * The migration is offered on Windows and macOS only, and Safari cannot call a plain-HTTP
+ * localhost server from an HTTPS page. Everything else is refused before the user spends time
+ * on steps that cannot work.
  */
 export const getEnvironmentIssue = ({
     userAgent,

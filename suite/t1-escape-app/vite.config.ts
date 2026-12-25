@@ -69,8 +69,6 @@ export default defineConfig({
     },
     server: {
         port: 5181,
-        // The desktop dev build of the bridge allows exactly this origin, so falling back to
-        // another port would silently break device access.
         strictPort: true,
     },
     preview: {

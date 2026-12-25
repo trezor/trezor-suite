@@ -14,6 +14,7 @@ import {
     selectDevice,
 } from './bridgeDevice';
 import type { DeviceLostReason, TransportCall } from './deviceSession';
+import { HID_BRIDGE_PORT, initHidBridge, openHidBridgeDeeplink } from './hidBridge';
 import { loadProtobufDefinitions } from './protobufDefinitions';
 import { diagnosticLog } from '../app/diagnosticLog';
 
@@ -21,10 +22,12 @@ export type BridgeConnectError =
     /** Trezor Suite is not running, or the browser blocks access to the local network. */
     | { type: 'bridge-unreachable' }
     /** The running Trezor Suite is too old to talk to HID devices. */
-    | { type: 'bridge-outdated'; version: string };
+    | { type: 'bridge-outdated'; version: string }
+    /** The bridge answers, but the library it reads HID devices with did not load. */
+    | { type: 'hid-unavailable' };
 
 export type AcquireError =
-    /** Another application holds the device, or the HID backend of the bridge failed to load. */
+    /** Another application holds the device, or the operating system refuses access to it. */
     { type: 'unable-to-open' } | { type: 'acquire-failed'; code: string };
 
 export type AcquiredDevice = {
@@ -48,20 +51,26 @@ export type BridgeConnection = {
 };
 
 /**
- * Talks to the bridge inside Trezor Suite desktop over its public REST interface. The bridge
+ * Talks to the HID bridge inside Trezor Suite desktop over its public REST interface. The bridge
  * is the only way this app reaches the device; there is no WebUSB or WebHID fallback.
  */
 export const createBridgeConnection = (): BridgeConnection => {
     loadProtobufDefinitions();
 
-    const transport = new BridgeTransport({ id: BRIDGE_TRANSPORT_ID });
+    const transport = new BridgeTransport({ id: BRIDGE_TRANSPORT_ID, port: HID_BRIDGE_PORT });
     let reportBridgeLost: (() => void) | undefined;
 
     const connect: BridgeConnection['connect'] = async () => {
         // Stopping first makes a repeated connect start from a clean transport.
         transport.stop();
 
-        const initialized = await transport.init();
+        const initialized = await initHidBridge({
+            init: () => transport.init(),
+            openDeeplink: () => {
+                diagnosticLog.info('bridge', 'not running, asking Trezor Suite to start it');
+                openHidBridgeDeeplink();
+            },
+        });
         if (!initialized.success) {
             diagnosticLog.error('bridge', 'init failed', {
                 code: initialized.error.code,
@@ -94,9 +103,17 @@ export const createBridgeConnection = (): BridgeConnection => {
     const findDevice: BridgeConnection['findDevice'] = async () => {
         const enumerated = await transport.enumerate();
         if (!enumerated.success) {
-            diagnosticLog.error('bridge', 'enumerate failed', { code: enumerated.error.code });
+            const { code } = enumerated.error;
+            diagnosticLog.error('bridge', 'enumerate failed', { code });
 
-            return err({ type: 'bridge-unreachable' });
+            // The bridge loads its HID library with the first enumeration and answers with this
+            // error when that fails. A bridge that is gone does not answer at all.
+            return err({
+                type:
+                    code === TRANSPORT_ERROR.UNEXPECTED_ERROR
+                        ? 'hid-unavailable'
+                        : 'bridge-unreachable',
+            });
         }
 
         const selection = selectDevice(enumerated.payload);

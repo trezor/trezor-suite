@@ -20,6 +20,9 @@ import type { SweepStatus } from '../migration/sweepStatus';
 const REQUIREMENTS =
     'You need a computer with Windows or macOS and Chrome, Edge, Brave or Firefox.';
 
+const SUITE_REQUIREMENT =
+    'Make sure the Trezor Suite desktop app is installed, version 26.11 or newer, then try again. Leave it running: you can minimize it, but do not close its window.';
+
 export const describePreflightIssue = (issue: PreflightIssue): string => {
     switch (issue.type) {
         case 'unsupported-os':
@@ -30,10 +33,12 @@ export const describePreflightIssue = (issue: PreflightIssue): string => {
             return 'Your browser blocks this page from reaching Trezor Suite on this computer. Open the site settings (the icon left of the address bar), set "Local network access" to Allow, and reload the page.';
         case 'bridge-unreachable':
             return issue.permission === 'prompt'
-                ? 'Trezor Suite did not answer. If your browser asks whether this page may access devices on your local network, choose Allow. Then make sure the Trezor Suite desktop app is running and try again.'
-                : 'Trezor Suite did not answer. Start the Trezor Suite desktop app and leave it running. You can minimize it, but do not close its window.';
+                ? `Trezor Suite did not answer. If your browser asks whether this page may access devices on your local network, choose Allow. If it asks whether to open Trezor Suite, agree. ${SUITE_REQUIREMENT}`
+                : `Trezor Suite did not answer. If your browser asks whether to open Trezor Suite, agree. ${SUITE_REQUIREMENT}`;
         case 'bridge-outdated':
             return `Update Trezor Suite. The running version (bridge ${issue.version}) cannot talk to old Trezor One devices yet.`;
+        case 'hid-unavailable':
+            return 'Trezor Suite is running, but it could not load its support for old Trezor One devices. Update Trezor Suite to the latest version, restart it and try again.';
         default:
             return exhaustive(issue);
     }
@@ -94,13 +99,13 @@ export const isWrongPinError = (error: { type: string; code?: string }) =>
 export const describeDeviceIssue = (issue: DeviceIssue): string => {
     switch (issue.type) {
         case 'no-device':
-            return 'No Trezor found. Connect your Trezor One with its USB cable.';
+            return 'No old Trezor One found. Connect it with its USB cable. Newer Trezors do not show up here, they are handled by Trezor Suite.';
         case 'other-trezor':
             return 'The connected Trezor is not an old Trezor One. Update this device in Trezor Suite.';
         case 'several-legacy-trezors':
             return 'More than one old Trezor One is connected. Leave only the one you want to empty.';
         case 'unable-to-open':
-            return 'The Trezor could not be opened. Another application may be using it, or Trezor Suite could not load its support for old devices. Close other wallet applications, reconnect the Trezor and try again.';
+            return 'The Trezor could not be opened. Another application may be using it. Close other wallet applications, reconnect the Trezor and try again.';
         case 'acquire-failed':
             return `The Trezor could not be opened (${issue.code}). Reconnect it and try again.`;
         case 'bootloader-mode':

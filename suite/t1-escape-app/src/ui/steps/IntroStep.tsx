@@ -24,8 +24,8 @@ export const IntroStep = ({ onStart }: IntroStepProps) => (
                 </Paragraph>
                 <BulletList>
                     <BulletList.Item>
-                        The Trezor is reached through the Trezor Suite desktop app. Install it,
-                        start it, and leave it running.
+                        The Trezor is reached through the Trezor Suite desktop app, version 26.11 or
+                        newer. Install or update it, start it, and leave it running.
                     </BulletList.Item>
                     <BulletList.Item>
                         You need Windows or macOS, and Chrome, Edge, Brave or Firefox.

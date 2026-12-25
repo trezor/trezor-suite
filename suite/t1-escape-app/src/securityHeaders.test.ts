@@ -3,8 +3,10 @@ import {
     BRIDGE_ORIGIN,
     CONTENT_SECURITY_POLICY,
     PRODUCTION_SECURITY_HEADERS,
+    SUITE_DEEPLINK_SCHEME,
 } from '../securityHeaders';
 import { BLOCKBOOK_URLS } from './bitcoin/bitcoinNetwork';
+import { HID_BRIDGE_DEEPLINK, HID_BRIDGE_PORT } from './device/hidBridge';
 import { ETHEREUM_BLOCKBOOK_URLS } from './ethereum/ethereumChain';
 
 describe('production security headers', () => {
@@ -19,6 +21,12 @@ describe('production security headers', () => {
         expect(CONTENT_SECURITY_POLICY).toContain(
             `connect-src ${BRIDGE_ORIGIN} wss://btc.trezor.io wss://eth.trezor.io wss://etc.trezor.io;`,
         );
+    });
+
+    it('allows the HID bridge and the link that starts it', () => {
+        expect(BRIDGE_ORIGIN).toBe(`http://127.0.0.1:${HID_BRIDGE_PORT}`);
+        expect(new URL(HID_BRIDGE_DEEPLINK).protocol).toBe(SUITE_DEEPLINK_SCHEME);
+        expect(CONTENT_SECURITY_POLICY).toContain(`frame-src ${SUITE_DEEPLINK_SCHEME};`);
     });
 
     it('loads scripts from the own origin only and cannot be framed', () => {

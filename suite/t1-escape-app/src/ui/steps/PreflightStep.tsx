@@ -21,7 +21,8 @@ export const PreflightStep = ({ issue, isChecking, onRetry }: PreflightStepProps
             ) : (
                 <Paragraph>
                     Looking for Trezor Suite on this computer. Your browser may ask whether this
-                    page may access devices on your local network. Choose Allow.
+                    page may access devices on your local network, and whether to open Trezor Suite.
+                    Allow both. Starting Trezor Suite can take half a minute.
                 </Paragraph>
             )}
             {(!issue || isRetryable(issue)) && (

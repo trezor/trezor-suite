@@ -2,7 +2,7 @@
 
 A standalone web page for owners of an old Trezor One (HID, firmware 1.3.6 to 1.6.3) who no longer have their recovery seed and therefore cannot safely update the firmware. In one run it finds the bitcoin, ether and ether classic on the device and signs the transactions that sweep all of it to destination addresses the user provides, one per coin. The page never broadcasts: the user takes the signed hex to the Trezor explorer, and the page watches the network for it (see [The page never broadcasts](#the-page-never-broadcasts)).
 
-The page reaches the device only through the bridge inside Trezor Suite desktop (`http://127.0.0.1:21328`, bridge version 3.3.0 or newer). It does not use `@trezor/connect`, WebUSB or WebHID. Blockchain data comes from Trezor's Bitcoin, Ethereum and Ethereum Classic blockbooks over WebSocket. Nothing is stored in the browser, and there is no analytics, error reporting or third-party script.
+The page reaches the device only through the bridge that Trezor Suite desktop (26.11 or newer) runs for HID devices on `http://127.0.0.1:21329`. Suite starts that bridge when the page opens `trezorsuite://hid-bridge`; the regular bridge on port 21328 cannot open the old Trezor One. It does not use `@trezor/connect`, WebUSB or WebHID. Blockchain data comes from Trezor's Bitcoin, Ethereum and Ethereum Classic blockbooks over WebSocket. Nothing is stored in the browser, and there is no analytics, error reporting or third-party script.
 
 It is a separate bundle. Nothing in the repository imports it and it is not part of the Suite web or desktop build. Production target: `https://old-trezors.trezor.io`.
 
@@ -18,7 +18,7 @@ It is a separate bundle. Nothing in the repository imports it and it is not part
 
 ## Development
 
-The dev server must run on port 5181. Development builds of the bridge allow exactly the origin `http://localhost:5181` to open HID devices.
+A development build of Trezor Suite desktop lets pages on `localhost` use the HID bridge; a released build only pages on `trezor.io`.
 
 ```bash
 # Terminal 1: Trezor Suite desktop, which runs the bridge
@@ -28,7 +28,12 @@ yarn suite:dev:desktop
 yarn workspace @suite/t1-escape-app dev
 ```
 
-A standalone bridge works too, when started with `--hid-origin=http://localhost:5181`.
+A standalone HID bridge works too. The page connects to it straight away and does not open Trezor Suite. The first command builds it:
+
+```bash
+yarn workspace @trezor/transport-bridge build:lib
+node ./packages/transport-bridge/dist/bin.js hid --port=21329 --origin=localhost
+```
 
 ```bash
 yarn workspace @suite/t1-escape-app test:unit --coverage=0
@@ -39,23 +44,23 @@ yarn workspace @suite/t1-escape-app build
 yarn workspace @suite/t1-escape-app preview
 ```
 
-The `[Build] t1-escape-app` workflow builds every pull request that touches this package and uploads it to `https://dev.suite.sldev.cz/t1-escape-app/<branch>/`, the same way Suite Web is deployed. That copy is good for looking at the screens only: the bridge refuses to open a HID device for its origin.
+The `[Build] t1-escape-app` workflow builds every pull request that touches this package and uploads it to `https://dev.suite.sldev.cz/t1-escape-app/<branch>/`, the same way Suite Web is deployed. That copy is good for looking at the screens only: the HID bridge refuses every request from its origin.
 
 ## Collecting logs from a test run
 
-Nobody on the team has a device this old, so testing is done by people who have one. Two logs tell how far a run got:
+Nobody on the team has a device this old, so testing is done by people who have one. These logs tell how far a run got:
 
 - **The page's diagnostic log.** The last card on the page shows it and has "Copy log" and "Download log" buttons. It records every step, every message exchanged with the device (names only), every backend request and every error, with timings. It contains no PIN, passphrase, address, public key, transaction id or amount, and the page never sends it anywhere. The same lines go to the browser console.
-- **The bridge log inside Trezor Suite.** Open `http://127.0.0.1:21328/status` in a browser and download the log from there. It shows what the HID backend did: whether it loaded, which interfaces it saw, whether the device could be opened, the report id probe on Windows, and every read and write. System paths and serial numbers are blanked out.
+- **The log of the HID bridge.** It shows what the HID backend did: whether it loaded, which interfaces it saw, whether the device could be opened, and every read and write. A bridge inside Trezor Suite keeps it in memory and refuses its `/status` page when it is opened in a browser, so this log is available only from a standalone bridge (see [Development](#development)), which prints it to the terminal.
 
-Ask testers for both, plus their operating system and the firmware version shown by the page.
+Ask testers for the diagnostic log, plus their operating system, their version of Trezor Suite and the firmware version shown by the page.
 
 ## Production response headers
 
 The hosting must send these headers. They are defined in `securityHeaders.ts`, and `vite preview` sends them as well.
 
 ```
-Content-Security-Policy: default-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; connect-src http://127.0.0.1:21328 wss://btc.trezor.io wss://eth.trezor.io wss://etc.trezor.io; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+Content-Security-Policy: default-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; connect-src http://127.0.0.1:21329 wss://btc.trezor.io wss://eth.trezor.io wss://etc.trezor.io; frame-src trezorsuite:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
 Permissions-Policy: local-network-access=(self), usb=(), hid=()
 Referrer-Policy: no-referrer
 X-Content-Type-Options: nosniff
@@ -63,10 +68,11 @@ Cross-Origin-Opener-Policy: same-origin
 ```
 
 - `style-src 'unsafe-inline'` is needed by styled-components, as in Suite Web.
+- `frame-src trezorsuite:` lets the page open `trezorsuite://hid-bridge` in a hidden frame, the way Suite Web opens its links. No website can be framed.
 - `upgrade-insecure-requests` must not be added: the bridge is plain HTTP on loopback.
 - The page must be the top-level document. The local network access prompt is not shown to framed pages.
 
-Outside the repository: the blockbook servers must accept the `Origin` of the production host, and the production bridge allows HID access for exactly `https://old-trezors.trezor.io`.
+Outside the repository: the blockbook servers must accept the `Origin` of the production host, and the page must be served from `trezor.io` or a subdomain, the only origins a released Trezor Suite lets use the HID bridge.
 
 ## What is scanned and moved
 
@@ -112,6 +118,7 @@ The URLs are defined once each: the Bitcoin explorer and decoder in `src/bitcoin
 
 There is no emulator for firmware this old, so the unit tests stop at the wire bytes. These points need a device:
 
+- `trezorsuite://hid-bridge` in a released Trezor Suite: that the browser offers to open it, that Suite starts the bridge both when it runs already and when the link launches it, and that Smart App Control on Windows 11 lets Suite load `node-hid` (its binaries are signed since #36132).
 - Bridge HID backend: exclusive access and a possible Input Monitoring prompt on macOS, report id handling on Windows, closing the device during a read, and whether the device is listed on Windows at all.
 - Protocol on firmware 1.3.6, 1.5.x and 1.6.3: that `Features` and `PublicKey` carry every field today's schema marks as required, that the `TxAck*` messages (message id 22) are accepted, that the passphrase cache is cleared by `Initialize`, and that `LockDevice` (old `ClearSession`) answers with `Success`.
 - Paying a P2SH address on firmware older than 1.5.0, which needs the output typed `PAYTOSCRIPTHASH`.
