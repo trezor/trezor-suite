@@ -71,12 +71,13 @@ import {
     type WalletConnectInitThunkState,
 } from '@suite-common/walletconnect';
 import * as walletConnectActions from '@suite-common/walletconnect';
+import { BLOCKCHAIN, TrezorBlockchain } from '@trezor/blockchain-core';
 import { isDesktop } from '@trezor/env-utils';
 import { type WithServices } from '@trezor/redux-utils';
 import { resolveAfter } from '@trezor/utils';
 
 import * as bioAuthThunks from '#src/actions/suite/bioAuthThunks';
-import { BACKENDS_INIT_TIMEOUT_MS, BACKENDS_POLL_INTERVAL_MS } from '#src/constants/suite/backends';
+import { BACKENDS_INIT_TIMEOUT_MS } from '#src/constants/suite/backends';
 import {
     selectHasConnectedNetworkBackend,
     selectUnreachableCustomBackendSymbol,
@@ -125,7 +126,6 @@ export const initThunk =
     ) => {
         const status = selectSuiteLifecycleStatus(getState());
         const language = selectLanguage(getState());
-        const localCurrency = selectBaseCurrency(getState());
         const { enableAutoupdateOnNextRun } = selectFlags(getState());
 
         if (status !== 'initial') return;
@@ -188,10 +188,34 @@ export const initThunk =
         };
         const backendsInitialized = initBackends().catch(err => console.error(err));
 
-        // Blockbook rates go through the backend connection, so they wait for the custom backends to be set.
+        // The event is emitted after the action that writes the connection to the store.
+        const waitForConnectedNetwork = () =>
+            new Promise<void>(resolve => {
+                const resolveOnceConnected = () => {
+                    if (!selectHasConnectedNetworkBackend(getState())) return;
+
+                    TrezorBlockchain.off(BLOCKCHAIN.CONNECT, resolveOnceConnected);
+                    resolve();
+                };
+
+                TrezorBlockchain.on(BLOCKCHAIN.CONNECT, resolveOnceConnected);
+                resolveOnceConnected();
+            });
+
+        // One working network is enough to use Suite; the others keep connecting in the background.
+        // It also means the custom backends are already set.
+        const networkConnected = Promise.race([backendsInitialized, waitForConnectedNetwork()]);
+
+        // 8. fetch token definitions
+        // Started before Suite is ready: without them, scam token transactions would look genuine.
+        const tokenDefinitionsChecked = dispatch(periodicCheckTokenDefinitionsThunk());
+
         const initRates = async () => {
-            // 8. fetch token definitions (has to be fetched before fiat rates)
-            await dispatch(periodicCheckTokenDefinitionsThunk());
+            // Blockbook rates go through the backend connection, token rates need the definitions.
+            await Promise.all([networkConnected, tokenDefinitionsChecked]);
+
+            // Suite may be in use by now, so the currency is not read any sooner.
+            const localCurrency = selectBaseCurrency(getState());
 
             // 9. init periodic fetching of fiat rates
             await dispatch(
@@ -210,25 +234,15 @@ export const initThunk =
             // 10. fetch rates for transactions with missing rates
             await dispatch(updateMissingTxFiatRatesThunk({ localCurrency }));
         };
+        void initRates();
 
-        // A connected network means the custom backends are already set; past the timeout, wait for them anyway.
-        const waitForConnectedNetwork = async (signal: AbortSignal) => {
-            while (!signal.aborted && !selectHasConnectedNetworkBackend(getState())) {
-                await resolveAfter(BACKENDS_POLL_INTERVAL_MS, signal).catch(() => {});
-            }
-            if (!selectHasConnectedNetworkBackend(getState())) await backendsInitialized;
-        };
-
-        // One working network is enough to use Suite; the others keep connecting in the background.
-        // When none works, the timeout still lets the user reach settings to fix the backend.
-        const backendsAbort = new AbortController();
+        // When no network works, the timeout still lets the user reach settings to fix the backend.
+        const timeoutAbort = new AbortController();
         await Promise.race([
-            Promise.race([backendsInitialized, waitForConnectedNetwork(backendsAbort.signal)]).then(
-                initRates,
-            ),
-            resolveAfter(BACKENDS_INIT_TIMEOUT_MS, backendsAbort.signal).catch(() => {}),
+            networkConnected,
+            resolveAfter(BACKENDS_INIT_TIMEOUT_MS, timeoutAbort.signal).catch(() => {}),
         ]);
-        backendsAbort.abort();
+        timeoutAbort.abort();
 
         // 11. dispatch initial location change
         dispatch(routerInitThunk());
