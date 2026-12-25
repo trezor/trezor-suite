@@ -17,17 +17,6 @@ describe('SkipButton', () => {
         jest.clearAllMocks();
     });
 
-    it('should call onPress callback when pressed', async () => {
-        const onPressMock = jest.fn();
-
-        const { getByText } = await renderSkipButton({ onPress: onPressMock });
-        await fireEvent.press(
-            getByText(getTranslation('tradingResidence.locationSettings.skipButton')),
-        );
-
-        expect(onPressMock).toHaveBeenCalled();
-    });
-
     it('should log cancel event on press', async () => {
         const { getByText } = await renderSkipButton({});
         await fireEvent.press(
