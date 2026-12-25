@@ -451,14 +451,17 @@ export class HttpServer<T extends EventMap> extends TypedEmitter<T & BaseEvents>
             return;
         }
 
+        // The query string is left out of the logs, because it can carry an access token.
+        const [loggedUrl] = request.url.split('?');
+
         request.on('aborted', () => {
-            this.logger.info(`Request ${request.method} ${request.url} aborted`);
+            this.logger.info(`Request ${request.method} ${loggedUrl} aborted`);
         });
 
         const { protocol, hostname, pathname, query } = parseRequestUrl(request.url);
 
         if (!pathname) {
-            const msg = `url ${request.url} has no usable pathname`;
+            const msg = `url ${loggedUrl} has no usable pathname`;
             this.emitter.emit('server/error', msg);
             this.logger.warn(msg);
             response.statusCode = 400;
