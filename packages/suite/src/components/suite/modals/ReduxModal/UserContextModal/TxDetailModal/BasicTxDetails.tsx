@@ -5,7 +5,7 @@ import { FeeRate } from '@suite/fees';
 import { Translation } from '@suite/intl';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import { type Network } from '@suite-common/wallet-config';
-import { type PendingEvmNonceStatus, getFeeRate, isPending } from '@suite-common/wallet-utils';
+import { type PendingEvmNonceStatus, isPending } from '@suite-common/wallet-utils';
 import {
     BlurUrls,
     Card,
@@ -34,6 +34,7 @@ import {
     TagIcon,
     WarningIcon,
 } from '@trezor/icons';
+import { getBitcoinFeeRate } from '@trezor/network-bitcoin-suite-common';
 import { fromWei, getEffectiveGasPrice, isEip1559 } from '@trezor/network-ethereum-suite-common';
 import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { TokenIcon } from '@trezor/product-components';
@@ -188,7 +189,7 @@ export const BasicTxDetails = ({
                             might have locally saved old transactions without this field. since we
                             cant reliably migrate this data, we are keeping old way of displaying feeRate in place */}
                         <FeeRate
-                            feeRate={tx?.feeRate ? tx.feeRate : getFeeRate(tx)}
+                            feeRate={tx?.feeRate ? tx.feeRate : getBitcoinFeeRate(tx)}
                             networkType="bitcoin"
                         />
                     </Item>

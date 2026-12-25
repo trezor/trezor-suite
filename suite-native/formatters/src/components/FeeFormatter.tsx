@@ -1,8 +1,9 @@
 import { useMemo } from 'react';
 
 import { getNetwork } from '@suite-common/wallet-config';
-import { getFeeRate, getFeeUnits } from '@suite-common/wallet-utils';
+import { getFeeUnits } from '@suite-common/wallet-utils';
 import { Text } from '@suite-native/atoms';
+import { getBitcoinFeeRate } from '@trezor/network-bitcoin-suite-common';
 import { fromWei, getEffectiveGasPrice } from '@trezor/network-ethereum-suite-common';
 import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 
@@ -17,7 +18,7 @@ export const FeeFormatter = ({ transaction }: FeeFormatterProps) => {
         () =>
             networkType === 'ethereum'
                 ? fromWei(getEffectiveGasPrice(transaction.ethereumSpecific)).toGwei()
-                : transaction.feeRate || getFeeRate(transaction),
+                : transaction.feeRate || getBitcoinFeeRate(transaction),
         [networkType, transaction],
     );
 
