@@ -28,6 +28,7 @@ import { ConnectErrorMessage } from '../components/ConnectErrorMessage';
 import { ConnectLoader } from '../components/ConnectLoader';
 import { PermissionConfirmation } from '../components/PermissionConfirmation';
 import { TxSimulation } from '../components/TxSimulation';
+import { useFinishFailedCallOnRemove } from '../hooks/useFinishFailedCallOnRemove';
 
 export const ConnectPopupScreen = () => {
     const navigation = useNavigation();
@@ -45,18 +46,26 @@ export const ConnectPopupScreen = () => {
         (ConnectPopupCall & { state: 'address-confirmation' }) | null
     >();
 
+    useFinishFailedCallOnRemove();
+
     useEffect(() => {
         // Reset the popup call when the screen is mounted
         // Hold and restore address confirmation state during deep link callback
         if (popupCall?.state == 'address-confirmation') {
             setAddressConfirmation(popupCall);
+        } else if (popupCall?.state != 'deeplink-callback') {
+            // Any other state belongs to a later call, which must not bring these addresses back.
+            setAddressConfirmation(null);
         }
         if (popupCall?.state == 'deeplink-callback' && addressConfirmation) {
             dispatch(connectPopupActions.confirmAddresses(addressConfirmation));
             setAddressConfirmation(null);
-        }
-        // If the popup call is finished we can exit the screen
-        if (popupCall?.state == 'finished' && navigation.canGoBack()) {
+        } else if (
+            (popupCall?.state == 'finished' || popupCall?.state == 'deeplink-callback') &&
+            navigation.canGoBack()
+        ) {
+            // A finished call can move on to `deeplink-callback` before `finished` is rendered, e.g.
+            // when the popup closes on a call that is still awaited by its deeplink.
             setAddressConfirmation(null);
             navigation.goBack();
         }
