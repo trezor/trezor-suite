@@ -10,14 +10,14 @@ import { type MethodInfo } from '../methodInfo';
 jest.mock('@trezor/connect', () => ({
     ...jest.requireActual('@trezor/connect'),
     __esModule: true,
-    default: { getCoinInfo: jest.fn() },
+    default: { getCoinInfo: jest.fn(), call: jest.fn() },
 }));
 
 const getState = () => ({});
 const { dispatch } = createMockDispatch({ getState, extra: undefined });
 
-const getMethodInfo = (method: HostMethodKeys, payload: PopupFlowPayload<HostMethodKeys>) => {
-    const flow = createPopupFlow(
+const createFlow = (method: HostMethodKeys, payload: PopupFlowPayload<HostMethodKeys>) =>
+    createPopupFlow(
         {
             method,
             payload,
@@ -26,8 +26,8 @@ const getMethodInfo = (method: HostMethodKeys, payload: PopupFlowPayload<HostMet
         { dispatch, getState, signal: new AbortController().signal },
     ) as CommonPopupFlow<HostMethodKeys>;
 
-    return flow['getMethodInfo']();
-};
+const getMethodInfo = (method: HostMethodKeys, payload: PopupFlowPayload<HostMethodKeys>) =>
+    createFlow(method, payload)['getMethodInfo']();
 
 const TX: PopupFlowPayload<'signTransaction'> = { coin: 'test', inputs: [], outputs: [] };
 const PROOF: PopupFlowPayload<'getOwnershipProof'> = { coin: 'test', path: "m/84'/1'/0'/0/0" };
@@ -202,6 +202,35 @@ describe('the description of a call', () => {
         ],
     ])('describes %s', async (_, method, payload, description) => {
         await expect(getMethodInfo(method, payload)).resolves.toMatchObject(description);
+    });
+
+    // Contacts are Suite's own. The payload is untrusted, so its fields may be anything.
+    it.each<[string, HostMethodKeys, object]>([
+        [
+            'an attested address',
+            'getAddress',
+            { path: "m/84'/1'/0'/0/0", coin: 'test', contactAttestation: true },
+        ],
+        [
+            'an attested address in a bundle',
+            'getAddress',
+            {
+                bundle: [
+                    { path: "m/84'/1'/0'/0/0", coin: 'test' },
+                    { path: "m/84'/1'/0'/0/1", coin: 'test', contactAttestation: true },
+                ],
+            },
+        ],
+        [
+            'a transaction that pays a contact',
+            'signTransaction',
+            { ...TX, outputs: [null, { address: 'recipient', amount: '10', contact: {} }] },
+        ],
+    ])('refuses %s without asking the device', async (_, method, payload) => {
+        const flow = createFlow(method, payload as PopupFlowPayload<HostMethodKeys>);
+
+        await expect(flow.run()).rejects.toMatchObject({ code: 'Method_NotAllowed' });
+        expect(TrezorConnect.call).not.toHaveBeenCalled();
     });
 
     describe('does not crash for any host method', () => {
