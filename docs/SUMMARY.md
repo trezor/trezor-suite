@@ -18,6 +18,7 @@
     - [Separate application composition from reusable building blocks](./adr/001-separate-app-and-lego-code.md)
     - [Ubiquitous Language](./adr/002-ubiquitous-language.md)
     - [Network modularization](./adr/003-network-modularization.md)
+    - [Headless composition of network modules](./adr/004-headless-composition-of-network-modules.md)
 - [Ubiquitous Language glossary](./ubiquitous-language.md)
 - [Analytics](./analytics/index.md)
     - [AWS](./analytics/aws.md)
