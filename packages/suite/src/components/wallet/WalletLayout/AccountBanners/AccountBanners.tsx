@@ -2,7 +2,10 @@ import { ContextMessage } from '@suite/message-system';
 import { selectRouteName } from '@suite/router';
 import { Context } from '@suite-common/message-system';
 import { type Account } from '@suite-common/wallet-types';
-import { isCardanoLegacyAccountWithFunds } from '@suite-common/wallet-utils';
+import {
+    isAccountAwaitingActivation,
+    isCardanoLegacyAccountWithFunds,
+} from '@suite-common/wallet-utils';
 import { Column } from '@trezor/components';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
@@ -26,13 +29,15 @@ type AccountBannersProps = {
 
 export const AccountBanners = ({ account }: AccountBannersProps) => {
     const routeName = useSelector(selectRouteName);
+    const isActivationToldInReceive =
+        routeName === 'wallet-receive' && !!account && isAccountAwaitingActivation(account);
 
     return (
         <Column gap={12}>
             <BackendDisconnected />
             <DeviceUnavailable />
             <TorDisconnected accountType={account?.accountType} />
-            <ReserveBanner account={account} />
+            {!isActivationToldInReceive && <ReserveBanner account={account} />}
             <AccountImported isImported={account?.imported} />
             <AccountOutOfSync account={account} />
             <EvmExplanationBanner networkSymbol={account?.symbol} />
