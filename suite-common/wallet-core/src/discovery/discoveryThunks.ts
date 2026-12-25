@@ -464,7 +464,7 @@ export const runDiscoveryThunk = createThunk<
 
             const { discovered } = device;
 
-            const duplicate = findDuplicateWallet(selectDevices(getState()), deviceState);
+            const duplicate = findDuplicateWallet(selectDevices(getState()), device, deviceState);
 
             if (duplicate?.staticSessionId) {
                 if (isAddingHiddenWallet) {
