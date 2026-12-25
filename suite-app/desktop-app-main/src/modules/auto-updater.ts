@@ -111,6 +111,13 @@ export const init: ModuleInit = ({ mainWindowProxy, store, logger }) => {
     let { isAutomaticUpdateEnabled } = updateSettings;
     let feedURL = getFeedURL({ allowPrerelease, logger });
 
+    // electron-updater.verifyUpdateFile does not pass the version to `verifyUpdateFile`, so it's dynamically provided.
+    // TODO remove these when electron-updater does provide it.
+    let updateVersion: string | undefined;
+    // A download in progress keeps its version, even if a newer `update-available` arrives meanwhile.
+    let downloadVersion: string | undefined;
+    let isDownloading = false;
+
     autoUpdater.logger = null;
 
     if (process.platform === 'linux') {
@@ -121,6 +128,8 @@ export const init: ModuleInit = ({ mainWindowProxy, store, logger }) => {
         autoUpdater.verifyUpdateFile = createVerifyUpdateFile({
             feedURL,
             signingKey,
+            getUpdateVersion: () => downloadVersion,
+            currentVersion: app.getVersion(),
             onVerifyStart: () => {
                 logger.info(SERVICE_NAME, 'Verifying downloaded update signature');
                 mainWindowProxy.getInstance()?.webContents.send('update/downloading', {
@@ -155,15 +164,24 @@ export const init: ModuleInit = ({ mainWindowProxy, store, logger }) => {
 
         updateCancellationToken = new CancellationToken();
 
+        if (!isDownloading) {
+            downloadVersion = updateVersion;
+        }
+        isDownloading = true;
+
         try {
             await autoUpdater.downloadUpdate(updateCancellationToken);
             logger.info(SERVICE_NAME, 'Update downloaded');
         } catch {
             logger.info(SERVICE_NAME, 'Update cancelled');
+        } finally {
+            isDownloading = false;
         }
     };
 
     autoUpdater.on('update-available', ({ version, releaseDate, releaseNotes }: UpdateInfo) => {
+        updateVersion = version;
+
         logger.warn(SERVICE_NAME, [
             'Update is available:',
             `- Update version: ${version}`,
