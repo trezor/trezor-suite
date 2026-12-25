@@ -213,7 +213,7 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
                 );
                 await devicePrompt.sendButton.click();
                 await expect(tronStakingSection.pendingTransactionTitle).toHaveTranslation(
-                    'TR_EARN_TRON_PENDING_FREEZE',
+                    'TR_CONFIRMING_TX',
                 );
                 await expect(tronStakingSection.toastMessage('tx-staked')).toHaveTranslation(
                     'TOAST_TX_EARN_PENDING',
@@ -307,7 +307,7 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
                 await expect(tronStakingSection.reviewVoteCount).toHaveText(STAKE_AMOUNT);
                 await devicePrompt.sendButton.click();
                 await expect(tronStakingSection.pendingTransactionTitle).toHaveTranslation(
-                    'TR_EARN_TRON_PENDING_VOTE',
+                    'TR_CONFIRMING_TX',
                 );
                 await expect(tronStakingSection.toastMessage('tx-staked')).toHaveTranslation(
                     'TOAST_TX_EARN_PENDING',

@@ -1,5 +1,4 @@
-import { type ReactNode } from 'react';
-
+import { Translation } from '@suite/intl';
 import { openModal } from '@suite/modal';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
@@ -8,11 +7,7 @@ import { EarnPendingTransaction } from '#src/components/earn/common/EarnPendingT
 
 import { useTronStakeContext } from './TronStakeContext';
 
-interface TronStakePendingTransactionProps {
-    title: ReactNode;
-}
-
-export const TronStakePendingTransaction = ({ title }: TronStakePendingTransactionProps) => {
+export const TronStakePendingTransaction = () => {
     const { dispatch } = useServices(injectDispatch);
     const { account, actions } = useTronStakeContext();
     const { pendingTxid } = actions;
@@ -24,7 +19,7 @@ export const TronStakePendingTransaction = ({ title }: TronStakePendingTransacti
     return (
         <EarnPendingTransaction
             txid={pendingTxid}
-            title={title}
+            title={<Translation id="TR_CONFIRMING_TX" />}
             onTxClick={txid =>
                 dispatch(
                     openModal({

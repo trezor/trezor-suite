@@ -37,9 +37,7 @@ export const TronVoteStep = () => {
 
                 <TronVoteSubmitButton />
 
-                <TronStakePendingTransaction
-                    title={<Translation id="TR_EARN_TRON_PENDING_VOTE" />}
-                />
+                <TronStakePendingTransaction />
             </Column>
         </Form>
     );
