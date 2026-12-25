@@ -44,7 +44,7 @@ async fn handle_ws_connection(
     websocket: HyperWebsocket,
     manager: AdapterManager,
 ) -> Result<(), ServerError> {
-    info!("WebSocket connection: {peer}");
+    info!("WebSocket connection {peer}");
 
     let websocket = websocket.await?;
     let (ws_write, mut ws_read) = websocket.split();
