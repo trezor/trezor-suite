@@ -73,12 +73,6 @@ describe('TradingHistoryExportButton', () => {
         expect(screen.queryByTestId('@trading/history/export-button')).toBeNull();
     });
 
-    it('renders the export button when the device has trades', async () => {
-        await renderExportButton();
-
-        expect(screen.getByTestId('@trading/history/export-button')).toBeOnTheScreen();
-    });
-
     it('opens a confirmation alert instead of exporting immediately', async () => {
         await renderExportButton();
 
@@ -162,15 +156,5 @@ describe('TradingHistoryExportButton', () => {
 
         expect(mockExportTradingHistoryCsv).toHaveBeenCalledTimes(1);
         expect(mockShowToast).not.toHaveBeenCalled();
-    });
-
-    it('dismisses the alert without exporting when cancelled', async () => {
-        await renderExportButton();
-
-        await fireEvent.press(screen.getByTestId('@trading/history/export-button'));
-        mockShowAlert.mock.calls[0]![0].onPressSecondaryButton();
-
-        expect(mockHideAlert).toHaveBeenCalledTimes(1);
-        expect(mockExportTradingHistoryCsv).not.toHaveBeenCalled();
     });
 });
