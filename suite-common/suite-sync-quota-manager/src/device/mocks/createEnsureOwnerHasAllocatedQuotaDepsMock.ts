@@ -5,6 +5,7 @@ import { type CheckStorageByOwnerIdResult } from '../../owner/createCheckStorage
 import { type EnsureOwnerHasAllocatedQuotaDeps } from '../../owner/createEnsureOwnerHasAllocatedQuota';
 import { createAllocateOwnerQuotaMock } from '../../owner/mocks/createAllocateOwnerQuotaMock';
 import { createCheckStorageByOwnerIdFetchMock } from '../../owner/mocks/createCheckStorageByOwnerIdFetchMock';
+import { DEFAULT_ACCOUNT_SIZE_QUOTA } from '../../quotaManagerQuotaSize';
 
 type CreateEnsureOwnerHasAllocatedQuotaDepsMockParams = {
     checkStorageByOwnerIdResponses: CheckStorageByOwnerIdResult[];
@@ -15,7 +16,9 @@ export const createEnsureOwnerHasAllocatedQuotaDepsMock = ({
     patch = {},
 }: CreateEnsureOwnerHasAllocatedQuotaDepsMockParams) =>
     createMockDeps<EnsureOwnerHasAllocatedQuotaDeps>({
-        allocateOwnerQuota: createAllocateOwnerQuotaMock([ok()]),
+        allocateOwnerQuota: createAllocateOwnerQuotaMock([
+            ok({ status: 'Allocated', allocatedBytes: DEFAULT_ACCOUNT_SIZE_QUOTA }),
+        ]),
         checkStorageByOwnerIdFetch: createCheckStorageByOwnerIdFetchMock(
             checkStorageByOwnerIdResponses,
         ),
