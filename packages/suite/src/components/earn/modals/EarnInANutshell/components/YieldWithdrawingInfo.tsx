@@ -24,7 +24,7 @@ export const YieldWithdrawingInfo = ({
     return (
         <StepList bulletGap={12} gap={16} bulletSize="small" titleGap={2}>
             <EarnInfoRow
-                heading={<Translation id="TR_EARN_SIGN_WITHDRAWAL_TRANSACTION" />}
+                heading={<Translation id="TR_EARN_SIGN_TRANSACTION" />}
                 subheading={
                     <Translation
                         id="TR_EARN_YIELD_WITHDRAW_USES_VAULT_TOKENS_SUB"

@@ -162,10 +162,10 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
                 );
                 await devicePrompt.sendButton.click();
                 await expect(tronStakingSection.pendingTransactionTitle).toHaveTranslation(
-                    'TR_EARN_TRON_PENDING_WITHDRAW',
+                    'TR_CONFIRMING_TX',
                 );
                 await expect(tronStakingSection.toastMessage('tx-withdrawn')).toHaveTranslation(
-                    'TOAST_TX_WITHDRAW_PENDING',
+                    'TOAST_TX_EARN_PENDING',
                 );
                 await tronStakingSection.dismissToast('tx-withdrawn');
             });
@@ -189,7 +189,7 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
                     'TR_EARN_TRON_WITHDRAW_DESCRIPTION',
                 );
                 await expect(tronStakingSection.toastMessage('tx-withdrawn')).toHaveTranslation(
-                    'TOAST_TX_WITHDRAW_CONFIRMED',
+                    'TOAST_TX_EARN_CONFIRMED',
                 );
                 await tronStakingSection.dismissToast('tx-withdrawn');
                 await expect(tronStakingSection.summaryWithdrawnAmount).toHaveText(

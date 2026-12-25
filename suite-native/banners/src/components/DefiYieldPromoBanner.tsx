@@ -42,8 +42,8 @@ export const DefiYieldPromoBanner = () => {
 
     return (
         <Banner
-            title={<Translation id="banner.defiYieldPromoBanner.title" />}
-            ctaText={<Translation id="banner.defiYieldPromoBanner.button" />}
+            title={<Translation id="banner.yieldPromoBanner.title" />}
+            ctaText={<Translation id="banner.yieldPromoBanner.button" />}
             imageSource={DEFI_YIELD_PROMO_BANNER_IMAGE}
             onPress={handlePress}
             onClose={handleClose}

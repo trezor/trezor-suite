@@ -57,7 +57,7 @@ export const StakingEarnInANutshellModal = ({
         {
             heading: <Translation id="TR_EARN_UNSTAKING_PROCESS" />,
             badge: <EarnInANutshellWithdrawalBadge networkType={account.networkType} />,
-            content: <EarnWithdrawingInfo account={account} flow={EarnFlow.Stake} />,
+            content: <EarnWithdrawingInfo account={account} />,
         },
     ];
 

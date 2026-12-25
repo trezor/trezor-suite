@@ -266,26 +266,14 @@ export class StakingSection {
 
     @step()
     async verifyStakingToast({ type }: VerifyStakingToastParams) {
-        const toasts = {
-            staked: {
-                messageLocator: this.stakedToastMessage,
-                translationKey: 'TOAST_TX_STAKE_PENDING',
-            },
-            unstaked: {
-                messageLocator: this.unstakedToastMessage,
-                translationKey: 'TOAST_TX_UNSTAKE_PENDING',
-            },
-            claimed: {
-                messageLocator: this.claimedToastMessage,
-                translationKey: 'TOAST_TX_CLAIM_PENDING',
-            },
-            voted: {
-                messageLocator: this.votedToastMessage,
-                translationKey: 'TOAST_TX_VOTE_PENDING',
-            },
+        const messageLocators = {
+            staked: this.stakedToastMessage,
+            unstaked: this.unstakedToastMessage,
+            claimed: this.claimedToastMessage,
+            voted: this.votedToastMessage,
         } as const;
 
-        await expect(toasts[type].messageLocator).toHaveTranslation(toasts[type].translationKey);
+        await expect(messageLocators[type]).toHaveTranslation('TOAST_TX_EARN_PENDING');
     }
 
     // The account sync arms its next timer only once it finished, so a single fast forward right

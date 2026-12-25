@@ -235,10 +235,10 @@ test.describe('eth yield withdrawal with unwrap', { tag: ['@webOnly', '@T3W1', '
                 await devicePrompt.sendButton.click();
 
                 await expect(toastSection.yieldWithdrawMessage).toHaveTranslation(
-                    'TOAST_TX_WITHDRAW_PENDING',
+                    'TOAST_TX_EARN_PENDING',
                 );
                 await expect(yieldFlowSection.pendingTransactionLabel).toHaveTranslation(
-                    'TR_EARN_YIELD_PENDING_WITHDRAW',
+                    'TR_CONFIRMING_TX',
                 );
                 await expect(yieldFlowSection.pendingTransactionId).toHaveText(
                     AddressFormatter.format(WITHDRAW_TXID, { format: 'long', isChunked: false }),
@@ -369,7 +369,7 @@ test.describe('eth yield withdrawal with unwrap', { tag: ['@webOnly', '@T3W1', '
                     WITHDRAW_AMOUNT_FORMATTED,
                 );
                 await expect(yieldFlowSection.pendingTransactionLabel).toHaveTranslation(
-                    'TR_EARN_YIELD_PENDING_UNWRAP',
+                    'TR_CONFIRMING_TX',
                 );
                 await expect(yieldFlowSection.pendingTransactionId).toHaveText(
                     AddressFormatter.format(UNWRAP_TXID, { format: 'long', isChunked: false }),
@@ -471,7 +471,7 @@ test.describe('eth yield withdrawal with unwrap', { tag: ['@webOnly', '@T3W1', '
                 await confirmWithdrawOnDevice({ device, devicePrompt });
                 await devicePrompt.sendButton.click();
                 await expect(yieldFlowSection.pendingTransactionLabel).toHaveTranslation(
-                    'TR_EARN_YIELD_PENDING_WITHDRAW',
+                    'TR_CONFIRMING_TX',
                 );
 
                 confirmWethWithdrawal(blockbookMock, {

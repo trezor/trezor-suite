@@ -139,7 +139,7 @@ export const TronStakeInANutshellModal = ({
             content: (
                 <StepList bulletGap={12} gap={16} bulletSize="small" titleGap={4}>
                     <EarnInfoRow
-                        heading={<Translation id="TR_EARN_SIGN_UNSTAKING_TRANSACTION" />}
+                        heading={<Translation id="TR_EARN_SIGN_TRANSACTION" />}
                         content={networkFeeBadge}
                     />
                     <EarnInfoRow
@@ -147,7 +147,7 @@ export const TronStakeInANutshellModal = ({
                         content={getEarnInfoRowDaysContent(exitPeriodDays, 'TR_STAKE_DAYS')}
                     />
                     <EarnInfoRow
-                        heading={<Translation id="TR_EARN_SIGN_WITHDRAWAL_TRANSACTION" />}
+                        heading={<Translation id="TR_EARN_SIGN_TRANSACTION" />}
                         content={networkFeeBadge}
                     />
                 </StepList>

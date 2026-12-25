@@ -27,17 +27,17 @@ export const useFirmwareUpdateAlert = (featureName: string) => {
     return useCallback(() => {
         showAlert({
             title: (
-                <Translation id="moduleAccounts.accountDetail.stablecoinYield.firmwareUpdateAlert.title" />
+                <Translation id="moduleAccounts.accountDetail.yield.firmwareUpdateAlert.title" />
             ),
             description: translate(
-                'moduleAccounts.accountDetail.stablecoinYield.firmwareUpdateAlert.description',
+                'moduleAccounts.accountDetail.yield.firmwareUpdateAlert.description',
                 {
                     name: deviceLabel,
                     featureName,
                 },
             ),
             primaryButtonTitle: (
-                <Translation id="moduleAccounts.accountDetail.stablecoinYield.firmwareUpdateAlert.primaryButtonTitle" />
+                <Translation id="moduleAccounts.accountDetail.yield.firmwareUpdateAlert.primaryButtonTitle" />
             ),
             onPressPrimaryButton: () => {
                 navigation.navigate(RootStackRoutes.DeviceSettingsStack, {
@@ -48,7 +48,7 @@ export const useFirmwareUpdateAlert = (featureName: string) => {
             primaryButtonColorProps: { intent: 'info', priority: 'primary' },
             secondaryButtonColorProps: { intent: 'info', priority: 'secondary' },
             secondaryButtonTitle: (
-                <Translation id="moduleAccounts.accountDetail.stablecoinYield.firmwareUpdateAlert.secondaryButtonTitle" />
+                <Translation id="moduleAccounts.accountDetail.yield.firmwareUpdateAlert.secondaryButtonTitle" />
             ),
             testID: '@account-detail/stablecoin-yield/firmware-update-alert',
         });

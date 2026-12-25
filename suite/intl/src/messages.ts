@@ -11950,26 +11950,6 @@ export const messages = defineMessages({
         id: 'TR_EARN_YIELD_UNWRAP_DISABLED',
         defaultMessage: 'Unwrapping is currently disabled.',
     },
-    TR_EARN_YIELD_PENDING_DEPOSIT: {
-        id: 'TR_EARN_YIELD_PENDING_DEPOSIT',
-        defaultMessage: 'Confirming deposit…',
-    },
-    TR_EARN_YIELD_PENDING_WITHDRAW: {
-        id: 'TR_EARN_YIELD_PENDING_WITHDRAW',
-        defaultMessage: 'Confirming withdrawal…',
-    },
-    TR_EARN_YIELD_PENDING_WRAP: {
-        id: 'TR_EARN_YIELD_PENDING_WRAP',
-        defaultMessage: 'Confirming wrap…',
-    },
-    TR_EARN_YIELD_PENDING_UNWRAP: {
-        id: 'TR_EARN_YIELD_PENDING_UNWRAP',
-        defaultMessage: 'Confirming unwrap…',
-    },
-    TR_EARN_YIELD_PENDING_CLAIM: {
-        id: 'TR_EARN_YIELD_PENDING_CLAIM',
-        defaultMessage: 'Confirming claim…',
-    },
     TR_EARN_YIELD_APPROVAL_TOO_LOW: {
         id: 'TR_EARN_YIELD_APPROVAL_TOO_LOW',
         defaultMessage: 'Approval is too low. Change approval or lower the deposit amount.',
@@ -12646,22 +12626,6 @@ export const messages = defineMessages({
         id: 'TR_EARN_TRON_SUBMIT_ERROR',
         defaultMessage: 'Transaction failed. Try again.',
     },
-    TR_EARN_TRON_PENDING_FREEZE: {
-        id: 'TR_EARN_TRON_PENDING_FREEZE',
-        defaultMessage: 'Confirming freeze…',
-    },
-    TR_EARN_TRON_PENDING_VOTE: {
-        id: 'TR_EARN_TRON_PENDING_VOTE',
-        defaultMessage: 'Confirming vote…',
-    },
-    TR_EARN_TRON_PENDING_UNSTAKE: {
-        id: 'TR_EARN_TRON_PENDING_UNSTAKE',
-        defaultMessage: 'Confirming unstake…',
-    },
-    TR_EARN_TRON_PENDING_WITHDRAW: {
-        id: 'TR_EARN_TRON_PENDING_WITHDRAW',
-        defaultMessage: 'Confirming withdrawal…',
-    },
     TR_EARN_TRON_WITHDRAW_TITLE: {
         id: 'TR_EARN_TRON_WITHDRAW_TITLE',
         defaultMessage: 'Withdraw',
@@ -12687,10 +12651,6 @@ export const messages = defineMessages({
     TR_EARN_TRON_WITHDRAWN: {
         id: 'TR_EARN_TRON_WITHDRAWN',
         defaultMessage: 'Withdrawn',
-    },
-    TR_EARN_TRON_PENDING_CLAIM: {
-        id: 'TR_EARN_TRON_PENDING_CLAIM',
-        defaultMessage: 'Confirming claim…',
     },
     TR_EARN_TRON_CLAIM_TITLE: {
         id: 'TR_EARN_TRON_CLAIM_TITLE',
@@ -12957,9 +12917,9 @@ export const messages = defineMessages({
         id: 'TR_EARN_YIELD_APPROVE_TOKEN_BUTTON',
         defaultMessage: 'Approve {tokenSymbol}',
     },
-    TR_EARN_SIGN_DEPOSIT_TRANSACTION: {
-        id: 'TR_EARN_SIGN_DEPOSIT_TRANSACTION',
-        defaultMessage: 'Sign deposit transaction',
+    TR_EARN_SIGN_TRANSACTION: {
+        id: 'TR_EARN_SIGN_TRANSACTION',
+        defaultMessage: 'Sign transaction',
     },
     TR_EARN_YIELD_DEPOSIT_INTO_VAULT_SUB: {
         id: 'TR_EARN_YIELD_DEPOSIT_INTO_VAULT_SUB',
@@ -13038,10 +12998,6 @@ export const messages = defineMessages({
         id: 'TR_EARN_WITHDRAWING_PROCESS',
         defaultMessage: 'Withdraw',
     },
-    TR_EARN_SIGN_STAKING_TRANSACTION: {
-        id: 'TR_EARN_SIGN_STAKING_TRANSACTION',
-        defaultMessage: 'Sign staking transaction',
-    },
     TR_EARN_ENTER_THE_STAKING_POOL: {
         id: 'TR_EARN_ENTER_THE_STAKING_POOL',
         defaultMessage: 'Staking activation',
@@ -13077,18 +13033,6 @@ export const messages = defineMessages({
     TR_EARN_REWARDS_WEEKLY: {
         id: 'TR_EARN_REWARDS_WEEKLY',
         defaultMessage: 'Receive weekly rewards',
-    },
-    TR_EARN_SIGN_UNSTAKING_TRANSACTION: {
-        id: 'TR_EARN_SIGN_UNSTAKING_TRANSACTION',
-        defaultMessage: 'Sign unstaking transaction',
-    },
-    TR_EARN_SIGN_WITHDRAWAL_TRANSACTION: {
-        id: 'TR_EARN_SIGN_WITHDRAWAL_TRANSACTION',
-        defaultMessage: 'Sign withdrawal transaction',
-    },
-    TR_EARN_SIGN_CLAIM_REWARDS_TRANSACTION: {
-        id: 'TR_EARN_SIGN_CLAIM_REWARDS_TRANSACTION',
-        defaultMessage: 'Sign claim transaction',
     },
     TR_EARN_LEAVE_STAKING_POOL: {
         id: 'TR_EARN_LEAVE_STAKING_POOL',
@@ -13490,77 +13434,17 @@ export const messages = defineMessages({
         id: 'TR_STAKE_MIN_AMOUNT_TOOLTIP',
         defaultMessage: 'Minimum amount to stake is {amount} {networkDisplaySymbol}',
     },
-    TOAST_TX_STAKE_PENDING: {
-        id: 'TOAST_TX_STAKE_PENDING',
-        defaultMessage: 'Your staking transaction is pending',
+    TOAST_TX_EARN_PENDING: {
+        id: 'TOAST_TX_EARN_PENDING',
+        defaultMessage: 'Your transaction is pending',
     },
-    TOAST_TX_STAKE_SPED_UP: {
-        id: 'TOAST_TX_STAKE_SPED_UP',
-        defaultMessage: 'Your staking transaction has been sped up',
+    TOAST_TX_EARN_SPED_UP: {
+        id: 'TOAST_TX_EARN_SPED_UP',
+        defaultMessage: 'Your transaction has been sped up',
     },
-    TOAST_TX_STAKE_CONFIRMED: {
-        id: 'TOAST_TX_STAKE_CONFIRMED',
-        defaultMessage: 'Your staking transaction has been processed on the blockchain',
-    },
-    TOAST_TX_UNSTAKE_PENDING: {
-        id: 'TOAST_TX_UNSTAKE_PENDING',
-        defaultMessage: 'Your unstaking transaction is pending',
-    },
-    TOAST_TX_UNSTAKE_SPED_UP: {
-        id: 'TOAST_TX_UNSTAKE_SPED_UP',
-        defaultMessage: 'Your unstaking transaction has been sped up',
-    },
-    TOAST_TX_UNSTAKE_CONFIRMED: {
-        id: 'TOAST_TX_UNSTAKE_CONFIRMED',
-        defaultMessage: 'Your unstaking transaction has been processed on the blockchain',
-    },
-    TOAST_TX_CLAIM_PENDING: {
-        id: 'TOAST_TX_CLAIM_PENDING',
-        defaultMessage: 'Your claim is pending',
-    },
-    TOAST_TX_CLAIM_SPED_UP: {
-        id: 'TOAST_TX_CLAIM_SPED_UP',
-        defaultMessage: 'Your claim has been sped up',
-    },
-    TOAST_TX_CLAIM_CONFIRMED: {
-        id: 'TOAST_TX_CLAIM_CONFIRMED',
-        defaultMessage: 'Your claim has been processed on the blockchain',
-    },
-    TOAST_TX_WITHDRAW_PENDING: {
-        id: 'TOAST_TX_WITHDRAW_PENDING',
-        defaultMessage: 'Your withdrawal is pending',
-    },
-    TOAST_TX_WITHDRAW_SPED_UP: {
-        id: 'TOAST_TX_WITHDRAW_SPED_UP',
-        defaultMessage: 'Your withdrawal has been sped up',
-    },
-    TOAST_TX_WITHDRAW_CONFIRMED: {
-        id: 'TOAST_TX_WITHDRAW_CONFIRMED',
-        defaultMessage: 'Your withdrawal has been processed on the blockchain',
-    },
-    TOAST_TX_VOTE_PENDING: {
-        id: 'TOAST_TX_VOTE_PENDING',
-        defaultMessage: 'Your vote is pending',
-    },
-    TOAST_TX_VOTE_SPED_UP: {
-        id: 'TOAST_TX_VOTE_SPED_UP',
-        defaultMessage: 'Your vote has been sped up',
-    },
-    TOAST_TX_VOTE_CONFIRMED: {
-        id: 'TOAST_TX_VOTE_CONFIRMED',
-        defaultMessage: 'Your vote has been processed on the blockchain',
-    },
-    TOAST_TX_DEPOSIT_PENDING: {
-        id: 'TOAST_TX_DEPOSIT_PENDING',
-        defaultMessage: 'Your deposit is pending',
-    },
-    TOAST_TX_DEPOSIT_SPED_UP: {
-        id: 'TOAST_TX_DEPOSIT_SPED_UP',
-        defaultMessage: 'Your deposit has been sped up',
-    },
-    TOAST_TX_DEPOSIT_CONFIRMED: {
-        id: 'TOAST_TX_DEPOSIT_CONFIRMED',
-        defaultMessage: 'Your deposit has been processed on the blockchain',
+    TOAST_TX_EARN_CONFIRMED: {
+        id: 'TOAST_TX_EARN_CONFIRMED',
+        defaultMessage: 'Your transaction has been processed on the blockchain',
     },
     TOAST_ESTIMATED_FEE_ERROR: {
         id: 'TOAST_ESTIMATED_FEE_ERROR',

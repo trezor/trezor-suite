@@ -9,14 +9,14 @@ import { isSupportedEthStakingNetworkSymbol } from '@trezor/network-ethereum-sui
 import { type EarnFormDraftPrefix } from '../../types';
 
 const titleTranslationId: Record<EarnFormDraftPrefix, TxKeyPath> = {
-    stake: 'earn.earnStakeOutputItem.title',
-    unstake: 'earn.earnUnstakeOutputItem.title',
+    stake: 'earn.stakeOutputItem.title',
+    unstake: 'earn.unstakeOutputItem.title',
     claim: 'earn.claimOutputItem.title',
 };
 
 const descriptionTranslationId: Record<EarnFormDraftPrefix, TxKeyPath> = {
-    stake: 'earn.earnStakeOutputItem.description',
-    unstake: 'earn.earnUnstakeOutputItem.description',
+    stake: 'earn.stakeOutputItem.description',
+    unstake: 'earn.unstakeOutputItem.description',
     claim: 'earn.claimOutputItem.description',
 };
 
@@ -24,7 +24,7 @@ const everstakeDescriptionTranslationId: Record<
     Extract<EarnFormDraftPrefix, 'unstake' | 'claim'>,
     TxKeyPath
 > = {
-    unstake: 'earn.earnUnstakeOutputItem.descriptionEverstake',
+    unstake: 'earn.unstakeOutputItem.descriptionEverstake',
     claim: 'earn.claimOutputItem.descriptionEverstake',
 };
 

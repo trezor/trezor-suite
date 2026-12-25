@@ -9,7 +9,6 @@ import {
     useStakingPeriods,
 } from '@suite-common/earn-staking';
 import { BASE_CRYPTO_MAX_DISPLAYED_DECIMALS } from '@suite-common/formatters';
-import { getNetworkType } from '@suite-common/wallet-config';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { isPositiveBalance, parseAccountKey } from '@suite-common/wallet-utils';
 import {
@@ -75,27 +74,15 @@ export const StakingManagementPendingStakeModal = ({
         return StakingDetailModalStep.Completed;
     })();
 
-    const isSolanaStaking = getNetworkType(networkSymbol) === 'solana';
-
     const inProgressLabel = (
         <StakingDaysLabel
             days={daysUntilActive}
-            withDaysId={
-                isSolanaStaking
-                    ? 'earn.stakingManagementScreen.pendingItemModal.sol.stepWarmUpPeriod'
-                    : 'earn.stakingManagementScreen.pendingItemModal.stepEntryPeriod'
-            }
-            withoutDaysId={
-                isSolanaStaking
-                    ? 'earn.stakingManagementScreen.pendingItemModal.sol.stepWarmUpPeriodWithoutDays'
-                    : 'earn.stakingManagementScreen.pendingItemModal.stepEntryPeriodWithoutDays'
-            }
+            withDaysId="earn.stakingManagementScreen.pendingItemModal.stepEntryPeriod"
+            withoutDaysId="earn.stakingManagementScreen.pendingItemModal.stepEntryPeriodWithoutDays"
         />
     );
 
-    const completedLabel = isSolanaStaking ? (
-        <Translation id="earn.stakingManagementScreen.pendingItemModal.sol.stepStakedReceivingRewards" />
-    ) : (
+    const completedLabel = (
         <Translation id="earn.stakingManagementScreen.pendingItemModal.stepStakedReceivingRewards" />
     );
 

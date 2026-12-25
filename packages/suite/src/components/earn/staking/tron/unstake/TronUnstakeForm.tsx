@@ -82,9 +82,7 @@ export const TronUnstakeForm = () => {
 
                 <TronUnstakeSubmitButton />
 
-                <TronStakePendingTransaction
-                    title={<Translation id="TR_EARN_TRON_PENDING_UNSTAKE" />}
-                />
+                <TronStakePendingTransaction title={<Translation id="TR_CONFIRMING_TX" />} />
             </Column>
         </Form>
     );

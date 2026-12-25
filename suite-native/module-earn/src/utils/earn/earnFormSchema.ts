@@ -33,7 +33,7 @@ export const earnFormValidationSchema = yup.object({
 
             if (new BigNumber(value).lt(limits.MIN_AMOUNT_FOR_STAKING)) {
                 return this.createError({
-                    message: translate('earn.earnFormScreen.validation.amountBelowMinimum', {
+                    message: translate('earn.stakingFormScreen.validation.amountBelowMinimum', {
                         amount: formatCryptoAmount(limits.MIN_AMOUNT_FOR_STAKING.toString()),
                         symbol: getNetworkDisplaySymbol(symbol),
                     }),
@@ -56,7 +56,7 @@ export const earnFormValidationSchema = yup.object({
 
             if (new BigNumber(value).gt(limits.MAX_AMOUNT_FOR_STAKING)) {
                 return this.createError({
-                    message: translate('earn.earnFormScreen.validation.amountExceedsMax', {
+                    message: translate('earn.earnAmountValidation.amountExceedsMax', {
                         maxAmount: formatCryptoAmount(limits.MAX_AMOUNT_FOR_STAKING.toString()),
                     }),
                 });
@@ -71,7 +71,7 @@ export const earnFormValidationSchema = yup.object({
 
             if (new BigNumber(value).isZero()) {
                 return this.createError({
-                    message: translate('earn.earnFormScreen.validation.amountIsZero'),
+                    message: translate('earn.earnAmountValidation.amountIsZero'),
                 });
             }
 
@@ -87,7 +87,7 @@ export const earnFormValidationSchema = yup.object({
 
                 if (new BigNumber(value).gt(availableBalance)) {
                     return this.createError({
-                        message: translate('earn.earnFormScreen.validation.insufficientBalance'),
+                        message: translate('earn.stakingFormScreen.validation.insufficientBalance'),
                     });
                 }
 
@@ -112,7 +112,7 @@ export const earnFormValidationSchema = yup.object({
                         .gt(availableBalance)
                 ) {
                     return this.createError({
-                        message: translate('earn.earnFormScreen.validation.feeBufferReserve'),
+                        message: translate('earn.stakingFormScreen.validation.feeBufferReserve'),
                     });
                 }
 
@@ -124,7 +124,7 @@ export const earnFormValidationSchema = yup.object({
 
             if (!isDecimalsValid(value, decimals)) {
                 return this.createError({
-                    message: translate('earn.earnFormScreen.validation.tooManyDecimals'),
+                    message: translate('earn.earnAmountValidation.tooManyDecimals'),
                 });
             }
 

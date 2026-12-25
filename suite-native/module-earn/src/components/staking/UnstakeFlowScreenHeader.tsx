@@ -30,7 +30,7 @@ export const UnstakeFlowScreenHeader = () => {
             customContent={
                 <Text variant="body-md-strong">
                     <Translation
-                        id="earn.earnFormScreen.unstakeTitle"
+                        id="earn.stakingFormScreen.unstakeTitle"
                         values={{ displaySymbol: nativeTokenName }}
                     />
                 </Text>

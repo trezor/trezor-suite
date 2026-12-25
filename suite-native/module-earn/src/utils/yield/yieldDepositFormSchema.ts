@@ -22,7 +22,7 @@ export const yieldDepositFormValidationSchema = yup.object({
 
             if (new BigNumber(value).isZero()) {
                 return this.createError({
-                    message: translate('earn.yieldDepositFlowScreen.validation.amountIsZero'),
+                    message: translate('earn.earnAmountValidation.amountIsZero'),
                 });
             }
 
@@ -54,7 +54,7 @@ export const yieldDepositFormValidationSchema = yup.object({
 
             if (!isDecimalsValid(value, decimals)) {
                 return this.createError({
-                    message: translate('earn.yieldDepositFlowScreen.validation.tooManyDecimals'),
+                    message: translate('earn.earnAmountValidation.tooManyDecimals'),
                 });
             }
 

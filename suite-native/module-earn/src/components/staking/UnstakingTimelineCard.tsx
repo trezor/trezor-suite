@@ -51,7 +51,7 @@ export const UnstakingTimelineCard = ({ accountKey }: UnstakingTimelineCardProps
                 >
                     <HStack alignItems="center" justifyContent="space-between" padding="sp16">
                         <Text variant="body-md-strong">
-                            <Translation id="earn.earnFormScreen.unstakingTimeline" />
+                            <Translation id="earn.stakingFormScreen.unstakingTimeline" />
                         </Text>
                         <Icon name="caretDown" color="contentPrimary" />
                     </HStack>
@@ -61,7 +61,7 @@ export const UnstakingTimelineCard = ({ accountKey }: UnstakingTimelineCardProps
                             intent="info"
                             title={
                                 <Translation
-                                    id="earn.earnFormScreen.unstakingPeriodInfo"
+                                    id="earn.stakingFormScreen.unstakingPeriodInfo"
                                     values={{ days: unstakingPeriodInDays }}
                                 />
                             }
@@ -72,7 +72,7 @@ export const UnstakingTimelineCard = ({ accountKey }: UnstakingTimelineCardProps
 
             <BottomSheetModal
                 ref={bottomSheetRef}
-                title={<Translation id="earn.earnFormScreen.unstakingTimeline" />}
+                title={<Translation id="earn.stakingFormScreen.unstakingTimeline" />}
                 isCloseDisplayed
                 onClose={closeModal}
             >
@@ -92,13 +92,7 @@ export const UnstakingTimelineCard = ({ accountKey }: UnstakingTimelineCardProps
                         {
                             id: 'unstake.second',
                             title: (
-                                <Translation
-                                    id={
-                                        symbol === 'sol'
-                                            ? 'earn.howStakeWorksScreen.unstakeTimeline.second.titleSolana'
-                                            : 'earn.howStakeWorksScreen.unstakeTimeline.second.titleEthereum'
-                                    }
-                                />
+                                <Translation id="earn.howStakeWorksScreen.unstakeTimeline.second.deactivationTitle" />
                             ),
                             description:
                                 unstakingPeriodInDays !== null ? (
