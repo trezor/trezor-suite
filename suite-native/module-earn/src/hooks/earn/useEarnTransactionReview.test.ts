@@ -45,7 +45,6 @@ const SIGNED_PAYLOAD = { serializedTx: '0xsigned' };
 const PUSHED_PAYLOAD = { txid: 'test-txid' };
 
 const createParams = (overrides: Record<string, unknown> = {}) => ({
-    formType: 'yield-deposit' as const,
     networkSymbol: 'eth',
     isSigned: false,
     navigation: { pop: jest.fn() },

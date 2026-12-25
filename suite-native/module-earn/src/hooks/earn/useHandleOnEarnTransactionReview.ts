@@ -50,7 +50,7 @@ export const useHandleOnEarnTransactionReview = ({
     });
 
     const navigation = useNavigation<NavigationProps>();
-    const handleReviewError = useHandleEarnReviewError(stakeType, navigation);
+    const handleReviewError = useHandleEarnReviewError(navigation);
     const precomposedTransaction = useEarnSelectedPrecomposedTransaction(stakeType, accountKey);
     const networkSymbol = useSelector((state: AccountsRootState) =>
         selectAccountNetworkSymbol(state, accountKey),
