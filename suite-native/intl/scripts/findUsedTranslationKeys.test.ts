@@ -41,7 +41,7 @@ describe('findUsedTranslationKeys', () => {
             'moduleHome.absent', // referenced nowhere
         ];
 
-        const used = findUsedTranslationKeys(keys, dir);
+        const used = findUsedTranslationKeys(keys, [dir]);
         const unused = keys.filter(key => !used.has(key));
 
         expect(used).toEqual(new Set(['moduleHome.title', 'moduleHome.partialLonger']));
@@ -56,7 +56,7 @@ describe('findUsedTranslationKeys', () => {
 
     it('does not let a key be interpreted by a shell', () => {
         const marker = path.join(dir, 'injected');
-        const used = findUsedTranslationKeys([`moduleHome.title$(touch ${marker})`], dir);
+        const used = findUsedTranslationKeys([`moduleHome.title$(touch ${marker})`], [dir]);
 
         expect(used).toEqual(new Set());
         expect(fs.existsSync(marker)).toBe(false);
@@ -65,8 +65,21 @@ describe('findUsedTranslationKeys', () => {
     // When nothing matches, grep exits 1; the check must read that as "all keys
     // unused", not an error. This is the path that flags every key for removal.
     it('reports every key as unused when none of them appear anywhere', () => {
-        const used = findUsedTranslationKeys(['moduleHome.absent', 'moduleHome.alsoAbsent'], dir);
+        const used = findUsedTranslationKeys(['moduleHome.absent', 'moduleHome.alsoAbsent'], [dir]);
 
         expect(used).toEqual(new Set());
+    });
+
+    it('reports a key as used when any of the directories uses it', () => {
+        const otherDir = fs.mkdtempSync(path.join(os.tmpdir(), 'grep-translations-other-'));
+        fs.writeFileSync(path.join(otherDir, 'used.ts'), `translate('moduleHome.elsewhere')\n`);
+
+        const used = findUsedTranslationKeys(
+            ['moduleHome.title', 'moduleHome.elsewhere', 'moduleHome.absent'],
+            [dir, otherDir],
+        );
+        fs.rmSync(otherDir, { recursive: true, force: true });
+
+        expect(used).toEqual(new Set(['moduleHome.title', 'moduleHome.elsewhere']));
     });
 });

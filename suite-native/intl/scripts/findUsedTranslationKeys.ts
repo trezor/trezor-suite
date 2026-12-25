@@ -9,7 +9,7 @@ const processStdOut = (stdout: string) => new Set(stdout.split('\n').filter(Bool
 // strings and grep is spawned without a shell, so keys are never interpreted by
 // a shell nor as regular expressions (they come from messages.ts, which the
 // Crowdin sync rewrites from downloaded en-US.json).
-export const findUsedTranslationKeys = (keys: string[], cwd: string): Set<string> => {
+const findUsedTranslationKeysInDirectory = (keys: string[], cwd: string): Set<string> => {
     try {
         const stdout = execFileSync('grep', getGrepArgsForTranslationKeys(), {
             cwd,
@@ -36,3 +36,8 @@ export const findUsedTranslationKeys = (keys: string[], cwd: string): Set<string
         return processStdOut(error.stdout);
     }
 };
+
+export const findUsedTranslationKeys = (keys: string[], directories: string[]): Set<string> =>
+    new Set(
+        directories.flatMap(directory => [...findUsedTranslationKeysInDirectory(keys, directory)]),
+    );

@@ -7,7 +7,11 @@ import { writeMessagesObjectToFile } from './utils';
 import { messages } from '../src/messages';
 import { deleteNestedTranslationKey, flatten } from '../src/utils';
 
-const suiteNativeRoot = path.join(__dirname, '..', '..');
+const repoRoot = path.join(__dirname, '..', '..', '..');
+const suiteNativeRoot = path.join(repoRoot, 'suite-native');
+const suiteNativeAppRoot = path.join(repoRoot, 'suite-native-app');
+const networksRoot = path.join(repoRoot, 'networks');
+const searchedDirectories = [suiteNativeRoot, suiteNativeAppRoot, networksRoot];
 const messagesPath = path.join(suiteNativeRoot, 'intl', 'src', 'messages.ts');
 
 function execLocal(cmd: string) {
@@ -20,7 +24,7 @@ function execLocal(cmd: string) {
 console.log('Looking up for unused translation keys... 🔎');
 
 const messageKeys = Object.keys(flatten(messages));
-const usedKeys = findUsedTranslationKeys(messageKeys, suiteNativeRoot);
+const usedKeys = findUsedTranslationKeys(messageKeys, searchedDirectories);
 const unused = messageKeys.filter(key => !usedKeys.has(key));
 
 if (unused.length > 0) {
