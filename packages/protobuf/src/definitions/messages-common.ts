@@ -103,6 +103,17 @@ export const CoinPurchaseMemo = Type.Object(
     { $id: 'CoinPurchaseMemo' },
 );
 
+export type ContactInfo = Static<typeof ContactInfo>;
+export const ContactInfo = Type.Object(
+    {
+        pubkey: Type.String(),
+        signature: Type.String(),
+        name: Type.Optional(Type.String()),
+        mac: Type.Optional(Type.String()),
+    },
+    { $id: 'ContactInfo' },
+);
+
 export type Failure = Static<typeof Failure>;
 export const Failure = Type.Object(
     {
