@@ -8,6 +8,7 @@ import { EarnYieldApyTooltip } from '#src/components/earn/dashboard/yield/EarnYi
 import { useFormatApy } from '#src/hooks/earn/useFormatApy';
 
 import { EarnInfoRow } from './EarnInfoRow';
+import { EarnTransactionRow } from './EarnTransactionRow';
 
 type YieldDepositingInfoProps = {
     apy: number | null;
@@ -31,7 +32,7 @@ export const YieldDepositingInfo = ({
     return (
         <StepList bulletGap={12} gap={16} bulletSize="small" titleGap={2}>
             {isWrappedNativeVault && (
-                <EarnInfoRow
+                <EarnTransactionRow
                     heading={
                         <Translation
                             id="TR_EARN_YIELD_WRAP_TITLE"
@@ -41,27 +42,23 @@ export const YieldDepositingInfo = ({
                             }}
                         />
                     }
-                    content={{ text: <Translation id="TR_TRADING_NETWORK_FEE" />, isBadge: true }}
                 />
             )}
-            <EarnInfoRow
+            <EarnTransactionRow
                 heading={
                     <Translation
                         id="TR_EARN_YIELD_APPROVE_SPENDING_TRANSACTION"
                         values={{ supplySymbol: depositSymbol }}
                     />
                 }
-                content={{ text: <Translation id="TR_TRADING_NETWORK_FEE" />, isBadge: true }}
             />
-            <EarnInfoRow
-                heading={<Translation id="TR_EARN_SIGN_DEPOSIT_TRANSACTION" />}
+            <EarnTransactionRow
                 subheading={
                     <Translation
                         id="TR_EARN_YIELD_DEPOSIT_INTO_VAULT_SUB"
                         values={{ supplySymbol: depositSymbol }}
                     />
                 }
-                content={{ text: <Translation id="TR_TRADING_NETWORK_FEE" />, isBadge: true }}
             />
             {vault && vaultSymbol && (
                 <EarnInfoRow

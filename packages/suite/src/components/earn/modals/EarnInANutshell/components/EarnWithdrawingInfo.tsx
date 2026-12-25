@@ -3,46 +3,25 @@ import React from 'react';
 import { AssetSymbol } from '@suite/assets';
 import { Translation } from '@suite/intl';
 import { useNetworkStakingPeriods } from '@suite-common/earn-staking';
-import { EarnFlow } from '@suite-common/suite-types/src/staking';
 import { type Account } from '@suite-common/wallet-types';
 import { StepList } from '@trezor/components';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { EarnInfoRow, getEarnInfoRowDaysContent } from './EarnInfoRow';
+import { EarnTransactionRow } from './EarnTransactionRow';
 
 interface EarnWithdrawingInfoProps {
     account: Account;
-    flow: EarnFlow;
 }
 
 interface EarnWithdrawingRowsProps {
-    flow: EarnFlow;
     networkSymbol: NetworkSymbol;
     exitPeriodDays: number | null;
 }
 
-const WithdrawingSignRow = ({ flow }: Pick<EarnWithdrawingRowsProps, 'flow'>) => (
-    <EarnInfoRow
-        heading={
-            <Translation
-                id={
-                    flow === EarnFlow.Yield
-                        ? 'TR_EARN_SIGN_WITHDRAWAL_TRANSACTION'
-                        : 'TR_EARN_SIGN_UNSTAKING_TRANSACTION'
-                }
-            />
-        }
-        content={{ text: <Translation id="TR_TRADING_NETWORK_FEE" />, isBadge: true }}
-    />
-);
-
-const EthereumWithdrawingRows = ({
-    flow,
-    networkSymbol,
-    exitPeriodDays,
-}: EarnWithdrawingRowsProps) => (
+const EthereumWithdrawingRows = ({ networkSymbol, exitPeriodDays }: EarnWithdrawingRowsProps) => (
     <>
-        <WithdrawingSignRow flow={flow} />
+        <EarnTransactionRow />
         <EarnInfoRow
             heading={<Translation id="TR_EARN_LEAVE_STAKING_POOL" />}
             subheading={
@@ -53,7 +32,7 @@ const EthereumWithdrawingRows = ({
             }
             content={getEarnInfoRowDaysContent(exitPeriodDays, 'TR_EARN_APPROXIMATE_DAYS')}
         />
-        <EarnInfoRow
+        <EarnTransactionRow
             heading={
                 <Translation
                     id="TR_EARN_CLAIM_UNSTAKED"
@@ -66,7 +45,6 @@ const EthereumWithdrawingRows = ({
                     values={{ networkDisplaySymbol: <AssetSymbol networkSymbol={networkSymbol} /> }}
                 />
             }
-            content={{ text: <Translation id="TR_TRADING_NETWORK_FEE" />, isBadge: true }}
         />
         <EarnInfoRow
             heading={
@@ -79,13 +57,9 @@ const EthereumWithdrawingRows = ({
     </>
 );
 
-const SolanaWithdrawingRows = ({
-    flow,
-    networkSymbol,
-    exitPeriodDays,
-}: EarnWithdrawingRowsProps) => (
+const SolanaWithdrawingRows = ({ networkSymbol, exitPeriodDays }: EarnWithdrawingRowsProps) => (
     <>
-        <WithdrawingSignRow flow={flow} />
+        <EarnTransactionRow />
         <EarnInfoRow
             heading={<Translation id="TR_EARN_COOL_DOWN_PERIOD" />}
             subheading={
@@ -96,7 +70,7 @@ const SolanaWithdrawingRows = ({
             }
             content={getEarnInfoRowDaysContent(exitPeriodDays, 'TR_UP_TO_DAYS')}
         />
-        <EarnInfoRow
+        <EarnTransactionRow
             heading={
                 <Translation
                     id="TR_EARN_CLAIM_UNSTAKED"
@@ -109,7 +83,6 @@ const SolanaWithdrawingRows = ({
                     values={{ networkDisplaySymbol: <AssetSymbol networkSymbol={networkSymbol} /> }}
                 />
             }
-            content={{ text: <Translation id="TR_TRADING_NETWORK_FEE" />, isBadge: true }}
         />
         <EarnInfoRow
             heading={
@@ -122,9 +95,9 @@ const SolanaWithdrawingRows = ({
     </>
 );
 
-const CardanoWithdrawingRows = ({ flow, networkSymbol }: EarnWithdrawingRowsProps) => (
+const CardanoWithdrawingRows = ({ networkSymbol }: EarnWithdrawingRowsProps) => (
     <>
-        <WithdrawingSignRow flow={flow} />
+        <EarnTransactionRow />
         <EarnInfoRow
             heading={<Translation id="TR_EARN_RECEIVE_DEPOSIT_IN_ACCOUNT" />}
             subheading={
@@ -138,11 +111,10 @@ const CardanoWithdrawingRows = ({ flow, networkSymbol }: EarnWithdrawingRowsProp
     </>
 );
 
-export const EarnWithdrawingInfo = ({ account, flow }: EarnWithdrawingInfoProps) => {
+export const EarnWithdrawingInfo = ({ account }: EarnWithdrawingInfoProps) => {
     const { exitPeriodDays } = useNetworkStakingPeriods(account.symbol);
 
     const rowsProps: EarnWithdrawingRowsProps = {
-        flow,
         networkSymbol: account.symbol,
         exitPeriodDays,
     };

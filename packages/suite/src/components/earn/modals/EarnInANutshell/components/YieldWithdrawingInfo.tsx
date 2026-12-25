@@ -4,6 +4,7 @@ import { StepList } from '@trezor/components';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { EarnInfoRow } from './EarnInfoRow';
+import { EarnTransactionRow } from './EarnTransactionRow';
 
 interface YieldWithdrawingInfoProps {
     networkSymbol: NetworkSymbol;
@@ -23,25 +24,22 @@ export const YieldWithdrawingInfo = ({
 
     return (
         <StepList bulletGap={12} gap={16} bulletSize="small" titleGap={2}>
-            <EarnInfoRow
-                heading={<Translation id="TR_EARN_SIGN_WITHDRAWAL_TRANSACTION" />}
+            <EarnTransactionRow
                 subheading={
                     <Translation
                         id="TR_EARN_YIELD_WITHDRAW_USES_VAULT_TOKENS_SUB"
                         values={{ supplySymbol: depositSymbol }}
                     />
                 }
-                content={{ text: <Translation id="TR_TRADING_NETWORK_FEE" />, isBadge: true }}
             />
             {isWrappedNativeVault && (
-                <EarnInfoRow
+                <EarnTransactionRow
                     heading={
                         <Translation
                             id="TR_EARN_YIELD_UNWRAP_TITLE"
                             values={{ tokenSymbol: depositSymbol, nativeSymbol }}
                         />
                     }
-                    content={{ text: <Translation id="TR_TRADING_NETWORK_FEE" />, isBadge: true }}
                 />
             )}
             <EarnInfoRow

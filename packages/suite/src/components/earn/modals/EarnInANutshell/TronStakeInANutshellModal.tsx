@@ -20,6 +20,7 @@ import {
     EarnInANutshellProcesses,
 } from './components/EarnInANutshellProcesses';
 import { EarnInfoRow, getEarnInfoRowDaysContent } from './components/EarnInfoRow';
+import { EarnTransactionRow } from './components/EarnTransactionRow';
 
 interface TronStakeInANutshellModalProps {
     onCancel: () => void;
@@ -95,7 +96,6 @@ export const TronStakeInANutshellModal = ({
     };
 
     const displaySymbol = <AssetSymbol networkSymbol={networkSymbol} />;
-    const networkFeeBadge = { text: <Translation id="TR_TRADING_NETWORK_FEE" />, isBadge: true };
 
     const processes: EarnInANutshellProcess[] = [
         {
@@ -103,18 +103,16 @@ export const TronStakeInANutshellModal = ({
             badge: <Translation id="TR_TX_FEE_COUNT" values={{ count: 2 }} />,
             content: (
                 <StepList bulletGap={12} gap={16} bulletSize="small" titleGap={4}>
-                    <EarnInfoRow
+                    <EarnTransactionRow
                         heading={
                             <Translation
                                 id="TR_EARN_TRON_FREEZE_TRANSACTION"
                                 values={{ displaySymbol }}
                             />
                         }
-                        content={networkFeeBadge}
                     />
-                    <EarnInfoRow
+                    <EarnTransactionRow
                         heading={<Translation id="TR_EARN_TRON_VOTE_TRANSACTION" />}
-                        content={networkFeeBadge}
                     />
                     <EarnInfoRow
                         heading={<Translation id="TR_EARN_TRON_EARN_REWARDS" />}
@@ -138,17 +136,13 @@ export const TronStakeInANutshellModal = ({
             badge: <Translation id="TR_TX_FEE_COUNT" values={{ count: 2 }} />,
             content: (
                 <StepList bulletGap={12} gap={16} bulletSize="small" titleGap={4}>
-                    <EarnInfoRow
-                        heading={<Translation id="TR_EARN_SIGN_UNSTAKING_TRANSACTION" />}
-                        content={networkFeeBadge}
-                    />
+                    <EarnTransactionRow />
                     <EarnInfoRow
                         heading={<Translation id="TR_EARN_COOL_DOWN_PERIOD" />}
                         content={getEarnInfoRowDaysContent(exitPeriodDays, 'TR_STAKE_DAYS')}
                     />
-                    <EarnInfoRow
-                        heading={<Translation id="TR_EARN_SIGN_WITHDRAWAL_TRANSACTION" />}
-                        content={networkFeeBadge}
+                    <EarnTransactionRow
+                        heading={<Translation id="TR_EARN_TRON_WITHDRAW_TITLE" />}
                     />
                 </StepList>
             ),
