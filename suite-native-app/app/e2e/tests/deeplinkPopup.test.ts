@@ -72,11 +72,15 @@ const takeOverDeviceSession = async () => {
     jestExpect(acquireResponse.ok).toBe(true);
 };
 
-const closeErrorScreen = async () => {
+const waitForErrorScreen = async () => {
     await waitForVisible(by.id('@popup/connect-error'));
 
     // Skip waiting for Reanimated animations.
     await device.disableSynchronization();
+};
+
+const closeErrorScreen = async () => {
+    await waitForErrorScreen();
 
     const closeButton = element(by.id('@popup/close'));
     await waitForVisible(closeButton);
@@ -224,6 +228,18 @@ describe('Deeplink connect popup. [@androidOnly @T3T1]', () => {
         await approvePermissionsAndWaitForConfirmOnTrezor();
         await TrezorUserEnvLink.pressNo();
         await closeErrorScreen();
+
+        jestExpect(await promise).toEqual(getFailedResponseMatcher('Failure_ActionCancelled'));
+        await returnToAppAndAssertErrorScreenLeft();
+    });
+
+    it('Leaving the error screen with the back button answers a call rejected on the device', async () => {
+        const promise = signExampleMessage();
+
+        await approvePermissionsAndWaitForConfirmOnTrezor();
+        await TrezorUserEnvLink.pressNo();
+        await waitForErrorScreen();
+        await device.pressBack();
 
         jestExpect(await promise).toEqual(getFailedResponseMatcher('Failure_ActionCancelled'));
         await returnToAppAndAssertErrorScreenLeft();

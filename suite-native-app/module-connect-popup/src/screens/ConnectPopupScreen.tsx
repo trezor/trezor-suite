@@ -28,6 +28,7 @@ import { ConnectErrorMessage } from '../components/ConnectErrorMessage';
 import { ConnectLoader } from '../components/ConnectLoader';
 import { PermissionConfirmation } from '../components/PermissionConfirmation';
 import { TxSimulation } from '../components/TxSimulation';
+import { useFinishFailedCallOnRemove } from '../hooks/useFinishFailedCallOnRemove';
 
 export const ConnectPopupScreen = () => {
     const navigation = useNavigation();
@@ -44,6 +45,8 @@ export const ConnectPopupScreen = () => {
     const [addressConfirmation, setAddressConfirmation] = useState<
         (ConnectPopupCall & { state: 'address-confirmation' }) | null
     >();
+
+    useFinishFailedCallOnRemove();
 
     useEffect(() => {
         // Reset the popup call when the screen is mounted
