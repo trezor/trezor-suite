@@ -893,7 +893,7 @@
   "TR_DEFI_BANNER_TEXT": "Esses tokens representam suas posições em DeFi. Enviá-los ou trocá-los transferirá a propriedade dessas posições.",
   "TR_DEFI_NO_VAULT_TOOLTIP": "Nenhum cofre encontrado",
   "TR_DEFI_TOKENS_EMPTY": "Sem tokens DeFi",
-  "TR_DEFI_YIELD_TOKEN_BANNER_DESCRIPTION": "Se você transferir este token, toda a sua posição será movida e as recompensas serão interrompidas.",
+  "TR_DEFI_YIELD_TOKEN_BANNER_DESCRIPTION": "Se você transferir este token, toda a sua posição será transferida com ele e você deixará de receber rendimentos.",
   "TR_DEFI_YIELD_TOKEN_BANNER_TITLE": "{token} representa a sua posição no cofre.",
   "TR_DESKTOP_APP_PROMO_GET": "Obter a app Trezor Suite para desktop",
   "TR_DESKTOP_APP_PROMO_HEADING": "Tire o máximo proveito do Trezor Suite",

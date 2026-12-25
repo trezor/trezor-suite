@@ -893,7 +893,7 @@
   "TR_DEFI_BANNER_TEXT": "Token-token ini mewakili posisi DeFi Anda. Mengirim atau me-swap token ini akan memindahkan kepemilikan posisi tersebut.",
   "TR_DEFI_NO_VAULT_TOOLTIP": "Vault tidak ditemukan",
   "TR_DEFI_TOKENS_EMPTY": "Tidak ada token DeFi",
-  "TR_DEFI_YIELD_TOKEN_BANNER_DESCRIPTION": "Jika Anda mentransfer token ini, seluruh posisi Anda akan berpindah dan imbalan akan berhenti.",
+  "TR_DEFI_YIELD_TOKEN_BANNER_DESCRIPTION": "Jika Anda mentransfer token ini, seluruh posisi Anda juga akan berpindah dan Anda tidak lagi memperoleh imbal hasil.",
   "TR_DEFI_YIELD_TOKEN_BANNER_TITLE": "{token} mewakili posisi Anda di vault.",
   "TR_DESKTOP_APP_PROMO_GET": "Dapatkan aplikasi desktop Trezor Suite",
   "TR_DESKTOP_APP_PROMO_HEADING": "Maksimalkan penggunaan Trezor Suite Anda",

@@ -893,7 +893,7 @@
   "TR_DEFI_BANNER_TEXT": "Estos tokens representan tus posiciones DeFi. Enviarlos o intercambiarlos transferirá la propiedad de esas posiciones.",
   "TR_DEFI_NO_VAULT_TOOLTIP": "Ninguna bóveda encontrada",
   "TR_DEFI_TOKENS_EMPTY": "No hay tokens DeFi.",
-  "TR_DEFI_YIELD_TOKEN_BANNER_DESCRIPTION": "Si transfieres este token, tu posición entera se moverá y las recompensas pararán.",
+  "TR_DEFI_YIELD_TOKEN_BANNER_DESCRIPTION": "Si transfieres este token, también se transfiere toda tu posición y dejas de generar rendimiento.",
   "TR_DEFI_YIELD_TOKEN_BANNER_TITLE": "{token} representa tu posición en la bóveda.",
   "TR_DESKTOP_APP_PROMO_GET": "Obtén la aplicación Trezor Suite para escritorio",
   "TR_DESKTOP_APP_PROMO_HEADING": "Aprovecha al máximo Trezor Suite",
