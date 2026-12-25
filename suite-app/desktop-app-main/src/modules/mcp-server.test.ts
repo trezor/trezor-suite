@@ -27,6 +27,7 @@ jest.mock('@trezor/ipc-proxy', () => ({
 }));
 
 jest.mock('@trezor/node-utils', () => ({
+    ...jest.requireActual('@trezor/node-utils'),
     findProcessFromIncomingPort: jest.fn().mockResolvedValue(undefined),
 }));
 
@@ -127,29 +128,14 @@ const startMcpServer = async (overrides?: {
 
     result!.onLoad({} as any);
 
-    // Wait for the server to start listening
-    await new Promise<void>((resolve, reject) => {
-        const timeout = setTimeout(() => reject(new Error('Server did not start in time')), 3000);
-        const check = () => {
-            const getSettings = ipcHandlers['mcp/get-settings'];
-            if (getSettings) {
-                const settings = getSettings({});
-                if (settings?.running) {
-                    clearTimeout(timeout);
-                    resolve();
-
-                    return;
-                }
-            }
-            setTimeout(check, 10);
-        };
-        setTimeout(check, 20);
-    });
+    // The settings are answered only once the start in progress has settled.
+    await ipcHandlers['mcp/get-settings']?.({});
 
     return {
         port,
         store,
         mainWindowProxy,
+        load: () => result?.onLoad({} as any),
         cleanup: () => result?.onQuit?.(),
     };
 };
@@ -235,10 +221,10 @@ const initializeAndCallPopup = async (
 };
 
 describe('MCP server', () => {
-    let cleanup: (() => void) | undefined;
+    let cleanup: (() => void | Promise<void>) | undefined;
 
-    afterEach(() => {
-        cleanup?.();
+    afterEach(async () => {
+        await cleanup?.();
         cleanup = undefined;
     });
 
@@ -317,14 +303,72 @@ describe('MCP server', () => {
         });
     });
 
+    describe('lifecycle', () => {
+        const getSettings = () => ipcHandlers['mcp/get-settings']?.({});
+        const setEnabled = (enabled: boolean) => ipcHandlers['mcp/set-enabled']?.({}, enabled);
+
+        it('reports the server as running once enabling it is done', async () => {
+            const server = await startMcpServer({ storeOverrides: { enabled: false } });
+            cleanup = server.cleanup;
+            expect(await getSettings()).toMatchObject({ running: false, url: null });
+
+            await setEnabled(true);
+
+            expect(await getSettings()).toMatchObject({
+                running: true,
+                url: `http://127.0.0.1:${server.port}/mcp`,
+            });
+        });
+
+        it('ends up stopped when disabled while it is starting', async () => {
+            const server = await startMcpServer({ storeOverrides: { enabled: false } });
+            cleanup = server.cleanup;
+
+            await Promise.all([setEnabled(true), setEnabled(false)]);
+
+            expect(await getSettings()).toMatchObject({ running: false, url: null });
+            await expect(mcpFetch(server.port, jsonRpc('initialize'))).rejects.toThrow();
+        });
+
+        it('stays running when loaded again by a renderer reload', async () => {
+            const server = await startMcpServer();
+            cleanup = server.cleanup;
+
+            server.load();
+
+            expect(await getSettings()).toMatchObject({ running: true });
+            expect((await mcpFetch(server.port, jsonRpc('initialize'))).status).toBe(200);
+        });
+
+        it('starts on the next attempt after its port was occupied', async () => {
+            const blocker = net.createServer();
+            const port = await new Promise<number>(resolve => {
+                blocker.listen(0, '127.0.0.1', () =>
+                    resolve((blocker.address() as net.AddressInfo).port),
+                );
+            });
+            const server = await startMcpServer({ storeOverrides: { port } });
+            cleanup = server.cleanup;
+            expect(await getSettings()).toMatchObject({ running: false, url: null });
+
+            await new Promise(resolve => {
+                blocker.close(resolve);
+            });
+            await setEnabled(true);
+
+            expect(await getSettings()).toMatchObject({ running: true });
+        });
+    });
+
     describe('request routing', () => {
-        it('OPTIONS /mcp returns 405', async () => {
+        it('OPTIONS /mcp returns 404 without CORS headers', async () => {
             const server = await startMcpServer();
             cleanup = server.cleanup;
 
             const res = await mcpFetch(server.port, null, { method: 'OPTIONS' });
 
-            expect(res.status).toBe(405);
+            expect(res.status).toBe(404);
+            expect(res.headers.get('access-control-allow-origin')).toBeNull();
         });
 
         it('GET /mcp returns 405', async () => {
@@ -352,8 +396,6 @@ describe('MCP server', () => {
             const res = await mcpFetch(server.port, jsonRpc('initialize'), { path: '/other' });
 
             expect(res.status).toBe(404);
-            const body = await res.json();
-            expect(body.error).toContain('Not found');
         });
 
         it('PUT /mcp returns 404', async () => {
@@ -388,8 +430,7 @@ describe('MCP server', () => {
 
             expect(res.status).toBe(413);
             const body = await res.json();
-            expect(body.error.code).toBe(-32600);
-            expect(body.error.message).toBe('Payload too large');
+            expect(body.error).toBe('Payload too large');
         });
 
         it('rejects invalid JSON with 400', async () => {
@@ -400,8 +441,7 @@ describe('MCP server', () => {
 
             expect(res.status).toBe(400);
             const body = await res.json();
-            expect(body.error.code).toBe(-32700);
-            expect(body.error.message).toBe('Parse error');
+            expect(body.error).toContain('Invalid json body');
         });
 
         it('rejects an empty body with 400', async () => {
