@@ -8,10 +8,6 @@ import { type QueryClientDep } from '@suite-common/react-query';
 import { prepareSuiteSyncMiddleware } from '@suite-common/suite-sync';
 import { type SuiteSyncDep } from '@suite-common/suite-sync-types';
 import {
-    type TokenDefinitionsMiddlewareDeps,
-    prepareTokenDefinitionsMiddleware,
-} from '@suite-common/token-definitions';
-import {
     prepareAccountsMiddleware,
     prepareBlockchainMiddleware,
     prepareBlockchainSubscriptionMiddleware,
@@ -30,6 +26,11 @@ import {
     walletTradingMiddleware as tradingMiddleware,
     walletMiddleware,
 } from '@trezor/suite';
+
+import {
+    type TokenDefinitionsMiddlewareDeps,
+    prepareTokenDefinitionsMiddleware,
+} from './tokenDefinitionsMiddleware';
 
 export type GetWalletMiddlewaresDeps = WalletConnectMiddlewareDeps &
     TokenDefinitionsMiddlewareDeps & {
