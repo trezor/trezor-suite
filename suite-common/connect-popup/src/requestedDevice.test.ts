@@ -31,21 +31,26 @@ const WALLET_A_INSTANCE_5: StaticSessionId = 'wallet-a@device-a:5';
 const PASSPHRASE_WALLET_A: StaticSessionId = 'passphrase-wallet-a@device-a:2';
 const WALLET_B: StaticSessionId = 'wallet-b@device-b:0';
 const WALLET_X: StaticSessionId = 'wallet-x@device-x:0';
+const RECOVERED_WALLET_A: StaticSessionId = 'wallet-a@device-a-wiped:1';
 
-const standardA = mockDevice('standardA', {
+const standardAParams: MockDeviceParams = {
     id: 'device-a',
     path: '1',
     instance: 1,
     state: { staticSessionId: WALLET_A },
     useEmptyPassphrase: true,
-});
-const passphraseA = mockDevice('passphraseA', {
+};
+const standardA = mockDevice('standardA', standardAParams);
+const passphraseAParams: MockDeviceParams = {
     id: 'device-a',
     path: '1',
     instance: 2,
     state: { staticSessionId: PASSPHRASE_WALLET_A },
     useEmptyPassphrase: false,
-});
+};
+const passphraseA = mockDevice('passphraseA', passphraseAParams);
+// Wiped and recovered with the same seed: Suite keeps the wallet under the id it was authorized with.
+const recoveredA = mockDevice('standardA', { ...standardAParams, id: 'device-a-wiped' });
 const unauthorizedB = mockDevice('unauthorizedB', {
     id: 'device-b',
     path: '2',
@@ -141,6 +146,43 @@ describe('findRequestedDevices', () => {
                 [{ ...standardA, instance: undefined }],
                 { instance: 0 },
                 ['standardA'],
+            ],
+            [
+                'matches by the id from before its device was wiped and recovered',
+                [recoveredA],
+                { staticSessionId: WALLET_A },
+                ['standardA'],
+            ],
+            [
+                'matches by the new id of its wiped and recovered device',
+                [recoveredA, passphraseA],
+                { staticSessionId: RECOVERED_WALLET_A },
+                ['standardA'],
+            ],
+            [
+                'matches by the new id only the wallet authorized with it, when there is one',
+                [
+                    recoveredA,
+                    mockDevice('authorizedAgain', {
+                        ...standardAParams,
+                        id: 'device-a-wiped',
+                        state: { staticSessionId: RECOVERED_WALLET_A },
+                    }),
+                ],
+                { staticSessionId: RECOVERED_WALLET_A },
+                ['authorizedAgain'],
+            ],
+            [
+                'does not match the same wallet on another device',
+                [standardA],
+                { staticSessionId: RECOVERED_WALLET_A },
+                [],
+            ],
+            [
+                'does not match another wallet of a wiped and recovered device',
+                [mockDevice('passphraseA', { ...passphraseAParams, id: 'device-a-wiped' })],
+                { staticSessionId: RECOVERED_WALLET_A },
+                [],
             ],
             [
                 'does not match in another passphrase mode',
@@ -299,6 +341,17 @@ describe('isRequestedWalletOrUnknown', () => {
         ['another passphrase mode is named', false, { useEmptyPassphrase: false }],
     ])('for an authorized wallet, when %s, returns %p', (_, expected, requestedDevice) => {
         expect(isRequestedWalletOrUnknown(standardA, requestedDevice)).toBe(expected);
+    });
+
+    it('accepts the new id of a wiped and recovered device, only for the same wallet', () => {
+        expect(
+            isRequestedWalletOrUnknown(recoveredA, { staticSessionId: RECOVERED_WALLET_A }),
+        ).toBe(true);
+        expect(
+            isRequestedWalletOrUnknown(recoveredA, {
+                staticSessionId: 'passphrase-wallet-a@device-a-wiped:2',
+            }),
+        ).toBe(false);
     });
 
     it('accepts any named wallet on a device Suite has not authorized', () => {

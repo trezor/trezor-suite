@@ -20,6 +20,23 @@ export type RequestedDevice = {
 const isStaticSessionIdOfDevice = (staticSessionId: StaticSessionId, deviceId: string) =>
     parseStaticSessionId(staticSessionId).deviceId === deviceId;
 
+const isAuthorizedWithId = ({ state }: TrezorDevice, staticSessionId: StaticSessionId) =>
+    !!state?.staticSessionId && isSameWallet(state.staticSessionId, staticSessionId);
+
+// Suite keeps a wallet under the id it was authorized with. Once its device has been wiped and
+// recovered with the same seed, Connect names the wallet with the new device id, which only the
+// device has in Suite. The same wallet on another device does not match.
+const isWalletWithId = (device: TrezorDevice, staticSessionId: StaticSessionId) => {
+    if (isAuthorizedWithId(device, staticSessionId)) return true;
+    if (!device.id || !device.state?.staticSessionId) return false;
+
+    return (
+        isStaticSessionIdOfDevice(staticSessionId, device.id) &&
+        parseStaticSessionId(device.state.staticSessionId).walletDescriptor ===
+            parseStaticSessionId(staticSessionId).walletDescriptor
+    );
+};
+
 // Each field parser returns undefined for a field which is not set and null for an invalid one.
 type ParsedField<T> = T | null | undefined;
 
@@ -103,12 +120,7 @@ const isRequestedWallet = (
 
     // Connect finds a wallet named by its id whatever path and instance come with it, and the
     // instance in the id is the one of the host which made it.
-    if (staticSessionId !== undefined) {
-        return (
-            !!device.state?.staticSessionId &&
-            isSameWallet(device.state.staticSessionId, staticSessionId)
-        );
-    }
+    if (staticSessionId !== undefined) return isWalletWithId(device, staticSessionId);
 
     return (
         device.connected &&
@@ -168,6 +180,13 @@ export const findRequestedDevices = (devices: TrezorDevice[], requestedDevice: R
         device =>
             !!device.features && isAuthorized(device) && isRequestedWallet(device, requestedDevice),
     );
+    const { staticSessionId } = requestedDevice;
+    // A wiped and recovered device can have the wallet twice, authorized before and after the wipe.
+    const devicesWithExactId =
+        staticSessionId === undefined
+            ? []
+            : authorizedDevices.filter(device => isAuthorizedWithId(device, staticSessionId));
+    if (devicesWithExactId.length) return devicesWithExactId;
     if (authorizedDevices.length) return authorizedDevices;
 
     const unauthorizedDevices = filterDevices(
@@ -225,8 +244,7 @@ export const isRequestedWalletOrUnknown = (
     const { staticSessionId, useEmptyPassphrase } = requestedDevice;
 
     return (
-        (staticSessionId === undefined ||
-            isSameWallet(device.state.staticSessionId, staticSessionId)) &&
+        (staticSessionId === undefined || isWalletWithId(device, staticSessionId)) &&
         (useEmptyPassphrase === undefined || device.useEmptyPassphrase === useEmptyPassphrase)
     );
 };
