@@ -56,7 +56,7 @@ export const useEarnTxValidityFlow = ({
     const isTransactionAlreadySigned = useSelector(selectIsTransactionAlreadySigned);
     const precomposedTransaction = useEarnSelectedPrecomposedTransaction(stakeType, accountKey);
 
-    const handleReviewError = useHandleEarnReviewError(stakeType, navigation);
+    const handleReviewError = useHandleEarnReviewError(navigation);
     const reportReviewCancellation = useEarnReviewCancellationAnalytics({
         networkSymbol: account?.symbol,
         txType: 'stake',

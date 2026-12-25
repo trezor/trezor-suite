@@ -73,8 +73,7 @@ export const useYieldApprovalReview = ({
 }: UseYieldApprovalReviewParams): UseYieldApprovalReviewResult => {
     const navigation = useNavigation<NavigationProps>();
     const { analytics, dispatch } = useServices(injectNativeAnalytics, injectDispatch);
-    const reviewAlertType = transactionType === 'revoke' ? 'yield-revoke' : 'yield-approval';
-    const handleReviewError = useHandleEarnReviewError(reviewAlertType, navigation);
+    const handleReviewError = useHandleEarnReviewError(navigation);
     const reportApprovalReviewEvent = useCallback(
         (payload: { action: 'continue' | 'cancel' } | { errorMessage: string }) => {
             const networkSymbol = flowData.account.symbol;

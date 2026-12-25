@@ -5,18 +5,6 @@ import { StackActions, useNavigation } from '@react-navigation/native';
 import { useAlert } from '@suite-native/alerts';
 import { Translation, type TxKeyPath } from '@suite-native/intl';
 
-export type ReviewFormType =
-    | 'stake'
-    | 'unstake'
-    | 'claim'
-    | 'yield-approval'
-    | 'yield-deposit'
-    | 'yield-revoke'
-    | 'yield-withdraw'
-    | 'yield-claim'
-    | 'wrap-native'
-    | 'unwrap-native';
-
 export type ReviewAlertKind = 'pushFailed' | 'pendingConflict' | 'signFailed' | 'preparationFailed';
 
 type AlertKeys = {
@@ -24,173 +12,28 @@ type AlertKeys = {
     description: TxKeyPath;
 };
 
-type AlertTranslationKeys = {
-    pushFailed: AlertKeys;
-    pendingConflict: AlertKeys;
-    signFailed: AlertKeys;
-};
-
-const preparationFailedKeys: AlertKeys = {
-    title: 'generic.unknownError',
-    description: 'transactionManagement.precomposedTransaction.errors.stakeTxPreparationFailed',
-};
-
 const translationKeys = {
-    stake: {
-        pushFailed: {
-            title: 'earn.earnTransactionDataReviewScreen.pushTransactionFailedAlert.title',
-            description:
-                'earn.earnTransactionDataReviewScreen.pushTransactionFailedAlert.description',
-        },
-        pendingConflict: {
-            title: 'earn.earnTransactionDataReviewScreen.pendingTransactionConflictAlert.title',
-            description:
-                'earn.earnTransactionDataReviewScreen.pendingTransactionConflictAlert.description',
-        },
-        signFailed: {
-            title: 'earn.earnTransactionDataReviewScreen.signTransactionFailedAlert.title',
-            description:
-                'earn.earnTransactionDataReviewScreen.signTransactionFailedAlert.description',
-        },
+    signFailed: {
+        title: 'earn.earnReviewAlerts.notSigned.title',
+        description: 'earn.earnReviewAlerts.notSigned.description',
     },
-    unstake: {
-        pushFailed: {
-            title: 'earn.unstakeTransactionDataReviewScreen.pushTransactionFailedAlert.title',
-            description:
-                'earn.unstakeTransactionDataReviewScreen.pushTransactionFailedAlert.description',
-        },
-        pendingConflict: {
-            title: 'earn.unstakeTransactionDataReviewScreen.pendingTransactionConflictAlert.title',
-            description:
-                'earn.unstakeTransactionDataReviewScreen.pendingTransactionConflictAlert.description',
-        },
-        signFailed: {
-            title: 'earn.unstakeTransactionDataReviewScreen.signTransactionFailedAlert.title',
-            description:
-                'earn.unstakeTransactionDataReviewScreen.signTransactionFailedAlert.description',
-        },
+    pushFailed: {
+        title: 'earn.earnReviewAlerts.notSubmitted.title',
+        description: 'earn.earnReviewAlerts.notSubmitted.description',
     },
-    claim: {
-        pushFailed: {
-            title: 'earn.claimTransactionDataReviewScreen.pushTransactionFailedAlert.title',
-            description:
-                'earn.claimTransactionDataReviewScreen.pushTransactionFailedAlert.description',
-        },
-        pendingConflict: {
-            title: 'earn.claimTransactionDataReviewScreen.pendingTransactionConflictAlert.title',
-            description:
-                'earn.claimTransactionDataReviewScreen.pendingTransactionConflictAlert.description',
-        },
-        signFailed: {
-            title: 'earn.claimTransactionDataReviewScreen.signTransactionFailedAlert.title',
-            description:
-                'earn.claimTransactionDataReviewScreen.signTransactionFailedAlert.description',
-        },
+    pendingConflict: {
+        title: 'earn.earnReviewAlerts.notSubmitted.title',
+        description: 'earn.earnReviewAlerts.notSubmitted.pendingTransactionDescription',
     },
-    'yield-approval': {
-        signFailed: {
-            title: 'earn.yieldReview.alerts.approval.signTransactionFailed.title',
-            description: 'earn.yieldReview.alerts.approval.signTransactionFailed.description',
-        },
-        pushFailed: {
-            title: 'earn.yieldReview.alerts.approval.pushTransactionFailed.title',
-            description: 'earn.yieldReview.alerts.approval.pushTransactionFailed.description',
-        },
-        pendingConflict: {
-            title: 'earn.yieldReview.alerts.approval.pendingTransactionConflict.title',
-            description: 'earn.yieldReview.alerts.approval.pendingTransactionConflict.description',
-        },
+    preparationFailed: {
+        title: 'generic.unknownError',
+        description: 'transactionManagement.precomposedTransaction.errors.stakeTxPreparationFailed',
     },
-    'yield-deposit': {
-        signFailed: {
-            title: 'earn.yieldReview.alerts.deposit.signTransactionFailed.title',
-            description: 'earn.yieldReview.alerts.deposit.signTransactionFailed.description',
-        },
-        pushFailed: {
-            title: 'earn.yieldReview.alerts.deposit.pushTransactionFailed.title',
-            description: 'earn.yieldReview.alerts.deposit.pushTransactionFailed.description',
-        },
-        pendingConflict: {
-            title: 'earn.yieldReview.alerts.deposit.pendingTransactionConflict.title',
-            description: 'earn.yieldReview.alerts.deposit.pendingTransactionConflict.description',
-        },
-    },
-    'yield-revoke': {
-        signFailed: {
-            title: 'earn.yieldReview.alerts.revoke.signTransactionFailed.title',
-            description: 'earn.yieldReview.alerts.revoke.signTransactionFailed.description',
-        },
-        pushFailed: {
-            title: 'earn.yieldReview.alerts.revoke.pushTransactionFailed.title',
-            description: 'earn.yieldReview.alerts.revoke.pushTransactionFailed.description',
-        },
-        pendingConflict: {
-            title: 'earn.yieldReview.alerts.revoke.pendingTransactionConflict.title',
-            description: 'earn.yieldReview.alerts.revoke.pendingTransactionConflict.description',
-        },
-    },
-    'yield-withdraw': {
-        signFailed: {
-            title: 'earn.yieldReview.alerts.withdraw.signTransactionFailed.title',
-            description: 'earn.yieldReview.alerts.withdraw.signTransactionFailed.description',
-        },
-        pushFailed: {
-            title: 'earn.yieldReview.alerts.withdraw.pushTransactionFailed.title',
-            description: 'earn.yieldReview.alerts.withdraw.pushTransactionFailed.description',
-        },
-        pendingConflict: {
-            title: 'earn.yieldReview.alerts.withdraw.pendingTransactionConflict.title',
-            description: 'earn.yieldReview.alerts.withdraw.pendingTransactionConflict.description',
-        },
-    },
-    'yield-claim': {
-        signFailed: {
-            title: 'earn.yieldReview.alerts.claim.signTransactionFailed.title',
-            description: 'earn.yieldReview.alerts.claim.signTransactionFailed.description',
-        },
-        pushFailed: {
-            title: 'earn.yieldReview.alerts.claim.pushTransactionFailed.title',
-            description: 'earn.yieldReview.alerts.claim.pushTransactionFailed.description',
-        },
-        pendingConflict: {
-            title: 'earn.yieldReview.alerts.claim.pendingTransactionConflict.title',
-            description: 'earn.yieldReview.alerts.claim.pendingTransactionConflict.description',
-        },
-    },
-    'wrap-native': {
-        signFailed: {
-            title: 'earn.yieldReview.alerts.wrap.signTransactionFailed.title',
-            description: 'earn.yieldReview.alerts.wrap.signTransactionFailed.description',
-        },
-        pushFailed: {
-            title: 'earn.yieldReview.alerts.wrap.pushTransactionFailed.title',
-            description: 'earn.yieldReview.alerts.wrap.pushTransactionFailed.description',
-        },
-        pendingConflict: {
-            title: 'earn.yieldReview.alerts.wrap.pendingTransactionConflict.title',
-            description: 'earn.yieldReview.alerts.wrap.pendingTransactionConflict.description',
-        },
-    },
-    'unwrap-native': {
-        signFailed: {
-            title: 'earn.yieldReview.alerts.unwrap.signTransactionFailed.title',
-            description: 'earn.yieldReview.alerts.unwrap.signTransactionFailed.description',
-        },
-        pushFailed: {
-            title: 'earn.yieldReview.alerts.unwrap.pushTransactionFailed.title',
-            description: 'earn.yieldReview.alerts.unwrap.pushTransactionFailed.description',
-        },
-        pendingConflict: {
-            title: 'earn.yieldReview.alerts.unwrap.pendingTransactionConflict.title',
-            description: 'earn.yieldReview.alerts.unwrap.pendingTransactionConflict.description',
-        },
-    },
-} as const satisfies Record<ReviewFormType, AlertTranslationKeys>;
+} as const satisfies Record<ReviewAlertKind, AlertKeys>;
 
-export const useShowPushTransactionFailedDuringReviewAlert = (formType: ReviewFormType) => {
+export const useShowPushTransactionFailedDuringReviewAlert = () => {
     const { showAlert } = useAlert();
     const navigation = useNavigation();
-    const keys: AlertTranslationKeys = translationKeys[formType];
 
     const handleGoBack = useCallback(() => {
         navigation.dispatch(StackActions.pop());
@@ -198,7 +41,7 @@ export const useShowPushTransactionFailedDuringReviewAlert = (formType: ReviewFo
 
     const showReviewAlert = useCallback(
         (kind: ReviewAlertKind) => {
-            const alertKeys = kind === 'preparationFailed' ? preparationFailedKeys : keys[kind];
+            const alertKeys = translationKeys[kind];
 
             showAlert({
                 title: <Translation id={alertKeys.title} />,
@@ -208,7 +51,7 @@ export const useShowPushTransactionFailedDuringReviewAlert = (formType: ReviewFo
                 onPressPrimaryButton: handleGoBack,
             });
         },
-        [handleGoBack, keys, showAlert],
+        [handleGoBack, showAlert],
     );
 
     return { showReviewAlert };
