@@ -130,9 +130,7 @@ export const FirmwareInstallationScreenContent = ({
         onFirmwareInstallationSuccess();
     }, [status, onFirmwareInstallationSuccess, setIsFirmwareInstallationRunning]);
 
-    const handleCancel = useCallback(() => {
-        navigation.goBack();
-    }, [navigation]);
+    const handleCancel = onCancelAction ?? navigation.goBack;
 
     const startFirmwareUpdate = useCallback(async () => {
         setIsFirmwareInstallationRunning(true);
@@ -269,7 +267,7 @@ export const FirmwareInstallationScreenContent = ({
         <ConfirmOnTrezorWrapper
             isManualControlEnabled
             controlRef={confirmOnTrezorRef}
-            closeAction={onCancelAction ?? handleCancel}
+            closeAction={handleCancel}
             closeActionType="close"
             defaultHeader={
                 isError && (

@@ -6,7 +6,7 @@ import { useNavigation } from '@react-navigation/native';
 import { selectSelectedDevice } from '@suite-common/device';
 import { useAlert } from '@suite-native/alerts';
 import { setWasDeviceOnboardingCancelled } from '@suite-native/device-onboarding';
-import { useFirmware } from '@suite-native/firmware';
+import { nativeFirmwareActions } from '@suite-native/firmware';
 import { useTranslate } from '@suite-native/intl';
 import {
     AppTabsRoutes,
@@ -36,7 +36,6 @@ export const useExitAlert = (handleContinueButtonPress?: () => void) => {
     const { translate } = useTranslate();
 
     const selectedDevice = useSelector(selectSelectedDevice);
-    const { setIsFirmwareInstallationRunning } = useFirmware();
 
     const handleExitButtonPress = useCallback(() => {
         showAlert({
@@ -51,31 +50,23 @@ export const useExitAlert = (handleContinueButtonPress?: () => void) => {
             ),
             secondaryButtonColorProps: { intent: 'critical', priority: 'secondary' },
             onPressPrimaryButton: () => {
-                if (selectedDevice) {
-                    setIsFirmwareInstallationRunning(false);
-                    dispatch(setWasDeviceOnboardingCancelled(true));
-                    navigation.popTo(RootStackRoutes.AppTabs, {
-                        screen: AppTabsRoutes.HomeStack,
-                        params: {
-                            screen: HomeStackRoutes.Home,
-                        },
-                    });
-                    TrezorConnect.cancel();
-                }
+                // Cancel before releasing discovery, which can start a new Connect call.
+                if (selectedDevice) TrezorConnect.cancel();
+
+                dispatch(setWasDeviceOnboardingCancelled(true));
+                dispatch(nativeFirmwareActions.setIsFirmwareInstallationRunning(false));
+                navigation.popTo(RootStackRoutes.AppTabs, {
+                    screen: AppTabsRoutes.HomeStack,
+                    params: {
+                        screen: HomeStackRoutes.Home,
+                    },
+                });
             },
             onPressSecondaryButton: () => {
                 handleContinueButtonPress?.();
             },
         });
-    }, [
-        dispatch,
-        handleContinueButtonPress,
-        navigation,
-        selectedDevice,
-        setIsFirmwareInstallationRunning,
-        showAlert,
-        translate,
-    ]);
+    }, [dispatch, handleContinueButtonPress, navigation, selectedDevice, showAlert, translate]);
 
     return { handleExitButtonPress };
 };

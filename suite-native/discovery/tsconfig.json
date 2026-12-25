@@ -6,6 +6,7 @@
         {
             "path": "../../suite-common/device-authenticity"
         },
+        { "path": "../../suite-common/firmware" },
         { "path": "../../suite-common/networks" },
         {
             "path": "../../suite-common/persistent-device-data"
@@ -32,6 +33,7 @@
         { "path": "../config" },
         { "path": "../device" },
         { "path": "../feature-flags" },
+        { "path": "../firmware" },
         { "path": "../icons" },
         { "path": "../intl" },
         { "path": "../passphrase" },
@@ -45,6 +47,10 @@
         { "path": "../../packages/redux-utils" },
         { "path": "../../packages/theme" },
         { "path": "../../packages/utils" },
+        {
+            "path": "../../suite-common/suite-sync"
+        },
+        { "path": "../analytics" },
         { "path": "../test-utils-store" }
     ]
 }
