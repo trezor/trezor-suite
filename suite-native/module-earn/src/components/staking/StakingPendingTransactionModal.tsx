@@ -10,13 +10,13 @@ import { type EarnFormDraftPrefix, type StakingPendingModal } from '../../types'
 import { YieldPendingTransactionModal } from '../yield/YieldPendingTransactionModal';
 
 const titleTranslationId: Record<EarnFormDraftPrefix, TxKeyPath> = {
-    stake: 'earn.earnTransactionDataReviewScreen.pendingTitle',
+    stake: 'earn.stakeTransactionDataReviewScreen.pendingTitle',
     unstake: 'earn.unstakeTransactionDataReviewScreen.pendingTitle',
     claim: 'earn.claimTransactionDataReviewScreen.pendingTitle',
 };
 
 const amountLabelTranslationId: Record<EarnFormDraftPrefix, TxKeyPath> = {
-    stake: 'earn.earnTransactionDataReviewScreen.amountLabel',
+    stake: 'earn.stakeTransactionDataReviewScreen.amountLabel',
     unstake: 'earn.unstakeTransactionDataReviewScreen.amountLabel',
     claim: 'earn.claimTransactionDataReviewScreen.amountLabel',
 };

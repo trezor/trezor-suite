@@ -71,10 +71,10 @@ export const AssetDetailYieldPositionSection = () => {
             <Divider />
             <VStack paddingHorizontal="sp20" spacing="sp12">
                 <Text variant="body-xs" color="contentSecondary">
-                    <Translation id="earn.defiYield" />
+                    <Translation id="earn.yield" />
                 </Text>
                 <Text variant="body-sm">
-                    <Translation id="moduleAccounts.accountDetail.stablecoinYield.defiYieldInfoText" />
+                    <Translation id="moduleAccounts.accountDetail.yield.infoText" />
                 </Text>
                 <Button
                     intent="brand"
@@ -83,14 +83,12 @@ export const AssetDetailYieldPositionSection = () => {
                     onPress={handleManagePositionPress}
                     testID="@assets/asset-detail/manage-yield-position-button"
                 >
-                    <Translation id="moduleAccounts.accountDetail.stablecoinYield.managePosition" />
+                    <Translation id="moduleAccounts.accountDetail.yield.managePosition" />
                 </Button>
             </VStack>
             <AssetDetailAccountsBottomSheet
                 ref={bottomSheetRef}
-                title={
-                    <Translation id="moduleAccounts.accountDetail.stablecoinYield.managePosition" />
-                }
+                title={<Translation id="moduleAccounts.accountDetail.yield.managePosition" />}
                 accountKeys={accountKeys}
                 contractAddress={tokenContract}
                 onAccountPress={handleAccountPress}

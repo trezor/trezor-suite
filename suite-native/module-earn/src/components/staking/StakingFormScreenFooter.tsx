@@ -34,7 +34,7 @@ export const StakingFormScreenFooter = ({
                     <EarnEstimatedRewards
                         amountValue={amountValue}
                         apy={rate}
-                        label={<Translation id="earn.earnFormScreen.estimatedRewardsLabel" />}
+                        label={<Translation id="earn.stakingFormScreen.estimatedRewardsLabel" />}
                         symbol={symbol}
                     />
                 )

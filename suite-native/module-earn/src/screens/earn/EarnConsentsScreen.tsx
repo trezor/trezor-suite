@@ -69,7 +69,7 @@ export const EarnConsentsScreen = () => {
         <Screen header={<ScreenHeader closeActionType="back" />}>
             <VStack marginTop="sp32" spacing="sp16">
                 <Text variant="headline-md" style={applyStyle(titleStyle)}>
-                    <Translation id="earn.earnConsentsScreen.title" />
+                    <Translation id="earn.stakingConsentsScreen.title" />
                 </Text>
                 <EarnConsentsDelegatingCard symbol={account.symbol} onConfirm={handleConfirm} />
             </VStack>

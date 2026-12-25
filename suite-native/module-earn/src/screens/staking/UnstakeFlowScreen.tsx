@@ -140,7 +140,7 @@ export const UnstakeFlowScreen = () => {
                             isDisabled={!isValid || !isFeeReady || isPending}
                             onPress={() => handleReviewAndSign()}
                         >
-                            <Translation id="earn.earnFormScreen.reviewAndSign" />
+                            <Translation id="earn.stakingFormScreen.reviewAndSign" />
                         </Button>
                     </Box>
                 </>
@@ -151,7 +151,7 @@ export const UnstakeFlowScreen = () => {
             <Box collapsable={false} pointerEvents={isPending ? 'none' : 'auto'}>
                 <EarnAmountCard
                     accountKey={accountKey}
-                    label={<Translation id="earn.earnFormScreen.staked" />}
+                    label={<Translation id="earn.stakingFormScreen.staked" />}
                     cryptoAmount={unstakableBalance ?? undefined}
                 />
 
@@ -213,7 +213,7 @@ export const UnstakeFlowScreen = () => {
                     <Box marginTop="sp16">
                         <BannerInline
                             intent="warning"
-                            title={<Translation id="earn.earnFormScreen.networkFeeWarning" />}
+                            title={<Translation id="earn.stakingFormScreen.networkFeeWarning" />}
                         />
                     </Box>
                 )}

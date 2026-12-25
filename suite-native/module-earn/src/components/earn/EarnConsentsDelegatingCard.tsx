@@ -33,13 +33,13 @@ export const EarnConsentsDelegatingCard = ({
         <Card>
             <VStack spacing="sp24">
                 <Text variant="body-md">
-                    <Translation id="earn.earnConsentsScreen.maintained" />
+                    <Translation id="earn.stakingConsentsScreen.maintained" />
                 </Text>
                 <IconList iconIntent="info" textVariant="body-sm-strong">
                     {itemsTranslationKey === 'eth' && (
                         <IconListTextItem icon="everstakeLogo">
                             <Translation
-                                id="earn.earnConsentsScreen.delegatingCard.eth.benefits"
+                                id="earn.stakingConsentsScreen.delegatingCard.eth.benefits"
                                 values={{ displaySymbol }}
                             />
                         </IconListTextItem>
@@ -48,7 +48,7 @@ export const EarnConsentsDelegatingCard = ({
                         icon={itemsTranslationKey === 'eth' ? 'lock' : 'everstakeLogo'}
                     >
                         <Translation
-                            id={`earn.earnConsentsScreen.delegatingCard.${itemsTranslationKey}.firstItem`}
+                            id={`earn.stakingConsentsScreen.delegatingCard.${itemsTranslationKey}.firstItem`}
                             values={{ displaySymbol }}
                         />
                     </IconListTextItem>
@@ -56,7 +56,7 @@ export const EarnConsentsDelegatingCard = ({
                         icon={itemsTranslationKey === 'eth' ? 'shieldWarning' : 'lock'}
                     >
                         <Translation
-                            id={`earn.earnConsentsScreen.delegatingCard.${itemsTranslationKey}.secondItem`}
+                            id={`earn.stakingConsentsScreen.delegatingCard.${itemsTranslationKey}.secondItem`}
                             values={{ displaySymbol }}
                         />
                     </IconListTextItem>
@@ -69,7 +69,7 @@ export const EarnConsentsDelegatingCard = ({
                     />
                     <Box flex={1}>
                         <Text onPress={() => setHasAgreed(!hasAgreed)}>
-                            <Translation id="earn.earnConsentsScreen.acknowledge" />
+                            <Translation id="earn.stakingConsentsScreen.acknowledge" />
                         </Text>
                     </Box>
                 </HStack>
