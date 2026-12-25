@@ -13,11 +13,9 @@ import {
     selectIsAmountInSats,
     selectIsBaseCurrencyInSats,
 } from '@suite-common/wallet-core';
-import { type TickerId } from '@suite-common/wallet-types';
 import {
     asAmountSubunit,
     getDecimalsForBaseCurrency,
-    getFiatRateKey,
     subunitsToUnits,
 } from '@suite-common/wallet-utils';
 import { createWeakMapSelector } from '@trezor/redux-utils';
@@ -38,15 +36,20 @@ import {
     cryptoIdToNetworkSymbolAndContractAddress,
     getCryptoId,
     getDefaultCountry,
-    getDefaultCountrySubdivision,
     getNetworkDecimalsWithFallback,
-    mapTestnetSymbol,
 } from '../../utils';
 import {
-    getBaseCurrencyAmountFromCrypto,
-    getCryptoAmountFromBaseCurrency,
+    getBaseCurrencyConversion,
+    getBaseCurrencyRateTicker,
+    getTradingFormAmount,
+    getTradingFormBaseCurrencyAmount,
 } from '../../utils/baseCurrencyAmountUtils';
-import { isCountrySubdivisionEmpty, toTradingCountryCode } from '../../utils/countryUtils';
+import {
+    getTradingFormCountry,
+    getTradingFormCountrySubdivision,
+    isCountrySubdivisionEmpty,
+    toTradingCountryCode,
+} from '../../utils/countryUtils';
 import { unitsToCryptoInput } from '../../utils/cryptoInputUtils';
 import {
     getSupportedFiatCurrencyWithFallback,
@@ -158,7 +161,10 @@ export const selectBuyFormCountry = (
     state: BuyFormSelectorState,
     buyInfo: BuyFormBuyInfo | undefined,
 ) =>
-    selectBuyForm(state).country ?? getDefaultCountry(toTradingCountryCode(buyInfo?.country)).value;
+    getTradingFormCountry({
+        country: selectBuyForm(state).country,
+        catalogCountry: toTradingCountryCode(buyInfo?.country),
+    });
 
 export const selectBuyFormCountrySubdivision = (
     state: BuyFormSelectorState,
@@ -166,10 +172,12 @@ export const selectBuyFormCountrySubdivision = (
 ) => {
     const { country, countrySubdivision } = selectBuyForm(state);
 
-    return getDefaultCountrySubdivision(
-        country ? countrySubdivision : buyInfo?.subdivision,
-        selectBuyFormCountry(state, buyInfo),
-    )?.value;
+    return getTradingFormCountrySubdivision({
+        country,
+        countrySubdivision,
+        catalogCountry: toTradingCountryCode(buyInfo?.country),
+        catalogCountrySubdivision: buyInfo?.subdivision,
+    });
 };
 
 const selectBuyFormNetworkSymbolAndContractAddress = createMemoizedSelector(
@@ -179,10 +187,7 @@ const selectBuyFormNetworkSymbolAndContractAddress = createMemoizedSelector(
 
 export const selectBuyFormBaseCurrencyRateTicker = createMemoizedSelector(
     [selectBuyFormNetworkSymbolAndContractAddress],
-    ({ networkSymbol, contractAddress }): TickerId | undefined =>
-        networkSymbol
-            ? { symbol: mapTestnetSymbol(networkSymbol), tokenAddress: contractAddress }
-            : undefined,
+    getBaseCurrencyRateTicker,
 );
 
 const selectBuyFormBaseCurrencyConversion = createMemoizedSelector(
@@ -194,39 +199,21 @@ const selectBuyFormBaseCurrencyConversion = createMemoizedSelector(
         selectIsBaseCurrencyInSats,
         selectCurrentFiatRates,
     ],
-    (
-        networkSymbol,
-        ticker,
-        baseCurrency,
-        isAmountInSats,
-        isBaseCurrencyInSats,
-        currentFiatRates,
-    ) =>
-        networkSymbol && ticker
-            ? {
-                  rate: currentFiatRates?.[
-                      getFiatRateKey(ticker.symbol, baseCurrency, ticker.tokenAddress)
-                  ]?.rate,
-                  symbol: networkSymbol,
-                  baseCurrency,
-                  decimals: getNetworkDecimalsWithFallback(networkSymbol),
-                  isAmountInSats,
-                  isBaseCurrencyInSats,
-              }
-            : undefined,
+    (networkSymbol, ticker, baseCurrency, isAmountInSats, isBaseCurrencyInSats, currentFiatRates) =>
+        getBaseCurrencyConversion({
+            networkSymbol,
+            ticker,
+            baseCurrency,
+            decimals: getNetworkDecimalsWithFallback(networkSymbol),
+            isAmountInSats,
+            isBaseCurrencyInSats,
+            currentFiatRates,
+        }),
 );
 
 export const selectBuyFormAmount = createMemoizedSelector(
     [selectBuyFormTypedAmount, selectBuyFormAmountInput, selectBuyFormBaseCurrencyConversion],
-    (amount, amountInput, conversion) => {
-        if (amountInput !== 'base-currency') {
-            return amount;
-        }
-
-        return conversion
-            ? (getCryptoAmountFromBaseCurrency({ baseCurrencyAmount: amount, ...conversion }) ?? '')
-            : '';
-    },
+    (amount, amountInput, conversion) => getTradingFormAmount({ amount, amountInput, conversion }),
 );
 
 const selectBuyFormFiatDecimals = (state: BuyFormSelectorState) =>
@@ -300,15 +287,8 @@ export const selectBuyFormBaseCurrencyAmount = createMemoizedSelector(
             selectBuyFormCryptoAmount(state, quote),
         selectBuyFormBaseCurrencyConversion,
     ],
-    (amount, amountInput, cryptoAmount, conversion) => {
-        if (amountInput === 'base-currency') {
-            return amount;
-        }
-
-        return conversion
-            ? (getBaseCurrencyAmountFromCrypto({ cryptoAmount, ...conversion }) ?? '')
-            : '';
-    },
+    (amount, amountInput, cryptoAmount, conversion) =>
+        getTradingFormBaseCurrencyAmount({ amount, amountInput, cryptoAmount, conversion }),
 );
 
 export const selectBuyFormValidationContext = createMemoizedSelector(

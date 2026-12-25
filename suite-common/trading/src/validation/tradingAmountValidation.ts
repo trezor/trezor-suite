@@ -1,4 +1,7 @@
-import { isDecimalsValid, isInteger } from '@suite-common/wallet-utils';
+import { type Account } from '@suite-common/wallet-types';
+import { getAmountValidationResult, isDecimalsValid, isInteger } from '@suite-common/wallet-utils';
+import { type NetworkSymbol } from '@trezor/network-module-types';
+import { exhaustive } from '@trezor/type-utils';
 import { BigNumber } from '@trezor/utils';
 
 import { type TradingAmountLimitProps } from '../types';
@@ -14,7 +17,9 @@ export type TradingAmountError =
     | { type: 'notPositive' }
     | { type: 'integer' }
     | { type: 'decimals'; decimals: number }
-    | { type: TradingAmountLimitErrorType; amount: string };
+    | { type: TradingAmountLimitErrorType; amount: string }
+    | { type: 'notEnoughBalance' }
+    | { type: 'accountReserve'; reserve: string; networkSymbol: NetworkSymbol };
 
 export type TradingAmountErrorLimit = {
     limit: TradingAmountLimitType;
@@ -119,5 +124,42 @@ export const validateTradingCryptoAmountLimits = (
 
     if (maximum && amount.isGreaterThan(maximum)) {
         return { type: 'maxCrypto', amount: maximum };
+    }
+};
+
+type ValidateTradingAmountBalanceParams = {
+    account: Account | undefined;
+    contractAddress: string | undefined;
+    isAmountInSats: boolean;
+};
+
+export const validateTradingAmountBalance = (
+    value: string,
+    { account, contractAddress, isAmountInSats }: ValidateTradingAmountBalanceParams,
+): TradingAmountError | undefined => {
+    if (!value || !account) {
+        return undefined;
+    }
+
+    const result = getAmountValidationResult({
+        amount: value,
+        account,
+        contractAddress,
+        areSatsUsed: isAmountInSats,
+    });
+
+    switch (result.type) {
+        case 'ok':
+            return undefined;
+        case 'not_enough':
+            return { type: 'notEnoughBalance' };
+        case 'reserve':
+            return {
+                type: 'accountReserve',
+                reserve: result.reserve,
+                networkSymbol: account.symbol,
+            };
+        default:
+            return exhaustive(result);
     }
 };

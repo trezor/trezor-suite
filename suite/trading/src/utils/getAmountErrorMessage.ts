@@ -1,5 +1,6 @@
 import { type TranslationFunction } from '@suite/intl';
 import { type TradingAmountError } from '@suite-common/trading';
+import { getDisplaySymbol } from '@suite-common/wallet-config';
 
 export type AmountErrorMessageDeps = {
     translationString: TranslationFunction;
@@ -35,6 +36,13 @@ export const getAmountErrorMessage = (
         case 'maxCrypto':
             return translationString('TR_BUY_VALIDATION_ERROR_MAXIMUM_CRYPTO', {
                 maximum: formatCryptoAmount(error.amount),
+            });
+        case 'notEnoughBalance':
+            return translationString('AMOUNT_IS_NOT_ENOUGH');
+        case 'accountReserve':
+            return translationString('AMOUNT_IS_MORE_THAN_RESERVE', {
+                reserve: error.reserve,
+                displaySymbol: getDisplaySymbol(error.networkSymbol),
             });
     }
 };

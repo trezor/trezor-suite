@@ -276,12 +276,13 @@ class TradeApi {
         }
     };
 
-    fetchBuyQuotes = async (
-        params: BuyTradeQuoteRequest,
+    private fetchQuotes = async <TQuote>(
+        url: string,
+        params: BodyType,
         signal?: SignalType,
-    ): Promise<BuyTradeQuoteResponse> => {
-        const response: BuyTradeQuoteResponse | Record<string, unknown> = await this.request(
-            this.BUY_QUOTES,
+    ): Promise<TQuote[]> => {
+        const response: TQuote[] | Record<string, unknown> = await this.request(
+            url,
             params,
             'POST',
             undefined,
@@ -292,13 +293,19 @@ class TradeApi {
             return response;
         }
 
-        // The Buy endpoint can also return an empty object when there are no offers.
+        // The endpoint can also return an empty object when there are no offers.
         if (response && typeof response === 'object' && Object.keys(response).length === 0) {
             return [];
         }
 
-        throw new Error('Invalid buy quotes response');
+        throw new Error(`Invalid quotes response from ${url}`);
     };
+
+    fetchBuyQuotes = (
+        params: BuyTradeQuoteRequest,
+        signal?: SignalType,
+    ): Promise<BuyTradeQuoteResponse> =>
+        this.fetchQuotes<BuyTrade>(this.BUY_QUOTES, params, signal);
 
     doBuyTrade = async (tradeRequest: BuyTradeRequest): Promise<BuyTradeResponse> => {
         try {
@@ -333,6 +340,12 @@ class TradeApi {
     };
 
     getSellList = (): Promise<SellListResponse> => this.request(this.SELL_LIST, {}, 'GET');
+
+    fetchSellQuotes = (
+        params: SellFiatTradeQuoteRequest,
+        signal?: SignalType,
+    ): Promise<SellFiatTradeQuoteResponse> =>
+        this.fetchQuotes<SellFiatTrade>(this.SELL_FIAT_QUOTES, params, signal);
 
     getSellQuotes = async (
         params: SellFiatTradeQuoteRequest,

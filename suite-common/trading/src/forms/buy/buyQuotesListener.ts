@@ -15,9 +15,8 @@ import {
 } from './buyFormSelectors';
 import { buyFormActions } from './buyFormSlice';
 import { type BuyFormReceiveSelectors } from './createBuyFormReceiveSelectors';
+import { TRADING_QUOTES_DEBOUNCE_MS } from '../../constants';
 import { getNetworkDecimalsWithFallback } from '../../utils';
-
-const BUY_QUOTES_DEBOUNCE_MS = 300;
 
 export type BuyQuotesListenerDeps = WithServices<QueryClientDep>;
 
@@ -72,7 +71,7 @@ export const prepareBuyQuotesListenerMiddleware = <TState extends BuyFormSelecto
             api.dispatch(
                 buyFormActions.cryptoAmountUnitChanged({
                     isAmountInSats,
-                    networkDecimals: getNetworkDecimalsWithFallback(
+                    decimals: getNetworkDecimalsWithFallback(
                         selectBuyFormNetworkSymbol(api.getState()),
                     ),
                 }),
@@ -97,7 +96,7 @@ export const prepareBuyQuotesListenerMiddleware = <TState extends BuyFormSelecto
             // The buy quotes query fetches whenever the debounced request changes; typing must not.
             if (isDebouncedQuotesChange(action)) {
                 api.dispatch(buyFormActions.quotesDebounceStarted());
-                await api.delay(BUY_QUOTES_DEBOUNCE_MS);
+                await api.delay(TRADING_QUOTES_DEBOUNCE_MS);
             }
 
             api.dispatch(

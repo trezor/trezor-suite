@@ -60,6 +60,18 @@ export {
     type BuyQuotesListenerDeps as TradingBuyQuotesListenerDeps,
     prepareBuyQuotesListenerMiddleware as prepareTradingBuyQuotesListenerMiddleware,
 } from './forms/buy/buyQuotesListener';
+export {
+    type SellFormAmountChange,
+    type SellFormCountrySubdivisionChange,
+    type SellFormRootState,
+    sellFormActions,
+} from './forms/sell/sellFormSlice';
+export * from './forms/sell/sellFormSelectors';
+export { openSellFormThunk } from './forms/sell/sellFormThunks';
+export {
+    type SellQuotesListenerDeps as TradingSellQuotesListenerDeps,
+    prepareSellQuotesListenerMiddleware as prepareTradingSellQuotesListenerMiddleware,
+} from './forms/sell/sellQuotesListener';
 export { TradingTokenMetadataProvider } from './components/TradingTokenMetadataProvider';
 export * from './hooks/useTradingDetail';
 export type * from './types/tradingDetail';
@@ -160,5 +172,12 @@ export {
     useBuyFormQuote,
     useBuyPaymentMethodQuotes,
     useBuyProviderQuotes,
+    type SellQuote,
+    getSellTradeFromQuote,
+    useSellFormAmount,
+    useSellFormBaseCurrencyAmount,
+    useSellFormQuote,
+    useSellPaymentMethodQuotes,
+    useSellProviderQuotes,
 } from './queries';
 export * from './utils/currencyUtils';
