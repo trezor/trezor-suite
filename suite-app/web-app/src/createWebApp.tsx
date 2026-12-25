@@ -1,3 +1,4 @@
+import { type ReactNode } from 'react';
 import { Provider as ReduxProvider } from 'react-redux';
 
 import { createRoot } from 'react-dom/client';
@@ -31,20 +32,25 @@ export const createWebApp =
 
         initSentry();
 
-        // render simple loader with theme provider without redux, wait for indexedDB
         const root = createRoot(container);
-        root.render(<LoadingScreen />);
+        /**
+         * react-redux's Provider keeps the state it mounts with for the whole session, so it
+         * mounts before the stored state loads. Later renders only swap its children.
+         */
+        const render = (children: ReactNode) =>
+            root.render(
+                <ServicesProvider services={deps.services}>
+                    <ReduxProvider store={deps.services.store}>{children}</ReduxProvider>
+                </ServicesProvider>,
+            );
+
+        // render simple loader with theme provider, wait for indexedDB
+        render(<LoadingScreen />);
 
         await deps.services.hydrateReduxStore();
 
         deps.services.networks.loadNetworkModules();
         deps.services.staking.loadStakingProducts();
 
-        root.render(
-            <ServicesProvider services={deps.services}>
-                <ReduxProvider store={deps.services.store}>
-                    <MainWeb />
-                </ReduxProvider>
-            </ServicesProvider>,
-        );
+        render(<MainWeb />);
     };

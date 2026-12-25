@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { injectDesktopAnalytics } from '@suite/analytics';
 import { injectDesktopApi } from '@suite/desktop-app-api';
@@ -8,13 +8,14 @@ import { events } from '@suite-common/analytics';
 import {
     CALL_SOURCE_DESKTOP_WS,
     CALL_SOURCE_MCP,
+    type ConnectPopupStateRootState,
     UNKNOWN_PROCESS,
     injectRequestPopupCall,
     selectConnectPopupCall,
     selectIsConnectAppSilentModeByOrigin,
     toConnectV9ErrorPayload,
 } from '@suite-common/connect-popup';
-import { selectSelectedDevice } from '@suite-common/device';
+import { selectIsDeviceConnected } from '@suite-common/device';
 import {
     type HostMethodKeys,
     type PermissionRequest,
@@ -146,14 +147,18 @@ export const useConnectPopupDesktop = () => {
 
     // App focus control
     const callOrigin = popupCall && 'source' in popupCall ? popupCall.source.origin : undefined;
-    const isSilentMode = useSelector(state =>
-        selectIsConnectAppSilentModeByOrigin(state, callOrigin),
+    // An inline selector would keep the state of the previous render in memory.
+    const selectIsSilentMode = useCallback(
+        (state: ConnectPopupStateRootState) =>
+            selectIsConnectAppSilentModeByOrigin(state, callOrigin),
+        [callOrigin],
     );
+    const isSilentMode = useSelector(selectIsSilentMode);
     // True when Suite is showing a modal that needs user input (passphrase,
     // PIN, recovery word). Silent mode still focuses the window in these cases
     // because the user can't respond to the device without seeing Suite.
     const windowType = useSelector(selectDeviceContextWindowType);
-    const isDeviceDisconnected = useSelector(state => !selectSelectedDevice(state)?.connected);
+    const isDeviceDisconnected = !useSelector(selectIsDeviceConnected);
     const isUserInputModalOpen =
         windowType &&
         isArrayMember(windowType, [
