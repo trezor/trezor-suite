@@ -106,7 +106,6 @@ describe('addAuthorizedDevice', () => {
             walletNumber: 1,
             passwords: { 1: { fileName: 'file', aesKey: 'aes-key', key: 'key' } },
             remember: true,
-            temporaryRemember: true,
         });
         if (!isDeviceAcquired(standardWallet)) throw new Error('Expected an acquired device');
 
@@ -126,7 +125,6 @@ describe('addAuthorizedDevice', () => {
             walletNumber: 1,
             metadata: {},
             remember: false,
-            temporaryRemember: false,
         });
         expect(state.devices[1]?.passwords).toEqual({});
     });

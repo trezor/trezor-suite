@@ -222,7 +222,6 @@ const connectDevice = (draft: DeviceReducerState, { state, ...device }: Device) 
         state,
         useEmptyPassphrase: undefined,
         remember: false,
-        temporaryRemember: false,
         available: true,
         instance: deviceInstance,
     };
@@ -349,7 +348,6 @@ const addAuthorizedDevice = (
         metadata: {},
         passwords: {},
         remember: false,
-        temporaryRemember: false,
         available: getIsWalletAvailable(useEmptyPassphrase, device.features),
         instance: deviceUtils.getNewInstanceNumber(draft.devices, device),
         walletNumber: deviceUtils.getNewWalletNumber(draft.devices, device),
@@ -495,31 +493,6 @@ const remember = (draft: DeviceReducerState, device: TrezorDevice, shouldRemembe
 };
 
 /**
- * This actions is used to temporary remember device for fw update
- * @param {DeviceReducerState} draft
- * @param {TrezorDevice} device
- * @param {boolean} temporaryRemember
- */
-const setTemporaryRememberedDevice = (
-    draft: DeviceReducerState,
-    device: TrezorDevice,
-    temporaryRemember: boolean,
-) => {
-    if (!device?.features) return;
-    const index = deviceUtils.findInstanceIndex(draft.devices, device);
-    const selectedInstance = draft.devices[index];
-    if (!selectedInstance) return;
-
-    if (temporaryRemember && !selectedInstance.remember) {
-        selectedInstance.temporaryRemember = true;
-        selectedInstance.remember = true;
-    } else if (!temporaryRemember && selectedInstance.temporaryRemember) {
-        selectedInstance.temporaryRemember = false;
-        selectedInstance.remember = false;
-    }
-};
-
-/**
  * Action handler: SUITE.FORGET_DEVICE
  * Remove all device instances
  * @param {DeviceReducerState} draft
@@ -599,9 +572,6 @@ export const prepareDeviceReducer = createReducerWithExtraDeps(
             })
             .addCase(deviceActions.setRememberDevice, (state, { payload }) => {
                 remember(state, payload.device, payload.remember);
-            })
-            .addCase(deviceActions.setTemporaryRememberedDevice, (state, { payload }) => {
-                setTemporaryRememberedDevice(state, payload.device, payload.temporaryRemember);
             })
             .addCase(deviceActions.forgetDevice, (state, { payload }) => {
                 forget(state, payload.device);
