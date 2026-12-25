@@ -54,7 +54,6 @@ type YieldPendingTransactionModalProps = {
     onExplorePress: () => void;
     ref: BottomSheetModalRef;
     submittedAt: Date;
-    title: ReactNode;
     txid: string;
     vaultName?: string;
     vaultTokenContract?: TokenAddress;
@@ -107,7 +106,6 @@ export const YieldPendingTransactionModal = ({
     onExplorePress,
     ref,
     submittedAt,
-    title,
     txid,
     vaultName,
     vaultTokenContract,
@@ -172,7 +170,6 @@ export const YieldPendingTransactionModal = ({
                     <YieldPendingTransactionModalHeader
                         caretAnimatedStyle={caretAnimatedStyle}
                         onToggleSheet={handleToggleSheet}
-                        title={title}
                     />
                 ),
                 index: modalSnap.expandedIndex,

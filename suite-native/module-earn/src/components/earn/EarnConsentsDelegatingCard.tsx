@@ -22,7 +22,7 @@ const itemTranslationIds = {
         secondItem: 'earn.stakingConsentsScreen.delegatingCard.eth.secondItem',
     },
     sol: {
-        firstItem: 'earn.stakingConsentsScreen.delegatingCard.sol.firstItem',
+        firstItem: 'earn.stakingConsentsScreen.delegatingCard.benefits',
         secondItem: 'earn.stakingConsentsScreen.delegatingCard.sol.secondItem',
     },
 } as const satisfies Record<'eth' | 'sol', Record<'firstItem' | 'secondItem', TxKeyPath>>;
@@ -50,7 +50,7 @@ export const EarnConsentsDelegatingCard = ({
                     {itemsTranslationKey === 'eth' && (
                         <IconListTextItem icon="everstakeLogo">
                             <Translation
-                                id="earn.stakingConsentsScreen.delegatingCard.eth.benefits"
+                                id="earn.stakingConsentsScreen.delegatingCard.benefits"
                                 values={{ displaySymbol }}
                             />
                         </IconListTextItem>

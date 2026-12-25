@@ -138,7 +138,7 @@ export const YieldClaimRewardsSummaryCard = () => {
                 <HStack spacing="sp24" alignItems="center">
                     <VStack spacing="sp4" flex={1}>
                         <Text variant="body-md" color="contentSecondary">
-                            <Translation id="earn.earnScreen.depositsCard.availableRewards" />
+                            <Translation id="earn.bonusRewards" />
                         </Text>
 
                         <HStack spacing="sp4" alignItems="center" flexWrap="wrap">

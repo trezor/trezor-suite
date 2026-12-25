@@ -34,7 +34,10 @@ jest.mock('@suite-native/earn', () => ({
 jest.mock('./useYieldSession');
 jest.mock('./useYieldAllowanceFees');
 jest.mock('./useYieldPendingTransaction');
-jest.mock('./useShowYieldAlert', () => ({ useShowYieldAlert: () => jest.fn() }));
+jest.mock('./useShowYieldAlert', () => ({
+    ...jest.requireActual('./useShowYieldAlert'),
+    useShowYieldAlert: () => jest.fn(),
+}));
 jest.mock('./useShowYieldTransactionFailureAlert', () => ({
     useShowYieldTransactionFailureAlert: jest.fn(),
 }));

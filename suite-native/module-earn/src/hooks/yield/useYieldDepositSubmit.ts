@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 
-import { useShowYieldAlert } from './useShowYieldAlert';
+import { transactionNotPreparedAlert, useShowYieldAlert } from './useShowYieldAlert';
 import { type PreparedYieldDepositAction } from './useYieldDepositFees';
 
 type UseYieldDepositSubmitParams = {
@@ -18,10 +18,7 @@ export const useYieldDepositSubmit = ({
 
     const handleSubmitDeposit = useCallback(() => {
         if (!preparedAction || preparedAction.amount !== amount) {
-            showYieldAlert({
-                title: 'earn.yieldDepositFlowScreen.alerts.depositUnavailable.title',
-                description: 'earn.yieldDepositFlowScreen.alerts.depositUnavailable.description',
-            });
+            showYieldAlert(transactionNotPreparedAlert);
 
             return;
         }

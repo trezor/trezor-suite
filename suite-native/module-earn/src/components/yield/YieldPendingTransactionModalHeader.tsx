@@ -1,4 +1,3 @@
-import { type ReactNode } from 'react';
 import { type ViewStyle } from 'react-native';
 import { type AnimatedStyle } from 'react-native-reanimated';
 
@@ -11,12 +10,12 @@ import {
     Text,
 } from '@suite-native/atoms';
 import { Icon } from '@suite-native/icons';
+import { Translation } from '@suite-native/intl';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
 type YieldPendingTransactionModalHeaderProps = {
     caretAnimatedStyle: AnimatedStyle<ViewStyle>;
     onToggleSheet: () => void;
-    title: ReactNode;
 };
 
 const headerStyle = prepareNativeStyle(utils => ({
@@ -33,7 +32,6 @@ const caretButtonStyle = prepareNativeStyle(utils => ({
 export const YieldPendingTransactionModalHeader = ({
     caretAnimatedStyle,
     onToggleSheet,
-    title,
 }: YieldPendingTransactionModalHeaderProps) => {
     const { applyStyle } = useNativeStyles();
 
@@ -47,7 +45,9 @@ export const YieldPendingTransactionModalHeader = ({
                 alignItems="center"
                 justifyContent="space-between"
             >
-                <Text variant="headline-sm">{title}</Text>
+                <Text variant="headline-sm">
+                    <Translation id="earn.confirmingTransaction" />
+                </Text>
                 <PressableOpacity
                     accessibilityRole="button"
                     accessibilityLabel="Toggle pending transaction details"

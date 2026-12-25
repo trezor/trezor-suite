@@ -23,7 +23,7 @@ const titleTranslationId: Record<EarnFormDraftPrefix, TxKeyPath> = {
 };
 
 const amountLabelTranslationId: Record<EarnFormDraftPrefix, TxKeyPath> = {
-    stake: 'earn.transactionCompleteScreen.stakeAmountLabel',
+    stake: 'earn.stakingManagementScreen.stakedLabel',
     unstake: 'earn.transactionCompleteScreen.unstakeAmountLabel',
     claim: 'earn.transactionCompleteScreen.claimAmountLabel',
 };

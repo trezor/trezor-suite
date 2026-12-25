@@ -170,7 +170,7 @@ export const StakingClaimReviewScreen = () => {
                             isPending || !claimFormState || !canClaimInstantly || !isFeeReady
                         }
                     >
-                        <Translation id="earn.claimReviewScreen.reviewAndSignButton" />
+                        <Translation id="earn.reviewAndSign" />
                     </Button>
                 </Box>
             }
@@ -180,7 +180,7 @@ export const StakingClaimReviewScreen = () => {
                 <VStack spacing="sp16">
                     <EarnAmountCard
                         accountKey={accountKey}
-                        label={<Translation id="earn.claimReviewScreen.amountLabel" />}
+                        label={<Translation id="earn.amount" />}
                         cryptoAmount={claimableAmount}
                     />
                     {hasNoClaimableSolanaStake && (

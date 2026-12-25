@@ -40,7 +40,7 @@ export const DefaultAccountsListStakingItem = ({
             isLast={isLast}
             showDivider={!isLast}
             icon={<IconCircle name="piggyBankFilled" intent="neutral" size={32} />}
-            title={<Translation id="accountList.staking" />}
+            title={<Translation id="earn.staking" />}
             mainValue={
                 <CryptoToFiatAmountFormatter
                     value={stakingCryptoBalance}

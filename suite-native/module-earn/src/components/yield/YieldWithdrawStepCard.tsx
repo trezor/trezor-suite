@@ -45,7 +45,7 @@ export const YieldWithdrawStepCard = ({
 }: YieldWithdrawStepCardProps) => (
     <YieldFlowStepCard
         currentStepId={currentStepId}
-        modalTitle="earn.yieldWithdrawFlowScreen.modalTitle"
+        modalTitle="earn.howYieldWorksScreen.withdrawTimelineTitle"
         steps={hasUnwrapStep ? [withdrawStep, getUnwrapStep(networkSymbol)] : [withdrawStep]}
     />
 );

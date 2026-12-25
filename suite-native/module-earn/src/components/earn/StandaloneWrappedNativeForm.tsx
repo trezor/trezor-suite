@@ -155,7 +155,6 @@ export const StandaloneWrappedNativeForm = ({ flowType }: StandaloneWrappedNativ
                 accountSymbol={account.symbol}
                 amountLabel={<Translation id={messages.amountLabel} />}
                 amountTokenContract={spentTokenContract}
-                title={<Translation id={messages.pendingTransactionTitle} />}
             />
         </Screen>
     );

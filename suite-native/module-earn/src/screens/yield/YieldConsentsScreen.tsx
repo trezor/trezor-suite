@@ -101,7 +101,7 @@ export const YieldConsentsScreen = () => {
         <Screen header={<ScreenHeader closeActionType="back" />}>
             <VStack marginTop="sp16" spacing="sp16">
                 <Text variant="headline-md" style={applyStyle(titleStyle)}>
-                    <Translation id="earn.yieldConsentsScreen.title" />
+                    <Translation id="earn.consentsTitle" />
                 </Text>
                 <YieldConsentsProviderCard
                     providerName={providerName}

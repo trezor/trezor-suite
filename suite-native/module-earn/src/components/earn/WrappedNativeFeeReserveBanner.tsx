@@ -35,13 +35,13 @@ export const WrappedNativeFeeReserveBanner = ({
         }
 
         if (feeReserve.wrapStatus === 'kept') {
-            return { intent: 'info', translationId: 'earn.wrapNativeToken.reserveKept' } as const;
+            return { intent: 'info', translationId: 'earn.feeReserveKept' } as const;
         }
 
         if (feeReserve.wrapStatus === 'below') {
             return {
                 intent: 'info',
-                translationId: 'earn.wrapNativeToken.reserveRecommendation',
+                translationId: 'earn.feeReserveRecommended',
             } as const;
         }
 

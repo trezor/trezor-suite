@@ -373,7 +373,6 @@ export const YieldClaimScreen = () => {
                     onExplorePress={pendingModalProps.onExplorePress}
                     submittedAt={pendingModalProps.submittedAt}
                     txid={pendingModalProps.txid}
-                    title={<Translation id="earn.yieldClaimFlowScreen.claimPendingTitle" />}
                 />
             )}
 

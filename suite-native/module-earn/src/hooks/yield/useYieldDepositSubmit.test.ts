@@ -68,8 +68,8 @@ describe('useYieldDepositSubmit', () => {
 
             expect(onActionReady).not.toHaveBeenCalled();
             expect(showYieldAlert).toHaveBeenCalledWith({
-                title: 'earn.yieldDepositFlowScreen.alerts.depositUnavailable.title',
-                description: 'earn.yieldDepositFlowScreen.alerts.depositUnavailable.description',
+                title: 'earn.earnReviewAlerts.notPrepared.title',
+                description: 'earn.earnReviewAlerts.notPrepared.description',
             });
         },
     );

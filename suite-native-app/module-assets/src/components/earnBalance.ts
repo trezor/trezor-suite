@@ -14,6 +14,6 @@ export type UnstakedEarnBalanceType = Exclude<EarnBalanceType, 'staked' | 'unsta
 export const earnBalanceLabelTranslationKeys = {
     available: 'moduleAssets.assetDetailScreen.earnSection.available',
     unstaked: 'moduleAssets.assetDetailScreen.earnSection.unstaked',
-    staked: 'moduleAssets.assetDetailScreen.earnSection.staked',
-    unstaking: 'moduleAssets.assetDetailScreen.earnSection.unstaking',
+    staked: 'earn.stakingManagementScreen.stakedLabel',
+    unstaking: 'earn.unstaking',
 } as const satisfies Record<EarnBalanceType, TxKeyPath>;

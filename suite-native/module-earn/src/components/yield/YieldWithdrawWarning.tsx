@@ -46,7 +46,7 @@ export const YieldWithdrawWarning = ({
             {shouldShowNetworkFeeWarning && (
                 <BannerInline
                     intent="warning"
-                    title={<Translation id="earn.yieldWithdrawFlowScreen.networkFeeWarning" />}
+                    title={<Translation id="earn.feeExceedsAmountWarning" />}
                 />
             )}
             {isMaxWithdrawInfoVisible && (
