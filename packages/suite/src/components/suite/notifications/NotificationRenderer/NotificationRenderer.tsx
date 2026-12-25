@@ -728,9 +728,9 @@ export const NotificationRenderer = ({
                     render={render}
                     notification={notification}
                     messages={{
-                        pending: 'TOAST_TX_CLAIM_PENDING',
-                        'sped-up': 'TOAST_TX_CLAIM_SPED_UP',
-                        confirmed: 'TOAST_TX_CLAIM_CONFIRMED',
+                        pending: 'TOAST_TX_YIELD_CLAIM_PENDING',
+                        'sped-up': 'TOAST_TX_YIELD_CLAIM_SPED_UP',
+                        confirmed: 'TOAST_TX_YIELD_CLAIM_CONFIRMED',
                     }}
                 />
             );

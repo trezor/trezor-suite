@@ -13526,6 +13526,18 @@ export const messages = defineMessages({
         id: 'TOAST_TX_CLAIM_CONFIRMED',
         defaultMessage: 'Your claim has been processed on the blockchain',
     },
+    TOAST_TX_YIELD_CLAIM_PENDING: {
+        id: 'TOAST_TX_YIELD_CLAIM_PENDING',
+        defaultMessage: 'Your claim is pending',
+    },
+    TOAST_TX_YIELD_CLAIM_SPED_UP: {
+        id: 'TOAST_TX_YIELD_CLAIM_SPED_UP',
+        defaultMessage: 'Your claim has been sped up',
+    },
+    TOAST_TX_YIELD_CLAIM_CONFIRMED: {
+        id: 'TOAST_TX_YIELD_CLAIM_CONFIRMED',
+        defaultMessage: 'Your claim has been processed on the blockchain',
+    },
     TOAST_TX_WITHDRAW_PENDING: {
         id: 'TOAST_TX_WITHDRAW_PENDING',
         defaultMessage: 'Your withdrawal is pending',
