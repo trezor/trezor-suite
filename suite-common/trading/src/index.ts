@@ -55,7 +55,7 @@ export * from './forms/buy/buyFormSelectors';
 export * from './forms/buy/buyFormOtcSelectors';
 export { changeBuyFormAssetThunk, openBuyFormThunk } from './forms/buy/buyFormThunks';
 export * from './forms/buy/createBuyFormReceiveSelectors';
-export { getBuyFormAsset, getCachedBuyFormBuyInfo } from './forms/buy/buyFormCatalogs';
+export { getBuyFormAsset } from './forms/buy/buyFormCatalogs';
 export {
     type BuyQuotesListenerDeps as TradingBuyQuotesListenerDeps,
     prepareBuyQuotesListenerMiddleware as prepareTradingBuyQuotesListenerMiddleware,
@@ -112,7 +112,6 @@ export * from './utils/formatSlippagePercent';
 export * from './utils/tradingFeeUtils';
 export {
     getOtcProvidersByCountry,
-    getCachedBuyProvider,
     getBuyCatalogQueryOptions,
     hasBuyProviders,
     type BuyCatalog,
@@ -121,7 +120,6 @@ export {
     useIsBuyAvailableForNetworkSymbol,
     useBuyCatalogCryptoIds,
     useBuyCatalogQuery,
-    useBuyProviders,
     useBuySupportedFiatCurrencies,
     type TradingSellCatalog,
     getCachedTradingSellCatalog,
@@ -155,5 +153,12 @@ export {
     useTradingCoins,
     useTradingCoinSymbol,
     useTradingInfoCatalogQuery,
+    type BuyQuote,
+    getBuyTradeFromQuote,
+    useBuyFormAmount,
+    useBuyFormBaseCurrencyAmount,
+    useBuyFormQuote,
+    useBuyPaymentMethodQuotes,
+    useBuyProviderQuotes,
 } from './queries';
 export * from './utils/currencyUtils';

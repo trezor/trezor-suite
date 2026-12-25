@@ -1,5 +1,5 @@
 import { type UnknownAction } from '@reduxjs/toolkit';
-import { type BuyTrade, type CryptoId } from 'invity-api';
+import { type CryptoId } from 'invity-api';
 
 import { fiatRatesInitialState, initialWalletSettingsState } from '@suite-common/wallet-core';
 import { getFiatRateKey } from '@suite-common/wallet-utils';
@@ -19,20 +19,17 @@ import {
     selectBuyFormCryptoAmount,
     selectBuyFormCryptoId,
     selectBuyFormFiatAmount,
-    selectBuyFormHasNoOffer,
     selectBuyFormIsAmountInSats,
-    selectBuyFormIsAmountLoading,
-    selectBuyFormIsQuoteReady,
     selectBuyFormIsSubdivisionMissing,
-    selectBuyFormOfferQuotes,
     selectBuyFormQuotesRequest,
     selectBuyFormQuotesRequestKey,
     selectBuyFormReceiveExtraField,
-    selectSelectedBuyQuote,
     selectSelectedBuyReceiveAddress,
+    selectSubmittedBuyQuote,
     selectSubmittedBuyReceiveExtraField,
 } from './buyFormSelectors';
 import { type BuyFormAmountInput, buyFormActions, buyFormReducer } from './buyFormSlice';
+import { mockBuyQuote } from '../../../mocks';
 import { initialState as tradingInitialState } from '../../reducers/tradingCommonReducer';
 import { selectTradingFormCryptoId } from '../../selectors/tradingSelectors';
 import { type TradingAmountLimitProps } from '../../types';
@@ -59,7 +56,6 @@ type StateParams = {
     amount?: string;
     amountInput?: BuyFormAmountInput;
     cryptoId?: CryptoId;
-    quotes?: BuyTrade[];
     formActions?: UnknownAction[];
     amountLimits?: TradingAmountLimitProps;
     bitcoinAmountUnit?: PROTO.AmountUnit;
@@ -70,7 +66,6 @@ const createState = ({
     amount = '',
     amountInput = 'crypto',
     cryptoId = bitcoin,
-    quotes = [],
     formActions = [],
     amountLimits = cryptoLimits,
     bitcoinAmountUnit = PROTO.AmountUnit.BITCOIN,
@@ -81,15 +76,13 @@ const createState = ({
             buy: [
                 buyFormActions.opened(),
                 buyFormActions.assetChanged({ cryptoId, cryptoDecimals: 8 }),
+                buyFormActions.amountLimitsChanged(amountLimits),
                 buyFormActions.amountChanged({ amount, amountInput }),
                 ...formActions,
             ].reduce(buyFormReducer, undefined),
         },
         wallet: {
-            trading: {
-                ...tradingInitialState,
-                buy: { ...tradingInitialState.buy, amountLimits, quotes },
-            },
+            trading: tradingInitialState,
             settings: { ...initialWalletSettingsState, bitcoinAmountUnit },
             fiat: {
                 ...fiatRatesInitialState,
@@ -111,16 +104,6 @@ const createSatsState = (params: StateParams = {}) =>
     createState({ bitcoinAmountUnit: PROTO.AmountUnit.SATOSHI, ...params });
 
 const createFilledState = (params: StateParams = {}) => createState({ amount: '0.01', ...params });
-
-const createQuote = (quote: Partial<BuyTrade> = {}): BuyTrade => ({
-    exchange: 'provider',
-    paymentMethod: 'creditCard',
-    paymentMethodName: 'Credit card',
-    rate: bitcoinRate,
-    fiatStringAmount: '150',
-    receiveStringAmount: '0.0015',
-    ...quote,
-});
 
 const createBuyInfo = (buyInfo: Partial<BuyFormBuyInfo> = {}): BuyFormBuyInfo => ({
     country: 'CZ',
@@ -145,26 +128,17 @@ afterEach(() => {
     jest.resetAllMocks();
 });
 
-describe('selectSelectedBuyQuote', () => {
-    const quote: BuyTrade = {
-        exchange: 'provider',
-        paymentMethod: 'creditCard',
-        paymentMethodName: 'Credit card',
-        rate: 100_000,
-    };
+describe('selectSubmittedBuyQuote', () => {
+    const quote = mockBuyQuote();
 
-    it('tracks refreshed offers until Continue, then keeps the selection until reopening', () => {
-        const state = createState({ amount: '150', quotes: [quote] });
-        const refreshed = { ...quote, rate: 110_000 };
-        const updated = { ...state, wallet: createState({ quotes: [refreshed] }).wallet };
-
-        expect(selectSelectedBuyQuote(state)).toEqual(quote);
-        expect(selectSelectedBuyQuote(updated)).toEqual(refreshed);
+    it('is the quote of Continue until the form reopens', () => {
+        const opened = buyFormReducer(undefined, buyFormActions.opened());
+        expect(selectSubmittedBuyQuote({ tradingForms: { buy: opened } })).toBeUndefined();
 
         const selected = buyFormReducer(
-            updated.tradingForms.buy,
+            opened,
             buyFormActions.quoteSelected({
-                quote: refreshed,
+                quote,
                 receive: { type: 'external', address: 'selected-address' },
             }),
         );
@@ -172,14 +146,10 @@ describe('selectSelectedBuyQuote', () => {
         expect(selectSelectedBuyReceiveAddress({ tradingForms: { buy: closed } })).toBe(
             'selected-address',
         );
-        expect(selectSelectedBuyQuote({ ...state, tradingForms: { buy: closed } })).toEqual(
-            refreshed,
-        );
+        expect(selectSubmittedBuyQuote({ tradingForms: { buy: closed } })).toEqual(quote);
 
         const reopened = buyFormReducer(closed, buyFormActions.opened());
-        expect(selectSelectedBuyQuote({ ...state, tradingForms: { buy: reopened } })).toEqual(
-            quote,
-        );
+        expect(selectSubmittedBuyQuote({ tradingForms: { buy: reopened } })).toBeUndefined();
     });
 
     it('reads the confirmed destination tag until returning to the editable form', () => {
@@ -203,108 +173,6 @@ describe('selectSelectedBuyQuote', () => {
 
         expect(selectBuyFormReceiveExtraField(reopenedState)).toBe('123');
         expect(selectSubmittedBuyReceiveExtraField(reopenedState)).toBeUndefined();
-    });
-
-    it('uses the first available offer until the chosen provider returns with a new quote', () => {
-        const other = { ...quote, exchange: 'other' };
-        const state = createState({ amount: '150', quotes: [other, quote] });
-        expect(selectSelectedBuyQuote(state)).toBe(other);
-
-        const buy = buyFormReducer(
-            state.tradingForms.buy,
-            buyFormActions.providerChanged({ provider: 'provider' }),
-        );
-
-        expect(selectSelectedBuyQuote({ ...state, tradingForms: { buy } })).toEqual(quote);
-        const refreshed = createState({ amount: '150', quotes: [other] });
-        expect(selectSelectedBuyQuote({ ...refreshed, tradingForms: { buy } })).toEqual(other);
-
-        const updatedQuote = { ...quote, rate: 110_000 };
-        const restored = createState({ amount: '150', quotes: [other, updatedQuote] });
-        expect(selectSelectedBuyQuote({ ...restored, tradingForms: { buy } })).toEqual(
-            updatedQuote,
-        );
-    });
-
-    it('shows the same first offer that Continue selects for a preferred provider', () => {
-        const other = { ...quote, exchange: 'other' };
-        const state = createState({
-            amount: '150',
-            quotes: [other, quote, { ...quote, rate: 110_000 }],
-        });
-        const buy = buyFormReducer(
-            state.tradingForms.buy,
-            buyFormActions.providerChanged({ provider: 'provider' }),
-        );
-        const selected = { ...state, tradingForms: { buy } };
-
-        expect(selectBuyFormOfferQuotes(selected)).toEqual([other, quote]);
-        expect(selectSelectedBuyQuote(selected)).toBe(quote);
-    });
-
-    it('builds the next request from the input, not the previous offer', () => {
-        const quotes = [{ ...quote, fiatStringAmount: '99', receiveStringAmount: '0.002' }];
-        const fiat = createState({
-            amount: '150',
-            amountInput: 'fiat',
-            cryptoId: ethereum,
-            quotes,
-        });
-        const crypto = createSatsState({ amount: '150000', amountInput: 'crypto', quotes });
-
-        const fiatRequest = selectBuyFormQuotesRequest(fiat, {
-            buyInfo: undefined,
-            receiveAddress: undefined,
-            receiveCurrency: ethereum,
-        });
-        expect(fiatRequest).toMatchObject({
-            wantCrypto: false,
-            fiatStringAmount: '150',
-            receiveCurrency: ethereum,
-        });
-        expect(fiatRequest).not.toHaveProperty('cryptoStringAmount');
-        const cryptoRequest = selectBuyFormQuotesRequest(crypto, {
-            buyInfo: undefined,
-            receiveAddress: undefined,
-            receiveCurrency: bitcoin,
-        });
-        expect(cryptoRequest).toMatchObject({ wantCrypto: true, cryptoStringAmount: '0.0015' });
-        expect(cryptoRequest).not.toHaveProperty('fiatStringAmount');
-    });
-
-    it('does not send a request when a required subdivision cannot be resolved', () => {
-        const state = createState({ amount: '150', amountInput: 'fiat' });
-        const buy = buyFormReducer(
-            state.tradingForms.buy,
-            buyFormActions.countrySubdivisionChanged({
-                country: 'US',
-                countrySubdivision: 'invalid',
-            }),
-        );
-
-        expect(
-            selectBuyFormQuotesRequest(
-                { ...state, tradingForms: { buy } },
-                {
-                    buyInfo: undefined,
-                    receiveAddress: undefined,
-                    receiveCurrency: bitcoin,
-                },
-            ),
-        ).toBeUndefined();
-    });
-
-    it('ignores cached offers when the amount is cleared', () => {
-        expect(
-            selectSelectedBuyQuote(createState({ amount: '', quotes: [quote] })),
-        ).toBeUndefined();
-    });
-
-    it('does not treat a cached offer as a submitted quote', () => {
-        const state = createState({ amount: '150', quotes: [quote] });
-        const buy = buyFormReducer(state.tradingForms.buy, buyFormActions.closed());
-
-        expect(selectSelectedBuyQuote({ ...state, tradingForms: { buy } })).toBeUndefined();
     });
 });
 
@@ -366,7 +234,9 @@ describe('selectBuyFormAmountError', () => {
 
 describe('selectBuyFormBaseCurrencyAmount', () => {
     it('values an amount in sats at its bitcoin value', () => {
-        expect(selectBuyFormBaseCurrencyAmount(createSatsState({ amount: '150000' }))).toBe('150');
+        expect(
+            selectBuyFormBaseCurrencyAmount(createSatsState({ amount: '150000' }), undefined),
+        ).toBe('150');
     });
 
     it('values the crypto amount of the quote when the amount is typed in fiat', () => {
@@ -375,9 +245,9 @@ describe('selectBuyFormBaseCurrencyAmount', () => {
                 createState({
                     amount: '140',
                     amountInput: 'fiat',
-                    quotes: [createQuote()],
                     formActions: [buyFormActions.fiatCurrencyChanged({ fiatCurrency: 'eur' })],
                 }),
+                mockBuyQuote({ receiveStringAmount: '0.0015' }),
             ),
         ).toBe('150');
     });
@@ -386,6 +256,7 @@ describe('selectBuyFormBaseCurrencyAmount', () => {
         expect(
             selectBuyFormBaseCurrencyAmount(
                 createState({ amount: '0.0015', isFiatRateKnown: false }),
+                undefined,
             ),
         ).toBe('');
     });
@@ -393,11 +264,10 @@ describe('selectBuyFormBaseCurrencyAmount', () => {
 
 describe('selectBuyFormCryptoAmount', () => {
     it('shows the amount of the quote in whole sats', () => {
-        const quote = createQuote({ receiveStringAmount: '0.001500009' });
-
         expect(
             selectBuyFormCryptoAmount(
-                createSatsState({ amount: '150', amountInput: 'fiat', quotes: [quote] }),
+                createSatsState({ amount: '150', amountInput: 'fiat' }),
+                mockBuyQuote({ receiveStringAmount: '0.001500009' }),
             ),
         ).toBe('150000');
     });
@@ -405,20 +275,16 @@ describe('selectBuyFormCryptoAmount', () => {
 
 describe('selectBuyFormFiatAmount', () => {
     it('shows the amount of the quote with two decimals', () => {
-        const quote = createQuote({ fiatStringAmount: '150.5' });
+        const quote = mockBuyQuote({ fiatStringAmount: '150.5' });
 
-        expect(selectBuyFormFiatAmount(createState({ amount: '0.0015', quotes: [quote] }))).toBe(
-            '150.50',
-        );
+        expect(selectBuyFormFiatAmount(createState({ amount: '0.0015' }), quote)).toBe('150.50');
     });
 
     it('keeps the typed amount when a quote arrives', () => {
-        const quote = createQuote({ fiatStringAmount: '149.97' });
+        const quote = mockBuyQuote({ fiatStringAmount: '149.97' });
 
         expect(
-            selectBuyFormFiatAmount(
-                createState({ amount: '150', amountInput: 'fiat', quotes: [quote] }),
-            ),
+            selectBuyFormFiatAmount(createState({ amount: '150', amountInput: 'fiat' }), quote),
         ).toBe('150');
     });
 });
@@ -440,35 +306,6 @@ describe('selectBuyFormAmount', () => {
                 }),
             ),
         ).toBe('');
-    });
-});
-
-describe('selectBuyFormIsAmountLoading', () => {
-    const fetching = [buyFormActions.quotesFetchStarted()];
-
-    it('is true only for the side the amount is not typed in', () => {
-        const fiatState = createState({
-            amount: '150',
-            amountInput: 'fiat',
-            formActions: fetching,
-        });
-        const cryptoState = createState({ amount: '0.0015', formActions: fetching });
-
-        expect(selectBuyFormIsAmountLoading(fiatState, 'crypto')).toBe(true);
-        expect(selectBuyFormIsAmountLoading(fiatState, 'fiat')).toBe(false);
-        expect(selectBuyFormIsAmountLoading(cryptoState, 'fiat')).toBe(true);
-    });
-
-    it('is false for an empty amount', () => {
-        const state = createState({ amountInput: 'fiat', formActions: fetching });
-
-        expect(selectBuyFormIsAmountLoading(state, 'crypto')).toBe(false);
-    });
-
-    it('is false when no quotes are being fetched', () => {
-        const state = createState({ amount: '150', amountInput: 'fiat' });
-
-        expect(selectBuyFormIsAmountLoading(state, 'crypto')).toBe(false);
     });
 });
 
@@ -500,7 +337,10 @@ describe('selectBuyFormQuotesRequestKey', () => {
             state: createFilledState({ formActions: [buyFormActions.closed()] }),
         },
         { reason: 'an empty amount', state: createFilledState({ amount: '' }) },
-        { reason: 'an amount below the limit', state: createFilledState({ amount: '0.0001' }) },
+        {
+            reason: 'an amount with too many decimals',
+            state: createFilledState({ amount: '0.000000001' }),
+        },
         {
             reason: 'a country without its subdivision',
             state: createFilledState({
@@ -512,6 +352,19 @@ describe('selectBuyFormQuotesRequestKey', () => {
             selectBuyFormQuotesRequestKey(state, createBuyInfo(), receiveAddress),
         ).toBeUndefined();
     });
+
+    it.each(['0.0001', '0.6'])(
+        'is defined for %s outside the limits, so new quotes can lift them',
+        amount => {
+            expect(
+                selectBuyFormQuotesRequestKey(
+                    createFilledState({ amount }),
+                    createBuyInfo(),
+                    receiveAddress,
+                ),
+            ).toBeDefined();
+        },
+    );
 
     it.each([
         {
@@ -626,45 +479,51 @@ describe('selectBuyFormQuotesRequest', () => {
             receiveAddress,
         });
     });
-});
 
-describe('selectBuyFormIsQuoteReady and selectBuyFormHasNoOffer', () => {
-    const quotes = [createQuote()];
-    const formActions = [buyFormActions.quotesFetchStarted()];
+    it('requests the amount of the typed side only', () => {
+        const fiat = createState({ amount: '150', amountInput: 'fiat', cryptoId: ethereum });
+        const crypto = createSatsState({ amount: '150000', amountInput: 'crypto' });
 
-    it.each([
-        { scenario: 'a quote', params: { quotes }, isReady: true, hasNoOffer: false },
-        { scenario: 'no quote', params: {}, isReady: false, hasNoOffer: true },
-        {
-            scenario: 'a quote being refetched',
-            params: { quotes, formActions },
-            isReady: false,
-            hasNoOffer: false,
-        },
-        {
-            scenario: 'no quote while fetching',
-            params: { formActions },
-            isReady: false,
-            hasNoOffer: false,
-        },
-        {
-            scenario: 'a quote for an amount that cannot be requested',
-            params: { quotes, amount: '0' },
-            isReady: false,
-            hasNoOffer: false,
-        },
-        {
-            scenario: 'no quote for an amount that cannot be requested',
-            params: { amount: '0' },
-            isReady: false,
-            hasNoOffer: false,
-        },
-    ])('with $scenario', ({ params, isReady, hasNoOffer }) => {
-        const state = createFilledState(params);
-        const buyInfo = createBuyInfo();
+        const fiatRequest = selectBuyFormQuotesRequest(fiat, {
+            buyInfo: undefined,
+            receiveAddress: undefined,
+            receiveCurrency: ethereum,
+        });
+        expect(fiatRequest).toMatchObject({
+            wantCrypto: false,
+            fiatStringAmount: '150',
+            receiveCurrency: ethereum,
+        });
+        expect(fiatRequest).not.toHaveProperty('cryptoStringAmount');
+        const cryptoRequest = selectBuyFormQuotesRequest(crypto, {
+            buyInfo: undefined,
+            receiveAddress: undefined,
+            receiveCurrency: bitcoin,
+        });
+        expect(cryptoRequest).toMatchObject({ wantCrypto: true, cryptoStringAmount: '0.0015' });
+        expect(cryptoRequest).not.toHaveProperty('fiatStringAmount');
+    });
 
-        expect(selectBuyFormIsQuoteReady(state, buyInfo)).toBe(isReady);
-        expect(selectBuyFormHasNoOffer(state, buyInfo)).toBe(hasNoOffer);
+    it('does not send a request when a required subdivision cannot be resolved', () => {
+        const state = createState({ amount: '150', amountInput: 'fiat' });
+        const buy = buyFormReducer(
+            state.tradingForms.buy,
+            buyFormActions.countrySubdivisionChanged({
+                country: 'US',
+                countrySubdivision: 'invalid',
+            }),
+        );
+
+        expect(
+            selectBuyFormQuotesRequest(
+                { ...state, tradingForms: { buy } },
+                {
+                    buyInfo: undefined,
+                    receiveAddress: undefined,
+                    receiveCurrency: bitcoin,
+                },
+            ),
+        ).toBeUndefined();
     });
 });
 

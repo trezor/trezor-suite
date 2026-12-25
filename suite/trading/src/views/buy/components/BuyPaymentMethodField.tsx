@@ -1,10 +1,4 @@
-import { useSelector } from 'react-redux';
-
-import {
-    selectBuyFormIsFetchingQuotes,
-    selectBuyFormPaymentMethod,
-    selectTradingBuyQuotesPerPaymentMethod,
-} from '@suite-common/trading';
+import { useBuyFormQuote, useBuyPaymentMethodQuotes } from '@suite-common/trading';
 
 import { BuyQuoteAmount } from './BuyQuoteAmount';
 import { BuyQuoteShortfallNote } from './BuyQuoteShortfallNote';
@@ -15,29 +9,28 @@ import {
 import { useBuyFormActions } from '../hooks/useBuyFormActions';
 
 export const BuyPaymentMethodField = () => {
-    const paymentMethod = useSelector(selectBuyFormPaymentMethod);
-    const quotes = useSelector(selectTradingBuyQuotesPerPaymentMethod);
-    const isFetchingQuotes = useSelector(selectBuyFormIsFetchingQuotes);
+    const { quote, isLoading } = useBuyFormQuote();
+    const paymentMethodQuotes = useBuyPaymentMethodQuotes();
     const { changePaymentMethod } = useBuyFormActions();
 
-    if (quotes.length === 0 || !paymentMethod) {
+    if (!quote) {
         return null;
     }
 
-    const options = quotes.map((quote): PaymentMethodSelectOption => ({
-        value: quote.paymentMethod,
-        label: quote.paymentMethodName,
-        amount: <BuyQuoteAmount quote={quote} />,
-        note: <BuyQuoteShortfallNote quote={quote} />,
+    const options = paymentMethodQuotes.map((paymentMethodQuote): PaymentMethodSelectOption => ({
+        value: paymentMethodQuote.paymentMethod.id,
+        label: paymentMethodQuote.paymentMethod.name,
+        amount: <BuyQuoteAmount quote={paymentMethodQuote} />,
+        note: <BuyQuoteShortfallNote quote={paymentMethodQuote} />,
     }));
 
     return (
         <PaymentMethodSelect
-            value={paymentMethod}
+            value={quote.paymentMethod.id}
             onChange={changePaymentMethod}
             options={options}
             label="TR_TRADING_PAYMENT_METHOD"
-            isLoading={isFetchingQuotes}
+            isLoading={isLoading}
         />
     );
 };

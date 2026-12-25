@@ -21,7 +21,6 @@ export const {
     selectBuyFormReceiveAccounts,
     selectBuyFormReceiveAccount,
     selectBuyFormReceiveAddress,
-    selectBuyFormIsSubmittable,
 } = buyFormReceiveSelectors;
 
 export const selectBuyFormCanAddReceiveAccount = (state: BuyFormReceiveSelectorState) => {

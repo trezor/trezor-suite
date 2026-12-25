@@ -2,14 +2,31 @@ import { type CryptoId } from 'invity-api';
 
 import { type AccountKey } from '@suite-common/wallet-types';
 
-import { buyFormActions as actions, buyFormReducer as reduce } from './buyFormSlice';
+import {
+    type BuyFormDebouncedQuotesRequest,
+    buyFormActions as actions,
+    buyFormReducer as reduce,
+} from './buyFormSlice';
+import { mockBuyQuote } from '../../../mocks';
 import { tradingBuyActions } from '../../reducers/buyReducer';
 
 const accountKey = 'test-account' as AccountKey;
+const quotesRequest: BuyFormDebouncedQuotesRequest = {
+    request: {
+        wantCrypto: false,
+        fiatStringAmount: '100',
+        fiatCurrency: 'EUR',
+        receiveCurrency: 'bitcoin' as CryptoId,
+    },
+    receiveAccountKey: accountKey,
+};
 
 it('keeps the resolved destination separate from the original choice until reopening', () => {
     const receive = { type: 'account', accountKey, address: 'resolved' } as const;
-    const selection = actions.quoteSelected({ quote: { exchange: 'provider' }, receive });
+    const selection = actions.quoteSelected({
+        quote: mockBuyQuote(),
+        receive,
+    });
 
     const initial = reduce(undefined, actions.receiveAccountChanged({ accountKey }));
     const closed = reduce(reduce(initial, selection), actions.closed());
@@ -123,14 +140,30 @@ it('keeps an empty crypto amount when the asset changes', () => {
     ).toBe('');
 });
 
-it('clears the pending quote request when the form closes', () => {
-    const opened = reduce(undefined, actions.opened());
-    const fetching = reduce(opened, actions.quotesFetchStarted());
-    expect(fetching).toMatchObject({ isOpen: true, isFetchingQuotes: true });
-    expect(reduce(fetching, actions.closed())).toMatchObject({
-        isOpen: false,
-        isFetchingQuotes: false,
-    });
+it('debounces the quotes until the request is replaced', () => {
+    const debouncing = reduce(undefined, actions.quotesDebounceStarted());
+    expect(debouncing.isDebouncingQuotes).toBe(true);
+
+    expect(
+        reduce(debouncing, actions.quotesRequestDebounced(quotesRequest)).isDebouncingQuotes,
+    ).toBe(false);
+});
+
+it('replaces the debounced quotes request', () => {
+    const debounced = reduce(undefined, actions.quotesRequestDebounced(quotesRequest));
+
+    expect(debounced.debouncedQuotesRequest).toBe(quotesRequest);
+    expect(
+        reduce(debounced, actions.quotesRequestDebounced(undefined)).debouncedQuotesRequest,
+    ).toBeUndefined();
+});
+
+it('keeps the debounced quotes request when the form resets', () => {
+    const debounced = reduce(undefined, actions.quotesRequestDebounced(quotesRequest));
+
+    expect(reduce(debounced, tradingBuyActions.clearQuotesAndParams()).debouncedQuotesRequest).toBe(
+        quotesRequest,
+    );
 });
 
 it.each([
@@ -177,4 +210,17 @@ it('clears the selected provider when the payment method changes', () => {
     expect(
         reduce(selected, actions.paymentMethodChanged({ paymentMethod: 'applePay' })),
     ).toMatchObject({ paymentMethod: 'applePay', provider: undefined });
+});
+
+it.each([
+    actions.assetChanged({ cryptoId: 'bitcoin' as CryptoId, cryptoDecimals: 8 }),
+    actions.fiatCurrencyChanged({ fiatCurrency: 'usd' }),
+    actions.countryChanged({ country: 'CZ' }),
+    actions.countrySubdivisionChanged({ country: 'US', countrySubdivision: 'CA' }),
+])('clears the amount limits on $type', action => {
+    const limited = reduce(
+        undefined,
+        actions.amountLimitsChanged({ currency: 'EUR', minFiat: '20' }),
+    );
+    expect(reduce(limited, action).amountLimits).toBeUndefined();
 });

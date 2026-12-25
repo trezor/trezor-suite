@@ -1,9 +1,6 @@
 import { type TradingUtilsProvidersProps, tradeApi } from '@suite-common/trading';
 
-export type ProviderLabelValues = {
-    name: string | undefined;
-    logoUrl: string | undefined;
-};
+import { type ProviderLabelValues } from './ProviderLabel';
 
 export const mapProviderToProviderLabel = (
     provider: TradingUtilsProvidersProps[string] | undefined,

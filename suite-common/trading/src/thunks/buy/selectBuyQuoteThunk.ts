@@ -1,5 +1,5 @@
 import { type UnknownAction } from '@reduxjs/toolkit';
-import { type BuyTrade, type FormResponse } from 'invity-api';
+import { type BuyTrade, type BuyTradeQuoteRequest, type FormResponse } from 'invity-api';
 
 import { type QueryClientDep } from '@suite-common/react-query';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
@@ -14,6 +14,8 @@ import { logErrorThunk } from '../common/logErrorThunk';
 
 export type SelectBuyQuoteThunkProps = {
     quote: BuyTrade;
+    /** The request of the quote; defaults to the one saved in the trading state. */
+    quotesRequest?: BuyTradeQuoteRequest;
     returnUrl: string;
 
     loginRequest: (form: FormResponse['form']) => void;
@@ -34,6 +36,7 @@ export const selectBuyQuoteThunk = createThunk<
     async (
         {
             quote,
+            quotesRequest: requestedQuotesRequest,
             returnUrl,
             loginRequest,
             saveSelectedQuote = tradingBuyActions.saveSelectedQuote,
@@ -41,7 +44,7 @@ export const selectBuyQuoteThunk = createThunk<
         },
         { dispatch, getState, extra },
     ) => {
-        const quotesRequest = selectTradingBuyQuotesRequest(getState());
+        const quotesRequest = requestedQuotesRequest ?? selectTradingBuyQuotesRequest(getState());
         const provider = getCachedBuyProvider(extra.services.queryClient, quote.exchange);
 
         if (!quotesRequest || !quote.receiveCurrency || !provider) return;

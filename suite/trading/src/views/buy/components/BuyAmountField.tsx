@@ -2,12 +2,9 @@ import { useSelector } from 'react-redux';
 
 import { selectLanguage } from '@suite/settings';
 import {
-    type BuyFormSelectorState,
     selectBuyFormAmountError,
     selectBuyFormAmountInCrypto,
-    selectBuyFormCryptoAmount,
-    selectBuyFormFiatAmount,
-    selectBuyFormIsAmountLoading,
+    useBuyFormAmount,
 } from '@suite-common/trading';
 
 import { AmountInput } from '../../../components/AmountInput/AmountInput';
@@ -19,17 +16,13 @@ type BuyAmountFieldProps = {
 };
 
 export const BuyAmountField = ({ side, 'data-testid': dataTestId }: BuyAmountFieldProps) => {
-    const isCrypto = side === 'crypto';
     const locale = useSelector(selectLanguage);
-    const value = useSelector(isCrypto ? selectBuyFormCryptoAmount : selectBuyFormFiatAmount);
     const amountInCrypto = useSelector(selectBuyFormAmountInCrypto);
     const amountError = useSelector(selectBuyFormAmountError);
-    const isLoading = useSelector((state: BuyFormSelectorState) =>
-        selectBuyFormIsAmountLoading(state, side),
-    );
+    const { value, isLoading } = useBuyFormAmount(side);
     const { changeAmount } = useBuyFormActions();
 
-    const isActive = amountInCrypto === isCrypto;
+    const isActive = amountInCrypto === (side === 'crypto');
 
     return (
         <AmountInput

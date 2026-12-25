@@ -38,7 +38,6 @@ import {
     selectTradingBuyAmountLimits,
     selectTradingBuyIsLoading,
     selectTradingBuyLastErrorMessage,
-    selectTradingBuyOfferQuotes,
     selectTradingBuyPaymentMethods,
     selectTradingBuyQuotes,
     selectTradingBuyQuotesByPaymentMethod,
@@ -851,14 +850,6 @@ describe('tradingSelectors', () => {
         it('should be stable', () => {
             expect(selectTradingBuyQuotesByPaymentMethod(state, 'eps')).toBe(
                 selectTradingBuyQuotesByPaymentMethod(state, 'eps'),
-            );
-        });
-    });
-
-    describe('selectTradingBuyOfferQuotes', () => {
-        it('should be stable', () => {
-            expect(selectTradingBuyOfferQuotes(state, 'eps')).toBe(
-                selectTradingBuyOfferQuotes(state, 'eps'),
             );
         });
     });

@@ -1,17 +1,21 @@
-import { type BuyTrade } from 'invity-api';
-
-import { useChangeStringsExtractor, useTradingRequestedSide } from '@suite-common/trading';
+import {
+    type BuyQuote,
+    getBuyTradeFromQuote,
+    useChangeStringsExtractor,
+} from '@suite-common/trading';
 import { Text } from '@trezor/components';
 
 type BuyQuoteAmountProps = {
-    quote: BuyTrade;
+    quote: BuyQuote;
 };
 
 export const BuyQuoteAmount = ({ quote }: BuyQuoteAmountProps) => {
-    const { fromStringValue, toStringValue } = useChangeStringsExtractor(quote);
-    const requestedSide = useTradingRequestedSide(quote);
+    const { fromStringValue, toStringValue } = useChangeStringsExtractor(
+        getBuyTradeFromQuote(quote),
+    );
 
-    const displayValue = requestedSide === 'to' ? fromStringValue : toStringValue;
+    // The amount of the side the user did not type.
+    const displayValue = quote.requestedSide === 'crypto' ? fromStringValue : toStringValue;
 
     if (!displayValue) {
         return null;

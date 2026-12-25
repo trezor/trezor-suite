@@ -18978,7 +18978,6 @@ __metadata:
     "@suite/router": "workspace:*"
     "@suite/settings": "workspace:*"
     "@suite/tor": "workspace:*"
-    "@suite/ui-animations": "workspace:*"
     "@trezor/blockchain-link-types": "workspace:*"
     "@trezor/components": "workspace:*"
     "@trezor/dependency-injection": "workspace:*"

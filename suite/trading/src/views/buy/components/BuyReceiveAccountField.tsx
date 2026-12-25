@@ -1,11 +1,7 @@
 import { useSelector } from 'react-redux';
 
 import { useTranslation } from '@suite/intl';
-import {
-    selectBuyFormCanUseExternalAddress,
-    selectBuyFormCryptoId,
-    selectBuyFormReceiveExtraField,
-} from '@suite-common/trading';
+import { selectBuyFormCryptoId, selectBuyFormReceiveExtraField } from '@suite-common/trading';
 import { type Account } from '@suite-common/wallet-types';
 
 import { ReceiveAccountModal } from '../../../components/ReceiveAccountModal/ReceiveAccountModal';
@@ -15,11 +11,11 @@ import { ReceiveExternalAddressModal } from '../../../components/ReceiveExternal
 import { ReceiveUtxoAddressModal } from '../../../components/ReceiveUtxoAddressModal/ReceiveUtxoAddressModal';
 import { useBuyFormActions } from '../hooks/useBuyFormActions';
 import { useBuyFormAsset } from '../hooks/useBuyFormAsset';
+import { useBuyFormReceiveAddress } from '../hooks/useBuyFormReceiveAddress';
 import {
     selectBuyFormCanAddReceiveAccount,
     selectBuyFormReceiveAccount,
     selectBuyFormReceiveAccounts,
-    selectBuyFormReceiveAddress,
 } from '../state/buyFormReceiveSelectors';
 import { getBuyReceiveExtraFieldDescription } from '../utils/getBuyReceiveExtraFieldDescription';
 
@@ -27,11 +23,10 @@ export const BuyReceiveAccountField = () => {
     const asset = useBuyFormAsset();
     const cryptoId = useSelector(selectBuyFormCryptoId);
     const receiveAccount = useSelector(selectBuyFormReceiveAccount);
-    const receiveAddress = useSelector(selectBuyFormReceiveAddress);
     const receiveExtraField = useSelector(selectBuyFormReceiveExtraField);
     const receiveAccounts = useSelector(selectBuyFormReceiveAccounts);
     const canAddReceiveAccount = useSelector(selectBuyFormCanAddReceiveAccount);
-    const canUseExternalAddress = useSelector(selectBuyFormCanUseExternalAddress);
+    const { canUseExternalAddress, receiveAddress } = useBuyFormReceiveAddress();
 
     const { changeReceiveAccount, changeReceiveAccountAddress, changeExternalReceiveAddress } =
         useBuyFormActions();

@@ -1,13 +1,7 @@
 import { useSelector } from 'react-redux';
 
 import { Translation } from '@suite/intl';
-import {
-    type BuyFormSelectorState,
-    selectBuyFormHasQuote,
-    selectBuyFormIsFetchingQuotes,
-    selectBuyFormIsQuoteReady,
-    useBuyCatalogQuery,
-} from '@suite-common/trading';
+import { useBuyFormQuote } from '@suite-common/trading';
 import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { Button } from '@trezor/components';
 
@@ -15,29 +9,20 @@ import { BuyActivateTokenButton } from './BuyActivateTokenButton';
 import { useReceiveContext } from '../../../components/ReceiveContext/receiveContext';
 import { useStartTradingFlow } from '../../../tradingFlow/useStartTradingFlow';
 import { useBuyFormActions } from '../hooks/useBuyFormActions';
+import { useBuyFormReceiveAddress } from '../hooks/useBuyFormReceiveAddress';
 import { useBuyFormTokenActivation } from '../hooks/useBuyFormTokenActivation';
-import {
-    type BuyFormReceiveSelectorState,
-    selectBuyFormReceiveAddress,
-} from '../state/buyFormReceiveSelectors';
 
 export const BuyContinueButton = () => {
-    const { data: buyCatalog } = useBuyCatalogQuery();
-    const hasQuote = useSelector(selectBuyFormHasQuote);
-    const isQuoteReady = useSelector((state: BuyFormSelectorState) =>
-        selectBuyFormIsQuoteReady(state, buyCatalog?.buyInfo),
-    );
-    const isFetchingQuotes = useSelector(selectBuyFormIsFetchingQuotes);
-    const hasReceiveAddress = useSelector(
-        (state: BuyFormReceiveSelectorState) => !!selectBuyFormReceiveAddress(state),
-    );
+    const { quote, isLoading } = useBuyFormQuote();
+    const { receiveAddress } = useBuyFormReceiveAddress();
+    const hasReceiveAddress = !!receiveAddress;
     const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
     const receiveContext = useReceiveContext();
     const startTradingFlow = useStartTradingFlow();
     const { submit } = useBuyFormActions();
-    const tokenActivation = useBuyFormTokenActivation(hasQuote && hasReceiveAddress);
+    const tokenActivation = useBuyFormTokenActivation(!!quote && hasReceiveAddress);
 
-    if (!hasQuote) {
+    if (!quote) {
         return null;
     }
 
@@ -59,14 +44,14 @@ export const BuyContinueButton = () => {
         }
 
         startTradingFlow();
-        submit();
+        submit(quote);
     };
 
     return (
         <Button
             onClick={handleClick}
-            isDisabled={!isQuoteReady || isDiscoveryRunning}
-            isLoading={isFetchingQuotes}
+            isDisabled={isDiscoveryRunning}
+            isLoading={isLoading}
             intent="brand"
             size="large"
             width="100%"

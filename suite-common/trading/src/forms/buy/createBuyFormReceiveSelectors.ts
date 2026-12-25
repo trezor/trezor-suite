@@ -6,10 +6,7 @@ import { filterReceiveAccounts } from '@suite-common/wallet-utils';
 import { createWeakMapSelector, returnStableArrayIfEmpty } from '@trezor/redux-utils';
 
 import {
-    type BuyFormBuyInfo,
     type BuyFormSelectorState,
-    selectBuyFormCanUseExternalAddress,
-    selectBuyFormIsQuoteReady,
     selectBuyFormNetworkSymbol,
     selectBuyFormReceive,
 } from './buyFormSelectors';
@@ -26,8 +23,10 @@ export type BuyFormReceiveSelectors<TState extends BuyFormSelectorState> = {
     selectBuyFormReceiveAccountKey: (state: TState) => AccountKey | undefined;
     selectBuyFormReceiveAccount: (state: TState) => Account | null;
     selectBuyFormRequestReceiveAddress: (state: TState) => string | undefined;
-    selectBuyFormReceiveAddress: (state: TState) => string | undefined;
-    selectBuyFormIsSubmittable: (state: TState, buyInfo: BuyFormBuyInfo | undefined) => boolean;
+    selectBuyFormReceiveAddress: (
+        state: TState,
+        canUseExternalAddress: boolean,
+    ) => string | undefined;
 };
 
 export const createBuyFormReceiveSelectors = <TState extends BuyFormSelectorState>(
@@ -83,14 +82,16 @@ export const createBuyFormReceiveSelectors = <TState extends BuyFormSelectorStat
             getReceiveAddress({ receive, receiveAccount, canUseExternalAddress: true }),
     );
 
+    // The quote decides whether an external address is allowed.
     const selectBuyFormReceiveAddress = createMemoizedSelector(
-        [selectBuyFormReceive, selectBuyFormReceiveAccount, selectBuyFormCanUseExternalAddress],
+        [
+            selectBuyFormReceive,
+            selectBuyFormReceiveAccount,
+            (_state: TState, canUseExternalAddress: boolean) => canUseExternalAddress,
+        ],
         (receive, receiveAccount, canUseExternalAddress) =>
             getReceiveAddress({ receive, receiveAccount, canUseExternalAddress }),
     );
-
-    const selectBuyFormIsSubmittable = (state: TState, buyInfo: BuyFormBuyInfo | undefined) =>
-        selectBuyFormIsQuoteReady(state, buyInfo) && !!selectBuyFormReceiveAddress(state);
 
     return {
         selectBuyFormReceiveAccounts,
@@ -98,6 +99,5 @@ export const createBuyFormReceiveSelectors = <TState extends BuyFormSelectorStat
         selectBuyFormReceiveAccount,
         selectBuyFormRequestReceiveAddress,
         selectBuyFormReceiveAddress,
-        selectBuyFormIsSubmittable,
     };
 };
