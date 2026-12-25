@@ -12,7 +12,7 @@ interface YieldClaimingInfoProps {
 export const YieldClaimingInfo = ({ rewardsSymbols }: YieldClaimingInfoProps) => (
     <StepList bulletGap={12} gap={16} bulletSize="small" titleGap={2}>
         <EarnInfoRow
-            heading={<Translation id="TR_EARN_SIGN_CLAIM_REWARDS_TRANSACTION" />}
+            heading={<Translation id="TR_EARN_SIGN_TRANSACTION" />}
             subheading={<Translation id="TR_EARN_YIELD_CLAIM_AVAILABLE_IN_EARN_SUB" />}
             content={{ text: <Translation id="TR_TRADING_NETWORK_FEE" />, isBadge: true }}
         />

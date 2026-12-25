@@ -12957,9 +12957,9 @@ export const messages = defineMessages({
         id: 'TR_EARN_YIELD_APPROVE_TOKEN_BUTTON',
         defaultMessage: 'Approve {tokenSymbol}',
     },
-    TR_EARN_SIGN_DEPOSIT_TRANSACTION: {
-        id: 'TR_EARN_SIGN_DEPOSIT_TRANSACTION',
-        defaultMessage: 'Sign deposit transaction',
+    TR_EARN_SIGN_TRANSACTION: {
+        id: 'TR_EARN_SIGN_TRANSACTION',
+        defaultMessage: 'Sign transaction',
     },
     TR_EARN_YIELD_DEPOSIT_INTO_VAULT_SUB: {
         id: 'TR_EARN_YIELD_DEPOSIT_INTO_VAULT_SUB',
@@ -13038,10 +13038,6 @@ export const messages = defineMessages({
         id: 'TR_EARN_WITHDRAWING_PROCESS',
         defaultMessage: 'Withdraw',
     },
-    TR_EARN_SIGN_STAKING_TRANSACTION: {
-        id: 'TR_EARN_SIGN_STAKING_TRANSACTION',
-        defaultMessage: 'Sign staking transaction',
-    },
     TR_EARN_ENTER_THE_STAKING_POOL: {
         id: 'TR_EARN_ENTER_THE_STAKING_POOL',
         defaultMessage: 'Staking activation',
@@ -13077,18 +13073,6 @@ export const messages = defineMessages({
     TR_EARN_REWARDS_WEEKLY: {
         id: 'TR_EARN_REWARDS_WEEKLY',
         defaultMessage: 'Receive weekly rewards',
-    },
-    TR_EARN_SIGN_UNSTAKING_TRANSACTION: {
-        id: 'TR_EARN_SIGN_UNSTAKING_TRANSACTION',
-        defaultMessage: 'Sign unstaking transaction',
-    },
-    TR_EARN_SIGN_WITHDRAWAL_TRANSACTION: {
-        id: 'TR_EARN_SIGN_WITHDRAWAL_TRANSACTION',
-        defaultMessage: 'Sign withdrawal transaction',
-    },
-    TR_EARN_SIGN_CLAIM_REWARDS_TRANSACTION: {
-        id: 'TR_EARN_SIGN_CLAIM_REWARDS_TRANSACTION',
-        defaultMessage: 'Sign claim transaction',
     },
     TR_EARN_LEAVE_STAKING_POOL: {
         id: 'TR_EARN_LEAVE_STAKING_POOL',
