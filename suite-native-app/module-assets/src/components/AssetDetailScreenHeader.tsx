@@ -1,4 +1,4 @@
-import { IconButton, useBottomSheetModal } from '@suite-native/atoms';
+import { ToolbarIconButton, useBottomSheetModal } from '@suite-native/atoms';
 import { useTranslate } from '@suite-native/intl';
 import { ScreenHeader } from '@suite-native/navigation';
 
@@ -34,12 +34,8 @@ export const AssetDetailScreenHeader = () => {
             <ScreenHeader
                 customContent={<AssetDetailScreenHeaderContent />}
                 rightIcon={
-                    <IconButton
+                    <ToolbarIconButton
                         iconName="dotsThree"
-                        intent="neutral"
-                        priority="secondary"
-                        size="medium"
-                        accessibilityRole="button"
                         accessibilityLabel={translate(
                             'moduleAssets.assetDetailScreen.settings.openButtonAccessibilityLabel',
                         )}

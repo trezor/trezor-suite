@@ -74,6 +74,7 @@ export const HomeScreen = () => {
             isScrollable={isScrollable}
             noHorizontalPadding={isPortfolioContentVisible}
             noBottomPadding={!isScrollable}
+            hasBottomInset={isScrollable}
         >
             <HomeScreenContent homeScreenState={homeScreenState} />
         </Screen>

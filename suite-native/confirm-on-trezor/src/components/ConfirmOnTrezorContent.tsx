@@ -13,7 +13,7 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 
 import { AnimatedBox, useBannerAwareSafeAreaInsets } from '@suite-native/atoms';
-import { Screen, type ScreenHeaderProps } from '@suite-native/navigation';
+import { Screen, type ScreenHeaderProps, useSideBarEdge } from '@suite-native/navigation';
 import { useActiveColorScheme } from '@suite-native/theme';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 import { type ThemeColorVariant } from '@trezor/theme';
@@ -90,13 +90,17 @@ export const ConfirmOnTrezorContent = ({
     const { width: windowWidth } = useWindowDimensions();
 
     const insets = useBannerAwareSafeAreaInsets();
+    const sideBarEdge = useSideBarEdge();
+    // The full-screen header sits outside Screen, which normally provides this top inset.
+    const topInset =
+        sideBarEdge && defaultHeader ? Math.max(insets.top, utils.spacings.sp8) : insets.top;
 
     const gradientColor = utils.colors.surfaceFillPage;
 
     const [snap0, snap1, snap2] = snapPoints;
 
     const animatedSheetStyle = useAnimatedStyle(() => {
-        const paddingTop = interpolate(translateY.value, [snap2, snap1, snap0], [insets.top, 0, 0]);
+        const paddingTop = interpolate(translateY.value, [snap2, snap1, snap0], [topInset, 0, 0]);
 
         const borderRadius = interpolate(
             translateY.value,

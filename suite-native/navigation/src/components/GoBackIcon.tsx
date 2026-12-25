@@ -2,9 +2,10 @@ import { useCallback } from 'react';
 
 import { useNavigation } from '@react-navigation/native';
 
-import { IconButton } from '@suite-native/atoms';
+import { useTranslate } from '@suite-native/intl';
 
 import { type CloseActionType } from '../navigators';
+import { HeaderIconButton } from './SideBar/HeaderIconButton';
 
 type GoBackIconProps = {
     closeActionType?: CloseActionType;
@@ -14,6 +15,8 @@ type GoBackIconProps = {
 
 export const GoBackIcon = ({ closeActionType = 'back', closeAction, testID }: GoBackIconProps) => {
     const navigation = useNavigation();
+    const { translate } = useTranslate();
+    const isBackAction = closeActionType === 'back';
 
     const handleGoBack = useCallback(() => {
         if (closeAction) {
@@ -24,15 +27,13 @@ export const GoBackIcon = ({ closeActionType = 'back', closeAction, testID }: Go
     }, [closeAction, navigation]);
 
     return (
-        <IconButton
+        <HeaderIconButton
             testID={testID}
-            iconName={closeActionType === 'back' ? 'caretLeft' : 'x'}
-            intent="neutral"
-            priority="secondary"
-            size="medium"
+            iconName={isBackAction ? 'caretLeft' : 'x'}
+            accessibilityLabel={translate(
+                isBackAction ? 'generic.buttons.goBack' : 'generic.buttons.close',
+            )}
             onPress={handleGoBack}
-            accessibilityRole="button"
-            accessibilityLabel="Go back"
         />
     );
 };

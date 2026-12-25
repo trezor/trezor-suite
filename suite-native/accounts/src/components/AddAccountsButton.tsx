@@ -4,7 +4,8 @@ import { useNavigation } from '@react-navigation/native';
 
 import { selectIsDeviceInViewOnlyMode, selectIsPortfolioTrackerDevice } from '@suite-common/device';
 import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
-import { IconButton } from '@suite-native/atoms';
+import { ToolbarIconButton } from '@suite-native/atoms';
+import { useTranslate } from '@suite-native/intl';
 import {
     AccountsImportStackRoutes,
     AddCoinAccountStackRoutes,
@@ -23,6 +24,7 @@ type AddAccountButtonProps = {
 };
 
 export const AddAccountButton = ({ flowType, onPress, testID }: AddAccountButtonProps) => {
+    const { translate } = useTranslate();
     const navigation =
         useNavigation<StackNavigationProps<RootStackParamList, RootStackRoutes.AccountsImport>>();
 
@@ -62,12 +64,10 @@ export const AddAccountButton = ({ flowType, onPress, testID }: AddAccountButton
     };
 
     return (
-        <IconButton
+        <ToolbarIconButton
+            accessibilityLabel={translate('moduleAddAccounts.addCoinAccountScreen.title')}
             iconName="plus"
-            size="medium"
             onPress={handlePress}
-            intent="neutral"
-            priority="secondary"
             isLoading={hasDeviceDiscovery}
             isDisabled={hasDeviceDiscovery}
             testID={`${testID}/${isSelectedDevicePortfolioTracker ? 'import' : 'add'}`}

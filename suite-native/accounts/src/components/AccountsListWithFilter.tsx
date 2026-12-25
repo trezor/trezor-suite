@@ -3,7 +3,11 @@ import { type ReactNode, useCallback, useEffect, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
 
 import { type TokenAddress } from '@suite-common/tokens';
-import { type AddCoinFlowType, type CloseActionType } from '@suite-native/navigation';
+import {
+    type AddCoinFlowType,
+    type CloseActionType,
+    useHasSideBarLayout,
+} from '@suite-native/navigation';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { type NetworkFilterType, type OnSelectAccount } from '../types';
@@ -26,6 +30,7 @@ type AccountsListWithFilterProps = {
     networkFilterType: NetworkFilterType;
     hideNetworkFilter?: boolean;
     noHeaderPaddingTop?: boolean;
+    hasSectionHeaderWithSideBar?: boolean;
     children?: ReactNode;
 };
 
@@ -41,8 +46,10 @@ export const AccountsListWithFilter = ({
     networkFilterType,
     hideNetworkFilter = false,
     noHeaderPaddingTop,
+    hasSectionHeaderWithSideBar = false,
     children,
 }: AccountsListWithFilterProps) => {
+    const hasSideBarLayout = useHasSideBarLayout();
     const [searchValue, setSearchValue] = useState('');
     const [isSearchActive, setIsSearchActive] = useState(false);
     const [filteredNetworks, setFilteredNetworks] = useState<NetworkSymbol[]>(networksFilter);
@@ -85,28 +92,40 @@ export const AccountsListWithFilter = ({
         [onSelectAccount],
     );
 
+    // Keep an active search reachable even when the list is scrolled past its title.
+    const isSectionHeader = hasSideBarLayout && hasSectionHeaderWithSideBar && !isSearchActive;
+    const header = (
+        <SearchableAccountsListHeader
+            title={title}
+            isSectionHeader={isSectionHeader}
+            onSearchInputChange={setSearchValue}
+            isSearchActive={isSearchActive}
+            onSearchActiveChange={setIsSearchActive}
+            flowType={flowType}
+            closeActionType={closeActionType}
+            closeAction={closeAction}
+            onAddAccount={onAddAccount}
+            networkFilter={networkFilter}
+            hideNetworkFilter={hideNetworkFilter}
+            noPaddingTop={noHeaderPaddingTop}
+        />
+    );
+
     return (
         <>
-            <SearchableAccountsListHeader
-                title={title}
-                onSearchInputChange={setSearchValue}
-                isSearchActive={isSearchActive}
-                onSearchActiveChange={setIsSearchActive}
-                flowType={flowType}
-                closeActionType={closeActionType}
-                closeAction={closeAction}
-                onAddAccount={onAddAccount}
-                networkFilter={networkFilter}
-                hideNetworkFilter={hideNetworkFilter}
-                noPaddingTop={noHeaderPaddingTop}
-            />
+            {!isSectionHeader && header}
             <AccountsList
                 onSelectAccount={handleSelectAccount}
                 searchValue={searchValue}
                 networkFilter={filteredNetworks}
                 isSendFlow={networkFilterType === 'send'}
                 tokenContract={tokenContract}
-                ListHeaderComponent={<>{children}</>}
+                ListHeaderComponent={
+                    <>
+                        {isSectionHeader && header}
+                        {children}
+                    </>
+                }
                 ListEmptyComponent={
                     <AccountsListEmptyPlaceholder isFilterEmpty={!searchValue.length} />
                 }

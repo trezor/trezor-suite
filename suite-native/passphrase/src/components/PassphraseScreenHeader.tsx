@@ -10,7 +10,6 @@ import {
 } from '@suite-common/wallet-core';
 import { useAlert } from '@suite-native/alerts';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
-import { IconButton, ScreenHeaderWrapper } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import {
     AppTabsRoutes,
@@ -19,6 +18,7 @@ import {
     HomeStackRoutes,
     type RootStackParamList,
     RootStackRoutes,
+    ScreenHeader,
     type StackToTabCompositeProps,
     useInterceptNativeNavigation,
     useNavigateToInitialScreen,
@@ -86,17 +86,10 @@ export const PassphraseScreenHeader = () => {
     useInterceptNativeNavigation({ onPress: handleCancel });
 
     return (
-        <ScreenHeaderWrapper>
-            <IconButton
-                iconName="x"
-                intent="neutral"
-                priority="secondary"
-                size="medium"
-                accessibilityRole="button"
-                accessibilityLabel="close"
-                onPress={handleCancel}
-                testID="@passphrase/closeButton"
-            />
-        </ScreenHeaderWrapper>
+        <ScreenHeader
+            closeActionType="close"
+            closeAction={handleCancel}
+            closeActionTestID="@passphrase/closeButton"
+        />
     );
 };

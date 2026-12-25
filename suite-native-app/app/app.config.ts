@@ -209,7 +209,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         slug: appSlugs[buildType],
         owner: appOwners[buildType],
         version: suiteNativeVersion,
-        runtimeVersion: '58',
+        runtimeVersion: '59',
         ...(buildType === 'production'
             ? {}
             : {
@@ -318,6 +318,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         plugins: getPlugins(),
         experiments: {
             reactCompiler: true,
+            inlineModules: { watchedDirectories: ['src/navigation'] },
         },
         extra: {
             // FIXME: Fingerprint is always changed between commits because of this. We need to find a better solution.

@@ -1,6 +1,6 @@
-import { IconButton, PictogramTitleHeader, VStack } from '@suite-native/atoms';
+import { PictogramTitleHeader, ToolbarIconButton, VStack } from '@suite-native/atoms';
 import { EXPERIMENTAL_FEATURES } from '@suite-native/experimental-features';
-import { Translation } from '@suite-native/intl';
+import { Translation, useTranslate } from '@suite-native/intl';
 import { useOpenLink } from '@suite-native/link';
 import { DynamicScreenHeader, Screen } from '@suite-native/navigation';
 import { EXPERIMENTAL_FEATURES_KB_URL } from '@trezor/urls';
@@ -34,6 +34,7 @@ const ExperimentalFeaturesEmptyState = () => (
 
 export const SettingsExperimentalScreen = () => {
     const openLink = useOpenLink();
+    const { translate } = useTranslate();
 
     const hasExperimentalFeatures = typedObjectKeys(EXPERIMENTAL_FEATURES).length > 0;
 
@@ -48,14 +49,10 @@ export const SettingsExperimentalScreen = () => {
                     title={<Translation id="moduleSettings.experimental.title" />}
                     subtitle={<Translation id="moduleSettings.experimental.subtitle" />}
                     rightIcon={
-                        <IconButton
+                        <ToolbarIconButton
                             iconName="info"
-                            intent="neutral"
-                            priority="secondary"
-                            size="medium"
+                            accessibilityLabel={translate('generic.buttons.learnMore')}
                             onPress={onInfoPress}
-                            accessibilityRole="button"
-                            accessibilityLabel="More info"
                         />
                     }
                 />

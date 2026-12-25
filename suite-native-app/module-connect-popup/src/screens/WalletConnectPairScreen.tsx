@@ -13,9 +13,9 @@ import {
     Card,
     CardDivider,
     HStack,
-    IconButton,
     PressableOpacity,
     Text,
+    ToolbarIconButton,
     VStack,
     useBottomSheetModal,
 } from '@suite-native/atoms';
@@ -23,7 +23,7 @@ import {
 // eslint-disable-next-line local-rules/no-package-deep-imports
 import { AccordionContent } from '@suite-native/atoms/src/Accordion/AccordionContent';
 import { Icon } from '@suite-native/icons';
-import { Translation } from '@suite-native/intl';
+import { Translation, useTranslate } from '@suite-native/intl';
 import {
     type RootStackParamList,
     RootStackRoutes,
@@ -107,6 +107,7 @@ export const SessionDetailCard = ({ session }: { session: WalletConnectSession }
 export const WalletConnectPairScreen = () => {
     const sessions = useSelector(selectSessions);
     const { bottomSheetRef, openModal, closeModal } = useBottomSheetModal();
+    const { translate } = useTranslate();
 
     return (
         <Screen
@@ -115,11 +116,11 @@ export const WalletConnectPairScreen = () => {
                     closeActionType="close"
                     title={<Translation id="moduleConnectPopup.walletConnect.title" />}
                     rightIcon={
-                        <IconButton
-                            intent="neutral"
-                            priority="secondary"
+                        <ToolbarIconButton
                             iconName="qrCode"
-                            size="medium"
+                            accessibilityLabel={translate(
+                                'moduleConnectPopup.walletConnect.scanQR',
+                            )}
                             onPress={openModal}
                         />
                     }
