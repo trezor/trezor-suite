@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
 
-import { useNavigation } from '@react-navigation/native';
+import { StackActions, useNavigation } from '@react-navigation/native';
 
 import { type TradingType, isSilentTradingError } from '@suite-common/trading';
 import { sendFormActions } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { useConfirmOnTrezorController } from '@suite-native/confirm-on-trezor';
-import { type ExchangeFlowType, TradingStackRoutes } from '@suite-native/navigation';
+import { TradingStackRoutes } from '@suite-native/navigation';
 import type {
     TradingExchangeAnalyticReportCallback,
     TradingSellAnalyticReportCallback,
@@ -21,7 +21,6 @@ import {
 import TrezorConnect from '@trezor/connect';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
-import { exhaustive } from '@trezor/type-utils';
 
 import { useTradingOutputsReviewErrorAlert } from './useTradingOutputsReviewErrorAlert';
 import { useTradingTxValidityTimer } from './useTradingTxValidityTimer';
@@ -40,14 +39,12 @@ export type UseTradingOutputsReviewScreenControlsProps = Pick<
     tradingType: Exclude<TradingType, 'buy'>;
     reportToAnalytics: TradingExchangeAnalyticReportCallback | TradingSellAnalyticReportCallback;
     isDexExchange?: boolean;
-    exchangeFlowType?: ExchangeFlowType;
 };
 
 export const useTradingOutputsReviewScreenControls = ({
     orderId,
     accountKey,
     tradingType,
-    exchangeFlowType,
     signAndSendTransaction,
     resolveTransactionSendConsent,
     reportToAnalytics,
@@ -86,8 +83,11 @@ export const useTradingOutputsReviewScreenControls = ({
 
     useOutputsReviewBackInterceptor(onReviewCanceled);
 
-    const returnToExchangePreview = useCallback(() => {
-        navigation.popTo(TradingStackRoutes.TradingExchangePreview, {}, { merge: true });
+    const returnToExchangeFlow = useCallback(() => {
+        // Merging no params keeps the step the flow screen was on.
+        navigation.dispatch(
+            StackActions.popTo(TradingStackRoutes.TradingExchangeFlow, undefined, { merge: true }),
+        );
     }, [navigation]);
 
     const returnToTradePreview = useCallback(() => {
@@ -100,33 +100,8 @@ export const useTradingOutputsReviewScreenControls = ({
             return;
         }
 
-        switch (exchangeFlowType) {
-            case 'approve':
-                navigation.popTo(TradingStackRoutes.TradingExchangeApproval, {}, { merge: true });
-
-                return;
-            case 'revoke':
-            case 'revoke-and-approve':
-                navigation.popTo(TradingStackRoutes.TradingExchangeRevoke, {}, { merge: true });
-
-                return;
-            case 'swap':
-            case 'sign-data':
-            case undefined:
-                returnToExchangePreview();
-
-                return;
-            default:
-                return exhaustive(exchangeFlowType);
-        }
-    }, [
-        dispatch,
-        exchangeFlowType,
-        navigation,
-        reportToAnalytics,
-        returnToExchangePreview,
-        tradingType,
-    ]);
+        returnToExchangeFlow();
+    }, [dispatch, navigation, reportToAnalytics, returnToExchangeFlow, tradingType]);
 
     const nextStep: TradingTransactionSignAndSendProps['nextStep'] = useCallback(() => {
         dispatch(tradingActions.requestTradingFormReset(tradingType));
@@ -212,7 +187,7 @@ export const useTradingOutputsReviewScreenControls = ({
         setIsBroadcasting(false);
 
         if (isDexExchange) {
-            returnToExchangePreview();
+            returnToExchangeFlow();
 
             return;
         }
@@ -223,7 +198,7 @@ export const useTradingOutputsReviewScreenControls = ({
     }, [
         dispatch,
         isDexExchange,
-        returnToExchangePreview,
+        returnToExchangeFlow,
         resolveTransactionSendConsent,
         revealConfirmOnTrezorSheet,
         startSigning,

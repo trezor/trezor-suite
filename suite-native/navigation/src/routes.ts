@@ -338,12 +338,9 @@ export enum SettingsStackRoutes {
 }
 
 export enum TradingStackRoutes {
-    TradingExchangePreview = 'TradingExchangePreview',
-    TradingExchangeApproval = 'TradingExchangeApproval',
-    TradingExchangeRevoke = 'TradingExchangeRevoke',
+    TradingExchangeFlow = 'TradingExchangeFlow',
     TradingSellPreview = 'TradingSellPreview',
     TradingSellCompletion = 'TradingSellCompletion',
-    TradingConfirming = 'TradingConfirming',
     TradingSellTransactionReview = 'TradingSellTransactionReview',
     TradingExchangeTransactionReview = 'TradingExchangeTransactionReview',
     TradingMyAsset = 'TradingMyAsset',

@@ -6,7 +6,7 @@ import { onDeviceOnboarding } from '../pageObjects/deviceOnboardingActions';
 import { onHome } from '../pageObjects/homeActions';
 import { onPassphrase } from '../pageObjects/passphraseModule';
 import { onTabBar } from '../pageObjects/tabBarActions';
-import { exchangePreviewActions } from '../pageObjects/trading/exchangePreviewActions';
+import { exchangeFlowActions } from '../pageObjects/trading/exchangeFlowActions';
 import { tradingExchangeActions } from '../pageObjects/trading/tradingExchangeActions';
 import { exchangeTransactionReviewActions } from '../pageObjects/trading/transactionReviewActions';
 import { openApp, preparePreloadedReduxState, prepareTrezorEmulator } from '../support/setup';
@@ -103,11 +103,11 @@ describe('Trade Exchange [@androidOnly]', () => {
 
             await tradingExchangeActions.confirmTradingForm();
 
-            await exchangePreviewActions.expectExchangePreviewScreenToBeVisible();
+            await exchangeFlowActions.expectScreenToBeVisible();
 
-            await exchangePreviewActions.waitForFeesToLoad();
-            await exchangePreviewActions.scrollScreenToBottom();
-            await exchangePreviewActions.goToTransactionSigning();
+            await exchangeFlowActions.waitForFeesToLoad();
+            await exchangeFlowActions.scrollScreenToBottom();
+            await exchangeFlowActions.goToTransactionReview('preview');
 
             await exchangeTransactionReviewActions.expectTrtansactionReviewScreenToBeVisible();
             await exchangeTransactionReviewActions.expectAndConfirmRecipientAddress();

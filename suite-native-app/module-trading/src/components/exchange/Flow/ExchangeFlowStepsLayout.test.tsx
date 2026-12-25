@@ -6,6 +6,10 @@ import {
     ExchangeFlowStepsLayout,
     type ExchangeFlowStepsLayoutProps,
 } from './ExchangeFlowStepsLayout';
+import {
+    type ExchangeFlowFooterState,
+    useExchangeFlowFooter,
+} from '../../../hooks/exchange/useExchangeFlowFooter';
 import { renderWithTradingProvider } from '../../../test-utils/tradingTestUtils';
 
 jest.mock('@react-navigation/native', () => ({
@@ -14,8 +18,39 @@ jest.mock('@react-navigation/native', () => ({
     useNavigation: () => ({ setOptions: jest.fn() }),
 }));
 
+jest.mock('./ExchangeFlowFooter', () => ({
+    ExchangeFlowFooter: ({ state }: { state: ExchangeFlowFooterState }) => {
+        const { Text: MockText } = jest.requireActual('react-native');
+
+        return <MockText>{`footer ${state.type}`}</MockText>;
+    },
+}));
+
+jest.mock('./ExchangeFlowBelowCards', () => ({
+    ExchangeFlowBelowCards: ({ state }: { state?: ExchangeFlowFooterState }) => {
+        const { Text: MockText } = jest.requireActual('react-native');
+
+        return <MockText>{`below cards ${state?.type}`}</MockText>;
+    },
+}));
+
+const APPROVAL_FOOTER: ExchangeFlowFooterState = {
+    type: 'approval',
+    isReady: true,
+    flowType: 'approve',
+};
+
+const StepContent = ({ footer }: { footer?: ExchangeFlowFooterState }) => {
+    useExchangeFlowFooter(footer);
+
+    return <Text>Current step content</Text>;
+};
+
 const REVOKE_NEXT_TITLE = getTranslation(
     'moduleTrading.tradingExchangeFlowScreen.revokeStep.nextStepTitle',
+);
+const APPROVE_NEXT_TITLE = getTranslation(
+    'moduleTrading.tradingExchangeFlowScreen.approveStep.nextStepTitle',
 );
 const SWAP_NEXT_TITLE = getTranslation(
     'moduleTrading.tradingExchangeFlowScreen.swapStep.nextStepTitle',
@@ -24,28 +59,30 @@ const SWAP_NEXT_TITLE = getTranslation(
 const renderLayout = ({
     approvalStatus,
     currentStep,
-}: Pick<ExchangeFlowStepsLayoutProps, 'approvalStatus' | 'currentStep'>) =>
+    footer = APPROVAL_FOOTER,
+}: Pick<ExchangeFlowStepsLayoutProps, 'approvalStatus' | 'currentStep'> & {
+    footer?: ExchangeFlowFooterState;
+}) =>
     renderWithTradingProvider(
-        <ExchangeFlowStepsLayout
-            approvalStatus={approvalStatus}
-            currentStep={currentStep}
-            header={<Text>Header</Text>}
-            footer={<Text>Footer</Text>}
-        >
-            <Text>Current step content</Text>
+        <ExchangeFlowStepsLayout approvalStatus={approvalStatus} currentStep={currentStep}>
+            <StepContent footer={footer} />
         </ExchangeFlowStepsLayout>,
         { tradeType: 'exchange' },
     );
 
 describe('ExchangeFlowStepsLayout', () => {
-    it('renders the header, footer and current step content', async () => {
+    it('renders the step content in the current step card with its footer', async () => {
         await renderLayout({ approvalStatus: 'needs_approval', currentStep: 'approval' });
 
-        expect(screen.getByText('Header')).toBeOnTheScreen();
-        expect(screen.getByText('Footer')).toBeOnTheScreen();
         expect(screen.getByTestId('@step-cards/current')).toHaveTextContent(
             getTranslation('stepCards.stepper', { stepNumber: 1, stepCount: 2 }) +
                 'Current step content',
+            { exact: false },
+        );
+        expect(screen.getByText('footer approval')).toBeOnTheScreen();
+        expect(screen.getByText('below cards approval')).toBeOnTheScreen();
+        expect(screen.getByTestId('@screen/sub-header/title')).toHaveTextContent(
+            getTranslation('moduleTrading.tradingExchangeFlowScreen.screenTitle'),
         );
     });
 
@@ -59,5 +96,33 @@ describe('ExchangeFlowStepsLayout', () => {
             getTranslation('stepCards.stepper', { stepNumber: 3, stepCount: 3 }) + SWAP_NEXT_TITLE,
             { exact: false },
         );
+    });
+
+    it('hides the steps before the last finished one', async () => {
+        await renderLayout({ approvalStatus: 'needs_revoke', currentStep: 'preview' });
+
+        expect(screen.getAllByTestId('@step-cards/finished')).toHaveLength(1);
+        expect(
+            within(screen.getByTestId('@step-cards/finished')).getByText(APPROVE_NEXT_TITLE),
+        ).toBeOnTheScreen();
+        expect(screen.queryByText(REVOKE_NEXT_TITLE)).not.toBeOnTheScreen();
+    });
+
+    it('renders no footer after a failed confirmation', async () => {
+        await renderLayout({
+            approvalStatus: 'needs_approval',
+            currentStep: 'approval',
+            footer: {
+                type: 'confirming',
+                flowType: 'approve',
+                isFailed: true,
+                forceStatus: jest.fn(),
+                approvalTxid: null,
+                transactionStatus: { isConfirmed: false, isFailed: true, isPending: false },
+            },
+        });
+
+        expect(screen.queryByText(/^footer/)).not.toBeOnTheScreen();
+        expect(screen.getByText('below cards confirming')).toBeOnTheScreen();
     });
 });

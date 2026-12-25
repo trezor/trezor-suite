@@ -1,4 +1,4 @@
-import { type ReactElement, createElement } from 'react';
+import { type ReactElement, type ReactNode, createElement, useState } from 'react';
 
 import { combineReducers, configureStore } from '@reduxjs/toolkit';
 
@@ -79,6 +79,14 @@ import {
 } from '@suite-native/transaction-management';
 import { type ReduxStoreWithThunk, type WithServices } from '@trezor/redux-utils';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
+
+import { ExchangeFlowBelowCards } from '../components/exchange/Flow/ExchangeFlowBelowCards';
+import { ExchangeFlowFooter } from '../components/exchange/Flow/ExchangeFlowFooter';
+import {
+    ExchangeFlowFooterContext,
+    type ExchangeFlowFooterState,
+    hasExchangeFlowFooter,
+} from '../hooks/exchange/useExchangeFlowFooter';
 
 export type { PreloadedStatePartial } from '@suite-native/test-utils-store';
 
@@ -269,3 +277,17 @@ export const renderHookWithTradingProvider = <Result, Props, TServices extends o
             store: services?.store ?? createTradingTestStore({ overrides, tradeType }),
         },
     });
+
+export const ExchangeFlowFooterTestWrapper = ({ children }: { children: ReactNode }) => {
+    const [footerState, setFooterState] = useState<ExchangeFlowFooterState>();
+
+    return createElement(
+        ExchangeFlowFooterContext,
+        { value: setFooterState },
+        children,
+        hasExchangeFlowFooter(footerState)
+            ? createElement(ExchangeFlowFooter, { state: footerState })
+            : null,
+        createElement(ExchangeFlowBelowCards, { state: footerState }),
+    );
+};

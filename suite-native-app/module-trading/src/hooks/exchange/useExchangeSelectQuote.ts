@@ -138,30 +138,26 @@ export const useExchangeSelectQuote = (form: ExchangeFormType) => {
                 case 'approved':
                 case 'not_needed':
                     return navigation.navigate(RootStackRoutes.TradingStack, {
-                        screen: TradingStackRoutes.TradingExchangePreview,
-                        params: {},
+                        screen: TradingStackRoutes.TradingExchangeFlow,
+                        params: { step: { type: 'preview' } },
                     });
 
                 case 'needs_increase':
                     return navigation.navigate(RootStackRoutes.TradingStack, {
-                        screen: TradingStackRoutes.TradingExchangeApproval,
-                        params: {
-                            shouldIncreaseLimit: true,
-                        },
+                        screen: TradingStackRoutes.TradingExchangeFlow,
+                        params: { step: { type: 'approval', shouldIncreaseLimit: true } },
                     });
 
                 case 'needs_revoke':
                     return navigation.navigate(RootStackRoutes.TradingStack, {
-                        screen: TradingStackRoutes.TradingExchangeRevoke,
-                        params: {
-                            shouldIncreaseLimit: true,
-                        },
+                        screen: TradingStackRoutes.TradingExchangeFlow,
+                        params: { step: { type: 'revoke', shouldIncreaseLimit: true } },
                     });
 
                 case 'needs_approval':
                     return navigation.navigate(RootStackRoutes.TradingStack, {
-                        screen: TradingStackRoutes.TradingExchangeApproval,
-                        params: {},
+                        screen: TradingStackRoutes.TradingExchangeFlow,
+                        params: { step: { type: 'approval' } },
                     });
 
                 case null:
@@ -189,10 +185,8 @@ export const useExchangeSelectQuote = (form: ExchangeFormType) => {
                     dispatch(tradingActions.setExchangeFlowApprovalStatus(undefined));
 
                     return navigation.navigate(RootStackRoutes.TradingStack, {
-                        screen: TradingStackRoutes.TradingExchangeRevoke,
-                        params: {
-                            shouldIncreaseLimit: false,
-                        },
+                        screen: TradingStackRoutes.TradingExchangeFlow,
+                        params: { step: { type: 'revoke', shouldIncreaseLimit: false } },
                     });
 
                 default:

@@ -10,10 +10,7 @@ import {
 import { TradingDeviceConnectionGuard } from '../components/general/TradingDeviceConnectionGuard';
 import { TradingRestrictedGuard } from '../components/general/TradingRestrictedGuard';
 import { TradingBuyPreviewScreen } from '../screens/TradingBuyPreviewScreen';
-import { TradingConfirmingScreen } from '../screens/TradingConfirmingScreen';
-import { TradingExchangeApprovalScreen } from '../screens/TradingExchangeApprovalScreen';
-import { TradingExchangePreviewScreen } from '../screens/TradingExchangePreviewScreen';
-import { TradingExchangeRevokeScreen } from '../screens/TradingExchangeRevokeScreen';
+import { TradingExchangeFlowScreen } from '../screens/TradingExchangeFlowScreen';
 import { TradingExchangeTransactionReviewScreen } from '../screens/TradingExchangeTransactionReviewScreen';
 import { TradingHistoryDetailScreen } from '../screens/TradingHistoryDetailScreen';
 import { TradingHistoryScreen } from '../screens/TradingHistoryScreen';
@@ -43,7 +40,10 @@ const TradingStackScreens = () => (
             component={TradingSellTransactionReviewScreen}
         />
         <TradingStack.Screen
-            options={{ title: TradingStackRoutes.TradingExchangeTransactionReview }}
+            options={{
+                title: TradingStackRoutes.TradingExchangeTransactionReview,
+                animation: 'slide_from_bottom',
+            }}
             name={TradingStackRoutes.TradingExchangeTransactionReview}
             component={TradingExchangeTransactionReviewScreen}
         />
@@ -91,24 +91,9 @@ const TradingStackScreens = () => (
             )}
         >
             <TradingStack.Screen
-                options={{ title: TradingStackRoutes.TradingExchangePreview }}
-                name={TradingStackRoutes.TradingExchangePreview}
-                component={TradingExchangePreviewScreen}
-            />
-            <TradingStack.Screen
-                options={{ title: TradingStackRoutes.TradingExchangeApproval }}
-                name={TradingStackRoutes.TradingExchangeApproval}
-                component={TradingExchangeApprovalScreen}
-            />
-            <TradingStack.Screen
-                options={{ title: TradingStackRoutes.TradingExchangeRevoke }}
-                name={TradingStackRoutes.TradingExchangeRevoke}
-                component={TradingExchangeRevokeScreen}
-            />
-            <TradingStack.Screen
-                options={{ title: TradingStackRoutes.TradingConfirming }}
-                name={TradingStackRoutes.TradingConfirming}
-                component={TradingConfirmingScreen}
+                options={{ title: TradingStackRoutes.TradingExchangeFlow }}
+                name={TradingStackRoutes.TradingExchangeFlow}
+                component={TradingExchangeFlowScreen}
             />
             <TradingStack.Screen
                 options={{ title: TradingStackRoutes.TradingSellCompletion }}

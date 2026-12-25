@@ -2,10 +2,7 @@ import { ethCoinEnabled } from '../fixtures/ethCoinEnabled';
 import { onboardingCompletedState } from '../fixtures/onboardingCompletedState';
 import { onDeviceOnboarding } from '../pageObjects/deviceOnboardingActions';
 import { onPassphrase } from '../pageObjects/passphraseModule';
-import {
-    exchangeApprovalActions,
-    exchangeRevokeActions,
-} from '../pageObjects/trading/exchangeApprovalActions';
+import { exchangeFlowActions } from '../pageObjects/trading/exchangeFlowActions';
 import { tradingExchangeActions } from '../pageObjects/trading/tradingExchangeActions';
 import { exchangeTransactionReviewActions } from '../pageObjects/trading/transactionReviewActions';
 import { openApp, preparePreloadedReduxState, prepareTrezorEmulator } from '../support/setup';
@@ -72,9 +69,9 @@ describe('Trade Exchange DEX [@androidOnly @T3T1]', () => {
         await tradingExchangeActions.expectValidExchangeForm();
         await tradingExchangeActions.confirmTradingForm();
 
-        await exchangeApprovalActions.expectScreenToBeVisible();
-        await exchangeApprovalActions.waitForFeesToLoad();
-        await exchangeApprovalActions.goToOutputsReview();
+        await exchangeFlowActions.expectScreenToBeVisible();
+        await exchangeFlowActions.waitForFeesToLoad();
+        await exchangeFlowActions.goToTransactionReview('approval');
 
         await signApprovalTransactionWithoutSending();
     });
@@ -92,9 +89,9 @@ describe('Trade Exchange DEX [@androidOnly @T3T1]', () => {
             );
         }
 
-        await exchangeRevokeActions.expectScreenToBeVisible();
-        await exchangeRevokeActions.waitForFeesToLoad();
-        await exchangeRevokeActions.goToOutputsReview();
+        await exchangeFlowActions.expectScreenToBeVisible();
+        await exchangeFlowActions.waitForFeesToLoad();
+        await exchangeFlowActions.goToTransactionReview('revoke');
 
         await signRevokeTransactionWithoutSending();
     });

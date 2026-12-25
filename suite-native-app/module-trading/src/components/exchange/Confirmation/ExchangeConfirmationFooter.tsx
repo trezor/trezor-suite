@@ -2,11 +2,11 @@ import { FadeInDown } from 'react-native-reanimated';
 
 import { AnimatedView, Button, ScreenFooterGradient, Text, VStack } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
-import type { ConfirmingScreenFlowType } from '@suite-native/navigation';
+import type { ExchangeConfirmingFlowType } from '@suite-native/navigation';
 import { exhaustive } from '@trezor/type-utils';
 
 export type ExchangeConfirmationFooterProps = {
-    flowType: ConfirmingScreenFlowType;
+    flowType: ExchangeConfirmingFlowType;
 };
 
 export const EXCHANGE_CONFIRMATION_BUTTON_TEST_ID = '@trading/exchange-confirmation/button';

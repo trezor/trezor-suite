@@ -44,7 +44,7 @@ export const useExchangeFlow = ({ flowType }: UseExchangeFlowProps = {}) => {
     const navigation =
         useNavigation<
             TradingStackNavigationProp<
-                | TradingStackRoutes.TradingExchangePreview
+                | TradingStackRoutes.TradingExchangeFlow
                 | TradingStackRoutes.TradingExchangeTransactionReview
             >
         >();
@@ -66,8 +66,9 @@ export const useExchangeFlow = ({ flowType }: UseExchangeFlowProps = {}) => {
                     flowType === 'revoke' || flowType === 'revoke-and-approve'
                         ? flowType
                         : 'approve';
-                navigation.navigate(TradingStackRoutes.TradingConfirming, {
-                    flowType: confirmingFlowType,
+                // Leaves the transaction review, or switches the step when already on the flow screen.
+                navigation.popTo(TradingStackRoutes.TradingExchangeFlow, {
+                    step: { type: 'confirming', flowType: confirmingFlowType },
                 });
             }
         }, [quoteStatus, navigation, flowType]),

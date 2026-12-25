@@ -635,8 +635,28 @@ export type TransactionDetailStackParamList = {
     };
 };
 
-export type ConfirmingScreenFlowType = AllowanceTransactionType | 'revoke-and-approve';
-export type ExchangeFlowType = 'swap' | 'sign-data' | ConfirmingScreenFlowType;
+export type ExchangeConfirmingFlowType = AllowanceTransactionType | 'revoke-and-approve';
+export type ExchangeFlowType = 'swap' | 'sign-data' | ExchangeConfirmingFlowType;
+
+export type ExchangeFlowStepParams =
+    | {
+          type: 'preview';
+          isApproved?: boolean;
+      }
+    | {
+          type: 'approval';
+          shouldIncreaseLimit?: boolean;
+          // The approval follows a finished revoke step of a revoke-and-approve flow.
+          isAfterRevoke?: boolean;
+      }
+    | {
+          type: 'revoke';
+          shouldIncreaseLimit?: boolean;
+      }
+    | {
+          type: 'confirming';
+          flowType: ExchangeConfirmingFlowType;
+      };
 
 export type TradingScreenParams = {
     tradingType?: TradingType;
@@ -647,16 +667,8 @@ export type TradingScreenParams = {
 };
 
 export type TradingStackParamList = {
-    [TradingStackRoutes.TradingExchangePreview]: {
-        isApproved?: boolean;
-    };
-    [TradingStackRoutes.TradingExchangeApproval]: {
-        shouldIncreaseLimit?: boolean;
-        // The approval follows a finished revoke step of a revoke-and-approve flow.
-        isAfterRevoke?: boolean;
-    };
-    [TradingStackRoutes.TradingExchangeRevoke]: {
-        shouldIncreaseLimit?: boolean;
+    [TradingStackRoutes.TradingExchangeFlow]: {
+        step: ExchangeFlowStepParams;
     };
     [TradingStackRoutes.TradingSellPreview]: undefined;
     [TradingStackRoutes.TradingSellCompletion]: undefined;
@@ -670,9 +682,6 @@ export type TradingStackParamList = {
         tokenContract?: TokenAddress;
         orderId: string;
         flowType: ExchangeFlowType;
-    };
-    [TradingStackRoutes.TradingConfirming]: {
-        flowType: ConfirmingScreenFlowType;
     };
     [TradingStackRoutes.TradingMyAsset]: {
         tradingType: Extract<TradingType, 'sell' | 'exchange'>;

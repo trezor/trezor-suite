@@ -1,21 +1,26 @@
 import { type ApprovalStatus } from '@suite-common/trading';
-import { type ConfirmingScreenFlowType } from '@suite-native/navigation';
+import {
+    type ExchangeConfirmingFlowType,
+    type ExchangeFlowStepParams,
+} from '@suite-native/navigation';
 import { type ExchangeFlowApprovalStatus } from '@suite-native/trading-types';
 import { exhaustive } from '@trezor/type-utils';
 
 export type ExchangeFlowStep = 'revoke' | 'approval' | 'preview';
 
-export type ExchangeFlowNextStep = {
+export type ExchangeFlowGoToStep = (step: ExchangeFlowStepParams) => void;
+
+export type ExchangeFlowStepCardRole = 'hidden' | 'finished' | 'current' | 'next';
+
+export type ExchangeFlowStepCard = {
     step: ExchangeFlowStep;
+    role: ExchangeFlowStepCardRole;
     stepNumber: number;
 };
 
 export type ExchangeFlowStepCards = {
-    lastFinishedStep: ExchangeFlowStep | undefined;
-    currentStep: ExchangeFlowStep;
-    currentStepNumber: number;
     stepCount: number;
-    nextSteps: ExchangeFlowNextStep[];
+    cards: ExchangeFlowStepCard[];
 };
 
 type ExchangeFlowSteps = [ExchangeFlowStep, ...ExchangeFlowStep[]];
@@ -82,7 +87,7 @@ export const getExchangeApprovalFlowStatus = ({
 };
 
 type GetExchangeConfirmingStepStatusParams = {
-    flowType: ConfirmingScreenFlowType;
+    flowType: ExchangeConfirmingFlowType;
     shouldIncreaseLimit?: boolean;
 };
 
@@ -100,25 +105,80 @@ export const getExchangeConfirmingStepStatus = ({
     });
 };
 
+const getStepCardRole = (index: number, currentIndex: number): ExchangeFlowStepCardRole => {
+    if (index === currentIndex) {
+        return 'current';
+    }
+
+    if (index > currentIndex) {
+        return 'next';
+    }
+
+    return index === currentIndex - 1 ? 'finished' : 'hidden';
+};
+
 export const getExchangeFlowStepCards = ({
     approvalStatus,
     currentStep,
 }: GetExchangeFlowStepCardsParams): ExchangeFlowStepCards => {
     const steps = getExchangeFlowSteps(approvalStatus);
-    const [firstStep] = steps;
     // A step outside of this flow (e.g. revoke when no revoke is needed) falls back to the first one.
-    const resolvedCurrentStep =
-        currentStep && steps.includes(currentStep) ? currentStep : firstStep;
-    const currentStepIndex = steps.indexOf(resolvedCurrentStep);
+    const currentIndex =
+        currentStep && steps.includes(currentStep) ? steps.indexOf(currentStep) : 0;
 
     return {
-        lastFinishedStep: steps[currentStepIndex - 1],
-        currentStep: resolvedCurrentStep,
-        currentStepNumber: currentStepIndex + 1,
         stepCount: steps.length,
-        nextSteps: steps.slice(currentStepIndex + 1).map((step, index) => ({
+        cards: steps.map((step, index) => ({
             step,
-            stepNumber: currentStepIndex + index + 2,
+            role: getStepCardRole(index, currentIndex),
+            stepNumber: index + 1,
         })),
     };
+};
+
+export const getExchangeFlowCurrentStep = (step: ExchangeFlowStepParams): ExchangeFlowStep => {
+    if (step.type !== 'confirming') {
+        return step.type;
+    }
+
+    return step.flowType === 'approve' ? 'approval' : 'revoke';
+};
+
+type GetExchangeFlowStatusParams = {
+    step: ExchangeFlowStepParams;
+    storedStatus: ExchangeFlowApprovalStatus | undefined;
+    hasPreapprovedLimit: boolean;
+};
+
+export const getExchangeFlowStatus = ({
+    step,
+    storedStatus,
+    hasPreapprovedLimit,
+}: GetExchangeFlowStatusParams): ExchangeFlowStatus => {
+    switch (step.type) {
+        case 'preview':
+            return storedStatus ?? (step.isApproved ? 'needs_approval' : undefined);
+        case 'approval':
+            return (
+                storedStatus ??
+                getExchangeApprovalFlowStatus({
+                    isAfterRevoke: step.isAfterRevoke,
+                    shouldIncreaseLimit: step.shouldIncreaseLimit,
+                })
+            );
+        case 'revoke':
+            return step.shouldIncreaseLimit ? 'needs_revoke' : 'revoke_only';
+        case 'confirming': {
+            const confirmingStatus = getExchangeConfirmingStepStatus({
+                flowType: step.flowType,
+                shouldIncreaseLimit: hasPreapprovedLimit,
+            });
+
+            return confirmingStatus === 'revoke_only'
+                ? confirmingStatus
+                : (storedStatus ?? confirmingStatus);
+        }
+        default:
+            return exhaustive(step);
+    }
 };
