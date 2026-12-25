@@ -13,12 +13,15 @@ test.describe(
     () => {
         test.use({ deviceSetup: { mnemonic: 'mnemonic_all' } });
 
-        test.beforeEach(async ({ metadataMock, onboardingPage, metadataPage, settingsPage }) => {
-            await metadataMock.start(MetadataProvider.GOOGLE);
-            await onboardingPage.completeOnboarding();
-            await settingsPage.changeNetworks({ enableNetworks: [asNetworkSymbol('btc')] });
-            await metadataPage.enableLegacyLabeling(MetadataProvider.GOOGLE);
-        });
+        test.beforeEach(
+            async ({ metadataMock, onboardingPage, metadataPage, settingsPage, dashboardPage }) => {
+                await metadataMock.start(MetadataProvider.GOOGLE);
+                await onboardingPage.completeOnboarding();
+                await settingsPage.changeNetworks({ enableNetworks: [asNetworkSymbol('btc')] });
+                await metadataPage.enableLegacyLabeling(MetadataProvider.GOOGLE);
+                await dashboardPage.closeLegacyNotification();
+            },
+        );
 
         test(
             'google provider',
