@@ -1,9 +1,9 @@
 import { render, screen } from '@testing-library/react';
 
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
-import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type Account } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { ConfirmXpubModal } from './ConfirmXpubModal';
 
@@ -33,7 +33,9 @@ jest.mock('./UserContextModal/ConnectSelectAccount/ConnectSelectAccount', () => 
     ConnectSelectAccount: () => 'connect-select-account',
 }));
 
-const setState = ({ popupCallState, account }: { popupCallState?: string; account?: Account }) => {
+type SetStateParams = { popupCallState?: string; account?: Account };
+
+const setState = ({ popupCallState, account }: SetStateParams) => {
     mockState = {
         connectPopup: { activeCall: popupCallState ? { state: popupCallState } : undefined },
         device: { selectedDevice: mockSuiteDevice() },
