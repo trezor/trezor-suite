@@ -1,3 +1,4 @@
+import { deviceActions } from '@suite-common/device';
 import { mockConnectDevice, mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { DEVICE, UI_EVENTS, UI_REQUESTS } from '@trezor/connect';
 
@@ -320,6 +321,53 @@ export default [
             payload: {
                 type: 'application-log',
             },
+        },
+    },
+    {
+        description: 'a flow closes the prompt of its own call',
+        initialState,
+        actions: [
+            {
+                type: UI_EVENTS.BUTTON_REQUEST,
+                payload: { device: CONNECT_DEVICE, code: 'ButtonRequest_PinEntry' },
+                callId: 'call-of-the-flow',
+            },
+            deviceActions.devicePromptAnswered({ callId: 'call-of-the-flow' }),
+        ],
+        result: initialState,
+    },
+    {
+        description: 'a flow leaves the prompt of another call open',
+        initialState,
+        actions: [
+            {
+                type: UI_EVENTS.BUTTON_REQUEST,
+                payload: { device: CONNECT_DEVICE, code: 'ButtonRequest_PinEntry' },
+                callId: 'another-call',
+            },
+            deviceActions.devicePromptAnswered({ callId: 'call-of-the-flow' }),
+        ],
+        result: {
+            ...deviceContextState,
+            device: CONNECT_DEVICE,
+            windowType: 'ButtonRequest_PinEntry',
+            callId: 'another-call',
+        },
+    },
+    {
+        description: 'a flow leaves a prompt open when its call has no id',
+        initialState,
+        actions: [
+            {
+                type: UI_EVENTS.BUTTON_REQUEST,
+                payload: { device: CONNECT_DEVICE, code: 'ButtonRequest_PinEntry' },
+            },
+            deviceActions.devicePromptAnswered({ callId: 'call-of-the-flow' }),
+        ],
+        result: {
+            ...deviceContextState,
+            device: CONNECT_DEVICE,
+            windowType: 'ButtonRequest_PinEntry',
         },
     },
     {
