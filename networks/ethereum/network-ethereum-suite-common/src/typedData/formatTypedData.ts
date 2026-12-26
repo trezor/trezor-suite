@@ -170,6 +170,25 @@ const decodeListLength = (typeName: string, length: number) => {
     return typeName === 'string' ? Buffer.from(hex, 'hex').toString('utf8') : `0x${hex}`;
 };
 
+// The JSON form of a Buffer, in which Connect also writes other binary data. With any further key,
+// such as `length`, Connect may read other bytes from it.
+const isSerializedBuffer = (value: unknown): value is { type: 'Buffer'; data: number[] } =>
+    isPlainObject(value) &&
+    value.type === 'Buffer' &&
+    Array.isArray(value.data) &&
+    Object.keys(value).length === 2;
+
+const decodeBuffer = (typeName: string, data: number[]) => {
+    if (typeName === 'string') {
+        return Buffer.from(data).toString('utf8');
+    }
+
+    // Connect takes a number from the bytes written as `1,2`, so only a single byte makes one.
+    return INTEGER_TYPE.test(typeName)
+        ? decodeInteger(data.join(','))
+        : decodeBytes(typeName, `0x${Buffer.from(data).toString('hex')}`);
+};
+
 // Connect encodes a value by its declared type and the device shows what it decodes from that, so
 // `0x10` in a `uint8` is 16 and `hello` in a `bytes` is 0x68656c6c6f. Returns undefined for a value
 // that needs no decoding or that Connect cannot encode, on which the call fails.
@@ -181,6 +200,10 @@ const decodeTypedDataLeaf = (typeName: string, value: unknown) => {
 
     if (Array.isArray(value)) {
         return decodeListLength(typeName, value.length);
+    }
+
+    if (isSerializedBuffer(value)) {
+        return decodeBuffer(typeName, value.data);
     }
 
     if (INTEGER_TYPE.test(typeName)) {

@@ -176,6 +176,29 @@ describe('formatTypedData', () => {
         );
     });
 
+    it.each([
+        ['bytes', [65, 66], '0x4142'],
+        ['bytes', [], '0x'],
+        ['string', [65, 10, 66], 'A\\nB'],
+        ['address', Array(20).fill(171), '0xABaBaBaBABabABabAbAbABAbABabababaBaBABaB'],
+        ['uint8', [16], '16'],
+    ])('shows binary data in a %s, %j, as the device decodes it, %s', (type, data, expected) => {
+        const types = mailTypes([{ name: 'value', type }]);
+
+        expect(formatTypedDataStruct(types, 'Mail', { value: { type: 'Buffer', data } })).toBe(
+            `value: ${expected}`,
+        );
+    });
+
+    it('shows an object that only resembles binary data as its JSON', () => {
+        const types = mailTypes([{ name: 'value', type: 'bytes' }]);
+        const value = { type: 'Buffer', data: [65], length: 1 };
+
+        expect(formatTypedDataStruct(types, 'Mail', { value })).toBe(
+            'value: {"type":"Buffer","data":[65],"length":1}',
+        );
+    });
+
     // The call fails on these, so there is no decoded value.
     it.each([
         ['uint256', '1e999999999'],
