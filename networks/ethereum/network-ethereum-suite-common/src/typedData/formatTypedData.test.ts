@@ -153,6 +153,14 @@ describe('formatTypedData', () => {
         // Connect sends only the length of a list in a field of another type.
         ['uint16', ['a', 'b', 'c'], '3'],
         ['string', ['a', 'b', 'c'], '\\u0000\\u0003'],
+        ['bytes', { type: 'Buffer', data: [65, 66] }, '0x4142'],
+        ['string', { type: 'Buffer', data: [65, 66] }, 'AB'],
+        // Connect signs other bytes of this object, so it must not show as 0x41.
+        [
+            'bytes',
+            { type: 'Buffer', data: [65], length: 1, 0: 66 },
+            '{"0":66,"type":"Buffer","data":[65],"length":1}',
+        ],
     ])('shows the %s %j as %s', (type, value, expected) => {
         const types = mailTypes([{ name: 'value', type }]);
 
