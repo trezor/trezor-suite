@@ -5,7 +5,6 @@ import { base58 } from '@scure/base';
 
 import { U_INT_32 } from '@suite-common/wallet-constants';
 import { type TxSimulationAction, type TxSimulationMethod } from '@suite-common/wallet-types';
-import { safeBigIntStringify } from '@trezor/utils';
 
 import {
     resolveBlockaidEvmChain,
@@ -67,6 +66,18 @@ function transformPayloadOfEthereumSignTransaction(
     } as const satisfies JsonRpcScanParams;
 }
 
+// `eth_signTypedData_v4` takes binary values as hex. JSON has no form for them or for a bigint.
+const stringifyTypedData = (data: unknown) =>
+    JSON.stringify(data, (_key, value) => {
+        if (typeof value === 'bigint') {
+            return value.toString();
+        }
+
+        return value instanceof ArrayBuffer || value instanceof Uint8Array
+            ? `0x${Buffer.from(new Uint8Array(value)).toString('hex')}`
+            : value;
+    });
+
 function transformPayloadOfEthereumSignTypedData(
     action: TxSimulationMethod<'ethereumSignTypedData'>,
 ) {
@@ -85,7 +96,7 @@ function transformPayloadOfEthereumSignTypedData(
         chain,
         data: {
             method: 'eth_signTypedData_v4',
-            params: [fromAddress, safeBigIntStringify(data)],
+            params: [fromAddress, stringifyTypedData(data)],
         },
         account_address: fromAddress,
         metadata: {
