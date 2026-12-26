@@ -82,11 +82,13 @@ const setIsDeviceOsUnpairingRequired = createAction(
     (
         isDeviceOsUnpairingRequired: boolean,
         params: {
+            bluetoothId?: BluetoothDeviceId;
             skipToggleModalConnection?: boolean;
         } = {},
     ) => ({
         payload: {
             isDeviceOsUnpairingRequired,
+            bluetoothId: params?.bluetoothId,
             skipToggleModalConnection: Boolean(params?.skipToggleModalConnection),
         },
     }),

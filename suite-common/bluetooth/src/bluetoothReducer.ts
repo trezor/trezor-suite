@@ -26,6 +26,7 @@ export type BluetoothState<T extends BluetoothDeviceCommon> = {
     autoConnectPolicy: Record<BluetoothDeviceId, BluetoothAutoConnectPolicy | undefined>;
     isDeviceOsUnpairingRequired: null | {
         isRequired: true;
+        bluetoothId?: BluetoothDeviceId;
         skipToggleModalConnection: boolean;
     };
 };
@@ -138,6 +139,7 @@ export const prepareBluetoothReducerCreator = <T extends BluetoothDeviceCommon>(
                 state.isDeviceOsUnpairingRequired = payload.isDeviceOsUnpairingRequired
                     ? {
                           isRequired: true,
+                          bluetoothId: payload.bluetoothId,
                           skipToggleModalConnection: payload.skipToggleModalConnection ?? false,
                       }
                     : null;
