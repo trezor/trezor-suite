@@ -7,8 +7,7 @@ import { selectSelectedDevice } from '@suite-common/device';
 import {
     VOUCHER_WAITING_PERIOD_DAYS_CARD,
     VOUCHER_WAITING_PERIOD_DAYS_OTHER,
-    fetchReferralAccountThunk,
-    fetchReferralProgramThunk,
+    injectReferAFriend,
     selectDoesReferralExistOnlyForOtherWallets,
     selectIsReferralWalletDescriptorAvailable,
     selectReferralAccountState,
@@ -29,7 +28,6 @@ import {
 } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { CaretDownIcon, CaretUpDownIcon } from '@trezor/icons';
-import { injectDispatch } from '@trezor/redux-utils';
 import {
     LeaveProgramModal,
     PageHeader,
@@ -80,7 +78,7 @@ export const ReferAFriendPage = () => {
     );
 
     const leaveModal = useModal();
-    const { dispatch } = useServices(injectDispatch);
+    const { referAFriend } = useServices(injectReferAFriend);
     const { formatNumber } = useIntl();
     const { join, leave } = useReferralActions();
 
@@ -93,15 +91,15 @@ export const ReferAFriendPage = () => {
 
     useEffect(() => {
         if (isReferralAvailable) {
-            dispatch(fetchReferralProgramThunk());
+            referAFriend.fetchReferralProgram();
         }
-    }, [isReferralAvailable, dispatch]);
+    }, [isReferralAvailable, referAFriend]);
 
     useEffect(() => {
         if (isReferralAvailable && deviceId !== undefined) {
-            dispatch(fetchReferralAccountThunk({ deviceId }));
+            referAFriend.fetchReferralAccount({ deviceId });
         }
-    }, [isReferralAvailable, deviceId, dispatch]);
+    }, [isReferralAvailable, deviceId, referAFriend]);
 
     useEffect(() => {
         if (!isReferralAvailable || !isJoined) {
@@ -123,13 +121,13 @@ export const ReferAFriendPage = () => {
             <Column width="100%" maxWidth={760} margin={{ horizontal: 'auto' }}>
                 <ReferralError
                     title="TR_REFERRAL_ERROR_PROGRAM"
-                    onRetry={() => dispatch(fetchReferralProgramThunk())}
+                    onRetry={() => referAFriend.fetchReferralProgram()}
                 />
             </Column>
         );
     }
 
-    // annualRewardLimit is guaranteed to be defined if program.data is valid, see fetchReferralProgramThunk.
+    // annualRewardLimit is guaranteed to be defined if program.data is valid, see fetchReferralProgram.
     if (program.data === null || annualRewardLimit === null) {
         return <ReferralLoading />;
     }

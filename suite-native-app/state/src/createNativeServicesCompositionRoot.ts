@@ -95,6 +95,7 @@ export const createNativeServicesCompositionRoot = (deps: NativeAppDeps): Native
         updateOutputLabel: suiteSync.labeling.updateOutputLabel,
     });
     const referAFriend = createReferAFriendCompositionRoot({
+        analytics,
         dispatch: deps.dispatch,
         getState: deps.getState,
         getIsTorEnabled: () => false, // Tor is not available on mobile.

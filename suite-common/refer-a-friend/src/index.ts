@@ -3,6 +3,7 @@ export {
     type ReferAFriendCompositionRootDeps,
     type ReferAFriendDep,
     createReferAFriendCompositionRoot,
+    injectReferAFriend,
 } from './createReferAFriendCompositionRoot';
 export { getReferralRewardsSummary } from './getReferralRewardsSummary';
 export {
@@ -39,13 +40,6 @@ export {
     selectReferralWalletRecord,
     selectReferralWalletRecordByWalletDescriptor,
 } from './referAFriendSelectors';
-export {
-    deriveReferralKeyThunk,
-    fetchReferralAccountThunk,
-    fetchReferralProgramThunk,
-    joinReferralProgramThunk,
-    leaveReferralProgramThunk,
-} from './referAFriendThunks';
 export type {
     ActiveReferralAccount,
     ReferralAccount,
@@ -67,3 +61,4 @@ export {
 } from './referAFriendUrl';
 export { type ReferralKey, isReferralKey } from './referralKey';
 export { type FormatAmountFunction, createFormatAmount, getDaysUntil } from './utils';
+export type { ReferralAction } from './referralAction';
