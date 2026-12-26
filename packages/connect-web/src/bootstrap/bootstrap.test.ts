@@ -326,6 +326,74 @@ describe('bootstrap (iframe mode)', () => {
         expect(requestStorageAccess).toHaveBeenCalledTimes(1);
     });
 
+    it('stamps forwarded messages with its page id and drops replies addressed to another page', async () => {
+        const fakeBc = new MockBroadcastChannel('test');
+        (document as any).requestStorageAccess = jest.fn().mockResolvedValue({
+            BroadcastChannel: () => fakeBc,
+        });
+
+        const promise = bootstrap();
+        startHandshake();
+
+        await jest.advanceTimersByTimeAsync(0);
+
+        fakeBc.emit({
+            type: 'channel-handshake-confirm',
+            channel: {
+                here: '@trezor/connect-bootstrap-popup',
+                peer: '@trezor/connect-bootstrap-iframe',
+            },
+        });
+
+        await promise;
+
+        const handshakeRequest = getHandshakeRequest(fakeBc);
+        const pageId = handshakeRequest?.pageId;
+        expect(pageId).toEqual(expect.stringMatching(/.+/));
+        expect(handshakeRequest).toEqual(expect.objectContaining({ origin: OWNER_ORIGIN }));
+
+        // A message from the page to the popup carries the page id and the origin the iframe
+        // verified, whatever the page put in their place.
+        fakeBc.postMessage.mockClear();
+        window.dispatchEvent(
+            new MessageEvent('message', {
+                data: {
+                    type: 'CORE_CALL',
+                    channel: { here: '@trezor/connect-web', peer: '@trezor/connect-popup' },
+                    pageId: 'forged-page',
+                    origin: 'https://forged.example',
+                },
+                origin: OWNER_ORIGIN,
+            }),
+        );
+        expect(fakeBc.postMessage).toHaveBeenCalledWith(
+            expect.objectContaining({ type: 'CORE_CALL', pageId, origin: OWNER_ORIGIN }),
+        );
+
+        // A reply addressed to another page never reaches this page's owner.
+        const reply = {
+            type: 'channel-handshake-confirm',
+            channel: { here: '@trezor/connect-popup', peer: '@trezor/connect-web' },
+        };
+        mockParentWindow.postMessage.mockClear();
+        fakeBc.emit({ ...reply, pageId: `${pageId}-another` });
+        expect(mockParentWindow.postMessage).not.toHaveBeenCalled();
+
+        fakeBc.emit({ ...reply, pageId });
+        expect(mockParentWindow.postMessage).toHaveBeenCalledWith(
+            expect.objectContaining({ type: reply.type, pageId }),
+            OWNER_ORIGIN,
+        );
+
+        // A message without a page id is meant for every page on the channel.
+        mockParentWindow.postMessage.mockClear();
+        fakeBc.emit(reply);
+        expect(mockParentWindow.postMessage).toHaveBeenCalledWith(
+            expect.objectContaining({ type: reply.type }),
+            OWNER_ORIGIN,
+        );
+    });
+
     it('handles requestStorageAccess failure', async () => {
         (document as any).requestStorageAccess = jest.fn().mockRejectedValue(new Error('denied'));
 

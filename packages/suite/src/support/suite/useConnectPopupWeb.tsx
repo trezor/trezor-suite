@@ -21,6 +21,9 @@ const webChannel = {
 const isMessageFromCaller = (data: { channel?: { here?: unknown; peer?: unknown } }) =>
     data.channel?.here === webChannel.peer && data.channel?.peer === webChannel.here;
 
+// What the bootstrap iframe stamps on every message it forwards.
+type CallerStamp = { origin?: unknown; pageId?: unknown };
+
 const HANDSHAKE_TIMEOUT = 3000;
 
 export const useConnectPopupWeb = () => {
@@ -29,17 +32,23 @@ export const useConnectPopupWeb = () => {
     // '*' until the bootstrap iframe stamps a message with the origin it verified. A call that
     // arrives before that keeps '*' as its source: it is processed, but never remembered.
     const originRef = useRef<string>('*');
+    // The bootstrap iframe stamps every message with its own page id. The first one names the
+    // page; a message from another page on the same channel is not the caller's.
+    const pageIdRef = useRef<string | undefined>(undefined);
     const initialUrl = useRef<string>(window.location.href.split('?')[1] ?? '');
     const [broadcast, setBroadcast] = useState<BroadcastChannel | null>(null);
 
     // Replies leave over the same-origin BroadcastChannel; the bootstrap iframe picks the target
-    // origin to forward them to.
+    // origin to forward them to, and the page id keeps them from other pages on the channel.
     const popupLink = useMemo<ConnectPopupLink | null>(() => {
         if (!broadcast) return null;
 
         return {
             sendMessage: (message: ConnectPopupOutgoingMessage) => {
                 message.channel = webChannel;
+                if (pageIdRef.current) {
+                    message.pageId = pageIdRef.current;
+                }
                 broadcast.postMessage(message);
             },
             get origin() {
@@ -137,14 +146,36 @@ export const useConnectPopupWeb = () => {
             return true;
         };
 
+        // A page is named by the id its bootstrap iframe stamped on the message. The bootstrap of the
+        // named page stamps every message it forwards, so once the page is named, a message without
+        // its id comes from another iframe.
+        const isFromCallerPage = (pageId: unknown) =>
+            !pageIdRef.current || pageId === pageIdRef.current;
+
+        // Only a handshake or a call may name the caller; a close or a cancel must not.
+        const acceptsCaller = ({ origin, pageId }: CallerStamp) => {
+            // The page goes first, because a message dropped for its page must not name the origin.
+            if (!isFromCallerPage(pageId) || !acceptsCallerOrigin(origin)) return false;
+            // An older bootstrap does not stamp a page id; such a message is passed on as before.
+            if (typeof pageId === 'string' && pageId !== '') pageIdRef.current = pageId;
+
+            return true;
+        };
+
+        const isFromCallerOrigin = (origin: unknown) =>
+            isEstablishedOrigin(originRef.current) && origin === originRef.current;
+
         const onMessage = (event: MessageEvent) => {
             const { data } = event;
             if (!data?.type) return;
 
-            // Another popup with this channel peer takes over the call.
+            // Another popup with this channel peer takes over the call. Once the page is named, the
+            // popup has to come from that page or its origin: a page that rebuilds its bootstrap
+            // iframe on the channel gets a new page id.
             if (
                 data.type === 'channel-handshake-request' &&
-                data.channel?.peer === '@trezor/connect-bootstrap-popup'
+                data.channel?.peer === '@trezor/connect-bootstrap-popup' &&
+                (isFromCallerPage(data.pageId) || isFromCallerOrigin(data.origin))
             ) {
                 window.close();
 
@@ -158,7 +189,14 @@ export const useConnectPopupWeb = () => {
                 (data.type === 'channel-handshake-request' ||
                     data.type === POPUP.HANDSHAKE ||
                     data.type === CORE_CALL) &&
-                !acceptsCallerOrigin(data.origin)
+                !acceptsCaller(data)
+            ) {
+                return;
+            }
+
+            if (
+                (data.type === POPUP.CLOSED || data.type === CORE_CALL_CANCEL) &&
+                !isFromCallerPage(data.pageId)
             ) {
                 return;
             }
@@ -185,10 +223,13 @@ export const useConnectPopupWeb = () => {
         broadcastChannel.addEventListener('message', onMessage);
 
         // TODO: replace this with broadcastChannel ping-pong
+        // Stamped with the page id like every other reply, so only the page that owns the
+        // channel learns that its popup closed.
         const onBeforeUnload = () => {
             broadcastChannel.postMessage({
                 type: POPUP.CLOSED,
                 channel: webChannel,
+                ...(pageIdRef.current ? { pageId: pageIdRef.current } : {}),
             });
         };
         window.addEventListener('beforeunload', onBeforeUnload);
