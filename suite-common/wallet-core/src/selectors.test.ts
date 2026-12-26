@@ -83,9 +83,10 @@ const getState = ({
 });
 
 const getSolKnown = (accounts: Account[]) =>
-    selectDiscoveryAccountsParam(getState({ accounts }), STATIC_SESSION_ID).find(
-        coin => coin.symbol === 'sol',
-    )?.known;
+    selectDiscoveryAccountsParam(getState({ accounts }), {
+        device: mockDeviceWithPathAndState(),
+        deviceState: STATIC_SESSION_ID,
+    }).find(coin => coin.symbol === 'sol')?.known;
 
 describe(selectDiscoveryAccountsParam.name, () => {
     it('rediscovers from a failed account at the end of the chain', () => {

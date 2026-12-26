@@ -528,11 +528,11 @@ export const runDiscoveryThunk = createThunk<
 
             device = reselectDevice(deviceState);
 
-            const accountsParam = selectDiscoveryAccountsParam(
-                getState(),
-                deviceState.staticSessionId,
-                discovered,
-            );
+            const accountsParam = selectDiscoveryAccountsParam(getState(), {
+                device,
+                deviceState: deviceState.staticSessionId,
+                knownOnly: discovered,
+            });
 
             // we do not create empty accounts right away, but store the progress events for later
             const accountQueue: CreateAccountActionProps[] = [];
@@ -881,11 +881,11 @@ export const runAdditionalDiscoveryThunk = createThunk<
         // NOTE: keep here the previous device as default to prevent TS from screaming
         const updatedDevice = selectDeviceByStaticSessionId(getState(), staticSessionId) ?? device;
 
-        const accountsParam = selectDiscoveryAccountsParam(
-            getState(),
-            staticSessionId,
-            device.discovered,
-        );
+        const accountsParam = selectDiscoveryAccountsParam(getState(), {
+            device: updatedDevice,
+            deviceState: staticSessionId,
+            knownOnly: device.discovered,
+        });
 
         const onBundleProgress = (event: ProgressEvent) => {
             const discovery = selectDiscoveryByDevicePath(getState(), device.path);
