@@ -6,6 +6,7 @@ import {
     selectDeviceId,
     selectIsDeviceConnected,
     selectIsDeviceConnectedViaBluetooth,
+    selectSelectedDevice,
 } from '@suite-common/device';
 import { forgetDeviceThunk } from '@suite-common/wallet-core';
 import { selectIsKnownBluetoothDevice, useBluetoothDevice } from '@suite-native/bluetooth';
@@ -21,6 +22,7 @@ import {
     type StackToStackCompositeNavigationProps,
 } from '@suite-native/navigation';
 import { useToast } from '@suite-native/toasts';
+import { asBluetoothDeviceId } from '@trezor/connect';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
@@ -43,6 +45,7 @@ export const useForgetDevice = () => {
     const isKnownBluetoothDevice = useSelector(selectIsKnownBluetoothDevice);
     const isDeviceConnected = useSelector(selectIsDeviceConnected);
     const deviceId = useSelector(selectDeviceId) ?? undefined;
+    const descriptorId = useSelector(selectSelectedDevice)?.descriptor.id;
 
     const forgetDeviceAndHandleNavigation = async () => {
         if (isDeviceConnected) {
@@ -73,6 +76,7 @@ export const useForgetDevice = () => {
                 screen: ForgetDeviceStackRoutes.ForgetDeviceConfirmation,
             });
             unpairBluetoothDevice({
+                bluetoothId: descriptorId ? asBluetoothDeviceId(descriptorId) : undefined,
                 // The device may disconnect and another one be selected before the unpairing resolves.
                 onSuccess: () => dispatch(forgetDeviceThunk({ deviceId })),
                 onCancel: navigation.goBack,
