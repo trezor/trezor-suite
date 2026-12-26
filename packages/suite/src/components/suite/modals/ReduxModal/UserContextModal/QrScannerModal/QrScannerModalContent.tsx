@@ -8,7 +8,7 @@ type QrScannerModalContentProps = {
 };
 
 /**
- * Must be lazy-loaded due to the heavy dependencies required for QR code scanning (react-zxing & @zxing/library)
+ * Lazy-loaded to keep the QR code scanner out of the main bundle.
  */
 export const QrScannerModalContent = ({ activeTab, onResult }: QrScannerModalContentProps) => (
     <>
