@@ -1,5 +1,18 @@
 export type { NetworkSuiteModuleApi } from './NetworkSuiteModuleApi';
 export {
+    type CoinControlPicker,
+    type CoinControlComposedInput,
+    type CoinControlPickerProps,
+    type CoinControlSelection,
+    type CoinControlUtxo,
+    type GetCoinControlPicker,
+    type GetCoinControlPickerDep,
+    type HasCoinControl,
+    type HasCoinControlDep,
+    injectGetCoinControlPicker,
+    injectHasCoinControl,
+} from './CoinControl';
+export {
     type GetSignVerify,
     type GetSignVerifyDep,
     type SignVerify,

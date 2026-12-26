@@ -1,6 +1,7 @@
 import { FormattedCryptoAmount } from '@suite/amount';
 import { Translation } from '@suite/intl';
 import { openModal } from '@suite/modal';
+import { TransactionTimestamp } from '@suite/wallet';
 import { formatNetworkAmount } from '@suite-common/wallet-utils';
 import { IconCircle, Link } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
@@ -8,8 +9,6 @@ import { ShuffleIcon } from '@trezor/icons';
 import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { injectDispatch } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
-
-import { TransactionTimestamp } from '#src/components/wallet/TransactionTimestamp';
 
 import { TransactionLayout } from './TransactionLayout';
 import { TransactionTargetLayout } from './TransactionTargetLayout';

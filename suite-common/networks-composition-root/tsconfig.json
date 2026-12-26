@@ -4,6 +4,7 @@
     "references": [
         { "path": "../wallet-core" },
         { "path": "../wallet-types" },
+        { "path": "../wallet-utils" },
         {
             "path": "../../packages/blockchain-core"
         },

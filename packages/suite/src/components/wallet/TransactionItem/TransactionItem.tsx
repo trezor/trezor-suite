@@ -5,6 +5,7 @@ import styled from 'styled-components';
 import { Translation } from '@suite/intl';
 import { openModal } from '@suite/modal';
 import { AccountTransactionBaseAnchor, useAnchor } from '@suite/router';
+import { TransactionTimestamp } from '@suite/wallet';
 import { type AccountType, type Network } from '@suite-common/wallet-config';
 import {
     createTargets,
@@ -37,7 +38,6 @@ import { TransactionAccountBadge } from './TransactionAccountBadge';
 import { TransactionHeading } from './TransactionHeading';
 import { TransactionLayout } from './TransactionLayout';
 import { CoinjoinRow, DepositRow, FeeRow, WithdrawalRow } from './TransactionRow';
-import { TransactionTimestamp } from '../TransactionTimestamp';
 import { TransactionTargetsList } from './TransactionTarget/TransactionTargetsList';
 import { TransactionTypeIcon } from './TransactionTypeIcon';
 

@@ -158,12 +158,13 @@ export const createSuiteServicesCompositionRoot = (deps: SuiteAppDeps): SuiteSer
         fetch: globalThis.fetch.bind(globalThis),
     });
 
-    const { networks, getSignVerify } = createSuiteNetworksCompositionRoot({
-        dispatch: deps.dispatch,
-        getState: deps.getState,
-        getTrezorConnect: deps.getTrezorConnect,
-        analytics,
-    });
+    const { networks, getCoinControlPicker, getSignVerify, hasCoinControl } =
+        createSuiteNetworksCompositionRoot({
+            dispatch: deps.dispatch,
+            getState: deps.getState,
+            getTrezorConnect: deps.getTrezorConnect,
+            analytics,
+        });
 
     const queryClient = createQueryClient({ shouldRefetchOnEvents: true });
 
@@ -204,7 +205,9 @@ export const createSuiteServicesCompositionRoot = (deps: SuiteAppDeps): SuiteSer
         db: deps.db,
         desktopApi: deps.desktopApi,
         networks,
+        getCoinControlPicker,
         getSignVerify,
+        hasCoinControl,
         staking,
         queryClient,
         suiteSync,

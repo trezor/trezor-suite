@@ -3,9 +3,11 @@ import {
     type BitcoinSuiteCommonNetworkModule,
     type BitcoinSuiteCommonNetworkModuleDeps,
     type BitcoinVerifyDeps,
+    type FetchBitcoinUtxoTransactionsDeps,
     createBitcoinSign,
     createBitcoinSuiteCommonNetworkModule,
     createBitcoinVerify,
+    createFetchBitcoinUtxoTransactions,
 } from '@trezor/network-bitcoin-suite-common';
 import { supportedBitcoinNetworks } from '@trezor/network-bitcoin-types';
 import {
@@ -13,12 +15,14 @@ import {
     createNetworkModuleSuite,
 } from '@trezor/network-module-suite-types';
 
+import { createCoinControlPicker } from './send/coinControl/createCoinControlPicker';
 import { createBitcoinSignComponent } from './signVerify/createBitcoinSignComponent';
 import { createBitcoinVerifyComponent } from './signVerify/createBitcoinVerifyComponent';
 
 export type BitcoinSuiteNetworkModuleDeps = BitcoinSuiteCommonNetworkModuleDeps &
     BitcoinSignDeps &
-    BitcoinVerifyDeps;
+    BitcoinVerifyDeps &
+    FetchBitcoinUtxoTransactionsDeps;
 
 export type BitcoinSuiteNetworkModule = SuiteNetworkModule<BitcoinSuiteCommonNetworkModule>;
 
@@ -33,5 +37,8 @@ export const createBitcoinSuiteNetworkModule = (
                 Sign: createBitcoinSignComponent({ bitcoinSign: createBitcoinSign(deps) }),
                 Verify: createBitcoinVerifyComponent({ bitcoinVerify: createBitcoinVerify(deps) }),
             },
+            coinControlPicker: createCoinControlPicker({
+                fetchBitcoinUtxoTransactions: createFetchBitcoinUtxoTransactions(deps),
+            }),
         },
     );
