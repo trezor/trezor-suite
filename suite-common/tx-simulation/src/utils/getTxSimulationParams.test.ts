@@ -26,7 +26,7 @@ const createEvmAction = (chainId: number): TxSimulationMethod<'ethereumSignTrans
 });
 
 const createTypedDataAction = (
-    chainId?: number | string,
+    chainId?: number | string | bigint,
 ): TxSimulationMethod<'ethereumSignTypedData'> => ({
     method: 'ethereumSignTypedData',
     fromAddress,
@@ -51,6 +51,7 @@ describe('isEvmTxSimulationSupported', () => {
         ['typed data without a domain chainId', createTypedDataAction(), true],
         ['typed data with domain chainId "0"', createTypedDataAction('0'), false],
         ['typed data on an unscannable chain', createTypedDataAction(61), false],
+        ['typed data with a bigint domain chainId', createTypedDataAction(1n), true],
     ])('agrees with getTxSimulationParams for %s', (_name, action, expected) => {
         expect(isEvmTxSimulationSupported(action)).toBe(expected);
         expect(getTxSimulationParams(action) !== null).toBe(expected);
