@@ -141,6 +141,24 @@ describe('utils/suite/formatTypedData', () => {
         expect(formatTypedDataStruct(types, 'Mail', { approved })).toBe(`approved: ${expected}`);
     });
 
+    it.each([
+        ['uint256', '0x10', '16'],
+        ['uint256', 1e21, '1000000000000000000000'],
+        ['bytes', 'hello', '0x68656c6c6f'],
+        [
+            'address',
+            'd8da6bf26964af9d7eed9e03e53415d37aa96045',
+            '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045',
+        ],
+        // Connect sends only the length of a list in a field of another type.
+        ['uint16', ['a', 'b', 'c'], '3'],
+        ['string', ['a', 'b', 'c'], '\\u0000\\u0003'],
+    ])('shows the %s %j as %s', (type, value, expected) => {
+        const types = mailTypes([{ name: 'value', type }]);
+
+        expect(formatTypedDataStruct(types, 'Mail', { value })).toBe(`value: ${expected}`);
+    });
+
     it('shows a value that does not fit its type as its JSON, without escaping it again', () => {
         const types = mailTypes([{ name: 'to', type: 'Person' }]);
 
