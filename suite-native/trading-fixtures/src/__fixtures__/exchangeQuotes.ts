@@ -115,6 +115,11 @@ export const oneInchFusionPlusWithEip712SignDataQuote: ExchangeTrade = {
     signData: {
         type: 'eip712-typed-data',
         data: {
+            types: {
+                EIP712Domain: [{ name: 'name', type: 'string' }],
+                Order: [{ name: 'maker', type: 'address' }],
+            },
+            primaryType: 'Order',
             domain: { name: '1inch' },
             message: { maker: '0xabc' },
         },

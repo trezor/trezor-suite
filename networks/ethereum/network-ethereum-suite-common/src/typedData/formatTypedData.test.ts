@@ -23,7 +23,7 @@ const mailTypes = (members: EthereumSignTypedDataTypes['EIP712Domain']) => ({
     Mail: members,
 });
 
-describe('utils/suite/formatTypedData', () => {
+describe('formatTypedData', () => {
     it.each([
         ['0,5', 'note: 0,5'],
         ['pay 1,000 USDC', 'note: pay 1,000 USDC'],

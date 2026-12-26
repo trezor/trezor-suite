@@ -1,7 +1,9 @@
-import { toChecksumAddress } from '@suite-common/address';
+import { checksumAddress } from 'viem';
+
 import { type EthereumSignTypedDataTypes } from '@trezor/connect-common';
-import { padLeftEven } from '@trezor/network-ethereum-suite-common';
 import { BigNumber, type BigNumberValue, isHex } from '@trezor/utils';
+
+import { padLeftEven } from '../ethUtils';
 
 // A line break inside a value would start a line that reads as another field. A format character
 // is invisible or, as a bidi control, reorders the text after it, and a default-ignorable character
@@ -153,7 +155,7 @@ const decodeBytes = (typeName: string, value: string) => {
         : Buffer.from(value, 'utf8').toString('hex');
 
     return typeName === 'address' && hex.length === ADDRESS_HEX_LENGTH
-        ? toChecksumAddress(`0x${hex}`)
+        ? checksumAddress(`0x${hex}`)
         : `0x${hex}`;
 };
 
