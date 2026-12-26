@@ -6,7 +6,12 @@ import { type ModalRootState, openModal, selectModal } from '@suite/modal';
 import { type RouterRootState, gotoThunk, selectRouteName } from '@suite/router';
 import { type SuiteLifecycleRootState } from '@suite/suite-lifecycle';
 import { type TorRootState } from '@suite/tor';
-import { type DeviceRootState, selectDevices, selectSelectedDevice } from '@suite-common/device';
+import {
+    type DeviceRootState,
+    selectDeviceByStaticSessionId,
+    selectDevices,
+    selectSelectedDevice,
+} from '@suite-common/device';
 import { type MessageSystemRootState } from '@suite-common/message-system';
 import { type NetworksRootState, selectSupportedNetworkSymbols } from '@suite-common/networks';
 import { isDevEnv } from '@suite-common/suite-utils';
@@ -762,12 +767,13 @@ export const restoreCoinjoinSessionThunk =
     async (dispatch: Dispatch, getState: () => RestoreCoinjoinSessionThunkState) => {
         // TODO: check if device is connected, passphrase is authorized...
         const isDeviceLocked = selectIsDeviceLocked(getState());
-        const device = selectSelectedDevice(getState());
         const account = selectAccountByKey(getState(), accountKey);
 
         if (!account || !isCoinjoinSupportedSymbol(account.symbol)) {
             return;
         }
+
+        const device = selectDeviceByStaticSessionId(getState(), account.deviceState);
 
         const errorToast = (error: string) => {
             dispatch(
