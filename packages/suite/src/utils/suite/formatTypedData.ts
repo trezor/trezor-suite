@@ -1,4 +1,7 @@
+import { toChecksumAddress } from '@suite-common/address';
 import { type EthereumSignTypedDataTypes } from '@trezor/connect-common';
+import { padLeftEven } from '@trezor/network-ethereum-suite-common';
+import { BigNumber, type BigNumberValue, isHex } from '@trezor/utils';
 
 // A line break inside a value would start a line that reads as another field. A format character
 // is invisible or, as a bidi control, reorders the text after it, and a default-ignorable character
@@ -126,10 +129,71 @@ const getDeclaredMembers = (context: TypedDataContext, members: TypedDataMembers
 };
 
 // A value that does not fit its type is shown whole: Connect still sends the device something.
-const formatTypedDataLeaf = (value: unknown) =>
+const formatRawValue = (value: unknown) =>
     typeof value === 'object' && value !== null
         ? escapeCharacters(JSON.stringify(value), CHARACTERS_TO_ESCAPE_IN_JSON)
         : escapeCharacters(String(value));
+
+const INTEGER_TYPE = /^u?int[0-9]*$/;
+const ADDRESS_HEX_LENGTH = 40;
+const INTEGER_LIMIT = new BigNumber(2).pow(256);
+
+// Without the limit, a value such as 1e999999999 would be written out in full.
+const decodeInteger = (value: BigNumberValue) => {
+    const integer = new BigNumber(value);
+
+    return integer.isInteger() && integer.abs().lt(INTEGER_LIMIT) ? integer.toFixed() : undefined;
+};
+
+// Connect takes hex digits, with or without 0x, as bytes and any other string as UTF-8 text.
+const decodeBytes = (typeName: string, value: string) => {
+    const digits = value.replace(/^0x/i, '');
+    const hex = isHex(digits, { prefix: 'prohibited' })
+        ? padLeftEven(digits).toLowerCase()
+        : Buffer.from(value, 'utf8').toString('hex');
+
+    return typeName === 'address' && hex.length === ADDRESS_HEX_LENGTH
+        ? toChecksumAddress(`0x${hex}`)
+        : `0x${hex}`;
+};
+
+// Connect sends the device only the length of a list, as uint16, whatever type its field has.
+const decodeListLength = (typeName: string, length: number) => {
+    if (INTEGER_TYPE.test(typeName)) {
+        return String(length);
+    }
+
+    const hex = length.toString(16).padStart(4, '0');
+
+    return typeName === 'string' ? Buffer.from(hex, 'hex').toString('utf8') : `0x${hex}`;
+};
+
+// Connect encodes a value by its declared type and the device shows what it decodes from that, so
+// `0x10` in a `uint8` is 16 and `hello` in a `bytes` is 0x68656c6c6f. Returns undefined for a value
+// that needs no decoding or that Connect cannot encode, on which the call fails.
+const decodeTypedDataLeaf = (typeName: string, value: unknown) => {
+    // Connect sends a bool by its truthiness, so the string "false" is signed as true.
+    if (typeName === 'bool') {
+        return String(Boolean(value));
+    }
+
+    if (Array.isArray(value)) {
+        return decodeListLength(typeName, value.length);
+    }
+
+    if (INTEGER_TYPE.test(typeName)) {
+        return typeof value === 'string' || typeof value === 'number'
+            ? decodeInteger(value)
+            : undefined;
+    }
+
+    return typeName !== 'string' && typeof value === 'string'
+        ? decodeBytes(typeName, value)
+        : undefined;
+};
+
+const formatTypedDataLeaf = (typeName: string | undefined, value: unknown) =>
+    formatRawValue((typeName && decodeTypedDataLeaf(typeName, value)) ?? value);
 
 // `prefix` holds the indentation and the `- ` of list items. A line has a label, a value or both.
 export type TypedDataLine = { prefix: string; label?: string; value?: string };
@@ -157,18 +221,17 @@ const formatTypedDataValue = (
         return '{}';
     }
 
-    // Connect sends the device a bool by its truthiness, so the string "false" is signed as true.
-    if (type.kind === 'leaf' && type.typeName === 'bool') {
-        return String(Boolean(value));
+    if (type.kind === 'leaf') {
+        return formatTypedDataLeaf(type.typeName, value);
     }
 
-    if (depth > MAX_LINES_DEPTH || type.kind === 'leaf') {
-        return formatTypedDataLeaf(value);
+    if (depth > MAX_LINES_DEPTH) {
+        return formatRawValue(value);
     }
 
     if (type.kind === 'array') {
         if (!Array.isArray(value) || value.length === 0) {
-            return formatTypedDataLeaf(value);
+            return formatRawValue(value);
         }
 
         const entryType = getMemberType(context, type.entryTypeName);
@@ -183,7 +246,7 @@ const formatTypedDataValue = (
     }
 
     if (!isPlainObject(value)) {
-        return formatTypedDataLeaf(value);
+        return formatRawValue(value);
     }
 
     const declaredMembers = getDeclaredMembers(context, type.members);

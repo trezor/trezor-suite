@@ -141,6 +141,53 @@ describe('utils/suite/formatTypedData', () => {
         expect(formatTypedDataStruct(types, 'Mail', { approved })).toBe(`approved: ${expected}`);
     });
 
+    it.each([
+        ['uint256', '0x10', '16'],
+        ['uint256', '010', '10'],
+        ['uint256', '1e3', '1000'],
+        ['uint256', 1e21, '1000000000000000000000'],
+        ['int8', '-0x1', '-1'],
+        ['uint', ' 5 ', '5'],
+        ['bytes', 'hello', '0x68656c6c6f'],
+        ['bytes', 'ABC', '0x0abc'],
+        ['bytes', '', '0x'],
+        ['bytes4', '0Xabcdef01', '0xabcdef01'],
+        [
+            'address',
+            'd8da6bf26964af9d7eed9e03e53415d37aa96045',
+            '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045',
+        ],
+        ['address', 'twentycharactersabcd', '0x7477656E74796368617261637465727361626364'],
+    ])('shows the %s %j as the device decodes it, %s', (type, value, expected) => {
+        const types = mailTypes([{ name: 'value', type }]);
+
+        expect(formatTypedDataStruct(types, 'Mail', { value })).toBe(`value: ${expected}`);
+    });
+
+    it.each([
+        ['uint16', '3'],
+        ['bytes', '0x0003'],
+        ['string', '\\u0000\\u0003'],
+    ])('shows a list in a %s as its length, which the device signs', (type, expected) => {
+        const types = mailTypes([{ name: 'value', type }]);
+
+        expect(formatTypedDataStruct(types, 'Mail', { value: ['a', 'b', 'c'] })).toBe(
+            `value: ${expected}`,
+        );
+    });
+
+    // The call fails on these, so there is no decoded value.
+    it.each([
+        ['uint256', '1e999999999'],
+        ['uint256', '1.5'],
+        ['uint8', 'five'],
+        ['bytes', '5', 5],
+    ])('shows the %s %j as it is', (type, expected, value: unknown = expected) => {
+        const types = mailTypes([{ name: 'value', type }]);
+
+        expect(formatTypedDataStruct(types, 'Mail', { value })).toBe(`value: ${expected}`);
+    });
+
     it('shows a value that does not fit its type as its JSON, without escaping it again', () => {
         const types = mailTypes([{ name: 'to', type: 'Person' }]);
 
