@@ -50,7 +50,7 @@ export const getHasPassphraseEntryCapability = (device: TrezorDevice | undefined
     !!device?.features?.capabilities?.includes('Capability_PassphraseEntry');
 
 // `||`, not `??`: an empty label falls back to the name too.
-export const getDeviceLabelOrName = (device: TrezorDevice | undefined) =>
+export const getDeviceLabelOrName = (device: Pick<TrezorDevice, 'features' | 'name'> | undefined) =>
     device?.features?.label || device?.name || '';
 
 export const getIsPassphraseTooLong = (passphrase: string, passphraseMaxLength: number) =>
