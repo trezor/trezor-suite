@@ -105,7 +105,7 @@ export const UserContextModal = ({ payload }: ReduxModalProps<typeof MODAL_CONTE
         case 'pin-mismatch':
             return <PinMismatchModal />;
         case UI_EVENTS.PIN_INVALID_ATTEMPTS_DEPLETED:
-            return <PinInvalidModal onCancel={onCancel} />;
+            return <PinInvalidModal device={payload.device} onCancel={onCancel} />;
         case 'application-log':
             return <ApplicationLogModal onCancel={onCancel} />;
         case 'metadata-provider':

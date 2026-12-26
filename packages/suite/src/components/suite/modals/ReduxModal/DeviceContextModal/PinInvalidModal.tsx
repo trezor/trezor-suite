@@ -1,13 +1,16 @@
 import { Translation } from '@suite/intl';
-import { selectSelectedDeviceLabelOrName } from '@suite-common/device';
+import { getDeviceLabelOrName } from '@suite-common/device';
 import { Modal } from '@trezor/components';
+import { type Device } from '@trezor/connect';
 
-import { useSelector } from '#src/hooks/suite/useSelector';
+type PinInvalidModalProps = {
+    /** The device which has asked for the PIN, which may not be the selected one. */
+    device: Device;
+    onCancel: () => void;
+};
 
-type PinInvalidModalProps = { onCancel: () => void };
-
-export const PinInvalidModal = ({ onCancel }: PinInvalidModalProps) => {
-    const deviceLabel = useSelector(selectSelectedDeviceLabelOrName);
+export const PinInvalidModal = ({ device, onCancel }: PinInvalidModalProps) => {
+    const deviceLabel = getDeviceLabelOrName(device);
 
     return (
         <Modal.Backdrop>

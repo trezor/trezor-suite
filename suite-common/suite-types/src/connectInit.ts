@@ -21,7 +21,12 @@ export type ConnectInitDeviceEventHooks = Partial<
     >
 >;
 
-export type ConnectInitUIEventHooks = Partial<Record<UiRequestType | PopupEventType, () => void>>;
+type PinDepletedEventType = typeof UI_EVENTS.PIN_INVALID_ATTEMPTS_DEPLETED;
+
+export type ConnectInitUIEventHooks = Partial<
+    Record<Exclude<UiRequestType | PopupEventType, PinDepletedEventType>, () => void> &
+        Record<PinDepletedEventType, (device: Device) => void>
+>;
 
 export type ConnectInitDeviceEventHooksDep = {
     connectInitDeviceEventHooks: ConnectInitDeviceEventHooks;
