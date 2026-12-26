@@ -81,20 +81,28 @@ The dump is a JSON file with the following shape (v1):
 
 ## `remembered-wallet-db-lite.json`
 
-Used by [`swap-inputs`](../tests/trading/swap-inputs.test.ts) and
-[`send-address-validation`](../tests/wallet/send-address-validation.test.ts). It holds a
-single remembered hidden wallet, the same wallet the trading tests use:
+Used by [`swap-inputs`](../tests/trading/swap-inputs.test.ts),
+[`buy-inputs`](../tests/trading/buy-inputs.test.ts),
+[`send-address-validation`](../tests/wallet/send-address-validation.test.ts) and
+[`asset-home`](../tests/dashboard/asset-home.test.ts). It holds a single remembered hidden
+wallet, the same wallet the trading tests use:
 
-- **Seed:** `mnemonic_academic` from trezor-user-env, with passphrase protection enabled
-  (`deviceSetup: { mnemonic: 'mnemonic_academic', passphrase_protection: true }`).
+- **Seed:** `mnemonic_secret` from trezor-user-env, with passphrase protection enabled
+  (`deviceSetup: { mnemonic: 'mnemonic_secret', passphrase_protection: true }`).
 - **Passphrase:** the trading test passphrase, read from the `E2E_TEST_PASSPHRASE` variable
   (`suite/e2e/.env` locally, the `E2E_TEST_PASSPHRASE` secret in CI). Never write its value
   into docs, tests or commit messages.
 - **Networks:** `btc`, `eth`, `arb`, `base`, `sol`.
-- **Funded accounts:** Ethereum #3 and Solana #4. Suite refreshes balances from the backend
-  after loading, so the dump decides which accounts exist, not what they hold.
+- **Funded accounts:** Bitcoin #2, Ethereum #1, Ethereum #3, Solana #4 and Base #1. Suite
+  refreshes balances from the backend after loading, so the dump decides which accounts exist,
+  not what they hold.
+- **Base #1** holds the dust that `asset-home` needs: ETH, USDC and DAI under $1 each, and
+  1000 E2EU, an ERC-20 deployed only for the test (`0xBC9D0B7a56185aa2da3077885F1F429dFF7E639A`)
+  so that Suite always has one unrecognized token to show.
 
 To rebuild it, start Suite with an emulator set up as above, enable the networks, add the
 hidden wallet with the trading test passphrase and wait for discovery to finish. Eject the
 standard wallet before exporting, otherwise the dump holds two wallets. Then follow the steps
-above and update `sellBalance` in `swap-inputs` to the live USDC balance of Ethereum #3.
+above, update `sellBalance` in `swap-inputs` to the live USDC balance of Ethereum #3, the
+Solana token account and wallet address in `send-address-validation`, and the Base token
+contracts in `asset-home`.

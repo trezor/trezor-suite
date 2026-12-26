@@ -15,9 +15,9 @@ const solSymbol = asNetworkSymbol('sol');
 const unusedAddress = '0x29f253e39cf5a292fb354f0ec9ed2fc14f2a3478';
 const usedAddress = '0xd8da6bf26964af9d7eed9e03e53415d37aa96045';
 const usdtContract = toChecksumAddress('0xdac17f958d2ee523a2206206994597c13d831ec7');
-// USDT associated token account of the dump's first Solana account, not the mint.
-const solanaUsdtAccount = 'B9z9N352WFFzg5XXxvu7xVuXsYVhAemhsnWk9NHeD8Zk';
-const solanaWalletAddress = 'ENk2eeP4umP6cjAGRsVG4NEVKEVQmRn6JEpN8hubv2Hf';
+// USDT associated token account of the dump's Solana #4, not the mint.
+const solanaUsdtAccount = '5BoqgM5Ztmurr3QQYJVhJjWk4yrzaLwxHNVBwqR2kLay';
+const solanaWalletAddress = '8Bges6cBHGkb94K8Dy7xfiJt2deQjdRN1XsxtzdndooW';
 
 const uppercaseBech32 = 'BC1QAFK4YHQVJ4WEP57M62DGRMUTLDUSQDE8ADH20D';
 
