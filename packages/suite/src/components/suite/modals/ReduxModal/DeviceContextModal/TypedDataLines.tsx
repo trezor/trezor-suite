@@ -1,6 +1,6 @@
 import styled from 'styled-components';
 
-import { type TypedDataLine } from '#src/utils/suite/formatTypedData';
+import { type TypedDataLine } from '@trezor/network-ethereum-suite-common';
 
 // Differs from the two characters by which a nested field is indented.
 const WRAPPED_LINE_INDENT = 4;
