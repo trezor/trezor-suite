@@ -351,6 +351,36 @@ export const fixtures: Fixture[] = [
         expectedActions: RESTORE_SESSION_B_ACTIONS,
     },
     {
+        description:
+            'do not restore coinjoin session of a disconnected device when another device is selected',
+        state: {
+            ...STATE_WITH_INTERRUPTED_SESSION,
+            device: {
+                devices: [DEVICE_A, { ...DEVICE_B, connected: false }],
+                selectedDevice: DEVICE_A,
+            },
+        },
+        client: asNetworkSymbol('btc'),
+        action: updateOnlineStatus(true),
+        expectedActions: [],
+    },
+    {
+        description: 'restore coinjoin session when a disconnected device is selected',
+        state: {
+            ...STATE_WITH_INTERRUPTED_SESSION,
+            device: {
+                devices: [{ ...DEVICE_A, connected: false }, DEVICE_B],
+                selectedDevice: { ...DEVICE_A, connected: false },
+            },
+        },
+        client: asNetworkSymbol('btc'),
+        connect: {
+            success: true,
+        },
+        action: updateOnlineStatus(true),
+        expectedActions: RESTORE_SESSION_B_ACTIONS,
+    },
+    {
         description: 'do not restore session when in send form',
         state: {
             ...STATE_WITH_INTERRUPTED_SESSION,

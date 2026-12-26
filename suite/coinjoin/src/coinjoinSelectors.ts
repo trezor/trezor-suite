@@ -2,13 +2,14 @@ import { type SelectedAccountRootState, selectSelectedAccount } from '@suite/acc
 import { type DeviceLockRootState, selectIsDeviceLocked } from '@suite/device';
 import { type SuiteLifecycleRootState, selectIsSuiteOnline } from '@suite/suite-lifecycle';
 import { type TorRootState, selectIsTorEnabled } from '@suite/tor';
-import { type DeviceRootState, selectDeviceStatus } from '@suite-common/device';
+import { type DeviceRootState, selectDeviceByStaticSessionId } from '@suite-common/device';
 import {
     Feature,
     type MessageSystemRootState,
     selectFeatureConfig,
     selectIsFeatureDisabled,
 } from '@suite-common/message-system';
+import { getStatus } from '@suite-common/suite-utils';
 import {
     type AccountsRootState,
     type TransactionsRootState,
@@ -449,10 +450,11 @@ export const selectCoinjoinSessionBlockerByAccountKey = (
     if (!selectIsTorEnabled(state)) {
         return 'TOR_DISABLED';
     }
-    if (!['connected', 'firmware-recommended'].includes(selectDeviceStatus(state) ?? '')) {
+    const account = selectAccountByKey(state, accountKey);
+    const device = account && selectDeviceByStaticSessionId(state, account.deviceState);
+    if (!device || !['connected', 'firmware-recommended'].includes(getStatus(device))) {
         return 'DEVICE_DISCONNECTED';
     }
-    const account = selectAccountByKey(state, accountKey);
     if (account?.backendType === 'coinjoin' && account?.status === 'out-of-sync') {
         return 'ACCOUNT_OUT_OF_SYNC';
     }
