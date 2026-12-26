@@ -25,6 +25,7 @@ import {
     encodeData,
     getFieldType,
     parseArrayType,
+    stringifyTypedData,
     transformTypedData,
 } from '../ethereumSignTypedData';
 
@@ -136,7 +137,7 @@ export default class EthereumSignTypedData extends AbstractMethod<'ethereumSignT
                 requestType: 'ethereumSignTypedData' as const,
                 coin: this.params.network?.shortcut ?? 'ETH',
                 serializedPath: getSerializedPath(this.params.address_n),
-                message: JSON.stringify(this.params.data, null, 2),
+                message: stringifyTypedData(this.params.data),
             };
         }
     }
