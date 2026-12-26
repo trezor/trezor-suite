@@ -12,6 +12,7 @@ import { type DiscoveryStatus } from '@suite-common/wallet-types';
 import { mockGetTradedAccountKeys } from '@suite-common/wallet-types/mocks';
 import { mockAnalytics } from '@trezor/analytics-uploader/mocks';
 import TrezorConnect, {
+    FirmwareType,
     type StaticSessionId,
     UI_EVENTS,
     asDeviceUniquePath,
@@ -52,7 +53,7 @@ jest.mock('@trezor/connect', () => {
     return {
         ...actual,
         __esModule: true,
-        default: { ...actual.default, getDeviceState: jest.fn() },
+        default: { ...actual.default, cancel: jest.fn(), getDeviceState: jest.fn() },
     };
 });
 
@@ -256,6 +257,65 @@ describe('runDiscoveryThunk duplicates', () => {
             },
         });
         expect(actions).not.toContainEqual(deviceActions.selectDevice(existingWallet));
+    });
+});
+
+describe('runDiscoveryThunk networks', () => {
+    afterEach(() => {
+        jest.restoreAllMocks();
+    });
+
+    const btc = asNetworkSymbol('btc');
+    const sol = asNetworkSymbol('sol');
+    const universalDevice = mockSuiteDevice({
+        path: devicePath,
+        connected: true,
+        firmwareType: FirmwareType.Universal,
+    });
+    const bitcoinOnlyDevice = mockSuiteDevice({
+        path: devicePath,
+        connected: true,
+        firmwareType: FirmwareType.BitcoinOnly,
+    });
+
+    const getDiscoveredNetworks = async (
+        device: TrezorDevice,
+        selectedDevice: TrezorDevice,
+        isAddingHiddenWallet: boolean,
+    ) => {
+        const state = createState({ status: 'starting', isAddingHiddenWallet }, selectedDevice);
+        state.device.devices = [device, selectedDevice];
+        state.networks = mockNetworksState([btc, sol]);
+        state.wallet.settings = { ...initialWalletSettingsState, enabledNetworks: [btc, sol] };
+        jest.mocked(TrezorConnect.getDeviceState).mockResolvedValue({
+            success: true,
+            payload: { state: { staticSessionId: 'new-wallet@deviceid:1' } },
+        });
+        const discoverAccounts = jest.spyOn(TrezorConnect, 'discoverAccounts').mockResolvedValue({
+            success: true,
+            payload: { empty: 0, nonempty: 1, failed: 0 },
+        });
+        const { dispatch } = createMockDispatch({ getState: () => state, extra: createExtra() });
+
+        await dispatch(runDiscoveryThunk({ device }));
+
+        return discoverAccounts.mock.calls[0]?.[0].coins.map(({ symbol }) => symbol);
+    };
+
+    // The user can select another device while the discovery starts.
+    it('discovers every network of the device while a Bitcoin-only one is selected', async () => {
+        const selectedDevice = { ...bitcoinOnlyDevice, path: asDeviceUniquePath('other-path') };
+
+        expect(await getDiscoveredNetworks(universalDevice, selectedDevice, false)).toEqual([
+            btc,
+            sol,
+        ]);
+    });
+
+    it('discovers only the networks of the device for a passphrase wallet without an entry yet', async () => {
+        const selectedDevice = { ...universalDevice, path: asDeviceUniquePath('other-path') };
+
+        expect(await getDiscoveredNetworks(bitcoinOnlyDevice, selectedDevice, true)).toEqual([btc]);
     });
 });
 
