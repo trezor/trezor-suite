@@ -66,6 +66,13 @@ export const useConnectPopupModals = () => {
         (modalContext === MODAL_CONTEXT_DEVICE_CONFIRMATION ||
             (deviceWindowType !== undefined &&
                 isArrayMember(deviceWindowType, PIN_AND_PASSPHRASE_WINDOW_TYPES)));
+    // The picker loads and verifies accounts on the device. A discovery, e.g. of a device connected
+    // again, asks for its PIN or passphrase as well.
+    const isPickerPromptInUse =
+        popupCall?.state === 'select-account' &&
+        (popupCall.loadingKey !== undefined ||
+            popupCall.candidates.some(({ verifying }) => verifying) ||
+            isInDiscoveryFlow);
     useEffect(() => {
         const isConnectModal =
             modalContext === MODAL_CONTEXT_USER &&
@@ -144,8 +151,10 @@ export const useConnectPopupModals = () => {
             case 'select-account': {
                 // The picker itself triggers nested device calls (derive/verify) that
                 // open MODAL_CONTEXT_DEVICE modals; don't replace those with the picker.
+                // A prompt left over from a call that has ended is replaced: it inherits
+                // preserve from the picker, so CLOSE_UI_WINDOW does not close it.
                 if (
-                    modalContext === MODAL_CONTEXT_DEVICE ||
+                    (modalContext === MODAL_CONTEXT_DEVICE && isPickerPromptInUse) ||
                     modalContext === MODAL_CONTEXT_DEVICE_CONFIRMATION
                 ) {
                     return;
@@ -237,6 +246,7 @@ export const useConnectPopupModals = () => {
         isInDiscoveryFlow,
         isAddingPassphraseWallet,
         isVerifyPromptOpen,
+        isPickerPromptInUse,
     ]);
 
     // Restart thunk once device is selected
