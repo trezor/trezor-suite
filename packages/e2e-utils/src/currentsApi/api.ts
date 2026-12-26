@@ -313,16 +313,17 @@ export async function getRunById(runId: string, mode: SpecFetchMode): Promise<Ru
 }
 
 /**
- * Fetch just the run ID for the latest completed run on the specified branch,
+ * Fetch just the run ID for the latest completed run with the tag on the specified branch,
  * without loading any spec instance details. Returns null if no run exists.
  */
 export async function getLatestRunIdOnBranch(
     projectId: string,
     branch: string,
+    tag: string,
 ): Promise<string | null> {
-    const query = [`projectId=${projectId}`, `branch=${encodeURIComponent(branch)}`].join('&');
+    const query = new URLSearchParams({ projectId, branch, 'tags[]': tag });
     try {
-        const response = await currentsRequest<RunResponse>(`/runs/find?${query}`);
+        const response = await currentsRequest<RunResponse>(`/runs/find?${query.toString()}`);
 
         return response.data.runId;
     } catch (err) {
