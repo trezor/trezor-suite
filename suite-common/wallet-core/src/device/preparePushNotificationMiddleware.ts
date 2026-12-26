@@ -38,18 +38,19 @@ export const preparePushNotificationMiddleware = createMiddlewareWithExtraDeps<
     PushNotificationMiddlewareState
 >((action, { next, dispatch, getState }) => {
     if (deviceActions.devicePushNotification.match(action)) {
-        switch (action.payload.type) {
-            case TrezorPushNotificationType.WIPE:
-                dispatch(deviceWipedFromDeviceThunk());
-                break;
-            case TrezorPushNotificationType.UNPAIR: {
-                // Without an id the thunk would forget the selected device.
-                const deviceId = selectNotifyingDeviceId(getState(), action.payload.device);
-                if (deviceId) dispatch(forgetDeviceThunk({ deviceId }));
-                break;
+        const deviceId = selectNotifyingDeviceId(getState(), action.payload.device);
+        // Without an id there is nothing to clean up, and it must not be the selected device instead.
+        if (deviceId) {
+            switch (action.payload.type) {
+                case TrezorPushNotificationType.WIPE:
+                    dispatch(deviceWipedFromDeviceThunk({ deviceId }));
+                    break;
+                case TrezorPushNotificationType.UNPAIR:
+                    dispatch(forgetDeviceThunk({ deviceId }));
+                    break;
+                default:
+                    break;
             }
-            default:
-                break;
         }
     }
 
