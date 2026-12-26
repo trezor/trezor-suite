@@ -131,10 +131,16 @@ const formatTypedDataLeaf = (value: unknown) =>
         ? escapeCharacters(JSON.stringify(value), CHARACTERS_TO_ESCAPE_IN_JSON)
         : escapeCharacters(String(value));
 
-const indentLine = (line: string) => `  ${line}`;
+// `prefix` holds the indentation and the `- ` of list items. A line has a label, a value or both.
+export type TypedDataLine = { prefix: string; label?: string; value?: string };
 
-const toLines = (formattedValue: string | string[]) =>
-    typeof formattedValue === 'string' ? [formattedValue] : formattedValue;
+const addPrefix = (prefix: string, line: TypedDataLine) => ({
+    ...line,
+    prefix: `${prefix}${line.prefix}`,
+});
+
+const toLines = (formattedValue: string | TypedDataLine[]): TypedDataLine[] =>
+    typeof formattedValue === 'string' ? [{ prefix: '', value: formattedValue }] : formattedValue;
 
 // Typed data is shown as `key: value` lines without JSON quotes and braces, as the device shows it.
 // The lines follow `types`, as Connect does when it sends the data to the device: a key that `types`
@@ -145,7 +151,7 @@ const formatTypedDataValue = (
     type: TypedDataType,
     value: unknown,
     depth: number,
-): string | string[] => {
+): string | TypedDataLine[] => {
     // The device asks for no value of a struct without members, so what the data holds is not shown.
     if (type.kind === 'struct' && type.members.length === 0) {
         return '{}';
@@ -171,7 +177,7 @@ const formatTypedDataValue = (
             .slice(0, type.size)
             .flatMap(item =>
                 toLines(formatTypedDataValue(context, entryType, item, depth + 1)).map(
-                    (line, index) => (index === 0 ? `- ${line}` : indentLine(line)),
+                    (line, index) => addPrefix(index === 0 ? '- ' : '  ', line),
                 ),
             );
     }
@@ -191,7 +197,7 @@ const formatTypedDataValue = (
         })
         .toSorted((a, b) => a.index - b.index)
         .flatMap(({ name, type: memberType }) => {
-            const label = `${escapeCharacters(name)}:`;
+            const label = escapeCharacters(name);
             const formattedValue = formatTypedDataValue(
                 context,
                 memberType,
@@ -200,8 +206,8 @@ const formatTypedDataValue = (
             );
 
             return typeof formattedValue === 'string'
-                ? [`${label} ${formattedValue}`]
-                : [label, ...formattedValue.map(indentLine)];
+                ? [{ prefix: '', label, value: formattedValue }]
+                : [{ prefix: '', label }, ...formattedValue.map(line => addPrefix('  ', line))];
         });
 
     return lines.length > 0 ? lines : '{}';
@@ -209,18 +215,16 @@ const formatTypedDataValue = (
 
 // Connect and the device take the domain and the primary type as struct names, whatever they
 // look like, so `uint256` or `Mail[]` there still names a struct.
-export const formatTypedDataStruct = (
+export const getTypedDataStructLines = (
     types: EthereumSignTypedDataTypes,
     typeName: string,
     value: unknown,
 ) => {
     const context: TypedDataContext = { types, memberTypes: new Map(), declaredMembers: new Map() };
 
-    return toLines(formatTypedDataValue(context, getStructType(types, typeName), value, 0)).join(
-        '\n',
-    );
+    return toLines(formatTypedDataValue(context, getStructType(types, typeName), value, 0));
 };
 
 // With `EIP712Domain` as the primary type the device signs the domain alone and ignores the message.
-export const formatTypedMessage = ({ types, primaryType, message }: TypedData) =>
-    primaryType === 'EIP712Domain' ? '' : formatTypedDataStruct(types, primaryType, message);
+export const getTypedMessageLines = ({ types, primaryType, message }: TypedData) =>
+    primaryType === 'EIP712Domain' ? [] : getTypedDataStructLines(types, primaryType, message);
