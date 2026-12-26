@@ -6,7 +6,7 @@ import { nightlyDesktopModels } from './nightlyModels';
 import { baseConfig } from './playwright-base.config';
 import { PlaywrightProjectBuilder } from './playwright-project-builder';
 import type { PlaywrightProjectDefinition } from './playwright-project-builder';
-import { tagsNightly } from './projectTags';
+import { tagsPerf } from './projectTags';
 import { PlaywrightTarget, SuiteTestOptions } from '../support/testExtends/suiteTestOptions';
 
 /*
@@ -19,7 +19,7 @@ const perfTestsOf = (model: Model) => new RegExp(`^(?=.*@${model})(?=.*@perf)`);
 const definition: PlaywrightProjectDefinition[] = nightlyDesktopModels.map(model => ({
     model,
     grep: perfTestsOf(model),
-    currentsTags: tagsNightly,
+    currentsTags: tagsPerf,
 }));
 
 const config = defineConfig<SuiteTestOptions & PlaywrightTestOptions, PlaywrightWorkerOptions>({

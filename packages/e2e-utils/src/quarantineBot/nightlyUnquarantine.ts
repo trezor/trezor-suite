@@ -70,7 +70,7 @@ export async function nightlyUnquarantineFromLatestRun(
     // The explorer pagination stops as soon as signatures for all quarantined
     // tests are found, so it typically completes in very few requests.
     const [runId, signatureByKey] = await Promise.all([
-        getLatestRunIdOnBranch(projectId, DEVELOP_BRANCH),
+        getLatestRunIdOnBranch(projectId, DEVELOP_BRANCH, 'nightly'),
         findSignaturesForTitleKeys(projectId, titleKeys),
     ]);
 
