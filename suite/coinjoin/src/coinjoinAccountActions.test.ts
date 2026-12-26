@@ -82,15 +82,16 @@ type State = {
         transactions: { transactions: Record<never, never> };
     };
 };
-type Wallet = Partial<State['wallet']> & { devices?: State['device']['devices'] };
+type Wallet = Partial<State['wallet']> &
+    Partial<Pick<State['device'], 'devices' | 'selectedDevice'>>;
 
-const initStore = ({ accounts, coinjoin, devices }: Wallet = {}) =>
+const initStore = ({ accounts, coinjoin, devices, selectedDevice = DEVICE }: Wallet = {}) =>
     createTestCompositionRoot<void, State>({
         reducer: rootReducer,
         preloadedState: initPreloadedState({
             rootReducer,
             partialState: {
-                ...(devices !== undefined ? { device: { devices } } : {}),
+                ...(devices !== undefined ? { device: { devices, selectedDevice } } : {}),
                 wallet: { accounts, coinjoin },
             },
         }),
@@ -174,6 +175,29 @@ describe('coinjoinAccountActions', () => {
 
             expect(actions.map(a => a.type)).toEqual(f.result.actions);
         });
+    });
+
+    it('restoreCoinjoinSession: authorizes on the device of the account, not on the selected one', async () => {
+        const f = fixtures.coordinatorFeeRateInFirmwareUnits;
+        const { authorizeCoinjoin } = testMocks.getTrezorConnectMock();
+        const selectedDevice = mockSuiteDevice({
+            id: 'other-device-id',
+            path: '2',
+            state: { staticSessionId: '1stTestnetAddress@other_device_id:0' },
+            connected: true,
+        });
+        const store = initStore({
+            ...(f.restoreState as Wallet),
+            devices: [selectedDevice, DEVICE],
+            selectedDevice,
+        });
+        testMocks.setTrezorConnectFixtures(f.connect);
+        await CoinjoinService.createInstance({ symbol: asNetworkSymbol('btc') });
+
+        await store.dispatch(coinjoinAccountActions.restoreCoinjoinSessionThunk(f.accountKey));
+
+        expect(authorizeCoinjoin).toHaveBeenCalledTimes(1);
+        expect(authorizeCoinjoin).toHaveBeenCalledWith(expect.objectContaining({ device: DEVICE }));
     });
 
     describe('authorizes the coordinator fee rate in whole firmware units', () => {
