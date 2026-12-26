@@ -21,9 +21,11 @@ import { ConnectModalBackdrop } from '#src/components/suite/ConnectModalBackdrop
 import { useSelector } from '#src/hooks/suite/useSelector';
 import {
     type TypedData,
-    formatTypedDataStruct,
-    formatTypedMessage,
+    getTypedDataStructLines,
+    getTypedMessageLines,
 } from '#src/utils/suite/formatTypedData';
+
+import { TypedDataLines } from './TypedDataLines';
 
 const MessageText = styled.pre`
     font-family: monospace;
@@ -156,11 +158,13 @@ export const SignMessageModal = ({
                             paddingType="small"
                         >
                             <MessageText data-testid="@sign-message-modal/domain">
-                                {formatTypedDataStruct(
-                                    typedData.types,
-                                    'EIP712Domain',
-                                    typedData.domain,
-                                )}
+                                <TypedDataLines
+                                    lines={getTypedDataStructLines(
+                                        typedData.types,
+                                        'EIP712Domain',
+                                        typedData.domain,
+                                    )}
+                                />
                             </MessageText>
                         </Card>
                     )}
@@ -178,7 +182,11 @@ export const SignMessageModal = ({
                         paddingType="small"
                     >
                         <MessageText data-testid="@sign-message-modal/message">
-                            {typedData ? formatTypedMessage(typedData) : message}
+                            {typedData ? (
+                                <TypedDataLines lines={getTypedMessageLines(typedData)} />
+                            ) : (
+                                message
+                            )}
                         </MessageText>
                     </Card>
                 </Column>

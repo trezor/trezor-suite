@@ -1,6 +1,22 @@
 import { type EthereumSignTypedDataTypes } from '@trezor/connect-common';
 
-import { formatTypedDataStruct, formatTypedMessage } from './formatTypedData';
+import {
+    type TypedDataLine,
+    getTypedDataStructLines,
+    getTypedMessageLines,
+} from './formatTypedData';
+
+const toText = (lines: TypedDataLine[]) =>
+    lines
+        .map(({ prefix, label, value }) => {
+            const parts = [label === undefined ? undefined : `${label}:`, value];
+
+            return `${prefix}${parts.filter(part => part !== undefined).join(' ')}`;
+        })
+        .join('\n');
+
+const formatTypedDataStruct = (...params: Parameters<typeof getTypedDataStructLines>) =>
+    toText(getTypedDataStructLines(...params));
 
 const mailTypes = (members: EthereumSignTypedDataTypes['EIP712Domain']) => ({
     EIP712Domain: [{ name: 'name', type: 'string' }],
@@ -153,12 +169,12 @@ describe('utils/suite/formatTypedData', () => {
         const types = mailTypes([{ name: 'note', type: 'string' }]);
 
         expect(
-            formatTypedMessage({
+            getTypedMessageLines({
                 types,
                 primaryType: 'EIP712Domain',
                 domain: {},
                 message: { note: 'hi' },
             }),
-        ).toBe('');
+        ).toEqual([]);
     });
 });
