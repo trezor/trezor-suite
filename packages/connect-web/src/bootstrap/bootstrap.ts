@@ -37,6 +37,19 @@ const HANDSHAKE_ERR = 'channel-handshake-error';
 const HANDSHAKE_CONF = 'channel-handshake-confirm';
 const HANDSHAKE_READY = 'channel-handshake-ready';
 
+// Every page gets its own bootstrap iframe, and every iframe makes its own page id, so that the
+// popup can address its handshake confirmation to the iframe that asked for it. A message without
+// an id is meant for every page on the channel.
+const PAGE_ID = (() => {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+        return crypto.randomUUID();
+    }
+
+    return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+})();
+
+const isForAnotherPage = (data: { pageId?: unknown }) => !!data.pageId && data.pageId !== PAGE_ID;
+
 const getParams = () => {
     if (typeof URLSearchParams === 'undefined') {
         throw BootstrapError.ENV_NOT_SUPPORTED;
@@ -132,7 +145,12 @@ const handleBootstrapHandshake = (
                 // eslint-disable-next-line @typescript-eslint/no-use-before-define
                 clearTimeout(timer);
                 broadcast.removeEventListener('message', onHandshakeRequest);
-                broadcast.postMessage(getConfirmHandshake(event.data));
+                // Addressed to the iframe whose request it confirms, so that one confirmation does
+                // not also complete the handshake of another iframe on the channel.
+                broadcast.postMessage({
+                    ...getConfirmHandshake(event.data),
+                    pageId: event.data.pageId,
+                });
                 resolve();
             }
         };
@@ -265,6 +283,7 @@ const startBootstrapHandshake = (
             broadcast.postMessage({
                 type: HANDSHAKE_REQ,
                 channel: { here: PEERS.HERE, peer: PEERS.BOOTSTRAP },
+                pageId: PAGE_ID,
             });
         };
 
@@ -285,6 +304,7 @@ const startBootstrapHandshake = (
             (event: MessageEvent): void => {
                 const channel = event.data?.channel;
                 if (channel?.here !== PEERS.BOOTSTRAP || channel.peer !== PEERS.HERE) return;
+                if (isForAnotherPage(event.data)) return;
 
                 if (event.data.type === HANDSHAKE_CONF) {
                     resolve();
