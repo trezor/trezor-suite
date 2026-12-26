@@ -16909,7 +16909,6 @@ __metadata:
     "@trezor/transport-native-bluetooth": "workspace:*"
     "@trezor/type-utils": "workspace:*"
     expo-crypto: "npm:~58.0.7"
-    expo-secure-store: "npm:~58.0.2"
     expo-splash-screen: "npm:~58.0.12"
     jotai: "npm:2.17.1"
     react: "npm:19.3.0"
