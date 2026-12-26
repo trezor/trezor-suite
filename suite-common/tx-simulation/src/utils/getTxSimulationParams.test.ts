@@ -74,6 +74,38 @@ describe('getTxSimulationParams', () => {
         expect(getTxSimulationParams(createEvmAction(61))).toBeNull();
     });
 
+    it('writes binary typed data as hex', () => {
+        const action = createTypedDataAction(1);
+        const { data } = action.payload;
+
+        const input = getTxSimulationParams({
+            ...action,
+            payload: {
+                ...action.payload,
+                data: {
+                    ...data,
+                    domain: { chainId: 1, salt: new Uint8Array([0, 7, 255]).buffer },
+                    message: { proof: new Uint8Array([1, 2]) },
+                },
+            },
+        });
+
+        expect(input).toMatchObject({
+            params: {
+                data: {
+                    params: [
+                        fromAddress,
+                        JSON.stringify({
+                            ...data,
+                            domain: { chainId: 1, salt: '0x0007ff' },
+                            message: { proof: '0x0102' },
+                        }),
+                    ],
+                },
+            },
+        });
+    });
+
     it('re-encodes the Solana transaction from hex to base58', () => {
         const serializedTx = '0102ab';
 
