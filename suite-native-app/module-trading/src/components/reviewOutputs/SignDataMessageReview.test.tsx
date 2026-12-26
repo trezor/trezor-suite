@@ -18,6 +18,26 @@ const ethAccount = getEthAccount();
 const signDataPayload = {
     type: 'eip712-typed-data' as const,
     data: {
+        types: {
+            EIP712Domain: [
+                { name: 'name', type: 'string' },
+                { name: 'version', type: 'string' },
+                { name: 'chainId', type: 'uint256' },
+                { name: 'verifyingContract', type: 'address' },
+            ],
+            Permit: [
+                { name: 'spender', type: 'string' },
+                { name: 'amount', type: 'uint256' },
+            ],
+            Order: [
+                { name: 'maker', type: 'address' },
+                { name: 'makerAsset', type: 'address' },
+                { name: 'takerAsset', type: 'address' },
+                { name: 'makingAmount', type: 'uint256' },
+                { name: 'takingAmount', type: 'uint256' },
+                { name: 'permit', type: 'Permit' },
+            ],
+        },
         domain: {
             name: '1inch Aggregation Router',
             version: '6',
@@ -104,7 +124,7 @@ describe('SignDataMessageReview', () => {
         ).toBeOnTheScreen();
     });
 
-    it('should render domain card with simplified JSON', async () => {
+    it('should render domain card', async () => {
         const { getByText } = await renderSignDataMessageReview();
 
         expect(
@@ -120,12 +140,14 @@ describe('SignDataMessageReview', () => {
             getByText(getTranslation('moduleTrading.tradingReviewOutputs.signData.message')),
         ).toBeOnTheScreen();
         expect(getByText('maker')).toBeOnTheScreen();
-        expect(getByText('0x9cd02a26cd336d0fe784fb7995f6e5c9e3776258')).toBeOnTheScreen();
+        expect(getByText('0x9CD02a26cD336D0Fe784FB7995f6e5c9e3776258')).toBeOnTheScreen();
         expect(getByText('makingAmount')).toBeOnTheScreen();
         expect(getByText('5000000')).toBeOnTheScreen();
         expect(getByText('permit')).toBeOnTheScreen();
-        expect(getByText(/spender: 0xrouter/)).toBeOnTheScreen();
-        expect(getByText(/amount: 42/)).toBeOnTheScreen();
+        expect(getByText('spender')).toBeOnTheScreen();
+        expect(getByText('0xrouter')).toBeOnTheScreen();
+        expect(getByText('amount')).toBeOnTheScreen();
+        expect(getByText('42')).toBeOnTheScreen();
     });
 
     it('should render address card when send account is available', async () => {

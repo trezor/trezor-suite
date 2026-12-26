@@ -13,17 +13,17 @@ import { findAccountAddressByPath } from '@suite-common/wallet-utils';
 import { Card, Column, DotIndicator, H4, Modal, Row } from '@trezor/components';
 import TrezorConnect from '@trezor/connect';
 import { type UiRequestButtonData } from '@trezor/connect-common';
+import {
+    type TypedData,
+    getTypedDataStructLines,
+    getTypedMessageLines,
+} from '@trezor/network-ethereum-suite-common';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { ConfirmOnDevicePill, TokenIcon } from '@trezor/product-components';
 
 import { ConnectCallSource } from '#src/components/suite/ConnectCallSource';
 import { ConnectModalBackdrop } from '#src/components/suite/ConnectModalBackdrop';
 import { useSelector } from '#src/hooks/suite/useSelector';
-import {
-    type TypedData,
-    getTypedDataStructLines,
-    getTypedMessageLines,
-} from '#src/utils/suite/formatTypedData';
 
 import { TypedDataLines } from './TypedDataLines';
 
