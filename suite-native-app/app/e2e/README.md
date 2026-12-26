@@ -11,7 +11,7 @@ If you need to determine if the JS code is running within a test build, you can 
 To run the tests locally, you need to have the following installed:
 
 - for **iOS** build:
-    - Installed Xcode with iPhone 11 simulator created
+    - Installed Xcode with an iPhone 17 Pro simulator (default) or set `DETOX_IOS_DEVICE_TYPE` to another installed simulator, such as `iPhone 11`
     - Installed applesimutils with `brew tap wix/brew && brew install applesimutils`
 
 - for **Android** build: Installed Android Studio with existing emulator device named `Pixel_6_API_34`. You can do it via Android Studio UI. If you want to do it via the command line, please follow [this guide](https://wix.github.io/Detox/docs/guide/android-dev-env#heres-how-to-install-them-using-the-command-line). You can also use another emulator device, but you have to map its name to the `devices.emulator.device.avdName` value in the `.detoxrc.js` config file.
@@ -31,6 +31,8 @@ With the debug config, the app is running in Expo dev-client and the JavaScript 
     - (**iOS**) `yarn test:e2e:ios`
 
 The `EXPO_PUBLIC_IS_DETOX_BUILD=true` flag in `.env.test` configures Expo's development client to skip onboarding and keep its menu closed at launch. These are native build settings: rerun prebuild and rebuild the app after changing them. JavaScript and test-only changes can reuse the APK with Metro running.
+
+The deep link uses `RCT_METRO_PORT` when set (default `8081`), the same variable Expo CLI reads to choose the Metro port.
 
 > BEWARE: Sometimes the first execution of debug build fail, because the bundling on the metro server takes longer for the first time. If you encounter this behavior, just rerun the tests and the second run should go smoothly.
 
@@ -106,6 +108,8 @@ then you can access the arguments in the app using `launchArguments` constant fr
 
  const myArg = launchArguments.myArg; // 'myValue'
 ```
+
+Tests tagged `@noDevice` launch with `disableBridge: true`, so the app starts without `BridgeTransport`.
 
 ### Adding a New Argument
 

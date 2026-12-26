@@ -68,7 +68,7 @@ export const SendOutputFields = ({
 
     return (
         <VStack spacing="sp16">
-            <Text variant="headline-sm">
+            <Text variant="headline-sm" testID="@send/recipients-title">
                 <Translation id="moduleSend.outputs.recipients.title" />
             </Text>
             {symbol && (
