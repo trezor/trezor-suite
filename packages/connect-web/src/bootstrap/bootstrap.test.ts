@@ -120,11 +120,12 @@ describe('bootstrap (popup mode)', () => {
                 here: '@trezor/connect-bootstrap-iframe',
                 peer: '@trezor/connect-bootstrap-popup',
             },
+            pageId: 'page-a',
         });
 
         await promise;
 
-        // Confirm was sent back.
+        // Confirm was sent back, addressed to the page of the iframe that asked.
         expect(bc.postMessage).toHaveBeenCalledWith(
             expect.objectContaining({
                 type: 'channel-handshake-confirm',
@@ -132,6 +133,7 @@ describe('bootstrap (popup mode)', () => {
                     here: '@trezor/connect-bootstrap-popup',
                     peer: '@trezor/connect-bootstrap-iframe',
                 },
+                pageId: 'page-a',
             }),
         );
 
@@ -216,6 +218,11 @@ describe('bootstrap (iframe mode)', () => {
     const registeredListeners: EventListener[] = [];
 
     const mockParentWindow = { postMessage: jest.fn(), origin: OWNER_ORIGIN };
+
+    const getHandshakeRequest = (bc: MockBroadcastChannel) =>
+        bc.postMessage.mock.calls
+            .map(([message]) => message)
+            .find(message => message.type === 'channel-handshake-request');
 
     beforeEach(() => {
         setLocation(`${POPUP_URL}?connect-popup-req=abc123`);
@@ -395,7 +402,7 @@ describe('bootstrap (iframe mode)', () => {
         errorSpy.mockRestore();
     });
 
-    it('completes its handshake on a confirmation meant for another page', async () => {
+    it('does not complete its handshake on a confirmation meant for another page', async () => {
         const fakeBc = new MockBroadcastChannel('test');
         (document as any).requestStorageAccess = jest.fn().mockResolvedValue({
             BroadcastChannel: () => fakeBc,
@@ -417,12 +424,19 @@ describe('bootstrap (iframe mode)', () => {
         fakeBc.emit({ ...confirm, pageId: 'another-page' });
 
         await jest.advanceTimersByTimeAsync(0);
-        expect(mockParentWindow.postMessage).toHaveBeenCalledWith(
+        expect(mockParentWindow.postMessage).not.toHaveBeenCalledWith(
             expect.objectContaining({ type: 'channel-handshake-confirm' }),
             OWNER_ORIGIN,
         );
 
+        fakeBc.emit({ ...confirm, pageId: getHandshakeRequest(fakeBc)?.pageId });
+
         await promise;
+
+        expect(mockParentWindow.postMessage).toHaveBeenCalledWith(
+            expect.objectContaining({ type: 'channel-handshake-confirm' }),
+            OWNER_ORIGIN,
+        );
     });
 
     it('completes the handshake with a popup that starts listening late', async () => {
@@ -473,13 +487,15 @@ describe('bootstrap (iframe mode)', () => {
             },
         });
 
-        expect(fakeBc.postMessage).toHaveBeenCalledWith({
-            type: 'channel-handshake-request',
-            channel: {
-                here: '@trezor/connect-bootstrap-iframe',
-                peer: '@trezor/connect-bootstrap-popup',
-            },
-        });
+        expect(fakeBc.postMessage).toHaveBeenCalledWith(
+            expect.objectContaining({
+                type: 'channel-handshake-request',
+                channel: {
+                    here: '@trezor/connect-bootstrap-iframe',
+                    peer: '@trezor/connect-bootstrap-popup',
+                },
+            }),
+        );
     });
 
     it('stops pinging the popup once it confirms', async () => {
