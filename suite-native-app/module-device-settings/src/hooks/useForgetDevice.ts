@@ -2,7 +2,11 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
-import { selectIsDeviceConnected, selectIsDeviceConnectedViaBluetooth } from '@suite-common/device';
+import {
+    selectDeviceId,
+    selectIsDeviceConnected,
+    selectIsDeviceConnectedViaBluetooth,
+} from '@suite-common/device';
 import { forgetDeviceThunk } from '@suite-common/wallet-core';
 import { selectIsKnownBluetoothDevice, useBluetoothDevice } from '@suite-native/bluetooth';
 import { useTranslate } from '@suite-native/intl';
@@ -38,16 +42,17 @@ export const useForgetDevice = () => {
     const isDeviceConnectedViaBluetooth = useSelector(selectIsDeviceConnectedViaBluetooth);
     const isKnownBluetoothDevice = useSelector(selectIsKnownBluetoothDevice);
     const isDeviceConnected = useSelector(selectIsDeviceConnected);
+    const deviceId = useSelector(selectDeviceId) ?? undefined;
 
     const forgetDeviceAndHandleNavigation = async () => {
         if (isDeviceConnected) {
-            dispatch(forgetDeviceThunk({ isOsUnpairingFinished: true }));
+            dispatch(forgetDeviceThunk({ deviceId, isOsUnpairingFinished: true }));
             navigation.navigate(DeviceSettingsStackRoutes.ForgetDeviceStack, {
                 screen: ForgetDeviceStackRoutes.ForgetDeviceFinish,
             });
         } else {
             // Awaited to ensure the home screen is already updated.
-            await dispatch(forgetDeviceThunk({ isOsUnpairingFinished: true }));
+            await dispatch(forgetDeviceThunk({ deviceId, isOsUnpairingFinished: true }));
             navigation.popTo(RootStackRoutes.AppTabs, {
                 screen: AppTabsRoutes.HomeStack,
                 params: {
@@ -68,7 +73,8 @@ export const useForgetDevice = () => {
                 screen: ForgetDeviceStackRoutes.ForgetDeviceConfirmation,
             });
             unpairBluetoothDevice({
-                onSuccess: () => dispatch(forgetDeviceThunk()),
+                // The device may disconnect and another one be selected before the unpairing resolves.
+                onSuccess: () => dispatch(forgetDeviceThunk({ deviceId })),
                 onCancel: navigation.goBack,
             });
         } else if (isKnownBluetoothDevice) {
