@@ -5,6 +5,7 @@ import { base58 } from '@scure/base';
 
 import { U_INT_32 } from '@suite-common/wallet-constants';
 import { type TxSimulationAction, type TxSimulationMethod } from '@suite-common/wallet-types';
+import { safeBigIntStringify } from '@trezor/utils';
 
 import {
     resolveBlockaidEvmChain,
@@ -84,7 +85,7 @@ function transformPayloadOfEthereumSignTypedData(
         chain,
         data: {
             method: 'eth_signTypedData_v4',
-            params: [fromAddress, JSON.stringify(data)],
+            params: [fromAddress, safeBigIntStringify(data)],
         },
         account_address: fromAddress,
         metadata: {
