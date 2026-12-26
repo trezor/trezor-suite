@@ -120,9 +120,10 @@ import {
 import { type WalletConnectStateRootState, selectSessions } from '@suite-common/walletconnect';
 import { type StaticSessionId } from '@trezor/connect';
 import { parseStaticSessionId } from '@trezor/device-utils';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import type { NetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices, createThunk } from '@trezor/redux-utils/';
-import { cloneObject, isNotNullOrUndefined, typedObjectKeys } from '@trezor/utils';
+import { cloneObject, isNotNullOrUndefined, noop, typedObjectKeys } from '@trezor/utils';
 
 import { type SuiteState } from '#src/reducers/suite/suiteReducer';
 import {
@@ -130,7 +131,10 @@ import {
     selectSeenDisconnectNotificationForDeviceIds,
 } from '#src/selectors/suite/suiteSelectors';
 import { selectGraph } from '#src/selectors/wallet/graphSelectors';
-import { type DbDep } from '#src/storage/Db';
+import { type Db, type DbDep } from '#src/storage/Db';
+import { type DBWalletAccountTransaction } from '#src/storage/definitions';
+import { groupTransactionRows } from '#src/storage/groupTransactionRows';
+import { loadStoragePayload } from '#src/storage/loadStoragePayload';
 import { type GraphData, type GraphState } from '#src/types/wallet/graph';
 import { serializeCoinjoinAccount, serializeDevice } from '#src/utils/suite/storage';
 import { deviceGraphDataFilterFn } from '#src/utils/wallet/graph/utils';
@@ -367,13 +371,116 @@ const removeAccount = (deps: DbDep, account: Account) => {
     ]);
 };
 
+type AccountTransactions = ReadonlyArray<WalletAccountTransaction | null | undefined>;
+
+type WrittenAccountRows = {
+    transactions: AccountTransactions;
+    /**
+     * `order` of the first slot, see `AccountTransactionRows`.
+     */
+    firstOrder: number;
+    phishing: string[] | undefined;
+    // The connection the rows were written through, see `CommonDB.connectionGeneration`.
+    connectionGeneration: number;
+};
+
+type AccountRows = {
+    /**
+     * The rows on disk: loaded at startup or written by the last save.
+     * Unknown after a failed save or a write by another tab, so the next save replaces all rows.
+     */
+    written: WrittenAccountRows | undefined;
+    // The next save waits for this one, so that it diffs against rows on disk.
+    lastSave: Promise<void> | undefined;
+};
+
+type AccountRowsCache = {
+    accountRowsByKey: Map<AccountKey, AccountRows>;
+    // A save or load that another tab wrote during does not record its rows as known.
+    otherTabWrites: number;
+    // Other Suite tabs write the same database.
+    otherTabsChannel: BroadcastChannel | undefined;
+};
+
+/**
+ * Each account's transactions and phishing list as saved to a database.
+ * Redux state is immutable, so the same transaction object means the same row.
+ */
+const accountRowsCacheByDb = new WeakMap<Db, AccountRowsCache>();
+
+const getAccountRowsCache = (db: Db) => {
+    const existingCache = accountRowsCacheByDb.get(db);
+    if (existingCache) return existingCache;
+
+    const cache: AccountRowsCache = {
+        accountRowsByKey: new Map(),
+        otherTabWrites: 0,
+        otherTabsChannel:
+            typeof BroadcastChannel === 'undefined'
+                ? undefined
+                : new BroadcastChannel(`${db.dbName}/transactions`),
+    };
+
+    if (cache.otherTabsChannel) {
+        cache.otherTabsChannel.onmessage = () => {
+            cache.otherTabWrites++;
+            cache.accountRowsByKey.forEach(accountRows => {
+                accountRows.written = undefined;
+            });
+        };
+    }
+
+    accountRowsCacheByDb.set(db, cache);
+
+    return cache;
+};
+
+/**
+ * Loads the stored state and remembers its transaction rows,
+ * so that an account's first save writes only what changed since startup.
+ */
+export const loadStoragePayloadAndRememberRows = async ({ db }: DbDep) => {
+    const cache = getAccountRowsCache(db);
+    const { otherTabWrites } = cache;
+    const { connectionGeneration } = db;
+    const payload = await loadStoragePayload(db);
+
+    if (cache.otherTabWrites !== otherTabWrites) return payload;
+
+    const rowsByAccountKey = groupTransactionRows(payload.txs);
+    const phishingByAccountKey = new Map(payload.phishing.map(({ key, value }) => [key, value]));
+
+    payload.accounts.forEach(({ key }) => {
+        const rows = rowsByAccountKey.get(key);
+        // Redux got only one of the conflicting rows, so the first save must replace them all.
+        if (!rows || rows.hasSlotConflict) return;
+
+        cache.accountRowsByKey.set(key, {
+            written: {
+                transactions: rows.transactions,
+                firstOrder: rows.firstOrder,
+                phishing: phishingByAccountKey.get(key),
+                connectionGeneration,
+            },
+            lastSave: undefined,
+        });
+    });
+
+    return payload;
+};
+
 export const removeAccountTransactions = async (deps: DbDep, account: Account) => {
+    const { accountRowsByKey, otherTabsChannel } = getAccountRowsCache(deps.db);
+    // Drops the account's queued saves, and its next save replaces all rows.
+    accountRowsByKey.delete(account.key);
+
     if (!deps.db.isAccessible()) return;
     await deps.db.removeItemByIndex('txs', 'accountKey', [
         account.descriptor,
         account.symbol,
         account.deviceState,
     ]);
+    otherTabsChannel?.postMessage(null);
 };
 
 const removeAccountGraph = (deps: DbDep, account: Account) => {
@@ -526,33 +633,211 @@ export const saveAccountHistoricRatesThunk =
         return extra.services.db.addItem('historicRates', accHistoricRates, accountKey, true);
     };
 
+// The `txs` store keyPath.
+const getTransactionRowKey = (tx: WalletAccountTransaction) => [
+    tx.deviceState,
+    tx.descriptor,
+    tx.txid,
+    tx.type,
+];
+
+const serializeTransactionRowKey = (tx: WalletAccountTransaction) =>
+    getTransactionRowKey(tx).join('\n');
+
+const getTransactionRows = (
+    transactions: AccountTransactions,
+    firstOrder: number,
+): DBWalletAccountTransaction[] =>
+    transactions.flatMap((tx, slot) => (tx ? [{ tx, order: firstOrder + slot }] : []));
+
+/**
+ * Picks the `order` of the first slot that rewrites the fewest rows.
+ * An appended page keeps the first row's `order`, a change near the top keeps the last row's.
+ * A negative one needs a transaction in the first slot, or loading could not tell where the list starts.
+ */
+const getFirstOrder = (written: WrittenAccountRows, transactions: AccountTransactions) => {
+    const lengthDifference = transactions.length - written.transactions.length;
+    const candidates = [written.firstOrder, written.firstOrder - lengthDifference, 0].filter(
+        candidate => candidate === 0 || (candidate < 0 && !!transactions[0]),
+    );
+    const rowsToPutCounts = candidates.map(
+        candidate =>
+            transactions.filter(
+                (tx, slot) =>
+                    !!tx && tx !== written.transactions[candidate + slot - written.firstOrder],
+            ).length,
+    );
+
+    return candidates[rowsToPutCounts.indexOf(Math.min(...rowsToPutCounts))] ?? 0;
+};
+
+type AccountTransactionsDiff = {
+    rowsToPut: DBWalletAccountTransaction[];
+    transactionsToDelete: WalletAccountTransaction[];
+};
+
+type DiffAccountTransactionsParams = {
+    written: WrittenAccountRows;
+    transactions: AccountTransactions;
+    firstOrder: number;
+};
+
+const diffAccountTransactions = ({
+    written,
+    transactions,
+    firstOrder,
+}: DiffAccountTransactionsParams): AccountTransactionsDiff => {
+    const rowsToPut = getTransactionRows(transactions, firstOrder).filter(
+        ({ tx, order }) => tx !== written.transactions[order - written.firstOrder],
+    );
+    const replacedTransactions = written.transactions.flatMap((writtenTx, writtenSlot) => {
+        if (!writtenTx) return [];
+
+        const tx = transactions[written.firstOrder + writtenSlot - firstOrder];
+        const isSameRow =
+            tx === writtenTx ||
+            (!!tx && serializeTransactionRowKey(tx) === serializeTransactionRowKey(writtenTx));
+
+        return isSameRow ? [] : [writtenTx];
+    });
+
+    if (replacedTransactions.length === 0) {
+        return { rowsToPut, transactionsToDelete: [] };
+    }
+
+    // A transaction that only moved to another slot still needs its row.
+    const rowKeys = new Set(
+        transactions.filter(isNotNullOrUndefined).map(serializeTransactionRowKey),
+    );
+
+    return {
+        rowsToPut,
+        transactionsToDelete: replacedTransactions.filter(
+            tx => !rowKeys.has(serializeTransactionRowKey(tx)),
+        ),
+    };
+};
+
+type SaveAccountTransactionRowsParams = {
+    deps: DbDep;
+    account: Account;
+    written: WrittenAccountRows | undefined;
+    transactions: AccountTransactions;
+    firstOrder: number;
+};
+
+const saveAccountTransactionRows = ({
+    deps,
+    account,
+    written,
+    transactions,
+    firstOrder,
+}: SaveAccountTransactionRowsParams) => {
+    if (!written) {
+        return deps.db.replaceItemsByIndex(
+            'txs',
+            'accountKey',
+            [account.descriptor, account.symbol, account.deviceState],
+            getTransactionRows(transactions, firstOrder),
+        );
+    }
+
+    const { rowsToPut, transactionsToDelete } = diffAccountTransactions({
+        written,
+        transactions,
+        firstOrder,
+    });
+
+    if (rowsToPut.length === 0 && transactionsToDelete.length === 0) return;
+
+    return deps.db.updateItems(
+        'txs',
+        transactionsToDelete.map(tx => IDBKeyRange.only(getTransactionRowKey(tx))),
+        rowsToPut,
+    );
+};
+
+const saveAccountPhishing = (deps: DbDep, accountKey: AccountKey, phishing: string[] = []) =>
+    phishing.length > 0
+        ? deps.db.addItem('phishing', phishing, accountKey, true)
+        : deps.db.removeItemByPK('phishing', accountKey);
+
 type SaveAccountTransactionsThunkState = TransactionsRootState;
 
 type SaveAccountTransactionsThunkDeps = WithServices<DbDep>;
 
+/**
+ * Persists the account's transactions and phishing list.
+ * It writes only what changed since the rows were loaded or last saved.
+ * It replaces all rows when it does not know them: for an account added in this session,
+ * or after a failed save, a write by another tab or a dropped connection.
+ */
 export const saveAccountTransactionsThunk =
     (account: Account) =>
-    (
+    async (
         _dispatch: Dispatch<UnknownAction>,
         getState: () => SaveAccountTransactionsThunkState,
         extra: SaveAccountTransactionsThunkDeps,
     ) => {
-        if (!extra.services.db.isAccessible()) return Promise.resolve();
-        const transactions = selectTransactions(getState());
-        const phishing = selectPhishingTransactions(getState());
-        const accTxs = transactions[account.key] || [];
+        const { db } = extra.services;
+        if (!db.isAccessible()) return;
 
-        // wrap txs and add its order inside the array
-        const orderedTxs = accTxs.map((tx, order) => ({ tx, order })).filter(({ tx }) => !!tx);
-        const transactionsPromise = extra.services.db.addItems('txs', orderedTxs, true);
+        const transactions = selectTransactions(getState())[account.key] ?? [];
+        const phishing = selectPhishingTransactions(getState())[account.key];
+        const cache = getAccountRowsCache(db);
+        const { accountRowsByKey, otherTabsChannel } = cache;
+        const accountRows: AccountRows = accountRowsByKey.get(account.key) ?? {
+            written: undefined,
+            lastSave: undefined,
+        };
+        const previousSave = accountRows.lastSave;
 
-        const phishingList = phishing[account.key] ?? [];
-        const phishingPromise =
-            phishingList.length > 0
-                ? extra.services.db.addItem('phishing', phishingList, account.key, true)
-                : extra.services.db.removeItemByPK('phishing', account.key);
+        accountRowsByKey.set(account.key, accountRows);
 
-        return Promise.all([transactionsPromise, phishingPromise]);
+        const save = async () => {
+            // Diff against the rows the previous save wrote, not the ones it was about to write.
+            if (previousSave) await previousSave.catch(noop);
+            // removeAccountTransactions dropped the account meanwhile, so these rows must not come back.
+            if (accountRowsByKey.get(account.key) !== accountRows) return;
+
+            const { otherTabWrites } = cache;
+            const { connectionGeneration } = db;
+            const written =
+                accountRows.written?.connectionGeneration === connectionGeneration
+                    ? accountRows.written
+                    : undefined;
+            const firstOrder = written ? getFirstOrder(written, transactions) : 0;
+
+            // Unknown until this save succeeds.
+            accountRows.written = undefined;
+
+            const writes = [
+                saveAccountTransactionRows({
+                    deps: extra.services,
+                    account,
+                    written,
+                    transactions,
+                    firstOrder,
+                }),
+                written && written.phishing === phishing
+                    ? undefined
+                    : saveAccountPhishing(extra.services, account.key, phishing),
+            ];
+
+            await Promise.all(writes);
+
+            if (cache.otherTabWrites === otherTabWrites) {
+                accountRows.written = { transactions, firstOrder, phishing, connectionGeneration };
+            }
+            if (writes.some(isNotNullOrUndefined)) {
+                otherTabsChannel?.postMessage(null);
+            }
+        };
+
+        const currentSave = save();
+        accountRows.lastSave = currentSave;
+
+        await currentSave;
     };
 
 type SavePhishingMetadataThunkState = PhishingRootState;
