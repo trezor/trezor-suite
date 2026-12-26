@@ -233,7 +233,8 @@ const arrayBufferToHex = (buf: ArrayBuffer | Uint8Array) => {
 
 /**
  * Serializes typed data for the review in Suite. JSON throws on a bigint and turns binary data into
- * an object without its bytes, while the device signs both.
+ * an object without its bytes, while the device signs both. Binary data gets the JSON form of a
+ * Buffer, so that the review can tell it from text and decode it by its declared type.
  */
 export const stringifyTypedData = (data: unknown) =>
     JSON.stringify(
@@ -241,7 +242,7 @@ export const stringifyTypedData = (data: unknown) =>
         (_key, value) => {
             if (typeof value === 'bigint') return value.toString();
             if (value instanceof ArrayBuffer || value instanceof Uint8Array) {
-                return arrayBufferToHex(value);
+                return Buffer.from(new Uint8Array(value)).toJSON();
             }
 
             return value;

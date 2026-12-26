@@ -1,7 +1,7 @@
 import EthereumSignTypedData from './ethereumSignTypedData';
 
 describe('EthereumSignTypedData button request data', () => {
-    it('sends values that JSON does not know as the text the device shows', () => {
+    it('keeps the values that JSON does not know', () => {
         const method = new EthereumSignTypedData({
             payload: {
                 method: 'ethereumSignTypedData',
@@ -29,8 +29,11 @@ describe('EthereumSignTypedData button request data', () => {
             method.getButtonRequestData('ButtonRequest_Other', 'should_show_domain') ?? {};
 
         expect(JSON.parse(message ?? '')).toMatchObject({
-            domain: { chainId: '1', salt: `0x${'07'.repeat(32)}` },
-            message: { amount: '1000000000000000000000', data: '0x01ab' },
+            domain: { chainId: '1', salt: { type: 'Buffer', data: Array(32).fill(7) } },
+            message: {
+                amount: '1000000000000000000000',
+                data: { type: 'Buffer', data: [1, 171] },
+            },
         });
     });
 });
