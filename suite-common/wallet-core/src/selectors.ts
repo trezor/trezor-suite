@@ -33,7 +33,10 @@ import {
     selectVisibleDeviceAccounts,
 } from './accounts/accountsSelectors';
 import { type BlockchainRootState } from './blockchain/blockchainReducer';
-import { selectEnabledSupportedNetworks } from './device/deviceSelectors';
+import {
+    selectEnabledNetworksSupportedByDevice,
+    selectEnabledSupportedNetworks,
+} from './device/deviceSelectors';
 import { selectHasRunningDiscovery } from './discovery/discoverySelectors';
 import { type DiscoveryRootState } from './discovery/discoveryTypes';
 import {
@@ -83,9 +86,10 @@ type DiscoveryAccountsParam = Parameters<TrezorConnectCoreMethods['discoverAccou
 
 const getDeviceAccountsPerEnabledNetwork = (
     state: WalletCoreCompoundRootState,
+    device: TrezorDevice,
     deviceState: StaticSessionId,
 ): { symbol: NetworkSymbol; accounts: Account[] | undefined }[] => {
-    const symbols = selectEnabledSupportedNetworks(state);
+    const symbols = selectEnabledNetworksSupportedByDevice(state, device);
     const knownAccounts = selectAccountsByDeviceState(state, deviceState);
     const discoverableAccounts = knownAccounts.filter(isAccountDiscoverable);
     const symbolMap = arrayToDictionary(discoverableAccounts, acc => acc.symbol, true);
@@ -118,12 +122,19 @@ const getAccountChainsPerAccountType = (network: Network, accounts: Account[]) =
         },
     );
 
+type SelectDiscoveryAccountsParamParams = {
+    // A passphrase wallet has no entry in `devices` until its first used account is found, so the
+    // device cannot be looked up by `deviceState`.
+    device: TrezorDevice;
+    deviceState: StaticSessionId;
+    knownOnly?: boolean;
+};
+
 export const selectDiscoveryAccountsParam = (
     state: WalletCoreCompoundRootState,
-    deviceState: StaticSessionId,
-    knownOnly?: boolean,
+    { device, deviceState, knownOnly }: SelectDiscoveryAccountsParamParams,
 ): DiscoveryAccountsParam =>
-    getDeviceAccountsPerEnabledNetwork(state, deviceState).map(({ symbol, accounts }) => {
+    getDeviceAccountsPerEnabledNetwork(state, device, deviceState).map(({ symbol, accounts }) => {
         const network = getNetwork(symbol);
 
         // undiscovered network; discover as a whole
@@ -152,7 +163,7 @@ export const selectShowRediscoverButton = (
 
     if (selectHasRunningDiscovery(state)) return false;
 
-    const symbols = selectEnabledSupportedNetworks(state);
+    const symbols = selectEnabledNetworksSupportedByDevice(state, device);
     const accounts = selectAccountsByDeviceState(state, staticSessionId);
     const discoveredNetworks = new Set(accounts.map(account => account.symbol));
 
@@ -178,7 +189,7 @@ export const selectRediscoveryReason = (
     const staticSessionId = device.state?.staticSessionId;
     if (!staticSessionId || !device.discovered) return 'device-connect';
 
-    const accountsPerNetwork = getDeviceAccountsPerEnabledNetwork(state, staticSessionId);
+    const accountsPerNetwork = getDeviceAccountsPerEnabledNetwork(state, device, staticSessionId);
     if (accountsPerNetwork.some(({ accounts }) => !accounts)) return 'coin-toggle';
 
     const hasDiscoverableNextAccount = accountsPerNetwork.some(

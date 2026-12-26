@@ -20,6 +20,7 @@ import {
     selectDiscoveryAccountsParam,
     selectRediscoveryReason,
     selectShouldRediscover,
+    selectShowRediscoverButton,
 } from './selectors';
 import { initialWalletSettingsState } from './settings/walletSettingsReducer';
 
@@ -58,6 +59,7 @@ type GetStateOptions = {
     discovery?: DiscoveryStatus;
     enabledNetworks?: NetworkSymbol[];
     networks?: NetworkSymbol[];
+    selectedDevice?: TrezorDevice;
 };
 
 const getState = ({
@@ -66,6 +68,7 @@ const getState = ({
     discovery,
     enabledNetworks = [solSymbol],
     networks = [solSymbol],
+    selectedDevice = device,
 }: GetStateOptions = {}): WalletCoreCompoundRootState => ({
     networks: mockNetworksState(networks),
     persistentDeviceData: { devices: [] },
@@ -77,15 +80,16 @@ const getState = ({
     },
     device: {
         devices: [device],
-        selectedDevice: device,
+        selectedDevice,
         buttonRequestsByPath: {},
     },
 });
 
 const getSolKnown = (accounts: Account[]) =>
-    selectDiscoveryAccountsParam(getState({ accounts }), STATIC_SESSION_ID).find(
-        coin => coin.symbol === 'sol',
-    )?.known;
+    selectDiscoveryAccountsParam(getState({ accounts }), {
+        device: mockDeviceWithPathAndState(),
+        deviceState: STATIC_SESSION_ID,
+    }).find(coin => coin.symbol === 'sol')?.known;
 
 describe(selectDiscoveryAccountsParam.name, () => {
     it('rediscovers from a failed account at the end of the chain', () => {
@@ -134,6 +138,25 @@ describe(selectDiscoveryAccountsParam.name, () => {
                 ),
             ]),
         ).toEqual([{ type: 'normal' }, { type: 'ledger', skip: 0 }]);
+    });
+});
+
+describe(selectShowRediscoverButton.name, () => {
+    it('offers a network that only the given device supports, not the selected one', () => {
+        const device = mockDeviceWithPathAndState({ firmwareType: FirmwareType.Universal });
+        const state = {
+            accounts: [mockSolAccount({ symbol: btcSymbol })],
+            device,
+            enabledNetworks: [btcSymbol, solSymbol],
+            networks: [btcSymbol, solSymbol],
+            selectedDevice: mockSuiteDevice({
+                id: 'bitcoin-only-device-id',
+                path: 'bitcoin-only-device-path',
+                firmwareType: FirmwareType.BitcoinOnly,
+            }),
+        };
+
+        expect(selectShowRediscoverButton(getState(state), device)).toBe(true);
     });
 });
 

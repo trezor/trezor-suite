@@ -77,10 +77,20 @@ export const selectDeviceSupportedNetworks = createMemoizedSelector(
     selectSupportedNetworkByDevice,
 );
 
+const filterEnabledNetworks = (
+    enabledNetworks: readonly NetworkSymbol[],
+    deviceNetworks: readonly NetworkSymbol[],
+) => returnStableArrayIfEmpty(enabledNetworks.filter(n => deviceNetworks.includes(n)));
+
 export const selectEnabledSupportedNetworks = createWeakMapSelector.withTypes<
     DeviceRootState & NetworksRootState & WalletSettingsRootState
->()([selectEnabledNetworks, selectDeviceSupportedNetworks], (enabledNetworks, deviceNetworks) => {
-    const supportedNetworks = enabledNetworks.filter(n => deviceNetworks.includes(n));
+>()([selectEnabledNetworks, selectDeviceSupportedNetworks], filterEnabledNetworks);
 
-    return returnStableArrayIfEmpty(supportedNetworks);
-});
+export const selectEnabledNetworksSupportedByDevice = (
+    state: NetworksRootState & WalletSettingsRootState,
+    device: TrezorDevice | undefined,
+) =>
+    filterEnabledNetworks(
+        selectEnabledNetworks(state),
+        selectSupportedNetworkByDevice(device, selectSupportedNetworkSymbols(state)),
+    );
