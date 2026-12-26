@@ -36,11 +36,7 @@ import {
     persistentDeviceDataActions,
     selectPersistentDeviceDataById,
 } from '@suite-common/persistent-device-data';
-import {
-    type AcquiredDevice,
-    type OpenModalDep,
-    type TrezorDevice,
-} from '@suite-common/suite-types';
+import { type OpenModalDep, type TrezorDevice } from '@suite-common/suite-types';
 import {
     getDeviceInstances,
     getFirstDeviceInstance,
@@ -520,8 +516,9 @@ export const forgetDeviceThunk = createThunk<
  * showing a success toast, and requesting a reconnect.
  */
 type HandlePostWipeCleanupThunkParams = {
-    initialDevice: TrezorDevice;
-    deviceInstances: AcquiredDevice[];
+    deviceId: TrezorDevice['id'];
+    // the entries of the wiped device as they were before the wipe
+    wipedDevices: TrezorDevice[];
 };
 
 type HandlePostWipeCleanupThunkState = ForgetDevicePersistentDataThunkState;
@@ -540,24 +537,24 @@ const handlePostWipeCleanupThunk = createThunk<
     }
 >(
     `${DEVICE_MODULE_PREFIX}/handlePostWipeCleanup`,
-    async ({ initialDevice, deviceInstances }, { dispatch, getState, extra }) => {
+    async ({ deviceId, wipedDevices }, { dispatch, getState, extra }) => {
         // Wiping a device triggers device.id change, and this change is propagated to device reducer via @trezor/connect DEVICE.CHANGE event.
         // Accounts data are related to the old device.id; to properly clear reducers and indexed db,
         // we need to retrieve device objects BEFORE and AFTER the wipe process.
         // And call SUITE.FORGET_DEVICE on ALL devices (with old and new device.id)
-        const newDevice = selectSelectedDevice(getState());
-        const newDevices = selectDevices(getState());
+        // An entry keeps its key when its device.id changes. The selected device may be another one by now.
+        const wipedKeys = wipedDevices.map(({ key }) => key);
+        const devicesAfterWipe = selectDevices(getState()).filter(d => wipedKeys.includes(d.key));
 
-        deviceInstances.push(...getDeviceInstances(newDevice!, newDevices));
-        deviceInstances.forEach(d => {
-            dispatch(deviceActions.forgetDevice({ device: d }));
-        });
+        [...wipedDevices, ...devicesAfterWipe]
+            .filter(d => d.id)
+            .forEach(d => {
+                dispatch(deviceActions.forgetDevice({ device: d }));
+            });
 
-        if (initialDevice.id !== undefined) {
-            // Wiping a device changes bluetoothId and THP static key, so wipe BT known device & THP credentials
-            // (and persistent device data as well, because device.id changed).
-            await dispatch(forgetDevicePersistentDataThunk({ deviceId: initialDevice.id }));
-        }
+        // Wiping a device changes bluetoothId and THP static key, so wipe BT known device & THP credentials
+        // (and persistent device data as well, because device.id changed).
+        await dispatch(forgetDevicePersistentDataThunk({ deviceId }));
 
         dispatch(extra.actions.openModal({ type: 'wipe-device-success' }));
 
@@ -568,9 +565,18 @@ const handlePostWipeCleanupThunk = createThunk<
         //
         // Edit 1: disconnecting the device wiped from bootloader mode is also necessary.
         // Edit 2: encountered libusb error with bridge 2.0.27. So let's enforce disconnecting for all devices.
-        dispatch(deviceActions.requestDeviceReconnect());
+        //
+        // The request applies to the selected device, which may not be the wiped one.
+        const selectedDevice = selectSelectedDevice(getState());
+        if (selectedDevice && wipedKeys.includes(selectedDevice.key)) {
+            dispatch(deviceActions.requestDeviceReconnect());
+        }
     },
 );
+
+type DeviceWipedFromDeviceThunkParams = {
+    deviceId: string;
+};
 
 type DeviceWipedFromDeviceThunkState = ForgetDevicePersistentDataThunkState;
 
@@ -581,20 +587,17 @@ type DeviceWipedFromDeviceThunkDeps = {
 
 export const deviceWipedFromDeviceThunk = createThunk<
     void,
-    void,
+    DeviceWipedFromDeviceThunkParams,
     {
         state: DeviceWipedFromDeviceThunkState;
         extra: DeviceWipedFromDeviceThunkDeps;
     }
->(`${DEVICE_MODULE_PREFIX}/deviceWipedFromDeviceThunk`, (_, { dispatch, getState }) => {
-    const device = selectSelectedDevice(getState());
-    if (!device) return;
-    const devices = selectDevices(getState());
+>(`${DEVICE_MODULE_PREFIX}/deviceWipedFromDeviceThunk`, ({ deviceId }, { dispatch, getState }) => {
     // collect devices with old "device.id" to be removed (see description below)
-    const deviceInstances = getDeviceInstances(device, devices);
+    const wipedDevices = selectDevices(getState()).filter(d => d.id === deviceId);
 
     // Successful wipe happened on the device itself, so we just run the cleanup.
-    dispatch(handlePostWipeCleanupThunk({ initialDevice: device, deviceInstances }));
+    dispatch(handlePostWipeCleanupThunk({ deviceId, wipedDevices }));
 });
 
 type WipeDeviceThunkState = ForgetDevicePersistentDataThunkState;
@@ -631,7 +634,13 @@ export const wipeDeviceThunk = createThunk<
     ) {
         // The wipe was successful, now run the shared cleanup logic.
         // We pass the original `device` object to the cleanup thunk.
-        dispatch(handlePostWipeCleanupThunk({ initialDevice: device, deviceInstances }));
+        dispatch(
+            handlePostWipeCleanupThunk({
+                deviceId: device.id,
+                // A device wiped in bootloader mode has no id and no instances, only its own entry.
+                wipedDevices: deviceInstances.length > 0 ? deviceInstances : [device],
+            }),
+        );
     } else {
         dispatch(notificationsActions.addToast({ type: 'error', error: result.error.message }));
 

@@ -11,17 +11,19 @@ import {
     deviceActions,
     deviceInitialState,
     prepareDeviceReducer,
+    selectDevices,
 } from '@suite-common/device';
 import { preparePersistentDeviceDataReducer } from '@suite-common/persistent-device-data';
-import { type TrezorDevice, asDeviceKey } from '@suite-common/suite-types';
+import { type OpenModalDep, type TrezorDevice, asDeviceKey } from '@suite-common/suite-types';
 import {
     defaultDevicePersistentData,
     mockConnectDevice,
+    mockOpenModal,
     mockSuiteDevice,
 } from '@suite-common/suite-types/mocks';
 import { createTestCompositionRoot, filterThunkActionTypes } from '@suite-common/test-utils';
 import { type ThpRootState, initialThpState, prepareThpReducer } from '@suite-common/thp';
-import {
+import TrezorConnect, {
     DEVICE,
     type Device,
     TrezorPushNotificationMode,
@@ -39,6 +41,7 @@ import {
     forgetDevicePersistentDataThunk,
     forgetDeviceThunk,
     handleDeviceDisconnectThunk,
+    wipeDeviceThunk,
 } from './deviceThunks';
 import { preparePushNotificationMiddleware } from './preparePushNotificationMiddleware';
 
@@ -64,7 +67,9 @@ const persistentDeviceDataReducer = preparePersistentDeviceDataReducer({
     actionTypes: { storageLoad: mockActionType('storageLoad') },
     reducers: { storageLoadPersistentDeviceData: mockReducer() },
 });
-const extra: ForgetDevicePersistentDataThunkDeps = {
+type Deps = ForgetDevicePersistentDataThunkDeps & { actions: OpenModalDep };
+const extra: Deps = {
+    actions: { openModal: mockOpenModal() },
     thunks: {
         forgetBluetoothDevice: jest.fn(() => () => undefined),
     },
@@ -74,7 +79,7 @@ const extra: ForgetDevicePersistentDataThunkDeps = {
 type State = ForgetDevicePersistentDataThunkState & ThpRootState;
 
 const initStore = (preloadedState: State = forgetPersistentDataPreloadedStateFixture) =>
-    createTestCompositionRoot<ForgetDevicePersistentDataThunkDeps, State>({
+    createTestCompositionRoot<Deps, State>({
         extra,
         middleware: [preparePushNotificationMiddleware(() => ({}))],
         reducer: combineReducers({
@@ -137,6 +142,7 @@ describe(forgetDevicePersistentDataThunk.name, () => {
     });
 });
 
+type Store = ReturnType<typeof initStore>;
 type TrezorName = 'A' | 'B';
 
 const mockWallet = (trezor: TrezorName, instance: number, device?: Partial<TrezorDevice>) =>
@@ -181,6 +187,11 @@ const getStoredData = ({ device, persistentDeviceData, bluetooth }: State) => ({
     persistentDeviceData: persistentDeviceData.devices.map(d => d.device_id),
     knownBluetoothDevices: bluetooth.knownDevices.map(({ id }) => id),
 });
+
+const getDevicesToReconnect = (store: Store) =>
+    selectDevices(store.getState())
+        .filter(({ reconnectRequested }) => reconnectRequested)
+        .map(({ id }) => id);
 
 const DATA_OF_A = {
     wallets: ['wallet1@A:1', 'wallet2@A:2'],
@@ -253,52 +264,169 @@ describe('preparePushNotificationMiddleware', () => {
         descriptor: { apiType: 'bluetooth', id: bluetoothId },
     });
 
+    const { UNPAIR, WIPE } = TrezorPushNotificationType;
+
+    describe.each([
+        { event: 'unpaired', type: UNPAIR, remember: true },
+        { event: 'unpaired', type: UNPAIR, remember: false },
+        { event: 'wiped', type: WIPE, remember: true },
+        { event: 'wiped', type: WIPE, remember: false },
+    ])('a device $event on the device, with remember: $remember', ({ type, remember }) => {
+        const walletsOfA = mockWalletsOf('A', { remember });
+        const walletsOfB = mockWalletsOf('B', { remember });
+        const devices = [...walletsOfA, ...walletsOfB];
+
+        it.each([
+            { description: 'another device', selectedDevice: walletsOfB[0] },
+            { description: 'its standard wallet', selectedDevice: walletsOfA[0] },
+            { description: 'its passphrase wallet', selectedDevice: walletsOfA[1] },
+        ])('is forgotten when $description is selected', async ({ selectedDevice }) => {
+            const state = getTwoTrezorsState(devices, selectedDevice);
+            const store = await notify(state, mockConnectDevice({ id: 'A' }), type);
+
+            expect(getStoredData(store.getState())).toEqual(DATA_OF_B);
+        });
+
+        it('is forgotten when it is locked and reports no id', async () => {
+            const state = getTwoTrezorsState(devices, walletsOfB[0]);
+            const store = await notify(state, mockLockedDevice('bt-A'), type);
+
+            expect(getStoredData(store.getState())).toEqual(DATA_OF_B);
+        });
+
+        it('forgets nothing when Suite does not know the device', async () => {
+            const state = getTwoTrezorsState(devices, walletsOfB[0]);
+            const store = await notify(state, mockLockedDevice('bt-unknown'), type);
+
+            expect(getStoredData(store.getState())).toEqual(DATA_OF_BOTH);
+        });
+    });
+
+    it('finds a locked device that has no persistent data among the known Bluetooth devices', async () => {
+        const [walletOfB] = mockWalletsOf('B');
+        const state = getTwoTrezorsState([...mockWalletsOf('A'), ...mockWalletsOf('B')], walletOfB);
+        state.persistentDeviceData.devices = [];
+        const store = await notify(state, mockLockedDevice('bt-A'), UNPAIR);
+
+        expect(getStoredData(store.getState())).toEqual({ ...DATA_OF_B, persistentDeviceData: [] });
+    });
+
+    it('asks to reconnect the wiped device, not another one that is selected', async () => {
+        const walletsOfA = mockWalletsOf('A');
+        const walletsOfB = mockWalletsOf('B');
+        const devices = [...walletsOfA, ...walletsOfB];
+        const wipeDeviceA = (selectedDevice?: TrezorDevice) =>
+            notify(
+                getTwoTrezorsState(devices, selectedDevice),
+                mockConnectDevice({ id: 'A' }),
+                WIPE,
+            );
+
+        expect(getDevicesToReconnect(await wipeDeviceA(walletsOfA[1]))).toEqual(['A']);
+        expect(getDevicesToReconnect(await wipeDeviceA(walletsOfB[1]))).toEqual([]);
+    });
+});
+
+describe('wipeDeviceThunk', () => {
+    const wipeSelectedDeviceA = async (
+        remember: boolean,
+        onWipe: (store: Store) => void,
+        response: Awaited<ReturnType<typeof TrezorConnect.wipeDevice>>,
+    ) => {
+        const walletsOfA = mockWalletsOf('A', { remember });
+        const devices = [...walletsOfA, ...mockWalletsOf('B', { remember })];
+        const store = initStore(getTwoTrezorsState(devices, walletsOfA[1]));
+        jest.spyOn(TrezorConnect, 'wipeDevice').mockImplementation(() => {
+            onWipe(store);
+
+            return Promise.resolve(response);
+        });
+        await store.dispatch(wipeDeviceThunk());
+        // The thunk does not wait for the cleanup.
+        await new Promise(resolve => setTimeout(resolve));
+
+        return store;
+    };
+    const success = { success: true, payload: { message: 'Device wiped' } } as const;
+    const disconnected = {
+        success: false,
+        error: { code: 'Device_Disconnected', message: 'device disconnected' },
+    } as const;
+    const wipedDeviceA = mockConnectDevice(
+        { path: 'path-A', descriptor: { apiType: 'bluetooth', id: 'bt-A' } },
+        { device_id: 'A-wiped' },
+    );
+    // The wiped device is stored under its new id like any newly connected device.
+    const DATA_AFTER_WIPE = { ...DATA_OF_B, persistentDeviceData: ['B', 'A-wiped'] };
+    const walletOfB = mockWallet('B', 1);
+
     describe.each([{ remember: true }, { remember: false }])(
-        'an unpaired device with remember: $remember',
+        'with remember: $remember',
         ({ remember }) => {
-            const walletsOfA = mockWalletsOf('A', { remember });
-            const walletsOfB = mockWalletsOf('B', { remember });
-            const devices = [...walletsOfA, ...walletsOfB];
-            const { UNPAIR } = TrezorPushNotificationType;
+            it('cleans up the wiped device under its old and new id', async () => {
+                const onWipe = (store: Store) => {
+                    store.dispatch(deviceActions.deviceChanged(wipedDeviceA));
+                    // Suite keeps the selected device in sync with its entry.
+                    const { devices, selectedDevice } = store.getState().device;
+                    devices
+                        .filter(({ key }) => key === selectedDevice?.key)
+                        .forEach(d => store.dispatch(deviceActions.updateSelectedDevice(d)));
+                };
+                const store = await wipeSelectedDeviceA(remember, onWipe, success);
 
-            it.each([
-                { description: 'another device', selectedDevice: walletsOfB[0] },
-                { description: 'its standard wallet', selectedDevice: walletsOfA[0] },
-                { description: 'its passphrase wallet', selectedDevice: walletsOfA[1] },
-            ])('is forgotten when $description is selected', async ({ selectedDevice }) => {
-                const state = getTwoTrezorsState(devices, selectedDevice);
-                const store = await notify(state, mockConnectDevice({ id: 'A' }), UNPAIR);
-
-                expect(getStoredData(store.getState())).toEqual(DATA_OF_B);
+                expect(getStoredData(store.getState())).toEqual(DATA_AFTER_WIPE);
+                expect(getDevicesToReconnect(store)).toEqual(['A-wiped']);
             });
 
-            it('is forgotten when it is locked and reports no id', async () => {
-                const state = getTwoTrezorsState(devices, walletsOfB[0]);
-                const store = await notify(state, mockLockedDevice('bt-A'), UNPAIR);
+            it('leaves another device alone that was selected during the wipe', async () => {
+                const onWipe = (store: Store) => {
+                    store.dispatch(deviceActions.deviceChanged(wipedDeviceA));
+                    store.dispatch(deviceActions.selectDevice(walletOfB));
+                };
+                const store = await wipeSelectedDeviceA(remember, onWipe, success);
 
-                expect(getStoredData(store.getState())).toEqual(DATA_OF_B);
+                expect(getStoredData(store.getState())).toEqual(DATA_AFTER_WIPE);
+                expect(getDevicesToReconnect(store)).toEqual([]);
             });
 
-            it('forgets nothing when Suite does not know the device', async () => {
-                const state = getTwoTrezorsState(devices, walletsOfB[0]);
-                const store = await notify(state, mockLockedDevice('bt-unknown'), UNPAIR);
+            it('leaves another device alone that was selected because the wiped one disconnected', async () => {
+                const onWipe = (store: Store) => {
+                    const walletOfA = mockWallet('A', 1, { remember });
+                    store.dispatch(deviceActions.deviceDisconnect(walletOfA));
+                    store.dispatch(deviceActions.selectDevice(walletOfB));
+                };
+                const store = await wipeSelectedDeviceA(remember, onWipe, disconnected);
+
+                expect(getStoredData(store.getState())).toEqual(DATA_OF_B);
+                expect(selectDevices(store.getState()).map(({ id }) => id)).toEqual(['B', 'B']);
+                expect(getDevicesToReconnect(store)).toEqual([]);
+            });
+
+            it('cleans up nothing when the wipe is cancelled', async () => {
+                const cancelled = {
+                    success: false,
+                    error: { code: 'Failure_ActionCancelled', message: 'Cancelled' },
+                } as const;
+                const store = await wipeSelectedDeviceA(remember, () => {}, cancelled);
 
                 expect(getStoredData(store.getState())).toEqual(DATA_OF_BOTH);
             });
         },
     );
 
-    it('finds a locked device that has no persistent data among the known Bluetooth devices', async () => {
-        const [walletOfB] = mockWalletsOf('B');
-        const state = getTwoTrezorsState([...mockWalletsOf('A'), ...mockWalletsOf('B')], walletOfB);
-        state.persistentDeviceData.devices = [];
-        const store = await notify(
-            state,
-            mockLockedDevice('bt-A'),
-            TrezorPushNotificationType.UNPAIR,
+    it('forgets nothing when the wiped device is in bootloader mode and reports no id', async () => {
+        const bootloaderDevice = mockSuiteDevice(
+            { key: asDeviceKey('bootloader'), connected: true, mode: 'bootloader' },
+            { device_id: null, bootloader_mode: true },
         );
+        const devices = [bootloaderDevice, ...mockWalletsOf('A'), ...mockWalletsOf('B')];
+        const store = initStore(getTwoTrezorsState(devices, bootloaderDevice));
+        jest.spyOn(TrezorConnect, 'wipeDevice').mockResolvedValue(success);
+        await store.dispatch(wipeDeviceThunk());
+        await new Promise(resolve => setTimeout(resolve));
 
-        expect(getStoredData(store.getState())).toEqual({ ...DATA_OF_B, persistentDeviceData: [] });
+        expect(getStoredData(store.getState())).toEqual(DATA_OF_BOTH);
+        expect(store.getState().device.selectedDevice?.reconnectRequested).toBe(true);
     });
 });
 
