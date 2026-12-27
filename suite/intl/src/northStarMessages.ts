@@ -861,4 +861,12 @@ export const northStarMessages = defineMessages({
         defaultMessage:
             '{count, plural, one {# asset has no price, so it is not in the total.} other {# assets have no price, so they are not in the total.}}',
     },
+    TR_NS_TX_LABEL_MOVED: {
+        id: 'TR_NS_TX_LABEL_MOVED',
+        defaultMessage: 'Moved',
+    },
+    TR_NS_TX_LABEL_MOVING: {
+        id: 'TR_NS_TX_LABEL_MOVING',
+        defaultMessage: 'Moving',
+    },
 } as const);

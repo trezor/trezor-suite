@@ -35,6 +35,8 @@ type TransactionHeadingProps = {
     transaction: WalletAccountTransaction;
     display: TransactionDisplay;
     isPending: boolean;
+    /** Both ends are the user's own accounts, so nothing was sent away or received from outside. */
+    isOwnAccountMove?: boolean;
     phishingDetectorId?: PhishingDetectorId;
     dataTestBase: string;
 };
@@ -43,6 +45,7 @@ export const TransactionHeading = ({
     transaction,
     display,
     isPending,
+    isOwnAccountMove = false,
     phishingDetectorId,
     dataTestBase,
 }: TransactionHeadingProps) => {
@@ -50,7 +53,9 @@ export const TransactionHeading = ({
         selectIsSuspiciousTransactionsBlurringEnabled(state, transaction.symbol),
     );
 
-    const label = (
+    const label = isOwnAccountMove ? (
+        <Translation id={isPending ? 'TR_NS_TX_LABEL_MOVING' : 'TR_NS_TX_LABEL_MOVED'} />
+    ) : (
         <TransactionLabel transaction={transaction} display={display} isPending={isPending} />
     );
 

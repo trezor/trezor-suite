@@ -242,15 +242,17 @@ export const TransactionItem = memo(
 
         // A transfer between two of the user's own accounts is one transaction seen from both. A
         // list that shows the sending account too already has its row, so this one steps aside.
-        const sendingAccount =
-            ownAccountMove !== null && display.kind === 'received'
-                ? findTransactionCounterpartyAccount({
+        const ownCounterparty =
+            ownAccountMove === null
+                ? undefined
+                : findTransactionCounterpartyAccount({
                       transaction,
                       kind: display.kind,
                       accountKey,
                       accounts: allAccounts,
-                  })?.account
-                : undefined;
+                  });
+        const sendingAccount =
+            ownCounterparty?.direction === 'from' ? ownCounterparty.account : undefined;
 
         if (
             ownAccountMove !== null &&
@@ -297,6 +299,7 @@ export const TransactionItem = memo(
                                 transaction={transaction}
                                 display={display}
                                 isPending={isPending}
+                                isOwnAccountMove={ownCounterparty !== undefined}
                                 phishingDetectorId={phishingDetectorId}
                                 dataTestBase={dataTestBase}
                             />
