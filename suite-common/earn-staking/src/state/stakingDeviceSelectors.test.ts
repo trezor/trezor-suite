@@ -25,6 +25,7 @@ import {
     selectDeviceStakingPositionEntries,
     selectDeviceStakingPositionsCount,
     selectDeviceStakingSymbols,
+    selectOutdatedStakingProviderExtent,
 } from './stakingDeviceSelectors';
 import { mockStakingState } from '../../mocks';
 
@@ -401,5 +402,19 @@ describe('selectDeviceStakingEntryByWarning', () => {
         });
 
         expect(selectDeviceStakingEntryByWarning(state, 'outdated-provider')).toBeNull();
+    });
+});
+
+describe('selectOutdatedStakingProviderExtent', () => {
+    it('distinguishes partial and full warnings using only funded positions of the asset', () => {
+        const outdated = { [adaFiveBinariesAccount.key]: [fundedFiveBinariesPosition] };
+        const mixed = createState({ positions: { ...POSITIONS, ...outdated } });
+        const retiredOnly = createState({
+            positions: { ...outdated, [ethAccount.key]: [ethPosition] },
+        });
+
+        expect(selectOutdatedStakingProviderExtent(mixed, ada.networkSymbol)).toBe('some');
+        expect(selectOutdatedStakingProviderExtent(retiredOnly, ada.networkSymbol)).toBe('all');
+        expect(selectOutdatedStakingProviderExtent(createState(), ada.networkSymbol)).toBe('none');
     });
 });

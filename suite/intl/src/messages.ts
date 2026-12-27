@@ -11936,10 +11936,20 @@ export const messages = defineMessages({
         id: 'TR_EARN_YIELD_REVIEW_CLAIM_TITLE',
         defaultMessage: 'Claim rewards from',
     },
-    TR_STAKING_MODAL_OUTDATED: {
-        id: 'TR_STAKING_MODAL_OUTDATED',
+    TR_EARN_STAKING_ADA_OUTDATED: {
+        id: 'TR_EARN_STAKING_ADA_OUTDATED',
         defaultMessage:
-            'Your Cardano is no longer earning rewards. Switch to our partner Everstake to earn up to {apy}% APY. Your ADA and past rewards are safe.',
+            'Your ADA is no longer earning rewards. Switch to our partner Everstake to earn up to {apy}% APY. Your ADA and past rewards are safe.',
+    },
+    TR_EARN_STAKING_ADA_OUTDATED_PARTIAL: {
+        id: 'TR_EARN_STAKING_ADA_OUTDATED_PARTIAL',
+        defaultMessage:
+            'Some of your ADA is no longer earning rewards. Switch to our partner Everstake to resume earning rewards. Your ADA and past rewards are safe.',
+    },
+    TR_EARN_STAKING_ADA_OUTDATED_NO_APY: {
+        id: 'TR_EARN_STAKING_ADA_OUTDATED_NO_APY',
+        defaultMessage:
+            'Your ADA is no longer earning rewards. Switch to our partner Everstake to resume earning rewards. Your ADA and past rewards are safe.',
     },
     TR_STAKING_DIFFERENT_PROVIDER: {
         id: 'TR_STAKING_DIFFERENT_PROVIDER',

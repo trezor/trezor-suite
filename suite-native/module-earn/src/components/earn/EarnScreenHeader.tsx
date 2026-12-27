@@ -4,6 +4,7 @@ import {
     type StakingDeviceRootState,
     selectDeviceStakingEntryByWarning,
     selectDeviceStakingPositionEntries,
+    selectOutdatedStakingProviderExtent,
 } from '@suite-common/earn-staking';
 import {
     type EarnListRootState,
@@ -13,12 +14,12 @@ import {
     useYieldOpportunities,
 } from '@suite-common/wallet-core';
 import { VStack } from '@suite-native/atoms';
+import { CardanoOutdatedStakingBanner } from '@suite-native/earn';
 import { returnStableArrayIfEmpty } from '@trezor/redux-utils';
 
 import { EarnBalanceCard } from './EarnBalanceCard';
 import { useMessageSystemEarnDashboard } from '../../hooks/earn/useMessageSystemEarnDashboard';
 import { useReportEarnDashboardReadyEvent } from '../../hooks/earn/useReportEarnDashboardReadyEvent';
-import { CardanoStakingInfoBanner } from '../staking/CardanoStakingInfoBanner';
 import { StakingPositionsCard } from '../staking/StakingPositionsCard';
 import { YieldPositionsCard } from '../yield/YieldPositionsCard';
 
@@ -48,11 +49,15 @@ export const EarnScreenHeader = () => {
         selectYieldClaimListItems(state, claimRewardsWithFiat),
     );
 
-    const outdatedProviderAccountKey = useSelector((state: StakingDeviceRootState) =>
-        isStakingDisabled
-            ? null
-            : (selectDeviceStakingEntryByWarning(state, 'outdated-provider')?.accountKey ?? null),
-    );
+    const outdatedProviderExtent = useSelector((state: StakingDeviceRootState) => {
+        if (isStakingDisabled) return 'none';
+
+        const entry = selectDeviceStakingEntryByWarning(state, 'outdated-provider');
+
+        return entry
+            ? selectOutdatedStakingProviderExtent(state, entry.descriptor.networkSymbol)
+            : 'none';
+    });
 
     const hasEarnPositions = stakingPositionEntries.length > 0 || yieldPositions.length > 0;
     const hasClaimItems = claimItems.length > 0;
@@ -72,8 +77,8 @@ export const EarnScreenHeader = () => {
 
     return (
         <VStack spacing="sp24">
-            {outdatedProviderAccountKey !== null && (
-                <CardanoStakingInfoBanner accountKey={outdatedProviderAccountKey} />
+            {outdatedProviderExtent !== 'none' && (
+                <CardanoOutdatedStakingBanner isPartial={outdatedProviderExtent === 'some'} />
             )}
 
             <VStack spacing="sp12">

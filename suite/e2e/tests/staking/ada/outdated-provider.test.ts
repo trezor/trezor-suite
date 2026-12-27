@@ -70,7 +70,7 @@ test.describe(
             async ({ page, walletPage, stakingSection, earnNutshellModal, feeSection }) => {
                 await test.step('Verify global outdated staking banner', async () => {
                     await expect(stakingSection.cardanoOutdatedBannerParagraph).toHaveTranslation(
-                        'TR_STAKING_MODAL_OUTDATED',
+                        'TR_EARN_STAKING_ADA_OUTDATED',
                         { values: { apy: everstakePoolApy } },
                     );
                     await expect(
