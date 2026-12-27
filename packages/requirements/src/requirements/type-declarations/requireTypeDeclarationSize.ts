@@ -44,6 +44,7 @@ const LEGIT_BIG_FILES = new Set<string>([
     'suite-native/intl/libDev/src/messages.d.ts',
     'suite-native/intl/libDev/src/Translate.d.ts',
     'suite/intl/libDev/src/messages.d.ts',
+    'suite/intl/libDev/src/northStarMessages.d.ts',
 ]);
 
 // Existing violations to fix incrementally. The requirement reports entries once they can be removed.
