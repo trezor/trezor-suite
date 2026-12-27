@@ -546,13 +546,18 @@ export const connectPopupLoadSelectAccountPageThunk = createThunk<
                 );
             };
 
+            const startIndex = page * SELECT_ACCOUNT_PAGE_SIZE;
+            const isOnPage = (c: SelectAccountCandidate) =>
+                c.accountTypeKey === activeTab.key &&
+                c.accountIndex >= startIndex &&
+                c.accountIndex < startIndex + SELECT_ACCOUNT_PAGE_SIZE;
+
             const paintPage = (
                 usedAddresses: { path: string; address: string; balance: string }[],
             ) => {
                 const current = selectConnectPopupCall(getState());
                 if (current?.state !== 'select-account') return;
 
-                const startIndex = page * SELECT_ACCOUNT_PAGE_SIZE;
                 const pageAddresses = usedAddresses.slice(
                     startIndex,
                     startIndex + SELECT_ACCOUNT_PAGE_SIZE,
@@ -585,19 +590,40 @@ export const connectPopupLoadSelectAccountPageThunk = createThunk<
                 // made on previously-loaded pages survive pagination (mirrors loadAccountIndexPage).
                 // Filtering by tab alone would drop every prior page, since in the manual address
                 // phase all rows share the single active tab.
-                const otherCandidates = current.candidates.filter(
-                    c =>
-                        !(
-                            c.accountTypeKey === activeTab.key &&
-                            c.accountIndex >= startIndex &&
-                            c.accountIndex < startIndex + SELECT_ACCOUNT_PAGE_SIZE
-                        ),
-                );
+                const otherCandidates = current.candidates.filter(c => !isOnPage(c));
                 dispatch(
                     connectPopupActions.updateSelectAccount({
                         candidates: [...otherCandidates, ...rows],
                         page,
                         totalCandidates: usedAddresses.length,
+                    }),
+                );
+            };
+
+            // One row stands for a page whose addresses are unknown. Known ones stay on screen.
+            const paintPlaceholder = (
+                status: Pick<SelectAccountCandidate, 'loading' | 'loadFailed'>,
+            ) => {
+                const current = selectConnectPopupCall(getState());
+                if (current?.state !== 'select-account') return;
+
+                const placeholder: SelectAccountCandidate = {
+                    symbol,
+                    accountIndex: startIndex,
+                    accountTypeKey: activeTab.key,
+                    path: '',
+                    used: false,
+                    selected: false,
+                    verifying: false,
+                    validated: 'not-started',
+                    ...status,
+                };
+                const loaded = current.candidates.filter(c => !isOnPage(c) || c.address);
+                dispatch(
+                    connectPopupActions.updateSelectAccount({
+                        candidates: loaded.some(isOnPage) ? loaded : [...loaded, placeholder],
+                        page,
+                        totalCandidates: current.totalCandidates ?? 0,
                     }),
                 );
             };
@@ -619,6 +645,13 @@ export const connectPopupLoadSelectAccountPageThunk = createThunk<
                 paintPage(existingAccount.addresses.used);
             }
 
+            // Only a failed row turns back to loading. A first load adds no row, because a picker
+            // loads again whenever its list turns empty: for an account without addresses, adding
+            // and removing a row could repeat the load endlessly.
+            if (initialCall.candidates.some(c => isOnPage(c) && c.loadFailed)) {
+                paintPlaceholder({ loading: true, loadFailed: false });
+            }
+
             const result = await prepareNewAccountPayload({
                 accountType: activeTab.accountType ?? 'normal',
                 networkSymbol: symbol,
@@ -635,16 +668,7 @@ export const connectPopupLoadSelectAccountPageThunk = createThunk<
             if (!isStillOnThisAccount()) return;
 
             if (result instanceof Error) {
-                // Only clobber an optimistic paint with an empty state if we never had one.
-                if (!existingAccount?.addresses?.used) {
-                    dispatch(
-                        connectPopupActions.updateSelectAccount({
-                            candidates: [],
-                            page,
-                            totalCandidates: 0,
-                        }),
-                    );
-                }
+                paintPlaceholder({ loading: false, loadFailed: true });
 
                 return;
             }
