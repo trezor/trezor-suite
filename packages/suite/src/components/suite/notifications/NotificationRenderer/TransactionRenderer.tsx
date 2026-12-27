@@ -60,9 +60,10 @@ export const TransactionRenderer = ({ render: View, ...props }: TransactionRende
     // A staking transaction opens the staking position of its account, any other the account.
     const isStakingTransaction = isStakeTypeTx(tx?.ethereumSpecific?.parsedData?.methodId);
     const isTradingRoute = !!routeName?.includes('wallet-trading');
-    // Keep the user inside the yield flow: the toast action navigates away (goto) which makes
-    // users think the approve step is the whole transaction. Mirror the trading behavior above.
-    const isYieldRoute = routerApp === 'earn-yield';
+    // Leaving an Earn flow after its first step makes users think that step is the whole
+    // transaction, so on the yield and staking pages the toast action opens the detail without
+    // navigating away.
+    const isEarnProductRoute = routerApp === 'earn-yield' || routerApp === 'earn-staking';
     const transactionToken = 'token' in props.notification ? props.notification.token : undefined;
     const notificationAmount =
         'amount' in props.notification ? props.notification.amount : undefined;
@@ -71,7 +72,7 @@ export const TransactionRenderer = ({ render: View, ...props }: TransactionRende
         props.notification.type === 'tx-approved' || props.notification.type === 'tx-revoked';
     const toastTestIdPrefix = `@toast/${props.notification.type}`;
 
-    const handleTransactionClick = () => {
+    const goToTransaction = () => {
         const deviceToSelect = accountDevice || device;
         if (deviceToSelect?.id !== currentDevice?.id) {
             dispatch(selectDeviceThunk({ device: deviceToSelect }));
@@ -92,6 +93,12 @@ export const TransactionRenderer = ({ render: View, ...props }: TransactionRende
                     anchor: txAnchor,
                 }),
             );
+        }
+    };
+
+    const handleTransactionClick = () => {
+        if (!isEarnProductRoute) {
+            goToTransaction();
         }
 
         if (tx?.txid) {
@@ -169,7 +176,7 @@ export const TransactionRenderer = ({ render: View, ...props }: TransactionRende
                 ),
             }}
             action={
-                tx && !isTradingRoute && !isYieldRoute
+                tx && !isTradingRoute
                     ? {
                           onClick: handleTransactionClick,
                           label: 'TOAST_TX_BUTTON',
