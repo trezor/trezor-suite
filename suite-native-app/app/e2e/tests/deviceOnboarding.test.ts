@@ -8,11 +8,7 @@ import { onHome } from '../pageObjects/homeActions';
 import { openApp, preparePreloadedReduxState, prepareTrezorEmulator } from '../support/setup';
 
 const finishOnboardingFlow = async () => {
-    // Create Pin
-    await TrezorUserEnvLink.pressYes();
-    await TrezorUserEnvLink.inputEmu('123');
-    await TrezorUserEnvLink.inputEmu('123');
-    await TrezorUserEnvLink.pressYes();
+    await onDeviceOnboarding.createPin();
 
     await onDeviceOnboarding.waitForCongratulationsScreen();
     await onDeviceOnboarding.dismissCongratulationsScreen();
