@@ -28,9 +28,11 @@ import { Card } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 import {
+    ConnectionGlobalModalManager,
     ErrorPage,
     InteractiveDeviceChecksFlow,
     PrerequisitesGuide,
+    SwitchDeviceLayer,
     analyticsActions,
     initThunk,
     selectIsInteractiveDeviceChecksFlowDisplayed,
@@ -172,6 +174,8 @@ export const Preloader = memo(({ children }: PropsWithChildren) => {
     if (isInteractiveDeviceChecksFlowDisplayed) {
         return (
             <WelcomeLayoutWithoutModalSwitcher>
+                <SwitchDeviceLayer />
+                <ConnectionGlobalModalManager />
                 <InteractiveDeviceChecksFlow />
             </WelcomeLayoutWithoutModalSwitcher>
         );

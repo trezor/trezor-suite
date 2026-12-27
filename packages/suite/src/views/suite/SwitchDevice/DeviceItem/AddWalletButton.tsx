@@ -3,7 +3,9 @@ import { useState } from 'react';
 import { selectIsDeviceLocked } from '@suite/device';
 import { Translation } from '@suite/intl';
 import { closeModalAppThunk, gotoThunk } from '@suite/router';
+import { selectIsDeviceAuthenticityCheckEnabled } from '@suite/settings';
 import { selectDeviceThunk } from '@suite-common/device';
+import { selectIsAnyDeviceCheckRequired } from '@suite-common/device-authenticity';
 import { type AcquiredDevice, type TrezorDevice } from '@suite-common/suite-types';
 import { deviceNeedsAttention, getStatus } from '@suite-common/suite-utils';
 import { selectIsAnyNetworkEnabled, startAddWalletDiscoveryThunk } from '@suite-common/wallet-core';
@@ -31,6 +33,13 @@ export const AddWalletButton = ({ device, instances, onCancel }: AddWalletButton
 
     const isDeviceLocked = useSelector(selectIsDeviceLocked);
     const isAnyNetworkEnabled = useSelector(selectIsAnyNetworkEnabled);
+    const isDeviceCheckRequired = useSelector(state =>
+        selectIsAnyDeviceCheckRequired(
+            state,
+            device,
+            selectIsDeviceAuthenticityCheckEnabled(state),
+        ),
+    );
     const isPassphraseProtectionEnabled = Boolean(device?.features?.passphrase_protection);
     const { dispatch } = useServices(injectDispatch);
     const isLocked = !device || !device.connected || isDeviceLocked;
@@ -84,14 +93,18 @@ export const AddWalletButton = ({ device, instances, onCancel }: AddWalletButton
         onCancel?.(false);
         dispatch(selectDeviceThunk({ device }));
         dispatch(closeModalAppThunk());
-        // TODO: when creating a new hidden wallet, we should not start discovery yet, but only after going through the best practices flow
-        dispatch(
-            startAddWalletDiscoveryThunk({
-                device,
-                isAddingHiddenWallet: walletType === WalletType.PASSPHRASE,
-                isAddingExistingWallet: isExisting,
-            }),
-        );
+        // Until the device check is done, only select the device. The discovery middleware starts
+        // discovery afterwards.
+        if (!isDeviceCheckRequired) {
+            // TODO: when creating a new hidden wallet, we should not start discovery yet, but only after going through the best practices flow
+            dispatch(
+                startAddWalletDiscoveryThunk({
+                    device,
+                    isAddingHiddenWallet: walletType === WalletType.PASSPHRASE,
+                    isAddingExistingWallet: isExisting,
+                }),
+            );
+        }
         dispatch(gotoThunk({ routeName: 'suite-index' }));
     };
 
@@ -143,7 +156,9 @@ export const AddWalletButton = ({ device, instances, onCancel }: AddWalletButton
                                 isExisting: true,
                             })
                         }
-                        shortcut={!isLocked ? ['ALT', 'KEY_P'] : undefined}
+                        shortcut={
+                            !isLocked && !isDeviceCheckRequired ? ['ALT', 'KEY_P'] : undefined
+                        }
                     >
                         <Translation id="TR_OPEN_PREVIOUSLY_USED_WALLET" />
                     </Button>
