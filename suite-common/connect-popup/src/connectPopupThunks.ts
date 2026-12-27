@@ -404,7 +404,7 @@ export const connectPopupLoadSelectAccountPageThunk = createThunk<
                 const cached = prevCandidates.find(
                     c => c.accountIndex === accountIndex && c.accountTypeKey === activeTab.key,
                 );
-                if (cached && !cached.loading) return cached;
+                if (cached && !cached.loading && !cached.loadFailed) return cached;
 
                 const existing = existingAccounts.find(a => a.index === accountIndex);
                 if (existing) {
