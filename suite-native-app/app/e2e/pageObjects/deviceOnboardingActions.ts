@@ -1,7 +1,14 @@
 import type { BackupType } from '@suite-common/suite-types';
-import { TrezorUserEnvLink } from '@trezor/trezor-user-env-link';
+import { Model, TrezorUserEnvLink } from '@trezor/trezor-user-env-link';
 
-import { isElementVisible, scrollUntilVisible, wait, waitForVisible } from '../support/utils';
+import { onDevicePrompt } from './devicePromptActions';
+import {
+    getModelFromEnv,
+    isElementVisible,
+    scrollUntilVisible,
+    wait,
+    waitForVisible,
+} from '../support/utils';
 
 class DeviceOnboardingActions {
     async selectCreateWalletOption() {
@@ -189,7 +196,8 @@ class DeviceOnboardingActions {
         await this.waitForDeviceAuthenticitySuccess();
         await this.dismissDeviceAuthenticitySuccess();
 
-        await TrezorUserEnvLink.pressYes();
+        await waitForVisible(by.id('@screen/DeviceTutorial'));
+        await onDevicePrompt.confirmPrompt('Welcome to Trezor');
 
         await this.waitForCreateOrRecoverCrossroadsScreen();
     }
@@ -214,6 +222,18 @@ class DeviceOnboardingActions {
         await TrezorUserEnvLink.pressYes(); // start backup flow
         await TrezorUserEnvLink.pressYes(); // press Continue
         await TrezorUserEnvLink.pressNo(); // reject backup flow early, so pending resetDevice settles
+    }
+
+    async createPin() {
+        const [intro, success] =
+            getModelFromEnv() === Model.T3W1
+                ? ['A PIN will be required to access this device.', 'PIN setup completed.']
+                : ['Turn on PIN protection?', 'PIN protection turned on.'];
+
+        await onDevicePrompt.confirmPrompt(intro);
+        await TrezorUserEnvLink.inputEmu('123');
+        await TrezorUserEnvLink.inputEmu('123');
+        await onDevicePrompt.confirmPrompt(success);
     }
 
     async waitForCongratulationsScreen() {
