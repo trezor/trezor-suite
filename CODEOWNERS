@@ -152,6 +152,7 @@
 /suite-common/analytics/src/constants.ts @jvaclavik @kolomaznikt
 /suite-common/analytics/src/types.ts @jvaclavik @kolomaznikt
 /suite-common/message-system @tomasklim @matejkriz @pavelmario
+/suite-common/message-system-core @tomasklim @matejkriz @pavelmario
 /suite-common/token-definitions @tomasklim
 
 # Wallet

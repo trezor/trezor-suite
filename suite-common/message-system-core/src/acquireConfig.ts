@@ -57,10 +57,7 @@ export const verifyConfigJws = (configJws: string): MessageSystem => {
 
 export type ConfigSequenceComparison = 'newer' | 'same' | 'older';
 
-/**
- * An acquired config must never roll the sequence back: accepting a lower sequence would let an
- * attacker replace a live config with an older, already published one.
- */
+/** The caller decides whether to allow an older config for an explicit local override. */
 export const compareConfigSequence = (
     currentSequence: number,
     acquiredSequence: number,
