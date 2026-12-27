@@ -100,7 +100,7 @@ export const StakingPositionDetailPendingCard = () => {
                         <Translation
                             id={
                                 isTron
-                                    ? 'TR_STAKE_STAKED'
+                                    ? 'TR_EARN_STAKING_STAKED'
                                     : 'TR_EARN_STAKING_DETAIL_STAKED_AND_RECEIVING_REWARDS'
                             }
                         />

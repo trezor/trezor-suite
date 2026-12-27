@@ -43,14 +43,14 @@ export const StakeRegistrationDepositCard = ({ account }: StakeRegistrationDepos
                     typographyStyle="body-md-strong"
                     data-testid="@modal/staking/stake-amount"
                 >
-                    <Translation id="TR_STAKE_FULL_BALANCE" />
+                    <Translation id="TR_EARN_STAKING_ADA_FULL_BALANCE" />
                 </Paragraph>
             </Row>
 
             {isUpdateProviderFlow ? (
                 <Row gap={20} justifyContent="space-between">
                     <Paragraph typographyStyle="body-md">
-                        <Translation id="TR_STAKING_NEW_PROVIDER" />
+                        <Translation id="TR_EARN_STAKING_ADA_NEW_PROVIDER" />
                     </Paragraph>
                     <Paragraph
                         typographyStyle="body-md-strong"
@@ -63,7 +63,7 @@ export const StakeRegistrationDepositCard = ({ account }: StakeRegistrationDepos
                 <>
                     <Row gap={20} justifyContent="space-between">
                         <Paragraph typographyStyle="body-md">
-                            <Translation id="TR_STAKE_REGISTRATION_DEPOSIT" />
+                            <Translation id="TR_EARN_STAKING_ADA_REGISTRATION_DEPOSIT" />
                         </Paragraph>
                         <Paragraph
                             data-testid="@modal/staking/registration-deposit-amount-with-symbol"
@@ -74,7 +74,7 @@ export const StakeRegistrationDepositCard = ({ account }: StakeRegistrationDepos
                     </Row>
                     <Row gap={20} justifyContent="space-between">
                         <Paragraph intent="neutral" priority="secondary" typographyStyle="body-sm">
-                            <Translation id="TR_STAKE_RETURNED_TO_ACCOUNT_WHEN_UNSTAKE" />
+                            <Translation id="TR_EARN_STAKING_ADA_RETURNED_TO_ACCOUNT_WHEN_UNSTAKE" />
                         </Paragraph>
                         <Paragraph intent="neutral" priority="secondary" typographyStyle="body-sm">
                             ≈
@@ -92,8 +92,8 @@ export const StakeRegistrationDepositCard = ({ account }: StakeRegistrationDepos
                     <Translation
                         id={
                             isUpdateProviderFlow
-                                ? 'TR_STAKING_REWARDS_REMAIN_INTACT'
-                                : 'TR_STAKE_FUNDS_WARNING'
+                                ? 'TR_EARN_STAKING_ADA_REWARDS_REMAIN_INTACT'
+                                : 'TR_EARN_STAKING_ADA_FUNDS_WARNING'
                         }
                         values={{
                             displaySymbol: <AssetSymbol networkSymbol={symbol} />,

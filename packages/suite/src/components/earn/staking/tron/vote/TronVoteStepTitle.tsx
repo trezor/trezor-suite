@@ -32,8 +32,8 @@ export const TronVoteStepTitle = ({ isActive }: TronVoteStepTitleProps) => {
                 <Translation
                     id={
                         hasAllocations
-                            ? 'TR_EARN_TRON_VOTE'
-                            : 'TR_EARN_TRON_VOTE_STEP_TITLE'
+                            ? 'TR_EARN_STAKING_TRX_VOTE'
+                            : 'TR_EARN_STAKING_TRX_VOTE_STEP_TITLE'
                     }
                 />
             </Column>

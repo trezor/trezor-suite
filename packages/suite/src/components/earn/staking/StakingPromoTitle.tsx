@@ -28,8 +28,8 @@ export const StakingPromoTitle = ({ displaySymbol, rate, rateKind }: StakingProm
         <Translation
             id={
                 rateKind === 'apr'
-                    ? 'TR_STAKING_BANNER_DETAIL_TITLE_APR'
-                    : 'TR_STAKING_BANNER_DETAIL_TITLE'
+                    ? 'TR_EARN_STAKING_BANNER_DETAIL_TITLE_APR'
+                    : 'TR_EARN_STAKING_BANNER_DETAIL_TITLE'
             }
             values={{ [rateKind]: formatApyValue(rate), displaySymbol }}
         />

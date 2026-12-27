@@ -94,7 +94,7 @@ const renderBalanceCard = ({
 
 describe('StakingPositionDetailBalanceCard', () => {
     describe('staked in full note', () => {
-        const NOTE = messages.TR_EARN_STAKING_DETAIL_STAKED_IN_FULL_AUTOMATICALLY.defaultMessage;
+        const NOTE = messages.TR_EARN_STAKING_ADA_STAKED_IN_FULL_AUTOMATICALLY.defaultMessage;
 
         const adaAccount = mockAccount({ symbol: ADA, descriptor: 'ADA' });
         const pool = {

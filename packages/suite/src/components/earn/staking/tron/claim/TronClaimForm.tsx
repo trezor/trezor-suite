@@ -36,7 +36,7 @@ export const TronClaimForm = () => {
                 {error && (
                     <Banner
                         intent="warning"
-                        description={<Translation id="TR_EARN_TRON_SUBMIT_ERROR" />}
+                        description={<Translation id="TR_EARN_STAKING_TRX_SUBMIT_ERROR" />}
                         data-testid="@staking/tron-claim/submit-error"
                     />
                 )}

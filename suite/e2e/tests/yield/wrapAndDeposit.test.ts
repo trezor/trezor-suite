@@ -336,7 +336,7 @@ test.describe('eth yield deposit with wrap', { tag: ['@webOnly', '@T3W1', '@T3T1
                     `${DEPOSIT_AMOUNT_FORMATTED}WETH`,
                 );
                 await expect(yieldFlowSection.pendingTransactionLabel).toHaveTranslation(
-                    'TR_EXCHANGE_APPROVAL_FORM_CONFIRMING_APPROVAL',
+                    'TR_CONFIRMING_APPROVAL',
                 );
 
                 await yieldFlowSection.pendingTransactionId.click();

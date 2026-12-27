@@ -21,14 +21,14 @@ export const validateSolanaUnstakeAmount =
 
         // the fiat approximations are only rendered in the rich <Translation> banner
         return bounds.closestLower
-            ? translationString('TR_STAKE_SOL_INVALID_UNSTAKE_AMOUNT', {
+            ? translationString('TR_EARN_STAKING_SOL_INVALID_UNSTAKE_AMOUNT', {
                   lower: bounds.closestLower,
                   higher: bounds.closestHigher,
                   displaySymbol,
                   lowerFiat: '',
                   higherFiat: '',
               })
-            : translationString('TR_STAKE_SOL_INVALID_UNSTAKE_AMOUNT_HIGHER_ONLY', {
+            : translationString('TR_EARN_STAKING_SOL_INVALID_UNSTAKE_AMOUNT_HIGHER_ONLY', {
                   higher: bounds.closestHigher,
                   displaySymbol,
                   higherFiat: '',

@@ -45,18 +45,18 @@ export type VotingPreferenceOption = {
 export const BASE_VOTING_PREFERENCE_OPTIONS: VotingPreferenceOption[] = [
     {
         type: 'abstain',
-        label: 'TR_STAKING_VOTE_ABSTAIN',
-        description: 'TR_STAKING_VOTE_ABSTAIN_DESCRIPTION',
+        label: 'TR_EARN_STAKING_ADA_VOTE_ABSTAIN',
+        description: 'TR_EARN_STAKING_ADA_VOTE_ABSTAIN_DESCRIPTION',
     },
     {
         type: 'everstake',
-        label: 'TR_STAKING_VOTE_LET_EVERSTAKE_VOTE',
-        description: 'TR_STAKING_VOTE_LET_EVERSTAKE_VOTE_DESCRIPTION',
+        label: 'TR_EARN_STAKING_ADA_VOTE_LET_EVERSTAKE_VOTE',
+        description: 'TR_EARN_STAKING_ADA_VOTE_LET_EVERSTAKE_VOTE_DESCRIPTION',
     },
     {
         type: 'another_drep',
-        label: 'TR_STAKING_VOTE_CHOOSE_OWN_DREP',
-        description: 'TR_STAKING_VOTE_CHOOSE_OWN_DREP_DESCRIPTION',
+        label: 'TR_EARN_STAKING_ADA_VOTE_CHOOSE_OWN_DREP',
+        description: 'TR_EARN_STAKING_ADA_VOTE_CHOOSE_OWN_DREP_DESCRIPTION',
     },
 ];
 
@@ -95,12 +95,12 @@ const getDrepIdErrorId = (
     if (drepId === '') return null;
 
     if (areCardanoDrepIdsEqual(convertedDrepId ?? drepId, currentDrepId)) {
-        return 'TR_STAKING_DREP_ID_IS_CURRENT_DELEGATE';
+        return 'TR_EARN_STAKING_ADA_DREP_ID_IS_CURRENT_DELEGATE';
     }
 
-    if (!validateCardanoDrep(drepId)) return 'TR_STAKING_INVALID_DREP_ID';
+    if (!validateCardanoDrep(drepId)) return 'TR_EARN_STAKING_ADA_INVALID_DREP_ID';
 
-    if (!isCardanoDrepIdCip129(drepId)) return 'TR_STAKING_DREP_ID_LEGACY_FORMAT';
+    if (!isCardanoDrepIdCip129(drepId)) return 'TR_EARN_STAKING_ADA_DREP_ID_LEGACY_FORMAT';
 
     return null;
 };
@@ -162,19 +162,19 @@ export const VotingPreferenceCard = ({
     };
 
     const getDrepIdBottomText = () => {
-        if (drepIdErrorId === 'TR_STAKING_DREP_ID_LEGACY_FORMAT') {
+        if (drepIdErrorId === 'TR_EARN_STAKING_ADA_DREP_ID_LEGACY_FORMAT') {
             return (
                 <InputError
                     message={translationString(drepIdErrorId)}
                     buttonProps={{
                         onClick: handleDrepIdConvert,
-                        text: translationString('TR_STAKING_CONVERT_DREP_ID'),
+                        text: translationString('TR_EARN_STAKING_ADA_CONVERT_DREP_ID'),
                     }}
                 />
             );
         }
         if (drepIdErrorId) return <Translation id={drepIdErrorId} />;
-        if (isDrepIdConverted) return <Translation id="TR_STAKING_DREP_ID_CONVERTED" />;
+        if (isDrepIdConverted) return <Translation id="TR_EARN_STAKING_ADA_DREP_ID_CONVERTED" />;
 
         return null;
     };
@@ -191,7 +191,7 @@ export const VotingPreferenceCard = ({
                             {heading}
                         </Text>
                         <Tooltip
-                            content={<Translation id="TR_STAKING_DELEGATION_INFO_TEXT" />}
+                            content={<Translation id="TR_EARN_STAKING_ADA_DELEGATION_INFO_TEXT" />}
                         >
                             <Icon
                                 as={QuestionIcon}
@@ -250,7 +250,7 @@ export const VotingPreferenceCard = ({
                                     option.type === 'another_drep' && (
                                         <Input
                                             placeholder={translationString(
-                                                'TR_STAKING_DREP_ID',
+                                                'TR_EARN_STAKING_ADA_DREP_ID',
                                             )}
                                             value={selectedVotingDelegation.drepId}
                                             inputMode="text"

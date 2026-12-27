@@ -105,7 +105,7 @@ export const validateCryptoLimits =
                     const missingAmount = new BigNumber(value).minus(maxCrypto);
 
                     return translationString(
-                        'TR_STAKING_VALIDATION_ERROR_NOT_ENOUGH_FOR_FEES_CRYPTO',
+                        'TR_EARN_STAKING_VALIDATION_ERROR_NOT_ENOUGH_FOR_FEES_CRYPTO',
                         {
                             missingAmount: formatter.format(missingAmount.toString(), {
                                 isBalance: true,
@@ -189,7 +189,7 @@ export const validateFiatLimits =
                     const missingAmount = new BigNumber(value).minus(amountLimits.maxFiat);
 
                     return translationString(
-                        'TR_STAKING_VALIDATION_ERROR_NOT_ENOUGH_FOR_FEES_FIAT',
+                        'TR_EARN_STAKING_VALIDATION_ERROR_NOT_ENOUGH_FOR_FEES_FIAT',
                         {
                             missingAmount:
                                 fiatFormatter.format(asBaseCurrencyAmount(missingAmount), {

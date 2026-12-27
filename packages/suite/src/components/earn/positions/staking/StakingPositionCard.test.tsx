@@ -146,7 +146,7 @@ describe('StakingPositionCard', () => {
         renderExternalCard();
 
         expect(
-            screen.getByText(messages.TR_STAKING_EXTERNAL_POOL.defaultMessage),
+            screen.getByText(messages.TR_EARN_STAKING_ADA_EXTERNAL_POOL.defaultMessage),
         ).toBeInTheDocument();
         expect(screen.queryByText(/7\.1/)).not.toBeInTheDocument();
     });

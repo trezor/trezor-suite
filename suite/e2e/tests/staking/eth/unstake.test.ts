@@ -72,7 +72,7 @@ test.describe('ETH unstaking and claim', { tag: ['@T3W1', '@T3T1'] }, () => {
                 await expect(stakingSection.availableBalanceWithSymbol).toHaveText('3,234 ETH');
                 await expect(stakingSection.cryptoInput).toHaveValue('3,234');
                 await expect(stakingSection.instantEthEstimate).toContainTranslation(
-                    'TR_STAKE_UNSTAKING_APPROXIMATE',
+                    'TR_EARN_STAKING_UNSTAKING_APPROXIMATE',
                 );
                 await expect(stakingSection.instantEthAmount).toHaveText('≈ 0.5 ETH');
             });
@@ -95,7 +95,7 @@ test.describe('ETH unstaking and claim', { tag: ['@T3W1', '@T3T1'] }, () => {
             await test.step('Initiate unstaking and confirm on device', async () => {
                 await stakingSection.modalUnstakeButton.click();
                 await expect(devicePrompt.outputValueOf('data')).toHaveTranslation(
-                    'TR_UNSTAKE_FROM_EVERSTAKE',
+                    'TR_EARN_STAKING_UNSTAKE_FROM_EVERSTAKE',
                     { values: { displaySymbol: 'ETH' } },
                 );
                 await expect(device).toShowOnDisplay({
@@ -221,7 +221,7 @@ test.describe('ETH unstaking and claim', { tag: ['@T3W1', '@T3T1'] }, () => {
                 await expect(stakingSection.claimModalAmount).toHaveText('3,234 ETH');
                 await stakingSection.claimModalButton.click();
                 await expect(devicePrompt.outputValueOf('data')).toHaveTranslation(
-                    'TR_CLAIM_FROM_EVERSTAKE',
+                    'TR_EARN_STAKING_CLAIM_FROM_EVERSTAKE',
                     { values: { displaySymbol: 'ETH' } },
                 );
                 await expect(device).toShowOnDisplay({

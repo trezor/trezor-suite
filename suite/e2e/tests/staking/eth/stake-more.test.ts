@@ -84,7 +84,7 @@ test.describe('ETH staking', { tag: ['@T3W1', '@T3T1'] }, () => {
                 await stakingSection.stakeButton.click();
                 await expect(page.modalHeader).toHaveTranslation('TR_EARN_STAKING_IN_A_NUTSHELL');
                 await stakingSection.continueButton.click();
-                await expect(page.modalHeader).toHaveTranslation('TR_EARN_STAKE_TOKEN', {
+                await expect(page.modalHeader).toHaveTranslation('TR_EARN_STAKING_STAKE_TOKEN', {
                     values: { displaySymbol: 'ETH' },
                 });
                 await stakingSection.everstakeAcknowledgeCheckbox.click();
@@ -99,7 +99,7 @@ test.describe('ETH staking', { tag: ['@T3W1', '@T3T1'] }, () => {
                 await stakingSection.confirmAndStakeButton.click();
 
                 await expect(devicePrompt.outputValueOf('data')).toHaveTranslation(
-                    'TR_STAKE_ON_EVERSTAKE',
+                    'TR_EARN_STAKING_ON_EVERSTAKE',
                     { values: { displaySymbol: 'ETH' } },
                 );
                 await expect(device).toShowOnDisplay({
@@ -220,13 +220,13 @@ test.describe('ETH staking', { tag: ['@T3W1', '@T3T1'] }, () => {
 
             await test.step('Show a one-day wait only for the remaining stake', async () => {
                 await expect(stakingSection.instantBannerHeader).toHaveTranslation(
-                    'TR_EARN_AMOUNT_STAKED_INSTANTLY',
+                    'TR_EARN_STAKING_ETH_AMOUNT_STAKED_INSTANTLY',
                     {
                         values: { amount: '0.05', displaySymbol: 'ETH' },
                     },
                 );
                 await expect(stakingSection.instantBannerParagraph).toHaveTranslation(
-                    'TR_EARN_INSTANTLY_STAKED',
+                    'TR_EARN_STAKING_ETH_INSTANTLY_STAKED',
                     { values: { amount: '0.05', displaySymbol: 'ETH', days: 1 } },
                 );
                 await stakingSection.instantBannerGotItButton.click();

@@ -128,7 +128,7 @@ test.describe('sol staking', { tag: ['@T3W1', '@T3T1'] }, () => {
                 });
                 // The reward for the previous epoch is not in rewards history yet
                 await expect(stakingSection.rewardsWarningBanner).toHaveTranslation(
-                    'TR_EARN_STAKING_DETAIL_SOL_REWARD_DELAY',
+                    'TR_EARN_STAKING_SOL_REWARD_DELAY',
                 );
                 await stakingSection.rewardList.checkRewards(rewardsUntilTwoEpochsAgo);
             });
@@ -148,7 +148,7 @@ test.describe('sol staking', { tag: ['@T3W1', '@T3T1'] }, () => {
                 await stakingSection.openStakingPosition({ symbol: solSymbol });
                 await rewardsRefetched;
                 await expect(stakingSection.rewardList.latestRewardEpoch).toHaveTranslation(
-                    'TR_STAKE_REWARDS_BADGE',
+                    'TR_EARN_STAKING_SOL_REWARDS_BADGE',
                     { values: { count: activeEpoch - 1 } },
                 );
                 await expect(stakingSection.rewardsWarningBanner).toBeHidden();

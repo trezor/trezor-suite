@@ -36,7 +36,7 @@ export class RewardsList {
             .toHaveText(this.formatDate(reward.time));
         await expect
             .soft(item.getByTestId('@staking/rewards-item/epoch'))
-            .toHaveTranslation('TR_STAKE_REWARDS_BADGE', {
+            .toHaveTranslation('TR_EARN_STAKING_SOL_REWARDS_BADGE', {
                 values: { count: reward.epoch },
             });
         await expect

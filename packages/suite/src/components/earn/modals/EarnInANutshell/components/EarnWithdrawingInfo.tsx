@@ -35,13 +35,13 @@ const EthereumWithdrawingRows = ({ networkSymbol, exitPeriodDays }: EarnWithdraw
         <EarnTransactionRow
             heading={
                 <Translation
-                    id="TR_EARN_CLAIM_UNSTAKED"
+                    id="TR_EARN_STAKING_CLAIM_UNSTAKED"
                     values={{ displaySymbol: <AssetSymbol networkSymbol={networkSymbol} /> }}
                 />
             }
             subheading={
                 <Translation
-                    id="TR_EARN_YOUR_UNSTAKED_FUNDS"
+                    id="TR_EARN_STAKING_YOUR_UNSTAKED_FUNDS"
                     values={{ displaySymbol: <AssetSymbol networkSymbol={networkSymbol} /> }}
                 />
             }
@@ -73,13 +73,13 @@ const SolanaWithdrawingRows = ({ networkSymbol, exitPeriodDays }: EarnWithdrawin
         <EarnTransactionRow
             heading={
                 <Translation
-                    id="TR_EARN_CLAIM_UNSTAKED"
+                    id="TR_EARN_STAKING_CLAIM_UNSTAKED"
                     values={{ displaySymbol: <AssetSymbol networkSymbol={networkSymbol} /> }}
                 />
             }
             subheading={
                 <Translation
-                    id="TR_EARN_YOUR_UNSTAKED_FUNDS"
+                    id="TR_EARN_STAKING_YOUR_UNSTAKED_FUNDS"
                     values={{ displaySymbol: <AssetSymbol networkSymbol={networkSymbol} /> }}
                 />
             }
@@ -99,10 +99,10 @@ const CardanoWithdrawingRows = ({ networkSymbol }: EarnWithdrawingRowsProps) => 
     <>
         <EarnTransactionRow />
         <EarnInfoRow
-            heading={<Translation id="TR_EARN_RECEIVE_DEPOSIT_IN_ACCOUNT" />}
+            heading={<Translation id="TR_EARN_STAKING_ADA_RECEIVE_DEPOSIT_IN_ACCOUNT" />}
             subheading={
                 <Translation
-                    id="TR_EARN_YOUR_DEPOSIT_IS_RETURNED"
+                    id="TR_EARN_STAKING_ADA_YOUR_DEPOSIT_IS_RETURNED"
                     values={{ displaySymbol: <AssetSymbol networkSymbol={networkSymbol} /> }}
                 />
             }

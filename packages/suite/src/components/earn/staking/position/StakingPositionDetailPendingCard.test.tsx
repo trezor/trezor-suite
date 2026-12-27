@@ -141,7 +141,7 @@ describe('StakingPositionDetailPendingCard', () => {
         );
         expect(screen.queryByTestId(`${CARD}/entry-step`)).not.toBeInTheDocument();
         expect(screen.getByTestId(`${CARD}/earning-step`)).toHaveTextContent(
-            messages.TR_STAKE_STAKED.defaultMessage,
+            messages.TR_EARN_STAKING_STAKED.defaultMessage,
         );
 
         unmount();

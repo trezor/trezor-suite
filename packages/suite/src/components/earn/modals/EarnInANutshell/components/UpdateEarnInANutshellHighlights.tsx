@@ -34,7 +34,7 @@ export const UpdateEarnInANutshellHighlights = ({
                 <Translation
                     id={
                         isApyAvailable(apy)
-                            ? 'TR_EARN_APY_WITH_EVERSTAKE'
+                            ? 'TR_EARN_STAKING_ADA_APY_WITH_EVERSTAKE'
                             : 'TR_EARN_STAKING_ADA_EVERSTAKE_NO_RATE'
                     }
                     values={{ apy: formatApyValue(apy), displaySymbol }}
@@ -45,7 +45,7 @@ export const UpdateEarnInANutshellHighlights = ({
             icon: WalletIcon,
             content: (
                 <Translation
-                    id="TR_EARN_YOUR_FUNDS_STAY_ACCESSIBLE"
+                    id="TR_EARN_STAKING_ADA_YOUR_FUNDS_STAY_ACCESSIBLE"
                     values={{ displaySymbol }}
                 />
             ),
@@ -53,7 +53,7 @@ export const UpdateEarnInANutshellHighlights = ({
         {
             icon: HandCoinsIcon,
             content: (
-                <Translation id="TR_EARN_STAKE_ALL_YOUR_FUNDS_IS_STAKED" values={{ displaySymbol }} />
+                <Translation id="TR_EARN_STAKING_ADA_ALL_FUNDS_STAKED" values={{ displaySymbol }} />
             ),
         },
     ];

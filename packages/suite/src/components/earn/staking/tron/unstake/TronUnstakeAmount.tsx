@@ -52,7 +52,7 @@ export const TronUnstakeAmount = () => {
             }),
             staked: (value: string) =>
                 new BigNumber(value || 0).lte(stakedBalance) ||
-                translationString('TR_EARN_TRON_UNSTAKE_AMOUNT_EXCEEDS_STAKED'),
+                translationString('TR_EARN_STAKING_TRX_UNSTAKE_AMOUNT_EXCEEDS_STAKED'),
         },
     };
 
@@ -72,7 +72,7 @@ export const TronUnstakeAmount = () => {
                 return (
                     !stakedFiat ||
                     new BigNumber(value || 0).lte(stakedFiat) ||
-                    translationString('TR_EARN_TRON_UNSTAKE_AMOUNT_EXCEEDS_STAKED')
+                    translationString('TR_EARN_STAKING_TRX_UNSTAKE_AMOUNT_EXCEEDS_STAKED')
                 );
             },
         },
@@ -125,7 +125,7 @@ export const TronUnstakeAmount = () => {
                         priority="secondary"
                         data-testid="@staking/tron-unstake/staked-balance"
                     >
-                        <Translation id="TR_STAKE_STAKED" />{' '}
+                        <Translation id="TR_EARN_STAKING_STAKED" />{' '}
                         <FormattedCryptoAmount
                             value={stakedBalance}
                             networkSymbol={account.symbol}

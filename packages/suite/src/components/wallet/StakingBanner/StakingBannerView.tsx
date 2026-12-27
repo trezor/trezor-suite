@@ -70,8 +70,8 @@ export const StakingBannerView = ({ accounts, onExplore, onClose }: StakingBanne
                     <Translation
                         id={
                             isAprRate
-                                ? 'TR_STAKING_BANNER_DETAIL_TEXT_APR'
-                                : 'TR_STAKING_BANNER_DETAIL_TEXT'
+                                ? 'TR_EARN_STAKING_BANNER_DETAIL_TEXT_APR'
+                                : 'TR_EARN_STAKING_BANNER_DETAIL_TEXT'
                         }
                         values={{
                             potentialRewards: (
@@ -84,7 +84,7 @@ export const StakingBannerView = ({ accounts, onExplore, onClose }: StakingBanne
                     />
                 ) : (
                     <Translation
-                        id="TR_STAKING_BANNER_DETAIL_TEXT_EMPTY"
+                        id="TR_EARN_STAKING_BANNER_DETAIL_TEXT_EMPTY"
                         values={{ displaySymbol }}
                     />
                 )
@@ -92,7 +92,7 @@ export const StakingBannerView = ({ accounts, onExplore, onClose }: StakingBanne
             rightContent={
                 <>
                     <Banner.Button onClick={onExplore}>
-                        <Translation id="TR_STAKING_BANNER_DETAIL_EXPLORE_STAKING" />
+                        <Translation id="TR_EARN_STAKING_BANNER_DETAIL_EXPLORE_STAKING" />
                     </Banner.Button>
                     <Banner.IconButton
                         priority="secondary"

@@ -18,23 +18,23 @@ export const CardanoVotingDelegationName = ({
     );
 
     if (voteDelegation === null) {
-        return <Translation id="TR_STAKE_NONE" />;
+        return <Translation id="TR_EARN_STAKING_ADA_NONE" />;
     }
 
     switch (voteDelegation.kind) {
         case 'abstain':
-            return <Translation id="TR_STAKING_VOTE_ABSTAIN" />;
+            return <Translation id="TR_EARN_STAKING_ADA_VOTE_ABSTAIN" />;
         case 'no-confidence':
-            return <Translation id="TR_STAKING_VOTE_NO_CONFIDENCE" />;
+            return <Translation id="TR_EARN_STAKING_ADA_VOTE_NO_CONFIDENCE" />;
         case 'provider':
             // A provider the platform does not register reads as any other DRep.
             return providerName ? (
                 <>{providerName}</>
             ) : (
-                <Translation id="TR_EARN_STAKING_DETAIL_CUSTOM_DREP" />
+                <Translation id="TR_EARN_STAKING_ADA_CUSTOM_DREP" />
             );
         case 'custom':
-            return <Translation id="TR_EARN_STAKING_DETAIL_CUSTOM_DREP" />;
+            return <Translation id="TR_EARN_STAKING_ADA_CUSTOM_DREP" />;
         default:
             return exhaustive(voteDelegation);
     }

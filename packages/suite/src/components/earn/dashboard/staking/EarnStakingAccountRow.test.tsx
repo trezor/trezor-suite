@@ -197,7 +197,7 @@ describe('EarnStakingAccountRow', () => {
 
             const withdrawButton = screen.getByTestId(WITHDRAW_BUTTON);
             expect(withdrawButton).toHaveTextContent(
-                messages.TR_EARN_TRON_WITHDRAW_TITLE.defaultMessage,
+                messages.TR_EARN_STAKING_TRX_WITHDRAW_TITLE.defaultMessage,
             );
             expect(withdrawButton).toBeEnabled();
 
@@ -323,7 +323,7 @@ describe('EarnStakingAccountRow', () => {
             await userEvent.hover(claimButton);
 
             expect(
-                await screen.findByText(messages.TR_STAKE_CLAIM_TRANSACTION_PENDING.defaultMessage),
+                await screen.findByText(messages.TR_EARN_TRANSACTION_PENDING.defaultMessage),
             ).toBeInTheDocument();
         });
 
@@ -342,7 +342,7 @@ describe('EarnStakingAccountRow', () => {
             await userEvent.hover(claimButton);
 
             expect(
-                await screen.findByText(messages.TR_STAKE_CLAIM_PENDING.defaultMessage),
+                await screen.findByText(messages.TR_EARN_STAKING_CLAIM_PENDING.defaultMessage),
             ).toBeInTheDocument();
         });
     });

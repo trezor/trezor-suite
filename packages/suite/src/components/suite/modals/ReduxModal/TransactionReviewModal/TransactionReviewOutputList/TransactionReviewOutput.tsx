@@ -67,24 +67,24 @@ const getStakeTranslations = (
 
     const translations: Record<StakeType, Record<'value' | 'label', TranslationKey>> = {
         stake: {
-            value: 'TR_STAKE_ON_EVERSTAKE',
-            label: 'TR_STAKE_STAKE',
+            value: 'TR_EARN_STAKING_ON_EVERSTAKE',
+            label: 'TR_EARN_STAKING_STAKE',
         },
         unstake: {
             value: isEverStake
-                ? 'TR_UNSTAKE_FROM_EVERSTAKE'
-                : 'TR_UNSTAKE_FROM_STAKE_ACCOUNT',
-            label: 'TR_STAKE_UNSTAKE',
+                ? 'TR_EARN_STAKING_UNSTAKE_FROM_EVERSTAKE'
+                : 'TR_EARN_STAKING_SOL_UNSTAKE_FROM_STAKE_ACCOUNT',
+            label: 'TR_EARN_STAKING_UNSTAKE',
         },
         claim: {
             value: isEverStake
-                ? 'TR_CLAIM_FROM_EVERSTAKE'
-                : 'TR_CLAIM_FROM_STAKE_ACCOUNT',
-            label: 'TR_STAKE_CLAIM',
+                ? 'TR_EARN_STAKING_CLAIM_FROM_EVERSTAKE'
+                : 'TR_EARN_STAKING_SOL_CLAIM_FROM_STAKE_ACCOUNT',
+            label: 'TR_EARN_STAKING_CLAIM',
         },
         'change-delegate': {
-            value: 'TR_STAKE_CHANGE_YOUR_DELEGATE',
-            label: 'TR_STAKE_CHANGE_DELEGATE',
+            value: 'TR_EARN_STAKING_ADA_CHANGE_YOUR_DELEGATE',
+            label: 'TR_EARN_STAKING_ADA_CHANGE_DELEGATE',
         },
     };
 
@@ -302,7 +302,7 @@ const getOutputTitle = (
         case 'tron-vote':
             return <Translation id="TR_SUMMARY" />;
         case 'tron-withdraw':
-            return <Translation id="TR_EARN_TRON_WITHDRAW_TITLE" />;
+            return <Translation id="TR_EARN_STAKING_TRX_WITHDRAW_TITLE" />;
         case 'tron-claim':
             return <Translation id="TR_EARN_CLAIM_REWARDS" />;
         default:
@@ -648,7 +648,7 @@ const getOutputLines = ({
                 {
                     id: 'tron-withdraw',
                     type: 'data',
-                    value: translationString('TR_EARN_TRON_CLAIM_WITHDRAW'),
+                    value: translationString('TR_EARN_STAKING_TRX_CLAIM_WITHDRAW'),
                 },
             ];
         case 'tron-claim':
@@ -656,7 +656,7 @@ const getOutputLines = ({
                 {
                     id: 'tron-claim',
                     type: 'data',
-                    value: translationString('TR_EARN_TRON_CLAIM_CONFIRM'),
+                    value: translationString('TR_EARN_STAKING_TRX_CLAIM_CONFIRM'),
                 },
             ];
         default:

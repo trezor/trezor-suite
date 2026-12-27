@@ -105,7 +105,7 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
                 await expect(stakingSection.stakingEmptyCard).toBeVisible();
                 await expect(stakingSection.balanceCard).toBeHidden();
                 await expect(stakingSection.startStakingButton).toHaveTranslation(
-                    'TR_STAKING_CARD_START_STAKING',
+                    'TR_EARN_STAKING_CARD_START_STAKING',
                 );
                 await expect(tronStakingSection.unassignedVotesBanner).toBeHidden();
                 await expect(tronStakingSection.resourcesCard).toBeHidden();
@@ -122,11 +122,11 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
 
             await test.step('Accept the stake terms', async () => {
                 await expect(tronStakingSection.stakeConsentHeading).toHaveTranslation(
-                    'TR_EARN_STAKE_TOKEN',
+                    'TR_EARN_STAKING_STAKE_TOKEN',
                     { values: { displaySymbol: 'TRX' } },
                 );
                 await expect(tronStakingSection.stakeConsentDescription).toHaveTranslation(
-                    'TR_TRON_STAKE_CONSENT_MODAL_DESCRIPTION',
+                    'TR_EARN_STAKING_TRX_STAKE_CONSENT_MODAL_DESCRIPTION',
                 );
                 await expect(tronStakingSection.stakeConsentConfirmButton).toBeDisabled();
                 await tronStakingSection.stakeConsentCheckbox.click();
@@ -177,7 +177,7 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
                 await expect(tronStakingSection.freezeAmountInput).toHaveValue(MAX_STAKE_AMOUNT);
                 await expect(tronStakingSection.freezeAmountError).toBeHidden();
                 await expect(tronStakingSection.freezeReserveLeftBanner).toHaveTranslation(
-                    'TR_EARN_TRON_RESERVE_LEFT_FOR_VOTING',
+                    'TR_EARN_STAKING_TRX_RESERVE_LEFT_FOR_VOTING',
                     { values: { amount: VOTING_RESERVE, displaySymbol: 'TRX' } },
                 );
                 await tronStakingSection.freezeAmountInput.fill(STAKE_AMOUNT);
@@ -235,7 +235,7 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
                     hash: TRX_BEST_BLOCK.hash,
                 });
                 await expect(tronStakingSection.remainingVotes).toHaveTranslation(
-                    'TR_EARN_TRON_REMAINING_VOTES_OF_TOTAL',
+                    'TR_EARN_STAKING_TRX_REMAINING_VOTES_OF_TOTAL',
                     {
                         values: { remaining: STAKE_AMOUNT, total: STAKE_AMOUNT },
                         timeout: tronStakingSection.chainConfirmationTimeout,
@@ -250,10 +250,10 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
             await test.step('Select a representative', async () => {
                 await tronStakingSection.selectRepresentativesButton.click();
                 await expect(tronStakingSection.selectRepresentativesHeading).toHaveTranslation(
-                    'TR_EARN_TRON_SELECT_REPRESENTATIVES',
+                    'TR_EARN_STAKING_TRX_SELECT_REPRESENTATIVES',
                 );
                 await expect(tronStakingSection.selectRepresentativesDescription).toHaveTranslation(
-                    'TR_EARN_TRON_SELECT_REPRESENTATIVES_DESCRIPTION',
+                    'TR_EARN_STAKING_TRX_SELECT_REPRESENTATIVES_DESCRIPTION',
                 );
                 for (const { address, name, apr } of tronEarnApiMock.representatives) {
                     await expect(tronStakingSection.representativeName(address)).toHaveText(name);
@@ -270,7 +270,7 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
                     tronStakingSection.allocationRowVotesButton(TRON_LUGANODES_ADDRESS),
                 ).toHaveText(STAKE_AMOUNT);
                 await expect(tronStakingSection.remainingVotes).toHaveTranslation(
-                    'TR_EARN_TRON_REMAINING_VOTES_OF_TOTAL',
+                    'TR_EARN_STAKING_TRX_REMAINING_VOTES_OF_TOTAL',
                     { values: { remaining: '0', total: STAKE_AMOUNT } },
                 );
                 await expect(tronStakingSection.votesToAllocateBanner).toBeHidden();
@@ -342,7 +342,7 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
                     hash: TRX_BEST_BLOCK.hash,
                 });
                 await expect(tronStakingSection.completeHeading).toHaveTranslation(
-                    'TR_EARN_TRON_STAKE_COMPLETE',
+                    'TR_EARN_STAKING_TRX_STAKE_COMPLETE',
                     { timeout: tronStakingSection.chainConfirmationTimeout },
                 );
                 await expect(tronStakingSection.toastMessage('tx-staked')).toHaveTranslation(
@@ -353,7 +353,7 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
                     STAKE_AMOUNT_FORMATTED,
                 );
                 await expect(tronStakingSection.summaryEarnedResource).toHaveTranslation(
-                    'TR_EARN_TRON_BANDWIDTH',
+                    'TR_EARN_STAKING_TRX_BANDWIDTH',
                     { values: { count: BANDWIDTH_GAIN } },
                 );
                 await expect(
@@ -369,7 +369,7 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
                 ).toContainText(expectedApr);
                 await expect(
                     tronStakingSection.allocationRowApr(TRON_LUGANODES_ADDRESS),
-                ).toContainTranslation('TR_EARN_TRON_APR_LABEL');
+                ).toContainTranslation('TR_EARN_STAKING_TRX_APR_LABEL');
             });
 
             await test.step('Verify the staked staking position page', async () => {

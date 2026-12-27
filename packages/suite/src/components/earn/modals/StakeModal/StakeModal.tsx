@@ -65,8 +65,8 @@ export const StakeModal = ({ onCancel, account, flow }: StakeModalProps) => {
                     <Translation
                         id={
                             isUpdateProviderFlow
-                                ? 'TR_EARN_UPDATE_PROVIDER'
-                                : 'TR_EARN_STAKE_TOKEN'
+                                ? 'TR_EARN_STAKING_ADA_UPDATE_PROVIDER'
+                                : 'TR_EARN_STAKING_STAKE_TOKEN'
                         }
                         values={{ displaySymbol: <AssetSymbol networkSymbol={account.symbol} /> }}
                     />

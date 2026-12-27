@@ -55,8 +55,8 @@ export const TronReassignVotesModal = ({
         <Modal
             width={600}
             data-testid="@modal/tron-reassign-votes"
-            heading={<Translation id="TR_EARN_TRON_REASSIGN_VOTES" />}
-            description={<Translation id="TR_EARN_TRON_REASSIGN_VOTES_DESCRIPTION" />}
+            heading={<Translation id="TR_EARN_STAKING_TRX_REASSIGN_VOTES" />}
+            description={<Translation id="TR_EARN_STAKING_TRX_REASSIGN_VOTES_DESCRIPTION" />}
             onCancel={onClose}
             bottomContent={
                 <>
@@ -81,7 +81,7 @@ export const TronReassignVotesModal = ({
             <Column gap={12} alignItems="stretch">
                 <Card type="contrast" paddingType="none">
                     <TronStakeInfoRow
-                        label={<Translation id="TR_EARN_TRON_REMAINING_VOTES_LABEL" />}
+                        label={<Translation id="TR_EARN_STAKING_TRX_REMAINING_VOTES_LABEL" />}
                     >
                         <Text
                             typographyStyle="body-md-strong"
@@ -100,7 +100,7 @@ export const TronReassignVotesModal = ({
                         data-testid="@staking/tron-reassign-votes/votes-exceed-banner"
                         description={
                             <Translation
-                                id="TR_EARN_TRON_VOTES_EXCEED_TOTAL"
+                                id="TR_EARN_STAKING_TRX_VOTES_EXCEED_TOTAL"
                                 values={{ total: <HiddenPlaceholder value={totalVotes} /> }}
                             />
                         }
@@ -112,7 +112,7 @@ export const TronReassignVotesModal = ({
                         <Table.Header>
                             <Table.Row>
                                 <Table.Cell>
-                                    <Translation id="TR_EARN_TRON_REPRESENTATIVE" />
+                                    <Translation id="TR_EARN_STAKING_TRX_REPRESENTATIVE" />
                                 </Table.Cell>
                                 <Table.Cell align="end">
                                     <Translation id="TR_TRON_VOTES" />
@@ -150,7 +150,7 @@ export const TronReassignVotesModal = ({
                                                 hasError={isCountInvalid}
                                                 bottomText={
                                                     isCountInvalid ? (
-                                                        <Translation id="TR_EARN_TRON_INVALID_VOTE_COUNT" />
+                                                        <Translation id="TR_EARN_STAKING_TRX_INVALID_VOTE_COUNT" />
                                                     ) : undefined
                                                 }
                                             />

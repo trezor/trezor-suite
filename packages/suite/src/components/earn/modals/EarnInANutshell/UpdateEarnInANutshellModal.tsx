@@ -49,12 +49,12 @@ export const UpdateEarnInANutshellModal = ({
     const processes: EarnInANutshellProcess[] = [
         {
             'data-testid': '@modal/earn-in-a-nutshell/update-provider-process',
-            heading: <Translation id="TR_EARN_PROVIDER_UPDATE" />,
+            heading: <Translation id="TR_EARN_STAKING_ADA_PROVIDER_UPDATE" />,
             badge: <Translation id="TR_TX_FEE_COUNT" values={{ count: 1 }} />,
             content: <EarnStakingInfo account={account} flow={EarnFlow.UpdateProvider} />,
         },
         {
-            heading: <Translation id="TR_EARN_UNSTAKING_PROCESS" />,
+            heading: <Translation id="TR_EARN_STAKING_UNSTAKING_PROCESS" />,
             badge: <EarnInANutshellWithdrawalBadge networkType={account.networkType} />,
             content: <EarnWithdrawingInfo account={account} />,
         },

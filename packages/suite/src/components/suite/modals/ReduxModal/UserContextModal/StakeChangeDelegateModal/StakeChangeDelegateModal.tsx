@@ -185,7 +185,7 @@ export const StakeChangeDelegateModalLoaded = ({
         }
 
         if (isSelectionInvalid && errorType === 'current_delegate') {
-            return <Translation id="TR_STAKE_CHANGE_DELEGATE_DISABLED_TOOLTIP" />;
+            return <Translation id="TR_EARN_STAKING_ADA_CHANGE_DELEGATE_DISABLED_TOOLTIP" />;
         }
 
         return composeErrorMessage;
@@ -212,7 +212,7 @@ export const StakeChangeDelegateModalLoaded = ({
         <ChangeDelegateFormContext.Provider value={changeDelegateContextValues}>
             <Form form={methods} formState={formState}>
                 <Modal
-                    heading={<Translation id="TR_STAKING_CHANGE_VOTING_PREFERENCE" />}
+                    heading={<Translation id="TR_EARN_STAKING_ADA_CHANGE_VOTING_PREFERENCE" />}
                     onCancel={handleCancel}
                     bottomContent={
                         <Tooltip content={tooltipContent}>
@@ -232,10 +232,10 @@ export const StakeChangeDelegateModalLoaded = ({
                         <CurrentVotingPreference account={account} />
                         <VotingPreferenceCard
                             account={account}
-                            heading={<Translation id="TR_STAKING_NEW_PREFERENCE" />}
+                            heading={<Translation id="TR_EARN_STAKING_ADA_NEW_PREFERENCE" />}
                             description={
                                 <Translation
-                                    id="TR_STAKING_NEW_PREFERENCE_DESCRIPTION"
+                                    id="TR_EARN_STAKING_ADA_NEW_PREFERENCE_DESCRIPTION"
                                     values={{
                                         displaySymbol: (
                                             <AssetSymbol networkSymbol={account.symbol} />

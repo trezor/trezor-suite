@@ -25,7 +25,7 @@ export const CardanoChangeProviderButton = ({
             isDisabled={isDisabled}
             data-testid="@earn/staking-position/change-provider-button"
         >
-            <Translation id="TR_EARN_STAKING_DETAIL_CHANGE_PROVIDER" />
+            <Translation id="TR_EARN_STAKING_ADA_CHANGE_PROVIDER" />
         </Button>
     </Tooltip>
 );

@@ -21,19 +21,19 @@ export const ALLOWANCE_STEP_TEXT_ID = {
         title: 'TR_APPROVAL_STEP_APPROVE_TITLE',
         description: 'TR_APPROVAL_STEP_APPROVE_DESCRIPTION',
         done: 'TR_APPROVAL_STEP_DONE_APPROVE',
-        pending: 'TR_EXCHANGE_APPROVAL_FORM_CONFIRMING_APPROVAL',
+        pending: 'TR_CONFIRMING_APPROVAL',
     },
     increase: {
         title: 'TR_APPROVAL_STEP_INCREASE_TITLE',
         description: 'TR_APPROVAL_STEP_INCREASE_DESCRIPTION',
         done: 'TR_APPROVAL_STEP_DONE_APPROVE',
-        pending: 'TR_EXCHANGE_APPROVAL_FORM_CONFIRMING_APPROVAL',
+        pending: 'TR_CONFIRMING_APPROVAL',
     },
     revoke: {
         title: 'TR_APPROVAL_STEP_REVOKE_TITLE',
         description: 'TR_APPROVAL_STEP_REVOKE_DESCRIPTION',
         done: 'TR_APPROVAL_STEP_DONE_REVOKE',
-        pending: 'TR_EXCHANGE_APPROVAL_FORM_REVOKING_APPROVAL',
+        pending: 'TR_REVOKING_APPROVAL',
     },
 } as const satisfies Record<
     AllowanceStepVariant,

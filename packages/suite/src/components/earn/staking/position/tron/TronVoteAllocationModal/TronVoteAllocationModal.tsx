@@ -49,7 +49,7 @@ export const TronVoteAllocationModal = ({ onClose }: TronVoteAllocationModalProp
     const isVotePending = position !== null && hasPendingStakingOperation(position, 'vote');
     const isVoteDisabled = vote.isDisabled || isVotePending;
     const voteTooltipContent =
-        vote.message ?? (isVotePending ? <Translation id="TR_STAKE_CLAIM_TRANSACTION_PENDING" /> : null);
+        vote.message ?? (isVotePending ? <Translation id="TR_EARN_TRANSACTION_PENDING" /> : null);
 
     const { openFirmwareModal, isFirmwareModalOpen, firmwareModal } = useTronFirmwareUpgradeModal();
 
@@ -71,7 +71,7 @@ export const TronVoteAllocationModal = ({ onClose }: TronVoteAllocationModalProp
         if (isVoteDisabled) return;
 
         if (vote.isFirmwareOutdated) {
-            openFirmwareModal('TR_EARN_TRON_VOTE');
+            openFirmwareModal('TR_EARN_STAKING_TRX_VOTE');
 
             return;
         }
@@ -106,14 +106,14 @@ export const TronVoteAllocationModal = ({ onClose }: TronVoteAllocationModalProp
             <Modal
                 width={600}
                 data-testid="@modal/tron-vote-allocation"
-                heading={<Translation id="TR_EARN_TRON_VOTE_ALLOCATION" />}
+                heading={<Translation id="TR_EARN_STAKING_TRX_VOTE_ALLOCATION" />}
                 onCancel={onClose}
                 isBackdropCancelable={!isFirmwareModalOpen}
             >
                 <Column gap={16} alignItems="stretch">
                     <Card type="contrast" paddingType="none">
                         <TronStakeInfoRow
-                            label={<Translation id="TR_EARN_TRON_ASSIGNED_VOTES_LABEL" />}
+                            label={<Translation id="TR_EARN_STAKING_TRX_ASSIGNED_VOTES_LABEL" />}
                         >
                             <Text
                                 typographyStyle="body-md-strong"
@@ -129,7 +129,7 @@ export const TronVoteAllocationModal = ({ onClose }: TronVoteAllocationModalProp
                             intent="info"
                             icon
                             description={
-                                <Translation id="TR_EARN_TRON_ASSIGN_VOTES_BANNER" />
+                                <Translation id="TR_EARN_STAKING_TRX_ASSIGN_VOTES_BANNER" />
                             }
                             rightContent={
                                 <Tooltip content={voteTooltipContent}>
@@ -138,7 +138,7 @@ export const TronVoteAllocationModal = ({ onClose }: TronVoteAllocationModalProp
                                         isDisabled={isVoteDisabled}
                                         data-testid="@modal/tron-vote-allocation/vote-button"
                                     >
-                                        <Translation id="TR_EARN_TRON_VOTE" />
+                                        <Translation id="TR_EARN_STAKING_TRX_VOTE" />
                                     </Banner.Button>
                                 </Tooltip>
                             }
@@ -150,7 +150,7 @@ export const TronVoteAllocationModal = ({ onClose }: TronVoteAllocationModalProp
                             <Table.Header>
                                 <Table.Row>
                                     <Table.Cell>
-                                        <Translation id="TR_EARN_TRON_REPRESENTATIVE" />
+                                        <Translation id="TR_EARN_STAKING_TRX_REPRESENTATIVE" />
                                     </Table.Cell>
 
                                     <Table.Cell>
@@ -158,7 +158,7 @@ export const TronVoteAllocationModal = ({ onClose }: TronVoteAllocationModalProp
                                     </Table.Cell>
 
                                     <Table.Cell>
-                                        <Translation id="TR_EARN_TRON_APR_LABEL" />
+                                        <Translation id="TR_EARN_STAKING_TRX_APR_LABEL" />
                                     </Table.Cell>
                                 </Table.Row>
                             </Table.Header>
@@ -185,7 +185,7 @@ export const TronVoteAllocationModal = ({ onClose }: TronVoteAllocationModalProp
                                                 intent="neutral"
                                                 priority="secondary"
                                             >
-                                                <Translation id="TR_EARN_TRON_NO_VOTES" />
+                                                <Translation id="TR_EARN_STAKING_TRX_NO_VOTES" />
                                             </Paragraph>
                                         </Table.Cell>
                                     </Table.Row>
@@ -204,7 +204,7 @@ export const TronVoteAllocationModal = ({ onClose }: TronVoteAllocationModalProp
                                     isDisabled={isVoteDisabled}
                                     data-testid="@modal/tron-vote-allocation/change-votes-button"
                                 >
-                                    <Translation id="TR_EARN_TRON_CHANGE_VOTES" />
+                                    <Translation id="TR_EARN_STAKING_TRX_CHANGE_VOTES" />
                                 </Button>
                             </Tooltip>
                         </Row>

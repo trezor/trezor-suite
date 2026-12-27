@@ -202,7 +202,7 @@ const checkFreezeLevel = ({
         type: 'error',
         error: checked.code,
         errorMessage: {
-            id: 'TR_EARN_TRON_RESERVE_RECOMMENDED_FOR_VOTING',
+            id: 'TR_EARN_STAKING_TRX_RESERVE_RECOMMENDED_FOR_VOTING',
             values: {
                 amount: new BigNumber(TRON_STAKE_RESERVE).shiftedBy(-decimals).toFixed(),
                 displaySymbol,

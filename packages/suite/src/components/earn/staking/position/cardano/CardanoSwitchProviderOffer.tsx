@@ -47,10 +47,10 @@ export const CardanoSwitchProviderOffer = ({
 
     const title =
         isEarningNothing || providerName === undefined ? (
-            <Translation id="TR_EARN_STAKING_DETAIL_SWITCH_PROVIDER_TO_START_EARNING" />
+            <Translation id="TR_EARN_STAKING_ADA_SWITCH_PROVIDER_TO_START_EARNING" />
         ) : (
             <Translation
-                id="TR_EARN_STAKING_DETAIL_SWITCH_PROVIDER_TO_EARN_WITH"
+                id="TR_EARN_STAKING_ADA_SWITCH_PROVIDER_TO_EARN_WITH"
                 values={{ providerName }}
             />
         );
@@ -61,7 +61,7 @@ export const CardanoSwitchProviderOffer = ({
             title={title}
             description={
                 <Translation
-                    id="TR_EARN_STAKING_DETAIL_SWITCH_PROVIDER_RATE"
+                    id="TR_EARN_STAKING_ADA_SWITCH_PROVIDER_RATE"
                     values={{ rate: formattedRate }}
                 />
             }

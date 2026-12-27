@@ -45,11 +45,11 @@ export const TronVoteConsentModal = ({
             data-testid="@modal/tron-vote-consent"
             heading={
                 <Translation
-                    id="TR_TRON_VOTE_CONSENT_MODAL_HEADING"
+                    id="TR_EARN_STAKING_TRX_VOTE_CONSENT_MODAL_HEADING"
                     values={{ representativeName }}
                 />
             }
-            description={<Translation id="TR_TRON_STAKE_CONSENT_MODAL_DESCRIPTION" />}
+            description={<Translation id="TR_EARN_STAKING_TRX_STAKE_CONSENT_MODAL_DESCRIPTION" />}
             onCancel={onDecline}
             width={600}
             bottomContent={
@@ -79,7 +79,7 @@ export const TronVoteConsentModal = ({
                     intent="info"
                     description={
                         <Translation
-                            id="TR_TRON_VOTE_CONSENT_MODAL_BANNER_1_TEXT"
+                            id="TR_EARN_STAKING_TRX_VOTE_CONSENT_MODAL_BANNER_1_TEXT"
                             values={{ representativeName }}
                         />
                     }
@@ -90,7 +90,7 @@ export const TronVoteConsentModal = ({
                     intent="info"
                     description={
                         <Translation
-                            id="TR_TRON_VOTE_CONSENT_MODAL_BANNER_2_TEXT"
+                            id="TR_EARN_STAKING_TRX_VOTE_CONSENT_MODAL_BANNER_2_TEXT"
                             values={{ representativeName }}
                         />
                     }
@@ -109,7 +109,7 @@ export const TronVoteConsentModal = ({
                             {representatives.map(({ address, name, termsOfServiceUrl }) => (
                                 <Translation
                                     key={address}
-                                    id="TR_TRON_VOTE_CONSENT_MODAL_CONSENT_TEXT"
+                                    id="TR_EARN_STAKING_TRX_VOTE_CONSENT_MODAL_CONSENT_TEXT"
                                     values={{
                                         representativeName: name,
                                         a: children => (

@@ -70,12 +70,12 @@ const TRON_EARN_FLOWS: Record<TronEarnFlow, TronEarnFlowConfig> = {
     vote: {
         routeName: 'earn-tron-vote',
         eventType: events.stakingUpdateProviderEvent.name,
-        featureName: 'TR_EARN_TRON_VOTE',
+        featureName: 'TR_EARN_STAKING_TRX_VOTE',
     },
     withdraw: {
         routeName: 'earn-tron-withdraw',
         eventType: events.stakingUnstakeEvent.name,
-        featureName: 'TR_EARN_TRON_WITHDRAW_TITLE',
+        featureName: 'TR_EARN_STAKING_TRX_WITHDRAW_TITLE',
     },
 };
 
@@ -159,10 +159,10 @@ export const EarnStakingAccountRow = ({ account, isCardLayout }: EarnStakingAcco
     const getClaimTooltipContent = () => {
         if (claimingMessageContent) return claimingMessageContent;
         if (isDrepDelegationRequired)
-            return <Translation id="TR_STAKE_DREP_DELEGATION_REQUIRED" />;
-        if (isClaimPending) return <Translation id="TR_STAKE_CLAIM_PENDING" />;
+            return <Translation id="TR_EARN_STAKING_ADA_DREP_DELEGATION_REQUIRED" />;
+        if (isClaimPending) return <Translation id="TR_EARN_STAKING_CLAIM_PENDING" />;
         if (!isTronNetworkType && !isClaimOffered) {
-            return <Translation id="TR_STAKE_CLAIM_TRANSACTION_PENDING" />;
+            return <Translation id="TR_EARN_TRANSACTION_PENDING" />;
         }
 
         return undefined;

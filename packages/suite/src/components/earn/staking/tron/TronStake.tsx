@@ -41,10 +41,10 @@ export const TronStake = ({ account }: TronStakeProps) => {
                             account={account}
                             flow="stake"
                             productId={context.actions.productId}
-                            heading={<Translation id="TR_EARN_TRON_STAKE_COMPLETE" />}
+                            heading={<Translation id="TR_EARN_STAKING_TRX_STAKE_COMPLETE" />}
                             description={
                                 <Translation
-                                    id="TR_EARN_TRON_STAKE_COMPLETE_DESCRIPTION"
+                                    id="TR_EARN_STAKING_TRX_STAKE_COMPLETE_DESCRIPTION"
                                     values={{
                                         displaySymbol: (
                                             <AssetSymbol networkSymbol={account.symbol} />
@@ -89,7 +89,7 @@ export const TronStake = ({ account }: TronStakeProps) => {
                                             </Text>
 
                                             <Translation
-                                                id="TR_EARN_TRON_FREEZE_STEP_TITLE"
+                                                id="TR_EARN_STAKING_TRX_FREEZE_STEP_TITLE"
                                                 values={{
                                                     displaySymbol: (
                                                         <AssetSymbol

@@ -60,7 +60,7 @@ export const TronClaimSubmitButton = () => {
         (isClaimOnCooldown && claimCooldownEndsAt !== null ? (
             <CountdownTimer
                 deadline={claimCooldownEndsAt}
-                message="TR_EARN_TRON_CLAIM_COOLDOWN"
+                message="TR_EARN_STAKING_TRX_CLAIM_COOLDOWN"
                 minUnit="minute"
                 unitDisplay="narrow"
             />

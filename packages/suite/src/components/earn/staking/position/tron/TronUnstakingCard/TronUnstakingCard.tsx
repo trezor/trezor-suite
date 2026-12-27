@@ -43,7 +43,7 @@ export const TronUnstakingCard = () => {
 
     return (
         <StakingPositionDetailCollapsibleCard
-            title={<Translation id="TR_STAKE_UNSTAKING" />}
+            title={<Translation id="TR_EARN_STAKING_UNSTAKING" />}
             cryptoAmount={unstakingAmount}
             fiatAmount={fiatAmount}
             symbol={account.symbol}

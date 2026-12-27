@@ -17,13 +17,13 @@ export const StakeInfoCards = ({ account, flow }: StakeInfoCardsProps) => {
 
     const cards = [
         {
-            heading: <Translation id="TR_STAKING_ONCE_YOU_CONFIRM" />,
+            heading: <Translation id="TR_EARN_STAKING_ONCE_YOU_CONFIRM" />,
             content: <EarnStakingInfo account={account} flow={flow} />,
             defaultIsOpen: true,
             isVisible: true,
         },
         {
-            heading: <Translation id="TR_STAKING_ESTIMATED_GAINS" />,
+            heading: <Translation id="TR_EARN_STAKING_ESTIMATED_GAINS" />,
             content: <EstimatedGains />,
             defaultIsOpen: false,
             isVisible: apy !== null,

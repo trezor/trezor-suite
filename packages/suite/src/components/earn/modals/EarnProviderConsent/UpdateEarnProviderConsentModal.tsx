@@ -37,10 +37,10 @@ export const UpdateEarnProviderConsentModal = ({
 
     return (
         <EarnProviderConsentModalLayout
-            heading={<Translation id="TR_EARN_UPDATE_PROVIDER" />}
+            heading={<Translation id="TR_EARN_STAKING_ADA_UPDATE_PROVIDER" />}
             description={
                 <Translation
-                    id="TR_EARN_YOUR_STAKED_FUNDS_MAINTAINED"
+                    id="TR_EARN_STAKING_YOUR_STAKED_FUNDS_MAINTAINED"
                     values={{ providerName }}
                 />
             }
@@ -53,7 +53,7 @@ export const UpdateEarnProviderConsentModal = ({
             }
             consentText={
                 <Translation
-                    id="TR_EARN_CONSENT_TO_STAKING_WITH_PROVIDER"
+                    id="TR_EARN_STAKING_CONSENT_TO_STAKING_WITH_PROVIDER"
                     values={{ providerName }}
                 />
             }

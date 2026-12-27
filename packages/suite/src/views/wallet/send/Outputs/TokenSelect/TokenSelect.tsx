@@ -236,7 +236,7 @@ export const TokenSelect = ({ outputId }: TokenSelectProps) => {
                         intent="info"
                         title={
                             <Translation
-                                id="TR_DEFI_YIELD_TOKEN_BANNER_TITLE"
+                                id="TR_EARN_YIELD_TOKEN_BANNER_TITLE"
                                 values={{
                                     token: (
                                         <AssetSymbol
@@ -247,7 +247,7 @@ export const TokenSelect = ({ outputId }: TokenSelectProps) => {
                                 }}
                             />
                         }
-                        description={<Translation id="TR_DEFI_YIELD_TOKEN_BANNER_DESCRIPTION" />}
+                        description={<Translation id="TR_EARN_YIELD_TOKEN_BANNER_DESCRIPTION" />}
                         margin={{ top: 16 }}
                     />
                 )}

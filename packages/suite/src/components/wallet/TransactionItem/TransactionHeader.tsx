@@ -40,13 +40,13 @@ const getSelfTransactionMessageByType = ({
         case 'withdrawal':
             return 'TR_REWARDS_WITHDRAWAL';
         case 'stake_delegation':
-            return 'TR_STAKE_DELEGATED';
+            return 'TR_EARN_STAKING_ADA_DELEGATED';
         case 'governance_delegation':
-            return 'TR_STAKE_VOTING_DELEGATION';
+            return 'TR_EARN_STAKING_ADA_VOTING_DELEGATION';
         case 'stake_registration':
-            return 'TR_STAKE_REGISTERED';
+            return 'TR_EARN_STAKING_ADA_REGISTERED';
         case 'stake_deregistration':
-            return 'TR_STAKE_DEREGISTERED';
+            return 'TR_EARN_STAKING_ADA_DEREGISTERED';
         default:
             return isPending ? 'TR_SENDING_SYMBOL_TO_SELF' : 'TR_SENT_SYMBOL_TO_SELF';
     }

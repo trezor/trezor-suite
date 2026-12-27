@@ -10,7 +10,7 @@ import { EarnBuyButton } from '../common/EarnBuyButton';
 
 const CLAIM_LABEL_BY_NETWORK_TYPE: Partial<Record<StakingNetworkType, TranslationKey>> = {
     cardano: 'TR_EARN_CLAIM_REWARDS',
-    tron: 'TR_EARN_TRON_WITHDRAW_TITLE',
+    tron: 'TR_EARN_STAKING_TRX_WITHDRAW_TITLE',
 };
 
 type EarnStakingActionButtonsProps = {
@@ -127,7 +127,7 @@ export const EarnStakingActionButtons = ({
                     onClick={onUpdateProvider}
                     data-testid="@earn/dashboard/update-provider-button"
                 >
-                    <Translation id="TR_EARN_UPDATE_PROVIDER" />
+                    <Translation id="TR_EARN_STAKING_ADA_UPDATE_PROVIDER" />
                 </Button>
             </Tooltip>
         )}
@@ -142,7 +142,7 @@ export const EarnStakingActionButtons = ({
                     onClick={onVote}
                     data-testid="@earn/dashboard/vote-button"
                 >
-                    <Translation id="TR_EARN_TRON_VOTE" />
+                    <Translation id="TR_EARN_STAKING_TRX_VOTE" />
                 </Button>
             </Tooltip>
         )}

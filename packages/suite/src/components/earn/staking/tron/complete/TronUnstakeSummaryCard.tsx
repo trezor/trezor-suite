@@ -11,8 +11,8 @@ import { useTronStakeContext } from '../TronStakeContext';
 import { TronStakeInfoRow } from '../TronStakeInfoRow';
 
 const REDUCTION_LABEL: Record<TronResourceType, TranslationKey> = {
-    bandwidth: 'TR_EARN_TRON_BANDWIDTH_REDUCTION',
-    energy: 'TR_EARN_TRON_ENERGY_REDUCTION',
+    bandwidth: 'TR_EARN_STAKING_TRX_BANDWIDTH_REDUCTION',
+    energy: 'TR_EARN_STAKING_TRX_ENERGY_REDUCTION',
 };
 
 export const TronUnstakeSummaryCard = () => {
@@ -29,7 +29,7 @@ export const TronUnstakeSummaryCard = () => {
 
     return (
         <EarnFlowStatusCard data-testid="@staking/tron-complete/summary-card">
-            <TronStakeInfoRow label={<Translation id="TR_EARN_TRON_UNSTAKED" />}>
+            <TronStakeInfoRow label={<Translation id="TR_EARN_STAKING_TRX_UNSTAKED" />}>
                 <Row alignItems="center" gap={8}>
                     <TokenIcon networkSymbol={account.symbol} size={24} />
                     <Column gap={2} alignItems="flex-end">
@@ -52,7 +52,7 @@ export const TronUnstakeSummaryCard = () => {
 
             <Divider color="borderNeutral" margin={0} />
 
-            <TronStakeInfoRow label={<Translation id="TR_EARN_TRON_RESOURCE_REDUCTION" />}>
+            <TronStakeInfoRow label={<Translation id="TR_EARN_STAKING_TRX_RESOURCE_REDUCTION" />}>
                 <Text
                     typographyStyle="body-md"
                     data-testid="@staking/tron-complete/resource-reduction"

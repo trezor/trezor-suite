@@ -38,7 +38,7 @@ const BANNER = '@earn/staking-position/staked-elsewhere-banner';
 const BALANCE_CARD = '@earn/staking-position/balance';
 const STAKE_BUTTON = '@earn/staking-position/stake-button';
 
-const STAKED = messages.TR_STAKE_STAKED.defaultMessage;
+const STAKED = messages.TR_EARN_STAKING_STAKED.defaultMessage;
 
 const isBefore = (first: HTMLElement, second: HTMLElement) =>
     (first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;

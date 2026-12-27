@@ -15,7 +15,7 @@ export const EarnStakingRemainingVotes = ({ count }: EarnStakingRemainingVotesPr
             intent="info"
             data-testid="@earn/dashboard/staking/votes-left-notice"
         >
-            <DiscreetTranslation id="TR_EARN_TRON_VOTES_LEFT_NOTICE" values={{ count }} />
+            <DiscreetTranslation id="TR_EARN_STAKING_TRX_VOTES_LEFT_NOTICE" values={{ count }} />
         </Paragraph>
     </Row>
 );

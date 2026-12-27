@@ -44,7 +44,7 @@ const CARD = '@earn/staking-position/claim-card';
 const BUTTON = '@earn/staking-position/claim-card/button';
 
 const STAKING_REWARDS = messages.TR_EARN_STAKING_DETAIL_STAKING_REWARDS.defaultMessage;
-const VOTING_REWARDS = messages.TR_EARN_TRON_VOTING_REWARDS.defaultMessage;
+const VOTING_REWARDS = messages.TR_EARN_STAKING_TRX_VOTING_REWARDS.defaultMessage;
 
 const ONE_ETH = '1000000000000000000';
 const HOUR_MS = 60 * 60 * 1000;
@@ -150,7 +150,7 @@ describe('StakingPositionDetailClaimCard', () => {
         expect(screen.getByText(/0\.5 ADA/)).toBeInTheDocument();
 
         const claimButton = screen.getByTestId(BUTTON);
-        expect(claimButton).toHaveTextContent(messages.TR_STAKE_CLAIM.defaultMessage);
+        expect(claimButton).toHaveTextContent(messages.TR_EARN_STAKING_CLAIM.defaultMessage);
         expect(claimButton).toBeEnabled();
 
         await userEvent.click(claimButton);

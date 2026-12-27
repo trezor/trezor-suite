@@ -66,7 +66,7 @@ export const SolanaStakingHistory = () => {
                     onClick={() => setSelectedTab('rewards')}
                     data-testid={`${TEST_ID}/tab/rewards`}
                 >
-                    <Translation id="TR_STAKE_REWARDS" />
+                    <Translation id="TR_EARN_STAKING_REWARDS" />
                 </SubTabs.Item>
 
                 <SubTabs.Item

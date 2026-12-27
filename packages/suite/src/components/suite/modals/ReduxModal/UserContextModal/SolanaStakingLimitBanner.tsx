@@ -78,8 +78,8 @@ export const SolanaStakingLimitBanner = ({
                 <Translation
                     id={
                         type === 'claim'
-                            ? 'TR_STAKE_CAN_CLAIM_FROM_ACCOUNTS'
-                            : 'TR_STAKE_CAN_UNSTAKE_FROM_ACCOUNTS'
+                            ? 'TR_EARN_STAKING_SOL_CAN_CLAIM_FROM_ACCOUNTS'
+                            : 'TR_EARN_STAKING_SOL_CAN_UNSTAKE_FROM_ACCOUNTS'
                     }
                     values={{
                         limit: MAX_DEACTIVATE_ACCOUNTS_WITH_SPLIT,

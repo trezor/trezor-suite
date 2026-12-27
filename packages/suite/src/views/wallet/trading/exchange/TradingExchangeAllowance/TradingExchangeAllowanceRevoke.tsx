@@ -131,7 +131,7 @@ export const TradingExchangeAllowanceRevoke = ({
             <Translation
                 id={
                     isRevokePending
-                        ? 'TR_EXCHANGE_APPROVAL_FORM_REVOKING_APPROVAL'
+                        ? 'TR_REVOKING_APPROVAL'
                         : 'TR_EXCHANGE_APPROVAL_FORM_REVOKE_BUTTON'
                 }
             />

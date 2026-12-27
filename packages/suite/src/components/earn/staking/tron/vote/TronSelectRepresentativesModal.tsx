@@ -110,7 +110,7 @@ export const TronSelectRepresentativesModal = ({
             );
 
         return isDuplicate
-            ? translationString('TR_EARN_TRON_REPRESENTATIVE_ALREADY_SELECTED')
+            ? translationString('TR_EARN_STAKING_TRX_REPRESENTATIVE_ALREADY_SELECTED')
             : undefined;
     };
 
@@ -139,9 +139,9 @@ export const TronSelectRepresentativesModal = ({
         <Modal
             width={600}
             data-testid="@modal/tron-select-representatives"
-            heading={<Translation id="TR_EARN_TRON_SELECT_REPRESENTATIVES" />}
+            heading={<Translation id="TR_EARN_STAKING_TRX_SELECT_REPRESENTATIVES" />}
             description={
-                <Translation id="TR_EARN_TRON_SELECT_REPRESENTATIVES_DESCRIPTION" />
+                <Translation id="TR_EARN_STAKING_TRX_SELECT_REPRESENTATIVES_DESCRIPTION" />
             }
             onCancel={onClose}
             bottomContent={
@@ -169,7 +169,7 @@ export const TronSelectRepresentativesModal = ({
                     <Table.Header>
                         <Table.Row>
                             <Table.Cell>
-                                <Translation id="TR_EARN_TRON_REPRESENTATIVE" />
+                                <Translation id="TR_EARN_STAKING_TRX_REPRESENTATIVE" />
                             </Table.Cell>
                             <Table.Cell align="end">
                                 <TronVoteAprLabel />
@@ -254,7 +254,7 @@ export const TronSelectRepresentativesModal = ({
                                                         )
                                                     }
                                                     placeholder={translationString(
-                                                        'TR_EARN_TRON_ENTER_REPRESENTATIVE_ADDRESS',
+                                                        'TR_EARN_STAKING_TRX_ENTER_REPRESENTATIVE_ADDRESS',
                                                     )}
                                                     hasError={error !== undefined}
                                                     bottomText={error}
@@ -292,7 +292,7 @@ export const TronSelectRepresentativesModal = ({
                                                 onClick={addCustomRepresentative}
                                                 isDisabled={!canAddCustomRepresentative}
                                             >
-                                                <Translation id="TR_EARN_TRON_ADD_REPRESENTATIVE" />
+                                                <Translation id="TR_EARN_STAKING_TRX_ADD_REPRESENTATIVE" />
                                             </Button>
                                         </DebugOnlyBadge>
                                     </Row>

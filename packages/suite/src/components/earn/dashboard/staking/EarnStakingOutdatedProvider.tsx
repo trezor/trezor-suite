@@ -25,11 +25,11 @@ export const EarnStakingOutdatedProvider = ({
 
     const description = isApyAvailable(apy) ? (
         <Translation
-            id="TR_EARN_STAKING_DASHBOARD_OUTDATED_PROVIDER"
+            id="TR_EARN_STAKING_ADA_DASHBOARD_OUTDATED_PROVIDER"
             values={{ apy: formatApyValue(apy) }}
         />
     ) : (
-        <Translation id="TR_EARN_STAKING_DASHBOARD_OUTDATED_PROVIDER_NO_APY" />
+        <Translation id="TR_EARN_STAKING_ADA_DASHBOARD_OUTDATED_PROVIDER_NO_APY" />
     );
 
     return (
@@ -38,7 +38,7 @@ export const EarnStakingOutdatedProvider = ({
             <Paragraph typographyStyle="body-sm" intent={intent}>
                 {notice?.kind === 'no-stake-pool' ? (
                     <Translation
-                        id="TR_STAKING_NO_POOL_TITLE"
+                        id="TR_EARN_STAKING_ADA_NO_POOL_TITLE"
                         values={{ displaySymbol: <AssetSymbol networkSymbol={networkSymbol} /> }}
                     />
                 ) : (

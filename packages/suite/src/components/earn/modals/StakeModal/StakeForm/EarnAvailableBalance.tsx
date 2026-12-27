@@ -11,7 +11,7 @@ type EarnAvailableBalanceProps = {
 };
 
 export const EarnAvailableBalance = ({ formattedBalance, symbol }: EarnAvailableBalanceProps) => (
-    <InfoItem label={<Translation id="TR_STAKE_AVAILABLE" />}>
+    <InfoItem label={<Translation id="TR_EARN_STAKING_AVAILABLE" />}>
         <Row justifyContent="space-between">
             <FormattedCryptoAmount
                 data-testid="@staking/available-balance"

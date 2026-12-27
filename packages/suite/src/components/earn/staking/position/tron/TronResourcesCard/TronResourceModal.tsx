@@ -38,8 +38,8 @@ export const TronResourceModal = ({ resourceType, onClose }: TronResourceModalPr
                 <Translation
                     id={
                         isEnergy
-                            ? 'TR_EARN_TRON_MY_ENERGY'
-                            : 'TR_EARN_TRON_MY_BANDWIDTH'
+                            ? 'TR_EARN_STAKING_TRX_MY_ENERGY'
+                            : 'TR_EARN_STAKING_TRX_MY_BANDWIDTH'
                     }
                 />
             }
@@ -61,12 +61,12 @@ export const TronResourceModal = ({ resourceType, onClose }: TronResourceModalPr
                         {!isEnergy && (
                             <>
                                 <TronResourceModalBreakdownRow
-                                    label="TR_EARN_TRON_RESOURCE_FREE"
-                                    tooltip="TR_EARN_TRON_FREE_BANDWIDTH_TOOLTIP"
+                                    label="TR_EARN_STAKING_TRX_RESOURCE_FREE"
+                                    tooltip="TR_EARN_STAKING_TRX_FREE_BANDWIDTH_TOOLTIP"
                                 >
                                     <HiddenPlaceholder value={free.total} />
                                 </TronResourceModalBreakdownRow>
-                                <TronResourceModalBreakdownRow label="TR_EARN_TRON_RESOURCE_FROM_STAKING">
+                                <TronResourceModalBreakdownRow label="TR_EARN_STAKING_TRX_RESOURCE_FROM_STAKING">
                                     <HiddenPlaceholder value={staked.total} />
                                 </TronResourceModalBreakdownRow>
                                 <Divider margin={{}} />
@@ -79,8 +79,8 @@ export const TronResourceModal = ({ resourceType, onClose }: TronResourceModalPr
                                     <Translation
                                         id={
                                             isEnergy
-                                                ? 'TR_EARN_TRON_TOTAL_ENERGY'
-                                                : 'TR_EARN_TRON_TOTAL_BANDWIDTH'
+                                                ? 'TR_EARN_STAKING_TRX_TOTAL_ENERGY'
+                                                : 'TR_EARN_STAKING_TRX_TOTAL_BANDWIDTH'
                                         }
                                     />
                                 </Text>
@@ -99,7 +99,7 @@ export const TronResourceModal = ({ resourceType, onClose }: TronResourceModalPr
                                     intent="neutral"
                                     priority="secondary"
                                 >
-                                    <Translation id="TR_EARN_TRON_AVAILABLE_NOW" />
+                                    <Translation id="TR_EARN_STAKING_TRX_AVAILABLE_NOW" />
                                 </Text>
 
                                 <Text
@@ -117,7 +117,7 @@ export const TronResourceModal = ({ resourceType, onClose }: TronResourceModalPr
 
                 {delegatedAmount !== undefined && isPositiveBalance(delegatedAmount) && (
                     <Card>
-                        <TronResourceModalBreakdownRow label="TR_EARN_TRON_RESOURCE_DELEGATED_TO_OTHERS">
+                        <TronResourceModalBreakdownRow label="TR_EARN_STAKING_TRX_RESOURCE_DELEGATED_TO_OTHERS">
                             <FormattedCryptoAmount
                                 data-testid="@modal/tron-resource/delegated"
                                 value={formatStakingAmount({

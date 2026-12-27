@@ -42,7 +42,7 @@ export const TronUnassignedVotesBanner = () => {
         if (isVoteDisabled) return;
 
         if (vote.isFirmwareOutdated) {
-            openFirmwareModal('TR_EARN_TRON_VOTE');
+            openFirmwareModal('TR_EARN_STAKING_TRX_VOTE');
 
             return;
         }
@@ -81,7 +81,7 @@ export const TronUnassignedVotesBanner = () => {
 
     const voteTooltipContent =
         voteMessageContent ??
-        (isVotePending ? <Translation id="TR_STAKE_CLAIM_TRANSACTION_PENDING" /> : null);
+        (isVotePending ? <Translation id="TR_EARN_TRANSACTION_PENDING" /> : null);
 
     if (!hasUnassignedVotes) {
         return null;
@@ -97,7 +97,7 @@ export const TronUnassignedVotesBanner = () => {
                 data-testid="@earn/staking-position/tron-unassigned-votes-banner"
                 description={
                     <DiscreetTranslation
-                        id="TR_EARN_STAKING_DETAIL_TRON_UNASSIGNED_VOTES_BANNER"
+                        id="TR_EARN_STAKING_TRX_UNASSIGNED_VOTES_BANNER"
                         values={{ count: unassignedVotesCount }}
                     />
                 }
@@ -111,7 +111,7 @@ export const TronUnassignedVotesBanner = () => {
                                 isDisabled={isVoteDisabled}
                                 data-testid="@earn/staking-position/tron-unassigned-votes-banner/vote-button"
                             >
-                                <Translation id="TR_EARN_TRON_VOTE" />
+                                <Translation id="TR_EARN_STAKING_TRX_VOTE" />
                             </Button>
                         </Tooltip>
                     )

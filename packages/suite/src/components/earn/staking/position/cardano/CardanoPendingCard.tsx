@@ -26,7 +26,7 @@ type DaysAfterDelegationProps = {
 const DaysAfterDelegation = ({ minDays, maxDays }: DaysAfterDelegationProps) => (
     <Text typographyStyle="body-sm" intent="neutral" priority="secondary">
         <Translation
-            id="TR_EARN_STAKING_DETAIL_USUALLY_DAYS_AFTER_DELEGATION"
+            id="TR_EARN_STAKING_ADA_USUALLY_DAYS_AFTER_DELEGATION"
             values={{ minDays, maxDays }}
         />
     </Text>
@@ -67,8 +67,8 @@ export const CardanoPendingCard = () => {
                 <Translation
                     id={
                         isAwaitingFirstReward
-                            ? 'TR_EARN_STAKING_DETAIL_AWAITING_FIRST_REWARD'
-                            : 'TR_EARN_STAKING_DETAIL_DELEGATION_ACTIVATING'
+                            ? 'TR_EARN_STAKING_ADA_AWAITING_FIRST_REWARD'
+                            : 'TR_EARN_STAKING_ADA_DELEGATION_ACTIVATING'
                     }
                 />
             }
@@ -92,7 +92,7 @@ export const CardanoPendingCard = () => {
                 {isAwaitingFirstReward ? (
                     <StepList.Item
                         state="done"
-                        title={<Translation id="TR_EARN_STAKING_DETAIL_STAKE_ACTIVATED" />}
+                        title={<Translation id="TR_EARN_STAKING_ADA_STAKE_ACTIVATED" />}
                         data-testid={`${TEST_ID}/activation-step`}
                     />
                 ) : (
@@ -114,7 +114,7 @@ export const CardanoPendingCard = () => {
                 <StepList.Item
                     state={isAwaitingFirstReward ? 'default' : 'pending'}
                     icon={isAwaitingFirstReward ? ClockIcon : undefined}
-                    title={<Translation id="TR_EARN_STAKING_DETAIL_FIRST_REWARD" />}
+                    title={<Translation id="TR_EARN_STAKING_ADA_FIRST_REWARD" />}
                     data-testid={`${TEST_ID}/earning-step`}
                 >
                     {firstRewardDays !== null && <DaysAfterDelegation {...firstRewardDays} />}

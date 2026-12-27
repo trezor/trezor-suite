@@ -72,15 +72,15 @@ export const EstimatedGains = () => {
 
     const gains = [
         {
-            label: <Translation id="TR_STAKE_WEEKLY" />,
+            label: <Translation id="TR_EARN_STAKING_WEEKLY" />,
             value: getGains(cryptoInput, apy, 365 / 52),
         },
         {
-            label: <Translation id="TR_STAKE_MONTHLY" />,
+            label: <Translation id="TR_EARN_STAKING_MONTHLY" />,
             value: getGains(cryptoInput, apy, 365 / 12),
         },
         {
-            label: <Translation id="TR_STAKE_YEARLY" />,
+            label: <Translation id="TR_EARN_STAKING_YEARLY" />,
             value: getGains(cryptoInput, apy, 365),
         },
     ];

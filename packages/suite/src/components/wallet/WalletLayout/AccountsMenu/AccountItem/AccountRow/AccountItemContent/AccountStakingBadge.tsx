@@ -50,16 +50,16 @@ const getStakingBadgeContent = (notice: StakingPositionNotice | null): StakingBa
 
     if (notice?.kind === 'external-provider') {
         return {
-            tooltipId: 'TR_STAKING_EXTERNAL_POOL',
-            labelId: 'TR_STAKING_EXTERNAL_POOL',
+            tooltipId: 'TR_EARN_STAKING_ADA_EXTERNAL_POOL',
+            labelId: 'TR_EARN_STAKING_ADA_EXTERNAL_POOL',
             intent: 'info',
         };
     }
 
     if (notice?.kind === 'votes-left') {
         return {
-            tooltipId: 'TR_EARN_TRON_VOTES_LEFT_BADGE',
-            labelId: 'TR_EARN_TRON_VOTES_LEFT_BADGE',
+            tooltipId: 'TR_EARN_STAKING_TRX_VOTES_LEFT_BADGE',
+            labelId: 'TR_EARN_STAKING_TRX_VOTES_LEFT_BADGE',
             intent: 'info',
             voteCount: notice.count,
         };

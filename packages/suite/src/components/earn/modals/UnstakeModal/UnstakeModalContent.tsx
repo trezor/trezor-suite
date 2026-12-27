@@ -41,15 +41,15 @@ export const UnstakeModalContent = ({ onCancel, account }: UnstakeModalContentPr
                 width={960}
                 heading={
                     <Translation
-                        id="TR_STAKE_UNSTAKE_TOKEN"
+                        id="TR_EARN_STAKING_UNSTAKE_TOKEN"
                         values={{ displaySymbol: <AssetSymbol networkSymbol={account.symbol} /> }}
                     />
                 }
                 description={
                     account.networkType === 'cardano' ? (
-                        <Translation id="TR_STAKE_UNSTAKE_WITH_REWARDS" />
+                        <Translation id="TR_EARN_STAKING_UNSTAKE_WITH_REWARDS" />
                     ) : (
-                        <Translation id="TR_STAKE_CLAIM_AFTER_UNSTAKING" />
+                        <Translation id="TR_EARN_STAKING_CLAIM_AFTER_UNSTAKING" />
                     )
                 }
                 onCancel={onCancelClick}
@@ -61,7 +61,7 @@ export const UnstakeModalContent = ({ onCancel, account }: UnstakeModalContentPr
                         <CollapsibleBox
                             heading={
                                 <H3 typographyStyle="body-md-strong">
-                                    <Translation id="TR_EARN_UNSTAKING_PROCESS" />
+                                    <Translation id="TR_EARN_STAKING_UNSTAKING_PROCESS" />
                                 </H3>
                             }
                             hasDivider={false}

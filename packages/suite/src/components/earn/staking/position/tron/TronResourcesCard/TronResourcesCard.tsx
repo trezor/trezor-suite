@@ -42,7 +42,7 @@ export const TronResourcesCard = () => {
                     <Row gap={8} alignItems="center">
                         <Icon as={LightningIcon} size={20} />
                         <Text typographyStyle="body-md-strong">
-                            <Translation id="TR_EARN_TRON_RESOURCES" />
+                            <Translation id="TR_EARN_STAKING_TRX_RESOURCES" />
                         </Text>
                     </Row>
                 }
@@ -55,7 +55,7 @@ export const TronResourcesCard = () => {
                             isDisabled={isStakeDisabled}
                             data-testid="@earn/staking-position/tron-resources-card/get-more-button"
                         >
-                            <Translation id="TR_EARN_TRON_GET_MORE" />
+                            <Translation id="TR_EARN_STAKING_TRX_GET_MORE" />
                         </Button>
                     </Tooltip>
                 }

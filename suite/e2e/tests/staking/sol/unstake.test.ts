@@ -83,7 +83,7 @@ test.describe('sol staking', { tag: ['@T3W1', '@T3T1'] }, () => {
 
             await test.step('Open unstaking form', async () => {
                 await stakingSection.unstakeButton.click();
-                await expect(page.modalHeader).toHaveTranslation('TR_STAKE_UNSTAKE_TOKEN', {
+                await expect(page.modalHeader).toHaveTranslation('TR_EARN_STAKING_UNSTAKE_TOKEN', {
                     values: { displaySymbol: 'SOL' },
                 });
                 await expect(stakingSection.availableBalanceWithSymbol).toHaveText(
@@ -94,11 +94,11 @@ test.describe('sol staking', { tag: ['@T3W1', '@T3T1'] }, () => {
 
             await test.step('Initiate unstaking and confirm on device', async () => {
                 await stakingSection.modalUnstakeButton.click();
-                await expect(page.modalHeader).toHaveTranslation('TR_STAKE_UNSTAKE_TOKEN', {
+                await expect(page.modalHeader).toHaveTranslation('TR_EARN_STAKING_UNSTAKE_TOKEN', {
                     values: { displaySymbol: 'SOL' },
                 });
                 await expect(devicePrompt.outputValueOf('data')).toHaveTranslation(
-                    'TR_UNSTAKE_FROM_STAKE_ACCOUNT',
+                    'TR_EARN_STAKING_SOL_UNSTAKE_FROM_STAKE_ACCOUNT',
                     { values: { displaySymbol: 'SOL' } },
                 );
                 await expect(device).toShowOnDisplay({
@@ -170,22 +170,22 @@ test.describe('sol staking', { tag: ['@T3W1', '@T3T1'] }, () => {
                     toSolAmount(unstakingAmount),
                 );
                 await expect(stakingSection.withdrawButton).toHaveTranslation(
-                    'TR_STAKE_CLAIM',
+                    'TR_EARN_STAKING_CLAIM',
                 );
                 await stakingSection.withdrawButton.click();
             });
 
             await test.step('Finish claiming', async () => {
-                await expect(page.modalHeader).toHaveTranslation('TR_STAKE_CLAIM_TOKEN', {
+                await expect(page.modalHeader).toHaveTranslation('TR_EARN_STAKING_CLAIM_TOKEN', {
                     values: { displaySymbol: 'SOL' },
                 });
                 await expect(stakingSection.claimModalAmount).toHaveText(unstakingAmountFormatted);
                 await stakingSection.claimModalButton.click();
-                await expect(page.modalHeader).toHaveTranslation('TR_STAKE_CLAIM_TOKEN', {
+                await expect(page.modalHeader).toHaveTranslation('TR_EARN_STAKING_CLAIM_TOKEN', {
                     values: { displaySymbol: 'SOL' },
                 });
                 await expect(devicePrompt.outputValueOf('data')).toHaveTranslation(
-                    'TR_CLAIM_FROM_STAKE_ACCOUNT',
+                    'TR_EARN_STAKING_SOL_CLAIM_FROM_STAKE_ACCOUNT',
                     { values: { displaySymbol: 'SOL' } },
                 );
                 await expect(device).toShowOnDisplay({
@@ -240,7 +240,7 @@ test.describe('sol staking', { tag: ['@T3W1', '@T3T1'] }, () => {
                 await expect(stakingSection.stakingEmptyCard).toBeVisible();
                 await expect(stakingSection.withdrawCard).toBeHidden();
                 await expect(stakingSection.startStakingButton).toHaveTranslation(
-                    'TR_STAKING_CARD_START_STAKING',
+                    'TR_EARN_STAKING_CARD_START_STAKING',
                 );
             });
         },

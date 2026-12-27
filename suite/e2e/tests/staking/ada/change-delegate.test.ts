@@ -85,11 +85,11 @@ test.describe('Staking - Cardano', { tag: ['@T3W1', '@T3T1', '@optional', '@webO
                 await stakingSection.openStakingPosition({ symbol: adaSymbol });
                 await stakingSection.votingDelegationRow.click();
                 await expect(page.modalHeader).toHaveTranslation(
-                    'TR_STAKING_CHANGE_VOTING_PREFERENCE',
+                    'TR_EARN_STAKING_ADA_CHANGE_VOTING_PREFERENCE',
                 );
                 await expect(stakingSection.votingPreferenceOptionLabels).toHaveTranslation([
-                    'TR_STAKING_VOTE_ABSTAIN',
-                    'TR_STAKING_VOTE_CHOOSE_OWN_DREP',
+                    'TR_EARN_STAKING_ADA_VOTE_ABSTAIN',
+                    'TR_EARN_STAKING_ADA_VOTE_CHOOSE_OWN_DREP',
                 ]);
                 await expect(stakingSection.continueButton).toBeDisabled();
             });
@@ -184,8 +184,8 @@ test.describe('Staking - Cardano', { tag: ['@T3W1', '@T3T1', '@optional', '@webO
                 await stakingSection.openStakingPosition({ symbol: adaSymbol });
                 await stakingSection.votingDelegationRow.click();
                 await expect(stakingSection.votingPreferenceOptionLabels).toHaveTranslation([
-                    'TR_STAKING_VOTE_LET_EVERSTAKE_VOTE',
-                    'TR_STAKING_VOTE_CHOOSE_OWN_DREP',
+                    'TR_EARN_STAKING_ADA_VOTE_LET_EVERSTAKE_VOTE',
+                    'TR_EARN_STAKING_ADA_VOTE_CHOOSE_OWN_DREP',
                 ]);
             });
         },

@@ -38,7 +38,7 @@ const TWO_ETH = '2000000000000000000';
 
 const HUNDRED_ADA = '100000000';
 
-const votesLeftMessage: MessageDescriptor = messages.TR_EARN_TRON_VOTES_LEFT_BADGE;
+const votesLeftMessage: MessageDescriptor = messages.TR_EARN_STAKING_TRX_VOTES_LEFT_BADGE;
 /** The badge text without its number, which the badge renders as a separate element. */
 const VOTES_LEFT = createIntl({ locale: 'en' })
     .formatMessage(votesLeftMessage, { count: 40 })
@@ -122,7 +122,7 @@ describe('StakingPositionBadges', () => {
         renderBadges(HUNDRED_TRX);
 
         expect(
-            screen.getByText(messages.TR_EARN_TRON_NO_VOTES_BADGE.defaultMessage),
+            screen.getByText(messages.TR_EARN_STAKING_TRX_NO_VOTES_BADGE.defaultMessage),
         ).toBeInTheDocument();
         expect(screen.queryByText(/APR/)).not.toBeInTheDocument();
     });
@@ -145,7 +145,7 @@ describe('StakingPositionBadges', () => {
         renderEthBadges({ ...ZERO_BALANCES, withdrawable: amount(TWO_ETH) });
 
         expect(
-            screen.getByText(messages.TR_EARN_READY_TO_WITHDRAW.defaultMessage),
+            screen.getByText(messages.TR_EARN_STAKING_READY_TO_WITHDRAW.defaultMessage),
         ).toBeInTheDocument();
         expect(screen.queryByText(/APY/)).not.toBeInTheDocument();
     });
@@ -154,7 +154,7 @@ describe('StakingPositionBadges', () => {
         renderBadges('0', { ...ZERO_BALANCES, withdrawable: amount(HUNDRED_TRX) });
 
         expect(
-            screen.getByText(messages.TR_EARN_READY_TO_WITHDRAW.defaultMessage),
+            screen.getByText(messages.TR_EARN_STAKING_READY_TO_WITHDRAW.defaultMessage),
         ).toBeInTheDocument();
         expect(screen.queryByText(/APR/)).not.toBeInTheDocument();
     });
@@ -163,7 +163,7 @@ describe('StakingPositionBadges', () => {
         renderEthBadges({ ...ZERO_BALANCES, unstaking: amount(TWO_ETH) });
 
         expect(
-            screen.getByText(messages.TR_STAKE_UNSTAKING.defaultMessage),
+            screen.getByText(messages.TR_EARN_STAKING_UNSTAKING.defaultMessage),
         ).toBeInTheDocument();
         expect(screen.queryByText(/APY/)).not.toBeInTheDocument();
     });
@@ -177,7 +177,7 @@ describe('StakingPositionBadges', () => {
 
         expect(screen.getByText(/APY/)).toBeInTheDocument();
         expect(
-            screen.queryByText(messages.TR_EARN_READY_TO_WITHDRAW.defaultMessage),
+            screen.queryByText(messages.TR_EARN_STAKING_READY_TO_WITHDRAW.defaultMessage),
         ).not.toBeInTheDocument();
     });
 
@@ -191,7 +191,7 @@ describe('StakingPositionBadges', () => {
         });
 
         expect(
-            screen.getByText(messages.TR_STAKING_EXTERNAL_POOL.defaultMessage),
+            screen.getByText(messages.TR_EARN_STAKING_ADA_EXTERNAL_POOL.defaultMessage),
         ).toBeInTheDocument();
         expect(screen.queryByText(/APY/)).not.toBeInTheDocument();
     });
@@ -205,7 +205,7 @@ describe('StakingPositionBadges', () => {
 
         expect(screen.getByText(/APY/)).toBeInTheDocument();
         expect(
-            screen.queryByText(messages.TR_STAKING_EXTERNAL_POOL.defaultMessage),
+            screen.queryByText(messages.TR_EARN_STAKING_ADA_EXTERNAL_POOL.defaultMessage),
         ).not.toBeInTheDocument();
     });
 

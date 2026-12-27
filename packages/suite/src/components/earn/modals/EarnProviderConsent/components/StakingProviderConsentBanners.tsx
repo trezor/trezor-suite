@@ -36,7 +36,7 @@ export const StakingProviderConsentBanners = ({
                         intent="info"
                         description={
                             <Translation
-                                id="TR_EARN_BY_STAKING_YOU_CAN_EARN_REWARDS"
+                                id="TR_EARN_STAKING_BY_STAKING_YOU_CAN_EARN_REWARDS"
                                 values={{ displaySymbol }}
                             />
                         }
@@ -66,11 +66,11 @@ export const StakingProviderConsentBanners = ({
         case 'cardano': {
             const keepsCurrentVote =
                 !isCardanoStakedWithFiveBinaries(account) && hasCardanoLiveVoteDelegation(account);
-            let votingMessage: TranslationKey = 'TR_EARN_CARDANO_STAKE_STAYS_IN_WALLET';
+            let votingMessage: TranslationKey = 'TR_EARN_STAKING_ADA_STAKE_STAYS_IN_WALLET';
             if (flow === EarnFlow.UpdateProvider) {
                 votingMessage = keepsCurrentVote
-                    ? 'TR_EARN_CARDANO_UPDATE_KEEP_CURRENT_VOTE'
-                    : 'TR_EARN_CARDANO_UPDATE_ABSTAIN';
+                    ? 'TR_EARN_STAKING_ADA_UPDATE_KEEP_CURRENT_VOTE'
+                    : 'TR_EARN_STAKING_ADA_UPDATE_ABSTAIN';
             }
 
             return (
@@ -80,7 +80,7 @@ export const StakingProviderConsentBanners = ({
                         intent="info"
                         description={
                             <Translation
-                                id="TR_EARN_BY_STAKING_YOU_CAN_EARN_REWARDS"
+                                id="TR_EARN_STAKING_BY_STAKING_YOU_CAN_EARN_REWARDS"
                                 values={{
                                     displaySymbol,
                                     t: text => <strong>{text}</strong>,
@@ -104,7 +104,7 @@ export const StakingProviderConsentBanners = ({
                         intent="info"
                         description={
                             <Translation
-                                id="TR_EARN_BY_STAKING_YOU_CAN_EARN_REWARDS"
+                                id="TR_EARN_STAKING_BY_STAKING_YOU_CAN_EARN_REWARDS"
                                 values={{
                                     displaySymbol,
                                     t: text => <strong>{text}</strong>,

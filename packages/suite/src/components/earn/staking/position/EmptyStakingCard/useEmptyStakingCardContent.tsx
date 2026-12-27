@@ -50,33 +50,33 @@ const getApyAbbreviation = (text: ReactNode) => (
     <Tooltip
         display="inline-flex"
         as="span"
-        content={<Translation id="TR_STAKE_APY_DESC" />}
+        content={<Translation id="TR_EARN_STAKING_APY_DESC" />}
     >
         <abbr>{text}</abbr>
     </Tooltip>
 );
 
 const getTronContent = (title: ReactNode): EmptyStakingCardContent => {
-    const text = <Translation id="TR_STAKING_CARD_TEXT_TRON" />;
+    const text = <Translation id="TR_EARN_STAKING_TRX_CARD_TEXT" />;
 
     const features = [
         {
             id: 0,
             icon: LightningIcon,
-            title: <Translation id="TR_STAKING_CARD_GET_RESOURCES_TITLE" />,
-            text: <Translation id="TR_STAKING_CARD_GET_RESOURCES_TEXT" />,
+            title: <Translation id="TR_EARN_STAKING_TRX_CARD_GET_RESOURCES_TITLE" />,
+            text: <Translation id="TR_EARN_STAKING_TRX_CARD_GET_RESOURCES_TEXT" />,
         },
         {
             id: 1,
             icon: SnowflakeIcon,
-            title: <Translation id="TR_STAKING_CARD_FREEZE_AND_VOTE_TITLE" />,
-            text: <Translation id="TR_STAKING_CARD_FREEZE_AND_VOTE_TEXT" />,
+            title: <Translation id="TR_EARN_STAKING_TRX_CARD_FREEZE_AND_VOTE_TITLE" />,
+            text: <Translation id="TR_EARN_STAKING_TRX_CARD_FREEZE_AND_VOTE_TEXT" />,
         },
         {
             id: 2,
             icon: LockLaminatedOpenIcon,
-            title: <Translation id="TR_STAKING_CARD_UNSTAKE_ANYTIME_TITLE" />,
-            text: <Translation id="TR_STAKING_CARD_UNSTAKE_ANYTIME_TEXT" />,
+            title: <Translation id="TR_EARN_STAKING_TRX_CARD_UNSTAKE_ANYTIME_TITLE" />,
+            text: <Translation id="TR_EARN_STAKING_TRX_CARD_UNSTAKE_ANYTIME_TEXT" />,
         },
     ];
 
@@ -89,12 +89,12 @@ const getCardanoContent = ({ data, title }: GetNetworkContentProps): EmptyStakin
     const text =
         !hasEnoughBalance || !hasPotentialRewards ? (
             <Translation
-                id="TR_STAKING_CARD_TEXT_EMPTY_FUNDS_STAY"
+                id="TR_EARN_STAKING_ADA_CARD_TEXT_EMPTY_FUNDS_STAY"
                 values={{ displaySymbol }}
             />
         ) : (
             <Translation
-                id="TR_STAKING_CARD_TEXT_FUNDS_STAY"
+                id="TR_EARN_STAKING_ADA_CARD_TEXT_FUNDS_STAY"
                 values={{
                     potentialRewards: <HiddenPlaceholder value={potentialRewards} />,
                     displaySymbol,
@@ -106,10 +106,10 @@ const getCardanoContent = ({ data, title }: GetNetworkContentProps): EmptyStakin
         {
             id: 0,
             icon: PiggyBankIcon,
-            title: <Translation id="TR_STAKING_CARD_KEEP_EARNING_TITLE" />,
+            title: <Translation id="TR_EARN_STAKING_CARD_KEEP_EARNING_TITLE" />,
             text: (
                 <Translation
-                    id="TR_STAKING_CARD_KEEP_EARNING_CARDANO_TEXT"
+                    id="TR_EARN_STAKING_ADA_CARD_KEEP_EARNING_TEXT"
                     values={{ t: getApyAbbreviation, displaySymbol }}
                 />
             ),
@@ -117,10 +117,10 @@ const getCardanoContent = ({ data, title }: GetNetworkContentProps): EmptyStakin
         {
             id: 1,
             icon: WalletIcon,
-            title: <Translation id="TR_STAKE_USE_ANYTIME" />,
+            title: <Translation id="TR_EARN_STAKING_ADA_USE_ANYTIME" />,
             text: (
                 <Translation
-                    id="TR_STAKE_SEND_SWAP_SPEND_ANYTIME"
+                    id="TR_EARN_STAKING_ADA_SEND_SWAP_SPEND_ANYTIME"
                     values={{ displaySymbol }}
                 />
             ),
@@ -128,8 +128,8 @@ const getCardanoContent = ({ data, title }: GetNetworkContentProps): EmptyStakin
         {
             id: 2,
             icon: HandCoinsIcon,
-            title: <Translation id="TR_STAKING_CARD_RESTAKE_TITLE" />,
-            text: <Translation id="TR_STAKING_CARD_RESTAKE_TEXT" />,
+            title: <Translation id="TR_EARN_STAKING_CARD_RESTAKE_TITLE" />,
+            text: <Translation id="TR_EARN_STAKING_CARD_RESTAKE_TEXT" />,
         },
     ];
 
@@ -139,16 +139,16 @@ const getCardanoContent = ({ data, title }: GetNetworkContentProps): EmptyStakin
 const getDefaultContent = ({ data, title }: GetNetworkContentProps): EmptyStakingCardContent => {
     const { displaySymbol } = data;
 
-    const text = <Translation id="TR_STAKING_CARD_TEXT_EMPTY" values={{ displaySymbol }} />;
+    const text = <Translation id="TR_EARN_STAKING_CARD_TEXT_EMPTY" values={{ displaySymbol }} />;
 
     const features = [
         {
             id: 0,
             icon: PiggyBankIcon,
-            title: <Translation id="TR_STAKING_CARD_KEEP_EARNING_TITLE" />,
+            title: <Translation id="TR_EARN_STAKING_CARD_KEEP_EARNING_TITLE" />,
             text: (
                 <Translation
-                    id="TR_STAKING_CARD_KEEP_EARNING_TEXT"
+                    id="TR_EARN_STAKING_CARD_KEEP_EARNING_TEXT"
                     values={{ t: getApyAbbreviation }}
                 />
             ),
@@ -156,14 +156,14 @@ const getDefaultContent = ({ data, title }: GetNetworkContentProps): EmptyStakin
         {
             id: 1,
             icon: LockLaminatedOpenIcon,
-            title: <Translation id="TR_STAKING_CARD_LOCK_IN_TITLE" />,
-            text: <Translation id="TR_STAKING_CARD_LOCK_IN_TEXT" />,
+            title: <Translation id="TR_EARN_STAKING_CARD_LOCK_IN_TITLE" />,
+            text: <Translation id="TR_EARN_STAKING_CARD_LOCK_IN_TEXT" />,
         },
         {
             id: 2,
             icon: EverstakeLogoIcon,
-            title: <Translation id="TR_STAKING_CARD_RESTAKE_TITLE" />,
-            text: <Translation id="TR_STAKING_CARD_RESTAKE_TEXT" />,
+            title: <Translation id="TR_EARN_STAKING_CARD_RESTAKE_TITLE" />,
+            text: <Translation id="TR_EARN_STAKING_CARD_RESTAKE_TEXT" />,
         },
     ];
 

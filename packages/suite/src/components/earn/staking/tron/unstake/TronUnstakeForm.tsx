@@ -34,11 +34,11 @@ export const TronUnstakeForm = () => {
             <Column gap={16}>
                 <Column gap={4}>
                     <Text typographyStyle="headline-md" data-testid="@staking/tron-unstake/title">
-                        <Translation id="TR_STAKE_UNSTAKE" />
+                        <Translation id="TR_EARN_STAKING_UNSTAKE" />
                     </Text>
                     <Text typographyStyle="body-md" intent="neutral" priority="secondary">
                         <Translation
-                            id="TR_EARN_TRON_UNSTAKE_DESCRIPTION"
+                            id="TR_EARN_STAKING_TRX_UNSTAKE_DESCRIPTION"
                             values={{
                                 displaySymbol: <AssetSymbol networkSymbol={account.symbol} />,
                             }}
@@ -75,7 +75,7 @@ export const TronUnstakeForm = () => {
                 {error && (
                     <Banner
                         intent="warning"
-                        description={<Translation id="TR_EARN_TRON_SUBMIT_ERROR" />}
+                        description={<Translation id="TR_EARN_STAKING_TRX_SUBMIT_ERROR" />}
                         data-testid="@staking/tron-unstake/submit-error"
                     />
                 )}

@@ -62,7 +62,7 @@ export const StakingPositionDetailBalanceCardActions = ({
         if (isUnstakeDisabled) return;
 
         if (unstake.isFirmwareOutdated) {
-            openFirmwareModal('TR_STAKE_UNSTAKE');
+            openFirmwareModal('TR_EARN_STAKING_UNSTAKE');
 
             return;
         }
@@ -102,11 +102,11 @@ export const StakingPositionDetailBalanceCardActions = ({
         }
 
         if (position !== null && hasStakingPositionWarning(position, 'missing-drep')) {
-            return <Translation id="TR_STAKE_DREP_DELEGATION_REQUIRED" />;
+            return <Translation id="TR_EARN_STAKING_ADA_DREP_DELEGATION_REQUIRED" />;
         }
 
         if (position !== null && hasPendingStakingOperation(position)) {
-            return <Translation id="TR_STAKE_CLAIM_TRANSACTION_PENDING" />;
+            return <Translation id="TR_EARN_TRANSACTION_PENDING" />;
         }
 
         if (!hasStaked) {

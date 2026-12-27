@@ -135,7 +135,7 @@ export const StakeInputs = () => {
 
     const tooltip = (
         <Translation
-            id="TR_STAKE_MIN_AMOUNT_TOOLTIP"
+            id="TR_EARN_STAKING_MIN_AMOUNT_TOOLTIP"
             values={{
                 amount: formatCryptoAmount(stakingLimits.MIN_AMOUNT_FOR_STAKING.toString()),
                 displaySymbol: networkDisplaySymbol,
@@ -145,7 +145,7 @@ export const StakeInputs = () => {
 
     const maxTooltip = missingAmount && (
         <Translation
-            id="TR_STAKING_VALIDATION_ERROR_NOT_ENOUGH_FOR_FEES_CRYPTO"
+            id="TR_EARN_STAKING_VALIDATION_ERROR_NOT_ENOUGH_FOR_FEES_CRYPTO"
             values={{
                 missingAmount: CryptoAmountFormatter.format(missingAmount.toString(), {
                     isBalance: true,
@@ -289,7 +289,7 @@ export const StakeInputs = () => {
                         <Translation
                             id={
                                 isLessAmountForWithdrawalWarningShown
-                                    ? 'TR_STAKE_LEFT_SMALL_AMOUNT_FOR_WITHDRAWAL'
+                                    ? 'TR_EARN_STAKING_LEFT_SMALL_AMOUNT_FOR_WITHDRAWAL'
                                     : 'TR_EARN_FEE_RESERVE_KEPT'
                             }
                             values={{

@@ -114,7 +114,7 @@ test.describe('Staking - Cardano', { tag: ['@T3W1', '@T3T1'] }, () => {
                 await expect(stakingSection.stakeButton).toBeHidden();
                 await expect(stakingSection.claimAmount).toHaveText(tooSmallRewardAmountCompact);
                 await expect(stakingSection.cardanoStakedFullBalanceText).toHaveTranslation(
-                    'TR_EARN_STAKING_DETAIL_STAKED_IN_FULL_AUTOMATICALLY',
+                    'TR_EARN_STAKING_ADA_STAKED_IN_FULL_AUTOMATICALLY',
                 );
             });
 
@@ -304,7 +304,7 @@ test.describe('Staking - Cardano', { tag: ['@T3W1', '@T3T1'] }, () => {
                 await expect(stakingSection.stakeButton).toBeHidden();
                 await expect(stakingAccountItemInLeftSection).toBeVisible();
                 await expect(stakingSection.cardanoStakedFullBalanceText).toHaveTranslation(
-                    'TR_EARN_STAKING_DETAIL_STAKED_IN_FULL_AUTOMATICALLY',
+                    'TR_EARN_STAKING_ADA_STAKED_IN_FULL_AUTOMATICALLY',
                 );
                 // The staking position page has no account balance, so the account shows it.
                 await walletPage.openAccount({ symbol: adaSymbol, type: 'normal', atIndex: 0 });

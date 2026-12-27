@@ -11,8 +11,8 @@ import { useTronStakeContext } from '../TronStakeContext';
 import { getCurrentResource } from './unstakeUtils';
 
 const REDUCTION_LABEL: Record<TronResourceType, TranslationKey> = {
-    bandwidth: 'TR_EARN_TRON_BANDWIDTH_REDUCTION',
-    energy: 'TR_EARN_TRON_ENERGY_REDUCTION',
+    bandwidth: 'TR_EARN_STAKING_TRX_BANDWIDTH_REDUCTION',
+    energy: 'TR_EARN_STAKING_TRX_ENERGY_REDUCTION',
 };
 
 export const TronUnstakeResourceReduction = () => {
@@ -39,7 +39,7 @@ export const TronUnstakeResourceReduction = () => {
     return (
         <Row justifyContent="space-between" alignItems="center">
             <Text typographyStyle="body-md">
-                <Translation id="TR_EARN_TRON_RESOURCE_REDUCTION" />
+                <Translation id="TR_EARN_STAKING_TRX_RESOURCE_REDUCTION" />
             </Text>
             <Column alignItems="flex-end" gap={2}>
                 <Text

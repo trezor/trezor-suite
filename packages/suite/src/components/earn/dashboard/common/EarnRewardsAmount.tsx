@@ -37,7 +37,7 @@ export const EarnRewardsAmount = ({
                 priority={priority}
                 isDisabled={isDisabled}
             >
-                <Translation id="TR_EARN_APY_REQUIRED" />
+                <Translation id="TR_EARN_RATE_REQUIRED" />
             </Text>
         );
 

@@ -94,7 +94,7 @@ export const StakingSplitCard = ({
                                         id={
                                             isStakeInsideBalance
                                                 ? 'TR_ASSET_DETAIL_UNSTAKED'
-                                                : 'TR_STAKE_AVAILABLE'
+                                                : 'TR_EARN_STAKING_AVAILABLE'
                                         }
                                     />
                                 </Text>
@@ -118,7 +118,7 @@ export const StakingSplitCard = ({
                                     intent="neutral"
                                     priority="secondary"
                                 >
-                                    <Translation id="TR_STAKE_STAKED" />
+                                    <Translation id="TR_EARN_STAKING_STAKED" />
                                 </Text>
                             </Row>
                             <Row gap={12} alignItems="center">
@@ -152,7 +152,7 @@ export const StakingSplitCard = ({
                                         intent="neutral"
                                         priority="secondary"
                                     >
-                                        <Translation id="TR_STAKE_UNSTAKING" />
+                                        <Translation id="TR_EARN_STAKING_UNSTAKING" />
                                     </Text>
                                 </Row>
                                 <Text typographyStyle="body-md-strong">

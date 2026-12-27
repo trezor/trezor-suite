@@ -14,7 +14,7 @@ interface EarnInfoRowProps {
 
 type EarnDaysMessageId = Extract<
     TranslationKey,
-    'TR_EARN_APPROXIMATE_DAYS' | 'TR_STAKE_DAYS'
+    'TR_EARN_APPROXIMATE_DAYS' | 'TR_EARN_STAKING_DAYS'
 >;
 
 // A period that is not cached yet omits the row's day count instead of a fallback.

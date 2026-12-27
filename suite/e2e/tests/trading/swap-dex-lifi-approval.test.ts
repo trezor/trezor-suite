@@ -201,7 +201,7 @@ test.describe('Trading - DEX swap approval (LI.FI)', { tag: ['@T3T1', '@T3W1'] }
             await test.step('Submit the USDC approval with broadcast blocked by mock', async () => {
                 await devicePrompt.sendButton.click();
                 await expect(tradingPage.approvalSteps.continueButton).toHaveTranslation(
-                    'TR_EXCHANGE_APPROVAL_FORM_CONFIRMING_APPROVAL',
+                    'TR_CONFIRMING_APPROVAL',
                 );
                 await expect(tradingPage.approvalSteps.continueButton).toBeDisabled();
 
@@ -229,7 +229,7 @@ test.describe('Trading - DEX swap approval (LI.FI)', { tag: ['@T3T1', '@T3W1'] }
                 await tradingPage.swapBestOfferButton.click();
 
                 await expect(tradingPage.approvalSteps.continueButton).toHaveTranslation(
-                    'TR_EXCHANGE_APPROVAL_FORM_CONFIRMING_APPROVAL',
+                    'TR_CONFIRMING_APPROVAL',
                 );
                 await expect(tradingPage.approvalSteps.continueButton).toBeDisabled();
                 await expect(tradingPage.approvalSteps.transactionId).toHaveAttribute(

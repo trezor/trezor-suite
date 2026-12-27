@@ -97,8 +97,8 @@ describe('the earn card on the asset screen', () => {
 
         const card = screen.getByTestId('@asset-detail/earn');
 
-        expect(card).toHaveTextContent(intl.formatMessage(messages.TR_STAKE_AVAILABLE));
-        expect(card).toHaveTextContent(intl.formatMessage(messages.TR_STAKE_STAKED));
+        expect(card).toHaveTextContent(intl.formatMessage(messages.TR_EARN_STAKING_AVAILABLE));
+        expect(card).toHaveTextContent(intl.formatMessage(messages.TR_EARN_STAKING_STAKED));
         // The rate as the Earn badges word it, the number in the locale's own format.
         expect(card).toHaveTextContent(/3\.2\S*\s?APY/);
         // A staked ether and one to spend, each worth $3,000.
@@ -126,7 +126,7 @@ describe('the earn card on the asset screen', () => {
 
         const card = screen.getByTestId('@asset-detail/earn');
 
-        expect(card).toHaveTextContent(intl.formatMessage(messages.TR_STAKE_STAKED));
+        expect(card).toHaveTextContent(intl.formatMessage(messages.TR_EARN_STAKING_STAKED));
         expect(card.textContent?.match(/\$3,000/g)).toHaveLength(1);
         expect(card).toHaveTextContent('$0.00');
     });

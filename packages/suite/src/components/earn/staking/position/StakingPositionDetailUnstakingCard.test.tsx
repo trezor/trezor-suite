@@ -100,7 +100,7 @@ describe('StakingPositionDetailUnstakingCard', () => {
         });
 
         const toggle = screen.getByTestId(`${CARD}/toggle`);
-        expect(toggle).toHaveTextContent(messages.TR_STAKE_UNSTAKING.defaultMessage);
+        expect(toggle).toHaveTextContent(messages.TR_EARN_STAKING_UNSTAKING.defaultMessage);
         // The exit step tells the days, so the title does not repeat them.
         expect(toggle).not.toHaveTextContent(/days/);
         expect(within(toggle).getByText(/0\.5 ETH/)).toBeInTheDocument();

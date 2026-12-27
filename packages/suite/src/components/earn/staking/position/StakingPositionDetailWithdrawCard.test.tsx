@@ -128,7 +128,7 @@ describe('StakingPositionDetailWithdrawCard', () => {
         expect(screen.getByText(/1,500/)).toBeInTheDocument();
 
         const claimButton = screen.getByTestId(BUTTON);
-        expect(claimButton).toHaveTextContent(messages.TR_STAKE_CLAIM.defaultMessage);
+        expect(claimButton).toHaveTextContent(messages.TR_EARN_STAKING_CLAIM.defaultMessage);
         expect(claimButton).toBeEnabled();
 
         await userEvent.click(claimButton);
@@ -177,7 +177,7 @@ describe('StakingPositionDetailWithdrawCard', () => {
 
         const withdrawButton = screen.getByTestId(BUTTON);
         expect(withdrawButton).toHaveTextContent(
-            messages.TR_EARN_TRON_WITHDRAW_TITLE.defaultMessage,
+            messages.TR_EARN_STAKING_TRX_WITHDRAW_TITLE.defaultMessage,
         );
         expect(withdrawButton).toBeEnabled();
 
