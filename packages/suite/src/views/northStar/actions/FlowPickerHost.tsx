@@ -13,5 +13,10 @@ export const FlowPickerHost = () => {
         return null;
     }
 
-    return <FlowPicker key={`${request.kind}-${request.multichainAccountId}`} request={request} />;
+    return (
+        <FlowPicker
+            key={`${request.kind}-${request.multichainAccountId}-${request.networkSymbol}-${request.contractAddress}`}
+            request={request}
+        />
+    );
 };

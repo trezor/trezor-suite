@@ -16,6 +16,9 @@ import { PANEL_GAP } from './northStarLayoutConstants';
 import { useNavigationHistoryTracker } from './useNavigationHistoryTracker';
 import { FlowPickerHost } from '../actions/FlowPickerHost';
 import { NewAccountDialogHost } from '../home/NewAccountDialogHost';
+import { MigrationDialogHost } from '../migration/MigrationDialogHost';
+import { MoveDialogHost } from '../move/MoveDialogHost';
+import { useUploadPendingMultichainAccounts } from '../multichainAccounts/useUploadPendingMultichainAccounts';
 import { SidePanelHost } from '../sidePanel/SidePanelHost';
 
 const Panels = styled.div`
@@ -49,6 +52,7 @@ export const NorthStarShell = ({
 
     useResponsiveContextOnChange(mainRef);
     useNavigationHistoryTracker();
+    useUploadPendingMultichainAccounts();
 
     return (
         <NorthStarApp>
@@ -68,7 +72,9 @@ export const NorthStarShell = ({
                 </NorthStarMain>
             </NorthStarBody>
             <FlowPickerHost />
+            <MoveDialogHost />
             <NewAccountDialogHost />
+            <MigrationDialogHost />
         </NorthStarApp>
     );
 };

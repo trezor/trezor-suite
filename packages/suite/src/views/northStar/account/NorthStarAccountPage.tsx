@@ -4,10 +4,10 @@ import { Translation } from '@suite/intl';
 import { type RouterRootState, selectRouterParams } from '@suite/router';
 import { selectDeviceStaticSessionId } from '@suite-common/device';
 import { Button, Column, Paragraph, Row, Text, TextButton } from '@trezor/components';
-import { ArrowDownIcon } from '@trezor/icons';
 
+import { AccountAllocation } from './AccountAllocation';
+import { EmptyAccountGuide } from './EmptyAccountGuide';
 import { ActionButtons } from '../actions/ActionButtons';
-import { useRequestFlow } from '../actions/useRequestFlow';
 import { BalanceSummary } from '../common/BalanceSummary';
 import { MultichainAccountTile } from '../common/MultichainAccountTile';
 import { MultichainAssetRow } from '../common/MultichainAssetRow';
@@ -38,7 +38,6 @@ export const NorthStarAccountPage = () => {
     );
     const { openSidePanel } = useSidePanel();
     const { openHistoryForAccount } = useNorthStarNavigation();
-    const requestFlow = useRequestFlow();
 
     if (account === undefined || account.isArchived) {
         return (
@@ -95,21 +94,10 @@ export const NorthStarAccountPage = () => {
                 <ActionButtons multichainAccountId={account.id} />
             </Column>
             {isEmpty ? (
-                <Column gap={16} alignItems="flex-start">
-                    <Paragraph typographyStyle="body-md" color="contentSecondary">
-                        <Translation id="TR_NS_EMPTY_ACCOUNT" values={{ name: account.name }} />
-                    </Paragraph>
-                    <Button
-                        iconLeft={ArrowDownIcon}
-                        onClick={() =>
-                            requestFlow({ kind: 'receive', multichainAccountId: account.id })
-                        }
-                    >
-                        <Translation id="TR_NS_RECEIVE" />
-                    </Button>
-                </Column>
+                <EmptyAccountGuide multichainAccountId={account.id} />
             ) : (
                 <>
+                    <AccountAllocation multichainAccountId={account.id} />
                     <Column gap={8} alignItems="stretch">
                         <SectionHeading count={account.assets.length}>
                             <Translation id="TR_NS_ASSETS" />

@@ -4,6 +4,8 @@ import { asBaseCurrencyAmount } from '@suite-common/wallet-types';
 import { Icon, type IconComponent } from '@trezor/components';
 import {
     ArrowDownIcon,
+    ArrowUpIcon,
+    ArrowsLeftRightIcon,
     ClockCounterClockwiseIcon,
     FileIcon,
     GearSixIcon,
@@ -13,12 +15,21 @@ import { exhaustive } from '@trezor/type-utils';
 import { type BigNumber } from '@trezor/utils';
 
 import { GlobalSearchRowLayout } from './GlobalSearchRowLayout';
+import { SearchCommandTitle } from './SearchCommandTitle';
 import { type SearchActionKind, type SearchResult } from './globalSearchTypes';
+import { type SearchCommand } from './searchCommands';
 import { MultichainAccountTile } from '../common/MultichainAccountTile';
 
 const ACTION_ICONS: Record<SearchActionKind, IconComponent> = {
     receive: ArrowDownIcon,
     'new-account': PlusIcon,
+};
+
+const COMMAND_ICONS: Record<SearchCommand['type'], IconComponent> = {
+    move: ArrowsLeftRightIcon,
+    send: ArrowUpIcon,
+    receive: ArrowDownIcon,
+    'send-to-address': ArrowUpIcon,
 };
 
 const ICON_SIZE = 32;
@@ -133,6 +144,27 @@ export const GlobalSearchResultRow = ({ result, ...layoutProps }: GlobalSearchRe
                     subtitle={result.subtitle}
                 />
             );
+        case 'command': {
+            const { command } = result;
+
+            return (
+                <GlobalSearchRowLayout
+                    {...layoutProps}
+                    icon={
+                        <Icon
+                            as={COMMAND_ICONS[command.type]}
+                            size={20}
+                            intent="neutral"
+                            priority="secondary"
+                        />
+                    }
+                    title={<SearchCommandTitle command={command} />}
+                    subtitle={
+                        command.type === 'send-to-address' ? undefined : command.asset?.networkName
+                    }
+                />
+            );
+        }
         default:
             return exhaustive(result);
     }

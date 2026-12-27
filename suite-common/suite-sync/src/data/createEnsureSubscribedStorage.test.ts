@@ -35,6 +35,7 @@ const createListenerMock = (): SuiteSyncListener => ({
         addresses: jest.fn(),
         outputs: jest.fn(),
         wallets: jest.fn(),
+        multichainAccounts: jest.fn(),
     },
 });
 

@@ -9,10 +9,20 @@ import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet
 import { type AccountKey } from '@suite-common/wallet-types';
 import { Button, Row } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
-import { ArrowDownIcon, ArrowUpIcon, MinusIcon, PlusIcon } from '@trezor/icons';
+import {
+    ArrowDownIcon,
+    ArrowUpIcon,
+    ArrowsLeftRightIcon,
+    MinusIcon,
+    PlusIcon,
+} from '@trezor/icons';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { injectDispatch } from '@trezor/redux-utils';
 
+import {
+    type MultichainAccountsRootState,
+    selectMultichainAccountIds,
+} from '../multichainAccounts/multichainAccountSelectors';
 import { type MultichainAccountId } from '../multichainAccounts/multichainAccountTypes';
 import { type FlowKind, northStarActions } from '../state/northStarSlice';
 
@@ -44,6 +54,10 @@ export const ActionButtons = ({
     const isRegionRestricted = useSelector(selectIsRegionRestricted);
     const tradeAccount = useSelector((state: AccountsRootState) =>
         selectAccountByKey(state, tradeAccountKey),
+    );
+    // A move needs somewhere to go, so it is offered from the second account on.
+    const hasSeveralAccounts = useSelector(
+        (state: MultichainAccountsRootState) => selectMultichainAccountIds(state).length > 1,
     );
     const { dispatch } = useServices(injectDispatch);
 
@@ -93,6 +107,26 @@ export const ActionButtons = ({
             >
                 <Translation id="TR_NS_SEND" />
             </Button>
+            {hasSeveralAccounts && (
+                <Button
+                    size="large"
+                    intent="neutral"
+                    priority="secondary"
+                    iconLeft={ArrowsLeftRightIcon}
+                    onClick={() =>
+                        dispatch(
+                            northStarActions.requestMove({
+                                fromAccountId: multichainAccountId,
+                                networkSymbol,
+                                contractAddress,
+                            }),
+                        )
+                    }
+                    data-testid="@north-star/actions/move"
+                >
+                    <Translation id="TR_NS_MOVE" />
+                </Button>
+            )}
             {!isTradeHidden && !isRegionRestricted && (
                 <>
                     <Button

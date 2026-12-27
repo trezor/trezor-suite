@@ -11,6 +11,7 @@ import { TransactionListBody } from '#src/views/wallet/transactions/TransactionL
 import { useAccountsTransactions } from '#src/views/wallet/transactions/TransactionList/useAccountsTransactions';
 
 import { TransactionSidePanelSelection } from './TransactionSidePanelSelection';
+import { OwnAccountMoveRows } from '../move/OwnAccountMoveRows';
 
 type RecentTransactionsProps = {
     accountKeys: readonly AccountKey[];
@@ -42,20 +43,22 @@ export const RecentTransactions = ({
     const accounts = networkAccounts.filter(({ key }) => accountKeys.includes(key));
 
     return (
-        <TransactionSidePanelSelection>
-            <TransactionListBody
-                isLoading={isLoading && latest.length === 0}
-                hasNoSearchResults={false}
-                pendingTxs={latest.filter(isPending)}
-                confirmedTxs={latest.filter(transaction => !isPending(transaction))}
-                accounts={accounts}
-                order="time"
-                customNoTransactions={
-                    <Paragraph typographyStyle="body-md" color="contentSecondary">
-                        <Translation id="TR_NS_NO_ACTIVITY" />
-                    </Paragraph>
-                }
-            />
-        </TransactionSidePanelSelection>
+        <OwnAccountMoveRows listedAccountKeys={accountKeys}>
+            <TransactionSidePanelSelection>
+                <TransactionListBody
+                    isLoading={isLoading && latest.length === 0}
+                    hasNoSearchResults={false}
+                    pendingTxs={latest.filter(isPending)}
+                    confirmedTxs={latest.filter(transaction => !isPending(transaction))}
+                    accounts={accounts}
+                    order="time"
+                    customNoTransactions={
+                        <Paragraph typographyStyle="body-md" color="contentSecondary">
+                            <Translation id="TR_NS_NO_ACTIVITY" />
+                        </Paragraph>
+                    }
+                />
+            </TransactionSidePanelSelection>
+        </OwnAccountMoveRows>
     );
 };

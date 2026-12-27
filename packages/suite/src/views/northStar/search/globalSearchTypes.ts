@@ -1,8 +1,9 @@
-import { type Route } from '@suite/router';
+import { type AnchorType, type Route } from '@suite/router';
 import { type TokenAddress } from '@suite-common/tokens';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { type BigNumber } from '@trezor/utils';
 
+import { type SearchCommand } from './searchCommands';
 import {
     type MultichainAccountIcon,
     type MultichainAccountId,
@@ -39,6 +40,8 @@ export type SearchPage = {
     title: string;
     /** Names where a setting lives, such as "Settings · Device". */
     subtitle?: string;
+    /** One setting on the page, which the page scrolls to and highlights. */
+    anchor?: AnchorType;
 };
 
 export type SearchActionKind = 'receive' | 'new-account';
@@ -67,7 +70,8 @@ export type SearchResult =
       }
     | ({ kind: 'account'; id: string } & SearchAccount)
     | ({ kind: 'page'; id: string } & SearchPage)
-    | ({ kind: 'action'; id: string } & SearchAction);
+    | ({ kind: 'action'; id: string } & SearchAction)
+    | { kind: 'command'; id: string; command: SearchCommand };
 
 export type SearchGroupId = 'recent' | 'assets' | 'accounts' | 'pages' | 'actions';
 

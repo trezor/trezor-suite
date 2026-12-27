@@ -1,4 +1,3 @@
-import { type SuiteSettingsRootState, selectMultichainAccountPreferences } from '@suite/settings';
 import {
     type AssetTableState,
     selectDeviceAssetAccounts,
@@ -20,6 +19,10 @@ import { type NetworkSymbol } from '@trezor/network-module-types';
 import { createWeakMapSelector, returnStableArrayIfEmpty } from '@trezor/redux-utils';
 
 import {
+    type MultichainAccountPreferencesRootState,
+    selectEffectiveMultichainAccountPreferences,
+} from './multichainAccountPreferences';
+import {
     type MultichainAccount,
     type MultichainAccountId,
     type MultichainAsset,
@@ -32,7 +35,7 @@ import {
     groupMultichainAccounts,
 } from './multichainAccountUtils';
 
-export type MultichainAccountsRootState = AssetTableState & SuiteSettingsRootState;
+export type MultichainAccountsRootState = AssetTableState & MultichainAccountPreferencesRootState;
 
 const createMemoizedSelector = createWeakMapSelector.withTypes<MultichainAccountsRootState>();
 
@@ -56,7 +59,7 @@ export const selectAllMultichainAccounts = createMemoizedSelector(
         selectDeviceStaticSessionId,
         selectAllAccountsToList,
         selectShownHoldings,
-        selectMultichainAccountPreferences,
+        selectEffectiveMultichainAccountPreferences,
         selectEnabledSupportedNetworks,
         selectCurrentFiatRates,
         selectLastWeekFiatRates,

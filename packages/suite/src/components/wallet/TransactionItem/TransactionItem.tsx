@@ -12,6 +12,7 @@ import {
     createTokenTarget,
     getTransactionDisplay,
     selectAccountByKey,
+    selectAccounts,
     selectIsPhishingTransaction,
     selectIsSuspiciousTransactionsBlurringEnabled,
     useDisplayBaseCurrency,
@@ -39,6 +40,7 @@ import { SUBPAGE_NAV_HEIGHT } from '#src/constants/suite/layout';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { EvmBumpFeeTooltip } from './EvmBumpFeeTooltip';
+import { OwnAccountMoveContext } from './OwnAccountMoveContext';
 import { TransactionAccountBadge } from './TransactionAccountBadge';
 import { TransactionAmountLineRows } from './TransactionAmountLineRows';
 import { TransactionHeading } from './TransactionHeading';
@@ -49,6 +51,7 @@ import {
     getTransactionRowKey,
 } from './TransactionRowSelectionContext';
 import { TransactionSubtitle } from './TransactionSubtitle/TransactionSubtitle';
+import { findTransactionCounterpartyAccount } from './TransactionSubtitle/findTransactionCounterpartyAccount';
 import { TransactionTargetsList } from './TransactionTarget/TransactionTargetsList';
 import { sortTargetsReceivedFirst } from './TransactionTarget/sortTargetsReceivedFirst';
 
@@ -99,6 +102,8 @@ export const TransactionItem = memo(
 
         const { dispatch } = useServices(injectDispatch);
         const rowSelection = useContext(TransactionRowSelectionContext);
+        const ownAccountMove = useContext(OwnAccountMoveContext);
+        const allAccounts = useSelector(selectAccounts);
         const registerRow = rowSelection?.registerRow;
 
         useEffect(
@@ -234,6 +239,26 @@ export const TransactionItem = memo(
         const dataTestBase = `@transaction-item/${index}${
             transaction.deadline ? '/prepending' : ''
         }`;
+
+        // A transfer between two of the user's own accounts is one transaction seen from both. A
+        // list that shows the sending account too already has its row, so this one steps aside.
+        const sendingAccount =
+            ownAccountMove !== null && display.kind === 'received'
+                ? findTransactionCounterpartyAccount({
+                      transaction,
+                      kind: display.kind,
+                      accountKey,
+                      accounts: allAccounts,
+                  })?.account
+                : undefined;
+
+        if (
+            ownAccountMove !== null &&
+            sendingAccount !== undefined &&
+            ownAccountMove.listedAccountKeys.has(sendingAccount.key)
+        ) {
+            return null;
+        }
 
         return (
             <Wrapper

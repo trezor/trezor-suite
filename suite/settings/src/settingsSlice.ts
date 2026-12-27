@@ -38,8 +38,9 @@ export interface DebugModeOptions {
 }
 
 /**
- * What the user chose for one multi-chain account. Kept on this computer only: it is never
- * written to Suite Sync or to the per-network account labels.
+ * What the user chose for one multi-chain account. Suite Sync carries it between computers when
+ * it is on for the wallet; this copy is what Suite reads while it is off, and what waits to be
+ * uploaded.
  */
 export type MultichainAccountPreferences = {
     deviceState: string;
@@ -52,6 +53,8 @@ export type MultichainAccountPreferences = {
     addedNetworkSymbols?: string[];
     hiddenNetworkSymbols?: string[];
     disabledAccountTypes?: string[];
+    /** Changed while Suite Sync could not be written to, so this copy is the newer one. */
+    isPendingSync?: boolean;
 };
 
 export type UpdateMultichainAccountPayload = {
@@ -88,6 +91,8 @@ export interface SuiteSettingsState {
     suiteSyncRelayUrl: string | null;
     autoEject: boolean;
     multichainAccounts?: Record<string, MultichainAccountPreferences>;
+    /** Wallets whose owner has seen how their accounts were grouped into multi-chain accounts. */
+    multichainIntroSeenBy?: string[];
 }
 
 export type SuiteSettingsRootState = {
@@ -218,6 +223,14 @@ const suiteSettingsSlice = createSliceWithExtraDeps({
                 ...state.multichainAccounts,
                 [payload.id]: payload.preferences,
             };
+        },
+        markMultichainIntroSeen: (
+            state: SuiteSettingsState,
+            { payload }: PayloadAction<string>,
+        ) => {
+            state.multichainIntroSeenBy = [
+                ...new Set([...(state.multichainIntroSeenBy ?? []), payload]),
+            ];
         },
         toggleDeviceMetaChecks: (
             state: SuiteSettingsState,

@@ -1,6 +1,7 @@
 import { type DangerouslyWipeAllLabelsFromWalletDep } from './data/dangerouslyWipeAllLabelsFromWallet';
 import { type UpdateAccountLabelDep, type WriteAccountLabelDep } from './data/updateAccountLabel';
 import { type UpdateAddressLabelDep, type WriteAddressLabelDep } from './data/updateAddressLabel';
+import { type UpdateMultichainAccountDep } from './data/updateMultichainAccount';
 import { type UpdateOutputLabelDep, type WriteOutputLabelDep } from './data/updateOutputLabel';
 import { type UpdateWalletLabelDep, type WriteWalletLabelDep } from './data/updateWalletLabel';
 import { type ChangeRelayUrlDep } from './relay/changeRelayUrl';
@@ -35,6 +36,7 @@ export type SuiteSync = ChangeRelayUrlDep &
     EnsureWalletSuiteSyncOnUncontrolledDep &
     DangerouslyWipeAllLabelsFromWalletDep &
     TurnOffSuiteSyncForWalletDep &
-    LabelingDep;
+    LabelingDep &
+    UpdateMultichainAccountDep;
 
 export type SuiteSyncDep = { suiteSync: SuiteSync };

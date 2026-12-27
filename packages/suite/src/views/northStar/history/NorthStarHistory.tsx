@@ -15,6 +15,7 @@ import { type TransactionFilter } from '#src/utils/wallet/transactionFilters';
 import { MultiAccountTransactionList } from '#src/views/wallet/transactions/TransactionList/MultiAccountTransactionList';
 
 import { TransactionSidePanelSelection } from './TransactionSidePanelSelection';
+import { OwnAccountMoveRows } from '../move/OwnAccountMoveRows';
 import {
     type MultichainAccountsRootState,
     selectMultichainAccounts,
@@ -61,34 +62,47 @@ export const NorthStarHistory = () => {
         [dispatch],
     );
 
+    // A move is one row while both of its sides are in the list. Under an account filter only
+    // that account's side is, so its row has to stay.
+    const [filters, setFilters] = useState(initialFilters);
+    const filteredAccountKeys = filters.flatMap(filter =>
+        filter.kind === 'account' ? (filter.groupAccountKeys ?? [filter.accountKey]) : [],
+    );
+
     const listedAccountKeys = new Set(multichainAccounts.flatMap(({ accountKeys }) => accountKeys));
     const accounts = networkAccounts.filter(({ key }) => listedAccountKeys.has(key));
+
+    const listedMoveAccountKeys =
+        filteredAccountKeys.length > 0 ? filteredAccountKeys : accounts.map(({ key }) => key);
 
     return (
         <Column gap={24} alignItems="stretch" data-testid="@north-star/history">
             <Text as="h1" typographyStyle="headline-md" margin={{ top: 0, bottom: 0 }}>
                 <Translation id="TR_NS_HISTORY" />
             </Text>
-            <TransactionSidePanelSelection>
-                <MultiAccountTransactionList
-                    key={deviceState}
-                    accounts={accounts}
-                    accountGroups={multichainAccounts}
-                    // The badge names one network account, which this layout no longer shows.
-                    isAccountShown={false}
-                    initialFilters={initialFilters}
-                    // Rows in a changed list are not the rows the open transaction came from.
-                    onSearchChange={() => {
-                        if (sidePanel?.kind === 'transaction') {
-                            closeSidePanel();
-                        }
-                    }}
-                    isExportable
-                    exportName={deviceLabel}
-                    areAccountsLoading={isDiscoveryRunning}
-                    data-testid="@wallet/history/transaction-list"
-                />
-            </TransactionSidePanelSelection>
+            <OwnAccountMoveRows listedAccountKeys={listedMoveAccountKeys}>
+                <TransactionSidePanelSelection>
+                    <MultiAccountTransactionList
+                        key={deviceState}
+                        accounts={accounts}
+                        accountGroups={multichainAccounts}
+                        // The badge names one network account, which this layout no longer shows.
+                        isAccountShown={false}
+                        initialFilters={initialFilters}
+                        onFiltersChange={setFilters}
+                        // Rows in a changed list are not the rows the open transaction came from.
+                        onSearchChange={() => {
+                            if (sidePanel?.kind === 'transaction') {
+                                closeSidePanel();
+                            }
+                        }}
+                        isExportable
+                        exportName={deviceLabel}
+                        areAccountsLoading={isDiscoveryRunning}
+                        data-testid="@wallet/history/transaction-list"
+                    />
+                </TransactionSidePanelSelection>
+            </OwnAccountMoveRows>
         </Column>
     );
 };

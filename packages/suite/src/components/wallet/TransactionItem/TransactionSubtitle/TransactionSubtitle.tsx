@@ -1,3 +1,5 @@
+import { useContext } from 'react';
+
 import { AccountLabel } from '@suite/account';
 import { Translation } from '@suite/intl';
 import {
@@ -12,6 +14,7 @@ import { type WalletAccountTransaction } from '@trezor/network-module-suite-comm
 import { TransactionTimestamp } from '#src/components/wallet/TransactionTimestamp';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
+import { OwnAccountMoveContext } from '../OwnAccountMoveContext';
 import { findTransactionCounterpartyAccount } from './findTransactionCounterpartyAccount';
 
 type TransactionSubtitleProps = {
@@ -27,6 +30,7 @@ export const TransactionSubtitle = ({
     accountKey,
 }: TransactionSubtitleProps) => {
     const accounts = useSelector(selectAccounts);
+    const ownAccountMove = useContext(OwnAccountMoveContext);
     const isBlurringEnabled = useSelector(state =>
         selectIsSuspiciousTransactionsBlurringEnabled(state, transaction.symbol),
     );
@@ -37,6 +41,19 @@ export const TransactionSubtitle = ({
         accountKey,
         accounts,
     });
+
+    // Where the list knows the user's own names for both ends, the transfer reads as one move.
+    const fromAccountKey =
+        counterparty?.direction === 'to' ? accountKey : counterparty?.account.key;
+    const toAccountKey = counterparty?.direction === 'to' ? counterparty.account.key : accountKey;
+    const fromAccountName =
+        fromAccountKey === undefined ? undefined : ownAccountMove?.getAccountName(fromAccountKey);
+    const toAccountName =
+        counterparty === undefined ? undefined : ownAccountMove?.getAccountName(toAccountKey);
+    const moveLabel =
+        fromAccountName !== undefined && toAccountName !== undefined
+            ? `${fromAccountName} → ${toAccountName}`
+            : undefined;
 
     // Each segment is decided here: InfoSegments puts a separator after every child it is given,
     // including a component that would render nothing.
@@ -49,7 +66,10 @@ export const TransactionSubtitle = ({
                 data-testid="@transaction-item/subtitle"
             >
                 {!!transaction.blockTime && <TransactionTimestamp transaction={transaction} />}
-                {counterparty !== undefined && (
+                {moveLabel !== undefined && (
+                    <span data-testid="@transaction-item/own-account-move">{moveLabel}</span>
+                )}
+                {counterparty !== undefined && moveLabel === undefined && (
                     <Translation
                         id={
                             counterparty.direction === 'to'

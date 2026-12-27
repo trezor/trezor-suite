@@ -1,9 +1,13 @@
 import { useSelector } from 'react-redux';
 
-import { useTranslation } from '@suite/intl';
+import { type TranslationKey, useTranslation } from '@suite/intl';
+import { type AnchorType, type Route } from '@suite/router';
+import { injectAddressValidator } from '@suite-common/networks';
 import { getNetwork, getNetworkDisplaySymbol } from '@suite-common/wallet-config';
 import { type AccountsRootState, selectAccounts } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
+import { useServices } from '@trezor/dependency-injection';
+import { BigNumber } from '@trezor/utils';
 
 import {
     type OwnAddress,
@@ -12,6 +16,7 @@ import {
     type SearchPage,
 } from './globalSearchTypes';
 import { type GetAssetNaming, aggregateSearchAssets, buildSearchGroups } from './globalSearchUtils';
+import { findSendToAddressCommands, parseSearchCommands } from './searchCommands';
 import {
     type MultichainAccountsRootState,
     selectMultichainAccounts,
@@ -67,6 +72,71 @@ const getOwnAddresses = (
     );
 };
 
+type SettingTarget = {
+    title: TranslationKey;
+    routeName: Route['name'];
+    tab: TranslationKey;
+    anchor: AnchorType;
+};
+
+// Single settings the search can jump to. Each is an anchor Suite's settings pages already
+// scroll to and highlight.
+const SETTING_TARGETS: readonly SettingTarget[] = [
+    { title: 'TR_LANGUAGE', routeName: 'settings-index', tab: 'TR_GENERAL', anchor: 'Language' },
+    { title: 'TR_BASE_CURRENCY', routeName: 'settings-index', tab: 'TR_GENERAL', anchor: 'Fiat' },
+    { title: 'TR_COLOR_SCHEME', routeName: 'settings-index', tab: 'TR_GENERAL', anchor: 'Theme' },
+    { title: 'TR_LABELING', routeName: 'settings-index', tab: 'TR_GENERAL', anchor: 'Labeling' },
+    { title: 'TR_TOR', routeName: 'settings-index', tab: 'TR_GENERAL', anchor: 'Tor' },
+    {
+        title: 'TR_ADDRESS_DISPLAY',
+        routeName: 'settings-index',
+        tab: 'TR_GENERAL',
+        anchor: 'AddressDisplay',
+    },
+    {
+        title: 'TR_ALLOW_ANALYTICS',
+        routeName: 'settings-index',
+        tab: 'TR_GENERAL',
+        anchor: 'Analytics',
+    },
+    {
+        title: 'TR_DEVICE_SETTINGS_PIN_PROTECTION_TITLE',
+        routeName: 'settings-device',
+        tab: 'TR_DEVICE',
+        anchor: 'PinProtection',
+    },
+    {
+        title: 'TR_DEVICE_SETTINGS_PASSPHRASE_TITLE',
+        routeName: 'settings-device',
+        tab: 'TR_DEVICE',
+        anchor: 'Passphrase',
+    },
+    {
+        title: 'TR_DEVICE_SETTINGS_DEVICE_LABEL',
+        routeName: 'settings-device',
+        tab: 'TR_DEVICE',
+        anchor: 'DeviceLabel',
+    },
+    {
+        title: 'TR_BACKUP_RECOVERY_SEED',
+        routeName: 'settings-device',
+        tab: 'TR_DEVICE',
+        anchor: 'BackupRecoverySeed',
+    },
+    {
+        title: 'TR_CHECK_RECOVERY_SEED',
+        routeName: 'settings-device',
+        tab: 'TR_DEVICE',
+        anchor: 'CheckRecoverySeed',
+    },
+    {
+        title: 'TR_DEVICE_SETTINGS_AUTO_LOCK',
+        routeName: 'settings-device',
+        tab: 'TR_DEVICE',
+        anchor: 'Autolock',
+    },
+];
+
 /** The groups of results for what stands in the search field. Nothing leaves the device. */
 export const useGlobalSearchGroups = (query: string): SearchGroup[] => {
     const multichainAccounts = useSelector((state: MultichainAccountsRootState) =>
@@ -75,6 +145,7 @@ export const useGlobalSearchGroups = (query: string): SearchGroup[] => {
     const networkAccounts = useSelector((state: AccountsRootState) => selectAccounts(state));
     const recentSearches = useSelector((state: NorthStarRootState) => selectRecentSearches(state));
     const { translationString } = useTranslation();
+    const { addressValidator } = useServices(injectAddressValidator);
 
     const settings = translationString('TR_SETTINGS');
     const getSettingsTab = (tab: string) => translationString('TR_NS_SEARCH_SETTINGS_TAB', { tab });
@@ -101,6 +172,12 @@ export const useGlobalSearchGroups = (query: string): SearchGroup[] => {
             title: translationString('TR_CONNECTED_APPS'),
             subtitle: getSettingsTab(translationString('TR_CONNECTED_APPS')),
         },
+        ...SETTING_TARGETS.map(({ title, routeName, tab, anchor }) => ({
+            routeName,
+            title: translationString(title),
+            subtitle: getSettingsTab(translationString(tab)),
+            anchor,
+        })),
     ];
 
     const actions: SearchAction[] = [
@@ -112,19 +189,46 @@ export const useGlobalSearchGroups = (query: string): SearchGroup[] => {
         { action: 'new-account', title: translationString('TR_NS_NEW_ACCOUNT') },
     ];
 
+    const assets = aggregateSearchAssets({ multichainAccounts, getAssetNaming });
+    const accounts = multichainAccounts.map(account => ({
+        multichainAccountId: account.id,
+        name: account.name,
+        icon: account.icon,
+        colour: account.colour,
+        fiatValue: account.totals.fiatValue,
+    }));
+    const ownAddresses = getOwnAddresses(multichainAccounts, networkAccounts);
+    // A send can only start from a network the wallet has something on.
+    const fundedNetworkSymbols = [
+        ...new Set(
+            multichainAccounts.flatMap(account =>
+                account.assets
+                    .filter(asset => new BigNumber(asset.amount).gt(0))
+                    .map(asset => asset.networkSymbol),
+            ),
+        ),
+    ];
+
     return buildSearchGroups({
         query,
-        assets: aggregateSearchAssets({ multichainAccounts, getAssetNaming }),
-        accounts: multichainAccounts.map(account => ({
-            multichainAccountId: account.id,
-            name: account.name,
-            icon: account.icon,
-            colour: account.colour,
-            fiatValue: account.totals.fiatValue,
-        })),
+        assets,
+        accounts,
         pages,
         actions,
-        ownAddresses: getOwnAddresses(multichainAccounts, networkAccounts),
+        ownAddresses,
         recentSearches,
+        commands: [
+            ...parseSearchCommands({ query, assets, accounts }),
+            ...findSendToAddressCommands({
+                query,
+                ownAddresses,
+                networks: fundedNetworkSymbols.map(networkSymbol => ({
+                    networkSymbol,
+                    networkName: getNetwork(networkSymbol).name,
+                })),
+                isAddressValid: (networkSymbol, address) =>
+                    addressValidator.isAddressValid(networkSymbol, address),
+            }),
+        ],
     });
 };

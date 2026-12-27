@@ -3,6 +3,7 @@ import { type PayloadAction, createSlice } from '@reduxjs/toolkit';
 import {
     type SuiteSyncAccount,
     type SuiteSyncAddress,
+    type SuiteSyncMultichainAccount,
     type SuiteSyncOutput,
     type SuiteSyncWallet,
 } from '@suite-common/suite-sync-storage';
@@ -13,6 +14,8 @@ export type WalletData = {
     accounts: Record<SuiteSyncAccount['id'], SuiteSyncAccount>;
     addresses: Record<SuiteSyncAddress['address'], SuiteSyncAddress>;
     outputs: Record<SuiteSyncOutput['id'], SuiteSyncOutput>;
+    /** Optional, so wallet data built before multi-chain accounts existed stays valid. */
+    multichainAccounts?: Record<SuiteSyncMultichainAccount['id'], SuiteSyncMultichainAccount>;
 };
 
 export type SuiteSyncDataState = {
@@ -58,6 +61,7 @@ const suiteSyncDataSlice = createSlice({
                     accounts: existing?.accounts ?? {},
                     addresses: existing?.addresses ?? {},
                     outputs: existing?.outputs ?? {},
+                    multichainAccounts: existing?.multichainAccounts,
                 };
             });
         },
@@ -104,6 +108,23 @@ const suiteSyncDataSlice = createSlice({
             });
         },
 
+        upsertManyMultichainAccounts: (
+            state: SuiteSyncDataState,
+            action: PayloadAction<{
+                walletDescriptor: WalletDescriptor;
+                multichainAccounts: SuiteSyncMultichainAccount[];
+            }>,
+        ) => {
+            const wallet = ensureWallet(state, action.payload.walletDescriptor);
+            const multichainAccounts = wallet.multichainAccounts ?? {};
+
+            action.payload.multichainAccounts.forEach(multichainAccount => {
+                multichainAccounts[multichainAccount.id] = multichainAccount;
+            });
+
+            wallet.multichainAccounts = multichainAccounts;
+        },
+
         clearDataForWallet: (
             state: SuiteSyncDataState,
             action: PayloadAction<WalletDescriptor>,
@@ -121,6 +142,7 @@ export const {
     upsertManyAccounts,
     upsertManyAddresses,
     upsertManyOutputs,
+    upsertManyMultichainAccounts,
     clearDataForWallet,
     clearAll,
 } = suiteSyncDataActions;

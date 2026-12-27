@@ -7,6 +7,7 @@ import {
     clearDataForWallet,
     upsertManyAccounts,
     upsertManyAddresses,
+    upsertManyMultichainAccounts,
     upsertManyOutputs,
     upsertManyWallets,
 } from './suiteSyncDataReducer';
@@ -31,6 +32,12 @@ export const createSuiteSyncListener = (deps: SuiteSyncListenerDeps): SuiteSyncL
         outputs: (deviceStaticSessionId, entities) => {
             const { walletDescriptor } = parseStaticSessionId(deviceStaticSessionId);
             deps.dispatch(upsertManyOutputs({ walletDescriptor, outputs: entities }));
+        },
+        multichainAccounts: (deviceStaticSessionId, entities) => {
+            const { walletDescriptor } = parseStaticSessionId(deviceStaticSessionId);
+            deps.dispatch(
+                upsertManyMultichainAccounts({ walletDescriptor, multichainAccounts: entities }),
+            );
         },
     },
     onUnsubscribe: ({ walletDescriptor }) => {

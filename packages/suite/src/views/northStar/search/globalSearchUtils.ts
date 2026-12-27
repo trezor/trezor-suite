@@ -1,4 +1,5 @@
 import { type NetworkSymbol } from '@trezor/network-module-types';
+import { exhaustive } from '@trezor/type-utils';
 import { BigNumber } from '@trezor/utils';
 
 import {
@@ -10,6 +11,7 @@ import {
     type SearchPage,
     type SearchResult,
 } from './globalSearchTypes';
+import { type SearchCommand } from './searchCommands';
 import { type MultichainAccount } from '../multichainAccounts/multichainAccountTypes';
 
 const ZERO = new BigNumber(0);
@@ -267,12 +269,44 @@ type BuildSearchGroupsParams = {
     actions: readonly SearchAction[];
     ownAddresses: readonly OwnAddress[];
     recentSearches: readonly string[];
+    /** What the query asks Suite to do, when it reads as a command or as an address. */
+    commands?: readonly SearchCommand[];
 };
 
 const toPageResult = (page: SearchPage): SearchResult => ({
     kind: 'page',
-    id: `page/${page.routeName}`,
+    id:
+        page.anchor === undefined
+            ? `page/${page.routeName}`
+            : `page/${page.routeName}/${page.anchor}`,
     ...page,
+});
+
+const getCommandId = (command: SearchCommand) => {
+    switch (command.type) {
+        case 'send-to-address':
+            return `send-to-address/${command.networkSymbol}`;
+        case 'receive':
+            return [
+                'receive',
+                command.asset?.networkSymbol,
+                command.asset?.contractAddress,
+                command.account?.multichainAccountId,
+            ].join('/');
+        case 'send':
+        case 'move':
+            return [command.type, command.asset.networkSymbol, command.asset.contractAddress].join(
+                '/',
+            );
+        default:
+            return exhaustive(command);
+    }
+};
+
+const toCommandResult = (command: SearchCommand): SearchResult => ({
+    kind: 'command',
+    id: `command/${getCommandId(command)}`,
+    command,
 });
 
 /**
@@ -288,6 +322,7 @@ export const buildSearchGroups = ({
     actions,
     ownAddresses,
     recentSearches,
+    commands = [],
 }: BuildSearchGroupsParams): SearchGroup[] => {
     const groups: SearchGroup[] =
         query.trim() === ''
@@ -343,15 +378,19 @@ export const buildSearchGroups = ({
                   },
                   {
                       id: 'actions',
-                      results: rankByName({
-                          items: actions,
-                          query,
-                          getTexts: action => [action.title, action.subtitle ?? ''],
-                      }).map(action => ({
-                          kind: 'action',
-                          id: `action/${action.action}`,
-                          ...action,
-                      })),
+                      // A command is what the user typed, so it comes ahead of the fixed actions.
+                      results: [
+                          ...commands.map(toCommandResult),
+                          ...rankByName({
+                              items: actions,
+                              query,
+                              getTexts: action => [action.title, action.subtitle ?? ''],
+                          }).map((action): SearchResult => ({
+                              kind: 'action',
+                              id: `action/${action.action}`,
+                              ...action,
+                          })),
+                      ],
                   },
               ];
 

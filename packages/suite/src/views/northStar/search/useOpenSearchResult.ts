@@ -4,6 +4,7 @@ import { injectDispatch } from '@trezor/redux-utils';
 import { exhaustive } from '@trezor/type-utils';
 
 import { type SearchActionKind, type SearchResult } from './globalSearchTypes';
+import { type SearchCommand } from './searchCommands';
 import { useNorthStarNavigation } from '../navigation/useNorthStarNavigation';
 import { northStarActions } from '../state/northStarSlice';
 
@@ -25,6 +26,49 @@ export const useOpenSearchResult = () => {
         }
     };
 
+    const runCommand = (command: SearchCommand) => {
+        switch (command.type) {
+            case 'move':
+                return dispatch(
+                    northStarActions.requestMove({
+                        fromAccountId: command.fromAccountId,
+                        toAccountId: command.toAccount?.multichainAccountId,
+                        networkSymbol: command.asset.networkSymbol,
+                        contractAddress: command.asset.contractAddress,
+                        amount: command.amount,
+                    }),
+                );
+            case 'send':
+                return dispatch(
+                    northStarActions.requestFlow({
+                        kind: 'send',
+                        networkSymbol: command.asset.networkSymbol,
+                        contractAddress: command.asset.contractAddress,
+                        amount: command.amount,
+                    }),
+                );
+            case 'receive':
+                return dispatch(
+                    northStarActions.requestFlow({
+                        kind: 'receive',
+                        multichainAccountId: command.account?.multichainAccountId,
+                        networkSymbol: command.asset?.networkSymbol,
+                        contractAddress: command.asset?.contractAddress,
+                    }),
+                );
+            case 'send-to-address':
+                return dispatch(
+                    northStarActions.requestFlow({
+                        kind: 'send',
+                        networkSymbol: command.networkSymbol,
+                        address: command.address,
+                    }),
+                );
+            default:
+                return exhaustive(command);
+        }
+    };
+
     return (result: OpenableSearchResult) => {
         switch (result.kind) {
             case 'asset': {
@@ -43,9 +87,11 @@ export const useOpenSearchResult = () => {
             case 'account':
                 return openAccount(result.multichainAccountId);
             case 'page':
-                return dispatch(gotoThunk({ routeName: result.routeName }));
+                return dispatch(gotoThunk({ routeName: result.routeName, anchor: result.anchor }));
             case 'action':
                 return runAction(result.action);
+            case 'command':
+                return runCommand(result.command);
             default:
                 return exhaustive(result);
         }

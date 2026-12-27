@@ -2,6 +2,8 @@
 
 Suite Sync synchronizes wallet labels (wallet, account, address and output labels) between Suite instances that use the same wallet. It replaces the legacy [metadata labeling](./metadata.md) providers.
 
+Behind the experimental North Star layout it also carries what the user chose for each multi-chain account of the wallet (name, icon, colour, archived state, hidden networks) in the `multichainAccount` table, one row per account number. Suite keeps a local copy too, which is what it reads while Suite Sync is off.
+
 Sync is built on [Evolu](https://www.evolu.dev/), a local-first library. Every Suite instance keeps its own local database and exchanges end-to-end encrypted changes through a **relay** server. Access to the relay is limited by a **quota** granted by the **Quota Manager** server. The quota is granted only to genuine Trezor devices.
 
 This page describes how it works: the terms, keys and proofs involved and the flow how Suite obtains them.

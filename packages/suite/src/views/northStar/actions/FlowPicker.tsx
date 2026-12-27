@@ -10,9 +10,8 @@ import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
 
-import { useStartSendReceiveWithAnalytics } from '#src/components/suite/layouts/SuiteLayout/PageHeader/GlobalSendReceive/hooks/useStartSendReceiveWithAnalytics';
-
 import { type FlowAssetOption, pickFlowAccount } from './flowUtils';
+import { useStartFlowSend } from './useStartFlowSend';
 import { AccountChoiceRow } from '../common/AccountChoiceRow';
 import {
     type MultichainAccountsRootState,
@@ -22,21 +21,21 @@ import {
     type MultichainAccount,
     type MultichainAccountId,
 } from '../multichainAccounts/multichainAccountTypes';
+import { ReceivePicker } from '../receive/ReceivePicker';
 import { type FlowRequest, northStarActions } from '../state/northStarSlice';
 
 type FlowPickerProps = {
     request: FlowRequest;
 };
 
-// Anything can be received, but only what the account holds can be sent.
-const getAssetOptions = (account: MultichainAccount, request: FlowRequest) =>
-    account.assets.filter(
-        asset => request.kind === 'receive' || !new BigNumber(asset.amount).isZero(),
-    );
+// Only what the account holds can be sent.
+const getSendableAssets = (account: MultichainAccount) =>
+    account.assets.filter(asset => !new BigNumber(asset.amount).isZero());
 
 /**
  * Asks only for what is still unknown: the account, then the asset. With one choice a step is
- * skipped, and once both are known Suite's own receive or send flow takes over.
+ * skipped, and once both are known Suite's own send flow takes over. Receiving has steps of its
+ * own after the account, because it also has to say which network the address is on.
  */
 export const FlowPicker = ({ request }: FlowPickerProps) => {
     const multichainAccounts = useSelector((state: MultichainAccountsRootState) =>
@@ -48,7 +47,7 @@ export const FlowPicker = ({ request }: FlowPickerProps) => {
             (multichainAccounts.length === 1 ? multichainAccounts[0]?.id : undefined),
     );
     const { dispatch } = useServices(injectDispatch);
-    const { startSend, startReceive } = useStartSendReceiveWithAnalytics();
+    const startSend = useStartFlowSend();
 
     const close = () => dispatch(northStarActions.requestFlow(null));
 
@@ -70,11 +69,7 @@ export const FlowPicker = ({ request }: FlowPickerProps) => {
             return;
         }
 
-        if (request.kind === 'receive') {
-            startReceive(account);
-        } else {
-            startSend({ account, contractAddress: asset.contractAddress });
-        }
+        startSend({ request: { ...request, contractAddress: asset.contractAddress }, account });
     };
 
     if (chosenAccount === undefined) {
@@ -97,28 +92,36 @@ export const FlowPicker = ({ request }: FlowPickerProps) => {
         );
     }
 
-    const options = getAssetOptions(chosenAccount, request);
+    const backToAccounts =
+        request.multichainAccountId === undefined && multichainAccounts.length > 1
+            ? () => setChosenAccountId(undefined)
+            : undefined;
+
+    if (request.kind === 'receive') {
+        return (
+            <ReceivePicker
+                // Another account has other assets and networks, so its steps start afresh.
+                key={chosenAccount.id}
+                account={chosenAccount}
+                request={request}
+                onBack={backToAccounts}
+                onClose={close}
+            />
+        );
+    }
+
+    const options = getSendableAssets(chosenAccount);
 
     return (
         <Modal
             heading={<Translation id="TR_NS_CHOOSE_ASSET" />}
             onCancel={close}
-            onBackClick={
-                request.multichainAccountId === undefined && multichainAccounts.length > 1
-                    ? () => setChosenAccountId(undefined)
-                    : undefined
-            }
+            onBackClick={backToAccounts}
             data-testid="@north-star/flow-picker/assets"
         >
             {options.length === 0 ? (
                 <Paragraph typographyStyle="body-md" color="contentSecondary">
-                    <Translation
-                        id={
-                            request.kind === 'receive'
-                                ? 'TR_NS_NO_NETWORKS_YET'
-                                : 'TR_NS_NOTHING_TO_SEND'
-                        }
-                    />
+                    <Translation id="TR_NS_NOTHING_TO_SEND" />
                 </Paragraph>
             ) : (
                 <Column gap={4}>

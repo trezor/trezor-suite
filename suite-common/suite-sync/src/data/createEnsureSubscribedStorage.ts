@@ -60,6 +60,10 @@ export const createEnsureSubscribedStorage =
                 onChange: entities =>
                     listener.onEntityChange.outputs(deviceStaticSessionId, entities),
             }),
+            multichainAccounts: data.multichainAccounts.subscribe({
+                onChange: entities =>
+                    listener.onEntityChange.multichainAccounts(deviceStaticSessionId, entities),
+            }),
         };
 
         deps.subscriptionStorage.add({

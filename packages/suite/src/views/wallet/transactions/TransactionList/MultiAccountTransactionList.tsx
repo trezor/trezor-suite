@@ -92,6 +92,8 @@ type MultiAccountTransactionListProps = {
     initialFilters?: TransactionFilter[];
     /** Called whenever the search text or a filter changes. */
     onSearchChange?: () => void;
+    /** Called with the filters whenever they change. */
+    onFiltersChange?: (filters: TransactionFilter[]) => void;
     'data-testid'?: string;
 };
 
@@ -110,6 +112,7 @@ export const MultiAccountTransactionList = ({
     accountGroups,
     initialFilters,
     onSearchChange,
+    onFiltersChange,
     'data-testid': dataTestId = '@transactions/multi-account',
 }: MultiAccountTransactionListProps) => {
     const sectionRef = useRef<HTMLDivElement>(null);
@@ -139,12 +142,14 @@ export const MultiAccountTransactionList = ({
 
     const handleFiltersChange = (nextFilters: TransactionFilter[]) => {
         onSearchChange?.();
+        onFiltersChange?.(nextFilters);
         setCurrentPage(1);
         setFilters(nextFilters);
     };
 
     const clearSearch = () => {
         onSearchChange?.();
+        onFiltersChange?.([]);
         setCurrentPage(1);
         setFilters([]);
         setSearchQuery('');
