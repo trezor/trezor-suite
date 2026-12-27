@@ -167,13 +167,6 @@ export const NorthStarAssetPage = () => {
                             : undefined
                     }
                 />
-                {isAddressTypeChoiceShown && (
-                    <AssetAddressTypeTabs
-                        accounts={assetAccounts}
-                        selectedAccountType={accountType}
-                        onSelect={setAccountType}
-                    />
-                )}
                 <Column gap={24} alignItems="flex-start">
                     <AssetPrice networkSymbol={networkSymbol} contractAddress={contractAddress} />
                     <ActionButtons
@@ -191,25 +184,35 @@ export const NorthStarAssetPage = () => {
                         contractAddress={contractAddress}
                     />
                 )}
-                <AssetBalanceCard
-                    label={
-                        scopedAccount === undefined ? (
-                            <Translation
-                                id="TR_NS_YOUR_BALANCE"
-                                values={{ count: holders.length }}
-                            />
-                        ) : (
-                            <Translation
-                                id="TR_NS_IN_ACCOUNT"
-                                values={{ account: scopedAccount.name }}
-                            />
-                        )
-                    }
-                    networkSymbol={networkSymbol}
-                    contractAddress={contractAddress}
-                    amount={balance.amount}
-                    fiatValue={balance.fiatValue}
-                />
+                {/* The address types sit with the balance they filter. */}
+                <Column gap={12} alignItems="stretch">
+                    {isAddressTypeChoiceShown && (
+                        <AssetAddressTypeTabs
+                            accounts={assetAccounts}
+                            selectedAccountType={accountType}
+                            onSelect={setAccountType}
+                        />
+                    )}
+                    <AssetBalanceCard
+                        label={
+                            scopedAccount === undefined ? (
+                                <Translation
+                                    id="TR_NS_YOUR_BALANCE"
+                                    values={{ count: holders.length }}
+                                />
+                            ) : (
+                                <Translation
+                                    id="TR_NS_IN_ACCOUNT"
+                                    values={{ account: scopedAccount.name }}
+                                />
+                            )
+                        }
+                        networkSymbol={networkSymbol}
+                        contractAddress={contractAddress}
+                        amount={balance.amount}
+                        fiatValue={balance.fiatValue}
+                    />
+                </Column>
                 {walletAssetKey !== undefined && <AssetDetailEarn assetKey={walletAssetKey} />}
                 {(isScoped ? otherHolders : holders).length > 0 && (
                     <Column gap={8} alignItems="stretch">
