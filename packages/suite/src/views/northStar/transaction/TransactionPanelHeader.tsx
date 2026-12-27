@@ -1,10 +1,19 @@
+import { useSelector } from 'react-redux';
+
 import { AssetSymbol } from '@suite/assets';
+import { Translation } from '@suite/intl';
 import { toTokenAddress } from '@suite-common/tokens';
-import { type TransactionDisplay } from '@suite-common/wallet-core';
+import {
+    type AccountsRootState,
+    type TransactionDisplay,
+    selectAccounts,
+} from '@suite-common/wallet-core';
+import { type AccountKey } from '@suite-common/wallet-types';
 import { Column, H3, Row } from '@trezor/components';
 import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 
 import { TransactionIconCircle } from '#src/components/wallet/TransactionIconCircle/TransactionIconCircle';
+import { findTransactionCounterpartyAccount } from '#src/components/wallet/TransactionItem/TransactionSubtitle/findTransactionCounterpartyAccount';
 import { TransactionLabel } from '#src/components/wallet/TransactionLabel/TransactionLabel';
 
 import { TransactionStatusBadge } from './TransactionStatusBadge';
@@ -12,10 +21,26 @@ import { TransactionStatusBadge } from './TransactionStatusBadge';
 type TransactionPanelHeaderProps = {
     transaction: WalletAccountTransaction;
     display: TransactionDisplay;
+    accountKey: AccountKey;
 };
 
 /** The asset logo with its action icon, what happened to which asset, and the status. */
-export const TransactionPanelHeader = ({ transaction, display }: TransactionPanelHeaderProps) => {
+export const TransactionPanelHeader = ({
+    transaction,
+    display,
+    accountKey,
+}: TransactionPanelHeaderProps) => {
+    const accounts = useSelector((state: AccountsRootState) => selectAccounts(state));
+    // Between two of the user's own accounts nothing was sent away, so it reads as a move, the
+    // same as its row in the list.
+    const isOwnAccountMove =
+        findTransactionCounterpartyAccount({
+            transaction,
+            kind: display.kind,
+            accountKey,
+            accounts,
+        }) !== undefined;
+
     // What was paid comes before what was got, as in "Swapped ETH → USDC".
     const assets = display.amountLines
         .toSorted(
@@ -42,11 +67,19 @@ export const TransactionPanelHeader = ({ transaction, display }: TransactionPane
             />
             <H3 data-testid="@north-star/transaction/title">
                 <Row gap={6} flexWrap="wrap">
-                    <TransactionLabel
-                        transaction={transaction}
-                        display={display}
-                        isPending={display.isPending}
-                    />
+                    {isOwnAccountMove ? (
+                        <Translation
+                            id={
+                                display.isPending ? 'TR_NS_TX_LABEL_MOVING' : 'TR_NS_TX_LABEL_MOVED'
+                            }
+                        />
+                    ) : (
+                        <TransactionLabel
+                            transaction={transaction}
+                            display={display}
+                            isPending={display.isPending}
+                        />
+                    )}
                     {!display.isSuspicious &&
                         assets.map((asset, position) => (
                             <Row gap={6} key={`${asset.networkSymbol}-${asset.contractAddress}`}>

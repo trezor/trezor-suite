@@ -50,7 +50,11 @@ export const TransactionPanelBody = ({
 
     return (
         <TransactionTokenMetadataProvider transaction={transaction}>
-            <TransactionPanelHeader transaction={transaction} display={display} />
+            <TransactionPanelHeader
+                transaction={transaction}
+                display={display}
+                accountKey={account.key}
+            />
             <TransactionPanelAmounts display={display} />
             <TransactionPanelAlert transaction={transaction} display={display} />
             {hasNetworkDetails && (
