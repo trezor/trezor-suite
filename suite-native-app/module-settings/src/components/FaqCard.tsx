@@ -205,7 +205,7 @@ const getIosFaqItems = (coinLabel: string) => [
         content: (
             <VStack spacing="sp4">
                 <AccordionItemText>
-                    <Translation id="moduleSettings.faq.bluetoothEnabled.ios.5.answer" />
+                    <Translation id="moduleSettings.faq.bluetoothEnabled.ios.3.answer.subtitle" />
                 </AccordionItemText>
                 <AccordionItemList>
                     <BulletListItem>
