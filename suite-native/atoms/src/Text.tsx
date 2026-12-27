@@ -5,6 +5,7 @@ import {
     type TextProps as RNTextProps,
     type TextInstance,
     type TextStyle,
+    useWindowDimensions,
 } from 'react-native';
 
 import {
@@ -40,6 +41,8 @@ type TextStyleProps = {
 
 export const TITLE_MAX_FONT_MULTIPLIER = 1.5;
 export const TEXT_MAX_FONT_MULTIPLIER = 2;
+// The first text size above the default (Android 1.15, iOS 1.12) keeps the default layouts.
+const LARGE_TEXT_FONT_SCALE = 1.2;
 
 /**
  * Accessibility inducted enlarging of font sizes is limited to prevent layout overflows.
@@ -66,6 +69,8 @@ export const getAccessibilityFontScale = (
 
     return fontScale < maxFontScale ? fontScale : maxFontScale;
 };
+
+export const useIsLargeTextScale = () => useWindowDimensions().fontScale >= LARGE_TEXT_FONT_SCALE;
 
 /**
  * Defines maximal layout scale multiplier based on device accessibility settings.
