@@ -22,7 +22,7 @@ import {
     type SynchronizeSentTransactionThunkState,
     type WalletSettingsRootState,
     type YieldRootState,
-    isEarnSigningCancelled,
+    isSigningCancelled,
     selectAddressDisplayType,
     selectIsMevProtectionEnabled,
     selectYieldTxReview,
@@ -243,7 +243,7 @@ export const sendEarnTransaction = async (
             if (!signingResponse.success) {
                 dispatch(closeModal());
 
-                if (isEarnSigningCancelled(signingResponse.error)) {
+                if (isSigningCancelled(signingResponse.error)) {
                     return { status: 'cancelled', stage: 'signing' };
                 }
 

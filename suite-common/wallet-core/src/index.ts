@@ -168,4 +168,4 @@ export * from './yield/yieldTypes';
 // main bundle, whose webpack resolves .ts/.js only.
 export { useResolveNamedAddress } from './named-address/useResolveNamedAddress';
 
-export { isEarnSigningCancelled } from './earn/earnTransactionAnalytics';
+export { isSigningCancelled } from './transactions/isSigningCancelled';

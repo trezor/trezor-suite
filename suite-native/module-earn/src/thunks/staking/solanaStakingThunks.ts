@@ -8,7 +8,7 @@ import {
     type WalletSettingsRootState,
     applySolanaStakingSignature,
     fetchAndUpdateAccountThunk,
-    isEarnSigningCancelled,
+    isSigningCancelled,
     isSolanaStakingBalanceChangedErrorCode,
     prepareSolanaStakingSignContext,
     selectAddressDisplayType,
@@ -122,7 +122,7 @@ export const signSolanaStakingTransactionThunk = createThunk<
             const signResponse = deviceAccessResponse.payload;
 
             if (!signResponse.success) {
-                if (isEarnSigningCancelled(signResponse.error)) {
+                if (isSigningCancelled(signResponse.error)) {
                     extra.services.analytics.report({
                         type: events.transactionCancelEvent.name,
                         payload: {

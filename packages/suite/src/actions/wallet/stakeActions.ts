@@ -34,7 +34,7 @@ import {
     type WalletSettingsRootState,
     addFakePendingCardanoTxThunk,
     addFakePendingSolanaStakeTxThunk,
-    isEarnSigningCancelled,
+    isSigningCancelled,
     isSupportedAdaStakingNetworkSymbol,
     isSupportedSolStakingNetworkSymbol,
     notifyEarnTransactionBroadcastThunk,
@@ -408,7 +408,7 @@ export const signTransactionThunk =
         }
 
         const signError = typeof signResult === 'string' ? undefined : signResult;
-        if (signError && isEarnSigningCancelled(signError)) {
+        if (signError && isSigningCancelled(signError)) {
             extra.services.analytics.report({
                 type: events.transactionCancelEvent.name,
                 payload: { txType: 'stake', networkSymbol: account.symbol, stage: 'signing' },

@@ -7,7 +7,7 @@ import { asCoinSymbol } from '@trezor/connect-common';
 import * as tronUtils from '@trezor/network-tron/utils';
 import { type TronStakingContract } from '@trezor/network-tron-suite-common';
 
-import { isEarnSigningCancelled } from '../../../earn/earnTransactionAnalytics';
+import { isSigningCancelled } from '../../../transactions/isSigningCancelled';
 import { type TronStakeError } from '../tronStakingTypes';
 
 type SignTronContractResult = { serializedTx: string; txid: string } | { error: TronStakeError };
@@ -61,7 +61,7 @@ const prepareAndSignTronContract = async ({
     });
 
     if (!signed.success) {
-        if (isEarnSigningCancelled(signed.error)) {
+        if (isSigningCancelled(signed.error)) {
             return { error: { kind: 'cancelled' } };
         }
 
