@@ -17,15 +17,13 @@ const timelineCardPressableStyle = prepareNativeStyle(() => ({
 }));
 
 type HowEarnWorksTimelineCardProps = {
-    cardTitle: ReactNode;
-    bottomSheetTitle: ReactNode;
+    title: ReactNode;
     children: ReactNode;
     onOpen?: () => void;
 };
 
 export const HowEarnWorksTimelineCard = ({
-    cardTitle,
-    bottomSheetTitle,
+    title,
     children,
     onOpen,
 }: HowEarnWorksTimelineCardProps) => {
@@ -44,7 +42,7 @@ export const HowEarnWorksTimelineCard = ({
             <PressableOpacity style={applyStyle(timelineCardPressableStyle)} onPress={handleOpen}>
                 <Card borderColor="borderNeutral" noShadow>
                     <HStack alignItems="center" justifyContent="space-between">
-                        <Text variant="body-md-strong">{cardTitle}</Text>
+                        <Text variant="body-md-strong">{title}</Text>
                         <Icon name="caretDown" color="contentPrimary" />
                     </HStack>
                 </Card>
@@ -52,7 +50,7 @@ export const HowEarnWorksTimelineCard = ({
 
             <BottomSheetModal
                 ref={bottomSheetRef}
-                title={bottomSheetTitle}
+                title={title}
                 isCloseDisplayed
                 onClose={closeModal}
             >

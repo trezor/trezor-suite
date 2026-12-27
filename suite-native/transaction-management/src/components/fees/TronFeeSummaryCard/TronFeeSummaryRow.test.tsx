@@ -67,7 +67,7 @@ describe('TronFeeSummaryRow', () => {
         const { getByText } = await renderRow({ supportsAdjustableFees: true });
 
         expect(
-            getByText(getTranslation('transactionManagement.fees.description.title.ethereum')),
+            getByText(getTranslation('transactionManagement.fees.description.title.maximum')),
         ).toBeOnTheScreen();
     });
 

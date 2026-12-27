@@ -43,7 +43,7 @@ export const CardanoAutoStakedModal = ({ ref, networkSymbol }: CardanoAutoStaked
                         <Translation
                             id="earn.stakingManagementScreen.cardanoAutoStakedModal.delegationDescription"
                             values={{
-                                symbol: (
+                                displaySymbol: (
                                     <AssetSymbol
                                         networkSymbol={networkSymbol}
                                         color="contentSecondary"

@@ -24,7 +24,7 @@ import { isAmountInputValueValid } from '../../utils/yield/yieldFiatAmountUtils'
 type EarnCryptoAmountInputProps = {
     symbol: NetworkSymbol;
     tokenContract?: TokenAddress;
-    accessibilityLabel?: string;
+    accessibilityLabel: string;
     inputRef?: RefObject<InputType | null>;
     isDisabled?: boolean;
     onPress?: TextInputProps['onPress'];
@@ -33,7 +33,7 @@ type EarnCryptoAmountInputProps = {
 export const EarnCryptoAmountInput = ({
     symbol,
     tokenContract,
-    accessibilityLabel = 'amount to stake input',
+    accessibilityLabel,
     inputRef,
     isDisabled = false,
     onPress,

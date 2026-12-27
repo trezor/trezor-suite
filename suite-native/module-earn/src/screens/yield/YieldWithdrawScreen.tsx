@@ -201,7 +201,7 @@ export const YieldWithdrawScreen = () => {
                             />
                             {amountForm.validationError && (
                                 <Hint variant="error">
-                                    <Translation id={amountForm.validationError} />
+                                    <Translation {...amountForm.validationError} />
                                 </Hint>
                             )}
 

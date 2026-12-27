@@ -118,7 +118,7 @@ export const StakingPositionCard = ({ entry, onClose }: StakingPositionCardProps
                     <ZeroApyBadge />
                 ) : (
                     <Text variant="body-sm" color="contentSecondary">
-                        {hasNoPool ? <Translation id="earn.zeroApyBadge" /> : rateLabel}
+                        {hasNoPool ? <Translation id="earn.noRewards" /> : rateLabel}
                     </Text>
                 ))
             }

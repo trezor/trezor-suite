@@ -77,13 +77,13 @@ const TokenEnabledValues = ({
                     accountKey={accountKey}
                     value={amount}
                     tokenContract={tokenContract}
-                    translationKey="transactionManagement.review.outputs.summary.amount"
+                    translationKey="generic.amount"
                 />
             )}
             <TransactionReviewOutputItemValues
                 accountKey={accountKey}
                 value={fee}
-                translationKey="transactionManagement.review.outputs.summary.maxFee"
+                translationKey="transactionManagement.fees.description.title.maximum"
             />
         </>
     );

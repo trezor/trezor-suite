@@ -80,7 +80,7 @@ export const StakingManagementUnstakingModal = ({
     const inProgressLabel = (
         <StakingDaysLabel
             days={exitPeriodDays}
-            withDaysId="earn.stakingManagementScreen.pendingItemModal.stepWithdrawalPeriod"
+            withDaysId="earn.stakingDeactivationWithDays"
             withoutDaysId="earn.stakingDeactivation"
         />
     );

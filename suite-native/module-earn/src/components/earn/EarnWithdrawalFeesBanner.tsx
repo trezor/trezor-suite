@@ -64,7 +64,7 @@ export const EarnWithdrawalFeesBanner = ({
                                 withSymbol: false,
                             },
                         ),
-                        nativeSymbol: displaySymbol,
+                        displaySymbol,
                     }}
                 />
             }

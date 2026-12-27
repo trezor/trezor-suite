@@ -28,7 +28,7 @@ export const TransactionReviewOutputItemContent = ({
                         accountKey={review.account.key}
                         tokenContract={review.tokenContract}
                         value={output.value}
-                        translationKey="transactionManagement.review.outputs.amountLabel"
+                        translationKey="generic.amount"
                     />
                     {review.account.networkType === 'cardano' && (
                         <TransactionReviewCardanoTokenDetails value={output.value} />
@@ -40,7 +40,7 @@ export const TransactionReviewOutputItemContent = ({
                 <TransactionReviewOutputItemValues
                     accountKey={review.account.key}
                     value={output.value}
-                    translationKey="transactionManagement.review.outputs.amountLabel"
+                    translationKey="generic.amount"
                 />
             );
         case 'destination-tag':

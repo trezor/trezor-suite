@@ -23,7 +23,7 @@ describe.skip('Manual', () => {
                 'Verify the "Resources" card shows Bandwidth and Energy as available / total',
                 'Tap the unassigned votes warning and verify the sheet says staking is managed in Trezor Suite for desktop',
                 'On an account with all votes assigned, verify the "Resources" card shows the assigned votes count without a warning',
-                'Verify the Tron staking transactions are listed under "Staking transactions"',
+                'Verify the Tron staking transactions are listed under "Transactions"',
             ],
             category: TestCategory.Staking,
             priority: TestPriority.High,

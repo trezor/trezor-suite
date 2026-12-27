@@ -151,7 +151,7 @@ export const UnstakeFlowScreen = () => {
             <Box collapsable={false} pointerEvents={isPending ? 'none' : 'auto'}>
                 <EarnAmountCard
                     accountKey={accountKey}
-                    label={<Translation id="earn.stakingFormScreen.staked" />}
+                    label={<Translation id="earn.staked" />}
                     cryptoAmount={unstakableBalance ?? undefined}
                 />
 
@@ -165,7 +165,7 @@ export const UnstakeFlowScreen = () => {
                                     values={{
                                         limit: MAX_DEACTIVATE_ACCOUNTS_WITH_SPLIT,
                                         amount: unstakeLimitAmount,
-                                        symbol: (
+                                        displaySymbol: (
                                             <AssetSymbol
                                                 networkSymbol={networkSymbol}
                                                 variant="body-sm"

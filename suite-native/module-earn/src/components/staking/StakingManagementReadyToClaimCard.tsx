@@ -109,7 +109,7 @@ export const StakingManagementReadyToClaimCard = ({
                         isDisabled={isWithdrawDisabled}
                     >
                         <Text variant="body-sm-strong" color="contentButtonBrandPrimary">
-                            <Translation id="earn.stakingManagementScreen.claim.claimButton" />
+                            <Translation id="earn.claim" />
                         </Text>
                     </Button>
                 </VStack>

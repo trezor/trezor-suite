@@ -13,17 +13,17 @@ export const getYieldWithdrawAmountValidationError = ({
 }: {
     amount: string;
     decimals?: number;
-}): TxKeyPath | null => {
+}): { id: TxKeyPath; values?: { decimals: number } } | null => {
     if (!amount || decimals === undefined) {
         return null;
     }
 
     if (new BigNumber(amount).isZero()) {
-        return 'earn.earnAmountValidation.amountIsZero';
+        return { id: 'earn.earnAmountValidation.amountIsZero' };
     }
 
     if (!isDecimalsValid(amount, decimals)) {
-        return 'earn.earnAmountValidation.tooManyDecimals';
+        return { id: 'earn.earnAmountValidation.tooManyDecimals', values: { decimals } };
     }
 
     return null;

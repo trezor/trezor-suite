@@ -86,10 +86,9 @@ const useYieldNotAvailableAlert = ({
 
         hasDisplayedAlertRef.current = true;
 
-        // TODO: replace with better error handler
         showAlert({
-            title: 'Yield not available',
-            description: 'This stablecoin yield flow is not available right now.',
+            title: translate('earn.yieldUnavailable.title'),
+            description: translate('earn.yieldUnavailable.description'),
             primaryButtonTitle: translate('generic.buttons.close'),
             onPressPrimaryButton: navigation.goBack,
         });

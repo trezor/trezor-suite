@@ -60,11 +60,11 @@ describe('TransactionReviewOutputSummaryItem', () => {
 
     it('should use the summary translation id from the review as title', async () => {
         const { getByTestId } = await renderSummary({
-            summaryTranslationId: 'earn.stakingSummaryOutputItem.title',
+            summaryTranslationId: 'transactionManagement.review.outputs.summary.totalAmount',
         });
 
         expect(getByTestId('review-output-card/title')).toHaveTextContent(
-            getTranslation('earn.stakingSummaryOutputItem.title'),
+            getTranslation('transactionManagement.review.outputs.summary.totalAmount'),
         );
     });
 
@@ -82,11 +82,9 @@ describe('TransactionReviewOutputSummaryItem', () => {
     it('should render amount without fee and max fee for a network with tokens', async () => {
         const { getByText } = await renderSummary({ accountKey: ETH_ACCOUNT_KEY });
 
+        expect(getByText('Values: [generic.amount]-[990]')).toBeOnTheScreen();
         expect(
-            getByText('Values: [transactionManagement.review.outputs.summary.amount]-[990]'),
-        ).toBeOnTheScreen();
-        expect(
-            getByText('Values: [transactionManagement.review.outputs.summary.maxFee]-[10]'),
+            getByText('Values: [transactionManagement.fees.description.title.maximum]-[10]'),
         ).toBeOnTheScreen();
     });
 
@@ -96,13 +94,9 @@ describe('TransactionReviewOutputSummaryItem', () => {
             tokenContract: USDC_CONTRACT,
         });
 
+        expect(getByText(`Values: [generic.amount]-[1000]-[${USDC_CONTRACT}]`)).toBeOnTheScreen();
         expect(
-            getByText(
-                `Values: [transactionManagement.review.outputs.summary.amount]-[1000]-[${USDC_CONTRACT}]`,
-            ),
-        ).toBeOnTheScreen();
-        expect(
-            getByText('Values: [transactionManagement.review.outputs.summary.maxFee]-[10]'),
+            getByText('Values: [transactionManagement.fees.description.title.maximum]-[10]'),
         ).toBeOnTheScreen();
     });
 

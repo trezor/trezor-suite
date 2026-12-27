@@ -11,7 +11,7 @@ const getFeeLabelTranslationId = (networkType?: NetworkType): TxKeyPath => {
     switch (networkType) {
         case 'ethereum':
         case 'stellar':
-            return 'transactionManagement.review.outputs.summary.maxFee';
+            return 'transactionManagement.fees.description.title.maximum';
         case 'solana':
             return 'transactionManagement.review.outputs.expectedFeeLabel';
         default:
@@ -28,7 +28,7 @@ export const TransactionReviewOutputItemLabel = ({
         case 'regular_legacy':
             return <Translation id="transactionManagement.review.outputs.addressLabel" />;
         case 'amount':
-            return <Translation id="transactionManagement.review.outputs.amountLabel" />;
+            return <Translation id="generic.amount" />;
         case 'destination-tag':
             return <Translation id="transactionManagement.review.outputs.destinationTagLabel" />;
         case 'contract':

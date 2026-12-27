@@ -29,17 +29,15 @@ export const useHowStakeWorksPreset = ({
     const isSolana = getNetworkType(symbol) === 'solana';
 
     const entryPeriodDescriptionId =
-        entryPeriodInDays !== null
-            ? 'earn.howStakeWorksScreen.stakingTimeline.second.description'
-            : 'earn.notAvailable';
+        entryPeriodInDays !== null ? 'earn.approximateDays' : 'earn.notAvailable';
     const stakingRewardsTitleId = isSolana
         ? 'earn.howStakeWorksScreen.stakingTimeline.third.titleSolana'
-        : 'earn.howStakeWorksScreen.stakingTimeline.third.titleEthereum';
+        : 'earn.howStakeWorksScreen.stakingTimeline.third.rewardsWithoutPeriod';
     const hasApy = isApyAvailable(apy);
     const stakingRewardsDescriptionId = hasApy ? 'earn.apyPercentage' : 'earn.notAvailableShort';
     const hasUnstakingPeriod = unstakingPeriodInDays !== null;
     const unstakingPeriodDescriptionId = hasUnstakingPeriod
-        ? 'earn.howStakeWorksScreen.unstakeTimeline.second.description'
+        ? 'earn.approximateDays'
         : 'earn.notAvailable';
 
     return {
@@ -81,8 +79,8 @@ export const useHowStakeWorksPreset = ({
                 icon: 'clock',
                 title: hasUnstakingPeriod ? (
                     <Translation
-                        id="earn.howStakeWorksScreen.benefits.third.title"
-                        values={{ days: unstakingPeriodInDays }}
+                        id="earn.stakingDeactivationPeriod"
+                        values={{ count: unstakingPeriodInDays }}
                     />
                 ) : (
                     <Translation id="earn.howStakeWorksScreen.benefits.third.titleWithoutDays" />
@@ -114,7 +112,7 @@ export const useHowStakeWorksPreset = ({
                         description: (
                             <Translation
                                 id={entryPeriodDescriptionId}
-                                values={{ entryPeriod: entryPeriodInDays }}
+                                values={{ count: entryPeriodInDays }}
                             />
                         ),
                     },
@@ -158,7 +156,7 @@ export const useHowStakeWorksPreset = ({
                         description: (
                             <Translation
                                 id={unstakingPeriodDescriptionId}
-                                values={{ unstakingPeriod: unstakingPeriodInDays }}
+                                values={{ count: unstakingPeriodInDays }}
                             />
                         ),
                     },
@@ -168,7 +166,7 @@ export const useHowStakeWorksPreset = ({
                             <Translation
                                 id="earn.howStakeWorksScreen.unstakeTimeline.third.title"
                                 values={{
-                                    symbol: (
+                                    displaySymbol: (
                                         <AssetSymbol
                                             networkSymbol={symbol}
                                             variant="body-sm-strong"
@@ -185,7 +183,7 @@ export const useHowStakeWorksPreset = ({
                             <Translation
                                 id="earn.receiveInAccount"
                                 values={{
-                                    symbol: (
+                                    displaySymbol: (
                                         <AssetSymbol
                                             networkSymbol={symbol}
                                             variant="body-sm-strong"

@@ -17,7 +17,7 @@ describe('FeeLabelTranslation', () => {
         const { getByText } = await renderFeeLabelTranslation('ethereum');
 
         expect(
-            getByText(getTranslation('transactionManagement.fees.description.title.ethereum')),
+            getByText(getTranslation('transactionManagement.fees.description.title.maximum')),
         ).toBeOnTheScreen();
     });
 

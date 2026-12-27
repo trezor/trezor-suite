@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { getNetwork } from '@suite-common/wallet-config';
+import { getNetworkType } from '@suite-common/wallet-config';
 import { AssetSymbol } from '@suite-native/assets';
 import {
     Box,
@@ -13,64 +13,64 @@ import {
     Text,
     VStack,
 } from '@suite-native/atoms';
-import { Translation, type TxKeyPath } from '@suite-native/intl';
+import { Translation } from '@suite-native/intl';
 import { type NetworkSymbol } from '@trezor/network-module-types';
-
-const itemTranslationIds = {
-    eth: {
-        firstItem: 'earn.stakingConsentsScreen.delegatingCard.eth.firstItem',
-        secondItem: 'earn.stakingConsentsScreen.delegatingCard.eth.secondItem',
-    },
-    sol: {
-        firstItem: 'earn.stakingConsentsScreen.delegatingCard.benefits',
-        secondItem: 'earn.stakingConsentsScreen.delegatingCard.sol.secondItem',
-    },
-} as const satisfies Record<'eth' | 'sol', Record<'firstItem' | 'secondItem', TxKeyPath>>;
 
 type EarnConsentsDelegatingCardProps = {
     symbol: NetworkSymbol;
+    providerName: string;
     onConfirm: () => void;
 };
 
 export const EarnConsentsDelegatingCard = ({
     symbol,
+    providerName,
     onConfirm,
 }: EarnConsentsDelegatingCardProps) => {
     const [hasAgreed, setHasAgreed] = useState(false);
-    const itemsTranslationKey = getNetwork(symbol).networkType === 'solana' ? 'sol' : 'eth';
+    const networkType = getNetworkType(symbol);
     const displaySymbol = <AssetSymbol networkSymbol={symbol} variant="body-sm-strong" />;
 
     return (
         <Card>
             <VStack spacing="sp24">
                 <Text variant="body-md">
-                    <Translation id="earn.stakingConsentsScreen.maintained" />
+                    <Translation
+                        id="earn.stakingConsentsScreen.maintained"
+                        values={{ providerName }}
+                    />
                 </Text>
                 <IconList iconIntent="info" textVariant="body-sm-strong">
-                    {itemsTranslationKey === 'eth' && (
-                        <IconListTextItem icon="everstakeLogo">
+                    <IconListTextItem icon="file">
+                        <Translation
+                            id="earn.stakingConsentsScreen.delegatingCard.benefits"
+                            values={{ displaySymbol }}
+                        />
+                    </IconListTextItem>
+                    {networkType === 'ethereum' && (
+                        <>
+                            <IconListTextItem icon="lock">
+                                <Translation
+                                    id="earn.stakingConsentsScreen.delegatingCard.privateKeys"
+                                    values={{ providerName }}
+                                />
+                            </IconListTextItem>
+                            <IconListTextItem icon="shieldWarning">
+                                <Translation
+                                    id="earn.stakingConsentsScreen.delegatingCard.eth.smartContractRisks"
+                                    values={{ displaySymbol, providerName }}
+                                />
+                            </IconListTextItem>
+                        </>
+                    )}
+                    {networkType === 'solana' && (
+                        <IconListTextItem icon="lock">
                             <Translation
-                                id="earn.stakingConsentsScreen.delegatingCard.benefits"
-                                values={{ displaySymbol }}
+                                id="earn.stakingConsentsScreen.delegatingCard.sol.delegateToValidator"
+                                values={{ displaySymbol, providerName }}
                             />
                         </IconListTextItem>
                     )}
-                    <IconListTextItem
-                        icon={itemsTranslationKey === 'eth' ? 'lock' : 'everstakeLogo'}
-                    >
-                        <Translation
-                            id={itemTranslationIds[itemsTranslationKey].firstItem}
-                            values={{ displaySymbol }}
-                        />
-                    </IconListTextItem>
-                    <IconListTextItem
-                        icon={itemsTranslationKey === 'eth' ? 'shieldWarning' : 'lock'}
-                    >
-                        <Translation
-                            id={itemTranslationIds[itemsTranslationKey].secondItem}
-                            values={{ displaySymbol }}
-                        />
-                    </IconListTextItem>
                 </IconList>
                 <HStack spacing="sp12" alignItems="center">
                     <CheckBox
@@ -80,7 +80,10 @@ export const EarnConsentsDelegatingCard = ({
                     />
                     <Box flex={1}>
                         <Text onPress={() => setHasAgreed(!hasAgreed)}>
-                            <Translation id="earn.stakingConsentsScreen.acknowledge" />
+                            <Translation
+                                id="earn.stakingConsentsScreen.acknowledge"
+                                values={{ providerName }}
+                            />
                         </Text>
                     </Box>
                 </HStack>

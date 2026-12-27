@@ -2,7 +2,7 @@ import { toTokenAddress } from '@suite-common/tokens';
 import { Card, HStack, PressableOpacity, Text } from '@suite-native/atoms';
 import { CompactTokenAmountFormatter, asDecimalTokenAmount } from '@suite-native/formatters';
 import { Icon } from '@suite-native/icons';
-import { Translation } from '@suite-native/intl';
+import { Translation, useTranslate } from '@suite-native/intl';
 import { TokenIcon } from '@suite-native/tokens';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
@@ -22,51 +22,55 @@ export const YieldDepositApprovedAmountCard = ({
     networkSymbol,
     onActionPress,
     tokenContract,
-}: YieldDepositApprovedAmountCardProps) => (
-    <Card>
-        <HStack alignItems="center" justifyContent="space-between">
-            <Text variant="body-sm">
-                <Translation id="earn.yieldDepositFlowScreen.approvedAmount" />
-            </Text>
-            <HStack alignItems="center" spacing="sp8">
-                <TokenIcon
-                    networkSymbol={networkSymbol}
-                    contractAddress={tokenContract}
-                    size={20}
-                />
-                {isApprovedAmountUnlimited ? (
-                    <Text variant="body-sm-strong" numberOfLines={1}>
-                        <Translation id="earn.yieldDepositFlowScreen.approvalLimitSheet.unlimited.title" />
-                    </Text>
-                ) : null}
-                {!isApprovedAmountUnlimited && approvedAmount ? (
-                    <CompactTokenAmountFormatter
+}: YieldDepositApprovedAmountCardProps) => {
+    const { translate } = useTranslate();
+
+    return (
+        <Card>
+            <HStack alignItems="center" justifyContent="space-between">
+                <Text variant="body-sm">
+                    <Translation id="earn.yieldDepositFlowScreen.approvedAmount" />
+                </Text>
+                <HStack alignItems="center" spacing="sp8">
+                    <TokenIcon
                         networkSymbol={networkSymbol}
-                        contractAddress={toTokenAddress(tokenContract)}
-                        value={asDecimalTokenAmount(approvedAmount)}
-                        variant="body-sm-strong"
-                        color="contentPrimary"
-                        numberOfLines={1}
+                        contractAddress={tokenContract}
+                        size={20}
                     />
-                ) : null}
-                {actionType !== undefined && onActionPress !== undefined && (
-                    <PressableOpacity
-                        accessibilityRole="button"
-                        accessibilityLabel={
-                            actionType === 'edit'
-                                ? 'Edit approval amount'
-                                : 'Revoke approval amount'
-                        }
-                        onPress={onActionPress}
-                    >
-                        <Icon
-                            name={actionType === 'edit' ? 'pencilSimple' : 'x'}
-                            size="mediumLarge"
+                    {isApprovedAmountUnlimited ? (
+                        <Text variant="body-sm-strong" numberOfLines={1}>
+                            <Translation id="earn.yieldDepositFlowScreen.approvalLimitSheet.unlimited.title" />
+                        </Text>
+                    ) : null}
+                    {!isApprovedAmountUnlimited && approvedAmount ? (
+                        <CompactTokenAmountFormatter
+                            networkSymbol={networkSymbol}
+                            contractAddress={toTokenAddress(tokenContract)}
+                            value={asDecimalTokenAmount(approvedAmount)}
+                            variant="body-sm-strong"
                             color="contentPrimary"
+                            numberOfLines={1}
                         />
-                    </PressableOpacity>
-                )}
+                    ) : null}
+                    {actionType !== undefined && onActionPress !== undefined && (
+                        <PressableOpacity
+                            accessibilityRole="button"
+                            accessibilityLabel={translate(
+                                actionType === 'edit'
+                                    ? 'earn.yieldDepositFlowScreen.alerts.approvalTooLow.primaryButton'
+                                    : 'earn.yieldDepositFlowScreen.revokeApproval',
+                            )}
+                            onPress={onActionPress}
+                        >
+                            <Icon
+                                name={actionType === 'edit' ? 'pencilSimple' : 'x'}
+                                size="mediumLarge"
+                                color="contentPrimary"
+                            />
+                        </PressableOpacity>
+                    )}
+                </HStack>
             </HStack>
-        </HStack>
-    </Card>
-);
+        </Card>
+    );
+};

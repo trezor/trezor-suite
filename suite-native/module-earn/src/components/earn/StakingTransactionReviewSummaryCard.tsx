@@ -50,7 +50,7 @@ export const StakingTransactionReviewSummaryCard = ({
     return (
         <View onLayout={onLayout}>
             <TransactionReviewOutputCard
-                title={translate('earn.stakingSummaryOutputItem.title')}
+                title={translate('transactionManagement.review.outputs.summary.label')}
                 outputState={outputState}
             >
                 <VStack spacing="sp16">
@@ -58,13 +58,13 @@ export const StakingTransactionReviewSummaryCard = ({
                         <TransactionReviewOutputItemValues
                             accountKey={accountKey}
                             value={amount}
-                            translationKey="transactionManagement.review.outputs.summary.amount"
+                            translationKey="generic.amount"
                         />
                     )}
                     <TransactionReviewOutputItemValues
                         accountKey={accountKey}
                         value={fee}
-                        translationKey="transactionManagement.review.outputs.summary.maxFee"
+                        translationKey="transactionManagement.fees.description.title.maximum"
                     />
                 </VStack>
             </TransactionReviewOutputCard>

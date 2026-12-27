@@ -35,11 +35,7 @@ export const EarnAmountCard = ({ accountKey, label, cryptoAmount }: EarnAmountCa
     );
 
     if (!account) {
-        return (
-            <ErrorMessage
-                errorMessage={translate('moduleAccounts.accountNotFound', { accountKey })}
-            />
-        );
+        return <ErrorMessage errorMessage={translate('moduleAccounts.accountNotFound')} />;
     }
 
     const amount = cryptoAmount ?? account.formattedBalance;

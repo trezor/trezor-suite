@@ -12,6 +12,7 @@ import { Input, type InputType, Text } from '@suite-native/atoms';
 import { useCryptoFiatConverters } from '@suite-native/formatters';
 import { useField, useFormContext } from '@suite-native/forms';
 import { useAmountInputTransformers } from '@suite-native/helpers';
+import { useTranslate } from '@suite-native/intl';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
@@ -22,7 +23,6 @@ import { isAmountInputValueValid } from '../../utils/yield/yieldFiatAmountUtils'
 type EarnFiatAmountInputProps = {
     symbol: NetworkSymbol;
     tokenContract?: TokenAddress;
-    accessibilityLabel?: string;
     inputRef?: RefObject<InputType | null>;
     isDisabled?: boolean;
     onPress?: TextInputProps['onPress'];
@@ -31,11 +31,11 @@ type EarnFiatAmountInputProps = {
 export const EarnFiatAmountInput = ({
     symbol,
     tokenContract,
-    accessibilityLabel = 'fiat amount to stake input',
     inputRef,
     isDisabled = false,
     onPress,
 }: EarnFiatAmountInputProps) => {
+    const { translate } = useTranslate();
     const { setValue } = useFormContext<EarnFormValues>();
     const token = useTokenMetadata(symbol, tokenContract);
     const { fiatAmountTransformer } = useAmountInputTransformers(symbol);
@@ -87,7 +87,7 @@ export const EarnFiatAmountInput = ({
             placeholder="0"
             keyboardType="numeric"
             maxLength={FIAT_INPUT_MAX_LENGTH}
-            accessibilityLabel={accessibilityLabel}
+            accessibilityLabel={translate('earn.baseCurrencyAmountLabel')}
             editable={!isDisabled}
             onChangeText={handleChangeValue}
             onBlur={onBlur}

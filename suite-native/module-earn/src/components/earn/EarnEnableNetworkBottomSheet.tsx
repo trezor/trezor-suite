@@ -70,7 +70,7 @@ export const EarnEnableNetworkBottomSheet = ({
                         subtitle={
                             <Translation
                                 id={subtitleTranslationIds[type]}
-                                values={{ networkName }}
+                                values={type === 'yield' ? { networkName } : undefined}
                             />
                         }
                         titleVariant="headline-sm"

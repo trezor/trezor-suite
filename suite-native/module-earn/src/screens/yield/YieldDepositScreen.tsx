@@ -53,7 +53,7 @@ export const YieldDepositScreen = () => {
                 <YieldFlowScreenHeader
                     account={account}
                     closeAction={header.onClose}
-                    title={yieldFlowData.vaultTokenName}
+                    title={yieldFlowData.vaultName}
                     tokenContract={tokenContract}
                 />
             }
@@ -112,9 +112,6 @@ export const YieldDepositScreen = () => {
                     <Box paddingHorizontal="sp16">
                         <Form form={amountInput.form}>
                             <YieldAmountInputCard
-                                amountLabel={
-                                    <Translation id="earn.yieldDepositFlowScreen.amountToDeposit" />
-                                }
                                 balance={amountInput.balance}
                                 onCurrencyChange={amountInput.onCurrencyChange}
                                 onMaxPress={amountInput.onMaxPress}
@@ -164,8 +161,8 @@ export const YieldDepositScreen = () => {
                 accountSymbol={account.symbol}
                 amountLabel={<Translation id="earn.yieldDepositFlowScreen.amountToDeposit" />}
                 amountTokenContract={tokenContract}
-                vaultName={yieldFlowData.vaultTokenName}
-                vaultTokenContract={tokenContract}
+                vaultName={yieldFlowData.vaultName}
+                vaultTokenContract={getYieldTokenContract(yieldFlowData.receiptToken)}
             />
 
             <YieldSessionTxSimulationSheet

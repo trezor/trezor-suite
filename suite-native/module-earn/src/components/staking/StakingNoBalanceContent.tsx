@@ -7,7 +7,7 @@ import {
     useNetworkStakingRate,
 } from '@suite-common/earn-staking';
 import { useFormatters } from '@suite-common/formatters';
-import { type NetworksRootState, selectNativeTokenName } from '@suite-common/networks';
+import { getNetworkDisplaySymbol } from '@suite-common/wallet-config';
 import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
@@ -32,9 +32,6 @@ export const StakingNoBalanceContent = ({ accountKey }: StakingNoBalanceContentP
         selectAccountByKey(state, accountKey),
     );
     const networkSymbol = account?.symbol ?? null;
-    const nativeTokenName = useSelector((state: NetworksRootState) =>
-        networkSymbol === null ? undefined : selectNativeTokenName(state, networkSymbol),
-    );
     const stakingLimits = useSelector((state: StakingRootState) =>
         networkSymbol === null
             ? null
@@ -72,8 +69,8 @@ export const StakingNoBalanceContent = ({ accountKey }: StakingNoBalanceContentP
                 <ScreenHeader
                     title={
                         <Translation
-                            id="earn.stakingFormScreen.title"
-                            values={{ assetName: nativeTokenName }}
+                            id="earn.stakeToken"
+                            values={{ displaySymbol: getNetworkDisplaySymbol(account.symbol) }}
                         />
                     }
                 />

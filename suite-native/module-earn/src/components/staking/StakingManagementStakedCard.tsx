@@ -328,7 +328,7 @@ export const StakingManagementStakedCard = ({
                                     id={
                                         hasStakedBalance
                                             ? 'earn.stakingManagementScreen.stakeMoreButton'
-                                            : 'earn.stakingManagementScreen.stakeButton'
+                                            : 'earn.stake'
                                     }
                                 />
                             </Button>
@@ -340,7 +340,7 @@ export const StakingManagementStakedCard = ({
                                     onPress={handleUnstake}
                                     isDisabled={isUnstakeDisabled}
                                 >
-                                    <Translation id="earn.stakingManagementScreen.unstakeButton" />
+                                    <Translation id="earn.unstake" />
                                 </Button>
                             )}
                         </HStack>

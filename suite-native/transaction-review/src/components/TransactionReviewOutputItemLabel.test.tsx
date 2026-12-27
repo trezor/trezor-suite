@@ -17,7 +17,7 @@ describe('TransactionReviewOutputItemLabel', () => {
     it.each<[TransactionReviewOutputType, string]>([
         ['address', getTranslation('transactionManagement.review.outputs.addressLabel')],
         ['regular_legacy', getTranslation('transactionManagement.review.outputs.addressLabel')],
-        ['amount', getTranslation('transactionManagement.review.outputs.amountLabel')],
+        ['amount', getTranslation('generic.amount')],
         [
             'destination-tag',
             getTranslation('transactionManagement.review.outputs.destinationTagLabel'),
@@ -47,8 +47,8 @@ describe('TransactionReviewOutputItemLabel', () => {
     });
 
     it.each<[NetworkType | undefined, string]>([
-        ['ethereum', getTranslation('transactionManagement.review.outputs.summary.maxFee')],
-        ['stellar', getTranslation('transactionManagement.review.outputs.summary.maxFee')],
+        ['ethereum', getTranslation('transactionManagement.fees.description.title.maximum')],
+        ['stellar', getTranslation('transactionManagement.fees.description.title.maximum')],
         ['solana', getTranslation('transactionManagement.review.outputs.expectedFeeLabel')],
         ['bitcoin', getTranslation('transactionManagement.review.outputs.feeLabel')],
         [undefined, getTranslation('transactionManagement.review.outputs.feeLabel')],

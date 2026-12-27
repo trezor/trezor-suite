@@ -41,7 +41,7 @@ export const StakingManagementListHeader = ({ accountKey }: StakingManagementLis
 
     const historyHeadingId: TxKeyPath = isSolanaStaking
         ? 'earn.stakingManagementScreen.rewardsList.title'
-        : 'earn.stakingManagementScreen.stakingHistory';
+        : 'transactions.title';
 
     return (
         <VStack spacing="sp24" marginTop="sp16" paddingHorizontal="sp16">

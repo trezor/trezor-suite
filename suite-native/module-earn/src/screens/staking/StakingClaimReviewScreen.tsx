@@ -180,7 +180,7 @@ export const StakingClaimReviewScreen = () => {
                 <VStack spacing="sp16">
                     <EarnAmountCard
                         accountKey={accountKey}
-                        label={<Translation id="earn.amount" />}
+                        label={<Translation id="generic.amount" />}
                         cryptoAmount={claimableAmount}
                     />
                     {hasNoClaimableSolanaStake && (
@@ -233,7 +233,7 @@ export const StakingClaimReviewScreen = () => {
                                     values={{
                                         limit: MAX_DEACTIVATE_ACCOUNTS_WITH_SPLIT,
                                         amount: claimableLimitAmount,
-                                        symbol: (
+                                        displaySymbol: (
                                             <AssetSymbol
                                                 networkSymbol={symbol}
                                                 variant="body-sm"

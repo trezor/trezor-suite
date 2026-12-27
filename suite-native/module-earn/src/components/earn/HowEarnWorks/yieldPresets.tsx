@@ -253,7 +253,7 @@ export const useHowYieldWorksPreset = ({
                             <Translation
                                 id="earn.receiveInAccount"
                                 values={{
-                                    symbol: wrappedNativeSymbol ?? tokenSymbol,
+                                    displaySymbol: wrappedNativeSymbol ?? tokenSymbol,
                                 }}
                             />
                         ),
@@ -278,7 +278,7 @@ export const useHowYieldWorksPreset = ({
                                   title: (
                                       <Translation
                                           id="earn.receiveInAccount"
-                                          values={{ symbol: bonusRewardTokenSymbol }}
+                                          values={{ displaySymbol: bonusRewardTokenSymbol }}
                                       />
                                   ),
                                   description: <Translation id="earn.instantly" />,

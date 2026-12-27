@@ -17,7 +17,7 @@ const useTitle = (tradingType: TradingTypeWithConcierge) => {
             break;
 
         case 'exchange':
-            tradingTypeTitle = translate('moduleTrading.tradingScreen.tabs.exchange');
+            tradingTypeTitle = translate('generic.buttons.swap');
             break;
 
         case 'sell':

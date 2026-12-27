@@ -17,7 +17,7 @@ const useTabsData = () => {
         const tabs: SubTabItem<TradingTypeWithConcierge>[] = [
             {
                 value: 'exchange',
-                label: translate('moduleTrading.tradingScreen.tabs.exchange'),
+                label: translate('generic.buttons.swap'),
                 icon: 'repeat',
                 testID: '@trading/exchange/header-tab',
             },

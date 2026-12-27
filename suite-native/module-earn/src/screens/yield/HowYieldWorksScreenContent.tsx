@@ -154,12 +154,7 @@ export const HowYieldWorksScreenContent = ({ yieldFlowData }: HowYieldWorksScree
                         />
                         <HowEarnWorksBenefitsSection items={benefitItems} />
                         <HowEarnWorksTimelineCard
-                            cardTitle={
-                                <Translation id="earn.howYieldWorksScreen.timelineCardTitle" />
-                            }
-                            bottomSheetTitle={
-                                <Translation id="earn.howYieldWorksScreen.timelineCardTitle" />
-                            }
+                            title={<Translation id="earn.howYieldWorksScreen.timelineCardTitle" />}
                             onOpen={handleTimelineOpen}
                         >
                             {timelineSections.map(section => (

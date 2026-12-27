@@ -59,7 +59,7 @@ export const YieldDepositApprovalScreen = () => {
                 <YieldFlowScreenHeader
                     account={account}
                     closeAction={header.onClose}
-                    title={yieldFlowData.vaultTokenName}
+                    title={yieldFlowData.vaultName}
                     tokenContract={tokenContract}
                 />
             }
@@ -118,9 +118,6 @@ export const YieldDepositApprovalScreen = () => {
 
                         <Box paddingHorizontal="sp16">
                             <YieldAmountInputCard
-                                amountLabel={
-                                    <Translation id="earn.yieldDepositFlowScreen.amountToDeposit" />
-                                }
                                 approvalLimitTitle={amountInput.approvalLimitTitle}
                                 balance={amountInput.balance}
                                 isApprovalLimitDisabled={amountInput.isApprovalLimitDisabled}
@@ -170,8 +167,8 @@ export const YieldDepositApprovalScreen = () => {
                 amountLabel={<Translation id="earn.yieldDepositFlowScreen.approvalLimit" />}
                 amountTokenContract={tokenContract}
                 withAmountSymbol={!pendingModal?.pendingTransaction.isAmountUnlimited}
-                vaultName={yieldFlowData.vaultTokenName}
-                vaultTokenContract={tokenContract}
+                vaultName={yieldFlowData.vaultName}
+                vaultTokenContract={getYieldTokenContract(yieldFlowData.receiptToken)}
             />
             <YieldDepositApprovalLimitBottomSheet
                 ref={approvalLimitSheet.bottomSheetRef}

@@ -49,7 +49,7 @@ const yieldActionOutputMessages = {
     },
     withdraw: {
         addressTitle: 'earn.yieldReview.outputs.withdrawFrom',
-        amountLabel: 'earn.yieldReview.outputs.withdrawAmount',
+        amountLabel: 'earn.yieldWithdrawFlowScreen.amountToWithdraw',
         description: 'earn.yieldReview.outputs.withdrawDescription',
         title: 'earn.yieldReview.outputs.withdrawTitle',
     },
@@ -153,7 +153,7 @@ export const useYieldTransactionReviewOutputs = ({
                 case 'regular_legacy':
                     return <Translation id={messages.addressTitle} />;
                 case 'amount':
-                    return <Translation id="transactionManagement.review.outputs.amountLabel" />;
+                    return <Translation id="generic.amount" />;
                 case 'recipient_name':
                     return <Translation id="earn.yieldReview.outputs.providerTitle" />;
                 case 'contract_intent':

@@ -57,11 +57,9 @@ describe('TradingTransactionReviewSummaryCard', () => {
     it('should render amount without fee and max fee for an Ethereum swap', async () => {
         const { getByText } = await renderSummaryCard({ symbol: asNetworkSymbol('eth') });
 
+        expect(getByText('Values: [generic.amount]-[990]')).toBeOnTheScreen();
         expect(
-            getByText('Values: [transactionManagement.review.outputs.summary.amount]-[990]'),
-        ).toBeOnTheScreen();
-        expect(
-            getByText('Values: [transactionManagement.review.outputs.summary.maxFee]-[10]'),
+            getByText('Values: [transactionManagement.fees.description.title.maximum]-[10]'),
         ).toBeOnTheScreen();
     });
 });

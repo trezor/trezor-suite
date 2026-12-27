@@ -61,8 +61,8 @@ export const UnstakingTimelineCard = ({ accountKey }: UnstakingTimelineCardProps
                             intent="info"
                             title={
                                 <Translation
-                                    id="earn.stakingFormScreen.unstakingPeriodInfo"
-                                    values={{ days: unstakingPeriodInDays }}
+                                    id="earn.stakingDeactivationPeriod"
+                                    values={{ count: unstakingPeriodInDays }}
                                 />
                             }
                         />
@@ -91,8 +91,8 @@ export const UnstakingTimelineCard = ({ accountKey }: UnstakingTimelineCardProps
                             description:
                                 unstakingPeriodInDays !== null ? (
                                     <Translation
-                                        id="earn.howStakeWorksScreen.unstakeTimeline.second.description"
-                                        values={{ unstakingPeriod: unstakingPeriodInDays }}
+                                        id="earn.approximateDays"
+                                        values={{ count: unstakingPeriodInDays }}
                                     />
                                 ) : (
                                     <Translation id="earn.notAvailable" />
@@ -103,7 +103,7 @@ export const UnstakingTimelineCard = ({ accountKey }: UnstakingTimelineCardProps
                             title: (
                                 <Translation
                                     id="earn.howStakeWorksScreen.unstakeTimeline.third.title"
-                                    values={{ symbol: symbol.toUpperCase() }}
+                                    values={{ displaySymbol: symbol.toUpperCase() }}
                                 />
                             ),
                             description: <Translation id="earn.networkFee" />,
@@ -113,7 +113,7 @@ export const UnstakingTimelineCard = ({ accountKey }: UnstakingTimelineCardProps
                             title: (
                                 <Translation
                                     id="earn.receiveInAccount"
-                                    values={{ symbol: symbol.toUpperCase() }}
+                                    values={{ displaySymbol: symbol.toUpperCase() }}
                                 />
                             ),
                             description: <Translation id="earn.instantly" />,

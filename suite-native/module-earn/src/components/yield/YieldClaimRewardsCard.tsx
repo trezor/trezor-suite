@@ -36,7 +36,7 @@ export const YieldClaimRewardsCard = ({
     } else {
         content = (
             <Text variant="body-sm" color="contentSecondary">
-                <Translation id="earn.yieldClaimFlowScreen.noRewards" />
+                <Translation id="earn.noRewards" />
             </Text>
         );
     }

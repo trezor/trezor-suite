@@ -11,5 +11,5 @@ export const StakingDaysLabel = ({ days, withDaysId, withoutDaysId }: StakingDay
     days === null ? (
         <Translation id={withoutDaysId} />
     ) : (
-        <Translation id={withDaysId} values={{ days }} />
+        <Translation id={withDaysId} values={{ count: days }} />
     );

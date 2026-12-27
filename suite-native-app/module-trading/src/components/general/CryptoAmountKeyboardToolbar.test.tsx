@@ -30,7 +30,7 @@ describe('CryptoAmountKeyboardToolbar', () => {
         await userEvent.press(getByText('25%'));
         expect(onSelectAmount).toHaveBeenLastCalledWith('0.0025');
 
-        await userEvent.press(getByText(getTranslation('moduleTrading.keyboardToolbar.max')));
+        await userEvent.press(getByText(getTranslation('generic.buttons.max')));
         expect(onSelectAmount).toHaveBeenLastCalledWith('0.009');
     });
 
@@ -48,7 +48,7 @@ describe('CryptoAmountKeyboardToolbar', () => {
             { tradeType: 'exchange' },
         );
 
-        await userEvent.press(getByText(getTranslation('moduleTrading.keyboardToolbar.max')));
+        await userEvent.press(getByText(getTranslation('generic.buttons.max')));
         expect(onSelectAmount).not.toHaveBeenCalled();
     });
 
@@ -71,7 +71,7 @@ describe('CryptoAmountKeyboardToolbar', () => {
             },
         );
 
-        await userEvent.press(getByText(getTranslation('moduleTrading.keyboardToolbar.max')));
+        await userEvent.press(getByText(getTranslation('generic.buttons.max')));
         expect(onSelectAmount).toHaveBeenCalledWith('900000');
     });
 });

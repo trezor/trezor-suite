@@ -85,7 +85,7 @@ export const StandaloneWrappedNativeForm = ({ flowType }: StandaloneWrappedNativ
 
                     <Form form={form.form}>
                         <WrappedNativeTokenAmountInputCard
-                            amountLabel={<Translation id={messages.amountLabel} />}
+                            amountLabelId={messages.amountLabel}
                             balance={amountInput.balance}
                             isDisabled={amountInput.isDisabled}
                             maxAmount={amountInput.maxAmount}

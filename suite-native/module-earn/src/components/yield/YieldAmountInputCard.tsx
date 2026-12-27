@@ -19,7 +19,7 @@ import {
 } from '@suite-native/formatters';
 import { useFormContext } from '@suite-native/forms';
 import { Icon } from '@suite-native/icons';
-import { Translation } from '@suite-native/intl';
+import { Translation, useTranslate } from '@suite-native/intl';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { AMOUNT_INPUT_UNFOCUSED_OFFSET, AMOUNT_INPUT_WRAPPER_HEIGHT } from '../../constants';
@@ -30,7 +30,6 @@ import { EarnFiatAmountInput } from '../earn/EarnFiatAmountInput';
 import { EarnMaxSwitch } from '../earn/EarnMaxSwitch';
 
 type YieldAmountInputCardProps = {
-    amountLabel: ReactNode;
     approvalLimitTitle?: ReactNode;
     balance?: string;
     isApprovalLimitDisabled?: boolean;
@@ -42,7 +41,6 @@ type YieldAmountInputCardProps = {
 };
 
 export const YieldAmountInputCard = ({
-    amountLabel,
     approvalLimitTitle,
     balance,
     isApprovalLimitDisabled = false,
@@ -52,9 +50,11 @@ export const YieldAmountInputCard = ({
     symbol,
     tokenContract,
 }: YieldAmountInputCardProps) => {
+    const { translate } = useTranslate();
     const { setValue } = useFormContext<YieldDepositFormValues>();
     const [isMaxSelected, setIsMaxSelected] = useState(false);
     const converters = useCryptoFiatConverters({ symbol, tokenContract });
+    const amountLabel = translate('earn.yieldDepositFlowScreen.amountToDeposit');
 
     const hasBalance = balance !== undefined;
     const shouldShowApprovalLimit = !!approvalLimitTitle && !!onApprovalLimitPress;
@@ -113,7 +113,7 @@ export const YieldAmountInputCard = ({
                         <EarnCryptoAmountInput
                             symbol={symbol}
                             tokenContract={tokenContract}
-                            accessibilityLabel="amount to deposit input"
+                            accessibilityLabel={amountLabel}
                             inputRef={inputRef}
                             isDisabled={isMaxSelected || isDisabled}
                             onPress={onPress}
@@ -125,7 +125,6 @@ export const YieldAmountInputCard = ({
                                   <EarnFiatAmountInput
                                       symbol={symbol}
                                       tokenContract={tokenContract}
-                                      accessibilityLabel="fiat amount to deposit input"
                                       inputRef={inputRef}
                                       isDisabled={isMaxSelected || isDisabled}
                                       onPress={onPress}

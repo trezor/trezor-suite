@@ -77,7 +77,7 @@ export const StakingManagementPendingStakeModal = ({
     const inProgressLabel = (
         <StakingDaysLabel
             days={daysUntilActive}
-            withDaysId="earn.stakingManagementScreen.pendingItemModal.stepEntryPeriod"
+            withDaysId="earn.stakingActivationWithDays"
             withoutDaysId="earn.stakingActivation"
         />
     );

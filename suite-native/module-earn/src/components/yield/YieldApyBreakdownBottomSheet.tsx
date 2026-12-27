@@ -25,9 +25,9 @@ const getYieldApyBreakdownDescriptionKey = (
     switch (yieldSource) {
         case 'protocol_incentive':
         case 'campaign_incentive':
-            return 'moduleAccounts.accountDetail.yield.apyBreakdown.manualCompound';
+            return 'earn.yieldVault.apyBreakdown.manualCompound';
         default:
-            return 'moduleAccounts.accountDetail.yield.apyBreakdown.autoCompounded';
+            return 'earn.yieldVault.apyBreakdown.autoCompounded';
     }
 };
 
@@ -151,7 +151,7 @@ export const YieldApyBreakdownBottomSheet = ({
             testID="@account-detail/stablecoin-yield/apy-breakdown-sheet"
             footerId={
                 hasAprReward
-                    ? 'moduleAccounts.accountDetail.yield.apyBreakdown.footerApyApr'
+                    ? 'earn.yieldVault.apyBreakdown.footerApyApr'
                     : 'earn.rateBreakdown.apyFooter'
             }
         >

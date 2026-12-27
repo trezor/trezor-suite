@@ -23,7 +23,7 @@ type YieldDepositRevokeDetailsCardProps = {
     accountLabel: string;
     approvedAmount: string | null;
     isApprovedAmountUnlimited: boolean;
-    providerName: string;
+    vaultName: string;
     tokenContract: TokenAddress;
 };
 
@@ -32,7 +32,7 @@ export const YieldDepositRevokeDetailsCard = ({
     accountLabel,
     approvedAmount,
     isApprovedAmountUnlimited,
-    providerName,
+    vaultName,
     tokenContract,
 }: YieldDepositRevokeDetailsCardProps) => {
     const { applyStyle } = useNativeStyles();
@@ -62,9 +62,7 @@ export const YieldDepositRevokeDetailsCard = ({
                 </HStack>
             </YieldDepositRevokeDetailsRow>
 
-            <YieldDepositRevokeDetailsRow
-                label={<Translation id="moduleAccounts.accountDetail.yield.vault" />}
-            >
+            <YieldDepositRevokeDetailsRow label={<Translation id="earn.yieldVault.vault" />}>
                 <Text
                     color="contentPrimary"
                     ellipsizeMode="tail"
@@ -72,7 +70,7 @@ export const YieldDepositRevokeDetailsCard = ({
                     style={applyStyle(detailsRowValueTextStyle)}
                     variant="body-sm"
                 >
-                    {providerName}
+                    {vaultName}
                 </Text>
             </YieldDepositRevokeDetailsRow>
 

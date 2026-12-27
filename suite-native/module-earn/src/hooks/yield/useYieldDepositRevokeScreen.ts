@@ -43,16 +43,7 @@ export const useYieldDepositRevokeScreen = () => {
     const isFocused = useIsFocused();
     const showYieldAlert = useShowYieldAlert();
     const yieldFlowData = useYieldFlowData(route.params);
-    const {
-        account,
-        flowData,
-        flowKey,
-        providerName,
-        token,
-        tokenSymbol,
-        vaultTokenName,
-        resolutionStatus,
-    } = yieldFlowData;
+    const { account, flowData, flowKey, token, tokenSymbol, resolutionStatus } = yieldFlowData;
     const { reportDeposit } = useYieldFlowAnalytics({
         networkSymbol: account?.symbol,
         vaultId: yieldFlowData.vault?.id,
@@ -337,11 +328,9 @@ export const useYieldDepositRevokeScreen = () => {
         isSubmitLoading,
         pendingBottomSheetRef,
         pendingModal,
-        providerName,
         shouldShowLowLimitWarning,
         tokenContract: route.params.tokenContract,
         tokenSymbol,
-        vaultTokenName,
         yieldFlowData,
     };
 };

@@ -11,7 +11,7 @@ type EarnMaxSwitchProps = {
 export const EarnMaxSwitch = ({ isChecked, onChange, isDisabled, testID }: EarnMaxSwitchProps) => (
     <HStack alignItems="center" spacing="sp8">
         <Text variant="body-sm">
-            <Translation id="earn.max" />
+            <Translation id="generic.buttons.max" />
         </Text>
         <Switch isChecked={isChecked} onChange={onChange} isDisabled={isDisabled} testID={testID} />
     </HStack>

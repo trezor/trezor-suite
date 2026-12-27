@@ -1,4 +1,4 @@
-import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
 
 import { type TokenAddress } from '@suite-common/tokens';
@@ -12,7 +12,7 @@ import {
     useCryptoFiatConverters,
 } from '@suite-native/formatters';
 import { useFormContext } from '@suite-native/forms';
-import { Translation } from '@suite-native/intl';
+import { Translation, type TxKeyPath, useTranslate } from '@suite-native/intl';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
@@ -24,7 +24,7 @@ import { AMOUNT_INPUT_UNFOCUSED_OFFSET, AMOUNT_INPUT_WRAPPER_HEIGHT } from '../.
 import { type YieldDepositFormValues } from '../../utils/yield/yieldDepositFormSchema';
 
 type WrappedNativeTokenAmountInputCardProps = {
-    amountLabel: ReactNode;
+    amountLabelId: TxKeyPath;
     balance: string;
     defaultAmount?: string;
     isDisabled?: boolean;
@@ -36,7 +36,7 @@ type WrappedNativeTokenAmountInputCardProps = {
 };
 
 export const WrappedNativeTokenAmountInputCard = ({
-    amountLabel,
+    amountLabelId,
     balance,
     defaultAmount,
     isDisabled = false,
@@ -46,12 +46,14 @@ export const WrappedNativeTokenAmountInputCard = ({
     symbol,
     tokenContract,
 }: WrappedNativeTokenAmountInputCardProps) => {
+    const { translate } = useTranslate();
     const { setValue, trigger } = useFormContext<YieldDepositFormValues>();
     const [isMaxSelected, setIsMaxSelected] = useState(false);
     const baseCurrencyCode = useSelector(selectBaseCurrency);
     const isBaseCurrencyInSats = useSelector(selectIsBaseCurrencyInSats);
     const converters = useCryptoFiatConverters({ symbol, tokenContract });
     const hasPrefilledRef = useRef(false);
+    const amountLabel = translate(amountLabelId);
 
     const setAmountWithFiat = useCallback(
         (value: string) => {
@@ -123,7 +125,7 @@ export const WrappedNativeTokenAmountInputCard = ({
                         <EarnCryptoAmountInput
                             symbol={symbol}
                             tokenContract={tokenContract}
-                            accessibilityLabel="amount input"
+                            accessibilityLabel={amountLabel}
                             inputRef={inputRef}
                             isDisabled={isDisabled || isMaxSelected || isInputInactive}
                             onPress={onPress}
@@ -133,7 +135,6 @@ export const WrappedNativeTokenAmountInputCard = ({
                         <EarnFiatAmountInput
                             symbol={symbol}
                             tokenContract={tokenContract}
-                            accessibilityLabel="fiat amount input"
                             inputRef={inputRef}
                             isDisabled={isDisabled || isMaxSelected || isInputInactive}
                             onPress={onPress}

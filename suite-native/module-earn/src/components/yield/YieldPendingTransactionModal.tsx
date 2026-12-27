@@ -167,7 +167,7 @@ export const YieldPendingTransactionModal = ({
 
                     {vaultName && (
                         <YieldPendingTransactionModalRow
-                            label={<Translation id="moduleAccounts.accountDetail.yield.vault" />}
+                            label={<Translation id="earn.yieldVault.vault" />}
                         >
                             <HStack
                                 spacing="sp4"
@@ -247,7 +247,7 @@ export const YieldPendingTransactionModal = ({
 
                     <YieldPendingTransactionModalRow
                         label={
-                            <Translation id="transactionManagement.fees.description.title.ethereum" />
+                            <Translation id="transactionManagement.fees.description.title.maximum" />
                         }
                     >
                         {fee ? (

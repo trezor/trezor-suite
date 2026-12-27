@@ -7,6 +7,7 @@ import { EarnFeeSection } from '../../components/earn/EarnFeeSection';
 import { YieldDepositRevokeDetailsCard } from '../../components/yield/YieldDepositRevokeDetailsCard';
 import { YieldPendingTransactionModal } from '../../components/yield/YieldPendingTransactionModal';
 import { useYieldDepositRevokeScreen } from '../../hooks/yield/useYieldDepositRevokeScreen';
+import { getYieldTokenContract } from '../../utils/yield/yieldFiatAmountUtils';
 import { yieldFlowDataToTokenMetadataSources } from '../../utils/yield/yieldFlowDataToTokenMetadataSources';
 
 export const YieldDepositRevokeScreen = () => {
@@ -27,11 +28,10 @@ export const YieldDepositRevokeScreen = () => {
         isSubmitLoading,
         pendingBottomSheetRef,
         pendingModal,
-        providerName,
         shouldShowLowLimitWarning,
         tokenContract,
         tokenSymbol,
-        vaultTokenName,
+        yieldFlowData,
     } = revokeScreen;
 
     const pendingModalAmount = isApprovedAmountUnlimited ? (
@@ -93,7 +93,7 @@ export const YieldDepositRevokeScreen = () => {
                         accountLabel={accountLabel}
                         approvedAmount={approvedAmount}
                         isApprovedAmountUnlimited={isApprovedAmountUnlimited}
-                        providerName={providerName}
+                        vaultName={yieldFlowData.vaultName}
                         tokenContract={tokenContract}
                     />
 
@@ -122,17 +122,15 @@ export const YieldDepositRevokeScreen = () => {
                     onExplorePress={pendingModal.onExplorePress}
                     submittedAt={pendingModal.submittedAt}
                     txid={pendingModal.txid}
-                    vaultName={vaultTokenName}
-                    vaultTokenContract={tokenContract}
+                    vaultName={yieldFlowData.vaultName}
+                    vaultTokenContract={getYieldTokenContract(yieldFlowData.receiptToken)}
                 />
             )}
         </Screen>
     );
 
     return (
-        <TokenMetadataProvider
-            sources={yieldFlowDataToTokenMetadataSources(revokeScreen.yieldFlowData)}
-        >
+        <TokenMetadataProvider sources={yieldFlowDataToTokenMetadataSources(yieldFlowData)}>
             {content}
         </TokenMetadataProvider>
     );

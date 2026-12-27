@@ -35,7 +35,7 @@ export const earnFormValidationSchema = yup.object({
                 return this.createError({
                     message: translate('earn.stakingFormScreen.validation.amountBelowMinimum', {
                         amount: formatCryptoAmount(limits.MIN_AMOUNT_FOR_STAKING.toString()),
-                        symbol: getNetworkDisplaySymbol(symbol),
+                        displaySymbol: getNetworkDisplaySymbol(symbol),
                     }),
                 });
             }
@@ -124,7 +124,7 @@ export const earnFormValidationSchema = yup.object({
 
             if (!isDecimalsValid(value, decimals)) {
                 return this.createError({
-                    message: translate('earn.earnAmountValidation.tooManyDecimals'),
+                    message: translate('earn.earnAmountValidation.tooManyDecimals', { decimals }),
                 });
             }
 

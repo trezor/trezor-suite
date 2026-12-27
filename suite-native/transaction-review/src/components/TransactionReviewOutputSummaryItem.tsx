@@ -51,14 +51,14 @@ const TokenValues = () => {
                     accountKey={review.account?.key}
                     tokenContract={review.tokenContract}
                     value={amount}
-                    translationKey="transactionManagement.review.outputs.summary.amount"
+                    translationKey="generic.amount"
                 />
             )}
 
             <TransactionReviewOutputItemValues
                 accountKey={review.account?.key}
                 value={review.summary.fee}
-                translationKey="transactionManagement.review.outputs.summary.maxFee"
+                translationKey="transactionManagement.fees.description.title.maximum"
             />
         </>
     );
