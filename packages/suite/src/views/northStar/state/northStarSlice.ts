@@ -41,6 +41,19 @@ export type FlowRequest = {
     networkSymbol?: NetworkSymbol;
     contractAddress?: TokenAddress;
     accountType?: string;
+    /** In the asset's main units, when the request already names how much. */
+    amount?: string;
+    /** Where a send goes, when the request already names it. */
+    address?: string;
+};
+
+/** Moving an asset between two of the wallet's own multi-chain accounts. */
+export type MoveRequest = {
+    fromAccountId?: MultichainAccountId;
+    toAccountId?: MultichainAccountId;
+    networkSymbol?: NetworkSymbol;
+    contractAddress?: TokenAddress;
+    amount?: string;
 };
 
 export type NorthStarState = {
@@ -54,6 +67,7 @@ export type NorthStarState = {
     /** The History page reads and clears this, so "See all" can open it already filtered. */
     historyAccountPreset: MultichainAccountId | null;
     flowRequest: FlowRequest | null;
+    moveRequest: MoveRequest | null;
     isNewAccountDialogOpen: boolean;
     /** Position in the browser history, kept to know whether Back and Forward lead anywhere. */
     historyPosition: number;
@@ -78,6 +92,7 @@ export const northStarInitialState: NorthStarState = {
     isRefreshing: false,
     historyAccountPreset: null,
     flowRequest: null,
+    moveRequest: null,
     isNewAccountDialogOpen: false,
     historyPosition: 0,
     historyLength: 1,
@@ -142,6 +157,9 @@ const northStarSlice = createSlice({
         requestFlow(state: NorthStarState, { payload }: PayloadAction<FlowRequest | null>) {
             state.flowRequest = payload;
         },
+        requestMove(state: NorthStarState, { payload }: PayloadAction<MoveRequest | null>) {
+            state.moveRequest = payload;
+        },
         setIsNewAccountDialogOpen(state: NorthStarState, { payload }: PayloadAction<boolean>) {
             state.isNewAccountDialogOpen = payload;
         },
@@ -193,6 +211,7 @@ export const selectIsRefreshing = (state: NorthStarRootState) => state.northStar
 export const selectHistoryAccountPreset = (state: NorthStarRootState) =>
     state.northStar.historyAccountPreset;
 export const selectFlowRequest = (state: NorthStarRootState) => state.northStar.flowRequest;
+export const selectMoveRequest = (state: NorthStarRootState) => state.northStar.moveRequest;
 export const selectIsNewAccountDialogOpen = (state: NorthStarRootState) =>
     state.northStar.isNewAccountDialogOpen;
 export const selectCanGoBack = (state: NorthStarRootState) => state.northStar.historyPosition > 0;
