@@ -8,7 +8,7 @@ import {
 } from '@suite-common/device';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { getDeviceInternalModel } from '@suite-common/suite-utils';
-import { ACCESSIBILITY_FONTSIZE_MULTIPLIER, Box, HStack } from '@suite-native/atoms';
+import { Box, HStack } from '@suite-native/atoms';
 import { selectShouldFactoryResetBeVisible } from '@suite-native/device';
 import { Translation, useTranslate } from '@suite-native/intl';
 import { WalletLabel } from '@suite-native/wallet';
@@ -35,7 +35,7 @@ export type DeviceItemContentProps = {
 
 export const contentWrapperStyle = prepareNativeStyle<{ height: number }>((utils, { height }) => ({
     flexShrink: 1,
-    height: height * ACCESSIBILITY_FONTSIZE_MULTIPLIER,
+    minHeight: height,
     alignItems: 'center',
     spacing: utils.spacings.sp16,
 }));
