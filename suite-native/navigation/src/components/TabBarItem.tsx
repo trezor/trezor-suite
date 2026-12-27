@@ -25,8 +25,11 @@ const sideTabItemStyle = prepareNativeStyle<{ isFocused: boolean }>((utils, { is
     backgroundColor: isFocused ? utils.colors.elementFillBrandSofter : 'transparent',
 }));
 
-const tabBarItemStyle = prepareNativeStyle(_ => ({
-    flex: 1,
+const tabBarItemStyle = prepareNativeStyle(({ spacings }) => ({
+    flexGrow: 1,
+    flexShrink: 1,
+    minWidth: spacings.sp48,
+    paddingHorizontal: spacings.sp2,
     alignItems: 'center',
     justifyContent: 'center',
 }));
@@ -76,6 +79,7 @@ export const TabBarItem = ({
                 {!isSideTab && title && (
                     <Text
                         maxFontSizeMultiplier={TITLE_MAX_FONT_MULTIPLIER}
+                        numberOfLines={1}
                         variant="body-xs"
                         textAlign="center"
                         color={isFocused ? 'contentBrand' : 'contentDisabled'}

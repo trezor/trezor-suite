@@ -2,7 +2,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { type BottomTabBarProps } from '@react-navigation/bottom-tabs';
 
-import { Box } from '@suite-native/atoms';
+import { Box, useIsLargeTextScale } from '@suite-native/atoms';
 import { type TxKeyPath, useTranslate } from '@suite-native/intl';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
@@ -32,7 +32,8 @@ const tabBarStyle = prepareNativeStyle<{
     insetLeft: number;
     insetRight: number;
     insetsBottom: number;
-}>((utils, { insetLeft, insetRight, insetsBottom }) => ({
+    horizontalPadding: number;
+}>((utils, { insetLeft, insetRight, insetsBottom, horizontalPadding }) => ({
     width: '100%',
     backgroundColor: utils.colors.surfaceFillPage,
     borderTopColor: utils.colors.borderNeutral,
@@ -40,8 +41,8 @@ const tabBarStyle = prepareNativeStyle<{
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    paddingLeft: Math.max(insetLeft, 20),
-    paddingRight: Math.max(insetRight, 20),
+    paddingLeft: Math.max(insetLeft, horizontalPadding),
+    paddingRight: Math.max(insetRight, horizontalPadding),
     paddingBottom: insetsBottom,
 }));
 
@@ -58,6 +59,7 @@ export const TabBar = ({ state, navigation, tabItemOptions }: TabBarProps) => {
     const { applyStyle } = useNativeStyles();
     const insets = useSafeAreaInsets();
     const edge = useSideBarEdge();
+    const isLargeTextScale = useIsLargeTextScale();
 
     const bar = (
         <Box
@@ -68,6 +70,7 @@ export const TabBar = ({ state, navigation, tabItemOptions }: TabBarProps) => {
                           insetLeft: insets.left,
                           insetRight: insets.right,
                           insetsBottom: insets.bottom,
+                          horizontalPadding: isLargeTextScale ? 8 : 20,
                       })
             }
         >

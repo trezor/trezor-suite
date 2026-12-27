@@ -4,7 +4,7 @@ import { useNavigation } from '@react-navigation/native';
 
 import { selectHasDeviceAnySendAvailableAccount } from '@suite-native/accounts';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
-import { Button, HStack } from '@suite-native/atoms';
+import { Button, Stack, useIsLargeTextScale } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import {
     type RootStackParamList,
@@ -19,16 +19,17 @@ import { useReceiveNavigation } from '../useReceiveNavigation';
 
 type TransferButtonProps = {
     isDisabled: boolean;
+    isStacked: boolean;
 };
 
-const ReceiveButton = ({ isDisabled }: TransferButtonProps) => {
+const ReceiveButton = ({ isDisabled, isStacked }: TransferButtonProps) => {
     const { isReceiveAvailable, navigateToReceive } = useReceiveNavigation();
 
     if (!isReceiveAvailable) return null;
 
     return (
         <Button
-            flex={1}
+            flex={isStacked ? undefined : 1}
             testID="@home/portfolio/receive-button"
             onPress={navigateToReceive}
             isDisabled={isDisabled}
@@ -39,7 +40,7 @@ const ReceiveButton = ({ isDisabled }: TransferButtonProps) => {
     );
 };
 
-export const SendButton = ({ isDisabled }: TransferButtonProps) => {
+export const SendButton = ({ isDisabled, isStacked }: TransferButtonProps) => {
     const { analytics } = useServices(injectNativeAnalytics);
     const navigation = useNavigation<StackNavigationProps<RootStackParamList, RootStackRoutes>>();
     const hasDeviceAnySendAvailableAccount = useSelector(selectHasDeviceAnySendAvailableAccount);
@@ -59,7 +60,7 @@ export const SendButton = ({ isDisabled }: TransferButtonProps) => {
 
     return (
         <Button
-            flex={1}
+            flex={isStacked ? undefined : 1}
             testID="@home/portfolio/send-button"
             onPress={handleSend}
             isDisabled={isDisabled}
@@ -71,13 +72,14 @@ export const SendButton = ({ isDisabled }: TransferButtonProps) => {
 };
 
 export const TransferButtons = () => {
+    const isStacked = useIsLargeTextScale();
     const areTransferButtonsEnabled = useSelector(selectAreTransferButtonsEnabled);
 
     // Rendered disabled rather than hidden while loading, so the list below doesn't jump when discovery ends.
     return (
-        <HStack spacing="sp16" justifyContent="space-between">
-            <ReceiveButton isDisabled={!areTransferButtonsEnabled} />
-            <SendButton isDisabled={!areTransferButtonsEnabled} />
-        </HStack>
+        <Stack orientation={isStacked ? 'vertical' : 'horizontal'} spacing="sp16">
+            <ReceiveButton isDisabled={!areTransferButtonsEnabled} isStacked={isStacked} />
+            <SendButton isDisabled={!areTransferButtonsEnabled} isStacked={isStacked} />
+        </Stack>
     );
 };
