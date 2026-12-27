@@ -17,6 +17,7 @@ import {
     routerReducer,
 } from '@suite/router';
 import { mockSuiteRouterHistory } from '@suite/router/mocks';
+import { mockStakingServices } from '@suite-common/earn-staking/mocks';
 import { type StakingPosition, stakingProviderIdSchema } from '@suite-common/earn-staking-common';
 import { mockStakingProductDescriptor } from '@suite-common/earn-staking-common/mocks';
 import { mockNetworksServices } from '@suite-common/networks/mocks';
@@ -190,7 +191,7 @@ const renderDetail = (
     });
 
     renderWithProviders(
-        { ...services, networks: mockNetworksServices() },
+        { ...services, staking: mockStakingServices(), networks: mockNetworksServices() },
         <StakingPositionDetail />,
     );
 

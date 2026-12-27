@@ -5,6 +5,7 @@ import { screen } from '@testing-library/react';
 import { initialState as selectedAccountInitialState } from '@suite/account';
 import { type DesktopAnalyticsDep } from '@suite/analytics';
 import { mockDesktopAnalytics } from '@suite/analytics/mocks';
+import { mockStakingServices } from '@suite-common/earn-staking/mocks';
 import { mockNetworkIcon, mockNetworksState } from '@suite-common/networks/mocks';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
@@ -85,7 +86,11 @@ describe('HomeAssetDashboard', () => {
         });
 
         renderWithProviders(
-            { ...services, networks: { networkIcon: mockNetworkIcon() } },
+            {
+                ...services,
+                staking: mockStakingServices(),
+                networks: { networkIcon: mockNetworkIcon() },
+            },
             <HomeAssetDashboard />,
         );
 

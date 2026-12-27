@@ -4,7 +4,7 @@ import { screen } from '@testing-library/react';
 
 import { messages } from '@suite/intl';
 import { initialMetadataState } from '@suite/metadata';
-import { mockStakingQueryClient } from '@suite-common/earn-staking/mocks';
+import { mockStakingQueryClient, mockStakingServices } from '@suite-common/earn-staking/mocks';
 import {
     type StakingPositionTarget,
     type StakingProviderId,
@@ -53,7 +53,7 @@ const renderCard = (rate?: number) => {
     const { services } = createTestCompositionRoot<void, MockSuiteState>({ preloadedState });
 
     renderWithProviders(
-        { ...services, networks: mockNetworksServices() },
+        { ...services, staking: mockStakingServices(), networks: mockNetworksServices() },
         <StakingPositionCard
             position={position}
             descriptor={ethProduct}
@@ -109,7 +109,7 @@ const renderExternalCard = () => {
     const { services } = createTestCompositionRoot<void, MockSuiteState>({ preloadedState });
 
     renderWithProviders(
-        { ...services, networks: mockNetworksServices() },
+        { ...services, staking: mockStakingServices(), networks: mockNetworksServices() },
         <StakingPositionCard
             position={solExternalPosition}
             descriptor={solExternalProduct}
