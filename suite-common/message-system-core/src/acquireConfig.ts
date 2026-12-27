@@ -11,17 +11,19 @@ export const getRemoteConfigUrl = (isCodesignBuild: boolean) =>
  * Downloads a JWS config. The caller is responsible for making the request go through the Tor
  * proxy where that applies, because this is a plain `fetch` call.
  */
-export const fetchRemoteConfigJws = async (url: string) => {
-    const response = await scheduleAction(signal => fetch(url, { signal }), {
-        timeout: FETCH_TIMEOUT_IN_MS,
-    });
+export const fetchRemoteConfigJws = (url: string) =>
+    scheduleAction(
+        async signal => {
+            const response = await fetch(url, { signal });
 
-    if (!response.ok) {
-        throw Error(response.statusText);
-    }
+            if (!response.ok) {
+                throw Error(response.statusText);
+            }
 
-    return response.text();
-};
+            return response.text();
+        },
+        { timeout: FETCH_TIMEOUT_IN_MS },
+    );
 
 /**
  * Decodes a JWS config, checks its signing algorithm, verifies its authenticity against the
