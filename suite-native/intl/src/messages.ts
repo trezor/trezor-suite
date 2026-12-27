@@ -1997,12 +1997,6 @@ export const messages = {
                 primaryButton: 'Remove asset',
             },
         },
-        accountDetailContentScreen: {
-            yieldBadge: {
-                upToRate: 'Up to {apy}% APY',
-                yieldRate: '{apy}% APY',
-            },
-        },
     },
     moduleAccounts: {
         accountNotFound: 'Account {accountKey} not found.',
@@ -2276,17 +2270,6 @@ export const messages = {
                 viewAll: 'View all',
                 available: 'Available',
                 unstaked: 'Not staked',
-            },
-            stakingBanner: {
-                title: 'Earn ~{apy}% APY by staking your {symbol}',
-                titleApr: 'Earn ~{apr}% APR by staking your {symbol}',
-                descriptionWithRewards:
-                    'Stake your balance and earn ~{potentialRewards} {symbol} yearly at the current APY.',
-                descriptionWithRewardsApr:
-                    'Stake your balance and earn ~{potentialRewards} {symbol} yearly at the current APR.',
-            },
-            yieldBanner: {
-                description: 'Deposit your {symbol} in a vault and earn yield on it.',
             },
             discoveryFailedBanner: {
                 title: 'Some accounts couldn’t load',
@@ -2688,7 +2671,6 @@ export const messages = {
         stakingActivation: 'Staking activation',
         stakingDeactivation: 'Staking deactivation',
         estimatedYearlyYield: 'Estimated yearly yield',
-        stakingOperatedByProviders: 'Staking is operated by independent providers',
         portfolioTracker: {
             alert: {
                 title: 'Earn is disabled in the portfolio tracker',
@@ -2701,13 +2683,28 @@ export const messages = {
             unstakedTitle: '{amount} {displaySymbol} unstaked instantly',
             claimedTitle: '{amount} {displaySymbol} claimed',
         },
-        promoStakeBanner: {
-            description: 'Make your {symbol} work for you. Start staking to earn rewards.',
-            title: 'Earn up to {apy}% APY on your {symbol}',
-            eth: {
-                description: 'Stake {symbol} for network rewards, or deposit it in a yield vault.',
+        promo: {
+            explore: 'Explore',
+            titleUpToApy: 'Earn up to {apy}% APY on your {displaySymbol}',
+            staking: {
+                operatedByProviders: 'Staking is operated by independent providers',
+                titleApy: 'Earn ~{apy}% APY by staking your {displaySymbol}',
+                titleApr: 'Earn ~{apr}% APR by staking your {displaySymbol}',
+                descriptionWithRewards:
+                    'Stake your balance and earn ~{potentialRewards} {displaySymbol} yearly at the current APY.',
+                descriptionWithRewardsApr:
+                    'Stake your balance and earn ~{potentialRewards} {displaySymbol} yearly at the current APR.',
+                description:
+                    'Make your {displaySymbol} work for you. Start staking to earn rewards.',
+                titleWithoutRate: 'Earn rewards on your {displaySymbol}',
+                eth: {
+                    description:
+                        'Stake {displaySymbol} for network rewards, or deposit it in a yield vault.',
+                },
             },
-            exploreButton: 'Explore',
+            yield: {
+                description: 'Deposit your {displaySymbol} in a vault and earn yield on it.',
+            },
         },
         stakingManagementScreen: {
             yourStake: 'Your stake',
@@ -3011,6 +3008,9 @@ export const messages = {
                 },
                 third: {
                     title: 'Unstake to get your funds in ~{days, plural, one {# day} other {# days}}',
+                    titleWithoutDays: 'Unstake anytime',
+                    descriptionWithoutDays:
+                        'After staking activation, you can unstake anytime. Claim your funds once unstaking is complete.',
                     unstakingDescription:
                         'After staking activation, you can unstake anytime. In ~{days, plural, one {# day} other {# days}}, your funds will be ready to claim.',
                 },
@@ -3091,7 +3091,6 @@ export const messages = {
                 },
                 third: {
                     title: 'Your {vaultTokenSymbol} amount stays the same, but its value grows with every block',
-                    description: '~{apy}% Rate',
                 },
             },
             withdrawTimelineTitle: 'Withdraw',
@@ -3320,13 +3319,13 @@ export const messages = {
             },
         },
         notAvailable: 'Not available',
-        apyNotAvailable: 'APY not available',
+        apyNotAvailable: 'N/A APY',
         apyPercentage: '~{apy}% APY',
         aprPercentage: '~{apy}% APR',
         rewardsEveryBlock: 'Yield every block',
         yearlyRewardsDeposited: '{amountWithSymbol} deposited',
         potentialRewards: 'Potential yearly yield',
-        potentialRewardsIfYouAdd: 'If you add {amountWithSymbol}',
+        potentialRewardsIfYouAdd: 'if you add {amountWithSymbol}',
         tokenBalance: 'Vault token balance',
         notAvailableShort: 'N/A',
         yieldRateBadge: {
@@ -4160,7 +4159,6 @@ export const messages = {
         },
         ethVaultPromoBanner: {
             title: 'Earn with ETH',
-            button: 'Explore vault',
         },
         tradingExperiencePromoBanner: {
             title: 'Trading in Suite just got an upgrade',

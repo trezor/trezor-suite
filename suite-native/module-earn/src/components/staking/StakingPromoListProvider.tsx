@@ -7,7 +7,7 @@ export const StakingPromoListProvider = () => (
         <HStack alignItems="center" spacing="sp8">
             <Icon name="info" size="medium" color="contentSecondary" />
             <Text variant="body-sm" color="contentSecondary">
-                <Translation id="earn.stakingOperatedByProviders" />
+                <Translation id="earn.promo.staking.operatedByProviders" />
             </Text>
         </HStack>
     </VStack>

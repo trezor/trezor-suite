@@ -191,7 +191,7 @@ const renderStakingBanner = async ({
     return analyticsServices;
 };
 
-const exploreButtonLabel = getTranslation('earn.promoStakeBanner.exploreButton');
+const exploreButtonLabel = getTranslation('earn.promo.explore');
 
 describe('AssetDetailStakingBanner', () => {
     beforeEach(() => {
@@ -204,18 +204,18 @@ describe('AssetDetailStakingBanner', () => {
 
         expect(
             screen.getByText(
-                getTranslation('moduleAssets.assetDetailScreen.stakingBanner.title', {
+                getTranslation('earn.promo.staking.titleApy', {
                     apy: '5',
-                    symbol: 'SOL',
+                    displaySymbol: 'SOL',
                 }),
             ),
         ).toBeTruthy();
         expect(
             screen.getByText(
-                getTranslation(
-                    'moduleAssets.assetDetailScreen.stakingBanner.descriptionWithRewards',
-                    { potentialRewards: '0.5', symbol: 'SOL' },
-                ),
+                getTranslation('earn.promo.staking.descriptionWithRewards', {
+                    potentialRewards: '0.5',
+                    displaySymbol: 'SOL',
+                }),
             ),
         ).toBeTruthy();
     });
@@ -229,10 +229,10 @@ describe('AssetDetailStakingBanner', () => {
 
         expect(
             screen.getByText(
-                getTranslation(
-                    'moduleAssets.assetDetailScreen.stakingBanner.descriptionWithRewards',
-                    { potentialRewards: '###', symbol: 'SOL' },
-                ),
+                getTranslation('earn.promo.staking.descriptionWithRewards', {
+                    potentialRewards: '###',
+                    displaySymbol: 'SOL',
+                }),
             ),
         ).toBeTruthy();
     });
@@ -242,8 +242,8 @@ describe('AssetDetailStakingBanner', () => {
 
         expect(
             screen.getByText(
-                getTranslation('earn.promoStakeBanner.description', {
-                    symbol: 'SOL',
+                getTranslation('earn.promo.staking.description', {
+                    displaySymbol: 'SOL',
                 }),
             ),
         ).toBeTruthy();
@@ -254,18 +254,18 @@ describe('AssetDetailStakingBanner', () => {
 
         expect(
             screen.getByText(
-                getTranslation('moduleAssets.assetDetailScreen.stakingBanner.titleApr', {
+                getTranslation('earn.promo.staking.titleApr', {
                     apr: '4',
-                    symbol: 'TRX',
+                    displaySymbol: 'TRX',
                 }),
             ),
         ).toBeTruthy();
         expect(
             screen.getByText(
-                getTranslation(
-                    'moduleAssets.assetDetailScreen.stakingBanner.descriptionWithRewardsApr',
-                    { potentialRewards: '0.4', symbol: 'TRX' },
-                ),
+                getTranslation('earn.promo.staking.descriptionWithRewardsApr', {
+                    potentialRewards: '0.4',
+                    displaySymbol: 'TRX',
+                }),
             ),
         ).toBeTruthy();
     });
@@ -280,7 +280,7 @@ describe('AssetDetailStakingBanner', () => {
 
         expect(
             screen.getByText(
-                getTranslation('earn.promoStakeBanner.eth.description', { symbol: 'ETH' }),
+                getTranslation('earn.promo.staking.eth.description', { displaySymbol: 'ETH' }),
             ),
         ).toBeTruthy();
     });

@@ -16,6 +16,7 @@ const useRewardDescriptions = (apy: number | null) => {
         tokenSymbol: 'USDC',
         vaultTokenSymbol: 'steakUSDC',
         apy,
+        rateLabelType: 'apy',
         onApyPress: () => {},
         wrappedNativeSymbol: null,
     });

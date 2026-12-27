@@ -42,7 +42,7 @@ export const AssetDetailEarnStakingRate = () => {
                 />
             ) : (
                 <Translation
-                    id={isApr ? 'earn.yieldRateBadge.apr' : 'earn.yieldRateBadge.apy'}
+                    id={isApr ? 'earn.aprValueWithLabel' : 'earn.apyValueWithLabel'}
                     values={{ value: translate('earn.notAvailableShort') }}
                 />
             )}

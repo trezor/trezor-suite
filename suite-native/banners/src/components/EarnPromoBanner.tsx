@@ -52,7 +52,7 @@ export const EarnPromoBanner = ({
         <BannerFull iconName="piggyBank" title={title} description={description} intent="brand">
             <HStack marginTop="sp8">
                 <Button intent="brand" size="small" onPress={onExplore ?? onExploreClick}>
-                    <Translation id="earn.promoStakeBanner.exploreButton" />
+                    <Translation id="earn.promo.explore" />
                 </Button>
 
                 <IconButton

@@ -35,24 +35,25 @@ export const useHowStakeWorksPreset = ({
     const stakingRewardsTitleId = isSolana
         ? 'earn.howStakeWorksScreen.stakingTimeline.third.titleSolana'
         : 'earn.howStakeWorksScreen.stakingTimeline.third.titleEthereum';
-    const stakingRewardsDescriptionId = isApyAvailable(apy)
-        ? 'earn.apyPercentage'
-        : 'earn.notAvailableShort';
-    const unstakingPeriodDescriptionId =
-        unstakingPeriodInDays !== null
-            ? 'earn.howStakeWorksScreen.unstakeTimeline.second.description'
-            : 'earn.notAvailable';
+    const hasApy = isApyAvailable(apy);
+    const stakingRewardsDescriptionId = hasApy ? 'earn.apyPercentage' : 'earn.notAvailableShort';
+    const hasUnstakingPeriod = unstakingPeriodInDays !== null;
+    const unstakingPeriodDescriptionId = hasUnstakingPeriod
+        ? 'earn.howStakeWorksScreen.unstakeTimeline.second.description'
+        : 'earn.notAvailable';
 
     return {
         benefitItems: [
             {
                 id: 'stake-benefit-rewards',
                 icon: 'piggyBank',
-                title: (
+                title: hasApy ? (
                     <Translation
                         id="earn.howStakeWorksScreen.benefits.first.title"
                         values={{ apy: apyFormatted }}
                     />
+                ) : (
+                    <Translation id="earn.automaticCompounding" />
                 ),
                 description: (
                     <Translation id="earn.howStakeWorksScreen.benefits.first.description" />
@@ -78,17 +79,21 @@ export const useHowStakeWorksPreset = ({
             {
                 id: 'stake-benefit-growth',
                 icon: 'clock',
-                title: (
+                title: hasUnstakingPeriod ? (
                     <Translation
                         id="earn.howStakeWorksScreen.benefits.third.title"
                         values={{ days: unstakingPeriodInDays }}
                     />
+                ) : (
+                    <Translation id="earn.howStakeWorksScreen.benefits.third.titleWithoutDays" />
                 ),
-                description: (
+                description: hasUnstakingPeriod ? (
                     <Translation
                         id="earn.howStakeWorksScreen.benefits.third.unstakingDescription"
                         values={{ days: unstakingPeriodInDays }}
                     />
+                ) : (
+                    <Translation id="earn.howStakeWorksScreen.benefits.third.descriptionWithoutDays" />
                 ),
             },
         ],

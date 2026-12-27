@@ -1,17 +1,24 @@
 import { useMemo } from 'react';
 
 import { isApyAvailable } from '@suite-common/wallet-utils';
-import { useFormattedEarnRate } from '@suite-native/earn';
-import { Translation } from '@suite-native/intl';
+import { type YieldRateLabelType, useFormattedEarnRate } from '@suite-native/earn';
+import { Translation, type TxKeyPath } from '@suite-native/intl';
 
 import { type HowEarnWorksBenefitItem } from './HowEarnWorksBenefitsSection';
 import { type HowEarnWorksScreenPreset, type HowEarnWorksTimelineSectionPreset } from './types';
 import { ApyDottedUnderline } from '../ApyDottedUnderline';
 
+const rateTranslationIds: Record<YieldRateLabelType, TxKeyPath> = {
+    apy: 'earn.apyPercentage',
+    apr: 'earn.aprPercentage',
+    rate: 'earn.yieldRateBadge.rate',
+};
+
 type UseHowYieldWorksPresetProps = {
     tokenSymbol: string;
     vaultTokenSymbol: string;
     apy: number | null;
+    rateLabelType: YieldRateLabelType;
     onApyPress: () => void;
     bonusRewardTokenSymbol?: string | null;
     wrappedNativeSymbol: string | null;
@@ -21,6 +28,7 @@ export const useHowYieldWorksPreset = ({
     tokenSymbol,
     vaultTokenSymbol,
     apy,
+    rateLabelType,
     onApyPress,
     bonusRewardTokenSymbol,
     wrappedNativeSymbol,
@@ -196,8 +204,10 @@ export const useHowYieldWorksPreset = ({
                         ),
                         description: isApyAvailable(apy) ? (
                             <Translation
-                                id="earn.howYieldWorksScreen.depositTimeline.third.description"
-                                values={{ apy: formattedApy }}
+                                id={rateTranslationIds[rateLabelType]}
+                                values={{
+                                    [rateLabelType === 'rate' ? 'value' : 'apy']: formattedApy,
+                                }}
                             />
                         ) : (
                             <Translation id="earn.notAvailableShort" />
@@ -284,6 +294,7 @@ export const useHowYieldWorksPreset = ({
             vaultTokenSymbol,
             apy,
             formattedApy,
+            rateLabelType,
             onApyPress,
             bonusRewardTokenSymbol,
         ],

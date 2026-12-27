@@ -90,10 +90,10 @@ export const AssetDetailYieldBanner = () => {
                 symbol={networkSymbol}
                 title={
                     <Translation
-                        id="earn.promoStakeBanner.title"
+                        id="earn.promo.titleUpToApy"
                         values={{
                             apy: formattedApy,
-                            symbol: (
+                            displaySymbol: (
                                 // Nested Text does not inherit the banner's text style.
                                 <AssetSymbol
                                     isTruncated
@@ -107,9 +107,9 @@ export const AssetDetailYieldBanner = () => {
                 }
                 description={
                     <Translation
-                        id="moduleAssets.assetDetailScreen.yieldBanner.description"
+                        id="earn.promo.yield.description"
                         values={{
-                            symbol: (
+                            displaySymbol: (
                                 <AssetSymbol
                                     isTruncated
                                     networkSymbol={networkSymbol}

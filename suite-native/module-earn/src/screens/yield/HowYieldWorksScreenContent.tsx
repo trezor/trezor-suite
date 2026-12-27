@@ -7,7 +7,11 @@ import {
 } from '@suite-common/wallet-core';
 import { injectNativeAnalytics } from '@suite-native/analytics';
 import { Button, TimelineDetailsCard, VStack, useBottomSheetModal } from '@suite-native/atoms';
-import { YieldDisabledAlert, useMessageSystemYield } from '@suite-native/earn';
+import {
+    YieldDisabledAlert,
+    getYieldRateLabelType,
+    useMessageSystemYield,
+} from '@suite-native/earn';
 import { Translation } from '@suite-native/intl';
 import {
     Screen,
@@ -111,6 +115,7 @@ export const HowYieldWorksScreenContent = ({ yieldFlowData }: HowYieldWorksScree
         tokenSymbol: tokenSymbol ?? '',
         vaultTokenSymbol: vaultTokenSymbol ?? '',
         apy,
+        rateLabelType: vault ? getYieldRateLabelType(vault.rewardRate) : 'rate',
         onApyPress: openApyBreakdownBottomSheet,
         bonusRewardTokenSymbol,
         wrappedNativeSymbol,

@@ -11,7 +11,7 @@ import {
 } from '@suite-common/earn-staking';
 import { useFormatters } from '@suite-common/formatters';
 import { type WalletAssetKey } from '@suite-common/wallet-core';
-import { isPositiveBalance } from '@suite-common/wallet-utils';
+import { isApyAvailable, isPositiveBalance } from '@suite-common/wallet-utils';
 import { AssetSymbol } from '@suite-native/assets';
 import { EarnPromoBanner } from '@suite-native/banners';
 import { useFormattedEarnRate } from '@suite-native/earn';
@@ -60,44 +60,33 @@ export const AssetDetailStakingRewardsBanner = ({
         ? redactNumericalSubstring(formattedRewards)
         : formattedRewards;
     const isAprRate = rateKind === 'apr';
+    const rateTitleId = isAprRate ? 'earn.promo.staking.titleApr' : 'earn.promo.staking.titleApy';
 
     return (
         <EarnPromoBanner
             symbol={networkSymbol}
             title={
-                isAprRate ? (
-                    <Translation
-                        id="moduleAssets.assetDetailScreen.stakingBanner.titleApr"
-                        values={{
-                            apr: formattedRate,
-                            symbol: (
-                                <AssetSymbol networkSymbol={networkSymbol} color="contentBrand" />
-                            ),
-                        }}
-                    />
-                ) : (
-                    <Translation
-                        id="moduleAssets.assetDetailScreen.stakingBanner.title"
-                        values={{
-                            apy: formattedRate,
-                            symbol: (
-                                <AssetSymbol networkSymbol={networkSymbol} color="contentBrand" />
-                            ),
-                        }}
-                    />
-                )
+                <Translation
+                    id={isApyAvailable(rate) ? rateTitleId : 'earn.promo.staking.titleWithoutRate'}
+                    values={{
+                        [isAprRate ? 'apr' : 'apy']: formattedRate,
+                        displaySymbol: (
+                            <AssetSymbol networkSymbol={networkSymbol} color="contentBrand" />
+                        ),
+                    }}
+                />
             }
             description={
                 isPositiveBalance(rewards) ? (
                     <Translation
                         id={
                             isAprRate
-                                ? 'moduleAssets.assetDetailScreen.stakingBanner.descriptionWithRewardsApr'
-                                : 'moduleAssets.assetDetailScreen.stakingBanner.descriptionWithRewards'
+                                ? 'earn.promo.staking.descriptionWithRewardsApr'
+                                : 'earn.promo.staking.descriptionWithRewards'
                         }
                         values={{
                             potentialRewards: displayedRewards,
-                            symbol: (
+                            displaySymbol: (
                                 <AssetSymbol
                                     networkSymbol={networkSymbol}
                                     variant="body-sm"
@@ -108,9 +97,9 @@ export const AssetDetailStakingRewardsBanner = ({
                     />
                 ) : (
                     <Translation
-                        id="earn.promoStakeBanner.description"
+                        id="earn.promo.staking.description"
                         values={{
-                            symbol: (
+                            displaySymbol: (
                                 <AssetSymbol
                                     networkSymbol={networkSymbol}
                                     variant="body-sm"
