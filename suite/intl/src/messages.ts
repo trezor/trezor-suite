@@ -110,7 +110,7 @@ export const messages = defineMessages({
     TR_EARN_YIELD_APPROVAL_VALUE_INFINITE_INFO: {
         id: 'TR_EARN_YIELD_APPROVAL_VALUE_INFINITE_INFO',
         defaultMessage:
-            'Approve once and avoid future network fees. The vault can spend any amount until you revoke the approval.',
+            'You won’t need to pay for another approval. Network fees still apply to deposits. The vault can spend any amount until you revoke approval.',
     },
     TR_EARN_YIELD_APPROVAL_VALUE_INFINITE_WARNING: {
         id: 'TR_EARN_YIELD_APPROVAL_VALUE_INFINITE_WARNING',
@@ -829,11 +829,11 @@ export const messages = defineMessages({
         id: 'TR_EXCHANGE_APPROVAL_FORM_REVOKE_BANNER',
     },
     TR_EXCHANGE_APPROVAL_FORM_CONFIRMING_APPROVAL: {
-        defaultMessage: 'Confirming approval...',
+        defaultMessage: 'Confirming approval…',
         id: 'TR_EXCHANGE_APPROVAL_FORM_CONFIRMING_APPROVAL',
     },
     TR_EXCHANGE_APPROVAL_FORM_REVOKING_APPROVAL: {
-        defaultMessage: 'Revoking approval...',
+        defaultMessage: 'Revoking approval…',
         id: 'TR_EXCHANGE_APPROVAL_FORM_REVOKING_APPROVAL',
     },
     TR_EXCHANGE_APPROVAL_FORM_TRANSACTION_ID: {
@@ -9574,7 +9574,7 @@ export const messages = defineMessages({
     },
     TR_EARN_STAKING_DETAIL_SOL_REWARD_DELAY: {
         id: 'TR_EARN_STAKING_DETAIL_SOL_REWARD_DELAY',
-        defaultMessage: 'Your latest reward may take a little longer to appear here.',
+        defaultMessage: 'Recent rewards may take a while to appear in your rewards history.',
     },
     TR_STAKING_STAKE_ADDRESS: {
         id: 'TR_STAKING_STAKE_ADDRESS',
@@ -11020,7 +11020,7 @@ export const messages = defineMessages({
     },
     TR_PROMO_BANNER_DASHBOARD_ETH_VAULT_TITLE: {
         id: 'TR_PROMO_BANNER_DASHBOARD_ETH_VAULT_TITLE',
-        defaultMessage: 'A new way to earn with ETH',
+        defaultMessage: 'Earn with ETH',
     },
     TR_PROMO_BANNER_DASHBOARD_ETH_VAULT_DESCRIPTION: {
         id: 'TR_PROMO_BANNER_DASHBOARD_ETH_VAULT_DESCRIPTION',
@@ -11299,7 +11299,7 @@ export const messages = defineMessages({
     },
     TR_STAKE_RESTAKED_BADGE: {
         id: 'TR_STAKE_RESTAKED_BADGE',
-        defaultMessage: 'Restaked',
+        defaultMessage: 'Auto-restaked',
     },
     TR_EARN_STAKING_DETAIL_NEXT_REWARD_PAYOUT: {
         id: 'TR_EARN_STAKING_DETAIL_NEXT_REWARD_PAYOUT',
@@ -11419,7 +11419,7 @@ export const messages = defineMessages({
     },
     TR_EARN_STAKING_DETAIL_STAKED_ELSEWHERE_TITLE: {
         id: 'TR_EARN_STAKING_DETAIL_STAKED_ELSEWHERE_TITLE',
-        defaultMessage: "You're staking outside of Trezor Suite",
+        defaultMessage: 'You’re staking with another provider',
     },
     TR_EARN_STAKING_DETAIL_STAKED_ELSEWHERE_TEXT: {
         id: 'TR_EARN_STAKING_DETAIL_STAKED_ELSEWHERE_TEXT',
@@ -11491,12 +11491,12 @@ export const messages = defineMessages({
     },
     TR_EARN_STAKING_DETAIL_MINIMUM_BALANCE_TITLE: {
         id: 'TR_EARN_STAKING_DETAIL_MINIMUM_BALANCE_TITLE',
-        defaultMessage: 'You need at least {amount} to stake',
+        defaultMessage: 'You need at least {amount} in your account to stake',
         description: 'The account does not stake yet. {amount} is a crypto amount with its symbol.',
     },
     TR_EARN_STAKING_DETAIL_MINIMUM_BALANCE_MORE_TITLE: {
         id: 'TR_EARN_STAKING_DETAIL_MINIMUM_BALANCE_MORE_TITLE',
-        defaultMessage: 'You need at least {amount} to stake more',
+        defaultMessage: 'You need at least {amount} in your account to stake more',
         description: 'The account stakes already. {amount} is a crypto amount with its symbol.',
     },
     TR_EARN_STAKING_DETAIL_EARN_NETWORK_FEE_MAY_APPLY: {
@@ -11708,7 +11708,7 @@ export const messages = defineMessages({
     },
     TR_EARN_YIELD_APY_APR_TOOLTIP_FOOTER: {
         id: 'TR_EARN_YIELD_APY_APR_TOOLTIP_FOOTER',
-        defaultMessage: 'APY and APR may change over time.',
+        defaultMessage: 'APY and APR rates may change over time.',
     },
     TR_EARN_YIELD_RATE_APY: {
         id: 'TR_EARN_YIELD_RATE_APY',
@@ -12188,7 +12188,7 @@ export const messages = defineMessages({
     TR_STAKING_CARD_TEXT_EMPTY: {
         id: 'TR_STAKING_CARD_TEXT_EMPTY',
         defaultMessage:
-            'Stake your full balance and start earning rewards. Your {displaySymbol} is temporarily locked and helps secure the network.',
+            'Earn rewards by temporarily locking your {displaySymbol} and helping secure the network.',
     },
     TR_STAKING_CARD_TEXT_EMPTY_FUNDS_STAY: {
         id: 'TR_STAKING_CARD_TEXT_EMPTY_FUNDS_STAY',
@@ -12218,7 +12218,7 @@ export const messages = defineMessages({
     },
     TR_STAKING_CARD_FREEZE_AND_VOTE_TEXT: {
         id: 'TR_STAKING_CARD_FREEZE_AND_VOTE_TEXT',
-        defaultMessage: 'Freeze your funds and vote for representatives to start earning rewards.',
+        defaultMessage: 'Freeze TRX and vote for representatives to start earning rewards.',
     },
     TR_STAKING_CARD_UNSTAKE_ANYTIME_TITLE: {
         id: 'TR_STAKING_CARD_UNSTAKE_ANYTIME_TITLE',
@@ -12357,6 +12357,7 @@ export const messages = defineMessages({
         defaultMessage: 'N/A APR',
     },
     TR_EARN_APY_REQUIRED: {
+        description: 'A reward rate (APY or APR) is missing, not an exchange rate.',
         id: 'TR_EARN_APY_REQUIRED',
         defaultMessage: 'A rate is needed for an estimate',
     },
@@ -12370,7 +12371,7 @@ export const messages = defineMessages({
     },
     TR_EARN_TRON_FREEZE_TRANSACTION: {
         id: 'TR_EARN_TRON_FREEZE_TRANSACTION',
-        defaultMessage: 'Freeze {displaySymbol} transaction',
+        defaultMessage: '{displaySymbol} freeze transaction',
     },
     TR_EARN_TRON_FREEZE: {
         id: 'TR_EARN_TRON_FREEZE',
@@ -12489,7 +12490,7 @@ export const messages = defineMessages({
     },
     TR_EARN_TRON_UNSTAKE_COMPLETE: {
         id: 'TR_EARN_TRON_UNSTAKE_COMPLETE',
-        defaultMessage: 'Unstaking complete',
+        defaultMessage: 'Unstaking started',
     },
     TR_EARN_TRON_UNSTAKED: {
         id: 'TR_EARN_TRON_UNSTAKED',
@@ -12730,6 +12731,7 @@ export const messages = defineMessages({
             'Your {vaultSymbol} amount stays the same, but its value grows with every block',
     },
     TR_EARN_STAKING_PROCESS: {
+        description: 'Name of the staking process.',
         id: 'TR_EARN_STAKING_PROCESS',
         defaultMessage: 'Stake',
     },
@@ -13008,6 +13010,7 @@ export const messages = defineMessages({
         defaultMessage: 'Wrap',
     },
     TR_STAKE_STAKE: {
+        description: 'Button to start staking.',
         id: 'TR_STAKE_STAKE',
         defaultMessage: 'Stake',
     },
@@ -13069,6 +13072,7 @@ export const messages = defineMessages({
             'You need a small amount of ADA to cover the network fee. Unstaking returns your 2 ADA deposit.',
     },
     TR_EARN_CLAIM_REWARDS: {
+        description: 'Action to claim rewards.',
         id: 'TR_EARN_CLAIM_REWARDS',
         defaultMessage: 'Claim rewards',
     },

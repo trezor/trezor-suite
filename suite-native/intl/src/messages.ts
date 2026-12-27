@@ -2712,7 +2712,7 @@ export const messages = {
         stakingManagementScreen: {
             yourStake: 'Your stake',
             totalRewardsLabel: 'Total rewards',
-            autoRestakedBadge: 'Restaked',
+            autoRestakedBadge: 'Auto-restaked',
             nextRewardLabel: 'Next reward payout in ~{value, plural, one {# day} other {# days}}',
             rewardsFrequencyLabel: 'Rewards every ~{value, plural, one {# day} other {# days}}',
             cardanoDesktopOnlyBanner:
@@ -2750,8 +2750,7 @@ export const messages = {
                 title: "You're staking outside of Trezor Suite.",
                 description: '{amount} {symbol} (≈ {fiat}) is currently staked elsewhere.',
             },
-            solRewardsWarning:
-                'Your latest reward is already recorded on-chain, but it may take some time to appear in Rewards history.',
+            solRewardsWarning: 'Recent rewards may take a while to appear in your rewards history.',
             rewardsList: {
                 title: 'Rewards history',
                 itemLabel: 'Reward',
@@ -3088,7 +3087,7 @@ export const messages = {
             depositTimelineTitle: 'Deposit',
             depositTimeline: {
                 first: {
-                    title: 'Approve spending transaction',
+                    title: 'Approve spending limit',
                 },
                 third: {
                     title: 'Your {vaultTokenSymbol} amount stays the same, but its value grows with every block',
@@ -3133,7 +3132,7 @@ export const messages = {
                 unlimited: {
                     title: 'Unlimited',
                     description:
-                        'Approve once and avoid future network fees. The vault can spend any amount until you revoke the approval.',
+                        'You won’t need to pay for another approval. Network fees still apply to deposits. The vault can spend any amount until you revoke approval.',
                     alert: 'If the vault is compromised, all your {tokenSymbol} may be lost.',
                 },
             },
