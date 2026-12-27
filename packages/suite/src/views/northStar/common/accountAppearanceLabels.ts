@@ -26,4 +26,5 @@ const COLOUR_LABELS = new Map<string, TranslationKey>([
 ]);
 
 /** The name of a tile colour. A colour outside the fixed set has none. */
-export const getMultichainAccountColourLabel = (colour: string) => COLOUR_LABELS.get(colour);
+export const getMultichainAccountColourLabel = (colour: string): TranslationKey | undefined =>
+    COLOUR_LABELS.get(colour);
