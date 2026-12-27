@@ -11,7 +11,7 @@ import {
     type SearchPage,
     type SearchResult,
 } from './globalSearchTypes';
-import { type SearchCommand } from './searchCommands';
+import { type SearchCommand } from './searchCommandTypes';
 import { type MultichainAccount } from '../multichainAccounts/multichainAccountTypes';
 
 const ZERO = new BigNumber(0);

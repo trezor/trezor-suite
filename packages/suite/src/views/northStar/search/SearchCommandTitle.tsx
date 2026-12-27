@@ -1,7 +1,7 @@
 import { Translation } from '@suite/intl';
 import { exhaustive } from '@trezor/type-utils';
 
-import { type SearchCommand } from './searchCommands';
+import { type SearchCommand } from './searchCommandTypes';
 
 type SearchCommandTitleProps = {
     command: SearchCommand;

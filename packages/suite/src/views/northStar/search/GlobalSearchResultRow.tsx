@@ -17,7 +17,7 @@ import { type BigNumber } from '@trezor/utils';
 import { GlobalSearchRowLayout } from './GlobalSearchRowLayout';
 import { SearchCommandTitle } from './SearchCommandTitle';
 import { type SearchActionKind, type SearchResult } from './globalSearchTypes';
-import { type SearchCommand } from './searchCommands';
+import { type SearchCommand } from './searchCommandTypes';
 import { MultichainAccountTile } from '../common/MultichainAccountTile';
 
 const ACTION_ICONS: Record<SearchActionKind, IconComponent> = {

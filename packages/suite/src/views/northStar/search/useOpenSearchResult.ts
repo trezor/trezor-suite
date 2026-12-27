@@ -4,7 +4,7 @@ import { injectDispatch } from '@trezor/redux-utils';
 import { exhaustive } from '@trezor/type-utils';
 
 import { type SearchActionKind, type SearchResult } from './globalSearchTypes';
-import { type SearchCommand } from './searchCommands';
+import { type SearchCommand } from './searchCommandTypes';
 import { useNorthStarNavigation } from '../navigation/useNorthStarNavigation';
 import { northStarActions } from '../state/northStarSlice';
 

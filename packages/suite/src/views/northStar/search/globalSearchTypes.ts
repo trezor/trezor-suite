@@ -3,7 +3,7 @@ import { type TokenAddress } from '@suite-common/tokens';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { type BigNumber } from '@trezor/utils';
 
-import { type SearchCommand } from './searchCommands';
+import { type SearchCommand } from './searchCommandTypes';
 import {
     type MultichainAccountIcon,
     type MultichainAccountId,
