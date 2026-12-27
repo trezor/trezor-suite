@@ -1,7 +1,9 @@
 import {
     compareConfigSequence,
     fetchRemoteConfigJws,
+    getConfigCheckInterval,
     getRemoteConfigUrl,
+    isConfigFetchDue,
     verifyConfigJws,
 } from '@suite-common/message-system-core';
 import { PollingController } from '@suite-common/suite-utils';
@@ -9,12 +11,6 @@ import { isCodesignBuild, isNative } from '@trezor/env-utils';
 import { createThunk } from '@trezor/redux-utils';
 
 import { ACTION_PREFIX, messageSystemActions } from './messageSystemActions';
-import {
-    FETCH_CHECK_INTERVAL_IN_MS,
-    FETCH_CHECK_INTERVAL_IN_MS_MOBILE,
-    FETCH_INTERVAL_IN_MS,
-    FETCH_INTERVAL_IN_MS_MOBILE,
-} from './messageSystemConstants';
 import {
     selectMessageSystemConfigSource,
     selectMessageSystemCurrentSequence,
@@ -52,15 +48,6 @@ const getConfigJws = async (forceLocalJws: boolean) => {
     }
 };
 
-const shouldFetchConfig = (isLocal: boolean, lastTimestamp: number) => {
-    if (isLocal) return true;
-
-    const now = Date.now();
-    const interval = isNative() ? FETCH_INTERVAL_IN_MS_MOBILE : FETCH_INTERVAL_IN_MS;
-
-    return now >= lastTimestamp + interval;
-};
-
 type FetchConfigThunkState = MessageSystemRootState;
 
 export const fetchConfigThunk = createThunk<void, void, { state: FetchConfigThunkState }>(
@@ -71,7 +58,13 @@ export const fetchConfigThunk = createThunk<void, void, { state: FetchConfigThun
         const configSource = selectMessageSystemConfigSource(getState());
         const useLocalConfig = configSource === 'local';
 
-        if (shouldFetchConfig(useLocalConfig, timestamp)) {
+        if (
+            isConfigFetchDue({
+                isLocalConfig: useLocalConfig,
+                lastFetchTimestamp: timestamp,
+                isMobile: isNative(),
+            })
+        ) {
             try {
                 const { configJws, isRemote } = await getConfigJws(useLocalConfig);
 
@@ -112,7 +105,6 @@ export const initMessageSystemThunk = createThunk<
     const run = async () => {
         await dispatch(fetchConfigThunk()).unwrap();
     };
-    const interval = isNative() ? FETCH_CHECK_INTERVAL_IN_MS_MOBILE : FETCH_CHECK_INTERVAL_IN_MS;
 
-    await messageSystemPolling.restart(run, interval);
+    await messageSystemPolling.restart(run, getConfigCheckInterval(isNative()));
 });
