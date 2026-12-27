@@ -22,6 +22,7 @@ import { type StakingOperation, getStakingEarningAmount } from '@suite-common/ea
 import { useFormatters } from '@suite-common/formatters';
 import { EarnFlow, EarnProvider } from '@suite-common/suite-types/src/staking';
 import { getTradingPrefilledFromAccountData, tradingActions } from '@suite-common/trading';
+import { getNetworkDisplaySymbol } from '@suite-common/wallet-config';
 import { type Account } from '@suite-common/wallet-types';
 import { Card, Column, Icon, Paragraph, Row, Table, Text } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
@@ -157,7 +158,8 @@ export const EarnStakingAccountRow = ({ account, isCardLayout }: EarnStakingAcco
     // that withholds the operation.
     const getClaimTooltipContent = () => {
         if (claimingMessageContent) return claimingMessageContent;
-        if (isDrepDelegationRequired) return <Translation id="TR_STAKE_DREP_DELEGATION_REQUIRED" />;
+        if (isDrepDelegationRequired)
+            return <Translation id="TR_STAKE_DREP_DELEGATION_REQUIRED" />;
         if (isClaimPending) return <Translation id="TR_STAKE_CLAIM_PENDING" />;
         if (!isTronNetworkType && !isClaimOffered) {
             return <Translation id="TR_STAKE_CLAIM_TRANSACTION_PENDING" />;
@@ -388,7 +390,7 @@ export const EarnStakingAccountRow = ({ account, isCardLayout }: EarnStakingAcco
     const rateLabel =
         notice?.kind === 'no-stake-pool' || notice?.kind === 'outdated-provider' ? (
             <Text typographyStyle="body-sm" intent="neutral" priority="secondary">
-                <Translation id="TR_STAKING_REWARDS_REDUCED" />
+                <Translation id="TR_EARN_NO_REWARDS" />
             </Text>
         ) : (
             <EarnStakingRateTooltip
@@ -409,6 +411,7 @@ export const EarnStakingAccountRow = ({ account, isCardLayout }: EarnStakingAcco
         networkType: descriptor?.networkType ?? null,
         isClaimButtonDisabled,
         claimingMessageContent: claimTooltipContent,
+        buyDisplaySymbol: getNetworkDisplaySymbol(account.symbol),
         onBuy: navigateToTradingBuy,
         onStake: isTronNetworkType ? onTronStake : openStakeModal,
         onStakeNow: isTronNetworkType ? onTronStake : navigateToStaking,

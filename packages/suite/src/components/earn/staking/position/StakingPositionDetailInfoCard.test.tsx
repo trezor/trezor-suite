@@ -269,6 +269,7 @@ describe('StakingPositionDetailInfoCard', () => {
         const RATE_VALUE = `${RATE_ROW}/value`;
         const YEARLY_REWARDS_VALUE = '@earn/position/info-row/estimated-yearly-rewards/value';
         const RETRY = '@earn/staking-position/rate/retry';
+        const RATE_N_A = messages.TR_EARN_RATE_N_A.defaultMessage;
         const N_A = messages.TR_EARN_N_A.defaultMessage;
         const SKELETON = '[data-component="Skeleton"]';
         const solPosition = mockStakedPosition(solProduct.id, '3000000000');
@@ -276,7 +277,7 @@ describe('StakingPositionDetailInfoCard', () => {
         it('waits for the product info with skeletons rather than a missing rate', () => {
             renderInfoCard({ account: solAccount, descriptor: solProduct, position: solPosition });
 
-            expect(screen.getByTestId(RATE_VALUE)).not.toHaveTextContent(N_A);
+            expect(screen.getByTestId(RATE_VALUE)).not.toHaveTextContent(RATE_N_A);
             expect(screen.getByTestId(RATE_VALUE).querySelector(SKELETON)).toBeInTheDocument();
             expect(screen.getByTestId(YEARLY_REWARDS_VALUE)).not.toHaveTextContent(N_A);
             expect(
@@ -301,7 +302,7 @@ describe('StakingPositionDetailInfoCard', () => {
                 queryClient,
             });
 
-            expect(screen.getByTestId(RATE_VALUE)).toHaveTextContent(N_A);
+            expect(screen.getByTestId(RATE_VALUE)).toHaveTextContent(RATE_N_A);
             expect(screen.getByTestId(YEARLY_REWARDS_VALUE)).toHaveTextContent(N_A);
 
             await userEvent.click(screen.getByTestId(RETRY));
@@ -317,7 +318,7 @@ describe('StakingPositionDetailInfoCard', () => {
                 productInfo: noRateInfo,
             });
 
-            expect(screen.getByTestId(RATE_VALUE)).toHaveTextContent(N_A);
+            expect(screen.getByTestId(RATE_VALUE)).toHaveTextContent(RATE_N_A);
             expect(screen.queryByTestId(RETRY)).not.toBeInTheDocument();
         });
 

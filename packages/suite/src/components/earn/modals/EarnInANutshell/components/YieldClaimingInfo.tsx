@@ -20,7 +20,7 @@ export const YieldClaimingInfo = ({ rewardsSymbols }: YieldClaimingInfoProps) =>
                 <Translation
                     id="TR_EARN_TIMELINE_RECEIVE_IN_ACCOUNT"
                     values={{
-                        symbol: <FormattedList type="conjunction" value={rewardsSymbols} />,
+                        displaySymbol: <FormattedList type="conjunction" value={rewardsSymbols} />,
                     }}
                 />
             }

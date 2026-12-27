@@ -116,9 +116,7 @@ export const ConfirmStakeModal = ({
                         <Translation
                             id={getStakeEnteringMessageId(account.networkType, entryPeriodDays)}
                             values={{
-                                networkDisplaySymbol: (
-                                    <AssetSymbol networkSymbol={account.symbol} />
-                                ),
+                                displaySymbol: <AssetSymbol networkSymbol={account.symbol} />,
                                 count: entryPeriodDays ?? undefined,
                             }}
                         />
@@ -135,9 +133,7 @@ export const ConfirmStakeModal = ({
                         <Translation
                             id="TR_STAKE_ETH_WILL_BE_BLOCKED"
                             values={{
-                                networkDisplaySymbol: (
-                                    <AssetSymbol networkSymbol={account.symbol} />
-                                ),
+                                displaySymbol: <AssetSymbol networkSymbol={account.symbol} />,
                             }}
                         />
                     }

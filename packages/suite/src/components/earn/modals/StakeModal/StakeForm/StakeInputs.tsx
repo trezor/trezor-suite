@@ -138,7 +138,7 @@ export const StakeInputs = () => {
             id="TR_STAKE_MIN_AMOUNT_TOOLTIP"
             values={{
                 amount: formatCryptoAmount(stakingLimits.MIN_AMOUNT_FOR_STAKING.toString()),
-                networkDisplaySymbol,
+                displaySymbol: networkDisplaySymbol,
             }}
         />
     );
@@ -296,8 +296,7 @@ export const StakeInputs = () => {
                                 amount: formatCryptoAmount(
                                     stakingLimits.MIN_FOR_WITHDRAWALS.toString(),
                                 ),
-                                networkDisplaySymbol,
-                                symbol: networkDisplaySymbol,
+                                displaySymbol: networkDisplaySymbol,
                             }}
                         />
                     }
@@ -315,7 +314,7 @@ export const StakeInputs = () => {
                                 amount: formatCryptoAmount(
                                     stakingLimits.MIN_FOR_WITHDRAWALS.toString(),
                                 ),
-                                symbol: networkDisplaySymbol,
+                                displaySymbol: networkDisplaySymbol,
                             }}
                         />
                     }

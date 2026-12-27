@@ -26,7 +26,9 @@ export const TronWithdraw = ({ account }: TronWithdrawProps) => {
                             flow="withdraw"
                             productId={context.actions.productId}
                             heading={<Translation id="TR_EARN_WITHDRAW_COMPLETE" />}
-                            description={<Translation id="TR_EARN_STAKING_TRX_AMOUNT_ADDED_TO_BALANCE" />}
+                            description={
+                                <Translation id="TR_EARN_STAKING_TRX_AMOUNT_ADDED_TO_BALANCE" />
+                            }
                         >
                             <TronWithdrawSummaryCard />
                         </TronStakeComplete>

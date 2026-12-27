@@ -88,7 +88,7 @@ export const EarnYieldRateBreakdown = ({
 
                 let rateNode;
                 if (!hasRatePercent) {
-                    rateNode = <Translation id="TR_EARN_APY_N_A" />;
+                    rateNode = <Translation id="TR_EARN_RATE_N_A" />;
                 } else if (rateTranslationId) {
                     rateNode = (
                         <Translation

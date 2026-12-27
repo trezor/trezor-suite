@@ -28,7 +28,7 @@ export const YieldRewardsList = ({ accountRewards, isLoading }: YieldRewardsList
     if (!accountRewards || accountRewards.rewards.length === 0) {
         return (
             <Text intent="neutral" priority="secondary">
-                <Translation id="TR_EARN_REWARDS_ARE_EMPTY" />
+                <Translation id="TR_EARN_NO_REWARDS" />
             </Text>
         );
     }

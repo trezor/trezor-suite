@@ -49,7 +49,9 @@ export const TronFreezeResourceSelect = () => {
                 <Text typographyStyle="body-md">
                     <Translation id="TR_EARN_TRON_RESOURCE_TO_EARN" />
                 </Text>
-                <Tooltip content={<Translation id="TR_EARN_TRON_RESOURCE_TO_EARN_TOOLTIP" />}>
+                <Tooltip
+                    content={<Translation id="TR_EARN_TRON_RESOURCE_TO_EARN_TOOLTIP" />}
+                >
                     <Icon as={InfoIcon} size={16} />
                 </Tooltip>
             </Row>

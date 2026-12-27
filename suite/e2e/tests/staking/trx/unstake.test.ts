@@ -103,7 +103,9 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
                     'TR_STAKE_UNSTAKE',
                 );
                 await tronStakingSection.unstakeButton.click();
-                await expect(tronStakingSection.unstakeTitle).toHaveTranslation('TR_STAKE_UNSTAKE');
+                await expect(tronStakingSection.unstakeTitle).toHaveTranslation(
+                    'TR_STAKE_UNSTAKE',
+                );
                 await tronStakingSection.unstakeResourceOption('bandwidth').click();
                 await expect(tronStakingSection.unstakeStakedBalanceAmount).toHaveText(
                     `${STAKE_AMOUNT} TRX`,

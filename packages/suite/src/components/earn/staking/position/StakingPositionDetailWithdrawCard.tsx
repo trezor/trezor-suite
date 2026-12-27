@@ -96,7 +96,9 @@ export const StakingPositionDetailWithdrawCard = () => {
         if (isWithdrawDisabled) return;
 
         if (withdraw.isFirmwareOutdated) {
-            openFirmwareModal(isTron ? 'TR_EARN_TRON_WITHDRAW_TITLE' : 'TR_STAKE_CLAIM');
+            openFirmwareModal(
+                isTron ? 'TR_EARN_TRON_WITHDRAW_TITLE' : 'TR_STAKE_CLAIM',
+            );
 
             return;
         }
@@ -190,7 +192,11 @@ export const StakingPositionDetailWithdrawCard = () => {
                                 data-testid="@earn/staking-position/withdraw-card/button"
                             >
                                 <Translation
-                                    id={isTron ? 'TR_EARN_TRON_WITHDRAW_TITLE' : 'TR_STAKE_CLAIM'}
+                                    id={
+                                        isTron
+                                            ? 'TR_EARN_TRON_WITHDRAW_TITLE'
+                                            : 'TR_STAKE_CLAIM'
+                                    }
                                 />
                             </Button>
                         </Tooltip>

@@ -14,11 +14,13 @@ import { exhaustive } from '@trezor/type-utils';
 interface StakingProviderConsentBannersProps {
     account: Account;
     flow: StakeModalFlow;
+    providerName: string;
 }
 
 export const StakingProviderConsentBanners = ({
     account,
     flow,
+    providerName,
 }: StakingProviderConsentBannersProps) => {
     const { networkType } = account;
     const displaySymbol = <AssetSymbol networkSymbol={account.symbol} />;
@@ -35,7 +37,7 @@ export const StakingProviderConsentBanners = ({
                         description={
                             <Translation
                                 id="TR_EARN_BY_STAKING_YOU_CAN_EARN_REWARDS"
-                                values={{ networkDisplaySymbol: displaySymbol }}
+                                values={{ displaySymbol }}
                             />
                         }
                     />
@@ -44,11 +46,8 @@ export const StakingProviderConsentBanners = ({
                         intent="info"
                         description={
                             <Translation
-                                id="TR_EARN_STAKE_EVERSTAKE_MANAGES"
-                                values={{
-                                    networkDisplaySymbol: displaySymbol,
-                                    t: text => <strong>{text}</strong>,
-                                }}
+                                id="TR_EARN_STAKING_PRIVATE_KEYS"
+                                values={{ providerName }}
                             />
                         }
                     />
@@ -57,8 +56,8 @@ export const StakingProviderConsentBanners = ({
                         intent="info"
                         description={
                             <Translation
-                                id="TR_EARN_STAKE_TREZOR_NO_LIABILITY"
-                                values={{ networkDisplaySymbol: displaySymbol }}
+                                id="TR_EARN_STAKING_ETH_SMART_CONTRACT_RISKS"
+                                values={{ displaySymbol, providerName }}
                             />
                         }
                     />
@@ -83,7 +82,7 @@ export const StakingProviderConsentBanners = ({
                             <Translation
                                 id="TR_EARN_BY_STAKING_YOU_CAN_EARN_REWARDS"
                                 values={{
-                                    networkDisplaySymbol: displaySymbol,
+                                    displaySymbol,
                                     t: text => <strong>{text}</strong>,
                                 }}
                             />
@@ -92,9 +91,7 @@ export const StakingProviderConsentBanners = ({
                     <Banner
                         icon={ShieldWarningFilledIcon}
                         intent="info"
-                        description={
-                            <Translation id={votingMessage} values={{ symbol: displaySymbol }} />
-                        }
+                        description={<Translation id={votingMessage} values={{ displaySymbol }} />}
                     />
                 </>
             );
@@ -109,7 +106,7 @@ export const StakingProviderConsentBanners = ({
                             <Translation
                                 id="TR_EARN_BY_STAKING_YOU_CAN_EARN_REWARDS"
                                 values={{
-                                    networkDisplaySymbol: displaySymbol,
+                                    displaySymbol,
                                     t: text => <strong>{text}</strong>,
                                 }}
                             />
@@ -120,8 +117,8 @@ export const StakingProviderConsentBanners = ({
                         intent="info"
                         description={
                             <Translation
-                                id="TR_EARN_SECURELY_DELEGATE_TO_EVERSTAKE"
-                                values={{ symbol: displaySymbol }}
+                                id="TR_EARN_STAKING_SOL_DELEGATE_TO_VALIDATOR"
+                                values={{ displaySymbol, providerName }}
                             />
                         }
                     />

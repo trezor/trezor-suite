@@ -65,7 +65,7 @@ export const StakingPositionBadges = ({
     if (notice?.kind === 'outdated-provider') {
         return (
             <Badge size="small" intent="warning" iconLeft={WarningIcon}>
-                <Translation id="TR_STAKING_REWARDS_REDUCED" />
+                <Translation id="TR_EARN_NO_REWARDS" />
             </Badge>
         );
     }
@@ -73,7 +73,7 @@ export const StakingPositionBadges = ({
     if (notice?.kind === 'no-stake-pool') {
         return (
             <Badge size="small" intent="info" iconLeft={InfoIcon}>
-                <Translation id="TR_STAKING_REWARDS_REDUCED" />
+                <Translation id="TR_EARN_NO_REWARDS" />
             </Badge>
         );
     }

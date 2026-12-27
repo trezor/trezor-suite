@@ -68,7 +68,9 @@ test.describe('sol staking', { tag: ['@T3W1', '@T3T1', '@optional'] }, () => {
                         unstaking: 'hidden',
                     },
                 });
-                await expect(stakingSection.stakeButton).toHaveTranslation('TR_EARN_STAKING_STAKE_NOW');
+                await expect(stakingSection.stakeButton).toHaveTranslation(
+                    'TR_EARN_STAKING_STAKE_NOW',
+                );
                 await expect(stakingSection.stakeButton).toBeEnabled();
                 await expect(stakingSection.unstakeButton).toBeDisabled();
             });
@@ -115,7 +117,9 @@ test.describe('sol staking', { tag: ['@T3W1', '@T3T1', '@optional'] }, () => {
                         unstaking: 'hidden',
                     },
                 });
-                await expect(stakingSection.stakeButton).toHaveTranslation('TR_EARN_STAKING_STAKE_MORE');
+                await expect(stakingSection.stakeButton).toHaveTranslation(
+                    'TR_EARN_STAKING_STAKE_MORE',
+                );
                 await expect(stakingSection.stakeButton).toBeEnabled();
                 await expect(stakingSection.unstakeButton).toBeEnabled();
             });

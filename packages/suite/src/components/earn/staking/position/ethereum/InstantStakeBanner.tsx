@@ -8,10 +8,14 @@ import { LightningIcon } from '@trezor/icons';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
 const getSubheadingTranslationId = (operation: EverstakeInstantFill['operation']) =>
-    operation === 'stake' ? 'TR_EARN_INSTANTLY_STAKED' : 'TR_EARN_INSTANTLY_UNSTAKED_WITH_DAYS';
+    operation === 'stake'
+        ? 'TR_EARN_INSTANTLY_STAKED'
+        : 'TR_EARN_INSTANTLY_UNSTAKED_WITH_DAYS';
 
 const getHeadingTranslationId = (operation: EverstakeInstantFill['operation']) =>
-    operation === 'stake' ? 'TR_EARN_AMOUNT_STAKED_INSTANTLY' : 'TR_EARN_AMOUNT_UNSTAKED_INSTANTLY';
+    operation === 'stake'
+        ? 'TR_EARN_AMOUNT_STAKED_INSTANTLY'
+        : 'TR_EARN_AMOUNT_UNSTAKED_INSTANTLY';
 
 type InstantStakeBannerProps = {
     networkSymbol: NetworkSymbol;
@@ -44,7 +48,7 @@ export const InstantStakeBanner = ({
                 <span data-testid="@staking/instant-stake-banner/header">
                     <Translation
                         id={getHeadingTranslationId(fill.operation)}
-                        values={{ amount, symbol: displaySymbol }}
+                        values={{ amount, displaySymbol }}
                     />
                 </span>
             }
@@ -53,7 +57,7 @@ export const InstantStakeBanner = ({
                     <span data-testid="@staking/instant-stake-banner/paragraph">
                         <Translation
                             id={getSubheadingTranslationId(fill.operation)}
-                            values={{ amount, symbol: displaySymbol, days: remainingDays }}
+                            values={{ amount, displaySymbol, days: remainingDays }}
                         />
                     </span>
 

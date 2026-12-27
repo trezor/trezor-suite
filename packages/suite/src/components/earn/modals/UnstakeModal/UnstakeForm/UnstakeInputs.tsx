@@ -244,7 +244,7 @@ export const UnstakeInputs = () => {
                                   id: 'TR_FRACTION_BUTTONS_REWARDS',
                                   children: <Translation id="TR_FRACTION_BUTTONS_REWARDS" />,
                                   tooltip: isRewardsDisabled ? (
-                                      <Translation id="TR_STAKE_NO_REWARDS" />
+                                      <Translation id="TR_EARN_NO_REWARDS" />
                                   ) : (
                                       <Column alignItems="flex-end">
                                           <FormattedCryptoAmount

@@ -34,10 +34,7 @@ export const EarnLayoutFallback = ({ layoutState }: EarnLayoutFallbackProps) => 
             return null;
         case 'missing-account':
             return (
-                <EarnException
-                    title={<Translation id="TR_ACCOUNT_EXCEPTION_NOT_EXIST" />}
-                    icon={CloudIcon}
-                />
+                <EarnException title={<Translation id="TR_ACCOUNT_NOT_FOUND" />} icon={CloudIcon} />
             );
         case 'missing-vault':
             return <EarnException title={<Translation id="TR_EARN_YIELD_VAULT_NOT_EXIST" />} />;

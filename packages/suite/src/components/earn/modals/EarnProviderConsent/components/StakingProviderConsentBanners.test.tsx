@@ -28,7 +28,10 @@ const renderBanners = (account: Account, flow: StakeModalFlow) => {
         },
     });
 
-    renderWithProviders(services, <StakingProviderConsentBanners account={account} flow={flow} />);
+    renderWithProviders(
+        services,
+        <StakingProviderConsentBanners account={account} providerName="Everstake" flow={flow} />,
+    );
 };
 
 const cardanoAccount = (poolId: string | null, isActive = true) =>
@@ -67,7 +70,7 @@ describe('Cardano consent voting defaults', () => {
         renderBanners(account, flow);
 
         expect(
-            screen.getByText(messages[message].defaultMessage.replace('{symbol}', 'ADA')),
+            screen.getByText(messages[message].defaultMessage.replace('{displaySymbol}', 'ADA')),
         ).toBeVisible();
         const otherMessages = [
             'TR_EARN_CARDANO_STAKE_STAYS_IN_WALLET',
@@ -78,7 +81,9 @@ describe('Cardano consent voting defaults', () => {
             .filter(id => id !== message)
             .forEach(id => {
                 expect(
-                    screen.queryByText(messages[id].defaultMessage.replace('{symbol}', 'ADA')),
+                    screen.queryByText(
+                        messages[id].defaultMessage.replace('{displaySymbol}', 'ADA'),
+                    ),
                 ).toBeNull();
             });
     });

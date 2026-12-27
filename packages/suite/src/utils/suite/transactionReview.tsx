@@ -42,17 +42,20 @@ export const getTransactionReviewModalActionTranslation = ({
         case 'stake':
             return {
                 id: source === 'heading' ? 'TR_EARN_STAKE_TOKEN' : 'TR_STAKE_STAKE',
-                values: { symbol: <AssetSymbol networkSymbol={symbol} /> },
+                values: { displaySymbol: <AssetSymbol networkSymbol={symbol} /> },
             };
         case 'unstake':
             return {
-                id: source === 'heading' ? 'TR_STAKE_UNSTAKE_TOKEN' : 'TR_STAKE_UNSTAKE',
-                values: { symbol: <AssetSymbol networkSymbol={symbol} /> },
+                id:
+                    source === 'heading'
+                        ? 'TR_STAKE_UNSTAKE_TOKEN'
+                        : 'TR_STAKE_UNSTAKE',
+                values: { displaySymbol: <AssetSymbol networkSymbol={symbol} /> },
             };
         case 'claim':
             return {
                 id: source === 'heading' ? 'TR_STAKE_CLAIM_TOKEN' : 'TR_STAKE_CLAIM',
-                values: { symbol: <AssetSymbol networkSymbol={symbol} /> },
+                values: { displaySymbol: <AssetSymbol networkSymbol={symbol} /> },
             };
         // no default
     }
@@ -134,7 +137,7 @@ export const getTransactionReviewModalActionTranslation = ({
 
     if (routeName === 'earn-yield-claim') {
         return {
-            id: source === 'heading' ? 'TR_EARN_YIELD_CLAIM_REWARDS' : 'TR_EARN_YIELD_CLAIM',
+            id: source === 'heading' ? 'TR_EARN_CLAIM_REWARDS' : 'TR_EARN_YIELD_CLAIM',
         };
     }
 

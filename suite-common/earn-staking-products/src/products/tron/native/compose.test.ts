@@ -238,7 +238,7 @@ describe('composeTronNativeStep', () => {
                     error: STAKING_PRODUCT_ERROR_CODES.amountAboveMaximum,
                     errorMessage: {
                         id: 'TR_EARN_TRON_RESERVE_RECOMMENDED_FOR_VOTING',
-                        values: { amount: '0.5', networkDisplaySymbol: 'TRX' },
+                        values: { amount: '0.5', displaySymbol: 'TRX' },
                     },
                     fee: '282000',
                     max: '4218000',

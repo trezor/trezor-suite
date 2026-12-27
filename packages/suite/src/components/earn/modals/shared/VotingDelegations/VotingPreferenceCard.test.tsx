@@ -72,7 +72,8 @@ const renderCard = (account: Account = createAccount()) => {
 const convertedMessage = messages.TR_STAKING_DREP_ID_CONVERTED.defaultMessage;
 const legacyFormatMessage = messages.TR_STAKING_DREP_ID_LEGACY_FORMAT.defaultMessage;
 const convertButtonText = messages.TR_STAKING_CONVERT_DREP_ID.defaultMessage;
-const currentDelegateMessage = messages.TR_STAKING_DREP_ID_IS_CURRENT_DELEGATE.defaultMessage;
+const currentDelegateMessage =
+    messages.TR_STAKING_DREP_ID_IS_CURRENT_DELEGATE.defaultMessage;
 
 describe('VotingPreferenceCard DRep input', () => {
     it.each([LEGACY_DREP_ID, LEGACY_DREP_ID.toUpperCase()])(
@@ -153,7 +154,9 @@ describe('VotingPreferenceCard DRep input', () => {
         await user.paste(mixedCaseId);
 
         expect(input).toHaveValue(mixedCaseId);
-        expect(screen.getByText(messages.TR_STAKING_INVALID_DREP_ID.defaultMessage)).toBeVisible();
+        expect(
+            screen.getByText(messages.TR_STAKING_INVALID_DREP_ID.defaultMessage),
+        ).toBeVisible();
         expect(screen.queryByRole('button', { name: convertButtonText })).toBeNull();
     });
 });

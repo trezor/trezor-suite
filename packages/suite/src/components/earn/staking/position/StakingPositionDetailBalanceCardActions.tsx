@@ -9,6 +9,7 @@ import {
     hasPendingStakingOperation,
     hasStakingPositionWarning,
 } from '@suite-common/earn-staking-common';
+import { getNetworkDisplaySymbol } from '@suite-common/wallet-config';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
@@ -150,7 +151,10 @@ export const StakingPositionDetailBalanceCardActions = ({
                 {firmwareModal}
 
                 {position === null && isBuyOffered && (
-                    <StakingPositionDetailBuyButton onClick={onBuyClick} />
+                    <StakingPositionDetailBuyButton
+                        displaySymbol={getNetworkDisplaySymbol(account.symbol)}
+                        onClick={onBuyClick}
+                    />
                 )}
 
                 {position === null && !isBuyOffered && (
@@ -179,7 +183,11 @@ export const StakingPositionDetailBalanceCardActions = ({
 
             <EarnPositionBalanceCardActions>
                 {isBuyOffered ? (
-                    <StakingPositionDetailBuyButton onClick={onBuyClick} width="100%" />
+                    <StakingPositionDetailBuyButton
+                        displaySymbol={getNetworkDisplaySymbol(account.symbol)}
+                        onClick={onBuyClick}
+                        width="100%"
+                    />
                 ) : (
                     <StakingPositionDetailStakeButton
                         hasStaked={hasStaked}

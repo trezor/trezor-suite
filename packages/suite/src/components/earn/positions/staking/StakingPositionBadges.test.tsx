@@ -162,7 +162,9 @@ describe('StakingPositionBadges', () => {
     it('shows a whole position that is unstaking instead of its rate', () => {
         renderEthBadges({ ...ZERO_BALANCES, unstaking: amount(TWO_ETH) });
 
-        expect(screen.getByText(messages.TR_STAKE_UNSTAKING.defaultMessage)).toBeInTheDocument();
+        expect(
+            screen.getByText(messages.TR_STAKE_UNSTAKING.defaultMessage),
+        ).toBeInTheDocument();
         expect(screen.queryByText(/APY/)).not.toBeInTheDocument();
     });
 
@@ -219,8 +221,6 @@ describe('StakingPositionBadges', () => {
             rate: 2.4,
         });
 
-        expect(
-            screen.getByText(messages.TR_STAKING_REWARDS_REDUCED.defaultMessage),
-        ).toBeInTheDocument();
+        expect(screen.getByText(messages.TR_EARN_NO_REWARDS.defaultMessage)).toBeInTheDocument();
     });
 });

@@ -78,12 +78,14 @@ test.describe('ETH staking', { tag: ['@T3W1', '@T3T1'] }, () => {
             });
 
             await test.step('Open and fill staking form', async () => {
-                await expect(stakingSection.stakeButton).toHaveTranslation('TR_EARN_STAKING_STAKE_MORE');
+                await expect(stakingSection.stakeButton).toHaveTranslation(
+                    'TR_EARN_STAKING_STAKE_MORE',
+                );
                 await stakingSection.stakeButton.click();
                 await expect(page.modalHeader).toHaveTranslation('TR_EARN_STAKING_IN_A_NUTSHELL');
                 await stakingSection.continueButton.click();
                 await expect(page.modalHeader).toHaveTranslation('TR_EARN_STAKE_TOKEN', {
-                    values: { symbol: 'ETH' },
+                    values: { displaySymbol: 'ETH' },
                 });
                 await stakingSection.everstakeAcknowledgeCheckbox.click();
                 await stakingSection.confirmButton.click();
@@ -98,7 +100,7 @@ test.describe('ETH staking', { tag: ['@T3W1', '@T3T1'] }, () => {
 
                 await expect(devicePrompt.outputValueOf('data')).toHaveTranslation(
                     'TR_STAKE_ON_EVERSTAKE',
-                    { values: { symbol: 'ETH' } },
+                    { values: { displaySymbol: 'ETH' } },
                 );
                 await expect(device).toShowOnDisplay({
                     T3W1: {
@@ -220,12 +222,12 @@ test.describe('ETH staking', { tag: ['@T3W1', '@T3T1'] }, () => {
                 await expect(stakingSection.instantBannerHeader).toHaveTranslation(
                     'TR_EARN_AMOUNT_STAKED_INSTANTLY',
                     {
-                        values: { amount: '0.05', symbol: 'ETH' },
+                        values: { amount: '0.05', displaySymbol: 'ETH' },
                     },
                 );
                 await expect(stakingSection.instantBannerParagraph).toHaveTranslation(
                     'TR_EARN_INSTANTLY_STAKED',
-                    { values: { amount: '0.05', symbol: 'ETH', days: 1 } },
+                    { values: { amount: '0.05', displaySymbol: 'ETH', days: 1 } },
                 );
                 await stakingSection.instantBannerGotItButton.click();
                 await expect(stakingSection.instantBanner).toBeHidden();

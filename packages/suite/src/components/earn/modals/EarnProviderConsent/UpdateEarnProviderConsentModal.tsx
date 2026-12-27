@@ -39,10 +39,17 @@ export const UpdateEarnProviderConsentModal = ({
         <EarnProviderConsentModalLayout
             heading={<Translation id="TR_EARN_UPDATE_PROVIDER" />}
             description={
-                <Translation id="TR_EARN_YOUR_STAKED_FUNDS_MAINTAINED" values={{ providerName }} />
+                <Translation
+                    id="TR_EARN_YOUR_STAKED_FUNDS_MAINTAINED"
+                    values={{ providerName }}
+                />
             }
             banners={
-                <StakingProviderConsentBanners account={account} flow={EarnFlow.UpdateProvider} />
+                <StakingProviderConsentBanners
+                    account={account}
+                    providerName={providerName}
+                    flow={EarnFlow.UpdateProvider}
+                />
             }
             consentText={
                 <Translation

@@ -107,7 +107,9 @@ export const UnstakeForm = () => {
                                             isBalance: true,
                                             withSymbol: false,
                                         }),
-                                        symbol: <AssetSymbol networkSymbol={account.symbol} />,
+                                        displaySymbol: (
+                                            <AssetSymbol networkSymbol={account.symbol} />
+                                        ),
                                         br: <br />,
                                     }}
                                 />
@@ -141,7 +143,7 @@ export const UnstakeForm = () => {
                                                         : 'TR_STAKE_SOL_INVALID_UNSTAKE_AMOUNT_HIGHER_ONLY'
                                                 }
                                                 values={{
-                                                    symbol: (
+                                                    displaySymbol: (
                                                         <AssetSymbol
                                                             networkSymbol={account.symbol}
                                                         />

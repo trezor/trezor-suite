@@ -42,7 +42,7 @@ export const UnstakeModalContent = ({ onCancel, account }: UnstakeModalContentPr
                 heading={
                     <Translation
                         id="TR_STAKE_UNSTAKE_TOKEN"
-                        values={{ symbol: <AssetSymbol networkSymbol={account.symbol} /> }}
+                        values={{ displaySymbol: <AssetSymbol networkSymbol={account.symbol} /> }}
                     />
                 }
                 description={

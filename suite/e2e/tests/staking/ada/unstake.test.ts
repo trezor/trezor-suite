@@ -114,7 +114,7 @@ test.describe('Staking - Cardano', { tag: ['@T3W1', '@T3T1'] }, () => {
             await test.step('Initiate unstaking', async () => {
                 await stakingSection.unstakeButton.click();
                 await expect(page.modalHeader).toHaveTranslation('TR_STAKE_UNSTAKE_TOKEN', {
-                    values: { symbol: 'ADA' },
+                    values: { displaySymbol: 'ADA' },
                 });
                 await expect(feeSection.maxFeeWithSymbol).toHaveText(
                     toADA(feeAmount, { maxDecimals: 4 }),

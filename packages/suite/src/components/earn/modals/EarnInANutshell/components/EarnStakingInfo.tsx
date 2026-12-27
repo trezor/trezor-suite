@@ -53,13 +53,13 @@ const EthereumStakingRows = ({ networkSymbol, rate, entryPeriodDays }: EarnStaki
             subheading={
                 <Translation
                     id="TR_EARN_STAKE_WAIT_FOR_ACTIVATION"
-                    values={{ networkDisplaySymbol: <AssetSymbol networkSymbol={networkSymbol} /> }}
+                    values={{ displaySymbol: <AssetSymbol networkSymbol={networkSymbol} /> }}
                 />
             }
             content={getEarnInfoRowDaysContent(entryPeriodDays, 'TR_EARN_APPROXIMATE_DAYS')}
         />
         <EarnInfoRow
-            heading={<Translation id="TR_EARN_REWARDS_WEEKLY" />}
+            heading={<Translation id="TR_EARN_REWARDS_EVERY_WITHOUT_DAYS" />}
             subheading={<Translation id="TR_EARN_REWARDS_ARE_RESTAKED" />}
             content={{ text: rate }}
         />
@@ -79,7 +79,7 @@ const SolanaStakingRows = ({
             subheading={
                 <Translation
                     id="TR_EARN_STAKE_WAIT_FOR_ACTIVATION"
-                    values={{ networkDisplaySymbol: <AssetSymbol networkSymbol={networkSymbol} /> }}
+                    values={{ displaySymbol: <AssetSymbol networkSymbol={networkSymbol} /> }}
                 />
             }
             content={getEarnInfoRowDaysContent(entryPeriodDays, 'TR_EARN_APPROXIMATE_DAYS')}

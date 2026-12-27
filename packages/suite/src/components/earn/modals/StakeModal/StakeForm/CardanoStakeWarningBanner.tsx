@@ -19,7 +19,7 @@ export const CardanoStakeWarningBanner = ({ account }: CardanoStakeWarningBanner
                 <Translation
                     id="TR_STAKE_NOT_ENOUGH_FUNDS_WARNING"
                     values={{
-                        networkDisplaySymbol: <AssetSymbol networkSymbol={symbol} />,
+                        displaySymbol: <AssetSymbol networkSymbol={symbol} />,
                     }}
                 />
             }

@@ -49,8 +49,7 @@ export const TronVoteAllocationModal = ({ onClose }: TronVoteAllocationModalProp
     const isVotePending = position !== null && hasPendingStakingOperation(position, 'vote');
     const isVoteDisabled = vote.isDisabled || isVotePending;
     const voteTooltipContent =
-        vote.message ??
-        (isVotePending ? <Translation id="TR_STAKE_CLAIM_TRANSACTION_PENDING" /> : null);
+        vote.message ?? (isVotePending ? <Translation id="TR_STAKE_CLAIM_TRANSACTION_PENDING" /> : null);
 
     const { openFirmwareModal, isFirmwareModalOpen, firmwareModal } = useTronFirmwareUpgradeModal();
 
@@ -129,7 +128,9 @@ export const TronVoteAllocationModal = ({ onClose }: TronVoteAllocationModalProp
                         <Banner
                             intent="info"
                             icon
-                            description={<Translation id="TR_EARN_TRON_ASSIGN_VOTES_BANNER" />}
+                            description={
+                                <Translation id="TR_EARN_TRON_ASSIGN_VOTES_BANNER" />
+                            }
                             rightContent={
                                 <Tooltip content={voteTooltipContent}>
                                     <Banner.Button

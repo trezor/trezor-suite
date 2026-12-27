@@ -96,7 +96,7 @@ test.describe('ETH unstaking and claim', { tag: ['@T3W1', '@T3T1'] }, () => {
                 await stakingSection.modalUnstakeButton.click();
                 await expect(devicePrompt.outputValueOf('data')).toHaveTranslation(
                     'TR_UNSTAKE_FROM_EVERSTAKE',
-                    { values: { symbol: 'ETH' } },
+                    { values: { displaySymbol: 'ETH' } },
                 );
                 await expect(device).toShowOnDisplay({
                     T3W1: {
@@ -222,7 +222,7 @@ test.describe('ETH unstaking and claim', { tag: ['@T3W1', '@T3T1'] }, () => {
                 await stakingSection.claimModalButton.click();
                 await expect(devicePrompt.outputValueOf('data')).toHaveTranslation(
                     'TR_CLAIM_FROM_EVERSTAKE',
-                    { values: { symbol: 'ETH' } },
+                    { values: { displaySymbol: 'ETH' } },
                 );
                 await expect(device).toShowOnDisplay({
                     T3W1: {

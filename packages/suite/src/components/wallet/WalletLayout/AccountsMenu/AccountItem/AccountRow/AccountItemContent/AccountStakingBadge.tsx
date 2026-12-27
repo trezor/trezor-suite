@@ -29,14 +29,11 @@ type StakingBadgeContent = {
     voteCount?: string;
 };
 
-const getStakingBadgeContent = (
-    notice: StakingPositionNotice | null,
-    { networkType }: Account,
-): StakingBadgeContent => {
+const getStakingBadgeContent = (notice: StakingPositionNotice | null): StakingBadgeContent => {
     if (notice?.kind === 'outdated-provider') {
         return {
-            tooltipId: 'TR_STAKING_REWARDS_REDUCED',
-            labelId: 'TR_STAKING_REWARDS_REDUCED',
+            tooltipId: 'TR_EARN_NO_REWARDS',
+            labelId: 'TR_EARN_NO_REWARDS',
             additionalIcon: WarningIcon,
             intent: 'warning',
         };
@@ -44,25 +41,17 @@ const getStakingBadgeContent = (
 
     if (notice?.kind === 'no-stake-pool') {
         return {
-            tooltipId: 'TR_STAKING_REWARDS_REDUCED',
-            labelId: 'TR_STAKING_REWARDS_REDUCED',
+            tooltipId: 'TR_EARN_NO_REWARDS',
+            labelId: 'TR_EARN_NO_REWARDS',
             icon: InfoIcon,
             intent: 'info',
         };
     }
 
     if (notice?.kind === 'external-provider') {
-        if (networkType === 'cardano') {
-            return {
-                tooltipId: 'TR_STAKING_EXTERNAL_POOL',
-                labelId: 'TR_STAKING_EXTERNAL_POOL',
-                intent: 'info',
-            };
-        }
-
         return {
-            tooltipId: 'TR_STAKING_DIFFERENT_PROVIDER',
-            additionalIcon: InfoIcon,
+            tooltipId: 'TR_STAKING_EXTERNAL_POOL',
+            labelId: 'TR_STAKING_EXTERNAL_POOL',
             intent: 'info',
         };
     }
@@ -85,10 +74,8 @@ export const AccountStakingBadge = ({ account, isFocused }: AccountStakingBadgeP
     const notice = useSelector((state: StakingRootState) =>
         selectStakingAccountNotice(state, account.key),
     );
-    const { tooltipId, labelId, icon, additionalIcon, intent, voteCount } = getStakingBadgeContent(
-        notice,
-        account,
-    );
+    const { tooltipId, labelId, icon, additionalIcon, intent, voteCount } =
+        getStakingBadgeContent(notice);
     const values = voteCount === undefined ? undefined : { count: voteCount };
     const tooltipLabel = translationString(tooltipId, values);
     const tooltipProps = isFocused

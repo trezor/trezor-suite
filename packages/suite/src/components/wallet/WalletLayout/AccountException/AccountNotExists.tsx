@@ -9,7 +9,7 @@ import { AccountExceptionLayout } from '#src/components/wallet/AccountExceptionL
  */
 export const AccountNotExists = () => (
     <AccountExceptionLayout
-        title={<Translation id="TR_ACCOUNT_EXCEPTION_NOT_EXIST" />}
+        title={<Translation id="TR_ACCOUNT_NOT_FOUND" />}
         icon={CloudIcon}
         iconVariant="neutral"
     />

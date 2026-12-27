@@ -84,7 +84,7 @@ export const SolanaStakingLimitBanner = ({
                     values={{
                         limit: MAX_DEACTIVATE_ACCOUNTS_WITH_SPLIT,
                         amount: formatNetworkAmount(limit.estimatedAmount, account.symbol),
-                        symbol: <AssetSymbol networkSymbol={account.symbol} />,
+                        displaySymbol: <AssetSymbol networkSymbol={account.symbol} />,
                     }}
                 />
             }

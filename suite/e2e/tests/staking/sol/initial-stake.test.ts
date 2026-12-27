@@ -75,7 +75,7 @@ test.describe('sol staking', { tag: ['@T3W1', '@T3T1'] }, () => {
                 await expect(page.modalHeader).toHaveTranslation('TR_EARN_STAKING_IN_A_NUTSHELL');
                 await stakingSection.continueButton.click();
                 await expect(page.modalHeader).toHaveTranslation('TR_EARN_STAKE_TOKEN', {
-                    values: { symbol: 'SOL' },
+                    values: { displaySymbol: 'SOL' },
                 });
                 await stakingSection.everstakeAcknowledgeCheckbox.click();
                 await stakingSection.confirmButton.click();
@@ -85,7 +85,7 @@ test.describe('sol staking', { tag: ['@T3W1', '@T3T1'] }, () => {
 
             await test.step('Initiate staking and confirm on device', async () => {
                 await expect(page.modalHeader).toHaveTranslation('TR_EARN_STAKE_TOKEN', {
-                    values: { symbol: 'SOL' },
+                    values: { displaySymbol: 'SOL' },
                 });
                 await stakingSection.continueButton.click();
                 await stakingSection.acknowledgeCheckbox.click();
@@ -93,7 +93,7 @@ test.describe('sol staking', { tag: ['@T3W1', '@T3T1'] }, () => {
 
                 await expect(devicePrompt.outputValueOf('data')).toHaveTranslation(
                     'TR_STAKE_ON_EVERSTAKE',
-                    { values: { symbol: 'SOL' } },
+                    { values: { displaySymbol: 'SOL' } },
                 );
                 await expect(device).toShowOnDisplay({
                     T3W1: {
@@ -146,7 +146,9 @@ test.describe('sol staking', { tag: ['@T3W1', '@T3T1'] }, () => {
                         unstaking: 'hidden',
                     },
                 });
-                await expect(stakingSection.stakeButton).toHaveTranslation('TR_EARN_STAKING_STAKE_MORE');
+                await expect(stakingSection.stakeButton).toHaveTranslation(
+                    'TR_EARN_STAKING_STAKE_MORE',
+                );
                 await expect(stakingSection.stakeButton).toBeEnabled();
                 await expect(stakingSection.unstakeButton).toBeDisabled();
                 await stakingSection.expectStakingPhase('addingToPool');

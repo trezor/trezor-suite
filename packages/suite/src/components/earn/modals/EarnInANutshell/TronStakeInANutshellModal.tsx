@@ -116,7 +116,9 @@ export const TronStakeInANutshellModal = ({
                     />
                     <EarnInfoRow
                         heading={<Translation id="TR_EARN_TRON_VOTING_REWARDS" />}
-                        subheading={<Translation id="TR_EARN_TRON_REWARDS_CLAIMED_MANUALLY" />}
+                        subheading={
+                            <Translation id="TR_EARN_TRON_REWARDS_CLAIMED_MANUALLY" />
+                        }
                         content={{
                             text: (
                                 <StakingRateTooltip

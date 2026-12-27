@@ -13,6 +13,6 @@ export const EarnTransactionRow = ({ heading, subheading }: EarnTransactionRowPr
     <EarnInfoRow
         heading={heading ?? <Translation id="TR_EARN_SIGN_TRANSACTION" />}
         subheading={subheading}
-        content={{ text: <Translation id="TR_TRADING_NETWORK_FEE" />, isBadge: true }}
+        content={{ text: <Translation id="TR_NETWORK_FEE" />, isBadge: true }}
     />
 );

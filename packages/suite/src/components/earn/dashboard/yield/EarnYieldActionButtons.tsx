@@ -18,6 +18,7 @@ type EarnYieldActionButtonsProps = {
     onDepositMore: (event: MouseEvent<HTMLButtonElement>) => void;
     onWithdraw: (event: MouseEvent<HTMLButtonElement>) => void;
     onDepositNow: (event: MouseEvent<HTMLButtonElement>) => void;
+    buyDisplaySymbol: string;
     onBuy: (event: MouseEvent<HTMLButtonElement>) => void;
 };
 
@@ -33,6 +34,7 @@ export const EarnYieldActionButtons = ({
     onDepositMore,
     onWithdraw,
     onDepositNow,
+    buyDisplaySymbol,
     onBuy,
 }: EarnYieldActionButtonsProps) => (
     <>
@@ -80,7 +82,11 @@ export const EarnYieldActionButtons = ({
         )}
 
         {!hasDepositedBalance && !hasAdditionalDepositAmount && (
-            <EarnBuyButton onClick={onBuy} data-testid="@earn/dashboard/buy-button" />
+            <EarnBuyButton
+                displaySymbol={buyDisplaySymbol}
+                onClick={onBuy}
+                data-testid="@earn/dashboard/buy-button"
+            />
         )}
     </>
 );

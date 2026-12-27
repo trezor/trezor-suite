@@ -325,9 +325,7 @@ export const TronFreezeAmount = () => {
                             id="TR_EARN_TRON_RESERVE_LEFT_FOR_VOTING"
                             values={{
                                 amount: formatCryptoAmount(TRON_STAKING_RESERVE.toString()),
-                                networkDisplaySymbol: (
-                                    <AssetSymbol networkSymbol={account.symbol} />
-                                ),
+                                displaySymbol: <AssetSymbol networkSymbol={account.symbol} />,
                             }}
                         />
                     }
@@ -343,9 +341,7 @@ export const TronFreezeAmount = () => {
                             id="TR_EARN_TRON_RESERVE_RECOMMENDED_FOR_VOTING"
                             values={{
                                 amount: formatCryptoAmount(TRON_STAKING_RESERVE.toString()),
-                                networkDisplaySymbol: (
-                                    <AssetSymbol networkSymbol={account.symbol} />
-                                ),
+                                displaySymbol: <AssetSymbol networkSymbol={account.symbol} />,
                             }}
                         />
                     }

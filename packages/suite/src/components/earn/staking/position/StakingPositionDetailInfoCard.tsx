@@ -94,14 +94,15 @@ const getRestakedTooltipId = (rewardsKind: StakingRewardsKind): TranslationKey |
 };
 
 type UnavailableValueProps = {
+    translationId: 'TR_EARN_N_A' | 'TR_EARN_RATE_N_A';
     onRetry?: () => void;
     retryTestId?: string;
 };
 
-const UnavailableValue = ({ onRetry, retryTestId }: UnavailableValueProps) => (
+const UnavailableValue = ({ translationId, onRetry, retryTestId }: UnavailableValueProps) => (
     <Row gap={8} alignItems="center">
         <Text typographyStyle="body-sm">
-            <Translation id="TR_EARN_N_A" />
+            <Translation id={translationId} />
         </Text>
 
         {onRetry && (
@@ -182,6 +183,7 @@ export const StakingPositionDetailInfoCard = () => {
         if (!isApyAvailable(rate)) {
             return (
                 <UnavailableValue
+                    translationId="TR_EARN_RATE_N_A"
                     onRetry={
                         productInfo === null && isProductInfoFailed
                             ? () => dispatch(refreshStakingProductInfoThunk())
@@ -234,7 +236,7 @@ export const StakingPositionDetailInfoCard = () => {
                         id="TR_EARN_STAKING_DETAIL_YEARLY_REWARDS_EXCLUDES_UNRATED"
                         values={{
                             amount: <HiddenPlaceholder value={unratedAmount} />,
-                            symbol: <AssetSymbol networkSymbol={account.symbol} />,
+                            displaySymbol: <AssetSymbol networkSymbol={account.symbol} />,
                         }}
                     />
                 }
@@ -327,6 +329,7 @@ export const StakingPositionDetailInfoCard = () => {
                         ),
                         value: isTotalRewardsFailed ? (
                             <UnavailableValue
+                                translationId="TR_EARN_N_A"
                                 onRetry={() => lifetimeRewards.refetch()}
                                 retryTestId="@earn/staking-position/total-rewards/retry"
                             />
@@ -358,7 +361,10 @@ export const StakingPositionDetailInfoCard = () => {
                         isHidden: rewardPeriodDays === null,
                         label: <Translation id="TR_EARN_STAKING_DETAIL_REWARD_CYCLE" />,
                         value: rewardPeriodDays !== null && (
-                            <Translation id="TR_STAKE_DAYS" values={{ count: rewardPeriodDays }} />
+                            <Translation
+                                id="TR_STAKE_DAYS"
+                                values={{ count: rewardPeriodDays }}
+                            />
                         ),
                     },
                     {
@@ -408,7 +414,7 @@ export const StakingPositionDetailInfoCard = () => {
                                         <Translation
                                             id={productTooltipId}
                                             values={{
-                                                symbol: (
+                                                displaySymbol: (
                                                     <AssetSymbol networkSymbol={account.symbol} />
                                                 ),
                                             }}

@@ -190,7 +190,9 @@ export const VotingPreferenceCard = ({
                         >
                             {heading}
                         </Text>
-                        <Tooltip content={<Translation id="TR_STAKING_DELEGATION_INFO_TEXT" />}>
+                        <Tooltip
+                            content={<Translation id="TR_STAKING_DELEGATION_INFO_TEXT" />}
+                        >
                             <Icon
                                 as={QuestionIcon}
                                 size={16}
@@ -247,7 +249,9 @@ export const VotingPreferenceCard = ({
                                 {selectedVotingDelegation.type === 'another_drep' &&
                                     option.type === 'another_drep' && (
                                         <Input
-                                            placeholder={translationString('TR_STAKING_DREP_ID')}
+                                            placeholder={translationString(
+                                                'TR_STAKING_DREP_ID',
+                                            )}
                                             value={selectedVotingDelegation.drepId}
                                             inputMode="text"
                                             hasError={drepIdErrorId !== null}

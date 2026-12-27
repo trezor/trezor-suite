@@ -6,7 +6,7 @@ import { AccountExceptionLayout } from '#src/components/wallet/AccountExceptionL
 
 export const SolanaRewardsHistoryEmpty = () => (
     <AccountExceptionLayout
-        title={<Translation id="TR_EARN_REWARDS_ARE_EMPTY" />}
+        title={<Translation id="TR_EARN_NO_REWARDS" />}
         description={
             <Translation
                 id="TR_STAKE_WAIT_TO_CHECK_REWARDS"

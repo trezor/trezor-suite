@@ -43,8 +43,14 @@ export const YieldVaultDetailBalanceCardActions = () => {
     const { isFirmwareModalOpen, openFirmwareModal, closeFirmwareModal, updateFirmware } =
         useFirmwareUpgradeModal();
 
-    const { account, vault, hasVaultPosition, hasDepositableBalance, messageSystem } =
-        useYieldVaultDetail();
+    const {
+        account,
+        vault,
+        underlyingToken,
+        hasVaultPosition,
+        hasDepositableBalance,
+        messageSystem,
+    } = useYieldVaultDetail();
 
     const vaultContractAddress = getYieldVaultContractAddress(vault);
 
@@ -205,7 +211,10 @@ export const YieldVaultDetailBalanceCardActions = () => {
                 width="100%"
                 onClick={onBuyClick}
             >
-                <Translation id="TR_BUY" />
+                <Translation
+                    id="TR_BUY_NETWORK"
+                    values={{ networkDisplaySymbol: underlyingToken.symbol }}
+                />
             </Button>
         );
     }

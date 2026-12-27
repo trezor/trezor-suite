@@ -122,7 +122,7 @@ test.describe('eth yield deposit with wrap', { tag: ['@webOnly', '@T3W1', '@T3T1
                 });
 
                 await expect(yieldConsentModal.heading).toHaveTranslation('TR_EARN_DEPOSIT_TOKEN', {
-                    values: { symbol: 'ETH' },
+                    values: { displaySymbol: 'ETH' },
                 });
                 await yieldConsentModal.acknowledgeCheckbox.click();
                 await yieldConsentModal.confirmButton.click();
@@ -152,7 +152,7 @@ test.describe('eth yield deposit with wrap', { tag: ['@webOnly', '@T3W1', '@T3T1
                 await expect(yieldFlowSection.insufficientFundsWarning).toBeHidden();
                 await expect(yieldFlowSection.reserveRecommendationWarning).toContainTranslation(
                     'TR_EARN_FEE_RESERVE_RECOMMENDED',
-                    { values: { amount: '0.005', symbol: 'ETH' } },
+                    { values: { amount: '0.005', displaySymbol: 'ETH' } },
                 );
                 await expect(yieldFlowSection.wrapButton).toBeEnabled();
                 await yieldFlowSection.maxButton.click();

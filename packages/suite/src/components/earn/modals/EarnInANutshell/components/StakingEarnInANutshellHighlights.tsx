@@ -30,7 +30,7 @@ export const StakingEarnInANutshellHighlights = ({
 }: StakingEarnInANutshellHighlightsProps) => {
     if (!isStakingNetworkType(networkType)) return null;
 
-    const networkDisplaySymbol = <AssetSymbol networkSymbol={networkSymbol} />;
+    const displaySymbol = <AssetSymbol networkSymbol={networkSymbol} />;
 
     const highlights: EarnInANutshellHighlight[] = (() => {
         switch (networkType) {
@@ -41,7 +41,7 @@ export const StakingEarnInANutshellHighlights = ({
                         content: (
                             <Translation
                                 id="TR_EARN_STAKED_AMOUNT_LOCKED"
-                                values={{ networkDisplaySymbol }}
+                                values={{ displaySymbol }}
                             />
                         ),
                     },
@@ -50,7 +50,7 @@ export const StakingEarnInANutshellHighlights = ({
                         content: (
                             <Translation
                                 id="TR_EARN_STAKE_REWARDS"
-                                values={{ networkDisplaySymbol }}
+                                values={{ displaySymbol }}
                             />
                         ),
                     },
@@ -74,7 +74,7 @@ export const StakingEarnInANutshellHighlights = ({
                         content: (
                             <Translation
                                 id="TR_EARN_STAKED_AMOUNT_LOCKED"
-                                values={{ networkDisplaySymbol }}
+                                values={{ displaySymbol }}
                             />
                         ),
                     },
@@ -83,7 +83,7 @@ export const StakingEarnInANutshellHighlights = ({
                         content: (
                             <Translation
                                 id="TR_EARN_STAKE_REWARDS"
-                                values={{ networkDisplaySymbol }}
+                                values={{ displaySymbol }}
                             />
                         ),
                     },
@@ -107,7 +107,7 @@ export const StakingEarnInANutshellHighlights = ({
                         content: (
                             <Translation
                                 id="TR_EARN_YOUR_FUNDS_STAY_ACCESSIBLE"
-                                values={{ networkDisplaySymbol }}
+                                values={{ displaySymbol }}
                             />
                         ),
                     },
@@ -116,7 +116,7 @@ export const StakingEarnInANutshellHighlights = ({
                         content: (
                             <Translation
                                 id="TR_EARN_STAKE_ALL_YOUR_FUNDS_IS_STAKED"
-                                values={{ networkDisplaySymbol }}
+                                values={{ displaySymbol }}
                             />
                         ),
                     },
@@ -125,7 +125,7 @@ export const StakingEarnInANutshellHighlights = ({
                         content: (
                             <Translation
                                 id="TR_EARN_RETURNABLE_DEPOSIT_IS_REQUIRED"
-                                values={{ networkDisplaySymbol }}
+                                values={{ displaySymbol }}
                             />
                         ),
                     },

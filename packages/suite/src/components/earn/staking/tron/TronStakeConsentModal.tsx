@@ -34,7 +34,9 @@ export const TronStakeConsentModal = ({ decision, onCancel }: TronStakeConsentMo
     return (
         <Modal
             data-testid="@modal/tron-stake-consent"
-            heading={<Translation id="TR_EARN_STAKE_TOKEN" values={{ symbol: 'TRX' }} />}
+            heading={
+                <Translation id="TR_EARN_STAKE_TOKEN" values={{ displaySymbol: 'TRX' }} />
+            }
             description={<Translation id="TR_TRON_STAKE_CONSENT_MODAL_DESCRIPTION" />}
             onCancel={onDecline}
             width={600}
@@ -63,13 +65,17 @@ export const TronStakeConsentModal = ({ decision, onCancel }: TronStakeConsentMo
                 <Banner
                     icon={FileFilledIcon}
                     intent="info"
-                    description={<Translation id="TR_TRON_STAKE_CONSENT_MODAL_BANNER_1_TEXT" />}
+                    description={
+                        <Translation id="TR_TRON_STAKE_CONSENT_MODAL_BANNER_1_TEXT" />
+                    }
                 />
 
                 <Banner
                     icon={ShieldWarningFilledIcon}
                     intent="info"
-                    description={<Translation id="TR_TRON_STAKE_CONSENT_MODAL_BANNER_2_TEXT" />}
+                    description={
+                        <Translation id="TR_TRON_STAKE_CONSENT_MODAL_BANNER_2_TEXT" />
+                    }
                 />
             </Column>
 

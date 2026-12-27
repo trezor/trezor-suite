@@ -364,7 +364,7 @@ describe('compact account sidebar', () => {
                 ],
             },
         });
-        const label = messages.TR_STAKING_REWARDS_REDUCED.defaultMessage;
+        const label = messages.TR_EARN_NO_REWARDS.defaultMessage;
         const badge = screen.getByRole('img', { name: label });
 
         expect(screen.getByText(label)).toBeInTheDocument();
@@ -388,7 +388,7 @@ describe('compact account sidebar', () => {
 
             expect(
                 screen.getByRole('img', {
-                    name: messages.TR_STAKING_REWARDS_REDUCED.defaultMessage,
+                    name: messages.TR_EARN_NO_REWARDS.defaultMessage,
                 }),
             ).toBeInTheDocument();
         },
@@ -411,7 +411,7 @@ describe('compact account sidebar', () => {
                     ],
                 },
             });
-            const label = messages.TR_STAKING_REWARDS_REDUCED.defaultMessage;
+            const label = messages.TR_EARN_NO_REWARDS.defaultMessage;
 
             await userEvent.tab();
 

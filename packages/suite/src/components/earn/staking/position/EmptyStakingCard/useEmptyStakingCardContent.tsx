@@ -14,7 +14,7 @@ import {
     WalletIcon,
 } from '@trezor/icons';
 
-import { useFormatApy } from '#src/hooks/earn/useFormatApy';
+import { StakingPromoTitle } from '#src/components/earn/staking/StakingPromoTitle';
 
 import { type EmptyStakingCardData, useEmptyStakingCardData } from './useEmptyStakingCardData';
 import { useStakingPositionDetail } from '../useStakingPositionDetail';
@@ -43,28 +43,20 @@ export interface EmptyStakingCardContent {
 
 interface GetNetworkContentProps {
     data: EmptyStakingCardData;
-    formatApyValue: ReturnType<typeof useFormatApy>;
+    title: ReactNode;
 }
 
 const getApyAbbreviation = (text: ReactNode) => (
-    <Tooltip display="inline-flex" as="span" content={<Translation id="TR_STAKE_APY_DESC" />}>
+    <Tooltip
+        display="inline-flex"
+        as="span"
+        content={<Translation id="TR_STAKE_APY_DESC" />}
+    >
         <abbr>{text}</abbr>
     </Tooltip>
 );
 
-const getTronContent = ({
-    data,
-    formatApyValue,
-}: GetNetworkContentProps): EmptyStakingCardContent => {
-    const { displaySymbol, rate } = data;
-
-    const title = (
-        <Translation
-            id="TR_STAKING_BANNER_DETAIL_TITLE_APR"
-            values={{ apr: formatApyValue(rate), displaySymbol }}
-        />
-    );
-
+const getTronContent = (title: ReactNode): EmptyStakingCardContent => {
     const text = <Translation id="TR_STAKING_CARD_TEXT_TRON" />;
 
     const features = [
@@ -91,22 +83,15 @@ const getTronContent = ({
     return { title, text, features };
 };
 
-const getCardanoContent = ({
-    data,
-    formatApyValue,
-}: GetNetworkContentProps): EmptyStakingCardContent => {
-    const { displaySymbol, rate, hasEnoughBalance, hasPotentialRewards, potentialRewards } = data;
-
-    const title = (
-        <Translation
-            id="TR_STAKING_BANNER_DETAIL_TITLE"
-            values={{ apy: formatApyValue(rate), displaySymbol }}
-        />
-    );
+const getCardanoContent = ({ data, title }: GetNetworkContentProps): EmptyStakingCardContent => {
+    const { displaySymbol, hasEnoughBalance, hasPotentialRewards, potentialRewards } = data;
 
     const text =
         !hasEnoughBalance || !hasPotentialRewards ? (
-            <Translation id="TR_STAKING_CARD_TEXT_EMPTY_FUNDS_STAY" values={{ displaySymbol }} />
+            <Translation
+                id="TR_STAKING_CARD_TEXT_EMPTY_FUNDS_STAY"
+                values={{ displaySymbol }}
+            />
         ) : (
             <Translation
                 id="TR_STAKING_CARD_TEXT_FUNDS_STAY"
@@ -125,7 +110,7 @@ const getCardanoContent = ({
             text: (
                 <Translation
                     id="TR_STAKING_CARD_KEEP_EARNING_CARDANO_TEXT"
-                    values={{ t: getApyAbbreviation, networkDisplaySymbol: displaySymbol }}
+                    values={{ t: getApyAbbreviation, displaySymbol }}
                 />
             ),
         },
@@ -136,7 +121,7 @@ const getCardanoContent = ({
             text: (
                 <Translation
                     id="TR_STAKE_SEND_SWAP_SPEND_ANYTIME"
-                    values={{ symbol: displaySymbol }}
+                    values={{ displaySymbol }}
                 />
             ),
         },
@@ -151,18 +136,8 @@ const getCardanoContent = ({
     return { title, text, features };
 };
 
-const getDefaultContent = ({
-    data,
-    formatApyValue,
-}: GetNetworkContentProps): EmptyStakingCardContent => {
-    const { displaySymbol, rate } = data;
-
-    const title = (
-        <Translation
-            id="TR_STAKING_BANNER_DETAIL_TITLE"
-            values={{ apy: formatApyValue(rate), displaySymbol }}
-        />
-    );
+const getDefaultContent = ({ data, title }: GetNetworkContentProps): EmptyStakingCardContent => {
+    const { displaySymbol } = data;
 
     const text = <Translation id="TR_STAKING_CARD_TEXT_EMPTY" values={{ displaySymbol }} />;
 
@@ -174,7 +149,7 @@ const getDefaultContent = ({
             text: (
                 <Translation
                     id="TR_STAKING_CARD_KEEP_EARNING_TEXT"
-                    values={{ t: getApyAbbreviation, networkDisplaySymbol: displaySymbol }}
+                    values={{ t: getApyAbbreviation }}
                 />
             ),
         },
@@ -182,9 +157,7 @@ const getDefaultContent = ({
             id: 1,
             icon: LockLaminatedOpenIcon,
             title: <Translation id="TR_STAKING_CARD_LOCK_IN_TITLE" />,
-            text: (
-                <Translation id="TR_STAKING_CARD_LOCK_IN_TEXT" values={{ symbol: displaySymbol }} />
-            ),
+            text: <Translation id="TR_STAKING_CARD_LOCK_IN_TEXT" />,
         },
         {
             id: 2,
@@ -200,14 +173,20 @@ const getDefaultContent = ({
 export const useEmptyStakingCardContent = (): EmptyStakingCardContent => {
     const { descriptor } = useStakingPositionDetail();
     const data = useEmptyStakingCardData();
-    const formatApyValue = useFormatApy();
+    const title = (
+        <StakingPromoTitle
+            displaySymbol={data.displaySymbol}
+            rate={data.rate}
+            rateKind={descriptor.rateKind}
+        />
+    );
 
     switch (getNetworkVariant(descriptor.networkType)) {
         case 'tron':
-            return getTronContent({ data, formatApyValue });
+            return getTronContent(title);
         case 'cardano':
-            return getCardanoContent({ data, formatApyValue });
+            return getCardanoContent({ data, title });
         case 'default':
-            return getDefaultContent({ data, formatApyValue });
+            return getDefaultContent({ data, title });
     }
 };

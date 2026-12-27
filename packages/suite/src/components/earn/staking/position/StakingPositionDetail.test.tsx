@@ -263,7 +263,7 @@ describe('StakingPositionDetail', () => {
             screen.getByText(messages.TR_ACCOUNT_EXCEPTION_DISCOVERY_ERROR.defaultMessage),
         ).toBeInTheDocument();
         expect(
-            screen.queryByText(messages.TR_ACCOUNT_EXCEPTION_NOT_EXIST.defaultMessage),
+            screen.queryByText(messages.TR_ACCOUNT_NOT_FOUND.defaultMessage),
         ).not.toBeInTheDocument();
     });
 
@@ -274,7 +274,7 @@ describe('StakingPositionDetail', () => {
         );
 
         expect(
-            screen.queryByText(messages.TR_ACCOUNT_EXCEPTION_NOT_EXIST.defaultMessage),
+            screen.queryByText(messages.TR_ACCOUNT_NOT_FOUND.defaultMessage),
         ).not.toBeInTheDocument();
         expect(screen.queryByTestId(CONTENT)).not.toBeInTheDocument();
     });
@@ -285,9 +285,7 @@ describe('StakingPositionDetail', () => {
             { discovery: 'progress', isDeviceConnected: false },
         );
 
-        expect(
-            screen.getByText(messages.TR_ACCOUNT_EXCEPTION_NOT_EXIST.defaultMessage),
-        ).toBeInTheDocument();
+        expect(screen.getByText(messages.TR_ACCOUNT_NOT_FOUND.defaultMessage)).toBeInTheDocument();
     });
 
     it.each([

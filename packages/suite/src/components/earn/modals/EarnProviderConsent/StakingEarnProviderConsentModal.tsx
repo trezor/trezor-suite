@@ -53,7 +53,7 @@ export const StakingEarnProviderConsentModal = ({
             heading={
                 <Translation
                     id="TR_EARN_STAKE_TOKEN"
-                    values={{ symbol: <AssetSymbol networkSymbol={account.symbol} /> }}
+                    values={{ displaySymbol: <AssetSymbol networkSymbol={account.symbol} /> }}
                 />
             }
             description={
@@ -66,7 +66,11 @@ export const StakingEarnProviderConsentModal = ({
             }
             banners={
                 !isConfirmed && (
-                    <StakingProviderConsentBanners account={account} flow={EarnFlow.Stake} />
+                    <StakingProviderConsentBanners
+                        account={account}
+                        providerName={providerName}
+                        flow={EarnFlow.Stake}
+                    />
                 )
             }
             consentText={

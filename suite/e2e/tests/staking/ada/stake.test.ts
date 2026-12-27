@@ -93,13 +93,13 @@ test.describe('Staking - Cardano', { tag: ['@T3W1', '@T3T1'] }, () => {
                 await expect(earnNutshellModal.modalContainer).toContainTranslation(
                     'TR_EARN_YOUR_FUNDS_STAY_ACCESSIBLE',
                     {
-                        values: { networkDisplaySymbol: 'ADA' },
+                        values: { displaySymbol: 'ADA' },
                     },
                 );
 
                 await stakingSection.continueButton.click();
                 await expect(page.modalHeader).toHaveTranslation('TR_EARN_STAKE_TOKEN', {
-                    values: { symbol: 'ADA' },
+                    values: { displaySymbol: 'ADA' },
                 });
                 await stakingSection.everstakeAcknowledgeCheckbox.click();
                 await stakingSection.confirmButton.click();

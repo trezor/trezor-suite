@@ -71,11 +71,15 @@ const getStakeTranslations = (
             label: 'TR_STAKE_STAKE',
         },
         unstake: {
-            value: isEverStake ? 'TR_UNSTAKE_FROM_EVERSTAKE' : 'TR_UNSTAKE_FROM_STAKE_ACCOUNT',
+            value: isEverStake
+                ? 'TR_UNSTAKE_FROM_EVERSTAKE'
+                : 'TR_UNSTAKE_FROM_STAKE_ACCOUNT',
             label: 'TR_STAKE_UNSTAKE',
         },
         claim: {
-            value: isEverStake ? 'TR_CLAIM_FROM_EVERSTAKE' : 'TR_CLAIM_FROM_STAKE_ACCOUNT',
+            value: isEverStake
+                ? 'TR_CLAIM_FROM_EVERSTAKE'
+                : 'TR_CLAIM_FROM_STAKE_ACCOUNT',
             label: 'TR_STAKE_CLAIM',
         },
         'change-delegate': {
@@ -110,7 +114,7 @@ const yieldStrings: Record<
     withdraw: {
         value: 'TR_EARN_YIELD_REVIEW_WITHDRAW_DESCRIPTION',
         label: 'TR_EARN_YIELD_REVIEW_WITHDRAW_TITLE',
-        amount: 'TR_EARN_YIELD_REVIEW_WITHDRAW_AMOUNT',
+        amount: 'TR_EARN_YIELD_AMOUNT_TO_WITHDRAW',
     },
     redeem: {
         value: 'TR_EARN_YIELD_REVIEW_REDEEM_DESCRIPTION',
@@ -298,8 +302,9 @@ const getOutputTitle = (
         case 'tron-vote':
             return <Translation id="TR_SUMMARY" />;
         case 'tron-withdraw':
+            return <Translation id="TR_EARN_TRON_WITHDRAW_TITLE" />;
         case 'tron-claim':
-            return <Translation id="TR_STAKE_CLAIM" />;
+            return <Translation id="TR_EARN_CLAIM_REWARDS" />;
         default:
             return exhaustive(type);
     }
@@ -471,7 +476,7 @@ const getOutputLines = ({
                         id: 'data',
                         type: 'default',
                         value: translationString(translation, {
-                            symbol: getNetworkDisplaySymbol(symbol),
+                            displaySymbol: getNetworkDisplaySymbol(symbol),
                         }),
                     },
                 ];

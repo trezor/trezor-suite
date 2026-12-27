@@ -51,8 +51,7 @@ const OFFER = '@earn/staking-position/switch-provider-offer';
 const LEARN_MORE_LINK = '@earn/staking-position/provider-notice/learn-more';
 
 const NOT_EARNING = messages.TR_EARN_STAKING_DETAIL_NOT_EARNING_TITLE.defaultMessage;
-const START_EARNING =
-    messages.TR_EARN_STAKING_DETAIL_SWITCH_PROVIDER_TO_START_EARNING.defaultMessage;
+const START_EARNING = messages.TR_EARN_STAKING_DETAIL_SWITCH_PROVIDER_TO_START_EARNING.defaultMessage;
 
 const POOL_ID = 'pool1n0uxgs5qfk5n9xl7qvq9jt8zuu02cntrsjnjayjlqtejyffnemj';
 const EXTERNAL_POOL_ID = 'pool1pu5jlj4q9w9jlxeu370a3c9myx47md5j5m2str0naunn2q3lkdy';

@@ -81,7 +81,7 @@ test.describe(
                 await test.step('Verify outdated staking warning in account menu', async () => {
                     await expect(
                         walletPage.stakingBadge({ symbol: adaSymbol }),
-                    ).toHaveAccessibleName(messages.TR_STAKING_REWARDS_REDUCED.defaultMessage);
+                    ).toHaveAccessibleName(messages.TR_EARN_NO_REWARDS.defaultMessage);
                 });
 
                 await test.step('Account overview notice opens the staking position page', async () => {
@@ -125,7 +125,9 @@ test.describe(
                 });
 
                 await test.step('Consent to stake with Everstake', async () => {
-                    await expect(page.modalHeader).toHaveTranslation('TR_EARN_UPDATE_PROVIDER');
+                    await expect(page.modalHeader).toHaveTranslation(
+                        'TR_EARN_UPDATE_PROVIDER',
+                    );
                     await expect(stakingSection.everstakeAcknowledgeCheckbox).toHaveTranslation(
                         'TR_EARN_CONSENT_TO_STAKING_WITH_PROVIDER',
                         { values: { providerName: 'Everstake' } },
@@ -135,7 +137,9 @@ test.describe(
                 });
 
                 await test.step('Verify update provider stake modal', async () => {
-                    await expect(page.modalHeader).toHaveTranslation('TR_EARN_UPDATE_PROVIDER');
+                    await expect(page.modalHeader).toHaveTranslation(
+                        'TR_EARN_UPDATE_PROVIDER',
+                    );
                     await expect(stakingSection.stakeModalAmount).toHaveTranslation(
                         'TR_STAKE_FULL_BALANCE',
                     );
@@ -157,11 +161,7 @@ test.describe(
                         'TR_STAKING_ESTIMATED_GAINS',
                     ]);
                     await expect(stakingSection.stakeModalInfoRowContents).toHaveTranslation(
-                        [
-                            'TR_TRADING_NETWORK_FEE',
-                            'TR_EARN_APPROXIMATE_DAYS_RANGE',
-                            'TR_EARN_APY_APPROX',
-                        ],
+                        ['TR_NETWORK_FEE', 'TR_EARN_APPROXIMATE_DAYS_RANGE', 'TR_EARN_APY_APPROX'],
                         {
                             values: {
                                 minDays: CARDANO_ACTIVATION_PERIOD_MIN_DAYS,

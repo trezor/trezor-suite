@@ -123,7 +123,7 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
             await test.step('Accept the stake terms', async () => {
                 await expect(tronStakingSection.stakeConsentHeading).toHaveTranslation(
                     'TR_EARN_STAKE_TOKEN',
-                    { values: { symbol: 'TRX' } },
+                    { values: { displaySymbol: 'TRX' } },
                 );
                 await expect(tronStakingSection.stakeConsentDescription).toHaveTranslation(
                     'TR_TRON_STAKE_CONSENT_MODAL_DESCRIPTION',
@@ -178,7 +178,7 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
                 await expect(tronStakingSection.freezeAmountError).toBeHidden();
                 await expect(tronStakingSection.freezeReserveLeftBanner).toHaveTranslation(
                     'TR_EARN_TRON_RESERVE_LEFT_FOR_VOTING',
-                    { values: { amount: VOTING_RESERVE, networkDisplaySymbol: 'TRX' } },
+                    { values: { amount: VOTING_RESERVE, displaySymbol: 'TRX' } },
                 );
                 await tronStakingSection.freezeAmountInput.fill(STAKE_AMOUNT);
                 await expect(tronStakingSection.freezeAmountError).toBeHidden();

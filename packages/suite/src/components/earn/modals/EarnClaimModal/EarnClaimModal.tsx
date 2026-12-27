@@ -161,8 +161,12 @@ export const EarnClaimModal = ({ onCancel, account: initialAccount }: EarnClaimM
             data-testid="@staking/claim-modal"
             heading={
                 <Translation
-                    id={isCardanoNetworkType ? 'TR_EARN_CLAIM_REWARDS' : 'TR_STAKE_CLAIM_TOKEN'}
-                    values={{ symbol: <AssetSymbol networkSymbol={account.symbol} /> }}
+                    id={
+                        isCardanoNetworkType
+                            ? 'TR_EARN_CLAIM_REWARDS'
+                            : 'TR_STAKE_CLAIM_TOKEN'
+                    }
+                    values={{ displaySymbol: <AssetSymbol networkSymbol={account.symbol} /> }}
                 />
             }
             description={
@@ -173,7 +177,7 @@ export const EarnClaimModal = ({ onCancel, account: initialAccount }: EarnClaimM
                             : 'TR_STAKE_CLAIMED_AMOUNT_TRANSFERRED'
                     }
                     values={{
-                        networkDisplaySymbol: <AssetSymbol networkSymbol={account.symbol} />,
+                        displaySymbol: <AssetSymbol networkSymbol={account.symbol} />,
                     }}
                 />
             }

@@ -140,7 +140,9 @@ export const TronSelectRepresentativesModal = ({
             width={600}
             data-testid="@modal/tron-select-representatives"
             heading={<Translation id="TR_EARN_TRON_SELECT_REPRESENTATIVES" />}
-            description={<Translation id="TR_EARN_TRON_SELECT_REPRESENTATIVES_DESCRIPTION" />}
+            description={
+                <Translation id="TR_EARN_TRON_SELECT_REPRESENTATIVES_DESCRIPTION" />
+            }
             onCancel={onClose}
             bottomContent={
                 <>

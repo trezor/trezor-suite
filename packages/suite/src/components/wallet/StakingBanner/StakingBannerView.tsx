@@ -12,7 +12,7 @@ import { isPositiveBalance } from '@suite-common/wallet-utils';
 import { Banner } from '@trezor/components';
 import { PiggyBankIcon, XIcon } from '@trezor/icons';
 
-import { useFormatApy } from '#src/hooks/earn/useFormatApy';
+import { StakingPromoTitle } from '#src/components/earn/staking/StakingPromoTitle';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { type StakingBannerAccounts } from './useStakingBanner';
@@ -27,8 +27,6 @@ export const StakingBannerView = ({ accounts, onExplore, onClose }: StakingBanne
     const [account] = accounts;
     const { CryptoAmountFormatter } = useFormatters();
 
-    const formatApyValue = useFormatApy();
-
     const { rate, rateKind } = useNetworkStakingRate({
         networkSymbol: account.symbol,
         accountKey: account.key,
@@ -40,7 +38,6 @@ export const StakingBannerView = ({ accounts, onExplore, onClose }: StakingBanne
 
     const displaySymbol = <AssetSymbol networkSymbol={account.symbol} />;
     const isAprRate = rateKind === 'apr';
-    const formattedRate = formatApyValue(rate);
 
     const rewards = getPotentialStakingRewards({
         accounts,
@@ -66,17 +63,7 @@ export const StakingBannerView = ({ accounts, onExplore, onClose }: StakingBanne
             icon={PiggyBankIcon}
             intent="brand"
             title={
-                isAprRate ? (
-                    <Translation
-                        id="TR_STAKING_BANNER_DETAIL_TITLE_APR"
-                        values={{ apr: formattedRate, displaySymbol }}
-                    />
-                ) : (
-                    <Translation
-                        id="TR_STAKING_BANNER_DETAIL_TITLE"
-                        values={{ apy: formattedRate, displaySymbol }}
-                    />
-                )
+                <StakingPromoTitle displaySymbol={displaySymbol} rate={rate} rateKind={rateKind} />
             }
             description={
                 hasPotentialRewards ? (

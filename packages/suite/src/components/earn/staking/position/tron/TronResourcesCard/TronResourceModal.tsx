@@ -36,7 +36,11 @@ export const TronResourceModal = ({ resourceType, onClose }: TronResourceModalPr
             data-testid="@modal/tron-resource"
             heading={
                 <Translation
-                    id={isEnergy ? 'TR_EARN_TRON_MY_ENERGY' : 'TR_EARN_TRON_MY_BANDWIDTH'}
+                    id={
+                        isEnergy
+                            ? 'TR_EARN_TRON_MY_ENERGY'
+                            : 'TR_EARN_TRON_MY_BANDWIDTH'
+                    }
                 />
             }
             onCancel={onClose}

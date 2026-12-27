@@ -23,6 +23,7 @@ type EarnStakingActionButtonsProps = {
     networkType: StakingNetworkType | null;
     isClaimButtonDisabled: boolean | undefined;
     claimingMessageContent: ReactNode;
+    buyDisplaySymbol: string;
     onBuy: (event: MouseEvent<HTMLButtonElement>) => void;
     onStake: (event: MouseEvent<HTMLButtonElement>) => void;
     onStakeNow: (event: MouseEvent<HTMLButtonElement>) => void;
@@ -41,6 +42,7 @@ export const EarnStakingActionButtons = ({
     networkType,
     isClaimButtonDisabled,
     claimingMessageContent,
+    buyDisplaySymbol,
     onBuy,
     onStake,
     onStakeNow,
@@ -78,7 +80,11 @@ export const EarnStakingActionButtons = ({
                     </Button>
                 </Tooltip>
             ) : (
-                <EarnBuyButton onClick={onBuy} data-testid="@earn/dashboard/buy-button" />
+                <EarnBuyButton
+                    displaySymbol={buyDisplaySymbol}
+                    onClick={onBuy}
+                    data-testid="@earn/dashboard/buy-button"
+                />
             ))}
 
         {stakingStatus === 'staking-active' && (

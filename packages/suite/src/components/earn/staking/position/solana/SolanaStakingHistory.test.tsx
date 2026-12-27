@@ -67,7 +67,7 @@ jest.mock('@suite-common/earn-staking-api', () => ({
 const TABS = '@earn/staking-position/solana-history/tab';
 const REWARD_ITEM = '@staking/rewards-item';
 const TRANSACTION_LIST = '@wallet/accounts/transaction-list';
-const NO_REWARDS = messages.TR_EARN_REWARDS_ARE_EMPTY.defaultMessage;
+const NO_REWARDS = messages.TR_EARN_NO_REWARDS.defaultMessage;
 
 const solAccount = mockAccount({ symbol: SOL, descriptor: 'SOL' });
 const dsolAccount = mockAccount({ symbol: asNetworkSymbol('dsol'), descriptor: 'DSOL' });

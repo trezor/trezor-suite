@@ -91,7 +91,9 @@ export const YieldEarnProviderConsentModal = ({
 
     return (
         <EarnProviderConsentModalLayout
-            heading={<Translation id="TR_EARN_DEPOSIT_TOKEN" values={{ symbol: depositSymbol }} />}
+            heading={
+                <Translation id="TR_EARN_DEPOSIT_TOKEN" values={{ displaySymbol: depositSymbol }} />
+            }
             banners={
                 <YieldProviderConsentBanners
                     networkType={account.networkType}

@@ -96,7 +96,7 @@ export const StakeRegistrationDepositCard = ({ account }: StakeRegistrationDepos
                                 : 'TR_STAKE_FUNDS_WARNING'
                         }
                         values={{
-                            networkDisplaySymbol: <AssetSymbol networkSymbol={symbol} />,
+                            displaySymbol: <AssetSymbol networkSymbol={symbol} />,
                         }}
                     />
                 }
