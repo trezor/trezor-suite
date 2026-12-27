@@ -15,6 +15,7 @@ import { type TransactionFilter } from '#src/utils/wallet/transactionFilters';
 import { MultiAccountTransactionList } from '#src/views/wallet/transactions/TransactionList/MultiAccountTransactionList';
 
 import { TransactionSidePanelSelection } from './TransactionSidePanelSelection';
+import { getHistoryExportName } from './historyExportName';
 import { OwnAccountMoveRows } from '../move/OwnAccountMoveRows';
 import {
     type MultichainAccountsRootState,
@@ -72,6 +73,8 @@ export const NorthStarHistory = () => {
     const listedAccountKeys = new Set(multichainAccounts.flatMap(({ accountKeys }) => accountKeys));
     const accounts = networkAccounts.filter(({ key }) => listedAccountKeys.has(key));
 
+    const isAccountNamed = multichainAccounts.length > 1;
+
     const listedMoveAccountKeys =
         filteredAccountKeys.length > 0 ? filteredAccountKeys : accounts.map(({ key }) => key);
 
@@ -80,14 +83,17 @@ export const NorthStarHistory = () => {
             <Text as="h1" typographyStyle="headline-md" margin={{ top: 0, bottom: 0 }}>
                 <Translation id="TR_NS_HISTORY" />
             </Text>
-            <OwnAccountMoveRows listedAccountKeys={listedMoveAccountKeys}>
+            <OwnAccountMoveRows
+                listedAccountKeys={listedMoveAccountKeys}
+                isAccountNamed={isAccountNamed}
+            >
                 <TransactionSidePanelSelection>
                     <MultiAccountTransactionList
                         key={deviceState}
                         accounts={accounts}
                         accountGroups={multichainAccounts}
-                        // The badge names one network account, which this layout no longer shows.
-                        isAccountShown={false}
+                        // With one account there is nothing to tell apart.
+                        isAccountShown={isAccountNamed}
                         initialFilters={initialFilters}
                         onFiltersChange={setFilters}
                         // Rows in a changed list are not the rows the open transaction came from.
@@ -97,7 +103,11 @@ export const NorthStarHistory = () => {
                             }
                         }}
                         isExportable
-                        exportName={deviceLabel}
+                        exportName={getHistoryExportName({
+                            walletName: deviceLabel,
+                            filters,
+                            multichainAccounts,
+                        })}
                         areAccountsLoading={isDiscoveryRunning}
                         data-testid="@wallet/history/transaction-list"
                     />

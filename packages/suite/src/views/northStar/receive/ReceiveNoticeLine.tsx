@@ -62,17 +62,20 @@ export const ReceiveNoticeLine = ({ notice, network, symbol }: ReceiveNoticeLine
             );
         }
         case 'trustlineMissing':
+            // This one stops the step, so it is read out as an alert.
             return (
-                <Banner
-                    intent="warning"
-                    description={
-                        <Translation
-                            id="TR_NS_RECEIVE_TRUSTLINE_MISSING"
-                            values={{ symbol, network: network.name }}
-                        />
-                    }
-                    data-testid="@north-star/receive/notice/trustline"
-                />
+                <div role="alert">
+                    <Banner
+                        intent="warning"
+                        description={
+                            <Translation
+                                id="TR_NS_RECEIVE_TRUSTLINE_MISSING"
+                                values={{ symbol, network: network.name }}
+                            />
+                        }
+                        data-testid="@north-star/receive/notice/trustline"
+                    />
+                </div>
             );
         case 'activationMinimum':
             return (

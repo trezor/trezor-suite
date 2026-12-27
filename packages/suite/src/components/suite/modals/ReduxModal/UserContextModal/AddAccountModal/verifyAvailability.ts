@@ -7,12 +7,7 @@ type VerifyAvailabilityParams = {
     unavailableCapability?: UnavailableCapability;
 };
 
-export const verifyAvailability = ({
-    scopedAccounts,
-    unavailableCapability,
-}: VerifyAvailabilityParams) => {
-    const [lastAccount, ...prevAccounts] = scopedAccounts.toReversed();
-
+export const getUnavailableCapabilityMessage = (unavailableCapability?: UnavailableCapability) => {
     if (unavailableCapability === 'no-support') {
         return 'TR_ACCOUNT_TYPE_NO_SUPPORT';
     }
@@ -24,6 +19,18 @@ export const verifyAvailability = ({
     }
     if (unavailableCapability === 'no-capability') {
         return 'TR_ACCOUNT_TYPE_NO_CAPABILITY';
+    }
+};
+
+export const verifyAvailability = ({
+    scopedAccounts,
+    unavailableCapability,
+}: VerifyAvailabilityParams) => {
+    const [lastAccount, ...prevAccounts] = scopedAccounts.toReversed();
+    const capabilityMessage = getUnavailableCapabilityMessage(unavailableCapability);
+
+    if (capabilityMessage !== undefined) {
+        return capabilityMessage;
     }
     if (!lastAccount) {
         // discovery failed?

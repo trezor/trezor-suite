@@ -13,6 +13,8 @@ import {
     calculateMultichainTotals,
     getMultichainAccountId,
     groupMultichainAccounts,
+    sortMultichainAssetsByNetwork,
+    sortMultichainAssetsByValue,
 } from './multichainAccountUtils';
 
 const BTC = asNetworkSymbol('btc');
@@ -273,7 +275,7 @@ describe(buildMultichainAssets.name, () => {
             getWeekAgoRate: lookUp(WEEK_AGO_RATES),
         });
 
-    it('orders by network, with the coin ahead of its tokens, not by value', () => {
+    it('orders by value, the most valuable first', () => {
         const solana = mockAccount({ symbol: SOL, descriptor: 'sol0' });
         const assets = build(
             [solana, ethereum, taproot],
@@ -285,10 +287,11 @@ describe(buildMultichainAssets.name, () => {
             ],
         );
 
+        // 9000 USDC, then 4 worth of ETH, then 1 worth of BTC, then SOL, which has no rate.
         expect(assets.map(asset => [asset.networkSymbol, asset.contractAddress])).toEqual([
-            [BTC, undefined],
-            [ETH, undefined],
             [ETH, USDC],
+            [ETH, undefined],
+            [BTC, undefined],
             [SOL, undefined],
         ]);
     });
@@ -325,10 +328,68 @@ describe(buildMultichainAssets.name, () => {
     it('gives an asset without a rate its amount only', () => {
         const [, token] = build(
             [ethereum],
-            [mockHolding(ethereum, '1'), mockHolding(ethereum, '12.5', NO_RATE_TOKEN)],
+            [mockHolding(ethereum, '12.5', NO_RATE_TOKEN), mockHolding(ethereum, '1')],
         );
 
         expect(token).toMatchObject({ amount: '12.5', fiatValue: undefined });
+    });
+});
+
+type OrderedAsset = Parameters<typeof sortMultichainAssetsByValue>[0][number] & { id: string };
+
+const mockOrderedAsset = (
+    id: string,
+    networkSymbol: NetworkSymbol,
+    fiatValue: number | undefined,
+    tokenSymbol?: string,
+): OrderedAsset => ({
+    id,
+    networkSymbol,
+    contractAddress: tokenSymbol === undefined ? undefined : toTokenAddress(`0x${id}`),
+    tokenSymbol,
+    fiatValue: fiatValue === undefined ? undefined : new BigNumber(fiatValue),
+});
+
+const ORDERED_ASSETS = [
+    mockOrderedAsset('sol', SOL, 500),
+    mockOrderedAsset('eth-zzz', ETH, undefined, 'zzz'),
+    mockOrderedAsset('eth-usdc', ETH, 9_000, 'usdc'),
+    mockOrderedAsset('eth', ETH, 4),
+    mockOrderedAsset('btc', BTC, 4),
+    mockOrderedAsset('eth-aaa', ETH, undefined, 'aaa'),
+    mockOrderedAsset('unknown', asNetworkSymbol('ltc'), undefined),
+];
+
+describe(sortMultichainAssetsByValue.name, () => {
+    const sorted = sortMultichainAssetsByValue(ORDERED_ASSETS, NETWORK_ORDER).map(({ id }) => id);
+
+    it('puts the most valuable asset first', () => {
+        expect(sorted.slice(0, 2)).toEqual(['eth-usdc', 'sol']);
+    });
+
+    it('breaks a tie in value by network order, the same way every time', () => {
+        expect(sorted.slice(2, 4)).toEqual(['btc', 'eth']);
+        expect(
+            sortMultichainAssetsByValue(ORDERED_ASSETS.toReversed(), NETWORK_ORDER).map(
+                ({ id }) => id,
+            ),
+        ).toEqual(sorted);
+    });
+
+    it('puts assets without a rate last, in network order with tokens by symbol', () => {
+        expect(sorted.slice(4)).toEqual(['eth-aaa', 'eth-zzz', 'unknown']);
+    });
+
+    it('leaves the list it was given untouched', () => {
+        expect(ORDERED_ASSETS[0]?.id).toBe('sol');
+    });
+});
+
+describe(sortMultichainAssetsByNetwork.name, () => {
+    it('orders by network, with the coin ahead of its tokens, not by value', () => {
+        expect(
+            sortMultichainAssetsByNetwork(ORDERED_ASSETS, NETWORK_ORDER).map(({ id }) => id),
+        ).toEqual(['btc', 'eth', 'eth-aaa', 'eth-usdc', 'eth-zzz', 'sol', 'unknown']);
     });
 });
 

@@ -50,6 +50,7 @@ export const AccountDetailsPanel = ({
 
     return (
         <SidePanelFrame
+            shouldFocusOnOpen
             title={<Translation id="TR_NS_ACCOUNT_DETAILS" />}
             onClose={onClose}
             data-testid="@north-star/account-details"
@@ -69,6 +70,7 @@ export const AccountDetailsPanel = ({
                     <Divider margin={0} />
                     <ArchiveAccountSection
                         multichainAccountId={multichainAccountId}
+                        accountIndex={account.index}
                         isMainAccount={account.index === 0}
                         onArchived={onClose}
                     />

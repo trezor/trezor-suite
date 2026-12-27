@@ -105,7 +105,9 @@ export const GlobalSearch = () => {
     };
 
     const select = (result: SearchResult) => {
-        if (result.kind === 'recent') {
+        // A recent search and an example command both only fill the field: what they lead to is
+        // then listed for the user to choose.
+        if (result.kind === 'recent' || result.kind === 'hint') {
             changeQuery(result.query);
             inputRef.current?.focus();
 

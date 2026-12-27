@@ -58,7 +58,11 @@ export const AssetDetailsPanel = ({
 
     if (asset === undefined || multichainAccount === undefined) {
         return (
-            <SidePanelFrame title={<Translation id="TR_NS_ASSET_DETAILS" />} onClose={onClose}>
+            <SidePanelFrame
+                shouldFocusOnOpen
+                title={<Translation id="TR_NS_ASSET_DETAILS" />}
+                onClose={onClose}
+            >
                 {null}
             </SidePanelFrame>
         );
@@ -79,6 +83,7 @@ export const AssetDetailsPanel = ({
 
     return (
         <SidePanelFrame
+            shouldFocusOnOpen
             title={<Translation id="TR_NS_ASSET_DETAILS" />}
             onClose={onClose}
             data-testid="@north-star/asset-details"

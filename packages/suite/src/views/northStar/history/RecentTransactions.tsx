@@ -18,6 +18,8 @@ type RecentTransactionsProps = {
     /** Only this token's transfers. */
     contractAddress?: TokenAddress;
     limit: number;
+    /** For a list over several multi-chain accounts: each row says which one it belongs to. */
+    isAccountNamed?: boolean;
 };
 
 /**
@@ -28,6 +30,7 @@ export const RecentTransactions = ({
     accountKeys,
     contractAddress,
     limit,
+    isAccountNamed = false,
 }: RecentTransactionsProps) => {
     const networkAccounts = useSelector((state: AccountsRootState) => selectAccounts(state));
     const { transactions, isLoading } = useAccountsTransactions({
@@ -43,7 +46,7 @@ export const RecentTransactions = ({
     const accounts = networkAccounts.filter(({ key }) => accountKeys.includes(key));
 
     return (
-        <OwnAccountMoveRows listedAccountKeys={accountKeys}>
+        <OwnAccountMoveRows listedAccountKeys={accountKeys} isAccountNamed={isAccountNamed}>
             <TransactionSidePanelSelection>
                 <TransactionListBody
                     isLoading={isLoading && latest.length === 0}
@@ -52,6 +55,7 @@ export const RecentTransactions = ({
                     confirmedTxs={latest.filter(transaction => !isPending(transaction))}
                     accounts={accounts}
                     order="time"
+                    isAccountShown={isAccountNamed}
                     customNoTransactions={
                         <Paragraph typographyStyle="body-md" color="contentSecondary">
                             <Translation id="TR_NS_NO_ACTIVITY" />

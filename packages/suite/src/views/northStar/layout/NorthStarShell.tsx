@@ -17,6 +17,7 @@ import { useNavigationHistoryTracker } from './useNavigationHistoryTracker';
 import { FlowPickerHost } from '../actions/FlowPickerHost';
 import { NewAccountDialogHost } from '../home/NewAccountDialogHost';
 import { MigrationDialogHost } from '../migration/MigrationDialogHost';
+import { MoveCompletionWatcher } from '../move/MoveCompletionWatcher';
 import { MoveDialogHost } from '../move/MoveDialogHost';
 import { useUploadPendingMultichainAccounts } from '../multichainAccounts/useUploadPendingMultichainAccounts';
 import { SidePanelHost } from '../sidePanel/SidePanelHost';
@@ -73,6 +74,7 @@ export const NorthStarShell = ({
             </NorthStarBody>
             <FlowPickerHost />
             <MoveDialogHost />
+            <MoveCompletionWatcher />
             <NewAccountDialogHost />
             <MigrationDialogHost />
         </NorthStarApp>

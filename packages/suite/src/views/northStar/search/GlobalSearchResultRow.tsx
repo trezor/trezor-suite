@@ -9,6 +9,7 @@ import {
     ClockCounterClockwiseIcon,
     FileIcon,
     GearSixIcon,
+    LightbulbIcon,
     PlusIcon,
 } from '@trezor/icons';
 import { exhaustive } from '@trezor/type-utils';
@@ -60,6 +61,16 @@ export const GlobalSearchResultRow = ({ result, ...layoutProps }: GlobalSearchRe
                             intent="neutral"
                             priority="secondary"
                         />
+                    }
+                    title={result.query}
+                />
+            );
+        case 'hint':
+            return (
+                <GlobalSearchRowLayout
+                    {...layoutProps}
+                    icon={
+                        <Icon as={LightbulbIcon} size={20} intent="neutral" priority="secondary" />
                     }
                     title={result.query}
                 />

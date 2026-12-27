@@ -13,6 +13,7 @@ const GROUP_HEADINGS: Record<SearchGroupId, TranslationKey> = {
     accounts: 'TR_NS_SEARCH_ACCOUNTS',
     pages: 'TR_NS_SEARCH_PAGES',
     actions: 'TR_NS_SEARCH_ACTIONS',
+    hints: 'TR_NS_SEARCH_TRY',
 };
 
 // Opens over the page, 8px under the field, and scrolls inside itself when the list is long.

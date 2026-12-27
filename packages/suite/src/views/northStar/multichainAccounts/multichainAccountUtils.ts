@@ -82,9 +82,66 @@ type BuildMultichainAssetsParams = {
 const toFiat = (amount: BigNumber, rate: number | undefined) =>
     rate === undefined || rate === 0 ? undefined : amount.times(rate);
 
+type AssetOrderFields = Pick<
+    MultichainAsset,
+    'networkSymbol' | 'contractAddress' | 'tokenSymbol' | 'fiatValue'
+>;
+
+const compareByNetwork =
+    (networkOrder: readonly NetworkSymbol[]) =>
+    (left: AssetOrderFields, right: AssetOrderFields) => {
+        const getNetworkRank = (networkSymbol: NetworkSymbol) => {
+            const rank = networkOrder.indexOf(networkSymbol);
+
+            return rank === -1 ? networkOrder.length : rank;
+        };
+        const byNetwork = getNetworkRank(left.networkSymbol) - getNetworkRank(right.networkSymbol);
+
+        if (byNetwork !== 0) {
+            return byNetwork;
+        }
+
+        const isLeftCoin = left.contractAddress === undefined;
+        const isRightCoin = right.contractAddress === undefined;
+
+        if (isLeftCoin !== isRightCoin) {
+            return isLeftCoin ? -1 : 1;
+        }
+
+        return (left.tokenSymbol ?? '').localeCompare(right.tokenSymbol ?? '');
+    };
+
+/** Suite's network order, with the coin ahead of its tokens and the tokens by symbol. */
+export const sortMultichainAssetsByNetwork = <T extends AssetOrderFields>(
+    assets: readonly T[],
+    networkOrder: readonly NetworkSymbol[],
+): T[] => assets.toSorted(compareByNetwork(networkOrder));
+
 /**
- * One row per asset per network, in Suite's network order with the coin ahead of its tokens.
- * Account types of one network (Taproot, Legacy…) are added up into a single row.
+ * The most valuable asset first. An asset Suite cannot price has no place in that order, so those
+ * follow in network order; so do assets of equal value.
+ */
+export const sortMultichainAssetsByValue = <T extends AssetOrderFields>(
+    assets: readonly T[],
+    networkOrder: readonly NetworkSymbol[],
+): T[] => {
+    const byNetwork = compareByNetwork(networkOrder);
+
+    return assets.toSorted((left, right) => {
+        if (left.fiatValue === undefined || right.fiatValue === undefined) {
+            if (left.fiatValue !== undefined) return -1;
+            if (right.fiatValue !== undefined) return 1;
+
+            return byNetwork(left, right);
+        }
+
+        return right.fiatValue.comparedTo(left.fiatValue) || byNetwork(left, right);
+    });
+};
+
+/**
+ * One row per asset per network, the most valuable first. Account types of one network (Taproot,
+ * Legacy…) are added up into a single row.
  */
 export const buildMultichainAssets = ({
     multichainAccountId,
@@ -167,28 +224,7 @@ export const buildMultichainAssets = ({
         ];
     });
 
-    const getNetworkRank = (networkSymbol: NetworkSymbol) => {
-        const rank = networkOrder.indexOf(networkSymbol);
-
-        return rank === -1 ? networkOrder.length : rank;
-    };
-
-    return assets.toSorted((left, right) => {
-        const byNetwork = getNetworkRank(left.networkSymbol) - getNetworkRank(right.networkSymbol);
-
-        if (byNetwork !== 0) {
-            return byNetwork;
-        }
-
-        const isLeftCoin = left.contractAddress === undefined;
-        const isRightCoin = right.contractAddress === undefined;
-
-        if (isLeftCoin !== isRightCoin) {
-            return isLeftCoin ? -1 : 1;
-        }
-
-        return (left.tokenSymbol ?? '').localeCompare(right.tokenSymbol ?? '');
-    });
+    return sortMultichainAssetsByValue(assets, networkOrder);
 };
 
 type PricedAsset = Pick<MultichainAsset, 'fiatValue' | 'weekAgoFiatValue'>;

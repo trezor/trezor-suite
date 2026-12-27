@@ -18,6 +18,7 @@ import { CoinProtocolRenderer } from './CoinProtocolRenderer';
 import { EarnTransactionRenderer } from './EarnTransactionRenderer';
 import { ExchangeInfoRenderer } from './ExchangeInfoRenderer';
 import { type NotificationRendererProps } from './NotificationRendererProps';
+import { PlainMessageRenderer } from './PlainMessageRenderer';
 import { TransactionRenderer } from './TransactionRenderer';
 import { WrapInfoRenderer } from './WrapInfoRenderer';
 import { type NotificationViewProps } from '../Notifications/NotificationGroup/NotificationList/NotificationView';
@@ -763,12 +764,7 @@ export const NotificationRenderer = ({
             });
 
         case 'plain-message':
-            return renderNotificationView(render, notification, {
-                variant: 'transparent',
-                message: notification.translationKey,
-                icon: CheckIcon,
-                values: notification.values,
-            });
+            return <PlainMessageRenderer render={render} notification={notification} />;
 
         case 'bip-329-labels-imported':
             return renderNotificationView(render, notification, {

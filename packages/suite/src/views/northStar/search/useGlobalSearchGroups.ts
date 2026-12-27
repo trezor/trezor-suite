@@ -17,6 +17,7 @@ import {
 } from './globalSearchTypes';
 import { type GetAssetNaming, aggregateSearchAssets, buildSearchGroups } from './globalSearchUtils';
 import { findSendToAddressCommands, parseSearchCommands } from './searchCommands';
+import { buildSearchHints } from './searchHints';
 import {
     type MultichainAccountsRootState,
     selectMultichainAccounts,
@@ -217,6 +218,8 @@ export const useGlobalSearchGroups = (query: string): SearchGroup[] => {
         actions,
         ownAddresses,
         recentSearches,
+        // Hints are only shown under an empty field, so they are not worked out while typing.
+        hints: query.trim() === '' ? buildSearchHints({ assets, accounts }) : [],
         commands: [
             ...parseSearchCommands({ query, assets, accounts }),
             ...findSendToAddressCommands({

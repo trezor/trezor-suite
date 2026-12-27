@@ -3,9 +3,12 @@ import { useSelector } from 'react-redux';
 import { Translation } from '@suite/intl';
 import { type RouterRootState, selectRouterParams } from '@suite/router';
 import { selectDeviceStaticSessionId } from '@suite-common/device';
+import { selectEnabledSupportedNetworks } from '@suite-common/wallet-core';
 import { Button, Column, Paragraph, Row, Text, TextButton } from '@trezor/components';
 
 import { AccountAllocation } from './AccountAllocation';
+import { AccountMonthlyFlow } from './AccountMonthlyFlow';
+import { AssetSortControl } from './AssetSortControl';
 import { EmptyAccountGuide } from './EmptyAccountGuide';
 import { ActionButtons } from '../actions/ActionButtons';
 import { BalanceSummary } from '../common/BalanceSummary';
@@ -17,9 +20,13 @@ import {
     type MultichainAccountsRootState,
     selectMultichainAccountById,
 } from '../multichainAccounts/multichainAccountSelectors';
-import { getMultichainAccountId } from '../multichainAccounts/multichainAccountUtils';
+import {
+    getMultichainAccountId,
+    sortMultichainAssetsByNetwork,
+} from '../multichainAccounts/multichainAccountUtils';
 import { useNorthStarNavigation } from '../navigation/useNorthStarNavigation';
 import { useSidePanel } from '../sidePanel/useSidePanel';
+import { selectAssetSort } from '../state/northStarSlice';
 
 const ACTIVITY_LIMIT = 6;
 
@@ -36,6 +43,8 @@ export const NorthStarAccountPage = () => {
     const account = useSelector((state: MultichainAccountsRootState) =>
         selectMultichainAccountById(state, multichainAccountId),
     );
+    const assetSort = useSelector(selectAssetSort);
+    const networkOrder = useSelector(selectEnabledSupportedNetworks);
     const { openSidePanel } = useSidePanel();
     const { openHistoryForAccount } = useNorthStarNavigation();
 
@@ -48,6 +57,11 @@ export const NorthStarAccountPage = () => {
     }
 
     const isEmpty = account.assets.length === 0;
+    // The account's own list is by value already.
+    const assets =
+        assetSort === 'network'
+            ? sortMultichainAssetsByNetwork(account.assets, networkOrder)
+            : account.assets;
 
     return (
         <Column gap={32} alignItems="stretch" data-testid="@north-star/account-page">
@@ -99,12 +113,15 @@ export const NorthStarAccountPage = () => {
                 <>
                     <AccountAllocation multichainAccountId={account.id} />
                     <Column gap={8} alignItems="stretch">
-                        <SectionHeading count={account.assets.length}>
+                        <SectionHeading
+                            count={account.assets.length}
+                            action={account.assets.length > 1 ? <AssetSortControl /> : undefined}
+                        >
                             <Translation id="TR_NS_ASSETS" />
                         </SectionHeading>
                         {/* Every asset, with no "show more": this is the account's full list. */}
                         <Column alignItems="stretch">
-                            {account.assets.map(({ key }) => (
+                            {assets.map(({ key }) => (
                                 <MultichainAssetRow key={key} assetKey={key} />
                             ))}
                         </Column>
@@ -122,6 +139,11 @@ export const NorthStarAccountPage = () => {
                         >
                             <Translation id="TR_NS_ACTIVITY" />
                         </SectionHeading>
+                        <AccountMonthlyFlow
+                            key={`month|${account.accountKeys.join('|')}`}
+                            accountKeys={account.accountKeys}
+                            perPage={ACTIVITY_LIMIT}
+                        />
                         <RecentTransactions
                             key={account.accountKeys.join('|')}
                             accountKeys={account.accountKeys}

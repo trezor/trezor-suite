@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { useSelector } from 'react-redux';
 
 import { AssetSymbol } from '@suite/assets';
@@ -5,9 +6,10 @@ import { Translation } from '@suite/intl';
 import { type TokenAddress } from '@suite-common/tokens';
 import { getNetwork } from '@suite-common/wallet-config';
 import { type Account } from '@suite-common/wallet-types';
-import { Column, Modal } from '@trezor/components';
+import { Modal } from '@trezor/components';
 
 import { ReceiveNoticeLine } from './ReceiveNoticeLine';
+import { ReceiveStepBody } from './ReceiveStepBody';
 import {
     findOtherNetworksHoldingAsset,
     getReceiveNotices,
@@ -46,6 +48,8 @@ export const ReceiveConfirmStep = ({
         selectMultichainAccounts(state),
     );
 
+    const titleId = useId();
+
     const network = getNetwork(networkAccount.symbol);
     const token =
         contractAddress === undefined
@@ -79,10 +83,12 @@ export const ReceiveConfirmStep = ({
     return (
         <Modal
             heading={
-                <Translation
-                    id="TR_NS_RECEIVE_CONFIRM_HEADING"
-                    values={{ symbol, network: network.name }}
-                />
+                <span id={titleId}>
+                    <Translation
+                        id="TR_NS_RECEIVE_CONFIRM_HEADING"
+                        values={{ symbol, network: network.name }}
+                    />
+                </span>
             }
             onCancel={onClose}
             onBackClick={onBack}
@@ -102,7 +108,7 @@ export const ReceiveConfirmStep = ({
                 </>
             }
         >
-            <Column gap={12} alignItems="stretch">
+            <ReceiveStepBody labelledBy={titleId}>
                 {notices.map(notice => (
                     <ReceiveNoticeLine
                         key={notice.kind}
@@ -111,7 +117,7 @@ export const ReceiveConfirmStep = ({
                         symbol={symbol}
                     />
                 ))}
-            </Column>
+            </ReceiveStepBody>
         </Modal>
     );
 };

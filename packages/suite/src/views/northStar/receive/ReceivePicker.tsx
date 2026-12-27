@@ -84,6 +84,7 @@ export const ReceivePicker = ({ account, request, onBack, onClose }: ReceivePick
         return (
             <ReceiveAddNetworkStep
                 multichainAccountId={account.id}
+                accountIndex={account.index}
                 accountName={account.name}
                 networkSymbol={choice.networkSymbol}
                 onBack={backToList}

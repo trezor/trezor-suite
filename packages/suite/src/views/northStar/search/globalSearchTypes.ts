@@ -61,6 +61,8 @@ export type OwnAddress = {
 
 export type SearchResult =
     | { kind: 'recent'; id: string; query: string }
+    /** An example command. Choosing it writes it into the field; it starts nothing by itself. */
+    | { kind: 'hint'; id: string; query: string }
     | {
           kind: 'asset';
           id: string;
@@ -73,7 +75,7 @@ export type SearchResult =
     | ({ kind: 'action'; id: string } & SearchAction)
     | { kind: 'command'; id: string; command: SearchCommand };
 
-export type SearchGroupId = 'recent' | 'assets' | 'accounts' | 'pages' | 'actions';
+export type SearchGroupId = 'recent' | 'assets' | 'accounts' | 'pages' | 'actions' | 'hints';
 
 export type SearchGroup = {
     id: SearchGroupId;

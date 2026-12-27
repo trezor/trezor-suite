@@ -8,7 +8,7 @@ import { type SearchCommand } from './searchCommandTypes';
 import { useNorthStarNavigation } from '../navigation/useNorthStarNavigation';
 import { northStarActions } from '../state/northStarSlice';
 
-type OpenableSearchResult = Exclude<SearchResult, { kind: 'recent' }>;
+type OpenableSearchResult = Exclude<SearchResult, { kind: 'recent' | 'hint' }>;
 
 /** Where a result leads: a page, or one of Suite's flows. */
 export const useOpenSearchResult = () => {

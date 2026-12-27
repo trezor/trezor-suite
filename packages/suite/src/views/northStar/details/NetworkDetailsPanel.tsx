@@ -61,6 +61,7 @@ export const NetworkDetailsPanel = ({
 
     return (
         <SidePanelFrame
+            shouldFocusOnOpen
             title={
                 <Translation
                     id="TR_NS_NETWORK_TITLE"
@@ -98,6 +99,7 @@ export const NetworkDetailsPanel = ({
                     <Divider margin={0} />
                     <HideNetworkSection
                         multichainAccountId={multichainAccountId}
+                        accountIndex={multichainAccount.index}
                         networkSymbol={networkSymbol}
                         hiddenNetworkSymbols={multichainAccount.hiddenNetworkSymbols}
                         isHidden={network.isHidden}

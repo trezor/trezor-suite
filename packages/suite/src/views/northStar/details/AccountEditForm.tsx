@@ -34,6 +34,10 @@ export const AccountEditForm = ({
     const showToast = useDetailsToast();
 
     const save = () => {
+        if (name.trim() === '') {
+            return;
+        }
+
         updateMultichainAccount({ name: name.trim(), icon, colour });
         showToast('TR_NS_ACCOUNT_UPDATED');
         onDone();
@@ -48,6 +52,7 @@ export const AccountEditForm = ({
                 onNameChange={setName}
                 onIconChange={setIcon}
                 onColourChange={setColour}
+                onSubmit={save}
             />
             <Row gap={8}>
                 <Button

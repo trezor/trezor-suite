@@ -25,6 +25,9 @@ export type MultichainAsset = {
     weekAgoFiatValue: BigNumber | undefined;
 };
 
+/** How an account page lists its assets. */
+export type MultichainAssetSort = 'value' | 'network';
+
 export type MultichainTotals = {
     fiatValue: BigNumber;
     /** Undefined when nothing could be priced a week ago. */

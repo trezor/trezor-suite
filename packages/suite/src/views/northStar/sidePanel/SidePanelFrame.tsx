@@ -1,4 +1,4 @@
-import { type ReactNode } from 'react';
+import { type ReactNode, useEffect, useId, useRef } from 'react';
 
 import styled from 'styled-components';
 
@@ -11,6 +11,18 @@ const Frame = styled.div`
     flex-direction: column;
     flex: 1;
     min-height: 0;
+`;
+
+// A real heading, so the panel can be found by its title and can take focus when it opens.
+const Heading = styled.h2`
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    font: inherit;
+
+    &:focus {
+        outline: none;
+    }
 `;
 
 const Body = styled.div`
@@ -29,6 +41,12 @@ type SidePanelFrameProps = {
     onClose: () => void;
     /** Shown one level deeper, to return to where the user came from. */
     onBack?: () => void;
+    /**
+     * Moves keyboard focus to the title when the panel appears, so its content is the next thing
+     * read and tabbed into. Off for a panel that follows a selection in a list, where focus has
+     * to stay on the list for the arrow keys to keep working.
+     */
+    shouldFocusOnOpen?: boolean;
     'data-testid'?: string;
 };
 
@@ -38,12 +56,21 @@ export const SidePanelFrame = ({
     children,
     onClose,
     onBack,
+    shouldFocusOnOpen = false,
     'data-testid': dataTest,
 }: SidePanelFrameProps) => {
     const { translationString } = useTranslation();
+    const titleId = useId();
+    const headingRef = useRef<HTMLHeadingElement>(null);
+
+    useEffect(() => {
+        if (shouldFocusOnOpen) {
+            headingRef.current?.focus({ preventScroll: true });
+        }
+    }, [shouldFocusOnOpen]);
 
     return (
-        <Frame data-testid={dataTest}>
+        <Frame role="region" aria-labelledby={titleId} data-testid={dataTest}>
             <Row gap={8} padding={{ top: 16, bottom: 12, left: 20, right: 12 }} alignItems="center">
                 {onBack !== undefined && (
                     <IconButton
@@ -57,9 +84,11 @@ export const SidePanelFrame = ({
                         data-testid="@north-star/side-panel/back"
                     />
                 )}
-                <Text typographyStyle="body-md-strong" flex="1" minWidth={0} ellipsisLineCount={1}>
-                    {title}
-                </Text>
+                <Heading id={titleId} tabIndex={-1} ref={headingRef}>
+                    <Text typographyStyle="body-md-strong" ellipsisLineCount={1}>
+                        {title}
+                    </Text>
+                </Heading>
                 <IconButton
                     icon={XIcon}
                     size="small"

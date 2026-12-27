@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
+
+import styled from 'styled-components';
 
 import { AssetItem } from '@suite/assets';
 import { Translation, useTranslation } from '@suite/intl';
@@ -7,11 +9,24 @@ import { asBaseCurrencyAmount } from '@suite-common/wallet-types';
 import { Column, Input, Modal, Paragraph, Text } from '@trezor/components';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
+import { ReceiveStepBody } from './ReceiveStepBody';
 import { matchesReceiveSearch } from './receiveNotices';
 import { type ReceiveChoice } from './receiveTypes';
 import { type MultichainAsset } from '../multichainAccounts/multichainAccountTypes';
 
 const SEARCH_THRESHOLD = 8;
+
+// Announces how a search went. It is there before the text is, which is what makes a screen
+// reader say it, and takes no room of its own.
+const Status = styled.div`
+    display: contents;
+`;
+
+const OtherNetworks = styled.div`
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+`;
 
 type ReceiveAssetStepProps = {
     /** What the account holds. */
@@ -39,6 +54,8 @@ export const ReceiveAssetStep = ({
 }: ReceiveAssetStepProps) => {
     const [query, setQuery] = useState('');
     const { translationString } = useTranslation();
+    const titleId = useId();
+    const otherNetworksId = useId();
 
     const isSearchShown =
         assets.length + emptyNetworkSymbols.length + missingNetworkSymbols.length >
@@ -60,12 +77,16 @@ export const ReceiveAssetStep = ({
 
     return (
         <Modal
-            heading={<Translation id="TR_NS_CHOOSE_ASSET" />}
+            heading={
+                <span id={titleId}>
+                    <Translation id="TR_NS_CHOOSE_ASSET" />
+                </span>
+            }
             onCancel={onClose}
             onBackClick={onBack}
             data-testid="@north-star/flow-picker/assets"
         >
-            <Column gap={12} alignItems="stretch">
+            <ReceiveStepBody labelledBy={titleId}>
                 {isSearchShown && (
                     <Input
                         value={query}
@@ -76,13 +97,19 @@ export const ReceiveAssetStep = ({
                         data-testid="@north-star/receive/search"
                     />
                 )}
-                {hasNoMatch && (
-                    <Paragraph typographyStyle="body-md" color="contentSecondary">
-                        <Translation
-                            id={query === '' ? 'TR_NS_NO_NETWORKS_YET' : 'TR_NS_RECEIVE_NO_MATCH'}
-                        />
-                    </Paragraph>
-                )}
+                <Status role="status">
+                    {hasNoMatch && (
+                        <Paragraph typographyStyle="body-md" color="contentSecondary">
+                            <Translation
+                                id={
+                                    query === ''
+                                        ? 'TR_NS_NO_NETWORKS_YET'
+                                        : 'TR_NS_RECEIVE_NO_MATCH'
+                                }
+                            />
+                        </Paragraph>
+                    )}
+                </Status>
                 {shownAssets.length + shownEmptyNetworks.length > 0 && (
                     <Column gap={4} alignItems="stretch">
                         {shownAssets.map(asset => (
@@ -124,9 +151,11 @@ export const ReceiveAssetStep = ({
                     </Column>
                 )}
                 {shownMissingNetworks.length > 0 && (
-                    <Column gap={4} alignItems="stretch">
+                    <OtherNetworks role="group" aria-labelledby={otherNetworksId}>
                         <Text typographyStyle="body-sm" color="contentSecondary">
-                            <Translation id="TR_NS_RECEIVE_OTHER_NETWORKS" />
+                            <span id={otherNetworksId}>
+                                <Translation id="TR_NS_RECEIVE_OTHER_NETWORKS" />
+                            </span>
                         </Text>
                         {shownMissingNetworks.map(networkSymbol => (
                             <AssetItem
@@ -136,9 +165,9 @@ export const ReceiveAssetStep = ({
                                 data-testid={`@north-star/receive/network/${networkSymbol}`}
                             />
                         ))}
-                    </Column>
+                    </OtherNetworks>
                 )}
-            </Column>
+            </ReceiveStepBody>
         </Modal>
     );
 };

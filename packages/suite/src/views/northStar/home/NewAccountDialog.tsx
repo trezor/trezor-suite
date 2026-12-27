@@ -35,6 +35,10 @@ export const NewAccountDialog = () => {
     const close = () => dispatch(northStarActions.setIsNewAccountDialogOpen(false));
 
     const create = () => {
+        if (name.trim() === '') {
+            return;
+        }
+
         dispatch(createMultichainAccountThunk({ name: name.trim(), icon, colour }));
         close();
     };
@@ -66,6 +70,7 @@ export const NewAccountDialog = () => {
                 onNameChange={setName}
                 onIconChange={setIcon}
                 onColourChange={setColour}
+                onSubmit={create}
             />
         </Modal>
     );

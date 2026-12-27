@@ -6,7 +6,12 @@ import { Translation, type TranslationKey } from '@suite/intl';
 import { events } from '@suite-common/analytics';
 import { mockNetworkIcon } from '@suite-common/networks/mocks';
 import { createTestCompositionRoot, fireEvent, screen, testMocks } from '@suite-common/test-utils';
-import { type NotificationEntry } from '@suite-common/toast-notifications';
+import { type NotificationEntry, notificationsActions } from '@suite-common/toast-notifications';
+import {
+    DefinitionType,
+    TokenManagementAction,
+    tokenDefinitionsActions,
+} from '@suite-common/token-definitions';
 import { type Account } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { type IconComponent } from '@trezor/components';
@@ -509,5 +514,86 @@ describe('NotificationRenderer passphrase mismatch errors', () => {
         expect(screen.getByTestId('notification-view')).toHaveTextContent(
             'Transaction signing error: Unexpected response type: Failure',
         );
+    });
+});
+
+describe('NotificationRenderer plain messages', () => {
+    const USDC = '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48';
+
+    const UndoView = ({ action }: NotificationViewProps) => {
+        const first = Array.isArray(action) ? action[0] : action;
+
+        return first === undefined ? (
+            <div data-testid="notification-view" />
+        ) : (
+            <button type="button" onClick={first.onClick}>
+                <Translation id={first.label} />
+            </button>
+        );
+    };
+
+    const renderPlainMessage = (
+        payload: Partial<Extract<LocalizedNotificationEntry, { type: 'plain-message' }>>,
+    ) => {
+        const { services } = createTestCompositionRoot<NotificationTestDeps, MockSuiteState>({
+            preloadedState: mockInitialAppState,
+            serializableCheck: { ignoredActions: [] },
+            services: () => ({ analytics }),
+        });
+
+        renderWithProviders(
+            { ...services, networks: { networkIcon } },
+            <NotificationRenderer
+                render={UndoView}
+                notification={{
+                    context: 'toast',
+                    id: 0,
+                    type: 'plain-message',
+                    translationKey: 'TR_NS_TOKEN_HIDDEN',
+                    ...payload,
+                }}
+            />,
+        );
+
+        return services.store;
+    };
+
+    it('offers no undo for a plain confirmation', () => {
+        renderPlainMessage({});
+
+        expect(screen.queryByText('Undo')).not.toBeInTheDocument();
+    });
+
+    it('takes a hidden token back when Undo is pressed', () => {
+        const store = renderPlainMessage({
+            undo: { kind: 'show-token', networkSymbol: ethSymbol, contractAddress: USDC },
+        });
+
+        fireEvent.click(screen.getByText('Undo'));
+
+        expect(store.getActions()).toEqual([
+            tokenDefinitionsActions.setTokenStatus({
+                symbol: ethSymbol,
+                contractAddress: USDC,
+                status: TokenManagementAction.SHOW,
+                type: DefinitionType.COIN,
+            }),
+            notificationsActions.close(0),
+        ]);
+    });
+
+    it('offers no undo once the toast was closed', () => {
+        renderPlainMessage({
+            closed: true,
+            undo: { kind: 'show-token', networkSymbol: ethSymbol, contractAddress: USDC },
+        });
+
+        expect(screen.queryByText('Undo')).not.toBeInTheDocument();
+    });
+
+    it('offers no account undo without a wallet on screen', () => {
+        renderPlainMessage({ undo: { kind: 'unarchive-multichain-account', accountIndex: 1 } });
+
+        expect(screen.queryByText('Undo')).not.toBeInTheDocument();
     });
 });

@@ -1,14 +1,16 @@
+import { useId } from 'react';
 import { useSelector } from 'react-redux';
 
 import { Translation } from '@suite/intl';
 import { openModal } from '@suite/modal';
 import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
 import { getNetwork } from '@suite-common/wallet-config';
-import { Banner, Column, Modal, Paragraph } from '@trezor/components';
+import { Banner, Modal, Paragraph } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { injectDispatch } from '@trezor/redux-utils';
 
+import { ReceiveStepBody } from './ReceiveStepBody';
 import {
     type MultichainAccountPreferencesRootState,
     selectEffectiveMultichainAccountPreferences,
@@ -18,6 +20,8 @@ import { type MultichainAccountId } from '../multichainAccounts/multichainAccoun
 
 type ReceiveAddNetworkStepProps = {
     multichainAccountId: MultichainAccountId;
+    /** The account's number counted from zero, which the added network account must share. */
+    accountIndex: number;
     accountName: string;
     networkSymbol: NetworkSymbol;
     onBack?: () => void;
@@ -30,6 +34,7 @@ type ReceiveAddNetworkStepProps = {
  */
 export const ReceiveAddNetworkStep = ({
     multichainAccountId,
+    accountIndex,
     accountName,
     networkSymbol,
     onBack,
@@ -41,6 +46,7 @@ export const ReceiveAddNetworkStep = ({
             selectEffectiveMultichainAccountPreferences(state)[multichainAccountId],
     );
     const { dispatch } = useServices(injectDispatch);
+    const titleId = useId();
 
     const network = getNetwork(networkSymbol);
     const isDeviceConnected = device?.connected === true;
@@ -63,16 +69,18 @@ export const ReceiveAddNetworkStep = ({
         }
 
         onClose();
-        dispatch(openModal({ type: 'add-account', device, symbol: networkSymbol }));
+        dispatch(openModal({ type: 'add-account', device, symbol: networkSymbol, accountIndex }));
     };
 
     return (
         <Modal
             heading={
-                <Translation
-                    id="TR_NS_RECEIVE_ADD_NETWORK_HEADING"
-                    values={{ network: network.name, account: accountName }}
-                />
+                <span id={titleId}>
+                    <Translation
+                        id="TR_NS_RECEIVE_ADD_NETWORK_HEADING"
+                        values={{ network: network.name, account: accountName }}
+                    />
+                </span>
             }
             onCancel={onClose}
             onBackClick={onBack}
@@ -92,7 +100,7 @@ export const ReceiveAddNetworkStep = ({
                 </>
             }
         >
-            <Column gap={12} alignItems="stretch">
+            <ReceiveStepBody labelledBy={titleId}>
                 <Paragraph typographyStyle="body-md">
                     <Translation
                         id="TR_NS_RECEIVE_ADD_NETWORK_TEXT"
@@ -100,13 +108,15 @@ export const ReceiveAddNetworkStep = ({
                     />
                 </Paragraph>
                 {!isDeviceConnected && (
-                    <Banner
-                        intent="warning"
-                        description={<Translation id="TR_NS_RECEIVE_CONNECT_TREZOR" />}
-                        data-testid="@north-star/receive/add-network/disconnected"
-                    />
+                    <div role="alert">
+                        <Banner
+                            intent="warning"
+                            description={<Translation id="TR_NS_RECEIVE_CONNECT_TREZOR" />}
+                            data-testid="@north-star/receive/add-network/disconnected"
+                        />
+                    </div>
                 )}
-            </Column>
+            </ReceiveStepBody>
         </Modal>
     );
 };

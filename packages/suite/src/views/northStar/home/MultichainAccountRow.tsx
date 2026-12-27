@@ -15,11 +15,13 @@ import { injectDispatch } from '@trezor/redux-utils';
 import { TrendBadge } from '#src/components/suite/Ticker/TrendBadge';
 
 import { MultichainAccountAssets } from './MultichainAccountAssets';
+import { MultichainAccountRowMenu } from './MultichainAccountRowMenu';
 import { MultichainAccountTile } from '../common/MultichainAccountTile';
 import { NORTH_STAR_EASING } from '../layout/northStarLayoutConstants';
 import {
     type MultichainAccountsRootState,
     selectMultichainAccountById,
+    selectMultichainAccountIds,
 } from '../multichainAccounts/multichainAccountSelectors';
 import { type MultichainAccountId } from '../multichainAccounts/multichainAccountTypes';
 import { useNorthStarNavigation } from '../navigation/useNorthStarNavigation';
@@ -113,6 +115,9 @@ export const MultichainAccountRow = ({ multichainAccountId }: MultichainAccountR
     );
     const isOpen = useSelector((state: NorthStarRootState) =>
         selectIsAccountOpen(state, multichainAccountId),
+    );
+    const hasSeveralAccounts = useSelector(
+        (state: MultichainAccountsRootState) => selectMultichainAccountIds(state).length > 1,
     );
     // The assets stay mounted while the account closes, and are removed once it has: a closed
     // account must not leave rows behind for the keyboard or a screen reader to reach.
@@ -225,6 +230,12 @@ export const MultichainAccountRow = ({ multichainAccountId }: MultichainAccountR
                         <Translation id="TR_NS_OPEN" />
                     </Button>
                 )}
+                <MultichainAccountRowMenu
+                    multichainAccountId={account.id}
+                    accountName={account.name}
+                    accountNumber={account.number}
+                    canMove={hasSeveralAccounts && hasAssets}
+                />
             </Header>
             <Collapsible $isOpen={isExpanded} id={assetsId}>
                 <CollapsibleContent>

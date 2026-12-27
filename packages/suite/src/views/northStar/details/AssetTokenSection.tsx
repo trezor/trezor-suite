@@ -48,6 +48,13 @@ export const AssetTokenSection = ({
             .find(token => token.contract.toLowerCase() === contractAddress.toLowerCase()),
     );
     const [isHidden, setIsHidden] = useState(isInitiallyHidden);
+    const [lastListedAsHidden, setLastListedAsHidden] = useState(isInitiallyHidden);
+
+    // "Undo" in the toast shows the token again from outside this panel.
+    if (isInitiallyHidden !== lastListedAsHidden) {
+        setLastListedAsHidden(isInitiallyHidden);
+        setIsHidden(isInitiallyHidden);
+    }
     const { dispatch } = useServices(injectDispatch);
     const showToast = useDetailsToast();
 
@@ -67,7 +74,13 @@ export const AssetTokenSection = ({
                 type: DefinitionType.COIN,
             }),
         );
-        showToast(isHidden ? 'TR_NS_TOKEN_SHOWN' : 'TR_NS_TOKEN_HIDDEN');
+
+        if (isHidden) {
+            showToast('TR_NS_TOKEN_SHOWN');
+        } else {
+            showToast('TR_NS_TOKEN_HIDDEN', { kind: 'show-token', networkSymbol, contractAddress });
+        }
+
         setIsHidden(!isHidden);
     };
 

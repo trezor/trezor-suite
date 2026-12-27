@@ -1,9 +1,16 @@
+import { type KeyboardEvent } from 'react';
+
 import styled from 'styled-components';
 
 import { Translation, useTranslation } from '@suite/intl';
-import { Column, Icon, Input, Row, Text } from '@trezor/components';
+import { Column, Icon, Input, Row } from '@trezor/components';
 
+import { AppearanceChoiceGroup } from './AppearanceChoiceGroup';
 import { MULTICHAIN_ACCOUNT_ICON_COMPONENTS, MultichainAccountTile } from './MultichainAccountTile';
+import {
+    MULTICHAIN_ACCOUNT_ICON_LABELS,
+    getMultichainAccountColourLabel,
+} from './accountAppearanceLabels';
 import {
     MULTICHAIN_ACCOUNT_COLOURS,
     MULTICHAIN_ACCOUNT_ICONS,
@@ -11,25 +18,6 @@ import {
 } from '../multichainAccounts/multichainAccountTypes';
 
 const MAX_NAME_LENGTH = 40;
-
-const Choice = styled.button<{ $isSelected: boolean }>`
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 36px;
-    height: 36px;
-    padding: 0;
-    border-radius: 10px;
-    border: 2px solid
-        ${({ $isSelected, theme }) => ($isSelected ? theme.contentPrimary : 'transparent')};
-    background: ${({ theme }) => theme.surfaceFillSunken};
-    cursor: pointer;
-
-    &:focus-visible {
-        outline: 2px solid ${({ theme }) => theme.elementBorderFocusRing};
-        outline-offset: 2px;
-    }
-`;
 
 const Swatch = styled.span<{ $colour: string }>`
     width: 20px;
@@ -45,6 +33,8 @@ type AccountAppearanceFieldsProps = {
     onNameChange: (name: string) => void;
     onIconChange: (icon: MultichainAccountIcon) => void;
     onColourChange: (colour: string) => void;
+    /** Enter in the name field, so the form can be finished without reaching for the button. */
+    onSubmit?: () => void;
 };
 
 /** Name, icon and colour of a multi-chain account, for creating one and for editing one. */
@@ -55,8 +45,22 @@ export const AccountAppearanceFields = ({
     onNameChange,
     onIconChange,
     onColourChange,
+    onSubmit,
 }: AccountAppearanceFieldsProps) => {
     const { translationString } = useTranslation();
+
+    const handleNameKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+        // Enter also confirms a word in an input method editor, which must not submit the form.
+        if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+            onSubmit?.();
+        }
+    };
+
+    const getColourLabel = (option: string) => {
+        const label = getMultichainAccountColourLabel(option);
+
+        return label === undefined ? option : translationString(label);
+    };
 
     return (
         <Column gap={20} alignItems="stretch">
@@ -69,47 +73,30 @@ export const AccountAppearanceFields = ({
                     aria-label={translationString('TR_NS_ACCOUNT_NAME')}
                     placeholder={translationString('TR_NS_ACCOUNT_NAME')}
                     onChange={event => onNameChange(event.target.value)}
+                    onKeyDown={handleNameKeyDown}
                     data-testid="@north-star/account-appearance/name"
                 />
             </Row>
-            <Column gap={8} alignItems="flex-start">
-                <Text typographyStyle="body-sm" color="contentSecondary">
-                    <Translation id="TR_NS_ACCOUNT_ICON" />
-                </Text>
-                <Row gap={8} flexWrap="wrap">
-                    {MULTICHAIN_ACCOUNT_ICONS.map(option => (
-                        <Choice
-                            key={option}
-                            type="button"
-                            aria-label={option}
-                            aria-pressed={option === icon}
-                            $isSelected={option === icon}
-                            onClick={() => onIconChange(option)}
-                        >
-                            <Icon as={MULTICHAIN_ACCOUNT_ICON_COMPONENTS[option]} size={20} />
-                        </Choice>
-                    ))}
-                </Row>
-            </Column>
-            <Column gap={8} alignItems="flex-start">
-                <Text typographyStyle="body-sm" color="contentSecondary">
-                    <Translation id="TR_NS_ACCOUNT_COLOUR" />
-                </Text>
-                <Row gap={8} flexWrap="wrap">
-                    {MULTICHAIN_ACCOUNT_COLOURS.map(option => (
-                        <Choice
-                            key={option}
-                            type="button"
-                            aria-label={option}
-                            aria-pressed={option === colour}
-                            $isSelected={option === colour}
-                            onClick={() => onColourChange(option)}
-                        >
-                            <Swatch $colour={option} />
-                        </Choice>
-                    ))}
-                </Row>
-            </Column>
+            <AppearanceChoiceGroup
+                label={<Translation id="TR_NS_ACCOUNT_ICON" />}
+                options={MULTICHAIN_ACCOUNT_ICONS}
+                value={icon}
+                getOptionLabel={option => translationString(MULTICHAIN_ACCOUNT_ICON_LABELS[option])}
+                renderOption={option => (
+                    <Icon as={MULTICHAIN_ACCOUNT_ICON_COMPONENTS[option]} size={20} />
+                )}
+                onChange={onIconChange}
+                data-testid="@north-star/account-appearance/icons"
+            />
+            <AppearanceChoiceGroup
+                label={<Translation id="TR_NS_ACCOUNT_COLOUR" />}
+                options={MULTICHAIN_ACCOUNT_COLOURS}
+                value={colour}
+                getOptionLabel={getColourLabel}
+                renderOption={option => <Swatch $colour={option} />}
+                onChange={onColourChange}
+                data-testid="@north-star/account-appearance/colours"
+            />
         </Column>
     );
 };

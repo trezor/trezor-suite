@@ -1,11 +1,20 @@
+import styled from 'styled-components';
+
 import { AccountTypeBadge } from '@suite/account';
 import { Translation } from '@suite/intl';
 import { type Account } from '@suite-common/wallet-types';
-import { Column, Paragraph, Row, Switch } from '@trezor/components';
+import { Column, Paragraph, Switch } from '@trezor/components';
 
 import { DetailsSection } from './DetailsSection';
 import { useUpdateMultichainAccount } from './useUpdateMultichainAccount';
 import { type MultichainAccountId } from '../multichainAccounts/multichainAccountTypes';
+
+const AddressTypeRow = styled.div`
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+`;
 
 type BitcoinAddressTypesProps = {
     multichainAccountId: MultichainAccountId;
@@ -44,14 +53,20 @@ export const BitcoinAddressTypes = ({
                 {accounts.map(account => {
                     const isEnabled = !disabledAccountTypes.includes(account.accountType);
 
+                    const labelId = `north-star-address-type-${account.accountType}`;
+
                     return (
-                        <Row key={account.key} justifyContent="space-between" gap={12}>
-                            <AccountTypeBadge
-                                accountType={account.accountType}
-                                shouldDisplayNormalType
-                                path={account.path}
-                                networkType={account.networkType}
-                            />
+                        // The switch itself cannot be named, so the row is a group that takes
+                        // its name from the address type next to it.
+                        <AddressTypeRow key={account.key} role="group" aria-labelledby={labelId}>
+                            <span id={labelId}>
+                                <AccountTypeBadge
+                                    accountType={account.accountType}
+                                    shouldDisplayNormalType
+                                    path={account.path}
+                                    networkType={account.networkType}
+                                />
+                            </span>
                             <Switch
                                 isChecked={isEnabled}
                                 // The last type stays on: a network without any type shows nothing.
@@ -59,7 +74,7 @@ export const BitcoinAddressTypes = ({
                                 onChange={() => toggle(account.accountType)}
                                 data-testid={`@north-star/network-details/address-type/${account.accountType}`}
                             />
-                        </Row>
+                        </AddressTypeRow>
                     );
                 })}
             </Column>

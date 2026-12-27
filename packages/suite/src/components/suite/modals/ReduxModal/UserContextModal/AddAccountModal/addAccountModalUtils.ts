@@ -1,4 +1,4 @@
-import { type Network } from '@suite-common/wallet-config';
+import { type Network, type NetworkAccount } from '@suite-common/wallet-config';
 import { type Account } from '@suite-common/wallet-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { arrayPartition } from '@trezor/utils';
@@ -37,3 +37,10 @@ export const enqueueNetworkActivation = (
     queuedNetworkSymbols.includes(networkSymbol)
         ? queuedNetworkSymbols
         : [...queuedNetworkSymbols, networkSymbol];
+
+export const DEFAULT_ACCOUNT_TYPE = 'normal';
+
+/** The account type a network offers first, which is the one an account number stands for. */
+export const getDefaultAccountType = (accountTypes: NetworkAccount[] | undefined) =>
+    accountTypes?.find(({ accountType }) => accountType === DEFAULT_ACCOUNT_TYPE) ??
+    accountTypes?.[0];

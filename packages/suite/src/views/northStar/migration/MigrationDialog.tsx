@@ -1,5 +1,7 @@
 import { useSelector } from 'react-redux';
 
+import styled from 'styled-components';
+
 import { Translation } from '@suite/intl';
 import { suiteSettingsActions } from '@suite/settings';
 import { Column, Modal, Paragraph } from '@trezor/components';
@@ -11,6 +13,12 @@ import {
     type MultichainAccountsRootState,
     selectMultichainAccountIds,
 } from '../multichainAccounts/multichainAccountSelectors';
+
+const AccountList = styled.div`
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+`;
 
 type MigrationDialogProps = {
     deviceState: string;
@@ -41,9 +49,11 @@ export const MigrationDialog = ({ deviceState }: MigrationDialogProps) => {
             }
         >
             <Column gap={16} alignItems="stretch">
-                {multichainAccountIds.map(id => (
-                    <MigrationAccountRow key={id} multichainAccountId={id} />
-                ))}
+                <AccountList role="list">
+                    {multichainAccountIds.map(id => (
+                        <MigrationAccountRow key={id} multichainAccountId={id} />
+                    ))}
+                </AccountList>
                 <Paragraph typographyStyle="body-sm" color="contentSecondary">
                     <Translation id="TR_NS_MIGRATION_FOOTNOTE" />
                 </Paragraph>

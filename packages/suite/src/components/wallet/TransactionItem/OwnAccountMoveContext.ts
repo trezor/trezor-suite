@@ -1,4 +1,4 @@
-import { createContext } from 'react';
+import { type ReactNode, createContext } from 'react';
 
 import { type AccountKey } from '@suite-common/wallet-types';
 
@@ -7,6 +7,11 @@ export type OwnAccountMove = {
     getAccountName: (accountKey: AccountKey) => string | undefined;
     /** The network accounts whose transactions the surrounding list shows. */
     listedAccountKeys: ReadonlySet<AccountKey>;
+    /**
+     * What a row shows in place of the network account's label when it names its account, e.g. a
+     * tile and "Savings". Left out, the row keeps the network account's label.
+     */
+    renderAccountBadge?: (accountKey: AccountKey) => ReactNode;
 };
 
 /**

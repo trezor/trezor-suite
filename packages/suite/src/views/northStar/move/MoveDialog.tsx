@@ -1,5 +1,7 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useSelector } from 'react-redux';
+
+import styled from 'styled-components';
 
 import { Translation, useTranslation } from '@suite/intl';
 import { openModal } from '@suite/modal';
@@ -8,7 +10,7 @@ import { type NetworksRootState, selectNetworkConfig } from '@suite-common/netwo
 import { getNetwork, getNetworkDisplaySymbol } from '@suite-common/wallet-config';
 import { type AccountsRootState, selectAccounts } from '@suite-common/wallet-core';
 import { getAccountTypeName } from '@suite-common/wallet-utils';
-import { Column, Input, Modal, Select } from '@trezor/components';
+import { Input, Modal, Select } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
@@ -16,6 +18,7 @@ import { MoveCheckNotice } from './MoveCheckNotice';
 import { type MoveCheck, checkMove } from './moveChecks';
 import { findMoveDestination, findMoveSources, getMoveDestinationAddress } from './moveUtils';
 import { useStartMove } from './useStartMove';
+import { useFocusOnOpen } from '../actions/useFocusOnOpen';
 import {
     type MultichainAccountsRootState,
     selectMultichainAccounts,
@@ -25,6 +28,18 @@ import {
     type MultichainAssetKey,
 } from '../multichainAccounts/multichainAccountTypes';
 import { type MoveRequest, northStarActions } from '../state/northStarSlice';
+
+// The fields are one group named by the dialog's title, which is how a screen reader announces
+// where the keyboard is. The group takes the keyboard when the dialog opens.
+const FormGroup = styled.div`
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+
+    &:focus {
+        outline: none;
+    }
+`;
 
 type MoveDialogProps = {
     request: MoveRequest;
@@ -69,6 +84,9 @@ export const MoveDialog = ({ request }: MoveDialogProps) => {
     const { dispatch } = useServices(injectDispatch);
     const { translationString } = useTranslation();
     const startMove = useStartMove();
+    const formRef = useFocusOnOpen<HTMLDivElement>();
+    const titleId = useId();
+    const noticeId = useId();
 
     const fromAccount = multichainAccounts.find(({ id }) => id === fromAccountId);
     // The destination is never the source: a stale choice falls back to the first other account.
@@ -144,6 +162,7 @@ export const MoveDialog = ({ request }: MoveDialogProps) => {
         if (
             source === undefined ||
             asset === undefined ||
+            toAccount === undefined ||
             scheme === undefined ||
             destinationAddress === undefined
         ) {
@@ -157,16 +176,25 @@ export const MoveDialog = ({ request }: MoveDialogProps) => {
             address: destinationAddress,
             contractAddress: asset.contractAddress,
             amount: amount === '' ? undefined : amount,
+            moveToAccountId: toAccount.id,
         });
     };
 
     const handleAddNetwork = () => {
-        if (device === undefined || asset === undefined) {
+        if (device === undefined || asset === undefined || toAccount === undefined) {
             return;
         }
 
         close();
-        dispatch(openModal({ type: 'add-account', device, symbol: asset.networkSymbol }));
+        // The network is added to the account the move goes to, not to whichever is next.
+        dispatch(
+            openModal({
+                type: 'add-account',
+                device,
+                symbol: asset.networkSymbol,
+                accountIndex: toAccount.index,
+            }),
+        );
     };
 
     const accountOptions: AccountOption[] = multichainAccounts.map(({ id, name }) => ({
@@ -196,7 +224,11 @@ export const MoveDialog = ({ request }: MoveDialogProps) => {
 
     return (
         <Modal
-            heading={<Translation id="TR_NS_MOVE_TITLE" />}
+            heading={
+                <span id={titleId}>
+                    <Translation id="TR_NS_MOVE_TITLE" />
+                </span>
+            }
             onCancel={close}
             data-testid="@north-star/move"
             bottomContent={
@@ -230,9 +262,10 @@ export const MoveDialog = ({ request }: MoveDialogProps) => {
                 </>
             }
         >
-            <Column gap={16} alignItems="stretch">
+            <FormGroup ref={formRef} role="group" aria-labelledby={titleId} tabIndex={-1}>
                 <Select
                     label={<Translation id="TR_NS_MOVE_FROM" />}
+                    aria-label={translationString('TR_NS_MOVE_FROM')}
                     size="small"
                     options={accountOptions}
                     value={accountOptions.find(({ value }) => value === fromAccount?.id)}
@@ -241,6 +274,7 @@ export const MoveDialog = ({ request }: MoveDialogProps) => {
                 />
                 <Select
                     label={<Translation id="TR_NS_MOVE_TO" />}
+                    aria-label={translationString('TR_NS_MOVE_TO')}
                     size="small"
                     options={destinationOptions}
                     value={destinationOptions.find(({ value }) => value === toAccount?.id)}
@@ -249,6 +283,7 @@ export const MoveDialog = ({ request }: MoveDialogProps) => {
                 />
                 <Select
                     label={<Translation id="TR_NS_MOVE_ASSET" />}
+                    aria-label={translationString('TR_NS_MOVE_ASSET')}
                     size="small"
                     options={assetOptions}
                     value={assetOptions.find(({ value }) => value === asset?.key)}
@@ -258,6 +293,7 @@ export const MoveDialog = ({ request }: MoveDialogProps) => {
                 {sources.length > 1 && (
                     <Select
                         label={<Translation id="TR_NS_MOVE_ADDRESS_TYPE" />}
+                        aria-label={translationString('TR_NS_MOVE_ADDRESS_TYPE')}
                         size="small"
                         options={addressTypeOptions}
                         value={addressTypeOptions.find(
@@ -269,6 +305,9 @@ export const MoveDialog = ({ request }: MoveDialogProps) => {
                 )}
                 <Input
                     label={<Translation id="TR_NS_MOVE_AMOUNT" />}
+                    aria-label={translationString('TR_NS_MOVE_AMOUNT')}
+                    aria-describedby={noticeId}
+                    aria-invalid={check.status === 'blocked' && amount !== ''}
                     size="small"
                     inputMode="decimal"
                     value={amount}
@@ -277,13 +316,14 @@ export const MoveDialog = ({ request }: MoveDialogProps) => {
                 />
                 {noticeNetworkSymbol !== undefined && (
                     <MoveCheckNotice
+                        id={noticeId}
                         check={check}
                         networkSymbol={noticeNetworkSymbol}
                         sourceName={fromAccount?.name ?? ''}
                         destinationName={toAccount?.name ?? ''}
                     />
                 )}
-            </Column>
+            </FormGroup>
         </Modal>
     );
 };

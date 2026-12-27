@@ -271,6 +271,8 @@ type BuildSearchGroupsParams = {
     recentSearches: readonly string[];
     /** What the query asks Suite to do, when it reads as a command or as an address. */
     commands?: readonly SearchCommand[];
+    /** Example commands for the empty field. */
+    hints?: readonly string[];
 };
 
 const toPageResult = (page: SearchPage): SearchResult => ({
@@ -310,8 +312,8 @@ const toCommandResult = (command: SearchCommand): SearchResult => ({
 });
 
 /**
- * What the search shows. With an empty field: recent searches, the largest assets and the main
- * pages. While typing: assets, accounts, pages and settings, then actions. Empty groups are left
+ * What the search shows. With an empty field: recent searches, the largest assets, the main
+ * pages and a few example commands. While typing: assets, accounts, pages and settings, then actions. Empty groups are left
  * out.
  */
 export const buildSearchGroups = ({
@@ -323,6 +325,7 @@ export const buildSearchGroups = ({
     ownAddresses,
     recentSearches,
     commands = [],
+    hints = [],
 }: BuildSearchGroupsParams): SearchGroup[] => {
     const groups: SearchGroup[] =
         query.trim() === ''
@@ -347,6 +350,14 @@ export const buildSearchGroups = ({
                       id: 'pages',
                       // Settings tabs carry a subtitle; the main pages do not.
                       results: pages.filter(page => page.subtitle === undefined).map(toPageResult),
+                  },
+                  {
+                      id: 'hints',
+                      results: hints.map(hint => ({
+                          kind: 'hint',
+                          id: `hint/${hint}`,
+                          query: hint,
+                      })),
                   },
               ]
             : [

@@ -865,4 +865,124 @@ export const northStarMessages = defineMessages({
         id: 'TR_NS_TX_LABEL_MOVING',
         defaultMessage: 'Moving',
     },
+    TR_NS_SORT_BY: {
+        id: 'TR_NS_SORT_BY',
+        defaultMessage: 'Sort by',
+    },
+    TR_NS_SORT_VALUE: {
+        id: 'TR_NS_SORT_VALUE',
+        defaultMessage: 'Value',
+    },
+    TR_NS_UNDO: {
+        id: 'TR_NS_UNDO',
+        defaultMessage: 'Undo',
+    },
+    TR_NS_NETWORK_HIDDEN_TOAST: {
+        id: 'TR_NS_NETWORK_HIDDEN_TOAST',
+        defaultMessage: 'Network hidden',
+    },
+    TR_NS_ICON_WALLET: {
+        id: 'TR_NS_ICON_WALLET',
+        defaultMessage: 'Wallet',
+    },
+    TR_NS_ICON_PIGGY_BANK: {
+        id: 'TR_NS_ICON_PIGGY_BANK',
+        defaultMessage: 'Piggy bank',
+    },
+    TR_NS_ICON_CHART: {
+        id: 'TR_NS_ICON_CHART',
+        defaultMessage: 'Chart',
+    },
+    TR_NS_ICON_BRIEFCASE: {
+        id: 'TR_NS_ICON_BRIEFCASE',
+        defaultMessage: 'Briefcase',
+    },
+    TR_NS_ICON_HOUSE: {
+        id: 'TR_NS_ICON_HOUSE',
+        defaultMessage: 'House',
+    },
+    TR_NS_ICON_GIFT: {
+        id: 'TR_NS_ICON_GIFT',
+        defaultMessage: 'Gift',
+    },
+    TR_NS_ICON_STAR: {
+        id: 'TR_NS_ICON_STAR',
+        defaultMessage: 'Star',
+    },
+    TR_NS_ICON_LOCK: {
+        id: 'TR_NS_ICON_LOCK',
+        defaultMessage: 'Lock',
+    },
+    TR_NS_COLOUR_GREEN: {
+        id: 'TR_NS_COLOUR_GREEN',
+        defaultMessage: 'Green',
+    },
+    TR_NS_COLOUR_BLUE: {
+        id: 'TR_NS_COLOUR_BLUE',
+        defaultMessage: 'Blue',
+    },
+    TR_NS_COLOUR_PURPLE: {
+        id: 'TR_NS_COLOUR_PURPLE',
+        defaultMessage: 'Purple',
+    },
+    TR_NS_COLOUR_ORANGE: {
+        id: 'TR_NS_COLOUR_ORANGE',
+        defaultMessage: 'Orange',
+    },
+    TR_NS_COLOUR_PINK: {
+        id: 'TR_NS_COLOUR_PINK',
+        defaultMessage: 'Pink',
+    },
+    TR_NS_COLOUR_TEAL: {
+        id: 'TR_NS_COLOUR_TEAL',
+        defaultMessage: 'Teal',
+    },
+    TR_NS_COLOUR_OLIVE: {
+        id: 'TR_NS_COLOUR_OLIVE',
+        defaultMessage: 'Olive',
+    },
+    TR_NS_COLOUR_GREY: {
+        id: 'TR_NS_COLOUR_GREY',
+        defaultMessage: 'Grey',
+    },
+    TR_NS_MIGRATION_MADE_OF: {
+        id: 'TR_NS_MIGRATION_MADE_OF',
+        defaultMessage: '{account} is made up of',
+    },
+    TR_NS_THIS_MONTH: {
+        id: 'TR_NS_THIS_MONTH',
+        defaultMessage: 'This month',
+    },
+    TR_NS_MONTH_IN: {
+        id: 'TR_NS_MONTH_IN',
+        defaultMessage: 'In',
+    },
+    TR_NS_MONTH_OUT: {
+        id: 'TR_NS_MONTH_OUT',
+        defaultMessage: 'Out',
+    },
+    TR_NS_MONTH_MOVES_EXCLUDED: {
+        id: 'TR_NS_MONTH_MOVES_EXCLUDED',
+        defaultMessage: 'Moves between your accounts are not counted.',
+    },
+    TR_NS_MONTH_PARTIAL: {
+        id: 'TR_NS_MONTH_PARTIAL',
+        defaultMessage: 'From the transactions loaded so far.',
+    },
+    TR_NS_MONTH_UNPRICED: {
+        id: 'TR_NS_MONTH_UNPRICED',
+        defaultMessage: 'Assets without a price are not included.',
+    },
+    TR_NS_SEARCH_TRY: {
+        id: 'TR_NS_SEARCH_TRY',
+        defaultMessage: 'Try typing',
+    },
+    TR_NS_ACCOUNT_ACTIONS: {
+        id: 'TR_NS_ACCOUNT_ACTIONS',
+        defaultMessage: 'Actions for {name}',
+    },
+    TR_NS_MOVE_SENT_TOAST: {
+        id: 'TR_NS_MOVE_SENT_TOAST',
+        defaultMessage: 'Moving {amount} {symbol} to {account}',
+    },
 } as const);

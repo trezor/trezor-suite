@@ -8,6 +8,9 @@ import { injectDispatch } from '@trezor/redux-utils';
 
 import { fillSendForm, saveCoinProtocol } from '#src/actions/suite/protocolActions';
 
+import { type MultichainAccountId } from '../multichainAccounts/multichainAccountTypes';
+import { northStarActions } from '../state/northStarSlice';
+
 type StartMoveParams = {
     source: Account;
     /** A payment scheme of the source's network, which is how the send form takes a prefill. */
@@ -15,6 +18,11 @@ type StartMoveParams = {
     address: string;
     contractAddress: TokenAddress | undefined;
     amount: string | undefined;
+    /**
+     * The account a move goes to. With it the send is followed to its end, and the user lands on
+     * that account once it is sent. Left out for a send to an address that was only prefilled.
+     */
+    moveToAccountId?: MultichainAccountId;
 };
 
 /**
@@ -25,7 +33,27 @@ type StartMoveParams = {
 export const useStartMove = () => {
     const { dispatch } = useServices(injectDispatch);
 
-    return ({ source, scheme, address, contractAddress, amount }: StartMoveParams) => {
+    return ({
+        source,
+        scheme,
+        address,
+        contractAddress,
+        amount,
+        moveToAccountId,
+    }: StartMoveParams) => {
+        dispatch(
+            northStarActions.setMoveInFlight(
+                moveToAccountId === undefined
+                    ? null
+                    : {
+                          toAccountId: moveToAccountId,
+                          sourceAccountKey: source.key,
+                          destinationAddress: address,
+                          networkSymbol: source.symbol,
+                          contractAddress,
+                      },
+            ),
+        );
         // A draft left in the form would win over the prefill.
         dispatch(sendFormActions.removeDraft({ accountKey: source.key }));
         dispatch(saveCoinProtocol({ scheme, address, amount, token: contractAddress }));

@@ -255,6 +255,7 @@ export const NorthStarAssetPage = () => {
                             accountKeys={shownAccounts.map(({ key }) => key)}
                             contractAddress={contractAddress}
                             limit={ACTIVITY_LIMIT}
+                            isAccountNamed={!isScoped && holders.length > 1}
                         />
                     </Column>
                 )}

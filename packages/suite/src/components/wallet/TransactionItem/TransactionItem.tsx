@@ -284,9 +284,12 @@ export const TransactionItem = memo(
                                     display={display}
                                     accountKey={accountKey}
                                 />
-                                {isAccountShown && account !== null && (
-                                    <TransactionAccountBadge account={account} />
-                                )}
+                                {/* A move already names both of its accounts. */}
+                                {isAccountShown &&
+                                    account !== null &&
+                                    ownCounterparty === undefined && (
+                                        <TransactionAccountBadge account={account} />
+                                    )}
                                 {nonceWarning && (
                                     <Tooltip content={nonceWarning}>
                                         <Icon as={WarningIcon} size={16} intent="warning" />
