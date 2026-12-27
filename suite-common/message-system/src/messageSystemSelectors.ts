@@ -1,4 +1,5 @@
 import { type AnalyticsRootState, selectAnalyticsInstanceId } from '@suite-common/analytics-redux';
+import { getKillswitchMessage } from '@suite-common/message-system-core';
 import { type Category, type Message, type TradingType } from '@suite-common/suite-types';
 import { createWeakMapSelector, returnStableArrayIfEmpty } from '@trezor/redux-utils';
 
@@ -246,8 +247,7 @@ export const selectAllTradingDisabledMessageContent = (
 
 export const selectActiveKillswitchMessage = createMemoizedSelector(
     [selectActiveFeatureMessages],
-    messages =>
-        messages.find(m => m.feature?.some(item => item.domain === 'killswitch' && item?.flag)),
+    getKillswitchMessage,
 );
 
 export const selectAllManuallyAddedMessageIds = (state: MessageSystemRootState) =>
