@@ -81,10 +81,6 @@ export const northStarMessages = defineMessages({
         id: 'TR_NS_ACCOUNT_CREATED',
         defaultMessage: 'Account created',
     },
-    TR_NS_TOKEN_COUNT: {
-        id: 'TR_NS_TOKEN_COUNT',
-        defaultMessage: '{count, plural, one {# token} other {# tokens}}',
-    },
     TR_NS_ASSET_COUNT: {
         id: 'TR_NS_ASSET_COUNT',
         defaultMessage: '{count, plural, one {# asset} other {# assets}}',

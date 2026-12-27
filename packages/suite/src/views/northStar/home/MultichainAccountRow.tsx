@@ -144,7 +144,7 @@ export const MultichainAccountRow = ({ multichainAccountId }: MultichainAccountR
     const assetCount = account.assets.length;
     const hasAssets = assetCount > 0;
     const tokenCount = hasAssets ? (
-        <Translation id="TR_NS_TOKEN_COUNT" values={{ count: assetCount }} />
+        <Translation id="TR_NS_ASSET_COUNT" values={{ count: assetCount }} />
     ) : (
         <Translation id="TR_NS_READY_TO_RECEIVE" />
     );
