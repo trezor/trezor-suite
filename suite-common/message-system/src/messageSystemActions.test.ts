@@ -149,7 +149,7 @@ describe('Message system actions', () => {
             global.fetch = jest.fn().mockImplementation(() => mockFetchPromise);
 
             const store = initStore({
-                messageSystem: { ...getInitialState().messageSystem, currentSequence: 15 },
+                messageSystem: { ...getInitialState().messageSystem, currentSequence: 0 },
             });
 
             await store.dispatch(initMessageSystemThunk());
