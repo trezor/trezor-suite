@@ -3,17 +3,16 @@ import { useCallback } from 'react';
 import { useAlert } from '@suite-native/alerts';
 import { Translation } from '@suite-native/intl';
 
-type CancellationAlertResult = {
-    wasReviewCanceled: boolean;
-};
+type AlertResolveValue = { wasReviewCanceled: boolean };
 
-export const useShowYieldReviewCancellationAlert = () => {
+export const useConfirmReviewCancellation = () => {
     const { showAlert } = useAlert();
 
     return useCallback(
-        () =>
-            new Promise<CancellationAlertResult>(resolve =>
+        (onConfirm?: () => void) =>
+            new Promise<AlertResolveValue>(resolve =>
                 showAlert({
+                    type: 'reviewCancellation',
                     title: <Translation id="transactionManagement.review.cancelAlert.title" />,
                     primaryButtonTitle: <Translation id="generic.buttons.cancel" />,
                     primaryButtonColorProps: { intent: 'critical', priority: 'primary' },
@@ -21,7 +20,10 @@ export const useShowYieldReviewCancellationAlert = () => {
                     secondaryButtonTitle: (
                         <Translation id="transactionManagement.review.cancelAlert.continueButton" />
                     ),
-                    onPressPrimaryButton: () => resolve({ wasReviewCanceled: true }),
+                    onPressPrimaryButton: () => {
+                        onConfirm?.();
+                        resolve({ wasReviewCanceled: true });
+                    },
                     onPressSecondaryButton: () => resolve({ wasReviewCanceled: false }),
                 }),
             ),

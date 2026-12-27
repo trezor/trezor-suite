@@ -35,7 +35,6 @@ type UseWrappedNativeTokenReviewParams = {
     unsignedTransaction: string;
 
     onBroadcast?: (broadcast: YieldBroadcastTransaction) => void;
-    onReviewLeave?: () => void;
     onError?: (errorMessage: 'submit-failed' | 'push-failed') => void;
 };
 
@@ -61,7 +60,6 @@ export const useWrappedNativeTokenReview = ({
     amount,
     unsignedTransaction,
     onBroadcast,
-    onReviewLeave,
     onError,
 }: UseWrappedNativeTokenReviewParams): UseWrappedNativeTokenReviewResult => {
     const { dispatch } = useServices(injectDispatch);
@@ -138,7 +136,6 @@ export const useWrappedNativeTokenReview = ({
             isSigned: !!signedTransaction,
             navigation,
             onPushSuccess,
-            onReviewLeave,
             onSignSuccess: setSignedTransaction,
             reportError: handleReviewError,
             signAction,

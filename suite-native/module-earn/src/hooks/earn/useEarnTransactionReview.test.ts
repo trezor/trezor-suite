@@ -8,7 +8,6 @@ const mockShowDeviceDisconnectedAlert = jest.fn();
 const mockShowReviewAlert = jest.fn();
 const mockLeaveReviewFromDeviceCancel = jest.fn();
 const mockMarkReviewNavigationSuccess = jest.fn();
-const mockRequestPrioritizedDeviceAccess = jest.fn();
 
 jest.mock('./useHandleEarnReviewError', () => ({
     useHandleEarnReviewError: () => mockHandleReviewError,
@@ -21,14 +20,15 @@ jest.mock('./useShowPushTransactionFailedDuringReviewAlert', () => ({
         showReviewAlert: mockShowReviewAlert,
     }),
 }));
-jest.mock('../yield/useYieldActionReviewBackNavigation', () => ({
-    useYieldActionReviewBackNavigation: () => ({
+jest.mock('../yield/useYieldReviewLifecycle', () => ({
+    useYieldReviewLifecycle: () => ({
+        requestSignature: async (sign: () => Promise<unknown>) => ({
+            success: true,
+            payload: await sign(),
+        }),
         leaveReviewFromDeviceCancel: mockLeaveReviewFromDeviceCancel,
         markReviewNavigationSuccess: mockMarkReviewNavigationSuccess,
     }),
-}));
-jest.mock('@suite-native/device-mutex', () => ({
-    requestPrioritizedDeviceAccess: (fn: () => unknown) => mockRequestPrioritizedDeviceAccess(fn),
 }));
 
 const fulfilled = <TPayload>(payload: TPayload) => ({
@@ -71,9 +71,6 @@ const renderReview = (params: HookParams, { isDeviceConnected = true } = {}) =>
 describe('useEarnTransactionReview', () => {
     beforeEach(() => {
         jest.clearAllMocks();
-        mockRequestPrioritizedDeviceAccess.mockImplementation(
-            async (fn: () => Promise<unknown>) => ({ success: true, payload: await fn() }),
-        );
     });
 
     describe('startReview', () => {

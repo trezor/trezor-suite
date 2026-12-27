@@ -4,10 +4,7 @@ import { TransactionReviewScreen } from '@suite-native/transaction-review';
 
 import { useWrappedNativeTokenReview } from '../../hooks/earn/useWrappedNativeTokenReview';
 import { useYieldReviewActiveStep } from '../../hooks/yield/useYieldReviewActiveStep';
-import {
-    useYieldReviewScreenControls,
-    useYieldReviewSheetAutoStart,
-} from '../../hooks/yield/useYieldReviewScreenControls';
+import { useYieldReviewScreenControls } from '../../hooks/yield/useYieldReviewScreenControls';
 import { useYieldTransactionReviewOutputs } from '../../hooks/yield/useYieldTransactionReviewOutputs';
 import { type YieldBroadcastTransaction } from '../../types';
 import { wrappedNativeFlowMessages } from '../../utils/earn/wrappedNativeFlowMessages';
@@ -41,14 +38,6 @@ export const WrappedNativeTokenReviewContent = ({
     spentToken,
     unsignedTransaction,
 }: WrappedNativeTokenReviewContentProps) => {
-    const {
-        closeSheet,
-        confirmOnTrezorRef,
-        hasLeftReview,
-        markReviewLeave,
-        revealConfirmOnTrezorSheet,
-    } = useYieldReviewScreenControls();
-
     const yieldTransactionReviewOutputs = useYieldTransactionReviewOutputs({
         evmTransactionPurpose: preview.evmTransactionPurpose,
         account,
@@ -63,7 +52,6 @@ export const WrappedNativeTokenReviewContent = ({
         unsignedTransaction,
         onBroadcast,
         onError,
-        onReviewLeave: markReviewLeave,
     });
 
     const isSigned = review.status === 'signed' || review.status === 'sending';
@@ -72,12 +60,9 @@ export const WrappedNativeTokenReviewContent = ({
     const titleTranslationId = wrappedNativeFlowMessages[flowType].review.title;
     const sendButtonTranslationId = wrappedNativeFlowMessages[flowType].review.submitButton;
 
-    useYieldReviewSheetAutoStart({
-        closeSheet,
-        hasLeftReview,
+    const sheetController = useYieldReviewScreenControls({
         isSigned,
         leaveReviewFromDeviceCancel: review.leaveReviewFromDeviceCancel,
-        revealConfirmOnTrezorSheet,
         shouldAutoStartReview: review.status === 'idle',
         startReview: review.startReview,
     });
@@ -93,8 +78,6 @@ export const WrappedNativeTokenReviewContent = ({
         isSigned,
         outputsCount: preview.outputs.length,
     });
-
-    const sheetController = { closeSheet, confirmOnTrezorRef, revealConfirmOnTrezorSheet };
 
     const onSendTransaction = () => review.submitWrappedNativeToken();
 

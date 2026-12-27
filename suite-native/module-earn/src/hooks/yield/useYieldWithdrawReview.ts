@@ -35,7 +35,6 @@ interface UseYieldWithdrawReviewProps {
     flowData: YieldFlowResolvedData;
     flowKey: string;
     operation: YieldWithdrawOperation;
-    onReviewLeave?: () => void;
     reviewToken: YieldFlowDisplayToken;
 }
 
@@ -43,7 +42,6 @@ export const useYieldWithdrawReview = ({
     flowData,
     flowKey,
     operation,
-    onReviewLeave,
     reviewToken,
 }: UseYieldWithdrawReviewProps) => {
     const { dispatch } = useServices(injectDispatch);
@@ -102,7 +100,6 @@ export const useYieldWithdrawReview = ({
             isSigned: isWithdrawSigned,
             navigation,
             onPushSuccess,
-            onReviewLeave,
             reportCancel: reportWithdrawCancel,
             reportError: reportWithdrawError,
             signAction,

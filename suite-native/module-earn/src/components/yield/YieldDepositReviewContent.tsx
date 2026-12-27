@@ -4,10 +4,7 @@ import { TransactionReviewScreen } from '@suite-native/transaction-review';
 import { YieldTransactionReviewSummaryCard } from './YieldTransactionReviewSummaryCard';
 import { useYieldDepositReview } from '../../hooks/yield/useYieldDepositReview';
 import { useYieldReviewActiveStep } from '../../hooks/yield/useYieldReviewActiveStep';
-import {
-    useYieldReviewScreenControls,
-    useYieldReviewSheetAutoStart,
-} from '../../hooks/yield/useYieldReviewScreenControls';
+import { useYieldReviewScreenControls } from '../../hooks/yield/useYieldReviewScreenControls';
 import { useYieldTransactionReviewOutputs } from '../../hooks/yield/useYieldTransactionReviewOutputs';
 import {
     type YieldReviewPreview,
@@ -26,30 +23,19 @@ export const YieldDepositReviewContent = ({
     flowKey,
     preview,
 }: YieldDepositReviewContentProps) => {
-    const {
-        closeSheet,
-        confirmOnTrezorRef,
-        hasLeftReview,
-        markReviewLeave,
-        revealConfirmOnTrezorSheet,
-    } = useYieldReviewScreenControls();
-
     const yieldTransactionReviewOutputs = useYieldTransactionReviewOutputs({
         evmTransactionPurpose: preview.evmTransactionPurpose,
         account: flowData.account,
     });
 
-    const review = useYieldDepositReview({ flowData, flowKey, onReviewLeave: markReviewLeave });
+    const review = useYieldDepositReview({ flowData, flowKey });
 
     const isSigned = review.status === 'signed' || review.status === 'sending';
     const activeStep = useYieldReviewActiveStep(flowData.account.symbol);
 
-    useYieldReviewSheetAutoStart({
-        closeSheet,
-        hasLeftReview,
+    const sheetController = useYieldReviewScreenControls({
         isSigned,
         leaveReviewFromDeviceCancel: review.leaveReviewFromDeviceCancel,
-        revealConfirmOnTrezorSheet,
         shouldAutoStartReview: review.status === 'idle',
         startReview: review.startReview,
     });
@@ -67,8 +53,6 @@ export const YieldDepositReviewContent = ({
         isSigned,
         outputsCount: preview.outputs.length,
     });
-
-    const sheetController = { closeSheet, confirmOnTrezorRef, revealConfirmOnTrezorSheet };
 
     const onSendTransaction = () => review.submitDeposit();
 

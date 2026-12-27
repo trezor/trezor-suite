@@ -1,4 +1,5 @@
 export * from './useSubscribeForSolanaBlockUpdates';
+export * from './useConfirmReviewCancellation';
 export * from './useShowReviewCancellationAlert';
 export * from './useShowStayOnScreenAlert';
 export * from './useNavigationRemoveInterceptorAlert';

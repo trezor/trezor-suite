@@ -13,6 +13,7 @@ import {
     handleYieldApproveSuccessTxidThunk,
     pushSendFormTransactionThunk,
     selectIsMevProtectionEnabled,
+    selectSendSerializedTx,
     selectYieldSession,
     sendFormActions,
     signTransactionThunk,
@@ -20,21 +21,19 @@ import {
 } from '@suite-common/wallet-core';
 import { type AllowanceLimitType, type AllowanceTransactionType } from '@suite-common/wallet-types';
 import { injectNativeAnalytics } from '@suite-native/analytics';
-import { requestPrioritizedDeviceAccess } from '@suite-native/device-mutex';
 import type {
     RootStackParamList,
     StackToStackCompositeNavigationProps,
     YieldStackParamList,
     YieldStackRoutes,
 } from '@suite-native/navigation';
-import { selectIsTransactionAlreadySigned } from '@suite-native/transaction-management';
 import { useServices } from '@trezor/dependency-injection';
-import { injectDispatch } from '@trezor/redux-utils';
+import { injectDispatch, injectGetState } from '@trezor/redux-utils';
 
-import { useYieldApprovalReviewNavigation } from './useYieldApprovalReviewNavigation';
 import { useYieldApprovalReviewTransaction } from './useYieldApprovalReviewTransaction';
+import { useYieldReviewLifecycle } from './useYieldReviewLifecycle';
 import { getYieldAllowanceFormDraftKey } from '../../thunks/yield/yieldApprovalThunks';
-import { type YieldReviewSigningResult } from '../../types';
+import { type YieldReviewActionStatus, type YieldReviewSigningResult } from '../../types';
 import { reportTransactionCreated } from '../../utils/earn/earnAnalyticsUtils';
 import { isUserCancelledSignError } from '../../utils/earn/utils';
 import { getYieldApprovalAnalyticsType } from '../../utils/yield/yieldAnalyticsUtils';
@@ -44,12 +43,12 @@ type UseYieldApprovalReviewParams = {
     approvalLimitType?: AllowanceLimitType;
     flowData: YieldFlowResolvedData;
     flowKey: string;
-    onReviewLeave?: () => void;
     transactionType: AllowanceTransactionType;
 };
 
 type UseYieldApprovalReviewResult = {
     finalizeApprovalSubmit: (txid: string) => Promise<void>;
+    reviewTransaction: ReturnType<typeof useYieldApprovalReviewTransaction>;
     isApprovalSigned: boolean;
     isApprovalReviewReady: boolean;
     isSigningApproval: boolean;
@@ -68,11 +67,14 @@ export const useYieldApprovalReview = ({
     approvalLimitType,
     flowData,
     flowKey,
-    onReviewLeave,
     transactionType,
 }: UseYieldApprovalReviewParams): UseYieldApprovalReviewResult => {
     const navigation = useNavigation<NavigationProps>();
-    const { analytics, dispatch } = useServices(injectNativeAnalytics, injectDispatch);
+    const { analytics, dispatch, getState } = useServices(
+        injectNativeAnalytics,
+        injectDispatch,
+        injectGetState,
+    );
     const handleReviewError = useHandleEarnReviewError(navigation);
     const reportApprovalReviewEvent = useCallback(
         (payload: { action: 'continue' | 'cancel' } | { errorMessage: string }) => {
@@ -109,10 +111,13 @@ export const useYieldApprovalReview = ({
         () => getYieldAllowanceFormDraftKey(flowKey, transactionType),
         [flowKey, transactionType],
     );
-    const [isSigningApproval, setIsSigningApproval] = useState(false);
-    const [isSendingApproval, setIsSendingApproval] = useState(false);
-
-    const isApprovalSigned = useSelector(selectIsTransactionAlreadySigned);
+    const [actionStatus, setActionStatus] = useState<YieldReviewActionStatus>('idle');
+    const [signedApproval, setSignedApproval] = useState<string>();
+    const serializedTx = useSelector(selectSendSerializedTx);
+    // The send store is shared. Only this review's signature can unlock Send.
+    const isApprovalSigned = !!signedApproval && signedApproval === serializedTx?.tx;
+    const isSigningApproval = actionStatus === 'signing';
+    const isSendingApproval = actionStatus === 'sending';
     const isMevProtectionEnabled = useSelector(selectIsMevProtectionEnabled);
     const isMevProtectionFeatureEnabled = useSelector(selectIsMevProtectionFeatureEnabled);
     const session = useSelector((state: YieldRootState) =>
@@ -126,17 +131,25 @@ export const useYieldApprovalReview = ({
 
     const isPreparingApproval = approval.isSubmitting || !reviewTransaction;
     const isApprovalReviewReady = !isPreparingApproval && !isApprovalSigned;
-    const shouldConfirmApprovalCancellation =
-        isSigningApproval || isApprovalSigned || isSendingApproval;
 
-    const { leaveReviewFromDeviceCancel, markReviewNavigationSuccess, wasReviewCancelledByUser } =
-        useYieldApprovalReviewNavigation({
-            flowKey,
+    const reportSigningCancel = useCallback(() => {
+        analytics.report({
+            type: events.transactionCancelEvent.name,
+            payload: {
+                txType: 'yield',
+                networkSymbol: flowData.account.symbol,
+                stage: 'signing',
+            },
+        });
+        reportApprovalReviewEvent({ action: 'cancel' });
+    }, [analytics, flowData.account.symbol, reportApprovalReviewEvent]);
+
+    const { leaveReviewFromDeviceCancel, markReviewNavigationSuccess, requestSignature } =
+        useYieldReviewLifecycle({
+            approval: { flowKey, transactionType },
+            reportSigningCancel,
             networkSymbol: flowData.account.symbol,
-            isSigned: isApprovalSigned && !isSendingApproval,
-            onReviewLeave,
-            shouldConfirmCancellation: shouldConfirmApprovalCancellation,
-            transactionType,
+            status: actionStatus === 'idle' && isApprovalSigned ? 'signed' : actionStatus,
         });
 
     const startApprovalReview = useCallback(async (): Promise<YieldReviewSigningResult> => {
@@ -155,9 +168,9 @@ export const useYieldApprovalReview = ({
         const { formState, precomposedTransaction } = reviewTransaction;
 
         reportApprovalReviewEvent({ action: 'continue' });
-        setIsSigningApproval(true);
+        setActionStatus('signing');
 
-        const deviceAccessResponse = await requestPrioritizedDeviceAccess(() =>
+        const deviceAccessResponse = await requestSignature(() =>
             dispatch(
                 signTransactionThunk({
                     formState,
@@ -167,8 +180,8 @@ export const useYieldApprovalReview = ({
             ),
         );
 
-        if (!deviceAccessResponse.success) {
-            setIsSigningApproval(false);
+        setActionStatus('idle');
+        if (deviceAccessResponse && !deviceAccessResponse.success) {
             reportApprovalReviewEvent({ errorMessage: 'submit-failed' });
             handleReviewError({
                 error: 'sign-transaction-failed',
@@ -178,24 +191,12 @@ export const useYieldApprovalReview = ({
             return 'failed';
         }
 
-        const signTransactionResponse = deviceAccessResponse.payload;
+        const signTransactionResponse = deviceAccessResponse?.payload;
 
+        if (!signTransactionResponse) return 'cancelled';
         if (isRejected(signTransactionResponse)) {
-            setIsSigningApproval(false);
-
-            if (
-                isUserCancelledSignError(signTransactionResponse.payload) ||
-                wasReviewCancelledByUser()
-            ) {
-                analytics.report({
-                    type: events.transactionCancelEvent.name,
-                    payload: {
-                        txType: 'yield',
-                        networkSymbol: flowData.account.symbol,
-                        stage: 'signing',
-                    },
-                });
-                reportApprovalReviewEvent({ action: 'cancel' });
+            if (isUserCancelledSignError(signTransactionResponse.payload)) {
+                reportSigningCancel();
 
                 return 'cancelled';
             }
@@ -206,11 +207,11 @@ export const useYieldApprovalReview = ({
             return 'failed';
         }
 
-        setIsSigningApproval(false);
+        setSignedApproval(signTransactionResponse.payload.serializedTx);
 
         return 'signed';
     }, [
-        analytics,
+        reportSigningCancel,
         dispatch,
         flowData.account,
         handleReviewError,
@@ -218,15 +219,19 @@ export const useYieldApprovalReview = ({
         isSigningApproval,
         reportApprovalReviewEvent,
         reviewTransaction,
-        wasReviewCancelledByUser,
+        requestSignature,
     ]);
 
     const submitApproval = useCallback(async (): Promise<string | undefined> => {
-        if (!isApprovalSigned || isSendingApproval) {
+        if (
+            isSendingApproval ||
+            !signedApproval ||
+            signedApproval !== selectSendSerializedTx(getState())?.tx
+        ) {
             return undefined;
         }
 
-        setIsSendingApproval(true);
+        setActionStatus('sending');
 
         if (reviewTransaction) {
             reportTransactionCreated({
@@ -256,7 +261,7 @@ export const useYieldApprovalReview = ({
         );
 
         if (isRejected(pushResponse)) {
-            setIsSendingApproval(false);
+            setActionStatus('idle');
             reportApprovalReviewEvent({ errorMessage: 'push-failed' });
             handleReviewError(pushResponse.payload);
 
@@ -269,7 +274,8 @@ export const useYieldApprovalReview = ({
         dispatch,
         flowData.account,
         handleReviewError,
-        isApprovalSigned,
+        getState,
+        signedApproval,
         isMevProtectionEnabled,
         isMevProtectionFeatureEnabled,
         isSendingApproval,
@@ -304,7 +310,7 @@ export const useYieldApprovalReview = ({
             );
             dispatch(formDraftActions.removeDraft({ key: formDraftKey }));
             dispatch(sendFormActions.discardTransaction());
-            setIsSendingApproval(false);
+            setActionStatus('idle');
             markReviewNavigationSuccess();
             navigation.dispatch(StackActions.pop(1));
         },
@@ -322,6 +328,7 @@ export const useYieldApprovalReview = ({
 
     return {
         finalizeApprovalSubmit,
+        reviewTransaction,
         isApprovalSigned,
         isApprovalReviewReady,
         isSigningApproval,

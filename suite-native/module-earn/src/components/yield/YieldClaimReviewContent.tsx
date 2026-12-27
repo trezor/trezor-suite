@@ -4,10 +4,7 @@ import { TransactionReviewScreen } from '@suite-native/transaction-review';
 import { YieldTransactionReviewSummaryCard } from './YieldTransactionReviewSummaryCard';
 import { useYieldClaimReview } from '../../hooks/yield/useYieldClaimReview';
 import { useYieldReviewActiveStep } from '../../hooks/yield/useYieldReviewActiveStep';
-import {
-    useYieldReviewScreenControls,
-    useYieldReviewSheetAutoStart,
-} from '../../hooks/yield/useYieldReviewScreenControls';
+import { useYieldReviewScreenControls } from '../../hooks/yield/useYieldReviewScreenControls';
 import { useYieldTransactionReviewOutputs } from '../../hooks/yield/useYieldTransactionReviewOutputs';
 import {
     type YieldReviewPreview,
@@ -26,30 +23,19 @@ export const YieldClaimReviewContent = ({
     flowKey,
     preview,
 }: YieldClaimReviewContentProps) => {
-    const {
-        closeSheet,
-        confirmOnTrezorRef,
-        hasLeftReview,
-        markReviewLeave,
-        revealConfirmOnTrezorSheet,
-    } = useYieldReviewScreenControls();
-
     const yieldTransactionReviewOutputs = useYieldTransactionReviewOutputs({
         evmTransactionPurpose: preview.evmTransactionPurpose,
         account,
     });
 
-    const review = useYieldClaimReview({ account, flowKey, onReviewLeave: markReviewLeave });
+    const review = useYieldClaimReview({ account, flowKey });
 
     const isSigned = review.status === 'signed' || review.status === 'sending';
     const activeStep = useYieldReviewActiveStep(account.symbol);
 
-    useYieldReviewSheetAutoStart({
-        closeSheet,
-        hasLeftReview,
+    const sheetController = useYieldReviewScreenControls({
         isSigned,
         leaveReviewFromDeviceCancel: review.leaveReviewFromDeviceCancel,
-        revealConfirmOnTrezorSheet,
         shouldAutoStartReview: review.status === 'idle',
         startReview: review.startReview,
     });
@@ -65,8 +51,6 @@ export const YieldClaimReviewContent = ({
         isSigned,
         outputsCount: preview.outputs.length,
     });
-
-    const sheetController = { closeSheet, confirmOnTrezorRef, revealConfirmOnTrezorSheet };
 
     const onSendTransaction = () => review.submitClaim();
 

@@ -7,12 +7,8 @@ import { TransactionReviewScreen } from '@suite-native/transaction-review';
 
 import { YieldTransactionReviewSummaryCard } from './YieldTransactionReviewSummaryCard';
 import { useYieldApprovalReview } from '../../hooks/yield/useYieldApprovalReview';
-import { useYieldApprovalReviewTransaction } from '../../hooks/yield/useYieldApprovalReviewTransaction';
 import { useYieldReviewActiveStep } from '../../hooks/yield/useYieldReviewActiveStep';
-import {
-    useYieldReviewScreenControls,
-    useYieldReviewSheetAutoStart,
-} from '../../hooks/yield/useYieldReviewScreenControls';
+import { useYieldReviewScreenControls } from '../../hooks/yield/useYieldReviewScreenControls';
 import { useYieldTransactionReviewOutputs } from '../../hooks/yield/useYieldTransactionReviewOutputs';
 import {
     buildYieldReviewPreview,
@@ -37,22 +33,11 @@ export const YieldDepositApprovalReviewContent = ({
     transactionType,
     vaultName,
 }: YieldDepositApprovalReviewContentProps) => {
-    const {
-        closeSheet,
-        confirmOnTrezorRef,
-        hasLeftReview,
-        markReviewLeave,
-        revealConfirmOnTrezorSheet,
-    } = useYieldReviewScreenControls();
-
     const yieldTransactionReviewOutputs = useYieldTransactionReviewOutputs({
         evmTransactionPurpose: transactionType,
         account: flowData.account,
     });
 
-    const reviewTransaction = useYieldApprovalReviewTransaction({
-        accountKey: flowData.account.key,
-    });
     const activeStep = useYieldReviewActiveStep(flowData.account.symbol);
     const isRevokeReview = transactionType === 'revoke';
 
@@ -64,10 +49,10 @@ export const YieldDepositApprovalReviewContent = ({
         approvalLimitType,
         flowData,
         flowKey,
-        onReviewLeave: markReviewLeave,
         transactionType,
     });
 
+    const { reviewTransaction } = review;
     const preview = useMemo(() => {
         if (!reviewTransaction) {
             return null;
@@ -83,12 +68,9 @@ export const YieldDepositApprovalReviewContent = ({
         });
     }, [device, flowData.account, reviewTransaction, transactionType, vaultName]);
 
-    useYieldReviewSheetAutoStart({
-        closeSheet,
-        hasLeftReview,
+    const sheetController = useYieldReviewScreenControls({
         isSigned: review.isApprovalSigned,
         leaveReviewFromDeviceCancel: review.leaveReviewFromDeviceCancel,
-        revealConfirmOnTrezorSheet,
         shouldAutoStartReview: review.isApprovalReviewReady && !review.isSigningApproval,
         startReview: review.startApprovalReview,
     });
@@ -108,8 +90,6 @@ export const YieldDepositApprovalReviewContent = ({
               outputsCount: preview.outputs.length,
           })
         : undefined;
-
-    const sheetController = { closeSheet, confirmOnTrezorRef, revealConfirmOnTrezorSheet };
 
     const onSendTransaction = () => review.submitApproval();
 
