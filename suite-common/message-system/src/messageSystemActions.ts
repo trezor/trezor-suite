@@ -1,5 +1,6 @@
 import { createAction } from '@reduxjs/toolkit';
 
+import { type ValidMessages } from '@suite-common/message-system-core';
 import {
     type Action,
     type Category,
@@ -9,9 +10,7 @@ import {
 
 import { type MessageSystemConfigSource } from './messageSystemTypes';
 
-export type ValidMessagesPayload = {
-    [key in Category]: string[];
-};
+export type ValidMessagesPayload = ValidMessages;
 
 export type InclusionOverridePayload = {
     id: string;
