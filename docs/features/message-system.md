@@ -91,7 +91,7 @@ To ensure the authenticity of a configuration file, JSON Web Signatures are used
 
 ### Versioning of implementation
 
-If changes made to the message system are incompatible with the previous version, the version number should be bumped in `messageSystemConstants.ts` file and CI jobs has to be adapted. There are also few places where the version is defined statically so search for `config.v1` over the whole project.
+For incompatible changes, bump `VERSION` in [`suite-common/message-system-core/src/constants.ts`](../../suite-common/message-system-core/src/constants.ts) and update the CI jobs. Search the repository for `config.v1` to find hardcoded filenames.
 
 ### Config Structure
 
