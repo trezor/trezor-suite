@@ -40,7 +40,7 @@ import {
     type YieldRootState,
     cancelSignSendFormTransactionThunk,
     enhancePrecomposedTransactionThunk,
-    isEarnSigningCancelled,
+    isSigningCancelled,
     pushSendFormTransactionThunk,
     replaceTransactionThunk,
     selectIsMevProtectionEnabled,
@@ -362,7 +362,7 @@ export const signAndPushSendFormTransactionThunk = createThunk<
             }
 
             if (
-                isEarnSigningCancelled({
+                isSigningCancelled({
                     code: signResponse.payload?.errorCode,
                     message: signResponse.payload?.message,
                 })

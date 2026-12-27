@@ -1,5 +1,5 @@
 import { isUserCancelledSignErrorCode } from '@suite-common/earn-stablecoin';
-import { isEarnSigningCancelled } from '@suite-common/wallet-core';
+import { isSigningCancelled } from '@suite-common/wallet-core';
 import { type FormState } from '@suite-common/wallet-types';
 
 export const buildEarnComposeFormState = (
@@ -29,7 +29,7 @@ export const buildEarnComposeFormState = (
 
 export const isUserCancelledSignError = (
     payload: { errorCode?: string; message?: string } | undefined,
-) => !!payload && isEarnSigningCancelled({ code: payload.errorCode, message: payload.message });
+) => !!payload && isSigningCancelled({ code: payload.errorCode, message: payload.message });
 
 export type EarnReviewErrorPayload =
     { error?: string; errorCode?: string; message?: string } | undefined;

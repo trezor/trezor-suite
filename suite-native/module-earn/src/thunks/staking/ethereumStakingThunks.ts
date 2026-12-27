@@ -6,7 +6,7 @@ import {
     WALLET_SDK_SOURCE_MOBILE,
     buildEthereumStakingSignTransaction,
     ethereumGetCurrentNonceThunk,
-    isEarnSigningCancelled,
+    isSigningCancelled,
     prepareEthereumStakingContext,
     sendFormActions,
     verifyEthereumStakingLiveStateForSign,
@@ -114,7 +114,7 @@ export const signEthereumStakingTransactionThunk = createThunk<
             const signResponse = deviceAccessResponse.payload;
 
             if (!signResponse.success) {
-                if (isEarnSigningCancelled(signResponse.error)) {
+                if (isSigningCancelled(signResponse.error)) {
                     extra.services.analytics.report({
                         type: events.transactionCancelEvent.name,
                         payload: {

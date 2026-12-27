@@ -13,7 +13,7 @@ import {
     type WrappedNativeFlowType,
     type YieldFlowDisplayToken,
     getPushTransactionError,
-    isEarnSigningCancelled,
+    isSigningCancelled,
     isWrappedNativeFlowSupported,
     selectAddressDisplayType,
     selectIsMevProtectionEnabled,
@@ -131,7 +131,7 @@ export const signWrappedNativeTokenThunk = createThunk<
         });
 
         if (!signingResponse.success) {
-            if (isEarnSigningCancelled(signingResponse.error)) {
+            if (isSigningCancelled(signingResponse.error)) {
                 extra.services.analytics.report({
                     type: events.transactionCancelEvent.name,
                     payload: { txType: 'yield', networkSymbol: account.symbol, stage: 'signing' },

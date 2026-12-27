@@ -15,7 +15,7 @@ import {
     type YieldPositionAction,
     type YieldRootState,
     getPushTransactionError,
-    isEarnSigningCancelled,
+    isSigningCancelled,
     isYieldSupported,
     isYieldTxReviewForFlow,
     selectAddressDisplayType,
@@ -131,7 +131,7 @@ export const signYieldActionReviewThunk = createThunk<
         });
 
         if (!signingResponse.success) {
-            if (isEarnSigningCancelled(signingResponse.error)) {
+            if (isSigningCancelled(signingResponse.error)) {
                 extra.services.analytics.report({
                     type: events.transactionCancelEvent.name,
                     payload: {
