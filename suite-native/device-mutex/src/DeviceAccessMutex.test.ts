@@ -113,13 +113,13 @@ describe('RequestPrioritizedDeviceAccess', () => {
 });
 
 describe('clearAndUnlockDeviceAccessQueue', () => {
-    test('cleared tasks should not be executed', async () => {
-        const numberOfTasks = 5;
-
-        // Put multiple tasks in the queue.
-        const queuedTasks = A.makeWithIndex(numberOfTasks, () =>
-            requestDeviceAccess(deviceAccessCallbackMock),
-        );
+    test('clearing the queue drops regular and prioritized requests', async () => {
+        await deviceAccessMutex.lock();
+        const callback = jest.fn();
+        const queuedTasks = [
+            requestDeviceAccess(callback),
+            requestPrioritizedDeviceAccess(callback),
+        ];
         expect(deviceAccessMutex.isLocked).toBe(true);
 
         clearAndUnlockDeviceAccessQueue();
@@ -131,6 +131,7 @@ describe('clearAndUnlockDeviceAccessQueue', () => {
             expect(response).toBe(DEVICE_ACCESS_ERROR);
         }
 
+        expect(callback).not.toHaveBeenCalled();
         // Mutex should be unlocked and empty after clearing the queue.
         expect(deviceAccessMutex.isLocked).toBe(false);
         expect(deviceAccessMutex.taskQueue.length).toBe(0);
