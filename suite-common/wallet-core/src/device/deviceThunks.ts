@@ -52,7 +52,7 @@ import {
 import { removeThpCredentialsThunk } from '@suite-common/thp';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import { type AccountKey, type GetTradedAccountKeysDep } from '@suite-common/wallet-types';
-import { getAddressForNetworkType } from '@suite-common/wallet-utils';
+import { findAccountAddressByPath, getAddressForNetworkType } from '@suite-common/wallet-utils';
 import TrezorConnect, {
     type Address,
     type CardanoAddress,
@@ -285,6 +285,7 @@ export const confirmAddressOnDeviceThunk = createThunk<
             device,
             networkType: account.networkType,
             path: addressPath,
+            address: findAccountAddressByPath(addressPath, [account])?.address,
             unlockPath: account.unlockPath,
             coin: account.symbol,
             chunkify,
