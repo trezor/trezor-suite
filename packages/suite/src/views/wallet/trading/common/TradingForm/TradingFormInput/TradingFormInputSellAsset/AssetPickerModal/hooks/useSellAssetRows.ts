@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useSelector } from 'react-redux';
 import { useThrottle } from 'react-use';
 
 import { selectSupportedNetworkSymbols } from '@suite-common/networks';
@@ -8,19 +9,13 @@ import { selectBaseCurrency, selectCurrentFiatRates } from '@suite-common/wallet
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { useFreshRef } from '@trezor/react-utils';
 
-import { type AssetRowOption } from '#src/components/suite/asset-picker/types';
-import { useSelector } from '#src/hooks/suite/useSelector';
-
 import { buildSellAssetRows } from '../utils/buildSellAssetRows';
 
-export type UseSellAssetRowsProps = {
+type UseSellAssetRowsParams = {
     networkSymbolFilter: NetworkSymbol | undefined;
 };
 
-export function useSellAssetRows({ networkSymbolFilter }: UseSellAssetRowsProps): {
-    assetRows: AssetRowOption[];
-    networks: NetworkSymbol[];
-} {
+export function useSellAssetRows({ networkSymbolFilter }: UseSellAssetRowsParams) {
     const accounts = useSelector(selectVisibleDeviceAccountsWithSuiteSyncLabel);
     const supportedNetworks = useSelector(selectSupportedNetworkSymbols);
     const fiatRates = useSelector(selectCurrentFiatRates);
@@ -37,7 +32,7 @@ export function useSellAssetRows({ networkSymbolFilter }: UseSellAssetRowsProps)
         const currentFiatRates = hasFiatRates ? fiatRatesRef.current : undefined;
 
         if (!currentFiatRates) {
-            return { assetRows: [], networks: [] };
+            return { accountAssets: [], networks: [] };
         }
 
         return buildSellAssetRows({

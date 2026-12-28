@@ -1,26 +1,23 @@
+import {
+    type AccountAsset,
+    type AccountAssets,
+    type AccountWithOptionalLabel,
+} from '@suite/account';
 import { type TokenDefinitionsState } from '@suite-common/token-definitions';
 import { isSellableAccount } from '@suite-common/trading';
 import { type RatesByKey } from '@suite-common/wallet-types';
-import { filterAccountsByNetworkSymbol, isStellarContractToken } from '@suite-common/wallet-utils';
+import {
+    enhanceTokensWithRates,
+    isStellarContractToken,
+    sortTokensWithRates,
+} from '@suite-common/wallet-utils';
 import { type BaseCurrencyCode } from '@trezor/blockchain-link-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
-import {
-    type AccountWithOptionalLabel,
-    type AssetRowOption,
-} from '#src/components/suite/asset-picker/types';
-import {
-    createAccountOption,
-    createTokenOption,
-} from '#src/components/suite/asset-picker/utils/assetOptions';
-import {
-    enhanceTokensWithRates,
-    getTokens,
-    sortTokensWithRates,
-} from '#src/utils/wallet/tokenUtils';
+import { getTokens } from '#src/utils/wallet/tokenUtils';
 
-export type BuildSellAssetRowsProps = {
+type BuildSellAssetRowsParams = {
     accounts: readonly AccountWithOptionalLabel[];
     supportedNetworks: readonly NetworkSymbol[];
     networkSymbolFilter: NetworkSymbol | undefined;
@@ -36,7 +33,7 @@ export const buildSellAssetRows = ({
     tokenDefinitions,
     baseCurrencyCode,
     fiatRates,
-}: BuildSellAssetRowsProps): { assetRows: AssetRowOption[]; networks: NetworkSymbol[] } => {
+}: BuildSellAssetRowsParams) => {
     const getTokensWithBalance = (account: AccountWithOptionalLabel) => {
         const { shownWithBalance, hiddenWithBalance } = getTokens({
             // No trading provider quotes Soroban contract tokens.
@@ -48,35 +45,38 @@ export const buildSellAssetRows = ({
         return shownWithBalance.concat(hiddenWithBalance);
     };
 
-    const validAccounts = accounts.filter(account => {
-        if (!isSellableAccount(account)) {
-            return false;
-        }
+    const accountAssets: AccountAssets[] = [];
+    const networksInList = new Set<NetworkSymbol>();
 
-        return new BigNumber(account.balance).gt(0) || getTokensWithBalance(account).length > 0;
-    });
+    for (const account of accounts) {
+        if (!isSellableAccount(account)) continue;
 
-    const networksInList = new Set(validAccounts.map(account => account.symbol));
-    const networks = supportedNetworks.filter(symbol => networksInList.has(symbol));
+        const matchesNetwork = !networkSymbolFilter || account.symbol === networkSymbolFilter;
+        const hasNativeBalance = new BigNumber(account.balance).gt(0);
 
-    const assetRows: AssetRowOption[] = [];
+        // Token-only accounts must still contribute to the network filter.
+        const tokens = matchesNetwork || !hasNativeBalance ? getTokensWithBalance(account) : [];
+        if (!hasNativeBalance && !tokens.length) continue;
 
-    for (const account of filterAccountsByNetworkSymbol(validAccounts, networkSymbolFilter)) {
-        if (new BigNumber(account.balance).gt(0)) {
-            assetRows.push(createAccountOption(account));
-        }
+        networksInList.add(account.symbol);
+        if (!matchesNetwork) continue;
 
-        enhanceTokensWithRates(
-            getTokensWithBalance(account),
+        const assets: AccountAsset[] = hasNativeBalance ? [{ type: 'native' }] : [];
+        const sortedTokens = enhanceTokensWithRates(
+            tokens,
             baseCurrencyCode,
             account.symbol,
             fiatRates,
-        )
-            .sort(sortTokensWithRates)
-            .forEach(token => {
-                assetRows.push(createTokenOption(account, token));
-            });
+        ).sort(sortTokensWithRates);
+
+        for (const token of sortedTokens) {
+            assets.push({ type: 'token', token });
+        }
+
+        accountAssets.push({ account, assets });
     }
 
-    return { assetRows, networks };
+    const networks = supportedNetworks.filter(symbol => networksInList.has(symbol));
+
+    return { accountAssets, networks };
 };
