@@ -2,7 +2,7 @@ import type { AttributeDef, EventDef } from '@suite-common/analytics';
 
 import { EventType } from '../constants';
 
-export type TradingExchangeIssue =
+type TradingExchangeIssue =
     | 'high-risk'
     | 'high-risk-with-price-impact'
     | 'slippage-too-low'

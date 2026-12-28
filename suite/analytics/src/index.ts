@@ -25,4 +25,3 @@ export { type DashboardSendModalOptionsEventOption } from './events/dashboardSen
 export { type SendEnsResolutionDirection } from './events/sendEnsResolutionEvent';
 export { type TradeExchangeAction } from './events/tradeExchangeEvent';
 export { type TradeNavigateEventFrom } from './events/tradeNavigateEvent';
-export { type TradingExchangeIssue } from './events/tradingExchangeIssueEvent';

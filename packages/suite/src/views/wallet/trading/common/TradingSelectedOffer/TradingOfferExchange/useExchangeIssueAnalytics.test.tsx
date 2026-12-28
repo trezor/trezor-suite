@@ -7,7 +7,7 @@ import { type ExchangeIssue } from '@suite-common/trading';
 
 import { renderHookWithProviders } from '#src/support/test-utils/hooksHelper';
 
-import { getTradingExchangeIssue, useExchangeIssueAnalytics } from './useExchangeIssueAnalytics';
+import { useExchangeIssueAnalytics } from './useExchangeIssueAnalytics';
 import {
     type MockSuiteState,
     mockInitialAppState,
@@ -49,30 +49,6 @@ const renderIssueAnalytics = (initialProps: IssueAnalyticsProps) => {
 
     return { report, rerender };
 };
-
-describe('getTradingExchangeIssue', () => {
-    it('flattens a price impact issue with its severity', () => {
-        expect(getTradingExchangeIssue(PRICE_IMPACT_ISSUE)).toBe('price-impact-warning');
-        expect(getTradingExchangeIssue({ ...PRICE_IMPACT_ISSUE, severity: 'critical' })).toBe(
-            'price-impact-critical',
-        );
-    });
-
-    it('keeps the other issue types as they are', () => {
-        expect(getTradingExchangeIssue(HIGH_RISK_ISSUE)).toBe('high-risk');
-        expect(
-            getTradingExchangeIssue({
-                type: 'high-risk-with-price-impact',
-                severity: 'critical',
-                validation: { riskLevel: 'Malicious', features: [] },
-                deviation: 0.99,
-            }),
-        ).toBe('high-risk-with-price-impact');
-        expect(getTradingExchangeIssue({ type: 'slippage-too-low', severity: 'warning' })).toBe(
-            'slippage-too-low',
-        );
-    });
-});
 
 describe('useExchangeIssueAnalytics', () => {
     it('reports the issue once, no matter how often the card re-renders', () => {
