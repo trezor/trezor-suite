@@ -83,7 +83,7 @@ Optional environment variables:
 
 1. **To increase test timeouts** when your local run exceed 1m limit, you can specify test timeout override in `packages/suite/.env`. (UI runner --ui needs to be restarted to reflect the change in `.env`)
 
-1. **To find a breaking commit in develop** you can checkout latest develop and run `yarn workspace @suite-app/desktop-app git:bisect <last_good_commit> <desktop|web> <test_file>`
+1. **To find a breaking commit in develop** you can checkout latest develop and run `yarn workspace @trezor/suite-e2e git:bisect <last_good_commit> <desktop|web> <test_file>`
 
 ## Contribution
 
