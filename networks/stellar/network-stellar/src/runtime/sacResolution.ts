@@ -1,4 +1,4 @@
-import { arrayChunk } from '@trezor/utils';
+import { arrayChunk, resolveAfter } from '@trezor/utils';
 
 import {
     computeSorobanAssetContractId,
@@ -19,9 +19,7 @@ const buildSacContractIndex = async (contracts: readonly string[]) => {
     for (const [batchIndex, batch] of arrayChunk(contracts, SAC_INDEX_CHUNK_SIZE).entries()) {
         // Hashing every known asset would hold the main thread in one block otherwise.
         if (batchIndex > 0) {
-            await new Promise(resolve => {
-                setTimeout(resolve, 0);
-            });
+            await resolveAfter(0);
         }
 
         batch.forEach(contract => {

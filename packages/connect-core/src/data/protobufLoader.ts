@@ -19,6 +19,7 @@ import telemetryProto from '@trezor/protobuf/src/definitions/messages-telemetry_
 import thpProto from '@trezor/protobuf/src/definitions/messages-thp_dict';
 import tronProto from '@trezor/protobuf/src/definitions/messages-tron_dict';
 import optionsProto from '@trezor/protobuf/src/definitions/options_dict';
+import { resolveAfter } from '@trezor/utils';
 
 const definitionModules = [
     bitcoinProto,
@@ -45,7 +46,7 @@ const definitionModules = [
 
 let warmUp: Promise<void> | undefined;
 
-const nextTask = () => new Promise<void>(resolve => setTimeout(resolve, 0));
+const nextTask = () => resolveAfter(0);
 
 // Loading only registers the definitions; their descriptors are built on first use.
 // Warm them up one file per task so the ~15 ms total does not land in a single frame

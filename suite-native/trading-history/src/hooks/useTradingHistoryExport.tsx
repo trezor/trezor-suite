@@ -11,6 +11,7 @@ import { useAlert } from '@suite-native/alerts';
 import { Translation } from '@suite-native/intl';
 import { useToast } from '@suite-native/toasts';
 import { exhaustive } from '@trezor/type-utils';
+import { resolveAfter } from '@trezor/utils';
 
 import {
     type ExportTradingHistoryCsvResult,
@@ -33,7 +34,7 @@ export const useTradingHistoryExport = () => {
             setIsExporting(true);
 
             // wait for alert animation to finish before starting the export, 500 ms ought to be enough for anybody.
-            await new Promise(resolve => setTimeout(resolve, 500));
+            await resolveAfter(500);
 
             const catalogs = await fetchTradingHistoryCsvCatalogs(queryClient, trades);
             const csvContent = prepareTradingHistoryCsv(columnLabels)(trades, catalogs);
