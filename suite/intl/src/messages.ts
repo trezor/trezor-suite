@@ -8001,20 +8001,6 @@ export const messages = defineMessages({
         id: 'TR_COLLAPSE',
         defaultMessage: 'Collapse',
     },
-    METADATA_PROVIDER_NOT_FOUND_ERROR: {
-        id: 'METADATA_PROVIDER_NOT_FOUND_ERROR',
-        defaultMessage: 'Failed to find metadata in cloud provider.',
-    },
-    METADATA_PROVIDER_AUTH_ERROR: {
-        id: 'METADATA_PROVIDER_AUTH_ERROR',
-        defaultMessage:
-            'Failed to sync labels with cloud storage provider {provider}. User was logged out.',
-    },
-    METADATA_PROVIDER_UNEXPECTED_ERROR: {
-        id: 'METADATA_PROVIDER_UNEXPECTED_ERROR',
-        defaultMessage:
-            'Failed to sync labels with cloud storage provider {provider}. The user was logged out.',
-    },
     TR_ENABLE_MORE_COINS: {
         id: 'TR_ENABLE_MORE_COINS',
         defaultMessage: 'Add networks',
