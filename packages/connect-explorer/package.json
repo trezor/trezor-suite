@@ -23,7 +23,6 @@
         "@trezor/connect-web": "workspace:^",
         "@trezor/connect-webextension": "workspace:^",
         "@trezor/dependency-injection": "workspace:*",
-        "@trezor/device-authenticity": "workspace:^",
         "@trezor/icons": "workspace:*",
         "@trezor/network-assets-types": "workspace:*",
         "@trezor/network-bitcoin-assets": "workspace:*",

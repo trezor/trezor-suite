@@ -94,7 +94,6 @@
         "viem": "^2.57.16"
     },
     "devDependencies": {
-        "@babel/preset-typescript": "^7.29.7",
         "@trezor/eslint": "workspace:*",
         "@trezor/requirements": "workspace:*",
         "@trezor/trezor-user-env-link": "workspace:*",

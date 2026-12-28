@@ -23,7 +23,6 @@
         { "path": "../connect-web" },
         { "path": "../connect-webextension" },
         { "path": "../dependency-injection" },
-        { "path": "../device-authenticity" },
         { "path": "../icons" },
         {
             "path": "../../networks/network-module/network-assets-types"
