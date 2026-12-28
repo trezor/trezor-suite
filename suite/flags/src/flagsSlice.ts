@@ -18,12 +18,9 @@ export type FlagsState = {
     initialRun: boolean;
     taprootBannerClosed: boolean;
     firmwareTypeBannerClosed: boolean;
-    discreetModeCompleted: boolean;
-    securityStepsHidden: boolean;
     dashboardGraphHidden: boolean;
     dashboardAssetsGridMode: boolean;
     assetPriceChartRange: AssetPriceChartRange;
-    showTEXDashboardPromoBanner: boolean;
     showTS7DashboardPromoBanner: boolean;
     showDefiYieldDashboardPromoBanner: boolean;
     showETHVaultDashboardPromoBanner: boolean;
@@ -45,7 +42,6 @@ export type FlagsState = {
     stakeSolBannerClosed: boolean;
     stakeCardanoBannerClosed: boolean;
     stakeTronBannerClosed: boolean;
-    showDashboardStakingPromoBanner: boolean;
     suspiciousTransactionsTooltipClosed: boolean;
     showUnhideTokenModal: boolean;
     showCopyAddressModal: boolean;
@@ -70,14 +66,11 @@ export type FlagsSliceDeps = ActionTypesDep<'storageLoad'> & ReducersDep<'storag
 
 export const flagsInitialState: FlagsState = {
     initialRun: true,
-    discreetModeCompleted: false,
     taprootBannerClosed: false,
     firmwareTypeBannerClosed: false,
-    securityStepsHidden: false,
     dashboardGraphHidden: false,
     dashboardAssetsGridMode: true,
     assetPriceChartRange: INITIAL_ASSET_PRICE_CHART_RANGE,
-    showTEXDashboardPromoBanner: true,
     showTS7DashboardPromoBanner: true,
     showDefiYieldDashboardPromoBanner: true,
     showETHVaultDashboardPromoBanner: true,
@@ -99,7 +92,6 @@ export const flagsInitialState: FlagsState = {
     stakeSolBannerClosed: false,
     stakeCardanoBannerClosed: false,
     stakeTronBannerClosed: false,
-    showDashboardStakingPromoBanner: true,
     suspiciousTransactionsTooltipClosed: false,
     showCopyAddressModal: true,
     showUnhideTokenModal: true,
@@ -173,7 +165,6 @@ export const {
     setFlag,
     setNewContentIndicatorSeen,
 } = flagsSlice.actions;
-export const flagsActions = flagsSlice.actions;
 export const prepareFlagsReducer = flagsSlice.prepareReducer;
 
 export const selectFlags = (state: FlagsRootState) => state.flags;
@@ -182,16 +173,6 @@ export const selectIsTokenYieldBannerClosed = (state: FlagsRootState, bannerKey:
     state.flags.closedTokenYieldBanners[bannerKey] === true;
 export const selectAssetPriceChartRange = (state: FlagsRootState) =>
     state.flags.assetPriceChartRange;
-export const selectIsTEXDashboardPromoBannerShown = (state: FlagsRootState) =>
-    state.flags.showTEXDashboardPromoBanner;
-export const selectIsTS7DashboardPromoBannerShown = (state: FlagsRootState) =>
-    state.flags.showTS7DashboardPromoBanner;
-export const selectIsDefiYieldDashboardPromoBannerShown = (state: FlagsRootState) =>
-    state.flags.showDefiYieldDashboardPromoBanner;
-export const selectIsETHVaultDashboardPromoBannerShown = (state: FlagsRootState) =>
-    state.flags.showETHVaultDashboardPromoBanner;
-export const selectIsTradingExperienceDashboardPromoBannerShown = (state: FlagsRootState) =>
-    state.flags.showTradingExperienceDashboardPromoBanner;
 export const selectIsOnboardingFeedbackBannerShown = (state: FlagsRootState) =>
     state.flags.showOnboardingFeedbackBanner;
 export const selectIsSettingsDesktopAppPromoBannerShown = (state: FlagsRootState) =>
