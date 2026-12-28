@@ -9,8 +9,7 @@ import { TronRepresentativeApr } from './TronRepresentativeApr';
 import { TronRepresentativeCell } from './TronRepresentativeCell';
 import { TronVoteAprLabel } from './TronVoteAprLabel';
 import { TronStakeInfoRow } from '../TronStakeInfoRow';
-import { type TronVoteFormAllocation } from '../hooks/useTronStakeForm';
-import { getRemainingVotes, parseVoteCount } from '../utils/voteUtils';
+import { type TronVoteFormAllocation, getRemainingVotes, parseVoteCount } from '../utils/voteUtils';
 
 interface TronReassignVotesModalProps {
     allocations: TronVoteFormAllocation[];

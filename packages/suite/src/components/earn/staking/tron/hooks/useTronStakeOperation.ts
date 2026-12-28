@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useWatch } from 'react-hook-form';
 
 import {
@@ -11,25 +12,28 @@ import {
     useStakingOperation,
 } from '@suite-common/earn-staking';
 import {
+    type StakingAmount,
     type StakingAmountBounds,
     type StakingProductId,
     toTronResourceOptions,
     toTronVoteOptions,
 } from '@suite-common/earn-staking-common';
-import { type TronFlow, getAllocatedVotesTotal, getTotalVotes } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
+import { type TronFlow } from '#src/types/earn/tronStakeFlow';
 import { isStakingAmountInBounds, toStakingFormAmount } from '#src/utils/earn/stakingFormUtils';
 
 import { type useTronStakeForm } from './useTronStakeForm';
-import { parseVoteAllocations } from '../utils/voteUtils';
+import { getAllocatedVotesTotal, getTotalVotes, parseVoteAllocations } from '../utils/voteUtils';
 
 const NO_OPTIONS = {};
 
 export type TronStakeOperation = StakingOperationViewModel & {
     productId: StakingProductId | null;
     amountBounds: StakingAmountBounds | null;
+    /** What the form asks of the engine, to tell an edit made while a submit is on its way. */
+    formValuesKey: string;
 };
 
 interface UseTronStakeOperationProps {
@@ -39,8 +43,9 @@ interface UseTronStakeOperationProps {
 }
 
 // What each flow asks of the engine: a stake and an unstake name an amount and a resource, a vote
-// its allocation, a withdrawal and a claim nothing. The vote that follows the freeze of a stake
-// takes its allocation as the step's own input, once the freeze confirmed.
+// its allocation, a withdrawal and a claim the amount the position holds for them. The vote that
+// follows the freeze of a stake takes its allocation as the step's own input, once the freeze
+// confirmed.
 export const useTronStakeOperation = ({
     account,
     flow,
@@ -68,7 +73,28 @@ export const useTronStakeOperation = ({
         options: resourceOptions,
     });
     const formAmount = toStakingFormAmount(amountValue, account.symbol);
-    const amount = isAmountFlow && isStakingAmountInBounds(formAmount, bounds) ? formAmount : null;
+
+    const getAmount = (): StakingAmount | null => {
+        switch (flow) {
+            case 'stake':
+            case 'unstake':
+                return isStakingAmountInBounds(formAmount, bounds) ? formAmount : null;
+            case 'withdraw':
+            case 'claim': {
+                const positionAmount = bounds?.max ?? null;
+
+                if (isStakingAmountInBounds(positionAmount, bounds)) {
+                    return positionAmount;
+                }
+
+                return null;
+            }
+            case 'vote':
+                return null;
+        }
+    };
+
+    const amount = getAmount();
 
     const votes = parseVoteAllocations(voteAllocations)
         .filter(({ count }) => count > 0)
@@ -111,15 +137,32 @@ export const useTronStakeOperation = ({
         }
     };
 
+    const options = getPlanOptions();
+    const stepOptions = isVotingAfterFreeze ? voteOptions : undefined;
+
+    const [sentSessionId, setSentSessionId] = useState<string | null>(null);
+
     const operation = useStakingOperation({
         accountKey: account.key,
         productId,
         operation: flow,
         amount,
-        options: getPlanOptions(),
-        stepOptions: isVotingAfterFreeze ? voteOptions : undefined,
-        enabled: getIsEnabled(),
+        options,
+        stepOptions,
+        enabled: sentSessionId === null && getIsEnabled(),
     });
 
-    return { ...operation, productId, amountBounds: bounds };
+    const { session } = operation;
+
+    const isEveryStepSent =
+        session?.steps.every(({ status }) => status === 'awaiting' || status === 'done') ?? false;
+    const currentSentSessionId = session !== null && isEveryStepSent ? session.id : null;
+
+    if (sentSessionId !== currentSentSessionId) {
+        setSentSessionId(currentSentSessionId);
+    }
+
+    const formValuesKey = JSON.stringify({ amount, options, stepOptions });
+
+    return { ...operation, productId, amountBounds: bounds, formValuesKey };
 };

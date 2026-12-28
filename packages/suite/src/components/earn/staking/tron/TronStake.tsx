@@ -1,8 +1,9 @@
 import { AssetSymbol } from '@suite/assets';
 import { Translation } from '@suite/intl';
-import { TRON_FLOW_STEPS, type TronStakeStepId } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { Column, StepList, type StepListItemState, Text } from '@trezor/components';
+
+import { TRON_FLOW_STEPS, type TronStakeStepId } from '#src/types/earn/tronStakeFlow';
 
 import { TronStakeContext } from './TronStakeContext';
 import { TronStakeComplete } from './complete/TronStakeComplete';

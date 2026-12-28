@@ -1,8 +1,9 @@
 import { type TrxStats, useTronStakingStats } from '@suite-common/earn-staking-api';
 import { type StakingAmountBounds } from '@suite-common/earn-staking-common';
 import { type UseQueryResult } from '@suite-common/react-query';
-import { type TronFlow } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
+
+import { type TronFlow } from '#src/types/earn/tronStakeFlow';
 
 import { useTronAmountInput } from './useTronAmountInput';
 import { type TronStakeActions, useTronStakeActions } from './useTronStakeActions';

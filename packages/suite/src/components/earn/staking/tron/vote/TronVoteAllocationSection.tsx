@@ -3,7 +3,6 @@ import { useWatch } from 'react-hook-form';
 
 import { HiddenPlaceholder } from '@suite/discreet-mode';
 import { Translation } from '@suite/intl';
-import { getTotalVotes } from '@suite-common/wallet-core';
 import { Banner, Button, Card, Column, Row } from '@trezor/components';
 
 import { DiscreetTranslation } from '#src/components/suite/DiscreetTranslation';
@@ -12,11 +11,12 @@ import { TronReassignVotesModal } from './TronReassignVotesModal';
 import { TronSelectRepresentativesModal } from './TronSelectRepresentativesModal';
 import { TronVoteAllocationTable } from './TronVoteAllocationTable';
 import { useTronStakeContext } from '../TronStakeContext';
-import { type TronVoteFormAllocation } from '../hooks/useTronStakeForm';
 import {
+    type TronVoteFormAllocation,
     applyRepresentativeSelection,
     applyVoteReassignment,
     getRemainingVotes,
+    getTotalVotes,
 } from '../utils/voteUtils';
 
 export const TronVoteAllocationSection = () => {

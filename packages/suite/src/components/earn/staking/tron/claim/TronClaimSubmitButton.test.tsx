@@ -33,11 +33,12 @@ const rewardsPosition = (rewardClaimAvailableAt: number | null): StakingPosition
         details: { ...TRON_DETAILS, rewardClaimAvailableAt },
     });
 
-const renderButton = (position: StakingPosition) =>
+const renderButton = (position: StakingPosition, disabledFeatures: string[] = []) =>
     renderStakingTestComponent(<TronClaimSubmitButton />, {
         state: createStakingTestState({
             accounts: [trxAccount],
             positions: { [trxAccount.key]: [position] },
+            disabledFeatures,
         }),
     });
 
@@ -47,7 +48,13 @@ describe('TronClaimSubmitButton', () => {
         jest.setSystemTime(NOW_MS);
         jest.mocked(useTronStakeContext).mockReturnValue({
             account: trxAccount,
-            actions: { canSubmit: true, isSubmitting: false, pendingTxid: null, submitAction },
+            actions: {
+                canSubmit: true,
+                isSubmitting: false,
+                pendingTxid: null,
+                productId: trxProduct.id,
+                submitAction,
+            },
         } as unknown as ReturnType<typeof useTronStakeContext>);
     });
 
@@ -76,6 +83,18 @@ describe('TronClaimSubmitButton', () => {
         act(() => {
             jest.advanceTimersByTime(3_000);
         });
+
+        expect(screen.getByTestId(CONTINUE_BUTTON)).toBeEnabled();
+    });
+
+    it('waits while the claim of the product is switched off', () => {
+        renderButton(rewardsPosition(null), ['trx.staking.claim']);
+
+        expect(screen.getByTestId(CONTINUE_BUTTON)).toBeDisabled();
+    });
+
+    it('continues while another operation of the product is switched off', () => {
+        renderButton(rewardsPosition(null), ['trx.staking.stake']);
 
         expect(screen.getByTestId(CONTINUE_BUTTON)).toBeEnabled();
     });

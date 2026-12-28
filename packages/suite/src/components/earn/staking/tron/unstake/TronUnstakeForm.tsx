@@ -6,7 +6,7 @@ import { Translation } from '@suite/intl';
 import { Banner, Card, Column, Divider, Text } from '@trezor/components';
 import { BigNumber } from '@trezor/utils';
 
-import { useMessageSystemStaking } from '#src/hooks/suite/useMessageSystemStaking';
+import { useStakingOperationSwitch } from '#src/hooks/earn/useStakingOperationSwitch';
 
 import { useTronStakeContext } from '../TronStakeContext';
 import { TronStakeFees } from '../TronStakeFees';
@@ -20,9 +20,8 @@ export const TronUnstakeForm = () => {
     const { form, actions, account } = useTronStakeContext();
     const { error } = actions;
 
-    const { isUnstakingDisabled, unstakingMessageContent } = useMessageSystemStaking(
-        account.symbol,
-    );
+    const { isDisabled: isUnstakingDisabled, message: unstakingMessageContent } =
+        useStakingOperationSwitch(actions.productId, 'unstake');
 
     const amount = useWatch({ control: form.methods.control, name: 'amount' });
     const showReduction = new BigNumber(amount || 0).gt(0);

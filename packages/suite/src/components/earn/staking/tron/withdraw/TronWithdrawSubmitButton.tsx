@@ -8,9 +8,9 @@ import { Button, Tooltip } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 
 import { useEarnDeviceStatus } from '#src/hooks/earn/useEarnDeviceStatus';
+import { useStakingOperationSwitch } from '#src/hooks/earn/useStakingOperationSwitch';
 import { useTronFirmwareUpgradeModal } from '#src/hooks/earn/useTronFirmwareUpgradeModal';
 import { useTronWithdrawableAmount } from '#src/hooks/earn/useTronWithdrawableAmount';
-import { useMessageSystemStaking } from '#src/hooks/suite/useMessageSystemStaking';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { useTronStakeContext } from '../TronStakeContext';
@@ -24,9 +24,8 @@ export const TronWithdrawSubmitButton = () => {
     const { canSubmit, isSubmitting, pendingTxid, submitAction } = actions;
     const { openFirmwareModal, firmwareModal } = useTronFirmwareUpgradeModal();
 
-    const { isWithdrawingDisabled, withdrawingMessageContent } = useMessageSystemStaking(
-        account.symbol,
-    );
+    const { isDisabled: isWithdrawingDisabled, message: withdrawingMessageContent } =
+        useStakingOperationSwitch(actions.productId, 'withdraw');
 
     const { access } = useStakingAccountPosition(account.key);
     const withdrawableAmount = useTronWithdrawableAmount(account);

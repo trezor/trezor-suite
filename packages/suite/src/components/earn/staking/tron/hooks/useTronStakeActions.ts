@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { isDeviceConnected, useDevice } from '@suite/device';
-import { openDeferredModal } from '@suite/modal';
+import { openDeferredModal, selectHasActiveModal } from '@suite/modal';
 import {
     type StakingOperationError,
     discardStakingSessionThunk,
@@ -12,24 +12,28 @@ import {
 import { useTronStakingStats } from '@suite-common/earn-staking-api';
 import { type StakingProductId, getTronResourceOption } from '@suite-common/earn-staking-common';
 import { type TrezorDevice } from '@suite-common/suite-types';
-import {
-    TRON_FLOW_STEPS,
-    TRON_REPRESENTATIVE_TERMS_OF_SERVICE_URLS,
-    type TronFlow,
-    type TronStakeStepId,
-    getCurrentVoteAllocations,
-} from '@suite-common/wallet-core';
+import { TRON_REPRESENTATIVE_TERMS_OF_SERVICE_URLS } from '@suite-common/wallet-core';
 import { type Account, type TronResourceType } from '@suite-common/wallet-types';
 import { useServices } from '@trezor/dependency-injection';
-import { useFreshRef } from '@trezor/react-utils';
+import { useCurrentRef, useFreshRef } from '@trezor/react-utils';
 import { injectDispatch } from '@trezor/redux-utils';
 import { isArrayMember } from '@trezor/utils';
 
 import { submitStakingStepThunk } from '#src/actions/wallet/staking/submitStakingStepThunk';
+import { useSelector } from '#src/hooks/suite/useSelector';
+import {
+    TRON_FLOW_STEPS,
+    type TronFlow,
+    type TronStakeStepId,
+} from '#src/types/earn/tronStakeFlow';
 
 import { type useTronStakeForm } from './useTronStakeForm';
 import { type TronStakeOperation } from './useTronStakeOperation';
-import { getVotingDelegationAnalyticsValue, parseVoteAllocations } from '../utils/voteUtils';
+import {
+    getCurrentVoteAllocations,
+    getVotingDelegationAnalyticsValue,
+    parseVoteAllocations,
+} from '../utils/voteUtils';
 
 // What stops a submit after its quote: the prices and refusals before it belong to the fees.
 const SUBMIT_ERROR_KINDS: readonly StakingOperationError['kind'][] = [
@@ -39,6 +43,12 @@ const SUBMIT_ERROR_KINDS: readonly StakingOperationError['kind'][] = [
     'confirmation-failed',
     'replaced',
 ];
+
+// A submit on its way to the device, with the values the form held when it was asked for.
+type PendingSubmit = {
+    formValuesKey: string;
+    abort: () => void;
+};
 
 export type TronStakeSubmittedAmount = { amount: string; resourceType?: TronResourceType };
 
@@ -73,9 +83,20 @@ export const useTronStakeActions = ({
     const { device } = useDevice();
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
     const { stats } = useTronStakingStats();
-    const { session, step: currentStep, signRequest, composedLevels, sessionKey } = operation;
+    const {
+        session,
+        step: currentStep,
+        signRequest,
+        composedLevels,
+        sessionKey,
+        formValuesKey,
+        cancel: cancelSigning,
+    } = operation;
+
+    const hasActiveModal = useSelector(selectHasActiveModal);
 
     const [isSubmitPending, setIsSubmitPending] = useState(false);
+    const pendingSubmitRef = useRef<PendingSubmit | null>(null);
     const [chainFailure, setChainFailure] = useState<StakingOperationError | null>(null);
 
     const flowSteps: readonly TronStakeStepId[] = TRON_FLOW_STEPS[flow];
@@ -122,6 +143,32 @@ export const useTronStakeActions = ({
         setChainFailure(failureRef.current.error);
         failureRef.current.plan();
     }, [failedStepSessionId, failureRef]);
+
+    // The device is asked for what the form held at the click. The page stays editable until a
+    // prompt covers it, so an edit made meanwhile gives the submit up: one still checking the
+    // device is stopped there, one already preparing its signing is cancelled.
+    const isSignatureDue =
+        currentStep === null ||
+        currentStep.status === 'pending' ||
+        currentStep.status === 'composed' ||
+        currentStep.status === 'signing';
+    const isBeforeDevicePrompt = !hasActiveModal && isSignatureDue;
+
+    useEffect(() => {
+        const pendingSubmit = pendingSubmitRef.current;
+
+        if (
+            pendingSubmit === null ||
+            !isBeforeDevicePrompt ||
+            pendingSubmit.formValuesKey === formValuesKey
+        ) {
+            return;
+        }
+
+        pendingSubmit.abort();
+        pendingSubmitRef.current = null;
+        cancelSigning();
+    });
 
     const pendingTxid = currentStep?.status === 'awaiting' ? currentStep.txid : null;
     const isSubmitting =
@@ -187,8 +234,10 @@ export const useTronStakeActions = ({
         return isConsentGiven;
     };
 
+    const quoteRef = useCurrentRef({ signRequest, formValuesKey });
+
     const submitAction = async () => {
-        if (signRequest === null) return;
+        if (signRequest === null || pendingSubmitRef.current !== null) return;
 
         if (step === 'vote' && isDeviceConnected(device)) {
             const isConsentGiven = await requestVoteConsent(device);
@@ -196,9 +245,29 @@ export const useTronStakeActions = ({
             if (!isConsentGiven) return;
         }
 
+        const quote = quoteRef.current;
+
+        if (quote.signRequest === null || quote.formValuesKey !== formValuesKey) {
+            return;
+        }
+
         setChainFailure(null);
         setIsSubmitPending(true);
-        await dispatch(submitStakingStepThunk({ signRequest, feeLevel: 'normal' }));
+
+        const request = dispatch(
+            submitStakingStepThunk({ signRequest: quote.signRequest, feeLevel: 'normal' }),
+        );
+
+        const pendingSubmit: PendingSubmit = { formValuesKey, abort: () => request.abort() };
+
+        pendingSubmitRef.current = pendingSubmit;
+
+        await request;
+
+        if (pendingSubmitRef.current === pendingSubmit) {
+            pendingSubmitRef.current = null;
+        }
+
         setIsSubmitPending(false);
     };
 

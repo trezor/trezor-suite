@@ -1,7 +1,6 @@
 import { type ReactNode } from 'react';
 
 import { type StakingProductId } from '@suite-common/earn-staking-common';
-import { type TronFlow } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
@@ -9,6 +8,7 @@ import { injectDispatch } from '@trezor/redux-utils';
 import { goToStakingPositionThunk } from '#src/actions/wallet/stake/goToStakingPositionThunk';
 import { EarnFlowComplete } from '#src/components/earn/common/EarnFlowComplete';
 import { EarnFlowFeedbackCard } from '#src/components/earn/common/EarnFlowFeedbackCard';
+import { type TronFlow } from '#src/types/earn/tronStakeFlow';
 
 interface TronStakeCompleteProps {
     account: Account;

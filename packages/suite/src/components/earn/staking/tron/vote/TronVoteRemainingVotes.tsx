@@ -2,11 +2,10 @@ import { useWatch } from 'react-hook-form';
 
 import { HiddenPlaceholder } from '@suite/discreet-mode';
 import { Translation } from '@suite/intl';
-import { getTotalVotes } from '@suite-common/wallet-core';
 import { Text } from '@trezor/components';
 
 import { useTronStakeContext } from '../TronStakeContext';
-import { getRemainingVotes } from '../utils/voteUtils';
+import { getRemainingVotes, getTotalVotes } from '../utils/voteUtils';
 
 export const TronVoteRemainingVotes = () => {
     const { account, form } = useTronStakeContext();

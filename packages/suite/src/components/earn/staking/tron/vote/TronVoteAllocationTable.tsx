@@ -6,7 +6,7 @@ import { PencilIcon } from '@trezor/icons';
 
 import { TronRepresentativeApr } from './TronRepresentativeApr';
 import { TronRepresentativeCell } from './TronRepresentativeCell';
-import { type TronVoteFormAllocation } from '../hooks/useTronStakeForm';
+import { type TronVoteFormAllocation } from '../utils/voteUtils';
 
 interface TronVoteAllocationTableProps {
     allocations: TronVoteFormAllocation[];

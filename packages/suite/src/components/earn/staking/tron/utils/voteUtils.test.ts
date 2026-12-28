@@ -1,14 +1,21 @@
 import { type TrxStats } from '@suite-common/earn-staking-api';
+import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { type TronVote } from '@trezor/blockchain-link-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {
     applyRepresentativeSelection,
     applyVoteReassignment,
+    getAllocatedVotesTotal,
+    getCurrentVoteAllocations,
     getRemainingVotes,
     getRepresentativeApr,
     getRepresentativeName,
+    getTotalVotes,
     getVotingDelegationAnalyticsValue,
     parseVoteAllocations,
     parseVoteCount,
+    splitVotesEvenly,
 } from './voteUtils';
 
 const REPRESENTATIVE_A = 'TN3W4H6rK2ce4vX9YnFQHwKENnHjoxb3m9';
@@ -19,6 +26,94 @@ const representatives: TrxStats = [
     { address: REPRESENTATIVE_A, name: 'P2P.org', url: 'https://p2p.org', apr: 3.27 },
     { address: REPRESENTATIVE_B, name: 'Luganodes', url: 'https://luganodes.com', apr: 3.28 },
 ];
+
+type TronVotingInfo = { totalVotingPower?: string; votes?: TronVote[] };
+
+const buildTronAccount = (stakingInfo?: TronVotingInfo) =>
+    mockWalletAccount(
+        { symbol: asNetworkSymbol('trx') },
+        { networkType: 'tron', misc: { tronResources: { stakingInfo } } },
+    );
+
+describe('getTotalVotes', () => {
+    it('counts the whole votes of the voting power', () => {
+        expect(getTotalVotes(buildTronAccount({ totalVotingPower: '31.9' }))).toBe(31);
+    });
+
+    it('is zero without staking info', () => {
+        expect(getTotalVotes(buildTronAccount())).toBe(0);
+    });
+
+    it('is zero for an account of another network', () => {
+        expect(getTotalVotes(mockWalletAccount({ symbol: asNetworkSymbol('eth') }))).toBe(0);
+    });
+});
+
+describe('getCurrentVoteAllocations', () => {
+    it('maps the current votes to allocations with numeric counts', () => {
+        const account = buildTronAccount({
+            votes: [
+                { address: REPRESENTATIVE_A, voteCount: '16' },
+                { address: REPRESENTATIVE_B, voteCount: '15' },
+            ],
+        });
+
+        expect(getCurrentVoteAllocations(account)).toEqual([
+            { address: REPRESENTATIVE_A, count: 16 },
+            { address: REPRESENTATIVE_B, count: 15 },
+        ]);
+    });
+
+    it('leaves out votes with no counted power', () => {
+        const account = buildTronAccount({
+            votes: [
+                { address: REPRESENTATIVE_A, voteCount: '0' },
+                { address: REPRESENTATIVE_B, voteCount: '5' },
+            ],
+        });
+
+        expect(getCurrentVoteAllocations(account)).toEqual([
+            { address: REPRESENTATIVE_B, count: 5 },
+        ]);
+    });
+
+    it('returns no allocations when the staking info is missing', () => {
+        expect(getCurrentVoteAllocations(buildTronAccount())).toEqual([]);
+    });
+});
+
+describe('getAllocatedVotesTotal', () => {
+    it('sums the votes across allocations', () => {
+        expect(
+            getAllocatedVotesTotal([
+                { address: REPRESENTATIVE_A, count: 16 },
+                { address: REPRESENTATIVE_B, count: 30 },
+            ]),
+        ).toBe(46);
+    });
+
+    it('is zero for no allocations', () => {
+        expect(getAllocatedVotesTotal([])).toBe(0);
+    });
+});
+
+describe('splitVotesEvenly', () => {
+    it('splits the votes into whole shares, giving the remainder to the first shares', () => {
+        expect(splitVotesEvenly({ votes: 46, shares: 3 })).toEqual([16, 15, 15]);
+    });
+
+    it('splits evenly divisible votes equally', () => {
+        expect(splitVotesEvenly({ votes: 10, shares: 2 })).toEqual([5, 5]);
+    });
+
+    it('returns empty shares when there is nothing to split', () => {
+        expect(splitVotesEvenly({ votes: 0, shares: 2 })).toEqual([0, 0]);
+    });
+
+    it('returns no shares when nobody receives them', () => {
+        expect(splitVotesEvenly({ votes: 46, shares: 0 })).toEqual([]);
+    });
+});
 
 describe('parseVoteCount', () => {
     it.each([

@@ -3,9 +3,11 @@ import '@suite-common/test-utils/globalOverrides';
 import { type Reducer } from '@reduxjs/toolkit';
 import { act, waitFor } from '@testing-library/react';
 
+import { modalReducer, openModal, selectUserContextModalPayload } from '@suite/modal';
 import {
     STAKING_COMPOSE_DEBOUNCE_MS,
     type StakingDep,
+    getStakingCurrentStep,
     getStakingSessionKey,
     selectStakingSession,
     stakingActions,
@@ -16,8 +18,10 @@ import {
     mockStakingQueryClient,
     mockStakingServices,
 } from '@suite-common/earn-staking/mocks';
+import { type TrxStats } from '@suite-common/earn-staking-api';
 import {
     StakingAdapterError,
+    type StakingAmount,
     type StakingOperation,
     type StakingPosition,
     type StakingProductAdapter,
@@ -34,7 +38,6 @@ import {
 } from '@suite-common/earn-staking-common/mocks';
 import { type QueryClientDep } from '@suite-common/react-query';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
-import { type TronFlow } from '@suite-common/wallet-core';
 import { type FeeInfo } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { mock } from '@trezor/dependency-injection';
@@ -51,6 +54,7 @@ import {
     trxProduct,
 } from '#src/components/earn/staking/stakingTestState';
 import { renderHookWithProviders } from '#src/support/test-utils/hooksHelper';
+import { type TronFlow } from '#src/types/earn/tronStakeFlow';
 
 import { useTronStakeFlow } from './useTronStakeFlow';
 import { type MockSuiteState } from '../../../../../../mocks/mockInitialAppState';
@@ -63,20 +67,41 @@ jest.mock('@suite-common/wallet-core', () => ({
     useRefetchFees: jest.fn(),
 }));
 
+// The representatives the Earn API offers; one of them asks for its terms before a first vote.
+let mockRepresentatives: TrxStats = [];
+
 jest.mock('@suite-common/earn-staking-api', () => ({
     ...jest.requireActual('@suite-common/earn-staking-api'),
-    useTronStakingStats: jest.fn(() => ({ stats: { data: [] } })),
+    useTronStakingStats: jest.fn(() => ({ stats: { data: mockRepresentatives } })),
 }));
 
+const mockSubmitEnd = jest.fn(() => Promise.resolve());
+const mockAbortSubmit = jest.fn();
+
 jest.mock('#src/actions/wallet/staking/submitStakingStepThunk', () => ({
-    submitStakingStepThunk: jest.fn(() => () => Promise.resolve()),
+    submitStakingStepThunk: jest.fn(
+        () => () => Object.assign(mockSubmitEnd(), { abort: mockAbortSubmit }),
+    ),
 }));
+
+// The next submit stays on its way to the device until it is aborted, which settles a thunk.
+const holdNextSubmit = () => {
+    let endSubmit = () => {};
+
+    mockSubmitEnd.mockReturnValueOnce(
+        new Promise<void>(resolve => {
+            endSubmit = resolve;
+        }),
+    );
+    mockAbortSubmit.mockImplementationOnce(() => endSubmit());
+};
 
 const LUGANODES = 'TGyrSc9ZmTdbYziuk1SKEmdtCdETafewJ9';
 const P2P = 'TB8Qn8qBtHkBoYNd9Z9rGYZVbJ7H5Q9pYg';
 
 const oneTrx = amount('1000000');
 const tenTrx = amount('10000000');
+const twentyTrx = amount('20000000');
 const maxStake = amount('99500000');
 
 // A thousand TRX frozen, none of it voted yet.
@@ -110,6 +135,13 @@ const stakedPosition = (overrides: Partial<StakingPosition> = {}) =>
         ...overrides,
     });
 
+// Unstakes that have unlocked, which a withdrawal brings back whole.
+const withdrawablePosition = (withdrawable: StakingAmount) =>
+    stakedPosition({
+        balances: { ...ZERO_BALANCES, staked: amount('1000000000'), withdrawable },
+        operations: ['stake', 'unstake', 'vote', 'withdraw'],
+    });
+
 // The Tron plans: a stake freezes, then votes; every other flow is one step. Each awaits.
 const planSteps = (operation: StakingOperation) =>
     operation === 'stake'
@@ -130,6 +162,8 @@ type RenderParams = {
     position?: StakingPosition | null;
     composeStep?: StakingProductAdapter['composeStep'];
     planOperation?: StakingProductAdapter['planOperation'];
+    /** The page asks for the voting terms only with a device it could then sign on. */
+    isDeviceAvailable?: boolean;
 };
 
 const renderFlow = ({
@@ -141,21 +175,28 @@ const renderFlow = ({
             mockStakingPlan({
                 productId: trxProduct.id,
                 operation,
-                amount: planned ?? (operation === 'withdraw' ? tenTrx : null),
+                amount: planned,
                 options,
                 steps: planSteps(operation),
             }),
         ),
     ),
+    isDeviceAvailable = false,
 }: RenderParams = {}) => {
     const adapter = mockStakingProductAdapter({
         descriptor: trxProduct,
         getPosition: mock(() => position),
-        getAmountBounds: mock(({ operation }) =>
-            operation === 'stake'
-                ? { min: oneTrx, max: maxStake }
-                : { min: amount('1'), max: amount('1000000000') },
-        ),
+        getAmountBounds: mock(({ operation, position: held }) => {
+            if (operation === 'stake') return { min: oneTrx, max: maxStake };
+
+            if (operation === 'withdraw') {
+                const withdrawable = held?.balances.withdrawable ?? amount('0');
+
+                return { min: withdrawable, max: withdrawable };
+            }
+
+            return { min: amount('1'), max: amount('1000000000') };
+        }),
         planOperation,
         composeStep,
     });
@@ -164,8 +205,16 @@ const renderFlow = ({
         accounts: [account],
         positions: position === null ? {} : { [account.key]: [position] },
     });
+    const { selectedDevice } = base.device;
     const initialState: MockSuiteState = {
         ...base,
+        device: {
+            ...base.device,
+            selectedDevice:
+                selectedDevice === undefined
+                    ? undefined
+                    : { ...selectedDevice, available: isDeviceAvailable },
+        },
         wallet: {
             ...base.wallet,
             fees: { ...base.wallet.fees, [TRX]: { status: 'loaded', data: loadedFees } },
@@ -174,6 +223,7 @@ const renderFlow = ({
     const reducer: Reducer<MockSuiteState> = (state = initialState, action) => ({
         ...state,
         earn: { ...state.earn, staking: stakingReducer(state.earn.staking, action) },
+        modal: modalReducer(state.modal, action),
     });
     const queryClient = mockStakingQueryClient();
 
@@ -248,10 +298,26 @@ const confirmStep = ({ store, sessionKey }: Rendered, stepId: string) =>
         store.dispatch(stakingActions.stepConfirmed({ sessionKey, stepId, txid: `tx-${stepId}` }));
     });
 
+const syncPosition = (position: StakingPosition) =>
+    stakingActions.positionsSynced({
+        accountKey: account.key,
+        positions: [position],
+        transactions: {},
+    });
+
+const getQuoteId = ({ store, sessionKey }: Rendered) => {
+    const session = selectStakingSession(store.getState(), sessionKey);
+    const step = session === null ? null : getStakingCurrentStep(session);
+
+    return step?.status === 'composed' ? step.quoteId : null;
+};
+
 describe('useTronStakeFlow', () => {
     beforeEach(() => {
         jest.useFakeTimers({ legacyFakeTimers: false });
         jest.mocked(submitStakingStepThunk).mockClear();
+        mockAbortSubmit.mockClear();
+        mockRepresentatives = [];
         jest.spyOn(console, 'warn').mockImplementation(() => {});
     });
 
@@ -318,6 +384,62 @@ describe('useTronStakeFlow', () => {
                 quoteId: expect.any(String),
             },
             feeLevel: 'normal',
+        });
+    });
+
+    describe('with a submit on its way to the device', () => {
+        const renderSubmitted = async () => {
+            const rendered = renderFlow();
+
+            setAmount(rendered, '10');
+            await settle();
+            await waitForQuote(rendered);
+
+            holdNextSubmit();
+
+            await act(async () => {
+                void rendered.result.current.actions.submitAction();
+                await jest.advanceTimersByTimeAsync(0);
+            });
+
+            expect(submitStakingStepThunk).toHaveBeenCalledTimes(1);
+            expect(rendered.result.current.actions.isSubmitting).toBe(true);
+
+            return rendered;
+        };
+
+        it('stops it when the amount changes, so the device is not asked for the earlier one', async () => {
+            const rendered = await renderSubmitted();
+
+            setAmount(rendered, '20');
+            await act(() => jest.advanceTimersByTimeAsync(0));
+
+            expect(mockAbortSubmit).toHaveBeenCalledTimes(1);
+            expect(rendered.result.current.actions.isSubmitting).toBe(false);
+        });
+
+        it('keeps it when the values change under a prompt, where the user cannot edit', async () => {
+            const rendered = await renderSubmitted();
+
+            act(() => {
+                rendered.store.dispatch(openModal({ type: 'unstake', accountKey: account.key }));
+            });
+            setAmount(rendered, '20');
+            await act(() => jest.advanceTimersByTimeAsync(0));
+
+            expect(mockAbortSubmit).not.toHaveBeenCalled();
+            expect(rendered.result.current.actions.isSubmitting).toBe(true);
+        });
+
+        it('does not submit a second time', async () => {
+            const rendered = await renderSubmitted();
+
+            await act(async () => {
+                void rendered.result.current.actions.submitAction();
+                await jest.advanceTimersByTimeAsync(0);
+            });
+
+            expect(submitStakingStepThunk).toHaveBeenCalledTimes(1);
         });
     });
 
@@ -466,23 +588,20 @@ describe('useTronStakeFlow', () => {
         });
     });
 
-    it('plans a withdrawal only while the position offers one, and names the amount of its plan', async () => {
+    it('plans a withdrawal of what the position holds unlocked, only while it offers one', async () => {
         const waiting = renderFlow({ flow: 'withdraw' });
 
         await settle();
 
         expect(waiting.planOperation).not.toHaveBeenCalled();
 
-        const rendered = renderFlow({
-            flow: 'withdraw',
-            position: stakedPosition({ operations: ['stake', 'unstake', 'vote', 'withdraw'] }),
-        });
+        const rendered = renderFlow({ flow: 'withdraw', position: withdrawablePosition(tenTrx) });
 
         await settle();
         await waitForQuote(rendered);
 
         expect(rendered.planOperation).toHaveBeenCalledWith(
-            expect.objectContaining({ operation: 'withdraw', amount: null, options: {} }),
+            expect.objectContaining({ operation: 'withdraw', amount: tenTrx, options: {} }),
         );
 
         await broadcastStep(rendered, 'withdraw');
@@ -491,6 +610,107 @@ describe('useTronStakeFlow', () => {
         expect(rendered.result.current.actions).toMatchObject({
             step: 'complete',
             submitted: { amount: '10' },
+        });
+    });
+
+    it('plans a withdrawal anew when another batch unlocks while the page is open', async () => {
+        const rendered = renderFlow({ flow: 'withdraw', position: withdrawablePosition(tenTrx) });
+
+        await settle();
+        await waitForQuote(rendered);
+
+        act(() => {
+            rendered.store.dispatch(syncPosition(withdrawablePosition(twentyTrx)));
+        });
+
+        expect(rendered.result.current.actions.canSubmit).toBe(false);
+
+        await settle();
+        await waitForQuote(rendered);
+
+        expect(rendered.planOperation).toHaveBeenCalledTimes(2);
+        expect(rendered.planOperation).toHaveBeenLastCalledWith(
+            expect.objectContaining({ operation: 'withdraw', amount: twentyTrx }),
+        );
+
+        await broadcastStep(rendered, 'withdraw');
+
+        expect(rendered.result.current.actions.submitted).toEqual({ amount: '20' });
+    });
+
+    it('keeps the result of a sent withdrawal when the position moves on from it', async () => {
+        const rendered = renderFlow({ flow: 'withdraw', position: withdrawablePosition(tenTrx) });
+
+        await settle();
+        await waitForQuote(rendered);
+        await broadcastStep(rendered, 'withdraw');
+
+        // The chain confirms the withdrawal as another batch unlocks.
+        act(() => {
+            rendered.store.dispatch(syncPosition(withdrawablePosition(twentyTrx)));
+            rendered.store.dispatch(
+                stakingActions.stepConfirmed({
+                    sessionKey: rendered.sessionKey,
+                    stepId: 'withdraw',
+                    txid: 'tx-withdraw',
+                }),
+            );
+        });
+        await settle();
+
+        expect(rendered.planOperation).toHaveBeenCalledTimes(1);
+        expect(rendered.result.current.actions).toMatchObject({
+            step: 'complete',
+            submitted: { amount: '10' },
+        });
+    });
+
+    it('asks the device for the quote the page holds once the voting terms are accepted', async () => {
+        mockRepresentatives = [
+            { address: LUGANODES, name: 'Luganodes', url: 'https://luganodes.test', apr: 4 },
+        ];
+
+        const rendered = renderFlow({ flow: 'vote', isDeviceAvailable: true });
+
+        setVotes(rendered, { [LUGANODES]: '600' });
+        await settle();
+        await waitForQuote(rendered);
+
+        const quoteBeforeTerms = getQuoteId(rendered);
+
+        let submit = Promise.resolve();
+
+        await act(async () => {
+            submit = rendered.result.current.actions.submitAction();
+            await jest.advanceTimersByTimeAsync(0);
+        });
+
+        const terms = selectUserContextModalPayload(rendered.store.getState());
+
+        if (terms?.type !== 'tron-vote-consent') {
+            throw new Error('Expected the voting terms to be open');
+        }
+
+        // The vote is priced again while the terms are open, as on an account refresh.
+        act(() => rendered.result.current.fees.retry());
+        await settle();
+        await waitFor(() => {
+            expect(getQuoteId(rendered)).not.toBe(quoteBeforeTerms);
+        });
+
+        const quoteAfterTerms = getQuoteId(rendered);
+
+        expect(quoteAfterTerms).not.toBeNull();
+
+        await act(async () => {
+            terms.decision.resolve(true);
+            await submit;
+        });
+
+        expect(submitStakingStepThunk).toHaveBeenCalledTimes(1);
+        expect(submitStakingStepThunk).toHaveBeenCalledWith({
+            signRequest: expect.objectContaining({ quoteId: quoteAfterTerms }),
+            feeLevel: 'normal',
         });
     });
 

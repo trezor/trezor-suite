@@ -12,9 +12,9 @@ import { useServices } from '@trezor/dependency-injection';
 
 import { CountdownTimer } from '#src/components/suite/CountdownTimer';
 import { useEarnDeviceStatus } from '#src/hooks/earn/useEarnDeviceStatus';
+import { useStakingOperationSwitch } from '#src/hooks/earn/useStakingOperationSwitch';
 import { useTronFirmwareUpgradeModal } from '#src/hooks/earn/useTronFirmwareUpgradeModal';
 import { useTronRewardsClaimCoolDown } from '#src/hooks/earn/useTronRewardsClaimCoolDown';
-import { useMessageSystemStaking } from '#src/hooks/suite/useMessageSystemStaking';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { useTronStakeContext } from '../TronStakeContext';
@@ -28,7 +28,8 @@ export const TronClaimSubmitButton = () => {
     const { canSubmit, isSubmitting, pendingTxid, submitAction } = actions;
     const { openFirmwareModal, firmwareModal } = useTronFirmwareUpgradeModal();
 
-    const { isClaimingDisabled, claimingMessageContent } = useMessageSystemStaking(account.symbol);
+    const { isDisabled: isClaimingDisabled, message: claimingMessageContent } =
+        useStakingOperationSwitch(actions.productId, 'claim');
 
     const { totals, access } = useStakingAccountPosition(account.key);
 

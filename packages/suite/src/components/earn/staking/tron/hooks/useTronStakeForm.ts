@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 
-import { type TronFlow, getCurrentVoteAllocations } from '@suite-common/wallet-core';
 import { type Account, type TronResourceType } from '@suite-common/wallet-types';
 import { type FeeLevel } from '@trezor/connect';
 import { useFreshRef } from '@trezor/react-utils';
 
+import { type TronFlow } from '#src/types/earn/tronStakeFlow';
+
 import { getStakedBalance } from '../unstake/unstakeUtils';
+import { type TronVoteFormAllocation, getCurrentVoteAllocations } from '../utils/voteUtils';
 
 interface GetDefaultResourceTypeProps {
     account: Account;
@@ -21,11 +23,6 @@ const getDefaultResourceType = ({ account, flow }: GetDefaultResourceTypeProps) 
     const stakedBandwidthBalance = getStakedBalance(account, 'bandwidth');
 
     return stakedBandwidthBalance === '0' ? 'energy' : 'bandwidth';
-};
-
-export type TronVoteFormAllocation = {
-    address: string;
-    votes: string;
 };
 
 export type TronStakeFormValues = {

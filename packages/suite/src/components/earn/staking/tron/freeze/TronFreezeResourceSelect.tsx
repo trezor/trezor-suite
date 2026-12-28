@@ -1,7 +1,6 @@
 import { useWatch } from 'react-hook-form';
 
 import { Translation, type TranslationKey } from '@suite/intl';
-import { getResourceGain } from '@suite-common/wallet-core';
 import { TRON_RESOURCE_TYPES, type TronResourceType } from '@suite-common/wallet-types';
 import { asAmountSubunit, subunitsToUnits } from '@suite-common/wallet-utils';
 import { Column, Icon, Row, SelectBar, Text, Tooltip } from '@trezor/components';
@@ -9,6 +8,7 @@ import { InfoIcon } from '@trezor/icons';
 import { BigNumber } from '@trezor/utils';
 
 import { useTronStakeContext } from '../TronStakeContext';
+import { getResourceGain } from '../utils/resourceUtils';
 
 const RESOURCE_LABEL: Record<TronResourceType, TranslationKey> = {
     bandwidth: 'TR_EARN_TRON_BANDWIDTH',

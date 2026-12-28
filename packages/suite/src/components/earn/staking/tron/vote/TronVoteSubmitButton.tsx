@@ -8,19 +8,20 @@ import {
     selectStakeableStakingProductDescriptorBySymbol,
     useStakingAccess,
 } from '@suite-common/earn-staking';
-import { getTotalVotes, selectHasRunningDiscovery } from '@suite-common/wallet-core';
+import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { Button, Tooltip } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { InfoIcon } from '@trezor/icons';
 
 import { useEarnDeviceStatus } from '#src/hooks/earn/useEarnDeviceStatus';
+import { useStakingOperationSwitch } from '#src/hooks/earn/useStakingOperationSwitch';
 import { useTronFirmwareUpgradeModal } from '#src/hooks/earn/useTronFirmwareUpgradeModal';
-import { useMessageSystemStaking } from '#src/hooks/suite/useMessageSystemStaking';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { useTronStakeContext } from '../TronStakeContext';
 import {
     getRemainingVotes,
+    getTotalVotes,
     getVotingDelegationAnalyticsValue,
     parseVoteAllocations,
 } from '../utils/voteUtils';
@@ -36,7 +37,8 @@ export const TronVoteSubmitButton = () => {
 
     const { openFirmwareModal, firmwareModal } = useTronFirmwareUpgradeModal();
 
-    const { isVotingDisabled, votingMessageContent } = useMessageSystemStaking(account.symbol);
+    const { isDisabled: isVotingDisabled, message: votingMessageContent } =
+        useStakingOperationSwitch(actions.productId, 'vote');
 
     const productId = useSelector(
         state => selectStakeableStakingProductDescriptorBySymbol(state, account.symbol)?.id ?? null,
