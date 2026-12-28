@@ -176,7 +176,7 @@ export const addFakePendingTxThunk = createThunk<
     AddFakePendingTransactionParams,
     { state: AddFakePendingTxThunkState }
 >(
-    `${TRANSACTIONS_MODULE_PREFIX}/addFakePendingTransaction`,
+    `${TRANSACTIONS_MODULE_PREFIX}/addFakePendingTxThunk`,
     ({ precomposedTransaction, account }, { dispatch, getState, rejectWithValue }) => {
         const blockHeight = selectBlockchainHeightBySymbol(getState(), account.symbol);
         const accounts = selectAccounts(getState());
@@ -403,7 +403,7 @@ export const addFakePendingEvmTxThunk = createThunk<
         state: AddFakePendingEvmTxThunkState;
     }
 >(
-    `${TRANSACTIONS_MODULE_PREFIX}/addFakePendingTransaction`,
+    `${TRANSACTIONS_MODULE_PREFIX}/addFakePendingEvmTxThunk`,
     async (
         { precomposedTransaction, precomposedForm, txid, account, ethereumNonce },
         { dispatch, getState },
@@ -478,7 +478,7 @@ export const addFakePendingCardanoTxThunk = createThunk<
     AddFakePendingCardanoTxThunkParams,
     { state: AddFakePendingCardanoTxThunkState }
 >(
-    `${TRANSACTIONS_MODULE_PREFIX}/addFakePendingTransaction`,
+    `${TRANSACTIONS_MODULE_PREFIX}/addFakePendingCardanoTxThunk`,
     (
         {
             precomposedTransaction: { totalSpent, fee, inputs, outputs },
@@ -627,7 +627,7 @@ export const addFakePendingTronTxThunk = createThunk<
     AddFakePendingTronTxThunkParams,
     { state: AddFakePendingTronTxThunkState }
 >(
-    `${TRANSACTIONS_MODULE_PREFIX}/addFakePendingTransaction`,
+    `${TRANSACTIONS_MODULE_PREFIX}/addFakePendingTronTxThunk`,
     (
         { txid, account, amount, fee, type, target, tokens, tronSpecific },
         { dispatch, getState },
@@ -693,7 +693,7 @@ export const addFakePendingStellarTxThunk = createThunk<
     AddFakePendingStellarTxThunkParams,
     { state: AddFakePendingStellarTxThunkState }
 >(
-    `${TRANSACTIONS_MODULE_PREFIX}/addFakePendingTransaction`,
+    `${TRANSACTIONS_MODULE_PREFIX}/addFakePendingStellarTxThunk`,
     ({ precomposedTransaction, memo, txid, account }, { dispatch, getState }) => {
         if (account.networkType !== 'stellar') return;
 
@@ -776,7 +776,7 @@ export const addFakePendingTronSendTxThunk = createThunk<
     AddFakePendingTronSendTxThunkParams,
     { state: AddFakePendingTronSendTxThunkState }
 >(
-    `${TRANSACTIONS_MODULE_PREFIX}/addFakePendingTransaction`,
+    `${TRANSACTIONS_MODULE_PREFIX}/addFakePendingTronSendTxThunk`,
     ({ precomposedTransaction, txid, account }, { dispatch }) => {
         const [output] = precomposedTransaction.outputs;
         const { token } = precomposedTransaction;
@@ -850,7 +850,7 @@ export const addFakePendingSolanaTxThunk = createThunk<
     AddFakePendingSolanaTxThunkParams,
     { state: AddFakePendingSolanaTxThunkState }
 >(
-    `${TRANSACTIONS_MODULE_PREFIX}/addFakePendingTransaction`,
+    `${TRANSACTIONS_MODULE_PREFIX}/addFakePendingSolanaTxThunk`,
     (
         {
             txid,
@@ -928,7 +928,7 @@ export const addFakePendingSolanaSendTxThunk = createThunk<
     AddFakePendingSolanaSendTxThunkParams,
     { state: AddFakePendingSolanaSendTxThunkState }
 >(
-    `${TRANSACTIONS_MODULE_PREFIX}/addFakePendingTransaction`,
+    `${TRANSACTIONS_MODULE_PREFIX}/addFakePendingSolanaSendTxThunk`,
     ({ precomposedTransaction, txid, account }, { dispatch }) => {
         const [output] = precomposedTransaction.outputs;
         const { token } = precomposedTransaction;
@@ -982,7 +982,7 @@ export const addFakePendingSolanaStakeTxThunk = createThunk<
     AddFakePendingSolanaStakeTxThunkParams,
     { state: AddFakePendingSolanaStakeTxThunkState }
 >(
-    `${TRANSACTIONS_MODULE_PREFIX}/addFakePendingTransaction`,
+    `${TRANSACTIONS_MODULE_PREFIX}/addFakePendingSolanaStakeTxThunk`,
     ({ precomposedTransaction, stakeType, txid, account }, { dispatch }) => {
         const { solanaTxMeta } = precomposedTransaction;
         const operatedAmount =

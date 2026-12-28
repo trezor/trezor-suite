@@ -36,7 +36,7 @@ export const addTransactionLabelingThunk = createThunk<
     AddTransactionLabelingThunkParams,
     { state: AddTransactionLabelingThunkState; extra: AddTransactionLabelingThunkDeps }
 >(
-    `${TRANSACTION_MANAGEMENT_PREFIX}/sendTransactionThunk`,
+    `${TRANSACTION_MANAGEMENT_PREFIX}/addTransactionLabelingThunk`,
     ({ selectedAccount, txId }, { dispatch, getState, extra }) => {
         const isSuiteSyncEnabled = selectIsSuiteSyncEnabled(getState());
 
