@@ -17,7 +17,10 @@ import {
 } from '../multichainAccounts/multichainAccountPreferences';
 import { updateMultichainAccountThunk } from '../multichainAccounts/multichainAccountThunks';
 import { type MultichainAccountId } from '../multichainAccounts/multichainAccountTypes';
+import { useEarlierAccountBlock } from '../multichainAccounts/useEarlierAccountBlock';
+import { northStarActions } from '../state/northStarSlice';
 import { DeviceBlockNotice } from '../status/DeviceBlockNotice';
+import { EarlierAccountNotice } from '../status/EarlierAccountNotice';
 import { useDeviceBlock } from '../status/useDeviceBlock';
 
 type ReceiveAddNetworkStepProps = {
@@ -52,11 +55,32 @@ export const ReceiveAddNetworkStep = ({
 
     const deviceBlock = useDeviceBlock();
     const blockId = useId();
+    // On networks that add accounts strictly in order, an earlier account may have to go first.
+    const earlierAccountBlock = useEarlierAccountBlock({ networkSymbol, accountIndex });
+    const earlierAccountId = earlierAccountBlock?.multichainAccountId;
 
     const network = getNetwork(networkSymbol);
 
+    const receiveInEarlierAccount = () => {
+        if (earlierAccountId === undefined) {
+            return;
+        }
+
+        dispatch(
+            northStarActions.requestFlow({
+                kind: 'receive',
+                multichainAccountId: earlierAccountId,
+                networkSymbol,
+            }),
+        );
+    };
+
     const addNetwork = () => {
-        if (device === undefined || deviceBlock !== undefined) {
+        if (
+            device === undefined ||
+            deviceBlock !== undefined ||
+            earlierAccountBlock !== undefined
+        ) {
             return;
         }
 
@@ -91,13 +115,30 @@ export const ReceiveAddNetworkStep = ({
             data-testid="@north-star/receive/add-network"
             bottomContent={
                 <>
-                    <Modal.Button
-                        onClick={addNetwork}
-                        isDisabled={deviceBlock !== undefined}
-                        data-testid="@north-star/receive/add-network/add"
-                    >
-                        <Translation id="TR_NS_RECEIVE_ADD_NETWORK" />
-                    </Modal.Button>
+                    {earlierAccountBlock === undefined ? (
+                        <Modal.Button
+                            onClick={addNetwork}
+                            isDisabled={deviceBlock !== undefined}
+                            data-testid="@north-star/receive/add-network/add"
+                        >
+                            <Translation id="TR_NS_RECEIVE_ADD_NETWORK" />
+                        </Modal.Button>
+                    ) : (
+                        earlierAccountId !== undefined && (
+                            <Modal.Button
+                                onClick={receiveInEarlierAccount}
+                                data-testid="@north-star/receive/add-network/earlier"
+                            >
+                                <Translation
+                                    id="TR_NS_RECEIVE_IN_EARLIER_ACCOUNT"
+                                    values={{
+                                        network: network.name,
+                                        account: earlierAccountBlock.accountName,
+                                    }}
+                                />
+                            </Modal.Button>
+                        )
+                    )}
                     <Modal.Button intent="neutral" priority="secondary" onClick={onClose}>
                         <Translation id="TR_NS_CANCEL" />
                     </Modal.Button>
@@ -111,7 +152,13 @@ export const ReceiveAddNetworkStep = ({
                         values={{ network: network.name, account: accountName }}
                     />
                 </Paragraph>
-                {deviceBlock !== undefined && (
+                {earlierAccountBlock !== undefined && (
+                    <EarlierAccountNotice
+                        networkSymbol={networkSymbol}
+                        accountName={earlierAccountBlock.accountName}
+                    />
+                )}
+                {earlierAccountBlock === undefined && deviceBlock !== undefined && (
                     <DeviceBlockNotice id={blockId} block={deviceBlock} />
                 )}
             </ReceiveStepBody>

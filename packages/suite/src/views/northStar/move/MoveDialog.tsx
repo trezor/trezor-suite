@@ -28,8 +28,10 @@ import {
     type MultichainAccountId,
     type MultichainAssetKey,
 } from '../multichainAccounts/multichainAccountTypes';
+import { useEarlierAccountBlock } from '../multichainAccounts/useEarlierAccountBlock';
 import { type MoveRequest, northStarActions } from '../state/northStarSlice';
 import { DeviceBlockNotice } from '../status/DeviceBlockNotice';
+import { EarlierAccountNotice } from '../status/EarlierAccountNotice';
 import { ListIncompleteNote } from '../status/ListIncompleteNote';
 import { useDeviceBlock } from '../status/useDeviceBlock';
 
@@ -120,6 +122,11 @@ export const MoveDialog = ({ request }: MoveDialogProps) => {
                 candidate.contractAddress === request.contractAddress,
         ) ??
         movableAssets[0];
+    // On networks that add accounts strictly in order, an earlier account may have to go first.
+    const earlierAccountBlock = useEarlierAccountBlock({
+        networkSymbol: asset?.networkSymbol,
+        accountIndex: toAccount?.index,
+    });
 
     const sources =
         fromAccount === undefined || asset === undefined
@@ -189,6 +196,7 @@ export const MoveDialog = ({ request }: MoveDialogProps) => {
         if (
             device === undefined ||
             deviceBlock !== undefined ||
+            earlierAccountBlock !== undefined ||
             asset === undefined ||
             toAccount === undefined
         ) {
@@ -229,6 +237,7 @@ export const MoveDialog = ({ request }: MoveDialogProps) => {
 
     const isNetworkMissing =
         check.status === 'blocked' && check.reason === 'destination-network-missing';
+    const isAddNetworkHeldUp = isNetworkMissing && earlierAccountBlock !== undefined;
     const canContinue =
         check.status === 'ok' && scheme !== undefined && destinationAddress !== undefined;
 
@@ -246,7 +255,11 @@ export const MoveDialog = ({ request }: MoveDialogProps) => {
                     {isNetworkMissing && toAccount !== undefined && asset !== undefined ? (
                         <Modal.Button
                             onClick={handleAddNetwork}
-                            isDisabled={device === undefined || deviceBlock !== undefined}
+                            isDisabled={
+                                device === undefined ||
+                                deviceBlock !== undefined ||
+                                isAddNetworkHeldUp
+                            }
                             data-testid="@north-star/move/add-network"
                         >
                             <Translation
@@ -335,7 +348,13 @@ export const MoveDialog = ({ request }: MoveDialogProps) => {
                     />
                 )}
                 {/* Adding a network needs the Trezor; choosing what to move does not. */}
-                {isNetworkMissing && deviceBlock !== undefined && (
+                {isAddNetworkHeldUp && asset !== undefined && (
+                    <EarlierAccountNotice
+                        networkSymbol={asset.networkSymbol}
+                        accountName={earlierAccountBlock.accountName}
+                    />
+                )}
+                {isNetworkMissing && !isAddNetworkHeldUp && deviceBlock !== undefined && (
                     <DeviceBlockNotice block={deviceBlock} />
                 )}
                 {canContinue && asset !== undefined && (

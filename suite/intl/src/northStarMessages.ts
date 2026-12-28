@@ -1076,4 +1076,13 @@ export const northStarMessages = defineMessages({
         id: 'TR_NS_SHOW_ALL_ASSETS',
         defaultMessage: 'Show all {count} assets',
     },
+    TR_NS_EARLIER_ACCOUNT_FIRST: {
+        id: 'TR_NS_EARLIER_ACCOUNT_FIRST',
+        defaultMessage:
+            '{network} has to be used in {account} first. On this network, an account can only be added once the one before it has received something.',
+    },
+    TR_NS_RECEIVE_IN_EARLIER_ACCOUNT: {
+        id: 'TR_NS_RECEIVE_IN_EARLIER_ACCOUNT',
+        defaultMessage: 'Receive {network} in {account}',
+    },
 } as const);
