@@ -19,6 +19,7 @@ import {
 } from './exchangeUtils';
 
 jest.mock('@trezor/connect', () => ({
+    ...jest.requireActual('@trezor/connect'),
     composeTransaction: jest.fn(),
 }));
 

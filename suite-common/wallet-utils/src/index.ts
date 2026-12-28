@@ -7,7 +7,6 @@ export * from './bitcoinUtils';
 export * from './calculateChainedTransactionsFeeForRbf';
 export * from './cardanoUtils';
 export * from './csvParserUtils';
-export * from './deviceUtils';
 export * from './deviceAddressUtils';
 export * from './earnSortUtils';
 export * from './fiatConverterUtils';

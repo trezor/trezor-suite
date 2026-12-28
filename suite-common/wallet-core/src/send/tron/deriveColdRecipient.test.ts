@@ -6,6 +6,7 @@ import { asNetworkSymbol } from '@trezor/network-module-types';
 import { deriveTronColdRecipient } from './deriveColdRecipient';
 
 jest.mock('@trezor/connect', () => ({
+    ...jest.requireActual('@trezor/connect'),
     __esModule: true,
     default: { tronGetAddress: jest.fn() },
 }));

@@ -1,3 +1,7 @@
+import {
+    isApprovalFlowSupported as isApprovalSupported,
+    isEvmClearSigningSupported as isEvmClearSigningSupportedByDevice,
+} from '@suite-common/device';
 import { EVM_SPENDER_LABELS } from '@suite-common/suite-constants';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { getNetwork } from '@suite-common/wallet-config';
@@ -36,10 +40,6 @@ import { BigNumber, versionUtils } from '@trezor/utils';
 
 import { datetimeToLocktime } from './bitcoinUtils';
 import { getShortFingerprint, isCardanoTx } from './cardanoUtils';
-import {
-    isApprovalFlowSupported as isApprovalSupported,
-    isEvmClearSigningSupported as isEvmClearSigningSupportedByDevice,
-} from './deviceUtils';
 import { isCompleteTradingForm, isExchangeTradingForm } from './sendFormUtils';
 import { getStakeType } from './stakingUtils';
 import { isRbfBumpFeeTransaction } from './transactionUtils';
