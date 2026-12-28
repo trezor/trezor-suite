@@ -17,6 +17,8 @@ export const ignoreErrorsCommon = [
     /.*ERR_CONNECTION_TIMED_OUT.*/,
     /.*HTTP Error.*/,
     /.*ERR_NAME_NOT_RESOLVED.*/,
+    // Do not add `websocket_timeout`. It would also drop the coinjoin scan failures reported on
+    // purpose (COINJOIN_REPORT_TAG), because `ignoreErrors` sees only the text, not the tags.
     /.*Websocket timeout.*/,
     /.*Socket is closed.*/,
     /.*websocket was closed.*/,
@@ -35,6 +37,6 @@ export const ignoreErrorsCommon = [
     // comes from bridge originally, we allowed user to init another connect call. should now be wrapped however and not thrown on transport layer
     /.*other call in progress.*/,
     /.*session not found.*/,
-    /.*Action canceled by user.*/,
+    /.*Action cancell?ed by user.*/,
     /.*device disconnected during action.*/, // the same as with 'other call in progress'
 ] satisfies Options['ignoreErrors'];
