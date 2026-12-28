@@ -13,6 +13,7 @@ const Container = styled.div``;
 
 export type CollapsibleProps = {
     children: ReactNode;
+    contentId?: string;
     isOpen?: boolean;
     defaultIsOpen?: boolean;
     gap?: SpacingValue;
@@ -21,18 +22,19 @@ export type CollapsibleProps = {
 
 export const Collapsible = ({
     children,
+    contentId,
     isOpen,
     gap = 0,
     defaultIsOpen = false,
     'data-testid': dataTest,
 }: CollapsibleProps) => {
     const [uncontrolledIsOpen, setUncontrolledIsOpen] = useState(defaultIsOpen);
-    const contentId = useId();
+    const defaultContentId = useId();
 
     return (
         <CollapsibleContext.Provider
             value={{
-                contentId,
+                contentId: contentId ?? defaultContentId,
                 isOpen: isOpen ?? uncontrolledIsOpen,
                 toggle: setUncontrolledIsOpen,
                 gap,
