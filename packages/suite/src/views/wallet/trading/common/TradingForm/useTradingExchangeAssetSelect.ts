@@ -17,7 +17,6 @@ import {
     type TradingAssetSellOption,
     type TradingExchangeAmountLimitProps,
     type TradingExchangeFormProps,
-    tradingActions,
     tradingExchangeActions,
 } from '@suite-common/trading';
 import { type AccountKey } from '@suite-common/wallet-types';
@@ -97,10 +96,9 @@ export const useTradingExchangeAssetSelect = ({
             });
             clearErrorsRef.current(TRADING_FORM_OUTPUT_AMOUNT_FIELDS);
             setAmountLimitsRef.current(undefined);
-            dispatch(tradingActions.setModalCryptoCurrency(asset.id));
             setValueRef.current(TRADING_FORM_PROVIDER_SELECT, undefined, { shouldDirty: true });
         },
-        [dispatch, setAmountLimitsRef, setValueRef, clearErrorsRef],
+        [setAmountLimitsRef, setValueRef, clearErrorsRef],
     );
 
     const handleReceiveAssetSelect = useCallback<TradingFormInputBuyAssetProps['onAssetSelect']>(

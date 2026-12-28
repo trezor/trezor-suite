@@ -143,37 +143,6 @@ export const tradingFixtures = [
         },
     },
     {
-        description: 'should set crypto currency for modal',
-        initialState,
-        actions: [
-            {
-                type: tradingActions.setModalCryptoCurrency.type,
-                payload: 'ankr' as CryptoId,
-            },
-        ],
-        result: {
-            ...initialState,
-            modalCryptoId: 'ankr',
-        },
-    },
-    {
-        description: 'should clear crypto currency for modal',
-        initialState: {
-            ...initialState,
-            modalCryptoId: 'ankr' as CryptoId,
-        },
-        actions: [
-            {
-                type: tradingActions.setModalCryptoCurrency.type,
-                payload: undefined,
-            },
-        ],
-        result: {
-            ...initialState,
-            modalCryptoId: undefined,
-        },
-    },
-    {
         description: 'should set active section',
         initialState,
         actions: [

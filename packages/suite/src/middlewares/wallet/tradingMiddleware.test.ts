@@ -154,23 +154,16 @@ describe('tradingMiddleware', () => {
     });
 
     const mockedModalAccountKey = mockAccountKey({ descriptor: 'mockedKey' });
-    const mockedModalCryptoId = 'bitcoin' as CryptoId;
 
-    it.each<
+    it.each<[string, AccountKey | undefined, LocationChangePayload]>([
         [
-            string,
-            { accountKey: AccountKey | undefined; cryptoId: CryptoId | undefined },
-            LocationChangePayload,
-        ]
-    >([
-        [
-            'should stay modalAccountKey stable and modalCryptoId stable',
-            { accountKey: mockedModalAccountKey, cryptoId: mockedModalCryptoId },
+            'should stay modalAccountKey stable',
+            mockedModalAccountKey,
             tradingMiddlewareFixtures.TRADING_SELL_ROUTE,
         ],
         [
-            'should clean modalAccountKey and modalCryptoId when trading is abandoned',
-            { accountKey: undefined, cryptoId: undefined },
+            'should clean modalAccountKey when trading is abandoned',
+            undefined,
             {
                 ...tradingMiddlewareFixtures.DEFAULT_ROUTE,
                 pathname: '/',
@@ -185,7 +178,6 @@ describe('tradingMiddleware', () => {
                 trading: {
                     ...initialState,
                     modalAccountKey: mockedModalAccountKey,
-                    modalCryptoId: mockedModalCryptoId,
                 },
                 router: tradingMiddlewareFixtures.TRADING_SELL_ROUTE,
             }),
@@ -194,8 +186,7 @@ describe('tradingMiddleware', () => {
         // go away from trading
         store.dispatch(routerLocationChange({ ...routeChange }));
 
-        expect(store.getState().wallet.trading.modalCryptoId).toEqual(result.cryptoId);
-        expect(store.getState().wallet.trading.modalAccountKey).toEqual(result.accountKey);
+        expect(store.getState().wallet.trading.modalAccountKey).toEqual(result);
     });
 
     type TradingRouterTestFixture = [
