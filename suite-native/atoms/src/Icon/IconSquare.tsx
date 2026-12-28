@@ -1,6 +1,6 @@
 import { Icon, type IconName, type IconSize } from '@suite-native/icons';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
-import { type Color } from '@trezor/theme';
+import { type Color, type NativeRadius } from '@trezor/theme';
 
 import { Box } from '../Box';
 import { Text } from '../Text';
@@ -14,7 +14,7 @@ export type IconSquareProps = {
 export const ICON_SQUARE_INTENTS = ['brand', 'neutral', 'info', 'warning', 'critical'] as const;
 export type IconSquareIntent = (typeof ICON_SQUARE_INTENTS)[number];
 
-export const ICON_SQUARE_SIZES = [36, 40] as const;
+export const ICON_SQUARE_SIZES = [20, 24, 32, 36, 40] as const;
 export type IconSquareSize = (typeof ICON_SQUARE_SIZES)[number];
 
 type IconSquareColors = {
@@ -51,20 +51,29 @@ const intentToColorsMap = {
     },
 } as const satisfies Record<IconSquareIntent, IconSquareColors>;
 
-const sizeToIconSizeMap = {
-    36: 'mediumLarge',
-    40: 'large',
-} as const satisfies Record<IconSquareSize, IconSize>;
+type IconSquareConfig = {
+    borderRadius: NativeRadius;
+    iconSize: IconSize;
+};
+
+const sizeToConfigMap = {
+    20: { borderRadius: 'r6', iconSize: 'small' },
+    24: { borderRadius: 'r8', iconSize: 'small' },
+    32: { borderRadius: 'r10', iconSize: 'medium' },
+    36: { borderRadius: 'r10', iconSize: 'mediumLarge' },
+    40: { borderRadius: 'r12', iconSize: 'large' },
+} as const satisfies Record<IconSquareSize, IconSquareConfig>;
 
 const iconSquareStyle = prepareNativeStyle<{
     size: number;
+    borderRadius: NativeRadius;
     borderColor: Color;
     backgroundColor: Color;
-}>((utils, { size, borderColor, backgroundColor }) => ({
+}>((utils, { size, borderRadius, borderColor, backgroundColor }) => ({
     width: size,
     aspectRatio: 1,
     borderWidth: utils.borders.widths.small,
-    borderRadius: utils.borders.radii.r12,
+    borderRadius: utils.borders.radii[borderRadius],
     borderColor: utils.colors[borderColor],
     backgroundColor: utils.colors[backgroundColor],
     alignItems: 'center',
@@ -75,12 +84,13 @@ export const IconSquare = ({ icon, intent = 'neutral', size = 40 }: IconSquarePr
     const { applyStyle } = useNativeStyles();
 
     const { borderColor, backgroundColor, iconColor } = intentToColorsMap[intent];
-    const iconSize = sizeToIconSizeMap[size];
+    const { borderRadius, iconSize } = sizeToConfigMap[size];
 
     return (
         <Box
             style={applyStyle(iconSquareStyle, {
                 size,
+                borderRadius,
                 borderColor,
                 backgroundColor,
             })}
