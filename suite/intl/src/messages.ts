@@ -9783,14 +9783,6 @@ export const messages = defineMessages({
         defaultMessage:
             "You don't have enough {networkDisplaySymbol} to cover the registration deposit and network fee.",
     },
-    TR_ERROR_CARDANO_DELEGATE: {
-        id: 'TR_ERROR_CARDANO_DELEGATE',
-        defaultMessage: "Amount isn't enough",
-    },
-    TR_ERROR_CARDANO_WITHDRAWAL: {
-        id: 'TR_ERROR_CARDANO_WITHDRAWAL',
-        defaultMessage: "Amount isn't enough",
-    },
     TR_CARDANO_TREZOR_AMOUNT_HEADLINE: {
         id: 'TR_CARDANO_TREZOR_AMOUNT_HEADLINE',
         defaultMessage: 'Trezor amount',

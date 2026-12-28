@@ -189,20 +189,6 @@ export const NotificationRenderer = ({
                 />
             );
 
-        case 'cardano-delegate-error':
-            return renderNotificationView(render, notification, {
-                variant: 'error',
-                message: 'TR_ERROR_CARDANO_DELEGATE',
-                values: { error: getErrorValue(notification.error) },
-            });
-
-        case 'cardano-withdrawal-error':
-            return renderNotificationView(render, notification, {
-                variant: 'error',
-                message: 'TR_ERROR_CARDANO_WITHDRAWAL',
-                values: { error: getErrorValue(notification.error) },
-            });
-
         case 'broadcast-tx-error':
             return renderNotificationView(render, notification, {
                 variant: 'error',

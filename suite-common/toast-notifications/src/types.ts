@@ -151,9 +151,7 @@ export type ErrorToastPayload = {
         | 'verify-message-error'
         | 'sign-tx-error'
         | 'broadcast-tx-error'
-        | 'device-authenticity-error'
-        | 'cardano-delegate-error'
-        | 'cardano-withdrawal-error';
+        | 'device-authenticity-error';
     error: string;
 };
 
