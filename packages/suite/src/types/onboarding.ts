@@ -1,5 +1,5 @@
 import { type TranslationKey } from '@suite/intl';
-import { type DeviceModelInternal, type FirmwareType } from '@trezor/device-utils';
+import { type DeviceModelInternal } from '@trezor/device-utils';
 import { type FirmwareVersionString } from '@trezor/device-utils/src/types';
 
 import type * as STEP from '#src/constants/onboarding/steps';
@@ -23,7 +23,6 @@ export type Step = {
     prerequisites?: (PrerequisiteType | 'device-different')[];
     path?: AnyPath[];
     supportedModels?: (DeviceModelInternal | ModelWithFirmwareVersion)[];
-    supportedFirmwareTypes?: FirmwareType[];
 };
 
 // todo: remove, improve typing
