@@ -21,6 +21,7 @@ export * from './sendFormUtils';
 export * from './spendableBalanceUtils';
 export * from './stakingUtils';
 export * from './tokenUtils';
+export * from './tokensWithRates';
 export * from './pollingUtils';
 export * from './transactionUtils';
 export * from './validationUtils';

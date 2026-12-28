@@ -1,15 +1,15 @@
 import { type TokenDefinition } from '@suite-common/token-definitions';
 import { type RatesByKey } from '@suite-common/wallet-types';
-import { sumFiatValues } from '@suite-common/wallet-utils';
+import {
+    enhanceTokensWithRates,
+    sortTokensWithRates,
+    sumFiatValues,
+} from '@suite-common/wallet-utils';
 import type { BaseCurrencyCode } from '@trezor/blockchain-link-types';
 import { type TokenInfo } from '@trezor/connect';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
-import {
-    enhanceTokensWithRates,
-    getTokens,
-    sortTokensWithRates,
-} from '#src/utils/wallet/tokenUtils';
+import { getTokens } from '#src/utils/wallet/tokenUtils';
 
 export const getAssetTokensData = (
     assetTokens: TokenInfo[],
