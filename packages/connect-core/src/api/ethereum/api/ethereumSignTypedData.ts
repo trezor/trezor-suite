@@ -13,6 +13,7 @@ import type {
 import { ERRORS } from '@trezor/connect-common/src/constants';
 import { DeviceModelInternal } from '@trezor/device-utils';
 import { Assert, Type } from '@trezor/schema-utils';
+import { safeBigIntStringify } from '@trezor/utils';
 
 import type { MethodMessage } from '../../../core/AbstractMethod';
 import { AbstractMethod } from '../../../core/AbstractMethod';
@@ -136,7 +137,7 @@ export default class EthereumSignTypedData extends AbstractMethod<'ethereumSignT
                 requestType: 'ethereumSignTypedData' as const,
                 coin: this.params.network?.shortcut ?? 'ETH',
                 serializedPath: getSerializedPath(this.params.address_n),
-                message: JSON.stringify(this.params.data, null, 2),
+                message: safeBigIntStringify(this.params.data),
             };
         }
     }
