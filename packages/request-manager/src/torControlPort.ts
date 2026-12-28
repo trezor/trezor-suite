@@ -69,7 +69,12 @@ export class TorControlPort {
                     try {
                         cookieString = await getCookieString(this.options.torDataDir);
                     } catch {
-                        reject(new Error('TOR control port control_auth_cookie cannot be read'));
+                        // The error listener rejects. An open socket would make the next connect() fail.
+                        this.socket.destroy(
+                            new Error('TOR control port control_auth_cookie cannot be read'),
+                        );
+
+                        return;
                     }
                     const serverNonce = authchallengeResponse[2];
                     const authString = `${cookieString}${this.clientNonce}${serverNonce}`;
