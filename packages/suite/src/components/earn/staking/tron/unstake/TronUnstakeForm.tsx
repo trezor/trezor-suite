@@ -15,6 +15,7 @@ import { TronUnstakeAmount } from './TronUnstakeAmount';
 import { TronUnstakeResourceReduction } from './TronUnstakeResourceReduction';
 import { TronUnstakeResourceSelect } from './TronUnstakeResourceSelect';
 import { TronUnstakeSubmitButton } from './TronUnstakeSubmitButton';
+import { TronUnstakeUnlockedNote } from './TronUnstakeUnlockedNote';
 
 export const TronUnstakeForm = () => {
     const { form, actions, account } = useTronStakeContext();
@@ -68,6 +69,8 @@ export const TronUnstakeForm = () => {
                         )}
                     </Column>
                 </Card>
+
+                <TronUnstakeUnlockedNote />
 
                 <TronStakeFees />
 

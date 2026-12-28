@@ -12667,6 +12667,11 @@ export const messages = defineMessages({
         id: 'TR_EARN_TRON_UNSTAKE_DESCRIPTION',
         defaultMessage: 'You can withdraw your {displaySymbol} in 14 days.',
     },
+    TR_EARN_TRON_UNSTAKE_RETURNS_UNLOCKED: {
+        id: 'TR_EARN_TRON_UNSTAKE_RETURNS_UNLOCKED',
+        defaultMessage:
+            'Unstaking also returns {amount} that has finished unlocking to your balance.',
+    },
     TR_EARN_TRON_UNSTAKE_COMPLETE: {
         id: 'TR_EARN_TRON_UNSTAKE_COMPLETE',
         defaultMessage: 'Unstaking complete',
