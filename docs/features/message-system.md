@@ -337,7 +337,7 @@ The experiment is based on the `instanceId` used by analytics. It will remain ac
 
 ##### Component experiment
 
-To create an experiment for components, use ExperimentWrapper.tsx. It requires the `id` of the test and the `components` to be tested as properties. Check the implementation details for more information [here](https://github.com/trezor/trezor-suite/blob/feat/ab-testing-on-message-system/packages/suite/src/components/suite/Experiment/ExperimentWrapper.tsx).
+To create an experiment for components, use ExperimentWrapper.tsx. It requires the `id` of the test and the `components` to be tested as properties. Check the implementation details for more information [here](https://github.com/trezor/trezor-suite/blob/develop/suite-common/message-system/src/ExperimentWrapper.tsx).
 
 ### Application steps
 

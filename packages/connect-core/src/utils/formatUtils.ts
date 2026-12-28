@@ -11,7 +11,7 @@ export const addHexPrefix = (str: string): `0x${string}` =>
 export const isHexString = (value: string) =>
     typeof value === 'string' && value.match(/^(0x|0X)?[0-9A-Fa-f]*$/);
 
-// from (toBuffer) https://github.com/ethereumjs/ethereumjs-util/blob/master/index.js
+// from (toBuffer) ethereumjs-util
 export const messageToBuffer = (message: string) => {
     if (isHexString(message)) {
         let clean = stripHexPrefix(message);

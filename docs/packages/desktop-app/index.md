@@ -38,7 +38,7 @@ If you want to run built Suite app with fresh data on every start (similarly to 
 
 ### Testing the environments
 
-In the codebase, the environment is detected [using these two ENV variables](https://github.com/trezor/trezor-suite/blob/5f77e40c9bd043c34ed84fc5c8b4fb5624b75046/suite-app/desktop-app-main/webpack/core.webpack.config.ts#L21-L22):
+In the codebase, the environment is detected [using these two ENV variables](https://github.com/trezor/trezor-suite/blob/develop/suite-app/desktop-app-main/webpack/core.webpack.config.ts):
 
 - `NODE_ENV` distinguishes packaged app from local dev server. If set to `production`, it is packaged app:<br />
   **counterintuitively**, both production **and** development packaged app. Else it is local dev server.

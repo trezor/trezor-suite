@@ -28,4 +28,3 @@ but you may refer to the source code for:
 
 - [device events](https://github.com/trezor/trezor-suite/blob/develop/packages/connect-common/src/events/device.ts)
 - [transport events](https://github.com/trezor/trezor-suite/blob/develop/packages/connect-common/src/events/transport.ts)
-- [blockchain events](https://github.com/trezor/trezor-suite/blob/develop/packages/connect-common/src/events/blockchain.ts)

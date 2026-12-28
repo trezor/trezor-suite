@@ -1,6 +1,6 @@
 import { getRefTxs } from './refTxs';
 
-// vectors from https://github.com/trezor/trezor-firmware/blob/main/tests/device_tests/test_msg_signtx.py
+// vectors from https://github.com/trezor/trezor-firmware/blob/main/tests/device_tests/bitcoin/test_signtx.py
 
 const outputs = [];
 const total = 255;

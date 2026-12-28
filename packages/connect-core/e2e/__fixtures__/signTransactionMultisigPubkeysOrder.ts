@@ -2,7 +2,7 @@ import { MultisigPubkeysOrder } from '@trezor/protobuf/src/definitions';
 
 import { getRefTxs } from './refTxs';
 
-// fixtures: https://github.com/trezor/trezor-firmware/blob/main/tests/device_tests/test_multisig.py
+// fixtures: https://github.com/trezor/trezor-firmware/blob/main/tests/device_tests/bitcoin/test_multisig.py
 const PUBKEYS_2_OF_3 = [
     {
         // xpub: m/48'/1'/1'/0'
