@@ -20,7 +20,7 @@ import {
 import { isRbfCancelTransaction, isRbfTransaction } from '@suite-common/wallet-utils';
 import { Modal } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
-import { download } from '@trezor/dom-utils';
+import { downloadTextFile } from '@trezor/dom-utils';
 import { type RbfTransactionType } from '@trezor/network-module-suite-common-types';
 import { injectDispatch } from '@trezor/redux-utils';
 import { type Deferred } from '@trezor/utils';
@@ -138,7 +138,7 @@ export const TransactionReviewModalBottomContent = ({
     const handleDownload = () => {
         if (!serializedTx) return;
 
-        download(serializedTx.tx, 'signed-transaction.txt');
+        downloadTextFile(serializedTx.tx, 'signed-transaction.txt');
         reportTransactionCreatedEvent('downloaded');
     };
 

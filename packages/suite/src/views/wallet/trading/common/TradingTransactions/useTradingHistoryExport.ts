@@ -2,7 +2,6 @@ import { useStore } from 'react-redux';
 
 import { type TranslationFunction, useTranslation } from '@suite/intl';
 import { useMutation, useQueryClient } from '@suite-common/react-query';
-import { triggerWebDownloadFile } from '@suite-common/suite-utils';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import {
     type TradingHistoryCsvColumnLabels,
@@ -12,6 +11,7 @@ import {
     selectDeviceTradingTradesOrderedByDate,
 } from '@suite-common/trading';
 import { useServices } from '@trezor/dependency-injection';
+import { triggerWebDownloadFile } from '@trezor/dom-utils';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { getExportedFileName } from '#src/utils/wallet/exportTransactionsUtils';
