@@ -59,12 +59,8 @@ describe('proxy', () => {
         const result = await proxy.oneArgMethod(1);
         expect(result).toBe('1');
 
-        try {
-            // @ts-expect-error
-            await proxy.notFoundMethod();
-        } catch (error) {
-            expect(error.message).toMatch('is not a function');
-        }
+        // @ts-expect-error
+        await expect(proxy.notFoundMethod()).rejects.toThrow('is not a function');
     });
 
     it('proxy events', async () => {
@@ -150,24 +146,16 @@ describe('proxy', () => {
     });
 
     it('invalid channel', async () => {
-        try {
-            await createIpcProxy<TestApi>('TestApi-2');
-        } catch (error) {
-            expect(error.message).toMatch(
-                'Proxy name TestApi-2 not registered in electron preload',
-            );
-        }
+        await expect(createIpcProxy<TestApi>('TestApi-2')).rejects.toThrow(
+            'Proxy name TestApi-2 not registered in electron preload',
+        );
     });
 
     it('window.ipcProxy is not defined', async () => {
         // @ts-expect-error
         window.ipcProxy = undefined;
 
-        try {
-            await createIpcProxy<TestApi>('TestApi');
-        } catch (error) {
-            expect(error.message).toMatch('ipcProxy not found');
-        }
+        await expect(createIpcProxy<TestApi>('TestApi')).rejects.toThrow('ipcProxy not found');
     });
 
     it('unregister proxy handler', async () => {
