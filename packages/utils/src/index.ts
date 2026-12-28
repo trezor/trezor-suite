@@ -4,6 +4,7 @@ export * as versionUtils from './versionUtils';
 export type { VersionArray } from './versionUtils';
 export * as xssFilters from './xssFilters';
 export * from './addDashesToSpaces';
+export * from './addHexPrefix';
 export * from './amountInputTransformers';
 export * from './arrayChunk';
 export * from './arrayPartition';
