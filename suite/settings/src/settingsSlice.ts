@@ -47,7 +47,6 @@ export interface SuiteSettingsState {
     };
     language: Locale;
     torOnionLinks: boolean;
-    isDesktopSuitePromoHidden: boolean;
     debug: DebugModeOptions;
     autodetect: AutodetectSettings;
     enabledSecurityChecks: {
@@ -79,7 +78,6 @@ export const suiteSettingsInitialState: SuiteSettingsState = {
     },
     language: 'en-US',
     torOnionLinks: isWeb(),
-    isDesktopSuitePromoHidden: false,
     enabledSecurityChecks: {
         deviceAuthenticity: true,
         entropy: true,
