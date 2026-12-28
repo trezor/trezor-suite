@@ -156,7 +156,10 @@ export type StakingOperationViewModel = {
     broadcast: (attempt: StakingSigningAttempt) => Promise<StakingBroadcastOutcome>;
     cancel: () => void;
     discard: () => void;
-    /** Plans again after a plan failure, composes the current step again otherwise. */
+    /**
+     * Plans again after a plan failure or a step that failed on chain, composes the current step
+     * again otherwise.
+     */
     retryPreparation: () => void;
 };
 
@@ -647,7 +650,8 @@ export const useStakingOperation = ({
     };
 
     const retryPreparation = () => {
-        if (session === null || isPlanStale) {
+        // A step that failed on chain ends its session: nothing of it can be composed again.
+        if (session === null || isPlanStale || step?.status === 'failed') {
             setDiscardedRevision(null);
             setSettledPlan(null);
             replan();

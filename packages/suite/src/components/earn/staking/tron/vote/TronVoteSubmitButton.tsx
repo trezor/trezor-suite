@@ -30,8 +30,8 @@ export const TronVoteSubmitButton = () => {
     const { device, isLocked } = useDevice();
     const { analytics } = useServices(injectDesktopAnalytics);
     const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
-    const { account, form, actions, fees, representatives } = useTronStakeContext();
-    const { isSubmitting, pendingTxid, submitAction } = actions;
+    const { account, form, actions, representatives } = useTronStakeContext();
+    const { canSubmit, isSubmitting, pendingTxid, submitAction } = actions;
     const { control } = form.methods;
 
     const { openFirmwareModal, firmwareModal } = useTronFirmwareUpgradeModal();
@@ -43,8 +43,6 @@ export const TronVoteSubmitButton = () => {
     );
     const access = useStakingAccess(productId);
     const isVoteFirmwareOutdated = access.disabled.vote?.kind === 'firmware';
-
-    const isFeeReady = fees.composedLevels?.normal?.type === 'final';
 
     const allocations = useWatch({ control, name: 'voteAllocations' });
     const parsedAllocations = parseVoteAllocations(allocations);
@@ -100,7 +98,7 @@ export const TronVoteSubmitButton = () => {
             },
         });
 
-        submitAction();
+        void submitAction();
     };
 
     return (
@@ -120,7 +118,7 @@ export const TronVoteSubmitButton = () => {
                         isOverAllocated ||
                         isSubmitting ||
                         isDeviceLocked ||
-                        !isFeeReady ||
+                        !canSubmit ||
                         !!pendingTxid
                     }
                     isLoading={isSubmitting || isDiscoveryRunning}

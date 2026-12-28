@@ -24,8 +24,8 @@ export const TronClaimSubmitButton = () => {
     const { device, isLocked } = useDevice();
     const { analytics } = useServices(injectDesktopAnalytics);
     const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
-    const { account, actions, fees } = useTronStakeContext();
-    const { isSubmitting, pendingTxid, submitAction } = actions;
+    const { account, actions } = useTronStakeContext();
+    const { canSubmit, isSubmitting, pendingTxid, submitAction } = actions;
     const { openFirmwareModal, firmwareModal } = useTronFirmwareUpgradeModal();
 
     const { isClaimingDisabled, claimingMessageContent } = useMessageSystemStaking(account.symbol);
@@ -52,7 +52,7 @@ export const TronClaimSubmitButton = () => {
         isSubmitting ||
         isDeviceLocked ||
         !!pendingTxid ||
-        fees.composedLevels?.normal?.type !== 'final';
+        !canSubmit;
     const isLoading = isSubmitting || isDiscoveryRunning;
 
     const tooltipContent =
@@ -85,7 +85,7 @@ export const TronClaimSubmitButton = () => {
             },
         });
 
-        submitAction();
+        void submitAction();
     };
 
     return (

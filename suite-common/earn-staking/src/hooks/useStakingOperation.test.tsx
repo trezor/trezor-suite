@@ -2236,6 +2236,37 @@ describe('useStakingOperation', () => {
         expect(rendered.adapter.planOperation).toHaveBeenCalledTimes(3);
     });
 
+    it('plans anew on retry once the step failed on chain', async () => {
+        const rendered = renderOperation({
+            planOperation: mock(({ amount }) => Promise.resolve(freezeAndVotePlanFor(amount))),
+        });
+
+        await waitForComposed(rendered);
+        await signFreeze(rendered.store);
+        act(() => {
+            [
+                stakingActions.stepBroadcasting(freezeAttempt),
+                stakingActions.stepBroadcast({ ...freezeAttempt, txid: 'tx-freeze' }),
+                stakingActions.stepFailed({
+                    sessionKey,
+                    stepId: 'freeze',
+                    txid: 'tx-freeze',
+                    error: { kind: 'confirmation-failed', code: null },
+                }),
+            ].forEach(action => rendered.store.dispatch(action));
+        });
+
+        expect(rendered.result.current.step?.status).toBe('failed');
+        expect(rendered.result.current.error).toMatchObject({ kind: 'confirmation-failed' });
+
+        act(() => rendered.result.current.retryPreparation());
+        await settle();
+        await waitForComposed(rendered);
+
+        expect(rendered.adapter.planOperation).toHaveBeenCalledTimes(2);
+        expect(rendered.result.current.step).toMatchObject({ id: 'freeze', error: null });
+    });
+
     it('reports an operation the engine refuses to plan as its rejection, with no adapter code', async () => {
         const rendered = renderOperation({ operation: 'vote' });
 

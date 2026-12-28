@@ -23,10 +23,10 @@ export const TronUnstakeSubmitButton = () => {
     const { device, isLocked } = useDevice();
     const { analytics } = useServices(injectDesktopAnalytics);
     const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
-    const { account, form, actions, amountInput, fees } = useTronStakeContext();
-    const { isSubmitting, pendingTxid, submitAction } = actions;
+    const { account, form, actions, amountInput } = useTronStakeContext();
+    const { canSubmit, isSubmitting, pendingTxid, submitAction } = actions;
     const { isValid: isAmountValid } = useFormState({ control: form.methods.control });
-    const isValid = isAmountValid && fees.composedLevels?.normal?.type === 'final';
+    const isValid = isAmountValid && canSubmit;
 
     const { openFirmwareModal, firmwareModal } = useTronFirmwareUpgradeModal();
 
@@ -65,7 +65,7 @@ export const TronUnstakeSubmitButton = () => {
             },
         });
 
-        submitAction();
+        void submitAction();
     };
 
     return (

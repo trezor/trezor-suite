@@ -20,14 +20,13 @@ export const TronWithdrawSubmitButton = () => {
     const { device, isLocked } = useDevice();
     const { analytics } = useServices(injectDesktopAnalytics);
     const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
-    const { account, actions, fees } = useTronStakeContext();
-    const { isSubmitting, pendingTxid, submitAction } = actions;
+    const { account, actions } = useTronStakeContext();
+    const { canSubmit, isSubmitting, pendingTxid, submitAction } = actions;
     const { openFirmwareModal, firmwareModal } = useTronFirmwareUpgradeModal();
 
     const { isWithdrawingDisabled, withdrawingMessageContent } = useMessageSystemStaking(
         account.symbol,
     );
-    const isFeeReady = fees.composedLevels?.normal?.type === 'final';
 
     const { access } = useStakingAccountPosition(account.key);
     const withdrawableAmount = useTronWithdrawableAmount(account);
@@ -55,7 +54,7 @@ export const TronWithdrawSubmitButton = () => {
             },
         });
 
-        submitAction();
+        void submitAction();
     };
 
     return (
@@ -70,7 +69,7 @@ export const TronWithdrawSubmitButton = () => {
                     data-testid="@staking/tron-withdraw/continue-button"
                     isDisabled={
                         isWithdrawingDisabled ||
-                        !isFeeReady ||
+                        !canSubmit ||
                         !hasWithdrawableAmount ||
                         isSubmitting ||
                         isDeviceUnavailable ||

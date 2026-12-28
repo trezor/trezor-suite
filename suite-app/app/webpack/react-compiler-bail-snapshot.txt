@@ -10,9 +10,6 @@ packages/react-utils/src/hooks/useFreshRef.ts	bail	Cannot access refs during ren
 packages/react-utils/src/hooks/useOnce.ts	bail	Cannot access refs during render
 packages/react-utils/src/hooks/usePreviousDefined.ts	bail	Cannot access refs during render
 packages/suite/src/components/earn/modals/StakeModal/StakeInfoCards/EstimatedGains.tsx	opt-out	'use no memo'
-packages/suite/src/components/earn/staking/tron/claim/TronClaimAmount.tsx	opt-out	'use no memo'
-packages/suite/src/components/earn/staking/tron/complete/TronStakeSummaryCard.tsx	opt-out	'use no memo'
-packages/suite/src/components/earn/staking/tron/complete/TronVoteSummaryCard.tsx	opt-out	'use no memo'
 packages/suite/src/components/earn/staking/tron/freeze/TronFreezeAmount.tsx	bail	useMemo() callbacks may not be async or generator functions
 packages/suite/src/components/earn/staking/tron/unstake/TronUnstakeResourceReduction.tsx	bail	[Codegen] Internal error: MethodCall::property must be an unpromoted + unmemoized MemberExpression
 packages/suite/src/components/earn/staking/tron/vote/TronVoteRemainingVotes.tsx	bail	[Codegen] Internal error: MethodCall::property must be an unpromoted + unmemoized MemberExpression

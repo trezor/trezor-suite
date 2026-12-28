@@ -47,8 +47,7 @@ describe('TronClaimSubmitButton', () => {
         jest.setSystemTime(NOW_MS);
         jest.mocked(useTronStakeContext).mockReturnValue({
             account: trxAccount,
-            actions: { isSubmitting: false, pendingTxid: null, submitAction },
-            fees: { composedLevels: { normal: { type: 'final' } } },
+            actions: { canSubmit: true, isSubmitting: false, pendingTxid: null, submitAction },
         } as unknown as ReturnType<typeof useTronStakeContext>);
     });
 

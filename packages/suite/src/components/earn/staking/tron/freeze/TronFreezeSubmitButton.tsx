@@ -24,7 +24,7 @@ export const TronFreezeSubmitButton = () => {
     const { analytics } = useServices(injectDesktopAnalytics);
     const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
     const { account, form, actions, amountInput } = useTronStakeContext();
-    const { isSubmitting, pendingTxid, submitAction } = actions;
+    const { canSubmit, isSubmitting, pendingTxid, submitAction } = actions;
     const { isValid } = useFormState({ control: form.methods.control });
 
     const { openFirmwareModal, firmwareModal } = useTronFirmwareUpgradeModal();
@@ -63,7 +63,7 @@ export const TronFreezeSubmitButton = () => {
             },
         });
 
-        submitAction();
+        void submitAction();
     };
 
     return (
@@ -79,6 +79,7 @@ export const TronFreezeSubmitButton = () => {
                     isDisabled={
                         isStakingDisabled ||
                         !isValid ||
+                        !canSubmit ||
                         isSubmitting ||
                         isDeviceLocked ||
                         !!pendingTxid

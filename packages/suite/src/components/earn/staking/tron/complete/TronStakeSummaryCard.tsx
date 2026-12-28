@@ -1,3 +1,5 @@
+import { useWatch } from 'react-hook-form';
+
 import { BaseCurrencyValue, FormattedCryptoAmount } from '@suite/amount';
 import { Translation, type TranslationKey } from '@suite/intl';
 import { getResourceGain } from '@suite-common/wallet-core';
@@ -19,15 +21,10 @@ const RESOURCE_LABEL: Record<TronResourceType, TranslationKey> = {
 };
 
 export const TronStakeSummaryCard = () => {
-    // React Compiler: `getValues` keeps one identity for the form's whole life, so a compiled
-    // render-time read of it freezes on the first render. Remove once these reads move to
-    // `useWatch` or out of render.
-    'use no memo';
-
     const { account, form, representatives, actions } = useTronStakeContext();
     const { freeze } = actions;
 
-    const voteAllocations = form.methods.getValues('voteAllocations');
+    const voteAllocations = useWatch({ control: form.methods.control, name: 'voteAllocations' });
     const allocations = voteAllocations.filter(({ votes }) => (parseVoteCount(votes) ?? 0) > 0);
     const hasAllocations = allocations.length > 0;
 
