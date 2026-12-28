@@ -30,7 +30,7 @@ import {
 } from '../utils/ethereumAddressUtils';
 import { validatePath } from '../utils/pathUtils';
 import { getFirmwareRange, validateParams } from './common/paramsValidator';
-import { checkXPubWithHashes } from './firmware/calculateXPubHash';
+import { calculateXPubHash } from './firmware/calculateXPubHash';
 
 const ACCOUNT_LIMIT = 10;
 
@@ -76,14 +76,8 @@ const isSingleAccountType = (account: AccountTypeItem) => !account.path.includes
 // TODO use substituteBip43Path from wallet-utils somehow
 const substituteBip43Path = (path: string, index: number) => path.replace('i', String(index));
 
-type CheckEthereumEntropyParams = {
-    xpub: string;
-    path: string;
-    sendCoreMessage: MethodContext['sendCoreMessage'];
-};
-
-type EmitEntropyCheckParams = {
-    success: boolean;
+type CheckEntropyParams = {
+    xpub: string | undefined;
     path: string;
     sendCoreMessage: MethodContext['sendCoreMessage'];
 };
@@ -273,7 +267,8 @@ export default class DiscoverAccounts extends AbstractMethod<
 
     private readonly descriptorLock = getSynchronize();
     private readonly descriptorCache: Record<string, AccountDescriptor | undefined> = {};
-    // Fetched at most once per discovery; a failure is cached too, so all accounts get the same result.
+    // Fetched and checked at most once per discovery; a failure is cached too, so all accounts get
+    // the same result.
     private ethXPubPromise: Promise<string> | undefined;
     private async getDescriptor({
         coinInfo,
@@ -292,17 +287,24 @@ export default class DiscoverAccounts extends AbstractMethod<
         // Deriving the addresses under the Ethereum xpub saves a device call per account, and once
         // the xpub is known, they don't wait in the lock for the device calls of other accounts.
         if (ethRelativePath) {
-            this.ethXPubPromise ??= this.descriptorLock(() =>
-                this.getDevice().getCommands().getPublicKey({ address_n: ETHEREUM_XPUB_ADDRESS_N }),
-            ).then(({ xpub }) => xpub);
+            this.ethXPubPromise ??= this.descriptorLock(async () => {
+                const { xpub } = await this.getDevice()
+                    .getCommands()
+                    .getPublicKey({ address_n: ETHEREUM_XPUB_ADDRESS_N });
+
+                this.checkEntropy({
+                    xpub,
+                    path: ENTROPY_CHECK_ETHEREUM_XPUB_PATH,
+                    sendCoreMessage,
+                });
+
+                return xpub;
+            });
             const xpub = await this.ethXPubPromise;
-            if (!this.descriptorCache[key]) {
-                this.descriptorCache[key] = {
-                    descriptor: deriveEthereumAddressFromXpub(xpub, ethRelativePath),
-                    address_n,
-                };
-                this.checkEthereumEntropy({ xpub, path, sendCoreMessage });
-            }
+            this.descriptorCache[key] ??= {
+                descriptor: deriveEthereumAddressFromXpub(xpub, ethRelativePath),
+                address_n,
+            };
 
             return { path, descriptor: this.descriptorCache[key].descriptor };
         }
@@ -317,7 +319,7 @@ export default class DiscoverAccounts extends AbstractMethod<
                     .getAccountDescriptor(coinInfo, address_n, derivationType);
                 this.descriptorCache[key] = descriptor;
 
-                this.checkBitcoinEntropy({ xpub: descriptor.legacyXpub, path, sendCoreMessage });
+                this.checkEntropy({ xpub: descriptor.legacyXpub, path, sendCoreMessage });
             }
 
             return this.descriptorCache[key];
@@ -335,53 +337,20 @@ export default class DiscoverAccounts extends AbstractMethod<
         return !isPassphraseEnabled || (this.useEmptyPassphrase && !alwaysPassphrase);
     }
 
-    private emitEntropyCheck({ success, path, sendCoreMessage }: EmitEntropyCheckParams) {
-        sendCoreMessage(
-            createUiEventMessage(UI_EVENTS.DISCOVERY_ENTROPY_CHECK, {
-                device: this.getDevice().toMessageObject(),
-                success,
-                path,
-            }),
-        );
-    }
-
     /**
-     * Bitcoin discovery entropy check: compares the xpub with hashes known from the wallet creation entropy check.
+     * Discovery entropy check: compares the xpub with hashes known from the wallet creation entropy check.
      * The result is only reported via event and never interrupts the discovery; Suite handles failures.
      * Wallet creation only checks standard wallet, so this check also runs only if we're sure that it's standard.
      */
-    private checkBitcoinEntropy({
-        xpub,
-        path,
-        sendCoreMessage,
-    }: {
-        xpub: string | undefined;
-        path: string;
-        sendCoreMessage: MethodContext['sendCoreMessage'];
-    }) {
-        const knownXPubHashes = this.params.entropyCheckResult?.xpubHashes;
-        if (!xpub || knownXPubHashes?.[path] === undefined || !this.isStandardWallet()) return;
+    private checkEntropy({ xpub, path, sendCoreMessage }: CheckEntropyParams) {
+        const knownXPubHash = this.params.entropyCheckResult?.xpubHashes?.[path];
+        if (!xpub || knownXPubHash === undefined || !this.isStandardWallet()) return;
 
-        const success = checkXPubWithHashes({ xpub, path, knownXPubHashes });
-        this.emitEntropyCheck({ success, path, sendCoreMessage });
-    }
-
-    /**
-     * Ethereum discovery entropy check: the xpub at `m/44'/60'/0'`, from which the addresses of the
-     * accounts under it are derived, must match the hash known from the wallet creation entropy check.
-     * Like with bitcoin, the result is only reported via event and doesn't interrupt the discovery.
-     */
-    private checkEthereumEntropy({ xpub, path, sendCoreMessage }: CheckEthereumEntropyParams) {
-        const knownXPubHashes = this.params.entropyCheckResult?.xpubHashes;
-        const isXpubUnavailable = knownXPubHashes?.[ENTROPY_CHECK_ETHEREUM_XPUB_PATH] === undefined;
-        if (isXpubUnavailable || !this.isStandardWallet()) return;
-
-        const success = checkXPubWithHashes({
-            xpub,
-            path: ENTROPY_CHECK_ETHEREUM_XPUB_PATH,
-            knownXPubHashes,
-        });
-        this.emitEntropyCheck({ success, path, sendCoreMessage });
+        const device = this.getDevice().toMessageObject();
+        const success = calculateXPubHash(xpub) === knownXPubHash;
+        sendCoreMessage(
+            createUiEventMessage(UI_EVENTS.DISCOVERY_ENTROPY_CHECK, { device, success, path }),
+        );
     }
 
     private async discoverAccount(
