@@ -308,6 +308,12 @@ export const selectIsDeviceThpLocked = createMemoizedSelector(
     deviceStatus => deviceStatus === 'device-thp-locked',
 );
 
+// Not the same as "not THP-locked", which is also true for a disconnected or busy device.
+export const selectIsDeviceThpPairingFinished = createMemoizedSelector(
+    [selectSelectedDevice],
+    device => !!device?.connected && device.status === 'available',
+);
+
 export const selectDeviceById = createMemoizedSelector(
     [state => state.device.devices, (_state, deviceId: TrezorDevice['id']) => deviceId],
     (devices, deviceId) => devices.find(device => device.id === deviceId),

@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useSelector } from 'react-redux';
 
-import { selectIsDeviceThpLocked } from '@suite-common/device';
+import { selectIsDeviceThpPairingFinished } from '@suite-common/device';
 import { selectThpStep } from '@suite-common/thp';
 import {
     type DeviceOnboardingStackParamList,
@@ -19,15 +19,15 @@ export const ThpCodeEntryScreen = ({
     const { initiateThpConnection } = useInitiateThpConnection();
 
     const thpStep = useSelector(selectThpStep);
-    const isDeviceThpLocked = useSelector(selectIsDeviceThpLocked);
+    const isPairingFinished = useSelector(selectIsDeviceThpPairingFinished);
 
     useEffect(() => {
         if (thpStep === 'BeforeConnectionInfo') {
             navigation.replace(DeviceOnboardingStackRoutes.ThpPairingInfo);
-        } else if (!isDeviceThpLocked) {
+        } else if (isPairingFinished) {
             navigation.replace(DeviceOnboardingStackRoutes.ThpPairingSuccess);
         }
-    }, [thpStep, isDeviceThpLocked, navigation]);
+    }, [thpStep, isPairingFinished, navigation]);
 
     return (
         <NonClosableDeviceOnboardingScreen>

@@ -3,7 +3,7 @@ import { useSelector } from 'react-redux';
 
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 
-import { selectIsDeviceThpLocked } from '@suite-common/device';
+import { selectIsDeviceThpPairingFinished } from '@suite-common/device';
 import { selectThpAutoconnectStep, selectThpStep } from '@suite-common/thp';
 import { Box } from '@suite-native/atoms';
 import { ContinueOnTrezorScreenContent } from '@suite-native/device';
@@ -33,7 +33,7 @@ export const ThpConfirmationScreen = () => {
 
     const thpStep = useSelector(selectThpStep);
     const thpAutoconnectStep = useSelector(selectThpAutoconnectStep);
-    const isDeviceThpLocked = useSelector(selectIsDeviceThpLocked);
+    const isPairingFinished = useSelector(selectIsDeviceThpPairingFinished);
 
     useInterceptNativeNavigation();
 
@@ -43,14 +43,14 @@ export const ThpConfirmationScreen = () => {
                 navigation.goBack();
             } else if (thpAutoconnectStep === 'AutoconnectInfo') {
                 showEnableThpAutoconnectAlert();
-            } else if (thpAutoconnectStep === null && !isDeviceThpLocked) {
+            } else if (thpAutoconnectStep === null && isPairingFinished) {
                 dispatch(nativeFirmwareActions.setIsFirmwareInstallationRunning(false));
                 navigateToInitialScreen();
             }
         }, [
             thpStep,
             thpAutoconnectStep,
-            isDeviceThpLocked,
+            isPairingFinished,
             navigation,
             dispatch,
             showEnableThpAutoconnectAlert,

@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useSelector } from 'react-redux';
 
-import { selectIsDeviceThpLocked } from '@suite-common/device';
+import { selectIsDeviceThpPairingFinished } from '@suite-common/device';
 import { selectThpStep } from '@suite-common/thp';
 import { ContinueOnTrezorScreenContent } from '@suite-native/device';
 import {
@@ -17,7 +17,7 @@ export const ThpConfirmationScreen = ({
     navigation,
 }: StackProps<DeviceOnboardingStackParamList, DeviceOnboardingStackRoutes.ThpConfirmation>) => {
     const thpStep = useSelector(selectThpStep);
-    const isDeviceThpLocked = useSelector(selectIsDeviceThpLocked);
+    const isPairingFinished = useSelector(selectIsDeviceThpPairingFinished);
 
     useInterceptNativeNavigation();
 
@@ -26,10 +26,10 @@ export const ThpConfirmationScreen = ({
             navigation.replace(DeviceOnboardingStackRoutes.ThpPairingInfo);
         } else if (thpStep === 'CodeEntry') {
             navigation.replace(DeviceOnboardingStackRoutes.ThpCodeEntry);
-        } else if (!isDeviceThpLocked) {
+        } else if (isPairingFinished) {
             navigation.replace(DeviceOnboardingStackRoutes.ThpPairingSuccess);
         }
-    }, [thpStep, isDeviceThpLocked, navigation]);
+    }, [thpStep, isPairingFinished, navigation]);
 
     return (
         <NonClosableDeviceOnboardingScreen noBottomPadding={true} hasBottomInset={false}>

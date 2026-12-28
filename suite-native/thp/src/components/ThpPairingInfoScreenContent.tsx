@@ -4,7 +4,7 @@ import { Translation } from '@suite-native/intl';
 import { CreateSecureConnectionAnimation } from './CreateSecureConnectionAnimation';
 
 type ThpPairingInfoScreenContentProps = {
-    onContinue: () => void;
+    onContinue?: () => void;
 };
 
 export const ThpPairingInfoScreenContent = ({ onContinue }: ThpPairingInfoScreenContentProps) => (
@@ -17,7 +17,7 @@ export const ThpPairingInfoScreenContent = ({ onContinue }: ThpPairingInfoScreen
             />
             <CreateSecureConnectionAnimation />
         </VStack>
-        <Button onPress={onContinue}>
+        <Button onPress={onContinue} isDisabled={!onContinue}>
             <Translation id="generic.buttons.continue" />
         </Button>
     </VStack>
