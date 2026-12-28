@@ -125,6 +125,26 @@ describe('submitWrapNativeTokenThunk', () => {
         expect(JSON.stringify(report.mock.calls)).not.toContain('private-compose-details');
     });
 
+    it('shows the reason in the toast when composing throws', async () => {
+        mockComposeYieldWrapTransactionThunk.mockImplementation(
+            jest.requireActual('@suite-common/wallet-core').composeYieldWrapTransactionThunk,
+        );
+        const store = buildStore(jest.fn());
+
+        await store
+            .dispatch(submitWrapNativeTokenThunk({ account, token, wrapAmount: 'abc' }))
+            .unwrap();
+
+        expect(store.getActions().filter(notificationsActions.addToast.match)).toEqual([
+            expect.objectContaining({
+                payload: expect.objectContaining({
+                    type: 'sign-tx-error',
+                    error: "Value 'NaN' is invalid (not a number)",
+                }),
+            }),
+        ]);
+    });
+
     it.each([
         ['no original owner', undefined, owner, DEVICE_DISCONNECTED],
         ['disconnected', owner, undefined, DEVICE_DISCONNECTED],
