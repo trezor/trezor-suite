@@ -7,6 +7,7 @@ import {
     type TradingAssetOption,
     type TradingRootState,
     cryptoIdToNetwork,
+    getTradeOperationData,
     selectTradingTradeByOrderId,
     useFormatCryptoValue,
     useTradingAssets,
@@ -14,7 +15,6 @@ import {
 } from '@suite-common/trading';
 import { type AccountsRootState, selectIsMevProtectionEnabled } from '@suite-common/wallet-core';
 import { type CombinedLabelingState } from '@suite-native/labeling';
-import { getTradeOperationData } from '@suite-native/trading-quote-utils';
 import { selectAccountLabelWithNetworkFallback } from '@suite-native/trading-state';
 import { BigNumber } from '@trezor/utils';
 
