@@ -31,7 +31,6 @@ export const setErrorForDevice = createAction<{
     deviceState: StaticSessionId;
     failed: boolean;
 }>(METADATA.SET_ERROR_FOR_DEVICE);
-export const setEditing = createAction<string | undefined>(METADATA.SET_EDITING);
 export const setInitiating = createAction<boolean>(METADATA.SET_INITIATING);
 export const setData = createAction<{
     provider: Omit<MetadataProvider, 'data'> & Pick<Partial<MetadataProvider>, 'data'>;
@@ -55,7 +54,6 @@ export const metadataActions = {
     removeMetadataProvider,
     setDeviceMetadata,
     setErrorForDevice,
-    setEditing,
     setInitiating,
     setData,
     setSelectedProvider,

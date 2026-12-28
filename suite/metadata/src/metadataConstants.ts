@@ -5,7 +5,6 @@ export const SET_DEVICE_METADATA_PASSWORDS = '@metadata/set-device-metadata-pass
 export const ADD_PROVIDER = '@metadata/add-provider' as const;
 export const REMOVE_PROVIDER = '@metadata/remove-provider' as const;
 export const ACCOUNT_ADD = '@metadata/account-add' as const;
-export const SET_EDITING = '@metadata/set-editing' as const;
 export const SET_INITIATING = '@metadata/set-initiating' as const;
 export const SET_DATA = '@metadata/set-data' as const;
 export const SET_SELECTED_PROVIDER = '@metadata/set-selected-provider' as const;

@@ -9,7 +9,6 @@ type TransactionTargetLayoutProps = {
     addressLabel: ReactNode;
     amount?: ReactNode;
     fiatAmount?: ReactNode;
-    useHiddenPlaceholder?: boolean;
     isBlurred?: boolean;
 };
 
@@ -17,7 +16,6 @@ export const TransactionTargetLayout = ({
     addressLabel,
     amount,
     fiatAmount,
-    useHiddenPlaceholder,
     isBlurred,
 }: TransactionTargetLayoutProps) => {
     const { isBelowTablet } = useLayoutSize();
@@ -48,11 +46,7 @@ export const TransactionTargetLayout = ({
     return (
         <>
             <Text {...commonProps} ellipsisLineCount={1} padding={8} margin={-8}>
-                {useHiddenPlaceholder === false ? (
-                    addressLabel
-                ) : (
-                    <HiddenPlaceholder>{addressLabel}</HiddenPlaceholder>
-                )}
+                <HiddenPlaceholder>{addressLabel}</HiddenPlaceholder>
             </Text>
 
             {isBelowTablet ? <Column>{amounts}</Column> : amounts}
