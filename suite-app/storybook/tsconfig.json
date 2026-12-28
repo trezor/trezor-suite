@@ -3,9 +3,6 @@
     "compilerOptions": { "outDir": "libDev" },
     "include": ["."],
     "references": [
-        {
-            "path": "../../suite/feature-feedback"
-        },
         { "path": "../../packages/components" },
         {
             "path": "../../packages/dependency-injection"

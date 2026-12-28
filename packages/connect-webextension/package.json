@@ -53,14 +53,10 @@
         "@trezor/connect-web": "workspace:*"
     },
     "devDependencies": {
-        "@babel/preset-typescript": "^7.29.7",
         "@trezor/eslint": "workspace:*",
         "@trezor/requirements": "workspace:*",
         "@types/chrome": "^0.3.8",
-        "@types/w3c-web-usb": "^1.0.14",
-        "babel-loader": "^10.1.1",
-        "rimraf": "^6.1.2",
-        "worker-loader": "^3.0.8"
+        "@types/w3c-web-usb": "^1.0.14"
     },
     "peerDependencies": {
         "tslib": "^2.6.2"

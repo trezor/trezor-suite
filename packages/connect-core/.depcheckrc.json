@@ -1,7 +1,6 @@
 {
     "ignore-patterns": ["libDev", "lib"],
     "ignores": [
-        "@babel/preset-typescript",
         "@trezor/connect-core",
         "@vitest/browser",
         "crypto-browserify",
