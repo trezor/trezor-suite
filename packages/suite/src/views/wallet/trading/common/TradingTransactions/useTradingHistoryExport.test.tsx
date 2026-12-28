@@ -13,7 +13,6 @@ import {
 
 import { type QueryClientDep } from '@suite-common/react-query';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
-import { triggerWebDownloadFile } from '@suite-common/suite-utils';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import {
@@ -26,6 +25,7 @@ import {
 import { mockTradingQueryClient } from '@suite-common/trading/mocks';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { type StaticSessionId } from '@trezor/device-utils';
+import { triggerWebDownloadFile } from '@trezor/dom-utils';
 import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices } from '@trezor/redux-utils';
@@ -39,8 +39,8 @@ import {
     mockInitialAppState,
 } from '../../../../../../mocks/mockInitialAppState';
 
-jest.mock('@suite-common/suite-utils', () => ({
-    ...jest.requireActual('@suite-common/suite-utils'),
+jest.mock('@trezor/dom-utils', () => ({
+    ...jest.requireActual('@trezor/dom-utils'),
     triggerWebDownloadFile: jest.fn(),
 }));
 

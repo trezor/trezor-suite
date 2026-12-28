@@ -19,6 +19,7 @@ import {
     variables,
 } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
+import { downloadTextFile } from '@trezor/dom-utils';
 
 import { useApplicationLogs } from '#src/utils/suite/logsUtils';
 
@@ -62,7 +63,7 @@ export const ApplicationLogModal = ({ onCancel }: ApplicationLogModalProps) => {
     const { ShadowTop, ShadowBottom, ShadowContainer, ScrollSentinels, scrollElementRef } =
         useScrollShadow();
 
-    const download = () => {
+    const handleDownload = () => {
         if (applicationLogs === null) return;
 
         analytics.report({
@@ -72,19 +73,7 @@ export const ApplicationLogModal = ({ onCancel }: ApplicationLogModalProps) => {
             },
         });
 
-        const element = document.createElement('a');
-        element.setAttribute(
-            'href',
-            `data:text/plain;charset=utf-8,${encodeURIComponent(applicationLogs)}`,
-        );
-        element.setAttribute('download', 'trezor-suite-log.txt');
-
-        element.style.display = 'none';
-        document.body.appendChild(element);
-
-        element.click();
-
-        document.body.removeChild(element);
+        downloadTextFile(applicationLogs, 'trezor-suite-log.txt');
     };
 
     return (
@@ -95,7 +84,7 @@ export const ApplicationLogModal = ({ onCancel }: ApplicationLogModalProps) => {
             data-testid="@modal/application-log"
             bottomContent={
                 <Modal.Button
-                    onClick={download}
+                    onClick={handleDownload}
                     isDisabled={applicationLogs === null}
                     data-testid="@log/export-button"
                 >

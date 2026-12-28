@@ -7,7 +7,6 @@ export * from './parseFirmwareChangelog';
 export * from './invariant';
 export * from './jws';
 export * from './pollingController';
-export * from './triggerWebDownloadFile';
 export * from './translations';
 export * from './userAgent';
 export * from './listFilterUtils';
