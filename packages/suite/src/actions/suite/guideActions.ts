@@ -1,7 +1,7 @@
 import { type Dispatch, type UnknownAction, createAction } from '@reduxjs/toolkit';
 import { type ThunkDispatch } from 'redux-thunk';
 
-import type { ActiveView, GuideCategory, GuideNode } from '@suite-common/suite-types';
+import type { ActiveView, GuideNode } from '@suite-common/suite-types';
 
 import { type GuideState } from '#src/reducers/suite/guideState';
 import { selectGuideView, selectIsGuideOpen } from '#src/selectors/suite/guideSelectors';
@@ -12,7 +12,6 @@ export const open = createAction(GUIDE.OPEN);
 export const close = createAction(GUIDE.CLOSE);
 export const unsetNode = createAction(GUIDE.UNSET_NODE);
 export const setWidth = createAction<number>(GUIDE.SET_WIDTH);
-export const setIndexNode = createAction<GuideCategory>(GUIDE.SET_INDEX_NODE);
 export const setGuideView = createAction<ActiveView>(GUIDE.SET_VIEW);
 export const openGuideNode = createAction<GuideNode>(GUIDE.OPEN_NODE);
 
