@@ -23,6 +23,12 @@ describe('StepCardFrame', () => {
         expect(screen.getByTestId('frame')).toHaveStyle({ elevation: undefined });
     });
 
+    it('sizes the frame to its content at rest', async () => {
+        await renderWithBasicProvider(frame(true));
+
+        expect(screen.getByTestId('frame')).toHaveStyle({ height: 'auto', overflow: 'visible' });
+    });
+
     it('raises the frame once it animates from the outlined look', async () => {
         const { rerender } = await renderWithBasicProvider(frame(false));
 

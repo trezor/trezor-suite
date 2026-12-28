@@ -94,12 +94,16 @@ export const StepCardFrame = ({ isRaised, contentStyle, testID, children }: Step
             [0, 1],
             [borderNeutral, surfaceFillRaised],
         ),
-        ...(resizeProgress.value < 1 && {
-            height:
-                interpolate(resizeProgress.value, [0, 1], [fromHeight.value, contentHeight.value]) +
-                2 * borderWidth,
-            overflow: 'hidden',
-        }),
+        height:
+            resizeProgress.value < 1
+                ? interpolate(
+                      resizeProgress.value,
+                      [0, 1],
+                      [fromHeight.value, contentHeight.value],
+                  ) +
+                  2 * borderWidth
+                : 'auto',
+        overflow: resizeProgress.value < 1 ? 'hidden' : 'visible',
     }));
 
     const handleContentLayout = (event: LayoutChangeEvent) =>
