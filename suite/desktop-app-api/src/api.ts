@@ -184,9 +184,6 @@ export interface InvokeChannels {
     'mcp/set-enabled': (enabled: boolean) => void;
     'mcp/regenerate-token': () => { token: string };
 
-    // Browser Window
-    'browser-window/reload': () => void;
-
     // In app browser (debug-only)
     'in-app-browser/open-view': (payload: InAppBrowserOpenPayload) => void;
     'in-app-browser/close-view': () => void;
@@ -287,9 +284,6 @@ export type DesktopApi = {
     mcpGetSettings: DesktopApiInvoke<'mcp/get-settings'>;
     mcpSetEnabled: DesktopApiInvoke<'mcp/set-enabled'>;
     mcpRegenerateToken: DesktopApiInvoke<'mcp/regenerate-token'>;
-
-    // Browser Window
-    reloadBrowserWindow: DesktopApiInvoke<'browser-window/reload'>;
 
     // In-app browser (debug-only)
     inAppBrowserOpenView: DesktopApiInvoke<'in-app-browser/open-view'>;
