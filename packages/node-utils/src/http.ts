@@ -4,7 +4,7 @@ import type * as net from 'net';
 
 import type { Log } from '@trezor/logger';
 import type { RequiredKey } from '@trezor/type-utils';
-import { TypedEmitter, arrayPartition } from '@trezor/utils';
+import { TypedEmitter, arrayPartition, getErrorMessage } from '@trezor/utils';
 
 import { findProcessFromIncomingPort } from './findProcessFromIncomingPort';
 import { formatRequestUrl, parseRequestUrl } from './parseRequestUrl';
@@ -232,8 +232,7 @@ export class HttpServer<T extends EventMap> extends TypedEmitter<T & BaseEvents>
                             await this.stop().then(() => this.startOnPort(portIndex + 1)),
                         );
                     } catch (retryError) {
-                        const retryMessage =
-                            retryError instanceof Error ? retryError.message : String(retryError);
+                        const retryMessage = getErrorMessage(retryError);
                         this.logger.error(retryMessage);
 
                         return resolve({
@@ -780,7 +779,7 @@ export const parseBodyJSONWithLimit =
                     response.statusCode = 400;
                     response.end(
                         JSON.stringify({
-                            error: `Invalid json body: ${error instanceof Error ? error.message : String(error)}`,
+                            error: `Invalid json body: ${getErrorMessage(error)}`,
                         }),
                     );
                 }

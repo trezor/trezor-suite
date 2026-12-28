@@ -1,6 +1,7 @@
 import { captureException, withScope } from '@sentry/core';
 
 import { earnStakingWorkerBaseUrl, reportStakingTxIds } from '@suite-common/earn-staking-api';
+import { getErrorMessage } from '@trezor/utils';
 
 export const reportTronVoteTxId = async (txid: string): Promise<boolean> => {
     try {
@@ -14,7 +15,7 @@ export const reportTronVoteTxId = async (txid: string): Promise<boolean> => {
             scope.setTag('error.code', 'tron_staking_txid_report_failed');
             scope.setTag('error.source', baseUrl);
             scope.setTag('error.kind', 'vote');
-            scope.setExtra('errorMessage', error instanceof Error ? error.message : String(error));
+            scope.setExtra('errorMessage', getErrorMessage(error));
             captureException(new Error('Failed to report Tron staking txid to the Earn API.'));
         });
 

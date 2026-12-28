@@ -2,6 +2,8 @@ import { randomUUID } from 'crypto';
 import { type UtilityProcess, utilityProcess } from 'electron';
 import path from 'path';
 
+import { getErrorMessage } from '@trezor/utils';
+
 import type {
     IPCReadyMessage,
     IPCRequest,
@@ -90,18 +92,11 @@ export class WinHelloProcessManager implements WinHelloManager {
                     }
                 });
             } catch (error) {
-                logger.info(
-                    'win-hello',
-                    `Error creating child process: ${error instanceof Error ? error.message : String(error)}`,
-                );
+                logger.info('win-hello', `Error creating child process: ${getErrorMessage(error)}`);
                 if (error instanceof Error && error.stack) {
                     logger.info('win-hello', `Error stack: ${error.stack}`);
                 }
-                reject(
-                    new Error(
-                        `Failed to create child process: ${error instanceof Error ? error.message : String(error)}`,
-                    ),
-                );
+                reject(new Error(`Failed to create child process: ${getErrorMessage(error)}`));
             }
 
             setTimeout(() => {

@@ -19,7 +19,7 @@ import { convertAmountUnitsToSubunits, substituteBip43Path } from '@suite-common
 import { TrezorBlockchain } from '@trezor/blockchain-core';
 import { sanitizeName } from '@trezor/connect-common';
 import { findProcessFromIncomingPort } from '@trezor/node-utils';
-import { hasProp } from '@trezor/utils';
+import { getErrorMessage, hasProp } from '@trezor/utils';
 
 import { ipcMain } from '../ipcMain';
 import { type ModuleInit } from './module';
@@ -1018,7 +1018,7 @@ const handleJsonRpcRequest = async (
                     content: [
                         {
                             type: 'text',
-                            text: `Error: ${error instanceof Error ? error.message : String(error)}`,
+                            text: `Error: ${getErrorMessage(error)}`,
                         },
                     ],
                     isError: true,

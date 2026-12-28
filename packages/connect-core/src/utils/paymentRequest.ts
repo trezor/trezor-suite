@@ -1,5 +1,6 @@
 import { ERRORS } from '@trezor/connect-common/src/constants';
 import type { MessagesSchema as PROTO } from '@trezor/protobuf';
+import { getErrorMessage } from '@trezor/utils';
 import { formatBigUintToLE } from '@trezor/utils/src/formatBigUintToLE';
 
 /**
@@ -41,7 +42,7 @@ export const encodePaymentRequestAmount = <T extends { amount?: PROTO.PaymentReq
     } catch (error) {
         throw ERRORS.TypedError(
             'Method_InvalidParameter',
-            `Invalid PaymentRequest.amount: ${error instanceof Error ? error.message : String(error)}`,
+            `Invalid PaymentRequest.amount: ${getErrorMessage(error)}`,
         );
     }
 };

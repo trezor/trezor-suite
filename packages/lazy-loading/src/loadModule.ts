@@ -1,9 +1,7 @@
 import { type Result, err, ok } from '@trezor/type-utils';
+import { getErrorMessage } from '@trezor/utils';
 
 import { LazyLoadingError } from './lazyLoadingError';
-
-const getErrorMessage = (error: unknown) =>
-    error instanceof Error ? error.message : String(error);
 
 /**
  * Runs a lazy import and returns its result instead of rejecting, so a failed download

@@ -18008,6 +18008,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@suite/desktop-app-native-bindings@workspace:suite/desktop-app-native-bindings"
   dependencies:
+    "@trezor/utils": "workspace:*"
     "@types/node": "npm:22.13.10"
     electron: "npm:45.4.1"
     node-addon-api: "npm:8.9.2"
@@ -20407,6 +20408,7 @@ __metadata:
   resolution: "@trezor/jsonl@workspace:packages/jsonl"
   dependencies:
     "@trezor/type-utils": "workspace:*"
+    "@trezor/utils": "workspace:*"
     yup: "npm:1.7.1"
   languageName: unknown
   linkType: soft
@@ -20419,6 +20421,7 @@ __metadata:
     "@testing-library/react": "npm:^16.3.3"
     "@trezor/react-utils": "workspace:*"
     "@trezor/type-utils": "workspace:*"
+    "@trezor/utils": "workspace:*"
     "@types/react": "npm:19.3.0"
     react: "npm:19.3.0"
     react-dom: "npm:19.3.0"

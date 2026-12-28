@@ -1,5 +1,6 @@
 import TrezorConnectMobile from '@trezor/connect-mobile';
 import TrezorConnect from '@trezor/connect-web';
+import { getErrorMessage } from '@trezor/utils';
 
 import type { Dispatch } from '../types';
 import {
@@ -60,8 +61,7 @@ export const init =
                 await TrezorConnect.init({ ...connectOptions, coreMode: connectOptions.coreMode });
             }
         } catch (err) {
-            const message = err instanceof Error ? err.message : String(err);
-            dispatch({ type: ON_INIT_ERROR, payload: message });
+            dispatch({ type: ON_INIT_ERROR, payload: getErrorMessage(err) });
 
             return false;
         }

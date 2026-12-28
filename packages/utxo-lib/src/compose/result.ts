@@ -1,3 +1,5 @@
+import { getErrorMessage } from '@trezor/utils';
+
 import { createTransaction } from './transaction';
 import { transactionBytes } from '../coinselect/coinselectUtils';
 import {
@@ -16,7 +18,7 @@ import {
 } from '../types';
 
 export function getErrorResult(error: unknown): ComposeResultError {
-    const message = error instanceof Error ? error.message : `${error}`;
+    const message = getErrorMessage(error);
     const known = COMPOSE_ERROR_TYPES.find(e => e === message);
     if (known) {
         return { type: 'error', error: known };

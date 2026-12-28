@@ -1,14 +1,7 @@
 import { type Result, err, ok } from '@trezor/type-utils';
+import { getErrorMessage } from '@trezor/utils';
 
 import { type ParseJsonlError } from './parseJsonlTypes';
-
-const getErrorMessage = (error: unknown) => {
-    if (error instanceof Error) {
-        return error.message;
-    }
-
-    return String(error);
-};
 
 export const parseJsonLine = (
     line: string,

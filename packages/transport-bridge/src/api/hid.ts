@@ -15,7 +15,7 @@ import {
     error,
     success,
 } from '@trezor/transport-common';
-import { resolveAfter } from '@trezor/utils';
+import { getErrorMessage, resolveAfter } from '@trezor/utils';
 
 const HID_PATH_PREFIX = 'hid-';
 
@@ -133,10 +133,6 @@ export class HidApi extends AbstractApi {
         return this.nodeHid;
     }
 
-    private describeError(err: unknown) {
-        return err instanceof Error ? err.message : String(err);
-    }
-
     public async enumerate(..._args: AbstractApiArgs<'enumerate'>) {
         try {
             const devices = await this.getNodeHid().devicesAsync(T1_HID_VENDOR, T1_HID_PRODUCT);
@@ -166,7 +162,7 @@ export class HidApi extends AbstractApi {
 
             return success(this.getDescriptors());
         } catch (err) {
-            this.logger?.error(`hid: enumerate failed: ${this.describeError(err)}`);
+            this.logger?.error(`hid: enumerate failed: ${getErrorMessage(err)}`);
 
             return error({ code: ERRORS.UNEXPECTED_ERROR });
         }
@@ -278,7 +274,7 @@ export class HidApi extends AbstractApi {
             return success(undefined);
         } catch (err) {
             // node-hid, and hidapi on Linux, name the system path in the message of a failed open.
-            const message = this.describeError(err).replaceAll(systemPath, '<redacted>');
+            const message = getErrorMessage(err).replaceAll(systemPath, '<redacted>');
             this.logger?.error(`hid: ${getShortPath(path)} open failed: ${message}`);
 
             return error({ code: ERRORS.INTERFACE_UNABLE_TO_OPEN_DEVICE });
@@ -301,7 +297,7 @@ export class HidApi extends AbstractApi {
 
     private async isProbeAccepted(handle: HidHandle, probe: Buffer) {
         const writtenLength = await handle.write(probe).catch(err => {
-            this.logger?.debug(`hid: probe rejected: ${this.describeError(err)}`);
+            this.logger?.debug(`hid: probe rejected: ${getErrorMessage(err)}`);
 
             return undefined;
         });
@@ -388,7 +384,7 @@ export class HidApi extends AbstractApi {
                 }
             } catch (err) {
                 this.logger?.error(
-                    `hid: ${getShortPath(path)} read failed: ${this.describeError(err)}`,
+                    `hid: ${getShortPath(path)} read failed: ${getErrorMessage(err)}`,
                 );
 
                 return error({ code: ERRORS.INTERFACE_DATA_TRANSFER });
@@ -431,9 +427,7 @@ export class HidApi extends AbstractApi {
 
             return success(undefined);
         } catch (err) {
-            this.logger?.error(
-                `hid: ${getShortPath(path)} write failed: ${this.describeError(err)}`,
-            );
+            this.logger?.error(`hid: ${getShortPath(path)} write failed: ${getErrorMessage(err)}`);
 
             return error({ code: ERRORS.INTERFACE_DATA_TRANSFER });
         }
@@ -458,9 +452,7 @@ export class HidApi extends AbstractApi {
 
             return success(undefined);
         } catch (err) {
-            this.logger?.error(
-                `hid: ${getShortPath(path)} close failed: ${this.describeError(err)}`,
-            );
+            this.logger?.error(`hid: ${getShortPath(path)} close failed: ${getErrorMessage(err)}`);
 
             return error({ code: ERRORS.INTERFACE_UNABLE_TO_CLOSE_DEVICE });
         }
