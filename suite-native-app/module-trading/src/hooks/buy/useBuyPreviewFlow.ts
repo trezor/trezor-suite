@@ -13,12 +13,12 @@ import {
 } from '@suite-common/trading';
 import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
+import { getAnalyticsTradingBuyPayload } from '@suite-native/trading-analytics';
 import { buildTradingUrl, useBrowserAuth } from '@suite-native/trading-browser-auth';
 import { tradingActions } from '@suite-native/trading-state';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
-import { getAnalyticsTradingBuyPayload } from '../../utils/buy/quotesUtils';
 import { useCloseTradingFlow } from '../general/useCloseTradingFlow';
 
 export const useBuyPreviewFlow = () => {

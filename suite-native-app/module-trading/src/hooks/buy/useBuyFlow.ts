@@ -14,6 +14,7 @@ import {
     type TabToStackCompositeNavigationProp,
     TradingStackRoutes,
 } from '@suite-native/navigation';
+import { getAnalyticsTradingBuyPayload } from '@suite-native/trading-analytics';
 import { getSymbolFromTradeableAsset } from '@suite-native/trading-atoms';
 import { buildTradingUrl, useBrowserAuth } from '@suite-native/trading-browser-auth';
 import { tradingActions } from '@suite-native/trading-state';
@@ -21,7 +22,6 @@ import { type BuyFormType } from '@suite-native/trading-types';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
-import { getAnalyticsTradingBuyPayload } from '../../utils/buy/quotesUtils';
 import {
     getReceiveAccountAddressText,
     isFullySelectedReceiveAccount,

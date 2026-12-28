@@ -20,3 +20,4 @@ export {
     useTradingAnalyticReportCallback,
 } from './hooks/useTradingAnalyticReportCallback';
 export { useExchangeAnalyticsStepReport } from './hooks/useExchangeAnalyticsStepReport';
+export { getAnalyticsTradingBuyPayload } from './utils/quotesUtils';
