@@ -30,6 +30,10 @@ export {
     type DiscardStakingSessionThunkState,
 } from './engine/discardStakingSessionThunk';
 export {
+    expireStakingStepThunk,
+    type ExpireStakingStepThunkState,
+} from './engine/expireStakingStepThunk';
+export {
     planStakingOperationThunk,
     type PlanStakingOperationThunkDeps,
     type PlanStakingOperationThunkState,

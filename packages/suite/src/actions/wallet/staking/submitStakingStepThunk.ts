@@ -3,9 +3,10 @@ import { type ThunkDispatch, type UnknownAction } from '@reduxjs/toolkit';
 import { type DesktopAnalyticsDep, events } from '@suite/analytics';
 import {
     WALLET_MISMATCH_ERROR_CODE,
+    isDeviceConnected,
     setConnectionModal,
     setConnectionMode,
-    verifyDeviceSession,
+    verifyDeviceReady,
 } from '@suite/device';
 import {
     type ModalRootState,
@@ -13,6 +14,8 @@ import {
     openDeferredModal,
     openModal,
     preserveModal,
+    removePreserveModal,
+    selectDeviceContextWindowType,
     selectIsDeviceInteractionModalActive,
     selectIsTransactionReviewActive,
     selectModalType,
@@ -35,6 +38,7 @@ import {
     broadcastStakingStepThunk,
     cancelStakingStepThunk,
     discardStakingSessionThunk,
+    expireStakingStepThunk,
     getCachedStakingProductInfo,
     getStakingCurrentStep,
     isStakingReviewStep,
@@ -47,6 +51,7 @@ import {
     type StakingFeeLevelLabel,
 } from '@suite-common/earn-staking-common';
 import { type QueryClientDep } from '@suite-common/react-query';
+import { type TrezorDevice, type UserContextPayload } from '@suite-common/suite-types';
 import { type StakeModalFlow } from '@suite-common/suite-types/src/staking';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import {
@@ -58,6 +63,7 @@ import {
 } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { getFormDraftKey, getTxValidityTimeoutInMs } from '@suite-common/wallet-utils';
+import { type DeviceButtonRequestCode } from '@trezor/connect';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
 import { isArrayMember } from '@trezor/utils';
 
@@ -73,6 +79,7 @@ type StakingStepFlowApi = {
     dispatch: ThunkDispatch<SubmitStakingStepThunkState, SubmitStakingStepThunkDeps, UnknownAction>;
     getState: () => SubmitStakingStepThunkState;
     extra: SubmitStakingStepThunkDeps;
+    signal: AbortSignal;
 };
 
 type StakingStepFlowParams = {
@@ -130,8 +137,20 @@ const selectIsSignRequestCurrent = (
     );
 };
 
-const selectIsReviewOnScreen = (state: ModalRootState) =>
-    selectIsDeviceInteractionModalActive(state) || selectModalType(state) === 'review-transaction';
+const REVIEW_BUTTON_REQUESTS = [
+    'ButtonRequest_ConfirmOutput',
+    'ButtonRequest_FeeOverThreshold',
+    'ButtonRequest_SignTx',
+] as const satisfies DeviceButtonRequestCode[];
+
+const selectIsReviewOnScreen = (state: ModalRootState) => {
+    const devicePrompt = selectDeviceContextWindowType(state);
+
+    return (
+        selectModalType(state) === 'review-transaction' ||
+        (devicePrompt !== undefined && isArrayMember(devicePrompt, REVIEW_BUTTON_REQUESTS))
+    );
+};
 
 const removeFormDraft = ({ plan }: StakingSession, account: Account) => {
     if (plan.operation !== 'stake' && plan.operation !== 'unstake') return null;
@@ -139,33 +158,114 @@ const removeFormDraft = ({ plan }: StakingSession, account: Account) => {
     return formDraftActions.removeDraft({ key: getFormDraftKey(plan.operation, account.key) });
 };
 
-const signReviewAndBroadcast = async (
-    { signRequest, feeLevel, stakeFlow }: StakingStepFlowParams,
-    { dispatch, getState, extra }: StakingStepFlowApi,
+type StakingFlowOrigin = 'form' | 'review';
+
+type ReleaseScreenParams = {
+    origin: StakingFlowOrigin;
+    formModal: UserContextPayload;
+};
+
+// What a flow the user backed out of leaves on screen: its own device prompt, which gives way to
+// the form it replaced, or the hold it put on a modal that never left. A closed review has no
+// form to give way to.
+const releaseScreen = (
+    { origin, formModal }: ReleaseScreenParams,
+    { dispatch, getState }: Pick<StakingStepFlowApi, 'dispatch' | 'getState'>,
 ) => {
-    const { sessionKey } = signRequest;
-    const session = selectStakingSession(getState(), sessionKey);
-    const account = session === null ? null : selectAccountByKey(getState(), session.accountKey);
+    if (!selectIsDeviceInteractionModalActive(getState())) {
+        dispatch(removePreserveModal());
+
+        return;
+    }
+
+    dispatch(closeModal());
+
+    if (origin === 'form') {
+        dispatch(openModal(formModal));
+    }
+};
+
+type ReadyDeviceParams = ReleaseScreenParams & {
+    session: StakingSession;
+    account: Account;
+};
+
+const getReadyDevice = async (
+    { session, account, formModal, origin }: ReadyDeviceParams,
+    { dispatch, getState, signal }: StakingStepFlowApi,
+) => {
     const device = selectSelectedDevice(getState());
+    const isBluetoothDevice = device?.descriptor?.apiType === 'bluetooth';
 
-    if (session === null || account === null) return;
-
-    if (!selectIsSignRequestCurrent(getState(), signRequest)) return;
-
-    if (!device?.connected || !device.available) {
-        if (device?.descriptor?.apiType === 'bluetooth') {
+    if (!isDeviceConnected(device)) {
+        if (isBluetoothDevice) {
             dispatch(setConnectionMode('bluetooth'));
         }
 
         dispatch(setConnectionModal(true));
 
-        return;
+        return null;
     }
+
+    // A PIN or passphrase prompt replaces the form modal and is kept until the signing follows.
+    dispatch(preserveModal());
+
+    const readiness = await verifyDeviceReady({
+        device,
+        expectedWallet: account.deviceState,
+        getSelectedDevice: () => selectSelectedDevice(getState()),
+    });
+
+    if (selectStakingSession(getState(), session.key)?.id !== session.id) return null;
+
+    if (signal.aborted) {
+        releaseScreen({ origin, formModal }, { dispatch, getState });
+
+        return null;
+    }
+
+    if (readiness.status === 'ready') return device;
+
+    if (readiness.status === 'failed') {
+        dispatch(getSigningErrorToast(readiness.error.code ?? STAKING_SIGNING_ERROR_CODES.failed));
+    }
+
+    dispatch(closeModal());
+    dispatch(openModal(formModal));
+
+    return null;
+};
+
+type SignReviewAndBroadcastParams = StakingStepFlowParams & {
+    device: TrezorDevice;
+    origin: StakingFlowOrigin;
+};
+
+const signReviewAndBroadcast = async (
+    { signRequest, feeLevel, stakeFlow, device, origin }: SignReviewAndBroadcastParams,
+    { dispatch, getState, extra, signal }: StakingStepFlowApi,
+) => {
+    const { sessionKey } = signRequest;
+    const session = selectStakingSession(getState(), sessionKey);
+    const account = session === null ? null : selectAccountByKey(getState(), session.accountKey);
+
+    if (session === null || account === null) return;
 
     const formModal = getStakingFormModal(session.plan, account, stakeFlow);
     const isCardano = account.networkType === 'cardano';
 
-    // The device prompts replace the form modal and are kept until the review or the form follows.
+    if (!selectIsSignRequestCurrent(getState(), signRequest)) {
+        const current = selectStepUnderWay(getState(), sessionKey)?.step;
+
+        if (current == null || !isStakingReviewStep(current)) {
+            releaseScreen({ origin, formModal }, { dispatch, getState });
+        }
+
+        return;
+    }
+
+    // The signing's prompt is kept until the review or the form follows. The hold set for the
+    // session check does not reach this far: a prompt it showed used it up when it closed.
     dispatch(preserveModal());
 
     const signing = dispatch(signStakingStepThunk({ ...signRequest, feeLevel }));
@@ -187,6 +287,12 @@ const signReviewAndBroadcast = async (
 
         if (ended?.session.id !== session.id) return;
         if (ended.step !== null && isStakingReviewStep(ended.step)) return;
+
+        if (signal.aborted) {
+            releaseScreen({ origin, formModal }, { dispatch, getState });
+
+            return;
+        }
 
         if (
             rejection === 'step-expired' &&
@@ -316,8 +422,9 @@ const signReviewAndBroadcast = async (
         }
 
         const isSent = await broadcast(attempt);
+        const isReviewOnScreen = selectIsTransactionReviewActive(getState(), reviewDecision);
 
-        if (selectIsTransactionReviewActive(getState(), reviewDecision)) {
+        if (isReviewOnScreen) {
             dispatch(closeModal());
         }
 
@@ -332,6 +439,14 @@ const signReviewAndBroadcast = async (
 
         isSignatureKept =
             failedStep?.status === 'signed' && failedStep.attemptId === attempt.attemptId;
+
+        if (!isReviewOnScreen) {
+            if (isSignatureKept) {
+                await dispatch(cancelStakingStepThunk({ sessionKey, attempt }));
+            }
+
+            return;
+        }
     }
 
     dispatch(closeModal());
@@ -355,43 +470,23 @@ export const submitStakingStepThunk = createThunk<
     void,
     StakingStepFlowParams,
     { state: SubmitStakingStepThunkState; extra: SubmitStakingStepThunkDeps }
->(`${actionPrefix}/submitStakingStep`, async (params, { dispatch, getState, extra }) => {
+>(`${actionPrefix}/submitStakingStep`, async (params, { dispatch, getState, extra, signal }) => {
+    const api = { dispatch, getState, extra, signal };
+
     const session = selectStakingSession(getState(), params.signRequest.sessionKey);
     const account = session === null ? null : selectAccountByKey(getState(), session.accountKey);
-    const device = selectSelectedDevice(getState());
 
     if (session === null || account === null) return;
 
+    // The form shows a newer quote, or the step is signed already: nothing is asked of the device.
     if (!selectIsSignRequestCurrent(getState(), params.signRequest)) return;
 
-    if (device?.connected && device.available) {
-        if (device.state?.staticSessionId !== account.deviceState) {
-            dispatch(getSigningErrorToast(WALLET_MISMATCH_ERROR_CODE));
+    const formModal = getStakingFormModal(session.plan, account, params.stakeFlow);
+    const device = await getReadyDevice({ session, account, formModal, origin: 'form' }, api);
 
-            return;
-        }
+    if (device === null) return;
 
-        // PIN and passphrase are answered before the step starts signing, so their prompts spend
-        // none of its validity.
-        dispatch(preserveModal());
-
-        const verification = await verifyDeviceSession(device);
-
-        if (verification.status !== 'verified') {
-            if (verification.status === 'failed') {
-                dispatch(
-                    getSigningErrorToast(verification.code ?? STAKING_SIGNING_ERROR_CODES.failed),
-                );
-            }
-
-            dispatch(closeModal());
-            dispatch(openModal(getStakingFormModal(session.plan, account, params.stakeFlow)));
-
-            return;
-        }
-    }
-
-    await signReviewAndBroadcast(params, { dispatch, getState, extra });
+    await signReviewAndBroadcast({ ...params, device, origin: 'form' }, api);
 });
 
 type RetryStakingSigningParams = {
@@ -409,7 +504,9 @@ export const retryStakingSigningThunk = createThunk<
     { state: RetryStakingSigningThunkState; extra: RetryStakingSigningThunkDeps }
 >(
     `${actionPrefix}/retryStakingSigning`,
-    async ({ sessionKey, feeLevel }, { dispatch, getState, extra }) => {
+    async ({ sessionKey, feeLevel }, { dispatch, getState, extra, signal }) => {
+        const api = { dispatch, getState, extra, signal };
+
         await signingsUnderWay.get(sessionKey);
 
         const reviewed = selectStepUnderWay(getState(), sessionKey);
@@ -417,20 +514,34 @@ export const retryStakingSigningThunk = createThunk<
         if (reviewed?.step?.status === 'signed') {
             const { session, step } = reviewed;
             const attempt = { sessionId: session.id, stepId: step.id, attemptId: step.attemptId };
-            const isExpired = step.expiresAt !== null && step.expiresAt <= Date.now();
 
-            // The engine expires a signature it is asked to send past its deadline; one still
-            // valid is given up by the user.
-            if (isExpired) {
-                await dispatch(broadcastStakingStepThunk({ sessionKey, attempt }));
-            } else {
+            // The engine expires a signature past its deadline; one still valid, which it
+            // refuses to expire, is given up by the user.
+            const expired = await dispatch(expireStakingStepThunk({ sessionKey, attempt }));
+
+            if (!expireStakingStepThunk.fulfilled.match(expired)) {
                 await dispatch(cancelStakingStepThunk({ sessionKey, attempt }));
             }
         }
 
+        if (signal.aborted) return;
+
         const composed = selectStepUnderWay(getState(), sessionKey);
 
         if (composed?.step?.status !== 'composed') return;
+
+        const account = selectAccountByKey(getState(), composed.session.accountKey);
+
+        if (account === null) return;
+
+        // The device may have locked itself while the expired review was open.
+        const formModal = getStakingFormModal(composed.session.plan, account);
+        const device = await getReadyDevice(
+            { session: composed.session, account, formModal, origin: 'review' },
+            api,
+        );
+
+        if (device === null) return;
 
         const signRequest = {
             sessionKey,
@@ -439,6 +550,6 @@ export const retryStakingSigningThunk = createThunk<
             quoteId: composed.step.quoteId,
         };
 
-        await signReviewAndBroadcast({ signRequest, feeLevel }, { dispatch, getState, extra });
+        await signReviewAndBroadcast({ signRequest, feeLevel, device, origin: 'review' }, api);
     },
 );

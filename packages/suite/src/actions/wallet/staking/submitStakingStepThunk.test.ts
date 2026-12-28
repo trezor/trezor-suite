@@ -2,18 +2,26 @@ import { combineReducers } from '@reduxjs/toolkit';
 
 import { events } from '@suite/analytics';
 import { mockDesktopAnalytics } from '@suite/analytics/mocks';
-import { setConnectionModal, verifyDeviceSession } from '@suite/device';
+import {
+    type DeviceReadiness,
+    WALLET_MISMATCH_ERROR_CODE,
+    setConnectionModal,
+    verifyDeviceReady,
+} from '@suite/device';
 import {
     MODAL_CONTEXT_DEVICE,
     MODAL_OPEN_USER_CONTEXT,
     closeModal,
     modalReducer,
+    openDeferredModal,
     openModal,
+    removePreserveModal,
     selectModalContext,
     selectUserContextModalPayload,
 } from '@suite/modal';
 import { deviceInitialState } from '@suite-common/device';
 import {
+    broadcastStakingStepThunk,
     cancelStakingStepThunk,
     composeStakingStepThunk,
     discardStakingSessionThunk,
@@ -65,7 +73,7 @@ import {
 import { type Account, type FeesState } from '@suite-common/wallet-types';
 import { mockGetTradedAccountKeys, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { getFormDraftKey } from '@suite-common/wallet-utils';
-import { UI_EVENTS } from '@trezor/connect';
+import { UI_EVENTS, UI_REQUESTS } from '@trezor/connect';
 import { ERRORS } from '@trezor/connect-common';
 import { mock } from '@trezor/dependency-injection';
 import { asNetworkSymbol } from '@trezor/network-module-types';
@@ -79,7 +87,7 @@ import {
 
 jest.mock('@suite/device', () => ({
     ...jest.requireActual('@suite/device'),
-    verifyDeviceSession: jest.fn(),
+    verifyDeviceReady: jest.fn(),
 }));
 
 jest.mock('@suite-common/wallet-core', () => ({
@@ -89,6 +97,24 @@ jest.mock('@suite-common/wallet-core', () => ({
 }));
 
 type TestState = SubmitStakingStepThunkState & FormDraftRootState;
+
+// The device check as it stands while the device answers: the test says when and how it ends.
+const holdDeviceCheck = () => {
+    let endDeviceCheck = (_readiness: DeviceReadiness) => {};
+
+    jest.mocked(verifyDeviceReady).mockReturnValue(
+        new Promise(resolve => {
+            endDeviceCheck = resolve;
+        }),
+    );
+
+    return async (readiness: DeviceReadiness) => {
+        endDeviceCheck(readiness);
+
+        // An aborted thunk settles at once, so the rest of its run gets a turn of its own.
+        await new Promise(resolve => setTimeout(resolve, 0));
+    };
+};
 
 const everstake = stakingProviderIdSchema.parse('everstake');
 const oneEth = stakingAmountSchema.parse('1000000000000000000');
@@ -145,6 +171,7 @@ const feesOf = (account: Account): FeesState => ({
 type SetupParams = {
     account?: Account;
     device?: TrezorDevice | null;
+    composeStep?: StakingProductAdapter['composeStep'];
     signStep?: StakingProductAdapter['signStep'];
     broadcastStep?: StakingProductAdapter['broadcastStep'];
 };
@@ -152,6 +179,7 @@ type SetupParams = {
 const setup = async ({
     account = ethAccount,
     device = ownerOf(account),
+    composeStep = mock(() => Promise.resolve(mockComposedStakingStep())),
     signStep = mock(() => Promise.resolve({ serializedTx: 'signed-stake', details: null })),
     broadcastStep = mock(() => Promise.resolve({ txid: 'tx-stake', pendingTransaction: null })),
 }: SetupParams = {}) => {
@@ -179,7 +207,7 @@ const setup = async ({
                 }),
             ),
         ),
-        composeStep: mock(() => Promise.resolve(mockComposedStakingStep())),
+        composeStep,
         signStep,
         broadcastStep,
     });
@@ -294,6 +322,13 @@ const setup = async ({
             payload: { device, code: 'ButtonRequest_SignTx' },
         });
 
+    // The device asks for its PIN during the session check, which replaces the form too.
+    const showPinPrompt = () =>
+        store.dispatch({
+            type: UI_REQUESTS.REQUEST_PIN,
+            payload: { device, type: 'PinMatrixRequestType_Current' },
+        });
+
     const getModal = () => selectUserContextModalPayload(store.getState());
 
     const waitUntil = async (isSettled: () => boolean) => {
@@ -336,6 +371,7 @@ const setup = async ({
         getSignRequest,
         submit,
         showDevicePrompt,
+        showPinPrompt,
         answerReview,
         waitUntil,
     };
@@ -343,7 +379,7 @@ const setup = async ({
 
 describe('submitStakingStepThunk', () => {
     beforeEach(() => {
-        jest.mocked(verifyDeviceSession).mockReset().mockResolvedValue({ status: 'verified' });
+        jest.mocked(verifyDeviceReady).mockReset().mockResolvedValue({ status: 'ready' });
         jest.mocked(syncAccountsWithBlockchainThunk).mockClear();
         jest.spyOn(console, 'warn').mockImplementation(() => {});
     });
@@ -388,24 +424,24 @@ describe('submitStakingStepThunk', () => {
         await submit();
 
         expect(store.getActions()).toContainEqual(setConnectionModal(true));
-        expect(verifyDeviceSession).not.toHaveBeenCalled();
+        expect(verifyDeviceReady).not.toHaveBeenCalled();
         expect(adapter.signStep).not.toHaveBeenCalled();
         expect(getModal()).toEqual(formModal);
     });
 
     it('signs nothing on the device of another wallet, and says so', async () => {
-        const stranger = mockSuiteDevice({
-            path: '1',
-            state: { staticSessionId: 'other@wallet:0' },
-            connected: true,
-            available: true,
+        jest.mocked(verifyDeviceReady).mockResolvedValue({
+            status: 'failed',
+            error: { code: WALLET_MISMATCH_ERROR_CODE, message: 'Another wallet' },
         });
-        const { adapter, formModal, getModal, getToasts, submit } = await setup({
-            device: stranger,
-        });
+
+        const { adapter, formModal, getModal, getToasts, submit } = await setup();
 
         await submit();
 
+        expect(verifyDeviceReady).toHaveBeenCalledWith(
+            expect.objectContaining({ expectedWallet: ethAccount.deviceState }),
+        );
         expect(getToasts()).toEqual([
             expect.objectContaining({ type: 'sign-tx-error', error: 'Wallet_Mismatch' }),
         ]);
@@ -414,7 +450,7 @@ describe('submitStakingStepThunk', () => {
     });
 
     it('returns to the form without a word when the session check is cancelled', async () => {
-        jest.mocked(verifyDeviceSession).mockResolvedValue({ status: 'cancelled' });
+        jest.mocked(verifyDeviceReady).mockResolvedValue({ status: 'cancelled' });
 
         const { adapter, formModal, getModal, getToasts, getStep, submit } = await setup();
 
@@ -427,10 +463,9 @@ describe('submitStakingStepThunk', () => {
     });
 
     it('returns to the form with the device error when the session check fails', async () => {
-        jest.mocked(verifyDeviceSession).mockResolvedValue({
+        jest.mocked(verifyDeviceReady).mockResolvedValue({
             status: 'failed',
-            code: 'Device_InvalidState',
-            message: 'Passphrase is incorrect',
+            error: { code: 'Device_InvalidState', message: 'Passphrase is incorrect' },
         });
 
         const { adapter, formModal, getModal, getToasts, submit } = await setup();
@@ -535,13 +570,80 @@ describe('submitStakingStepThunk', () => {
         expect(getModal()).toEqual(formModal);
     });
 
+    it('returns a signing that expired under the PIN prompt to the form, which cannot try again', async () => {
+        const context: { showPinPrompt?: () => void } = {};
+        const { formModal, getModal, getToasts, showPinPrompt, submit } = await setup({
+            account: solAccount,
+            signStep: mock(() => {
+                context.showPinPrompt?.();
+
+                return Promise.reject(new StakingAdapterError(STAKING_SIGNING_ERROR_CODES.expired));
+            }),
+        });
+
+        context.showPinPrompt = showPinPrompt;
+
+        await submit();
+
+        expect(getToasts()).toEqual([
+            expect.objectContaining({ type: 'sign-tx-error', error: 'signing-expired' }),
+        ]);
+        expect(getModal()).toEqual(formModal);
+    });
+
+    it('gives up the prompt the device check left once the quote changed during it', async () => {
+        const endDeviceCheck = holdDeviceCheck();
+        const {
+            store,
+            adapter,
+            sessionKey,
+            formModal,
+            getModal,
+            getToasts,
+            submit,
+            showPinPrompt,
+            waitUntil,
+        } = await setup();
+
+        submit();
+        await waitUntil(() => jest.mocked(verifyDeviceReady).mock.calls.length > 0);
+
+        // The fees refresh while the user enters the PIN, and the form's step is priced again.
+        showPinPrompt();
+        await store.dispatch(composeStakingStepThunk({ sessionKey }));
+        await endDeviceCheck({ status: 'ready' });
+
+        expect(adapter.signStep).not.toHaveBeenCalled();
+        expect(getToasts()).toEqual([]);
+        expect(selectModalContext(store.getState())).not.toBe(MODAL_CONTEXT_DEVICE);
+        expect(getModal()).toEqual(formModal);
+    });
+
+    it('releases its hold on a form whose quote changed during the device check', async () => {
+        const endDeviceCheck = holdDeviceCheck();
+        const { store, adapter, sessionKey, formModal, getModal, submit, waitUntil } =
+            await setup();
+
+        submit();
+        await waitUntil(() => jest.mocked(verifyDeviceReady).mock.calls.length > 0);
+
+        await store.dispatch(composeStakingStepThunk({ sessionKey }));
+        store.clearActions();
+        await endDeviceCheck({ status: 'ready' });
+
+        expect(adapter.signStep).not.toHaveBeenCalled();
+        expect(store.getActions()).toContainEqual(removePreserveModal());
+        expect(store.getActions()).not.toContainEqual(closeModal());
+        expect(getModal()).toEqual(formModal);
+    });
+
     it('drops a request for a quote the form no longer shows, without a word', async () => {
         const { store, adapter, formModal, getModal, getToasts, getSignRequest, submit } =
             await setup();
 
         await submit({ signRequest: { ...getSignRequest(), quoteId: 'earlier-quote' } });
 
-        expect(verifyDeviceSession).not.toHaveBeenCalled();
+        expect(verifyDeviceReady).not.toHaveBeenCalled();
         expect(adapter.signStep).not.toHaveBeenCalled();
         expect(getToasts()).toEqual([]);
         expect(store.getActions()).toEqual([
@@ -625,6 +727,150 @@ describe('submitStakingStepThunk', () => {
         expect(getModal()).toEqual(otherForm);
     });
 
+    it('signs nothing once the user backed out during the device check, and leaves the form', async () => {
+        const endDeviceCheck = holdDeviceCheck();
+        const { store, adapter, formModal, getModal, getToasts, getStep, submit, waitUntil } =
+            await setup();
+
+        const submitted = submit();
+
+        await waitUntil(() => jest.mocked(verifyDeviceReady).mock.calls.length > 0);
+        submitted.abort();
+        await endDeviceCheck({ status: 'ready' });
+
+        expect(adapter.signStep).not.toHaveBeenCalled();
+        expect(getStep()?.status).toBe('composed');
+        expect(getToasts()).toEqual([]);
+        expect(store.getActions()).not.toContainEqual(closeModal());
+        expect(store.getActions()).toContainEqual(removePreserveModal());
+        expect(getModal()).toEqual(formModal);
+    });
+
+    it('says nothing of a device check that fails after the user backed out', async () => {
+        const endDeviceCheck = holdDeviceCheck();
+        const { store, adapter, formModal, getModal, getToasts, submit, waitUntil } = await setup();
+
+        const submitted = submit();
+
+        await waitUntil(() => jest.mocked(verifyDeviceReady).mock.calls.length > 0);
+        submitted.abort();
+        await endDeviceCheck({
+            status: 'failed',
+            error: { code: 'Device_InvalidState', message: 'Passphrase is incorrect' },
+        });
+
+        expect(adapter.signStep).not.toHaveBeenCalled();
+        expect(getToasts()).toEqual([]);
+        expect(store.getActions()).not.toContainEqual(closeModal());
+        expect(getModal()).toEqual(formModal);
+    });
+
+    it('gives the screen back to the form when the device asked for its PIN after the user backed out', async () => {
+        const endDeviceCheck = holdDeviceCheck();
+        const { adapter, formModal, getModal, getToasts, submit, showDevicePrompt, waitUntil } =
+            await setup();
+
+        const submitted = submit();
+
+        await waitUntil(() => jest.mocked(verifyDeviceReady).mock.calls.length > 0);
+        submitted.abort();
+        showDevicePrompt();
+        await endDeviceCheck({ status: 'ready' });
+
+        expect(adapter.signStep).not.toHaveBeenCalled();
+        expect(getToasts()).toEqual([]);
+        expect(getModal()).toEqual(formModal);
+    });
+
+    it.each<DeviceReadiness>([
+        { status: 'cancelled' },
+        {
+            status: 'failed',
+            error: { code: 'Device_Disconnected', message: 'Device disconnected' },
+        },
+    ])(
+        'leaves the screen alone once the form gave its session up during a device check that ends $status',
+        async readiness => {
+            const endDeviceCheck = holdDeviceCheck();
+            const {
+                store,
+                adapter,
+                sessionKey,
+                getModal,
+                getToasts,
+                getSignRequest,
+                submit,
+                waitUntil,
+            } = await setup();
+
+            const { sessionId } = getSignRequest();
+
+            submit();
+            await waitUntil(() => jest.mocked(verifyDeviceReady).mock.calls.length > 0);
+
+            // The form is closed while the device is checked, and the user moves on to another one.
+            await store.dispatch(discardStakingSessionThunk({ sessionKey, sessionId }));
+
+            const otherForm = { type: 'unstake', accountKey: ethAccount.key } as const;
+
+            store.dispatch(openModal(otherForm));
+            store.clearActions();
+
+            await endDeviceCheck(readiness);
+
+            expect(adapter.signStep).not.toHaveBeenCalled();
+            expect(getToasts()).toEqual([]);
+            expect(store.getActions()).toEqual([
+                expect.objectContaining({ type: submitStakingStepThunk.fulfilled.type }),
+            ]);
+            expect(getModal()).toEqual(otherForm);
+        },
+    );
+
+    it('leaves the form as it is when the user backed out while the signing was prepared', async () => {
+        let endSigning = (_error: Error) => {};
+        const signStep = mock<StakingProductAdapter['signStep']>(
+            () =>
+                new Promise((_resolve, reject) => {
+                    endSigning = reject;
+                }),
+        );
+        const {
+            store,
+            sessionKey,
+            formModal,
+            getStep,
+            getModal,
+            getToasts,
+            getSignRequest,
+            submit,
+            waitUntil,
+        } = await setup({ signStep });
+
+        const { sessionId, stepId } = getSignRequest();
+        const submitted = submit();
+
+        await waitUntil(() => getStep()?.status === 'signing');
+
+        // The user backs out of the confirmation, or edits the form, before the device is asked.
+        const step = getStep();
+        const attemptId = step?.status === 'signing' ? step.attemptId : '';
+
+        submitted.abort();
+        await store.dispatch(
+            cancelStakingStepThunk({ sessionKey, attempt: { sessionId, stepId, attemptId } }),
+        );
+        store.clearActions();
+
+        endSigning(new StakingAdapterError(STAKING_SIGNING_ERROR_CODES.cancelled));
+        await new Promise(resolve => setTimeout(resolve, 0));
+
+        expect(getStep()?.status).toBe('composed');
+        expect(getToasts()).toEqual([]);
+        expect(store.getActions()).not.toContainEqual(closeModal());
+        expect(getModal()).toEqual(formModal);
+    });
+
     it('returns to the stake form in the flow it was submitted from', async () => {
         const { getModal, submit } = await setup({
             account: adaAccount,
@@ -680,6 +926,95 @@ describe('submitStakingStepThunk', () => {
         expect(selectStakingSession(store.getState(), sessionKey)).toBeNull();
     });
 
+    describe('with a review that went while its push ran', () => {
+        // The push as it stands while the backend answers: the test says how it ends.
+        const setupPendingPush = async () => {
+            let endPush = () => {};
+            let failPush = (_error: Error) => {};
+            const broadcastStep = mock<StakingProductAdapter['broadcastStep']>(
+                () =>
+                    new Promise((resolve, reject) => {
+                        endPush = () => resolve({ txid: 'tx-stake', pendingTransaction: null });
+                        failPush = reject;
+                    }),
+            );
+            const context = await setup({ broadcastStep });
+            const { store, getStep, submit, answerReview, waitUntil } = context;
+
+            const submitted = submit();
+
+            await answerReview(true);
+            await waitUntil(() => getStep()?.status === 'broadcasting');
+
+            // The device disconnects, which closes a review whose decision is taken.
+            store.dispatch(closeModal());
+
+            return {
+                ...context,
+                broadcastStep,
+                submitted,
+                endPush: () => endPush(),
+                failPush: () => failPush(new StakingAdapterError('backend-unavailable')),
+            };
+        };
+
+        it('gives up the signature of a failed push and opens no review again', async () => {
+            const { broadcastStep, submitted, failPush, getStep, getModal } =
+                await setupPendingPush();
+
+            failPush();
+            await submitted;
+
+            expect(broadcastStep).toHaveBeenCalledTimes(1);
+            expect(getStep()?.status).toBe('composed');
+            expect(getModal()).toBeUndefined();
+        });
+
+        it('leaves the review of another transaction to send that transaction alone', async () => {
+            const { store, broadcastStep, submitted, failPush, getStep, getModal } =
+                await setupPendingPush();
+
+            // Another transaction was signed meanwhile and is under review.
+            const otherDecision = store.dispatch(
+                openDeferredModal(
+                    { type: 'review-transaction' },
+                    { devicePath: ownerOf(ethAccount).path, cancelWith: false },
+                ),
+            );
+            const otherReview = getModal();
+
+            failPush();
+            await submitted;
+
+            expect(getModal()).toBe(otherReview);
+
+            // The user confirms the review on screen, which is the other transaction's.
+            if (otherReview?.type !== 'review-transaction') throw new Error('Expected a review');
+
+            otherReview.decision.resolve(true);
+
+            await expect(otherDecision).resolves.toBe(true);
+            expect(broadcastStep).toHaveBeenCalledTimes(1);
+            expect(getStep()?.status).toBe('composed');
+        });
+
+        it('finishes a step that was sent after all, and leaves the screen alone', async () => {
+            const { store, sessionKey, submitted, endPush, getModal } = await setupPendingPush();
+
+            const otherForm = { type: 'unstake', accountKey: ethAccount.key } as const;
+
+            store.dispatch(openModal(otherForm));
+            store.clearActions();
+
+            endPush();
+            await submitted;
+
+            expect(store.getActions()).not.toContainEqual(closeModal());
+            expect(getModal()).toEqual(otherForm);
+            expect(selectStakingSession(store.getState(), sessionKey)).toBeNull();
+        });
+    });
+
     it('broadcasts a Cardano step once the device confirmed it, with no review of its own', async () => {
         const { adapter, report, getModal, submit } = await setup({ account: adaAccount });
 
@@ -721,7 +1056,7 @@ describe('submitStakingStepThunk', () => {
 
 describe('retryStakingSigningThunk', () => {
     beforeEach(() => {
-        jest.mocked(verifyDeviceSession).mockReset().mockResolvedValue({ status: 'verified' });
+        jest.mocked(verifyDeviceReady).mockReset().mockResolvedValue({ status: 'ready' });
         jest.spyOn(console, 'warn').mockImplementation(() => {});
     });
 
@@ -804,6 +1139,119 @@ describe('retryStakingSigningThunk', () => {
 
         await waitUntil(() => signStep.mock.calls.length === 2);
         await waitUntil(() => getStep()?.status === 'signed');
+        await answerReview(true);
+        await retried;
+
+        expect(adapter.broadcastStep).toHaveBeenCalledTimes(1);
+        expect(selectStakingSession(store.getState(), sessionKey)).toBeNull();
+    });
+    it('checks the device again before it signs anew, and returns to the form if that fails', async () => {
+        const signStep = mock<StakingProductAdapter['signStep']>(() =>
+            Promise.resolve({ serializedTx: 'signed-stake', details: null }),
+        );
+
+        signStep.mockRejectedValueOnce(
+            new StakingAdapterError(STAKING_SIGNING_ERROR_CODES.expired),
+        );
+
+        const { store, sessionKey, formModal, getModal, getToasts, submit } = await setup({
+            signStep,
+        });
+
+        await submit();
+
+        // The device locked itself while the expired review was open, and the PIN is refused.
+        jest.mocked(verifyDeviceReady)
+            .mockClear()
+            .mockResolvedValue({
+                status: 'failed',
+                error: { code: 'Device_InvalidState', message: 'Invalid device state' },
+            });
+        store.clearActions();
+
+        await store.dispatch(retryStakingSigningThunk({ sessionKey, feeLevel: 'normal' }));
+
+        expect(verifyDeviceReady).toHaveBeenCalledTimes(1);
+        expect(signStep).toHaveBeenCalledTimes(1);
+        expect(getToasts()).toEqual([
+            expect.objectContaining({
+                type: 'sign-tx-error',
+                error: ERRORS.ERROR_CODES.Device_InvalidState,
+            }),
+        ]);
+        expect(getModal()).toEqual(formModal);
+    });
+
+    it('signs nothing once the review was closed during the device check, and opens no form', async () => {
+        const signStep = mock<StakingProductAdapter['signStep']>(() =>
+            Promise.resolve({ serializedTx: 'signed-stake', details: null }),
+        );
+
+        signStep.mockRejectedValueOnce(
+            new StakingAdapterError(STAKING_SIGNING_ERROR_CODES.expired),
+        );
+
+        const { store, sessionKey, getModal, getToasts, getStep, submit, waitUntil } = await setup({
+            signStep,
+        });
+
+        await submit();
+
+        const endDeviceCheck = holdDeviceCheck();
+
+        jest.mocked(verifyDeviceReady).mockClear();
+
+        const retried = store.dispatch(
+            retryStakingSigningThunk({ sessionKey, feeLevel: 'normal' }),
+        );
+
+        await waitUntil(() => jest.mocked(verifyDeviceReady).mock.calls.length > 0);
+
+        // The user closes the review right after asking it to try again.
+        store.dispatch(closeModal());
+        retried.abort();
+        store.clearActions();
+
+        await endDeviceCheck({ status: 'ready' });
+
+        expect(signStep).toHaveBeenCalledTimes(1);
+        expect(getStep()?.status).toBe('composed');
+        expect(getToasts()).toEqual([]);
+        expect(getModal()).toBeUndefined();
+    });
+
+    it('signs again in place of a signature past its deadline, which it never pushes', async () => {
+        const VALIDITY_MS = 24_000;
+        const signedAt = Date.now();
+        const now = jest.spyOn(Date, 'now').mockReturnValue(signedAt);
+        const signStep = mock<StakingProductAdapter['signStep']>(() =>
+            Promise.resolve({ serializedTx: 'signed-stake', details: null }),
+        );
+        const { store, adapter, sessionKey, getStep, getModal, submit, answerReview, waitUntil } =
+            await setup({
+                account: solAccount,
+                composeStep: mock(() =>
+                    Promise.resolve(mockComposedStakingStep({ validityMs: VALIDITY_MS })),
+                ),
+                signStep,
+            });
+
+        void submit();
+        await waitUntil(() => getModal()?.type === 'review-transaction');
+
+        now.mockReturnValue(signedAt + VALIDITY_MS + 1);
+
+        const retried = store.dispatch(
+            retryStakingSigningThunk({ sessionKey, feeLevel: 'normal' }),
+        );
+
+        await waitUntil(() => signStep.mock.calls.length === 2);
+        await waitUntil(() => getStep()?.status === 'signed');
+
+        expect(store.getActions().map(({ type }) => type)).not.toContain(
+            broadcastStakingStepThunk.pending.type,
+        );
+
         await answerReview(true);
         await retried;
 
