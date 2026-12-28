@@ -1,0 +1,54 @@
+name: "[Tmp] paths-filter from git"
+on:
+  pull_request:
+  push:
+    branches:
+      - mroz22/tmp-paths-filter-head
+permissions:
+  contents: read
+jobs:
+  check:
+    name: Filter outputs
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6
+      - name: "Checkout branches for Nx"
+        uses: ./.github/actions/nx-checkout
+      - name: Install SafeDep PMG
+        uses: safedep/pmg@ee9c6ccfb8c7cc31280fb91f1fa5031ec1c6ff18 # v0.34.0
+        continue-on-error: true
+        with:
+          version: v0.32.0
+          config-file: .github/pmg-config.yml
+      - name: Make every git fetch fail
+        run: |
+          git remote set-url origin https://unreachable.invalid/repo.git
+          ! git fetch origin
+      - name: Check mobile translation source changes
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4
+        id: native-intl-changes
+        with:
+          # Without a token the action runs git diff against base instead of calling the GitHub API.
+          token: ""
+          base: ${{ env.NX_BASE }}
+          filters: |
+            native-intl:
+              - 'suite-native/intl/src/messages.ts'
+      - name: Check submodule changes
+        if: github.event_name == 'pull_request'
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4
+        id: submodule-changes
+        with:
+          token: ""
+          base: ${{ env.NX_BASE }}
+          filters: |
+            submodules:
+              - 'submodules/**'
+      - name: Print outputs
+        run: |
+          echo "RESULT event=${{ github.event_name }} base=$NX_BASE native-intl=${{ steps.native-intl-changes.outputs.native-intl }} submodules=${{ steps.submodule-changes.outputs.submodules }}"
