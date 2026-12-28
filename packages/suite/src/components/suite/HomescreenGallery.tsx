@@ -45,11 +45,7 @@ const HomescreenImage = styled.img`
     border-radius: 4px;
 `;
 
-type HomescreenGalleryProps = {
-    onConfirm?: () => void;
-};
-
-export const HomescreenGallery = ({ onConfirm }: HomescreenGalleryProps) => {
+export const HomescreenGallery = () => {
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
     const { device, isLocked } = useDevice();
 
@@ -82,10 +78,7 @@ export const HomescreenGallery = ({ onConfirm }: HomescreenGalleryProps) => {
             homescreenSettings = { homescreen: hex };
         }
 
-        const applySettingsPromise = dispatch(applySettingsThunk(homescreenSettings));
-        onConfirm?.();
-
-        const result = await applySettingsPromise;
+        const result = await dispatch(applySettingsThunk(homescreenSettings));
         if (result?.success) {
             analytics.report({
                 type: events.deviceChangeHomescreenEvent.name,
