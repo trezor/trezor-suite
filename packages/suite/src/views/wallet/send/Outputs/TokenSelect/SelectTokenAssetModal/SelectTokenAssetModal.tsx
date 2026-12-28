@@ -1,6 +1,7 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 
-import { AssetSearch, AssetsList, useListScrollReset } from '@suite/assets';
+import { type AccountAssetSelection, useAccountAssetPickerSections } from '@suite/account';
+import { AssetPickerEmpty, AssetPickerList, AssetSearch } from '@suite/assets';
 import { Translation, useTranslation } from '@suite/intl';
 import { type TokenAddress } from '@suite-common/tokens';
 import { updateFiatRatesThunk } from '@suite-common/wallet-core';
@@ -10,27 +11,23 @@ import { Box, Modal } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
-import { AssetGroupsCard } from '#src/components/suite/asset-picker/components/AssetRow/AssetGroupsCard';
-import { AssetPickerAssetRow } from '#src/components/suite/asset-picker/components/AssetRow/AssetPickerAssetRow';
-import { ExpandableAssetRowGroup } from '#src/components/suite/asset-picker/components/AssetRow/ExpandableAssetRowGroup/ExpandableAssetRowGroup';
-import { AssetsListEmpty } from '#src/components/suite/asset-picker/components/AssetsListEmpty/AssetsListEmpty';
-import { useExpandableGroups } from '#src/components/suite/asset-picker/hooks/useExpandableGroups';
-import { useFilterAccountsWithTokens } from '#src/components/suite/asset-picker/hooks/useFilterAccountsWithTokens';
-import { type AssetPickerListItem } from '#src/components/suite/asset-picker/types';
-import { createTokenOption } from '#src/components/suite/asset-picker/utils/assetOptions';
-import { getAssetPickerItemHeight } from '#src/components/suite/asset-picker/utils/assetPickerItemHeights';
 import { useSendFormContext } from '#src/hooks/wallet/useSendForm';
-import { type TokensWithRates } from '#src/utils/wallet/tokenUtils';
 
 import { useBuildTokenOptions } from './hooks/useBuildTokenOptions';
 
-interface SelectTokenAssetModalProps {
+const getTestId = ({ account, token }: AccountAssetSelection, isInGroup: boolean) => {
+    if (isInGroup) return undefined;
+
+    const prefix = `@asset-picker/send-token/option/${account.symbol}`;
+
+    return token ? `${prefix}/${token.symbol}` : prefix;
+};
+
+type SelectTokenAssetModalProps = {
     onModalClose: () => void;
     outputId: number;
     tokenInputName: `outputs.${number}.token`;
-}
-
-const LIST_HEIGHT = 480;
+};
 
 export function SelectTokenAssetModal({
     onModalClose,
@@ -59,8 +56,6 @@ export function SelectTokenAssetModal({
     const { dispatch } = useServices(injectDispatch);
 
     const [search, setSearch] = useState('');
-    const { expandedGroupKeys, toggleGroup } = useExpandableGroups();
-    const listRef = useRef<HTMLDivElement>(null);
 
     const dataEnabled = getDefaultValue('options', []).includes('transactionData');
 
@@ -70,16 +65,17 @@ export function SelectTokenAssetModal({
 
     const currencyValue = watch(currencyInputName);
 
-    const options = useBuildTokenOptions({
-        account,
-        expandedHiddenTokensGroups: expandedGroupKeys,
+    const accounts = useBuildTokenOptions({ account });
+    const sections = useAccountAssetPickerSections({
+        accounts,
+        search,
+        hasAccountHeaders: false,
+        shouldKeepNativeOnTokenMatch: true,
+        getTestId,
     });
-    const filteredOptions = useFilterAccountsWithTokens({ accountsWithTokens: options, search });
-
-    useListScrollReset(listRef, search);
 
     const handleSelectChange = useCallback(
-        async (newlySelectedToken?: TokensWithRates) => {
+        async ({ token: newlySelectedToken }: AccountAssetSelection) => {
             resetDraft();
 
             setValue(tokenInputName, newlySelectedToken?.contract || null, {
@@ -144,65 +140,6 @@ export function SelectTokenAssetModal({
         ],
     );
 
-    const handleAccountClick = useCallback(() => handleSelectChange(), [handleSelectChange]);
-
-    const renderItem = useCallback(
-        (item: AssetPickerListItem) => {
-            switch (item.type) {
-                case 'account':
-                    return (
-                        <AssetPickerAssetRow
-                            data-testid={`@asset-picker/send-token/option/${item.account.symbol}`}
-                            item={item}
-                            onClick={handleAccountClick}
-                        />
-                    );
-
-                case 'token':
-                    return (
-                        <AssetPickerAssetRow
-                            data-testid={`@asset-picker/send-token/option/${item.account.symbol}/${item.token.symbol}`}
-                            item={item}
-                            onClick={() => handleSelectChange(item.token)}
-                        />
-                    );
-
-                case 'hidden-tokens':
-                    return (
-                        <AssetGroupsCard height={getAssetPickerItemHeight(item)}>
-                            <ExpandableAssetRowGroup
-                                label="TR_HIDDEN_TOKENS"
-                                account={item.account}
-                                items={item.tokens.map(token =>
-                                    createTokenOption(item.account, token),
-                                )}
-                                renderItem={groupItem =>
-                                    groupItem.type === 'token' && (
-                                        <AssetPickerAssetRow
-                                            item={groupItem}
-                                            onClick={() => handleSelectChange(groupItem.token)}
-                                            isInsideGroup
-                                        />
-                                    )
-                                }
-                                expanded={item.expanded}
-                                onExpandToggle={expanded => {
-                                    toggleGroup(item.account.key, expanded);
-                                }}
-                                dataTestId={`@asset-picker/send-token/option/hidden-tokens/${item.account.symbol}`}
-                            />
-                        </AssetGroupsCard>
-                    );
-
-                case 'group-label':
-                case 'group-space':
-                case 'asset-groups':
-                    return null;
-            }
-        },
-        [handleAccountClick, handleSelectChange, toggleGroup],
-    );
-
     return (
         <Modal
             width={600}
@@ -220,20 +157,19 @@ export function SelectTokenAssetModal({
                 />
             </Box>
 
-            <AssetsListEmpty
-                isEmpty={filteredOptions.length === 0}
-                heading="TR_TOKEN_NOT_FOUND"
-                description={search ? 'TR_TOKEN_TRY_DIFFERENT_SEARCH' : undefined}
-                height={LIST_HEIGHT}
-            >
-                <AssetsList
-                    items={filteredOptions}
-                    renderItem={renderItem}
-                    getItemHeight={getAssetPickerItemHeight}
-                    height={LIST_HEIGHT}
-                    ref={listRef}
-                />
-            </AssetsListEmpty>
+            <AssetPickerList
+                sections={sections}
+                onSelect={handleSelectChange}
+                resetScrollKey={search}
+                emptyState={
+                    <AssetPickerEmpty
+                        heading={<Translation id="TR_TOKEN_NOT_FOUND" />}
+                        description={
+                            search ? <Translation id="TR_TOKEN_TRY_DIFFERENT_SEARCH" /> : undefined
+                        }
+                    />
+                }
+            />
         </Modal>
     );
 }
