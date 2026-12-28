@@ -3,9 +3,10 @@ import { type ReactElement } from 'react';
 import { getUnixTime } from 'date-fns';
 
 import { Translation, useTranslation } from '@suite/intl';
-import { getCurrentUTCDatetime, parseUTCdatetime } from '@suite-common/suite-utils';
+import { getCurrentUTCDatetime } from '@suite-common/suite-utils';
 import { BTC_LOCKTIME_VALUE } from '@suite-common/wallet-constants';
 import { Input, Row, Text } from '@trezor/components';
+import { parseUTCdatetime } from '@trezor/network-bitcoin-suite-common';
 
 import { useSendFormContext } from '#src/hooks/wallet/useSendForm';
 

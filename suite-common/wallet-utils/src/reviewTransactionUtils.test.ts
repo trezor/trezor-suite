@@ -1,3 +1,5 @@
+import { runInThisContext } from 'node:vm';
+
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import {
@@ -952,5 +954,39 @@ describe('isDeviceReviewOnlyTransaction', () => {
 
     it('returns true for a transaction reviewed on the device only', () => {
         expect(isDeviceReviewOnlyTransaction(buildTx({ isDeviceReviewOnly: true }))).toBe(true);
+    });
+});
+
+describe('locktime date in a time zone with daylight saving time', () => {
+    const originalTimeZone = process.env.TZ;
+
+    // Jest gives tests a copy of `process.env`. Only the real one changes the time zone of `Date`.
+    const setTimeZone = (timeZone = '') => {
+        runInThisContext(`process.env.TZ = ${JSON.stringify(timeZone)}`);
+    };
+
+    beforeEach(() => setTimeZone('Europe/Prague'));
+    afterEach(() => setTimeZone(originalTimeZone));
+
+    it.each([
+        ['legacy', buildModelOneDevice()],
+        ['updated', buildUpdatedDevice()],
+    ])('keeps the UTC time that the local clock skips in the %s send flow', (_flow, device) => {
+        expect(new Date(2027, 2, 28, 2, 30).getHours()).toBe(3);
+
+        const outputs = constructTransactionReviewOutputs({
+            account: mockWalletAccount({ symbol: asNetworkSymbol('btc') }),
+            device,
+            decreaseOutputId: undefined,
+            precomposedForm: buildFormState({ bitcoinLocktimeDatetime: '28/03/2027 02:30' }),
+            precomposedTx: buildPrecomposedTransaction({
+                to: 'bc1qannfxke2tfd4l7vhepehpvt05y83v3qsf6nfkk',
+            }),
+        });
+
+        expect(outputs).toContainEqual({
+            type: 'locktime',
+            value: String(Date.UTC(2027, 2, 28, 2, 30) / 1000),
+        });
     });
 });

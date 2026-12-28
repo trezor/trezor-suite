@@ -37,4 +37,5 @@ export {
     type BitcoinVerifyResult,
 } from './signVerify/createBitcoinVerify';
 export { bitcoinValidator } from './addressValidator/bitcoinAddressValidator';
+export { datetimeToLocktime, parseUTCdatetime } from './send/datetimeToLocktime';
 export { restoreOrigOutputsOrder } from './send/restoreOrigOutputsOrder';
