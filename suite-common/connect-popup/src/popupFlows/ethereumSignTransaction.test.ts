@@ -176,6 +176,28 @@ describe('EthereumSignTransaction.preCall', () => {
         );
     });
 
+    it.each(['Method_Cancel', 'Failure_ActionCancelled', 'Failure_PinCancelled'])(
+        'does not go on to signing after %s ended the address read',
+        async code => {
+            const error = { code, message: 'Cancelled' };
+            mockedGetAddress.mockResolvedValue({ success: false, error });
+            const { run } = runSimulationPreCall(getNetwork('eth').chainId);
+
+            await expect(run).rejects.toEqual(error);
+        },
+    );
+
+    it('goes on to signing without the simulation after another error of the address read', async () => {
+        const error = { code: 'Failure_FirmwareError', message: 'Firmware error' };
+        mockedGetAddress.mockResolvedValue({ success: false, error });
+        const { run, dispatch } = runSimulationPreCall(getNetwork('eth').chainId);
+
+        await expect(run).resolves.toMatchObject({ transaction: { chainId: 1 } });
+        expect(dispatch).not.toHaveBeenCalledWith(
+            expect.objectContaining({ type: connectPopupActions.txSimulation.type }),
+        );
+    });
+
     it('stores a token transfer connect could not decode with the account token', async () => {
         const storeAction = await runTokenTransferPreCall();
 
