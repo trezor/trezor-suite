@@ -1,17 +1,16 @@
 import { useSelector } from 'react-redux';
 
 import {
+    getBaseCurrencyAmountFromCrypto,
+    getCryptoAmountFromBaseCurrency,
+} from '@suite-common/trading';
+import {
     type WalletSettingsRootState,
     selectBaseCurrency,
     selectIsAmountInSats,
     selectIsBaseCurrencyInSats,
 } from '@suite-common/wallet-core';
 import { type NetworkSymbol } from '@trezor/network-module-types';
-
-import {
-    getBaseCurrencyAmountFromCrypto,
-    getCryptoAmountFromBaseCurrency,
-} from '../../utils/general/baseCurrencyAmountUtils';
 
 export type UseBaseCurrencyAmountFieldParams = {
     symbol: NetworkSymbol | undefined;
