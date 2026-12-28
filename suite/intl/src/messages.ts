@@ -7993,14 +7993,6 @@ export const messages = defineMessages({
         id: 'TR_GRAPH_HIDE',
         defaultMessage: 'Hide graph',
     },
-    TR_EXPAND: {
-        id: 'TR_EXPAND',
-        defaultMessage: 'Expand',
-    },
-    TR_COLLAPSE: {
-        id: 'TR_COLLAPSE',
-        defaultMessage: 'Collapse',
-    },
     TR_ENABLE_MORE_COINS: {
         id: 'TR_ENABLE_MORE_COINS',
         defaultMessage: 'Add networks',

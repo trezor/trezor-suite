@@ -97,6 +97,7 @@ const ProgressCircle = ({
                     stroke={networkColor}
                     strokeDasharray={circumference}
                     strokeDashoffset={circumference}
+                    initial={false}
                     animate={{
                         strokeDashoffset: fillPercents,
                     }}
