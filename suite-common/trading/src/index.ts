@@ -95,6 +95,7 @@ export * from './utils/exchange/exchangeAllowanceUtils';
 export * from './utils/exchange/exchangeUtils';
 export * from './utils/exchange/getExchangeIssue';
 export * from './utils/exchange/getSimulatedReceiveAmount';
+export * from './utils/exchange/getTradingExchangeIssue';
 export * from './utils/exchange/normalizeDexTransactionData';
 export * from './utils/exchange/receiveAddressCoherence';
 export * from './utils/exchange/resolveExchangeTradeError';
