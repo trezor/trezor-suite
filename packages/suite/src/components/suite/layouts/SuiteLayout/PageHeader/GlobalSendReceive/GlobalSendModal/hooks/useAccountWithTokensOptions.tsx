@@ -2,6 +2,8 @@ import { useMemo } from 'react';
 import { useSelector } from 'react-redux';
 import { useThrottle } from 'react-use';
 
+import { type AccountAssets, toTokenAsset } from '@suite/account';
+import { Translation } from '@suite/intl';
 import {
     type SuiteSyncDataRootState,
     selectAccountsWithSuiteSyncLabel,
@@ -12,40 +14,27 @@ import {
     selectCurrentFiatRates,
     selectVisibleDeviceAccounts,
 } from '@suite-common/wallet-core';
-import { type AccountKey } from '@suite-common/wallet-types';
-import { filterAccountsByNetworkSymbol } from '@suite-common/wallet-utils';
+import {
+    enhanceTokensWithRates,
+    filterAccountsByNetworkSymbol,
+    sortTokensWithRates,
+} from '@suite-common/wallet-utils';
 import { type StaticSessionId } from '@trezor/connect';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { useCurrentRef } from '@trezor/react-utils';
 import { BigNumber } from '@trezor/utils';
 
-import { type AccountWithTokensOption } from '#src/components/suite/asset-picker/types';
-import {
-    createAccountOption,
-    createHiddenTokensOption,
-    createTokenOption,
-} from '#src/components/suite/asset-picker/utils/assetOptions';
-import {
-    enhanceTokensWithRates,
-    getTokens,
-    sortTokensWithRates,
-} from '#src/utils/wallet/tokenUtils';
+import { getTokens } from '#src/utils/wallet/tokenUtils';
 
-export interface UseAccountWithTokensOptionsProps {
+type UseAccountWithTokensOptionsParams = {
     networkSymbolFilter: NetworkSymbol | undefined;
     staticSessionId: StaticSessionId | null;
-
-    /**
-     * Each account might have expandable hidden token group.
-     */
-    expandedHiddenTokensGroups: AccountKey[];
-}
+};
 
 export function useAccountWithTokensOptions({
     networkSymbolFilter,
-    expandedHiddenTokensGroups,
     staticSessionId,
-}: UseAccountWithTokensOptionsProps): AccountWithTokensOption[] {
+}: UseAccountWithTokensOptionsParams): AccountAssets[] {
     const baseAccounts = useSelector(selectVisibleDeviceAccounts);
 
     const accounts = useSelector((state: SuiteSyncDataRootState) =>
@@ -110,23 +99,21 @@ export function useAccountWithTokensOptions({
             );
     }, [fiatRatesRef, throttledAccounts, networkSymbolFilter, baseCurrencyCode, tokenDefinitions]);
 
-    return useMemo(() => {
-        const accountsWithTokens: AccountWithTokensOption[] = [];
-
-        for (const { account, tokens, hiddenTokens } of accountsAndTokensSortedByCoin) {
-            accountsWithTokens.push(createAccountOption(account));
-
-            tokens.forEach(token => {
-                accountsWithTokens.push(createTokenOption(account, token));
-            });
-
-            if (hiddenTokens.length > 0) {
-                accountsWithTokens.push(
-                    createHiddenTokensOption({ account, hiddenTokens, expandedHiddenTokensGroups }),
-                );
-            }
-        }
-
-        return accountsWithTokens;
-    }, [accountsAndTokensSortedByCoin, expandedHiddenTokensGroups]);
+    return useMemo(
+        () =>
+            accountsAndTokensSortedByCoin.map(
+                ({ account, tokens, hiddenTokens }): AccountAssets => ({
+                    account,
+                    assets: [{ type: 'native' }, ...tokens.map(toTokenAsset)],
+                    groups: [
+                        {
+                            key: 'hidden-tokens',
+                            label: <Translation id="TR_HIDDEN_TOKENS" />,
+                            assets: hiddenTokens.map(toTokenAsset),
+                        },
+                    ],
+                }),
+            ),
+        [accountsAndTokensSortedByCoin],
+    );
 }

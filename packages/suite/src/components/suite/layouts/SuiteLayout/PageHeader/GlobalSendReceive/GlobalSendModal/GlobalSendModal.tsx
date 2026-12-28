@@ -1,30 +1,29 @@
-import { type ReactNode, useCallback, useRef } from 'react';
+import { type ReactNode, useRef } from 'react';
 import { useSelector } from 'react-redux';
 
-import { AssetsList } from '@suite/assets';
+import { type AccountAssetSelection, useAccountAssetPickerSections } from '@suite/account';
+import { AssetPickerList } from '@suite/assets';
 import { Translation } from '@suite/intl';
 import { selectSelectedDevice } from '@suite-common/device';
+import { toTokenAddress } from '@suite-common/tokens';
 import { Box, Modal } from '@trezor/components';
 import { useCurrentRef } from '@trezor/react-utils';
 
-import { AssetGroupLabel } from '#src/components/suite/asset-picker/components/AssetRow/AssetGroupLabel';
-import { AssetGroupSpace } from '#src/components/suite/asset-picker/components/AssetRow/AssetGroupSpace';
-import { AssetGroupsCard } from '#src/components/suite/asset-picker/components/AssetRow/AssetGroupsCard';
-import { ExpandableAssetRowGroup } from '#src/components/suite/asset-picker/components/AssetRow/ExpandableAssetRowGroup/ExpandableAssetRowGroup';
-import { AssetsListEmpty } from '#src/components/suite/asset-picker/components/AssetsListEmpty/AssetsListEmpty';
-import { useExpandableGroups } from '#src/components/suite/asset-picker/hooks/useExpandableGroups';
-import { useFilterAccountsWithTokens } from '#src/components/suite/asset-picker/hooks/useFilterAccountsWithTokens';
-import { useInsertGroupLabelsAndSpaces } from '#src/components/suite/asset-picker/hooks/useInsertGroupLabelsAndSpaces';
-import { type AssetPickerListItem } from '#src/components/suite/asset-picker/types';
-import { createTokenOption } from '#src/components/suite/asset-picker/utils/assetOptions';
-import { getAssetPickerItemHeight } from '#src/components/suite/asset-picker/utils/assetPickerItemHeights';
 import { globalSendReceiveFiltersSelectors } from '#src/slices/wallet/globalSendReceiveFilters';
 
 import { GlobalSendReceiveAssetSearch } from '../GlobalSendReceiveAssetSearch/GlobalSendReceiveAssetSearch';
 import { type GlobalSendTarget } from '../types';
-import { GlobalSendAssetRow } from './GlobalSendAssetRow';
+import { GlobalSendEmptyState } from './GlobalSendEmptyState';
 import { useAccountWithTokensOptions } from './hooks/useAccountWithTokensOptions';
 import { type SendTargetOptionsState, selectSendTargetOptions } from './selectSendTargetOptions';
+
+const getTestId = ({ account, token }: AccountAssetSelection, isInGroup: boolean) => {
+    if (isInGroup) return undefined;
+
+    const prefix = `@asset-picker/send/option/${account.accountType}/${account.symbol}/${account.index}`;
+
+    return token ? `${prefix}/token/${token.symbol}` : prefix;
+};
 
 type GlobalSendModalProps = {
     targets?: readonly GlobalSendTarget[];
@@ -32,8 +31,6 @@ type GlobalSendModalProps = {
     onCancel: (filledSearch: boolean) => void;
     onSubmit: (target: GlobalSendTarget, filledSearch: boolean) => void;
 };
-
-const LIST_HEIGHT = 480;
 
 export function GlobalSendModal({
     targets,
@@ -43,78 +40,30 @@ export function GlobalSendModal({
 }: GlobalSendModalProps) {
     const networkSymbolFilter = useSelector(globalSendReceiveFiltersSelectors.selectNetworkSymbol);
     const searchFilter = useSelector(globalSendReceiveFiltersSelectors.selectSearch);
-    const { expandedGroupKeys, toggleGroup } = useExpandableGroups();
+    const filledSearch = useSelector(globalSendReceiveFiltersSelectors.filledSearch);
     const device = useSelector(selectSelectedDevice);
+    const submitRef = useCurrentRef(onSubmit);
+    const listRef = useRef<HTMLDivElement>(null);
 
     const accountsWithTokens = useAccountWithTokensOptions({
         networkSymbolFilter,
-        expandedHiddenTokensGroups: expandedGroupKeys,
         staticSessionId: device?.state?.staticSessionId ?? null,
-    });
-    const filteredAccountsWithTokens = useFilterAccountsWithTokens({
-        accountsWithTokens,
-        search: searchFilter,
-        shouldKeepAccountWithMatchedToken: false,
     });
     const targetOptions = useSelector((state: SendTargetOptionsState) =>
         selectSendTargetOptions(state, targets),
     );
-    const listOptions = targetOptions ?? filteredAccountsWithTokens;
-    const globalSendListItems = useInsertGroupLabelsAndSpaces(listOptions);
+    const sections = useAccountAssetPickerSections({
+        accounts: targetOptions ?? accountsWithTokens,
+        search: targetOptions ? '' : searchFilter,
+        getTestId,
+    });
 
-    const submitRef = useCurrentRef(onSubmit);
-    const listRef = useRef<HTMLDivElement>(null);
-    const filledSearch = useSelector(globalSendReceiveFiltersSelectors.filledSearch);
-
-    const handleAssetClick = useCallback(
-        (target: GlobalSendTarget) => {
-            submitRef.current?.(target, filledSearch);
-        },
-        [submitRef, filledSearch],
-    );
-
-    const renderItem = useCallback(
-        (item: AssetPickerListItem) => {
-            switch (item.type) {
-                case 'group-label':
-                    return <AssetGroupLabel label={item.label} />;
-
-                case 'group-space':
-                    return <AssetGroupSpace size={item.size} />;
-
-                case 'account':
-                case 'token':
-                    return <GlobalSendAssetRow item={item} onClick={handleAssetClick} />;
-
-                case 'hidden-tokens':
-                    return (
-                        <AssetGroupsCard height={getAssetPickerItemHeight(item)}>
-                            <ExpandableAssetRowGroup
-                                label="TR_HIDDEN_TOKENS"
-                                account={item.account}
-                                items={item.tokens.map(token =>
-                                    createTokenOption(item.account, token),
-                                )}
-                                renderItem={groupItem =>
-                                    groupItem.type === 'token' && (
-                                        <GlobalSendAssetRow
-                                            item={groupItem}
-                                            onClick={handleAssetClick}
-                                            isInsideGroup
-                                        />
-                                    )
-                                }
-                                expanded={item.expanded}
-                                onExpandToggle={expanded => {
-                                    toggleGroup(item.account.key, expanded);
-                                }}
-                            />
-                        </AssetGroupsCard>
-                    );
-            }
-        },
-        [handleAssetClick, toggleGroup],
-    );
+    const handleAssetClick = ({ account, token }: AccountAssetSelection) => {
+        const target = token
+            ? { account, contractAddress: toTokenAddress(token.contract) }
+            : { account };
+        submitRef.current?.(target, filledSearch);
+    };
 
     return (
         <Modal
@@ -133,20 +82,12 @@ export function GlobalSendModal({
                     />
                 </Box>
             )}
-
-            <AssetsListEmpty
-                isEmpty={listOptions.length === 0}
-                heading={filledSearch ? 'TR_ACCOUNT_SEARCH_NO_RESULTS' : 'TR_ACCOUNT_NO_ACCOUNTS'}
-                height={LIST_HEIGHT}
-            >
-                <AssetsList
-                    items={globalSendListItems}
-                    renderItem={renderItem}
-                    getItemHeight={getAssetPickerItemHeight}
-                    height={LIST_HEIGHT}
-                    ref={listRef}
-                />
-            </AssetsListEmpty>
+            <AssetPickerList
+                sections={sections}
+                onSelect={handleAssetClick}
+                emptyState={<GlobalSendEmptyState />}
+                ref={listRef}
+            />
         </Modal>
     );
 }
