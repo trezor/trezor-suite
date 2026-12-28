@@ -51,10 +51,6 @@ export const prepareStakingMiddleware = createMiddlewareWithExtraDeps<
         syncAccount(action.payload.account);
     }
 
-    if (accountsActions.createAccountFromAccountInfo.match(action)) {
-        syncAccount(action.payload);
-    }
-
     if (changeNetworks.match(action)) {
         dispatch(refreshStakingProductInfoThunk({ force: true }));
     }
