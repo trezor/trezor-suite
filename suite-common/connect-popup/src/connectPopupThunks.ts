@@ -32,6 +32,7 @@ import {
     CALL_SOURCE_DEEPLINK,
     type ConnectCallSource,
     SELECT_ACCOUNT_PAGE_SIZE,
+    SWITCHING_DEVICE_CANCEL_REASON,
     type SelectAccountCandidate,
     isDeviceReconnectError,
     isUtxoNetwork,
@@ -119,7 +120,7 @@ export const connectPopupCallInnerThunk = createThunk<
         answerPopupCall(call.id, response);
     } catch (error) {
         console.error('connectPopupCallThunk', error);
-        if (error?.error === 'switching-device') {
+        if (error?.message === SWITCHING_DEVICE_CANCEL_REASON) {
             // Do nothing, call will be restarted after device switch
             return;
         }

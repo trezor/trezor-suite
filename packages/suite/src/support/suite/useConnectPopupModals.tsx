@@ -16,6 +16,7 @@ import {
 } from '@suite/modal';
 import { gotoThunk, selectRouteName } from '@suite/router';
 import {
+    SWITCHING_DEVICE_CANCEL_REASON,
     connectPopupActions,
     connectPopupCallInnerThunk,
     selectConnectPopupCall,
@@ -195,7 +196,7 @@ export const useConnectPopupModals = () => {
             }
             case 'switch-device': {
                 if (modalContext !== MODAL_CONTEXT_NONE && !isInDiscoveryFlow) {
-                    TrezorConnect.cancel({ reason: 'switching-device' });
+                    TrezorConnect.cancel({ reason: SWITCHING_DEVICE_CANCEL_REASON });
                     dispatch(removePreserveModal());
                     dispatch(cancelModal());
                     dispatch(

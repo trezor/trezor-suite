@@ -22,6 +22,7 @@ import {
     CALL_SOURCE_DESKTOP_WS,
     CALL_SOURCE_WALLETCONNECT,
     type ConnectCallSource,
+    SWITCHING_DEVICE_CANCEL_REASON,
 } from './connectPopupTypes';
 import { type RequestPopupCallDeps, createRequestPopupCall } from './createRequestPopupCall';
 
@@ -461,6 +462,30 @@ describe('createRequestPopupCall', () => {
         expect(deviceCalls).toHaveLength(1);
         expect(deviceCalls[0]!.params.device).toEqual(otherDeviceParams);
         deviceCalls[0]!.answer(signed('on the other device'));
+        await expect(response).resolves.toEqual(signed('on the other device'));
+    });
+
+    it('keeps a running call open for the device the user switches to and answers it once', async () => {
+        const { deviceCalls } = mockConnect();
+        const popup = initPopupCalls({ shouldReplacePendingCalls: false });
+
+        const response = popup.requestPopupCall(
+            signMessage(desktopApp('app'), { device: deviceNamedByApp }),
+        );
+        await approveCall(popup);
+        expect(deviceCalls[0]!.params.device).toEqual(deviceNamedByApp);
+
+        popup.store.dispatch(connectPopupActions.switchDevice());
+        // The way Connect ends the call which the popup cancels for the switch.
+        deviceCalls[0]!.answer({
+            success: false,
+            error: serializeError(TypedError('Method_Cancel', SWITCHING_DEVICE_CANCEL_REASON)),
+        });
+        expect(await isAnswered(response)).toBe(false);
+
+        await switchToDevice(popup, otherDevice);
+        expect(deviceCalls[1]!.params.device).toEqual(otherDeviceParams);
+        deviceCalls[1]!.answer(signed('on the other device'));
         await expect(response).resolves.toEqual(signed('on the other device'));
     });
 
