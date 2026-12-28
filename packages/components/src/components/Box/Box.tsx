@@ -112,6 +112,7 @@ const Container = styled.div<
 
 export type BoxProps = Pick<
     HTMLProps<HTMLElement>,
+    | 'id'
     | 'onClick'
     | 'onMouseEnter'
     | 'onMouseLeave'
@@ -139,6 +140,7 @@ export type BoxProps = Pick<
 
 export const Box = ({
     children,
+    id,
     borderWidth,
     borderOffset,
     backgroundColor,
@@ -166,6 +168,7 @@ export const Box = ({
     return (
         <Container
             as={as}
+            id={id}
             data-testid={dataTestId}
             data-component={dataComponent}
             aria-hidden={ariaHidden}
