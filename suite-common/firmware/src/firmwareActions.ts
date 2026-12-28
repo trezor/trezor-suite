@@ -31,13 +31,6 @@ const setSwitchFirmwareType = createAction(
     }),
 );
 
-const setIsCustomFirmware = createAction(
-    `${FIRMWARE_MODULE_PREFIX}/set-is-custom`,
-    (payload: boolean) => ({
-        payload,
-    }),
-);
-
 const resetReducer = createAction(`${FIRMWARE_MODULE_PREFIX}/reset-reducer`);
 
 const toggleUseDevkit = createAction(
@@ -66,7 +59,6 @@ export const firmwareActions = {
     setFirmwareUpdateError,
     setTargetType,
     setSwitchFirmwareType,
-    setIsCustomFirmware,
     resetReducer,
     toggleUseDevkit,
     cacheDevice,
