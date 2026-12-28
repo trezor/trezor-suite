@@ -393,8 +393,8 @@ jobs:
         with:
           filters: |
             releases-json:
-              - 'packages/connect-data/files/firmware/t1b1/releases.json'
-              - 'packages/connect-data/files/firmware/t2t1/releases.json'
+              - 'packages/connect-data/files/firmware/*/{bitcoinonly,universal}/*.json'
+              - 'packages/connect-data/scripts/check-*firmware-revisions.sh'
       - name: "Checkout branches for Nx"
         if: steps.changes.outputs.releases-json == 'true'
         uses: ./.github/actions/nx-checkout
