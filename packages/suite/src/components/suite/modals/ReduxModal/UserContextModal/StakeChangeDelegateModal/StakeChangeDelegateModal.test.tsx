@@ -5,6 +5,7 @@ import { fireEvent, render } from '@testing-library/react';
 
 import { type DesktopAnalyticsDep } from '@suite/analytics';
 import { mockDesktopAnalytics } from '@suite/analytics/mocks';
+import { type FeesProps } from '@suite/fees';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { CARDANO_EVERSTAKE_DREP } from '@suite-common/wallet-constants';
@@ -25,9 +26,10 @@ import {
 
 const mockAnalytics = mockDesktopAnalytics();
 const mockReport = jest.mocked(mockAnalytics.report);
-const mockSignTx = jest.fn();
+const mockSubmit = jest.fn();
 const mockUseChangeDelegateForm = jest.fn();
 const mockVotingPreferenceCard = jest.fn();
+const mockFees = jest.fn<null, [FeesProps]>(() => null);
 const mockAccount = mockWalletAccount({ symbol: asNetworkSymbol('ada') });
 
 type ModalProps = PropsWithChildren<{ bottomContent: ReactNode }>;
@@ -44,7 +46,7 @@ const mockChangeDelegateForm = (overrides: object = {}) =>
         selectedFee: 'normal',
         formState: { errors: {} },
         handleSubmit: (callback: () => void) => callback,
-        signTx: mockSignTx,
+        submit: mockSubmit,
         productId: null,
         canSubmit: true,
         isSubmitting: false,
@@ -102,7 +104,10 @@ jest.mock('#src/components/earn/modals/shared/VotingDelegations/VotingPreference
         return null;
     },
 }));
-jest.mock('@suite/fees', () => ({ ...jest.requireActual('@suite/fees'), Fees: () => null }));
+jest.mock('@suite/fees', () => ({
+    ...jest.requireActual('@suite/fees'),
+    Fees: (props: FeesProps) => mockFees(props),
+}));
 jest.mock('./CurrentVotingPreference', () => ({ CurrentVotingPreference: () => null }));
 
 type RenderOptions = {
@@ -152,6 +157,12 @@ describe('change delegate submit', () => {
         expect(view.getByRole('button')).toBeDisabled();
     });
 
+    it('offers no fee to pick, since the fee of a Cardano vote is the one the network sets', () => {
+        renderChangeDelegateModal(mockAccount);
+
+        expect(mockFees.mock.lastCall?.[0].isAdjustable).toBe(false);
+    });
+
     it('opens on the vote a cancelled signing was made for', () => {
         const { services } = createTestCompositionRoot<
             WithServices<DesktopAnalyticsDep>,
@@ -197,9 +208,9 @@ describe('change delegate submit analytics', () => {
                 deviceStatus: status,
             },
         });
-        expect(mockSignTx).toHaveBeenCalledTimes(1);
+        expect(mockSubmit).toHaveBeenCalledTimes(1);
         const [reportOrder] = mockReport.mock.invocationCallOrder;
-        const [signOrder] = mockSignTx.mock.invocationCallOrder;
+        const [signOrder] = mockSubmit.mock.invocationCallOrder;
         if (reportOrder === undefined || signOrder === undefined) {
             throw new Error('Missing analytics report or signing call');
         }

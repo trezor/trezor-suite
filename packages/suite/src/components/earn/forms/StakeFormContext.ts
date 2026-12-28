@@ -1,6 +1,7 @@
 import type { FormState as ReactHookFormState, UseFormReturn } from 'react-hook-form';
 
 import type { AmountLimitProps } from '@suite/amount';
+import type { StakingProductId } from '@suite-common/earn-staking-common';
 import type { VotingDelegationOption } from '@suite-common/wallet-core';
 import type {
     Account,
@@ -18,11 +19,15 @@ export interface BaseStakeContextValues {
     network: Network;
     baseCurrencyCode: BaseCurrencyCode;
     composedLevels?: PrecomposedLevels;
+    productId: StakingProductId | null;
     hasComposeError: boolean;
-    retryCompose: () => void;
+    retryPreparation: () => void;
     isComposing: boolean;
     clearForm: () => void;
-    signTx: () => void;
+    canSubmit: boolean;
+    isSubmitting: boolean;
+    submit: () => void;
+    discard: () => void;
     selectedFee: FeeLevel['label'];
     feeInfo: FeeInfo;
     changeFeeLevel: (level: FeeLevel['label']) => void;
@@ -47,12 +52,9 @@ export type StakeContextValues = UseFormReturn<StakeFormState> &
         closeConfirmModal: () => void;
         onSubmit: () => void;
         currentRate: Rate | undefined;
-        isLoading: boolean;
         currency?: 'crypto' | 'fiat';
         setCurrency: (currency: 'crypto' | 'fiat') => void;
         isStakingDisabled: boolean;
-        canSubmit: boolean;
-        discard: () => void;
         votingOption: VotingDelegationOption;
         setVotingOption: (option: VotingDelegationOption) => void;
     };

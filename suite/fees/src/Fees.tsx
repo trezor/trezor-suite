@@ -15,6 +15,7 @@ export type FeesProps = Pick<
     | 'composedLevels'
     | 'headerTypographyStyle'
     | 'isOpen'
+    | 'isAdjustable'
 >;
 
 export const Fees = ({
@@ -26,6 +27,7 @@ export const Fees = ({
     rbfForm,
     headerTypographyStyle,
     isOpen,
+    isAdjustable,
 }: FeesProps) => {
     const isRefetchDisabled = useIsFeeRefetchDisabled();
     useFetchFees({ networkSymbol: account.symbol, isRefetchDisabled });
@@ -41,6 +43,7 @@ export const Fees = ({
                 rbfForm={rbfForm}
                 headerTypographyStyle={headerTypographyStyle}
                 isOpen={isOpen}
+                isAdjustable={isAdjustable}
             />
 
             <FieldErrorBanner fieldName="selectedFee" />

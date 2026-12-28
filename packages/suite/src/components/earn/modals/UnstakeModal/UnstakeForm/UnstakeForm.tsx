@@ -19,6 +19,7 @@ import { StakePreparationError } from '#src/components/earn/forms/StakePreparati
 import { SolanaStakingLimitBanner } from '#src/components/suite/modals/ReduxModal/UserContextModal/SolanaStakingLimitBanner';
 import { useWithdrawalFormContext } from '#src/hooks/earn/useWithdrawalForm';
 import { OUTPUT_AMOUNT } from '#src/types/earn/earnFormFields';
+import { isStakingFeeAdjustable } from '#src/utils/earn/stakingFormUtils';
 
 import { ApproximateInstantEthAmount } from './ApproximateInstantEthAmount';
 import { UnstakeInputs } from './UnstakeInputs';
@@ -38,13 +39,13 @@ export const UnstakeForm = () => {
         account,
         formState: { errors },
         handleSubmit,
-        signTx,
+        submit,
         approximatedInstantEthAmount,
         changeFeeLevel,
         feeInfo,
         composedLevels,
         hasComposeError,
-        retryCompose,
+        retryPreparation,
         methods,
         control,
         onCryptoAmountChange,
@@ -104,7 +105,7 @@ export const UnstakeForm = () => {
     const { formState } = methods;
 
     return (
-        <Form form={methods} formState={formState} onSubmit={handleSubmit(signTx)}>
+        <Form form={methods} formState={formState} onSubmit={handleSubmit(submit)}>
             <Column gap={32} margin={{ bottom: 20 }}>
                 <Column gap={16}>
                     {isCardanoBalanceEmpty && (
@@ -209,6 +210,7 @@ export const UnstakeForm = () => {
                         account={account}
                         composedLevels={composedLevels}
                         changeFeeLevel={changeFeeLevel}
+                        isAdjustable={isStakingFeeAdjustable(account.networkType)}
                         headerTypographyStyle="body-sm"
                     />
                 </Card>
@@ -246,7 +248,7 @@ export const UnstakeForm = () => {
                         {isCardanoNetwork && showError && (
                             <Banner intent="critical" description={inputError?.message} />
                         )}
-                        {hasComposeError && <StakePreparationError onRetry={retryCompose} />}
+                        {hasComposeError && <StakePreparationError onRetry={retryPreparation} />}
                     </Column>
                 ) : null}
             </Column>

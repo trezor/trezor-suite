@@ -59,11 +59,29 @@ jest.mock('@suite-common/wallet-core', () => ({
     useRefetchFees: jest.fn(),
 }));
 
+const mockSubmitEnd = jest.fn(() => Promise.resolve());
+const mockAbortSubmit = jest.fn();
+
 jest.mock('#src/actions/wallet/staking/submitStakingStepThunk', () => ({
-    submitStakingStepThunk: jest.fn(() => () => Promise.resolve()),
+    submitStakingStepThunk: jest.fn(
+        () => () => Object.assign(mockSubmitEnd(), { abort: mockAbortSubmit }),
+    ),
 }));
 
 const oneEth = amount('1000000000000000000');
+const twoEth = amount('2000000000000000000');
+
+// The next submit stays on its way to the device until it is aborted, which settles a thunk.
+const holdNextSubmit = () => {
+    let endSubmit = () => {};
+
+    mockSubmitEnd.mockReturnValueOnce(
+        new Promise<void>(resolve => {
+            endSubmit = resolve;
+        }),
+    );
+    mockAbortSubmit.mockImplementationOnce(() => endSubmit());
+};
 
 const defaultValues: StakeFormState = {
     stakeType: 'stake',
@@ -183,6 +201,7 @@ describe('useStakingFormOperation', () => {
     beforeEach(() => {
         jest.useFakeTimers({ legacyFakeTimers: false });
         jest.mocked(submitStakingStepThunk).mockClear();
+        mockAbortSubmit.mockClear();
         jest.spyOn(console, 'warn').mockImplementation(() => {});
     });
 
@@ -298,7 +317,7 @@ describe('useStakingFormOperation', () => {
             expect(result.current.operation.hasComposeError).toBe(true);
         });
 
-        act(() => result.current.operation.retryCompose());
+        act(() => result.current.operation.retryPreparation());
 
         await waitFor(() => {
             expect(result.current.operation.canSubmit).toBe(true);
@@ -416,10 +435,119 @@ describe('useStakingFormOperation', () => {
         it('gives the signing up and keeps the quote when the user backs out of it', async () => {
             const { result, getStep } = await renderSigning();
 
-            act(() => result.current.operation.cancelSigning());
+            act(() => result.current.operation.abandonSubmit());
 
             expect(getStep()?.status).toBe('composed');
         });
+    });
+
+    describe('with a submit on its way to the device', () => {
+        const renderSubmitted = async () => {
+            const rendered = renderOperation();
+            const { result } = rendered;
+
+            await waitFor(() => {
+                expect(result.current.operation.canSubmit).toBe(true);
+            });
+
+            holdNextSubmit();
+
+            await act(async () => {
+                result.current.operation.submit();
+                await jest.advanceTimersByTimeAsync(0);
+            });
+
+            expect(submitStakingStepThunk).toHaveBeenCalledTimes(1);
+            expect(result.current.operation.isSubmitting).toBe(true);
+
+            return rendered;
+        };
+
+        it('stops it when the user backs out of it', async () => {
+            const { result } = await renderSubmitted();
+
+            await act(async () => {
+                result.current.operation.abandonSubmit();
+                await jest.advanceTimersByTimeAsync(0);
+            });
+
+            expect(mockAbortSubmit).toHaveBeenCalledTimes(1);
+            expect(result.current.operation.isSubmitting).toBe(false);
+        });
+
+        it('stops it when the form is closed', async () => {
+            const { result } = await renderSubmitted();
+
+            await act(async () => {
+                result.current.operation.discard();
+                await jest.advanceTimersByTimeAsync(0);
+            });
+
+            expect(mockAbortSubmit).toHaveBeenCalledTimes(1);
+        });
+
+        it('stops it when the amount changes, so the device is not asked for the earlier one', async () => {
+            const { result, rerender } = await renderSubmitted();
+
+            await act(async () => {
+                rerender({ stakeAmount: twoEth, isEnabled: true });
+                await jest.advanceTimersByTimeAsync(0);
+            });
+
+            expect(mockAbortSubmit).toHaveBeenCalledTimes(1);
+            expect(result.current.operation.isSubmitting).toBe(false);
+        });
+
+        it('stops it when another fee level is selected', async () => {
+            const { result } = await renderSubmitted();
+
+            await act(async () => {
+                result.current.methods.setValue('selectedFee', 'high');
+                await jest.advanceTimersByTimeAsync(0);
+            });
+
+            expect(mockAbortSubmit).toHaveBeenCalledTimes(1);
+        });
+
+        it('keeps it while the form stays as it was submitted', async () => {
+            const { result, rerender } = await renderSubmitted();
+
+            await act(async () => {
+                rerender({ stakeAmount: oneEth, isEnabled: true });
+                await jest.advanceTimersByTimeAsync(0);
+            });
+
+            expect(mockAbortSubmit).not.toHaveBeenCalled();
+            expect(result.current.operation.isSubmitting).toBe(true);
+        });
+
+        it('does not submit a second time', async () => {
+            const { result } = await renderSubmitted();
+
+            await act(async () => {
+                result.current.operation.submit();
+                await jest.advanceTimersByTimeAsync(0);
+            });
+
+            expect(submitStakingStepThunk).toHaveBeenCalledTimes(1);
+        });
+    });
+
+    it('asks nothing of the device for a submit the user backed out of at once', async () => {
+        const { result } = renderOperation();
+
+        await waitFor(() => {
+            expect(result.current.operation.canSubmit).toBe(true);
+        });
+
+        await act(async () => {
+            result.current.operation.submit();
+            result.current.operation.abandonSubmit();
+            await jest.advanceTimersByTimeAsync(0);
+        });
+
+        expect(submitStakingStepThunk).not.toHaveBeenCalled();
+        expect(result.current.operation.isSubmitting).toBe(false);
     });
 
     describe('with a custom fee', () => {

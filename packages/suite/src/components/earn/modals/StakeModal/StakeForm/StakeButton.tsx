@@ -1,7 +1,6 @@
 import { injectDesktopAnalytics } from '@suite/analytics';
 import { setConnectionModal, setConnectionMode, useDevice } from '@suite/device';
 import { Translation } from '@suite/intl';
-import { selectStakeableStakingProductDescriptorBySymbol } from '@suite-common/earn-staking';
 import { EarnFlow, type StakeModalFlow } from '@suite-common/suite-types/src/staking';
 import { selectAreFeesLoading, selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { Modal, Tooltip } from '@trezor/components';
@@ -28,19 +27,16 @@ export const StakeButton = ({ flow }: StakeButtonProps) => {
     const {
         account,
         network,
+        productId,
         onSubmit,
         handleSubmit,
-        formState: { isSubmitting },
         isComposing,
-        isLoading: isSigning,
+        isSubmitting,
         canSubmit,
         currency,
         votingOption,
     } = useStakeFormContext();
 
-    const productId = useSelector(
-        state => selectStakeableStakingProductDescriptorBySymbol(state, account.symbol)?.id ?? null,
-    );
     const { isDisabled: isStakingDisabled, message: stakingMessageContent } =
         useStakingOperationSwitch(productId, 'stake');
 
@@ -49,9 +45,8 @@ export const StakeButton = ({ flow }: StakeButtonProps) => {
     const isCardano = account.networkType === 'cardano';
     const isDeviceConnected = device?.connected && device?.available;
 
-    // The form can submit only what the engine composed for its current, valid inputs. Cardano
-    // signs straight from onSubmit without handleSubmit, so isSubmitting stays false there.
-    const isDisabled = !canSubmit || isSubmitting || isSigning || (isDeviceConnected && isLocked());
+    // The form can submit only what the engine composed for its current, valid inputs.
+    const isDisabled = !canSubmit || isSubmitting || (isDeviceConnected && isLocked());
 
     const onStakeClick = () => {
         analytics.report({
@@ -85,8 +80,7 @@ export const StakeButton = ({ flow }: StakeButtonProps) => {
         }
     };
 
-    const isLoading =
-        isComposing || isSubmitting || isSigning || isDiscoveryRunning || areFeesLoading;
+    const isLoading = isComposing || isSubmitting || isDiscoveryRunning || areFeesLoading;
 
     return (
         <Tooltip content={stakingMessageContent}>

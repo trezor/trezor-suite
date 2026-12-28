@@ -16,6 +16,7 @@ export type CollapsibleFeesProps = {
     account: FeesAccount;
     rbfForm?: boolean;
     isOpen?: boolean;
+    isAdjustable?: boolean;
 } & Pick<FeesContextType, 'feeInfo' | 'composedLevels' | 'changeFeeLevel'> &
     Omit<CollapsibleFeesHeaderContentProps, 'supportsAdjustableFees' | 'txMaxFee' | 'isOpen'>;
 
@@ -28,6 +29,7 @@ export function CollapsibleFees({
     rbfForm,
     headerTypographyStyle = 'body-md',
     isOpen,
+    isAdjustable = true,
 }: CollapsibleFeesProps) {
     const { control } = useFormContext<FormState>();
     const fees = useFeesContextValue({
@@ -37,7 +39,8 @@ export function CollapsibleFees({
         composedLevels,
         changeFeeLevel,
     });
-    const { supportsAdjustableFees, txMaxFee } = useFeeLevels(fees);
+    const { supportsAdjustableFees: isNetworkFeeAdjustable, txMaxFee } = useFeeLevels(fees);
+    const supportsAdjustableFees = isNetworkFeeAdjustable && isAdjustable;
 
     return (
         <FeesContext.Provider value={fees}>

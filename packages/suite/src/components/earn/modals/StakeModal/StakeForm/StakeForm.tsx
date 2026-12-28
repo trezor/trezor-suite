@@ -5,6 +5,7 @@ import { Card, Column } from '@trezor/components';
 
 import { StakePreparationError } from '#src/components/earn/forms/StakePreparationError';
 import { useStakeFormContext } from '#src/hooks/earn/useStakeForm';
+import { isStakingFeeAdjustable } from '#src/utils/earn/stakingFormUtils';
 
 import { CardanoStakeWarningBanner } from './CardanoStakeWarningBanner';
 import { ConfirmStakeModal } from './ConfirmStakeModal';
@@ -22,15 +23,15 @@ export const StakeForm = ({ flow }: StakeFormProps) => {
         account,
         isConfirmModalOpen,
         closeConfirmModal,
-        signTx,
-        isLoading,
+        submit,
+        isSubmitting,
         isComposing,
         canSubmit,
         changeFeeLevel,
         feeInfo,
         composedLevels,
         hasComposeError,
-        retryCompose,
+        retryPreparation,
         selectedFee,
         methods,
         votingOption,
@@ -53,8 +54,8 @@ export const StakeForm = ({ flow }: StakeFormProps) => {
                     account={account}
                     canSubmit={canSubmit}
                     isComposing={isComposing}
-                    isSubmitting={isLoading}
-                    onConfirm={signTx}
+                    isSubmitting={isSubmitting}
+                    onConfirm={submit}
                     onCancel={closeConfirmModal}
                     flow={flow}
                 />
@@ -84,12 +85,13 @@ export const StakeForm = ({ flow }: StakeFormProps) => {
                         account={account}
                         composedLevels={composedLevels}
                         changeFeeLevel={changeFeeLevel}
+                        isAdjustable={isStakingFeeAdjustable(account.networkType)}
                         headerTypographyStyle="body-sm"
                     />
                 </Card>
 
                 {hasComposeError && !(isCardanoNetwork && hasInsufficientBalance) && (
-                    <StakePreparationError onRetry={retryCompose} />
+                    <StakePreparationError onRetry={retryPreparation} />
                 )}
 
                 {isCardanoNetwork && hasInsufficientBalance && (

@@ -26,6 +26,7 @@ import { useClaimForm } from '#src/hooks/earn/useClaimForm';
 import { useEarnDeviceStatus } from '#src/hooks/earn/useEarnDeviceStatus';
 import { useStakingOperationSwitch } from '#src/hooks/earn/useStakingOperationSwitch';
 import { useSelector } from '#src/hooks/suite/useSelector';
+import { isStakingFeeAdjustable } from '#src/utils/earn/stakingFormUtils';
 
 type EarnClaimModalProps = {
     onCancel?: () => void;
@@ -46,10 +47,10 @@ export const EarnClaimModal = ({ onCancel, account: initialAccount }: EarnClaimM
         composedLevels,
         selectedFee,
         hasComposeError,
-        retryCompose,
+        retryPreparation,
         isComposing,
         handleSubmit,
-        signTx,
+        submit,
         methods,
         productId,
         operation,
@@ -121,7 +122,7 @@ export const EarnClaimModal = ({ onCancel, account: initialAccount }: EarnClaimM
             return;
         }
 
-        handleSubmit(signTx)();
+        handleSubmit(submit)();
     };
 
     const onCancelClick = () => {
@@ -255,6 +256,7 @@ export const EarnClaimModal = ({ onCancel, account: initialAccount }: EarnClaimM
                                         account={account}
                                         composedLevels={composedLevels}
                                         changeFeeLevel={changeFeeLevel}
+                                        isAdjustable={isStakingFeeAdjustable(account.networkType)}
                                         label="TR_NETWORK_FEE"
                                     />
                                 </Column>
@@ -294,13 +296,14 @@ export const EarnClaimModal = ({ onCancel, account: initialAccount }: EarnClaimM
                                 account={account}
                                 composedLevels={composedLevels}
                                 changeFeeLevel={changeFeeLevel}
+                                isAdjustable={isStakingFeeAdjustable(account.networkType)}
                                 headerTypographyStyle="body-sm"
                             />
                         </>
                     )}
 
                     {hasClaimableStake && hasComposeError && (
-                        <StakePreparationError onRetry={retryCompose} />
+                        <StakePreparationError onRetry={retryPreparation} />
                     )}
                     {!hasClaimableStake ? (
                         <Banner

@@ -29,7 +29,7 @@ import { BigNumber, isChanged, throwError } from '@trezor/utils';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { CRYPTO_INPUT, FIAT_INPUT, OUTPUT_AMOUNT } from '#src/types/earn/earnFormFields';
-import { toStakingFormAmount } from '#src/utils/earn/stakingFormUtils';
+import { isStakingAmountInBounds, toStakingFormAmount } from '#src/utils/earn/stakingFormUtils';
 
 import { useRevalidateAmountOnBalanceChange } from './useRevalidateAmountOnBalanceChange';
 import { useStakingFormOperation } from './useStakingFormOperation';
@@ -48,13 +48,23 @@ type WithdrawalContextValues = WithdrawalContextValuesBase & {
     setRatioAmount: (divisor: number) => void;
     currency?: 'crypto' | 'fiat';
     setCurrency: (currency: 'crypto' | 'fiat') => void;
-    canSubmit: boolean;
-    isSubmitting: boolean;
-    discard: () => void;
 };
 
 export const WithdrawalFormContext = createContext<WithdrawalContextValues | null>(null);
 WithdrawalFormContext.displayName = 'WithdrawalFormContext';
+
+type UnstakeFormDefaultValuesParams = {
+    address: string;
+    amount: string;
+};
+
+const getUnstakeFormDefaultValues = ({
+    address,
+    amount,
+}: UnstakeFormDefaultValuesParams): WithdrawalFormState => ({
+    ...getStakeFormsDefaultValues({ address, stakeType: 'unstake', amount }),
+    options: ['broadcast'],
+});
 
 type UseWithdrawalFormProps = {
     account: Account;
@@ -96,14 +106,11 @@ export const useWithdrawalForm = ({ account }: UseWithdrawalFormProps): Withdraw
     };
 
     const stakingContractAddress = getStakingContractAddress(account, 'unstake');
-    const defaultValues: WithdrawalFormState = {
-        ...getStakeFormsDefaultValues({
-            address: stakingContractAddress,
-            stakeType: 'unstake',
-            amount: unstakableBalance,
-        }),
-        options: ['broadcast'],
-    };
+
+    const defaultValues = getUnstakeFormDefaultValues({
+        address: stakingContractAddress,
+        amount: unstakableBalance,
+    });
 
     const { saveDraft, draft, removeDraft } = useFormDraft<WithdrawalFormState>(
         'unstake',
@@ -129,11 +136,7 @@ export const useWithdrawalForm = ({ account }: UseWithdrawalFormProps): Withdraw
 
     // A Cardano deregistration frees the whole stake, so its plan takes no amount.
     const unstakeAmount = isCardano ? null : toStakingFormAmount(cryptoInput, symbol);
-    const isAmountInBounds =
-        unstakeAmount !== null &&
-        bounds !== null &&
-        new BigNumber(unstakeAmount).gte(bounds.min) &&
-        new BigNumber(unstakeAmount).lte(bounds.max);
+    const isAmountInBounds = isStakingAmountInBounds(unstakeAmount, bounds);
     // Solana unstakes whole stake accounts or splits one; some amounts fit neither.
     const isUnstakeAmountValid =
         isAmountInBounds &&
@@ -152,7 +155,7 @@ export const useWithdrawalForm = ({ account }: UseWithdrawalFormProps): Withdraw
         changeFeeLevel,
         isComposing,
         hasComposeError,
-        retryCompose,
+        retryPreparation,
         canSubmit,
         isCustomFeeValid,
         isSubmitting,
@@ -180,28 +183,15 @@ export const useWithdrawalForm = ({ account }: UseWithdrawalFormProps): Withdraw
         if (isDraft) return;
 
         reset(
-            {
-                ...getStakeFormsDefaultValues({
-                    address: stakingContractAddress,
-                    stakeType: 'unstake',
-                    amount: unstakableBalance,
-                }),
-                options: ['broadcast'],
-            },
+            getUnstakeFormDefaultValues({
+                address: stakingContractAddress,
+                amount: unstakableBalance,
+            }),
             { keepDirtyValues: true, keepDirty: true },
         );
     }, [reset, isDraft, stakingContractAddress, unstakableBalance]);
 
-    useRevalidateAmountOnBalanceChange({
-        stakedBalance: unstakableBalance,
-        getValues,
-        trigger,
-        composeRequest: () => {
-            retryCompose();
-
-            return Promise.resolve();
-        },
-    });
+    useRevalidateAmountOnBalanceChange({ stakedBalance: unstakableBalance, getValues, trigger });
 
     useDebounce(
         () => {
@@ -258,6 +248,7 @@ export const useWithdrawalForm = ({ account }: UseWithdrawalFormProps): Withdraw
         methods,
         account,
         network,
+        productId,
         formState,
         register,
         unstakableBalance,
@@ -268,11 +259,11 @@ export const useWithdrawalForm = ({ account }: UseWithdrawalFormProps): Withdraw
         baseCurrencyCode,
         composedLevels,
         hasComposeError,
-        retryCompose,
+        retryPreparation,
         isComposing,
         selectedFee,
         clearForm,
-        signTx: submit,
+        submit,
         canSubmit,
         isSubmitting,
         discard,

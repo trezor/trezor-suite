@@ -32,6 +32,7 @@ import { useSelector } from '#src/hooks/suite/useSelector';
 import { CRYPTO_INPUT, FIAT_INPUT, OUTPUT_AMOUNT } from '#src/types/earn/earnFormFields';
 import {
     getInitialStakeVotingOption,
+    isStakingAmountInBounds,
     toCardanoDrepOption,
     toStakingFormAmount,
     toStakingFormLimits,
@@ -112,11 +113,7 @@ export const useStakeForm = ({ account, flow, drep }: UseStakeFormProps): StakeC
     }, [register]);
 
     const stakeAmount = isCardano ? null : toStakingFormAmount(cryptoInput, symbol);
-    const isAmountInBounds =
-        stakeAmount !== null &&
-        bounds !== null &&
-        new BigNumber(stakeAmount).gte(bounds.min) &&
-        new BigNumber(stakeAmount).lte(bounds.max);
+    const isAmountInBounds = isStakingAmountInBounds(stakeAmount, bounds);
 
     const drepOption = isCardano ? toCardanoDrepOption(votingOption) : null;
     const isStakingDisabled = account.availableBalance === '0' || hasPendingStake;
@@ -128,14 +125,14 @@ export const useStakeForm = ({ account, flow, drep }: UseStakeFormProps): StakeC
         changeFeeLevel,
         isComposing,
         hasComposeError,
-        retryCompose,
+        retryPreparation,
         selectedLevelFee,
         selectedLevelMax,
         canSubmit,
         isCustomFeeValid,
         isSubmitting,
         submit,
-        cancelSigning,
+        abandonSubmit,
         discard,
     } = useStakingFormOperation({
         methods,
@@ -271,10 +268,8 @@ export const useStakeForm = ({ account, flow, drep }: UseStakeFormProps): StakeC
         reset(defaultValues);
     };
 
-    // Backing out of the confirmation also gives up a signing it started and the device was not
-    // asked for yet.
     const closeConfirmModal = () => {
-        cancelSigning();
+        abandonSubmit();
         setIsConfirmModalOpen(false);
     };
 
@@ -292,6 +287,7 @@ export const useStakeForm = ({ account, flow, drep }: UseStakeFormProps): StakeC
         onSubmit,
         account,
         network,
+        productId,
         removeDraft,
         formState,
         isDraft,
@@ -302,7 +298,7 @@ export const useStakeForm = ({ account, flow, drep }: UseStakeFormProps): StakeC
         baseCurrencyCode,
         composedLevels,
         hasComposeError,
-        retryCompose,
+        retryPreparation,
         isComposing,
         stakingLimits,
         setMax,
@@ -316,13 +312,13 @@ export const useStakeForm = ({ account, flow, drep }: UseStakeFormProps): StakeC
         clearForm,
         isConfirmModalOpen,
         closeConfirmModal,
-        signTx: submit,
+        submit,
         canSubmit,
         discard,
         votingOption,
         setVotingOption,
         currentRate,
-        isLoading: isSubmitting,
+        isSubmitting,
         currency,
         setCurrency,
         isStakingDisabled,

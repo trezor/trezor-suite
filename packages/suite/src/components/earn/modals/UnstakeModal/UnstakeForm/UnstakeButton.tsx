@@ -1,7 +1,6 @@
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { setConnectionModal, setConnectionMode, useDevice } from '@suite/device';
 import { Translation } from '@suite/intl';
-import { useStakingAccountPosition } from '@suite-common/earn-staking';
 import { selectAreFeesLoading, selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { Modal, Tooltip } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
@@ -21,17 +20,17 @@ export const UnstakeButton = () => {
     const {
         account,
         network,
+        productId,
         isComposing,
         isSubmitting,
         handleSubmit,
-        signTx,
+        submit,
         currency,
         canSubmit,
     } = useWithdrawalFormContext();
 
-    const { descriptor } = useStakingAccountPosition(account.key);
     const { isDisabled: isUnstakingDisabled, message: unstakingMessageContent } =
-        useStakingOperationSwitch(descriptor?.id ?? null, 'unstake');
+        useStakingOperationSwitch(productId, 'unstake');
 
     const isDeviceConnected = device?.connected && device?.available;
 
@@ -61,7 +60,7 @@ export const UnstakeButton = () => {
             return;
         }
 
-        handleSubmit(signTx)();
+        handleSubmit(submit)();
     };
 
     const isLoading = isComposing || isSubmitting || isDiscoveryRunning || areFeesLoading;
