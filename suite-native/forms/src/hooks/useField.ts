@@ -17,7 +17,6 @@ export const useField = ({
     defaultValue,
     valueTransformer = value => value,
 }: UseFieldArgs) => {
-    // TODO: once react-hook-form is updated to 7+ we can use the `errors` from `fieldState` on useController
     const { control } = useContext(FormContext);
 
     if (!control) {
