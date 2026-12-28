@@ -14,6 +14,18 @@ const babelConfig = {
     plugins: [['@babel/plugin-proposal-decorators', { version: '2023-11' }]],
 };
 
+// Lists what to skip, not what to transform: a list of ES modules breaks with each new one.
+const untransformedPackages = [
+    '@bufbuild/protobuf',
+    '@sentry/core',
+    '@sinclair/typebox',
+    '@stellar/stellar-sdk',
+    'aria-query',
+    'lodash',
+    'react-dom',
+    'viem',
+];
+
 module.exports = {
     rootDir: process.cwd(),
     // An array of file extensions your modules use
@@ -38,7 +50,9 @@ module.exports = {
         '\\.(js|jsx|ts|tsx)$': ['babel-jest', babelConfig],
     },
 
-    transformIgnorePatterns: ['node_modules/?!(uuid|react-intl|@formatjs/*|intl-messageformat)/'],
+    transformIgnorePatterns: [
+        `/node_modules/(${untransformedPackages.join('|')})(?!.*/node_modules/)/`,
+    ],
 
     // Coverage is still collected and its thresholds enforced; only the text reporter's table is
     // dropped from the output. The json/lcov artifacts are written as before.
