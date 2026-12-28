@@ -62,9 +62,6 @@ export const prepareThpReducer = createReducerWithExtraDeps<ThpState, ThpReducer
     initialThpState,
     (builder, extra) =>
         builder
-            .addCase(thpActions.showAutoconnectInfo, state => {
-                state.autoconnectStep = 'AutoconnectInfo';
-            })
             .addCase(thpActions.addCredential, (state, { payload }) => {
                 state.credentials = addCredential(state.credentials, payload.credential);
             })
@@ -76,9 +73,6 @@ export const prepareThpReducer = createReducerWithExtraDeps<ThpState, ThpReducer
                                 stateCredential.credential === payloadCredential.credential,
                         ),
                 );
-            })
-            .addCase(thpActions.removeAllCredentials, state => {
-                state.credentials = [];
             })
             .addCase(thpActions.finishThpFlow, state => {
                 state.step = null;
