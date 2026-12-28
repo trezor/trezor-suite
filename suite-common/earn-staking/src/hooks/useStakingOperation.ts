@@ -48,7 +48,11 @@ import {
     type StakingStepError,
     isStakingReviewStep,
 } from '../state/stakingSessionStep';
-import { type StakingSession, isStakingSessionActive } from '../state/stakingSessionsReducer';
+import {
+    type StakingSession,
+    isStakingSessionActive,
+    isStakingSessionFinished,
+} from '../state/stakingSessionsReducer';
 
 export const STAKING_COMPOSE_DEBOUNCE_MS = 300;
 
@@ -137,7 +141,10 @@ export type UseStakingOperationParams = {
 
 export type StakingOperationViewModel = {
     sessionKey: StakingSessionKey | null;
-    /** Null while it does not reflect the inputs, unless a step is under way. */
+    /**
+     * Null while it does not reflect the inputs, unless a step is under way or the form saw the
+     * session through and is disabled since.
+     */
     session: StakingSession | null;
     step: StakingSessionStep | null;
     composedLevels: PrecomposedLevels | null;
@@ -274,8 +281,14 @@ export const useStakingOperation = ({
     const planRequestKey =
         isPlanPending && debouncedPlanKey === livePlanKey ? planAttemptKey : null;
 
+    // A finished operation may leave the form's inputs out of bounds, as a stake of most of the
+    // balance does: the session the form saw through stays its result while the form is disabled.
+    const isOwnResult =
+        !enabled && storedSession !== null && isStakingSessionFinished(storedSession);
+
     const session =
-        isOwnSession && (isSessionActive || (enabled && isPlanSettled && failedPlan === null))
+        isOwnSession &&
+        (isSessionActive || isOwnResult || (enabled && isPlanSettled && failedPlan === null))
             ? storedSession
             : null;
 

@@ -1799,6 +1799,74 @@ describe('useStakingOperation', () => {
         });
     });
 
+    it('keeps the session it saw through once the finished operation leaves the form disabled', async () => {
+        const rendered = renderOperation();
+
+        await waitForComposed(rendered);
+
+        const signed = await act(() => rendered.result.current.sign('normal'));
+
+        if (!signed.success) throw new Error('Expected the step to sign');
+
+        await act(() => rendered.result.current.broadcast(signed.attempt));
+
+        // The amount no longer fits the balance the operation left, as after staking most of it.
+        rendered.rerender(props({ enabled: false }));
+        await settle();
+
+        expect(rendered.result.current.step).toBeNull();
+        expect(rendered.result.current.session?.plan.amount).toBe(oneEth);
+        expect(rendered.result.current.session?.steps[0]).toMatchObject({
+            status: 'done',
+            txid: 'tx-stake',
+        });
+        expect(rendered.result.current.signRequest).toBeNull();
+        expect(rendered.adapter.planOperation).toHaveBeenCalledTimes(1);
+    });
+
+    it('plans anew, over the session it saw through, once the form is enabled with another amount', async () => {
+        const rendered = renderOperation();
+
+        await waitForComposed(rendered);
+
+        const signed = await act(() => rendered.result.current.sign('normal'));
+
+        if (!signed.success) throw new Error('Expected the step to sign');
+
+        await act(() => rendered.result.current.broadcast(signed.attempt));
+
+        rendered.rerender(props({ enabled: false }));
+        rendered.rerender(props({ amount: twoEth }));
+
+        expect(rendered.result.current.session).toBeNull();
+
+        await settle();
+        await waitForComposed(rendered);
+
+        expect(rendered.result.current.session?.plan.amount).toBe(twoEth);
+    });
+
+    it('shows a disabled form no finished session another form left behind', async () => {
+        const rendered = renderOperation();
+
+        await waitForComposed(rendered);
+
+        const signed = await act(() => rendered.result.current.sign('normal'));
+
+        if (!signed.success) throw new Error('Expected the step to sign');
+
+        await act(() => rendered.result.current.broadcast(signed.attempt));
+
+        rendered.unmount();
+
+        const later = renderAnother(rendered, { enabled: false });
+
+        await settle();
+
+        expect(later.result.current.session).toBeNull();
+        expect(rendered.adapter.planOperation).toHaveBeenCalledTimes(1);
+    });
+
     it('keeps the result of a signed session it took over instead of planning again', async () => {
         const rendered = renderOperation();
 
