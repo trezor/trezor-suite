@@ -1,17 +1,8 @@
 import { type TranslationId } from '@suite/intl';
 import { type NetworkType } from '@suite-common/wallet-config';
 import { type GetTokensOutputType, getTokens } from '@suite-common/wallet-core';
-import { type enhanceTokensWithRates } from '@suite-common/wallet-utils';
 
 export { getTokens, type GetTokensOutputType };
-
-// TEMPORARY(POC): re-export for consumers of the old asset picker, removed together with it
-export {
-    type TokensWithRates,
-    enhanceTokensWithRates,
-    sortTokensWithRates,
-} from '@suite-common/wallet-utils';
-export type EnahncedTokenInfoWithFiat = ReturnType<typeof enhanceTokensWithRates>[number];
 
 export const getTokenAddressTranslationId = (networkType: NetworkType): TranslationId => {
     switch (networkType) {
