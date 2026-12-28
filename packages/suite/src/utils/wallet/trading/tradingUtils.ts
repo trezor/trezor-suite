@@ -108,38 +108,18 @@ export const getComposeAddressPlaceholder = async (
 
 export const tradingGetAmountLabels = ({
     type,
-    amountInCrypto,
 }: TradingGetAmountLabelsProps): TradingGetAmountLabelsReturnProps => {
     const youGet = 'TR_TRADING_YOU_GET';
     const youPay = 'TR_TRADING_YOU_PAY';
-    const youWillGet = 'TR_TRADING_YOU_WILL_GET';
-    const youWillPay = 'TR_TRADING_YOU_WILL_PAY';
-    const exchangeAmount = 'TR_TRADING_SWAP_AMOUNT';
-
-    if (type === 'exchange') {
-        return {
-            inputLabel: exchangeAmount,
-            offerLabel: youGet,
-            labelComparatorOffer: youWillGet,
-            sendLabel: youPay,
-            receiveLabel: youGet,
-        };
-    }
 
     if (type === 'sell') {
         return {
-            inputLabel: amountInCrypto ? youPay : youGet,
-            offerLabel: amountInCrypto ? youGet : youPay,
-            labelComparatorOffer: amountInCrypto ? youWillGet : youWillPay,
             sendLabel: youGet,
             receiveLabel: youPay,
         };
     }
 
     return {
-        inputLabel: amountInCrypto ? youGet : youPay,
-        offerLabel: amountInCrypto ? youPay : youGet,
-        labelComparatorOffer: amountInCrypto ? youWillPay : youWillGet,
         sendLabel: youPay,
         receiveLabel: youGet,
     };
