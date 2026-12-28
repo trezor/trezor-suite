@@ -88,30 +88,24 @@ backends.forEach((b, i) => {
         it('Connect error (no server field)', async () => {
             // @ts-expect-error invalid value
             blockchain.settings.server = null;
-            try {
-                await blockchain.connect();
-            } catch (error) {
-                expect(error.code).toEqual('blockchain_link/connect');
-            }
+            await expect(blockchain.connect()).rejects.toMatchObject({
+                code: 'blockchain_link/connect',
+            });
         });
 
         it('Connect error (server field empty array)', async () => {
             blockchain.settings.server = [];
-            try {
-                await blockchain.connect();
-            } catch (error) {
-                expect(error.code).toEqual('blockchain_link/connect');
-            }
+            await expect(blockchain.connect()).rejects.toMatchObject({
+                code: 'blockchain_link/connect',
+            });
         });
 
         it('Connect error (server field invalid type)', async () => {
             // @ts-expect-error invalid value
             blockchain.settings.server = 1;
-            try {
-                await blockchain.connect();
-            } catch (error) {
-                expect(error.code).toEqual('blockchain_link/connect');
-            }
+            await expect(blockchain.connect()).rejects.toMatchObject({
+                code: 'blockchain_link/connect',
+            });
         });
 
         it('Connect error (server field with invalid values)', async () => {
@@ -126,11 +120,9 @@ backends.forEach((b, i) => {
                 // @ts-expect-error invalid value
                 { foo: 'bar' },
             ];
-            try {
-                await blockchain.connect();
-            } catch (error) {
-                expect(error.message).toEqual('All backends are down');
-            }
+            await expect(blockchain.connect()).rejects.toMatchObject({
+                message: 'All backends are down',
+            });
         }, 10000);
 
         describe('Event listeners', () => {
