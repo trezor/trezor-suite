@@ -11,6 +11,7 @@ import { composeTronVoteFeeLevelsThunk } from '../actions/vote/composeVote';
 import { composeTronWithdrawFeeLevelsThunk } from '../actions/withdraw/composeWithdraw';
 
 jest.mock('@trezor/connect', () => ({
+    ...jest.requireActual('@trezor/connect'),
     __esModule: true,
     default: { tronComposeTransaction: jest.fn() },
 }));

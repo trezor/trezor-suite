@@ -4,6 +4,7 @@
     "include": [".", "**/*.json"],
     "references": [
         { "path": "../address" },
+        { "path": "../device" },
         { "path": "../fiat-services" },
         { "path": "../suite-constants" },
         { "path": "../suite-types" },
