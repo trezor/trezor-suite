@@ -1,4 +1,4 @@
-import { type RewardDtoV2, type YieldDtoV2 } from '@suite-common/earn-stablecoin-api';
+import { type RewardDtoV2, type YieldDtoV2, isSameToken } from '@suite-common/earn-stablecoin-api';
 import { type BaseCurrencyAmount, asBaseCurrencyAmount } from '@suite-common/wallet-types';
 
 type RewardToken = RewardDtoV2['token'];
@@ -11,18 +11,6 @@ export type YieldVaultBonusRewardRate = {
 const getRewardTokenKey = (token: RewardToken) =>
     token.address ? token.address.toLowerCase() : `${token.network}:${token.symbol}`;
 
-const isSameRewardToken = (a: RewardToken, b: RewardToken) => {
-    if (a.address && b.address) {
-        return a.address.toLowerCase() === b.address.toLowerCase();
-    }
-
-    if (!a.address && !b.address) {
-        return a.network === b.network && a.symbol === b.symbol;
-    }
-
-    return false;
-};
-
 // Rewards paid out in a token other than the vault's underlying asset, one entry per payout token.
 export const getBonusRewards = (
     vault: Pick<YieldDtoV2, 'token' | 'rewardRate'>,
@@ -30,7 +18,7 @@ export const getBonusRewards = (
     const bonusRewardsByToken = new Map<string, YieldVaultBonusRewardRate>();
 
     vault.rewardRate.components.forEach(reward => {
-        if (reward.rate <= 0 || isSameRewardToken(reward.token, vault.token)) {
+        if (reward.rate <= 0 || isSameToken(reward.token, vault.token)) {
             return;
         }
 
