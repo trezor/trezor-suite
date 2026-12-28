@@ -16,9 +16,9 @@ See also general [code-style-guide/tests](../symlink/code-style-guide/tests.md) 
 
 ## Selecting CI checks by scope
 
-The [changed-scopes action](../../.github/actions/changed-scopes/action.yml) is shared by
-[code validation](../../.github/workflows/check-code-validation.yml) and
-[PR web/desktop E2E](../../.github/workflows/test-suite-web-desktop-e2e-pr.yml).
+The [changed-scopes action](https://github.com/trezor/trezor-suite/blob/develop/.github/actions/changed-scopes/action.yml) is shared by
+[code validation](https://github.com/trezor/trezor-suite/blob/develop/.github/workflows/check-code-validation.yml) and
+[PR web/desktop E2E](https://github.com/trezor/trezor-suite/blob/develop/.github/workflows/test-suite-web-desktop-e2e-pr.yml).
 It sorts changed files into three scopes:
 
 - `rust`: Rust sources (`*.rs`) and Cargo manifests/lockfiles anywhere in the repository,

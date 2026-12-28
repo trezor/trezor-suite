@@ -91,7 +91,7 @@ To ensure the authenticity of a configuration file, JSON Web Signatures are used
 
 ### Versioning of implementation
 
-For incompatible changes, bump `VERSION` in [`suite-common/message-system-core/src/constants.ts`](../../suite-common/message-system-core/src/constants.ts) and update the CI jobs. Search the repository for `config.v1` to find hardcoded filenames.
+For incompatible changes, bump `VERSION` in [`suite-common/message-system-core/src/constants.ts`](https://github.com/trezor/trezor-suite/blob/develop/suite-common/message-system-core/src/constants.ts) and update the CI jobs. Search the repository for `config.v1` to find hardcoded filenames.
 
 ### Config Structure
 

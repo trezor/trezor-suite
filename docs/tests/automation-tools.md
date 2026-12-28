@@ -8,9 +8,9 @@ an agent exploring a build through
 [chrome-devtools-mcp](https://github.com/ChromeDevTools/chrome-devtools-mcp),
 and any Playwright or CDP harness that dispatches the same event itself, with no debugger attached.
 
-The code lives in [`suite/automation-tools`](../../suite/automation-tools/README.md).
+The code lives in [`suite/automation-tools`](https://github.com/trezor/trezor-suite/blob/develop/suite/automation-tools/README.md).
 `@trezor/suite` wires it in
-[`registerSuiteAutomationTools.ts`](../../packages/suite/src/support/automation/registerSuiteAutomationTools.ts).
+[`registerSuiteAutomationTools.ts`](https://github.com/trezor/trezor-suite/blob/develop/packages/suite/src/support/automation/registerSuiteAutomationTools.ts).
 Both composition roots call `loadSuiteAutomationTools`,
 which `import()`s that module as a chunk of its own, only when the gate is on.
 A real user's boot bundle therefore carries nothing but the gate and the early perf hook.
@@ -124,7 +124,7 @@ Notes:
 ## Lifecycle marks
 
 `@suite/suite-lifecycle` sets three User Timing marks
-([`suiteLifecycleMarks.ts`](../../suite/suite-lifecycle/src/suiteLifecycleMarks.ts)).
+([`suiteLifecycleMarks.ts`](https://github.com/trezor/trezor-suite/blob/develop/suite/suite-lifecycle/src/suiteLifecycleMarks.ts)).
 Readers take the first entry of each.
 
 | Mark                | Set when                   | Meaning                                                                                                                            |
@@ -146,7 +146,7 @@ Query them with `span.op:measure span.description:suite:*`.
 Sentry only records entries made before the pageload span ends,
 and it ends that span after 1 s without new child spans.
 A `suite.boot` child span keeps the pageload open until `suite:interactive`
-([`holdPageloadUntilMark.ts`](../../suite/sentry/src/holdPageloadUntilMark.ts)),
+([`holdPageloadUntilMark.ts`](https://github.com/trezor/trezor-suite/blob/develop/suite/sentry/src/holdPageloadUntilMark.ts)),
 so slow web boots don't lose their later steps.
 Sentry still ends the pageload after 15 s without a new child span, or after 30 s in total.
 If the URL changes before `suite:interactive` (the connect popup clears its URL hash while it boots),
