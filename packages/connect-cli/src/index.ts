@@ -40,7 +40,7 @@ const waitForPairingTag = async (uiEvent: UiRequestThpPairing) => {
     } else {
         const state = await debugLinkState(uiEvent.payload);
         if (!state?.success) {
-            throw new Error('DebugLinkState missing: ' + state.error);
+            throw new Error('DebugLinkState missing: ' + JSON.stringify(state.error));
         }
         const { code_entry_code, code_qr_code, nfc_secret_trezor } = state.payload.message;
         if (selectedMethod === ThpPairingMethod.CodeEntry && code_entry_code) {

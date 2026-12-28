@@ -218,7 +218,9 @@ export const createCore = (
         const closeRes = await api.closeDevice(path);
 
         if (!closeRes.success) {
-            logger?.error(`core: release: api.closeDevice error: ${closeRes.error}`);
+            logger?.error(
+                `core: release: api.closeDevice error: ${JSON.stringify(closeRes.error)}`,
+            );
         }
 
         // always reached, even when closeDevice failed, so the lock is freed
@@ -269,7 +271,9 @@ export const createCore = (
             session,
         });
         if (!sessionsResult.success) {
-            logger?.error(`core: call: retrieving path error: ${sessionsResult.error}`);
+            logger?.error(
+                `core: call: retrieving path error: ${JSON.stringify(sessionsResult.error)}`,
+            );
 
             return sessionsResult;
         }
@@ -323,7 +327,7 @@ export const createCore = (
 
             const writeResult = await writeUtil({ path, data, signal, protocol });
             if (!writeResult.success) {
-                logger?.error(`core: call: writeUtil ${writeResult.error}`);
+                logger?.error(`core: call: writeUtil ${JSON.stringify(writeResult.error)}`);
 
                 return writeResult;
             }

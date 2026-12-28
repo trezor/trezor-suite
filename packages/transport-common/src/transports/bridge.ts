@@ -225,7 +225,7 @@ export class BridgeTransport extends AbstractTransport {
         signal?.addEventListener('abort', async () => {
             const result = await this.post('/abort', { params: session });
             if (!result.success) {
-                this.logger?.warn(`/abort/${session} error: ${result.error}`);
+                this.logger?.warn(`/abort/${session} error: ${JSON.stringify(result.error)}`);
                 abortController.abort();
             }
         });
