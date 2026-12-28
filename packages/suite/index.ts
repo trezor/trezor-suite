@@ -167,7 +167,7 @@ export { ReleaseNotes } from './src/components/suite/notifications/ReleaseNotes/
 export { TriggerActivityNotification } from './src/components/suite/notifications/TriggerActivityNotification/TriggerActivityNotification';
 export { BasicName } from './src/components/suite/layouts/SuiteLayout/PageHeader/PageNames/BasicName';
 export { PasswordManager } from './src/views/password-manager/PasswordManager';
-export { useModal } from './src/components/suite/asset-picker/hooks/useModal';
+export { useModal } from './src/hooks/suite/useModal';
 export { LeaveProgramModal } from './src/views/refer-a-friend/LeaveProgramModal';
 export { ReferralDisconnected } from './src/views/refer-a-friend/ReferralDisconnected';
 export { ReferralError } from './src/views/refer-a-friend/ReferralError';

@@ -6,7 +6,7 @@ import { selectIsAnyNetworkEnabled } from '@suite-common/wallet-core';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
-import { useModal } from '#src/components/suite/asset-picker/hooks/useModal';
+import { useModal } from '#src/hooks/suite/useModal';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 export const useTradingAssetPickerModal = () => {
