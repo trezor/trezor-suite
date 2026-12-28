@@ -1,6 +1,8 @@
 import rehypeSectionize from '@hbsnow/rehype-sectionize';
+import { readFile } from 'fs/promises';
 import { RemoteContent } from 'nextra/components';
 import { buildDynamicMDX, buildDynamicMeta } from 'nextra/remote';
+import path from 'path';
 import remarkGemoji from 'remark-gemoji';
 
 export const getStaticPaths = () => {
@@ -22,10 +24,7 @@ export const getStaticPaths = () => {
 export const getStaticProps = ({ params }) => {
     const { name } = params
 
-    return fetch(
-        `https://raw.githubusercontent.com/trezor/trezor-suite/${process.env.COMMIT_HASH}/packages/${name}/README.md`, //
-    )
-        .then(res => res.text())
+    return readFile(path.resolve('..', name, 'README.md'), 'utf8')
         .then(content => {
             // Reduce headings by one level
             content = content.replace(/^(#+)/gm, '$1#');

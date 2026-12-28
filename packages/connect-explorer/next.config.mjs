@@ -1,5 +1,4 @@
 import rehypeSectionize from '@hbsnow/rehype-sectionize';
-import { execSync } from 'child_process';
 import nextra from 'nextra';
 import path from 'path';
 import remarkGemoji from 'remark-gemoji';
@@ -13,7 +12,6 @@ const withNextra = nextra({
     },
     defaultShowCopyCode: true,
 });
-const commitHash = execSync('git rev-parse HEAD').toString().trim();
 
 export default withNextra({
     basePath: process.env.CONNECT_EXPLORER_BASE_PATH,
@@ -46,7 +44,6 @@ export default withNextra({
 
         config.plugins.push(
             new webpack.DefinePlugin({
-                'process.env.COMMIT_HASH': JSON.stringify(commitHash),
                 'process.env.NODE_ENV': JSON.stringify(process.env.NODE_ENV),
                 'process.env.BUILD_TARGET': JSON.stringify(process.env.BUILD_TARGET),
                 'process.env.CONNECT_EXPLORER_FULL_URL': JSON.stringify(
