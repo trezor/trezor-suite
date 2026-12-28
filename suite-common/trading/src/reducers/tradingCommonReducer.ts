@@ -48,7 +48,6 @@ export type TradingState = {
     sell: TradingSellState;
     composedTransactionInfo: TradingComposedTransactionInfo;
     trades: TradingTransaction[];
-    modalCryptoId: CryptoId | undefined;
     modalAccountKey: AccountKey | undefined;
     activeSection: TradingType;
     prefilledFromAccount: TradingPrefilledFromAccount;
@@ -71,7 +70,6 @@ export const initialState: TradingState = {
     composedTransactionInfo: {},
     trades: [],
     modalAccountKey: undefined,
-    modalCryptoId: undefined,
     activeSection: 'buy',
     prefilledFromAccount: {
         cryptoId: undefined,
@@ -107,9 +105,6 @@ const tradingCommonSlice = createSlice({
 
                 state.trades = trades;
             }
-        },
-        setModalCryptoCurrency(state: TradingState, action: PayloadAction<CryptoId | undefined>) {
-            state.modalCryptoId = action.payload;
         },
         setModalAccountKey(state: TradingState, action: PayloadAction<AccountKey | undefined>) {
             state.modalAccountKey = action.payload;
