@@ -4,6 +4,7 @@ import { TrezorBlockchain } from '@trezor/blockchain-core';
 import { type TokenInfo } from '@trezor/connect';
 import { asCoinSymbol } from '@trezor/connect-common';
 import { getWrappedNativeAddress } from '@trezor/network-ethereum-suite-common';
+import { scheduleAction } from '@trezor/utils';
 
 const WRAPPED_NATIVE_TOKEN_FETCH_TIMEOUT_MS = 15_000;
 
@@ -25,21 +26,17 @@ export const fetchWrappedNativeTokenInfo = async ({
         return null;
     }
 
-    const response = await Promise.race([
-        TrezorBlockchain.getAccountInfo({
-            coin: asCoinSymbol(account.symbol),
-            identity: tryGetAccountIdentity(account),
-            descriptor: account.descriptor,
-            details: 'tokenBalances',
-            contractFilter: wrappedNativeContract,
-        }),
-        new Promise<never>((_, reject) =>
-            setTimeout(
-                () => reject(new Error('Wrapped-native token fetch timed out')),
-                WRAPPED_NATIVE_TOKEN_FETCH_TIMEOUT_MS,
-            ),
-        ),
-    ]);
+    const response = await scheduleAction(
+        () =>
+            TrezorBlockchain.getAccountInfo({
+                coin: asCoinSymbol(account.symbol),
+                identity: tryGetAccountIdentity(account),
+                descriptor: account.descriptor,
+                details: 'tokenBalances',
+                contractFilter: wrappedNativeContract,
+            }),
+        { timeout: WRAPPED_NATIVE_TOKEN_FETCH_TIMEOUT_MS },
+    );
 
     if (!response.success) {
         return null;

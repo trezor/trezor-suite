@@ -2,7 +2,7 @@ import { systemPreferences } from 'electron';
 
 import { createWinHelloManager } from '@suite/desktop-app-native-bindings';
 import { isLinux, isMacOs, isWindows } from '@trezor/env-utils';
-import { TypedEmitter, serializeError } from '@trezor/utils';
+import { TypedEmitter, scheduleAction, serializeError } from '@trezor/utils';
 
 import { ipcMain } from '../ipcMain';
 import { type Dependencies } from './module';
@@ -12,6 +12,7 @@ import type { ILogger } from '../libs/logger';
 const PROMPT_REASON = 'Trezor Suite: validation BIO authentication to access the Suite UI';
 const BLUR_LOCK_TIMEOUT_MS = 5 * 60 * 1000;
 const MASTER_LOCK_TIMEOUT_MS = 24 * 60 * 60 * 1000;
+const WIN_HELLO_INIT_TIMEOUT_MS = 40_000;
 
 type ConstructorParams = {
     logger: ILogger;
@@ -148,15 +149,14 @@ class BioAuthWindows extends BioAuth {
         // Call super.init() first to set initialized flag
         await super.init();
 
-        this.initPromise = Promise.race<Awaited<ReturnType<typeof createWinHelloManager>>>([
-            createWinHelloManager({
-                resourcesPath: global.resourcesPath,
-                logger: this.logger,
-            }),
-            new Promise<never>((_, reject) =>
-                setTimeout(() => reject(new Error('WinHello initialization timeout')), 40_000),
-            ),
-        ])
+        this.initPromise = scheduleAction(
+            () =>
+                createWinHelloManager({
+                    resourcesPath: global.resourcesPath,
+                    logger: this.logger,
+                }),
+            { timeout: WIN_HELLO_INIT_TIMEOUT_MS },
+        )
             .then(winHello => {
                 this.winHello = winHello;
                 this.logger.info('bioAuth', 'WinHelloManager initialized successfully');
