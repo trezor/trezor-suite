@@ -18,8 +18,7 @@ export const getDerivationType = (accountType: AccountType) => {
 export const getStakingPath = (account: { index: number }) => `m/1852'/1815'/${account.index}'/2/0`;
 
 export const getProtocolMagic = (symbol: string) =>
-    // TODO: use testnet magic from connect once this PR is merged https://github.com/trezor/connect/pull/1046
-    symbol === 'ada' ? CARDANO.PROTOCOL_MAGICS.mainnet : 1097911063;
+    symbol === 'ada' ? CARDANO.PROTOCOL_MAGICS.mainnet : CARDANO.PROTOCOL_MAGICS.testnet_legacy;
 
 export const getAddressType = () => PROTO.CardanoAddressType.BASE;
 
