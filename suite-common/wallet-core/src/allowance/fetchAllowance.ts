@@ -3,7 +3,7 @@ import { TrezorBlockchain } from '@trezor/blockchain-core';
 import { asCoinSymbol } from '@trezor/connect-common';
 import { Calldata } from '@trezor/network-ethereum-suite-common';
 import type { NetworkSymbol } from '@trezor/network-module-types';
-import { BigNumber } from '@trezor/utils';
+import { BigNumber, scheduleAction } from '@trezor/utils';
 
 const ALLOWANCE_FETCH_TIMEOUT_MS = 15_000;
 
@@ -20,26 +20,22 @@ export const fetchAllowance = async ({
     tokenContractAddress,
     coin,
 }: FetchAllowanceParams) => {
-    const allowanceCalldata = Calldata.evm.erc20.allowance.encode({ owner, spender });
+    const { data } = Calldata.evm.erc20.allowance.encode({ owner, spender });
 
-    if (!allowanceCalldata.data) {
+    if (!data) {
         throw new Error('Allowance calldata could not be built.');
     }
 
-    const response = await Promise.race([
-        TrezorBlockchain.evmRpcCall({
-            coin: asCoinSymbol(coin),
-            from: owner,
-            to: tokenContractAddress,
-            data: allowanceCalldata.data,
-        }),
-        new Promise<never>((_, reject) =>
-            setTimeout(
-                () => reject(new Error('Allowance fetch timed out')),
-                ALLOWANCE_FETCH_TIMEOUT_MS,
-            ),
-        ),
-    ]);
+    const response = await scheduleAction(
+        () =>
+            TrezorBlockchain.evmRpcCall({
+                coin: asCoinSymbol(coin),
+                from: owner,
+                to: tokenContractAddress,
+                data,
+            }),
+        { timeout: ALLOWANCE_FETCH_TIMEOUT_MS },
+    );
 
     if (!response.success) {
         throw new Error(response.error.message);
