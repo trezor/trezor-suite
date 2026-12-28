@@ -66,9 +66,17 @@ export type StakingRewardsKind = z.infer<typeof stakingRewardsKindSchema>;
 
 /**
  * The flow a broadcast event and its toast report. An operation reports its own name unless the
- * product says otherwise, as Ethereum and Solana report the principal withdrawal as `claim`.
+ * product says otherwise, as Ethereum and Solana report the principal withdrawal as `claim`. A
+ * step of a plan may report a flow of its own, as the Tron freeze does inside a stake.
  */
-export const STAKING_TRANSACTION_FLOWS = ['stake', 'unstake', 'claim', 'withdraw', 'vote'] as const;
+export const STAKING_TRANSACTION_FLOWS = [
+    'stake',
+    'unstake',
+    'claim',
+    'withdraw',
+    'vote',
+    'freeze',
+] as const;
 
 export const stakingTransactionFlowSchema = z.enum(STAKING_TRANSACTION_FLOWS);
 

@@ -13,6 +13,10 @@ export const TRON_VOTES_OPTION_KEY = 'votes';
 // One vote per frozen TRX; the allocation option carries the votes in sun.
 export const TRON_SUN_PER_VOTE = 1_000_000;
 
+// What a freeze leaves on the balance, in sun, for the fee of the vote that follows it. Kept
+// here, where the freeze form reads it for the amount it names beside Max.
+export const TRON_STAKE_RESERVE = stakingAmountSchema.parse('500000');
+
 /** A representative and the whole votes given to it, one per frozen TRX. */
 export type TronVoteAllocation = {
     address: string;

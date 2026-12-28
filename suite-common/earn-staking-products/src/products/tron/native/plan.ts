@@ -22,6 +22,7 @@ import {
 import { type TronStepPayload, type TronSuperRepresentative } from './types';
 import { checkTronStep, getTronRepresentativeProvider } from './utils';
 import {
+    type ToStakingStepOptions,
     checkFixedAmount,
     checkStakeAmount,
     checkUnstakeAmount,
@@ -37,6 +38,11 @@ const getTronVoteTargets = (
         address,
         providerId: getTronRepresentativeProvider(superRepresentatives, address).id,
     }));
+
+// Every Tron flow shows its transaction as pending until the chain confirms it, the vote that
+// follows a freeze included.
+const toTronStep = (payload: TronStepPayload, options: ToStakingStepOptions = {}) =>
+    toStakingStep(payload, { ...options, awaitConfirmation: true });
 
 type ResourceCheck =
     { kind: 'accepted'; resource: TronResource } | { kind: 'refused'; code: string };
@@ -113,8 +119,8 @@ export const planTronNativeOperation = ({
             // and the voting power is known; the plan names no target until then.
             return plan(
                 [
-                    toStakingStep(payload, { awaitConfirmation: true }),
-                    toStakingStep({ kind: 'vote', votes: null }),
+                    toTronStep(payload, { transactionFlow: 'freeze' }),
+                    toTronStep({ kind: 'vote', votes: null }),
                 ],
                 [],
             );
@@ -151,7 +157,7 @@ export const planTronNativeOperation = ({
             if (checked.kind === 'refused') return refuse(checked.code);
 
             return plan(
-                [toStakingStep(payload)],
+                [toTronStep(payload)],
                 getTronVoteTargets(allocation, superRepresentatives),
             );
         }
@@ -178,7 +184,7 @@ export const planTronNativeOperation = ({
 
             if (checked.kind === 'refused') return refuse(checked.code);
 
-            return plan([toStakingStep(payload)], []);
+            return plan([toTronStep(payload)], []);
         }
         case 'withdraw':
         case 'claim': {
@@ -196,7 +202,7 @@ export const planTronNativeOperation = ({
 
             if (check.kind === 'refused') return refuse(check.code);
 
-            return plan([toStakingStep(payload)], [], check.amount);
+            return plan([toTronStep(payload)], [], check.amount);
         }
         case 'redelegate':
             return refuse(STAKING_OPERATION_ERROR_CODES.notSupported);

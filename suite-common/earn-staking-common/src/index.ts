@@ -68,6 +68,7 @@ export {
 export {
     TRON_RESOURCE_OPTION_KEY,
     TRON_RESOURCES,
+    TRON_STAKE_RESERVE,
     TRON_SUN_PER_VOTE,
     TRON_VOTES_OPTION_KEY,
     type TronResource,

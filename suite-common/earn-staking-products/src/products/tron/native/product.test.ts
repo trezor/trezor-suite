@@ -105,7 +105,7 @@ describe('createTronNativeProduct', () => {
         ).resolves.toMatchObject({
             steps: [
                 { id: 'freeze', awaitConfirmation: true },
-                { id: 'vote', awaitConfirmation: false },
+                { id: 'vote', awaitConfirmation: true },
             ],
         });
     });

@@ -38,6 +38,13 @@ describe('toStakingStep', () => {
             awaitConfirmation: true,
         });
     });
+
+    it('names the flow of the step only when the product gives one', () => {
+        expect(toStakingStep({ kind: 'freeze' })).not.toHaveProperty('transactionFlow');
+        expect(toStakingStep({ kind: 'freeze' }, { transactionFlow: 'freeze' })).toMatchObject({
+            transactionFlow: 'freeze',
+        });
+    });
 });
 
 describe('createStakingPlanner', () => {

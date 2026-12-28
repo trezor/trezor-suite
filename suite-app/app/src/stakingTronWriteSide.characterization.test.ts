@@ -144,6 +144,20 @@ const minedFreeze: MinedTransaction = {
     symbol: freezeAccount.symbol,
 };
 
+// The vote as the backend reports it mined, which settles the plan's last step.
+const minedVote: MinedTransaction = {
+    ...(mockTronStakingGoldenPayloads.vote.pendingTransaction as Omit<
+        MinedTransaction,
+        'txid' | 'blockTime' | 'descriptor' | 'deviceState' | 'symbol'
+    >),
+    txid: MOCK_TRON_STAKING_GOLDEN_RESPONSES.txids.vote,
+    blockHeight: MOCK_TRON_STAKING_GOLDEN_BLOCK_HEIGHT + 2,
+    blockTime: 1_800_000_006,
+    descriptor: frozenAccount.descriptor,
+    deviceState: frozenAccount.deviceState,
+    symbol: frozenAccount.symbol,
+};
+
 const accountsReducer = (state: Account[] = [freezeAccount], action: UnknownAction): Account[] =>
     accountsActions.updateAccount.match(action) ? [action.payload.account] : state;
 
@@ -391,6 +405,16 @@ const runStake = async (params: CreateStoreParams = {}) => {
             await jest.advanceTimersByTimeAsync(POLL_INTERVAL_MS);
             store.dispatch(accountsActions.updateAccount(frozenAccount));
         },
+        // The backend reports the vote mined.
+        confirmVote: async () => {
+            store.dispatch(
+                transactionsActions.addTransaction({
+                    account: frozenAccount,
+                    transactions: [minedVote],
+                }),
+            );
+            await jest.advanceTimersByTimeAsync(POLL_INTERVAL_MS);
+        },
         runVote: async () => {
             await store
                 .dispatch(composeStakingStepThunk({ sessionKey, stepOptions: VOTE_OPTIONS }))
@@ -418,8 +442,8 @@ describe('tron native write side on the engine', () => {
         jest.restoreAllMocks();
     });
 
-    it('freezes, waits for the freeze to mine, then votes with the allocation given at that moment, as the legacy pages did', async () => {
-        const { store, sessionKey, errorReporter, freeze, confirmFreeze, runVote } =
+    it('freezes, waits for the freeze to mine, then votes with the allocation given at that moment and waits for the vote, as the legacy pages did', async () => {
+        const { store, sessionKey, errorReporter, freeze, confirmFreeze, confirmVote, runVote } =
             await runStake();
 
         expectLegacyCalls(freeze, 'freeze');
@@ -475,21 +499,12 @@ describe('tron native write side on the engine', () => {
         ]);
         expect(vote.broadcast).toEqual({ txid: MOCK_TRON_STAKING_GOLDEN_RESPONSES.txids.vote });
 
-        const session = selectStakingSession(store.getState(), sessionKey);
-
-        expect(session?.steps).toEqual([
-            expect.objectContaining({
-                id: 'freeze',
-                status: 'done',
-                txid: MOCK_TRON_STAKING_GOLDEN_RESPONSES.txids.freeze,
-            }),
-            expect.objectContaining({
-                id: 'vote',
-                status: 'done',
-                txid: MOCK_TRON_STAKING_GOLDEN_RESPONSES.txids.vote,
-            }),
-        ]);
-        expect(selectStakingCurrentStep(store.getState(), sessionKey)).toBeNull();
+        // The vote awaits its confirmation too, as every legacy Tron flow did before it completed.
+        expect(selectStakingCurrentStep(store.getState(), sessionKey)).toMatchObject({
+            id: 'vote',
+            status: 'awaiting',
+            txid: MOCK_TRON_STAKING_GOLDEN_RESPONSES.txids.vote,
+        });
         // Legacy left the bandwidth the vote spent off its placeholder; the kit names it as for
         // the other four, so the transaction detail shows it.
         const votePlaceholder = mockTronStakingGoldenPayloads.vote.pendingTransaction as {
@@ -510,6 +525,22 @@ describe('tron native write side on the engine', () => {
         ]);
         expect(errorReporter.captureException).not.toHaveBeenCalled();
         expect(fetchAndUpdateAccountThunk).toHaveBeenCalledWith({ accountKey: frozenAccount.key });
+
+        await confirmVote();
+
+        expect(selectStakingSession(store.getState(), sessionKey)?.steps).toEqual([
+            expect.objectContaining({
+                id: 'freeze',
+                status: 'done',
+                txid: MOCK_TRON_STAKING_GOLDEN_RESPONSES.txids.freeze,
+            }),
+            expect.objectContaining({
+                id: 'vote',
+                status: 'done',
+                txid: MOCK_TRON_STAKING_GOLDEN_RESPONSES.txids.vote,
+            }),
+        ]);
+        expect(selectStakingCurrentStep(store.getState(), sessionKey)).toBeNull();
     });
 
     it('reports a vote the node answers with another txid than the one reported', async () => {
