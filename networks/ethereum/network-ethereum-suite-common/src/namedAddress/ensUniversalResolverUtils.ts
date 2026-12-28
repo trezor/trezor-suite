@@ -1,5 +1,7 @@
 import { type Hex, decodeErrorResult, parseAbi } from 'viem';
 
+import { getErrorMessage } from '@trezor/utils';
+
 const universalResolverErrorsAbi = parseAbi([
     'error ResolverNotFound(bytes name)',
     'error ResolverNotContract(bytes name, address resolver)',
@@ -37,7 +39,7 @@ export const asHex = (value: string): Hex => (value.startsWith('0x') ? value : `
  * survive the worker boundary — stays unclassified and is therefore treated as transient.
  */
 const getResolverErrorName = (error: unknown) => {
-    const message = error instanceof Error ? error.message : String(error);
+    const message = getErrorMessage(error);
 
     for (const candidate of message.match(/0x[0-9a-fA-F]{8,}/g) ?? []) {
         try {
@@ -78,5 +80,5 @@ export const isRevertError = (error: unknown) => {
 
     if (errorName) return !OFFCHAIN_ERROR_NAMES.includes(errorName);
 
-    return /revert/i.test(error instanceof Error ? error.message : String(error));
+    return /revert/i.test(getErrorMessage(error));
 };

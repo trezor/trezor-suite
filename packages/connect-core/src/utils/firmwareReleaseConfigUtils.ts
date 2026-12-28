@@ -3,6 +3,7 @@ import { decode, verify } from 'jws';
 import type { FirmwareChannel } from '@trezor/connect-common/src/types/firmware';
 import { firmwareConfigCodesignPublicKey, firmwareConfigDevPublicKey } from '@trezor/connect-data';
 import type { FirmwareReleaseConfig } from '@trezor/device-utils';
+import { getErrorMessage } from '@trezor/utils';
 
 import { FIRMWARE_REMOTES_CONFIG, type RemoteUrlParts } from './firmwareReleaseConfigConstants';
 
@@ -47,10 +48,7 @@ const fetchRemoteFwConfig = async (firmwareChannel: FirmwareChannel) => {
 
         return data;
     } catch (error) {
-        throw new Error(
-            `Failed to fetch remote: ${error instanceof Error ? error.message : String(error)}`,
-            { cause: error },
-        );
+        throw new Error(`Failed to fetch remote: ${getErrorMessage(error)}`, { cause: error });
     } finally {
         clearTimeout(timeoutId);
     }

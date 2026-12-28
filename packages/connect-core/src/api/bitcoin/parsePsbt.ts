@@ -7,7 +7,7 @@ import type {
 import { TypedError } from '@trezor/connect-common/src/constants/errors';
 import { getOutputScriptType, getScriptType } from '@trezor/network-bitcoin/constants';
 import type { MessagesSchema as PROTO } from '@trezor/protobuf';
-import { bufferUtils } from '@trezor/utils';
+import { bufferUtils, getErrorMessage } from '@trezor/utils';
 import { Psbt } from '@trezor/utxo-lib';
 
 import { parseOutputScript } from './outputs';
@@ -35,7 +35,7 @@ export const parsePsbt = ({
         // Malformed PSBT data is invalid input, so report it like the other checks below.
         throw TypedError(
             'Method_InvalidParameter',
-            `parsePsbt: Invalid PSBT data: ${error instanceof Error ? error.message : String(error)}`,
+            `parsePsbt: Invalid PSBT data: ${getErrorMessage(error)}`,
         );
     }
 

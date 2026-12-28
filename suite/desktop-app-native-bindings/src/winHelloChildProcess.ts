@@ -2,6 +2,8 @@ import fs from 'fs';
 import * as os from 'os';
 import path from 'path';
 
+import { getErrorMessage } from '@trezor/utils';
+
 import type { IPCReadyMessage, IPCRequest, IPCResponse } from './types';
 import type * as WinHelloTypes from './win_hello.d';
 
@@ -12,14 +14,6 @@ const errorMessageToStandardError = (errorMessage: string) => {
         default:
             return errorMessage;
     }
-};
-
-const serializeError = (error: unknown): string => {
-    if (error instanceof Error) {
-        return error.message;
-    }
-
-    return String(error);
 };
 
 class WinHelloChildProcess {
@@ -51,7 +45,7 @@ class WinHelloChildProcess {
             this.winHello = localRequiredBinary as typeof WinHelloTypes | null;
         } catch (err) {
             console.warn(
-                `[WinHelloChildProcess] Failed to load local Windows Hello native module: ${serializeError(err)}`,
+                `[WinHelloChildProcess] Failed to load local Windows Hello native module: ${getErrorMessage(err)}`,
             );
         }
 
@@ -67,7 +61,7 @@ class WinHelloChildProcess {
                 this.winHello = module.exports as typeof WinHelloTypes | null;
             } catch (err) {
                 console.warn(
-                    `[WinHelloChildProcess] Failed to load Windows Hello native module with dlopen: ${serializeError(err)}`,
+                    `[WinHelloChildProcess] Failed to load Windows Hello native module with dlopen: ${getErrorMessage(err)}`,
                 );
             }
         } else {
@@ -133,7 +127,7 @@ class WinHelloChildProcess {
             return {
                 id: request.id,
                 success: false,
-                error: error instanceof Error ? error.message : String(error),
+                error: getErrorMessage(error),
             };
         }
     }
@@ -155,9 +149,7 @@ try {
     const childProcess = new WinHelloChildProcess();
     childProcess.start();
 } catch (error) {
-    console.error(
-        `[WinHelloChildProcess] Error starting child process: ${error instanceof Error ? error.message : String(error)}`,
-    );
+    console.error(`[WinHelloChildProcess] Error starting child process: ${getErrorMessage(error)}`);
     // Re-throw to make sure the error is propagated
     throw error;
 }

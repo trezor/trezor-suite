@@ -5,6 +5,7 @@ import {
 } from '@suite-common/wallet-core';
 import { findToken, subunitsToUnits } from '@suite-common/wallet-utils';
 import { createThunk } from '@trezor/redux-utils';
+import { getErrorMessage } from '@trezor/utils';
 
 import { TRADING_EXCHANGE_THUNK_PREFIX } from '../../constants';
 import { tradingExchangeActions } from '../../reducers/exchangeReducer';
@@ -68,7 +69,7 @@ export const fetchExchangeAllowanceThunk = createThunk<
             dispatch(
                 tradingExchangeActions.setAllowanceError({
                     ...read,
-                    errorMessage: error instanceof Error ? error.message : String(error),
+                    errorMessage: getErrorMessage(error),
                 }),
             );
         }
