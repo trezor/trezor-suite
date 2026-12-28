@@ -17820,9 +17820,11 @@ __metadata:
     "@trezor/network-module-types": "workspace:*"
     "@trezor/product-components": "workspace:*"
     "@trezor/theme": "workspace:*"
+    "@trezor/type-utils": "workspace:*"
     "@trezor/utils": "workspace:*"
     react: "npm:19.3.0"
     react-redux: "npm:9.3.1"
+    react-use: "npm:^17.6.1"
   languageName: unknown
   linkType: soft
 
