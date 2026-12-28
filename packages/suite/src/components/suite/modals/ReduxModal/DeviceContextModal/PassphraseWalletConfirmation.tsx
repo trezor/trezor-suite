@@ -15,14 +15,12 @@ type PassphraseWalletConfirmationProps = {
     onSubmit: (value: string, passphraseOnDevice?: boolean) => void;
     offerPassphraseOnDevice: boolean;
     onCancel: () => void;
-    onBack?: () => void;
     device: TrezorDevice;
     isExistingWallet?: boolean;
 };
 
 export const PassphraseWalletConfirmation = ({
     onCancel,
-    onBack,
     onSubmit,
     offerPassphraseOnDevice,
     device,
@@ -37,7 +35,7 @@ export const PassphraseWalletConfirmation = ({
 
     return (
         <SwitchDeviceModal onCancel={onCancel}>
-            <CardWithDevice onCancel={onCancel} device={device} onBackButtonClick={onBack}>
+            <CardWithDevice onCancel={onCancel} device={device}>
                 <Column gap={12}>
                     <H3>
                         <Translation id="TR_PASSPHRASE_WALLET_CONFIRMATION_STEP3_TITLE" />
