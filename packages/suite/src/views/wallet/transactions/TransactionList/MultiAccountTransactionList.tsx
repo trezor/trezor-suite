@@ -38,7 +38,10 @@ import { TransactionListActions } from './TransactionListActions/TransactionList
 import { TransactionListBody } from './TransactionListBody';
 import { TransactionFilterChips } from './TransactionSearch/TransactionFilterChips';
 import { TransactionSearchBar } from './TransactionSearch/TransactionSearchBar';
-import { useTransactionFilterOptions } from './TransactionSearch/useTransactionFilterOptions';
+import {
+    type TransactionFilterAccountGroup,
+    useTransactionFilterOptions,
+} from './TransactionSearch/useTransactionFilterOptions';
 import { createTransactionAccountFinder } from './createTransactionAccountFinder';
 import { useAccountsTransactions } from './useAccountsTransactions';
 import { useTransactionSearch } from './useTransactionSearch';
@@ -83,6 +86,14 @@ type MultiAccountTransactionListProps = {
     /** More accounts are still being discovered, so an empty list is not the final word. */
     areAccountsLoading?: boolean;
     onTransactionDetailOpen?: (transaction: WalletAccountTransaction) => void;
+    /** Offered in the Account filter instead of one entry per network account. */
+    accountGroups?: readonly TransactionFilterAccountGroup[];
+    /** Filters the list opens with, e.g. one account when it is reached from that account. */
+    initialFilters?: TransactionFilter[];
+    /** Called whenever the search text or a filter changes. */
+    onSearchChange?: () => void;
+    /** Called with the filters whenever they change. */
+    onFiltersChange?: (filters: TransactionFilter[]) => void;
     'data-testid'?: string;
 };
 
@@ -98,6 +109,10 @@ export const MultiAccountTransactionList = ({
     knownTotal,
     areAccountsLoading = false,
     onTransactionDetailOpen,
+    accountGroups,
+    initialFilters,
+    onSearchChange,
+    onFiltersChange,
     'data-testid': dataTestId = '@transactions/multi-account',
 }: MultiAccountTransactionListProps) => {
     const sectionRef = useRef<HTMLDivElement>(null);
@@ -111,24 +126,30 @@ export const MultiAccountTransactionList = ({
     const order = symbol === undefined ? 'time' : 'blockHeight';
     const anchor = useSelector(selectRouterAnchor);
     const [searchQuery, setSearchQuery] = useState('');
-    const [filters, setFilters] = useState<TransactionFilter[]>([]);
+    const [filters, setFilters] = useState<TransactionFilter[]>(initialFilters ?? []);
     const isSearching = isTransactionSearchActive(filters, searchQuery);
     const filterOptions = useTransactionFilterOptions({
         accounts,
+        accountGroups,
         isAssetOffered: contractAddress === undefined,
     });
 
     const handleSearchQueryChange = (query: string) => {
+        onSearchChange?.();
         setCurrentPage(1);
         setSearchQuery(query);
     };
 
     const handleFiltersChange = (nextFilters: TransactionFilter[]) => {
+        onSearchChange?.();
+        onFiltersChange?.(nextFilters);
         setCurrentPage(1);
         setFilters(nextFilters);
     };
 
     const clearSearch = () => {
+        onSearchChange?.();
+        onFiltersChange?.([]);
         setCurrentPage(1);
         setFilters([]);
         setSearchQuery('');

@@ -50,7 +50,12 @@ export type TransactionFilterDateRange = {
 };
 
 export type TransactionFilter =
-    | { kind: 'account'; accountKey: AccountKey }
+    | {
+          kind: 'account';
+          accountKey: AccountKey;
+          /** Every network account of a multi-chain account, which the filter then stands for. */
+          groupAccountKeys?: readonly AccountKey[];
+      }
     | { kind: 'network'; networkSymbol: NetworkSymbol }
     | { kind: 'asset'; networkSymbol: NetworkSymbol; contractAddress?: string }
     | { kind: 'type'; displayKind: TransactionDisplayKind }
@@ -255,7 +260,9 @@ const matchesTransactionFilter = ({
 }: MatchesTransactionFilterParams): boolean => {
     switch (filter.kind) {
         case 'account':
-            return account.key === filter.accountKey;
+            return filter.groupAccountKeys === undefined
+                ? account.key === filter.accountKey
+                : filter.groupAccountKeys.includes(account.key);
         case 'network':
             return transaction.symbol === filter.networkSymbol;
         case 'asset':

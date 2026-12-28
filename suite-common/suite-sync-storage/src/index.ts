@@ -37,3 +37,9 @@ export type { OutputTable, SuiteSyncOutput } from './data/OutputTable';
 export { createSuiteSyncOutputId } from './data/OutputTable';
 export type { AccountTable, SuiteSyncAccount } from './data/AccountTable';
 export { createSuiteSyncAccountId } from './data/AccountTable';
+export type {
+    MultichainAccountTable,
+    SuiteSyncMultichainAccount,
+    SuiteSyncMultichainAccountId,
+} from './data/MultichainAccountTable';
+export { createSuiteSyncMultichainAccountId } from './data/MultichainAccountTable';

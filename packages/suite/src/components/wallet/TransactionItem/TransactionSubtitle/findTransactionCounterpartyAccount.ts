@@ -1,7 +1,8 @@
 import { type TransactionDisplayKind } from '@suite-common/wallet-core';
 import { type Account, type AccountKey } from '@suite-common/wallet-types';
-import { findAccountsByAddress, findTransactionSenderAccount } from '@suite-common/wallet-utils';
 import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
+
+import { findIndexedAccountsByAddress } from './accountAddressIndex';
 
 export type TransactionCounterpartyAccount = {
     direction: 'to' | 'from';
@@ -13,6 +14,33 @@ export type FindTransactionCounterpartyAccountParams = {
     kind: TransactionDisplayKind;
     accountKey: AccountKey;
     accounts: Account[];
+};
+
+type Transaction = FindTransactionCounterpartyAccountParams['transaction'];
+
+// The one account every input of the transaction belongs to, as `findTransactionSenderAccount`
+// of wallet-utils finds it. An input of someone else's, or of a second account, means no sender.
+const findSenderAccount = (transaction: Transaction, accounts: Account[]): Account | undefined => {
+    const inputs = transaction.details?.vin ?? [];
+    let sender: Account | undefined;
+
+    for (const input of inputs) {
+        if (!input.addresses?.length) {
+            return undefined;
+        }
+
+        for (const address of input.addresses) {
+            const [account] = findIndexedAccountsByAddress(accounts, transaction.symbol, address);
+
+            if (account === undefined || (sender !== undefined && account.key !== sender.key)) {
+                return undefined;
+            }
+
+            sender = account;
+        }
+    }
+
+    return sender;
 };
 
 /**
@@ -32,9 +60,11 @@ export const findTransactionCounterpartyAccount = ({
         ];
 
         for (const address of recipientAddresses) {
-            const account = findAccountsByAddress(transaction.symbol, address, accounts).find(
-                ({ key }) => key !== accountKey,
-            );
+            const account = findIndexedAccountsByAddress(
+                accounts,
+                transaction.symbol,
+                address,
+            ).find(({ key }) => key !== accountKey);
 
             if (account) {
                 return { direction: 'to', account };
@@ -45,7 +75,7 @@ export const findTransactionCounterpartyAccount = ({
     }
 
     if (kind === 'received') {
-        const account = findTransactionSenderAccount(transaction, accounts);
+        const account = findSenderAccount(transaction, accounts);
 
         return account && account.key !== accountKey ? { direction: 'from', account } : undefined;
     }

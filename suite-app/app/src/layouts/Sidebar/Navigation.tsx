@@ -23,7 +23,12 @@ import {
     RepeatIcon,
 } from '@trezor/icons';
 import { injectDispatch } from '@trezor/redux-utils';
-import { useIsAssetFirstHome, useResponsiveContext } from '@trezor/suite';
+import {
+    selectIsNorthStarEnabled,
+    selectPendingTransactionCount,
+    useIsAssetFirstHome,
+    useResponsiveContext,
+} from '@trezor/suite';
 
 import { NavigationItem, type NavigationItemProps } from './NavigationItem';
 
@@ -53,7 +58,10 @@ export const Navigation = ({ children }: NavigationProps) => {
 
     const startRoute: Route['name'] = 'suite-index';
 
-    const isHomeTableActive = useIsAssetFirstHome();
+    const isAssetFirstHome = useIsAssetFirstHome();
+    const isNorthStarEnabled = useSelector(selectIsNorthStarEnabled);
+    const isHomeTableActive = isAssetFirstHome || isNorthStarEnabled;
+    const pendingTransactionCount = useSelector(selectPendingTransactionCount);
     const isBtcOnly = useSelector(selectHasBitcoinOnlyFirmware);
     const isRegionRestricted = useSelector(selectIsRegionRestricted);
     const isAppsEmbeddingAvailable = useSelector(selectIsAppsEmbeddingAvailable);
@@ -165,7 +173,10 @@ export const Navigation = ({ children }: NavigationProps) => {
                     nameId: isHomeTableActive ? 'TR_HOME' : 'TR_DASHBOARD',
                     icon: HouseIcon,
                     goToRoute: startRoute,
-                    routes: [startRoute],
+                    // Account and asset pages are reached from Home, so Home stays highlighted.
+                    routes: isNorthStarEnabled
+                        ? [startRoute, 'suite-account', 'suite-account-asset', 'suite-asset']
+                        : [startRoute],
                     shortcut: ['MOD', 'ALT', 'KEY_0'],
                 },
                 ...(!isBtcOnly && !isRegionRestricted
@@ -223,10 +234,13 @@ export const Navigation = ({ children }: NavigationProps) => {
                     icon: ClockCounterClockwiseIcon,
                     goToRoute: 'history-index',
                     routes: ['history-index'],
+                    count: isNorthStarEnabled ? pendingTransactionCount : 0,
                 },
             ],
             [
                 isHomeTableActive,
+                isNorthStarEnabled,
+                pendingTransactionCount,
                 startRoute,
                 isBtcOnly,
                 isRegionRestricted,

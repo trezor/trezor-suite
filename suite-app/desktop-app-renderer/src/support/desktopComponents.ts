@@ -24,7 +24,7 @@ import {
     EarnWrapPage,
     EarnYieldVaultPage,
 } from '@suite-app/module-earn';
-import { DashboardPage, HiddenTokensPage } from '@suite-app/module-home';
+import { DashboardPage, HiddenTokensPage, MultichainAccountPage } from '@suite-app/module-home';
 import { PasswordManagerPage } from '@suite-app/module-password-manager';
 import { ReceivePage } from '@suite-app/module-receive';
 import { ReferAFriendPage } from '@suite-app/module-refer-a-friend';
@@ -76,6 +76,8 @@ export const desktopComponents: Record<PageName, ComponentType> = {
     'suite-start': DashboardPage,
     'suite-hidden-tokens': HiddenTokensPage,
     'suite-asset': AssetDetailPage,
+    'suite-account': MultichainAccountPage,
+    'suite-account-asset': AssetDetailPage,
     'suite-earn': EarnPage,
     'earn-positions': EarnPositionsPage,
     'suite-refer-a-friend': ReferAFriendPage,

@@ -65,6 +65,20 @@ export const parseAssetParams = ({
 }: Partial<Record<keyof AssetParams, string>>): AssetParams | undefined =>
     symbol !== undefined && isNetworkSymbol(symbol) ? { symbol, contractAddress } : undefined;
 
+export type MultichainAccountParams = {
+    accountNumber: number;
+};
+
+export type MultichainAccountAssetParams = MultichainAccountParams & AssetParams;
+
+export const parseMultichainAccountParams = (
+    accountNumber: string | undefined,
+): MultichainAccountParams | undefined => {
+    const parsed = Number(accountNumber);
+
+    return Number.isInteger(parsed) && parsed > 0 ? { accountNumber: parsed } : undefined;
+};
+
 const dashboardParamsSchema = yup.object({
     networkSymbol: yup.mixed<NetworkSymbol>().notRequired(),
     modal: yup.mixed<NonNullable<GlobalSendReceiveType>>().oneOf(['send', 'receive']).required(),

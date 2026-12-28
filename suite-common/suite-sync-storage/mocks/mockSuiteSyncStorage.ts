@@ -23,6 +23,7 @@ export const mockSuiteSyncStorage = (
         accounts: createMockSuiteSyncTable(),
         addresses: createMockSuiteSyncTable(),
         outputs: createMockSuiteSyncTable(),
+        multichainAccounts: createMockSuiteSyncTable(),
     },
     forceResync: overrides.forceResync ?? (async () => {}),
     disconnectRelay: overrides.disconnectRelay ?? (async () => {}),

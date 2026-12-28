@@ -4,7 +4,7 @@
 // instead of replacing the demo data with what is on chain.
 
 type GetDemoBitcoinAddressParams = {
-    accountNumber: 1 | 2;
+    accountNumber: 1 | 2 | 3;
     chain: 'receive' | 'change';
     index: number;
 };
@@ -19,12 +19,29 @@ export const getDemoBitcoinAddress = ({
 export const DEMO_BITCOIN_XPUBS = {
     1: 'zpub6DEMO0WALLET0BITCOIN0ACCOUNT01'.padEnd(111, '0'),
     2: 'zpub6DEMO0WALLET0BITCOIN0ACCOUNT02'.padEnd(111, '0'),
+    3: 'zpub6DEMO0WALLET0BITCOIN0ACCOUNT03'.padEnd(111, '0'),
 } as const;
+
+// The Legacy account of the first account number, next to its native SegWit one.
+export const DEMO_BITCOIN_LEGACY_XPUB = 'xpub6DEMO0WALLET0BITCOIN0LEGACY0ACCOUNT01'.padEnd(
+    111,
+    '0',
+);
+
+type GetDemoBitcoinLegacyAddressParams = Pick<GetDemoBitcoinAddressParams, 'chain' | 'index'>;
+
+export const getDemoBitcoinLegacyAddress = ({ chain, index }: GetDemoBitcoinLegacyAddressParams) =>
+    `1DEMO0LEGACY0${chain}${String(index).padStart(2, '0')}`.padEnd(34, '0');
 
 export const DEMO_ETHEREUM_ADDRESS = '0xDEMO000000000000000000000000000000000001';
 // Calldata is hex, so where a contract call names the account it carries this stand-in.
 export const DEMO_ETHEREUM_ADDRESS_IN_CALLDATA = '0xde30000000000000000000000000000000000001';
 
+// The second account number. EVM networks share one address per account number, so Base and
+// Ethereum of the first account both use `DEMO_ETHEREUM_ADDRESS`.
+export const DEMO_ETHEREUM_SECOND_ADDRESS = '0xDEMO000000000000000000000000000000000002';
+
+export const DEMO_SOLANA_SECOND_ADDRESS = 'DEMO0WALLET0SOLANA0ACCOUNT02'.padEnd(44, '0');
 export const DEMO_SOLANA_ADDRESS = 'DEMO0WALLET0SOLANA0ACCOUNT01'.padEnd(44, '0');
 export const DEMO_SOLANA_STAKE_ACCOUNT = 'DEMO0WALLET0SOLANA0STAKE0ACCOUNT01'.padEnd(44, '0');
 
@@ -68,4 +85,7 @@ export const DEMO_CONTRACTS = {
     uniswapRouter: '0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45',
     uniswapUsdcWethPool: '0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640',
     oneInchRouter: '0x111111125421cA6dc452d289314280a0f8842A65',
+    // USDC as Circle issues it on Base and on Solana: the same asset on other networks.
+    usdcOnBase: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913',
+    usdcOnSolana: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
 } as const;

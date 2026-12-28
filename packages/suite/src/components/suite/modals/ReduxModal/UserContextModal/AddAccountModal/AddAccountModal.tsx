@@ -38,7 +38,13 @@ import { useNetworkSettingsSearch } from '#src/views/settings/SettingsCoins/useN
 import { AccountTypeSelect } from './AccountTypeSelect/AccountTypeSelect';
 import { AddAccountButton } from './AddAccountButton/AddAccountButton';
 import { SelectNetwork } from './SelectNetwork';
-import { getSortedNetworks, getVisibleAccountCounts } from './addAccountModalUtils';
+import {
+    DEFAULT_ACCOUNT_TYPE,
+    getDefaultAccountType,
+    getSortedNetworks,
+    getVisibleAccountCounts,
+} from './addAccountModalUtils';
+import { resolveAccountIndexTarget } from './resolveAccountIndexTarget';
 import { useNetworkActivationQueue } from './useNetworkActivationQueue';
 import { verifyAvailability } from './verifyAvailability';
 import { AdvancedCoinSettingsModal } from '../AdvancedCoinSettingsModal/AdvancedCoinSettingsModal';
@@ -50,6 +56,9 @@ type AddAccountProps = {
     // Callback when the add-account flow completed successfully enough to resume the parent flow.
     onConfirm?: () => void;
     symbol?: NetworkSymbol;
+    // With a pinned network: the one account number to add, counted from zero. The account of
+    // the network's default type and exactly this index is shown or created, never another one.
+    accountIndex?: number;
     isCoinjoinDisabled?: boolean;
     isBackClickDisabled?: boolean;
     onBack?: () => void;
@@ -62,6 +71,7 @@ export const AddAccountModal = ({
     onCancel,
     onConfirm,
     symbol,
+    accountIndex,
     onAddAccount,
     onBack,
     isCoinjoinDisabled,
@@ -116,6 +126,7 @@ export const AddAccountModal = ({
 
     // Applied when changing account in trading exchange receive options context.
     const networkPinned = !!symbol;
+    const pinnedAccountIndex = networkPinned ? accountIndex : undefined;
     const shouldKeepModalOpen = !networkPinned && !onAddAccount;
     const preselectedNetwork = symbol && supportedNetworks.find(n => n.symbol === symbol);
     // Applied when only BTC is enabled on bitcoin-only firmware.
@@ -144,6 +155,8 @@ export const AddAccountModal = ({
         preselectedNetwork || bitcoinOnlyDefaultNetworkSelection;
     const initialAccountTypeSelectionNetwork =
         defaultAccountTypeSelectionNetwork &&
+        // A pinned account number always means the default account type, so there is no choice.
+        pinnedAccountIndex === undefined &&
         (getAccountTypesForNetwork(defaultAccountTypeSelectionNetwork)?.length ?? 0) > 1
             ? defaultAccountTypeSelectionNetwork
             : undefined;
@@ -239,8 +252,11 @@ export const AddAccountModal = ({
     const filteredDisabledNetworks = filterNetworksBySymbol(disabledNetworks, symbol);
     const filteredEnabledNetworks = filterNetworksBySymbol(enabledNetworks, symbol);
 
-    const visibleNetworks =
+    const pinnedIndexNetworks = [...filteredEnabledNetworks, ...filteredDisabledNetworks];
+    const visibleNetworksWithoutIndex =
         symbolPinnedEmptyAccounts.length > 0 ? filteredEnabledNetworks : filteredDisabledNetworks;
+    const visibleNetworks =
+        pinnedAccountIndex === undefined ? visibleNetworksWithoutIndex : pinnedIndexNetworks;
 
     const accountTypes = getAccountTypesForNetwork(accountTypeSelectionNetwork);
 
@@ -255,6 +271,24 @@ export const AddAccountModal = ({
             if (!enabledNetworkSymbols.includes(network.symbol)) return undefined;
 
             const networkAccountTypes = getAccountTypesForNetwork(network);
+
+            if (pinnedAccountIndex !== undefined) {
+                const accountTypeName = getDefaultAccountType(networkAccountTypes)?.accountType;
+                const target = resolveAccountIndexTarget({
+                    accounts,
+                    deviceState: device.state?.staticSessionId,
+                    networkSymbol: network.symbol,
+                    accountType: accountTypeName ?? DEFAULT_ACCOUNT_TYPE,
+                    accountIndex: pinnedAccountIndex,
+                    unavailableCapability:
+                        device.unavailableCapabilities?.[accountTypeName ?? DEFAULT_ACCOUNT_TYPE],
+                });
+
+                return target.kind === 'unavailable' ? (
+                    <Translation id={target.message} />
+                ) : undefined;
+            }
+
             if (!networkAccountTypes || networkAccountTypes.length > 1) return undefined;
 
             const defaultAccountTypeName = networkAccountTypes[0]?.accountType ?? 'normal';
@@ -278,6 +312,7 @@ export const AddAccountModal = ({
             device.unavailableCapabilities,
             enabledNetworkSymbols,
             getAccountTypesForNetwork,
+            pinnedAccountIndex,
         ],
     );
 
@@ -376,12 +411,17 @@ export const AddAccountModal = ({
         network: Network;
         account: NetworkAccount;
         accountTypes: NetworkAccount[];
+        index?: number;
+        // Account numbers to create before `index`, lowest first, so that none is skipped.
+        earlierIndexes?: number[];
     };
 
     async function addNewAccount({
         network,
         account,
         accountTypes: nextAccountTypes,
+        index = 0,
+        earlierIndexes = [],
     }: AddNewAccountParams) {
         if (!shouldStartAddingAccount(network.symbol)) {
             return;
@@ -392,10 +432,38 @@ export const AddAccountModal = ({
         }
 
         try {
+            // These are created quietly: the user asked for one account, and the ones before it
+            // only keep the numbering whole. If one fails, the asked one is not created either.
+            for (const earlierIndex of earlierIndexes) {
+                const earlierAccount = await prepareNewAccountPayload({
+                    accountType: account.accountType,
+                    networkSymbol: network.symbol,
+                    index: earlierIndex,
+                    backendType:
+                        account.backendType != 'coinjoin' ? account.backendType : undefined,
+                    selectedAccount: account,
+                    accountTypes: nextAccountTypes,
+                    device,
+                });
+
+                if (earlierAccount instanceof Error) {
+                    dispatch(
+                        notificationsActions.addToast({
+                            type: 'discovery-error',
+                            error: earlierAccount.message,
+                        }),
+                    );
+
+                    return;
+                }
+
+                dispatch(accountsActions.createAccount(earlierAccount, allNetworkSymbols));
+            }
+
             const newAccount = await prepareNewAccountPayload({
                 accountType: account.accountType,
                 networkSymbol: network.symbol,
-                index: 0,
+                index,
                 backendType: account.backendType != 'coinjoin' ? account.backendType : undefined,
                 selectedAccount: account,
                 accountTypes: nextAccountTypes,
@@ -467,6 +535,40 @@ export const AddAccountModal = ({
         }
 
         const networkAccountTypes = getAccountTypesForNetwork(networkToSelect);
+
+        if (pinnedAccountIndex !== undefined) {
+            const pinnedAccountType = getDefaultAccountType(networkAccountTypes);
+            const target = resolveAccountIndexTarget({
+                accounts,
+                deviceState: device.state?.staticSessionId,
+                networkSymbol: networkToSelect.symbol,
+                accountType: pinnedAccountType?.accountType ?? DEFAULT_ACCOUNT_TYPE,
+                accountIndex: pinnedAccountIndex,
+                unavailableCapability:
+                    device.unavailableCapabilities?.[
+                        pinnedAccountType?.accountType ?? DEFAULT_ACCOUNT_TYPE
+                    ],
+            });
+
+            if (target.kind === 'present') {
+                closeModalAndNotifyCompletion();
+            } else if (target.kind === 'show') {
+                await enableAccount(target.account, {
+                    selectedAccount: pinnedAccountType,
+                    accountTypes: networkAccountTypes,
+                });
+            } else if (target.kind === 'create' && pinnedAccountType && networkAccountTypes) {
+                await addNewAccount({
+                    network: networkToSelect,
+                    account: pinnedAccountType,
+                    accountTypes: networkAccountTypes,
+                    index: pinnedAccountIndex,
+                    earlierIndexes: target.earlierIndexes,
+                });
+            }
+
+            return;
+        }
 
         if (networkAccountTypes && networkAccountTypes.length > 1) {
             if (!networkPinned) {

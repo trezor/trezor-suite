@@ -9,6 +9,15 @@ import { type NetworkSymbol } from '@trezor/network-module-types';
 
 export type UnknownTranslationKey = string;
 
+/**
+ * How to take back the change a `plain-message` toast confirms. It sits in the store with the
+ * toast, so it is plain data and names an account by its number, never by its device.
+ */
+export type PlainMessageUndo =
+    | { kind: 'unarchive-multichain-account'; accountIndex: number }
+    | { kind: 'show-multichain-network'; accountIndex: number; networkSymbol: NetworkSymbol }
+    | { kind: 'show-token'; networkSymbol: NetworkSymbol; contractAddress: string };
+
 export type NotificationId = number;
 
 export interface NotificationOptions {
@@ -269,6 +278,12 @@ export type ToastPayload<TranslationKey extends UnknownTranslationKey = UnknownT
     | {
           type: 'connect-popup-success';
           appName: string;
+      }
+    | {
+          type: 'plain-message';
+          translationKey: TranslationKey;
+          values?: Record<string, string | number>;
+          undo?: PlainMessageUndo;
       }
 ) &
     NotificationOptions;

@@ -37,6 +37,31 @@ export interface DebugModeOptions {
     isAppsEmbeddingEnabled: boolean;
 }
 
+/**
+ * What the user chose for one multi-chain account. Suite Sync carries it between computers when
+ * it is on for the wallet; this copy is what Suite reads while it is off, and what waits to be
+ * uploaded.
+ */
+export type MultichainAccountPreferences = {
+    deviceState: string;
+    index: number;
+    name?: string;
+    icon?: string;
+    colour?: string;
+    isArchived?: boolean;
+    isCreatedByUser?: boolean;
+    addedNetworkSymbols?: string[];
+    hiddenNetworkSymbols?: string[];
+    disabledAccountTypes?: string[];
+    /** Changed while Suite Sync could not be written to, so this copy is the newer one. */
+    isPendingSync?: boolean;
+};
+
+export type UpdateMultichainAccountPayload = {
+    id: string;
+    preferences: MultichainAccountPreferences;
+};
+
 export interface AutodetectSettings {
     language: boolean;
     theme: boolean;
@@ -65,6 +90,9 @@ export interface SuiteSettingsState {
     isCoinsFilterVisible: boolean;
     suiteSyncRelayUrl: string | null;
     autoEject: boolean;
+    multichainAccounts?: Record<string, MultichainAccountPreferences>;
+    /** Wallets whose owner has seen how their accounts were grouped into multi-chain accounts. */
+    multichainIntroSeenBy?: string[];
 }
 
 export type SuiteSettingsRootState = {
@@ -186,6 +214,23 @@ const suiteSettingsSlice = createSliceWithExtraDeps({
         },
         toggleEntropyCheck: (state: SuiteSettingsState, { payload }: PayloadAction<boolean>) => {
             state.enabledSecurityChecks.entropy = payload;
+        },
+        updateMultichainAccount: (
+            state: SuiteSettingsState,
+            { payload }: PayloadAction<UpdateMultichainAccountPayload>,
+        ) => {
+            state.multichainAccounts = {
+                ...state.multichainAccounts,
+                [payload.id]: payload.preferences,
+            };
+        },
+        markMultichainIntroSeen: (
+            state: SuiteSettingsState,
+            { payload }: PayloadAction<string>,
+        ) => {
+            state.multichainIntroSeenBy = [
+                ...new Set([...(state.multichainIntroSeenBy ?? []), payload]),
+            ];
         },
         toggleDeviceMetaChecks: (
             state: SuiteSettingsState,

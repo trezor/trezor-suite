@@ -44,6 +44,7 @@ export { type DesktopState, desktopReducer } from './src/reducers/desktop/deskto
 export { ConnectedThemeProvider } from './src/support/suite/ConnectedThemeProvider';
 export {
     ResponsiveContextProvider,
+    ResponsiveContext,
     useResponsiveContext,
 } from './src/support/suite/ResponsiveContext';
 export { createDb } from './src/storage/createDb';
@@ -394,3 +395,23 @@ export { RecoveryStep } from './src/views/onboarding/steps/RecoveryStep/Recovery
 export { CreateWalletAndBackupStep } from './src/views/onboarding/steps/CreateWalletAndBackupStep';
 export { SecurityCheckStep } from './src/views/onboarding/steps/SecurityCheckStep';
 export * as onboardingSteps from './src/constants/onboarding/steps';
+export {
+    type NorthStarState,
+    northStarActions,
+    northStarReducer,
+} from './src/views/northStar/state/northStarSlice';
+export {
+    selectIsNorthStarEnabled,
+    selectPendingTransactionCount,
+} from './src/views/northStar/state/northStarSelectors';
+export { NorthStarShell } from './src/views/northStar/layout/NorthStarShell';
+export { useIsNorthStarSidebarSlim } from './src/views/northStar/layout/useIsNorthStarSidebarSlim';
+export {
+    NORTH_STAR_SIDEBAR_SLIM_WIDTH,
+    NORTH_STAR_SIDEBAR_WIDTH,
+} from './src/views/northStar/layout/northStarLayoutConstants';
+export { NorthStarHome } from './src/views/northStar/home/NorthStarHome';
+export { NorthStarHistory } from './src/views/northStar/history/NorthStarHistory';
+export { NorthStarAccountPage } from './src/views/northStar/account/NorthStarAccountPage';
+export { NorthStarAssetPage } from './src/views/northStar/asset/NorthStarAssetPage';
+export { selectIsSidePanelOpen } from './src/views/northStar/state/northStarSlice';

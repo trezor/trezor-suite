@@ -88,6 +88,10 @@ export const EXPERIMENTAL_FEATURES: Record<ExperimentalFeature, ExperimentalFeat
             await desktopApi.mcpSetEnabled(newValue);
         },
     },
+    'north-star': {
+        title: { id: 'TR_EXPERIMENTAL_NORTH_STAR' },
+        description: { id: 'TR_EXPERIMENTAL_NORTH_STAR_DESCRIPTION' },
+    },
     'gap-limit': {
         title: { id: 'TR_EXPERIMENTAL_GAP_LIMIT' },
         description: { id: 'TR_EXPERIMENTAL_GAP_LIMIT_DESCRIPTION' },

@@ -605,6 +605,8 @@ export const prepareStorageMiddleware = createMiddlewareWithExtraDeps<
             suiteSettingsActions.toggleFirmwareHashCheck,
             suiteSettingsActions.toggleDeviceMetaChecks,
             suiteSettingsActions.setIsCoinsFilterVisible,
+            suiteSettingsActions.updateMultichainAccount,
+            suiteSettingsActions.markMultichainIntroSeen,
             closeEvmExplanationBanner,
             confirmEvmExplanationModal,
         )(action)

@@ -6,6 +6,10 @@ import { type Result, ok } from '@trezor/type-utils';
 import { type EvoluInstanceFactoryDep } from './createEvoluInstance';
 import { type AccountTableSchema, EvoluAccountTable } from './data/accountTable';
 import { AddressEvoluTable, type AddressTableSchema } from './data/addressTable';
+import {
+    EvoluMultichainAccountTable,
+    type MultichainAccountTableSchema,
+} from './data/multichainAccountTable';
 import { OutputEvoluTable, type OutputTableSchema } from './data/outputTable';
 import { EvoluWalletTable, type WalletTableSchema } from './data/walletTable';
 
@@ -89,6 +93,9 @@ export const createEvoluStorageFactory =
                 outputs: new OutputEvoluTable(evolu as unknown as Evolu<typeof OutputTableSchema>),
                 addresses: new AddressEvoluTable(
                     evolu as unknown as Evolu<typeof AddressTableSchema>,
+                ),
+                multichainAccounts: new EvoluMultichainAccountTable(
+                    evolu as unknown as Evolu<typeof MultichainAccountTableSchema>,
                 ),
             },
 

@@ -43,6 +43,7 @@ import { createSuiteSyncWriteLabels } from './data/labeling/createSuiteSyncWrite
 import { createUpdateOutputLabel } from './data/labeling/output/createUpdateOutputLabel';
 import { selectAllLabelsForAccount } from './data/labeling/selectAllLabelsForAccount';
 import { createUpdateWalletLabel } from './data/labeling/wallet/createUpdateWalletLabel';
+import { createUpdateMultichainAccount } from './data/multichainAccount/createUpdateMultichainAccount';
 import { type SuiteSyncDataRootState } from './data/suiteSyncDataReducer';
 import { selectSuiteSyncWalletLabel } from './data/wallet/suiteSyncWalletSelectors';
 import { type GetDeviceForStaticSessionId } from './getDeviceForStaticSessionId';
@@ -263,6 +264,7 @@ export const createSuiteSyncCompositionRoot = (
             updateOutputLabel,
             updateAddressLabel,
         }),
+        updateMultichainAccount: createUpdateMultichainAccount({ ensureWalletSuiteSyncOn }),
         labeling: {
             updateWalletLabel,
             updateAccountLabel,

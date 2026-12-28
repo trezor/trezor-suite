@@ -42,6 +42,8 @@ export type UserContextPayload =
           type: 'add-account';
           device: TrezorDevice;
           symbol?: Account['symbol'];
+          /** With `symbol`: add exactly this account number, counted from zero. */
+          accountIndex?: number;
           isCoinjoinDisabled?: boolean;
           isBackClickDisabled?: boolean;
           onCancel?: () => void;

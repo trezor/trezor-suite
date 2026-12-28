@@ -108,3 +108,4 @@ export type {
     SuiteSyncUncontrolledError,
     SuiteSyncUncontrolledErrorHandlerDep,
 } from './suiteSyncUncontrolledErrorHandler';
+export { selectSuiteSyncMultichainAccounts } from './data/multichainAccount/selectSuiteSyncMultichainAccounts';

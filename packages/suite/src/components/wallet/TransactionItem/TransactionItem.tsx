@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useContext, useEffect } from 'react';
 
 import styled from 'styled-components';
 
@@ -12,6 +12,7 @@ import {
     createTokenTarget,
     getTransactionDisplay,
     selectAccountByKey,
+    selectAccounts,
     selectIsPhishingTransaction,
     selectIsSuspiciousTransactionsBlurringEnabled,
     useDisplayBaseCurrency,
@@ -39,18 +40,28 @@ import { SUBPAGE_NAV_HEIGHT } from '#src/constants/suite/layout';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { EvmBumpFeeTooltip } from './EvmBumpFeeTooltip';
+import { OwnAccountMoveContext } from './OwnAccountMoveContext';
 import { TransactionAccountBadge } from './TransactionAccountBadge';
 import { TransactionAmountLineRows } from './TransactionAmountLineRows';
 import { TransactionHeading } from './TransactionHeading';
 import { TransactionLayout } from './TransactionLayout';
 import { CoinjoinRow, DepositRow, FeeRow, WithdrawalRow } from './TransactionRow';
+import {
+    TransactionRowSelectionContext,
+    getTransactionRowKey,
+} from './TransactionRowSelectionContext';
 import { TransactionSubtitle } from './TransactionSubtitle/TransactionSubtitle';
+import { findTransactionCounterpartyAccount } from './TransactionSubtitle/findTransactionCounterpartyAccount';
 import { TransactionTargetsList } from './TransactionTarget/TransactionTargetsList';
 import { sortTargetsReceivedFirst } from './TransactionTarget/sortTargetsReceivedFirst';
 
-const Wrapper = styled.div`
+const Wrapper = styled.div<{ $isSelected: boolean }>`
     /* height of secondary panel and a gap between transactions and graph */
     scroll-margin-top: calc(${SUBPAGE_NAV_HEIGHT} + 115px);
+    scroll-margin-bottom: 16px;
+    border-radius: 16px;
+    outline: ${({ $isSelected, theme }) =>
+        $isSelected ? `2px solid ${theme.elementBorderFocusRing}` : 'none'};
 `;
 
 type OpenModalParams = {
@@ -90,6 +101,16 @@ export const TransactionItem = memo(
         const networkFeatures = network.accountTypes[accountType]?.features ?? network.features;
 
         const { dispatch } = useServices(injectDispatch);
+        const rowSelection = useContext(TransactionRowSelectionContext);
+        const ownAccountMove = useContext(OwnAccountMoveContext);
+        const allAccounts = useSelector(selectAccounts);
+        const registerRow = rowSelection?.registerRow;
+
+        useEffect(
+            () => registerRow?.({ accountKey, txid: transaction.txid }),
+            [accountKey, registerRow, transaction.txid],
+        );
+
         const { anchorRef, shouldHighlight } = useAnchor(
             `${AccountTransactionBaseAnchor}/${transaction.txid}`,
         );
@@ -152,6 +173,13 @@ export const TransactionItem = memo(
             if (flow === 'detail') {
                 onTransactionDetailOpen?.(transaction);
             }
+
+            // A list with its own place for details takes over; fee changes keep Suite's flows.
+            if (flow === 'detail' && rowSelection !== null) {
+                rowSelection.onRowSelect({ accountKey, txid: transaction.txid });
+
+                return;
+            }
             dispatch(
                 openModal({
                     type: 'transaction-detail',
@@ -212,8 +240,40 @@ export const TransactionItem = memo(
             transaction.deadline ? '/prepending' : ''
         }`;
 
+        // A transfer between two of the user's own accounts is one transaction seen from both. A
+        // list that shows the sending account too already has its row, so this one steps aside.
+        const ownCounterparty =
+            ownAccountMove === null
+                ? undefined
+                : findTransactionCounterpartyAccount({
+                      transaction,
+                      kind: display.kind,
+                      accountKey,
+                      accounts: allAccounts,
+                  });
+        const sendingAccount =
+            ownCounterparty?.direction === 'from' ? ownCounterparty.account : undefined;
+
+        if (
+            ownAccountMove !== null &&
+            sendingAccount !== undefined &&
+            ownAccountMove.listedAccountKeys.has(sendingAccount.key)
+        ) {
+            return null;
+        }
+
         return (
-            <Wrapper ref={anchorRef} data-testid="@wallet/transaction-item">
+            <Wrapper
+                ref={anchorRef}
+                data-testid="@wallet/transaction-item"
+                data-transaction-row={getTransactionRowKey({ accountKey, txid: transaction.txid })}
+                // Focus returns to the row when the details it opened are closed.
+                tabIndex={rowSelection === null ? undefined : -1}
+                $isSelected={
+                    rowSelection?.selected?.accountKey === accountKey &&
+                    rowSelection.selected.txid === transaction.txid
+                }
+            >
                 <OutlineHighlight shouldHighlight={shouldHighlight}>
                     <TransactionLayout
                         onClick={() => openTxDetailsModal({ flow: 'detail' })}
@@ -224,9 +284,12 @@ export const TransactionItem = memo(
                                     display={display}
                                     accountKey={accountKey}
                                 />
-                                {isAccountShown && account !== null && (
-                                    <TransactionAccountBadge account={account} />
-                                )}
+                                {/* A move already names both of its accounts. */}
+                                {isAccountShown &&
+                                    account !== null &&
+                                    ownCounterparty === undefined && (
+                                        <TransactionAccountBadge account={account} />
+                                    )}
                                 {nonceWarning && (
                                     <Tooltip content={nonceWarning}>
                                         <Icon as={WarningIcon} size={16} intent="warning" />
@@ -239,6 +302,7 @@ export const TransactionItem = memo(
                                 transaction={transaction}
                                 display={display}
                                 isPending={isPending}
+                                isOwnAccountMove={ownCounterparty !== undefined}
                                 phishingDetectorId={phishingDetectorId}
                                 dataTestBase={dataTestBase}
                             />

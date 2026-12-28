@@ -127,7 +127,9 @@ export const useAppShortcuts = () => {
         if (cmdOrCtrl && !altKey && !shiftKey && e.code === KEYBOARD_CODE.KEY_K) {
             e.preventDefault();
             document
-                .querySelector<HTMLInputElement>('[data-testid="@account-menu/search-input"]')
+                .querySelector<HTMLInputElement>(
+                    '[data-testid="@north-star/search-input"], [data-testid="@account-menu/search-input"]',
+                )
                 ?.focus();
         }
 

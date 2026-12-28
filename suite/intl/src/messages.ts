@@ -1,6 +1,8 @@
 import { defineMessages } from 'react-intl';
 
-export const messages = defineMessages({
+import { northStarMessages } from './northStarMessages';
+
+const baseMessages = defineMessages({
     TR_404_DESCRIPTION: {
         defaultMessage: 'Looks like a wrong URL or broken link.',
         id: 'TR_404_DESCRIPTION',
@@ -6698,6 +6700,15 @@ export const messages = defineMessages({
     TR_TRON_TX_UNDELEGATE_RESOURCE: {
         id: 'TR_TRON_TX_UNDELEGATE_RESOURCE',
         defaultMessage: 'Undelegate resource',
+    },
+    TR_EXPERIMENTAL_NORTH_STAR: {
+        id: 'TR_EXPERIMENTAL_NORTH_STAR',
+        defaultMessage: 'North Star layout (proof of concept)',
+    },
+    TR_EXPERIMENTAL_NORTH_STAR_DESCRIPTION: {
+        id: 'TR_EXPERIMENTAL_NORTH_STAR_DESCRIPTION',
+        defaultMessage:
+            'Multi-chain accounts on Home, a top bar with search and refresh, and details in a side panel. Names, icons and colours of accounts follow your wallet when Suite Sync is on.',
     },
     TR_EXPERIMENTAL_GAP_LIMIT: {
         id: 'TR_EXPERIMENTAL_GAP_LIMIT',
@@ -15079,3 +15090,10 @@ export const messages = defineMessages({
         defaultMessage: 'Update to continue using Trezor Suite. Your funds are secure.',
     },
 } as const);
+
+// The explicit type keeps the declaration a pair of references: spelled out as one object, the
+// messages are more than the compiler will serialize.
+export const messages: typeof baseMessages & typeof northStarMessages = {
+    ...baseMessages,
+    ...northStarMessages,
+};

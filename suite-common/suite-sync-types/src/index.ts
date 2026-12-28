@@ -91,6 +91,14 @@ export type {
     SuiteSyncListenerDep,
 } from './data/ensureSubscribedStorage';
 
+// Multi-chain accounts
+export {
+    type UpdateMultichainAccount,
+    type UpdateMultichainAccountDep,
+    type UpdateMultichainAccountParams,
+    injectUpdateMultichainAccount,
+} from './data/updateMultichainAccount';
+
 // Labeling
 export { type WithSuiteSyncStorage } from './data/withSuiteSyncStorage';
 export {

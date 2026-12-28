@@ -39,6 +39,10 @@ export const selectIsExperimentalEnabled = (state: SuiteSettingsRootState) =>
 export const selectHasExperimentalFeature =
     (feature: ExperimentalFeature) => (state: SuiteSettingsRootState) =>
         selectExperimentalFeatures(state)?.includes(feature) ?? false;
+export const selectMultichainAccountPreferences = (state: SuiteSettingsRootState) =>
+    state.suiteSettings.multichainAccounts;
+export const selectMultichainIntroSeenBy = (state: SuiteSettingsRootState) =>
+    state.suiteSettings.multichainIntroSeenBy;
 export const selectIsTestnetNetworksEnabled = (state: SuiteSettingsRootState) =>
     state.suiteSettings.isTestnetNetworksEnabled;
 export const selectIsNftSectionEnabled = (state: SuiteSettingsRootState) =>

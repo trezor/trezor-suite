@@ -1,7 +1,17 @@
-import { PageHeader, WalletTransactionList, useLayout } from '@trezor/suite';
+import {
+    NorthStarHistory,
+    PageHeader,
+    WalletTransactionList,
+    selectIsNorthStarEnabled,
+    useLayout,
+    useSelector,
+} from '@trezor/suite';
 
 export const HistoryPage = () => {
-    useLayout('History', <PageHeader />);
+    const isNorthStarEnabled = useSelector(selectIsNorthStarEnabled);
 
-    return <WalletTransactionList />;
+    // The North Star top bar stands in for the page header.
+    useLayout('History', isNorthStarEnabled ? undefined : <PageHeader />);
+
+    return isNorthStarEnabled ? <NorthStarHistory /> : <WalletTransactionList />;
 };

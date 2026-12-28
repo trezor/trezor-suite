@@ -1,5 +1,6 @@
 import { AccountTableSchema } from './data/accountTable';
 import { AddressTableSchema } from './data/addressTable';
+import { MultichainAccountTableSchema } from './data/multichainAccountTable';
 import { OutputTableSchema } from './data/outputTable';
 import { WalletTableSchema } from './data/walletTable';
 
@@ -8,11 +9,13 @@ import { WalletTableSchema } from './data/walletTable';
 type SuiteSyncSchema = typeof WalletTableSchema &
     typeof AccountTableSchema &
     typeof AddressTableSchema &
-    typeof OutputTableSchema;
+    typeof OutputTableSchema &
+    typeof MultichainAccountTableSchema;
 
 export const Schema: SuiteSyncSchema = {
     ...WalletTableSchema,
     ...AccountTableSchema,
     ...AddressTableSchema,
     ...OutputTableSchema,
+    ...MultichainAccountTableSchema,
 };

@@ -4,7 +4,7 @@ import { getDefaultAccountLabel } from '@suite/account';
 import { useTranslation } from '@suite/intl';
 import { type TokenDefinitionsRootState } from '@suite-common/token-definitions';
 import { getNetwork, getNetworkDisplaySymbol } from '@suite-common/wallet-config';
-import { type Account } from '@suite-common/wallet-types';
+import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import { getAccountTypeName } from '@suite-common/wallet-utils';
 
 import {
@@ -26,8 +26,15 @@ import {
     getOfferedTransactionFilterStatuses,
 } from './transactionFilterOptions';
 
+export type TransactionFilterAccountGroup = {
+    name: string;
+    accountKeys: readonly AccountKey[];
+};
+
 type UseTransactionFilterOptionsParams = {
     accounts: readonly Account[];
+    /** Offers these in the Account filter instead of one entry per network account. */
+    accountGroups?: readonly TransactionFilterAccountGroup[];
     /** A list of one asset's transfers has no asset to choose. */
     isAssetOffered: boolean;
 };
@@ -35,6 +42,7 @@ type UseTransactionFilterOptionsParams = {
 /** Everything the filters of a transaction list can be set to, named in the user's language. */
 export const useTransactionFilterOptions = ({
     accounts,
+    accountGroups,
     isAssetOffered,
 }: UseTransactionFilterOptionsParams): TransactionFilterOptions => {
     const { translationString } = useTranslation();
@@ -81,8 +89,25 @@ export const useTransactionFilterOptions = ({
         }),
     );
 
+    const accountGroupOptions = accountGroups?.flatMap((group): TransactionFilterOption[] => {
+        const [firstAccountKey] = group.accountKeys;
+
+        return firstAccountKey === undefined
+            ? []
+            : [
+                  {
+                      filter: {
+                          kind: 'account',
+                          accountKey: firstAccountKey,
+                          groupAccountKeys: group.accountKeys,
+                      },
+                      label: group.name,
+                  },
+              ];
+    });
+
     return {
-        account: accountOptions,
+        account: accountGroupOptions ?? accountOptions,
         network: networkSymbols.map(networkSymbol => ({
             filter: { kind: 'network', networkSymbol },
             label: getNetwork(networkSymbol).name,

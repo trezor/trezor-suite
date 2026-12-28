@@ -12,6 +12,7 @@ export const mockSuiteSync = (): SuiteSync => ({
     turnOnSuiteSync: () => Promise.resolve(ok()),
     turnOffSuiteSync: () => Promise.resolve(),
     dangerouslyWipeAllLabelsFromWallet: () => Promise.resolve(ok()),
+    updateMultichainAccount: () => Promise.resolve(ok()),
     labeling: {
         updateAccountLabel: () => Promise.resolve(ok()),
         updateAddressLabel: () => Promise.resolve(ok()),

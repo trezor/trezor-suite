@@ -2,6 +2,7 @@ import {
     AccountTable,
     AddressTable,
     InferSuiteSyncTableEntity,
+    MultichainAccountTable,
     OutputTable,
     SuiteSyncStorage,
     SuiteSyncTable,
@@ -20,6 +21,7 @@ type CreateSuiteSyncStorageMockParams = {
     accounts?: Partial<AccountTable>;
     addresses?: Partial<AddressTable>;
     outputs?: Partial<OutputTable>;
+    multichainAccounts?: Partial<MultichainAccountTable>;
     forceResync?: SuiteSyncStorage['forceResync'];
     disconnectRelay?: SuiteSyncStorage['disconnectRelay'];
     updateRelayUrl?: SuiteSyncStorage['updateRelayUrl'];
@@ -33,6 +35,11 @@ export const createSuiteSyncStorageMock = (params: CreateSuiteSyncStorageMockPar
             accounts: createSuiteSyncTableMock<AccountTable>(params.accounts),
             addresses: createSuiteSyncTableMock<AddressTable>(params.addresses),
             outputs: createSuiteSyncTableMock<OutputTable>(params.outputs),
+            // Subscribed with every other table, so tests about those need not name it.
+            multichainAccounts: createSuiteSyncTableMock<MultichainAccountTable>({
+                subscribe: () => () => {},
+                ...params.multichainAccounts,
+            }),
         },
         forceResync: params.forceResync ?? mockNotExpected('forceResync'),
         disconnectRelay: params.disconnectRelay ?? mockNotExpected('disconnectRelay'),

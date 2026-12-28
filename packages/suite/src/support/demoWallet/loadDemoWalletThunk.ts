@@ -12,9 +12,12 @@ import {
 import { suiteSyncDataActions } from '@suite-common/suite-sync';
 import { type ThpRootState, selectThpCredentials } from '@suite-common/thp';
 import {
+    DefinitionType,
     type InitTokenDefinitionsThunkDeps,
     type InitTokenDefinitionsThunkState,
+    getTokenDefinitionThunk,
     initTokenDefinitionsThunk,
+    selectCoinDefinitions,
 } from '@suite-common/token-definitions';
 import {
     type FetchFiatRatesThunkState,
@@ -31,6 +34,7 @@ import { storageLoad } from '#src/actions/suite/storageLifecycleActions';
 
 import { createDemoWallet } from './createDemoWallet';
 import { createDemoWalletStoragePayload } from './createDemoWalletStoragePayload';
+import { createLargeDemoWallet, getLargeDemoWalletTokenContracts } from './createLargeDemoWallet';
 import { DEMO_WALLET_STATIC_SESSION_ID } from './demoWalletDevice';
 
 const DEMO_WALLET_MODULE_PREFIX = '@suite/demo-wallet';
@@ -45,6 +49,11 @@ export type LoadDemoWalletThunkState = DeviceRootState &
 
 export type LoadDemoWalletThunkDeps = InitTokenDefinitionsThunkDeps;
 
+export type LoadDemoWalletThunkParams = {
+    /** The large wallet has far more accounts and assets than anyone's, for trying the app out. */
+    size: 'standard' | 'large';
+};
+
 /**
  * Replaces the wallets in memory with the demo wallet and selects it. Nothing is written to the
  * database, so reloading the app brings the stored wallets back.
@@ -55,10 +64,11 @@ export type LoadDemoWalletThunkDeps = InitTokenDefinitionsThunkDeps;
  */
 export const loadDemoWalletThunk = createThunk<
     void,
-    void,
+    LoadDemoWalletThunkParams | undefined,
     { state: LoadDemoWalletThunkState; extra: LoadDemoWalletThunkDeps }
->(`${DEMO_WALLET_MODULE_PREFIX}/load`, async (_, { dispatch, getState, requestId }) => {
-    const demoWallet = createDemoWallet();
+>(`${DEMO_WALLET_MODULE_PREFIX}/load`, async (params, { dispatch, getState, requestId }) => {
+    const isLarge = params?.size === 'large';
+    const demoWallet = isLarge ? createLargeDemoWallet() : createDemoWallet();
 
     dispatch(
         storageLoad(
@@ -106,6 +116,21 @@ export const loadDemoWalletThunk = createThunk<
     // were just enabled stay unknown and the balances have no fiat value until then. The token
     // rates are only fetched for known tokens, hence the order.
     await dispatch(initTokenDefinitionsThunk());
+
+    if (isLarge) {
+        // No token list knows the made-up tokens of the large wallet, and Suite lists only tokens
+        // it knows. They are added to what was loaded for each network, in memory only.
+        getLargeDemoWalletTokenContracts().forEach((contracts, symbol) => {
+            const known = selectCoinDefinitions(getState(), symbol)?.data ?? [];
+
+            dispatch(
+                getTokenDefinitionThunk.fulfilled([...known, ...contracts], requestId, {
+                    symbol,
+                    type: DefinitionType.COIN,
+                }),
+            );
+        });
+    }
 
     const localCurrency = selectBaseCurrency(getState());
 

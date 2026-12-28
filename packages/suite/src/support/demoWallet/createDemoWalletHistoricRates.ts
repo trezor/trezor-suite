@@ -14,11 +14,15 @@ const NATIVE_USD_RATES: Record<string, number> = {
     ada: 0.62,
     trx: 0.29,
     xrp: 2.35,
+    // Base pays its fees in ether.
+    base: 3_280,
 };
 
 const TOKEN_USD_RATES: Record<string, number> = {
     [DEMO_CONTRACTS.usdc]: 1,
     [DEMO_CONTRACTS.usdt]: 1,
+    [DEMO_CONTRACTS.usdcOnBase]: 1,
+    [DEMO_CONTRACTS.usdcOnSolana]: 1,
     [DEMO_CONTRACTS.weth]: 3_280,
     // 0.0001 ETH bought 0.0000806628 wstETH in the Lido fixture.
     [DEMO_CONTRACTS.wstEth]: 4_066.31,
