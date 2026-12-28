@@ -27,6 +27,10 @@ jest.mock('@suite-common/suite-utils', () => ({
     isDevEnv: false,
 }));
 
+jest.mock('./auto-start', () => ({
+    setAutoStartEnabled: jest.fn(),
+}));
+
 describe('resolveDirectoryInUserDataDir', () => {
     it('resolves a directory inside the user data directory', () => {
         const metadataResult = resolveDirectoryInUserDataDir('metadata');
