@@ -1,84 +1,51 @@
-import { useMemo } from 'react';
+import { useSelector } from 'react-redux';
 
-import { type TokenDefinitions, selectCoinDefinitions } from '@suite-common/token-definitions';
+import { type AccountAssets, toTokenAsset } from '@suite/account';
+import { Translation } from '@suite/intl';
+import {
+    type TokenDefinitionsRootState,
+    selectCoinDefinitions,
+} from '@suite-common/token-definitions';
 import { selectBaseCurrency, selectCurrentFiatRates } from '@suite-common/wallet-core';
-import { type Account, type AccountKey } from '@suite-common/wallet-types';
+import { type Account } from '@suite-common/wallet-types';
+import { enhanceTokensWithRates, sortTokensWithRates } from '@suite-common/wallet-utils';
 
-import { type AccountWithTokensOption } from '#src/components/suite/asset-picker/types';
-import {
-    createAccountOption,
-    createHiddenTokensOption,
-    createTokenOption,
-} from '#src/components/suite/asset-picker/utils/assetOptions';
-import { useSelector } from '#src/hooks/suite/useSelector';
-import {
-    type EnahncedTokenInfoWithFiat,
-    enhanceTokensWithRates,
-    getTokens,
-    sortTokensWithRates,
-} from '#src/utils/wallet/tokenUtils';
+import { getTokens } from '#src/utils/wallet/tokenUtils';
 
-const buildTokenOptions = (
-    account: Account,
-    accountTokens: EnahncedTokenInfoWithFiat[],
-    coinDefinitions: TokenDefinitions['coin'],
-    expandedHiddenTokensGroups: AccountKey[],
-): AccountWithTokensOption[] => {
-    const tokens = getTokens<EnahncedTokenInfoWithFiat>({
-        tokens: accountTokens,
+type UseBuildTokenOptionsParams = { account: Account };
+
+export function useBuildTokenOptions({ account }: UseBuildTokenOptionsParams): AccountAssets[] {
+    const baseCurrencyCode = useSelector(selectBaseCurrency);
+    const fiatRates = useSelector(selectCurrentFiatRates);
+    const coinDefinitions = useSelector((state: TokenDefinitionsRootState) =>
+        selectCoinDefinitions(state, account.symbol),
+    );
+
+    const tokens = enhanceTokensWithRates(
+        account.tokens,
+        baseCurrencyCode,
+        account.symbol,
+        fiatRates,
+    ).sort(sortTokensWithRates);
+    const { shownWithBalance, hiddenWithBalance, unverifiedWithBalance } = getTokens({
+        tokens,
         symbol: account.symbol,
         tokenDefinitions: coinDefinitions,
     });
+    const hiddenTokens = [...hiddenWithBalance, ...unverifiedWithBalance];
 
-    const options: AccountWithTokensOption[] = [createAccountOption(account)];
-
-    tokens.shownWithBalance.forEach(token => {
-        options.push(createTokenOption(account, token));
-    });
-
-    const hiddenTokens = [...tokens.hiddenWithBalance, ...tokens.unverifiedWithBalance];
-
-    if (hiddenTokens.length > 0) {
-        options.push(
-            createHiddenTokensOption({
-                account,
-                hiddenTokens,
-                expandedHiddenTokensGroups,
-            }),
-        );
-    }
-
-    return options;
-};
-
-type UseBuildTokenOptionsParams = {
-    account: Account;
-    expandedHiddenTokensGroups: AccountKey[];
-};
-
-export function useBuildTokenOptions({
-    account,
-    expandedHiddenTokensGroups,
-}: UseBuildTokenOptionsParams): AccountWithTokensOption[] {
-    const baseCurrencyCode = useSelector(selectBaseCurrency);
-    const fiatRates = useSelector(selectCurrentFiatRates);
-    const coinDefinitions = useSelector(state => selectCoinDefinitions(state, account.symbol));
-
-    return useMemo(() => {
-        const tokensWithRates = enhanceTokensWithRates(
-            account.tokens,
-            baseCurrencyCode,
-            account.symbol,
-            fiatRates,
-        );
-
-        const sortedTokensWithRates = tokensWithRates.sort(sortTokensWithRates);
-
-        return buildTokenOptions(
+    return [
+        {
             account,
-            sortedTokensWithRates,
-            coinDefinitions,
-            expandedHiddenTokensGroups,
-        );
-    }, [account, baseCurrencyCode, fiatRates, coinDefinitions, expandedHiddenTokensGroups]);
+            assets: [{ type: 'native' }, ...shownWithBalance.map(toTokenAsset)],
+            groups: [
+                {
+                    key: 'hidden-tokens',
+                    label: <Translation id="TR_HIDDEN_TOKENS" />,
+                    assets: hiddenTokens.map(toTokenAsset),
+                    'data-testid': `@asset-picker/send-token/option/hidden-tokens/${account.symbol}`,
+                },
+            ],
+        },
+    ];
 }
