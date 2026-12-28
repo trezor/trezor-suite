@@ -264,9 +264,6 @@ export type ToastPayload<TranslationKey extends UnknownTranslationKey = UnknownT
     | AccountAddedNotification
     | AccountsDiscoveredNotification
     | {
-          type: 'cannot-open-bluetooth-settings-error';
-      }
-    | {
           type: 'connect-popup-success';
           appName: string;
       }

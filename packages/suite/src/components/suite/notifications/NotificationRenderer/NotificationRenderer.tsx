@@ -287,13 +287,6 @@ export const NotificationRenderer = ({
             });
         }
 
-        case 'cannot-open-bluetooth-settings-error':
-            return renderNotificationView(render, notification, {
-                variant: 'error',
-                message: 'TR_BLUETOOTH_CANNOT_OPEN_BLUETOOTH_SETTINGS_REMOVE_DEVICE',
-                values: { error: notification.error },
-            });
-
         case 'clear-storage':
             return renderNotificationView(render, notification, {
                 variant: 'success',

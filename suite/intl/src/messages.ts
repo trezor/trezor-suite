@@ -13891,11 +13891,6 @@ export const messages = defineMessages({
         id: 'TR_CHECK_CONNECTED_TREZORS',
         defaultMessage: 'Checking for connected Trezors...',
     },
-    TR_BLUETOOTH_CANNOT_OPEN_BLUETOOTH_SETTINGS_REMOVE_DEVICE: {
-        id: 'TR_BLUETOOTH_CANNOT_OPEN_BLUETOOTH_SETTINGS_REMOVE_DEVICE',
-        defaultMessage:
-            "Unable to open Bluetooth settings. Go to your device's settings manually. If your Trezor appears in the Bluetooth list, remove it and then pair it again.",
-    },
     TR_BLUETOOTH_OPEN_BLUETOOTH_SETTINGS: {
         id: 'TR_BLUETOOTH_OPEN_BLUETOOTH_SETTINGS',
         defaultMessage: 'Open Bluetooth settings',
