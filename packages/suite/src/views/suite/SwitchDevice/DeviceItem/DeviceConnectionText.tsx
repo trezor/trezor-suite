@@ -1,4 +1,4 @@
-import { type MouseEventHandler, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 
 import styled, { css } from 'styled-components';
 
@@ -24,10 +24,8 @@ const Container = styled.span<{ $isAction?: boolean }>`
 `;
 
 type DeviceConnectionTextProps = {
-    onClick?: MouseEventHandler;
     intent?: IconProps['intent'];
     priority?: IconProps['priority'];
-    isDisabled?: IconProps['isDisabled'];
     'data-testid'?: string;
     'data-testid-alt'?: string;
     icon: IconComponent;
@@ -37,10 +35,8 @@ type DeviceConnectionTextProps = {
 };
 
 export const DeviceConnectionText = ({
-    onClick,
     intent = 'neutral',
     priority,
-    isDisabled = false,
     'data-testid': dataTest,
     'data-testid-alt': dataTestAlt,
     children,
@@ -48,19 +44,13 @@ export const DeviceConnectionText = ({
     isAction,
     isLoading,
 }: DeviceConnectionTextProps) => {
-    const colorProps: Pick<TextProps, 'intent' | 'priority' | 'isDisabled'> = {
+    const colorProps: Pick<TextProps, 'intent' | 'priority'> = {
         intent,
         priority,
-        isDisabled,
     };
 
     return (
-        <Container
-            $isAction={isAction}
-            onClick={onClick}
-            data-testid={dataTest}
-            data-testid-alt={dataTestAlt}
-        >
+        <Container $isAction={isAction} data-testid={dataTest} data-testid-alt={dataTestAlt}>
             <Row gap={4}>
                 {isLoading ? (
                     <Spinner size={16} isDisabled={true} />

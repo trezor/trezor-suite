@@ -13,7 +13,6 @@ type DeviceHeaderProps = {
     device: TrezorDevice;
     onCancel?: ForegroundAppProps['onCancel'];
     onBackButtonClick?: () => void;
-    isDeviceStatusVisible?: boolean;
     forceConnectionInfo?: boolean;
     actions?: ReactNode | null;
 };
@@ -22,22 +21,12 @@ export const DeviceHeader = ({
     onCancel,
     device,
     onBackButtonClick,
-    isDeviceStatusVisible = true,
     forceConnectionInfo = true,
     actions,
 }: DeviceHeaderProps) => {
     const deviceModelInternal = getDeviceInternalModel(device);
 
     const isDefaultCancelVisible = !actions && actions !== null && onCancel;
-
-    if (
-        !onBackButtonClick &&
-        !actions &&
-        (actions === null || !onCancel) &&
-        !isDeviceStatusVisible
-    ) {
-        return null;
-    }
 
     return (
         <Row gap={12}>
@@ -52,13 +41,11 @@ export const DeviceHeader = ({
                 />
             )}
 
-            {isDeviceStatusVisible && (
-                <DeviceStatus
-                    deviceModel={deviceModelInternal}
-                    device={device}
-                    forceConnectionInfo={forceConnectionInfo}
-                />
-            )}
+            <DeviceStatus
+                deviceModel={deviceModelInternal}
+                device={device}
+                forceConnectionInfo={forceConnectionInfo}
+            />
 
             <Row gap={4} margin={{ left: 'auto' }}>
                 {isDefaultCancelVisible && (

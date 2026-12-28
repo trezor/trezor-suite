@@ -25,7 +25,6 @@ type CardWithDeviceProps = {
     onCancel?: ForegroundAppProps['onCancel'];
     device: TrezorDevice;
     onBackButtonClick?: () => void;
-    isDeviceStatusVisible?: boolean;
     forceConnectionInfo?: boolean;
 };
 
@@ -35,7 +34,6 @@ export const CardWithDevice = ({
     onCancel,
     device,
     onBackButtonClick,
-    isDeviceStatusVisible,
     forceConnectionInfo,
 }: CardWithDeviceProps) => {
     const deviceStatus = deviceUtils.getStatus(device);
@@ -50,7 +48,6 @@ export const CardWithDevice = ({
                     onCancel={onCancel}
                     device={device}
                     onBackButtonClick={onBackButtonClick}
-                    isDeviceStatusVisible={isDeviceStatusVisible}
                     forceConnectionInfo={forceConnectionInfo}
                     actions={actions}
                 />
