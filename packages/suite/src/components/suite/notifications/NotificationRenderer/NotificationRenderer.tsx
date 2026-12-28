@@ -334,27 +334,6 @@ export const NotificationRenderer = ({
                 values: { error: notification.error },
             });
 
-        case 'metadata-not-found-error':
-            return renderNotificationView(render, notification, {
-                variant: 'error',
-                message: 'METADATA_PROVIDER_NOT_FOUND_ERROR',
-                values: { error: notification.error },
-            });
-
-        case 'metadata-auth-error':
-            return renderNotificationView(render, notification, {
-                variant: 'error',
-                message: 'METADATA_PROVIDER_AUTH_ERROR',
-                values: { error: notification.error },
-            });
-
-        case 'metadata-unexpected-error':
-            return renderNotificationView(render, notification, {
-                variant: 'error',
-                message: 'METADATA_PROVIDER_UNEXPECTED_ERROR',
-                values: { error: notification.error },
-            });
-
         case 'estimated-fee-error':
             return renderNotificationView(render, notification, {
                 variant: 'info',

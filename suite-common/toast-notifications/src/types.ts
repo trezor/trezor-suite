@@ -151,9 +151,6 @@ export type ErrorToastPayload = {
         | 'verify-message-error'
         | 'sign-tx-error'
         | 'broadcast-tx-error'
-        | 'metadata-auth-error'
-        | 'metadata-not-found-error'
-        | 'metadata-unexpected-error'
         | 'device-authenticity-error'
         | 'cardano-delegate-error'
         | 'cardano-withdrawal-error';
