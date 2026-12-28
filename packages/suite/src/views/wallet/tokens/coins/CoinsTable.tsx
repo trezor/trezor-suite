@@ -5,15 +5,17 @@ import { useAllYieldOpportunities } from '@suite-common/earn-stablecoin-api';
 import { TokenManagementAction, selectCoinDefinitions } from '@suite-common/token-definitions';
 import { selectBaseCurrency, selectCurrentFiatRates } from '@suite-common/wallet-core';
 import { type SelectedAccountLoaded } from '@suite-common/wallet-types';
-import { isErc4626, isTestnet, sortTokensByName } from '@suite-common/wallet-utils';
+import {
+    enhanceTokensWithRates,
+    isErc4626,
+    isTestnet,
+    sortTokensByName,
+    sortTokensWithRates,
+} from '@suite-common/wallet-utils';
 
 import { useMessageSystemYield } from '#src/hooks/suite/useMessageSystemYield';
 import { useSelector } from '#src/hooks/suite/useSelector';
-import {
-    enhanceTokensWithRates,
-    getTokens,
-    sortTokensWithRates,
-} from '#src/utils/wallet/tokenUtils';
+import { getTokens } from '#src/utils/wallet/tokenUtils';
 
 import { NoTokens } from '../common/NoTokens';
 import { TokensTable } from '../common/TokensTable/TokensTable';
