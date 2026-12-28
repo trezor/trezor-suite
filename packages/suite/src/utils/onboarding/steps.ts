@@ -48,14 +48,6 @@ export const isStepUsed = (step: Step, props: IsStepUsedProps): boolean => {
         return false;
     }
 
-    if (
-        device?.firmwareType &&
-        Array.isArray(step.supportedFirmwareTypes) &&
-        !step.supportedFirmwareTypes.includes(device.firmwareType)
-    ) {
-        return false;
-    }
-
     if (step.id === ID_AUTHENTICATE_DEVICE_STEP) {
         // Step eligibility must survive firmware bootloader/reconnection states.
         // Prerequisites handle whether the device is ready to run the check.
