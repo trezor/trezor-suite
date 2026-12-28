@@ -10,24 +10,5 @@ export default [
             'import/no-default-export': 'off',
         },
     },
-    {
-        rules: {
-            '@typescript-eslint/no-restricted-imports': [
-                'error',
-                {
-                    paths: [{ name: '.' }, { name: '..' }, { name: '../..' }],
-                    patterns: [
-                        '@trezor/*/lib',
-                        '@trezor/*/lib/**',
-                        '@trezor/*/libDev',
-                        '@trezor/*/libDev/**',
-                        '@suite-common/**',
-                        '@suite-native/**',
-                        '@suite-native-app/**',
-                    ],
-                },
-            ],
-        },
-    },
     allowDevDependenciesIn(['**/*.stories.*', '**/.storybook/**']),
 ];
