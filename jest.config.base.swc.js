@@ -1,5 +1,6 @@
 const path = require('path');
 
+const { transformIgnorePatterns } = require('./jest.config.base');
 const swcConfig = require('./jest.config.swc-transform');
 
 module.exports = {
@@ -23,7 +24,7 @@ module.exports = {
         '\\.(js|jsx|ts|tsx)$': ['@swc/jest', swcConfig],
     },
 
-    transformIgnorePatterns: ['node_modules/?!(uuid|react-intl|@formatjs/*|intl-messageformat)/'],
+    transformIgnorePatterns,
 
     // Coverage is still collected and its thresholds enforced; only the text reporter's table is
     // dropped from the output. The json/lcov artifacts are written as before.
