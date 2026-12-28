@@ -105,27 +105,15 @@ export const networkAmountToSmallestUnit = (amount: string | null, symbol: Netwo
 /**
  * @deprecated use `subunitsToUnits` if you don't need formatting. If you need formating, use function that does ONLY formatting.
  */
-export const formatNetworkAmount = (
-    amount: string,
-    symbol: NetworkSymbol,
-    withSymbol = false,
-    isSatoshis?: boolean,
-) => {
+export const formatNetworkAmount = (amount: string, symbol: NetworkSymbol, withSymbol = false) => {
     const decimals = getAccountDecimals(symbol);
 
     if (!decimals) return amount;
 
-    let formattedAmount = convertAmountSubunitsToUnits(amount, decimals);
+    const formattedAmount = convertAmountSubunitsToUnits(amount, decimals);
 
     if (withSymbol) {
-        let formattedSymbol = getNetworkDisplaySymbol(symbol);
-
-        if (isSatoshis) {
-            formattedAmount = amount || '0';
-            formattedSymbol = `sat ${getNetworkDisplaySymbol(symbol)}`;
-        }
-
-        return `${formattedAmount} ${formattedSymbol}`;
+        return `${formattedAmount} ${getNetworkDisplaySymbol(symbol)}`;
     }
 
     return formattedAmount;
