@@ -3,11 +3,7 @@ import { useMemo } from 'react';
 import { BaseCurrencyValue, FormattedCryptoAmount, Sign } from '@suite/amount';
 import { useTranslation } from '@suite/intl';
 import { Labeling } from '@suite/labeling';
-import {
-    selectIsLegacyLabelingVisible,
-    selectLabelingDataForAccount,
-    selectMetadataEditing,
-} from '@suite/metadata';
+import { selectIsLegacyLabelingVisible, selectLabelingDataForAccount } from '@suite/metadata';
 import { selectIsSuiteSyncEnabled, selectSuiteSyncOutputLabels } from '@suite-common/suite-sync';
 import { type SuiteSyncOutput } from '@suite-common/suite-sync-storage';
 import { type TokenAddress } from '@suite-common/tokens';
@@ -76,7 +72,6 @@ export const TransactionTarget = ({
     const historicRate = useSelector(state =>
         selectHistoricFiatRatesByTimestamp(state, fiatRateKey, transaction.blockTime as Timestamp),
     );
-    const labelingValueBeingEdited = useSelector(selectMetadataEditing);
     const isBlurringEnabled = useSelector(state =>
         selectIsSuspiciousTransactionsBlurringEnabled(state, transaction.symbol),
     );
@@ -168,7 +163,6 @@ export const TransactionTarget = ({
     const targetMetadata = accountMetadata?.outputLabels?.[transaction.txid]?.[`${targetId}`];
 
     const defaultMetadataValue = `${transaction.txid}-${targetId}`;
-    const isBeingEdited = defaultMetadataValue === labelingValueBeingEdited;
 
     const label = useMemo(() => {
         switch (type) {
@@ -201,7 +195,6 @@ export const TransactionTarget = ({
     return (
         <TransactionTargetLayout
             {...baseLayoutProps}
-            useHiddenPlaceholder={!isBeingEdited}
             isBlurred={(isPhishingTransaction ?? false) && isBlurringEnabled}
             addressLabel={
                 <Labeling

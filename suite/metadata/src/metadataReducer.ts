@@ -34,7 +34,6 @@ import {
     enableMetadata,
     removeMetadataProvider,
     setData,
-    setEditing,
     setErrorForDevice,
     setInitiating,
     setLegacyLabelsMigrationForWallet,
@@ -115,8 +114,6 @@ export const metadataReducer = (
                 return;
             }
             draft.selectedProvider[dataType] = clientId;
-        } else if (setEditing.match(action)) {
-            draft.editing = action.payload;
         } else if (setInitiating.match(action)) {
             draft.initiating = action.payload;
         } else if (setData.match(action)) {
@@ -165,8 +162,6 @@ export const selectMetadataError = (state: MetadataSliceRootState) => state.meta
 
 export const selectMetadataInitiating = (state: MetadataSliceRootState) =>
     state.metadata.initiating;
-
-export const selectMetadataEditing = (state: MetadataSliceRootState) => state.metadata.editing;
 
 /**
  * @deprecated Legacy Labeling

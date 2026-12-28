@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { WalletLabeling, selectFullSelectedAccount } from '@suite/account';
 import { Translation, useTranslation } from '@suite/intl';
 import { Labeling } from '@suite/labeling';
-import { selectIsLegacyLabelingVisible, selectMetadataEditing } from '@suite/metadata';
+import { selectIsLegacyLabelingVisible } from '@suite/metadata';
 import { SuiteSyncWalletDebug } from '@suite/suite-sync';
 import { useWalletLabel } from '@suite/wallet';
 import { selectDeviceThunk } from '@suite-common/device';
@@ -60,7 +60,6 @@ export const WalletInstance = ({
     const selectedAccount = useSelector(selectFullSelectedAccount);
     const currentFiatRates = useSelector(selectCurrentFiatRates);
     const baseCurrencyCode = useSelector(selectBaseCurrency);
-    const editing = useSelector(selectMetadataEditing);
     const { dispatch, getState } = useServices(injectDispatch, injectGetState);
     const { translationString } = useTranslation();
     const isLegacyLabelingVisible = useSelector(selectIsLegacyLabelingVisible);
@@ -81,35 +80,32 @@ export const WalletInstance = ({
     };
 
     const handleClick = () => {
-        if (!editing) {
-            const nextDeviceAccounts = instance.state
-                ? getAccountsByDeviceState(accounts, instance.state)
-                : [];
+        const nextDeviceAccounts = instance.state
+            ? getAccountsByDeviceState(accounts, instance.state)
+            : [];
 
-            // NOTE: to determine which account is the first one, we need to filter out empty accounts
-            // that are currently displayed in the UI
-            const unfilteredUIAccountGroups = selectAllAccountsToList(getState());
-            const currentFirstAccount = unfilteredUIAccountGroups[0];
-            // NOTE: attempt to determine, if the currently selected account
-            // has a corresponding account in the next wallet accounts
-            // if not, enforce switching URL to dashboard
-            const nextAccount = nextDeviceAccounts.find(
-                account =>
-                    account.symbol === selectedAccount.params?.symbol &&
-                    account.index === selectedAccount.params?.accountIndex &&
-                    account.accountType === selectedAccount.params?.accountType &&
-                    // NOTE: do not switch to empty accounts, unless the current account is first and all other accounts in the next wallet are empty
-                    (!account.empty ||
-                        (selectedAccount.account &&
-                            selectedAccount.account?.descriptor ===
-                                currentFirstAccount?.descriptor &&
-                            nextDeviceAccounts.every(account => account.empty))),
-            );
+        // NOTE: to determine which account is the first one, we need to filter out empty accounts
+        // that are currently displayed in the UI
+        const unfilteredUIAccountGroups = selectAllAccountsToList(getState());
+        const currentFirstAccount = unfilteredUIAccountGroups[0];
+        // NOTE: attempt to determine, if the currently selected account
+        // has a corresponding account in the next wallet accounts
+        // if not, enforce switching URL to dashboard
+        const nextAccount = nextDeviceAccounts.find(
+            account =>
+                account.symbol === selectedAccount.params?.symbol &&
+                account.index === selectedAccount.params?.accountIndex &&
+                account.accountType === selectedAccount.params?.accountType &&
+                // NOTE: do not switch to empty accounts, unless the current account is first and all other accounts in the next wallet are empty
+                (!account.empty ||
+                    (selectedAccount.account &&
+                        selectedAccount.account?.descriptor === currentFirstAccount?.descriptor &&
+                        nextDeviceAccounts.every(account => account.empty))),
+        );
 
-            dispatch(selectDeviceThunk({ device: instance }));
-            dispatch(redirectAfterWalletSelectedThunk({ forceDeviceDashboard: !nextAccount }));
-            onCancel?.(false);
-        }
+        dispatch(selectDeviceThunk({ device: instance }));
+        dispatch(redirectAfterWalletSelectedThunk({ forceDeviceDashboard: !nextAccount }));
+        onCancel?.(false);
     };
 
     const passphraseIcon = instance.useEmptyPassphrase === false && (

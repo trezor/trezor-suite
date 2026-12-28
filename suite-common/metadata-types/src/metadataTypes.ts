@@ -291,10 +291,6 @@ export interface MetadataState {
     // - see data from this provider
     // - save data to this provider when making changes
     selectedProvider: { [key in DataType]: MetadataProvider['clientId'] };
-    // is there active inline input? only one may be active at time so we save this
-    // information in reducer to make it easily accessible in UI.
-    // field shall hold default value for which user may add metadata (address, txId, etc...);
-    editing?: string;
     initiating?: boolean;
     /**
      * error, typical reasons:

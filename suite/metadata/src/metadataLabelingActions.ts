@@ -638,7 +638,6 @@ export const initThunk =
             );
             if (!result?.success) {
                 dispatch({ type: METADATA.SET_INITIATING, payload: false });
-                dispatch({ type: METADATA.SET_EDITING, payload: undefined });
                 dispatch(
                     metadataActions.setErrorForDevice({
                         deviceState: device.state.staticSessionId,
@@ -677,7 +676,6 @@ export const initThunk =
                 });
 
                 dispatch({ type: METADATA.SET_INITIATING, payload: false });
-                dispatch({ type: METADATA.SET_EDITING, payload: undefined });
                 // NOTE: when the provider is not initialized
                 // disable metadata labeling for all but only when it was off before this invocation
                 if (!globalLabelingEnabledBeforeToggle) {
