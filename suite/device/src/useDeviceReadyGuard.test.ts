@@ -17,11 +17,8 @@ import {
     prepareDesktopDeviceReducer,
     setConnectionModal,
 } from './deviceSlice';
-import {
-    type DeviceSessionError,
-    WALLET_MISMATCH_ERROR_CODE,
-    useDeviceReadyGuard,
-} from './useDeviceReadyGuard';
+import { useDeviceReadyGuard } from './useDeviceReadyGuard';
+import { type DeviceSessionError, WALLET_MISMATCH_ERROR_CODE } from './verifyDeviceReady';
 
 type State = DesktopDeviceRootState;
 

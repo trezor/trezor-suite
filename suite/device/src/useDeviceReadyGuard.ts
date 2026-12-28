@@ -9,24 +9,7 @@ import { injectDispatch, injectGetState } from '@trezor/redux-utils';
 import { selectIsConnectionModalOpen } from './deviceSelectors';
 import { setConnectionModal, setConnectionMode } from './deviceSlice';
 import { useDevice } from './useDevice';
-import { verifyDeviceSession } from './verifyDeviceSession';
-
-export type DeviceSessionError = {
-    code: string | undefined;
-    message: string;
-};
-
-export const WALLET_MISMATCH_ERROR_CODE = 'Wallet_Mismatch';
-
-const WALLET_MISMATCH_ERROR: DeviceSessionError = {
-    code: WALLET_MISMATCH_ERROR_CODE,
-    message: 'The selected wallet does not own the account',
-};
-
-const DEVICE_DISCONNECTED_ERROR: DeviceSessionError = {
-    code: 'Device_Disconnected',
-    message: 'Device disconnected',
-};
+import { type DeviceSessionError, isDeviceConnected, verifyDeviceReady } from './verifyDeviceReady';
 
 type UseDeviceReadyGuardParams = {
     expectedWallet?: string;
@@ -34,9 +17,6 @@ type UseDeviceReadyGuardParams = {
 };
 
 type ResolveConnection = (device: TrezorDevice | undefined) => void;
-
-const isDeviceConnected = (device: TrezorDevice | undefined): device is TrezorDevice =>
-    !!device?.connected && !!device.available;
 
 /**
  * Check to run before an action that signs on the device. It asks for a missing device, waits
@@ -91,41 +71,18 @@ export const useDeviceReadyGuard = ({
             return false;
         }
 
-        const connectedWallet = connectedDevice.state?.staticSessionId;
-        if (expectedWallet && connectedWallet && connectedWallet !== expectedWallet) {
-            onFailed?.(WALLET_MISMATCH_ERROR);
+        const readiness = await verifyDeviceReady({
+            device: connectedDevice,
+            expectedWallet,
+            getSelectedDevice: () => selectSelectedDevice(getState()),
+        });
 
-            return false;
-        }
-
-        const session = await verifyDeviceSession(connectedDevice);
         if (!mounted.current) return false;
 
-        if (session.status !== 'verified') {
-            if (session.status === 'failed') {
-                onFailed?.({ code: session.code, message: session.message });
+        if (readiness.status !== 'ready') {
+            if (readiness.status === 'failed') {
+                onFailed?.(readiness.error);
             }
-
-            return false;
-        }
-
-        const selected = selectSelectedDevice(getState());
-
-        if (
-            isDeviceConnected(selected) &&
-            selected.state?.staticSessionId !== (expectedWallet ?? connectedWallet)
-        ) {
-            onFailed?.(WALLET_MISMATCH_ERROR);
-
-            return false;
-        }
-
-        if (
-            !isDeviceConnected(selected) ||
-            selected.path !== connectedDevice.path ||
-            selected.instance !== connectedDevice.instance
-        ) {
-            onFailed?.(DEVICE_DISCONNECTED_ERROR);
 
             return false;
         }
