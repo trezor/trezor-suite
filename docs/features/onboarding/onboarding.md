@@ -133,7 +133,7 @@ Secondary action: Contact support
 
 To provide good user and dev experience firmware flow has its own reducer. It is shared between firmware flow used in onboarding and standalone modal for firmware update. Both flows,fw installation via onboarding and firmware update via standalone modal, reuse same components.
 
-Active sub step of firmware step is stored in `status` field. Explanation of each field and sub steps can be found in [firmwareReducer.ts](https://github.com/trezor/trezor-suite/blob/develop/packages/suite/src/reducers/firmware/firmwareReducer.ts).
+Active sub step of firmware step is stored in `status` field. Explanation of the fields can be found in [firmwareReducer.ts](https://github.com/trezor/trezor-suite/blob/develop/suite-common/firmware/src/firmwareReducer.ts), the sub steps are explained in the [FirmwareStatus](https://github.com/trezor/trezor-suite/blob/develop/suite-common/suite-types/src/firmware.ts) type.
 
 ### Note about normal and bootloader mode
 

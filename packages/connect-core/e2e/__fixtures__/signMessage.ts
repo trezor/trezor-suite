@@ -1,4 +1,4 @@
-// vectors from https://github.com/trezor/trezor-firmware/blob/main/tests/device_tests/test_msg_signmessage.py
+// vectors from https://github.com/trezor/trezor-firmware/blob/main/tests/device_tests/bitcoin/test_signmessage.py
 
 const legacyResults = [
     // SignMessage.no_script_type

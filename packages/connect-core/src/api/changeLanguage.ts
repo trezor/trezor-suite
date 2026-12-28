@@ -1,5 +1,3 @@
-// origin: https://github.com/trezor/connect/blob/develop/src/js/core/methods/ChangeLanguage.js
-
 import { ChangeLanguage as ChangeLanguageSchema, UI_EVENTS } from '@trezor/connect-common';
 import { Assert } from '@trezor/schema-utils';
 

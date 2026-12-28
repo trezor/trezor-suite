@@ -1,4 +1,4 @@
-// https://github.com/trezor/trezor-firmware/blob/main/tests/device_tests/test_msg_stellar_get_address.py
+// https://github.com/trezor/trezor-firmware/blob/main/common/tests/fixtures/stellar/get_address.json
 
 const stellarGetAddress: TestCase = {
     method: 'stellarGetAddress',

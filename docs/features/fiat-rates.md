@@ -50,18 +50,18 @@ They are stored as part of the transaction. They don't need to be periodically u
 
 ## Usage
 
-To make your life easier use [FiatValue](https://github.com/trezor/trezor-suite/blob/develop/packages/suite/src/components/suite/FiatValue/index.tsx) component.
+To make your life easier use [BaseCurrencyValue](https://github.com/trezor/trezor-suite/blob/develop/suite/amount/src/BaseCurrencyValue.tsx) component.
 
 Most straightforward usage is to just pass `amount` and `symbol`, if you need to work with tokens also add `tokenAddress` property:
 
 ```jsx
-<FiatValue amount={amount} symbol={assetSymbol} tokenAddress={tokenTransfer?.address} />
+<BaseCurrencyValue amount={amount} symbol={assetSymbol} tokenAddress={tokenTransfer?.address} />
 ```
 
 For converting to fiat amount using rates from history use `useHistoricRate` in combination with `historicRate` property:
 
 ```jsx
-<FiatValue
+<BaseCurrencyValue
     amount={targetAmount}
     symbol={transaction.symbol}
     historicRate={historicRate}
@@ -73,7 +73,7 @@ To support more complex use-cases we are leveraging render props.
 When passing function as a children it will get called with one parameter, object with `value`, `rate` and `timestamp`. This allows us to handle cases where fiat rates are missing (all fields in the object are set `null`) or show not only fiat amount, but also used exchange rate.
 
 ```jsx
-<FiatValue amount="1" symbol={symbol}>
+<BaseCurrencyValue amount="1" symbol={symbol}>
     {({ _value, rate, timestamp }) =>
         rate && timestamp ? (
             // we got rates!
@@ -103,7 +103,7 @@ When passing function as a children it will get called with one parameter, objec
             <NoRatesTooltip />
         )
     }
-</FiatValue>
+</BaseCurrencyValue>
 ```
 
 There are other handy props like `showApproximationIndicator` (self explanatory) and `disableHiddenPlaceholder` which disables blurred overlay used when discreet-mode is activated.
