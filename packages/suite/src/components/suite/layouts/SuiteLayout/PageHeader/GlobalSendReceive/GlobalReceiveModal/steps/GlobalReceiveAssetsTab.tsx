@@ -1,5 +1,6 @@
 import { type RefObject } from 'react';
 
+import { AssetPickerEmpty, AssetPickerList } from '@suite/assets';
 import { useDevice } from '@suite/device';
 import { Translation, type TranslationKey } from '@suite/intl';
 import {
@@ -7,12 +8,13 @@ import {
     type GlobalReceiveAssetSections,
 } from '@suite-common/receive';
 import { type TradingAssetOption } from '@suite-common/trading';
-import { Button, Column, H4, Link, Paragraph, Row, Skeleton } from '@trezor/components';
+import { Button, Column, Link, Paragraph, Row, Skeleton } from '@trezor/components';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { useDiscovery } from '#src/hooks/suite/useDiscovery';
 
-import { GlobalReceiveAssetList } from '../components/GlobalReceiveAssetList';
-import { GLOBAL_RECEIVE_LIST_HEIGHT } from '../constants';
+import { GLOBAL_RECEIVE_LIST_HEIGHT, GLOBAL_RECEIVE_LIST_MIN_HEIGHT } from '../constants';
+import { buildGlobalReceiveSections } from './buildGlobalReceiveSections';
 
 const getAssetDisabledMessage = (
     isDeviceConnected: boolean | undefined,
@@ -41,35 +43,9 @@ const ItemSkeleton = () => (
     </Row>
 );
 
-type AssetsNoResultsProps = { onViewAccountsClick: () => void };
-
-const AssetsNoResults = ({ onViewAccountsClick }: AssetsNoResultsProps) => (
-    <Column
-        height={GLOBAL_RECEIVE_LIST_HEIGHT}
-        width="100%"
-        maxWidth={380}
-        alignSelf="center"
-        alignItems="center"
-        justifyContent="center"
-        gap={8}
-        // Adjust for optical center.
-        padding={{ bottom: 16 }}
-    >
-        <H4 typographyStyle="body-md" align="center">
-            <Translation id="TR_GLOBAL_RECEIVE_NO_RESULTS" />
-        </H4>
-        <Paragraph typographyStyle="body-sm" priority="secondary" intent="neutral" align="center">
-            <Translation id="TR_GLOBAL_RECEIVE_NO_ASSETS_RESULTS_DESCRIPTION" />
-        </Paragraph>
-        <Link onClick={onViewAccountsClick}>
-            <Translation id="TR_GLOBAL_RECEIVE_VIEW_ACCOUNTS" />
-        </Link>
-    </Column>
-);
-
 type GlobalReceiveAssetsTabProps = Omit<GlobalReceiveAssetSections, 'hasMoreOtherAssets'> & {
     catalogStatus: GlobalReceiveAssetCatalogStatus;
-    isAssetDisabled: (asset: TradingAssetOption) => boolean;
+    isNetworkDisabled: (networkSymbol: NetworkSymbol) => boolean;
     listRef: RefObject<HTMLDivElement | null>;
     onAssetClick: (asset: TradingAssetOption) => void;
     onRetry: () => void;
@@ -80,7 +56,7 @@ export const GlobalReceiveAssetsTab = ({
     myAssets,
     otherAssets,
     catalogStatus,
-    isAssetDisabled,
+    isNetworkDisabled,
     listRef,
     onAssetClick,
     onRetry,
@@ -88,8 +64,6 @@ export const GlobalReceiveAssetsTab = ({
 }: GlobalReceiveAssetsTabProps) => {
     const { device } = useDevice();
     const { isDiscoveryRunning } = useDiscovery();
-    const disabledMessage = getAssetDisabledMessage(device?.connected, isDiscoveryRunning);
-    const isAssetListEmpty = myAssets.length === 0 && otherAssets.length === 0;
 
     if (catalogStatus === 'loading') {
         return (
@@ -114,18 +88,34 @@ export const GlobalReceiveAssetsTab = ({
         );
     }
 
-    if (isAssetListEmpty) {
-        return <AssetsNoResults onViewAccountsClick={onViewAccountsClick} />;
-    }
+    const disabledMessage = getAssetDisabledMessage(device?.connected, isDiscoveryRunning);
+    const sections = buildGlobalReceiveSections({
+        myAssets,
+        otherAssets,
+        isNetworkDisabled,
+        disabledTooltip: disabledMessage && <Translation id={disabledMessage} />,
+    });
 
     return (
-        <GlobalReceiveAssetList
-            myAssets={myAssets}
-            otherAssets={otherAssets}
-            disabledMessage={disabledMessage}
-            isAssetDisabled={isAssetDisabled}
-            listRef={listRef}
-            onAssetClick={onAssetClick}
+        <AssetPickerList
+            sections={sections}
+            onSelect={onAssetClick}
+            ref={listRef}
+            height={GLOBAL_RECEIVE_LIST_HEIGHT}
+            minHeight={GLOBAL_RECEIVE_LIST_MIN_HEIGHT}
+            emptyState={
+                <AssetPickerEmpty
+                    heading={<Translation id="TR_GLOBAL_RECEIVE_NO_RESULTS" />}
+                    description={
+                        <Translation id="TR_GLOBAL_RECEIVE_NO_ASSETS_RESULTS_DESCRIPTION" />
+                    }
+                    action={
+                        <Link onClick={onViewAccountsClick}>
+                            <Translation id="TR_GLOBAL_RECEIVE_VIEW_ACCOUNTS" />
+                        </Link>
+                    }
+                />
+            }
         />
     );
 };

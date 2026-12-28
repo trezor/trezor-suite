@@ -12,6 +12,7 @@ import { selectAccounts, selectEnabledNetworks } from '@suite-common/wallet-core
 import { type Account } from '@suite-common/wallet-types';
 import { filterReceiveAccounts } from '@suite-common/wallet-utils';
 import { useServices } from '@trezor/dependency-injection';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 import { exhaustive } from '@trezor/type-utils';
 
 import { AddAccountModal } from '#src/components/suite/modals/ReduxModal/UserContextModal/AddAccountModal/AddAccountModal';
@@ -163,8 +164,8 @@ export const GlobalReceiveModal = ({
         ],
     );
 
-    const isAssetDisabled = useCallback(
-        (asset: TradingAssetOption) => {
+    const isNetworkDisabled = useCallback(
+        (networkSymbol: NetworkSymbol) => {
             if (isNetworkSetupAvailable) {
                 return false;
             }
@@ -173,12 +174,12 @@ export const GlobalReceiveModal = ({
                 accounts,
                 supportedNetworks,
                 deviceState: staticSessionId,
-                symbol: asset.networkSymbol,
+                symbol: networkSymbol,
                 isDebug,
             });
 
             return isNetworkSetupRequired({
-                isNetworkEnabled: enabledNetworks.includes(asset.networkSymbol),
+                isNetworkEnabled: enabledNetworks.includes(networkSymbol),
                 eligibleAccountCount: eligibleAccounts.length,
             });
         },
@@ -233,7 +234,7 @@ export const GlobalReceiveModal = ({
                         otherAssets={otherAssets}
                         assetNetworks={networks}
                         catalogStatus={catalogStatus}
-                        isAssetDisabled={isAssetDisabled}
+                        isNetworkDisabled={isNetworkDisabled}
                         onAccountClick={handleAccountTabSelection}
                         onAddAccountClick={handleAddAccount}
                         onAssetClick={continueWithAsset}
