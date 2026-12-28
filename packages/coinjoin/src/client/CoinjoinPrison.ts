@@ -6,27 +6,9 @@ import type {
     CoinjoinPrisonEvents,
     CoinjoinPrisonInmate,
     CoinjoinPrisonShape,
+    DetainObject,
+    DetainOptions,
 } from '../types/prison';
-
-export type DetainObject =
-    | {
-          outpoint: string;
-          accountKey: string;
-      }
-    | {
-          address: string;
-          accountKey: string;
-      }
-    | {
-          accountKey: string;
-      };
-
-export interface DetainOptions {
-    roundId?: string;
-    errorCode?: CoinjoinPrisonInmate['errorCode'];
-    reason?: CoinjoinPrisonInmate['reason'];
-    sentenceEnd?: number;
-}
 
 // Errored or currently registered inputs and addresses are sent here
 // inspiration: WalletWasabi/WabiSabi/Backend/Banning/Prison.cs
