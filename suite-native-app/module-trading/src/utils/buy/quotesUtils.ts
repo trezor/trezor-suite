@@ -1,4 +1,4 @@
-import type { BuyTrade, CoinInfo, PlatformsInfo } from 'invity-api';
+import type { CoinInfo, PlatformsInfo } from 'invity-api';
 
 import { type NetworkMetadata } from '@suite-common/networks';
 import { invariant } from '@suite-common/suite-utils';
@@ -6,19 +6,11 @@ import {
     type TradingBuyFormProps,
     type TradingPaymentMethodListProps,
     createAssetOption,
-    cryptoIdToNetwork,
     getCurrencyLabel,
 } from '@suite-common/trading';
-import type { TradingBuyQuotePayload } from '@suite-native/analytics';
-import { coinInfoToTradeableAsset } from '@suite-native/trading-atoms';
 import type { BuyFormType } from '@suite-native/trading-types';
 
 import { getReceiveAccountAddressText } from '../general/receiveAccountUtils';
-
-export type GetAnalyticsTradingBuyPayloadProps = {
-    quote: BuyTrade | undefined;
-    coinInfo: CoinInfo | undefined;
-};
 
 export const getPaymentMethodFromBuyForm = (
     form: BuyFormType,
@@ -86,30 +78,5 @@ export const tradingBuyFormToTradingBuyFormProps = (
         paymentMethod: getPaymentMethodFromBuyForm(form),
         amountInCrypto,
         receiveAddress,
-    };
-};
-
-export const getAnalyticsTradingBuyPayload = ({
-    quote,
-    coinInfo,
-}: GetAnalyticsTradingBuyPayloadProps): TradingBuyQuotePayload | null => {
-    if (!coinInfo || !quote?.receiveCurrency) {
-        return null;
-    }
-
-    const tradeableAsset = coinInfoToTradeableAsset(quote.receiveCurrency, coinInfo);
-    const symbol = cryptoIdToNetwork(quote.receiveCurrency)?.symbol;
-
-    if (!tradeableAsset) {
-        return null;
-    }
-
-    return {
-        cryptoLabel: tradeableAsset.symbol,
-        cryptoNetworkSymbol: symbol,
-        cryptoContractAddress: tradeableAsset.contractAddress,
-        paymentMethod: quote.paymentMethod,
-        countryOfResidence: quote.country,
-        exchangeName: quote.exchange,
     };
 };
