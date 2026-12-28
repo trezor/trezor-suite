@@ -263,7 +263,7 @@ const createEntropyCheckMethod = ({
 
     const checkBtcXpub = (xpub: string | undefined, path = btcPath) => {
         const sendCoreMessage = jest.fn();
-        method['checkBitcoinEntropy']({ xpub, path, sendCoreMessage });
+        method['checkEntropy']({ xpub, path, sendCoreMessage });
 
         return sendCoreMessage;
     };
@@ -285,11 +285,11 @@ const createEntropyCheckMethod = ({
     return { checkBtcXpub, discoverEthPath, getPublicKeyMock };
 };
 
-const entropyCheckEvent = (success: boolean, accountPath: string) =>
+const entropyCheckEvent = (success: boolean, path: string) =>
     createUiEventMessage(UI_EVENTS.DISCOVERY_ENTROPY_CHECK, {
         device: deviceMessage,
         success,
-        path: accountPath,
+        path,
     });
 
 describe('Discovery Entropy Check within DiscoverAccounts', () => {
@@ -336,18 +336,12 @@ describe('Discovery Entropy Check within DiscoverAccounts', () => {
         });
     });
     describe('Ethereum', () => {
-        it.each([
-            ['normal', "m/44'/60'/0'/0/i", "m/44'/60'/0'/0/1"],
-            ['legacy', "m/44'/60'/0'/i", "m/44'/60'/0'/1"],
-        ])(
-            'emits success when the %s account address matches the xpub',
-            async (_type, template, accountPath) => {
-                const { discoverEthPath } = createEntropyCheckMethod();
-                const sendCoreMessage = await discoverEthPath(template, 1);
+        it('emits success for the xpub when it matches the known hash', async () => {
+            const { discoverEthPath } = createEntropyCheckMethod();
+            const sendCoreMessage = await discoverEthPath("m/44'/60'/0'/0/i", 1);
 
-                expect(sendCoreMessage).toHaveBeenCalledWith(entropyCheckEvent(true, accountPath));
-            },
-        );
+            expect(sendCoreMessage).toHaveBeenCalledWith(entropyCheckEvent(true, "m/44'/60'/0'"));
+        });
 
         it('emits failure when the xpub does not match the known hash', async () => {
             const { discoverEthPath } = createEntropyCheckMethod({
@@ -355,9 +349,7 @@ describe('Discovery Entropy Check within DiscoverAccounts', () => {
             });
             const sendCoreMessage = await discoverEthPath("m/44'/60'/0'/0/i");
 
-            expect(sendCoreMessage).toHaveBeenCalledWith(
-                entropyCheckEvent(false, "m/44'/60'/0'/0/0"),
-            );
+            expect(sendCoreMessage).toHaveBeenCalledWith(entropyCheckEvent(false, "m/44'/60'/0'"));
         });
 
         it('emits nothing and gets no xpub for ledger accounts', async () => {
@@ -384,13 +376,16 @@ describe('Discovery Entropy Check within DiscoverAccounts', () => {
             expect(sendCoreMessage).not.toHaveBeenCalled();
         });
 
-        it('gets the xpub only once per discovery', async () => {
+        it('gets and checks the xpub only once per discovery', async () => {
             const { discoverEthPath, getPublicKeyMock } = createEntropyCheckMethod();
-            await discoverEthPath("m/44'/60'/0'/0/i", 0);
-            await discoverEthPath("m/44'/60'/0'/0/i", 1);
-            await discoverEthPath("m/44'/60'/0'/i", 1);
+            const sendCoreMessages = [
+                await discoverEthPath("m/44'/60'/0'/0/i", 0),
+                await discoverEthPath("m/44'/60'/0'/0/i", 1),
+                await discoverEthPath("m/44'/60'/0'/i", 1),
+            ];
 
             expect(getPublicKeyMock).toHaveBeenCalledTimes(1);
+            expect(sendCoreMessages.map(send => send.mock.calls.length)).toEqual([1, 0, 0]);
         });
     });
 });
