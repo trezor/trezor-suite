@@ -160,7 +160,7 @@ describe('useWithdrawalForm', () => {
             changeFeeLevel: jest.fn(),
             isComposing: false,
             hasComposeError: false,
-            retryCompose: jest.fn(),
+            retryPreparation: jest.fn(),
             canSubmit: false,
             isCustomFeeValid: true,
             isSubmitting: false,

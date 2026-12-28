@@ -2,6 +2,7 @@ import {
     CARDANO_CURRENT_DREP_OPTION,
     type CardanoDrepOption,
     type StakingAmount,
+    type StakingAmountBounds,
     type StakingCustomFee,
     type StakingProductLimits,
     stakingAmountSchema,
@@ -43,6 +44,15 @@ export const toStakingFormAmount = (
     return stakingAmountSchema.parse(amount.toFixed());
 };
 
+export const isStakingAmountInBounds = (
+    amount: StakingAmount | null,
+    bounds: StakingAmountBounds | null,
+) =>
+    amount !== null &&
+    bounds !== null &&
+    new BigNumber(amount).gte(bounds.min) &&
+    new BigNumber(amount).lte(bounds.max);
+
 export const toStakingFormLimits = (
     limits: StakingProductLimits,
     networkSymbol: NetworkSymbol,
@@ -58,6 +68,8 @@ export const toStakingFormLimits = (
         MIN_BALANCE_FOR_STAKING: toUnits(limits.minBalanceForStaking),
     };
 };
+
+export const isStakingFeeAdjustable = (networkType: NetworkType) => networkType !== 'cardano';
 
 type CustomFeeFields = Pick<
     FormState,

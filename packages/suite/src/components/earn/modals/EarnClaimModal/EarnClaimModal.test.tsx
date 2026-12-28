@@ -5,6 +5,7 @@ import { type PropsWithChildren, useEffect } from 'react';
 import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import { type FeesProps } from '@suite/fees';
 import { messages } from '@suite/intl';
 import { stakingActions } from '@suite-common/earn-staking';
 import { type StakingPosition } from '@suite-common/earn-staking-common';
@@ -34,11 +35,15 @@ import { EarnClaimModal } from './EarnClaimModal';
 // The staking operation of the form reaches the engine; what the modal shows of it does not.
 const mockUseStakingFormOperation = jest.fn();
 const mockDiscard = jest.fn();
+const mockFees = jest.fn<null, [FeesProps]>(() => null);
 
 jest.mock('#src/hooks/earn/useStakingFormOperation', () => ({
     useStakingFormOperation: (params: unknown) => mockUseStakingFormOperation(params),
 }));
-jest.mock('@suite/fees', () => ({ ...jest.requireActual('@suite/fees'), Fees: () => null }));
+jest.mock('@suite/fees', () => ({
+    ...jest.requireActual('@suite/fees'),
+    Fees: (props: FeesProps) => mockFees(props),
+}));
 jest.mock(
     '#src/components/suite/modals/ReduxModal/UserContextModal/SolanaStakingLimitBanner',
     () => ({
@@ -118,7 +123,7 @@ const mockFormOperation = (composedLevels: PrecomposedLevels | undefined) =>
         changeFeeLevel: jest.fn(),
         isComposing: false,
         hasComposeError: false,
-        retryCompose: jest.fn(),
+        retryPreparation: jest.fn(),
         canSubmit: isEnabled && composedLevels?.normal?.type === 'final',
         isSubmitting: false,
         submit: jest.fn(),
@@ -142,7 +147,7 @@ const useRefusedFormOperation = ({ methods: { setError } }: RefusedFormOperation
         changeFeeLevel: jest.fn(),
         isComposing: false,
         hasComposeError: false,
-        retryCompose: jest.fn(),
+        retryPreparation: jest.fn(),
         canSubmit: false,
         isSubmitting: false,
         submit: jest.fn(),
@@ -153,6 +158,7 @@ const useRefusedFormOperation = ({ methods: { setError } }: RefusedFormOperation
 describe('EarnClaimModal', () => {
     beforeEach(() => {
         mockDiscard.mockReset();
+        mockFees.mockClear();
         mockUseStakingFormOperation.mockReset();
         mockFormOperation({ normal: FINAL_LEVEL });
     });
@@ -209,6 +215,22 @@ describe('EarnClaimModal', () => {
             await screen.findByTestId('@modal/claim/rewards-amount-with-symbol'),
         ).toHaveTextContent('0.056398 ADA');
         expect(screen.queryByTestId('@modal/claim/drep-delegation-banner')).toBeNull();
+    });
+
+    it('offers no fee to pick on Cardano, where the fee is the one the network sets', async () => {
+        renderModal(adaAccount, mockCardanoPosition());
+
+        await screen.findByTestId('@modal/claim/rewards-amount-with-symbol');
+
+        expect(mockFees.mock.lastCall?.[0].isAdjustable).toBe(false);
+    });
+
+    it('lets the fee of a Solana claim follow the rule of its network', async () => {
+        renderModal(solAccount, withdrawableSolPosition());
+
+        await screen.findByTestId('@staking/claim-modal/amount-with-symbol');
+
+        expect(mockFees.mock.lastCall?.[0].isAdjustable).toBe(true);
     });
 
     it('asks for a DRep delegation while the position withholds the reward withdrawal', async () => {

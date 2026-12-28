@@ -45,10 +45,11 @@ const renderButton = (isSubmitting: boolean) => {
     mockFormContext.mockReturnValue({
         account: mockWalletAccount({ symbol: asNetworkSymbol('eth') }),
         network: { symbol: asNetworkSymbol('eth') },
+        productId: null,
         isComposing: false,
         isSubmitting,
         handleSubmit: (callback: () => void) => callback,
-        signTx: mockSubmit,
+        submit: mockSubmit,
         currency: 'crypto',
         canSubmit: true,
     });

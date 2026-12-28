@@ -21,6 +21,7 @@ import { useEarnDeviceStatus } from '#src/hooks/earn/useEarnDeviceStatus';
 import { useStakingOperationSwitch } from '#src/hooks/earn/useStakingOperationSwitch';
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { useChangeDelegateForm } from '#src/hooks/wallet/useChangeDelegateForm';
+import { isStakingFeeAdjustable } from '#src/utils/earn/stakingFormUtils';
 
 import { CurrentVotingPreference } from './CurrentVotingPreference';
 
@@ -50,11 +51,11 @@ export const StakeChangeDelegateModal = ({
         composedLevels,
         isComposing,
         hasComposeError,
-        retryCompose,
+        retryPreparation,
         methods,
         formState,
         handleSubmit,
-        signTx,
+        submit,
         productId,
         canSubmit,
         isSubmitting,
@@ -96,7 +97,7 @@ export const StakeChangeDelegateModal = ({
                 },
             });
 
-            signTx();
+            submit();
         })();
     };
 
@@ -138,7 +139,7 @@ export const StakeChangeDelegateModal = ({
                 }
             >
                 <Column gap={16}>
-                    {hasComposeError && <StakePreparationError onRetry={retryCompose} />}
+                    {hasComposeError && <StakePreparationError onRetry={retryPreparation} />}
                     <CurrentVotingPreference account={account} />
                     <VotingPreferenceCard
                         account={account}
@@ -165,6 +166,7 @@ export const StakeChangeDelegateModal = ({
                             account={account}
                             composedLevels={composedLevels}
                             changeFeeLevel={changeFeeLevel}
+                            isAdjustable={isStakingFeeAdjustable(account.networkType)}
                             headerTypographyStyle="body-sm"
                         />
                     </Card>

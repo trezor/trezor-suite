@@ -257,7 +257,7 @@ describe('useStakeForm', () => {
         expect(submitStakingStepThunk).not.toHaveBeenCalled();
 
         await act(async () => {
-            rendered.result.current.signTx();
+            rendered.result.current.submit();
             await Promise.resolve();
         });
 
@@ -298,7 +298,7 @@ describe('useStakeForm', () => {
 
         act(() => result.current.onSubmit());
         await act(async () => {
-            result.current.signTx();
+            result.current.submit();
             await jest.advanceTimersByTimeAsync(0);
         });
 

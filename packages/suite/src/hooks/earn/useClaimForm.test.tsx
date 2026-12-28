@@ -53,7 +53,7 @@ describe('useClaimForm', () => {
             changeFeeLevel: jest.fn(),
             isComposing: false,
             hasComposeError: false,
-            retryCompose: jest.fn(),
+            retryPreparation: jest.fn(),
             canSubmit: false,
             isSubmitting: false,
             submit: jest.fn(),

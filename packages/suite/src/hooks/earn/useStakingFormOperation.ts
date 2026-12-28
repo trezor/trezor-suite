@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { type UseFormReturn, useWatch } from 'react-hook-form';
 
 import { useFees } from '@suite/fees';
@@ -53,7 +53,24 @@ const getLevelFormError = (level: PrecomposedTransaction | undefined) => {
     return { id, values: level.errorMessage.values };
 };
 
-type UseStakingFormOperationParams<TFormValues extends Omit<StakeFormState, 'setMaxOutputId'>> = {
+type StakingOperationFormValues = Pick<
+    StakeFormState,
+    | 'selectedFee'
+    | 'feePerUnit'
+    | 'feeLimit'
+    | 'estimatedFeeLimit'
+    | 'maxFeePerGas'
+    | 'maxPriorityFeePerGas'
+    | 'outputs'
+> &
+    Partial<Pick<StakeFormState, typeof CRYPTO_INPUT | typeof FIAT_INPUT | 'setMaxOutputId'>>;
+
+type PendingSubmit = {
+    submittedValuesKey: string;
+    abandon: () => void;
+};
+
+type UseStakingFormOperationParams<TFormValues extends StakingOperationFormValues> = {
     methods: UseFormReturn<TFormValues>;
     account: Account;
     productId: StakingProductId | null;
@@ -67,9 +84,7 @@ type UseStakingFormOperationParams<TFormValues extends Omit<StakeFormState, 'set
     stakeFlow?: StakeModalFlow;
 };
 
-export const useStakingFormOperation = <
-    TFormValues extends Omit<StakeFormState, 'setMaxOutputId'>,
->({
+export const useStakingFormOperation = <TFormValues extends StakingOperationFormValues>({
     methods,
     account,
     productId,
@@ -83,8 +98,8 @@ export const useStakingFormOperation = <
     const { dispatch } = useServices(injectDispatch);
     const { translationString } = useTranslation();
 
-    // The forms share these fields, which the generic form type hides from the form methods.
-    const form = methods as unknown as UseFormReturn<StakeFormState>;
+    // Same assertion as in `useFees`: generic field paths do not narrow to the shared fields.
+    const form = methods as unknown as UseFormReturn<StakingOperationFormValues>;
     const { control, setValue, setError, clearErrors, getFieldState, getValues } = form;
 
     const [feePerUnit, feeLimit, maxFeePerGas, maxPriorityFeePerGas] = useWatch({
@@ -101,6 +116,7 @@ export const useStakingFormOperation = <
     // The level the custom one starts from, shown as the custom level until the engine priced it.
     const [customLevelSeed, setCustomLevelSeed] = useState<FeeLevel['label'] | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const pendingSubmitRef = useRef<PendingSubmit | null>(null);
 
     const { changeFeeLevel, selectedFee: watchedFee } = useFees({
         defaultValue: 'normal',
@@ -225,32 +241,69 @@ export const useStakingFormOperation = <
         selectedLevel?.type === 'final' &&
         isCustomFeeValid;
 
+    const abandonSubmit = () => {
+        pendingSubmitRef.current?.abandon();
+        pendingSubmitRef.current = null;
+        cancelSigning();
+    };
+
+    const submittedValuesKey = JSON.stringify({ amount, options, customFee, selectedFee });
+
+    useEffect(() => {
+        const pendingSubmit = pendingSubmitRef.current;
+
+        if (pendingSubmit !== null && pendingSubmit.submittedValuesKey !== submittedValuesKey) {
+            abandonSubmit();
+        }
+    });
+
     const submit = () => {
         if (
             signRequest === null ||
             stakingFeeLevel === null ||
             selectedLevel?.type !== 'final' ||
-            !isCustomFeeValid
+            !isCustomFeeValid ||
+            pendingSubmitRef.current !== null
         ) {
             return;
         }
 
+        let isAbandoned = false;
+        let abortRequest = () => {};
+
+        const pendingSubmit: PendingSubmit = {
+            submittedValuesKey,
+            abandon: () => {
+                isAbandoned = true;
+                abortRequest();
+            },
+        };
+
         const submitValidFee = async () => {
-            if (await validateCustomFee()) {
-                await dispatch(
+            if ((await validateCustomFee()) && !isAbandoned) {
+                const request = dispatch(
                     submitStakingStepThunk({ signRequest, feeLevel: stakingFeeLevel, stakeFlow }),
                 );
+
+                abortRequest = () => request.abort();
+
+                await request;
+            }
+
+            if (pendingSubmitRef.current === pendingSubmit) {
+                pendingSubmitRef.current = null;
             }
 
             setIsSubmitting(false);
         };
 
+        pendingSubmitRef.current = pendingSubmit;
         setIsSubmitting(true);
         void submitValidFee();
     };
 
     const discard = () => {
-        cancelSigning();
+        abandonSubmit();
         discardSession();
     };
 
@@ -261,7 +314,7 @@ export const useStakingFormOperation = <
         changeFeeLevel,
         isComposing,
         hasComposeError,
-        retryCompose: retryPreparation,
+        retryPreparation,
         /** What the selected level spends on the fee, and the most it leaves to stake. */
         selectedLevelFee: selectedStakingLevel?.fee ?? null,
         selectedLevelMax: selectedStakingLevel?.max ?? null,
@@ -269,7 +322,7 @@ export const useStakingFormOperation = <
         isCustomFeeValid,
         isSubmitting,
         submit,
-        cancelSigning,
+        abandonSubmit,
         discard,
     };
 };

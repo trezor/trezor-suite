@@ -2,7 +2,7 @@ import { useForm } from 'react-hook-form';
 
 import { act, renderHook, waitFor } from '@testing-library/react';
 
-import { CRYPTO_INPUT, FIAT_INPUT, OUTPUT_AMOUNT } from '#src/types/earn/earnFormFields';
+import { FIAT_INPUT, OUTPUT_AMOUNT } from '#src/types/earn/earnFormFields';
 
 import { useRevalidateAmountOnBalanceChange } from './useRevalidateAmountOnBalanceChange';
 import { type WithdrawalFormState } from '../../components/earn/forms/StakeFormContext';
@@ -22,8 +22,6 @@ const toFiat = (amount?: string) => (amount ? String(Number(amount) * FIAT_RATE)
 
 // Mirrors UnstakeInputs: the amount rules sit on the mounted input only, never on cryptoInput.
 const renderRevalidation = ({ amount, stakedBalance, activeInput }: RenderParams) => {
-    const composeRequest = jest.fn((_field?: string) => Promise.resolve());
-
     const rendered = renderHook(
         ({ stakedBalance: currentStakedBalance }: Pick<RenderParams, 'stakedBalance'>) => {
             const methods = useForm<WithdrawalFormState>({
@@ -52,7 +50,6 @@ const renderRevalidation = ({ amount, stakedBalance, activeInput }: RenderParams
                 stakedBalance: currentStakedBalance,
                 getValues: methods.getValues,
                 trigger: methods.trigger,
-                composeRequest,
             });
 
             return methods;
@@ -63,24 +60,23 @@ const renderRevalidation = ({ amount, stakedBalance, activeInput }: RenderParams
     const activeField = activeInput === 'crypto' ? OUTPUT_AMOUNT : FIAT_INPUT;
     const getAmountError = () => rendered.result.current.getFieldState(activeField).error?.message;
 
-    return { ...rendered, composeRequest, getAmountError };
+    return { ...rendered, getAmountError };
 };
 
 describe('useRevalidateAmountOnBalanceChange', () => {
     describe.each<ActiveInput>(['crypto', 'fiat'])('with the %s input active', activeInput => {
-        it('flags a restored amount above the staked balance without composing it', async () => {
-            const { composeRequest, getAmountError } = renderRevalidation({
+        it('flags a restored amount above the staked balance', async () => {
+            const { getAmountError } = renderRevalidation({
                 amount: '5',
                 stakedBalance: '3',
                 activeInput,
             });
 
             await waitFor(() => expect(getAmountError()).toBe(AMOUNT_ABOVE_BALANCE));
-            expect(composeRequest).not.toHaveBeenCalled();
         });
 
-        it('leaves a valid restored amount to the initial compose', async () => {
-            const { composeRequest, getAmountError } = renderRevalidation({
+        it('finds nothing wrong with a valid restored amount', async () => {
+            const { getAmountError } = renderRevalidation({
                 amount: '2',
                 stakedBalance: '3',
                 activeInput,
@@ -89,7 +85,6 @@ describe('useRevalidateAmountOnBalanceChange', () => {
             await act(() => Promise.resolve());
 
             expect(getAmountError()).toBeUndefined();
-            expect(composeRequest).not.toHaveBeenCalled();
         });
 
         it('does not validate an empty amount', async () => {
@@ -104,8 +99,8 @@ describe('useRevalidateAmountOnBalanceChange', () => {
             expect(result.current.formState.errors).toEqual({});
         });
 
-        it('recomposes a still valid amount after the staked balance changes', async () => {
-            const { composeRequest, getAmountError, rerender } = renderRevalidation({
+        it('keeps an amount the changed staked balance still covers', async () => {
+            const { getAmountError, rerender } = renderRevalidation({
                 amount: '2',
                 stakedBalance: '3',
                 activeInput,
@@ -113,13 +108,27 @@ describe('useRevalidateAmountOnBalanceChange', () => {
             await act(() => Promise.resolve());
 
             rerender({ stakedBalance: '2.5' });
+            await act(() => Promise.resolve());
 
-            await waitFor(() => expect(composeRequest).toHaveBeenCalledWith(CRYPTO_INPUT));
             expect(getAmountError()).toBeUndefined();
         });
 
-        it('flags an amount above the changed staked balance without composing it', async () => {
-            const { composeRequest, getAmountError, rerender } = renderRevalidation({
+        it('clears the error once the staked balance covers the amount again', async () => {
+            const { getAmountError, rerender } = renderRevalidation({
+                amount: '5',
+                stakedBalance: '3',
+                activeInput,
+            });
+
+            await waitFor(() => expect(getAmountError()).toBe(AMOUNT_ABOVE_BALANCE));
+
+            rerender({ stakedBalance: '6' });
+
+            await waitFor(() => expect(getAmountError()).toBeUndefined());
+        });
+
+        it('flags an amount above the changed staked balance', async () => {
+            const { getAmountError, rerender } = renderRevalidation({
                 amount: '2',
                 stakedBalance: '3',
                 activeInput,
@@ -129,7 +138,6 @@ describe('useRevalidateAmountOnBalanceChange', () => {
             rerender({ stakedBalance: '1' });
 
             await waitFor(() => expect(getAmountError()).toBe(AMOUNT_ABOVE_BALANCE));
-            expect(composeRequest).not.toHaveBeenCalled();
         });
     });
 });
