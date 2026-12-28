@@ -246,6 +246,21 @@ describe(composeRippleStellarTransactionFeeLevelsThunk.name, () => {
         });
     });
 
+    // The Stellar SDK throws the node's JSON-RPC error as it came, not as an `Error`.
+    it('shows the message of a JSON-RPC error the node answers with', async () => {
+        mockPrepareContractTokenTransfer.mockRejectedValue({
+            code: -32004,
+            message: 'preflight queue full; retry later',
+        });
+
+        const levels = await compose(formState());
+
+        expect(levels.normal).toMatchObject({
+            error: 'TR_STELLAR_SIMULATION_FAILED',
+            errorMessage: { values: { reason: 'preflight queue full; retry later' } },
+        });
+    });
+
     it('asks for the recipient trustline of a classic asset and refuses a recipient without it', async () => {
         mockGetAccountInfo.mockResolvedValue({
             success: true,
