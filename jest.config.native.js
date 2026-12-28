@@ -53,7 +53,7 @@ module.exports = {
     // The generated Stablecoin API schemas are one ~9k-line file; instrumenting it makes Babel print
     // a "code generator has deoptimised" note on every run and says nothing about test quality.
     coveragePathIgnorePatterns: ['/node_modules/', '/earn-stablecoin-defs/'],
-    workerIdleMemoryLimit: '1GB',
+    workerIdleMemoryLimit: process.env.CI ? undefined : '1GB',
     maxWorkers: '50%',
     setupFiles: [
         '<rootDir>/../../suite-native/test-utils/src/mocks/reanimatedMock.js',
