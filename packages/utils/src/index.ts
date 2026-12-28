@@ -26,6 +26,7 @@ export * from './createLazy';
 export * from './createStableBigNumbers';
 export * from './extractUrlsFromText';
 export * from './formatBigUintToLE';
+export * from './getErrorMessage';
 export * from './getIndexOrThrow';
 export * from './getLocaleSeparators';
 export * from './getRandomInt';
