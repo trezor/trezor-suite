@@ -4,7 +4,7 @@ import { type CryptoId } from 'invity-api';
 
 import { type TranslationKey } from '@suite/intl';
 
-import { useModal } from '#src/components/suite/asset-picker/hooks/useModal';
+import { useModal } from '#src/hooks/suite/useModal';
 
 import { AssetOptionsProvider } from '../TradingFormInputAssetPicker/AssetOptionsContext';
 import { AssetPickerModal, type AssetPickerModalProps } from './AssetPickerModal/AssetPickerModal';
