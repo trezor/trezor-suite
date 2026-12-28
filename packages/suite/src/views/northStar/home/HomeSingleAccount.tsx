@@ -4,7 +4,7 @@ import { Translation } from '@suite/intl';
 import { Column, Paragraph, Row, TextButton } from '@trezor/components';
 
 import { NewAccountButton } from './NewAccountButton';
-import { MultichainAssetRow } from '../common/MultichainAssetRow';
+import { MultichainAssetList } from '../common/MultichainAssetList';
 import { SectionHeading } from '../common/SectionHeading';
 import {
     type MultichainAccountsRootState,
@@ -53,11 +53,7 @@ export const HomeSingleAccount = ({ multichainAccountId }: HomeSingleAccountProp
                     <Translation id="TR_NS_EMPTY_WALLET" />
                 </Paragraph>
             ) : (
-                <Column alignItems="stretch">
-                    {account.assets.map(({ key }) => (
-                        <MultichainAssetRow key={key} assetKey={key} />
-                    ))}
-                </Column>
+                <MultichainAssetList assetKeys={account.assets.map(({ key }) => key)} />
             )}
         </Column>
     );

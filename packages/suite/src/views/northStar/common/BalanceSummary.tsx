@@ -16,6 +16,8 @@ type BalanceSummaryProps = {
     isPageHeading?: boolean;
     isLoading?: boolean;
     isExact?: boolean;
+    /** What the amount leaves unsaid, such as that accounts are still loading. */
+    note?: ReactNode;
     'data-testid'?: string;
 };
 
@@ -28,6 +30,7 @@ export const BalanceSummary = ({
     isPageHeading = false,
     isLoading = false,
     isExact,
+    note,
     'data-testid': dataTest,
 }: BalanceSummaryProps) => (
     <Column gap={4} alignItems="flex-start">
@@ -52,5 +55,6 @@ export const BalanceSummary = ({
                 />
             </Row>
         )}
+        {note}
     </Column>
 );

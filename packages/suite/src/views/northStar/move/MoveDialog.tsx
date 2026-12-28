@@ -15,6 +15,7 @@ import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { MoveCheckNotice } from './MoveCheckNotice';
+import { MoveReadinessNotice } from './MoveReadinessNotice';
 import { type MoveCheck, checkMove } from './moveChecks';
 import { findMoveDestination, findMoveSources, getMoveDestinationAddress } from './moveUtils';
 import { useStartMove } from './useStartMove';
@@ -28,6 +29,9 @@ import {
     type MultichainAssetKey,
 } from '../multichainAccounts/multichainAccountTypes';
 import { type MoveRequest, northStarActions } from '../state/northStarSlice';
+import { DeviceBlockNotice } from '../status/DeviceBlockNotice';
+import { ListIncompleteNote } from '../status/ListIncompleteNote';
+import { useDeviceBlock } from '../status/useDeviceBlock';
 
 // The fields are one group named by the dialog's title, which is how a screen reader announces
 // where the keyboard is. The group takes the keyboard when the dialog opens.
@@ -87,6 +91,7 @@ export const MoveDialog = ({ request }: MoveDialogProps) => {
     const formRef = useFocusOnOpen<HTMLDivElement>();
     const titleId = useId();
     const noticeId = useId();
+    const deviceBlock = useDeviceBlock();
 
     const fromAccount = multichainAccounts.find(({ id }) => id === fromAccountId);
     // The destination is never the source: a stale choice falls back to the first other account.
@@ -181,7 +186,12 @@ export const MoveDialog = ({ request }: MoveDialogProps) => {
     };
 
     const handleAddNetwork = () => {
-        if (device === undefined || asset === undefined || toAccount === undefined) {
+        if (
+            device === undefined ||
+            deviceBlock !== undefined ||
+            asset === undefined ||
+            toAccount === undefined
+        ) {
             return;
         }
 
@@ -236,7 +246,7 @@ export const MoveDialog = ({ request }: MoveDialogProps) => {
                     {isNetworkMissing && toAccount !== undefined && asset !== undefined ? (
                         <Modal.Button
                             onClick={handleAddNetwork}
-                            isDisabled={device === undefined}
+                            isDisabled={device === undefined || deviceBlock !== undefined}
                             data-testid="@north-star/move/add-network"
                         >
                             <Translation
@@ -263,6 +273,7 @@ export const MoveDialog = ({ request }: MoveDialogProps) => {
             }
         >
             <FormGroup ref={formRef} role="group" aria-labelledby={titleId} tabIndex={-1}>
+                <ListIncompleteNote />
                 <Select
                     label={<Translation id="TR_NS_MOVE_FROM" />}
                     aria-label={translationString('TR_NS_MOVE_FROM')}
@@ -322,6 +333,13 @@ export const MoveDialog = ({ request }: MoveDialogProps) => {
                         sourceName={fromAccount?.name ?? ''}
                         destinationName={toAccount?.name ?? ''}
                     />
+                )}
+                {/* Adding a network needs the Trezor; choosing what to move does not. */}
+                {isNetworkMissing && deviceBlock !== undefined && (
+                    <DeviceBlockNotice block={deviceBlock} />
+                )}
+                {canContinue && asset !== undefined && (
+                    <MoveReadinessNotice networkSymbol={asset.networkSymbol} />
                 )}
             </FormGroup>
         </Modal>

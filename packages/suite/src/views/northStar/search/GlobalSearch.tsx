@@ -67,7 +67,7 @@ export const GlobalSearch = () => {
     const inputRef = useRef<HTMLInputElement>(null);
     const { translationString } = useTranslation();
     const { dispatch } = useServices(injectDispatch);
-    const groups = useGlobalSearchGroups(query);
+    const groups = useGlobalSearchGroups(query, isOpen);
     const openSearchResult = useOpenSearchResult();
 
     const results = groups.flatMap(group => group.results);

@@ -8,32 +8,54 @@ import { injectDispatch } from '@trezor/redux-utils';
 
 import { importLoadDemoWalletThunk } from '#src/support/demoWallet/importLoadDemoWalletThunk';
 
+type DemoWalletSize = 'standard' | 'large';
+
 export const LoadDemoWallet = () => {
-    const [isLoading, setIsLoading] = useState(false);
+    const [loadingSize, setLoadingSize] = useState<DemoWalletSize | null>(null);
     const { dispatch } = useServices(injectDispatch);
 
-    const handleClick = () => {
-        setIsLoading(true);
+    const load = (size: DemoWalletSize) => {
+        setLoadingSize(size);
 
         importLoadDemoWalletThunk()
-            .then(loadDemoWalletThunk => dispatch(loadDemoWalletThunk()).unwrap())
+            .then(loadDemoWalletThunk => dispatch(loadDemoWalletThunk({ size })).unwrap())
             .then(() => dispatch(gotoThunk({ routeName: 'suite-index' })))
             .catch((error: unknown) =>
                 dispatch(notificationsActions.addToast({ type: 'error', error: String(error) })),
             )
-            .finally(() => setIsLoading(false));
+            .finally(() => setLoadingSize(null));
     };
 
     return (
-        <SectionItem
-            data-testid="@settings/debug/load-demo-wallet"
-            title="Load demo wallet"
-            description="Replaces the wallets with a demo wallet that holds every kind of transaction. No Trezor is needed and nothing is saved: reloading the app brings your wallets back."
-            actions={
-                <SectionItem.Button onClick={handleClick} isLoading={isLoading}>
-                    Load demo wallet
-                </SectionItem.Button>
-            }
-        />
+        <>
+            <SectionItem
+                data-testid="@settings/debug/load-demo-wallet"
+                title="Load demo wallet"
+                description="Replaces the wallets with a demo wallet that holds every kind of transaction. No Trezor is needed and nothing is saved: reloading the app brings your wallets back."
+                actions={
+                    <SectionItem.Button
+                        onClick={() => load('standard')}
+                        isLoading={loadingSize === 'standard'}
+                        isDisabled={loadingSize === 'large'}
+                    >
+                        Load demo wallet
+                    </SectionItem.Button>
+                }
+            />
+            <SectionItem
+                data-testid="@settings/debug/load-large-demo-wallet"
+                title="Load large demo wallet"
+                description="Replaces the wallets with a made-up wallet of 20 account numbers on 10 networks, over 100 assets in each and a few thousand transactions, for seeing how the app holds up. Its tokens have no prices. Nothing is saved."
+                actions={
+                    <SectionItem.Button
+                        onClick={() => load('large')}
+                        isLoading={loadingSize === 'large'}
+                        isDisabled={loadingSize === 'standard'}
+                    >
+                        Load large demo wallet
+                    </SectionItem.Button>
+                }
+            />
+        </>
     );
 };

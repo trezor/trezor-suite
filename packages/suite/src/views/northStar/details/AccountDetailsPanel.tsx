@@ -15,6 +15,7 @@ import {
 } from '../multichainAccounts/multichainAccountSelectors';
 import { type MultichainAccountId } from '../multichainAccounts/multichainAccountTypes';
 import { SidePanelFrame } from '../sidePanel/SidePanelFrame';
+import { NotInWalletState } from '../status/NotInWalletState';
 
 type AccountDetailsPanelProps = {
     multichainAccountId: MultichainAccountId;
@@ -55,7 +56,9 @@ export const AccountDetailsPanel = ({
             onClose={onClose}
             data-testid="@north-star/account-details"
         >
-            {account !== undefined && (
+            {account === undefined ? (
+                <NotInWalletState subject="account" placement="panel" />
+            ) : (
                 <>
                     <AccountDetailsHeader
                         multichainAccountId={multichainAccountId}

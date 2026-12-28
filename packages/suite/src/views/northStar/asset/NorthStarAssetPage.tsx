@@ -12,7 +12,7 @@ import {
     getWalletAssetKey,
     selectAccounts,
 } from '@suite-common/wallet-core';
-import { Column, Paragraph } from '@trezor/components';
+import { Column } from '@trezor/components';
 import { BigNumber } from '@trezor/utils';
 
 import { AssetDetailEarn } from '#src/views/home/AssetDetail/AssetDetailEarn';
@@ -34,6 +34,10 @@ import {
 } from '../multichainAccounts/multichainAccountSelectors';
 import { useNorthStarNavigation } from '../navigation/useNorthStarNavigation';
 import { useSidePanel } from '../sidePanel/useSidePanel';
+import { NotInWalletState } from '../status/NotInWalletState';
+import { PageLoadingState } from '../status/PageLoadingState';
+import { WalletStatusLines } from '../status/WalletStatusLines';
+import { useWalletStatus } from '../status/useWalletStatus';
 
 const ACTIVITY_LIMIT = 12;
 
@@ -69,9 +73,10 @@ export const NorthStarAssetPage = () => {
     const { openSidePanel } = useSidePanel();
 
     const networkSymbol = params !== undefined && 'symbol' in params ? params.symbol : undefined;
+    const status = useWalletStatus({ networkSymbol });
 
     if (networkSymbol === undefined) {
-        return null;
+        return <NotInWalletState subject="asset" />;
     }
 
     const routedContract =
@@ -91,12 +96,21 @@ export const NorthStarAssetPage = () => {
         ? allHolders.filter(({ account }) => account.id !== scopedAccount.id)
         : [];
 
+    // What is not there yet may simply not have been loaded yet.
+    if (
+        status.isDiscoveryRunning &&
+        (holders.length === 0 || (accountNumber !== undefined && !isScoped))
+    ) {
+        return <PageLoadingState />;
+    }
+
     if (accountNumber !== undefined && !isScoped) {
-        return (
-            <Paragraph typographyStyle="body-md" color="contentSecondary">
-                <Translation id="TR_NS_ACCOUNT_NOT_FOUND" />
-            </Paragraph>
-        );
+        return <NotInWalletState subject="account" />;
+    }
+
+    // An old link, or an asset of another wallet: no listed account has it.
+    if (holders.length === 0) {
+        return <NotInWalletState subject="asset" />;
     }
 
     const accountKeys = holders.flatMap(({ asset }) => asset.accountKeys);
@@ -148,6 +162,10 @@ export const NorthStarAssetPage = () => {
     return (
         <Layout data-testid="@north-star/asset-page">
             <Main>
+                <WalletStatusLines
+                    multichainAccountId={scopedAccount?.id}
+                    networkSymbol={networkSymbol}
+                />
                 <AssetPageHeader
                     networkSymbol={networkSymbol}
                     contractAddress={contractAddress}

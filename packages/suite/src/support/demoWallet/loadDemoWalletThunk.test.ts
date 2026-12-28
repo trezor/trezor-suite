@@ -17,6 +17,7 @@ import { type ThpSuiteCredentials } from '@suite-common/suite-types';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { initialThpState, prepareThpReducer } from '@suite-common/thp';
+import { DefinitionType, getTokenDefinitionThunk } from '@suite-common/token-definitions';
 import {
     type TransactionsRootState,
     blockchainInitialState,
@@ -40,6 +41,7 @@ import { storageLoad } from '#src/actions/suite/storageLifecycleActions';
 import { storageLoadReducers } from '#src/support/storageLoadReducers';
 
 import { createDemoWallet } from './createDemoWallet';
+import { createLargeDemoWallet, getLargeDemoWalletTokenContracts } from './createLargeDemoWallet';
 import { DEMO_WALLET_STATIC_SESSION_ID, demoWalletDevice } from './demoWalletDevice';
 import {
     type LoadDemoWalletThunkDeps,
@@ -231,6 +233,39 @@ describe('loadDemoWalletThunk', () => {
         expect(store.getState().wallet.settings.enabledNetworks.toSorted()).toEqual(
             ['ada', 'base', 'btc', 'eth', 'ltc', 'sol', 'trx', 'xrp'].map(asNetworkSymbol),
         );
+    });
+
+    it('loads the large wallet on request and makes its made-up tokens known', async () => {
+        const getState = () => preloadedState;
+        const { actions, dispatch } = createMockDispatch({ getState, extra });
+        const largeWallet = createLargeDemoWallet();
+
+        await loadDemoWalletThunk({ size: 'large' })(dispatch, getState, extra);
+
+        expect(actions.find(storageLoad.match)?.payload.accounts).toHaveLength(
+            largeWallet.accounts.length,
+        );
+
+        const known = actions.filter(getTokenDefinitionThunk.fulfilled.match);
+
+        expect(known.map(action => action.meta.arg)).toEqual(
+            [...getLargeDemoWalletTokenContracts().keys()].map(symbol => ({
+                symbol,
+                type: DefinitionType.COIN,
+            })),
+        );
+        expect(known[0]?.payload).toEqual(
+            getLargeDemoWalletTokenContracts().get(asNetworkSymbol('eth')),
+        );
+    });
+
+    it('leaves the token definitions alone for the demo wallet', async () => {
+        const getState = () => preloadedState;
+        const { actions, dispatch } = createMockDispatch({ getState, extra });
+
+        await loadDemoWalletThunk()(dispatch, getState, extra);
+
+        expect(actions.filter(getTokenDefinitionThunk.fulfilled.match)).toHaveLength(0);
     });
 
     it('keeps the THP credentials of the session', async () => {

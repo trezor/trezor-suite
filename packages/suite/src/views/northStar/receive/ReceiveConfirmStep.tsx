@@ -6,7 +6,7 @@ import { Translation } from '@suite/intl';
 import { type TokenAddress } from '@suite-common/tokens';
 import { getNetwork } from '@suite-common/wallet-config';
 import { type Account } from '@suite-common/wallet-types';
-import { Modal } from '@trezor/components';
+import { Banner, Modal } from '@trezor/components';
 
 import { ReceiveNoticeLine } from './ReceiveNoticeLine';
 import { ReceiveStepBody } from './ReceiveStepBody';
@@ -19,6 +19,7 @@ import {
     type MultichainAccountsRootState,
     selectMultichainAccounts,
 } from '../multichainAccounts/multichainAccountSelectors';
+import { useWalletStatus } from '../status/useWalletStatus';
 
 type ReceiveConfirmStepProps = {
     /** The network account the address will come from. */
@@ -47,6 +48,8 @@ export const ReceiveConfirmStep = ({
     const multichainAccounts = useSelector((state: MultichainAccountsRootState) =>
         selectMultichainAccounts(state),
     );
+
+    const { deviceReadiness } = useWalletStatus();
 
     const titleId = useId();
 
@@ -117,6 +120,16 @@ export const ReceiveConfirmStep = ({
                         symbol={symbol}
                     />
                 ))}
+                {/* Suite's own flow still shows the address; it only cannot be checked. */}
+                {deviceReadiness !== 'ready' && deviceReadiness !== 'locked' && (
+                    <div role="status">
+                        <Banner
+                            intent="warning"
+                            description={<Translation id="TR_NS_RECEIVE_DEVICE_NOTE" />}
+                            data-testid="@north-star/receive/confirm/device-note"
+                        />
+                    </div>
+                )}
             </ReceiveStepBody>
         </Modal>
     );

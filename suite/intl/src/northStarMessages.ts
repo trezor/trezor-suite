@@ -985,4 +985,95 @@ export const northStarMessages = defineMessages({
         id: 'TR_NS_MOVE_SENT_TOAST',
         defaultMessage: 'Moving {amount} {symbol} to {account}',
     },
+    TR_NS_STATUS_OFFLINE: {
+        id: 'TR_NS_STATUS_OFFLINE',
+        defaultMessage: "You're offline. Balances and prices may be out of date.",
+    },
+    TR_NS_STATUS_NETWORKS_DOWN: {
+        id: 'TR_NS_STATUS_NETWORKS_DOWN',
+        defaultMessage:
+            "{count, plural, one {{networks} isn't responding. Its balances may be out of date.} other {{networks} aren't responding. Their balances may be out of date.}}",
+    },
+    TR_NS_STATUS_DISCOVERY_FAILED: {
+        id: 'TR_NS_STATUS_DISCOVERY_FAILED',
+        defaultMessage: "Some accounts couldn't be loaded, so what you see may be incomplete.",
+    },
+    TR_NS_STATUS_LOADING_ACCOUNTS: {
+        id: 'TR_NS_STATUS_LOADING_ACCOUNTS',
+        defaultMessage: 'Loading accounts…',
+    },
+    TR_NS_STATUS_UNPRICED_TOTAL: {
+        id: 'TR_NS_STATUS_UNPRICED_TOTAL',
+        defaultMessage: 'Assets without a price are not included in this total.',
+    },
+    TR_NS_STATUS_STALE_ASSET: {
+        id: 'TR_NS_STATUS_STALE_ASSET',
+        defaultMessage: "{network} isn't responding. This balance may be out of date.",
+    },
+    TR_NS_STATUS_REFRESH_OFFLINE: {
+        id: 'TR_NS_STATUS_REFRESH_OFFLINE',
+        defaultMessage: "You're offline. Refreshing works again once you're back online.",
+    },
+    TR_NS_NOT_IN_WALLET_ASSET: {
+        id: 'TR_NS_NOT_IN_WALLET_ASSET',
+        defaultMessage: "This asset isn't in this wallet.",
+    },
+    TR_NS_NOT_IN_WALLET_HINT: {
+        id: 'TR_NS_NOT_IN_WALLET_HINT',
+        defaultMessage: 'It may belong to another wallet, or its account may have been archived.',
+    },
+    TR_NS_BACK_TO_HOME: {
+        id: 'TR_NS_BACK_TO_HOME',
+        defaultMessage: 'Back to Home',
+    },
+    TR_NS_EMPTY_WALLET_TITLE: {
+        id: 'TR_NS_EMPTY_WALLET_TITLE',
+        defaultMessage: 'Your wallet is empty',
+    },
+    TR_NS_EMPTY_WALLET_TEXT: {
+        id: 'TR_NS_EMPTY_WALLET_TEXT',
+        defaultMessage:
+            'Receive crypto from another wallet or an exchange, or buy some, to get started.',
+    },
+    TR_NS_DEVICE_UNAVAILABLE: {
+        id: 'TR_NS_DEVICE_UNAVAILABLE',
+        defaultMessage:
+            "Your Trezor is connected but isn't ready for this wallet. Unplug it, plug it back in and unlock it.",
+    },
+    TR_NS_DEVICE_NONE: {
+        id: 'TR_NS_DEVICE_NONE',
+        defaultMessage: 'Connect and unlock your Trezor to continue.',
+    },
+    TR_NS_DEVICE_WAIT_DISCOVERY: {
+        id: 'TR_NS_DEVICE_WAIT_DISCOVERY',
+        defaultMessage:
+            'Suite is still loading your accounts. You can add a network once that has finished.',
+    },
+    TR_NS_RECEIVE_DEVICE_NOTE: {
+        id: 'TR_NS_RECEIVE_DEVICE_NOTE',
+        defaultMessage:
+            "Your Trezor isn't connected. You can still see the address, but you can't check it on your Trezor until you connect it.",
+    },
+    TR_NS_LIST_MAY_BE_INCOMPLETE: {
+        id: 'TR_NS_LIST_MAY_BE_INCOMPLETE',
+        defaultMessage: 'Suite is still loading your accounts, so this list may be incomplete.',
+    },
+    TR_NS_SEND_OFFLINE_WARNING: {
+        id: 'TR_NS_SEND_OFFLINE_WARNING',
+        defaultMessage:
+            "You're offline. You can prepare the transaction, but it can't be sent until you're back online.",
+    },
+    TR_NS_SEND_NETWORK_DOWN_WARNING: {
+        id: 'TR_NS_SEND_NETWORK_DOWN_WARNING',
+        defaultMessage:
+            "{network} isn't responding right now. You can prepare the transaction, but sending may fail until it responds again.",
+    },
+    TR_NS_NO_ACCOUNTS: {
+        id: 'TR_NS_NO_ACCOUNTS',
+        defaultMessage: 'There are no accounts in this wallet yet.',
+    },
+    TR_NS_SHOW_ALL_ASSETS: {
+        id: 'TR_NS_SHOW_ALL_ASSETS',
+        defaultMessage: 'Show all {count} assets',
+    },
 } as const);

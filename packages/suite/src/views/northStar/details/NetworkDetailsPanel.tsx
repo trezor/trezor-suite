@@ -2,7 +2,7 @@ import { useSelector } from 'react-redux';
 
 import { Translation } from '@suite/intl';
 import { getNetwork } from '@suite-common/wallet-config';
-import { Column, Divider, Paragraph } from '@trezor/components';
+import { Banner, Column, Divider, Paragraph } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { injectDispatch } from '@trezor/redux-utils';
@@ -23,6 +23,8 @@ import {
 import { type MultichainAccountId } from '../multichainAccounts/multichainAccountTypes';
 import { SidePanelFrame } from '../sidePanel/SidePanelFrame';
 import { northStarActions } from '../state/northStarSlice';
+import { NotInWalletState } from '../status/NotInWalletState';
+import { type WalletStatusRootState, selectIsNetworkDown } from '../status/walletStatusSelectors';
 
 type NetworkDetailsPanelProps = {
     multichainAccountId: MultichainAccountId;
@@ -48,6 +50,9 @@ export const NetworkDetailsPanel = ({
     const networks = useSelector((state: DetailsRootState) =>
         selectMultichainAccountNetworks(state, multichainAccountId),
     );
+    const isNetworkDown = useSelector((state: WalletStatusRootState) =>
+        selectIsNetworkDown(state, networkSymbol),
+    );
     const { dispatch } = useServices(injectDispatch);
 
     const network = networks.find(entry => entry.networkSymbol === networkSymbol);
@@ -72,6 +77,23 @@ export const NetworkDetailsPanel = ({
             onBack={() => dispatch(northStarActions.setSidePanelNetwork(undefined))}
             data-testid="@north-star/network-details"
         >
+            {multichainAccount === undefined && (
+                <NotInWalletState subject="account" placement="panel" />
+            )}
+            {multichainAccount !== undefined && isNetworkDown && (
+                <div role="status">
+                    <Banner
+                        intent="warning"
+                        description={
+                            <Translation
+                                id="TR_NS_STATUS_NETWORKS_DOWN"
+                                values={{ count: 1, networks: getNetwork(networkSymbol).name }}
+                            />
+                        }
+                        data-testid="@north-star/network-details/down"
+                    />
+                </div>
+            )}
             {failedAccount !== undefined && (
                 <Paragraph typographyStyle="body-sm" color="contentCritical">
                     <Translation id="TR_NS_NETWORK_FAILED" />

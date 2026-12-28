@@ -10,6 +10,7 @@ import {
 import { toTokenSymbol } from '@suite-common/tokens';
 import { asBaseCurrencyAmount } from '@suite-common/wallet-types';
 import { asAmountUnit } from '@suite-common/wallet-utils';
+import { Row } from '@trezor/components';
 import { BigNumber } from '@trezor/utils';
 
 import { AssetApyBadge } from '#src/components/wallet/assets/AssetApyBadge';
@@ -20,6 +21,7 @@ import {
 } from '../multichainAccounts/multichainAccountSelectors';
 import { type MultichainAssetKey } from '../multichainAccounts/multichainAccountTypes';
 import { useNorthStarNavigation } from '../navigation/useNorthStarNavigation';
+import { StaleAssetMark } from '../status/StaleAssetMark';
 
 type MultichainAssetRowProps = {
     assetKey: MultichainAssetKey;
@@ -74,11 +76,14 @@ export const MultichainAssetRow = ({ assetKey }: MultichainAssetRowProps) => {
             <AssetItemBalanceLayout
                 maxWidth="50%"
                 primaryContent={
-                    fiatValue === undefined ? (
-                        cryptoValue
-                    ) : (
-                        <AssetFiatValue amount={asBaseCurrencyAmount(fiatValue)} />
-                    )
+                    <Row gap={4} alignItems="center" justifyContent="flex-end">
+                        <StaleAssetMark networkSymbol={networkSymbol} />
+                        {fiatValue === undefined ? (
+                            cryptoValue
+                        ) : (
+                            <AssetFiatValue amount={asBaseCurrencyAmount(fiatValue)} />
+                        )}
+                    </Row>
                 }
                 secondaryContent={fiatValue === undefined ? null : cryptoValue}
             />

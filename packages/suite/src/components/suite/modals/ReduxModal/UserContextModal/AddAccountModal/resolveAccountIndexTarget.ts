@@ -9,7 +9,9 @@ export type AccountIndexTarget =
     | { kind: 'show'; account: Account }
     // The account is already shown: there is nothing to add.
     | { kind: 'present'; account: Account }
-    | { kind: 'create' }
+    // The account is created. On EVM the numbers before it that do not exist yet are created
+    // first, lowest first, so that no number is skipped.
+    | { kind: 'create'; earlierIndexes: number[] }
     | {
           kind: 'unavailable';
           message:
@@ -65,9 +67,19 @@ export const resolveAccountIndexTarget = ({
         return { kind: 'unavailable', message: 'MODAL_ADD_ACCOUNT_NO_ACCOUNT' };
     }
 
-    // Only EVM accounts may be added past an empty one. Elsewhere discovery stops at the first
-    // empty account, so a missing index means an earlier account is still unused.
-    return anyAccount.networkType === 'ethereum'
-        ? { kind: 'create' }
-        : { kind: 'unavailable', message: 'MODAL_ADD_ACCOUNT_PREVIOUS_EMPTY' };
+    // Outside EVM discovery stops at the first empty account, so a missing index means an earlier
+    // account is still unused.
+    if (anyAccount.networkType !== 'ethereum') {
+        return { kind: 'unavailable', message: 'MODAL_ADD_ACCOUNT_PREVIOUS_EMPTY' };
+    }
+
+    // EVM accounts may follow an empty one, but a number is never skipped: an account behind a
+    // gap is one that adding accounts one by one would not reach again after a recovery. The
+    // missing earlier numbers are therefore created along with it. They stay empty.
+    const knownIndexes = new Set(scopedAccounts.map(({ index }) => index));
+    const earlierIndexes = Array.from({ length: accountIndex }, (_, index) => index).filter(
+        index => !knownIndexes.has(index),
+    );
+
+    return { kind: 'create', earlierIndexes };
 };

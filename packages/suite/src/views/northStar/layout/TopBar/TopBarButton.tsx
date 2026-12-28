@@ -22,12 +22,13 @@ const RoundButton = styled.button`
         outline-offset: 2px;
     }
 
-    &:disabled {
+    &:disabled,
+    &[aria-disabled='true'] {
         cursor: default;
         opacity: 0.4;
     }
 
-    &:hover:not(:disabled) {
+    &:hover:not(:disabled, [aria-disabled='true']) {
         background: ${({ theme }) => theme.elementFillNeutralSoft};
     }
 `;
@@ -37,6 +38,11 @@ type TopBarButtonProps = {
     icon: IconComponent;
     onClick: MouseEventHandler<HTMLButtonElement>;
     isDisabled?: boolean;
+    /**
+     * Why the button cannot be used right now. The button then stays reachable, so the reason
+     * can be read on hover and with the keyboard, but it does nothing.
+     */
+    disabledReason?: string;
     tooltip?: ReactNode;
     isSpinning?: boolean;
     'data-testid'?: string;
@@ -63,16 +69,18 @@ export const TopBarButton = ({
     icon,
     onClick,
     isDisabled = false,
+    disabledReason,
     tooltip,
     isSpinning = false,
     'data-testid': dataTest,
 }: TopBarButtonProps) => (
-    <Tooltip content={tooltip ?? label} placement="bottom">
+    <Tooltip content={disabledReason ?? tooltip ?? label} placement="bottom">
         <RoundButton
             type="button"
-            aria-label={label}
-            disabled={isDisabled}
-            onClick={onClick}
+            aria-label={disabledReason === undefined ? label : `${label}. ${disabledReason}`}
+            aria-disabled={disabledReason === undefined ? undefined : true}
+            disabled={isDisabled && disabledReason === undefined}
+            onClick={disabledReason === undefined ? onClick : undefined}
             data-testid={dataTest}
         >
             <Spinning $isSpinning={isSpinning}>

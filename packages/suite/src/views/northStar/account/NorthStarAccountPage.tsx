@@ -4,7 +4,7 @@ import { Translation } from '@suite/intl';
 import { type RouterRootState, selectRouterParams } from '@suite/router';
 import { selectDeviceStaticSessionId } from '@suite-common/device';
 import { selectEnabledSupportedNetworks } from '@suite-common/wallet-core';
-import { Button, Column, Paragraph, Row, Text, TextButton } from '@trezor/components';
+import { Button, Column, Row, Text, TextButton } from '@trezor/components';
 
 import { AccountAllocation } from './AccountAllocation';
 import { AccountMonthlyFlow } from './AccountMonthlyFlow';
@@ -13,7 +13,7 @@ import { EmptyAccountGuide } from './EmptyAccountGuide';
 import { ActionButtons } from '../actions/ActionButtons';
 import { BalanceSummary } from '../common/BalanceSummary';
 import { MultichainAccountTile } from '../common/MultichainAccountTile';
-import { MultichainAssetRow } from '../common/MultichainAssetRow';
+import { MultichainAssetList } from '../common/MultichainAssetList';
 import { SectionHeading } from '../common/SectionHeading';
 import { RecentTransactions } from '../history/RecentTransactions';
 import {
@@ -27,6 +27,11 @@ import {
 import { useNorthStarNavigation } from '../navigation/useNorthStarNavigation';
 import { useSidePanel } from '../sidePanel/useSidePanel';
 import { selectAssetSort } from '../state/northStarSlice';
+import { BalanceStatusNote } from '../status/BalanceStatusNote';
+import { NotInWalletState } from '../status/NotInWalletState';
+import { PageLoadingState } from '../status/PageLoadingState';
+import { WalletStatusLines } from '../status/WalletStatusLines';
+import { useWalletStatus } from '../status/useWalletStatus';
 
 const ACTIVITY_LIMIT = 6;
 
@@ -43,17 +48,19 @@ export const NorthStarAccountPage = () => {
     const account = useSelector((state: MultichainAccountsRootState) =>
         selectMultichainAccountById(state, multichainAccountId),
     );
+    const status = useWalletStatus({ multichainAccountId });
     const assetSort = useSelector(selectAssetSort);
     const networkOrder = useSelector(selectEnabledSupportedNetworks);
     const { openSidePanel } = useSidePanel();
     const { openHistoryForAccount } = useNorthStarNavigation();
 
+    // An account that is not there yet may simply not have been loaded yet.
+    if (account === undefined && status.isDiscoveryRunning) {
+        return <PageLoadingState />;
+    }
+
     if (account === undefined || account.isArchived) {
-        return (
-            <Paragraph typographyStyle="body-md" color="contentSecondary">
-                <Translation id="TR_NS_ACCOUNT_NOT_FOUND" />
-            </Paragraph>
-        );
+        return <NotInWalletState subject="account" />;
     }
 
     const isEmpty = account.assets.length === 0;
@@ -65,6 +72,7 @@ export const NorthStarAccountPage = () => {
 
     return (
         <Column gap={32} alignItems="stretch" data-testid="@north-star/account-page">
+            <WalletStatusLines multichainAccountId={account.id} />
             <Row justifyContent="space-between" gap={16} alignItems="flex-start">
                 <Row gap={16} minWidth={0}>
                     <MultichainAccountTile icon={account.icon} colour={account.colour} size={48} />
@@ -103,6 +111,7 @@ export const NorthStarAccountPage = () => {
                     fiatValue={account.totals.fiatValue}
                     weekChange={account.totals.weekChange}
                     weekChangePercent={account.totals.weekChangePercent}
+                    note={<BalanceStatusNote status={status} />}
                     data-testid="@north-star/account-page/balance"
                 />
                 <ActionButtons multichainAccountId={account.id} />
@@ -119,12 +128,11 @@ export const NorthStarAccountPage = () => {
                         >
                             <Translation id="TR_NS_ASSETS" />
                         </SectionHeading>
-                        {/* Every asset, with no "show more": this is the account's full list. */}
-                        <Column alignItems="stretch">
-                            {assets.map(({ key }) => (
-                                <MultichainAssetRow key={key} assetKey={key} />
-                            ))}
-                        </Column>
+                        {/* The account's full list. A long one is rendered in parts. */}
+                        <MultichainAssetList
+                            key={account.id}
+                            assetKeys={assets.map(({ key }) => key)}
+                        />
                     </Column>
                     <Column gap={8} alignItems="stretch">
                         <SectionHeading

@@ -7,6 +7,7 @@ import { useStartSendReceiveWithAnalytics } from '#src/components/suite/layouts/
 
 import { useStartMove } from '../move/useStartMove';
 import { type FlowRequest } from '../state/northStarSlice';
+import { useSendReadinessWarning } from '../status/useSendReadinessWarning';
 
 type StartFlowSendParams = {
     request: FlowRequest;
@@ -22,8 +23,11 @@ export const useStartFlowSend = () => {
     const startPrefilledSend = useStartMove();
     // Read when a send starts: which network it is on is only known then.
     const store = useStore<NetworksRootState>();
+    const warnIfSendMayFail = useSendReadinessWarning();
 
     return ({ request, account }: StartFlowSendParams) => {
+        warnIfSendMayFail(account.symbol);
+
         const scheme = selectNetworkConfig(store.getState(), account.symbol)?.protocols[0];
 
         if (request.address === undefined || scheme === undefined) {

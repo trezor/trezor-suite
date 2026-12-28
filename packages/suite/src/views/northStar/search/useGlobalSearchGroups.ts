@@ -3,75 +3,27 @@ import { useSelector } from 'react-redux';
 import { type TranslationKey, useTranslation } from '@suite/intl';
 import { type AnchorType, type Route } from '@suite/router';
 import { injectAddressValidator } from '@suite-common/networks';
-import { getNetwork, getNetworkDisplaySymbol } from '@suite-common/wallet-config';
-import { type AccountsRootState, selectAccounts } from '@suite-common/wallet-core';
-import { type Account } from '@suite-common/wallet-types';
 import { useServices } from '@trezor/dependency-injection';
-import { BigNumber } from '@trezor/utils';
 
 import {
     type OwnAddress,
+    type SearchAccount,
     type SearchAction,
+    type SearchAsset,
     type SearchGroup,
     type SearchPage,
 } from './globalSearchTypes';
-import { type GetAssetNaming, aggregateSearchAssets, buildSearchGroups } from './globalSearchUtils';
+import { buildSearchGroups } from './globalSearchUtils';
 import { findSendToAddressCommands, parseSearchCommands } from './searchCommands';
-import { buildSearchHints } from './searchHints';
 import {
-    type MultichainAccountsRootState,
-    selectMultichainAccounts,
-} from '../multichainAccounts/multichainAccountSelectors';
-import { type MultichainAccount } from '../multichainAccounts/multichainAccountTypes';
+    type SearchDataRootState,
+    selectSearchAccounts,
+    selectSearchAssets,
+    selectSearchFundedNetworks,
+    selectSearchOwnAddresses,
+} from './searchDataSelectors';
+import { buildSearchHints } from './searchHints';
 import { type NorthStarRootState, selectRecentSearches } from '../state/northStarSlice';
-
-const getAssetNaming: GetAssetNaming = (networkSymbol, token) => {
-    const networkName = getNetwork(networkSymbol).name;
-
-    if (token === undefined) {
-        return {
-            name: networkName,
-            symbol: getNetworkDisplaySymbol(networkSymbol),
-            networkName,
-        };
-    }
-
-    const symbol = (token.symbol ?? '').toUpperCase();
-
-    return { name: token.name ?? symbol, symbol, networkName };
-};
-
-// A Bitcoin-like account is described by its public key and receives on many addresses; other
-// networks receive on the one address that describes the account.
-const getAccountAddresses = (account: Account): string[] =>
-    account.networkType === 'bitcoin'
-        ? [
-              ...(account.addresses?.used ?? []),
-              ...(account.addresses?.unused ?? []),
-              ...(account.addresses?.change ?? []),
-          ].map(({ address }) => address)
-        : [account.descriptor];
-
-const getOwnAddresses = (
-    multichainAccounts: readonly MultichainAccount[],
-    networkAccounts: readonly Account[],
-): OwnAddress[] => {
-    const networkAccountsByKey = new Map(networkAccounts.map(account => [account.key, account]));
-
-    return multichainAccounts.flatMap(multichainAccount =>
-        multichainAccount.accountKeys.flatMap(accountKey => {
-            const account = networkAccountsByKey.get(accountKey);
-
-            return account === undefined
-                ? []
-                : getAccountAddresses(account).map(address => ({
-                      address,
-                      multichainAccountId: multichainAccount.id,
-                      networkSymbol: account.symbol,
-                  }));
-        }),
-    );
-};
 
 type SettingTarget = {
     title: TranslationKey;
@@ -138,12 +90,31 @@ const SETTING_TARGETS: readonly SettingTarget[] = [
     },
 ];
 
-/** The groups of results for what stands in the search field. Nothing leaves the device. */
-export const useGlobalSearchGroups = (query: string): SearchGroup[] => {
-    const multichainAccounts = useSelector((state: MultichainAccountsRootState) =>
-        selectMultichainAccounts(state),
+type FundedNetwork = ReturnType<typeof selectSearchFundedNetworks>[number];
+
+const NO_GROUPS: SearchGroup[] = [];
+const NO_ASSETS: SearchAsset[] = [];
+const NO_ACCOUNTS: SearchAccount[] = [];
+const NO_ADDRESSES: OwnAddress[] = [];
+const NO_NETWORKS: FundedNetwork[] = [];
+
+/**
+ * The groups of results for what stands in the search field. Nothing leaves the device. While
+ * the search is closed nothing is matched and none of the wallet's data is prepared for it.
+ */
+export const useGlobalSearchGroups = (query: string, isActive = true): SearchGroup[] => {
+    const assets = useSelector((state: SearchDataRootState) =>
+        isActive ? selectSearchAssets(state) : NO_ASSETS,
     );
-    const networkAccounts = useSelector((state: AccountsRootState) => selectAccounts(state));
+    const accounts = useSelector((state: SearchDataRootState) =>
+        isActive ? selectSearchAccounts(state) : NO_ACCOUNTS,
+    );
+    const ownAddresses = useSelector((state: SearchDataRootState) =>
+        isActive ? selectSearchOwnAddresses(state) : NO_ADDRESSES,
+    );
+    const fundedNetworks = useSelector((state: SearchDataRootState) =>
+        isActive ? selectSearchFundedNetworks(state) : NO_NETWORKS,
+    );
     const recentSearches = useSelector((state: NorthStarRootState) => selectRecentSearches(state));
     const { translationString } = useTranslation();
     const { addressValidator } = useServices(injectAddressValidator);
@@ -190,25 +161,9 @@ export const useGlobalSearchGroups = (query: string): SearchGroup[] => {
         { action: 'new-account', title: translationString('TR_NS_NEW_ACCOUNT') },
     ];
 
-    const assets = aggregateSearchAssets({ multichainAccounts, getAssetNaming });
-    const accounts = multichainAccounts.map(account => ({
-        multichainAccountId: account.id,
-        name: account.name,
-        icon: account.icon,
-        colour: account.colour,
-        fiatValue: account.totals.fiatValue,
-    }));
-    const ownAddresses = getOwnAddresses(multichainAccounts, networkAccounts);
-    // A send can only start from a network the wallet has something on.
-    const fundedNetworkSymbols = [
-        ...new Set(
-            multichainAccounts.flatMap(account =>
-                account.assets
-                    .filter(asset => new BigNumber(asset.amount).gt(0))
-                    .map(asset => asset.networkSymbol),
-            ),
-        ),
-    ];
+    if (!isActive) {
+        return NO_GROUPS;
+    }
 
     return buildSearchGroups({
         query,
@@ -225,10 +180,7 @@ export const useGlobalSearchGroups = (query: string): SearchGroup[] => {
             ...findSendToAddressCommands({
                 query,
                 ownAddresses,
-                networks: fundedNetworkSymbols.map(networkSymbol => ({
-                    networkSymbol,
-                    networkName: getNetwork(networkSymbol).name,
-                })),
+                networks: fundedNetworks,
                 isAddressValid: (networkSymbol, address) =>
                     addressValidator.isAddressValid(networkSymbol, address),
             }),

@@ -5,7 +5,7 @@ import { Translation } from '@suite/intl';
 import { openModal } from '@suite/modal';
 import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
 import { getNetwork } from '@suite-common/wallet-config';
-import { Banner, Modal, Paragraph } from '@trezor/components';
+import { Modal, Paragraph } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { injectDispatch } from '@trezor/redux-utils';
@@ -17,6 +17,8 @@ import {
 } from '../multichainAccounts/multichainAccountPreferences';
 import { updateMultichainAccountThunk } from '../multichainAccounts/multichainAccountThunks';
 import { type MultichainAccountId } from '../multichainAccounts/multichainAccountTypes';
+import { DeviceBlockNotice } from '../status/DeviceBlockNotice';
+import { useDeviceBlock } from '../status/useDeviceBlock';
 
 type ReceiveAddNetworkStepProps = {
     multichainAccountId: MultichainAccountId;
@@ -48,11 +50,13 @@ export const ReceiveAddNetworkStep = ({
     const { dispatch } = useServices(injectDispatch);
     const titleId = useId();
 
+    const deviceBlock = useDeviceBlock();
+    const blockId = useId();
+
     const network = getNetwork(networkSymbol);
-    const isDeviceConnected = device?.connected === true;
 
     const addNetwork = () => {
-        if (device === undefined) {
+        if (device === undefined || deviceBlock !== undefined) {
             return;
         }
 
@@ -89,7 +93,7 @@ export const ReceiveAddNetworkStep = ({
                 <>
                     <Modal.Button
                         onClick={addNetwork}
-                        isDisabled={!isDeviceConnected}
+                        isDisabled={deviceBlock !== undefined}
                         data-testid="@north-star/receive/add-network/add"
                     >
                         <Translation id="TR_NS_RECEIVE_ADD_NETWORK" />
@@ -107,14 +111,8 @@ export const ReceiveAddNetworkStep = ({
                         values={{ network: network.name, account: accountName }}
                     />
                 </Paragraph>
-                {!isDeviceConnected && (
-                    <div role="alert">
-                        <Banner
-                            intent="warning"
-                            description={<Translation id="TR_NS_RECEIVE_CONNECT_TREZOR" />}
-                            data-testid="@north-star/receive/add-network/disconnected"
-                        />
-                    </div>
+                {deviceBlock !== undefined && (
+                    <DeviceBlockNotice id={blockId} block={deviceBlock} />
                 )}
             </ReceiveStepBody>
         </Modal>

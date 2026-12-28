@@ -23,6 +23,7 @@ import {
 import { type MultichainAssetKey } from '../multichainAccounts/multichainAccountTypes';
 import { SidePanelFrame } from '../sidePanel/SidePanelFrame';
 import { northStarActions } from '../state/northStarSlice';
+import { NotInWalletState } from '../status/NotInWalletState';
 
 type AssetDetailsPanelProps = {
     multichainAssetKey: MultichainAssetKey;
@@ -63,7 +64,7 @@ export const AssetDetailsPanel = ({
                 title={<Translation id="TR_NS_ASSET_DETAILS" />}
                 onClose={onClose}
             >
-                {null}
+                <NotInWalletState subject="asset" placement="panel" />
             </SidePanelFrame>
         );
     }

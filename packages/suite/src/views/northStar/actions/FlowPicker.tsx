@@ -23,6 +23,7 @@ import {
 } from '../multichainAccounts/multichainAccountTypes';
 import { ReceivePicker } from '../receive/ReceivePicker';
 import { type FlowRequest, northStarActions } from '../state/northStarSlice';
+import { ListIncompleteNote } from '../status/ListIncompleteNote';
 
 type FlowPickerProps = {
     request: FlowRequest;
@@ -79,14 +80,23 @@ export const FlowPicker = ({ request }: FlowPickerProps) => {
                 onCancel={close}
                 data-testid="@north-star/flow-picker/accounts"
             >
-                <Column gap={4}>
-                    {multichainAccounts.map(account => (
-                        <AccountChoiceRow
-                            key={account.id}
-                            multichainAccountId={account.id}
-                            onClick={() => setChosenAccountId(account.id)}
-                        />
-                    ))}
+                <Column gap={12} alignItems="stretch">
+                    <ListIncompleteNote />
+                    {multichainAccounts.length === 0 ? (
+                        <Paragraph typographyStyle="body-md" color="contentSecondary">
+                            <Translation id="TR_NS_NO_ACCOUNTS" />
+                        </Paragraph>
+                    ) : (
+                        <Column gap={4}>
+                            {multichainAccounts.map(account => (
+                                <AccountChoiceRow
+                                    key={account.id}
+                                    multichainAccountId={account.id}
+                                    onClick={() => setChosenAccountId(account.id)}
+                                />
+                            ))}
+                        </Column>
+                    )}
                 </Column>
             </Modal>
         );
@@ -119,29 +129,32 @@ export const FlowPicker = ({ request }: FlowPickerProps) => {
             onBackClick={backToAccounts}
             data-testid="@north-star/flow-picker/assets"
         >
-            {options.length === 0 ? (
-                <Paragraph typographyStyle="body-md" color="contentSecondary">
-                    <Translation id="TR_NS_NOTHING_TO_SEND" />
-                </Paragraph>
-            ) : (
-                <Column gap={4}>
-                    {options.map(asset => (
-                        <AssetItem
-                            key={asset.key}
-                            networkSymbol={asset.networkSymbol}
-                            contractAddress={asset.contractAddress}
-                            balance={{
-                                cryptoAmount: asset.amount,
-                                fiatAmount:
-                                    asset.fiatValue === undefined
-                                        ? null
-                                        : asBaseCurrencyAmount(asset.fiatValue),
-                            }}
-                            onClick={() => start(chosenAccount, asset)}
-                        />
-                    ))}
-                </Column>
-            )}
+            <Column gap={12} alignItems="stretch">
+                <ListIncompleteNote />
+                {options.length === 0 ? (
+                    <Paragraph typographyStyle="body-md" color="contentSecondary">
+                        <Translation id="TR_NS_NOTHING_TO_SEND" />
+                    </Paragraph>
+                ) : (
+                    <Column gap={4}>
+                        {options.map(asset => (
+                            <AssetItem
+                                key={asset.key}
+                                networkSymbol={asset.networkSymbol}
+                                contractAddress={asset.contractAddress}
+                                balance={{
+                                    cryptoAmount: asset.amount,
+                                    fiatAmount:
+                                        asset.fiatValue === undefined
+                                            ? null
+                                            : asBaseCurrencyAmount(asset.fiatValue),
+                                }}
+                                onClick={() => start(chosenAccount, asset)}
+                            />
+                        ))}
+                    </Column>
+                )}
+            </Column>
         </Modal>
     );
 };

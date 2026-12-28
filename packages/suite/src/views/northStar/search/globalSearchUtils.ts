@@ -11,6 +11,7 @@ import {
     type SearchPage,
     type SearchResult,
 } from './globalSearchTypes';
+import { getOwnAddressIndex } from './ownAddressIndex';
 import { type SearchCommand } from './searchCommandTypes';
 import { type MultichainAccount } from '../multichainAccounts/multichainAccountTypes';
 
@@ -124,9 +125,37 @@ type RankedAsset = {
     fiatValue: BigNumber | undefined;
 };
 
+type AssetSearchTexts = {
+    name: string;
+    symbol: string;
+    networkName: string;
+    contractAddress: string | undefined;
+};
+
+// What an asset is matched by, lower-cased once per asset instead of on every keystroke.
+const assetSearchTexts = new WeakMap<SearchAsset, AssetSearchTexts>();
+
+const getAssetSearchTexts = (asset: SearchAsset): AssetSearchTexts => {
+    const known = assetSearchTexts.get(asset);
+
+    if (known !== undefined) {
+        return known;
+    }
+
+    const texts = {
+        name: asset.name.toLowerCase(),
+        symbol: asset.symbol.toLowerCase(),
+        networkName: asset.networkName.toLowerCase(),
+        contractAddress: asset.contractAddress?.toLowerCase(),
+    };
+
+    assetSearchTexts.set(asset, texts);
+
+    return texts;
+};
+
 const getTextMatchStep = (asset: SearchAsset, text: string): number | undefined => {
-    const name = asset.name.toLowerCase();
-    const symbol = asset.symbol.toLowerCase();
+    const { name, symbol, networkName, contractAddress } = getAssetSearchTexts(asset);
 
     if (name.startsWith(text) || symbol.startsWith(text)) {
         return MATCH_STEPS.startsWith;
@@ -136,13 +165,12 @@ const getTextMatchStep = (asset: SearchAsset, text: string): number | undefined 
         return MATCH_STEPS.contains;
     }
 
-    if (asset.networkName.toLowerCase().includes(text)) {
+    if (networkName.includes(text)) {
         return MATCH_STEPS.networkName;
     }
 
     const isContractMatch =
-        text.length >= MIN_ADDRESS_QUERY_LENGTH &&
-        asset.contractAddress?.toLowerCase().includes(text) === true;
+        text.length >= MIN_ADDRESS_QUERY_LENGTH && contractAddress?.includes(text) === true;
 
     return isContractMatch ? MATCH_STEPS.address : undefined;
 };
@@ -187,21 +215,34 @@ export const rankSearchAssets = ({
 
     if (text.length >= MIN_ADDRESS_QUERY_LENGTH) {
         const seen = new Set<string>();
+        // An address leads to the coin of its network: the first such asset, looked up once.
+        const coinByNetwork = new Map<NetworkSymbol, SearchAsset>();
 
-        ownAddresses
-            .filter(({ address }) => address.toLowerCase().includes(text))
-            .forEach(({ multichainAccountId, networkSymbol }) => {
-                const asset = assets.find(
-                    candidate =>
-                        candidate.networkSymbol === networkSymbol &&
-                        candidate.contractAddress === undefined,
-                );
-                const holder = asset?.holders.find(
-                    candidate => candidate.multichainAccountId === multichainAccountId,
-                );
+        assets.forEach(asset => {
+            if (asset.contractAddress === undefined && !coinByNetwork.has(asset.networkSymbol)) {
+                coinByNetwork.set(asset.networkSymbol, asset);
+            }
+        });
+
+        getOwnAddressIndex(ownAddresses).groups.forEach(
+            ({ multichainAccountId, networkSymbol, lowerCasedAddresses }) => {
+                const asset = coinByNetwork.get(networkSymbol);
                 const id = `asset/${asset?.id}/${multichainAccountId}`;
 
-                if (asset === undefined || holder === undefined || seen.has(id)) {
+                // One result per account and network, so the first address that matches is enough.
+                if (
+                    asset === undefined ||
+                    seen.has(id) ||
+                    !lowerCasedAddresses.some(address => address.includes(text))
+                ) {
+                    return;
+                }
+
+                const holder = asset.holders.find(
+                    candidate => candidate.multichainAccountId === multichainAccountId,
+                );
+
+                if (holder === undefined) {
                     return;
                 }
 
@@ -211,7 +252,8 @@ export const rankSearchAssets = ({
                     step: MATCH_STEPS.address,
                     fiatValue: asset.fiatValue,
                 });
-            });
+            },
+        );
     }
 
     return ranked

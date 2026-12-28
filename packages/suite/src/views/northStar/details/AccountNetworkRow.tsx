@@ -8,6 +8,8 @@ import { type NetworkSymbol } from '@trezor/network-module-types';
 import { TokenIcon } from '@trezor/product-components';
 import { type BigNumber } from '@trezor/utils';
 
+import { StaleAssetMark } from '../status/StaleAssetMark';
+
 type AccountNetworkRowProps = {
     networkSymbol: NetworkSymbol;
     fiatValue: BigNumber | undefined;
@@ -47,6 +49,7 @@ export const AccountNetworkRow = ({
                 </Column>
             </Row>
             <Row gap={8}>
+                <StaleAssetMark networkSymbol={networkSymbol} />
                 {isHidden ? (
                     <Badge size="small">
                         <Translation id="TR_NS_NETWORK_HIDDEN" />

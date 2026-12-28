@@ -13,6 +13,7 @@ import { ReceiveStepBody } from './ReceiveStepBody';
 import { matchesReceiveSearch } from './receiveNotices';
 import { type ReceiveChoice } from './receiveTypes';
 import { type MultichainAsset } from '../multichainAccounts/multichainAccountTypes';
+import { ListIncompleteNote } from '../status/ListIncompleteNote';
 
 const SEARCH_THRESHOLD = 8;
 
@@ -87,6 +88,7 @@ export const ReceiveAssetStep = ({
             data-testid="@north-star/flow-picker/assets"
         >
             <ReceiveStepBody labelledBy={titleId}>
+                <ListIncompleteNote />
                 {isSearchShown && (
                     <Input
                         value={query}

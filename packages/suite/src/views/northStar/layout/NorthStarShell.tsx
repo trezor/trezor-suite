@@ -21,6 +21,7 @@ import { MoveCompletionWatcher } from '../move/MoveCompletionWatcher';
 import { MoveDialogHost } from '../move/MoveDialogHost';
 import { useUploadPendingMultichainAccounts } from '../multichainAccounts/useUploadPendingMultichainAccounts';
 import { SidePanelHost } from '../sidePanel/SidePanelHost';
+import { WalletScopeWatcher } from '../status/WalletScopeWatcher';
 
 const Panels = styled.div`
     display: flex;
@@ -77,6 +78,7 @@ export const NorthStarShell = ({
             <MoveCompletionWatcher />
             <NewAccountDialogHost />
             <MigrationDialogHost />
+            <WalletScopeWatcher />
         </NorthStarApp>
     );
 };

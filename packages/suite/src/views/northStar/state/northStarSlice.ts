@@ -87,6 +87,8 @@ export type NorthStarState = {
     historyLength: number;
     /** The address of the page on screen, to tell a page change from a repeated location. */
     pageUrl: string | null;
+    /** The wallet on screen, to tell when another one is selected. Kept in memory only. */
+    walletId: string | null;
 };
 
 export type NorthStarRootState = {
@@ -113,6 +115,7 @@ export const northStarInitialState: NorthStarState = {
     historyPosition: 0,
     historyLength: 1,
     pageUrl: null,
+    walletId: null,
 };
 
 const northStarSlice = createSlice({
@@ -195,6 +198,21 @@ const northStarSlice = createSlice({
         },
         setAssetSort(state: NorthStarState, { payload }: PayloadAction<MultichainAssetSort>) {
             state.assetSort = payload;
+        },
+        // Dialogs and the side panel are about one wallet. Another wallet has other accounts,
+        // assets and transactions, so whatever was open for the previous one is closed.
+        enterWallet(state: NorthStarState, { payload }: PayloadAction<string | null>) {
+            if (state.walletId === payload) {
+                return;
+            }
+
+            state.walletId = payload;
+            state.sidePanel = null;
+            state.flowRequest = null;
+            state.moveRequest = null;
+            state.moveInFlight = null;
+            state.isNewAccountDialogOpen = false;
+            state.historyAccountPreset = null;
         },
         pushHistoryEntry(state: NorthStarState) {
             state.historyPosition += 1;

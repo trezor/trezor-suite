@@ -13,6 +13,8 @@ import { DetailsSection } from './DetailsSection';
 import { type DetailsRootState, selectMultichainAccountNetworks } from './detailsSelectors';
 import { type MultichainAccountId } from '../multichainAccounts/multichainAccountTypes';
 import { northStarActions } from '../state/northStarSlice';
+import { DeviceBlockNotice } from '../status/DeviceBlockNotice';
+import { useDeviceBlock } from '../status/useDeviceBlock';
 
 type AccountNetworksSectionProps = {
     multichainAccountId: MultichainAccountId;
@@ -23,11 +25,12 @@ export const AccountNetworksSection = ({ multichainAccountId }: AccountNetworksS
         selectMultichainAccountNetworks(state, multichainAccountId),
     );
     const selectedDevice = useSelector(selectSelectedDevice);
+    const deviceBlock = useDeviceBlock();
     const { dispatch } = useServices(injectDispatch);
 
     // Suite's own flow adds the network account, so key derivation stays where it is today.
     const addNetwork = () => {
-        if (selectedDevice !== undefined) {
+        if (selectedDevice !== undefined && deviceBlock === undefined) {
             dispatch(openModal({ type: 'add-account', device: selectedDevice }));
         }
     };
@@ -42,7 +45,7 @@ export const AccountNetworksSection = ({ multichainAccountId }: AccountNetworksS
                     priority="secondary"
                     iconLeft={PlusIcon}
                     onClick={addNetwork}
-                    isDisabled={selectedDevice === undefined}
+                    isDisabled={selectedDevice === undefined || deviceBlock !== undefined}
                     data-testid="@north-star/account-details/add-network"
                 >
                     <Translation id="TR_NS_ADD" />
@@ -53,6 +56,8 @@ export const AccountNetworksSection = ({ multichainAccountId }: AccountNetworksS
             <Paragraph typographyStyle="body-sm" color="contentSecondary">
                 <Translation id="TR_NS_NETWORKS_DESCRIPTION" />
             </Paragraph>
+            {/* Says why Add is switched off, so it is not a dead button. */}
+            {deviceBlock !== undefined && <DeviceBlockNotice block={deviceBlock} tone="note" />}
             {networks.length === 0 ? (
                 <Paragraph typographyStyle="body-sm" color="contentSecondary">
                     <Translation id="TR_NS_NO_NETWORKS" />

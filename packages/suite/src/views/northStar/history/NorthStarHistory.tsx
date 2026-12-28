@@ -24,6 +24,7 @@ import {
 import { type MultichainAccount } from '../multichainAccounts/multichainAccountTypes';
 import { useSidePanel } from '../sidePanel/useSidePanel';
 import { northStarActions, selectHistoryAccountPreset } from '../state/northStarSlice';
+import { WalletStatusLines } from '../status/WalletStatusLines';
 
 const toAccountFilter = (account: MultichainAccount | undefined): TransactionFilter[] => {
     const [firstAccountKey] = account?.accountKeys ?? [];
@@ -83,6 +84,7 @@ export const NorthStarHistory = () => {
             <Text as="h1" typographyStyle="headline-md" margin={{ top: 0, bottom: 0 }}>
                 <Translation id="TR_NS_HISTORY" />
             </Text>
+            <WalletStatusLines />
             <OwnAccountMoveRows
                 listedAccountKeys={listedMoveAccountKeys}
                 isAccountNamed={isAccountNamed}

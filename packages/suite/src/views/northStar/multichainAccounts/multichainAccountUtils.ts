@@ -87,14 +87,13 @@ type AssetOrderFields = Pick<
     'networkSymbol' | 'contractAddress' | 'tokenSymbol' | 'fiatValue'
 >;
 
-const compareByNetwork =
-    (networkOrder: readonly NetworkSymbol[]) =>
-    (left: AssetOrderFields, right: AssetOrderFields) => {
-        const getNetworkRank = (networkSymbol: NetworkSymbol) => {
-            const rank = networkOrder.indexOf(networkSymbol);
+const compareByNetwork = (networkOrder: readonly NetworkSymbol[]) => {
+    // Looked up once per sort: the comparator runs for every pair of a long asset list.
+    const rankByNetwork = new Map(networkOrder.map((networkSymbol, rank) => [networkSymbol, rank]));
+    const getNetworkRank = (networkSymbol: NetworkSymbol) =>
+        rankByNetwork.get(networkSymbol) ?? networkOrder.length;
 
-            return rank === -1 ? networkOrder.length : rank;
-        };
+    return (left: AssetOrderFields, right: AssetOrderFields) => {
         const byNetwork = getNetworkRank(left.networkSymbol) - getNetworkRank(right.networkSymbol);
 
         if (byNetwork !== 0) {
@@ -110,6 +109,7 @@ const compareByNetwork =
 
         return (left.tokenSymbol ?? '').localeCompare(right.tokenSymbol ?? '');
     };
+};
 
 /** Suite's network order, with the coin ahead of its tokens and the tokens by symbol. */
 export const sortMultichainAssetsByNetwork = <T extends AssetOrderFields>(
@@ -309,6 +309,31 @@ export const groupMultichainAccounts = ({
         }
     });
 
+    // Each holding is handed to the one account number it belongs to, in a single pass. Without
+    // this every account number would walk the holdings of the whole wallet.
+    const indexByAccountKey = new Map(
+        [...accountsByIndex].flatMap(([index, group]) =>
+            group.map(account => [account.key, index] as const),
+        ),
+    );
+    const holdingsByIndex = new Map<number, AccountHolding[]>();
+
+    holdings.forEach(holding => {
+        const index = indexByAccountKey.get(holding.accountKey);
+
+        if (index === undefined) {
+            return;
+        }
+
+        const held = holdingsByIndex.get(index);
+
+        if (held === undefined) {
+            holdingsByIndex.set(index, [holding]);
+        } else {
+            held.push(holding);
+        }
+    });
+
     return [...accountsByIndex]
         .toSorted(([left], [right]) => left - right)
         .map(([index, allAccounts]): MultichainAccount => {
@@ -327,7 +352,7 @@ export const groupMultichainAccounts = ({
             const assets = buildMultichainAssets({
                 multichainAccountId: id,
                 accounts: countedAccounts,
-                holdings,
+                holdings: holdingsByIndex.get(index) ?? [],
                 networkOrder,
                 addedNetworkSymbols: preference?.addedNetworkSymbols ?? [],
                 getRate,

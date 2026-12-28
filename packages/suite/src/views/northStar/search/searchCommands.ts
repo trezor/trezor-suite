@@ -1,6 +1,7 @@
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { type OwnAddress, type SearchAccount, type SearchAsset } from './globalSearchTypes';
+import { getOwnAddressIndex } from './ownAddressIndex';
 import { type CommandAccount, type CommandAsset, type SearchCommand } from './searchCommandTypes';
 
 const AMOUNT_PATTERN = /^\d+(?:[.,]\d+)?$/;
@@ -171,7 +172,7 @@ export const findSendToAddressCommands = ({
         return [];
     }
 
-    const isOwn = ownAddresses.some(own => own.address.toLowerCase() === address.toLowerCase());
+    const isOwn = getOwnAddressIndex(ownAddresses).lowerCasedAddresses.has(address.toLowerCase());
 
     if (isOwn) {
         return [];

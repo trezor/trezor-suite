@@ -412,6 +412,8 @@ export const AddAccountModal = ({
         account: NetworkAccount;
         accountTypes: NetworkAccount[];
         index?: number;
+        // Account numbers to create before `index`, lowest first, so that none is skipped.
+        earlierIndexes?: number[];
     };
 
     async function addNewAccount({
@@ -419,6 +421,7 @@ export const AddAccountModal = ({
         account,
         accountTypes: nextAccountTypes,
         index = 0,
+        earlierIndexes = [],
     }: AddNewAccountParams) {
         if (!shouldStartAddingAccount(network.symbol)) {
             return;
@@ -429,6 +432,34 @@ export const AddAccountModal = ({
         }
 
         try {
+            // These are created quietly: the user asked for one account, and the ones before it
+            // only keep the numbering whole. If one fails, the asked one is not created either.
+            for (const earlierIndex of earlierIndexes) {
+                const earlierAccount = await prepareNewAccountPayload({
+                    accountType: account.accountType,
+                    networkSymbol: network.symbol,
+                    index: earlierIndex,
+                    backendType:
+                        account.backendType != 'coinjoin' ? account.backendType : undefined,
+                    selectedAccount: account,
+                    accountTypes: nextAccountTypes,
+                    device,
+                });
+
+                if (earlierAccount instanceof Error) {
+                    dispatch(
+                        notificationsActions.addToast({
+                            type: 'discovery-error',
+                            error: earlierAccount.message,
+                        }),
+                    );
+
+                    return;
+                }
+
+                dispatch(accountsActions.createAccount(earlierAccount, allNetworkSymbols));
+            }
+
             const newAccount = await prepareNewAccountPayload({
                 accountType: account.accountType,
                 networkSymbol: network.symbol,
@@ -532,6 +563,7 @@ export const AddAccountModal = ({
                     account: pinnedAccountType,
                     accountTypes: networkAccountTypes,
                     index: pinnedAccountIndex,
+                    earlierIndexes: target.earlierIndexes,
                 });
             }
 

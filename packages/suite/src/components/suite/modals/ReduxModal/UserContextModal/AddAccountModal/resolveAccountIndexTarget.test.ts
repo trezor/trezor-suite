@@ -52,10 +52,28 @@ describe('resolveAccountIndexTarget', () => {
         });
     });
 
-    it('creates the asked index on EVM, even past an empty account', () => {
+    it('creates the next index on EVM, even after an empty account', () => {
+        const accounts = [
+            getMockAccount({ symbol: ETH, networkType: 'ethereum' }),
+            getMockAccount({ symbol: ETH, networkType: 'ethereum', index: 1, empty: true }),
+        ];
+
+        expect(resolve(accounts, 2, ETH)).toEqual({ kind: 'create', earlierIndexes: [] });
+    });
+
+    it('creates the skipped numbers first when an EVM index is further ahead', () => {
         const accounts = [getMockAccount({ symbol: ETH, networkType: 'ethereum' })];
 
-        expect(resolve(accounts, 2, ETH)).toEqual({ kind: 'create' });
+        expect(resolve(accounts, 3, ETH)).toEqual({ kind: 'create', earlierIndexes: [1, 2] });
+    });
+
+    it('fills a number missing in the middle on EVM', () => {
+        const accounts = [
+            getMockAccount({ symbol: ETH, networkType: 'ethereum' }),
+            getMockAccount({ symbol: ETH, networkType: 'ethereum', index: 2 }),
+        ];
+
+        expect(resolve(accounts, 3, ETH)).toEqual({ kind: 'create', earlierIndexes: [1] });
     });
 
     it('ignores accounts of other devices, networks and account types', () => {
