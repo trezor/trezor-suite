@@ -57,7 +57,7 @@ import {
     HELP_CENTER_EVM_SEND_TO_CONTRACT_URL,
     HELP_CENTER_SOLANA_HELP_URL,
 } from '@trezor/urls';
-import { capitalizeFirstLetter } from '@trezor/utils';
+import { capitalizeFirstLetter, resolveAfter } from '@trezor/utils';
 
 import { AccountLabelForOwnAddress } from '#src/components/suite/labeling/AccountLabelForOwnAddress';
 import { useSelector } from '#src/hooks/suite/useSelector';
@@ -452,9 +452,7 @@ export const Address = ({ output, outputId, outputsCount }: AddressProps) => {
 
                 if (isNamedInput) {
                     // Last batch decides if should validate.
-                    await new Promise(resolve =>
-                        setTimeout(resolve, NAMED_ADDRESS_RESOLVE_DEBOUNCE_MS),
-                    );
+                    await resolveAfter(NAMED_ADDRESS_RESOLVE_DEBOUNCE_MS);
 
                     if (getValues(inputName) !== checkedAddress) return;
                 }

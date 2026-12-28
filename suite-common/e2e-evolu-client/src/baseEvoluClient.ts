@@ -15,7 +15,7 @@ import path from 'path';
 
 import { Schema, createEvoluAppOwnerFromTrezorData } from '@suite-common/suite-sync-evolu';
 import { type SuiteSyncOwnerSecretHex } from '@suite-common/suite-sync-storage';
-import { typedObjectFromEntries } from '@trezor/utils';
+import { resolveAfter, typedObjectFromEntries } from '@trezor/utils';
 
 import { createNodeEvoluDeps } from './createEvoluNodeDeps';
 
@@ -205,7 +205,7 @@ const waitForRelayReady = async (maxWaitMs = 30_000) => {
 
             return;
         } catch {
-            await new Promise(resolve => setTimeout(resolve, pollIntervalMs));
+            await resolveAfter(pollIntervalMs);
         }
     }
     throw new Error(`Evolu relay did not become healthy within ${maxWaitMs}ms after restart`);
