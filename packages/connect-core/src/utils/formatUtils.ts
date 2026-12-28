@@ -4,9 +4,6 @@ export const hasHexPrefix = (str: string) => str.slice(0, 2).toLowerCase() === '
 
 export const stripHexPrefix = (str: string) => (hasHexPrefix(str) ? str.slice(2) : str);
 
-export const addHexPrefix = (str: string): `0x${string}` =>
-    str !== undefined && !hasHexPrefix(str) ? `0x${str}` : (str as `0x${string}`);
-
 // from (isHexString) https://github.com/ethjs/ethjs-util/blob/master/src/index.js
 export const isHexString = (value: string) =>
     typeof value === 'string' && value.match(/^(0x|0X)?[0-9A-Fa-f]*$/);

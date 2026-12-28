@@ -1,5 +1,7 @@
 import { type Abi, type AbiFunction, decodeFunctionData, toFunctionSelector } from 'viem';
 
+import { addHexPrefix } from '@trezor/utils';
+
 import { type DecodedAbiInputs, type Decoder } from '../types/decoder';
 
 const normalizers: Record<string, (value: unknown) => unknown> = {
@@ -38,9 +40,7 @@ export const createEvmDecoder = <const T extends Abi>(abi: T): Decoder<T> => {
 
     return (data?: string) => {
         if (!data) return null;
-        const normalized = (
-            data.toLowerCase().startsWith('0x') ? data.toLowerCase() : `0x${data.toLowerCase()}`
-        ) as `0x${string}`;
+        const normalized = addHexPrefix(data.toLowerCase());
         // Decoding a mismatched selector costs a signature hash and a thrown error on every call.
         if (!normalized.startsWith(selector)) return null;
         try {

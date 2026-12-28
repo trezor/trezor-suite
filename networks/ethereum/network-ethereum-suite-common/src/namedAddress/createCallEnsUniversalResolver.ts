@@ -2,8 +2,8 @@ import type { Hex } from 'viem';
 
 import type { GetTrezorBlockchainDep } from '@trezor/blockchain-core';
 import type { EthereumNetworkSymbol } from '@trezor/network-ethereum-types';
+import { addHexPrefix } from '@trezor/utils';
 
-import { asHex } from './ensUniversalResolverUtils';
 import { ONCHAIN_CALL_TIMEOUT_MS } from './namedAddressUtils';
 
 // ENSIP-19 UniversalResolver. Deployed at the same address on every chain we support,
@@ -53,7 +53,7 @@ export const createCallEnsUniversalResolver =
                 throw new Error(response.error.message);
             }
 
-            return asHex(response.payload.data);
+            return addHexPrefix(response.payload.data);
         } finally {
             clearTimeout(timeoutId);
         }

@@ -23,8 +23,6 @@ export const buildCalldata = (built: { data: Hex | null }, call: string) => {
     return built.data;
 };
 
-export const asHex = (value: string): Hex => (value.startsWith('0x') ? value : `0x${value}`) as Hex;
-
 /**
  * The RPC proxy rejects reverted calls, so revert data reaches us inside an error message
  * rather than as a payload. Dig the ABI-encoded blob back out to tell a name with no record
