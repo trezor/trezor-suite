@@ -7,7 +7,7 @@ export const getBorderRadiusCssValue = (borderRadius: BorderRadius) =>
 export const borderWidthValues = [1, 2, 4] as const;
 export type BorderWidth = (typeof borderWidthValues)[number];
 
-type NativeRadiusValue = 4 | 6 | 8 | 12 | 16 | 20 | 24;
+type NativeRadiusValue = 4 | 6 | 8 | 10 | 12 | 16 | 20 | 24;
 
 export const nativeBorders = {
     widths: {
@@ -19,6 +19,7 @@ export const nativeBorders = {
         r4: 4,
         r6: 6,
         r8: 8,
+        r10: 10,
         r12: 12,
         r16: 16,
         r20: 20,
