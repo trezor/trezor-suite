@@ -16,7 +16,7 @@ import {
     formatNetworkAmount,
     getAccountSpecific,
 } from '@suite-common/wallet-utils';
-import { type AccountInfo, type StaticSessionId } from '@trezor/connect';
+import { type AccountInfo } from '@trezor/connect';
 import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { isArrayMember } from '@trezor/utils';
@@ -115,20 +115,6 @@ const createAccount = createAction(
     },
 );
 
-const createAccountFromAccountInfo = createAction(
-    `${ACCOUNTS_MODULE_PREFIX}/createAccountFromAccountInfo`,
-    (accountInfo: AccountInfo, deviceState: StaticSessionId): { payload: Account } => ({
-        // @ts-expect-error, bit43path type,marek
-        payload: {
-            ...accountInfo,
-            deviceState,
-            accountLabel: 'label',
-            imported: false,
-            index: 0,
-        },
-    }),
-);
-
 const updateAccount = createAction(
     `${ACCOUNTS_MODULE_PREFIX}/updateAccount`,
     (
@@ -224,7 +210,6 @@ export const accountsActions = {
     disposeAccount,
     removeAccount,
     createAccount,
-    createAccountFromAccountInfo,
     updateAccount,
     addAccountTokens,
     renameAccount,
