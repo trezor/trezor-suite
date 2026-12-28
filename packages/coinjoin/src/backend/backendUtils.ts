@@ -60,7 +60,9 @@ export const identifyWsError = (error: Error) => {
         // https://github.com/websockets/ws/blob/0b235e0f9b650b1bdcbdb974cbeaaaa6a0797855/lib/websocket.js#L891
         case 'Unexpected server response: 403':
             return 'ERROR_FORBIDDEN';
-        // file://./../../../blockchain-link-types/src/constants/errors.ts
+        // Connection timeout: file://./../../../websocket-client/src/client.ts
+        // Request timeout: file://./../../../blockchain-link-types/src/constants/errors.ts
+        case 'websocket_timeout':
         case 'Websocket timeout':
             return 'ERROR_TIMEOUT';
         case 'Block not found':
