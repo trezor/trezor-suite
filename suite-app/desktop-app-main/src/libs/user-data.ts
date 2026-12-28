@@ -4,6 +4,7 @@ import path from 'path';
 
 import type { InvokeResult } from '@suite/desktop-app-api';
 import { isDevEnv } from '@suite-common/suite-utils';
+import { ensureDirectoryExists } from '@trezor/node-utils';
 import type { Result } from '@trezor/type-utils';
 
 import { setAutoStartEnabled } from './auto-start';
@@ -105,12 +106,7 @@ export const save = async ({
     }
 
     try {
-        try {
-            await fs.promises.access(dir, fs.constants.R_OK);
-        } catch {
-            await fs.promises.mkdir(dir);
-        }
-
+        await ensureDirectoryExists(dir);
         await fs.promises.writeFile(file, data, encoding);
 
         return { success: true };
@@ -170,13 +166,7 @@ export const readDir = async ({
     }
     const { dir } = resolvedDirResult.payload;
 
-    try {
-        await fs.promises.access(dir, fs.constants.R_OK);
-    } catch {
-        await fs.promises.mkdir(dir);
-
-        return { success: true, payload: [] };
-    }
+    await ensureDirectoryExists(dir);
 
     try {
         const dirFiles = await fs.promises.readdir(dir);
