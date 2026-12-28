@@ -354,6 +354,9 @@ jobs:
         uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4
         id: native-intl-changes
         with:
+          # Without a token the action runs git diff against base instead of calling the GitHub API.
+          token: ""
+          base: ${{ env.NX_BASE }}
           filters: |
             native-intl:
               - 'suite-native/intl/src/messages.ts'
@@ -365,6 +368,8 @@ jobs:
         uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4
         id: submodule-changes
         with:
+          token: ""
+          base: ${{ env.NX_BASE }}
           filters: |
             submodules:
               - 'submodules/**'
