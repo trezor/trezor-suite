@@ -539,6 +539,41 @@ describe('useTronStakeFlow', () => {
         expect(rendered.result.current.actions.canSubmit).toBe(false);
     });
 
+    it('gives the stake form the bounds of the product', async () => {
+        const rendered = renderFlow();
+
+        await settle();
+
+        expect(rendered.result.current.amountBounds).toEqual({ min: oneTrx, max: maxStake });
+        expect(rendered.result.current.fees.maxAmount).toBeNull();
+    });
+
+    it('names the most the balance freezes at the priced fee, which Max follows', async () => {
+        const maxAfterFee = amount('99232000');
+        const rendered = renderFlow({
+            composeStep: mock(() =>
+                Promise.resolve(
+                    mockComposedStakingStep({
+                        feeLevels: mockStakingFeeLevels({
+                            normal: mockStakingErrorFeeLevel({
+                                error: 'amount-above-maximum',
+                                fee: amount('268000'),
+                                max: maxAfterFee,
+                            }),
+                        }),
+                        unsignedTx: null,
+                    }),
+                ),
+            ),
+        });
+
+        setAmount(rendered, '99.5');
+        await settle();
+        await waitFor(() => {
+            expect(rendered.result.current.fees.maxAmount).toBe(maxAfterFee);
+        });
+    });
+
     it('shows a failed signing as the submit error', async () => {
         const rendered = renderFlow({ flow: 'unstake' });
 

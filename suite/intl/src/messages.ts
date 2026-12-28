@@ -12618,6 +12618,11 @@ export const messages = defineMessages({
         defaultMessage:
             'We recommend leaving {amount} {networkDisplaySymbol} so you can pay voting fees.',
     },
+    TR_EARN_TRON_STAKE_BALANCE_TOO_LOW: {
+        id: 'TR_EARN_TRON_STAKE_BALANCE_TOO_LOW',
+        defaultMessage:
+            "Your balance doesn't cover the minimum stake of {minAmount} {networkDisplaySymbol}, the {reserveAmount} {networkDisplaySymbol} left for voting fees and the network fee.",
+    },
     TR_EARN_TRON_WITHDRAW_COMPLETE: {
         id: 'TR_EARN_TRON_WITHDRAW_COMPLETE',
         defaultMessage: 'Withdrawal complete',

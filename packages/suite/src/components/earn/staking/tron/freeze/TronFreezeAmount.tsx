@@ -1,5 +1,5 @@
-import { useMemo, useRef, useState } from 'react';
-import { useFormState } from 'react-hook-form';
+import { useEffect, useRef, useState } from 'react';
+import { useFormState, useWatch } from 'react-hook-form';
 
 import {
     BaseCurrencyValue,
@@ -11,19 +11,14 @@ import {
 import { AssetSymbol } from '@suite/assets';
 import { Translation, useTranslation } from '@suite/intl';
 import { selectLanguage } from '@suite/settings';
+import { formatStakingAmount } from '@suite-common/earn-staking';
+import { type StakingAmount, TRON_STAKE_RESERVE } from '@suite-common/earn-staking-common';
 import { useFormatters } from '@suite-common/formatters';
 import { getNetwork, getNetworkDisplaySymbol } from '@suite-common/wallet-config';
-import {
-    AMOUNT_MAX_LENGTH,
-    TRON_STAKING_RESERVE,
-    composeTronFreezeFeeLevelsThunk,
-    getStakingLimitsByNetworkSymbol,
-} from '@suite-common/wallet-core';
+import { AMOUNT_MAX_LENGTH } from '@suite-common/wallet-core';
 import { asAmountSubunit, subunitsToUnits, toFiatCurrency } from '@suite-common/wallet-utils';
 import { Banner, Button, Column, Row, Text } from '@trezor/components';
-import { useServices } from '@trezor/dependency-injection';
 import { NumberInput } from '@trezor/product-components';
-import { injectDispatch } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
 
 import { EarnAmountInputHeading } from '#src/components/earn/common/EarnAmountInputHeading';
@@ -31,15 +26,19 @@ import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { TronCurrencySwitchButton } from '../TronCurrencySwitchButton';
 import { useTronStakeContext } from '../TronStakeContext';
+import { useRevalidateTronAmount } from '../hooks/useRevalidateTronAmount';
+
+type FiatRounding = typeof BigNumber.ROUND_FLOOR | typeof BigNumber.ROUND_CEIL;
 
 export const TronFreezeAmount = () => {
-    const { dispatch } = useServices(injectDispatch);
     const locale = useSelector(selectLanguage);
     const { translationString } = useTranslation();
     const { CryptoAmountFormatter } = useFormatters();
-    const { account, form, actions, amountInput } = useTronStakeContext();
-    const { control, getValues, setValue } = form.methods;
+    const { account, form, actions, amountInput, amountBounds, fees } = useTronStakeContext();
+    const { control, getValues, setValue, clearErrors } = form.methods;
     const { errors } = useFormState({ control });
+    const amountErrorMessage = errors.amount?.message;
+    const fiatAmountErrorMessage = errors.fiatAmount?.message;
     const isDisabled = !!actions.pendingTxid;
 
     const [isMaxActive, setIsMaxActive] = useState(false);
@@ -54,13 +53,20 @@ export const TronFreezeAmount = () => {
         baseCurrencyCode,
     } = amountInput;
 
+    const amount = useWatch({ control, name: 'amount' });
+
+    useRevalidateTronAmount({ methods: form.methods, limitsKey: JSON.stringify(amountBounds) });
+
+    const toUnits = (value: StakingAmount) =>
+        formatStakingAmount({ amount: value, networkSymbol: account.symbol });
+
     const availableBalance = subunitsToUnits({
         value: asAmountSubunit(new BigNumber(account.availableBalance)),
         symbol: account.symbol,
     }).toString();
-
-    const stakingLimits = getStakingLimitsByNetworkSymbol(account.symbol);
-    const minStakingAmount = stakingLimits?.MIN_AMOUNT_FOR_STAKING;
+    const minStakingAmount = amountBounds === null ? null : toUnits(amountBounds.min);
+    const maxStakingAmount = amountBounds === null ? null : toUnits(amountBounds.max);
+    const reserve = toUnits(TRON_STAKE_RESERVE);
 
     const networkDisplaySymbol = getNetworkDisplaySymbol(account.symbol);
 
@@ -71,42 +77,41 @@ export const TronFreezeAmount = () => {
             withSymbol: false,
         });
 
-    const amount = form.methods.watch('amount');
-    const resourceType = form.methods.watch('resourceType');
+    const toFiat = (value: string, roundingMode: FiatRounding) =>
+        currentRate?.rate
+            ? toFiatCurrency({ amount: value, rate: currentRate.rate })?.toFixed(2, roundingMode)
+            : undefined;
 
-    const maxFreezeAmount = useMemo(async () => {
-        const availableBalanceUnits = subunitsToUnits({
-            value: asAmountSubunit(new BigNumber(account.availableBalance)),
-            symbol: account.symbol,
-        }).toString();
+    // The product keeps the reserve out of what it freezes, so the vote that follows can pay its fee.
+    const reserveMessage = translationString('TR_EARN_TRON_RESERVE_RECOMMENDED_FOR_VOTING', {
+        amount: formatCryptoAmount(reserve),
+        networkDisplaySymbol,
+    });
 
-        const levels = await dispatch(
-            composeTronFreezeFeeLevelsThunk({
-                account,
-                amount: availableBalanceUnits,
-                resourceType,
-            }),
-        )
-            .unwrap()
-            .catch(() => undefined);
-
-        const feeInSun = levels?.normal?.type === 'final' ? levels.normal.fee : '0';
-        const maxInSun = BigNumber.max(new BigNumber(account.availableBalance).minus(feeInSun), 0);
-
-        return subunitsToUnits({
-            value: asAmountSubunit(maxInSun),
-            symbol: account.symbol,
-        }).toString();
-    }, [account, resourceType, dispatch]);
+    // A balance under the minimum stake and the reserve fits no amount, so no lower one helps.
+    const hasRoomForMinimum =
+        amountBounds === null || new BigNumber(amountBounds.max).gte(amountBounds.min);
+    const balanceTooLowMessage = translationString('TR_EARN_TRON_STAKE_BALANCE_TOO_LOW', {
+        minAmount: formatCryptoAmount(minStakingAmount ?? '0'),
+        reserveAmount: formatCryptoAmount(reserve),
+        networkDisplaySymbol,
+    });
+    const aboveMaximumMessage = hasRoomForMinimum ? reserveMessage : balanceTooLowMessage;
 
     const cryptoInputRules = {
         required: translationString('AMOUNT_IS_NOT_SET'),
         validate: {
             min: validateMin(translationString),
             minStakingAmount: (value: string) => {
-                if (value && minStakingAmount?.isGreaterThan(value)) {
+                if (
+                    value &&
+                    minStakingAmount !== null &&
+                    new BigNumber(minStakingAmount).gt(value)
+                ) {
+                    if (!hasRoomForMinimum) return balanceTooLowMessage;
+
                     return translationString('TR_EARN_STAKING_DASHBOARD_MINIMUM_STAKE', {
-                        amount: formatCryptoAmount(minStakingAmount.toString()),
+                        amount: formatCryptoAmount(minStakingAmount),
                         displaySymbol: networkDisplaySymbol,
                     });
                 }
@@ -114,7 +119,7 @@ export const TronFreezeAmount = () => {
             decimals: validateDecimals(translationString, {
                 decimals: getNetwork(account.symbol).decimals,
             }),
-            reserveOrBalance: async (value: string) => {
+            reserveOrBalance: (value: string) => {
                 const reserveOrBalanceResult = validateReserveOrBalance(translationString, {
                     account,
                 })(value);
@@ -123,15 +128,8 @@ export const TronFreezeAmount = () => {
                     return reserveOrBalanceResult;
                 }
 
-                const maxFreezeAmountInUnits = await maxFreezeAmount;
-
-                if (
-                    maxFreezeAmountInUnits &&
-                    new BigNumber(value).isGreaterThan(maxFreezeAmountInUnits)
-                ) {
-                    return translationString('AMOUNT_NOT_ENOUGH_CURRENCY_FEE', {
-                        networkDisplaySymbol,
-                    });
+                if (maxStakingAmount !== null && new BigNumber(value).gt(maxStakingAmount)) {
+                    return aboveMaximumMessage;
                 }
             },
         },
@@ -142,22 +140,23 @@ export const TronFreezeAmount = () => {
         validate: {
             min: validateMin(translationString),
             minStakingAmount: (value: string) => {
-                if (!currentRate?.rate) return true;
-                if (!minStakingAmount) return true;
+                if (minStakingAmount === null) return true;
 
                 // TRX entry and Max show a rounded-down fiat equivalent.
-                if (isCryptoAmountSource.current && minStakingAmount.lte(getValues('amount'))) {
+                if (
+                    isCryptoAmountSource.current &&
+                    new BigNumber(minStakingAmount).lte(getValues('amount'))
+                ) {
                     return true;
                 }
 
-                const minStakingAmountFiat = toFiatCurrency({
-                    amount: minStakingAmount.toString(),
-                    rate: currentRate.rate,
-                })?.toFixed(2, BigNumber.ROUND_CEIL);
+                const minStakingAmountFiat = toFiat(minStakingAmount, BigNumber.ROUND_CEIL);
 
                 if (!minStakingAmountFiat) return true;
 
                 if (value && new BigNumber(minStakingAmountFiat).isGreaterThan(value)) {
+                    if (!hasRoomForMinimum) return balanceTooLowMessage;
+
                     return translationString('TR_EARN_STAKING_DASHBOARD_MINIMUM_STAKE', {
                         amount: minStakingAmountFiat,
                         displaySymbol: baseCurrencyCode.toUpperCase(),
@@ -165,23 +164,20 @@ export const TronFreezeAmount = () => {
                 }
             },
             decimals: validateDecimals(translationString, { decimals: 2 }),
-            balance: async (value: string) => {
-                if (!currentRate?.rate) return true;
+            balance: (value: string) => {
+                const availableBalanceFiat = toFiat(availableBalance, BigNumber.ROUND_FLOOR);
 
-                const maxFreezeAmountInUnits = await maxFreezeAmount;
+                if (availableBalanceFiat && new BigNumber(value).gt(availableBalanceFiat)) {
+                    return translationString('AMOUNT_IS_NOT_ENOUGH');
+                }
 
-                const maxFreezeAmountInFiat = toFiatCurrency({
-                    amount: maxFreezeAmountInUnits,
-                    rate: currentRate.rate,
-                })?.toFixed(2, BigNumber.ROUND_FLOOR);
+                const maxStakingAmountFiat =
+                    maxStakingAmount === null
+                        ? undefined
+                        : toFiat(maxStakingAmount, BigNumber.ROUND_FLOOR);
 
-                if (
-                    maxFreezeAmountInFiat &&
-                    new BigNumber(value).isGreaterThan(maxFreezeAmountInFiat)
-                ) {
-                    return translationString('AMOUNT_NOT_ENOUGH_CURRENCY_FEE', {
-                        networkDisplaySymbol,
-                    });
+                if (maxStakingAmountFiat && new BigNumber(value).gt(maxStakingAmountFiat)) {
+                    return aboveMaximumMessage;
                 }
             },
         },
@@ -199,42 +195,63 @@ export const TronFreezeAmount = () => {
         onFiatAmountChange(value);
     };
 
-    const handleSetMax = async () => {
-        form.methods.clearErrors(['amount', 'fiatAmount']);
+    const fiatRate = currentRate?.rate;
+
+    const handleSetMax = () => {
+        clearErrors(['amount', 'fiatAmount']);
         setIsMaxActive(true);
 
-        const maxFreezeAmountInUnits = await maxFreezeAmount;
-        const maxAmount = BigNumber.max(
-            new BigNumber(maxFreezeAmountInUnits).minus(TRON_STAKING_RESERVE),
-            0,
-        ).toString();
+        if (maxStakingAmount === null) return;
 
         isCryptoAmountSource.current = true;
-        setValue('amount', maxAmount, { shouldValidate: true });
-
-        if (currentRate?.rate) {
-            const fiatValue = toFiatCurrency({
-                amount: maxAmount,
-                rate: currentRate.rate,
-            })?.toFixed(2, BigNumber.ROUND_FLOOR);
-
-            setValue('fiatAmount', fiatValue ?? '', { shouldDirty: true, shouldValidate: true });
-        }
+        setValue('amount', maxStakingAmount, { shouldValidate: true });
+        setValue('fiatAmount', toFiat(maxStakingAmount, BigNumber.ROUND_FLOOR) ?? '', {
+            shouldDirty: true,
+            shouldValidate: true,
+        });
     };
 
-    const hasError = !!errors.amount || !!errors.fiatAmount;
-    const errorMessage = errors.amount?.message ?? errors.fiatAmount?.message;
+    // On Max the amount follows what the fee leaves to freeze, once the fee is priced and not free.
+    const maxAfterFee = isMaxActive && fees.maxAmount !== null ? toUnits(fees.maxAmount) : null;
 
-    const amountBn = new BigNumber(amount || '0');
+    useEffect(() => {
+        if (maxAfterFee === null || maxAfterFee === amount) return;
 
-    const showLeftReserveBanner = isMaxActive && amountBn.isGreaterThan(0);
+        isCryptoAmountSource.current = true;
+        setValue('amount', maxAfterFee, { shouldValidate: true });
+        setValue(
+            'fiatAmount',
+            toFiatCurrency({ amount: maxAfterFee, rate: fiatRate })?.toFixed(
+                2,
+                BigNumber.ROUND_FLOOR,
+            ) ?? '',
+            { shouldDirty: true, shouldValidate: true },
+        );
+    }, [maxAfterFee, amount, fiatRate, setValue]);
 
-    const showRecommendedReserveBanner =
-        !isMaxActive &&
-        !hasError &&
-        !!minStakingAmount &&
-        amountBn.isGreaterThanOrEqualTo(minStakingAmount) &&
-        new BigNumber(availableBalance).minus(amountBn).isLessThan(TRON_STAKING_RESERVE);
+    const level = fees.composedLevels?.normal;
+    const levelMessageId: string | undefined =
+        level?.type === 'error' ? level.errorMessage?.id : undefined;
+
+    const getLevelErrorMessage = () => {
+        if (levelMessageId !== 'TR_EARN_TRON_RESERVE_RECOMMENDED_FOR_VOTING') return undefined;
+
+        if (fees.maxAmount === null) {
+            return balanceTooLowMessage;
+        }
+
+        if (isMaxActive) {
+            return undefined;
+        }
+
+        return reserveMessage;
+    };
+
+    const errorMessage = amountErrorMessage ?? fiatAmountErrorMessage ?? getLevelErrorMessage();
+    const hasError = errorMessage !== undefined;
+
+    // The reserve is left once the freeze is priced at an amount the product accepts.
+    const showLeftReserveBanner = isMaxActive && level?.type === 'final' && !hasError;
 
     return (
         <Column gap={8}>
@@ -324,25 +341,7 @@ export const TronFreezeAmount = () => {
                         <Translation
                             id="TR_EARN_TRON_RESERVE_LEFT_FOR_VOTING"
                             values={{
-                                amount: formatCryptoAmount(TRON_STAKING_RESERVE.toString()),
-                                networkDisplaySymbol: (
-                                    <AssetSymbol networkSymbol={account.symbol} />
-                                ),
-                            }}
-                        />
-                    }
-                />
-            )}
-
-            {showRecommendedReserveBanner && (
-                <Banner
-                    intent="info"
-                    data-testid="@staking/tron-freeze/reserve-recommended-banner"
-                    description={
-                        <Translation
-                            id="TR_EARN_TRON_RESERVE_RECOMMENDED_FOR_VOTING"
-                            values={{
-                                amount: formatCryptoAmount(TRON_STAKING_RESERVE.toString()),
+                                amount: formatCryptoAmount(reserve),
                                 networkDisplaySymbol: (
                                     <AssetSymbol networkSymbol={account.symbol} />
                                 ),

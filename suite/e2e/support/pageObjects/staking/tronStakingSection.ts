@@ -25,7 +25,6 @@ export class TronStakingSection {
     readonly freezeResourceOption = (resource: 'bandwidth' | 'energy') =>
         this.page.getByTestId(`@staking/tron-freeze/resource-select/${resource}`);
     readonly freezeReserveLeftBanner: Locator;
-    readonly freezeReserveRecommendedBanner: Locator;
     readonly freezeAmountError: Locator;
     readonly freezeContinueButton: Locator;
     readonly pendingTransactionTitle: Locator;
@@ -232,9 +231,6 @@ export class TronStakingSection {
         );
         this.freezeReserveLeftBanner = this.page.getByTestId(
             '@staking/tron-freeze/reserve-left-banner',
-        );
-        this.freezeReserveRecommendedBanner = this.page.getByTestId(
-            '@staking/tron-freeze/reserve-recommended-banner',
         );
         this.freezeAmountError = this.page.getByTestId('@staking/tron-freeze/amount-error');
         this.freezeContinueButton = this.page.getByTestId('@staking/tron-freeze/continue-button');

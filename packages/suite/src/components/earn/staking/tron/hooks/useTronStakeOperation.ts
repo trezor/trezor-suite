@@ -11,6 +11,7 @@ import {
     useStakingOperation,
 } from '@suite-common/earn-staking';
 import {
+    type StakingAmountBounds,
     type StakingProductId,
     toTronResourceOptions,
     toTronVoteOptions,
@@ -28,6 +29,7 @@ const NO_OPTIONS = {};
 
 export type TronStakeOperation = StakingOperationViewModel & {
     productId: StakingProductId | null;
+    amountBounds: StakingAmountBounds | null;
 };
 
 interface UseTronStakeOperationProps {
@@ -119,5 +121,5 @@ export const useTronStakeOperation = ({
         enabled: getIsEnabled(),
     });
 
-    return { ...operation, productId };
+    return { ...operation, productId, amountBounds: bounds };
 };

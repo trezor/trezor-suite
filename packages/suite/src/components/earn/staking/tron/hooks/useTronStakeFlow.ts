@@ -1,4 +1,5 @@
 import { type TrxStats, useTronStakingStats } from '@suite-common/earn-staking-api';
+import { type StakingAmountBounds } from '@suite-common/earn-staking-common';
 import { type UseQueryResult } from '@suite-common/react-query';
 import { type TronFlow } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
@@ -15,6 +16,7 @@ export interface TronStakeContextValues {
     form: ReturnType<typeof useTronStakeForm>;
     actions: TronStakeActions;
     amountInput: ReturnType<typeof useTronAmountInput>;
+    amountBounds: StakingAmountBounds | null;
     fees: ReturnType<typeof useTronStakeFees>;
 }
 
@@ -35,5 +37,7 @@ export const useTronStakeFlow = ({
     const fees = useTronStakeFees({ account, operation });
     const amountInput = useTronAmountInput({ account, methods: form.methods });
 
-    return { account, representatives, form, actions, amountInput, fees };
+    const { amountBounds } = operation;
+
+    return { account, representatives, form, actions, amountInput, amountBounds, fees };
 };

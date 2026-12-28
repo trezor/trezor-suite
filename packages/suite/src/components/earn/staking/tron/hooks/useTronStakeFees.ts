@@ -1,3 +1,4 @@
+import { type StakingAmount } from '@suite-common/earn-staking-common';
 import { selectRawNetworkFeeInfo } from '@suite-common/wallet-core';
 import { type Account, type FeeInfo } from '@suite-common/wallet-types';
 import { getConvertedOrDefaultFeeInfo } from '@suite-common/wallet-utils';
@@ -50,6 +51,7 @@ interface TronStakeFees {
     composedLevels: PrecomposedLevels | undefined;
     hasError: boolean;
     retry: () => void;
+    maxAmount: StakingAmount | null;
 }
 
 interface UseTronStakeFeesProps {
@@ -72,5 +74,11 @@ export const useTronStakeFees = ({ account, operation }: UseTronStakeFeesProps):
 
     const retry = operation.retryPreparation;
 
-    return { feeInfo, composedLevels, hasError, retry };
+    const { step } = operation;
+
+    const stakingLevel =
+        step !== null && 'composed' in step ? step.composed.feeLevels.normal : undefined;
+    const maxAmount = stakingLevel?.max ?? null;
+
+    return { feeInfo, composedLevels, hasError, retry, maxAmount };
 };
