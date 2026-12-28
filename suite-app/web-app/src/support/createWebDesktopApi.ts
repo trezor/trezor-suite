@@ -72,7 +72,6 @@ export const createWebDesktopApi = (): DesktopApi => ({
     mcpGetSettings: unavailableAsync('mcpGetSettings'),
     mcpSetEnabled: unavailableAsync('mcpSetEnabled'),
     mcpRegenerateToken: unavailableAsync('mcpRegenerateToken'),
-    reloadBrowserWindow: unavailableAsync('reloadBrowserWindow'),
     inAppBrowserOpenView: unavailableAsync('inAppBrowserOpenView'),
     inAppBrowserCloseView: unavailableAsync('inAppBrowserCloseView'),
     inAppBrowserSetBounds: unavailableAsync('inAppBrowserSetBounds'),

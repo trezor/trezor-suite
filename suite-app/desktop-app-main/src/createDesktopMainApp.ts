@@ -260,10 +260,6 @@ export const createDesktopMainApp =
             logger: deps.logger,
         });
 
-        ipcMain.handle('browser-window/reload', () => {
-            deps.mainWindowProxy.getInstance()?.webContents.reload();
-        });
-
         loadBioAuthModule();
 
         ipcMain.handle('handshake/load-tor-module', () => loadTorModule());

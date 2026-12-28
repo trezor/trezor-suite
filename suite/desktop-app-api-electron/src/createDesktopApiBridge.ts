@@ -229,9 +229,6 @@ export const createDesktopApiBridge = <R extends StrictIpcRenderer<any, IpcRende
     },
     mcpRegenerateToken: () => ipcRenderer.invoke('mcp/regenerate-token'),
 
-    // Browser Window
-    reloadBrowserWindow: () => ipcRenderer.invoke('browser-window/reload'),
-
     // In-app browser (debug-only)
     inAppBrowserOpenView: payload => {
         if (inAppBrowserOpenPayload.safeParse(payload).success) {
