@@ -6,7 +6,6 @@ import { type BaseCurrencyCode } from '@trezor/blockchain-link-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
-// TODO(native-sync): replace suite-native-app/module-trading/src/utils/general/baseCurrencyAmountUtils.ts
 type GetBaseCurrencyAmountFromCryptoParams = {
     cryptoAmount: string | undefined;
     rate: number | undefined;
