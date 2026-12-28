@@ -1288,14 +1288,6 @@ export const messages = defineMessages({
         defaultMessage: 'Unknown provider',
         id: 'TR_TRADING_UNKNOWN_PROVIDER',
     },
-    TR_TRADING_YOU_WILL_GET: {
-        defaultMessage: "You'll get",
-        id: 'TR_TRADING_YOU_WILL_GET',
-    },
-    TR_TRADING_YOU_WILL_PAY: {
-        defaultMessage: "You'll pay",
-        id: 'TR_TRADING_YOU_WILL_PAY',
-    },
     TR_TRADING_SHOW_OFFERS: {
         defaultMessage: 'Compare offers',
         id: 'TR_TRADING_SHOW_OFFERS',

@@ -19,42 +19,17 @@ import { FIXTURE_ACCOUNT_OPTIONS } from './__fixtures__/tradingUtils';
 
 describe('trading utils', () => {
     it('tradingGetAmountLabels', () => {
-        expect(tradingGetAmountLabels({ type: 'sell', amountInCrypto: true })).toEqual({
-            inputLabel: 'TR_TRADING_YOU_PAY',
-            offerLabel: 'TR_TRADING_YOU_GET',
-            labelComparatorOffer: 'TR_TRADING_YOU_WILL_GET',
+        expect(tradingGetAmountLabels({ type: 'sell' })).toEqual({
             sendLabel: 'TR_TRADING_YOU_GET',
             receiveLabel: 'TR_TRADING_YOU_PAY',
         });
 
-        expect(tradingGetAmountLabels({ type: 'sell', amountInCrypto: false })).toEqual({
-            inputLabel: 'TR_TRADING_YOU_GET',
-            offerLabel: 'TR_TRADING_YOU_PAY',
-            labelComparatorOffer: 'TR_TRADING_YOU_WILL_PAY',
-            sendLabel: 'TR_TRADING_YOU_GET',
-            receiveLabel: 'TR_TRADING_YOU_PAY',
-        });
-
-        expect(tradingGetAmountLabels({ type: 'buy', amountInCrypto: true })).toEqual({
-            inputLabel: 'TR_TRADING_YOU_GET',
-            offerLabel: 'TR_TRADING_YOU_PAY',
-            labelComparatorOffer: 'TR_TRADING_YOU_WILL_PAY',
+        expect(tradingGetAmountLabels({ type: 'buy' })).toEqual({
             sendLabel: 'TR_TRADING_YOU_PAY',
             receiveLabel: 'TR_TRADING_YOU_GET',
         });
 
-        expect(tradingGetAmountLabels({ type: 'buy', amountInCrypto: false })).toEqual({
-            inputLabel: 'TR_TRADING_YOU_PAY',
-            offerLabel: 'TR_TRADING_YOU_GET',
-            labelComparatorOffer: 'TR_TRADING_YOU_WILL_GET',
-            sendLabel: 'TR_TRADING_YOU_PAY',
-            receiveLabel: 'TR_TRADING_YOU_GET',
-        });
-
-        expect(tradingGetAmountLabels({ type: 'exchange', amountInCrypto: false })).toEqual({
-            inputLabel: 'TR_TRADING_SWAP_AMOUNT',
-            offerLabel: 'TR_TRADING_YOU_GET',
-            labelComparatorOffer: 'TR_TRADING_YOU_WILL_GET',
+        expect(tradingGetAmountLabels({ type: 'exchange' })).toEqual({
             sendLabel: 'TR_TRADING_YOU_PAY',
             receiveLabel: 'TR_TRADING_YOU_GET',
         });

@@ -23,8 +23,7 @@ export const TradingSelectedOfferInfo = ({
 }: TradingSelectedOfferInfoProps) => {
     const { exchange } = selectedQuote;
 
-    const amountInCrypto = quoteAmounts?.amountInCrypto ?? true;
-    const amountLabels = tradingGetAmountLabels({ type, amountInCrypto });
+    const amountLabels = tradingGetAmountLabels({ type });
 
     return (
         <Column gap={20} data-testid="@trading/form/info">

@@ -128,7 +128,7 @@ export const TradingOfferExchange = ({ stepLabel }: TradingOfferExchangeProps) =
         return null;
     }
 
-    const amountLabels = tradingGetAmountLabels({ type: 'exchange', amountInCrypto: false });
+    const amountLabels = tradingGetAmountLabels({ type: 'exchange' });
     const { exchange, signData } = selectedTrade;
     const isSignData = formStep === 'SIGN_DATA' && !!signData;
 

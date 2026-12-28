@@ -38,21 +38,13 @@ export type TradingCoinLogoProps = {
 
 export interface TradingGetAmountLabelsProps {
     type: TradingType;
-    amountInCrypto: boolean;
 }
 
 export type TradingPayGetLabelType =
     | Extract<ExtendedMessageDescriptor['id'], `TR_TRADING_YOU_${'PAY' | 'GET' | 'RECEIVE'}`>
-    | 'TR_TRADING_SWAP'
-    | 'TR_TRADING_SWAP_AMOUNT';
+    | 'TR_TRADING_SWAP';
 
 export interface TradingGetAmountLabelsReturnProps {
-    inputLabel: TradingPayGetLabelType;
-    offerLabel: TradingPayGetLabelType;
-    labelComparatorOffer: Extract<
-        ExtendedMessageDescriptor['id'],
-        `TR_TRADING_YOU_WILL_${'PAY' | 'GET'}`
-    >;
     sendLabel: TradingPayGetLabelType;
     receiveLabel: TradingPayGetLabelType;
 }
