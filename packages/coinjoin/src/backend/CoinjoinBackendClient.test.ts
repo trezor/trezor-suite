@@ -1,9 +1,17 @@
+import { once } from 'events';
+import net, { type AddressInfo } from 'net';
+
 import { CoinjoinBackendClient } from './CoinjoinBackendClient';
 import { COINJOIN_BACKEND_SETTINGS } from '../__fixtures__/config.fixture';
 
+jest.mock('../constants', () => ({
+    ...jest.requireActual('../constants'),
+    WS_CONNECT_TIMEOUT: 50,
+}));
+
 const BLOCKBOOKS = ['bb_A', 'bb_B', 'bb_C', 'bb_D', 'bb_E', 'bb_F', 'bb_G'];
 const WS_ERROR_403 = 'Unexpected server response: 403';
-const WS_ERROR_TIMEOUT = 'Websocket timeout';
+const WS_ERROR_TIMEOUT = 'websocket_timeout';
 
 describe('CoinjoinBackendClient', () => {
     let client: CoinjoinBackendClient;
@@ -109,5 +117,35 @@ describe('CoinjoinBackendClient', () => {
         expect(idC).toMatch(/id:[a-zA-Z0-9]+/);
         expect(idD).toMatch(/id:[a-zA-Z0-9]+/);
         expect(idC).not.toBe(idD);
+    });
+
+    it('Blockbook onion with fallback after a real connection timeout', async () => {
+        // Accepts connections but never answers the websocket handshake.
+        const server = net.createServer(socket => socket.resume()).listen(0, '127.0.0.1');
+
+        try {
+            await once(server, 'listening');
+            const { port } = server.address() as AddressInfo;
+            const clearnetUrl = `http://127.0.0.1:${port}`;
+
+            client = new CoinjoinBackendClient({
+                ...COINJOIN_BACKEND_SETTINGS,
+                blockbookUrls: [clearnetUrl],
+                // The replaced domain is the last two dot-separated parts, here of the IP address.
+                onionDomains: { [`0.1:${port}`]: `0.1:${port}/onion` },
+            });
+            const getOrCreate = jest.spyOn((client as any).websockets, 'getOrCreate');
+
+            await expect(
+                client.fetchNetworkInfo({ identity: 'id', attempts: 2, gap: 0 }),
+            ).rejects.toThrow();
+
+            expect(getOrCreate.mock.calls).toEqual([
+                [expect.objectContaining({ url: `${clearnetUrl}/onion`, identity: 'id' })],
+                [expect.objectContaining({ url: clearnetUrl, identity: 'id' })],
+            ]);
+        } finally {
+            server.close();
+        }
     });
 });
