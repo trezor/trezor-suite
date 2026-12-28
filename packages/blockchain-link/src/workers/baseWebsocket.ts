@@ -44,7 +44,7 @@ export abstract class BaseWebsocket<T extends Record<string, any>> extends Webso
 
     sendMessage(message: WebsocketRequest, params: WebsocketSendParams = {}) {
         return super.sendMessage(message, params).catch(error => {
-            throw new CustomError(error.message);
+            throw error instanceof CustomError ? error : new CustomError(error.message);
         });
     }
 

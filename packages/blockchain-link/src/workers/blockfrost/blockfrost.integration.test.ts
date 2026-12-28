@@ -66,12 +66,17 @@ backends.forEach(b => {
         });
 
         it('Get info error', async () => {
-            try {
-                await blockchain.getInfo();
-            } catch (error) {
-                expect(error.code).toEqual('blockchain_link/response');
-                // // expect(error.message).toEqual('Unexpected response');
-            }
+            server.setFixtures([
+                {
+                    method: 'GET_SERVER_INFO',
+                    response: { data: { error: { message: 'Error msg' } } },
+                },
+            ]);
+
+            await expect(blockchain.getInfo()).rejects.toMatchObject({
+                code: 'blockchain_link/websocket_error_message',
+                message: 'Error msg',
+            });
         });
     });
 });
