@@ -1,17 +1,12 @@
+import { type AccountAssets, toTokenAsset } from '@suite/account';
 import {
     type FiatRatesRootState,
     type WalletSettingsRootState,
     selectBaseCurrency,
     selectCurrentFiatRates,
 } from '@suite-common/wallet-core';
+import { enhanceTokensWithRates } from '@suite-common/wallet-utils';
 import { createWeakMapSelector } from '@trezor/redux-utils';
-
-import { type AccountWithTokensOption } from '#src/components/suite/asset-picker/types';
-import {
-    createAccountOption,
-    createTokenOption,
-} from '#src/components/suite/asset-picker/utils/assetOptions';
-import { enhanceTokensWithRates } from '#src/utils/wallet/tokenUtils';
 
 import { type GlobalSendTarget } from '../types';
 
@@ -26,19 +21,21 @@ export const selectSendTargetOptions = createMemoizedSelector(
         (_state: SendTargetOptionsState, targets: readonly GlobalSendTarget[] | undefined) =>
             targets,
     ],
-    (fiatRates, baseCurrencyCode, targets): AccountWithTokensOption[] | undefined =>
-        targets?.flatMap(({ account, contractAddress }): AccountWithTokensOption[] => {
+    (fiatRates, baseCurrencyCode, targets): AccountAssets[] | undefined =>
+        targets?.flatMap(({ account, contractAddress }): AccountAssets[] => {
             if (contractAddress === undefined) {
-                return [createAccountOption(account)];
+                return [{ account, assets: [{ type: 'native' }] }];
             }
 
             const heldTokens = account.tokens?.filter(token => token.contract === contractAddress);
 
-            return enhanceTokensWithRates(
+            const tokens = enhanceTokensWithRates(
                 heldTokens,
                 baseCurrencyCode,
                 account.symbol,
                 fiatRates,
-            ).map(tokenWithRates => createTokenOption(account, tokenWithRates));
+            );
+
+            return tokens.length ? [{ account, assets: tokens.map(toTokenAsset) }] : [];
         }),
 );
