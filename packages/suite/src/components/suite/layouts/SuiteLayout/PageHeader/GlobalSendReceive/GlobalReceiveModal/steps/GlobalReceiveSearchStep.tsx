@@ -33,7 +33,7 @@ type GlobalReceiveSearchStepProps = Omit<GlobalReceiveAssetSections, 'hasMoreOth
     assetNetworks: readonly NetworkSymbol[];
     accountNetworks: readonly NetworkSymbol[];
     catalogStatus: GlobalReceiveAssetCatalogStatus;
-    isAssetDisabled: (asset: TradingAssetOption) => boolean;
+    isNetworkDisabled: (networkSymbol: NetworkSymbol) => boolean;
     onAccountClick: (account: Account) => void;
     onAddAccountClick: () => void;
     onAssetClick: (asset: TradingAssetOption) => void;
@@ -49,7 +49,7 @@ export const GlobalReceiveSearchStep = ({
     assetNetworks,
     accountNetworks,
     catalogStatus,
-    isAssetDisabled,
+    isNetworkDisabled,
     onAccountClick,
     onAddAccountClick,
     onAssetClick,
@@ -166,7 +166,7 @@ export const GlobalReceiveSearchStep = ({
                         myAssets={myAssets}
                         otherAssets={otherAssets}
                         catalogStatus={catalogStatus}
-                        isAssetDisabled={isAssetDisabled}
+                        isNetworkDisabled={isNetworkDisabled}
                         listRef={listRef}
                         onAssetClick={onAssetClick}
                         onRetry={onRetry}
