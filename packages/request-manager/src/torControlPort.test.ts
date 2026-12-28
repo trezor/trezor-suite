@@ -26,4 +26,34 @@ describe('TorControlPort', () => {
         expect(torControlPort.isSocketConnected).toBe(false);
         expect(torControlPort.socket.destroyed).toBe(true);
     });
+
+    it('fails a pending command when the connection closes', async () => {
+        const { torControlPort, write } = createTorControlPort();
+        torControlPort.isSocketConnected = true;
+
+        const response = torControlPort.sendCommand('GETINFO version');
+        torControlPort.close();
+
+        expect(await response).toEqual({ success: false, payload: 'TOR control port closed' });
+        expect(torControlPort.socket.listenerCount('data')).toBe(0);
+
+        expect(await torControlPort.sendCommand('GETINFO version')).toMatchObject({
+            success: false,
+        });
+        expect(write).toHaveBeenCalledTimes(1);
+    });
+
+    it('fails a command that cannot be written and leaves no listener behind', async () => {
+        const { torControlPort, write } = createTorControlPort();
+        torControlPort.isSocketConnected = true;
+        write.mockImplementationOnce(() => {
+            throw new Error('write failed');
+        });
+
+        expect(await torControlPort.sendCommand('GETINFO version')).toEqual({
+            success: false,
+            payload: 'write failed',
+        });
+        expect(torControlPort.socket.listenerCount('data')).toBe(0);
+    });
 });

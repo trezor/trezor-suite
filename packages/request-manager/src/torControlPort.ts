@@ -30,6 +30,7 @@ export class TorControlPort {
     socket: Socket;
     isSocketConnected = false;
     clientNonce = '';
+    private pendingCommands = new Set<(reason: string) => void>();
 
     onMessageReceived: (message: string) => void;
 
@@ -115,6 +116,8 @@ export class TorControlPort {
     close() {
         this.isSocketConnected = false;
         this.socket.removeAllListeners();
+        this.pendingCommands.forEach(fail => fail('TOR control port closed'));
+        this.pendingCommands.clear();
     }
 
     ping() {
@@ -135,19 +138,31 @@ export class TorControlPort {
     // https://gitweb.torproject.org/torspec.git/tree/control-spec.txt
     sendCommand(command: string) {
         return new Promise<TorCommandResponse>(resolve => {
-            this.socket.once('data', data => {
+            // Without a connection nothing listens for socket errors, so a failed write would be uncaught.
+            if (!this.isSocketConnected) {
+                return resolve({ success: false, payload: 'TOR control port is not connected' });
+            }
+
+            const fail = (reason: string) => resolve({ success: false, payload: reason });
+            const onData = (data: Buffer) => {
+                this.pendingCommands.delete(fail);
                 const payload = data.toString();
                 if (/250 OK\r?\n/.test(payload)) {
                     resolve({ success: true, payload });
                 } else {
                     resolve({ success: false, payload });
                 }
-            });
+            };
+
+            this.socket.once('data', onData);
+            this.pendingCommands.add(fail);
 
             try {
                 this.write(command);
             } catch (error) {
-                return { success: false, payload: error };
+                this.socket.off('data', onData);
+                this.pendingCommands.delete(fail);
+                fail(error.message);
             }
         });
     }
