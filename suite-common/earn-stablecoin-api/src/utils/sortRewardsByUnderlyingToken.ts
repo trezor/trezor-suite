@@ -1,6 +1,6 @@
 import { type RewardDtoV2, type TokenDtoV2 } from '@suite-common/earn-stablecoin-defs';
 
-const isSameToken = (a: TokenDtoV2, b: TokenDtoV2) => {
+export const isSameToken = (a: TokenDtoV2, b: TokenDtoV2) => {
     if (a.address && b.address) {
         return a.address.toLowerCase() === b.address.toLowerCase();
     }
