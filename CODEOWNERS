@@ -116,7 +116,6 @@
 # Automation
 /.github/actions @Vere-Grey @vdovhanych
 /.github/workflows/build-llm-** @Vere-Grey @vdovhanych
-/.github/workflows/check-test-health-** @Vere-Grey @vdovhanych
 /.github/workflows/template-suite-** @Vere-Grey @vdovhanych
 /.github/workflows/test-suite-** @Vere-Grey @vdovhanych
 /docs/tests @Vere-Grey
@@ -135,13 +134,11 @@
 /suite/analytics @jvaclavik
 /suite/analytics/src/events @jvaclavik @kolomaznikt
 /suite/analytics/src/constants.ts @jvaclavik @kolomaznikt
-/suite/src/messages.ts @pavelmario
 
 # Suite Mobile Packages
 /suite-native/analytics @jvaclavik
 /suite-native/analytics/src/events @jvaclavik @kolomaznikt
 /suite-native/analytics/src/constants.ts @jvaclavik @kolomaznikt
-/suite-native/analytics/src/types.ts @jvaclavik @kolomaznikt
 /suite-native-app/module-authorize-device @juriczech
 /suite-native-app/module-passphrase @juriczech
 /suite-native/passphrase @juriczech
@@ -150,7 +147,6 @@
 /suite-common/analytics @jvaclavik
 /suite-common/analytics/src/events @jvaclavik @kolomaznikt
 /suite-common/analytics/src/constants.ts @jvaclavik @kolomaznikt
-/suite-common/analytics/src/types.ts @jvaclavik @kolomaznikt
 /suite-common/message-system @tomasklim @matejkriz @pavelmario
 /suite-common/message-system-core @tomasklim @matejkriz @pavelmario
 /suite-common/token-definitions @tomasklim
