@@ -160,7 +160,7 @@ export const buttonSizeToDimensionsMap = {
     medium: {
         paddingVertical: nativeSpacings.sp10,
         paddingHorizontal: nativeSpacings.sp16,
-        borderRadius: 10,
+        borderRadius: nativeBorders.radii.r10,
     },
     large: {
         paddingVertical: nativeSpacings.sp12,
@@ -204,7 +204,7 @@ export const iconButtonPaddingMap = {
 
 export const iconButtonBorderRadiusMap = {
     small: nativeBorders.radii.r8,
-    medium: 10,
+    medium: nativeBorders.radii.r10,
     large: nativeBorders.radii.r12,
 } as const satisfies Record<DeprecatedIconButtonSize, number>;
 
