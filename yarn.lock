@@ -13661,7 +13661,6 @@ __metadata:
     "@mobily/ts-belt": "npm:^3.13.1"
     "@reduxjs/toolkit": "npm:2.13.0"
     "@scure/base": "npm:^2.0.0"
-    "@sentry/core": "npm:10.75.2"
     "@suite-common/analytics": "workspace:*"
     "@suite-common/bluetooth": "workspace:*"
     "@suite-common/device": "workspace:*"

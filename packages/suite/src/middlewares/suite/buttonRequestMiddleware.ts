@@ -12,7 +12,6 @@ import {
     type AccountsRootState,
     PAYMENT_REQUEST_BUTTON_NAMES,
     type SendRootState,
-    type TronStakeRootState,
     type YieldRootState,
     selectAccountByKey,
     selectSendFormAccountKey,
@@ -25,8 +24,7 @@ type ButtonRequestMiddlewareState = SelectedAccountRootState &
     AccountsRootState &
     SendRootState &
     StakingRootState &
-    YieldRootState &
-    TronStakeRootState;
+    YieldRootState;
 
 const SIGN_TX_NETWORK_TYPES = ['cardano', 'ethereum', 'stellar', 'tron'] as const;
 
@@ -69,9 +67,6 @@ const getAccountForButtonRequest = (state: ButtonRequestMiddlewareState) => {
 
     const yieldAccountKey = state.wallet.stablecoinYield.txReview.accountKey;
     if (yieldAccountKey) return selectAccountByKey(state, yieldAccountKey);
-
-    const tronStakeAccountKey = state.wallet.tronStake.txReview.accountKey;
-    if (tronStakeAccountKey) return selectAccountByKey(state, tronStakeAccountKey);
 
     // A staking step names its account only while it is in review, and the Earn pages keep no
     // selected account to read instead.
