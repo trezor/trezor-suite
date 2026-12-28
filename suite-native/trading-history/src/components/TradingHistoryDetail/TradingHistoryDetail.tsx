@@ -1,8 +1,11 @@
 import { useSelector } from 'react-redux';
 
-import { type TradingRootState, selectTradingTradeByOrderId } from '@suite-common/trading';
+import {
+    type TradingRootState,
+    getTradeOperationData,
+    selectTradingTradeByOrderId,
+} from '@suite-common/trading';
 import { AnimatedVStack, VStack } from '@suite-native/atoms';
-import { getTradeOperationData } from '@suite-native/trading-quote-utils';
 import { selectTradingResidenceCountry } from '@suite-native/trading-state';
 
 import { TradingHistoryDetailStatusStepper } from './TradeStatusStepper/TradingHistoryDetailStatusStepper';
