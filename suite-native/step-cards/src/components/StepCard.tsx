@@ -76,6 +76,7 @@ export const StepCard = (props: StepCardProps) => {
             <PressableOpacity
                 onPress={onPress}
                 disabled={!onPress}
+                accessible={!!onPress}
                 accessibilityRole={onPress ? 'button' : undefined}
             >
                 <StepCardFrame
