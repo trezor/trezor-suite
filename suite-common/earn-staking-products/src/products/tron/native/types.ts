@@ -5,14 +5,10 @@ import {
     TRON_RESOURCES,
     type TronResourceAmounts,
     stakingAmountSchema,
+    tronVoteAllocationRecordSchema,
 } from '@suite-common/earn-staking-common';
 import { tronAddressToBytes } from '@trezor/network-tron/utils';
 import { z } from '@trezor/zod';
-
-/** The vote allocation as the option carries it: the representative's address to its votes in sun. */
-export const tronVoteAllocationRecordSchema = z.record(z.string(), stakingAmountSchema);
-
-export type TronVoteAllocationRecord = z.infer<typeof tronVoteAllocationRecordSchema>;
 
 export const tronStepPayloadSchema = z.discriminatedUnion('kind', [
     z.strictObject({

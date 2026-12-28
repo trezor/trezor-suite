@@ -73,9 +73,13 @@ export {
     TRON_VOTES_OPTION_KEY,
     type TronResource,
     type TronVoteAllocation,
+    type TronVoteAllocationRecord,
+    getTronResourceOption,
+    getTronVoteAllocation,
     toTronResourceOptions,
     toTronVoteAllocationRecord,
     toTronVoteOptions,
+    tronVoteAllocationRecordSchema,
 } from './tronStakingOptions';
 export {
     composedStakingStepSchema,

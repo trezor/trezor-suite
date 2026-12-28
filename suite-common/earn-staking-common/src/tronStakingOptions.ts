@@ -1,4 +1,5 @@
-import { BigNumber } from '@trezor/utils';
+import { BigNumber, isArrayMember } from '@trezor/utils';
+import { z } from '@trezor/zod';
 
 import { type StakingAmount, stakingAmountSchema } from './stakingAmount';
 import type { StakingOperationOptions } from './stakingOperation';
@@ -23,6 +24,11 @@ export type TronVoteAllocation = {
     votes: number;
 };
 
+/** The vote allocation as the option carries it: the representative's address to its votes in sun. */
+export const tronVoteAllocationRecordSchema = z.record(z.string(), stakingAmountSchema);
+
+export type TronVoteAllocationRecord = z.infer<typeof tronVoteAllocationRecordSchema>;
+
 // Built here, where a form may import them; the Tron product parses them and checks the position.
 export const toTronResourceOptions = (resource: TronResource): StakingOperationOptions => ({
     [TRON_RESOURCE_OPTION_KEY]: resource,
@@ -43,3 +49,36 @@ export const toTronVoteOptions = (
 ): StakingOperationOptions => ({
     [TRON_VOTES_OPTION_KEY]: toTronVoteAllocationRecord(allocation),
 });
+
+export const getTronResourceOption = (options: StakingOperationOptions): TronResource | null => {
+    const resource = options[TRON_RESOURCE_OPTION_KEY];
+
+    if (typeof resource !== 'string') {
+        return null;
+    }
+
+    if (!isArrayMember(resource, TRON_RESOURCES)) {
+        return null;
+    }
+
+    return resource;
+};
+
+export const getTronVoteAllocation = (options: StakingOperationOptions): TronVoteAllocation[] => {
+    const record = tronVoteAllocationRecordSchema.safeParse(options[TRON_VOTES_OPTION_KEY]);
+
+    if (!record.success) return [];
+
+    return Object.entries(record.data).flatMap(([address, sun]) => {
+        const votes = new BigNumber(sun)
+            .div(TRON_SUN_PER_VOTE)
+            .integerValue(BigNumber.ROUND_FLOOR)
+            .toNumber();
+
+        if (votes <= 0) {
+            return [];
+        }
+
+        return [{ address, votes }];
+    });
+};

@@ -14,12 +14,15 @@ type StakingFormPlan = {
 };
 
 // The form modal a device prompt replaced, which a cancelled or failed signing returns to with
-// the vote the user chose in it, and the stake form in the flow it was opened in.
+// the vote the user chose in it, and the stake form in the flow it was opened in. None for Tron,
+// whose forms are pages that stay where they are under a prompt.
 export const getStakingFormModal = (
     { operation, options }: StakingFormPlan,
     account: Account,
     stakeFlow: StakeModalFlow = EarnFlow.Stake,
-): UserContextPayload => {
+): UserContextPayload | null => {
+    if (account.networkType === 'tron') return null;
+
     const drep = options[CARDANO_DREP_OPTION_KEY];
     const vote = typeof drep === 'string' ? { drep } : {};
 

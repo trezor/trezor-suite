@@ -20,6 +20,15 @@ describe('getStakingFormModal', () => {
         expect(getStakingFormModal({ operation, options: {} }, account)).toEqual(modal);
     });
 
+    it.each<StakingOperation>(['stake', 'unstake', 'withdraw', 'claim', 'vote'])(
+        'returns a Tron %s to no modal, since its form is a page',
+        operation => {
+            const tronAccount = mockWalletAccount({ symbol: asNetworkSymbol('trx') });
+
+            expect(getStakingFormModal({ operation, options: {} }, tronAccount)).toBeNull();
+        },
+    );
+
     it('returns a stake to its form in the flow it was submitted from', () => {
         expect(
             getStakingFormModal(
