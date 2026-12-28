@@ -99,7 +99,7 @@ describe('receiveSlice', () => {
         );
         state = receiveReducer(
             state,
-            receiveActions.showAddress({
+            receiveActions.touchAddress({
                 accountKey: bitcoinAccount.key,
                 path: 'used-btc',
                 address: 'btc-used-address',
@@ -113,7 +113,10 @@ describe('receiveSlice', () => {
                     address: 'btc-used-address',
                 },
             ],
-            currentFreshAddress: undefined,
+            currentFreshAddress: {
+                path: 'fresh-btc',
+                address: 'btc-fresh-address',
+            },
         });
         expect(state.accounts[ethereumAccount.key]).toEqual({
             touchedAddresses: [],
@@ -129,7 +132,7 @@ describe('receiveSlice', () => {
 
         state = receiveReducer(
             state,
-            receiveActions.showAddress({
+            receiveActions.touchAddress({
                 accountKey: bitcoinAccount.key,
                 path: 'path-1',
                 address: 'address-1',
@@ -145,7 +148,7 @@ describe('receiveSlice', () => {
 
         state = receiveReducer(
             state,
-            receiveActions.showAddress({
+            receiveActions.touchAddress({
                 accountKey: bitcoinAccount.key,
                 path: 'path-1',
                 address: 'address-1',
@@ -199,7 +202,7 @@ describe('receiveSlice', () => {
 
         state = receiveReducer(
             state,
-            receiveActions.showAddress({
+            receiveActions.touchAddress({
                 accountKey: bitcoinAccount.key,
                 path: 'btc-path',
                 address: 'btc-address',
@@ -207,7 +210,7 @@ describe('receiveSlice', () => {
         );
         state = receiveReducer(
             state,
-            receiveActions.showAddress({
+            receiveActions.touchAddress({
                 accountKey: ethereumAccount.key,
                 path: 'eth-path',
                 address: 'eth-address',
@@ -262,7 +265,7 @@ describe('receiveSlice', () => {
         );
         state = receiveReducer(
             state,
-            receiveActions.showAddress({
+            receiveActions.touchAddress({
                 accountKey: bitcoinAccount.key,
                 path: 'btc-path',
                 address: 'btc-address',
@@ -279,7 +282,10 @@ describe('receiveSlice', () => {
                 address: 'btc-address',
             },
         ]);
-        expect(selectCurrentFreshAddress(loadedState, bitcoinAccount.key)).toBeUndefined();
+        expect(selectCurrentFreshAddress(loadedState, bitcoinAccount.key)).toEqual({
+            path: 'fresh-btc',
+            address: 'btc-fresh-address',
+        });
         expect(selectTouchedAddresses(loadedState)).toEqual([]);
         expect(selectCurrentFreshAddress(loadedState)).toBeUndefined();
     });

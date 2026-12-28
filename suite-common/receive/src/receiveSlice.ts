@@ -79,12 +79,6 @@ const receiveSlice = createSliceWithExtraDeps({
     name: 'receive',
     initialState: receiveInitialState,
     reducers: {
-        showAddress: (state, action: PayloadAction<ReceiveActionPayload>) => {
-            const accountState = getReceiveAccountState(state, action.payload.accountKey);
-
-            markAddressTouched(accountState, action.payload.path, action.payload.address);
-            accountState.currentFreshAddress = undefined;
-        },
         touchAddress: (state, action: PayloadAction<ReceiveActionPayload>) => {
             const accountState = getReceiveAccountState(state, action.payload.accountKey);
 
