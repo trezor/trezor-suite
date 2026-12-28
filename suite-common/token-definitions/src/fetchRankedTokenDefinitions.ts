@@ -1,4 +1,5 @@
 import { isCodesignBuild } from '@trezor/env-utils';
+import { hasProp } from '@trezor/utils';
 
 import {
     TOKEN_DEFINITIONS_PREFIX_URL,
@@ -7,17 +8,15 @@ import {
 import { type RankedTokenStructure } from './tokenDefinitionsTypes';
 
 const isRankedToken = (token: unknown): token is RankedTokenStructure[number] =>
-    typeof token === 'object' &&
-    token !== null &&
-    'assetPlatformId' in token &&
+    hasProp(token, 'assetPlatformId') &&
     typeof token.assetPlatformId === 'string' &&
-    'address' in token &&
+    hasProp(token, 'address') &&
     typeof token.address === 'string' &&
-    'symbol' in token &&
+    hasProp(token, 'symbol') &&
     typeof token.symbol === 'string' &&
-    'name' in token &&
+    hasProp(token, 'name') &&
     typeof token.name === 'string' &&
-    'marketCap' in token &&
+    hasProp(token, 'marketCap') &&
     typeof token.marketCap === 'number' &&
     Number.isFinite(token.marketCap) &&
     token.marketCap >= 0;

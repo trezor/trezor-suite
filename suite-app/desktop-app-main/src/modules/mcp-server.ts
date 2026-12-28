@@ -19,6 +19,7 @@ import { convertAmountUnitsToSubunits, substituteBip43Path } from '@suite-common
 import { TrezorBlockchain } from '@trezor/blockchain-core';
 import { sanitizeName } from '@trezor/connect-common';
 import { findProcessFromIncomingPort } from '@trezor/node-utils';
+import { hasProp } from '@trezor/utils';
 
 import { ipcMain } from '../ipcMain';
 import { type ModuleInit } from './module';
@@ -908,10 +909,7 @@ type JsonRpcRequest = {
 };
 
 const isJsonRpcRequest = (body: unknown): body is JsonRpcRequest =>
-    typeof body === 'object' &&
-    body !== null &&
-    'method' in body &&
-    typeof body.method === 'string';
+    hasProp(body, 'method') && typeof body.method === 'string';
 
 /**
  * Handle a JSON-RPC request and return a JSON-RPC response.

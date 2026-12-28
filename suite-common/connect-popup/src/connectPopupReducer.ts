@@ -1,6 +1,7 @@
 import { type PayloadAction } from '@reduxjs/toolkit';
 
 import { type ActionTypesDep, createReducerWithExtraDeps } from '@trezor/redux-utils';
+import { hasProp } from '@trezor/utils';
 
 import { connectPopupActions } from './connectPopupActions';
 import { getPermissionDeferred } from './connectPopupPromiseManager';
@@ -60,16 +61,11 @@ export const prepareConnectPopupReducer = createReducerWithExtraDeps(
                         state.permissions = permissions
                             .filter(
                                 (permission): permission is AppRememberedPermission =>
-                                    permission !== null &&
-                                    typeof permission === 'object' &&
-                                    'allowedPermissions' in permission &&
+                                    hasProp(permission, 'allowedPermissions') &&
                                     Array.isArray(permission.allowedPermissions) &&
                                     // Drop entries that do not have the expected format.
-                                    permission.allowedPermissions.every(
-                                        (t: unknown) =>
-                                            t !== null &&
-                                            typeof t === 'object' &&
-                                            'permission' in t,
+                                    permission.allowedPermissions.every((t: unknown) =>
+                                        hasProp(t, 'permission'),
                                     ),
                             )
                             // Drop grants that are no longer remembered (e.g. `null` or `*`

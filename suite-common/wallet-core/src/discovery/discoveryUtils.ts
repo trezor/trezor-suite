@@ -5,6 +5,7 @@ import { isBlockchainLinkErrorCode } from '@trezor/blockchain-link-types';
 import { type DeviceState, PROTO } from '@trezor/connect';
 import { ERRORS } from '@trezor/connect-common';
 import { exhaustive } from '@trezor/type-utils';
+import { hasProp } from '@trezor/utils';
 
 import { type CreateAccountActionProps } from '../accounts/accountsActions';
 
@@ -68,9 +69,7 @@ export const getReportableErrorCode = (code: string | undefined): string => {
 };
 
 export const getErrorCode = (error: unknown): string =>
-    typeof error === 'object' && error !== null && 'code' in error && typeof error.code === 'string'
-        ? error.code
-        : UNKNOWN_ERROR_CODE;
+    hasProp(error, 'code') && typeof error.code === 'string' ? error.code : UNKNOWN_ERROR_CODE;
 
 /**
  * Discovery on a direct-RPC backend asks only whether an address is used, so an account it turns
