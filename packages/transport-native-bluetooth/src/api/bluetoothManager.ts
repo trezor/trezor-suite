@@ -140,7 +140,7 @@ class BluetoothManager {
                 errorHandler(error);
             }
             if (scannedDevice && isRelevantScannedDevice(scannedDevice, isKnownDevice)) {
-                debugLog(`Scanned device ${scannedDevice}`);
+                debugLog(`Scanned device, rssi=${scannedDevice.rssi}`);
                 const nearbyDevice = toBluetoothDevice(scannedDevice);
                 const nearbyDeviceIndex = this.nearbyDevices.findIndex(
                     d => d.id === nearbyDevice.id,
