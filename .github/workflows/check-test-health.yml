@@ -15,8 +15,8 @@ on:
       - "packages/connect*/**"
       - "packages/react-native-usb/**"
       # ignore unrelated github workflows config files
-      - ".github/workflows/connect*"
-      - ".github/workflows/suite-native*"
+      - ".github/workflows/test-connect*"
+      - ".github/workflows/*suite-native*"
       - ".github/workflows/build-desktop*"
       - ".github/workflows/release*"
       - ".github/workflows/template*"
