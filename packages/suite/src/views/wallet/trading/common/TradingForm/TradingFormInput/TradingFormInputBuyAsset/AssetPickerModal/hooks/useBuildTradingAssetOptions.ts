@@ -1,8 +1,9 @@
 import { useMemo } from 'react';
+import { useSelector } from 'react-redux';
 
+import { type AssetPickerRow } from '@suite/assets';
 import { selectSupportedNetworkSymbols } from '@suite-common/networks';
 import {
-    type TradeableAssetBalance,
     type TradeableAssetSearchFields,
     type TradingAssetOption,
     buildTradeableAssetSearchIndex,
@@ -14,14 +15,7 @@ import {
 } from '@suite-common/trading';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
-import { useSelector } from '#src/hooks/suite/useSelector';
-
 import { useAssetsContext } from '../../../TradingFormInputAssetPicker/AssetOptionsContext';
-
-export type TradingAssetListItem = {
-    asset: TradingAssetOption;
-    balance: TradeableAssetBalance | undefined;
-};
 
 const getAssetCryptoId = (asset: TradingAssetOption) => asset.id;
 
@@ -33,15 +27,15 @@ const getAssetSearchFields = (asset: TradingAssetOption): TradeableAssetSearchFi
     contractAddress: asset.contractAddress ?? '',
 });
 
-export interface UseBuildTradingAssetOptionsProps {
+type UseBuildTradingAssetOptionsParams = {
     search: string;
     networkSymbol: NetworkSymbol | undefined;
-}
+};
 
 export function useBuildTradingAssetOptions({
     search,
     networkSymbol,
-}: UseBuildTradingAssetOptionsProps) {
+}: UseBuildTradingAssetOptionsParams) {
     const { includedCryptoIds } = useAssetsContext();
     const { buildAssetOptions } = useTradingAssets();
     const balances = useSelector(selectTradeableAssetBalances);
@@ -79,7 +73,7 @@ export function useBuildTradingAssetOptions({
         return supportedNetworks.filter(symbol => networksInList.has(symbol));
     }, [includedAssets, supportedNetworks]);
 
-    const listItems = useMemo(() => {
+    const rows = useMemo(() => {
         const assetsFilteredByNetwork = networkSymbol
             ? orderedAssets.filter(asset => asset.networkSymbol === networkSymbol)
             : orderedAssets;
@@ -88,11 +82,14 @@ export function useBuildTradingAssetOptions({
             assets: assetsFilteredByNetwork,
             searchIndex,
             search,
-        }).map((asset): TradingAssetListItem => ({
-            asset,
+        }).map((asset): AssetPickerRow<TradingAssetOption> => ({
+            networkSymbol: asset.networkSymbol,
+            contractAddress: asset.isNativeToken ? undefined : asset.contractAddress,
             balance: balances.get(asset.id),
+            'data-testid': `@asset-picker/buy/option/asset/${asset.id}`,
+            value: asset,
         }));
     }, [orderedAssets, networkSymbol, searchIndex, search, balances]);
 
-    return { listItems, networks };
+    return { rows, networks };
 }
