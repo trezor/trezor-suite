@@ -9,7 +9,6 @@ import {
     open,
     openGuideNode,
     setGuideView,
-    setIndexNode,
     setWidth,
     unsetNode,
 } from '#src/actions/suite/guideActions';
@@ -36,9 +35,6 @@ const guideReducer = (state: GuideState = initialState, action: UnknownAction): 
     }
     if (setGuideView.match(action)) {
         return { ...state, view: action.payload };
-    }
-    if (setIndexNode.match(action)) {
-        return { ...state, indexNode: action.payload };
     }
     if (unsetNode.match(action)) {
         return { ...state, currentNode: null };
