@@ -107,7 +107,7 @@ Set `flakeShell` to `default`, `android`, or `rust` to match the shell you need.
 
 ## shell.nix
 
-For environments without flakes, use `nix-shell` with the root [shell.nix](../../shell.nix).
+For environments without flakes, use `nix-shell` with the root [shell.nix](https://github.com/trezor/trezor-suite/blob/develop/shell.nix).
 
 ### Default (web/desktop)
 
@@ -117,12 +117,12 @@ nix-shell
 
 ### Optional plugins
 
-Plugins are enabled with environment variables set to `1`. They are defined in [.nix](../../.nix/) and add to the default shell.
+Plugins are enabled with environment variables set to `1`. They are defined in [.nix](https://github.com/trezor/trezor-suite/tree/develop/.nix) and add to the default shell.
 
-| Variable        | Plugin                                | Description                                       |
-| --------------- | ------------------------------------- | ------------------------------------------------- |
-| `USE_ANDROID=1` | [android.nix](../../.nix/android.nix) | Android shell (mobile development)                |
-| `USE_RUST=1`    | [rust.nix](../../.nix/rust.nix)       | Rust shell (e.g. transport-bluetooth development) |
+| Variable        | Plugin                                                                              | Description                                       |
+| --------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------- |
+| `USE_ANDROID=1` | [android.nix](https://github.com/trezor/trezor-suite/blob/develop/.nix/android.nix) | Android shell (mobile development)                |
+| `USE_RUST=1`    | [rust.nix](https://github.com/trezor/trezor-suite/blob/develop/.nix/rust.nix)       | Rust shell (e.g. transport-bluetooth development) |
 
 ### Android
 
@@ -135,7 +135,7 @@ yarn a                  # Run on Android (in another terminal)
 
 ### Rust
 
-Used by [packages/transport-bluetooth](../../packages/transport-bluetooth/):
+Used by [packages/transport-bluetooth](https://github.com/trezor/trezor-suite/tree/develop/packages/transport-bluetooth):
 
 ```bash
 USE_RUST=1 nix-shell

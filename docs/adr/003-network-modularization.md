@@ -3,7 +3,7 @@
 > [!NOTE]
 > **Living document.** This ADR documents an ongoing process. It may change as our understanding and
 > design of network modularization evolve, also after it is accepted. This is an intentional
-> exception to the [ADR process](./README.md), which otherwise leaves an accepted decision
+> exception to the [ADR process](https://github.com/trezor/trezor-suite/blob/develop/docs/adr/README.md), which otherwise leaves an accepted decision
 > unchanged: network modularization is too complex to decide in one step.
 
 ## Context
@@ -235,7 +235,7 @@ code may depend on, not by the product or application it ships in. Each layer ha
 | Suite Native | React Native on mobile                    | `@trezor/network-module-suite-native-types` | `network-<family>-suite-native` |
 
 The package naming and directory rules for the layers are in
-[`networks/README.md`](../../networks/README.md).
+[`networks/README.md`](https://github.com/trezor/trezor-suite/blob/develop/networks/README.md).
 
 A consumer uses the contract of the layer that matches its technical needs. The Suite and Suite
 Native contracts are described in
@@ -264,7 +264,7 @@ module through dependency injection.
 ### 7. Code structure
 
 `networks/` keeps one directory per network family with the technical layers from
-[`networks/README.md`](../../networks/README.md). Contracts live in `networks/network-module/`:
+[`networks/README.md`](https://github.com/trezor/trezor-suite/blob/develop/networks/README.md). Contracts live in `networks/network-module/`:
 
 ```text
 networks/
