@@ -3,6 +3,7 @@ import { getAvailableAccountTypes } from '@suite-common/wallet-utils';
 import { TypedError } from '@trezor/connect-common/src/constants/errors';
 import { type SelectionType } from '@trezor/connect-common/src/types/api/selectAccount';
 import { type NetworkSymbol } from '@trezor/network-module-types';
+import { hasProp } from '@trezor/utils';
 
 import {
     CommonPopupFlow,
@@ -51,11 +52,9 @@ const isSelectionType = (value: unknown) => {
 
 const isRequestedAccountType = (value: unknown) =>
     (typeof value === 'string' && REQUESTABLE_ACCOUNT_TYPES.includes(value)) ||
-    (typeof value === 'object' &&
-        value !== null &&
-        'bip43Path' in value &&
+    (hasProp(value, 'bip43Path') &&
         typeof value.bip43Path === 'string' &&
-        'label' in value &&
+        hasProp(value, 'label') &&
         typeof value.label === 'string');
 
 const isAddressSelection = (value: unknown) =>

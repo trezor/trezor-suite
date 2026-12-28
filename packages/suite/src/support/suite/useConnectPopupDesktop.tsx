@@ -25,7 +25,7 @@ import { useServices } from '@trezor/dependency-injection';
 import { isMacOs } from '@trezor/env-utils';
 import { injectDispatch } from '@trezor/redux-utils';
 import { exhaustive } from '@trezor/type-utils';
-import { isArrayMember } from '@trezor/utils';
+import { hasProp, isArrayMember } from '@trezor/utils';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
 
@@ -39,12 +39,7 @@ type PendingPopupCall = {
 };
 
 const getClientCallId = (payload: unknown) =>
-    typeof payload === 'object' &&
-    payload !== null &&
-    'callId' in payload &&
-    typeof payload.callId === 'string'
-        ? payload.callId
-        : undefined;
+    hasProp(payload, 'callId') && typeof payload.callId === 'string' ? payload.callId : undefined;
 
 export const useConnectPopupDesktop = () => {
     const { desktopApi, analytics, dispatch, requestPopupCall } = useServices(

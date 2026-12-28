@@ -12,7 +12,7 @@ import {
     xdr,
 } from '@stellar/stellar-sdk';
 
-import { BigNumber, arrayChunk, resolveAfter } from '@trezor/utils';
+import { BigNumber, arrayChunk, hasProp, resolveAfter } from '@trezor/utils';
 
 import { STELLAR_RPC_MAX_LEDGER_KEYS } from '../constants';
 import { groupContractDataByContract, tryScValToNative } from './rpc/decode';
@@ -252,8 +252,7 @@ const contractLedgerKeys = (contractId: string, holder: string, withInstance: bo
 
 // A SAC stores `{ amount, authorized, clawback }`, the reference token a bare i128.
 const readLedgerBalance = (value: unknown): string | undefined => {
-    const amount =
-        value !== null && typeof value === 'object' && 'amount' in value ? value.amount : value;
+    const amount = hasProp(value, 'amount') ? value.amount : value;
 
     return typeof amount === 'bigint' || typeof amount === 'number' ? amount.toString() : undefined;
 };

@@ -1,6 +1,6 @@
 import { createThunk } from '@trezor/redux-utils';
 import { GEOLOCATION_API_URL } from '@trezor/urls';
-import { scheduleAction } from '@trezor/utils';
+import { hasProp, scheduleAction } from '@trezor/utils';
 
 import { isCountryCode } from './countries';
 import { COUNTRY_CODE_FETCH_TIMEOUT_MS } from './geolocationConstants';
@@ -8,12 +8,7 @@ import { GEOLOCATION_PREFIX, geolocationActions } from './geolocationReducer';
 import { type GeolocationRootState, selectCountryCode } from './geolocationSelectors';
 
 const getCountryCode = (data: unknown) => {
-    if (
-        typeof data !== 'object' ||
-        data === null ||
-        !('country' in data) ||
-        typeof data.country !== 'string'
-    ) {
+    if (!hasProp(data, 'country') || typeof data.country !== 'string') {
         return undefined;
     }
 

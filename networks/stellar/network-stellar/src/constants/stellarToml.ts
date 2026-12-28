@@ -1,3 +1,5 @@
+import { hasProp } from '@trezor/utils';
+
 import type { StellarAssetRef } from '../types/account';
 
 /**
@@ -16,7 +18,7 @@ export const isCurrencyListedInStellarToml = (
     stellarToml: unknown,
     { assetCode, assetIssuer }: StellarAssetRef,
 ): boolean => {
-    if (stellarToml === null || typeof stellarToml !== 'object' || !('CURRENCIES' in stellarToml)) {
+    if (!hasProp(stellarToml, 'CURRENCIES')) {
         return false;
     }
 
@@ -26,10 +28,8 @@ export const isCurrencyListedInStellarToml = (
         Array.isArray(currencies) &&
         currencies.some(
             (currency: unknown) =>
-                currency !== null &&
-                typeof currency === 'object' &&
-                'code' in currency &&
-                'issuer' in currency &&
+                hasProp(currency, 'code') &&
+                hasProp(currency, 'issuer') &&
                 currency.code === assetCode &&
                 currency.issuer === assetIssuer,
         )

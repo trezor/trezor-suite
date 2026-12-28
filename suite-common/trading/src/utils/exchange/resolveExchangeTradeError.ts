@@ -1,5 +1,7 @@
 import type { CryptoId, ErrorCode, TradeError } from 'invity-api';
 
+import { hasProp } from '@trezor/utils';
+
 export type ResolveTradeErrorOptions = {
     getCoinSymbol?: (cryptoId: CryptoId) => string | undefined;
 };
@@ -34,10 +36,7 @@ export type ResolvedTradeError = {
 }[ErrorCode];
 
 export const isResolvedTradeError = (value: unknown): value is ResolvedTradeError =>
-    typeof value === 'object' &&
-    value !== null &&
-    'code' in value &&
-    typeof value.code === 'string';
+    hasProp(value, 'code') && typeof value.code === 'string';
 
 export type TradingErrorDisplay =
     { kind: 'detailed'; values: TradingErrorValuesRecord } | { kind: 'base'; message?: string };

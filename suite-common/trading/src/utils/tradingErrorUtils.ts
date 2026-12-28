@@ -1,5 +1,6 @@
 import { type SignTransactionError } from '@trezor/network-module-suite-common-types';
 import { exhaustive } from '@trezor/type-utils';
+import { hasProp } from '@trezor/utils';
 
 import { isTradingError } from './typeGuards';
 import { type TradingError, type TradingErrorCause, type TradingSignAndPushError } from '../types';
@@ -9,7 +10,7 @@ const getUnexpectedErrorMessage = (value: unknown): string | undefined => {
         return value;
     }
 
-    if (typeof value === 'object' && value !== null && 'message' in value) {
+    if (hasProp(value, 'message')) {
         return typeof value.message === 'string' ? value.message : undefined;
     }
 

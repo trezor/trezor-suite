@@ -1,5 +1,5 @@
 import { isDecimalsValid, isInteger } from '@suite-common/wallet-utils';
-import { BigNumber } from '@trezor/utils';
+import { BigNumber, hasProp } from '@trezor/utils';
 
 import { type TradingAmountLimitProps } from '../types';
 import {
@@ -33,7 +33,7 @@ const TRADING_AMOUNT_LIMIT_ERRORS: Record<
 };
 
 export const isTradingAmountError = (value: unknown): value is TradingAmountError =>
-    typeof value === 'object' && value !== null && 'type' in value;
+    hasProp(value, 'type');
 
 export const getTradingAmountErrorLimit = (
     error: TradingAmountError,
