@@ -21,7 +21,7 @@ if (getAddress) {
                 console.error(response); // Log the error response to the console
                 // Display an error message in the 'result' element on the page
                 if (result) {
-                    result.innerText = 'Error: ' + response.error;
+                    result.innerText = 'Error: ' + response.error.message;
                 }
             }
         });
@@ -44,7 +44,7 @@ if (getFeatures) {
                 console.error(response); // Log the error response to the console
                 // Display an error message in the 'result' element on the page
                 if (result) {
-                    result.innerText = 'Error: ' + response.error;
+                    result.innerText = 'Error: ' + response.error.message;
                 }
             }
         });
