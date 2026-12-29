@@ -20171,7 +20171,6 @@ __metadata:
     next: "npm:15.5.29"
     next-themes: "npm:^0.4.6"
     nextra: "patch:nextra@npm%3A3.3.1#~/.yarn/patches/nextra-npm-3.3.1-e045409406.patch"
-    nextra-theme-docs: "npm:^3.3.1"
     react: "npm:19.3.0"
     react-dom: "npm:19.3.0"
     react-inspector: "npm:^6.0.2"
@@ -21824,7 +21823,6 @@ __metadata:
     "@trezor/transport-common": "workspace:*"
     "@trezor/type-utils": "workspace:*"
     "@trezor/utils": "workspace:*"
-    "@types/bytebuffer": "npm:^5.0.49"
     "@types/node": "npm:22.13.10"
     "@types/w3c-web-usb": "npm:^1.0.14"
     jest: "npm:29.7.0"
@@ -22054,16 +22052,6 @@ __metadata:
     "@types/connect": "npm:*"
     "@types/node": "npm:*"
   checksum: 10/e17840c7d747a549f00aebe72c89313d09fbc4b632b949b2470c5cb3b1cb73863901ae84d9335b567a79ec5efcfb8a28ff8e3f36bc8748a9686756b6d5681f40
-  languageName: node
-  linkType: hard
-
-"@types/bytebuffer@npm:^5.0.49":
-  version: 5.0.49
-  resolution: "@types/bytebuffer@npm:5.0.49"
-  dependencies:
-    "@types/long": "npm:^3.0.0"
-    "@types/node": "npm:*"
-  checksum: 10/31eb2521d2710f256c3d17a3e8d87f04394f335b29f7276c31c054ddbf4795146f2663effa3b6e910442da69238e994d2db9f7d5918eead4313e3f9e29165932
   languageName: node
   linkType: hard
 
@@ -22785,13 +22773,6 @@ __metadata:
   version: 4.17.27
   resolution: "@types/lodash@npm:4.17.27"
   checksum: 10/ae02ef86268664e5a024fd1a7d907b676fe7cd9b58b52bdddc7c42c7ffb3d05e869f6bd13e3e6cbb4001cac1d072f5e2a6e5deed2ef7dc62d7853fc735a077be
-  languageName: node
-  linkType: hard
-
-"@types/long@npm:^3.0.0":
-  version: 3.0.32
-  resolution: "@types/long@npm:3.0.32"
-  checksum: 10/cc5422875a085b49b74ffeb5c60a8681d30f700859a8931012b4a58c5c6005cdacb4d3ce3e5af7a7f579ee20d5c2e442a773a83b3a4f7a2d39795a7a8e9a962d
   languageName: node
   linkType: hard
 
@@ -32803,7 +32784,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"flexsearch@npm:^0.7.31, flexsearch@npm:^0.7.43":
+"flexsearch@npm:^0.7.31":
   version: 0.7.43
   resolution: "flexsearch@npm:0.7.43"
   checksum: 10/79c0bceee435bd40fd0a0d8ba72f1bd07f622374a73bd3ceb874f7c7dd9a0fe9863b5c66a4037c2fa534e726f718d010ac99377d1924e347823b51ce641180e5
@@ -39741,7 +39722,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"next-themes@npm:^0.4.0, next-themes@npm:^0.4.6":
+"next-themes@npm:^0.4.6":
   version: 0.4.6
   resolution: "next-themes@npm:0.4.6"
   peerDependencies:
@@ -39814,26 +39795,6 @@ __metadata:
   bin:
     next: dist/bin/next
   checksum: 10/d9f2eec837bcfff70f69618d2c3627bb8cff8c23868c426454cc8eaeb067b365fae0fab678648ee0152bf6865054c016f06c17ab3bafcd97e08efedd484fbc85
-  languageName: node
-  linkType: hard
-
-"nextra-theme-docs@npm:^3.3.1":
-  version: 3.3.1
-  resolution: "nextra-theme-docs@npm:3.3.1"
-  dependencies:
-    "@headlessui/react": "npm:^2.1.2"
-    clsx: "npm:^2.0.0"
-    escape-string-regexp: "npm:^5.0.0"
-    flexsearch: "npm:^0.7.43"
-    next-themes: "npm:^0.4.0"
-    scroll-into-view-if-needed: "npm:^3.1.0"
-    zod: "npm:^3.22.3"
-  peerDependencies:
-    next: ">=13"
-    nextra: 3.3.1
-    react: ">=18"
-    react-dom: ">=18"
-  checksum: 10/cd0744f26162776d3fc8f4a9751b0db5b088b0dd24dcbda8880e10ca0eaaa1224d4480e4019653d027419d9faaca7ca27712435c678f1f2e6abba812a4af7189
   languageName: node
   linkType: hard
 
@@ -45252,7 +45213,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"scroll-into-view-if-needed@npm:^3.1.0, scroll-into-view-if-needed@npm:^3.2.1":
+"scroll-into-view-if-needed@npm:^3.2.1":
   version: 3.2.1
   resolution: "scroll-into-view-if-needed@npm:3.2.1"
   dependencies:

@@ -164,7 +164,6 @@ const config: webpack.Configuration = {
     externals: [
         ...dependencies,
         'bufferutil', // optional dependency of ws lib
-        'memcpy', // optional depencency of bytebuffer lib
         'utf-8-validate', // optional dependency of ws lib
     ],
     module: {
