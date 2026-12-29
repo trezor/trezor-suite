@@ -1,4 +1,5 @@
 import http from 'http';
+import https from 'https';
 
 import { TorSimulator, captureInterceptedGlobals } from '@trezor/e2e-utils';
 
@@ -106,4 +107,25 @@ describe('interceptor redirects', () => {
             consoleErrorSpy.mockRestore();
         }
     }, 15000);
+
+    it.each([
+        ['http', http],
+        ['https', https],
+    ] as const)('%s.get goes through the proxy', async (protocol, module) => {
+        const connectionsBefore = simulator.connections.length;
+
+        await new Promise<void>(resolve => {
+            const request = module.get(
+                `${protocol}://localhost:${serverPort}/target`,
+                { headers: { 'Proxy-Authorization': 'Basic get-user:get-password' } },
+                response => response.resume().on('end', resolve),
+            );
+            // The test server has no TLS, so https fails, but only after reaching the proxy.
+            request.on('error', () => resolve());
+        });
+
+        expect(simulator.connections.slice(connectionsBefore)).toEqual([
+            expect.objectContaining({ username: 'get-user', targetPort: serverPort }),
+        ]);
+    });
 });

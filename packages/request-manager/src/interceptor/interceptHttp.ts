@@ -1,9 +1,10 @@
 import http from 'http';
 import https from 'https';
 
+import { isWhitelistedHost } from '@trezor/utils';
+
 import { type Interceptor } from './interceptorTypes';
 import { overloadHttpRequest } from './overloadHttpRequest';
-import { overloadWebsocketHandshake } from './overloadWebsocketHandshake';
 
 type InterceptModuleParams = Parameters<Interceptor>[0] & {
     module: typeof http | typeof https;
@@ -11,38 +12,59 @@ type InterceptModuleParams = Parameters<Interceptor>[0] & {
 };
 
 const interceptModule = ({ module, protocol, context, validateRequest }: InterceptModuleParams) => {
-    const intercept =
-        (
-            original: typeof http.request,
-            overloadRequest: typeof overloadHttpRequest | typeof overloadWebsocketHandshake,
-        ): typeof http.request =>
-        (...args) => {
-            const [url, options, callback] = args;
+    const originalRequest = module.request;
 
-            const overload = overloadRequest({
-                context,
-                protocol,
-                url,
-                options,
-                callback,
-                validateRequest,
-            });
+    const request: typeof http.request = (...args) => {
+        const [url, options, callback] = args;
 
-            if (overload) {
-                const { identity, requestArgs } = overload;
+        const overload = overloadHttpRequest({
+            context,
+            protocol,
+            url,
+            options,
+            callback,
+            validateRequest,
+        });
 
-                return context.requestPool(
-                    (original as (...a: typeof requestArgs) => http.ClientRequest)(...requestArgs),
-                    identity,
-                );
-            }
+        if (overload) {
+            const { identity, requestArgs } = overload;
 
-            // In cases that are not considered above we pass the args as they came.
-            return original(...(args as Parameters<typeof http.request>));
-        };
+            return context.requestPool(
+                (originalRequest as (...a: typeof requestArgs) => http.ClientRequest)(
+                    ...requestArgs,
+                ),
+                identity,
+            );
+        }
 
-    module.request = intercept(module.request, overloadHttpRequest);
-    module.get = intercept(module.get, overloadWebsocketHandshake);
+        // In cases that are not considered above we pass the args as they came.
+        return originalRequest(...(args as Parameters<typeof http.request>));
+    };
+
+    // The original `get` calls the original `request` internally, which would skip the
+    // interception above.
+    const get: typeof http.get = (...args) => {
+        const [url] = args;
+
+        // @trezor/blockchain-link is adding an SocksProxyAgent to each connection
+        // related to https://github.com/trezor/trezor-suite/issues/7689
+        // this condition should be removed once suite will stop using TrezorConnect.updateConnectSettings
+        if (
+            typeof url === 'object' &&
+            isWhitelistedHost(url.host, context.notRequiredTorDomainsList) &&
+            'agent' in url
+        ) {
+            delete url.agent;
+        }
+
+        const clientRequest = request(...(args as Parameters<typeof http.request>));
+        clientRequest.end();
+
+        return clientRequest;
+    };
+
+    module.request = request;
+    module.get = get;
 };
 
 export const interceptHttp: Interceptor = params => {
