@@ -1,4 +1,11 @@
-import { STAKING_PRODUCT_ERROR_CODES, type StakingAmount } from '@suite-common/earn-staking-common';
+import { useState } from 'react';
+
+import { toPrecomposedLevels } from '@suite-common/earn-staking';
+import {
+    type ComposedStakingStep,
+    STAKING_PRODUCT_ERROR_CODES,
+    type StakingAmount,
+} from '@suite-common/earn-staking-common';
 import { selectRawNetworkFeeInfo } from '@suite-common/wallet-core';
 import { type Account, type FeeInfo } from '@suite-common/wallet-types';
 import { getConvertedOrDefaultFeeInfo } from '@suite-common/wallet-utils';
@@ -15,28 +22,24 @@ const FEE_ESTIMATE_FAILURE_CODES: readonly string[] = [
     STAKING_PRODUCT_ERROR_CODES.backendUnavailable,
 ];
 
-type WithFeeEstimateParams = Pick<TronStakeOperation, 'composedLevels' | 'step'>;
+// A level the balance cannot pay still shows the fee it was priced at, as its estimate.
+const toDisplayedLevels = (composed: ComposedStakingStep | null): PrecomposedLevels | undefined => {
+    if (composed === null) return undefined;
 
-const withFeeEstimate = ({
-    composedLevels,
-    step,
-}: WithFeeEstimateParams): PrecomposedLevels | undefined => {
-    if (composedLevels === null) return undefined;
-
-    const level = composedLevels.normal;
-    const stakingLevel =
-        step !== null && 'composed' in step ? step.composed.feeLevels.normal : null;
+    const levels = toPrecomposedLevels(composed);
+    const level = levels.normal;
+    const stakingLevel = composed.feeLevels.normal;
 
     if (
         level?.type !== 'error' ||
         stakingLevel?.type !== 'error' ||
         stakingLevel.fee === undefined
     ) {
-        return composedLevels;
+        return levels;
     }
 
     return {
-        ...composedLevels,
+        ...levels,
         normal: {
             ...level,
             estimatedTransaction: {
@@ -51,6 +54,12 @@ const withFeeEstimate = ({
             },
         },
     };
+};
+
+type StepQuote = {
+    sessionId: string;
+    stepId: string;
+    composed: ComposedStakingStep;
 };
 
 interface TronStakeFees {
@@ -75,9 +84,29 @@ export const useTronStakeFees = ({ account, operation }: UseTronStakeFeesProps):
         feeInfo: rawFeeInfo,
     });
 
-    const composedLevels = withFeeEstimate(operation);
+    const { session, step, error } = operation;
 
-    const { error } = operation;
+    const quote: StepQuote | null =
+        session !== null && step !== null && 'composed' in step
+            ? { sessionId: session.id, stepId: step.id, composed: step.composed }
+            : null;
+
+    // A step that awaits its confirmation holds no quote any more: the page keeps the one it
+    // was sent at, so the fee stays shown until the chain confirms it.
+    const [lastQuote, setLastQuote] = useState<StepQuote | null>(null);
+
+    if (quote !== null && quote.composed !== lastQuote?.composed) {
+        setLastQuote(quote);
+    }
+
+    const sentQuote =
+        step?.status === 'awaiting' &&
+        lastQuote?.sessionId === session?.id &&
+        lastQuote?.stepId === step.id
+            ? lastQuote
+            : null;
+
+    const composedLevels = toDisplayedLevels((quote ?? sentQuote)?.composed ?? null);
 
     const hasError = error?.kind === 'plan-failed' || error?.kind === 'compose-failed';
 
@@ -87,11 +116,7 @@ export const useTronStakeFees = ({ account, operation }: UseTronStakeFeesProps):
 
     const retry = operation.retryPreparation;
 
-    const { step } = operation;
-
-    const stakingLevel =
-        step !== null && 'composed' in step ? step.composed.feeLevels.normal : undefined;
-    const maxAmount = stakingLevel?.max ?? null;
+    const maxAmount = quote?.composed.feeLevels.normal?.max ?? null;
 
     return { feeInfo, composedLevels, hasError, hasFeeEstimateError, retry, maxAmount };
 };

@@ -463,6 +463,26 @@ describe('useTronStakeFlow', () => {
         expect(rendered.result.current.actions).toMatchObject({ step: 'vote', pendingTxid: null });
     });
 
+    it('keeps the fee a step was sent at while the chain confirms it, and not for the next step', async () => {
+        const rendered = renderFlow();
+
+        setAmount(rendered, '10');
+        await settle();
+        await waitForQuote(rendered);
+
+        const quotedLevels = rendered.result.current.fees.composedLevels;
+
+        await broadcastStep(rendered, 'freeze');
+
+        expect(rendered.result.current.actions.pendingTxid).toBe('tx-freeze');
+        expect(rendered.result.current.fees.composedLevels).toEqual(quotedLevels);
+
+        await confirmStep(rendered, 'freeze');
+
+        expect(rendered.result.current.actions.step).toBe('vote');
+        expect(rendered.result.current.fees.composedLevels).toBeUndefined();
+    });
+
     it('prices the vote of a stake on the allocation the form holds once the freeze confirmed', async () => {
         const rendered = renderFlow();
 

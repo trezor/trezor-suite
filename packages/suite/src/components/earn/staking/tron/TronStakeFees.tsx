@@ -17,6 +17,11 @@ export const TronStakeFees = () => {
     const hasInsufficientFunds =
         transaction?.type === 'error' && transaction.error === 'AMOUNT_NOT_ENOUGH_CURRENCY_FEE';
 
+    // A page opened on a step that is already sent never held its fee, and has none to calculate.
+    if (actions.pendingTxid !== null && composedLevels === undefined) {
+        return null;
+    }
+
     return (
         <>
             <Card paddingType="none">
