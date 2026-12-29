@@ -116,13 +116,6 @@ const playwrightEslintRules = {
 };
 
 /** @type {Config} */
-export const playwrightEslint = {
-    ...playwright.configs['flat/recommended'],
-    files: ['e2e/**'],
-    rules: playwrightEslintRules,
-};
-
-/** @type {Config} */
 export const playwrightEslintFlat = {
     ...playwright.configs['flat/recommended'],
     files: ['./**/*.{ts,tsx,js,jsx}'],
