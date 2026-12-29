@@ -1,6 +1,6 @@
 import { type ClipboardEvent, type KeyboardEvent, type MouseEvent, type ReactElement } from 'react';
 
-import { copyAddressToClipboard, showCopyAddressModal } from '@suite/address';
+import { copyToClipboardWithToast, showCopyAddressModal } from '@suite/address';
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { selectIsCopyAddressModalShown } from '@suite/flags';
 import { Translation } from '@suite/intl';
@@ -39,7 +39,7 @@ export const AssetDetailMenuAddressField = ({
                 }),
             );
         } else {
-            dispatch(copyAddressToClipboard(field.value));
+            dispatch(copyToClipboardWithToast(field.value));
             analytics.report({
                 type: events.appCopyToClipboardEvent.name,
                 payload: {

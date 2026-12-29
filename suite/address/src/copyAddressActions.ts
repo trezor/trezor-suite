@@ -26,8 +26,8 @@ export const showCopyAddressModal =
         );
     };
 
-export const copyAddressToClipboard = (address: string) => async (dispatch: Dispatch) => {
-    const result = await copyToClipboard(address);
+export const copyToClipboardWithToast = (value: string) => async (dispatch: Dispatch) => {
+    const result = await copyToClipboard(value);
 
     const isSuccess = result === true;
 

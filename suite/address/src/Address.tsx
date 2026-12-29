@@ -13,7 +13,7 @@ import { CopyIcon } from '@trezor/icons';
 import { injectDispatch } from '@trezor/redux-utils';
 import { type TypographyStyle } from '@trezor/theme';
 
-import { copyAddressToClipboard } from './copyAddressActions';
+import { copyToClipboardWithToast } from './copyAddressActions';
 
 const REGEXP_ADDRESS_CHUNKS = /((?:\S+\s){3}\S+)\s/g;
 
@@ -132,7 +132,7 @@ export const Address = ({
                             if (onCopy) {
                                 onCopy();
                             } else {
-                                dispatch(copyAddressToClipboard(value));
+                                dispatch(copyToClipboardWithToast(value));
                             }
                         }}
                         tooltip={{ isActive: false }}

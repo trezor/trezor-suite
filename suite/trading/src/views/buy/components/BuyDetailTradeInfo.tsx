@@ -1,4 +1,4 @@
-import { copyAddressToClipboard } from '@suite/address';
+import { copyToClipboardWithToast } from '@suite/address';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
@@ -18,7 +18,7 @@ export const BuyDetailTradeInfo = () => {
 
     const orderId = trade.data.paymentId;
 
-    const copyOrderId = () => dispatch(copyAddressToClipboard(orderId ?? ''));
+    const copyOrderId = () => dispatch(copyToClipboardWithToast(orderId ?? ''));
 
     return (
         <DetailTradeInfo orderId={orderId} onCopyOrderId={copyOrderId} date={trade.date}>

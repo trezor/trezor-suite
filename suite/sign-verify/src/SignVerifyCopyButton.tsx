@@ -1,4 +1,4 @@
-import { copyAddressToClipboard } from '@suite/address';
+import { copyToClipboardWithToast } from '@suite/address';
 import { Translation } from '@suite/intl';
 import { Button } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
@@ -16,7 +16,7 @@ export const SignVerifyCopyButton = ({
 }: SignVerifyCopyButtonProps) => {
     const { dispatch } = useServices(injectDispatch);
 
-    const copyValue = () => dispatch(copyAddressToClipboard(value));
+    const copyValue = () => dispatch(copyToClipboardWithToast(value));
 
     return (
         <Button

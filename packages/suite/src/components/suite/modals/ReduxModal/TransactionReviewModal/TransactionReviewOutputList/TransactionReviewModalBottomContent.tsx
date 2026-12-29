@@ -1,6 +1,6 @@
 import { useSelector } from 'react-redux';
 
-import { copyAddressToClipboard } from '@suite/address';
+import { copyToClipboardWithToast } from '@suite/address';
 import {
     type TransactionCreatedEventAction,
     events,
@@ -119,7 +119,7 @@ export const TransactionReviewModalBottomContent = ({
     const handleCopy = async () => {
         if (!serializedTx) return;
 
-        await dispatch(copyAddressToClipboard(serializedTx.tx));
+        await dispatch(copyToClipboardWithToast(serializedTx.tx));
         reportTransactionCreatedEvent('copied');
     };
 

@@ -1,7 +1,7 @@
 import { type ReactNode } from 'react';
 import { useSelector } from 'react-redux';
 
-import { Address, AddressLabeling, copyAddressToClipboard } from '@suite/address';
+import { Address, AddressLabeling, copyToClipboardWithToast } from '@suite/address';
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { Translation } from '@suite/intl';
 import { type ReceiveRootState, selectCurrentFreshAddress } from '@suite-common/receive';
@@ -54,7 +54,7 @@ export const AddressCardDetail = ({
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
 
     const handleCopy = () => {
-        dispatch(copyAddressToClipboard(item.address));
+        dispatch(copyToClipboardWithToast(item.address));
         analytics.report({
             type: events.receiveCopyAddressEvent.name,
             payload: { isFreshAddress: currentFreshAddress?.path === item.path },
