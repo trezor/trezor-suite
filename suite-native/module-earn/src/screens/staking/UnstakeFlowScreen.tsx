@@ -120,7 +120,6 @@ export const UnstakeFlowScreen = () => {
         navigation.navigate(RootStackRoutes.StakingTransactionDataReview, {
             stakeType: 'unstake',
             accountKey,
-            amount: amountValue,
         });
     });
 

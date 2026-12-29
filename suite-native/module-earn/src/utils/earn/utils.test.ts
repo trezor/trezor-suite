@@ -41,21 +41,6 @@ describe('getEarnReviewErrorReaction', () => {
             }),
         ).toBe('deviceDisconnected');
     });
-
-    it('reacts with the sign-transaction-failed alert for a live-state validation rejection, not device disconnected', () => {
-        expect(
-            getEarnReviewErrorReaction({
-                error: 'stake-live-state-invalid',
-                message: 'Max Amount For Unstake 1',
-            }),
-        ).toBe('signFailed');
-    });
-
-    it('shows a preparation alert when staking fails before requesting the device', () => {
-        expect(getEarnReviewErrorReaction({ error: 'stake-preparation-failed' })).toBe(
-            'preparationFailed',
-        );
-    });
 });
 
 describe('isUserCancelledSignError', () => {

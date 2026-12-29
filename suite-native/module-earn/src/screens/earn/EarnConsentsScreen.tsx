@@ -1,6 +1,7 @@
 import { type RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 
 import { earnOnboardingActions, getEarnOpportunityKey } from '@suite-common/wallet-core';
+import { parseAccountKey } from '@suite-common/wallet-utils';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
 import { Text, VStack } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
@@ -27,8 +28,8 @@ export const EarnConsentsScreen = () => {
     const route = useRoute<RouteProp<RootStackParamList, RootStackRoutes.EarnConsents>>();
     const navigation =
         useNavigation<StackNavigationProps<RootStackParamList, RootStackRoutes.EarnConsents>>();
-    const { accountKey, amount, account } = route.params;
-    const networkSymbol = account.symbol;
+    const { accountKey } = route.params;
+    const { networkSymbol } = parseAccountKey(accountKey);
 
     const { analytics, dispatch } = useServices(injectNativeAnalytics, injectDispatch);
     const registerNavigateBackAnalytics = useNavigateBackAnalytics({
@@ -61,7 +62,6 @@ export const EarnConsentsScreen = () => {
         navigation.navigate(RootStackRoutes.StakingTransactionDataReview, {
             stakeType: 'stake',
             accountKey,
-            amount,
         });
     };
 
@@ -71,7 +71,7 @@ export const EarnConsentsScreen = () => {
                 <Text variant="headline-md" style={applyStyle(titleStyle)}>
                     <Translation id="earn.stakingConsentsScreen.title" />
                 </Text>
-                <EarnConsentsDelegatingCard symbol={account.symbol} onConfirm={handleConfirm} />
+                <EarnConsentsDelegatingCard symbol={networkSymbol} onConfirm={handleConfirm} />
             </VStack>
         </Screen>
     );

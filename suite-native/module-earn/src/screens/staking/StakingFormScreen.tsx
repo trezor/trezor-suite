@@ -132,16 +132,11 @@ export const StakingFormScreen = () => {
             navigation.navigate(RootStackRoutes.StakingTransactionDataReview, {
                 stakeType: 'stake',
                 accountKey,
-                amount: amountValue,
             });
 
             return;
         }
-        navigation.navigate(RootStackRoutes.EarnConsents, {
-            accountKey,
-            amount: amountValue,
-            account,
-        });
+        navigation.navigate(RootStackRoutes.EarnConsents, { accountKey });
     });
 
     return (

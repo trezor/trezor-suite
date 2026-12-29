@@ -1,5 +1,4 @@
 import { type NetworkType, getNetwork } from '@suite-common/wallet-config';
-import { type FormState } from '@suite-common/wallet-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber, isNotNull } from '@trezor/utils';
 
@@ -44,11 +43,3 @@ export const getTransactionReviewNetworkOptions = (networkType?: NetworkType) =>
     isSummaryItemEnabled: networkType !== 'tron',
     isSlidingOverlayEnabled: networkType !== 'solana',
 });
-
-export const hasNewCustomFee = (composed: FormState, current: FormState | undefined): boolean =>
-    current?.selectedFee === 'custom' &&
-    (composed.selectedFee !== 'custom' ||
-        current.feePerUnit !== composed.feePerUnit ||
-        current.feeLimit !== composed.feeLimit ||
-        current.maxFeePerGas !== composed.maxFeePerGas ||
-        current.maxPriorityFeePerGas !== composed.maxPriorityFeePerGas);
