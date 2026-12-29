@@ -2,7 +2,7 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
-import { selectDeviceUnavailableCapabilities, selectSelectedDevice } from '@suite-common/device';
+import { selectIsDeviceTutorialSupported, selectSelectedDevice } from '@suite-common/device';
 import { selectIsDeviceAuthenticityCheckRequired } from '@suite-common/device-authenticity';
 import { type PersistentDeviceDataRootState } from '@suite-common/persistent-device-data';
 import { selectThpStep } from '@suite-common/thp';
@@ -24,13 +24,11 @@ export const useNavigateToNextScreenAfterFirmwareInstallation = () => {
 
     const device = useSelector(selectSelectedDevice);
     const thpStep = useSelector(selectThpStep);
-    const deviceUnavailableCapabilities = useSelector(selectDeviceUnavailableCapabilities);
+    const isDeviceTutorialSupported = useSelector(selectIsDeviceTutorialSupported);
     const isDeviceAuthenticityCheckEnabled = useSelector(selectIsDeviceAuthenticityCheckEnabled);
     const isDeviceAuthenticityCheckRequired = useSelector((state: PersistentDeviceDataRootState) =>
         selectIsDeviceAuthenticityCheckRequired(state, device, isDeviceAuthenticityCheckEnabled),
     );
-
-    const isDeviceTutorialSupported = !deviceUnavailableCapabilities?.tutorial;
 
     const navigateToNextScreenAfterFirmwareInstallation = () => {
         if (thpStep === 'BeforeConnectionInfo') {

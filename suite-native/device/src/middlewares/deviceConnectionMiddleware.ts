@@ -291,6 +291,7 @@ deviceConnectionMiddleware.startListening({
                 DeviceSettingsStackRoutes.DevicePassphraseStack,
                 DeviceSettingsStackRoutes.DeviceAuthenticityStack,
                 DeviceSettingsStackRoutes.WipeDeviceStack,
+                DeviceSettingsStackRoutes.DeviceTutorialStack,
                 RootStackRoutes.SignVerifyStack,
                 RootStackRoutes.ReferAFriendStack,
             ])

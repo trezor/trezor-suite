@@ -1,5 +1,6 @@
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
+import { ContinueOnTrezorScreen } from '@suite-native/device';
 import {
     DeviceConnectionGuardScreen,
     useDeviceConnectionGuard,
@@ -9,8 +10,6 @@ import {
     DeviceTutorialStackRoutes,
     stackNavigationOptionsConfig,
 } from '@suite-native/navigation';
-
-import { DeviceTutorialContinueOnTrezorScreen } from '../screens/DeviceTutorialContinueOnTrezorScreen';
 
 const DeviceTutorialStack = createNativeStackNavigator<DeviceTutorialStackParamList>();
 
@@ -27,7 +26,7 @@ export const DeviceTutorialStackNavigator = () => {
             )}
             <DeviceTutorialStack.Screen
                 name={DeviceTutorialStackRoutes.ContinueOnTrezor}
-                component={DeviceTutorialContinueOnTrezorScreen}
+                component={ContinueOnTrezorScreen}
             />
         </DeviceTutorialStack.Navigator>
     );
