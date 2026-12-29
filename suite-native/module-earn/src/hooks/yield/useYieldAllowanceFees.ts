@@ -32,12 +32,12 @@ import { isFinalPrecomposedTransaction } from '@trezor/network-module-suite-comm
 import { useDebounce, useFreshRef } from '@trezor/react-utils';
 import { injectDispatch } from '@trezor/redux-utils';
 
+import { updateEarnSelectedFeeLevelThunk } from '../../thunks/earn/updateEarnSelectedFeeLevelThunk';
 import { getYieldAllowanceFormDraftKey } from '../../thunks/yield/yieldApprovalThunks';
 import {
     buildYieldAllowanceFormState,
     getYieldAllowanceFeeState,
 } from '../../utils/yield/yieldApprovalUtils';
-import { updateEarnSelectedFeeLevelThunk } from '../earn/useComposeEarnFees';
 import { useEarnFeeAnalytics } from '../earn/useEarnFeeAnalytics';
 import { useEarnFeeEstimationError } from '../earn/useEarnFeeEstimationError';
 

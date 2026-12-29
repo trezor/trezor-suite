@@ -30,11 +30,9 @@ import {
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { StakingClaimReviewScreen } from './StakingClaimReviewScreen';
-import {
-    updateEarnSelectedFeeLevelThunk,
-    useComposeEarnFees,
-} from '../../hooks/earn/useComposeEarnFees';
+import { useComposeEarnFees } from '../../hooks/earn/useComposeEarnFees';
 import { useStakingPendingTransaction } from '../../hooks/staking/useStakingPendingTransaction';
+import { updateEarnSelectedFeeLevelThunk } from '../../thunks/earn/updateEarnSelectedFeeLevelThunk';
 
 type ClaimSymbol = 'eth' | 'sol';
 

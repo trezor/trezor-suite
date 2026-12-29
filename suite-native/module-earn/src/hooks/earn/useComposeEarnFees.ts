@@ -9,11 +9,9 @@ import { getNetwork } from '@suite-common/wallet-config';
 import {
     type AccountsRootState,
     type FeesRootState,
-    type FormDraftRootState,
     WALLET_SDK_SOURCE_MOBILE,
     composeSendFormTransactionFeeLevelsThunk,
     composeSolanaStakingTransactionFeeLevelsThunk,
-    formDraftActions,
     selectAccountByKey,
     selectConvertedNetworkFeeInfo,
     selectDeepCopyOfFormDraft,
@@ -23,7 +21,6 @@ import { type AccountKey, type FormState } from '@suite-common/wallet-types';
 import { haveSolanaStakingAccountsChanged } from '@suite-common/wallet-utils';
 import {
     type NativeSendRootState,
-    type UpdateSelectedFeeLevelThunkParams,
     getFeeAvailability,
     hasNewCustomFee,
     isPrecomposedTransactionError,
@@ -33,44 +30,14 @@ import {
 import { useServices } from '@trezor/dependency-injection';
 import { isFinalPrecomposedTransaction } from '@trezor/network-module-suite-common-types';
 import { useDebounce } from '@trezor/react-utils';
-import { createThunk, injectDispatch, injectGetState } from '@trezor/redux-utils';
+import { injectDispatch, injectGetState } from '@trezor/redux-utils';
 import { deepEqual } from '@trezor/utils';
 
 import { useEarnFeeAnalytics } from './useEarnFeeAnalytics';
 import { useEarnFeeEstimationError } from './useEarnFeeEstimationError';
-import { EARN_MODULE_PREFIX } from '../../constants';
+import { updateEarnSelectedFeeLevelThunk } from '../../thunks/earn/updateEarnSelectedFeeLevelThunk';
 import { type EarnFormDraftPrefix } from '../../types';
 import { validateEarnCustomFee } from '../../utils/earn/validateEarnCustomFee';
-
-export type UpdateEarnSelectedFeeLevelThunkState = FormDraftRootState & NativeSendRootState;
-
-export const updateEarnSelectedFeeLevelThunk = createThunk<
-    void,
-    UpdateSelectedFeeLevelThunkParams,
-    { state: UpdateEarnSelectedFeeLevelThunkState }
->(
-    `${EARN_MODULE_PREFIX}/updateSelectedFeeLevelThunk`,
-    ({ feeLevelLabel, formDraftKey }, { dispatch, getState }) => {
-        if (!formDraftKey) return;
-        const formDraft = selectDeepCopyOfFormDraft(getState(), formDraftKey);
-        const preview = selectFeeLevels(getState())[feeLevelLabel];
-        if (!formDraft || !isFinalPrecomposedTransaction(preview)) return;
-
-        dispatch(
-            formDraftActions.storeDraft({
-                key: formDraftKey,
-                formDraft: {
-                    ...formDraft,
-                    selectedFee: feeLevelLabel,
-                    feePerUnit: preview.feePerByte,
-                    feeLimit: preview.feeLimit ?? '',
-                    maxFeePerGas: preview.maxFeePerGas,
-                    maxPriorityFeePerGas: preview.maxPriorityFeePerGas,
-                },
-            }),
-        );
-    },
-);
 
 type UseComposeEarnFeesParams = {
     accountKey: AccountKey;

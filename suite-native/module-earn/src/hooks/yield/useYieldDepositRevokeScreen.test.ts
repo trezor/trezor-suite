@@ -10,7 +10,7 @@ import { useYieldDepositRevokeScreen } from './useYieldDepositRevokeScreen';
 import { useYieldPendingTransaction } from './useYieldPendingTransaction';
 import { useYieldSession } from './useYieldSession';
 import { mockYieldPendingTransactionResult } from '../../../mocks/mockYieldPendingTransactionResult';
-import { updateEarnSelectedFeeLevelThunk } from '../earn/useComposeEarnFees';
+import { updateEarnSelectedFeeLevelThunk } from '../../thunks/earn/updateEarnSelectedFeeLevelThunk';
 
 const resolvedFlow = mockResolvedYieldFlowData();
 const mockNavigation = {

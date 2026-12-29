@@ -30,8 +30,9 @@ import { asNetworkSymbol } from '@trezor/network-module-types';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 import { createDeferred } from '@trezor/utils';
 
-import { updateEarnSelectedFeeLevelThunk, useComposeEarnFees } from './useComposeEarnFees';
+import { useComposeEarnFees } from './useComposeEarnFees';
 import { useEarnSelectedPrecomposedTransaction } from './useEarnSelectedPrecomposedTransaction';
+import { updateEarnSelectedFeeLevelThunk } from '../../thunks/earn/updateEarnSelectedFeeLevelThunk';
 import { buildEarnComposeFormState } from '../../utils/earn/utils';
 import { useStakingForm } from '../staking/useStakingForm';
 
