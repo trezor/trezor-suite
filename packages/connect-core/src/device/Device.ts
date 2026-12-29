@@ -345,19 +345,11 @@ export class Device extends TypedEmitter<DeviceEvents> implements IDevice {
         this.logger.info('Setup THP device');
         this._protocol = protocolV2;
 
-        if (
-            this.transport.name === 'BridgeTransport' &&
-            !versionUtils.isNewerOrEqual(this.transport.version, '3.0.0')
-        ) {
-            // old bridge is not compatible with THP
-            this.unreadableError = 'THP incompatible with bridge ' + this.transport.version;
-        } else {
-            try {
-                this.thp = new protocolThp.ThpState();
-            } catch (error) {
-                // THP messages not loaded
-                this.unreadableError = error.message;
-            }
+        try {
+            this.thp = new protocolThp.ThpState();
+        } catch (error) {
+            // THP messages not loaded
+            this.unreadableError = error.message;
         }
     }
 
