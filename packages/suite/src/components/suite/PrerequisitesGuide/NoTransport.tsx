@@ -39,11 +39,11 @@ const TransportDesktop = ({ items }: TransportDesktopProps) => {
     const isDebugModeActive = useSelector(selectIsDebugModeActive);
     const { bridgeProcess } = useBridgeDesktopApi();
 
-    if (isDebugModeActive && !bridgeProcess.process) {
-        items.push(TROUBLESHOOTING_ENABLE_IN_DEBUG);
-    }
+    const shouldSuggestBridge = isDebugModeActive && !bridgeProcess.process;
 
-    return <Tips items={items} />;
+    return (
+        <Tips items={shouldSuggestBridge ? [...items, TROUBLESHOOTING_ENABLE_IN_DEBUG] : items} />
+    );
 };
 
 export const NoTransport = () =>
