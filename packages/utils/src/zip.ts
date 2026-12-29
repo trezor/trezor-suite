@@ -1,5 +1,17 @@
 type BlobableBuffer = ArrayBuffer | Uint8Array<ArrayBuffer>; // only those subtypes of BlobPart that are buffers, not strings or Blobs
 
+const getCrc32 = (bytes: Uint8Array) => {
+    let crc = 0xffffffff;
+    for (const byte of bytes) {
+        crc ^= byte;
+        for (let bit = 0; bit < 8; bit++) {
+            crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+        }
+    }
+
+    return (crc ^ 0xffffffff) >>> 0;
+};
+
 export const createZip = (buffers: { name: string; content: ArrayBuffer }[]) => {
     const fileEntries: BlobableBuffer[] = [];
     const centralDirectory: BlobableBuffer[] = [];
@@ -7,6 +19,7 @@ export const createZip = (buffers: { name: string; content: ArrayBuffer }[]) => 
 
     buffers.forEach(({ name, content }) => {
         const fileData = content;
+        const crc32 = getCrc32(new Uint8Array(fileData));
         const fileHeader = new Uint8Array(30 + name.length);
         const localFileHeader = new DataView(fileHeader.buffer);
 
@@ -17,7 +30,7 @@ export const createZip = (buffers: { name: string; content: ArrayBuffer }[]) => 
         localFileHeader.setUint16(8, 0x0, true); // Compression method (none)
         localFileHeader.setUint16(10, 0x0, true); // File last mod time
         localFileHeader.setUint16(12, 0x0, true); // File last mod date
-        localFileHeader.setUint32(14, 0, true); // CRC-32 (skipped for simplicity)
+        localFileHeader.setUint32(14, crc32, true); // CRC-32
         localFileHeader.setUint32(18, fileData.byteLength, true); // Compressed size
         localFileHeader.setUint32(22, fileData.byteLength, true); // Uncompressed size
         localFileHeader.setUint16(26, name.length, true); // Filename length
@@ -38,7 +51,7 @@ export const createZip = (buffers: { name: string; content: ArrayBuffer }[]) => 
         centralView.setUint16(10, 0x0, true); // Compression method (none)
         centralView.setUint16(12, 0x0, true); // File last mod time
         centralView.setUint16(14, 0x0, true); // File last mod date
-        centralView.setUint32(16, 0, true); // CRC-32
+        centralView.setUint32(16, crc32, true); // CRC-32
         centralView.setUint32(20, fileData.byteLength, true); // Compressed size
         centralView.setUint32(24, fileData.byteLength, true); // Uncompressed size
         centralView.setUint16(28, name.length, true); // Filename length
