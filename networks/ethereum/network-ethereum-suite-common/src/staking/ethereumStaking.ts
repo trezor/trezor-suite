@@ -573,26 +573,17 @@ type PrepareStakeEthTxResponse =
           errorMessage: string;
       };
 
-export const prepareStakeEthTx = async ({
-    symbol,
-    from,
-    amount,
-    gasPrice,
-    nonce,
-    chainId,
-    feeLimit,
-    maxFeePerGas,
-    maxPriorityFeePerGas,
-    identity,
-}: PrepareStakeEthTxParams): Promise<PrepareStakeEthTxResponse> => {
+type PrepareEthTxParams = Pick<
+    PrepareStakeEthTxParams,
+    'gasPrice' | 'nonce' | 'chainId' | 'maxFeePerGas' | 'maxPriorityFeePerGas'
+>;
+
+const prepareEthTx = async (
+    createTx: () => Promise<unknown>,
+    { gasPrice, nonce, chainId, maxFeePerGas, maxPriorityFeePerGas }: PrepareEthTxParams,
+): Promise<PrepareStakeEthTxResponse> => {
     try {
-        const tx = await stake({
-            from,
-            amount,
-            symbol,
-            identity,
-            feeLimit,
-        });
+        const tx = await createTx();
 
         const transformedTx = transformTx(
             tx,
@@ -617,87 +608,38 @@ export const prepareStakeEthTx = async ({
     }
 };
 
-export const prepareUnstakeEthTx = async ({
+export const prepareStakeEthTx = ({
     symbol,
     from,
     amount,
-    gasPrice,
-    nonce,
-    chainId,
+    feeLimit,
+    identity,
+    ...txParams
+}: PrepareStakeEthTxParams): Promise<PrepareStakeEthTxResponse> =>
+    prepareEthTx(() => stake({ from, amount, symbol, identity, feeLimit }), txParams);
+
+export const prepareUnstakeEthTx = ({
+    symbol,
+    from,
+    amount,
     identity,
     interchanges = UNSTAKE_INTERCHANGES,
     feeLimit,
-    maxFeePerGas,
-    maxPriorityFeePerGas,
-}: PrepareUnstakeEthTxParams): Promise<PrepareStakeEthTxResponse> => {
-    try {
-        const tx = await unstake({
-            from,
-            amount,
-            identity,
-            interchanges,
-            symbol,
-            feeLimit,
-        });
+    ...txParams
+}: PrepareUnstakeEthTxParams): Promise<PrepareStakeEthTxResponse> =>
+    prepareEthTx(
+        () => unstake({ from, amount, identity, interchanges, symbol, feeLimit }),
+        txParams,
+    );
 
-        const transformedTx = transformTx(
-            tx,
-            nonce,
-            chainId,
-            gasPrice,
-            maxFeePerGas,
-            maxPriorityFeePerGas,
-        );
-
-        return {
-            success: true,
-            tx: transformedTx,
-        };
-    } catch (e) {
-        console.error(e);
-
-        return {
-            success: false,
-            errorMessage: e.message,
-        };
-    }
-};
-
-export const prepareClaimEthTx = async ({
+export const prepareClaimEthTx = ({
     symbol,
     identity,
     from,
-    gasPrice,
-    nonce,
-    chainId,
     feeLimit,
-    maxFeePerGas,
-    maxPriorityFeePerGas,
-}: PrepareClaimEthTxParams): Promise<PrepareStakeEthTxResponse> => {
-    try {
-        const tx = await claimWithdrawRequest({ from, symbol, identity, feeLimit });
-        const transformedTx = transformTx(
-            tx,
-            nonce,
-            chainId,
-            gasPrice,
-            maxFeePerGas,
-            maxPriorityFeePerGas,
-        );
-
-        return {
-            success: true,
-            tx: transformedTx,
-        };
-    } catch (e) {
-        console.error(e);
-
-        return {
-            success: false,
-            errorMessage: e.message,
-        };
-    }
-};
+    ...txParams
+}: PrepareClaimEthTxParams): Promise<PrepareStakeEthTxResponse> =>
+    prepareEthTx(() => claimWithdrawRequest({ from, symbol, identity, feeLimit }), txParams);
 
 type GetStakeTxGasLimitResponse =
     | {
