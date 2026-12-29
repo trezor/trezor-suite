@@ -1,5 +1,3 @@
-import { type StakingReview, type StakingReviewStep } from '@suite-common/earn-staking';
-import { mockStakingSession, mockStakingSigningStep } from '@suite-common/earn-staking/mocks';
 import {
     type StakingOperation,
     type StakingOperationOptions,
@@ -21,7 +19,10 @@ import { type StakeType } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
-import { toStakingTxReviewState } from './stakingTransactionReview';
+import { toStakingTxReviewState } from './toStakingTxReviewState';
+import { mockStakingSession, mockStakingSigningStep } from '../../mocks';
+import type { StakingReview } from '../state/stakingSessionSelectors';
+import type { StakingReviewStep } from '../state/stakingSessionStep';
 
 const POOL_ADDRESS = '0xD523794C879D9eC028960a231F866758e405bE34';
 const SIGNING_STARTED_AT = 1_777_000_000_000;

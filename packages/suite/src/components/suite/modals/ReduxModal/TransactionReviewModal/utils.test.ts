@@ -1,5 +1,6 @@
 import { type ExchangeTrade } from 'invity-api';
 
+import { type StakingTxReviewState } from '@suite-common/earn-staking';
 import {
     type SendState,
     type YieldRootState,
@@ -17,7 +18,6 @@ import { mockAccountKey } from '@suite-common/wallet-types/mocks';
 import { type PrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
-import { type StakingTxReviewState } from './stakingTransactionReview';
 import { getTransactionReview, getTransactionReviewDeadline, selectTxType } from './utils';
 
 const SELECTED_QUOTE_TIMESTAMP = new Date('2026-10-23T10:00:00Z').getTime();

@@ -1,26 +1,25 @@
 import {
-    type StakingReview,
-    formatStakingAmount,
-    toPrecomposedLevels,
-} from '@suite-common/earn-staking';
-import {
     type StakingOperation,
     getTronResourceOption,
     getTronVoteAllocation,
 } from '@suite-common/earn-staking-common';
 import { DEFAULT_PAYMENT } from '@suite-common/wallet-constants';
-import { type SerializedTx } from '@suite-common/wallet-core';
-import {
-    type Account,
-    type AccountKey,
-    type FormState,
-    type StakeFormState,
-    type StakeType,
-    type TronStakingFormState,
+import type { SerializedTx } from '@suite-common/wallet-core';
+import type {
+    Account,
+    AccountKey,
+    FormState,
+    StakeFormState,
+    StakeType,
+    TronStakingFormState,
 } from '@suite-common/wallet-types';
-import { type PrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
+import type { PrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 import { exhaustive } from '@trezor/type-utils';
 import { BigNumber } from '@trezor/utils';
+
+import { toPrecomposedLevels } from '../fees/toPrecomposedLevels';
+import type { StakingReview } from '../state/stakingSessionSelectors';
+import { formatStakingAmount } from '../utils/formatStakingAmount';
 
 export type StakingTxReviewState = {
     precomposedTx: PrecomposedTransactionFinal;

@@ -14,6 +14,6 @@ The engine thunks in `src/engine` drive a session step by step through the produ
 
 Confirmation does not depend on a mounted page. `prepareStakingMiddleware` settles an awaiting step from the `addTransaction` that carries one of its transactions mined. A step keeps every txid a replacement gives it, marked as a cancel or not, and settles on whichever one mines: the original or a bump confirms it, a transaction the chain rejected fails it, and a mined cancel fails it as `replaced`. `trackStakingStepConfirmationThunk`, started by the broadcast thunk, seeds that check from the stored transactions and then polls the account at the network's block interval for up to fifteen minutes; afterwards the apps' own syncs keep feeding the middleware.
 
-`toPrecomposedLevels` turns a composed step into the precomposed levels the existing fee pickers accept.
+`toPrecomposedLevels` turns a composed step into the precomposed levels the existing fee pickers accept. `toStakingTxReviewState` turns the step under review into the precomposed transaction and form the transaction reviews of both apps build their device steps and summary from.
 
 `@suite-common/earn-staking/mocks` holds test factories.

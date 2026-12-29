@@ -45,6 +45,7 @@ import {
     selectStakingAccountPositionEntry,
     selectStakingSession,
     signStakingStepThunk,
+    toStakingTxReviewState,
 } from '@suite-common/earn-staking';
 import {
     STAKING_SIGNING_ERROR_CODES,
@@ -67,7 +68,6 @@ import { type DeviceButtonRequestCode } from '@trezor/connect';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
 import { isArrayMember } from '@trezor/utils';
 
-import { toStakingTxReviewState } from '#src/components/suite/modals/ReduxModal/TransactionReviewModal/stakingTransactionReview';
 import { getDeviceErrorMessage } from '#src/utils/wallet/getDeviceErrorMessage';
 
 import { getStakingCardanoPoolDelegation } from './getStakingCardanoPoolDelegation';
