@@ -16,9 +16,6 @@ import {
 } from '#src/components/earn/staking/stakingTestState';
 
 import { TronUnstakeUnlockedNote } from './TronUnstakeUnlockedNote';
-import { useTronStakeContext } from '../TronStakeContext';
-
-jest.mock('../TronStakeContext', () => ({ useTronStakeContext: jest.fn() }));
 
 const NOW_MS = 1_700_000_000_000;
 const HOUR_MS = 60 * 60 * 1000;
@@ -33,7 +30,7 @@ const stakedPosition = (overrides: Partial<StakingPosition> = {}): StakingPositi
     });
 
 const renderNote = (position: StakingPosition) =>
-    renderStakingTestComponent(<TronUnstakeUnlockedNote />, {
+    renderStakingTestComponent(<TronUnstakeUnlockedNote account={trxAccount} />, {
         state: createStakingTestState({
             accounts: [trxAccount],
             positions: { [trxAccount.key]: [position] },
@@ -44,9 +41,6 @@ describe('TronUnstakeUnlockedNote', () => {
     beforeEach(() => {
         jest.useFakeTimers({ legacyFakeTimers: false });
         jest.setSystemTime(NOW_MS);
-        jest.mocked(useTronStakeContext).mockReturnValue({
-            account: trxAccount,
-        } as unknown as ReturnType<typeof useTronStakeContext>);
     });
 
     afterEach(() => {

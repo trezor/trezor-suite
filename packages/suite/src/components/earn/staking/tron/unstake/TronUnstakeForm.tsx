@@ -73,7 +73,7 @@ export const TronUnstakeForm = () => {
 
                 <TronUnstakeLimitBanner />
 
-                <TronUnstakeUnlockedNote />
+                <TronUnstakeUnlockedNote account={account} />
 
                 <TronStakeFees />
 

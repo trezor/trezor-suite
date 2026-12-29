@@ -19,6 +19,8 @@ import {
 import { Column } from '@trezor/components';
 import { type GeneralPrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 
+import { TronUnstakeUnlockedNote } from '#src/components/earn/staking/tron/unstake/TronUnstakeUnlockedNote';
+
 import { ReplaceByFeeFailedOriginalTxConfirmed } from '../../UserContextModal/TxDetailModal/ReplaceByFeeFailedOriginalTxConfirmed';
 import { TransactionReviewDetails } from '../TransactionReviewDetails';
 import { TransactionReviewOutputList } from './TransactionReviewOutputList';
@@ -126,6 +128,13 @@ export const TransactionReviewModalContent = ({
                 deadline={deadline}
                 onTryAgain={onTryAgain}
             />
+
+            {precomposedForm.tronStaking?.kind === 'unstake' && (
+                <TronUnstakeUnlockedNote
+                    account={account}
+                    data-testid="@modal/tron-unstake-unlocked-note"
+                />
+            )}
         </Column>
     );
 };
