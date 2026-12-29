@@ -2,6 +2,7 @@ import { Translation } from '@suite/intl';
 import { OnboardingCard, type OnboardingCardProps } from '@suite/onboarding-components';
 import { recoveryActions, selectRecoveryError, selectRecoveryStatus } from '@suite/recovery';
 import { selectDeviceInternalModel } from '@suite-common/device';
+import { Badge, Column } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { DeviceModelInternal } from '@trezor/device-utils';
 import { TrezorBackupIcon } from '@trezor/icons';
@@ -10,7 +11,7 @@ import { injectDispatch } from '@trezor/redux-utils';
 import { goToPreviousStepThunk } from '#src/actions/onboarding/onboardingActions';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
-const RecoveryStepBox = (props: OnboardingCardProps) => {
+const RecoveryStepBox = ({ heading, ...props }: OnboardingCardProps) => {
     const recoveryStatus = useSelector(selectRecoveryStatus);
     const recoveryError = useSelector(selectRecoveryError);
     const deviceModelInternal = useSelector(selectDeviceInternalModel);
@@ -50,6 +51,14 @@ const RecoveryStepBox = (props: OnboardingCardProps) => {
     return (
         <OnboardingCard
             icon={TrezorBackupIcon}
+            heading={
+                <Column gap={8} alignItems="center" justifyContent="center">
+                    <Badge intent="neutral" size="medium">
+                        <Translation id="TR_RECOVER_WALLET" />
+                    </Badge>
+                    {heading}
+                </Column>
+            }
             outerActions={
                 isBackButtonVisible() ? (
                     <OnboardingCard.SecondaryButton
