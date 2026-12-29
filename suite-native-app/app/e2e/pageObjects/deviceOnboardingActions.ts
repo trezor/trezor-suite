@@ -2,13 +2,7 @@ import type { BackupType } from '@suite-common/suite-types';
 import { Model, TrezorUserEnvLink } from '@trezor/trezor-user-env-link';
 
 import { onDevicePrompt } from './devicePromptActions';
-import {
-    getModelFromEnv,
-    isElementVisible,
-    scrollUntilVisible,
-    wait,
-    waitForVisible,
-} from '../support/utils';
+import { getModelFromEnv, isElementVisible, wait, waitForVisible } from '../support/utils';
 
 class DeviceOnboardingActions {
     async selectCreateWalletOption() {
@@ -81,29 +75,10 @@ class DeviceOnboardingActions {
         await waitForVisible(by.id('@screen/WalletRecoveryRecap'));
     }
 
-    async openWalletBackupTypeMenu() {
-        const buttonId = '@deviceOnboarding/WalletBackupTutorialStep5/moreOptionsButton';
-        await waitForVisible(by.id(buttonId));
-        await element(by.id(buttonId)).tap();
-    }
-
     async validateSelectedBackupType(selectedType: BackupType) {
         await waitForVisible(
             by.id(`onboarding/WalletBackupTutorialStep5/selectedType=${selectedType}`),
         );
-    }
-
-    async scrollToWalletBackupTypeAndSelect(selectedType: BackupType) {
-        const selectedTypeElement = element(
-            by.id(
-                `@deviceOnboarding/WalletBackupTutorialStep5/WalletBackupCard/selectedType=${selectedType}`,
-            ),
-        );
-
-        await scrollUntilVisible(selectedTypeElement, {
-            scrollViewTestId: '@bottom-sheet/scroll-view',
-        });
-        await selectedTypeElement.tap();
     }
 
     async pressHoldToConfirmButton() {
