@@ -3,17 +3,16 @@ import {
     Bundle,
     type EthereumNetworkInfo,
     GetPublicKey as GetPublicKeySchema,
-    UI_EVENTS,
-    createUiEventMessage,
 } from '@trezor/connect-common';
 import type { MessagesSchema as PROTO } from '@trezor/protobuf';
 import { Assert } from '@trezor/schema-utils';
 
-import type { MethodContext, MethodMessage, MethodReturnType } from '../../../core/AbstractMethod';
+import type { MethodContext, MethodMessage } from '../../../core/AbstractMethod';
 import { AbstractMethod } from '../../../core/AbstractMethod';
 import { getEthereumNetwork } from '../../../data/coinInfo';
 import { getSerializedPath, validatePath } from '../../../utils/pathUtils';
 import { bundlify } from '../../common/paramsValidator';
+import { runBundle } from '../../common/runBundle';
 
 type Params = {
     proto: PROTO.EthereumGetPublicKey;
@@ -48,47 +47,29 @@ export default class EthereumGetPublicKey extends AbstractMethod<'ethereumGetPub
         this.requiredDeviceCapabilities = ['Capability_Ethereum'];
     }
 
-    async run({ sendCoreMessage }: MethodContext) {
-        const responses: MethodReturnType<typeof this.name> = [];
+    run({ sendCoreMessage }: MethodContext) {
         const cmd = this.getDevice().getCommands();
 
-        for (let i = 0; i < this.params.length; i++) {
-            const { params } = this;
-            // @ts-expect-error: indexing with noUncheckedIndexedAccess
-            const batch: (typeof params)[number] = params[i];
-            const { address_n, show_display } = batch.proto;
+        return runBundle({
+            items: this.params,
+            hasBundle: this.hasBundle,
+            sendCoreMessage,
+            call: async ({ proto: { address_n, show_display } }) => {
+                const { node, xpub } = await cmd.ethereumGetPublicKey({ address_n, show_display });
 
-            const publicKey = await cmd.ethereumGetPublicKey({ address_n, show_display });
-
-            const response = {
-                path: address_n,
-                serializedPath: getSerializedPath(address_n),
-                childNum: publicKey.node.child_num,
-                xpub: publicKey.xpub,
-                chainCode: publicKey.node.chain_code,
-                publicKey: publicKey.node.public_key,
-                fingerprint: publicKey.node.fingerprint,
-                depth: publicKey.node.depth,
-                displayablePublicKey: publicKey.node.public_key,
-            };
-
-            responses.push(response);
-
-            if (this.hasBundle) {
-                // send progress
-                sendCoreMessage(
-                    createUiEventMessage(UI_EVENTS.BUNDLE_PROGRESS, {
-                        total: this.params.length,
-                        progress: i,
-                        response,
-                    }),
-                );
-            }
-        }
-
-        // @ts-expect-error: indexing with noUncheckedIndexedAccess
-        const first: (typeof responses)[number] = responses[0];
-
-        return this.hasBundle ? responses : first;
+                return {
+                    path: address_n,
+                    serializedPath: getSerializedPath(address_n),
+                    childNum: node.child_num,
+                    xpub,
+                    chainCode: node.chain_code,
+                    publicKey: node.public_key,
+                    fingerprint: node.fingerprint,
+                    depth: node.depth,
+                    displayablePublicKey: node.public_key,
+                };
+            },
+            toResult: response => response,
+        });
     }
 }

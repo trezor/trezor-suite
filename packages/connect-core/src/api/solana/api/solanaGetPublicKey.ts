@@ -1,19 +1,15 @@
 import { base58 } from '@scure/base';
 
-import {
-    Bundle,
-    GetPublicKey as GetPublicKeySchema,
-    UI_EVENTS,
-    createUiEventMessage,
-} from '@trezor/connect-common';
+import { Bundle, GetPublicKey as GetPublicKeySchema } from '@trezor/connect-common';
 import type { PROTO } from '@trezor/connect-common';
 import { Assert } from '@trezor/schema-utils';
 
-import type { MethodContext, MethodMessage, MethodReturnType } from '../../../core/AbstractMethod';
+import type { MethodContext, MethodMessage } from '../../../core/AbstractMethod';
 import { AbstractMethod } from '../../../core/AbstractMethod';
 import { getMiscNetwork } from '../../../data/coinInfo';
 import { getSerializedPath, validatePath } from '../../../utils/pathUtils';
 import { bundlify } from '../../common/paramsValidator';
+import { runBundle } from '../../common/runBundle';
 
 export default class SolanaGetPublicKey extends AbstractMethod<
     'solanaGetPublicKey',
@@ -44,38 +40,26 @@ export default class SolanaGetPublicKey extends AbstractMethod<
         this.requiredFirmwareCoins = [getMiscNetwork('sol')];
     }
 
-    async run({ sendCoreMessage }: MethodContext) {
-        const responses: MethodReturnType<typeof this.name> = [];
+    run({ sendCoreMessage }: MethodContext) {
         const cmd = this.getDevice().getCommands();
-        for (let i = 0; i < this.params.length; i++) {
-            const { params } = this;
-            // @ts-expect-error: indexing with noUncheckedIndexedAccess
-            const batch: (typeof params)[number] = params[i];
-            const { message } = await cmd.typedCall('SolanaGetPublicKey', 'SolanaPublicKey', batch);
-            const publicKeyBase58 = base58.encode(Buffer.from(message.public_key, 'hex'));
-            responses.push({
-                path: batch.address_n,
-                serializedPath: getSerializedPath(batch.address_n),
-                publicKey: message.public_key,
-                publicKeyBase58,
-                displayablePublicKey: publicKeyBase58,
-            });
 
-            if (this.hasBundle) {
-                // send progress
-                sendCoreMessage(
-                    createUiEventMessage(UI_EVENTS.BUNDLE_PROGRESS, {
-                        total: this.params.length,
-                        progress: i,
-                        response: message,
-                    }),
-                );
-            }
-        }
+        return runBundle({
+            items: this.params,
+            hasBundle: this.hasBundle,
+            sendCoreMessage,
+            call: async batch =>
+                (await cmd.typedCall('SolanaGetPublicKey', 'SolanaPublicKey', batch)).message,
+            toResult: ({ public_key }, { address_n }) => {
+                const publicKeyBase58 = base58.encode(Buffer.from(public_key, 'hex'));
 
-        // @ts-expect-error: indexing with noUncheckedIndexedAccess
-        const first: (typeof responses)[number] = responses[0];
-
-        return this.hasBundle ? responses : first;
+                return {
+                    path: address_n,
+                    serializedPath: getSerializedPath(address_n),
+                    publicKey: public_key,
+                    publicKeyBase58,
+                    displayablePublicKey: publicKeyBase58,
+                };
+            },
+        });
     }
 }

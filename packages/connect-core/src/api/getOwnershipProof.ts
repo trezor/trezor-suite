@@ -1,16 +1,12 @@
-import {
-    Bundle,
-    GetOwnershipProof as GetOwnershipProofSchema,
-    UI_EVENTS,
-    createUiEventMessage,
-} from '@trezor/connect-common';
+import { Bundle, GetOwnershipProof as GetOwnershipProofSchema } from '@trezor/connect-common';
 import { ERRORS } from '@trezor/connect-common/src/constants';
 import { getScriptType } from '@trezor/network-bitcoin/constants';
 import type { MessagesSchema as PROTO } from '@trezor/protobuf';
 import { Assert } from '@trezor/schema-utils';
 
 import { bundlify } from './common/paramsValidator';
-import type { MethodContext, MethodMessage, MethodReturnType } from '../core/AbstractMethod';
+import { runBundle } from './common/runBundle';
+import type { MethodContext, MethodMessage } from '../core/AbstractMethod';
 import { AbstractMethod } from '../core/AbstractMethod';
 import { getBitcoinNetwork } from '../data/coinInfo';
 import { getSerializedPath, validatePath } from '../utils/pathUtils';
@@ -58,38 +54,25 @@ export default class GetOwnershipProof extends AbstractMethod<
 
     hasBundle?: boolean;
 
-    async run({ sendCoreMessage }: MethodContext) {
-        const responses: MethodReturnType<typeof this.name> = [];
+    run({ sendCoreMessage }: MethodContext) {
         const cmd = this.getDevice().getCommands();
-        for (let i = 0; i < this.params.length; i++) {
-            const { params } = this;
-            // @ts-expect-error: indexing with noUncheckedIndexedAccess
-            const batch: (typeof params)[number] = params[i];
-            if (this.preauthorized) {
-                await cmd.preauthorize(true);
-            }
-            const { message } = await cmd.typedCall('GetOwnershipProof', 'OwnershipProof', batch);
-            responses.push({
+
+        return runBundle({
+            items: this.params,
+            hasBundle: this.hasBundle,
+            sendCoreMessage,
+            call: async batch => {
+                if (this.preauthorized) {
+                    await cmd.preauthorize(true);
+                }
+
+                return (await cmd.typedCall('GetOwnershipProof', 'OwnershipProof', batch)).message;
+            },
+            toResult: (message, { address_n }) => ({
                 ...message,
-                path: batch.address_n,
-                serializedPath: getSerializedPath(batch.address_n),
-            });
-
-            if (this.hasBundle) {
-                // send progress
-                sendCoreMessage(
-                    createUiEventMessage(UI_EVENTS.BUNDLE_PROGRESS, {
-                        total: this.params.length,
-                        progress: i,
-                        response: message,
-                    }),
-                );
-            }
-        }
-
-        // @ts-expect-error: indexing with noUncheckedIndexedAccess
-        const first: (typeof responses)[number] = responses[0];
-
-        return this.hasBundle ? responses : first;
+                path: address_n,
+                serializedPath: getSerializedPath(address_n),
+            }),
+        });
     }
 }
