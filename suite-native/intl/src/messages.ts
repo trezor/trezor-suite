@@ -31,7 +31,7 @@ export const messages = {
         savedToClipboard: 'Saved to clipboard',
         unknownError: 'Something went wrong',
         default: 'Default',
-        orSeparator: 'or',
+        orSeparator: 'OR',
         banners: {
             offline: {
                 title: "You're offline.",
