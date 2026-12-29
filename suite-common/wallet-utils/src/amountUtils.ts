@@ -1,5 +1,4 @@
 import { getNetwork, getNetworkDisplaySymbol } from '@suite-common/wallet-config';
-import type { TokenTransfer } from '@trezor/connect';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber, type BigNumberValue } from '@trezor/utils';
 
@@ -129,13 +128,4 @@ export const formatNetworkAmount = (
     }
 
     return formattedAmount;
-};
-
-export const formatTokenAmount = (tokenTransfer: TokenTransfer) => {
-    const formattedAmount = convertAmountSubunitsToUnits(
-        tokenTransfer.amount,
-        tokenTransfer.decimals,
-    );
-
-    return tokenTransfer.symbol ? `${formattedAmount} ${tokenTransfer.symbol}` : formattedAmount;
 };

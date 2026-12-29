@@ -11,7 +11,6 @@ import type {
     CustomBackend,
 } from '@suite-common/wallet-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
-import { parseElectrumUrl } from '@trezor/utils';
 
 export const isDirectRpcBackendType = (backendType?: BackendType) => backendType === 'evm-rpc';
 
@@ -62,8 +61,6 @@ export const getCustomBackends = (
             urls: backends.selected && backends.urls?.[backends.selected],
         }))
         .filter(isBackend);
-
-export const isElectrumUrl = (value: string) => !!parseElectrumUrl(value);
 
 // check if account.backendType or NETWORK.accountType.backendType is supported by TrezorConnect api (defined in TREZOR_CONNECT_BACKENDS)
 // if it's not then different (non-standard) api should be used for fetching data

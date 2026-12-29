@@ -286,7 +286,7 @@ describe('account utils', () => {
         });
     });
 
-    it('getAccountKey', () => {
+    it('createAccountKey', () => {
         expect(
             createAccountKey({
                 accountDescriptor: asAccountDescriptor('descriptor'),

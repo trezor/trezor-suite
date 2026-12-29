@@ -19,7 +19,7 @@ could decide belongs in [`noRestrictedSyntax`](../../packages/eslint/src/javascr
 A `.find()`, `.some()` or `.includes()` inside a `.map()` or `.filter()` is O(n·m), and anything not
 derived from the callback parameter belongs above the loop. Key the `Set` or `Map` on whatever the inner
 comparison actually compares, reusing the key helper that already exists (`getUtxoOutpoint`,
-`getAccountKey`) rather than inventing one.
+`createAccountKey`) rather than inventing one.
 
 ```ts
 // bad - simpleSearchTransactions.ts rebuilds a deduped array per transaction, O(n²)

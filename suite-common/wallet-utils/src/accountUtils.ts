@@ -18,7 +18,6 @@ import {
     type RatesByKey,
     type SuccessfulAccount,
     asBaseCurrencyAmount,
-    createAccountKey,
 } from '@suite-common/wallet-types';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
 import {
@@ -1381,12 +1380,6 @@ export const parseAccountKey = (accountKey: AccountKey) => {
     };
 };
 
-/**
- * Returns a string used as an index to separate txs for given account inside a transactions reducer
- *
- * @deprecated use createAccountKey directly
- */
-export const getAccountKey = createAccountKey;
 type PrepareNewAccountPayloadParams = {
     accountType: AccountType;
     networkSymbol: NetworkSymbol;
