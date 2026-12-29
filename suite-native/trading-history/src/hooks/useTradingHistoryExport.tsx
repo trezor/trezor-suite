@@ -8,15 +8,13 @@ import {
     selectDeviceTradingTradesOrderedByDate,
 } from '@suite-common/trading';
 import { useAlert } from '@suite-native/alerts';
+import { type ExportTextFileResult } from '@suite-native/helpers';
 import { Translation } from '@suite-native/intl';
 import { useToast } from '@suite-native/toasts';
 import { exhaustive } from '@trezor/type-utils';
 import { resolveAfter } from '@trezor/utils';
 
-import {
-    type ExportTradingHistoryCsvResult,
-    exportTradingHistoryCsv,
-} from '../exportTradingHistoryCsv';
+import { exportTradingHistoryCsv } from '../exportTradingHistoryCsv';
 import { useTradingHistoryCsvColumnLabels } from './useTradingHistoryCsvColumnLabels';
 
 export const useTradingHistoryExport = () => {
@@ -28,7 +26,7 @@ export const useTradingHistoryExport = () => {
     const columnLabels = useTradingHistoryCsvColumnLabels();
 
     const performExport = async () => {
-        let result: ExportTradingHistoryCsvResult = { success: false, reason: 'exportFailed' };
+        let result: ExportTextFileResult = { success: false, reason: 'exportFailed' };
 
         try {
             setIsExporting(true);

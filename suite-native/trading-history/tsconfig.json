@@ -33,6 +33,7 @@
         { "path": "../atoms" },
         { "path": "../clipboard" },
         { "path": "../feedback-form" },
+        { "path": "../helpers" },
         { "path": "../icons" },
         { "path": "../intl" },
         { "path": "../labeling" },

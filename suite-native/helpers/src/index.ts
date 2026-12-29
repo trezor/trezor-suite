@@ -1,4 +1,5 @@
 export * from './amountInputUtils';
+export * from './exportTextFile';
 export * from './hooks/useAmountInputTransformers';
 export * from './hooks/useCryptoAmountMaxDecimals';
 export * from './hooks/useFiatAmountMaxDecimals';
