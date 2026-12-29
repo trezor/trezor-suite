@@ -8,12 +8,16 @@ import { type ReferralKeySessionCacheDep } from './createReferralKeySessionCache
 import { referAFriendActions } from '../referAFriendSlice';
 import { type ReferralKey } from '../referralKey';
 
-export type LoadReferralKeyDeps = {
+export type GetEncryptedReferralKeyDep = {
     getEncryptedReferralKey: (
         walletDescriptor: WalletDescriptor,
     ) => EncryptedHex<ReferralKey> | null;
+};
+
+export type LoadReferralKeyDeps = {
     dispatch: Dispatch;
-} & PlatformEncryptionDep &
+} & GetEncryptedReferralKeyDep &
+    PlatformEncryptionDep &
     ReferralKeySessionCacheDep;
 
 export type LoadReferralKeyParams = {

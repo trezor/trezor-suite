@@ -24,6 +24,8 @@ export {
 } from './referAFriendSlice';
 export {
     selectDoesReferralExistOnlyForOtherWallets,
+    selectDoesReferralRecordExistForWalletDescriptor,
+    selectEncryptedReferralKeyByWalletDescriptor,
     selectIsReferralWalletDescriptorAvailable,
     selectReferAFriendApiCustomUrl,
     selectReferAFriendApiUrl,

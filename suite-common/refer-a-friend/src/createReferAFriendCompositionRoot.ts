@@ -1,17 +1,12 @@
 import { type Dispatch } from '@reduxjs/toolkit';
 
 import { type AnalyticsDep } from '@suite-common/analytics';
-import {
-    type DeviceRootState,
-    selectStandardWalletByDeviceId,
-    selectStandardWalletDescriptorByDeviceId,
-} from '@suite-common/device';
 import { type PlatformEncryptionDep } from '@suite-common/platform-encryption';
+import { type TrezorDeviceWithState } from '@suite-common/suite-types';
 import { type GetTrezorConnectDep } from '@trezor/connect-common';
-import { toGetter } from '@trezor/dependency-injection';
-import { type FetchDep } from '@trezor/type-utils';
+import { type WalletDescriptor } from '@trezor/device-utils';
 
-import { createReferralApiFetch } from './api/createReferralApiFetch';
+import { type ReferralApiFetchDeps, createReferralApiFetch } from './api/createReferralApiFetch';
 import { createDeriveReferralKey } from './createDeriveReferralKey';
 import {
     type FetchReferralAccount,
@@ -25,16 +20,13 @@ import { createJoinReferralProgram } from './createJoinReferralProgram';
 import { createLeaveReferralProgram } from './createLeaveReferralProgram';
 import { createObtainReferralKey } from './createObtainReferralKey';
 import { createSyncReferralAccount } from './createSyncReferralAccount';
-import { createLoadReferralKey } from './key/createLoadReferralKey';
+import {
+    type GetEncryptedReferralKeyDep,
+    createLoadReferralKey,
+} from './key/createLoadReferralKey';
 import { createReferralKeySessionCache } from './key/createReferralKeySessionCache';
 import { createRetrieveReferralKeyFromDevice } from './key/createRetrieveReferralKeyFromDevice';
 import { createSaveReferralKey } from './key/createSaveReferralKey';
-import {
-    selectDoesReferralRecordExistForWalletDescriptor,
-    selectEncryptedReferralKeyByWalletDescriptor,
-    selectReferAFriendApiUrl,
-} from './referAFriendSelectors';
-import { type ReferAFriendRootState } from './referAFriendSlice';
 import { type ReferralAction, type ReferralStandardWallet } from './referralAction';
 
 export type ReferAFriend = {
@@ -56,35 +48,14 @@ type ReferAFriendCompositionRoot = ReferAFriend & {
 
 export type ReferAFriendCompositionRootDeps = {
     dispatch: Dispatch;
-    getState: () => ReferAFriendRootState & DeviceRootState;
-    getIsTorEnabled: () => boolean;
+    hasReferralLink: (walletDescriptor: WalletDescriptor) => boolean;
+    getStandardWalletByDeviceId: (deviceId: string) => TrezorDeviceWithState | null;
+    getStandardWalletDescriptorByDeviceId: (deviceId: string) => WalletDescriptor | null;
 } & AnalyticsDep &
+    GetEncryptedReferralKeyDep &
     PlatformEncryptionDep &
     GetTrezorConnectDep<'cipherKeyValue'> &
-    FetchDep;
-
-// Both resolve from the same standard wallet instance, so they are null together.
-const selectReferralStandardWallet = (
-    state: DeviceRootState,
-    deviceId: string,
-): ReferralStandardWallet | null => {
-    const device = selectStandardWalletByDeviceId(state, deviceId);
-    const walletDescriptor = selectStandardWalletDescriptorByDeviceId(state, deviceId);
-
-    return device === null || walletDescriptor === null ? null : { device, walletDescriptor };
-};
-
-const selectLinkedWalletDescriptor = (
-    state: ReferAFriendRootState & DeviceRootState,
-    deviceId: string,
-) => {
-    const descriptor = selectStandardWalletDescriptorByDeviceId(state, deviceId);
-
-    return descriptor !== null &&
-        selectDoesReferralRecordExistForWalletDescriptor(state, descriptor)
-        ? descriptor
-        : null;
-};
+    ReferralApiFetchDeps;
 
 export const createReferAFriendCompositionRoot = (
     deps: ReferAFriendCompositionRootDeps,
@@ -93,9 +64,7 @@ export const createReferAFriendCompositionRoot = (
 
     const referralApiFetch = createReferralApiFetch({
         fetch: deps.fetch,
-        getReferAFriendApiUrl: toGetter(deps.getState, state =>
-            selectReferAFriendApiUrl(state, deps.getIsTorEnabled()),
-        ),
+        getReferAFriendApiUrl: deps.getReferAFriendApiUrl,
     });
     const keyStorageDeps = {
         dispatch: deps.dispatch,
@@ -104,10 +73,7 @@ export const createReferAFriendCompositionRoot = (
     };
     const loadReferralKey = createLoadReferralKey({
         ...keyStorageDeps,
-        getEncryptedReferralKey: toGetter(
-            deps.getState,
-            selectEncryptedReferralKeyByWalletDescriptor,
-        ),
+        getEncryptedReferralKey: deps.getEncryptedReferralKey,
     });
     const obtainReferralKey = createObtainReferralKey({
         loadReferralKey,
@@ -122,9 +88,15 @@ export const createReferAFriendCompositionRoot = (
         referralApiFetch,
         removeReferralKeyFromSession: referralKeySessionCache.remove,
     });
+    const getReferralStandardWallet = (deviceId: string): ReferralStandardWallet | null => {
+        const device = deps.getStandardWalletByDeviceId(deviceId);
+        const walletDescriptor = deps.getStandardWalletDescriptorByDeviceId(deviceId);
+
+        return device === null || walletDescriptor === null ? null : { device, walletDescriptor };
+    };
     const actionDeps = {
         dispatch: deps.dispatch,
-        getReferralStandardWallet: toGetter(deps.getState, selectReferralStandardWallet),
+        getReferralStandardWallet,
         obtainReferralKey,
     };
 
@@ -135,7 +107,11 @@ export const createReferAFriendCompositionRoot = (
         }),
         fetchReferralAccount: createFetchReferralAccount({
             dispatch: deps.dispatch,
-            getLinkedWalletDescriptor: toGetter(deps.getState, selectLinkedWalletDescriptor),
+            getLinkedWalletDescriptor: deviceId => {
+                const descriptor = deps.getStandardWalletDescriptorByDeviceId(deviceId);
+
+                return descriptor !== null && deps.hasReferralLink(descriptor) ? descriptor : null;
+            },
             loadReferralKey,
             syncReferralAccount,
         }),

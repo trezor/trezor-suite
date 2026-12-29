@@ -6,6 +6,10 @@ import * as Device from 'expo-device';
 import { createBip329CompositionRoot } from '@suite-common/bip329';
 import { createRequestPopupCall } from '@suite-common/connect-popup';
 import { delegatedIdentityKeyCompositionRoot } from '@suite-common/delegated-identity-key';
+import {
+    selectStandardWalletByDeviceId,
+    selectStandardWalletDescriptorByDeviceId,
+} from '@suite-common/device';
 import { createStakingCompositionRoot } from '@suite-common/earn-staking';
 import {
     createStakingProductsCompositionRoot,
@@ -14,7 +18,12 @@ import {
 import { notImplementedGetter } from '@suite-common/extra-dependencies';
 import { createNativePlatformEncryption } from '@suite-common/platform-encryption-native';
 import { createQueryClient } from '@suite-common/react-query';
-import { createReferAFriendCompositionRoot } from '@suite-common/refer-a-friend';
+import {
+    createReferAFriendCompositionRoot,
+    selectDoesReferralRecordExistForWalletDescriptor,
+    selectEncryptedReferralKeyByWalletDescriptor,
+    selectReferAFriendApiUrl,
+} from '@suite-common/refer-a-friend';
 import { createTaggedSentryReporter } from '@suite-common/sentry';
 import { createMigrateSuiteSyncLabelsForRbfTransactionCompositionRoot } from '@suite-common/suite-rbf-labels-migrations';
 import { selectAllLabelsForAccount, selectIsSuiteSyncEnabled } from '@suite-common/suite-sync';
@@ -97,8 +106,20 @@ export const createNativeServicesCompositionRoot = (deps: NativeAppDeps): Native
     const referAFriend = createReferAFriendCompositionRoot({
         analytics,
         dispatch: deps.dispatch,
-        getState: deps.getState,
-        getIsTorEnabled: () => false, // Tor is not available on mobile.
+        getReferAFriendApiUrl: toGetter(
+            deps.getState,
+            state => selectReferAFriendApiUrl(state, false), // Tor is not available on mobile.
+        ),
+        getEncryptedReferralKey: toGetter(
+            deps.getState,
+            selectEncryptedReferralKeyByWalletDescriptor,
+        ),
+        hasReferralLink: toGetter(deps.getState, selectDoesReferralRecordExistForWalletDescriptor),
+        getStandardWalletByDeviceId: toGetter(deps.getState, selectStandardWalletByDeviceId),
+        getStandardWalletDescriptorByDeviceId: toGetter(
+            deps.getState,
+            selectStandardWalletDescriptorByDeviceId,
+        ),
         platformEncryption,
         getTrezorConnect: deps.getTrezorConnect,
         fetch: globalThis.fetch.bind(globalThis),

@@ -1,9 +1,13 @@
 import { type AnalyticsSharedEvents } from '@suite-common/analytics';
-import { deviceInitialState } from '@suite-common/device';
+import {
+    deviceInitialState,
+    selectStandardWalletByDeviceId,
+    selectStandardWalletDescriptorByDeviceId,
+} from '@suite-common/device';
 import { EncryptionUnavailable } from '@suite-common/platform-encryption';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { mockAnalytics } from '@trezor/analytics-uploader/mocks';
-import { mock } from '@trezor/dependency-injection';
+import { mock, toGetter } from '@trezor/dependency-injection';
 import { createMockDispatch } from '@trezor/redux-utils/mocks';
 import { type Fetch, err, ok } from '@trezor/type-utils';
 
@@ -12,6 +16,11 @@ import {
     createReferAFriendCompositionRoot,
 } from './createReferAFriendCompositionRoot';
 import { type ActiveReferralAccount } from './referAFriendSchemas';
+import {
+    selectDoesReferralRecordExistForWalletDescriptor,
+    selectEncryptedReferralKeyByWalletDescriptor,
+    selectReferAFriendApiUrl,
+} from './referAFriendSelectors';
 import {
     referAFriendActions,
     referAFriendInitialState,
@@ -27,11 +36,11 @@ const setup = (hasStandardWallet = true) => {
         state: { staticSessionId: 'hidden@device-id:2' },
     });
     const devices = hasStandardWallet ? [device, hiddenWallet] : [hiddenWallet];
-    let referAFriend = referAFriendInitialState;
-    const getState = () => ({
+    const getDeviceState = () => ({
         device: { ...deviceInitialState, devices, selectedDevice: hiddenWallet },
-        referAFriend,
     });
+    let referAFriend = referAFriendInitialState;
+    const getState = () => ({ referAFriend });
     const { dispatch, actions } = createMockDispatch({ getState });
     const fetch = mock<Fetch>();
     // Connect overloads this method for both single and bundled requests.
@@ -42,8 +51,14 @@ const setup = (hasStandardWallet = true) => {
 
             return dispatch(action);
         },
-        getState,
-        getIsTorEnabled: () => false,
+        getReferAFriendApiUrl: toGetter(getState, state => selectReferAFriendApiUrl(state, false)),
+        getEncryptedReferralKey: toGetter(getState, selectEncryptedReferralKeyByWalletDescriptor),
+        hasReferralLink: toGetter(getState, selectDoesReferralRecordExistForWalletDescriptor),
+        getStandardWalletByDeviceId: toGetter(getDeviceState, selectStandardWalletByDeviceId),
+        getStandardWalletDescriptorByDeviceId: toGetter(
+            getDeviceState,
+            selectStandardWalletDescriptorByDeviceId,
+        ),
         analytics: mockAnalytics<AnalyticsSharedEvents>(),
         fetch,
         getTrezorConnect: () => ({ cipherKeyValue }),
@@ -55,6 +70,7 @@ const setup = (hasStandardWallet = true) => {
 
     return {
         services: createReferAFriendCompositionRoot(deps),
+        dispatch: deps.dispatch,
         fetch,
         cipherKeyValue,
         deviceId: device.id,
@@ -64,6 +80,21 @@ const setup = (hasStandardWallet = true) => {
 };
 
 describe('createReferAFriendCompositionRoot', () => {
+    it('reads the current API URL for each request', async () => {
+        const { services, dispatch, fetch } = setup();
+        fetch.mockRejectedValue(new TypeError('Network request failed'));
+
+        await services.fetchReferralProgram();
+        dispatch(
+            referAFriendActions.setReferAFriendApiBaseUrl({ baseUrl: 'https://example.com/' }),
+        );
+        await services.fetchReferralProgram();
+
+        expect(fetch).toHaveBeenCalledTimes(2);
+        expect(fetch).toHaveBeenLastCalledWith('https://example.com/v1/program', expect.anything());
+        services.dispose();
+    });
+
     it('returns a fetch error and finishes the pending leave', async () => {
         const { services, fetch, deviceId, actions, walletDescriptor } = setup();
         fetch.mockRejectedValue(new TypeError('Network request failed'));
