@@ -3,7 +3,6 @@ import {
     type BuyTrade,
     type BuyTradeFormResponse,
     type BuyTradeQuoteRequest,
-    type BuyTradeRequest,
     type BuyTradeResponse,
     type ConfirmExchangeTradeRequest,
     type CreateTradeSignatureRequest,
@@ -109,11 +108,6 @@ const buyTradeBody: BuyTradeResponse = {
     trade: buyTrade,
 };
 
-const buyTradeFormBody: BuyTradeRequest = {
-    trade: buyTrade,
-    returnUrl: 'https://return.test-buy.io',
-};
-
 const buyTradeForm: BuyTradeFormResponse = {
     form: {
         formMethod: 'GET',
@@ -213,7 +207,6 @@ export const tradeApiFixtures = {
     buyQuotes,
     buyTradeBody,
     buyTrade,
-    buyTradeFormBody,
     buyTradeForm,
     buyWatchTrade,
     sellList,

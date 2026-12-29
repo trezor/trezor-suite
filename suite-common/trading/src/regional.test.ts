@@ -1,40 +1,11 @@
+import {
+    ComprehensivelySanctionedCountryCodes,
+    OfacSanctionedCountryCodes,
+} from '@suite-common/geolocation';
+
 import { nonSanctionedRegional, regional } from './regional';
 
 describe('Regional', () => {
-    describe('isInEEA', () => {
-        it('should test when country is in EEA', () => {
-            const isIn = regional.isInEEA('DE');
-
-            expect(isIn).toBe(true);
-        });
-
-        it('should test when country is not in EEA', () => {
-            const isIn = regional.isInEEA('test');
-
-            expect(isIn).toBe(false);
-        });
-    });
-
-    describe('isSanctioned', () => {
-        it('should be true for Comprehensively Sanctioned Countries', () => {
-            const isSanctioned = regional.isSanctioned('KP');
-
-            expect(isSanctioned).toBe(true);
-        });
-
-        it('should be true for Other Countries Subject to OFAC Sanctions', () => {
-            const isSanctioned = regional.isSanctioned('SD');
-
-            expect(isSanctioned).toBe(true);
-        });
-
-        it('should be false for non-sanctioned country', () => {
-            const isSanctioned = regional.isSanctioned('DE');
-
-            expect(isSanctioned).toBe(false);
-        });
-    });
-
     describe('getCountryOptionWithWorldwideFallback', () => {
         it('should return country option for existing country', () => {
             expect(regional.getCountryOptionWithWorldwideFallback('DE')).toEqual({
@@ -61,8 +32,12 @@ describe('Regional', () => {
 
     describe('nonSanctionedRegional', () => {
         it('should not contain sanctioned countries', () => {
+            const sanctionedCountryCodes = [
+                ...ComprehensivelySanctionedCountryCodes,
+                ...OfacSanctionedCountryCodes,
+            ];
             const hasSanctionedCountries = nonSanctionedRegional.countriesOptions.some(
-                ({ value }) => regional.isSanctioned(value),
+                ({ value }) => sanctionedCountryCodes.includes(value),
             );
 
             expect(nonSanctionedRegional.countriesOptions.length).toBeGreaterThan(0);
