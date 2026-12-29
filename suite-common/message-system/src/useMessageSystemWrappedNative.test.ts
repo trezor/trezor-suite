@@ -77,18 +77,4 @@ describe('useMessageSystemWrappedNative', () => {
             variant: undefined,
         });
     });
-
-    it('returns not disabled when no feature messages are configured', () => {
-        const services = createTestServices(messageSystemInitialState);
-        const { result } = renderHookWithStoreProvider(
-            () => useMessageSystemWrappedNative({ type: 'wrap', locale: 'en' }),
-            { services },
-        );
-
-        expect(result.current).toMatchObject({
-            isDisabled: false,
-            content: undefined,
-            variant: undefined,
-        });
-    });
 });

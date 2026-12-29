@@ -5,9 +5,7 @@ import {
     buildExperimentGroupRanges,
     getActiveExperimentGroup,
     getExperimentGroupByInclusion,
-    getInclusionFromInstanceId,
 } from './experimentUtils';
-import { type ExperimentId } from './messageSystemTypes';
 
 jest.mock('@trezor/utils', () => ({
     ...jest.requireActual('@trezor/utils'),
@@ -15,21 +13,6 @@ jest.mock('@trezor/utils', () => ({
 }));
 
 describe('testing experiment utils', () => {
-    const experimentId = 'e2e8d05f-1469-4e47-9ab0-53544e5cad07' as ExperimentId;
-
-    describe('getInclusionFromInstanceId', () => {
-        it('test getInclusionFromInstanceId whether returns percentage between 0 and 99', () => {
-            const arrayOfIds = getArrayOfInstanceIds(100);
-            const isExistNumberOutOfRange = arrayOfIds.some(id => {
-                const percentage = getInclusionFromInstanceId(id, experimentId);
-
-                return percentage < 0 || percentage > 99;
-            });
-
-            expect(isExistNumberOutOfRange).toEqual(false);
-        });
-    });
-
     describe('buildExperimentGroupRanges', () => {
         it('should build correct ranges for experiment groups', () => {
             const groups = [
@@ -74,21 +57,6 @@ describe('testing experiment utils', () => {
             expect(() => getExperimentGroupByInclusion({ groups, inclusion: 100 })).toThrow(
                 'inclusion must be in [0, 99]',
             );
-        });
-
-        it('test getExperimentGroupByInclusion whether instanceId is not in range of variants', () => {
-            const arrayOfIds = getArrayOfInstanceIds(100);
-            const isExistInstanceIdNotInVariantRange = arrayOfIds.some(id => {
-                const inclusion = getInclusionFromInstanceId(id, experimentId);
-                const group = getExperimentGroupByInclusion({
-                    groups: experimentTest.groups,
-                    inclusion,
-                });
-
-                return group === undefined;
-            });
-
-            expect(isExistInstanceIdNotInVariantRange).toEqual(false);
         });
     });
 

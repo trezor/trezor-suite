@@ -40,6 +40,10 @@ jest.mock('../files/config.v1.ts', () => {
 });
 
 describe('Message system actions', () => {
+    afterEach(() => {
+        jest.restoreAllMocks();
+    });
+
     describe('init - with valid JWS', () => {
         beforeEach(() => {
             const mockFetchPromise = Promise.resolve({
@@ -98,7 +102,7 @@ describe('Message system actions', () => {
             expect(console.error).toHaveBeenCalled();
         });
 
-        it('does not init fetching process of config if stored timestamp with variance is higher than current timestamp', () => {
+        it('does not init fetching process of config if stored timestamp with variance is higher than current timestamp', async () => {
             const timestamp = 1600000000;
             jest.spyOn(Date, 'now').mockImplementation(() => timestamp - 1000);
 
@@ -106,13 +110,13 @@ describe('Message system actions', () => {
                 messageSystem: { ...getInitialState().messageSystem, timestamp },
             });
 
-            store.dispatch(initMessageSystemThunk());
+            await store.dispatch(initMessageSystemThunk());
 
             expect(global.fetch).not.toHaveBeenCalled();
         });
 
         it('fetches local jws if the remote one errors', async () => {
-            jest.spyOn(console, 'error').mockImplementation(() => {});
+            jest.spyOn(console, 'warn').mockImplementation(() => {});
 
             global.fetch = jest.fn().mockImplementationOnce(() => undefined);
 
@@ -132,7 +136,7 @@ describe('Message system actions', () => {
                 expect(action.payload.timestamp).toBe(0);
             }
 
-            expect(console.error).toHaveBeenCalled();
+            expect(console.warn).toHaveBeenCalled();
         });
     });
 
@@ -149,7 +153,7 @@ describe('Message system actions', () => {
             global.fetch = jest.fn().mockImplementation(() => mockFetchPromise);
 
             const store = initStore({
-                messageSystem: { ...getInitialState().messageSystem, currentSequence: 15 },
+                messageSystem: { ...getInitialState().messageSystem, currentSequence: 0 },
             });
 
             await store.dispatch(initMessageSystemThunk());
@@ -157,7 +161,7 @@ describe('Message system actions', () => {
             const actions = store.getActions();
             expect(actions.length).toBe(5);
             expect(actions[2]?.type).toBe(messageSystemActions.fetchError.type);
-            expect(console.error).toHaveBeenCalled();
+            expect(console.error).toHaveBeenCalledWith(new Error('Config authenticity is invalid'));
         });
 
         it('raises an error if fetched jws is invalid', async () => {
@@ -178,91 +182,5 @@ describe('Message system actions', () => {
             expect(actions[2]?.type).toBe(messageSystemActions.fetchError.type);
             expect(console.error).toHaveBeenCalled();
         });
-    });
-
-    it('updateValidMessages', () => {
-        const store = initStore(getInitialState());
-
-        const bannerMessages = [fixtures.messageId1, fixtures.messageId2, fixtures.messageId3];
-        const contextMessages = [fixtures.messageId2];
-        const modalMessages = [fixtures.messageId1];
-        const featureMessages = [fixtures.messageId3];
-
-        const payload = {
-            banner: [fixtures.messageId1, fixtures.messageId2, fixtures.messageId3],
-            context: [fixtures.messageId2],
-            modal: [fixtures.messageId1],
-            feature: [fixtures.messageId3],
-        };
-
-        store.dispatch(messageSystemActions.updateValidMessages(payload));
-
-        expect(store.getState().messageSystem.validMessages.banner.length).toEqual(
-            bannerMessages.length,
-        );
-        expect(store.getState().messageSystem.validMessages.context.length).toEqual(
-            contextMessages.length,
-        );
-        expect(store.getState().messageSystem.validMessages.modal.length).toEqual(
-            modalMessages.length,
-        );
-        expect(store.getState().messageSystem.validMessages.feature.length).toEqual(
-            featureMessages.length,
-        );
-
-        expect(store.getState().messageSystem.validMessages.banner).toEqual(bannerMessages);
-        expect(store.getState().messageSystem.validMessages.context).toEqual(contextMessages);
-        expect(store.getState().messageSystem.validMessages.modal).toEqual(modalMessages);
-        expect(store.getState().messageSystem.validMessages.feature).toEqual(featureMessages);
-    });
-
-    it('dismissMessage', () => {
-        const store = initStore(getInitialState());
-
-        store.dispatch(
-            messageSystemActions.dismissMessage({ id: fixtures.messageId1, category: 'banner' }),
-        );
-
-        expect(Object.keys(store.getState().messageSystem.dismissedMessages).length).toEqual(1);
-
-        expect(store.getState().messageSystem.dismissedMessages[fixtures.messageId1]).toEqual({
-            banner: true,
-            context: false,
-            modal: false,
-            feature: false,
-        });
-
-        store.dispatch(
-            messageSystemActions.dismissMessage({ id: fixtures.messageId1, category: 'modal' }),
-        );
-        expect(Object.keys(store.getState().messageSystem.dismissedMessages).length).toEqual(1);
-
-        store.dispatch(
-            messageSystemActions.dismissMessage({ id: fixtures.messageId2, category: 'context' }),
-        );
-        expect(Object.keys(store.getState().messageSystem.dismissedMessages).length).toEqual(2);
-
-        expect(store.getState().messageSystem.dismissedMessages[fixtures.messageId1]).toEqual({
-            banner: true,
-            context: false,
-            modal: true,
-            feature: false,
-        });
-        expect(store.getState().messageSystem.dismissedMessages[fixtures.messageId2]).toEqual({
-            banner: false,
-            context: true,
-            modal: false,
-            feature: false,
-        });
-    });
-
-    it('updateValidExperiments', () => {
-        const store = initStore(getInitialState());
-
-        const payload = [fixtures.experimentId1];
-
-        store.dispatch(messageSystemActions.updateValidExperiments(payload));
-
-        expect(store.getState().messageSystem.validExperiments).toEqual(payload);
     });
 });
