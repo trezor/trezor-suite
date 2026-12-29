@@ -24,6 +24,11 @@ type BitcoinCurrency = {
 };
 type BitcoinCurrencySymbol = Exclude<BitcoinNetworkSymbol, 'bch'>;
 
+type WitnessProgram = {
+    version: 0 | 1;
+    programLength: 20 | 32;
+};
+
 const BITCOIN_NETWORK_CONFIG = {
     segwitHrp: { prod: 'bc', testnet: 'tb', regtest: 'bcrt' },
     addressTypes: {
@@ -175,73 +180,21 @@ function isValidPayToScriptHashAddress(
     return idx !== null && idx > 0;
 }
 
-function isValidPayToWitnessScriptHashAddress(
+// Version 0 programs are encoded with bech32, version 1 (taproot) with bech32m.
+function isValidWitnessAddress(
     address: string,
     currency: BitcoinCurrency,
     network: NetworkEnvironment,
+    { version, programLength }: WitnessProgram,
 ): boolean {
-    if (!currency.segwitHrp) {
+    const hrp = currency.segwitHrp?.[network];
+    if (!hrp) {
         return false;
     }
 
-    try {
-        const hrp = currency.segwitHrp[network];
-        if (!hrp) {
-            return false;
-        }
+    const decoded = bech32.decode(hrp, address, version === 1);
 
-        const decoded = bech32.decode(hrp, address);
-
-        return !!(decoded?.version === 0 && decoded.program.length === 32);
-    } catch {
-        return false;
-    }
-}
-
-function isValidPayToWitnessPublicKeyHashAddress(
-    address: string,
-    currency: BitcoinCurrency,
-    network: NetworkEnvironment,
-): boolean {
-    if (!currency.segwitHrp) {
-        return false;
-    }
-
-    try {
-        const hrp = currency.segwitHrp[network];
-        if (!hrp) {
-            return false;
-        }
-
-        const decoded = bech32.decode(hrp, address);
-
-        return !!(decoded?.version === 0 && decoded.program.length === 20);
-    } catch {
-        return false;
-    }
-}
-
-function isValidPayToTaprootAddress(
-    address: string,
-    currency: BitcoinCurrency,
-    network: NetworkEnvironment,
-): boolean {
-    if (!currency.segwitHrp) {
-        return false;
-    }
-
-    try {
-        const hrp = currency.segwitHrp[network];
-        if (!hrp) {
-            return false;
-        }
-
-        const decoded = bech32.decode(hrp, address, true);
-
-        return !!(decoded?.version === 1 && decoded.program.length === 32);
-    } catch {
-        return false;
-    }
+    return decoded?.version === version && decoded.program.length === programLength;
 }
 
 function isValidSegwitAddress(
@@ -285,13 +238,13 @@ const getAddressTypeForNetwork = (
     if (isValidPayToScriptHashAddress(address, currency, network)) {
         return addressType.P2SH;
     }
-    if (isValidPayToWitnessScriptHashAddress(address, currency, network)) {
+    if (isValidWitnessAddress(address, currency, network, { version: 0, programLength: 32 })) {
         return addressType.P2WSH;
     }
-    if (isValidPayToWitnessPublicKeyHashAddress(address, currency, network)) {
+    if (isValidWitnessAddress(address, currency, network, { version: 0, programLength: 20 })) {
         return addressType.P2WPKH;
     }
-    if (isValidPayToTaprootAddress(address, currency, network)) {
+    if (isValidWitnessAddress(address, currency, network, { version: 1, programLength: 32 })) {
         return addressType.P2TR;
     }
     if (isValidSegwitAddress(address, currency, network)) {
