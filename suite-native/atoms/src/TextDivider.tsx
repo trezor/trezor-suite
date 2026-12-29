@@ -32,7 +32,7 @@ export const TextDivider = ({
     title = 'generic.orSeparator',
     horizontalMargin = 0,
     lineColor = 'borderNeutral',
-    textColor = 'contentPrimary',
+    textColor = 'contentSecondary',
 }: TextDividerProps) => {
     const { applyStyle } = useNativeStyles();
 
