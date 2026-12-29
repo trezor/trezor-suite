@@ -8,6 +8,7 @@ import { bitcoin as BITCOIN_NETWORK } from '../networks';
 import * as ecc from '../noble-compatibility';
 import * as bscript from '../script';
 import * as lazy from './lazy';
+import { decodeBech32Address } from './utils';
 import { type Payment, type PaymentOpts } from '../types';
 import { BufferNSchema, Type, assertType } from '../types/validation';
 
@@ -89,17 +90,7 @@ export function p2tr(a: Payment, opts?: PaymentOpts): Payment {
         a,
     );
 
-    const _address = lazy.value(() => {
-        const result = bech32m.decode(a.address! as `${string}1${string}`);
-        const version = result.words.shift();
-        const data = bech32m.fromWords(result.words);
-
-        return {
-            version,
-            prefix: result.prefix,
-            data: Buffer.from(data),
-        };
-    });
+    const _address = lazy.value(() => decodeBech32Address(bech32m, a.address!));
 
     lazy.prop(o, 'address', () => {
         if (!o.hash) return;

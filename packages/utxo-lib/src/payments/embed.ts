@@ -3,21 +3,11 @@
 import { bitcoin as BITCOIN_NETWORK } from '../networks';
 import * as bscript from '../script';
 import * as lazy from './lazy';
+import { stacksEqual } from './utils';
 import { type Payment, type PaymentOpts, type Stack } from '../types';
 import { BufferSchema, Type, assertType, isBuffer } from '../types/validation';
 
 const { OPS } = bscript;
-
-function stacksEqual(a: Buffer[], b: Buffer[]): boolean {
-    if (a.length !== b.length) return false;
-
-    return a.every((x, i) => {
-        // @ts-expect-error: indexing with noUncheckedIndexedAccess
-        const bItem: Buffer = b[i];
-
-        return x.equals(bItem);
-    });
-}
 
 // output: OP_RETURN ...
 export function p2data(a: Payment, opts?: PaymentOpts): Payment {
