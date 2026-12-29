@@ -278,6 +278,8 @@ describe('WebsocketClient', () => {
             const connecting = cli.connect({ signal: controller.signal });
             const socket = await accepted;
             const closed = new Promise<void>(resolve => socket.once('close', () => resolve()));
+            // The socket emits close only after its data is read, and the request may have arrived.
+            socket.resume();
 
             controller.abort(new Error('stop'));
 
