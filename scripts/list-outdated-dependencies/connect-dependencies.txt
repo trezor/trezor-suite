@@ -13,7 +13,6 @@
 @scure/bip39
 @sinclair/typebox
 @sinclair/typebox-codegen
-@types/bytebuffer
 @types/chrome
 @types/jws
 @types/lodash
@@ -54,7 +53,6 @@ next
 next-seo
 next-themes
 nextra
-nextra-theme-docs
 node-fetch
 node-hid
 postcss
