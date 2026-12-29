@@ -8,6 +8,7 @@ import * as ecc from '../noble-compatibility';
 import * as bscript from '../script';
 import { type Payment, type PaymentOpts } from '../types';
 import * as lazy from './lazy';
+import { decodeBech32Address } from './utils';
 import { BufferNSchema, BufferSchema, Point, Type, assertType } from '../types/validation';
 
 const { OPS } = bscript;
@@ -43,17 +44,7 @@ export function p2wpkh(a: Payment, opts?: PaymentOpts): Payment {
     if (a.signature && !bscript.isCanonicalScriptSignature(a.signature))
         throw new TypeError('Expected canonical script signature');
 
-    const _address = lazy.value(() => {
-        const result = bech32.decode(a.address! as `${string}1${string}`);
-        const version = result.words.shift();
-        const data = bech32.fromWords(result.words);
-
-        return {
-            version,
-            prefix: result.prefix,
-            data: Buffer.from(data),
-        };
-    });
+    const _address = lazy.value(() => decodeBech32Address(bech32, a.address!));
 
     const network = a.network || BITCOIN_NETWORK;
     const o: Payment = { name: 'p2wpkh', network };

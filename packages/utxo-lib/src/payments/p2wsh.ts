@@ -7,23 +7,13 @@ import { bitcoin as BITCOIN_NETWORK } from '../networks';
 import * as ecc from '../noble-compatibility';
 import * as bscript from '../script';
 import * as lazy from './lazy';
+import { decodeBech32Address, stacksEqual } from './utils';
 import { type Payment, type PaymentOpts, type StackElement } from '../types';
 import { BufferNSchema, BufferSchema, Nullable, Type, assertType } from '../types/validation';
 
 const { OPS } = bscript;
 
 const EMPTY_BUFFER = Buffer.alloc(0);
-
-function stacksEqual(a: Buffer[], b: Buffer[]): boolean {
-    if (a.length !== b.length) return false;
-
-    return a.every((x, i) => {
-        // @ts-expect-error: indexing with noUncheckedIndexedAccess
-        const bItem: Buffer = b[i];
-
-        return x.equals(bItem);
-    });
-}
 
 function chunkHasUncompressedPubkey(chunk: StackElement): boolean {
     if (Buffer.isBuffer(chunk) && chunk.length === 65 && chunk[0] === 0x04 && ecc.isPoint(chunk)) {
@@ -68,17 +58,7 @@ export function p2wsh(a: Payment, opts?: PaymentOpts): Payment {
         a,
     );
 
-    const _address = lazy.value(() => {
-        const result = bech32.decode(a.address! as `${string}1${string}`);
-        const version = result.words.shift();
-        const data = bech32.fromWords(result.words);
-
-        return {
-            version,
-            prefix: result.prefix,
-            data: Buffer.from(data),
-        };
-    });
+    const _address = lazy.value(() => decodeBech32Address(bech32, a.address!));
 
     const _rchunks = lazy.value(() => bscript.decompile(a.redeem!.input!));
 

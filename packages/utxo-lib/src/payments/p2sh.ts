@@ -8,21 +8,11 @@ import * as bcrypto from '../crypto';
 import { bitcoin as BITCOIN_NETWORK } from '../networks';
 import * as bscript from '../script';
 import * as lazy from './lazy';
+import { stacksEqual } from './utils';
 import { type Payment, type PaymentOpts, type Stack } from '../types';
 import { BufferNSchema, BufferSchema, Type, assertType } from '../types/validation';
 
 const { OPS } = bscript;
-
-function stacksEqual(a: Buffer[], b: Buffer[]): boolean {
-    if (a.length !== b.length) return false;
-
-    return a.every((x, i) => {
-        // @ts-expect-error: indexing with noUncheckedIndexedAccess
-        const bItem: Buffer = b[i];
-
-        return x.equals(bItem);
-    });
-}
 
 // input: [redeemScriptSig ...] {redeemScript}
 // witness: <?>
