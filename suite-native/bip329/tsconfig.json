@@ -11,6 +11,7 @@
         },
         { "path": "../accounts" },
         { "path": "../atoms" },
+        { "path": "../helpers" },
         { "path": "../intl" },
         { "path": "../labeling" },
         { "path": "../suite-sync" },

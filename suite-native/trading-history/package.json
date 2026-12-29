@@ -33,6 +33,7 @@
         "@suite-native/atoms": "workspace:*",
         "@suite-native/clipboard": "workspace:*",
         "@suite-native/feedback-form": "workspace:*",
+        "@suite-native/helpers": "workspace:*",
         "@suite-native/icons": "workspace:*",
         "@suite-native/intl": "workspace:*",
         "@suite-native/labeling": "workspace:*",
@@ -51,8 +52,6 @@
         "@trezor/styles-native": "workspace:*",
         "@trezor/type-utils": "workspace:*",
         "@trezor/utils": "workspace:*",
-        "expo-file-system": "~58.0.13",
-        "expo-sharing": "~58.0.21",
         "react": "19.3.0",
         "react-native": "0.88.1",
         "react-native-reanimated": "4.7.1",
@@ -69,6 +68,8 @@
         "@suite-native/test-utils-store": "workspace:*",
         "@suite-native/trading-fixtures": "workspace:*",
         "@trezor/requirements": "workspace:*",
-        "@types/invity-api": "^1.1.25"
+        "@types/invity-api": "^1.1.25",
+        "expo-file-system": "~58.0.13",
+        "expo-sharing": "~58.0.21"
     }
 }
