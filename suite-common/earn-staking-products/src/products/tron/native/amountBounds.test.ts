@@ -2,6 +2,7 @@ import {
     STAKING_OPERATION_ERROR_CODES,
     StakingAdapterError,
     type StakingPosition,
+    TRON_MAX_PENDING_UNSTAKES,
     stakingAmountSchema,
 } from '@suite-common/earn-staking-common';
 import { mockStakingAccount, mockStakingPosition } from '@suite-common/earn-staking-common/mocks';
@@ -112,6 +113,23 @@ describe('getTronNativeProductAmountBounds', () => {
                 position,
                 operation: 'unstake',
                 options: { resource: 'storage' },
+                limits,
+            }),
+        ).toEqual({ min: '1', max: '0' });
+    });
+
+    it('unstakes nothing while the most the chain holds are still unlocking', () => {
+        const unlocks = Array.from({ length: TRON_MAX_PENDING_UNSTAKES }, (_, index) => ({
+            amount: amount(`1${TRX}`),
+            availableAt: 1_700_000_000_000 + index,
+        }));
+
+        expect(
+            getTronNativeProductAmountBounds({
+                account,
+                position: { ...position, unlocks },
+                operation: 'unstake',
+                options: { resource: 'energy' },
                 limits,
             }),
         ).toEqual({ min: '1', max: '0' });

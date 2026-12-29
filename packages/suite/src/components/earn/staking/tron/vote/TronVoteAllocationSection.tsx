@@ -3,6 +3,7 @@ import { useWatch } from 'react-hook-form';
 
 import { HiddenPlaceholder } from '@suite/discreet-mode';
 import { Translation } from '@suite/intl';
+import { TRON_MAX_VOTED_REPRESENTATIVES } from '@suite-common/earn-staking-common';
 import { Banner, Button, Card, Column, Row } from '@trezor/components';
 
 import { DiscreetTranslation } from '#src/components/suite/DiscreetTranslation';
@@ -17,6 +18,8 @@ import {
     applyVoteReassignment,
     getRemainingVotes,
     getTotalVotes,
+    hasTooManyRepresentatives,
+    parseVoteAllocations,
 } from '../utils/voteUtils';
 
 export const TronVoteAllocationSection = () => {
@@ -35,6 +38,7 @@ export const TronVoteAllocationSection = () => {
     const totalVotes = getTotalVotes(account);
     const remainingVotes = getRemainingVotes({ totalVotes, allocations });
     const hasAllocations = allocations.length > 0;
+    const isOverRepresentativeLimit = hasTooManyRepresentatives(parseVoteAllocations(allocations));
 
     const updateAllocations = (nextAllocations: TronVoteFormAllocation[]) => {
         form.markVoteAllocationsEdited();
@@ -115,6 +119,19 @@ export const TronVoteAllocationSection = () => {
                                 <Translation
                                     id="TR_EARN_TRON_VOTES_EXCEED_TOTAL"
                                     values={{ total: <HiddenPlaceholder value={totalVotes} /> }}
+                                />
+                            }
+                        />
+                    )}
+
+                    {isOverRepresentativeLimit && (
+                        <Banner
+                            intent="warning"
+                            data-testid="@staking/tron-vote/too-many-representatives-banner"
+                            description={
+                                <Translation
+                                    id="TR_EARN_TRON_TOO_MANY_REPRESENTATIVES"
+                                    values={{ count: TRON_MAX_VOTED_REPRESENTATIVES }}
                                 />
                             }
                         />

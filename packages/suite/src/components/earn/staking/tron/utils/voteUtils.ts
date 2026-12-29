@@ -1,4 +1,5 @@
 import { type TrxStats } from '@suite-common/earn-staking-api';
+import { TRON_MAX_VOTED_REPRESENTATIVES } from '@suite-common/earn-staking-common';
 import { type Account } from '@suite-common/wallet-types';
 import { getTronStakingInfo } from '@suite-common/wallet-utils';
 import { BigNumber } from '@trezor/utils';
@@ -26,6 +27,9 @@ export const getCurrentVoteAllocations = (account: Account): TronVoteAllocation[
 
 export const getAllocatedVotesTotal = (allocations: TronVoteAllocation[]): number =>
     allocations.reduce((total, { count }) => total + count, 0);
+
+export const hasTooManyRepresentatives = (allocations: TronVoteAllocation[]): boolean =>
+    allocations.filter(({ count }) => count > 0).length > TRON_MAX_VOTED_REPRESENTATIVES;
 
 type SplitVotesEvenlyParams = {
     votes: number;

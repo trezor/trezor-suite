@@ -3,6 +3,7 @@ import {
     StakingAdapterError,
     type StakingOperationOptions,
     type StakingOptionValue,
+    TRON_MAX_VOTED_REPRESENTATIVES,
     TRON_RESOURCE_OPTION_KEY,
     TRON_SUN_PER_VOTE,
     type TronResource,
@@ -12,7 +13,6 @@ import {
 import { tronAddressToHex } from '@trezor/network-tron/utils';
 import { BigNumber } from '@trezor/utils';
 
-import { TRON_MAX_VOTED_REPRESENTATIVES } from './constants';
 import { isTronResource, toWholeVotes } from './utils';
 
 export const hasUnknownTronOptions = (

@@ -8,6 +8,7 @@ import {
     selectStakeableStakingProductDescriptorBySymbol,
     useStakingAccess,
 } from '@suite-common/earn-staking';
+import { TRON_MAX_VOTED_REPRESENTATIVES } from '@suite-common/earn-staking-common';
 import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { Button, Tooltip } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
@@ -23,6 +24,7 @@ import {
     getRemainingVotes,
     getTotalVotes,
     getVotingDelegationAnalyticsValue,
+    hasTooManyRepresentatives,
     parseVoteAllocations,
 } from '../utils/voteUtils';
 
@@ -51,6 +53,7 @@ export const TronVoteSubmitButton = () => {
     const hasVotesToSubmit = parsedAllocations.some(({ count }) => count > 0);
     const totalVotes = getTotalVotes(account);
     const isOverAllocated = getRemainingVotes({ totalVotes, allocations }) < 0;
+    const isOverRepresentativeLimit = hasTooManyRepresentatives(parsedAllocations);
 
     const getAllocationTooltipContent = () => {
         if (!hasVotesToSubmit) {
@@ -62,6 +65,15 @@ export const TronVoteSubmitButton = () => {
                 <Translation
                     id="TR_EARN_TRON_VOTES_EXCEED_TOTAL"
                     values={{ total: <HiddenPlaceholder value={totalVotes} /> }}
+                />
+            );
+        }
+
+        if (isOverRepresentativeLimit) {
+            return (
+                <Translation
+                    id="TR_EARN_TRON_TOO_MANY_REPRESENTATIVES"
+                    values={{ count: TRON_MAX_VOTED_REPRESENTATIVES }}
                 />
             );
         }
@@ -118,6 +130,7 @@ export const TronVoteSubmitButton = () => {
                         isVotingDisabled ||
                         !hasVotesToSubmit ||
                         isOverAllocated ||
+                        isOverRepresentativeLimit ||
                         isSubmitting ||
                         isDeviceLocked ||
                         !canSubmit ||

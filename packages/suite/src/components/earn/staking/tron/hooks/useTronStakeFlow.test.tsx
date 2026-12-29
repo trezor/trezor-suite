@@ -501,6 +501,20 @@ describe('useTronStakeFlow', () => {
         expect(rendered.result.current.fees.hasError).toBe(false);
     });
 
+    it('prices no vote for more representatives than the device signs at once', async () => {
+        const rendered = renderFlow({ flow: 'vote' });
+
+        setVotes(
+            rendered,
+            Object.fromEntries(Array.from({ length: 10 }, (_, index) => [`T${index}`, '1'])),
+        );
+        await settle();
+
+        expect(rendered.planOperation).not.toHaveBeenCalled();
+        expect(rendered.result.current.actions.canSubmit).toBe(false);
+        expect(rendered.result.current.fees.hasError).toBe(false);
+    });
+
     it('completes a stake once its vote is confirmed, and gives the session up when the page is left', async () => {
         const rendered = renderFlow();
 
@@ -726,7 +740,26 @@ describe('useTronStakeFlow', () => {
             expect(rendered.result.current.fees.hasError).toBe(true);
         });
 
+        expect(rendered.result.current.fees.hasFeeEstimateError).toBe(true);
         expect(rendered.result.current.actions.error).toBeNull();
+        expect(rendered.result.current.actions.canSubmit).toBe(false);
+    });
+
+    it('tells an operation the product refuses from a fee it could not estimate', async () => {
+        const rendered = renderFlow({
+            flow: 'unstake',
+            planOperation: mock(() =>
+                Promise.reject(new StakingAdapterError('unstake-limit-reached')),
+            ),
+        });
+
+        setAmount(rendered, '10');
+        await settle();
+        await waitFor(() => {
+            expect(rendered.result.current.fees.hasError).toBe(true);
+        });
+
+        expect(rendered.result.current.fees.hasFeeEstimateError).toBe(false);
         expect(rendered.result.current.actions.canSubmit).toBe(false);
     });
 

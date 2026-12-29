@@ -12772,6 +12772,11 @@ export const messages = defineMessages({
         id: 'TR_EARN_TRON_VOTES_EXCEED_TOTAL',
         defaultMessage: 'You can assign at most {total} votes.',
     },
+    TR_EARN_TRON_TOO_MANY_REPRESENTATIVES: {
+        id: 'TR_EARN_TRON_TOO_MANY_REPRESENTATIVES',
+        defaultMessage:
+            'You can vote for at most {count} representatives at once. Remove the votes of some of them to continue.',
+    },
     TR_EARN_TRON_INVALID_VOTE_COUNT: {
         id: 'TR_EARN_TRON_INVALID_VOTE_COUNT',
         defaultMessage: 'Enter a whole number of votes.',
@@ -12856,6 +12861,11 @@ export const messages = defineMessages({
     TR_EARN_TRON_UNSTAKE_AMOUNT_EXCEEDS_STAKED: {
         id: 'TR_EARN_TRON_UNSTAKE_AMOUNT_EXCEEDS_STAKED',
         defaultMessage: 'Amount exceeds your staked balance.',
+    },
+    TR_EARN_TRON_UNSTAKE_LIMIT_REACHED: {
+        id: 'TR_EARN_TRON_UNSTAKE_LIMIT_REACHED',
+        defaultMessage:
+            "You've reached the number of unstakes the network lets unlock at once. You can unstake again in {value}.",
     },
     TR_EARN_TRON_BANDWIDTH_REDUCTION: {
         id: 'TR_EARN_TRON_BANDWIDTH_REDUCTION',

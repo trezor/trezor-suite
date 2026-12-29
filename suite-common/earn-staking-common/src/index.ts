@@ -66,6 +66,8 @@ export {
     toCardanoDrepOptions,
 } from './cardanoStakingOptions';
 export {
+    TRON_MAX_PENDING_UNSTAKES,
+    TRON_MAX_VOTED_REPRESENTATIVES,
     TRON_RESOURCE_OPTION_KEY,
     TRON_RESOURCES,
     TRON_STAKE_RESERVE,

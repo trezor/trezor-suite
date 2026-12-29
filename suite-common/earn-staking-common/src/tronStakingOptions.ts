@@ -18,6 +18,12 @@ export const TRON_SUN_PER_VOTE = 1_000_000;
 // here, where the freeze form reads it for the amount it names beside Max.
 export const TRON_STAKE_RESERVE = stakingAmountSchema.parse('500000');
 
+// The firmware refuses a VoteWitnessContract naming more representatives; the chain allows 30.
+export const TRON_MAX_VOTED_REPRESENTATIVES = 9;
+
+// The chain refuses an unstake while this many are still unlocking.
+export const TRON_MAX_PENDING_UNSTAKES = 32;
+
 /** A representative and the whole votes given to it, one per frozen TRX. */
 export type TronVoteAllocation = {
     address: string;

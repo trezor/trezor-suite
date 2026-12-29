@@ -11,7 +11,7 @@ import {
 } from '@suite-common/earn-staking-common';
 import { exhaustive } from '@trezor/type-utils';
 
-import { getTronMaxStakeAmount, isTronResource } from './utils';
+import { getTronMaxStakeAmount, isTronResource, isTronUnstakeLimitReached } from './utils';
 import {
     NO_STAKING_AMOUNT_BOUNDS,
     SMALLEST_STAKING_AMOUNT,
@@ -76,6 +76,9 @@ export const getTronNativeProductAmountBounds = ({
                 max: getTronMaxStakeAmount({ availableBalance: account.availableBalance, limits }),
             };
         case 'unstake':
+            // Nothing unstakes while the most the chain holds are unlocking, whatever is frozen.
+            if (isTronUnstakeLimitReached(position)) return NO_STAKING_AMOUNT_BOUNDS;
+
             return {
                 min: SMALLEST_STAKING_AMOUNT,
                 max: getUnstakeableAmount({ position, resource: options.resource }),

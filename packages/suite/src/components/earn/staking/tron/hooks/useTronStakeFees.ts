@@ -1,12 +1,19 @@
-import { type StakingAmount } from '@suite-common/earn-staking-common';
+import { STAKING_PRODUCT_ERROR_CODES, type StakingAmount } from '@suite-common/earn-staking-common';
 import { selectRawNetworkFeeInfo } from '@suite-common/wallet-core';
 import { type Account, type FeeInfo } from '@suite-common/wallet-types';
 import { getConvertedOrDefaultFeeInfo } from '@suite-common/wallet-utils';
 import { type PrecomposedLevels } from '@trezor/network-module-suite-common-types';
+import { isArrayMember } from '@trezor/utils';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { type TronStakeOperation } from './useTronStakeOperation';
+
+const FEE_ESTIMATE_FAILURE_CODES: readonly string[] = [
+    STAKING_PRODUCT_ERROR_CODES.composeFailed,
+    STAKING_PRODUCT_ERROR_CODES.feeEstimateFailed,
+    STAKING_PRODUCT_ERROR_CODES.backendUnavailable,
+];
 
 type WithFeeEstimateParams = Pick<TronStakeOperation, 'composedLevels' | 'step'>;
 
@@ -50,6 +57,7 @@ interface TronStakeFees {
     feeInfo: FeeInfo;
     composedLevels: PrecomposedLevels | undefined;
     hasError: boolean;
+    hasFeeEstimateError: boolean;
     retry: () => void;
     maxAmount: StakingAmount | null;
 }
@@ -69,8 +77,13 @@ export const useTronStakeFees = ({ account, operation }: UseTronStakeFeesProps):
 
     const composedLevels = withFeeEstimate(operation);
 
-    const hasError =
-        operation.error?.kind === 'plan-failed' || operation.error?.kind === 'compose-failed';
+    const { error } = operation;
+
+    const hasError = error?.kind === 'plan-failed' || error?.kind === 'compose-failed';
+
+    const hasFeeEstimateError =
+        error?.kind === 'compose-failed' &&
+        (error.code === null || isArrayMember(error.code, FEE_ESTIMATE_FAILURE_CODES));
 
     const retry = operation.retryPreparation;
 
@@ -80,5 +93,5 @@ export const useTronStakeFees = ({ account, operation }: UseTronStakeFeesProps):
         step !== null && 'composed' in step ? step.composed.feeLevels.normal : undefined;
     const maxAmount = stakingLevel?.max ?? null;
 
-    return { feeInfo, composedLevels, hasError, retry, maxAmount };
+    return { feeInfo, composedLevels, hasError, hasFeeEstimateError, retry, maxAmount };
 };

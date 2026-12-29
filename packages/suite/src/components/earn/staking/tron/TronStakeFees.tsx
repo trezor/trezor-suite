@@ -12,7 +12,7 @@ export const TronStakeFees = () => {
     const feeEstimate =
         transaction?.type === 'error' ? transaction.estimatedTransaction : undefined;
     const displayLevels = feeEstimate ? { normal: feeEstimate } : composedLevels;
-    const canRetryFeeEstimate =
+    const canRetryPreparation =
         actions.step !== 'freeze' && fees.hasError && actions.pendingTxid === null;
     const hasInsufficientFunds =
         transaction?.type === 'error' && transaction.error === 'AMOUNT_NOT_ENOUGH_CURRENCY_FEE';
@@ -27,10 +27,19 @@ export const TronStakeFees = () => {
                         composedLevels={displayLevels}
                         changeFeeLevel={() => {}}
                     />
-                    {canRetryFeeEstimate && (
+                    {canRetryPreparation && (
                         <Banner
                             intent="warning"
-                            description={<Translation id="TR_EARN_YIELD_ERROR_FEE_ESTIMATION" />}
+                            data-testid="@staking/tron/preparation-error"
+                            description={
+                                <Translation
+                                    id={
+                                        fees.hasFeeEstimateError
+                                            ? 'TR_EARN_YIELD_ERROR_FEE_ESTIMATION'
+                                            : 'TR_STAKE_TX_PREPARATION_FAILED'
+                                    }
+                                />
+                            }
                             rightContent={
                                 <Banner.Button onClick={fees.retry}>
                                     <Translation id="TR_TRY_AGAIN" />

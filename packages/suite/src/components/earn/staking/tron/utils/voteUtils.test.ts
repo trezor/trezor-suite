@@ -13,6 +13,7 @@ import {
     getRepresentativeName,
     getTotalVotes,
     getVotingDelegationAnalyticsValue,
+    hasTooManyRepresentatives,
     parseVoteAllocations,
     parseVoteCount,
     splitVotesEvenly,
@@ -94,6 +95,25 @@ describe('getAllocatedVotesTotal', () => {
 
     it('is zero for no allocations', () => {
         expect(getAllocatedVotesTotal([])).toBe(0);
+    });
+});
+
+describe('hasTooManyRepresentatives', () => {
+    const allocate = (voted: number, unvoted = 0) => [
+        ...Array.from({ length: voted }, (_, index) => ({ address: `voted-${index}`, count: 1 })),
+        ...Array.from({ length: unvoted }, (_, index) => ({
+            address: `unvoted-${index}`,
+            count: 0,
+        })),
+    ];
+
+    it('allows as many representatives as the device signs in one vote', () => {
+        expect(hasTooManyRepresentatives(allocate(9))).toBe(false);
+        expect(hasTooManyRepresentatives(allocate(10))).toBe(true);
+    });
+
+    it('does not count the representatives given no vote', () => {
+        expect(hasTooManyRepresentatives(allocate(9, 3))).toBe(false);
     });
 });
 

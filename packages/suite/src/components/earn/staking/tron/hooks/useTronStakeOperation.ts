@@ -25,7 +25,12 @@ import { type TronFlow } from '#src/types/earn/tronStakeFlow';
 import { isStakingAmountInBounds, toStakingFormAmount } from '#src/utils/earn/stakingFormUtils';
 
 import { type useTronStakeForm } from './useTronStakeForm';
-import { getAllocatedVotesTotal, getTotalVotes, parseVoteAllocations } from '../utils/voteUtils';
+import {
+    getAllocatedVotesTotal,
+    getTotalVotes,
+    hasTooManyRepresentatives,
+    parseVoteAllocations,
+} from '../utils/voteUtils';
 
 const NO_OPTIONS = {};
 
@@ -96,12 +101,14 @@ export const useTronStakeOperation = ({
 
     const amount = getAmount();
 
-    const votes = parseVoteAllocations(voteAllocations)
+    const parsedAllocations = parseVoteAllocations(voteAllocations);
+    const votes = parsedAllocations
         .filter(({ count }) => count > 0)
         .map(({ address, count }) => ({ address, votes: count }));
     const hasVotes =
         votes.length > 0 &&
-        getAllocatedVotesTotal(parseVoteAllocations(voteAllocations)) <= getTotalVotes(account);
+        !hasTooManyRepresentatives(parsedAllocations) &&
+        getAllocatedVotesTotal(parsedAllocations) <= getTotalVotes(account);
     const voteOptions = hasVotes ? toTronVoteOptions(votes) : undefined;
 
     const isVotingAfterFreeze = useSelector(state => {
