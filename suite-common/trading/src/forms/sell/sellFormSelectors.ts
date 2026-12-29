@@ -2,9 +2,11 @@ import { type SellFiatTradeQuoteRequest } from 'invity-api';
 
 import { truncateCryptoAmount } from '@suite-common/formatters';
 import {
+    type FeesRootState,
     type FiatRatesRootState,
     type WalletSettingsRootState,
     selectBaseCurrency,
+    selectConvertedNetworkFeeInfo,
     selectCurrentFiatRates,
     selectIsAmountInSats,
     selectIsBaseCurrencyInSats,
@@ -13,6 +15,7 @@ import { findToken, getDecimalsForBaseCurrency } from '@suite-common/wallet-util
 import { createWeakMapSelector } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
 
+import { type SellFormFeeEstimate } from './sellFormComposeUtils';
 import { type SellFormValidationContext, sellFormSchema } from './sellFormSchema';
 import { type SellFormRootState } from './sellFormSlice';
 import { TRADING_DEFAULT_SELL_FLOWS } from '../../constants';
@@ -56,7 +59,11 @@ export type SellFormSelectorState = SellFormRootState &
     WalletSettingsRootState &
     FiatRatesRootState;
 
+export type SellFormComposeSelectorState = SellFormSelectorState & FeesRootState;
+
 const createMemoizedSelector = createWeakMapSelector.withTypes<SellFormSelectorState>();
+const createMemoizedComposeSelector =
+    createWeakMapSelector.withTypes<SellFormComposeSelectorState>();
 
 const selectSellForm = (state: SellFormRootState) => state.tradingForms.sell;
 
@@ -350,5 +357,108 @@ export const selectSellFormQuotesRequest = (
         country: selectSellFormCountry(state, sellCatalog),
         subdivision: selectSellFormCountrySubdivision(state, sellCatalog),
         flows: TRADING_DEFAULT_SELL_FLOWS,
+    };
+};
+
+export const selectSellFormComposeAmount = (
+    state: SellFormSelectorState,
+    quote: SellQuote | undefined,
+) => {
+    if (!selectSellFormAmountInCrypto(state)) {
+        return selectSellFormCryptoAmount(state, quote);
+    }
+
+    const cryptoStringAmount =
+        selectSellFormDebouncedQuotesRequest(state)?.request.cryptoStringAmount;
+
+    if (!cryptoStringAmount) {
+        return '';
+    }
+
+    return unitsToCryptoInput({
+        value: cryptoStringAmount,
+        isAmountInSats: selectSellFormIsAmountInSats(state),
+        decimals: selectSellFormCryptoDecimals(state),
+    });
+};
+
+const selectSellFormIsDebouncedQuotesRequestCurrent = (state: SellFormSelectorState) => {
+    const debouncedQuotesRequest = selectSellFormDebouncedQuotesRequest(state);
+
+    return (
+        !!debouncedQuotesRequest &&
+        debouncedQuotesRequest.accountKey === selectSellFormAccount(state)?.key &&
+        debouncedQuotesRequest.request.cryptoCurrency === selectSellFormCryptoId(state)
+    );
+};
+
+const selectSellFormComposeAmountError = (
+    state: SellFormSelectorState,
+    quote: SellQuote | undefined,
+) =>
+    selectSellFormAmountError(state) ??
+    (selectSellFormAmountInCrypto(state)
+        ? undefined
+        : selectSellFormQuoteBalanceError(state, quote));
+
+const selectSellFormTokenBalance = (state: SellFormSelectorState) =>
+    findToken(selectSellFormAccount(state)?.tokens, selectSellFormContractAddress(state))?.balance;
+
+const selectSellFormFeeInfo = (state: SellFormComposeSelectorState) =>
+    selectConvertedNetworkFeeInfo(state, selectSellFormAccount(state)?.symbol);
+
+const selectSellFormFeeLevelsKey = createMemoizedComposeSelector(
+    [selectSellFormFeeInfo],
+    feeInfo => (feeInfo ? JSON.stringify(feeInfo.levels) : undefined),
+);
+
+export const selectSellFormComposeInputs = (
+    state: SellFormComposeSelectorState,
+    quote: SellQuote | undefined,
+    feeEstimate: SellFormFeeEstimate,
+    quotesUpdatedAt: number,
+) => {
+    if (
+        selectSellFormIsDebouncingQuotes(state) ||
+        !selectSellFormIsDebouncedQuotesRequestCurrent(state)
+    ) {
+        return undefined;
+    }
+
+    const account = selectSellFormAccount(state);
+    const feeInfo = selectSellFormFeeInfo(state);
+    const amount = selectSellFormComposeAmount(state, quote);
+
+    if (
+        !account ||
+        !amount ||
+        !feeInfo ||
+        feeEstimate.accountKey !== account.key ||
+        selectSellFormComposeAmountError(state, quote)
+    ) {
+        return undefined;
+    }
+
+    const key = [
+        amount,
+        account.key,
+        selectSellFormCryptoId(state),
+        account.availableBalance,
+        selectSellFormTokenBalance(state),
+        selectSellFormFeeLevelsKey(state),
+        feeInfo.blockHeight,
+        feeEstimate.address,
+        feeEstimate.recipient,
+        selectSellFormIsAmountInSats(state),
+        selectSellFormAmountInCrypto(state) ? quotesUpdatedAt : undefined,
+    ].join('|');
+
+    return {
+        key,
+        account,
+        feeInfo,
+        feeEstimate,
+        amount,
+        contractAddress: selectSellFormContractAddress(state),
     };
 };

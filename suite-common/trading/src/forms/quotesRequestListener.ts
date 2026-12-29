@@ -61,9 +61,7 @@ export const startQuotesRequestListening = <TState, TDebouncedRequest>(
         effect: async (action, api) => {
             api.cancelActiveListeners();
 
-            const request = getRequest(api.getState());
-
-            if (!request) {
+            if (!getRequest(api.getState())) {
                 api.dispatch(actions.quotesRequestDebounced(undefined));
 
                 return;
@@ -75,7 +73,7 @@ export const startQuotesRequestListening = <TState, TDebouncedRequest>(
                 await api.delay(TRADING_QUOTES_DEBOUNCE_MS);
             }
 
-            api.dispatch(actions.quotesRequestDebounced(request));
+            api.dispatch(actions.quotesRequestDebounced(getRequest(api.getState())));
         },
     });
 };

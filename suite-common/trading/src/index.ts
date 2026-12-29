@@ -180,6 +180,7 @@ export {
     useSellFormAmount,
     useSellFormAmountError,
     useSellFormBaseCurrencyAmount,
+    useSellFormCompose,
     useSellFormQuote,
     useSellPaymentMethodQuotes,
     useSellProviderQuotes,

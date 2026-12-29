@@ -11,6 +11,7 @@ import { type CryptoInputUnit, convertCryptoInputUnit } from '../utils/cryptoInp
 type FormState = {
     amount: string;
     country: string;
+    receiver: string | undefined;
     isAmountInSats: boolean;
     debouncedRequest: string | undefined;
     isDebouncing: boolean;
@@ -19,6 +20,7 @@ type FormState = {
 const initialState: FormState = {
     amount: '',
     country: 'CZ',
+    receiver: undefined,
     isAmountInSats: false,
     debouncedRequest: undefined,
     isDebouncing: false,
@@ -33,6 +35,9 @@ const formSlice = createSlice({
         },
         countryChanged(state, { payload }: PayloadAction<string>) {
             state.country = payload;
+        },
+        receiverChanged(state, { payload }: PayloadAction<string>) {
+            state.receiver = payload;
         },
         cryptoAmountUnitChanged(state, { payload }: PayloadAction<CryptoInputUnit>) {
             state.amount = convertCryptoInputUnit(state.amount, payload);
@@ -56,14 +61,20 @@ const formActions = formSlice.actions;
 
 type TestState = { form: FormState };
 
-const getRequest = ({ form }: TestState) =>
+const selectRequestKey = ({ form }: TestState) =>
     form.amount ? `${form.amount}|${form.country}` : undefined;
+
+const getRequest = (state: TestState) => {
+    const key = selectRequestKey(state);
+
+    return key && state.form.receiver ? `${key}|${state.form.receiver}` : key;
+};
 
 const createStore = () => {
     const listenerMiddleware = createListenerMiddleware<TestState>();
 
     startQuotesRequestListening(listenerMiddleware, {
-        selectRequestKey: getRequest,
+        selectRequestKey,
         getRequest,
         selectIsAmountInSats: state => state.form.isAmountInSats,
         selectNetworkSymbol: () => asNetworkSymbol('btc'),
@@ -100,6 +111,16 @@ it('debounces from the first typed amount until the last one is requested', asyn
 
     await jest.advanceTimersByTimeAsync(1);
     expect(getForm(store)).toMatchObject({ isDebouncing: false, debouncedRequest: '10|CZ' });
+});
+
+it('requests the state at the end of the debounce, not at its start', async () => {
+    const store = createStore();
+
+    store.dispatch(formActions.amountChanged('100'));
+    store.dispatch(formActions.receiverChanged('account-2'));
+    await jest.advanceTimersByTimeAsync(300);
+
+    expect(getForm(store).debouncedRequest).toBe('100|CZ|account-2');
 });
 
 it('requests the typed amount right away when another input changes during the debounce', () => {

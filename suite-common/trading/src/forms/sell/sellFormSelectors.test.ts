@@ -13,6 +13,7 @@ import {
     selectSellFormAmount,
     selectSellFormAmountError,
     selectSellFormBaseCurrencyAmount,
+    selectSellFormComposeAmount,
     selectSellFormCountry,
     selectSellFormCountrySubdivision,
     selectSellFormCryptoAmount,
@@ -23,7 +24,7 @@ import {
     selectSellFormQuotesRequestKey,
 } from './sellFormSelectors';
 import { type SellFormAmountInput, sellFormActions, sellFormReducer } from './sellFormSlice';
-import { mockSellCatalog, mockSellQuote } from '../../../mocks';
+import { mockSellCatalog, mockSellQuote, mockSellRequest } from '../../../mocks';
 import { initialState as tradingInitialState } from '../../reducers/tradingCommonReducer';
 import {
     selectTradingFormAccount,
@@ -215,6 +216,23 @@ describe('selectSellFormAmountError', () => {
         });
 
         expect(selectSellFormAmountError(state)).toMatchObject({ type: 'minFiat' });
+    });
+});
+
+describe('selectSellFormComposeAmount', () => {
+    it('composes the requested crypto amount in sats when sats are on', () => {
+        const state = createState({
+            bitcoinAmountUnit: PROTO.AmountUnit.SATOSHI,
+            amount: '1000000',
+            formActions: [
+                sellFormActions.quotesRequestDebounced({
+                    request: { ...mockSellRequest, cryptoStringAmount: '0.01' },
+                    accountKey: bitcoinAccount.key,
+                }),
+            ],
+        });
+
+        expect(selectSellFormComposeAmount(state, undefined)).toBe('1000000');
     });
 });
 

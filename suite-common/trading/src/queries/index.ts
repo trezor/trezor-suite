@@ -55,6 +55,7 @@ export { useBuyProviderQuotes } from './buy/useBuyProviderQuotes';
 export { type SellQuote, getSellTradeFromQuote } from './sell/sellQuote';
 export { useSellFormAmount, useSellFormBaseCurrencyAmount } from './sell/useSellFormAmount';
 export { useSellFormAmountError } from './sell/useSellFormAmountError';
+export { useSellFormCompose } from './sell/useSellFormCompose';
 export { useSellFormQuote } from './sell/useSellFormQuote';
 export { useSellPaymentMethodQuotes } from './sell/useSellPaymentMethodQuotes';
 export { useSellProviderQuotes } from './sell/useSellProviderQuotes';

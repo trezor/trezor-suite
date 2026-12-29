@@ -58,6 +58,7 @@
         { "path": "../discovery" },
         { "path": "../discreet-mode" },
         { "path": "../feature-feedback" },
+        { "path": "../fees" },
         { "path": "../form" },
         { "path": "../forms" },
         { "path": "../intl" },
