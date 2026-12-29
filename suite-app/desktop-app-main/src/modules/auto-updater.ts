@@ -386,6 +386,7 @@ export const init: ModuleInit = ({ mainWindowProxy, store, logger }) => {
         isAutomaticUpdateEnabled = value;
 
         if (isAutomaticUpdateEnabled) {
+            setAutoInstall({ event: 'onQuit' });
             autoUpdater.checkForUpdates();
         }
 
