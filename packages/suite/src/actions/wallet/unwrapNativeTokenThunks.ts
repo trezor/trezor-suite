@@ -22,6 +22,7 @@ import {
 import {
     getYieldDeviceErrorMessage,
     getYieldSubmitErrorAnalyticsMessage,
+    logYieldSubmitError,
 } from './stablecoin-yield/signingHelpers';
 
 const UNWRAP_NATIVE_TOKEN_PREFIX = '@wallet/unwrap-native-token';
@@ -213,7 +214,7 @@ export const submitUnwrapNativeTokenThunk = createThunk<
                     }),
                 );
             }
-            console.error(error);
+            logYieldSubmitError('Native token unwrap failed', error);
             reportError(getYieldSubmitErrorAnalyticsMessage(error));
             dispatch(
                 notificationsActions.addToast({

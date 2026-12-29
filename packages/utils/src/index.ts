@@ -28,6 +28,7 @@ export * from './extractUrlsFromText';
 export * from './formatBigUintToLE';
 export * from './getIndexOrThrow';
 export * from './getLocaleSeparators';
+export * from './getLoggableError';
 export * from './getRandomInt';
 export * from './getRandomString';
 export * from './getSynchronize';

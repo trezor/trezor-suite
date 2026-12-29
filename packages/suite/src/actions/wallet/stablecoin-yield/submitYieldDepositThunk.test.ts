@@ -116,6 +116,10 @@ describe('submitYieldDepositThunk', () => {
             }),
         });
         expect(JSON.stringify(report.mock.calls)).not.toContain('private-compose-details');
+
+        const [loggedError] = jest.mocked(console.error).mock.lastCall ?? [];
+        expect(loggedError).toEqual(new Error('Yield deposit failed: Error'));
+        expect(loggedError.stack).not.toContain('private-compose-details');
     });
 
     it.each(['fee-estimation-failed', 'missing-deposit-params', 'vault-chain-mismatch'] as const)(

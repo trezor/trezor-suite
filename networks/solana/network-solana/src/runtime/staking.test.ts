@@ -285,7 +285,7 @@ describe('stake account layout', () => {
     });
 
     it('reports any other unstake failure as unknown', async () => {
-        jest.spyOn(console, 'error').mockImplementation(() => {});
+        const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
 
         const response = await prepareUnstakeSolTx({
             from: mockSender,
@@ -299,6 +299,9 @@ describe('stake account layout', () => {
             errorCode: 'UNKNOWN',
             errorMessage: expect.stringContaining('Failed to fetch delegations'),
         });
+        expect(consoleErrorSpy).toHaveBeenCalledWith(
+            new Error('Preparing a Solana unstake failed: Error'),
+        );
     });
 
     it('builds split unstake transaction with clock sysvar account', async () => {

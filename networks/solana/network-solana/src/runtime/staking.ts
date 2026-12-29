@@ -2,11 +2,12 @@ import {
     address,
     appendTransactionMessageInstruction,
     createNoopSigner,
+    isSolanaError,
     partiallySignTransactionMessageWithSigners,
 } from '@solana/kit';
 
 import type { SolanaNetworkSymbol } from '@trezor/network-solana-types';
-import { serializeError } from '@trezor/utils';
+import { getLoggableError, serializeError } from '@trezor/utils';
 
 import {
     EVERSTAKE_SOLANA_DEVNET_VALIDATOR,
@@ -453,6 +454,14 @@ export const claim = async ({
     }
 };
 
+// `stake`, `unstake` and `claim` wrap what they caught, so the cause says what went wrong.
+const logPrepareError = (text: string, error: Error) => {
+    const cause = error.cause ?? error;
+    const code = isSolanaError(cause) ? `SolanaError ${cause.context.__code}` : undefined;
+
+    console.error(getLoggableError(text, cause, code));
+};
+
 export const prepareStakeSolTx = async ({
     from,
     amount,
@@ -489,7 +498,7 @@ export const prepareStakeSolTx = async ({
             solanaTxMeta: tx.txMeta,
         };
     } catch (e) {
-        console.error(e);
+        logPrepareError('Preparing a Solana stake failed', e);
 
         return {
             success: false,
@@ -549,7 +558,7 @@ export const prepareUnstakeSolTx = async ({
             };
         }
 
-        console.error(e);
+        logPrepareError('Preparing a Solana unstake failed', e);
 
         return {
             success: false,
@@ -590,7 +599,7 @@ export const prepareClaimSolTx = async ({
                 errorMessage: e.cause.message,
             };
         }
-        console.error(e);
+        logPrepareError('Preparing a Solana claim failed', e);
 
         return {
             success: false,
