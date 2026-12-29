@@ -2,7 +2,6 @@ import { createHash } from 'crypto';
 import type {
     BuyListResponse,
     BuyTrade,
-    BuyTradeFormResponse,
     BuyTradeQuoteRequest,
     BuyTradeQuoteResponse,
     BuyTradeRequest,
@@ -33,7 +32,6 @@ import {
     type TradeServers,
     type TradingInfoResponse,
     type TradingOTC,
-    type TradingPaymentMethodType,
     type TradingTradeType,
     type TradingType,
     type TradingWatchTradeResponsePropsMap,
@@ -78,7 +76,6 @@ class TradeApi {
     private readonly BUY_LIST = '/api/v3/buy/list';
     private readonly BUY_QUOTES = '/api/v3/buy/quotes';
     private readonly BUY_DO_TRADE = '/api/v3/buy/trade';
-    private readonly BUY_GET_TRADE_FORM = '/api/v3/buy/tradeform';
     private readonly BUY_WATCH_TRADE = '/api/v3/buy/watch/{{counter}}';
 
     // sell service
@@ -292,22 +289,6 @@ class TradeApi {
         }
     };
 
-    getBuyTradeForm = async (tradeRequest: BuyTradeRequest): Promise<BuyTradeFormResponse> => {
-        try {
-            const response: BuyTradeFormResponse = await this.request(
-                this.BUY_GET_TRADE_FORM,
-                tradeRequest,
-                'POST',
-            );
-
-            return response;
-        } catch (error) {
-            console.error('[getBuyTradeForm]', error);
-
-            return { error: error.toString() };
-        }
-    };
-
     getSellList = (): Promise<SellListResponse> => this.request(this.SELL_LIST, {}, 'GET');
 
     getSellQuotes = async (
@@ -364,16 +345,8 @@ class TradeApi {
         }
     };
 
-    getCoinLogoUrl(coin: string): string {
-        return `${this.getApiServerUrl()}/images/coins/suite/${coin}.svg`;
-    }
-
     getProviderLogoUrl(logo: string): string {
         return `${this.getApiServerUrl()}/images/exchange/${logo}`;
-    }
-
-    getPaymentMethodUrl(paymentMethod: TradingPaymentMethodType): string {
-        return `${this.getApiServerUrl()}/images/paymentMethods/suite/${paymentMethod}.svg`;
     }
 
     private getWatchTradeData = (tradeType: TradingType) => {

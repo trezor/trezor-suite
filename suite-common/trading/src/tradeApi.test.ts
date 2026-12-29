@@ -318,26 +318,6 @@ describe('TradeApi', () => {
         });
     });
 
-    describe('getBuyTradeForm', () => {
-        it('should get buy trade form', async () => {
-            (global.fetch as jest.Mock).mockResolvedValueOnce({
-                ok: true,
-                json: () => Promise.resolve(tradeApiFixtures.buyTradeForm),
-            });
-
-            const trade = await tradeApi.getBuyTradeForm(tradeApiFixtures.buyTradeFormBody);
-            expect(trade).toEqual(tradeApiFixtures.buyTradeForm);
-        });
-
-        it(`should handle get buy trade form when there is error`, async () => {
-            (global.fetch as jest.Mock).mockRejectedValueOnce(error);
-
-            const trade = await tradeApi.getBuyTradeForm(tradeApiFixtures.buyTradeFormBody);
-            expect(consoleSpy).toHaveBeenCalledWith('[getBuyTradeForm]', error);
-            expect(trade).toEqual({ error: 'Error: Error' });
-        });
-    });
-
     describe('doSellConfirm', () => {
         it('should do sell confirm', async () => {
             (global.fetch as jest.Mock).mockResolvedValueOnce({
@@ -436,24 +416,10 @@ describe('TradeApi', () => {
         });
     });
 
-    it('getCoinLogoUrl', () => {
-        const icon = tradeApi.getCoinLogoUrl('bitcoin');
-
-        expect(icon).toEqual('https://exchange.trezor.io/images/coins/suite/bitcoin.svg');
-    });
-
     it('getProviderLogoUrl', () => {
         const icon = tradeApi.getProviderLogoUrl('test.png');
 
         expect(icon).toEqual('https://exchange.trezor.io/images/exchange/test.png');
-    });
-
-    it('getPaymentMethodUrl', () => {
-        const icon = tradeApi.getPaymentMethodUrl('creditCard');
-
-        expect(icon).toEqual(
-            'https://exchange.trezor.io/images/paymentMethods/suite/creditCard.svg',
-        );
     });
 
     it('reads the server environment through the getter', () => {

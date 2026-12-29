@@ -1,11 +1,9 @@
 import {
     ComprehensivelySanctionedCountryCodes,
-    type EEACountryCodeType,
-    EEACountryCodes,
     OfacSanctionedCountryCodes,
     countries as countriesRecord,
 } from '@suite-common/geolocation';
-import { isArrayMember, typedObjectValues } from '@trezor/utils';
+import { typedObjectValues } from '@trezor/utils';
 
 import { type TradingCountryCode, type TradingCountryOption } from './types';
 
@@ -46,14 +44,6 @@ class Regional {
         this.countriesOptionsMap = new Map(
             this.countriesOptions.map(option => [option.value, option]),
         );
-    }
-
-    isInEEA(country: string): country is EEACountryCodeType {
-        return isArrayMember(country, EEACountryCodes);
-    }
-
-    isSanctioned(country: string): boolean {
-        return SANCTIONED_COUNTRIES.has(country);
     }
 
     getCountryOptionWithWorldwideFallback(country: string): TradingCountryOption {

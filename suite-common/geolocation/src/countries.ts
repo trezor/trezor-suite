@@ -609,42 +609,6 @@ export const subdivisionsByCountry = {
 
 export type CountryCodeWithSubdivisions = keyof typeof subdivisionsByCountry;
 
-// European Economic Area (EEA) - https://en.wikipedia.org/wiki/European_Economic_Area
-export const EEACountryCodes = [
-    'AT',
-    'BE',
-    'BG',
-    'CY',
-    'CZ',
-    'DE',
-    'DK',
-    'EE',
-    'ES',
-    'FI',
-    'FR',
-    'GR',
-    'HR',
-    'HU',
-    'IE',
-    'IS',
-    'IT',
-    'LI',
-    'LT',
-    'LU',
-    'LV',
-    'MT',
-    'NL',
-    'NO',
-    'PL',
-    'PT',
-    'RO',
-    'SE',
-    'SI',
-    'SK',
-] as const;
-
-export type EEACountryCodeType = (typeof EEACountryCodes)[number];
-
 // Sanctioned countries according to https://orpa.princeton.edu/export-controls/sanctioned-countries
 export const ComprehensivelySanctionedCountryCodes: Readonly<string[]> = [
     'CU', // Cuba
