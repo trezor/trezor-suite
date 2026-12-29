@@ -10,8 +10,6 @@ type PassThroughShamirBackupParams = {
     deviceConfirmations: string[];
 };
 
-type PassThroughBip39BackupParams = { deviceConfirmations: number };
-
 export class BackupSection {
     readonly startButton: Locator;
     readonly understandWhatSeedIsCheckbox: Locator;
@@ -108,31 +106,6 @@ export class BackupSection {
             await this.device.readAndConfirmAtomicShamirMnemonic({ shares, threshold });
         } else {
             await this.device.readAndConfirmSingleShamirMnemonic();
-        }
-
-        await this.continueButton.click();
-    }
-
-    @step()
-    async passThroughBip39Backup({ deviceConfirmations }: PassThroughBip39BackupParams) {
-        await expect(this.createBackupButton).toBeDisabled();
-
-        await this.wroteSeedProperlyCheckbox.click();
-        await this.madeNoDigitalCopyCheckbox.click();
-        await this.willHideSeedCheckbox.click();
-
-        await this.createBackupButton.click();
-
-        await this.devicePrompt.confirmOnDevicePromptIsShown();
-        for (let i = 0; i < deviceConfirmations; i++) {
-            await this.page.waitForTimeout(1000);
-            await this.device.pressYes();
-        }
-
-        // For BIP39, manually confirm all seed words on device (48 presses for 12 words on T1B1)
-        await this.page.waitForTimeout(1000);
-        for (let i = 0; i < 48; i++) {
-            await this.device.pressYes();
         }
 
         await this.continueButton.click();

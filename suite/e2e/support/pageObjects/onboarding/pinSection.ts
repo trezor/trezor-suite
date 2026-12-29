@@ -6,8 +6,6 @@ export class PinSection {
     readonly skipButton: Locator;
     readonly setPinButton: Locator;
     readonly skipConfirmButton: Locator;
-    readonly pinButton = (pinNumber: number): Locator =>
-        this.page.getByTestId(`@pin/input/${pinNumber}`);
     readonly tryAgainButton: Locator;
     readonly pinMismatch: Locator;
 

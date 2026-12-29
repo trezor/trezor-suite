@@ -187,14 +187,6 @@ export const calculatePercentageOfBalance = (params: PercentageOfBalanceParams) 
     return localizeNumber(fraction, 'en-US', 0, maxDecimals);
 };
 
-export const countDecimalPlaces = (value: string | number) => {
-    if (typeof value === 'string' && isNaN(Number(value))) {
-        throw new Error('Value is not a valid number string');
-    }
-
-    return value.toString().split('.')[1]?.length ?? 0;
-};
-
 export const getBigNumberFromBalance = async (locator: Locator) => {
     await expect(locator).toHaveText(/\d/);
     let originalBalanceText = await locator.innerText();

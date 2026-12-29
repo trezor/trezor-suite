@@ -65,10 +65,6 @@ export class DashboardPage {
     readonly discoveryEmptyDesc: Locator;
     readonly discoveryEmptyPrimaryButton: Locator;
 
-    readonly discoveryFailed: Locator;
-    readonly discoveryFailedHeader: Locator;
-    readonly discoveryFailedDesc: Locator;
-
     constructor(
         private readonly page: Page,
         private readonly device: DeviceFixture,
@@ -131,9 +127,6 @@ export class DashboardPage {
         this.discoveryEmptyPrimaryButton = this.page.getByTestId(
             '@exception/discovery-empty/brand-button',
         );
-        this.discoveryFailed = this.page.getByTestId('@exception/discovery-failed');
-        this.discoveryFailedHeader = this.page.getByTestId('@exception/discovery-failed/header');
-        this.discoveryFailedDesc = this.page.getByTestId('@exception/discovery-failed/description');
     }
 
     @step()
@@ -274,16 +267,6 @@ export class DashboardPage {
         );
         await expect(this.discoveryEmptyPrimaryButton).toHaveTranslation(
             'TR_DASHBOARD_GET_STARTED',
-        );
-    }
-
-    @step()
-    async verifyDiscoveryFailed() {
-        await expect(this.discoveryFailed).toBeVisible();
-        await expect(this.discoveryFailedHeader).toHaveTranslation('TR_DASHBOARD_DISCOVERY_ERROR');
-        await expect(this.discoveryFailedDesc).toContainTranslation(
-            'TR_DASHBOARD_DISCOVERY_ERROR_PARTIAL_DESC',
-            { values: { details: 'Device not found' } },
         );
     }
 }

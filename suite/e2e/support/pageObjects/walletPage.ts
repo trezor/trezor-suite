@@ -117,8 +117,6 @@ export class WalletPage {
         this.page.getByTestId(`@wallet/receive/used-address/${index}`);
     readonly usedAddressVerifyButton = (index: number) =>
         this.page.getByTestId(`@wallet/receive/used-address/${index}/verify-button`);
-    readonly usedAddressCopyButton = (index: number) =>
-        this.page.getByTestId(`@wallet/receive/used-address/${index}/copy-button`);
 
     constructor(
         private readonly page: Page,
@@ -259,19 +257,6 @@ export class WalletPage {
     }
 
     @step()
-    async filterTransactions(transaction: string) {
-        await this.transactionSearch.click();
-        await this.transactionSearch.fill(transaction, { force: true });
-    }
-
-    @step()
-    async getAccountsCount(symbol: NetworkSymbol) {
-        return await this.page
-            .locator(`[data-testid*="@account-menu/${symbol}"][tabindex]`)
-            .count();
-    }
-
-    @step()
     getAccountsForCoinInTypeCount(type: string, symbol: NetworkSymbol) {
         return this.page.getByTestId(new RegExp(`^@account-menu/${symbol}/${type}/\\d+$`)).count();
     }
@@ -321,19 +306,6 @@ export class WalletPage {
     async exportTransactions(typeOfExport: ExportType) {
         await this.page.getByTestId('@wallet/accounts/export-transactions/dropdown').click();
         await this.page.getByTestId(`@wallet/accounts/export-transactions/${typeOfExport}`).click();
-    }
-
-    @step()
-    async searchAccounts(query: string) {
-        const input = this.accountSearch.first();
-        await input.click();
-        await input.fill(query);
-    }
-
-    @step()
-    async clearAccountSearch() {
-        const input = this.accountSearch.first();
-        await input.clear();
     }
 
     @step()

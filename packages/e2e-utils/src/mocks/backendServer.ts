@@ -67,10 +67,6 @@ export class BackendWebsocketServerMock extends WebSocketServer {
         return this.fixtures;
     }
 
-    clearMock() {
-        this.fixtures = undefined;
-    }
-
     stop() {
         this.clients.forEach(socket => {
             // Soft close

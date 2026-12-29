@@ -35,8 +35,6 @@ export class TradingAssetPicker {
                 params.tokenSymbol ? `/token/${params.tokenSymbol}` : ''
             }`,
         );
-    readonly sellGroup = (params: SellAccountParams & { group: SellAssetGroup }) =>
-        this.page.getByTestId(`${getSellOptionTestId(params)}/${params.group}`);
     readonly sellGroupToggle = (params: SellAccountParams & { group: SellAssetGroup }) =>
         this.page.getByTestId(`${getSellOptionTestId(params)}/${params.group}/toggle`);
     readonly buyAssetOption = (assetCryptoId: CryptoId) =>

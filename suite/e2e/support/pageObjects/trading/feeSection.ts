@@ -96,19 +96,6 @@ export class FeeSection {
     }
 
     @step()
-    async getSolanaFee() {
-        await expect(this.maxFee).toBeVisible();
-        const feeWithSymbol = await this.maxFee.innerText();
-        const feeParts = feeWithSymbol.split(' ');
-        const feeValue = feeParts[0];
-        if (!feeValue || isNaN(parseFloat(feeValue))) {
-            throw new Error('Fee amount is invalid');
-        }
-
-        return parseFloat(feeValue);
-    }
-
-    @step()
     async expectBitcoinFeeCalculated() {
         await this.openCollapsibleFees();
         await this.expectBitcoinFeeCardsCalculated();
@@ -320,10 +307,5 @@ before rounding: ${maxFeeInEthereum} ETH, after rounding: ${maxFeeRounded} ETH`;
             maxFeePerGasRounded,
             maxPriorityFeePerGasRounded,
         };
-    }
-
-    @step()
-    async waitToBeCalculated() {
-        await expect(this.maximumFeeAmountToBeCalculated).toBeHidden();
     }
 }
