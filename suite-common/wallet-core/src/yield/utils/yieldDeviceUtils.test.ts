@@ -1,5 +1,5 @@
 import { type TrezorDevice } from '@suite-common/suite-types';
-import { testMocks } from '@suite-common/test-utils';
+import { mockDeviceFeatures } from '@suite-common/suite-types/mocks';
 import { type Features } from '@trezor/connect';
 import { DeviceModelInternal } from '@trezor/device-utils';
 import { asNetworkSymbol } from '@trezor/network-module-types';
@@ -8,7 +8,7 @@ import { isWrappedNativeFlowSupported, isYieldSupported } from './yieldDeviceUti
 
 const createDevice = (features: Partial<Features>): TrezorDevice =>
     ({
-        features: testMocks.getDeviceFeatures(features),
+        features: mockDeviceFeatures(features),
     }) as unknown as TrezorDevice;
 
 const createDeviceWithFirmware = ([major, minor, patch]: [number, number, number]): TrezorDevice =>

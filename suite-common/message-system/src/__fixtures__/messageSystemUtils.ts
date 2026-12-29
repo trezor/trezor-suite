@@ -5,7 +5,7 @@ import {
     type Message,
     type MessageSystem,
 } from '@suite-common/suite-types';
-import { mockConnectDevice } from '@suite-common/suite-types/mocks';
+import { mockConnectDevice, mockDeviceFeatures } from '@suite-common/suite-types/mocks';
 import { testMocks } from '@suite-common/test-utils';
 import { FirmwareType, type TransportInfo } from '@trezor/connect';
 import { DeviceModelInternal } from '@trezor/device-utils';
@@ -14,7 +14,7 @@ import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { type Options } from '../messageSystemUtils';
 
-const { getDeviceFeatures, getMessageSystemConfig } = testMocks;
+const { getMessageSystemConfig } = testMocks;
 
 const getSecondActionMessage = () => {
     const action = getMessageSystemConfig().actions[1];
@@ -608,7 +608,7 @@ export const isDeviceCompatible = [
         ],
         device: {
             features: {
-                ...getDeviceFeatures({
+                ...mockDeviceFeatures({
                     vendor: 'trezor.io',
                     internal_model: DeviceModelInternal.T2T1,
                     major_version: 2,
@@ -643,7 +643,7 @@ export const isDeviceCompatible = [
         ],
         device: {
             features: {
-                ...getDeviceFeatures({
+                ...mockDeviceFeatures({
                     vendor: 'trezor.io',
                     internal_model: DeviceModelInternal.T1B1,
                     major_version: 1,
@@ -670,7 +670,7 @@ export const isDeviceCompatible = [
         ],
         device: {
             features: {
-                ...getDeviceFeatures({
+                ...mockDeviceFeatures({
                     vendor: 'ledger',
                     internal_model: DeviceModelInternal.T2T1,
                     major_version: 1,
@@ -697,7 +697,7 @@ export const isDeviceCompatible = [
         ],
         device: {
             features: {
-                ...getDeviceFeatures({
+                ...mockDeviceFeatures({
                     vendor: 'trezor.io',
                     internal_model: DeviceModelInternal.T1B1,
                     major_version: 1,
@@ -724,7 +724,7 @@ export const isDeviceCompatible = [
         ],
         device: {
             features: {
-                ...getDeviceFeatures({
+                ...mockDeviceFeatures({
                     vendor: 'trezor.io',
                     internal_model: DeviceModelInternal.T1B1,
                     major_version: 1,
@@ -742,7 +742,7 @@ export const isDeviceCompatible = [
         deviceConditions: [],
         device: {
             features: {
-                ...getDeviceFeatures({
+                ...mockDeviceFeatures({
                     vendor: 'trezor.io',
                     internal_model: DeviceModelInternal.T1B1,
                     major_version: 1,
@@ -789,7 +789,7 @@ export const isDeviceCompatible = [
         ],
         device: {
             features: {
-                ...getDeviceFeatures({
+                ...mockDeviceFeatures({
                     vendor: 'trezor.io',
                     internal_model: DeviceModelInternal.T1B1,
                     major_version: 1,
@@ -816,7 +816,7 @@ export const isDeviceCompatible = [
         ],
         device: {
             features: {
-                ...getDeviceFeatures({
+                ...mockDeviceFeatures({
                     vendor: 'trezor.io',
                     internal_model: DeviceModelInternal.T1B1,
                     major_version: 1,
@@ -843,7 +843,7 @@ export const isDeviceCompatible = [
         ],
         device: {
             features: {
-                ...getDeviceFeatures({
+                ...mockDeviceFeatures({
                     vendor: 'trezor.io',
                     internal_model: DeviceModelInternal.T1B1,
                     major_version: 1,
@@ -870,7 +870,7 @@ export const isDeviceCompatible = [
         ],
         device: {
             features: {
-                ...getDeviceFeatures({
+                ...mockDeviceFeatures({
                     vendor: 'trevor.io',
                     internal_model: DeviceModelInternal.T1B1,
                     major_version: 1,
@@ -897,7 +897,7 @@ export const isDeviceCompatible = [
         ],
         device: {
             features: {
-                ...getDeviceFeatures({
+                ...mockDeviceFeatures({
                     vendor: 'trevor.io',
                     internal_model: DeviceModelInternal.T1B1,
                     major_version: 1,
@@ -924,7 +924,7 @@ export const isDeviceCompatible = [
         ],
         device: {
             features: {
-                ...getDeviceFeatures({
+                ...mockDeviceFeatures({
                     vendor: 'trevor.io',
                     internal_model: DeviceModelInternal.T1B1,
                     major_version: 1,
@@ -951,7 +951,7 @@ export const isDeviceCompatible = [
         ],
         device: {
             features: {
-                ...getDeviceFeatures({
+                ...mockDeviceFeatures({
                     vendor: 'trevor.io',
                     internal_model: DeviceModelInternal.T1B1,
                     major_version: 1,
@@ -978,7 +978,7 @@ export const isDeviceCompatible = [
         ],
         device: {
             features: {
-                ...getDeviceFeatures({
+                ...mockDeviceFeatures({
                     vendor: 'trevor.io',
                     internal_model: DeviceModelInternal.T1B1,
                     major_version: 1,
@@ -1005,7 +1005,7 @@ export const isDeviceCompatible = [
         ],
         device: {
             features: {
-                ...getDeviceFeatures({
+                ...mockDeviceFeatures({
                     vendor: 'trezor.io',
                     internal_model: DeviceModelInternal.T2T1,
                     major_version: 2,
@@ -1032,7 +1032,7 @@ export const isDeviceCompatible = [
         ],
         device: {
             features: {
-                ...getDeviceFeatures({
+                ...mockDeviceFeatures({
                     vendor: '*',
                     internal_model: DeviceModelInternal.T2T1,
                     major_version: 2,
@@ -1059,7 +1059,7 @@ export const isDeviceCompatible = [
         ],
         device: {
             features: {
-                ...getDeviceFeatures({
+                ...mockDeviceFeatures({
                     vendor: '*',
                     internal_model: DeviceModelInternal.T2T1,
                     major_version: 2,
@@ -1086,7 +1086,7 @@ export const isDeviceCompatible = [
         ],
         device: {
             features: {
-                ...getDeviceFeatures({
+                ...mockDeviceFeatures({
                     vendor: '*',
                     internal_model: DeviceModelInternal.T2T1,
                     major_version: 2,
@@ -1114,7 +1114,7 @@ export const isDeviceCompatible = [
         ],
         device: {
             features: {
-                ...getDeviceFeatures({
+                ...mockDeviceFeatures({
                     vendor: '*',
                     internal_model: DeviceModelInternal.T2T1,
                     major_version: 2,
@@ -1144,7 +1144,7 @@ export const isDeviceCompatible = [
         ],
         device: {
             features: {
-                ...getDeviceFeatures({
+                ...mockDeviceFeatures({
                     vendor: '*',
                     internal_model: DeviceModelInternal.T2T1,
                     major_version: 2,
@@ -1174,7 +1174,7 @@ export const isDeviceCompatible = [
         ],
         device: {
             features: {
-                ...getDeviceFeatures({
+                ...mockDeviceFeatures({
                     vendor: '*',
                     internal_model: DeviceModelInternal.T2T1,
                     major_version: 2,
@@ -1204,7 +1204,7 @@ export const isDeviceCompatible = [
         ],
         device: {
             features: {
-                ...getDeviceFeatures({
+                ...mockDeviceFeatures({
                     vendor: 'trezor.io',
                     internal_model: DeviceModelInternal.T3B1,
                     major_version: 2,
@@ -1234,7 +1234,7 @@ export const isDeviceCompatible = [
         ],
         device: {
             features: {
-                ...getDeviceFeatures({
+                ...mockDeviceFeatures({
                     vendor: 'trezor.io',
                     internal_model: DeviceModelInternal.T3B1,
                     major_version: 2,
@@ -1269,7 +1269,7 @@ export const isDeviceCompatible = [
         ],
         device: {
             features: {
-                ...getDeviceFeatures({
+                ...mockDeviceFeatures({
                     vendor: 'trezor.io',
                     internal_model: DeviceModelInternal.T2T1,
                     major_version: 2,
@@ -1296,7 +1296,7 @@ export const isDeviceCompatible = [
         ],
         device: {
             features: {
-                ...getDeviceFeatures({
+                ...mockDeviceFeatures({
                     vendor: 'trezor.io',
                     internal_model: DeviceModelInternal.T1B1,
                     major_version: 1,
@@ -1323,7 +1323,7 @@ export const isDeviceCompatible = [
         ],
         device: {
             features: {
-                ...getDeviceFeatures({
+                ...mockDeviceFeatures({
                     vendor: 'trezor.io',
                     model: '1',
                     major_version: 1,
