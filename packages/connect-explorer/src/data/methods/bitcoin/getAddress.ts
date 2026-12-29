@@ -1,3 +1,4 @@
+import { chunkify, createBundleMethod, showOnTrezor } from '../commonFields';
 import { select } from './common';
 
 const name = 'getAddress';
@@ -17,16 +18,8 @@ const batch = [
             affectedValue: `${v.affectedValue}/0/0`,
         })),
     },
-    {
-        name: 'showOnTrezor',
-        type: 'checkbox',
-        value: true,
-    },
-    {
-        name: 'chunkify',
-        type: 'checkbox',
-        value: false,
-    },
+    showOnTrezor,
+    chunkify,
 ];
 
 export default [
@@ -37,22 +30,5 @@ export default [
         fields: batch,
     },
 
-    {
-        name,
-        submitButton: 'Get multiple addresses',
-
-        fields: [
-            {
-                name: 'bundle',
-                type: 'array',
-                batch: [
-                    {
-                        type: 'doesnt-matter',
-                        fields: batch,
-                    },
-                ],
-                items: [batch, batch],
-            },
-        ],
-    },
+    createBundleMethod({ name, submitButton: 'Get multiple addresses', batch }),
 ];

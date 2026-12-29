@@ -1,3 +1,5 @@
+import { chunkify } from '../commonFields';
+
 const name = 'rippleSignTransaction';
 
 const example = {
@@ -25,11 +27,7 @@ export default [
                 type: 'json',
                 value: example,
             },
-            {
-                name: 'chunkify',
-                type: 'checkbox',
-                value: false,
-            },
+            chunkify,
         ],
     },
 ];

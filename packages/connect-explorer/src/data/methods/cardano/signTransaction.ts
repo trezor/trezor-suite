@@ -1,3 +1,4 @@
+import { chunkify } from '../commonFields';
 import { cardanoDerivationType, cardanoTxSigningMode } from './common';
 
 const name = 'cardanoSignTransaction';
@@ -65,11 +66,7 @@ export default [
                 value: '42',
             },
             cardanoDerivationType,
-            {
-                name: 'chunkify',
-                type: 'checkbox',
-                value: false,
-            },
+            chunkify,
         ],
     },
 ];

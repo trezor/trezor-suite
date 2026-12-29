@@ -1,4 +1,5 @@
 import { allCoinsSelect as select } from '../../../constants/coins';
+import { createBundleMethod } from '../commonFields';
 
 const name = 'getAccountInfo';
 
@@ -66,24 +67,7 @@ export default [
 
         fields: usingAddress,
     },
-    {
-        name,
-        submitButton: 'Get multiple accounts',
-
-        fields: [
-            {
-                name: 'bundle',
-                type: 'array',
-                batch: [
-                    {
-                        type: 'doesnt-matter',
-                        fields: batch,
-                    },
-                ],
-                items: [batch],
-            },
-        ],
-    },
+    createBundleMethod({ name, submitButton: 'Get multiple accounts', batch, items: [batch] }),
     {
         name,
         submitButton: 'Get account info',

@@ -1,3 +1,5 @@
+import { chunkify, createBundleMethod } from '../commonFields';
+
 const name = 'moneroGetAddress';
 const batch = [
     {
@@ -41,11 +43,7 @@ const batch = [
         value: '',
         optional: true,
     },
-    {
-        name: 'chunkify',
-        type: 'checkbox',
-        value: false,
-    },
+    chunkify,
 ];
 
 export default [
@@ -56,22 +54,5 @@ export default [
         fields: batch,
     },
 
-    {
-        name,
-        submitButton: 'Get multiple addresses',
-
-        fields: [
-            {
-                name: 'bundle',
-                type: 'array',
-                batch: [
-                    {
-                        type: 'doesnt-matter',
-                        fields: batch,
-                    },
-                ],
-                items: [batch, batch],
-            },
-        ],
-    },
+    createBundleMethod({ name, submitButton: 'Get multiple addresses', batch }),
 ];

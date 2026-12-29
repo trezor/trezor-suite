@@ -1,3 +1,5 @@
+import { createBundleMethod, showOnTrezor } from '../commonFields';
+
 const name = 'ethereumGetPublicKey';
 const batch = [
     {
@@ -5,11 +7,7 @@ const batch = [
         type: 'input',
         value: `m/44'/60'/0'/0`,
     },
-    {
-        name: 'showOnTrezor',
-        type: 'checkbox',
-        value: true,
-    },
+    showOnTrezor,
 ];
 
 export default [
@@ -20,22 +18,5 @@ export default [
         fields: batch,
     },
 
-    {
-        name,
-        submitButton: 'Get multiple public keys',
-
-        fields: [
-            {
-                name: 'bundle',
-                type: 'array',
-                batch: [
-                    {
-                        type: '',
-                        fields: batch,
-                    },
-                ],
-                items: [batch, batch],
-            },
-        ],
-    },
+    createBundleMethod({ name, submitButton: 'Get multiple public keys', batch }),
 ];

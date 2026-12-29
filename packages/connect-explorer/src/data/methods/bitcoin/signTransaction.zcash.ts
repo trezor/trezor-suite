@@ -1,3 +1,5 @@
+import { chunkify } from '../commonFields';
+
 const name = 'signTransaction';
 
 export default [
@@ -61,11 +63,7 @@ export default [
                 defaultValue: false,
                 value: false,
             },
-            {
-                name: 'chunkify',
-                type: 'checkbox',
-                value: false,
-            },
+            chunkify,
         ],
     },
 ];

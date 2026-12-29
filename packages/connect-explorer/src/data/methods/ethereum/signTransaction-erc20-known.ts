@@ -1,3 +1,5 @@
+import { chunkify } from '../commonFields';
+
 const name = 'ethereumSignTransaction';
 const tx = {
     nonce: '0x0',
@@ -25,11 +27,7 @@ export default [
                 type: 'json',
                 value: tx,
             },
-            {
-                name: 'chunkify',
-                type: 'checkbox',
-                value: false,
-            },
+            chunkify,
         ],
     },
 ];
