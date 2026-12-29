@@ -2,7 +2,6 @@ export { type DebounceOptions, useDebounce } from './hooks/useDebounce';
 export { useDebouncedValue } from './hooks/useDebouncedValue';
 export { useResolvedValue } from './hooks/useResolvedValue';
 export { useOnce } from './hooks/useOnce';
-export { useOnClickOutside } from './hooks/useOnClickOutside';
 export { useWindowFocus } from './hooks/useWindowFocus';
 export { useClickCooldown } from './hooks/useClickCooldown';
 export { useAsyncClickHandler } from './hooks/useAsyncClickHandler';
