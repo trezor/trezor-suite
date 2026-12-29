@@ -18,22 +18,17 @@ import type {
     FeeLevelLabel,
     FormDraftWithSendKeyPrefix,
     FormState,
-    TransactionReviewOutputState,
-    TransactionReviewStatefulOutput,
-    TransactionReviewSummaryOutput,
 } from '@suite-common/wallet-types';
 import {
-    constructTransactionReviewOutputs,
     getDecreaseOutputId,
     getFormDraftKey,
-    getIsUpdatedSendFlow,
-    getTransactionReviewOutputState,
     isClearSignedEvmTradingSwapTransaction,
 } from '@suite-common/wallet-utils';
 import type { GeneralPrecomposedTransaction } from '@trezor/network-module-suite-common-types';
 import { createWeakMapSelector } from '@trezor/redux-utils';
 import { BigNumber, isNotNullOrUndefined } from '@trezor/utils';
 
+import { getTransactionReviewOutputs, getTransactionReviewSummaryOutput } from './reviewOutputs';
 import { type NativeSendRootState } from './sendFormSlice';
 
 const isStakingPrefix = (
@@ -121,26 +116,13 @@ export const selectTransactionReviewOutputs = createSendMemoizedSelector(
             return null;
         }
 
-        const decreaseOutputId = getDecreaseOutputId(precomposedTx, precomposedForm);
-
-        const outputs = constructTransactionReviewOutputs({
+        return getTransactionReviewOutputs({
             account,
-            decreaseOutputId,
             device,
             precomposedForm,
             precomposedTx,
-        });
-
-        const newFlowOutputs = getIsUpdatedSendFlow(device)
-            ? outputs
-            : outputs?.filter(output => output.type !== 'fee'); // The `fee` output is already included in the final transaction summary output.
-
-        return newFlowOutputs.map((output, outputIndex) => {
-            const outputState: TransactionReviewOutputState = isTransactionAlreadySigned
-                ? 'success'
-                : getTransactionReviewOutputState(outputIndex, sendReviewButtonRequests);
-
-            return { ...output, state: outputState } satisfies TransactionReviewStatefulOutput;
+            buttonRequestsCount: sendReviewButtonRequests,
+            isTransactionAlreadySigned,
         });
     },
 );
@@ -256,17 +238,11 @@ const selectReviewSummaryOutputFromForm = createSendMemoizedSelector(
             return null;
         }
 
-        const { totalSpent, fee } = precomposedTx;
-
-        if (isTransactionAlreadySigned) {
-            return { state: 'success', totalSpent, fee } satisfies TransactionReviewSummaryOutput;
-        }
-
-        if (reviewOutputs && A.all(reviewOutputs, output => output.state === 'success')) {
-            return { state: 'active', totalSpent, fee } satisfies TransactionReviewSummaryOutput;
-        }
-
-        return { state: undefined, totalSpent, fee } satisfies TransactionReviewSummaryOutput;
+        return getTransactionReviewSummaryOutput({
+            precomposedTx,
+            reviewOutputs,
+            isTransactionAlreadySigned,
+        });
     },
 );
 
