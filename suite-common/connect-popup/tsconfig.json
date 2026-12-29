@@ -20,6 +20,7 @@
             "path": "../../packages/connect-common"
         },
         { "path": "../../packages/crypto-utils" },
+        { "path": "../../packages/device-utils" },
         {
             "path": "../../networks/cardano/network-cardano-suite-common"
         },
