@@ -12,7 +12,6 @@ import { PortfolioTrackerEarnBottomSheet } from './PortfolioTrackerEarnBottomShe
 type EarnPortfolioTrackerGuardContextValue = {
     isPortfolioTrackerDevice: boolean;
     openPortfolioTrackerSheet: () => void;
-    closePortfolioTrackerSheet: () => void;
 };
 
 const EarnPortfolioTrackerGuardContext =
@@ -40,9 +39,8 @@ export const EarnPortfolioTrackerGuard = ({ children }: EarnPortfolioTrackerGuar
         (): EarnPortfolioTrackerGuardContextValue => ({
             isPortfolioTrackerDevice,
             openPortfolioTrackerSheet,
-            closePortfolioTrackerSheet,
         }),
-        [closePortfolioTrackerSheet, isPortfolioTrackerDevice, openPortfolioTrackerSheet],
+        [isPortfolioTrackerDevice, openPortfolioTrackerSheet],
     );
 
     return (

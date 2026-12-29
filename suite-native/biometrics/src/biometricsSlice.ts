@@ -19,7 +19,6 @@ export const biometricsSliceInitialState: BiometricsSliceState = {
     isBiometricsEnabled: false,
     biometricsError: null,
     isTogglingBiometricsSettingsOption: false,
-    isAuthenticatingUser: false,
     goneToBackgroundAtTimestamp: null,
 };
 
