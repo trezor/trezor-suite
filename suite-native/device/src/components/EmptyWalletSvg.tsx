@@ -1,12 +1,12 @@
-import Svg, { ClipPath, Defs, G, Path, type SvgProps } from 'react-native-svg';
+import Svg, { ClipPath, Defs, G, Path } from 'react-native-svg';
 
 import { useIllustrationColors } from '@suite-native/atoms';
 
-export const EmptyWalletSvg = (props: SvgProps) => {
+export const EmptyWalletSvg = () => {
     const { lineColor, fillColor } = useIllustrationColors();
 
     return (
-        <Svg width={224} height={224} fill="none" {...props}>
+        <Svg width={224} height={224} fill="none">
             <G clipPath="url(#a)">
                 <Path
                     d="M91.423 36.05a10.97 10.97 0 0 0-.098-.851c.024.285.058.568.098.852zM157.583 83.525s2.856-3.98 3.01-6.18c.151-2.202-1.149-5.927-1.149-5.927l-.526-1.455 7.541-12.234 6.182-7.794s-2.535-2.976-3.276-3.352c-.74-.376-6.014-.513-6.014-.513l-64.878 3.606s-6.044-6.503-7.047-13.626c.199 2.329.294 8.967-4.218 14.115l-8.34.458-7.145 1.058L49.321 79.08s-18.813 24.89-18.742 24.798c.072-.093-17.834 24.11-17.834 24.11l-1.791 2.529s-3.493 4.445.915 9.398c4.409 4.952 12.33 7.587 12.33 7.587l109.923 40.157s10.065 4.521 15.238-1.321l15.785-25.306 2.325-.685s2.909-2.931 3.931-4.291c1.019-1.36 7.326-11.879 7.326-11.879l7.509-13.842s.86-1.437.029-1.876l-.831-.439 1.749-3.006 15.042-26.34-40.029-12.747-4.616-2.395.003-.007z"
