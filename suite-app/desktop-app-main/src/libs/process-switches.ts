@@ -17,7 +17,6 @@ export type SuiteSwitch =
     | 'log-no-print'
     | 'silent'
     | 'remove-user-data-on-start'
-    | 'expose-connect-ws'
     | 'expose-store'
     | 'automation-tools'
     | 'offline-mode'
