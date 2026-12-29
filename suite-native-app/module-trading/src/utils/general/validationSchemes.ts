@@ -19,7 +19,7 @@ const amountLimitTestNames = {
 export const isAmountLimitError = (type: unknown) =>
     Object.values(amountLimitTestNames).some(testName => testName === type);
 
-export const getAmountLimitContext = ({
+const getAmountLimitContext = ({
     options,
 }: yup.TestContext<unknown>): Omit<TradingFormContext, 'currency'> & {
     currency: string;
@@ -40,7 +40,7 @@ type FormatCryptoAmountParams = Pick<
     symbol: string;
 };
 
-export const formatCryptoAmount = ({
+const formatCryptoAmount = ({
     amount,
     symbol,
     contractAddress,
@@ -53,6 +53,55 @@ export const formatCryptoAmount = ({
                 : (symbol as NetworkSymbol | TokenSymbol),
         isBalance: true,
     });
+
+export const createCryptoLimitTest =
+    (limitType: 'min' | 'max', symbolField: 'currency' | 'sendAssetSymbol') =>
+    (value: number | undefined, testContext: yup.TestContext<unknown>) => {
+        const {
+            minCrypto,
+            maxCrypto,
+            translate,
+            CryptoAmountFormatter,
+            convertNumberToBaseUnit,
+            sendNetworkSymbol,
+            contractAddress,
+            [symbolField]: symbol,
+        } = getAmountLimitContext(testContext);
+        const limit = limitType === 'min' ? minCrypto : maxCrypto;
+
+        if (symbol === undefined || sendNetworkSymbol === undefined) {
+            return true;
+        }
+
+        const convertedValue = convertNumberToBaseUnit(value, sendNetworkSymbol);
+
+        if (convertedValue === undefined || limit === undefined) {
+            return true;
+        }
+
+        const isWithinLimit =
+            limitType === 'min'
+                ? convertedValue >= parseFloat(limit)
+                : convertedValue <= parseFloat(limit);
+
+        if (isWithinLimit) {
+            return true;
+        }
+
+        const formattedLimit = formatCryptoAmount({
+            amount: limit,
+            symbol,
+            contractAddress,
+            CryptoAmountFormatter,
+        });
+
+        return testContext.createError({
+            message:
+                limitType === 'min'
+                    ? translate('moduleTrading.validators.min', { min: formattedLimit })
+                    : translate('moduleTrading.validators.max', { max: formattedLimit }),
+        });
+    };
 
 export const fiatAmountInputValidationSchema = yup
     .number()
@@ -144,73 +193,5 @@ export const sendCryptoAmountValidationSchema = yup
 
         return true;
     })
-    .test(amountLimitTestNames.sendCryptoMin, (value, testContext) => {
-        const {
-            sendAssetSymbol,
-            minCrypto,
-            translate,
-            CryptoAmountFormatter,
-            convertNumberToBaseUnit,
-            sendNetworkSymbol,
-            contractAddress,
-        } = getAmountLimitContext(testContext);
-        if (sendAssetSymbol === undefined || sendNetworkSymbol === undefined) {
-            return true;
-        }
-
-        const convertedValue = convertNumberToBaseUnit(value, sendNetworkSymbol);
-
-        if (
-            convertedValue === undefined ||
-            minCrypto === undefined ||
-            convertedValue >= parseFloat(minCrypto)
-        ) {
-            return true;
-        }
-
-        return testContext.createError({
-            message: translate('moduleTrading.validators.min', {
-                min: formatCryptoAmount({
-                    amount: minCrypto,
-                    symbol: sendAssetSymbol,
-                    contractAddress,
-                    CryptoAmountFormatter,
-                }),
-            }),
-        });
-    })
-    .test(amountLimitTestNames.sendCryptoMax, (value, testContext) => {
-        const {
-            sendAssetSymbol,
-            maxCrypto,
-            translate,
-            CryptoAmountFormatter,
-            convertNumberToBaseUnit,
-            sendNetworkSymbol,
-            contractAddress,
-        } = getAmountLimitContext(testContext);
-        if (sendAssetSymbol === undefined || sendNetworkSymbol === undefined) {
-            return true;
-        }
-
-        const convertedValue = convertNumberToBaseUnit(value, sendNetworkSymbol);
-
-        if (
-            convertedValue === undefined ||
-            maxCrypto === undefined ||
-            convertedValue <= parseFloat(maxCrypto)
-        ) {
-            return true;
-        }
-
-        return testContext.createError({
-            message: translate('moduleTrading.validators.max', {
-                max: formatCryptoAmount({
-                    amount: maxCrypto,
-                    symbol: sendAssetSymbol,
-                    contractAddress,
-                    CryptoAmountFormatter,
-                }),
-            }),
-        });
-    });
+    .test(amountLimitTestNames.sendCryptoMin, createCryptoLimitTest('min', 'sendAssetSymbol'))
+    .test(amountLimitTestNames.sendCryptoMax, createCryptoLimitTest('max', 'sendAssetSymbol'));
