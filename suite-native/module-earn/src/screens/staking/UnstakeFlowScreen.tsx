@@ -196,6 +196,7 @@ export const UnstakeFlowScreen = () => {
                     <Box marginTop="sp16">
                         <EarnOutputFields
                             accountKey={accountKey}
+                            maxAmount={unstakableBalance}
                             maxButtonVariant="unstake"
                             isWithdrawalFeesBannerVisible={false}
                             unstakeInstantAmount={approximatedInstantEthAmount}

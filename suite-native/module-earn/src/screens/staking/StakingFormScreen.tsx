@@ -106,18 +106,7 @@ export const StakingFormScreen = () => {
         return null;
     }
 
-    const {
-        form,
-        amountValue,
-        account,
-        formDraft,
-        formDraftKey,
-        hasFeeEstimationError,
-        isComposingFeeLevels,
-        retryFeeEstimation,
-        isFeeReady,
-        updateFeeLevelThunk,
-    } = stakingForm;
+    const { form, amountValue, account, maxAmount, fees, isFeeReady } = stakingForm;
     const {
         formState: { isValid },
     } = form;
@@ -184,24 +173,14 @@ export const StakingFormScreen = () => {
                     <Form form={form}>
                         <EarnOutputFields
                             accountKey={accountKey}
+                            maxAmount={maxAmount}
                             onCurrencyChange={handleCurrencyChange}
                         />
                     </Form>
                 </Box>
                 {isValid && (
                     <Box marginTop="sp24">
-                        <EarnFeeSection
-                            accountKey={accountKey}
-                            fees={{
-                                hasFeeEstimationError,
-                                isComposingFeeLevels,
-                                retryFeeEstimation,
-                                updateFeeLevelThunk,
-                                selectedFee: formDraft?.selectedFee ?? 'normal',
-                                formDraft,
-                                formDraftKey,
-                            }}
-                        />
+                        <EarnFeeSection accountKey={accountKey} fees={fees} />
                     </Box>
                 )}
             </Box>

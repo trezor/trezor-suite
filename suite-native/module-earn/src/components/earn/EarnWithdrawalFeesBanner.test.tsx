@@ -1,4 +1,6 @@
-import { getMaxStakeAmount } from '@suite-common/wallet-core';
+import { mockStakingState } from '@suite-common/earn-staking/mocks';
+import { stakingAmountSchema } from '@suite-common/earn-staking-common';
+import { mockStakingProductDescriptor } from '@suite-common/earn-staking-common/mocks';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { networkAmountToSmallestUnit } from '@suite-common/wallet-utils';
 import { Form, useForm } from '@suite-native/forms';
@@ -17,6 +19,13 @@ import {
 } from '../../utils/earn/earnFormSchema';
 
 const SOL_WITHDRAWAL_RESERVE = '0.02';
+
+const sol = asNetworkSymbol('sol');
+const { limits } = mockStakingProductDescriptor();
+const descriptor = mockStakingProductDescriptor({
+    networkSymbol: sol,
+    limits: { ...limits, minWithdrawalAmount: stakingAmountSchema.parse('20000000') },
+});
 
 const translate = ((id: string) => id) as EarnFormContext['translate'];
 
@@ -51,7 +60,12 @@ const renderBanner = async ({
             isMaxSelected={isMaxSelected}
         />,
         {
-            preloadedState: { wallet: { accounts: [account] } },
+            preloadedState: {
+                earn: {
+                    staking: mockStakingState({ platform: 'mobile', descriptors: [descriptor] }),
+                },
+                wallet: { accounts: [account] },
+            },
             wrapper: ({ children }) => <Form form={form}>{children}</Form>,
         },
     );
@@ -82,10 +96,9 @@ describe('EarnWithdrawalFeesBanner', () => {
     });
 
     it('confirms the kept reserve for the stake max amount, which leaves exactly the reserve', async () => {
-        const balance = '5';
         const { getByText } = await renderBanner({
-            balance,
-            amount: getMaxStakeAmount({ balance, symbol: asNetworkSymbol('sol') }),
+            balance: '5',
+            amount: '4.98',
             isMaxSelected: true,
         });
 
@@ -100,11 +113,10 @@ describe('EarnWithdrawalFeesBanner', () => {
     });
 
     it('recommends the reserve when stake max can only leave the smaller fee buffer', async () => {
-        // Below MIN_SOL_BALANCE_FOR_STAKING the max amount reserves the 0.005 fee buffer only.
-        const balance = '1.01';
+        // Below the minimum balance for staking the max amount reserves the 0.005 fee buffer only.
         const { getByText } = await renderBanner({
-            balance,
-            amount: getMaxStakeAmount({ balance, symbol: asNetworkSymbol('sol') }),
+            balance: '1.01',
+            amount: '1.005',
             isMaxSelected: true,
         });
 

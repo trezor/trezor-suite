@@ -12,6 +12,7 @@ import { InstantlyAvailableRow } from './InstantlyAvailableRow';
 
 type EarnOutputFieldsProps = {
     accountKey: AccountKey;
+    maxAmount: string;
     maxButtonVariant?: EarnMaxButtonVariant;
     isWithdrawalFeesBannerVisible?: boolean;
     unstakeInstantAmount?: string | null;
@@ -29,6 +30,7 @@ const fullWidthDividerStyle = prepareNativeStyle(utils => ({
 
 export const EarnOutputFields = ({
     accountKey,
+    maxAmount,
     maxButtonVariant,
     isWithdrawalFeesBannerVisible,
     unstakeInstantAmount,
@@ -46,6 +48,7 @@ export const EarnOutputFields = ({
             <EarnAmountInputs
                 accountKey={accountKey}
                 symbol={symbol}
+                maxAmount={maxAmount}
                 maxButtonVariant={maxButtonVariant}
                 isWithdrawalFeesBannerVisible={isWithdrawalFeesBannerVisible}
                 onCurrencyChange={onCurrencyChange}

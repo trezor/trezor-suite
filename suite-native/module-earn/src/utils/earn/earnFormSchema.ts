@@ -1,5 +1,4 @@
 import { getNetworkDisplaySymbol } from '@suite-common/wallet-config';
-import { getStakingLimitsByNetworkSymbol } from '@suite-common/wallet-core';
 import { isDecimalsValid } from '@suite-common/wallet-utils';
 import { yup } from '@suite-native/forms';
 import { type Translate } from '@suite-native/intl';
@@ -9,6 +8,9 @@ import { BigNumber } from '@trezor/utils';
 export type EarnFormContext = {
     symbol?: NetworkSymbol;
     availableBalance?: string;
+    minAmount?: string;
+    maxAmount?: string;
+    maxStakeAmount?: string;
     decimals?: number;
     translate: Translate;
     formatCryptoAmount?: (amount: string) => string;
@@ -22,19 +24,17 @@ export const earnFormValidationSchema = yup.object({
         .test('min-amount', 'Amount is below minimum.', function (value) {
             const {
                 symbol,
+                minAmount,
                 translate,
                 formatCryptoAmount = (amount: string) => amount,
             } = this.options.context as EarnFormContext;
 
-            if (!value || !symbol) return true;
+            if (!value || !symbol || minAmount === undefined) return true;
 
-            const limits = getStakingLimitsByNetworkSymbol(symbol);
-            if (!limits) return true;
-
-            if (new BigNumber(value).lt(limits.MIN_AMOUNT_FOR_STAKING)) {
+            if (new BigNumber(value).lt(minAmount)) {
                 return this.createError({
                     message: translate('earn.stakingFormScreen.validation.amountBelowMinimum', {
-                        amount: formatCryptoAmount(limits.MIN_AMOUNT_FOR_STAKING.toString()),
+                        amount: formatCryptoAmount(minAmount),
                         symbol: getNetworkDisplaySymbol(symbol),
                     }),
                 });
@@ -44,20 +44,17 @@ export const earnFormValidationSchema = yup.object({
         })
         .test('max-amount', 'Amount exceeds maximum.', function (value) {
             const {
-                symbol,
+                maxStakeAmount,
                 translate,
                 formatCryptoAmount = (amount: string) => amount,
             } = this.options.context as EarnFormContext;
 
-            if (!value || !symbol) return true;
+            if (!value || maxStakeAmount === undefined) return true;
 
-            const limits = getStakingLimitsByNetworkSymbol(symbol);
-            if (!limits) return true;
-
-            if (new BigNumber(value).gt(limits.MAX_AMOUNT_FOR_STAKING)) {
+            if (new BigNumber(value).gt(maxStakeAmount)) {
                 return this.createError({
                     message: translate('earn.earnAmountValidation.amountExceedsMax', {
-                        maxAmount: formatCryptoAmount(limits.MAX_AMOUNT_FOR_STAKING.toString()),
+                        maxAmount: formatCryptoAmount(maxStakeAmount),
                     }),
                 });
             }
@@ -98,19 +95,11 @@ export const earnFormValidationSchema = yup.object({
             'fee-buffer-reserve',
             'Not enough funds left after we reserve for withdrawal fees.',
             function (value) {
-                const { availableBalance, symbol, translate } = this.options
-                    .context as EarnFormContext;
+                const { maxAmount, translate } = this.options.context as EarnFormContext;
 
-                if (!value || !availableBalance || !symbol) return true;
+                if (!value || maxAmount === undefined) return true;
 
-                const limits = getStakingLimitsByNetworkSymbol(symbol);
-                if (!limits) return true;
-
-                if (
-                    new BigNumber(value)
-                        .plus(limits.MIN_BALANCE_FOR_FEE_BUFFER)
-                        .gt(availableBalance)
-                ) {
+                if (new BigNumber(value).gt(maxAmount)) {
                     return this.createError({
                         message: translate('earn.stakingFormScreen.validation.feeBufferReserve'),
                     });

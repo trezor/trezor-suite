@@ -1,23 +1,23 @@
-import { useMemo } from 'react';
 import { useSelector } from 'react-redux';
 
+import {
+    type StakingRootState,
+    formatStakingAmount,
+    isStakingAmountInBounds,
+    selectStakeableStakingProductDescriptorBySymbol,
+    toStakingFormAmount,
+    useStakingAmountBounds,
+} from '@suite-common/earn-staking';
 import { useFormatters } from '@suite-common/formatters';
 import { getNetwork } from '@suite-common/wallet-config';
-import {
-    type AccountsRootState,
-    WALLET_SDK_SOURCE_MOBILE,
-    getStakingContractAddress,
-    selectAccountByKey,
-} from '@suite-common/wallet-core';
+import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { formatNetworkAmount } from '@suite-common/wallet-utils';
 import { useForm, useWatch } from '@suite-native/forms';
 import { useTranslate } from '@suite-native/intl';
-import { buildStakeData } from '@trezor/network-ethereum-suite-common';
 
+import { useStakingFormOperation } from './useStakingFormOperation';
 import { type EarnFormValues, earnFormValidationSchema } from '../../utils/earn/earnFormSchema';
-import { buildEarnComposeFormState } from '../../utils/earn/utils';
-import { useComposeEarnFees } from '../earn/useComposeEarnFees';
 
 export const useStakingForm = (accountKey: AccountKey, isSubmitted = false) => {
     const { translate } = useTranslate();
@@ -25,18 +25,41 @@ export const useStakingForm = (accountKey: AccountKey, isSubmitted = false) => {
     const account = useSelector((state: AccountsRootState) =>
         selectAccountByKey(state, accountKey),
     );
+    const networkSymbol = account?.symbol;
 
-    const network = account ? getNetwork(account.symbol) : null;
+    const descriptor = useSelector((state: StakingRootState) =>
+        networkSymbol === undefined
+            ? null
+            : selectStakeableStakingProductDescriptorBySymbol(state, networkSymbol),
+    );
+    const bounds = useStakingAmountBounds({
+        accountKey,
+        productId: descriptor?.id ?? null,
+        operation: 'stake',
+    });
+
+    const limits =
+        networkSymbol === undefined || descriptor === null || bounds === null
+            ? null
+            : {
+                  minAmount: formatStakingAmount({ amount: bounds.min, networkSymbol }),
+                  maxAmount: formatStakingAmount({ amount: bounds.max, networkSymbol }),
+                  maxStakeAmount: formatStakingAmount({
+                      amount: descriptor.limits.maxStakeAmount,
+                      networkSymbol,
+                  }),
+              };
 
     const form = useForm<EarnFormValues>({
         validation: earnFormValidationSchema,
         mode: 'onTouched',
         context: {
-            symbol: account?.symbol,
+            symbol: networkSymbol,
             availableBalance: account
                 ? formatNetworkAmount(account.availableBalance, account.symbol)
                 : undefined,
-            decimals: network?.decimals,
+            ...limits,
+            decimals: networkSymbol === undefined ? undefined : getNetwork(networkSymbol).decimals,
             translate,
             formatCryptoAmount: account
                 ? (amount: string) =>
@@ -51,31 +74,16 @@ export const useStakingForm = (accountKey: AccountKey, isSubmitted = false) => {
     });
 
     const amountValue = useWatch({ control: form.control, name: 'amount' });
-    const {
-        formState: { isValid },
-    } = form;
 
-    const networkType = account?.networkType;
-    const contractAddress = account ? getStakingContractAddress(account, 'stake') : undefined;
-    const stakeFormState = useMemo(() => {
-        if (contractAddress === undefined || !isValid || !amountValue) return undefined;
+    const stakeAmount =
+        networkSymbol === undefined ? null : toStakingFormAmount(amountValue, networkSymbol);
+    const isStakeable = isStakingAmountInBounds(stakeAmount, bounds);
 
-        if (networkType === 'solana') {
-            return buildEarnComposeFormState(contractAddress, amountValue, '');
-        }
-
-        return buildEarnComposeFormState(
-            contractAddress,
-            amountValue,
-            buildStakeData(WALLET_SDK_SOURCE_MOBILE),
-        );
-    }, [contractAddress, networkType, isValid, amountValue]);
-
-    const fees = useComposeEarnFees({
+    const operation = useStakingFormOperation({
         accountKey,
-        formState: stakeFormState,
-        formDraftPrefix: 'stake',
-        isSubmitted,
+        stakeType: 'stake',
+        amount: isStakeable ? stakeAmount : null,
+        isEnabled: isStakeable && !isSubmitted,
     });
 
     if (!account) return null;
@@ -84,6 +92,7 @@ export const useStakingForm = (accountKey: AccountKey, isSubmitted = false) => {
         form,
         amountValue,
         account,
-        ...fees,
+        maxAmount: limits?.maxAmount ?? '0',
+        ...operation,
     };
 };
