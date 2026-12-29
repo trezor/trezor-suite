@@ -19,6 +19,7 @@ import {
     TRANSPORT_ERROR as ERRORS,
     type PathPublic,
     type Session,
+    type TransportError,
     validateProtocolMessage,
 } from '@trezor/transport-common';
 import { Throttler, arrayPartition } from '@trezor/utils';
@@ -250,6 +251,11 @@ export class TrezordNode {
         res.end(data);
     }
 
+    private handleError(res: Response, { code, message }: TransportError<string>) {
+        res.statusCode = 400;
+        this.handleResponse(res, str({ error: code, message }));
+    }
+
     private handleInfo(_req: RequestWithParams, res: Response) {
         res.appendHeader('Content-Type', 'text/plain');
         res.statusCode = 200;
@@ -352,14 +358,8 @@ export class TrezordNode {
                 res.setHeader('Content-Type', 'text/plain');
                 const signal = this.createAbortSignal(res);
                 this.core.enumerate({ signal }).then(result => {
-                    if (!result.success) {
-                        res.statusCode = 400;
+                    if (!result.success) return this.handleError(res, result.error);
 
-                        return this.handleResponse(
-                            res,
-                            str({ error: result.error.code, message: result.error.message }),
-                        );
-                    }
                     res.statusCode = 200;
                     this.handleResponse(res, str(result.payload.descriptors));
                 });
@@ -395,17 +395,8 @@ export class TrezordNode {
                         signal,
                     })
                     .then(result => {
-                        if (!result.success) {
-                            res.statusCode = 400;
+                        if (!result.success) return this.handleError(res, result.error);
 
-                            return this.handleResponse(
-                                res,
-                                str({
-                                    error: result.error.code,
-                                    message: result.error.message,
-                                }),
-                            );
-                        }
                         res.statusCode = 200;
                         this.handleResponse(res, str({ session: result.payload.session }));
                     });
@@ -421,17 +412,8 @@ export class TrezordNode {
                         session: req.params.session,
                     })
                     .then(result => {
-                        if (!result.success) {
-                            res.statusCode = 400;
+                        if (!result.success) return this.handleError(res, result.error);
 
-                            return this.handleResponse(
-                                res,
-                                str({
-                                    error: result.error.code,
-                                    message: result.error.message,
-                                }),
-                            );
-                        }
                         res.statusCode = 200;
 
                         this.handleResponse(res, str({ session: req.params.session }));
@@ -480,17 +462,8 @@ export class TrezordNode {
                     })
                     .then(result => {
                         this.removeAbortableSignal(session);
-                        if (!result.success) {
-                            res.statusCode = 400;
+                        if (!result.success) return this.handleError(res, result.error);
 
-                            return this.handleResponse(
-                                res,
-                                str({
-                                    error: result.error.code,
-                                    message: result.error.message,
-                                }),
-                            );
-                        }
                         res.statusCode = 200;
 
                         this.handleResponse(res, str(result.payload));
@@ -513,17 +486,8 @@ export class TrezordNode {
                     })
                     .then(result => {
                         this.removeAbortableSignal(session);
-                        if (!result.success) {
-                            res.statusCode = 400;
+                        if (!result.success) return this.handleError(res, result.error);
 
-                            return this.handleResponse(
-                                res,
-                                str({
-                                    error: result.error.code,
-                                    message: result.error.message,
-                                }),
-                            );
-                        }
                         res.statusCode = 200;
 
                         this.handleResponse(res, str(result.payload));
@@ -546,17 +510,8 @@ export class TrezordNode {
                     })
                     .then(result => {
                         this.removeAbortableSignal(session);
-                        if (!result.success) {
-                            res.statusCode = 400;
+                        if (!result.success) return this.handleError(res, result.error);
 
-                            return this.handleResponse(
-                                res,
-                                str({
-                                    error: result.error.code,
-                                    message: result.error.message,
-                                }),
-                            );
-                        }
                         res.statusCode = 200;
 
                         this.handleResponse(res, str(result.payload));
