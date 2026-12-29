@@ -3,9 +3,11 @@ import {
     type BitcoinSuiteCommonNetworkModule,
     type BitcoinSuiteCommonNetworkModuleDeps,
     type BitcoinVerifyDeps,
+    type FetchBitcoinUtxoTransactionsDeps,
     createBitcoinSign,
     createBitcoinSuiteCommonNetworkModule,
     createBitcoinVerify,
+    createFetchBitcoinUtxoTransactions,
 } from '@trezor/network-bitcoin-suite-common';
 import { supportedBitcoinNetworks } from '@trezor/network-bitcoin-types';
 import {
@@ -13,13 +15,14 @@ import {
     createNetworkModuleSuiteNative,
 } from '@trezor/network-module-suite-native-types';
 
-import { CoinControlPicker } from './send/coinControl/CoinControlPicker';
+import { createCoinControlPicker } from './send/coinControl/createCoinControlPicker';
 import { createBitcoinSignComponent } from './signVerify/createBitcoinSignComponent';
 import { createBitcoinVerifyComponent } from './signVerify/createBitcoinVerifyComponent';
 
 export type BitcoinSuiteNativeNetworkModuleDeps = BitcoinSuiteCommonNetworkModuleDeps &
     BitcoinSignDeps &
-    BitcoinVerifyDeps;
+    BitcoinVerifyDeps &
+    FetchBitcoinUtxoTransactionsDeps;
 
 export type BitcoinSuiteNativeNetworkModule =
     SuiteNativeNetworkModule<BitcoinSuiteCommonNetworkModule>;
@@ -41,6 +44,8 @@ export const createBitcoinSuiteNativeNetworkModule = (
                     signVerifyReporter: deps.signVerifyReporter,
                 }),
             },
-            coinControlPicker: CoinControlPicker,
+            coinControlPicker: createCoinControlPicker({
+                fetchBitcoinUtxoTransactions: createFetchBitcoinUtxoTransactions(deps),
+            }),
         },
     );

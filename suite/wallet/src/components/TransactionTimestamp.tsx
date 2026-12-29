@@ -1,6 +1,5 @@
+import { FormattedDate } from '@suite/intl';
 import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
-
-import { FormattedDate } from '#src/components/suite/FormattedDate';
 
 type TransactionTimestampProps = {
     transaction: WalletAccountTransaction;

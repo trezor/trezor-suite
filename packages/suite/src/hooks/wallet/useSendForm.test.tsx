@@ -53,9 +53,11 @@ import {
 import { mockGetTradedAccountKeys } from '@suite-common/wallet-types/mocks';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
 import { type PROTO } from '@trezor/connect';
+import { createBitcoinSuiteNetworkModule } from '@trezor/network-bitcoin-suite';
 import { createBitcoinSuiteCommonNetworkModule } from '@trezor/network-bitcoin-suite-common';
 import { createEthereumSuiteCommonNetworkModule } from '@trezor/network-ethereum-suite-common';
 import { asProtocol } from '@trezor/network-module-suite-common-types';
+import { type GetCoinControlPickerDep } from '@trezor/network-module-suite-types';
 import { createRippleSuiteCommonNetworkModule } from '@trezor/network-ripple-suite-common';
 import { type WithServices } from '@trezor/redux-utils';
 
@@ -132,14 +134,25 @@ type SendFormTestServices = SuiteRouterHistoryDep &
     GetTradedAccountKeysDep &
     MigrateSuiteSyncLabelsForRbfTransactionDep &
     StakingDep &
-    SuiteSyncDep & {
+    SuiteSyncDep &
+    GetCoinControlPickerDep & {
         networks: AddressValidatorDep &
             GetNamedAddressSupportDep &
             NetworkModuleRepositoryDep &
             SignTransactionDep;
     };
 
+// The coin control picker of the send form comes from the Bitcoin module; it needs none of its
+// signing dependencies, and the transactions behind the UTXOs are not fetched here.
+const bitcoinModule = createBitcoinSuiteNetworkModule({
+    getUtxoTransactionsAccount: () => undefined,
+} as Partial<Parameters<typeof createBitcoinSuiteNetworkModule>[0]> as Parameters<
+    typeof createBitcoinSuiteNetworkModule
+>[0]);
+
 const extraServices = {
+    getCoinControlPicker: () => bitcoinModule.coinControlPicker,
+    hasCoinControl: () => true,
     suiteRouterHistory: mockSuiteRouterHistory(),
     analytics: mockDesktopAnalytics(),
     getIsWindowVisible: mockGetIsWindowVisible(),

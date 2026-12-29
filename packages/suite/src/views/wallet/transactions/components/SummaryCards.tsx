@@ -1,7 +1,7 @@
 import styled from 'styled-components';
 
 import { HiddenPlaceholder } from '@suite/discreet-mode';
-import { Translation } from '@suite/intl';
+import { FormattedDate, Translation } from '@suite/intl';
 import { DISCREET_PLACEHOLDER, useShouldRedactNumbers } from '@suite-common/discreet-mode';
 import { useFormatters } from '@suite-common/formatters';
 import { useDisplayBaseCurrency } from '@suite-common/wallet-core';
@@ -12,7 +12,6 @@ import { Grid } from '@trezor/components';
 import { exhaustive } from '@trezor/type-utils';
 import { BigNumber } from '@trezor/utils';
 
-import { FormattedDate } from '#src/components/suite/FormattedDate';
 import { useLayoutSize } from '#src/hooks/suite/useLayoutSize';
 import { type AggregatedAccountHistory, type GraphRange } from '#src/types/wallet/graph';
 import { type FiatValueMap } from '#src/utils/wallet/graph/types';

@@ -1,6 +1,5 @@
+import { FormattedDate, type FormattedDateProps } from '@suite/intl';
 import { InfoSegments } from '@trezor/components';
-
-import { FormattedDate, type FormattedDateProps } from './FormattedDate';
 
 export const FormattedDateWithBullet = ({ ...props }: FormattedDateProps) => (
     <InfoSegments>

@@ -1,5 +1,6 @@
 export * from './messages';
 export * from './types';
+export * from './components/FormattedDate';
 export * from './components/IntlProvider';
 export * from './components/Translation';
 export { useDateFnsLocale } from './hooks/useDateFnsLocale';

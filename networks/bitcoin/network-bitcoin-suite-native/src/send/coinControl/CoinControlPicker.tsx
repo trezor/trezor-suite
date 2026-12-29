@@ -2,16 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { type TextInputInstance } from 'react-native';
 
 import { useFilteredUtxos } from '@suite-common/transaction-search';
-import { fetchUtxoTransactionsForAccountThunk } from '@suite-common/wallet-core';
 import { isSameUtxo } from '@suite-common/wallet-utils';
 import { SearchInput, SearchInputWithCancel, Text, VStack } from '@suite-native/atoms';
 import { useTranslate } from '@suite-native/intl';
 import { Screen } from '@suite-native/navigation';
 import { type Utxo } from '@trezor/blockchain-link-types';
-import { useServices } from '@trezor/dependency-injection';
+import { type FetchBitcoinUtxoTransactionsDep } from '@trezor/network-bitcoin-suite-common';
 import { type BitcoinNetworkSymbol } from '@trezor/network-bitcoin-types';
 import { type CoinControlPickerProps } from '@trezor/network-module-suite-native-types';
-import { injectDispatch } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
 
 import { CoinControlPickerFooter } from './CoinControlPickerFooter';
@@ -27,9 +25,8 @@ export const CoinControlPicker = ({
     amount,
     onSubmit,
     onClear,
-}: CoinControlPickerProps<BitcoinNetworkSymbol>) => {
-    const { dispatch } = useServices(injectDispatch);
-
+    fetchBitcoinUtxoTransactions,
+}: CoinControlPickerProps<BitcoinNetworkSymbol> & FetchBitcoinUtxoTransactionsDep) => {
     const { translate } = useTranslate();
 
     const searchInputRef = useRef<TextInputInstance>(null);
@@ -42,16 +39,13 @@ export const CoinControlPicker = ({
 
     // we need to fetch all transactions for the account to have the additional UTXOs data available
     useEffect(() => {
-        const promise = dispatch(
-            fetchUtxoTransactionsForAccountThunk({
-                accountKey,
-            }),
-        );
+        const abortController = new AbortController();
+        fetchBitcoinUtxoTransactions({ accountKey, signal: abortController.signal });
 
         return () => {
-            promise.abort();
+            abortController.abort();
         };
-    }, [accountKey, dispatch]);
+    }, [accountKey, fetchBitcoinUtxoTransactions]);
 
     const handleUtxoSelect = (utxo: Utxo) => {
         const exists = tempSelectedUtxos.some(selected => isSameUtxo(selected, utxo));

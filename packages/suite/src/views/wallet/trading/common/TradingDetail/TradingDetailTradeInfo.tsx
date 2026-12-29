@@ -1,6 +1,6 @@
 import { type ReactNode } from 'react';
 
-import { Translation } from '@suite/intl';
+import { FormattedDate, Translation } from '@suite/intl';
 import { AddressFormatter } from '@suite-common/formatters';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import type { TradingProviderInfo, TradingTradeType } from '@suite-common/trading';
@@ -10,7 +10,6 @@ import { copyToClipboard } from '@trezor/dom-utils';
 import { CopyIcon } from '@trezor/icons';
 import { injectDispatch } from '@trezor/redux-utils';
 
-import { FormattedDate } from '#src/components/suite/FormattedDate';
 import { TradingProviderInfo as TradingProviderInfoRow } from '#src/views/wallet/trading/common/TradingProviderInfo';
 
 type TradingDetailTradeInfoProps = {

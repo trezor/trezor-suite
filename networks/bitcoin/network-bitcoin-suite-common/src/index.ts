@@ -38,3 +38,12 @@ export {
 } from './signVerify/createBitcoinVerify';
 export { bitcoinValidator } from './addressValidator/bitcoinAddressValidator';
 export { restoreOrigOutputsOrder } from './send/restoreOrigOutputsOrder';
+export {
+    createFetchBitcoinUtxoTransactions,
+    type FetchBitcoinUtxoTransactions,
+    type FetchBitcoinUtxoTransactionsDep,
+    type FetchBitcoinUtxoTransactionsDeps,
+    type FetchBitcoinUtxoTransactionsError,
+    type FetchBitcoinUtxoTransactionsParams,
+    type FetchedBitcoinUtxoTransactions,
+} from './send/fetchBitcoinUtxoTransactions';

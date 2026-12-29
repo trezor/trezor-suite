@@ -2,6 +2,7 @@
     "extends": "../../tsconfig.base.json",
     "compilerOptions": { "outDir": "libDev" },
     "references": [
+        { "path": "../../suite-common/locale" },
         {
             "path": "../../suite-common/message-system"
         },
@@ -13,8 +14,17 @@
         },
         { "path": "../intl" },
         { "path": "../metadata" },
+        { "path": "../../packages/components" },
         { "path": "../../packages/connect" },
         { "path": "../../packages/device-utils" },
-        { "path": "../../packages/redux-utils" }
+        { "path": "../../packages/icons" },
+        {
+            "path": "../../networks/network-module/suite-common/suite-common-types"
+        },
+        {
+            "path": "../../packages/product-components"
+        },
+        { "path": "../../packages/redux-utils" },
+        { "path": "../../packages/theme" }
     ]
 }

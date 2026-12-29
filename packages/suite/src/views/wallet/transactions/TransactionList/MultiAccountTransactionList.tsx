@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { Translation, useTranslation } from '@suite/intl';
 import { findAnchorTransactionPage, selectRouterAnchor } from '@suite/router';
+import { selectLanguage } from '@suite/settings';
+import { Pagination } from '@suite/wallet';
 import { getTxsPerPage } from '@suite-common/suite-utils';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import {
@@ -30,7 +32,6 @@ import { type NetworkSymbol } from '@trezor/network-module-types';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { DashboardSection } from '#src/components/dashboard/DashboardSection';
-import { Pagination } from '#src/components/wallet/Pagination';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { EmptyListMessage } from './EmptyListMessage';
@@ -92,6 +93,7 @@ export const MultiAccountTransactionList = ({
     const accountKeys = useMemo(() => accounts.map(account => account.key), [accounts]);
     const [currentPage, setCurrentPage] = useState(1);
     const perPage = getTxsPerPage(getNetworkType(symbol));
+    const locale = useSelector(selectLanguage);
     const anchor = useSelector(selectRouterAnchor);
     const [searchQuery, setSearchQuery] = useState('');
     const isSearching = searchQuery.trim() !== '';
@@ -277,6 +279,7 @@ export const MultiAccountTransactionList = ({
                 <LoadOlderHistory accounts={accounts} />
                 {totalItems > perPage && (
                     <Pagination
+                        locale={locale}
                         currentPage={shownPage}
                         perPage={perPage}
                         totalItems={totalItems}

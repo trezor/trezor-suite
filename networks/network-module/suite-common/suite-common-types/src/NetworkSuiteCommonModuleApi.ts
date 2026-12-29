@@ -9,9 +9,13 @@ import type {
     GetIsAddressChunkifiedDep,
     StoreResolvedEthereumNonceDep,
 } from './send/SignTransaction';
+import type {
+    GetUtxoTransactionsAccountDep,
+    StoreAccountTransactionsDep,
+} from './send/UtxoTransactions';
 
 export type NetworkSuiteCommonModuleApi = GetTrezorBlockchainDep<
-    'getAccountInfo' | 'getInfo' | 'getRawTransactions' | 'evmRpcCall'
+    'getAccountInfo' | 'getInfo' | 'getRawTransactions' | 'getTransactions' | 'evmRpcCall'
 > &
     GetTrezorConnectDep<
         | 'signTransaction'
@@ -29,4 +33,6 @@ export type NetworkSuiteCommonModuleApi = GetTrezorBlockchainDep<
     GetConsensusBranchIdDep &
     GetAccountTransactionsDep &
     GetBlockchainUrlDep &
-    StoreResolvedEthereumNonceDep;
+    StoreResolvedEthereumNonceDep &
+    GetUtxoTransactionsAccountDep &
+    StoreAccountTransactionsDep;
