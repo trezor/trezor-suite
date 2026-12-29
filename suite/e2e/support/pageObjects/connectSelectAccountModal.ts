@@ -32,8 +32,4 @@ export class ConnectSelectAccountModal {
     verifiedBadge(index: number): Locator {
         return this.page.getByTestId(`@connect-select-account/verified-badge/${index}`);
     }
-
-    errorBadge(index: number): Locator {
-        return this.page.getByTestId(`@connect-select-account/error-badge/${index}`);
-    }
 }

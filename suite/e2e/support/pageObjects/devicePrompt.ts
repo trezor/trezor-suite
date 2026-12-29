@@ -30,8 +30,6 @@ export class DevicePrompt {
             .getByTestId('@modal/crypto-amount-with-symbol');
     readonly cryptoAmountOf = (section: 'amount' | 'fee' | 'total') =>
         this.page.getByTestId(`@modal/output-${section}`).getByTestId('@modal/crypto-amount');
-    readonly fiatAmountOf = (section: 'amount' | 'fee' | 'total') =>
-        this.page.getByTestId(`@modal/output-${section}`).getByTestId('@modal/fiat-amount');
     readonly assetsSendCryptoAmount: Locator;
     readonly assetsReceiveCryptoAmount: Locator;
     readonly assetsReceiveAddress: Locator;

@@ -193,10 +193,6 @@ export const expect = baseExpect.extend({
         return await compareTextAndNumber(locator, expectedValue, (a, b) => a > b, 'greater');
     },
 
-    async toHaveTextLessThan(locator: Locator, expectedValue: number) {
-        return await compareTextAndNumber(locator, expectedValue, (a, b) => a < b, 'less');
-    },
-
     async toShowReceiveAddress(
         device: DeviceFixture,
         expectedAddress: string,

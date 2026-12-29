@@ -35,9 +35,6 @@ const warnSubmoduleMissing = () => {
     );
 };
 
-/** Whether the trezor-common submodule is checked out. */
-export const commonFixturesAvailable = () => Object.keys(FIXTURES).length > 0;
-
 /** Load a fixture by its path within `trezor-common/tests/fixtures`, e.g. `ethereum/getaddress.json`. */
 export const loadCommonFixture = (relativePath: string): CommonFixture => {
     const fixture = FIXTURES[relativePath];

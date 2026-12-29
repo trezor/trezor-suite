@@ -9,8 +9,6 @@ import { expect } from '../../testExtends/customMatchers';
 export class CoinsTab {
     readonly networkButton = (symbol: NetworkSymbol) =>
         this.page.getByTestId(`@settings/wallet/network/${symbol}`);
-    readonly networkAddButton = (symbol: NetworkSymbol) =>
-        this.page.getByTestId(`@settings/wallet/network/${symbol}/add-button`);
     readonly networkSwitch = (symbol: NetworkSymbol) =>
         this.page.getByTestId(`@settings/wallet/network/${symbol}/switch`);
     readonly networkSwitchInput = (symbol: NetworkSymbol) =>

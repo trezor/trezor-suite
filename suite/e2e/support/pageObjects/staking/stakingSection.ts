@@ -109,8 +109,6 @@ export class StakingSection {
     readonly confirmAndStakeButton: Locator;
     readonly claimModalAmount: Locator;
     readonly claimModalButton: Locator;
-    readonly fractionButton = (amount: '10%' | '25%' | '50%' | 'Max') =>
-        this.page.getByRole('button', { name: amount });
     readonly cryptoInputBottomText: Locator;
     readonly switchInputs: Locator;
     readonly withdrawalWarning: Locator;
