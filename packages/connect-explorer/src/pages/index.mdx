@@ -507,16 +507,14 @@ import IconWeb from '../components/icons/IconWeb';
                         appName: 'Your Application',
                         appUrl: 'http://your.application.com',
                     },
-                    deeplinkOpen: url => {
-                        Linking.openURL(url);
-                    },
+                    deeplinkOpen: url => Linking.openURL(url),
                     deeplinkCallbackUrl: Linking.createURL('/connect'),
                 });
                 ```
 
                 Trezor Connect Manifest requires that you, as a Trezor Connect integrator, share your email and application URL with us. This provides us with the ability to reach you in case of any required maintenance. This subscription is mandatory.
 
-                The deeplink SDK needs two extra parameters: `deeplinkOpen` and `deeplinkCallbackUrl`. The `deeplinkOpen` function is used to open the Trezor Suite app, and the `deeplinkCallbackUrl` is the URL that the app will redirect to after the operation is complete.
+                The deeplink SDK needs two extra parameters: `deeplinkOpen` and `deeplinkCallbackUrl`. The `deeplinkOpen` function is used to open the Trezor Suite app. Return the promise of `Linking.openURL` from it, so that a call resolves with an error when the link can't be opened. With the default `https://` link, a phone without Trezor Suite should open the browser instead, so there is no error. The `deeplinkCallbackUrl` is the URL that the app will redirect to after the operation is complete.
 
                 In this example, we are using the `Linking` API from Expo to open the Trezor Suite app, however this may be different depending on your mobile app's environment.
 

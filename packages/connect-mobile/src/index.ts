@@ -64,7 +64,7 @@ export class TrezorConnectDeeplink implements TrezorConnectCore<ConnectMobileSet
 
     private manifest?: Manifest;
 
-    private openDeeplink: (method: string, id: string, params: any) => void = () => {
+    private openDeeplink: (method: string, id: string, params: any) => Promise<void> = () => {
         throw ERRORS.TypedError('Init_NotInitialized');
     };
 
@@ -94,7 +94,7 @@ export class TrezorConnectDeeplink implements TrezorConnectCore<ConnectMobileSet
         const validConnectSrc =
             connectSrc === 'trezorsuite://connect' ? connectSrc : corsValidator(connectSrc);
 
-        this.openDeeplink = (method, id, params) => {
+        this.openDeeplink = async (method, id, params) => {
             const url = buildUrl({
                 method,
                 id,
@@ -103,7 +103,13 @@ export class TrezorConnectDeeplink implements TrezorConnectCore<ConnectMobileSet
                 callbackUrl: deeplinkCallbackUrl,
                 manifest: this.manifest,
             });
-            deeplinkOpen(url);
+            try {
+                // It may return a promise, e.g. the one of React Native's `Linking.openURL`.
+                await deeplinkOpen(url);
+            } catch {
+                // The caught message is not passed on, as it may quote the whole url with the params.
+                throw new Error('Trezor Suite could not be opened.');
+            }
         };
 
         return Promise.resolve();
@@ -124,7 +130,9 @@ export class TrezorConnectDeeplink implements TrezorConnectCore<ConnectMobileSet
         const { promise, promiseId } = this.messages.create();
         const { method, ...restParams } = params;
 
-        this.openDeeplink(method, promiseId, restParams);
+        this.openDeeplink(method, promiseId, restParams).catch(error => {
+            this.messages.resolve(promiseId, { id: promiseId, ...createErrorMessage(error) });
+        });
 
         return promise;
     }
@@ -139,6 +147,9 @@ export class TrezorConnectDeeplink implements TrezorConnectCore<ConnectMobileSet
         this.openDeeplink = () => {
             throw ERRORS.TypedError('Init_NotInitialized');
         };
+        this.resolveMessagePromises(
+            ERRORS.TypedError('Method_Interrupted', 'TrezorConnect was disposed.'),
+        );
 
         return Promise.resolve(undefined);
     }
