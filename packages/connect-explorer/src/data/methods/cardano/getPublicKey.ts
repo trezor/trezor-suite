@@ -1,3 +1,4 @@
+import { createBundleMethod, showOnTrezor } from '../commonFields';
 import { cardanoDerivationType } from './common';
 
 const name = 'cardanoGetPublicKey';
@@ -7,11 +8,7 @@ const batch = [
         type: 'input',
         value: `m/44'/1815'/0'`,
     },
-    {
-        name: 'showOnTrezor',
-        type: 'checkbox',
-        value: true,
-    },
+    showOnTrezor,
     cardanoDerivationType,
 ];
 
@@ -23,22 +20,5 @@ export default [
         fields: batch,
     },
 
-    {
-        name,
-        submitButton: 'Get multiple public keys',
-
-        fields: [
-            {
-                name: 'bundle',
-                type: 'array',
-                batch: [
-                    {
-                        type: '',
-                        fields: batch,
-                    },
-                ],
-                items: [batch, batch],
-            },
-        ],
-    },
+    createBundleMethod({ name, submitButton: 'Get multiple public keys', batch }),
 ];

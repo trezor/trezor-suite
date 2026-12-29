@@ -1,5 +1,6 @@
 import { MessagesSchema } from '@trezor/protobuf';
 
+import { chunkify, showOnTrezor } from '../commonFields';
 import { cardanoDerivationType } from './common';
 
 const name = 'cardanoGetAddress';
@@ -24,16 +25,8 @@ const batch = [
         type: 'number',
         value: 764824073,
     },
-    {
-        name: 'showOnTrezor',
-        type: 'checkbox',
-        value: true,
-    },
-    {
-        name: 'chunkify',
-        type: 'checkbox',
-        value: false,
-    },
+    showOnTrezor,
+    chunkify,
     cardanoDerivationType,
 ];
 

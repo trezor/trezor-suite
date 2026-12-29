@@ -1,5 +1,6 @@
 import type { CoinSymbol } from '@trezor/connect-common';
 
+import { chunkify } from '../commonFields';
 import { select } from './common';
 
 const name = 'signTransaction';
@@ -239,11 +240,7 @@ export default [
                 defaultValue: false,
                 value: false,
             },
-            {
-                name: 'chunkify',
-                type: 'checkbox',
-                value: false,
-            },
+            chunkify,
         ],
     },
 ];

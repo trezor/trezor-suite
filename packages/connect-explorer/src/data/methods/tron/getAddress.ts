@@ -1,3 +1,5 @@
+import { chunkify, showOnTrezor } from '../commonFields';
+
 const name = 'tronGetAddress';
 
 const getAddress = {
@@ -5,18 +7,6 @@ const getAddress = {
     type: 'input',
     value: `m/44'/195'/0'/0/0`,
 };
-const showOnTrezor = {
-    name: 'showOnTrezor',
-    type: 'checkbox',
-    value: true,
-};
-
-const chunkify = {
-    name: 'chunkify',
-    type: 'checkbox',
-    value: false,
-};
-
 const batch = [getAddress, showOnTrezor, chunkify];
 
 export default [

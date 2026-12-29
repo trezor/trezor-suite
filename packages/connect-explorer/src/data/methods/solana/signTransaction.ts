@@ -1,3 +1,5 @@
+import { chunkify } from '../commonFields';
+
 const name = 'solanaSignTransaction';
 
 const serializedTx =
@@ -38,11 +40,7 @@ export default [
                 type: 'json',
                 value: additionalInfo,
             },
-            {
-                name: 'chunkify',
-                type: 'checkbox',
-                value: false,
-            },
+            chunkify,
         ],
     },
     {
@@ -59,11 +57,7 @@ export default [
                 type: 'input-long',
                 value: serializedV1Tx,
             },
-            {
-                name: 'chunkify',
-                type: 'checkbox',
-                value: false,
-            },
+            chunkify,
         ],
     },
 ];
