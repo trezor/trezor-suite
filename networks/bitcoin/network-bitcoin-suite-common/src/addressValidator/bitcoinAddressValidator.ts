@@ -1,7 +1,4 @@
-import { blake256 } from '@noble/hashes/blake1.js';
-import { blake2b } from '@noble/hashes/blake2.js';
 import { sha256 } from '@noble/hashes/sha2.js';
-import { keccak_256 } from '@noble/hashes/sha3.js';
 import { bytesToHex, hexToBytes } from '@noble/hashes/utils.js';
 import { base58 } from '@scure/base';
 
@@ -18,15 +15,12 @@ import * as bech32 from './bech32';
 import { hasBitcoinCashAddressPrefix } from './hasBitcoinCashAddressPrefix';
 
 type NetworkEnvironment = 'prod' | 'testnet' | 'regtest' | 'stake';
-type HashFunction = 'sha256' | 'blake256' | 'blake256keccak256' | 'keccak256';
 
 type BitcoinCurrency = {
     symbol: BitcoinNetworkSymbol;
     segwitHrp?: Record<string, string>;
     addressTypes: Record<string, string[]>;
     expectedLength?: number;
-    hashFunction?: HashFunction;
-    regex?: RegExp;
 };
 type BitcoinCurrencySymbol = Exclude<BitcoinNetworkSymbol, 'bch'>;
 
@@ -118,28 +112,13 @@ function getDecoded(address: string): number[] | null {
 
 const toHex = (bytes: number[]): string => bytesToHex(Uint8Array.from(bytes));
 
-function getChecksum(hashFunction: HashFunction, payload: string): string {
-    // Each currency may implement different hashing algorithm
-    switch (hashFunction) {
-        // blake then keccak hash chain
-        case 'blake256keccak256': {
-            const blake = blake2b(hexToBytes(payload), { dkLen: 32 });
-
-            return bytesToHex(keccak_256(blake)).slice(0, 8);
-        }
-        case 'blake256':
-            return bytesToHex(blake256(blake256(hexToBytes(payload)))).slice(0, 8);
-        case 'keccak256':
-            return bytesToHex(keccak_256(hexToBytes(payload))).slice(0, 8);
-        case 'sha256':
-            return bytesToHex(sha256(sha256(hexToBytes(payload)))).slice(0, 8);
-    }
+function getChecksum(payload: string): string {
+    return bytesToHex(sha256(sha256(hexToBytes(payload)))).slice(0, 8);
 }
 
 function getAddressTypeHex(address: string, currency: BitcoinCurrency): string | null {
-    // should be 25 bytes per btc address spec and 26 decred
+    // should be 25 bytes per btc address spec and 26 zcash
     const expectedLength = currency.expectedLength || 25;
-    const hashFunction: HashFunction = currency.hashFunction || 'sha256';
     const decoded = getDecoded(address);
     if (decoded) {
         const { length } = decoded;
@@ -148,15 +127,9 @@ function getAddressTypeHex(address: string, currency: BitcoinCurrency): string |
             return null;
         }
 
-        if (currency.regex) {
-            if (!currency.regex.test(address)) {
-                return null;
-            }
-        }
-
         const checksum = toHex(decoded.slice(length - 4, length));
         const body = toHex(decoded.slice(0, length - 4));
-        const goodChecksum = getChecksum(hashFunction, body);
+        const goodChecksum = getChecksum(body);
 
         return checksum === goodChecksum ? toHex(decoded.slice(0, expectedLength - 24)) : null;
     }
