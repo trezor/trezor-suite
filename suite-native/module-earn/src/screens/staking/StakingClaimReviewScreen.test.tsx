@@ -30,9 +30,8 @@ import {
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { StakingClaimReviewScreen } from './StakingClaimReviewScreen';
-import { useComposeEarnFees } from '../../hooks/earn/useComposeEarnFees';
+import { useStakingFormOperation } from '../../hooks/staking/useStakingFormOperation';
 import { useStakingPendingTransaction } from '../../hooks/staking/useStakingPendingTransaction';
-import { updateEarnSelectedFeeLevelThunk } from '../../thunks/earn/updateEarnSelectedFeeLevelThunk';
 
 type ClaimSymbol = 'eth' | 'sol';
 
@@ -55,7 +54,7 @@ jest.mock('@suite-native/navigation', () => ({
     ),
     ScreenHeader: () => null,
 }));
-jest.mock('../../hooks/earn/useComposeEarnFees');
+jest.mock('../../hooks/staking/useStakingFormOperation');
 jest.mock('../../hooks/earn/useEarnDeviceStatus', () => ({ useEarnDeviceStatus: () => undefined }));
 jest.mock('../../hooks/earn/useNavigateBackAnalytics', () => ({
     useNavigateBackAnalytics: () => jest.fn(),
@@ -69,7 +68,11 @@ jest.mock('../../components/staking/StakingPendingTransactionModal', () => ({
     StakingPendingTransactionModal: () => null,
 }));
 jest.mock('../../components/earn/EarnFeeSection', () => ({
-    EarnFeeSection: () => null,
+    EarnFeeSection: () => {
+        const { View } = jest.requireActual('react-native');
+
+        return <View testID="fee-section" />;
+    },
 }));
 
 const ethProduct = mockStakingProductDescriptor();
@@ -148,22 +151,23 @@ const renderClaim = (operations: StakingOperation[] = ['stake', 'unstake', 'with
     return { store, view };
 };
 
-const createFeeState = (): ReturnType<typeof useComposeEarnFees> => ({
-    feeInBaseUnits: null,
-    formDraft: undefined,
-    formDraftKey: 'claim-account',
-    hasFeeEstimationError: false,
-    retryFeeEstimation: jest.fn(),
-    isComposingFeeLevels: false,
-    isFeeReady: true,
-    updateFeeLevelThunk: updateEarnSelectedFeeLevelThunk,
-});
+type StakingFormOperation = ReturnType<typeof useStakingFormOperation>;
 
-describe('StakingClaimReviewScreen fee readiness', () => {
+// As the hook does, an operation that is not enabled prepares nothing, so it has no fee ready.
+const mockOperation = (isPriced: boolean) =>
+    jest.mocked(useStakingFormOperation).mockImplementation(({ isEnabled }) => ({
+        fees: {} as StakingFormOperation['fees'],
+        isFeeReady: isEnabled && isPriced,
+        feeInBaseUnits: null,
+    }));
+
+const reviewAndSign = getTranslation('earn.claimReviewScreen.reviewAndSignButton');
+
+describe('StakingClaimReviewScreen', () => {
     beforeEach(() => {
         jest.clearAllMocks();
         mockSymbol = 'eth';
-        jest.mocked(useComposeEarnFees).mockReturnValue(createFeeState());
+        mockOperation(true);
         jest.mocked(useStakingPendingTransaction).mockReturnValue({
             isSubmitted: false,
             isPending: false,
@@ -172,7 +176,7 @@ describe('StakingClaimReviewScreen fee readiness', () => {
     });
 
     it.each([true, false])(
-        'holds the fees while the pushed transaction did not expire (submitted=%s)',
+        'holds its withdrawal while the pushed transaction did not expire (submitted=%s)',
         async isSubmitted => {
             jest.mocked(useStakingPendingTransaction).mockReturnValue({
                 isSubmitted,
@@ -181,9 +185,12 @@ describe('StakingClaimReviewScreen fee readiness', () => {
             });
             await renderClaim().view;
 
-            expect(useComposeEarnFees).toHaveBeenLastCalledWith(
-                expect.objectContaining({ isSubmitted }),
-            );
+            expect(useStakingFormOperation).toHaveBeenLastCalledWith({
+                accountKey: mockAccount.key,
+                stakeType: 'claim',
+                amount: null,
+                isEnabled: !isSubmitted,
+            });
         },
     );
 
@@ -192,10 +199,9 @@ describe('StakingClaimReviewScreen fee readiness', () => {
         async symbol => {
             mockSymbol = symbol;
             const view = await renderClaim().view;
-            const button = view.getByText(
-                getTranslation('earn.claimReviewScreen.reviewAndSignButton'),
-            );
+            const button = view.getByText(reviewAndSign);
 
+            expect(view.getByTestId('fee-section')).toBeVisible();
             expect(button).toBeEnabled();
             await fireEvent.press(button);
             expect(mockNavigate).toHaveBeenCalledWith('StakingTransactionDataReview', {
@@ -205,36 +211,29 @@ describe('StakingClaimReviewScreen fee readiness', () => {
         },
     );
 
-    it.each([{ isFeeReady: false }, { isFeeReady: false, hasFeeEstimationError: true }])(
-        'blocks a claim until usable fee recovery: %j',
-        async feeState => {
-            jest.mocked(useComposeEarnFees).mockReturnValue({
-                ...createFeeState(),
-                ...feeState,
-            });
-            const view = await renderClaim().view;
+    it('blocks a claim until the engine priced the withdrawal', async () => {
+        mockOperation(false);
+        const view = await renderClaim().view;
 
-            expect(
-                view.getByText(getTranslation('earn.claimReviewScreen.reviewAndSignButton')),
-            ).toBeDisabled();
-        },
-    );
+        expect(view.getByTestId('fee-section')).toBeVisible();
+        expect(view.getByText(reviewAndSign)).toBeDisabled();
+    });
 
-    it('blocks a claim while the position does not offer the withdrawal', async () => {
+    it('prepares and prices nothing while the position does not offer the withdrawal', async () => {
         const view = await renderClaim(['stake', 'unstake']).view;
 
-        expect(
-            view.getByText(getTranslation('earn.claimReviewScreen.reviewAndSignButton')),
-        ).toBeDisabled();
+        expect(useStakingFormOperation).toHaveBeenLastCalledWith(
+            expect.objectContaining({ isEnabled: false }),
+        );
+        expect(view.queryByTestId('fee-section')).toBeNull();
+        expect(view.getByText(reviewAndSign)).toBeDisabled();
     });
 
     it('explains why a Solana claim cannot continue after the balance is refreshed to zero', async () => {
         mockSymbol = 'sol';
         const { store, view: rendered } = renderClaim();
         const view = await rendered;
-        expect(
-            view.getByText(getTranslation('earn.claimReviewScreen.reviewAndSignButton')),
-        ).toBeEnabled();
+        expect(view.getByText(reviewAndSign)).toBeEnabled();
 
         await act(() => {
             store.dispatch(
@@ -253,8 +252,7 @@ describe('StakingClaimReviewScreen fee readiness', () => {
                 ),
             ),
         ).toBeVisible();
-        expect(
-            view.getByText(getTranslation('earn.claimReviewScreen.reviewAndSignButton')),
-        ).toBeDisabled();
+        expect(view.queryByTestId('fee-section')).toBeNull();
+        expect(view.getByText(reviewAndSign)).toBeDisabled();
     });
 });
