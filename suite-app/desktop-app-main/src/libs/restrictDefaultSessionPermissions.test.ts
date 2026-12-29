@@ -2,15 +2,14 @@ import { type MediaAccessPermissionRequest, type Session, type WebContents } fro
 
 import type { ILogger } from './logger';
 import { type MainWindowProxy } from './main-window-proxy';
-import { isFileUrlInsideDirectory } from './rendererLocation';
 import { restrictDefaultSessionPermissions } from './restrictDefaultSessionPermissions';
 import type { ElectronPermission, ElectronPermissionCheckDetails } from '../typed-electron';
 
 jest.mock('@suite-common/suite-utils', () => ({ isDevEnv: false }));
-jest.mock('./rendererLocation', () => ({ isFileUrlInsideDirectory: jest.fn() }));
+// The renderer URL predicate lives in renderer-protocol, which also imports Electron for its other exports.
+jest.mock('electron', () => ({}));
 
-const SUITE_PAGE_URL =
-    'file:///Applications/Trezor%20Suite.app/Contents/Resources/app.asar/build/index.html';
+const SUITE_PAGE_URL = 'suite://app/index.html';
 const FOREIGN_PAGE_URL = 'https://trezor.io/support';
 
 type PermissionRequestHandler = NonNullable<Parameters<Session['setPermissionRequestHandler']>[0]>;
@@ -62,7 +61,7 @@ const setUpPermissions = () => {
     ) => {
         if (!onCheck) throw new Error('the permission check handler was not installed');
 
-        return onCheck(from, permission, 'file:///', {
+        return onCheck(from, permission, 'suite://app', {
             isMainFrame: true,
             requestingUrl: SUITE_PAGE_URL,
             ...details,
@@ -76,8 +75,6 @@ describe('restrictDefaultSessionPermissions', () => {
     let consoleError: jest.SpyInstance;
 
     beforeEach(() => {
-        jest.mocked(isFileUrlInsideDirectory).mockReset();
-        jest.mocked(isFileUrlInsideDirectory).mockReturnValue(true);
         consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
     });
 
@@ -151,13 +148,13 @@ describe('restrictDefaultSessionPermissions', () => {
         );
     });
 
-    it('refuses a page that is not inside the renderer directory', () => {
-        jest.mocked(isFileUrlInsideDirectory).mockReturnValue(false);
+    it('refuses a file: page, even one of the app directory, and reports only its scheme', () => {
         const { request } = setUpPermissions();
 
         expect(
             request('clipboard-sanitized-write', {
-                requestingUrl: 'file:///Users/someone/evil.html',
+                requestingUrl:
+                    'file:///Users/someone/Trezor%20Suite.app/Contents/Resources/app.asar/build/index.html',
             }),
         ).toHaveBeenCalledWith(false);
         expect(consoleError).toHaveBeenCalledWith(expect.any(String), expect.any(String));
