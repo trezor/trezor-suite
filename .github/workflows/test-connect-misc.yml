@@ -64,9 +64,34 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  install-connect:
+  install-smoke-changes:
+    name: Detect install smoke changes
     runs-on: ubuntu-latest
-    if: github.repository == 'trezor/trezor-suite'
+    if: github.repository == 'trezor/trezor-suite' && github.event_name == 'pull_request'
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+    outputs:
+      changed: ${{ steps.filter.outputs.install-smoke }}
+    steps:
+      - name: Check install smoke changes
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4
+        id: filter
+        with:
+          filters: |
+            install-smoke:
+              - 'packages/connect-install-smoke/**'
+              - '.github/workflows/test-connect-misc.yml'
+
+  # Installs the published versions, so a pull request can only affect it through the files above.
+  install-connect:
+    needs: install-smoke-changes
+    runs-on: ubuntu-latest
+    # `!cancelled()` lets it run when the needed job is skipped, which it is outside pull requests.
+    if: >-
+      !cancelled() &&
+      github.repository == 'trezor/trezor-suite' &&
+      (github.event_name != 'pull_request' || needs.install-smoke-changes.outputs.changed == 'true')
     timeout-minutes: 60
     steps:
       - name: Checkout
