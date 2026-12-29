@@ -1,9 +1,8 @@
 import { yup } from '@suite-native/forms';
 
 import {
+    createCryptoLimitTest,
     fiatAmountInputValidationSchema,
-    formatCryptoAmount,
-    getAmountLimitContext,
 } from '../general/validationSchemes';
 
 export const CRYPTO_MAX_FORM_TYPE = 'crypto-max';
@@ -16,75 +15,7 @@ export const buyFormValidationSchema = yup.object({
         // but let's keep it here just to be safe
         .typeError('Invalid number')
         .min(0, 'Invalid value')
-        .test(CRYPTO_MIN_FORM_TYPE, (value, testContext) => {
-            const {
-                currency,
-                minCrypto,
-                translate,
-                CryptoAmountFormatter,
-                convertNumberToBaseUnit,
-                contractAddress,
-                sendNetworkSymbol,
-            } = getAmountLimitContext(testContext);
-            if (sendNetworkSymbol === undefined) {
-                return true;
-            }
-
-            const convertedValue = convertNumberToBaseUnit(value, sendNetworkSymbol);
-
-            if (
-                convertedValue === undefined ||
-                minCrypto === undefined ||
-                convertedValue >= parseFloat(minCrypto)
-            ) {
-                return true;
-            }
-
-            return testContext.createError({
-                message: translate('moduleTrading.validators.min', {
-                    min: formatCryptoAmount({
-                        amount: minCrypto,
-                        symbol: currency,
-                        contractAddress,
-                        CryptoAmountFormatter,
-                    }),
-                }),
-            });
-        })
-        .test(CRYPTO_MAX_FORM_TYPE, (value, testContext) => {
-            const {
-                currency,
-                maxCrypto,
-                translate,
-                CryptoAmountFormatter,
-                convertNumberToBaseUnit,
-                contractAddress,
-                sendNetworkSymbol,
-            } = getAmountLimitContext(testContext);
-            if (sendNetworkSymbol === undefined) {
-                return true;
-            }
-
-            const convertedValue = convertNumberToBaseUnit(value, sendNetworkSymbol);
-
-            if (
-                convertedValue === undefined ||
-                maxCrypto === undefined ||
-                convertedValue <= parseFloat(maxCrypto)
-            ) {
-                return true;
-            }
-
-            return testContext.createError({
-                message: translate('moduleTrading.validators.max', {
-                    max: formatCryptoAmount({
-                        amount: maxCrypto,
-                        symbol: currency,
-                        contractAddress,
-                        CryptoAmountFormatter,
-                    }),
-                }),
-            });
-        }),
+        .test(CRYPTO_MIN_FORM_TYPE, createCryptoLimitTest('min', 'currency'))
+        .test(CRYPTO_MAX_FORM_TYPE, createCryptoLimitTest('max', 'currency')),
     fiatValue: fiatAmountInputValidationSchema,
 });
