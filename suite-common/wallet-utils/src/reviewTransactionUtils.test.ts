@@ -19,6 +19,7 @@ import {
     type GeneralPrecomposedTransaction,
     type GeneralPrecomposedTransactionFinal,
     type PrecomposedTransactionCardanoFinal,
+    type PrecomposedTransactionFinalBumpFeeRbf,
 } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
@@ -240,6 +241,24 @@ const buildCardanoPrecomposedTransaction = (
     outputs,
     unsignedTx: { body: '', hash: '' },
 });
+
+const bitcoinBumpFeeTransaction: PrecomposedTransactionFinalBumpFeeRbf = {
+    type: 'final',
+    rbfType: 'bump-fee',
+    useNativeRbf: true,
+    prevTxid: 'previous-txid',
+    feeDifference: '300',
+    fee: '500',
+    feePerByte: '5',
+    totalSpent: '100500',
+    bytes: 100,
+    inputs: [],
+    outputs: [
+        { address: 'recipient', amount: '100000', script_type: 'PAYTOADDRESS' },
+        { address: 'decreased-recipient', amount: '70000', script_type: 'PAYTOADDRESS' },
+    ],
+    outputsPermutation: [0, 1],
+};
 
 describe('isClearSignedEvmTradingSwapTransaction', () => {
     const account = buildEthereumAccount();
@@ -881,6 +900,64 @@ describe('constructTransactionReviewOutputs', () => {
             { type: 'tron-vote', value: TRON_REPRESENTATIVE_A, value2: '16' },
             { type: 'tron-vote', value: TRON_REPRESENTATIVE_B, value2: '30' },
         ]);
+    });
+
+    describe.each([
+        { flow: 'updated', bitcoinDevice: buildUpdatedDevice() },
+        { flow: 'legacy', bitcoinDevice: buildModelOneDevice() },
+    ])('Bitcoin in the $flow flow', ({ bitcoinDevice }) => {
+        const bitcoinAccount = mockWalletAccount({ symbol: asNetworkSymbol('btc') });
+
+        it('renders the replaced transaction and the new fee of a fee bump', () => {
+            const outputs = constructTransactionReviewOutputs({
+                account: bitcoinAccount,
+                device: bitcoinDevice,
+                decreaseOutputId: undefined,
+                precomposedForm: buildFormState(),
+                precomposedTx: bitcoinBumpFeeTransaction,
+            });
+
+            expect(outputs).toEqual([
+                { type: 'txid', value: 'previous-txid' },
+                { type: 'fee-replace', value: '300', value2: '500' },
+            ]);
+        });
+
+        it('renders the decreased output of a fee bump before the new fee', () => {
+            const outputs = constructTransactionReviewOutputs({
+                account: bitcoinAccount,
+                device: bitcoinDevice,
+                decreaseOutputId: 1,
+                precomposedForm: buildFormState(),
+                precomposedTx: bitcoinBumpFeeTransaction,
+            });
+
+            expect(outputs).toEqual([
+                { type: 'txid', value: 'previous-txid' },
+                {
+                    type: 'reduce-output',
+                    label: 'decreased-recipient',
+                    value: '300',
+                    value2: '70000',
+                },
+                { type: 'fee-replace', value: '300', value2: '500' },
+            ]);
+        });
+
+        it.each([
+            { form: { bitcoinLocktimeBlockHeight: '900000' }, locktime: '900000' },
+            { form: { bitcoinLocktimeDatetime: '08/07/2025 12:00:00' }, locktime: '1751976000' },
+        ])('renders the locktime of $form', ({ form, locktime }) => {
+            const outputs = constructTransactionReviewOutputs({
+                account: bitcoinAccount,
+                device: bitcoinDevice,
+                decreaseOutputId: undefined,
+                precomposedForm: buildFormState(form),
+                precomposedTx: buildPrecomposedTransaction({ to: 'recipient' }),
+            });
+
+            expect(outputs).toContainEqual({ type: 'locktime', value: locktime });
+        });
     });
 
     it('keeps two Cardano assets sent to one recipient apart by their own contracts', () => {
