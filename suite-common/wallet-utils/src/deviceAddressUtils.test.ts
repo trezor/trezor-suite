@@ -10,7 +10,7 @@ jest.mock('@trezor/connect', () => ({
 describe('getAddressForNetworkType', () => {
     it('forwards showOnTrezor to cardanoGetAddress', () => {
         getAddressForNetworkType({
-            device: { path: '1' },
+            device: {},
             networkType: 'cardano',
             path: "m/1852'/1815'/0'/0/0",
             showOnTrezor: false,
