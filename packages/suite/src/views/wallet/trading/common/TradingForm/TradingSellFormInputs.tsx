@@ -179,10 +179,7 @@ export const TradingSellFormInputs = () => {
             <TradingFormCard>
                 <TradingFormInputCountry label="TR_TRADING_COUNTRY" />
                 {countryRequiresSubdivision && (
-                    <TradingFormInputCountrySubdivision
-                        label="TR_TRADING_COUNTRY_SUBDIVISION"
-                        country={countrySelect}
-                    />
+                    <TradingFormInputCountrySubdivision country={countrySelect} />
                 )}
                 {!!quotes.length && account && (
                     <TradingFormInputPaymentMethod label="TR_TRADING_RECEIVE_METHOD" />
