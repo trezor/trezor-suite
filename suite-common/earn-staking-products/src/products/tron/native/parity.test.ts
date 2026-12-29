@@ -489,9 +489,11 @@ describe('tron curated product parity with the P0.1 snapshots', () => {
             MIN_AMOUNT_FOR_STAKING: '1',
             MIN_AMOUNT_FOR_STAKING_DASHBOARD: '1',
             MAX_AMOUNT_FOR_STAKING: '1000000000',
-            MIN_FOR_WITHDRAWALS: '0.01',
+            // Not the P0.1 snapshot of 0.01 and 1.01: a stake leaves the reserve of 0.5 TRX for
+            // the fee of its vote, so it is offered from the minimum and the reserve.
+            MIN_FOR_WITHDRAWALS: '0.5',
             MIN_BALANCE_FOR_FEE_BUFFER: '5',
-            MIN_BALANCE_FOR_STAKING: '1.01',
+            MIN_BALANCE_FOR_STAKING: '1.5',
         });
     });
 
