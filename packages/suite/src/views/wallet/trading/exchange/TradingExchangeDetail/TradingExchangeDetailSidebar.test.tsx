@@ -13,11 +13,15 @@ import {
     mockInitialAppState,
 } from '../../../../../../mocks/mockInitialAppState';
 
+type TradingDetailTradeInfoMockProps = { children: React.ReactNode };
+
+type TradingExchangeMevProtectionInfoItemMockProps = { isMevProtectionEnabled: boolean };
+
 jest.mock('#src/views/wallet/trading/common/TradingDetail/TradingDetailAssetRow', () => ({
     TradingDetailAssetRow: () => null,
 }));
 jest.mock('#src/views/wallet/trading/common/TradingDetail/TradingDetailTradeInfo', () => ({
-    TradingDetailTradeInfo: ({ children }: { children: React.ReactNode }) => children,
+    TradingDetailTradeInfo: ({ children }: TradingDetailTradeInfoMockProps) => children,
 }));
 jest.mock('#src/views/wallet/trading/common/TradingUtils/TradingUtilsProviderKyc', () => ({
     TradingUtilsProviderKyc: () => null,
@@ -27,9 +31,9 @@ jest.mock(
     () => ({
         TradingExchangeMevProtectionInfoItem: ({
             isMevProtectionEnabled,
-        }: {
-            isMevProtectionEnabled: boolean;
-        }) => <div data-testid={`mev-${isMevProtectionEnabled ? 'enabled' : 'disabled'}`} />,
+        }: TradingExchangeMevProtectionInfoItemMockProps) => (
+            <div data-testid={`mev-${isMevProtectionEnabled ? 'enabled' : 'disabled'}`} />
+        ),
     }),
 );
 
