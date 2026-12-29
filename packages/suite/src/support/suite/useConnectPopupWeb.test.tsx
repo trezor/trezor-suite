@@ -171,6 +171,20 @@ describe(useConnectPopupWeb.name, () => {
         });
     });
 
+    it('addresses replies to the first origin that called, not to another one on the channel', () => {
+        const { bootstrap, receive } = renderWebLink();
+        const replies: unknown[] = [];
+        bootstrap.addEventListener('message', event => replies.push(event.data));
+
+        receive(handshakeRequest(CALLER_ORIGIN));
+        receive(handshakeRequest(OTHER_ORIGIN));
+        getLastCall()[0]?.sendMessage({ type: 'RESPONSE_EVENT' });
+
+        expect(replies).toEqual([
+            expect.objectContaining({ type: 'RESPONSE_EVENT', targetOrigin: CALLER_ORIGIN }),
+        ]);
+    });
+
     describe('a handshake without an established origin', () => {
         it.each<[string, unknown]>([
             ['the wildcard', '*'],

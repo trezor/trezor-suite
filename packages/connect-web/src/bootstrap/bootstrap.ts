@@ -211,6 +211,12 @@ const startForwarding = (broadcast: BroadcastChannel, owner: Window, ownerOrigin
             return;
         }
 
+        // An older Suite does not address its replies.
+        const { targetOrigin } = event.data;
+        if (targetOrigin !== undefined && targetOrigin !== ownerOrigin) {
+            return;
+        }
+
         logger.log(PEERS.POPUP, '→', PEERS.WEB, event.data.type);
         owner.postMessage(event.data, ownerOrigin);
     };
@@ -249,6 +255,7 @@ const startForwarding = (broadcast: BroadcastChannel, owner: Window, ownerOrigin
 // Step 2. Handshake iframe -> popup, retried until the popup confirms. (handled by handleBootstrapHandshake)
 const startBootstrapHandshake = (
     broadcast: BroadcastChannel,
+    ownerOrigin: string,
     timeout: number = IFRAME_HANDSHAKE_TIMEOUT,
 ): { abort: () => void; promise: Promise<void> } => {
     const abortController = new AbortController();
@@ -265,6 +272,7 @@ const startBootstrapHandshake = (
             broadcast.postMessage({
                 type: HANDSHAKE_REQ,
                 channel: { here: PEERS.HERE, peer: PEERS.BOOTSTRAP },
+                ownerOrigin,
             });
         };
 
@@ -389,7 +397,7 @@ const bootstrapIframe = (): Promise<void> => {
                     ownerOrigin,
                 );
 
-                const bootstrapHandshake = startBootstrapHandshake(broadcast);
+                const bootstrapHandshake = startBootstrapHandshake(broadcast, ownerOrigin);
                 try {
                     await bootstrapHandshake.promise;
 
