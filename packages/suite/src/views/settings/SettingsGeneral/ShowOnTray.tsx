@@ -43,7 +43,7 @@ export const ShowOnTray = () => {
     };
 
     return (
-        <Anchor anchorId={SettingsAnchor.AutoStart}>
+        <Anchor anchorId={SettingsAnchor.ShowOnTray}>
             {({ anchorId, anchorRef, shouldHighlight }) => (
                 <SectionItem
                     data-testid={anchorId}
