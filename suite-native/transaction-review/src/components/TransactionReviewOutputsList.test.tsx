@@ -78,7 +78,7 @@ describe('TransactionReviewOutputsList', () => {
             getByText(getTranslation('transactionManagement.review.outputs.summary.label')),
         ).toBeOnTheScreen();
         expect(
-            getByText('Values: [transactionManagement.review.outputs.summary.maxFee]-[10]'),
+            getByText('Values: [transactionManagement.fees.description.title.maximum]-[10]'),
         ).toBeOnTheScreen();
     });
 

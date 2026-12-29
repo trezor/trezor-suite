@@ -36,7 +36,7 @@ export const YieldClaimRewardsCard = ({
     } else {
         content = (
             <Text variant="body-sm" color="contentSecondary">
-                <Translation id="earn.yieldClaimFlowScreen.noRewards" />
+                <Translation id="earn.noRewards" />
             </Text>
         );
     }
@@ -45,7 +45,7 @@ export const YieldClaimRewardsCard = ({
         <Card borderColor="borderNeutral">
             <VStack spacing="sp12">
                 <Text variant="body-md">
-                    <Translation id="earn.yieldClaimFlowScreen.rewards" />
+                    <Translation id="earn.bonusRewards" />
                 </Text>
                 {content}
             </VStack>

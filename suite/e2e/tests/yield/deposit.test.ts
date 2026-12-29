@@ -180,7 +180,7 @@ test.describe('stablecoin yield', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () =>
 
             await test.step('Check consent modal', async () => {
                 await expect(yieldConsentModal.heading).toHaveTranslation('TR_EARN_DEPOSIT_TOKEN', {
-                    values: { symbol: 'USDC' },
+                    values: { displaySymbol: 'USDC' },
                 });
                 await yieldConsentModal.acknowledgeCheckbox.click();
                 await yieldConsentModal.confirmButton.click();
@@ -323,7 +323,7 @@ test.describe('stablecoin yield', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () =>
                     `${COMPACT_APPROVED_AMOUNT}USDC`,
                 );
                 await expect(yieldFlowSection.pendingTransactionLabel).toHaveTranslation(
-                    'TR_EXCHANGE_APPROVAL_FORM_CONFIRMING_APPROVAL',
+                    'TR_CONFIRMING_APPROVAL',
                 );
                 const approved = confirmVaultApproval(blockbookMock, {
                     txid: APPROVE_TXID,

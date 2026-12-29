@@ -364,7 +364,7 @@ describe('compact account sidebar', () => {
                 ],
             },
         });
-        const label = messages.TR_STAKING_REWARDS_REDUCED.defaultMessage;
+        const label = messages.TR_EARN_NO_REWARDS.defaultMessage;
         const badge = screen.getByRole('img', { name: label });
 
         expect(screen.getByText(label)).toBeInTheDocument();
@@ -388,7 +388,7 @@ describe('compact account sidebar', () => {
 
             expect(
                 screen.getByRole('img', {
-                    name: messages.TR_STAKING_REWARDS_REDUCED.defaultMessage,
+                    name: messages.TR_EARN_NO_REWARDS.defaultMessage,
                 }),
             ).toBeInTheDocument();
         },
@@ -411,7 +411,7 @@ describe('compact account sidebar', () => {
                     ],
                 },
             });
-            const label = messages.TR_STAKING_REWARDS_REDUCED.defaultMessage;
+            const label = messages.TR_EARN_NO_REWARDS.defaultMessage;
 
             await userEvent.tab();
 
@@ -431,7 +431,7 @@ describe('compact account sidebar', () => {
         account: mockTronStakingAccount('frozenNotVoted'),
         position: mockTronStake(amount('2000000')),
     };
-    const votesLeftMessage: MessageDescriptor = messages.TR_EARN_TRON_VOTES_LEFT_BADGE;
+    const votesLeftMessage: MessageDescriptor = messages.TR_EARN_STAKING_TRX_VOTES_LEFT_BADGE;
     const twoVotesLeft = createIntl({ locale: 'en' }).formatMessage(votesLeftMessage, { count: 2 });
     it.each([
         {
@@ -442,7 +442,7 @@ describe('compact account sidebar', () => {
                 hasDrep: false,
             }),
             isDiscreetMode: false,
-            label: messages.TR_STAKING_EXTERNAL_POOL.defaultMessage,
+            label: messages.TR_EARN_STAKING_ADA_EXTERNAL_POOL.defaultMessage,
         },
         { ...tronVotingNotice, isDiscreetMode: false, label: twoVotesLeft },
         { ...tronVotingNotice, isDiscreetMode: true, label: twoVotesLeft.replace('2', '###') },

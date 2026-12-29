@@ -52,27 +52,31 @@ export const StakingEarnProviderConsentModal = ({
             requiresAcknowledgement={!isConfirmed}
             heading={
                 <Translation
-                    id="TR_EARN_STAKE_TOKEN"
-                    values={{ symbol: <AssetSymbol networkSymbol={account.symbol} /> }}
+                    id="TR_EARN_STAKING_STAKE_TOKEN"
+                    values={{ displaySymbol: <AssetSymbol networkSymbol={account.symbol} /> }}
                 />
             }
             description={
                 !isConfirmed && (
                     <Translation
-                        id="TR_EARN_YOUR_STAKED_FUNDS_MAINTAINED"
+                        id="TR_EARN_STAKING_YOUR_STAKED_FUNDS_MAINTAINED"
                         values={{ providerName }}
                     />
                 )
             }
             banners={
                 !isConfirmed && (
-                    <StakingProviderConsentBanners account={account} flow={EarnFlow.Stake} />
+                    <StakingProviderConsentBanners
+                        account={account}
+                        providerName={providerName}
+                        flow={EarnFlow.Stake}
+                    />
                 )
             }
             consentText={
                 !isConfirmed && (
                     <Translation
-                        id="TR_EARN_CONSENT_TO_STAKING_WITH_PROVIDER"
+                        id="TR_EARN_STAKING_CONSENT_TO_STAKING_WITH_PROVIDER"
                         values={{ providerName }}
                     />
                 )

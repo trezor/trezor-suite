@@ -10,6 +10,6 @@ export const ZeroApyBadge = ({ isInformational = false }: ZeroApyBadgeProps) => 
         intent={isInformational ? 'info' : 'warning'}
         icon={isInformational ? 'info' : 'warning'}
         size="small"
-        label={<Translation id="earn.zeroApyBadge" />}
+        label={<Translation id="earn.noRewards" />}
     />
 );

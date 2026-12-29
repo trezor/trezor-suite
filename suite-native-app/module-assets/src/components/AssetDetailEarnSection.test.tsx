@@ -97,9 +97,7 @@ describe('AssetDetailEarnSection', () => {
                 getTranslation('moduleAssets.assetDetailScreen.earnSection.available'),
             ),
         ).toBeTruthy();
-        expect(
-            screen.getByText(getTranslation('moduleAssets.assetDetailScreen.earnSection.staked')),
-        ).toBeTruthy();
+        expect(screen.getByText(getTranslation('earn.staked'))).toBeTruthy();
     });
 
     it('shows the current APY next to the staked amount', async () => {

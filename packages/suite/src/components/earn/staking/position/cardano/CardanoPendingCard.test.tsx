@@ -119,12 +119,12 @@ const renderCard = ({
     );
 };
 
-const TITLE_ACTIVATING = messages.TR_EARN_STAKING_DETAIL_DELEGATION_ACTIVATING.defaultMessage;
-const TITLE_AWAITING = messages.TR_EARN_STAKING_DETAIL_AWAITING_FIRST_REWARD.defaultMessage;
+const TITLE_ACTIVATING = messages.TR_EARN_STAKING_ADA_DELEGATION_ACTIVATING.defaultMessage;
+const TITLE_AWAITING = messages.TR_EARN_STAKING_ADA_AWAITING_FIRST_REWARD.defaultMessage;
 
 const intl = createIntl({ locale: 'en' });
 const usuallyDaysAfterDelegationMessage: MessageDescriptor =
-    messages.TR_EARN_STAKING_DETAIL_USUALLY_DAYS_AFTER_DELEGATION;
+    messages.TR_EARN_STAKING_ADA_USUALLY_DAYS_AFTER_DELEGATION;
 const usuallyDaysAfterDelegation = (minDays: number, maxDays: number) =>
     intl.formatMessage(usuallyDaysAfterDelegationMessage, { minDays, maxDays });
 
@@ -158,13 +158,13 @@ describe('CardanoPendingCard', () => {
         );
         const activationStep = screen.getByTestId(`${CARD}/activation-step`);
         expect(activationStep).toHaveTextContent(
-            messages.TR_EARN_STAKING_DETAIL_ACTIVATING_STAKE.defaultMessage,
+            messages.TR_EARN_STAKING_ACTIVATION.defaultMessage,
         );
         expect(activationStep).toHaveTextContent(usuallyDaysAfterDelegation(5, 10));
 
         const earningStep = screen.getByTestId(`${CARD}/earning-step`);
         expect(earningStep).toHaveTextContent(
-            messages.TR_EARN_STAKING_DETAIL_FIRST_REWARD.defaultMessage,
+            messages.TR_EARN_STAKING_ADA_FIRST_REWARD.defaultMessage,
         );
         expect(earningStep).toHaveTextContent(usuallyDaysAfterDelegation(15, 20));
     });
@@ -183,7 +183,7 @@ describe('CardanoPendingCard', () => {
             messages.TR_TX_CONFIRMED.defaultMessage,
         );
         expect(screen.getByTestId(`${CARD}/activation-step`)).toHaveTextContent(
-            messages.TR_EARN_STAKING_DETAIL_ACTIVATING_STAKE.defaultMessage,
+            messages.TR_EARN_STAKING_ACTIVATION.defaultMessage,
         );
     });
 
@@ -203,11 +203,11 @@ describe('CardanoPendingCard', () => {
         await user.click(toggle);
 
         expect(screen.getByTestId(`${CARD}/activation-step`)).toHaveTextContent(
-            messages.TR_EARN_STAKING_DETAIL_STAKE_ACTIVATED.defaultMessage,
+            messages.TR_EARN_STAKING_ADA_STAKE_ACTIVATED.defaultMessage,
         );
         const earningStep = screen.getByTestId(`${CARD}/earning-step`);
         expect(earningStep).toHaveTextContent(
-            messages.TR_EARN_STAKING_DETAIL_FIRST_REWARD.defaultMessage,
+            messages.TR_EARN_STAKING_ADA_FIRST_REWARD.defaultMessage,
         );
         expect(earningStep).toHaveTextContent(usuallyDaysAfterDelegation(15, 20));
     });

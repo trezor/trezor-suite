@@ -14,9 +14,9 @@ import { type NetworkSymbol } from '@trezor/network-module-types';
 const getTranslationId = (instantStakeType: StakeType) => {
     switch (instantStakeType) {
         case 'stake':
-            return 'TR_INSTANT_STAKING';
+            return 'TR_EARN_STAKING_ETH_INSTANT_STAKE';
         case 'unstake':
-            return 'TR_INSTANT_UNSTAKING';
+            return 'TR_EARN_STAKING_ETH_INSTANT_UNSTAKE';
         default:
             return null; // there is no badge for claiming
     }

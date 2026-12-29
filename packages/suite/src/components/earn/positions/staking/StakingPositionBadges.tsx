@@ -49,7 +49,7 @@ export const StakingPositionBadges = ({
     if (!isEarning && isPositiveBalance(balances.withdrawable)) {
         return (
             <Badge size="small" intent="brand">
-                <Translation id="TR_EARN_READY_TO_WITHDRAW" />
+                <Translation id="TR_EARN_STAKING_READY_TO_WITHDRAW" />
             </Badge>
         );
     }
@@ -57,7 +57,7 @@ export const StakingPositionBadges = ({
     if (!isEarning && isPositiveBalance(balances.unstaking)) {
         return (
             <Badge size="small" intent="info">
-                <Translation id="TR_STAKE_UNSTAKING" />
+                <Translation id="TR_EARN_STAKING_UNSTAKING" />
             </Badge>
         );
     }
@@ -65,7 +65,7 @@ export const StakingPositionBadges = ({
     if (notice?.kind === 'outdated-provider') {
         return (
             <Badge size="small" intent="warning" iconLeft={WarningIcon}>
-                <Translation id="TR_STAKING_REWARDS_REDUCED" />
+                <Translation id="TR_EARN_NO_REWARDS" />
             </Badge>
         );
     }
@@ -73,7 +73,7 @@ export const StakingPositionBadges = ({
     if (notice?.kind === 'no-stake-pool') {
         return (
             <Badge size="small" intent="info" iconLeft={InfoIcon}>
-                <Translation id="TR_STAKING_REWARDS_REDUCED" />
+                <Translation id="TR_EARN_NO_REWARDS" />
             </Badge>
         );
     }
@@ -81,7 +81,7 @@ export const StakingPositionBadges = ({
     if (notice?.kind === 'external-provider') {
         return (
             <Badge size="small" intent="info" iconLeft={InfoIcon}>
-                <Translation id="TR_STAKING_EXTERNAL_POOL" />
+                <Translation id="TR_EARN_STAKING_ADA_EXTERNAL_POOL" />
             </Badge>
         );
     }
@@ -94,7 +94,7 @@ export const StakingPositionBadges = ({
         if (!hasAssignedVotes) {
             return (
                 <Badge size="small" intent="warning" iconLeft={WarningIcon}>
-                    <Translation id="TR_EARN_TRON_NO_VOTES_BADGE" />
+                    <Translation id="TR_EARN_STAKING_TRX_NO_VOTES_BADGE" />
                 </Badge>
             );
         }
@@ -104,7 +104,7 @@ export const StakingPositionBadges = ({
                 {typeof rate === 'number' ? (
                     <Badge size="small" intent="brand">
                         <Translation
-                            id="TR_EARN_TRON_APR_ON_ASSIGNED_VOTES_BADGE"
+                            id="TR_EARN_STAKING_TRX_APR_ON_ASSIGNED_VOTES_BADGE"
                             values={{ apr: formatApyValue(rate) }}
                         />
                     </Badge>
@@ -114,7 +114,7 @@ export const StakingPositionBadges = ({
 
                 <Badge size="small" intent="info" iconLeft={InfoIcon}>
                     <DiscreetTranslation
-                        id="TR_EARN_TRON_VOTES_LEFT_BADGE"
+                        id="TR_EARN_STAKING_TRX_VOTES_LEFT_BADGE"
                         values={{ count: notice.count }}
                     />
                 </Badge>

@@ -52,7 +52,7 @@ export const EarnYieldPotentialRewards = ({
             <Paragraph typographyStyle="body-sm" intent="neutral" priority="secondary">
                 <HiddenPlaceholder>
                     <Translation
-                        id="TR_EARN_STAKING_DASHBOARD_IF_YOU_ADD"
+                        id="TR_EARN_DASHBOARD_IF_YOU_ADD"
                         values={{ amount: formattedAdditionalDepositAmount, displaySymbol }}
                     />
                 </HiddenPlaceholder>

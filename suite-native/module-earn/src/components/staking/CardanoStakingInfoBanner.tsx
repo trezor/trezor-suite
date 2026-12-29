@@ -37,7 +37,7 @@ export const CardanoStakingInfoBanner = ({ accountKey }: CardanoStakingInfoBanne
                 <Translation
                     id="earn.stakingManagementScreen.cardanoDesktopOnlyBanner"
                     values={{
-                        symbol: (
+                        displaySymbol: (
                             <AssetSymbol
                                 networkSymbol={networkSymbol}
                                 variant="body-sm"

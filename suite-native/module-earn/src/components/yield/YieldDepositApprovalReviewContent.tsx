@@ -57,7 +57,7 @@ export const YieldDepositApprovalReviewContent = ({
     const isRevokeReview = transactionType === 'revoke';
 
     const submitButtonTranslationId = isRevokeReview
-        ? 'earn.yieldDepositRevokeReviewScreen.submitButton'
+        ? 'earn.yieldDepositFlowScreen.revokeApproval'
         : 'earn.yieldDepositApprovalReviewScreen.submitButton';
 
     const review = useYieldApprovalReview({

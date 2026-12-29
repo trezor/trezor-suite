@@ -29,59 +29,43 @@ export const EarnNoBalanceFooter = ({
 
     const buyButton = onBuyPress && (
         <Button iconLeft="creditCard" onPress={onBuyPress} testID="@earn/no-balance/buy-button">
-            <Translation id="earn.noBalance.buyButton" values={{ displaySymbol }} />
+            <Translation id="generic.buttons.buyAsset" values={{ displaySymbol }} />
         </Button>
     );
 
-    if (onSwapPress) {
-        return (
-            <EarnScreenFooter>
-                <VStack spacing="sp12">
+    const receiveButton = onReceivePress && (
+        <Button
+            flex={onSwapPress ? 1 : undefined}
+            iconLeft="qrCode"
+            intent="neutral"
+            priority="secondary"
+            onPress={onReceivePress}
+            testID="@earn/no-balance/receive-button"
+        >
+            <Translation id="generic.buttons.receiveAsset" values={{ displaySymbol }} />
+        </Button>
+    );
+
+    return (
+        <EarnScreenFooter>
+            <VStack spacing="sp12">
+                {onSwapPress && (
                     <HStack spacing="sp12">
                         <Button
-                            flex={1}
+                            flex={onReceivePress ? undefined : 1}
                             iconLeft="arrowsLeftRight"
                             intent="neutral"
                             priority="secondary"
                             onPress={onSwapPress}
                             testID="@earn/no-balance/swap-button"
                         >
-                            <Translation id="earn.noBalance.swapButton" />
+                            <Translation id="generic.buttons.swap" />
                         </Button>
-                        {onReceivePress && (
-                            <Button
-                                flex={1}
-                                iconLeft="qrCode"
-                                intent="neutral"
-                                priority="secondary"
-                                onPress={onReceivePress}
-                                testID="@earn/no-balance/receive-button"
-                            >
-                                <Translation id="earn.noBalance.receiveShortButton" />
-                            </Button>
-                        )}
+                        {receiveButton}
                     </HStack>
-                    {buyButton}
-                </VStack>
-            </EarnScreenFooter>
-        );
-    }
-
-    return (
-        <EarnScreenFooter>
-            <VStack spacing="sp12">
-                {buyButton}
-                {onReceivePress && (
-                    <Button
-                        iconLeft="qrCode"
-                        intent="neutral"
-                        priority="secondary"
-                        onPress={onReceivePress}
-                        testID="@earn/no-balance/receive-button"
-                    >
-                        <Translation id="earn.noBalance.receiveButton" values={{ displaySymbol }} />
-                    </Button>
                 )}
+                {buyButton}
+                {!onSwapPress && receiveButton}
             </VStack>
         </EarnScreenFooter>
     );

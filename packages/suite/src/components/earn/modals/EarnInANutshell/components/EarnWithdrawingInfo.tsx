@@ -23,11 +23,11 @@ const EthereumWithdrawingRows = ({ networkSymbol, exitPeriodDays }: EarnWithdraw
     <>
         <EarnTransactionRow />
         <EarnInfoRow
-            heading={<Translation id="TR_EARN_LEAVE_STAKING_POOL" />}
+            heading={<Translation id="TR_EARN_STAKING_DEACTIVATION" />}
             subheading={
                 <Translation
-                    id="TR_EARN_STAKING_CONSOLIDATING_FUNDS"
-                    values={{ networkDisplaySymbol: <AssetSymbol networkSymbol={networkSymbol} /> }}
+                    id="TR_EARN_STAKING_WAIT_FOR_DEACTIVATION"
+                    values={{ displaySymbol: <AssetSymbol networkSymbol={networkSymbol} /> }}
                 />
             }
             content={getEarnInfoRowDaysContent(exitPeriodDays, 'TR_EARN_APPROXIMATE_DAYS')}
@@ -35,22 +35,22 @@ const EthereumWithdrawingRows = ({ networkSymbol, exitPeriodDays }: EarnWithdraw
         <EarnTransactionRow
             heading={
                 <Translation
-                    id="TR_EARN_CLAIM_UNSTAKED"
-                    values={{ networkDisplaySymbol: <AssetSymbol networkSymbol={networkSymbol} /> }}
+                    id="TR_EARN_STAKING_CLAIM_UNSTAKED"
+                    values={{ displaySymbol: <AssetSymbol networkSymbol={networkSymbol} /> }}
                 />
             }
             subheading={
                 <Translation
-                    id="TR_EARN_YOUR_UNSTAKED_FUNDS"
-                    values={{ networkDisplaySymbol: <AssetSymbol networkSymbol={networkSymbol} /> }}
+                    id="TR_EARN_STAKING_YOUR_UNSTAKED_FUNDS"
+                    values={{ displaySymbol: <AssetSymbol networkSymbol={networkSymbol} /> }}
                 />
             }
         />
         <EarnInfoRow
             heading={
                 <Translation
-                    id="TR_EARN_RECEIVE_IN_ACCOUNT"
-                    values={{ networkDisplaySymbol: <AssetSymbol networkSymbol={networkSymbol} /> }}
+                    id="TR_EARN_TIMELINE_RECEIVE_IN_ACCOUNT"
+                    values={{ displaySymbol: <AssetSymbol networkSymbol={networkSymbol} /> }}
                 />
             }
         />
@@ -61,34 +61,34 @@ const SolanaWithdrawingRows = ({ networkSymbol, exitPeriodDays }: EarnWithdrawin
     <>
         <EarnTransactionRow />
         <EarnInfoRow
-            heading={<Translation id="TR_EARN_COOL_DOWN_PERIOD" />}
+            heading={<Translation id="TR_EARN_STAKING_DEACTIVATION" />}
             subheading={
                 <Translation
                     id="TR_EARN_STAKING_WAIT_FOR_DEACTIVATION"
-                    values={{ networkDisplaySymbol: <AssetSymbol networkSymbol={networkSymbol} /> }}
+                    values={{ displaySymbol: <AssetSymbol networkSymbol={networkSymbol} /> }}
                 />
             }
-            content={getEarnInfoRowDaysContent(exitPeriodDays, 'TR_UP_TO_DAYS')}
+            content={getEarnInfoRowDaysContent(exitPeriodDays, 'TR_EARN_APPROXIMATE_DAYS')}
         />
         <EarnTransactionRow
             heading={
                 <Translation
-                    id="TR_EARN_CLAIM_UNSTAKED"
-                    values={{ networkDisplaySymbol: <AssetSymbol networkSymbol={networkSymbol} /> }}
+                    id="TR_EARN_STAKING_CLAIM_UNSTAKED"
+                    values={{ displaySymbol: <AssetSymbol networkSymbol={networkSymbol} /> }}
                 />
             }
             subheading={
                 <Translation
-                    id="TR_EARN_YOUR_UNSTAKED_FUNDS"
-                    values={{ networkDisplaySymbol: <AssetSymbol networkSymbol={networkSymbol} /> }}
+                    id="TR_EARN_STAKING_YOUR_UNSTAKED_FUNDS"
+                    values={{ displaySymbol: <AssetSymbol networkSymbol={networkSymbol} /> }}
                 />
             }
         />
         <EarnInfoRow
             heading={
                 <Translation
-                    id="TR_EARN_RECEIVE_IN_ACCOUNT"
-                    values={{ networkDisplaySymbol: <AssetSymbol networkSymbol={networkSymbol} /> }}
+                    id="TR_EARN_TIMELINE_RECEIVE_IN_ACCOUNT"
+                    values={{ displaySymbol: <AssetSymbol networkSymbol={networkSymbol} /> }}
                 />
             }
         />
@@ -99,11 +99,11 @@ const CardanoWithdrawingRows = ({ networkSymbol }: EarnWithdrawingRowsProps) => 
     <>
         <EarnTransactionRow />
         <EarnInfoRow
-            heading={<Translation id="TR_EARN_RECEIVE_DEPOSIT_IN_ACCOUNT" />}
+            heading={<Translation id="TR_EARN_STAKING_ADA_RECEIVE_DEPOSIT_IN_ACCOUNT" />}
             subheading={
                 <Translation
-                    id="TR_EARN_YOUR_DEPOSIT_IS_RETURNED"
-                    values={{ networkDisplaySymbol: <AssetSymbol networkSymbol={networkSymbol} /> }}
+                    id="TR_EARN_STAKING_ADA_YOUR_DEPOSIT_IS_RETURNED"
+                    values={{ displaySymbol: <AssetSymbol networkSymbol={networkSymbol} /> }}
                 />
             }
             content={{ text: <Translation id="TR_EARN_INSTANTLY" /> }}

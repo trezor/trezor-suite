@@ -3,11 +3,13 @@ import { Button } from '@trezor/components';
 import { PlusIcon } from '@trezor/icons';
 
 type StakingPositionDetailBuyButtonProps = {
+    displaySymbol: string;
     onClick: () => void;
     width?: '100%';
 };
 
 export const StakingPositionDetailBuyButton = ({
+    displaySymbol,
     onClick,
     width,
 }: StakingPositionDetailBuyButtonProps) => (
@@ -20,6 +22,6 @@ export const StakingPositionDetailBuyButton = ({
         onClick={onClick}
         data-testid="@earn/staking-position/buy-button"
     >
-        <Translation id="TR_BUY" />
+        <Translation id="TR_BUY_NETWORK" values={{ networkDisplaySymbol: displaySymbol }} />
     </Button>
 );

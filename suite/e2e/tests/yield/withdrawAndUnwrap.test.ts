@@ -388,7 +388,7 @@ test.describe('eth yield withdrawal with unwrap', { tag: ['@webOnly', '@T3W1', '
                 await page.clock.fastForward('01:00');
 
                 await expect(yieldFlowSection.flowCompleteHeading).toHaveTranslation(
-                    'TR_EARN_YIELD_WITHDRAW_COMPLETE',
+                    'TR_EARN_WITHDRAW_COMPLETE',
                 );
                 await expect(yieldFlowSection.flowCompleteStatus).toHaveTranslation(
                     'TR_EARN_YIELD_COMPLETED',
@@ -494,7 +494,7 @@ test.describe('eth yield withdrawal with unwrap', { tag: ['@webOnly', '@T3W1', '
                 });
 
                 await expect(yieldFlowSection.flowCompleteHeading).toHaveTranslation(
-                    'TR_EARN_YIELD_WITHDRAW_COMPLETE',
+                    'TR_EARN_WITHDRAW_COMPLETE',
                 );
                 await expect(yieldFlowSection.flowCompleteStatus).toHaveTranslation(
                     'TR_EARN_YIELD_COMPLETED',

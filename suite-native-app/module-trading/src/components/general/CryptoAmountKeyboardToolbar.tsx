@@ -72,11 +72,7 @@ export const CryptoAmountKeyboardToolbar = ({
                             isDisabled={amount === undefined}
                             onPress={() => onSelectAmount(amount)}
                         >
-                            {isMax ? (
-                                <Translation id="moduleTrading.keyboardToolbar.max" />
-                            ) : (
-                                `${percentage}%`
-                            )}
+                            {isMax ? <Translation id="generic.buttons.max" /> : `${percentage}%`}
                         </Button>
                     );
                 })}

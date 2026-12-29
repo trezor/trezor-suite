@@ -26,10 +26,10 @@ export const TronUnstake = ({ account }: TronUnstakeProps) => {
                             account={account}
                             flow="unstake"
                             productId={context.actions.productId}
-                            heading={<Translation id="TR_EARN_TRON_UNSTAKE_COMPLETE" />}
+                            heading={<Translation id="TR_EARN_STAKING_TRX_UNSTAKE_COMPLETE" />}
                             description={
                                 <Translation
-                                    id="TR_EARN_TRON_UNSTAKE_DESCRIPTION"
+                                    id="TR_EARN_STAKING_TRX_UNSTAKE_DESCRIPTION"
                                     values={{
                                         displaySymbol: (
                                             <AssetSymbol networkSymbol={account.symbol} />

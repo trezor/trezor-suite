@@ -74,7 +74,7 @@ export const AssetDetailYieldPositionSection = () => {
                     <Translation id="earn.yield" />
                 </Text>
                 <Text variant="body-sm">
-                    <Translation id="moduleAccounts.accountDetail.yield.infoText" />
+                    <Translation id="earn.yieldVault.infoText" />
                 </Text>
                 <Button
                     intent="brand"
@@ -83,12 +83,12 @@ export const AssetDetailYieldPositionSection = () => {
                     onPress={handleManagePositionPress}
                     testID="@assets/asset-detail/manage-yield-position-button"
                 >
-                    <Translation id="moduleAccounts.accountDetail.yield.managePosition" />
+                    <Translation id="earn.yieldVault.managePosition" />
                 </Button>
             </VStack>
             <AssetDetailAccountsBottomSheet
                 ref={bottomSheetRef}
-                title={<Translation id="moduleAccounts.accountDetail.yield.managePosition" />}
+                title={<Translation id="earn.yieldVault.managePosition" />}
                 accountKeys={accountKeys}
                 contractAddress={tokenContract}
                 onAccountPress={handleAccountPress}

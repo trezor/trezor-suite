@@ -84,7 +84,7 @@ export const AssetDetailYieldBanner = ({ assetKey }: AssetDetailYieldBannerProps
             intent="brand"
             title={
                 <Translation
-                    id="TR_STAKING_BANNER_ETH_EARN_TITLE"
+                    id="TR_EARN_BANNER_TITLE"
                     values={{ apy: formatApy(apy), displaySymbol: symbolLabel }}
                 />
             }
@@ -97,7 +97,7 @@ export const AssetDetailYieldBanner = ({ assetKey }: AssetDetailYieldBannerProps
             rightContent={
                 <>
                     <Banner.Button onClick={goToEarn}>
-                        <Translation id="TR_STAKING_BANNER_ETH_EARN_BUTTON" />
+                        <Translation id="TR_EARN_BANNER_BUTTON" />
                     </Banner.Button>
                     <Banner.IconButton
                         priority="secondary"

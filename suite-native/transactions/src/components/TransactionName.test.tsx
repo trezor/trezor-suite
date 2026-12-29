@@ -1,3 +1,4 @@
+import { getTranslation } from '@suite-native/intl';
 import { renderWithStoreProvider } from '@suite-native/test-utils-store';
 import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 
@@ -31,7 +32,14 @@ describe('TransactionName - WETH wrap/unwrap label', () => {
             <TransactionName transaction={wrapTx} isPending={false} />,
         );
 
-        expect(getByText('Wrap ETH into 1 WETH')).toBeTruthy();
+        expect(
+            getByText(
+                getTranslation('transactions.name.wrap', {
+                    nativeSymbol: 'ETH',
+                    wrappedAmount: '1 WETH',
+                }),
+            ),
+        ).toBeTruthy();
     });
 
     it('labels an unwrap with the wrapped amount and the native symbol', async () => {
@@ -39,6 +47,13 @@ describe('TransactionName - WETH wrap/unwrap label', () => {
             <TransactionName transaction={unwrapTx} isPending={false} />,
         );
 
-        expect(getByText('Unwrap 1 WETH into ETH')).toBeTruthy();
+        expect(
+            getByText(
+                getTranslation('transactions.name.unwrap', {
+                    wrappedAmount: '1 WETH',
+                    nativeSymbol: 'ETH',
+                }),
+            ),
+        ).toBeTruthy();
     });
 });

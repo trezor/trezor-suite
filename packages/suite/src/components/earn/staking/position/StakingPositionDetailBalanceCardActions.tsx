@@ -9,6 +9,7 @@ import {
     hasPendingStakingOperation,
     hasStakingPositionWarning,
 } from '@suite-common/earn-staking-common';
+import { getNetworkDisplaySymbol } from '@suite-common/wallet-config';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
@@ -61,7 +62,7 @@ export const StakingPositionDetailBalanceCardActions = ({
         if (isUnstakeDisabled) return;
 
         if (unstake.isFirmwareOutdated) {
-            openFirmwareModal('TR_EARN_TRON_UNSTAKE_TITLE');
+            openFirmwareModal('TR_EARN_STAKING_UNSTAKE');
 
             return;
         }
@@ -101,11 +102,11 @@ export const StakingPositionDetailBalanceCardActions = ({
         }
 
         if (position !== null && hasStakingPositionWarning(position, 'missing-drep')) {
-            return <Translation id="TR_STAKE_DREP_DELEGATION_REQUIRED" />;
+            return <Translation id="TR_EARN_STAKING_ADA_DREP_DELEGATION_REQUIRED" />;
         }
 
         if (position !== null && hasPendingStakingOperation(position)) {
-            return <Translation id="TR_STAKE_CLAIM_TRANSACTION_PENDING" />;
+            return <Translation id="TR_EARN_TRANSACTION_PENDING" />;
         }
 
         if (!hasStaked) {
@@ -150,7 +151,10 @@ export const StakingPositionDetailBalanceCardActions = ({
                 {firmwareModal}
 
                 {position === null && isBuyOffered && (
-                    <StakingPositionDetailBuyButton onClick={onBuyClick} />
+                    <StakingPositionDetailBuyButton
+                        displaySymbol={getNetworkDisplaySymbol(account.symbol)}
+                        onClick={onBuyClick}
+                    />
                 )}
 
                 {position === null && !isBuyOffered && (
@@ -179,7 +183,11 @@ export const StakingPositionDetailBalanceCardActions = ({
 
             <EarnPositionBalanceCardActions>
                 {isBuyOffered ? (
-                    <StakingPositionDetailBuyButton onClick={onBuyClick} width="100%" />
+                    <StakingPositionDetailBuyButton
+                        displaySymbol={getNetworkDisplaySymbol(account.symbol)}
+                        onClick={onBuyClick}
+                        width="100%"
+                    />
                 ) : (
                     <StakingPositionDetailStakeButton
                         hasStaked={hasStaked}

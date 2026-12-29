@@ -14,7 +14,7 @@ export const TronWithdrawSummaryCard = () => {
 
     return (
         <EarnFlowStatusCard data-testid="@staking/tron-complete/summary-card">
-            <TronStakeInfoRow label={<Translation id="TR_EARN_TRON_WITHDRAWN" />}>
+            <TronStakeInfoRow label={<Translation id="TR_EARN_WITHDRAWN" />}>
                 <Row alignItems="center" gap={8}>
                     <TokenIcon networkSymbol={account.symbol} size={24} />
                     <Column gap={2} alignItems="flex-end">

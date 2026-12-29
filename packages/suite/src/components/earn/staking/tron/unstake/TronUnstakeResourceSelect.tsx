@@ -7,8 +7,8 @@ import { Column, SelectBar, Text } from '@trezor/components';
 import { useTronStakeContext } from '../TronStakeContext';
 
 const RESOURCE_LABEL: Record<TronResourceType, TranslationKey> = {
-    bandwidth: 'TR_EARN_TRON_BANDWIDTH',
-    energy: 'TR_EARN_TRON_ENERGY',
+    bandwidth: 'TR_EARN_STAKING_TRX_BANDWIDTH',
+    energy: 'TR_EARN_STAKING_TRX_ENERGY',
 };
 
 const resourceOptions = TRON_RESOURCE_TYPES.map(type => ({
@@ -31,7 +31,7 @@ export const TronUnstakeResourceSelect = () => {
     return (
         <Column gap={8}>
             <Text typographyStyle="body-md">
-                <Translation id="TR_EARN_TRON_RESOURCE_TO_UNSTAKE" />
+                <Translation id="TR_EARN_STAKING_TRX_RESOURCE_TO_UNSTAKE" />
             </Text>
 
             <SelectBar

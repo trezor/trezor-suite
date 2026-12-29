@@ -365,6 +365,7 @@ export const YieldClaimScreen = () => {
             {displayedPendingTransaction && pendingModalProps && (
                 <YieldPendingTransactionModal
                     ref={pendingBottomSheetRef}
+                    titleId="earn.confirmingClaim"
                     accountLabel={accountLabel}
                     accountSymbol={account.symbol}
                     fee={pendingModalProps.fee}
@@ -373,7 +374,6 @@ export const YieldClaimScreen = () => {
                     onExplorePress={pendingModalProps.onExplorePress}
                     submittedAt={pendingModalProps.submittedAt}
                     txid={pendingModalProps.txid}
-                    title={<Translation id="earn.yieldClaimFlowScreen.claimPendingTitle" />}
                 />
             )}
 

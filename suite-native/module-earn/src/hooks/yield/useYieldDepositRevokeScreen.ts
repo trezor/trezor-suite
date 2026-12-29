@@ -43,16 +43,7 @@ export const useYieldDepositRevokeScreen = () => {
     const isFocused = useIsFocused();
     const showYieldAlert = useShowYieldAlert();
     const yieldFlowData = useYieldFlowData(route.params);
-    const {
-        account,
-        flowData,
-        flowKey,
-        providerName,
-        token,
-        tokenSymbol,
-        vaultTokenName,
-        resolutionStatus,
-    } = yieldFlowData;
+    const { account, flowData, flowKey, token, tokenSymbol, resolutionStatus } = yieldFlowData;
     const { reportDeposit } = useYieldFlowAnalytics({
         networkSymbol: account?.symbol,
         vaultId: yieldFlowData.vault?.id,
@@ -192,8 +183,8 @@ export const useYieldDepositRevokeScreen = () => {
 
         setHasShownMissingAmountError(true);
         showYieldAlert({
-            title: 'earn.yieldDepositFlowScreen.alerts.revokeUnavailable.title',
-            description: 'earn.yieldDepositFlowScreen.alerts.revokeUnavailable.description',
+            title: 'earn.yieldDepositFlowScreen.alerts.nothingToRevoke.title',
+            description: 'earn.yieldDepositFlowScreen.alerts.nothingToRevoke.description',
             primaryButtonTitle: 'generic.buttons.goBack',
             onPressPrimaryButton: handleMissingAmountAlertPress,
         });
@@ -218,7 +209,7 @@ export const useYieldDepositRevokeScreen = () => {
         setHasShownRevokePreparationError(true);
         showYieldAlert({
             title: 'earn.yieldDepositFlowScreen.alerts.revokeUnavailable.title',
-            description: 'earn.yieldDepositFlowScreen.alerts.revokeUnavailable.description',
+            description: 'earn.earnReviewAlerts.notPrepared.description',
             primaryButtonTitle: 'generic.buttons.tryAgain',
             onPressPrimaryButton: () => {
                 dispatch(yieldActions.clearError({ flowType: 'deposit', flowKey }));
@@ -280,8 +271,7 @@ export const useYieldDepositRevokeScreen = () => {
             if (!isFulfilled(reviewTransactionResponse)) {
                 showYieldAlert({
                     title: 'earn.yieldDepositFlowScreen.alerts.revokeReviewUnavailable.title',
-                    description:
-                        'earn.yieldDepositFlowScreen.alerts.revokeReviewUnavailable.description',
+                    description: 'earn.earnReviewAlerts.notPrepared.description',
                 });
 
                 return;
@@ -338,11 +328,9 @@ export const useYieldDepositRevokeScreen = () => {
         isSubmitLoading,
         pendingBottomSheetRef,
         pendingModal,
-        providerName,
         shouldShowLowLimitWarning,
         tokenContract: route.params.tokenContract,
         tokenSymbol,
-        vaultTokenName,
         yieldFlowData,
     };
 };

@@ -15,6 +15,7 @@ import { YieldWithdrawStepCard } from '../../components/yield/YieldWithdrawStepC
 import { YieldWrappedNativeReceivingCard } from '../../components/yield/YieldWrappedNativeReceivingCard';
 import { YieldWrappedNativeStepFooter } from '../../components/yield/YieldWrappedNativeStepFooter';
 import { useYieldWithdrawUnwrapController } from '../../hooks/yield/controllers/useYieldWithdrawUnwrapController';
+import { getYieldTokenContract } from '../../utils/yield/yieldFiatAmountUtils';
 import { yieldFlowDataToTokenMetadataSources } from '../../utils/yield/yieldFlowDataToTokenMetadataSources';
 
 export const YieldWithdrawUnwrapScreen = () => {
@@ -52,7 +53,7 @@ export const YieldWithdrawUnwrapScreen = () => {
                     account={account}
                     closeAction={header.onClose}
                     closeActionType="back"
-                    title={yieldFlowData.vaultTokenName}
+                    title={yieldFlowData.vaultName}
                     tokenContract={tokenContract}
                 />
             }
@@ -102,9 +103,7 @@ export const YieldWithdrawUnwrapScreen = () => {
 
                         <Box paddingHorizontal="sp16">
                             <WrappedNativeTokenAmountInputCard
-                                amountLabel={
-                                    <Translation id="earn.unwrapNativeToken.amountToUnwrap" />
-                                }
+                                amountLabelId="earn.unwrapNativeToken.amountToUnwrap"
                                 balance={amountInput.balance}
                                 defaultAmount={amountInput.defaultAmount}
                                 onCurrencyChange={amountInput.onCurrencyChange}
@@ -148,14 +147,14 @@ export const YieldWithdrawUnwrapScreen = () => {
             </Box>
             <YieldSessionPendingModal
                 pendingModal={pendingModal}
+                titleId="earn.unwrapNativeToken.pendingTransactionTitle"
                 shouldHandleDismiss
                 accountLabel={accountLabel}
                 accountSymbol={account.symbol}
                 amountLabel={<Translation id="earn.unwrapNativeToken.amountToUnwrap" />}
                 amountTokenContract={wrappedTokenContract}
-                title={<Translation id="earn.yieldWithdrawFlowScreen.unwrapPendingTitle" />}
-                vaultName={yieldFlowData.vaultTokenName}
-                vaultTokenContract={tokenContract}
+                vaultName={yieldFlowData.vaultName}
+                vaultTokenContract={getYieldTokenContract(yieldFlowData.receiptToken)}
             />
             <YieldSessionTxSimulationSheet
                 account={account}

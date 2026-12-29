@@ -43,8 +43,14 @@ export const YieldVaultDetailBalanceCardActions = () => {
     const { isFirmwareModalOpen, openFirmwareModal, closeFirmwareModal, updateFirmware } =
         useFirmwareUpgradeModal();
 
-    const { account, vault, hasVaultPosition, hasDepositableBalance, messageSystem } =
-        useYieldVaultDetail();
+    const {
+        account,
+        vault,
+        underlyingToken,
+        hasVaultPosition,
+        hasDepositableBalance,
+        messageSystem,
+    } = useYieldVaultDetail();
 
     const vaultContractAddress = getYieldVaultContractAddress(vault);
 
@@ -205,7 +211,10 @@ export const YieldVaultDetailBalanceCardActions = () => {
                 width="100%"
                 onClick={onBuyClick}
             >
-                <Translation id="TR_EARN_YIELD_VAULT_DETAIL_BUY" />
+                <Translation
+                    id="TR_BUY_NETWORK"
+                    values={{ networkDisplaySymbol: underlyingToken.symbol }}
+                />
             </Button>
         );
     }
@@ -229,7 +238,7 @@ export const YieldVaultDetailBalanceCardActions = () => {
                             isDisabled={isDepositMoreDisabled}
                             onClick={onDepositClick}
                         >
-                            <Translation id="TR_EARN_YIELD_VAULT_DETAIL_DEPOSIT_MORE" />
+                            <Translation id="TR_EARN_DEPOSIT_MORE" />
                         </Button>
                     </Tooltip>
                 ) : (
@@ -246,7 +255,7 @@ export const YieldVaultDetailBalanceCardActions = () => {
                             isDisabled={isDepositNowDisabled}
                             onClick={onDepositClick}
                         >
-                            <Translation id="TR_EARN_YIELD_VAULT_DETAIL_DEPOSIT_NOW" />
+                            <Translation id="TR_EARN_DEPOSIT_NOW" />
                         </Button>
                     </Tooltip>
                 )}
@@ -264,7 +273,7 @@ export const YieldVaultDetailBalanceCardActions = () => {
                         isDisabled={isWithdrawDisabled}
                         onClick={onWithdrawClick}
                     >
-                        <Translation id="TR_EARN_YIELD_VAULT_DETAIL_WITHDRAW" />
+                        <Translation id="TR_EARN_YIELD_WITHDRAW" />
                     </Button>
                 </Tooltip>
             </EarnPositionBalanceCardActions>

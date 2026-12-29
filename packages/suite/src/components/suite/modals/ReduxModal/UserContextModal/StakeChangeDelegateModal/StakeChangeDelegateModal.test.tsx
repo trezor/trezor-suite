@@ -80,9 +80,9 @@ jest.mock('#src/hooks/wallet/useChangeDelegateForm', () => ({
 }));
 jest.mock('#src/components/earn/modals/shared/VotingDelegations/VotingPreferenceCard', () => ({
     BASE_VOTING_PREFERENCE_OPTIONS: [
-        { type: 'abstain', label: 'TR_STAKING_VOTE_ABSTAIN' },
-        { type: 'everstake', label: 'TR_STAKING_VOTE_LET_EVERSTAKE_VOTE' },
-        { type: 'another_drep', label: 'TR_STAKING_VOTE_CHOOSE_OWN_DREP' },
+        { type: 'abstain', label: 'TR_EARN_STAKING_ADA_VOTE_ABSTAIN' },
+        { type: 'everstake', label: 'TR_EARN_STAKING_ADA_VOTE_LET_EVERSTAKE_VOTE' },
+        { type: 'another_drep', label: 'TR_EARN_STAKING_ADA_VOTE_CHOOSE_OWN_DREP' },
     ],
     VotingPreferenceCard: (props: { options: VotingPreferenceOption[] }) => {
         mockVotingPreferenceCard(props);

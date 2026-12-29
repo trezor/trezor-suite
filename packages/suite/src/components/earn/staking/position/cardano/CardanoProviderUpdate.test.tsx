@@ -50,9 +50,8 @@ const UNSTAKE_BUTTON = '@earn/staking-position/unstake-button';
 const OFFER = '@earn/staking-position/switch-provider-offer';
 const LEARN_MORE_LINK = '@earn/staking-position/provider-notice/learn-more';
 
-const NOT_EARNING = messages.TR_EARN_STAKING_DETAIL_NOT_EARNING_TITLE.defaultMessage;
-const START_EARNING =
-    messages.TR_EARN_STAKING_DETAIL_SWITCH_PROVIDER_TO_START_EARNING.defaultMessage;
+const NOT_EARNING = messages.TR_EARN_STAKING_ADA_NOT_EARNING_TITLE.defaultMessage;
+const START_EARNING = messages.TR_EARN_STAKING_ADA_SWITCH_PROVIDER_TO_START_EARNING.defaultMessage;
 
 const POOL_ID = 'pool1n0uxgs5qfk5n9xl7qvq9jt8zuu02cntrsjnjayjlqtejyffnemj';
 const EXTERNAL_POOL_ID = 'pool1pu5jlj4q9w9jlxeu370a3c9myx47md5j5m2str0naunn2q3lkdy';
@@ -176,7 +175,7 @@ describe('Cardano provider update', () => {
         const notice = screen.getByTestId(NOTICE);
         expect(notice).toHaveTextContent(NOT_EARNING);
         expect(notice).toHaveTextContent(
-            messages.TR_EARN_STAKING_DETAIL_OUTDATED_PROVIDER_TEXT.defaultMessage,
+            messages.TR_EARN_STAKING_ADA_OUTDATED_PROVIDER_TEXT.defaultMessage,
         );
 
         expect(screen.queryByTestId(STAKE_BUTTON)).not.toBeInTheDocument();
@@ -213,7 +212,7 @@ describe('Cardano provider update', () => {
 
         const notice = screen.getByTestId(NOTICE);
         expect(notice).toHaveTextContent(
-            messages.TR_EARN_STAKING_DETAIL_EXTERNAL_PROVIDER_TITLE.defaultMessage,
+            messages.TR_EARN_STAKING_ADA_EXTERNAL_PROVIDER_TITLE.defaultMessage,
         );
         expect(notice).not.toHaveTextContent(NOT_EARNING);
         expect(screen.getByTestId(CHANGE_PROVIDER_BUTTON)).toBeEnabled();

@@ -29,30 +29,29 @@ export const useHowStakeWorksPreset = ({
     const isSolana = getNetworkType(symbol) === 'solana';
 
     const entryPeriodDescriptionId =
-        entryPeriodInDays !== null
-            ? 'earn.howStakeWorksScreen.stakingTimeline.second.description'
-            : 'earn.notAvailable';
+        entryPeriodInDays !== null ? 'earn.approximateDays' : 'earn.notAvailable';
     const stakingRewardsTitleId = isSolana
         ? 'earn.howStakeWorksScreen.stakingTimeline.third.titleSolana'
-        : 'earn.howStakeWorksScreen.stakingTimeline.third.titleEthereum';
-    const stakingRewardsDescriptionId = isApyAvailable(apy)
-        ? 'earn.howStakeWorksScreen.stakingTimeline.third.description'
-        : 'earn.notAvailableShort';
-    const unstakingPeriodDescriptionId =
-        unstakingPeriodInDays !== null
-            ? 'earn.howStakeWorksScreen.unstakeTimeline.second.description'
-            : 'earn.notAvailable';
+        : 'earn.howStakeWorksScreen.stakingTimeline.third.rewardsWithoutPeriod';
+    const hasApy = isApyAvailable(apy);
+    const stakingRewardsDescriptionId = hasApy ? 'earn.apyPercentage' : 'earn.notAvailableShort';
+    const hasUnstakingPeriod = unstakingPeriodInDays !== null;
+    const unstakingPeriodDescriptionId = hasUnstakingPeriod
+        ? 'earn.approximateDays'
+        : 'earn.notAvailable';
 
     return {
         benefitItems: [
             {
                 id: 'stake-benefit-rewards',
                 icon: 'piggyBank',
-                title: (
+                title: hasApy ? (
                     <Translation
                         id="earn.howStakeWorksScreen.benefits.first.title"
                         values={{ apy: apyFormatted }}
                     />
+                ) : (
+                    <Translation id="earn.automaticCompounding" />
                 ),
                 description: (
                     <Translation id="earn.howStakeWorksScreen.benefits.first.description" />
@@ -78,44 +77,42 @@ export const useHowStakeWorksPreset = ({
             {
                 id: 'stake-benefit-growth',
                 icon: 'clock',
-                title: (
+                title: hasUnstakingPeriod ? (
                     <Translation
-                        id="earn.howStakeWorksScreen.benefits.third.title"
-                        values={{ days: unstakingPeriodInDays }}
+                        id="earn.stakingDeactivationPeriod"
+                        values={{ count: unstakingPeriodInDays }}
                     />
+                ) : (
+                    <Translation id="earn.howStakeWorksScreen.benefits.third.titleWithoutDays" />
                 ),
-                description: (
+                description: hasUnstakingPeriod ? (
                     <Translation
                         id="earn.howStakeWorksScreen.benefits.third.unstakingDescription"
                         values={{ days: unstakingPeriodInDays }}
                     />
+                ) : (
+                    <Translation id="earn.howStakeWorksScreen.benefits.third.descriptionWithoutDays" />
                 ),
             },
         ],
         timelineSections: [
             {
                 id: 'staking',
-                title: <Translation id="earn.howStakeWorksScreen.stakingTimelineTitle" />,
+                title: <Translation id="earn.staking" />,
                 iconName: 'arrowUpRight',
                 items: [
                     {
                         id: 'staking.first',
-                        title: (
-                            <Translation id="earn.howStakeWorksScreen.stakingTimeline.first.title" />
-                        ),
-                        description: (
-                            <Translation id="earn.howStakeWorksScreen.stakingTimeline.first.description" />
-                        ),
+                        title: <Translation id="earn.signTransaction" />,
+                        description: <Translation id="earn.networkFee" />,
                     },
                     {
                         id: 'staking.second',
-                        title: (
-                            <Translation id="earn.howStakeWorksScreen.stakingTimeline.second.activationTitle" />
-                        ),
+                        title: <Translation id="earn.stakingActivation" />,
                         description: (
                             <Translation
                                 id={entryPeriodDescriptionId}
-                                values={{ entryPeriod: entryPeriodInDays }}
+                                values={{ count: entryPeriodInDays }}
                             />
                         ),
                     },
@@ -150,22 +147,16 @@ export const useHowStakeWorksPreset = ({
                 items: [
                     {
                         id: 'unstake.first',
-                        title: (
-                            <Translation id="earn.howStakeWorksScreen.unstakeTimeline.first.title" />
-                        ),
-                        description: (
-                            <Translation id="earn.howStakeWorksScreen.unstakeTimeline.first.description" />
-                        ),
+                        title: <Translation id="earn.signTransaction" />,
+                        description: <Translation id="earn.networkFee" />,
                     },
                     {
                         id: 'unstake.second',
-                        title: (
-                            <Translation id="earn.howStakeWorksScreen.unstakeTimeline.second.deactivationTitle" />
-                        ),
+                        title: <Translation id="earn.stakingDeactivation" />,
                         description: (
                             <Translation
                                 id={unstakingPeriodDescriptionId}
-                                values={{ unstakingPeriod: unstakingPeriodInDays }}
+                                values={{ count: unstakingPeriodInDays }}
                             />
                         ),
                     },
@@ -175,7 +166,7 @@ export const useHowStakeWorksPreset = ({
                             <Translation
                                 id="earn.howStakeWorksScreen.unstakeTimeline.third.title"
                                 values={{
-                                    symbol: (
+                                    displaySymbol: (
                                         <AssetSymbol
                                             networkSymbol={symbol}
                                             variant="body-sm-strong"
@@ -184,17 +175,15 @@ export const useHowStakeWorksPreset = ({
                                 }}
                             />
                         ),
-                        description: (
-                            <Translation id="earn.howStakeWorksScreen.unstakeTimeline.third.description" />
-                        ),
+                        description: <Translation id="earn.networkFee" />,
                     },
                     {
                         id: 'unstake.fourth',
                         title: (
                             <Translation
-                                id="earn.howStakeWorksScreen.unstakeTimeline.fourth.title"
+                                id="earn.receiveInAccount"
                                 values={{
-                                    symbol: (
+                                    displaySymbol: (
                                         <AssetSymbol
                                             networkSymbol={symbol}
                                             variant="body-sm-strong"
@@ -203,9 +192,7 @@ export const useHowStakeWorksPreset = ({
                                 }}
                             />
                         ),
-                        description: (
-                            <Translation id="earn.howStakeWorksScreen.unstakeTimeline.fourth.description" />
-                        ),
+                        description: <Translation id="earn.instantly" />,
                     },
                 ],
             },

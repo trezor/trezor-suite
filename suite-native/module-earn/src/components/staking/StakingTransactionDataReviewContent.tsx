@@ -8,6 +8,7 @@ import {
     selectStakeableStakingProductDescriptorBySymbol,
     selectStakingAccountPositionEntry,
     selectStakingAccountTotals,
+    selectStakingProvider,
 } from '@suite-common/earn-staking';
 import { getNetworkType } from '@suite-common/wallet-config';
 import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
@@ -16,7 +17,7 @@ import { isDeviceReviewOnlyTransaction } from '@suite-common/wallet-utils';
 import { Button, VStack } from '@suite-native/atoms';
 import { useConfirmOnTrezorController } from '@suite-native/confirm-on-trezor';
 import { FollowDeviceScreenContent } from '@suite-native/device';
-import { Translation, type TxKeyPath } from '@suite-native/intl';
+import { Translation } from '@suite-native/intl';
 import { Screen, ScreenHeader } from '@suite-native/navigation';
 import { ScrollToEndOnMount } from '@suite-native/scrollview';
 import {
@@ -36,12 +37,6 @@ import { getEarnPendingAmountInBaseUnits } from '../../utils/earn/getEarnPending
 import { getAmountInBaseUnits } from '../../utils/staking/getAmountInBaseUnits';
 import { resolveStakingFormRoute } from '../../utils/staking/resolveStakingFormRoute';
 import { StakingTransactionReviewSummaryCard } from '../earn/StakingTransactionReviewSummaryCard';
-
-const actionButtonTranslationId: Record<EarnFormDraftPrefix, TxKeyPath> = {
-    stake: 'earn.stakeTransactionDataReviewScreen.viewTransactionButton',
-    unstake: 'earn.unstakeTransactionDataReviewScreen.viewTransactionButton',
-    claim: 'earn.claimTransactionDataReviewScreen.viewTransactionButton',
-};
 
 const actionButtonDataTestId: Record<EarnFormDraftPrefix, string> = {
     stake: '@earn/stake-now',
@@ -64,11 +59,6 @@ export const StakingTransactionDataReviewContent = ({
         selectAccountByKey(state, accountKey),
     );
 
-    const stakingTransactionReviewOutputs = useStakingTransactionReviewOutputs({
-        account,
-        stakeType,
-    });
-
     const [isPushing, setIsPushing] = useState(false);
 
     const isTransactionAlreadySigned = useSelector(selectIsTransactionAlreadySigned);
@@ -87,14 +77,23 @@ export const StakingTransactionDataReviewContent = ({
 
     const isReadyToContinue = isTransactionAlreadySigned && !!account;
 
-    const productId = useSelector((state: StakingRootState) => {
+    const product = useSelector((state: StakingRootState) => {
         if (stakeType !== 'stake') {
-            return selectStakingAccountPositionEntry(state, accountKey)?.position.productId;
+            return selectStakingAccountPositionEntry(state, accountKey)?.descriptor;
         }
 
         return networkSymbol
-            ? selectStakeableStakingProductDescriptorBySymbol(state, networkSymbol)?.id
+            ? selectStakeableStakingProductDescriptorBySymbol(state, networkSymbol)
             : undefined;
+    });
+    const productId = product?.id;
+    const providerName = useSelector((state: StakingRootState) =>
+        product ? selectStakingProvider(state, product.providerId)?.name : undefined,
+    );
+    const stakingTransactionReviewOutputs = useStakingTransactionReviewOutputs({
+        account,
+        stakeType,
+        providerName,
     });
     const withdrawableAmount = useSelector(
         (state: StakingRootState) => selectStakingAccountTotals(state, accountKey).withdrawable,
@@ -253,7 +252,7 @@ export const StakingTransactionDataReviewContent = ({
                                 onPress={onSendTransaction}
                                 testID={actionButtonDataTestId[stakeType]}
                             >
-                                <Translation id={actionButtonTranslationId[stakeType]} />
+                                <Translation id={stakingTransactionReviewOutputs.titleId} />
                             </Button>
                         </ScrollToEndOnMount>
                     )}
@@ -270,7 +269,7 @@ export const StakingTransactionDataReviewContent = ({
             reviewOutputs={reviewOutputs}
             titleTranslationId="earn.earnReviewTitle"
             summaryTranslationId="transactionManagement.review.outputs.summary.label"
-            sendButtonTranslationId={actionButtonTranslationId[stakeType]}
+            sendButtonTranslationId={stakingTransactionReviewOutputs.titleId}
             sendButtonTestId={actionButtonDataTestId[stakeType]}
             isTransactionAlreadySigned={isTransactionAlreadySigned}
             onSendTransaction={onSendTransaction}

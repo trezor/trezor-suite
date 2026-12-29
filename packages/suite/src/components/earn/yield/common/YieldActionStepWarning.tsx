@@ -116,10 +116,10 @@ export const YieldActionStepWarning = ({
                 description={
                     <Text>
                         <Translation
-                            id="TR_EARN_YIELD_WRAP_RESERVE_KEPT"
+                            id="TR_EARN_FEE_RESERVE_KEPT"
                             values={{
                                 amount: reserveKept.amount,
-                                nativeSymbol: (
+                                displaySymbol: (
                                     <AssetSymbol networkSymbol={reserveKept.networkSymbol} />
                                 ),
                             }}
@@ -138,10 +138,10 @@ export const YieldActionStepWarning = ({
                 description={
                     <Text>
                         <Translation
-                            id="TR_EARN_YIELD_WRAP_RESERVE_RECOMMENDED"
+                            id="TR_EARN_FEE_RESERVE_RECOMMENDED"
                             values={{
                                 amount: reserveRecommendation.amount,
-                                nativeSymbol: (
+                                displaySymbol: (
                                     <AssetSymbol
                                         networkSymbol={reserveRecommendation.networkSymbol}
                                     />

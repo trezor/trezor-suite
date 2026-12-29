@@ -89,7 +89,7 @@ export const TronVoteAllocationSection = () => {
                             isDisabled={isSelectionDisabled}
                             data-testid="@staking/tron-vote/change-representatives-button"
                         >
-                            <Translation id="TR_EARN_TRON_CHANGE_REPRESENTATIVES" />
+                            <Translation id="TR_EARN_STAKING_TRX_CHANGE_REPRESENTATIVES" />
                         </Button>
                     </Row>
 
@@ -100,7 +100,7 @@ export const TronVoteAllocationSection = () => {
                             data-testid="@staking/tron-vote/votes-to-allocate-banner"
                             description={
                                 <DiscreetTranslation
-                                    id="TR_EARN_TRON_VOTES_LEFT_BADGE"
+                                    id="TR_EARN_STAKING_TRX_VOTES_LEFT_BADGE"
                                     values={{ count: remainingVotes }}
                                 />
                             }
@@ -113,7 +113,7 @@ export const TronVoteAllocationSection = () => {
                             data-testid="@staking/tron-vote/votes-exceed-banner"
                             description={
                                 <Translation
-                                    id="TR_EARN_TRON_VOTES_EXCEED_TOTAL"
+                                    id="TR_EARN_STAKING_TRX_VOTES_EXCEED_TOTAL"
                                     values={{ total: <HiddenPlaceholder value={totalVotes} /> }}
                                 />
                             }
@@ -128,7 +128,7 @@ export const TronVoteAllocationSection = () => {
                     isDisabled={isSelectionDisabled}
                     data-testid="@staking/tron-vote/select-representatives-button"
                 >
-                    <Translation id="TR_EARN_TRON_SELECT_REPRESENTATIVES" />
+                    <Translation id="TR_EARN_STAKING_TRX_SELECT_REPRESENTATIVES" />
                 </Button>
             )}
 

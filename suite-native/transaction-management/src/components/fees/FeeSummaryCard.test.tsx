@@ -39,7 +39,7 @@ describe('FeeSummaryCard', () => {
         const { getByText } = await renderCard({ networkType: 'ethereum', symbol: ethSymbol });
 
         expect(
-            getByText(getTranslation('transactionManagement.fees.description.title.ethereum')),
+            getByText(getTranslation('transactionManagement.fees.description.title.maximum')),
         ).toBeTruthy();
     });
 

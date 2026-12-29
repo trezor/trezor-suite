@@ -22,7 +22,7 @@ export const TronClaimForm = () => {
         <Form form={form.methods} formState={formState}>
             <Column gap={16}>
                 <Text typographyStyle="headline-md" data-testid="@staking/tron-claim/title">
-                    <Translation id="TR_EARN_TRON_CLAIM_TITLE" />
+                    <Translation id="TR_EARN_CLAIM_REWARDS" />
                 </Text>
 
                 {isClaimingDisabled && (
@@ -36,7 +36,7 @@ export const TronClaimForm = () => {
                 {error && (
                     <Banner
                         intent="warning"
-                        description={<Translation id="TR_EARN_TRON_SUBMIT_ERROR" />}
+                        description={<Translation id="TR_EARN_STAKING_TRX_SUBMIT_ERROR" />}
                         data-testid="@staking/tron-claim/submit-error"
                     />
                 )}

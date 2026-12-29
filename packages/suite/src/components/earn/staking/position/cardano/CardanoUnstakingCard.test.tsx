@@ -67,13 +67,13 @@ describe('CardanoUnstakingCard', () => {
         });
 
         const toggle = screen.getByTestId(`${CARD}/toggle`);
-        expect(toggle).toHaveTextContent(messages.TR_STAKE_UNSTAKING.defaultMessage);
+        expect(toggle).toHaveTextContent(messages.TR_EARN_STAKING_UNSTAKING.defaultMessage);
         expect(within(toggle).queryByText(/ADA/)).not.toBeInTheDocument();
         expect(screen.getByTestId(`${CARD}/transaction-step`)).toHaveTextContent(
             messages.TR_TX_CONFIRMING.defaultMessage,
         );
         expect(screen.getByTestId(`${CARD}/refund-step`)).toHaveTextContent(
-            messages.TR_EARN_STAKING_DETAIL_DEPOSIT_REFUNDED_INSTANTLY.defaultMessage,
+            messages.TR_EARN_STAKING_ADA_DEPOSIT_REFUNDED_INSTANTLY.defaultMessage,
         );
     });
 });

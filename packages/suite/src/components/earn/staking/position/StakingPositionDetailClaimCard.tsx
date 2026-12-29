@@ -74,14 +74,14 @@ export const StakingPositionDetailClaimCard = () => {
     const isClaimDisabled = isClaimBlocked || isClaimOnCooldown;
 
     const labelTranslationId = isTron
-        ? 'TR_EARN_TRON_VOTING_REWARDS'
+        ? 'TR_EARN_STAKING_TRX_VOTING_REWARDS'
         : 'TR_EARN_STAKING_DETAIL_STAKING_REWARDS';
 
     const onClaimClick = () => {
         if (isClaimDisabled) return;
 
         if (claim.isFirmwareOutdated) {
-            openFirmwareModal(isTron ? 'TR_EARN_TRON_CLAIM_TITLE' : 'TR_EARN_CLAIM_REWARDS');
+            openFirmwareModal('TR_EARN_CLAIM_REWARDS');
 
             return;
         }
@@ -117,11 +117,11 @@ export const StakingPositionDetailClaimCard = () => {
         }
 
         if (isDrepDelegationRequired) {
-            return <Translation id="TR_STAKE_DREP_DELEGATION_REQUIRED" />;
+            return <Translation id="TR_EARN_STAKING_ADA_DREP_DELEGATION_REQUIRED" />;
         }
 
         if (hasPendingStakingOperation(position)) {
-            return <Translation id="TR_STAKE_CLAIM_TRANSACTION_PENDING" />;
+            return <Translation id="TR_EARN_TRANSACTION_PENDING" />;
         }
 
         return null;
@@ -135,7 +135,7 @@ export const StakingPositionDetailClaimCard = () => {
               content: claimCooldownEndsAt !== null && (
                   <CountdownTimer
                       deadline={claimCooldownEndsAt}
-                      message="TR_EARN_TRON_CLAIM_COOLDOWN"
+                      message="TR_EARN_STAKING_TRX_CLAIM_COOLDOWN"
                       minUnit="minute"
                       unitDisplay="narrow"
                   />
@@ -177,7 +177,7 @@ export const StakingPositionDetailClaimCard = () => {
                                 isDisabled={isClaimDisabled}
                                 data-testid="@earn/staking-position/claim-card/button"
                             >
-                                <Translation id="TR_STAKE_CLAIM" />
+                                <Translation id="TR_EARN_STAKING_CLAIM" />
                             </Button>
                         </Tooltip>
                     </Row>

@@ -18,6 +18,7 @@ const mockNavigation = {
     isFocused: () => true,
 };
 const mockPrepareReview = jest.fn();
+const mockShowAlert = jest.fn();
 let mockIsFocused = true;
 
 jest.mock('@react-navigation/native', () => ({
@@ -34,7 +35,9 @@ jest.mock('@suite-native/earn', () => ({
 jest.mock('./useYieldSession');
 jest.mock('./useYieldAllowanceFees');
 jest.mock('./useYieldPendingTransaction');
-jest.mock('./useShowYieldAlert', () => ({ useShowYieldAlert: () => jest.fn() }));
+jest.mock('./useShowYieldAlert', () => ({
+    useShowYieldAlert: () => mockShowAlert,
+}));
 jest.mock('./useShowYieldTransactionFailureAlert', () => ({
     useShowYieldTransactionFailureAlert: jest.fn(),
 }));
@@ -62,7 +65,7 @@ const renderRevoke = async (connected = true) => {
     return { ...view, analytics: services.analytics };
 };
 
-describe('revoke submit analytics', () => {
+describe('useYieldDepositRevokeScreen', () => {
     beforeEach(() => {
         jest.clearAllMocks();
         mockIsFocused = true;
@@ -98,6 +101,25 @@ describe('revoke submit analytics', () => {
             type: 'test/prepare/fulfilled',
             meta: { requestStatus: 'fulfilled', requestId: 'test-prepare' },
         });
+    });
+
+    it('lets the user go back when the loaded allowance is already zero', async () => {
+        jest.mocked(useYieldSession).mockReturnValue(
+            mockYieldSessionState({
+                approval: { allowanceAmount: '0', allowanceStatus: 'loaded' },
+            }),
+        );
+
+        const { result } = await renderRevoke();
+
+        expect(result.current).toBeNull();
+        expect(mockShowAlert).toHaveBeenCalledWith(
+            expect.objectContaining({
+                title: 'earn.yieldDepositFlowScreen.alerts.nothingToRevoke.title',
+                primaryButtonTitle: 'generic.buttons.goBack',
+            }),
+        );
+        expect(mockPrepareReview).not.toHaveBeenCalled();
     });
 
     it('pauses revoke estimates while another screen owns the fee levels', async () => {

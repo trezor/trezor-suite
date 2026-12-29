@@ -89,7 +89,7 @@ test.describe('Staking - Earn dashboard', { tag: ['@T3W1', '@T3T1', '@webOnly'] 
                 await expect(earnStakingDashboardSection.rateOf(row)).toBeVisible();
                 await expect(earnStakingDashboardSection.stakedAmountOf(row)).toBeVisible();
                 await expect(earnStakingDashboardSection.stakeMoreButtonOf(row)).toHaveTranslation(
-                    'TR_EARN_STAKING_DASHBOARD_STAKE_MORE',
+                    'TR_EARN_STAKING_STAKE_MORE',
                 );
             });
 
@@ -97,7 +97,7 @@ test.describe('Staking - Earn dashboard', { tag: ['@T3W1', '@T3T1', '@webOnly'] 
                 const row = earnStakingDashboardSection.accountRow(trxSymbol);
 
                 await expect(earnStakingDashboardSection.voteButtonOf(row)).toHaveTranslation(
-                    'TR_EARN_TRON_VOTE',
+                    'TR_EARN_STAKING_TRX_VOTE',
                 );
             });
 
@@ -108,7 +108,7 @@ test.describe('Staking - Earn dashboard', { tag: ['@T3W1', '@T3T1', '@webOnly'] 
                     .accountButton({ symbol: trxSymbol })
                     .getByTestId('@account-menu/staking/badge');
 
-                await expect(notice).toHaveTranslation('TR_EARN_TRON_VOTES_LEFT_NOTICE', {
+                await expect(notice).toHaveTranslation('TR_EARN_STAKING_TRX_VOTES_LEFT_NOTICE', {
                     values: { count: Number(TRX_STAKE_AMOUNT) },
                 });
 
@@ -116,7 +116,7 @@ test.describe('Staking - Earn dashboard', { tag: ['@T3W1', '@T3T1', '@webOnly'] 
                 await expect(notice).toContainText('###');
                 await expect(badge).toHaveAccessibleName(/###/);
                 await expect(earnStakingDashboardSection.voteButtonOf(row)).toHaveTranslation(
-                    'TR_EARN_TRON_VOTE',
+                    'TR_EARN_STAKING_TRX_VOTE',
                 );
                 await dashboardPage.hideBalanceButton.click();
             });

@@ -100,11 +100,11 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
 
             await test.step('Fill the unstake form', async () => {
                 await expect(tronStakingSection.unstakeButton).toHaveTranslation(
-                    'TR_EARN_STAKING_DETAIL_UNSTAKE',
+                    'TR_EARN_STAKING_UNSTAKE',
                 );
                 await tronStakingSection.unstakeButton.click();
                 await expect(tronStakingSection.unstakeTitle).toHaveTranslation(
-                    'TR_EARN_TRON_UNSTAKE_TITLE',
+                    'TR_EARN_STAKING_UNSTAKE',
                 );
                 await tronStakingSection.unstakeResourceOption('bandwidth').click();
                 await expect(tronStakingSection.unstakeStakedBalanceAmount).toHaveText(
@@ -112,7 +112,7 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
                 );
                 await tronStakingSection.unstakeAmountInput.fill(UNSTAKE_AMOUNT);
                 await expect(tronStakingSection.unstakeResourceReduction).toHaveTranslation(
-                    'TR_EARN_TRON_BANDWIDTH_REDUCTION',
+                    'TR_EARN_STAKING_TRX_BANDWIDTH_REDUCTION',
                     { values: { count: BANDWIDTH_REDUCTION } },
                 );
                 await expect(tronStakingSection.unstakeResourceChange).toHaveText(
@@ -172,11 +172,11 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
                     hash: TRX_BEST_BLOCK.hash,
                 });
                 await expect(tronStakingSection.completeHeading).toHaveTranslation(
-                    'TR_EARN_TRON_UNSTAKE_COMPLETE',
+                    'TR_EARN_STAKING_TRX_UNSTAKE_COMPLETE',
                     { timeout: tronStakingSection.chainConfirmationTimeout },
                 );
                 await expect(tronStakingSection.completeDescription).toHaveTranslation(
-                    'TR_EARN_TRON_UNSTAKE_DESCRIPTION',
+                    'TR_EARN_STAKING_TRX_UNSTAKE_DESCRIPTION',
                     { values: { displaySymbol: 'TRX' } },
                 );
                 await expect(tronStakingSection.toastMessage('tx-unstaked')).toHaveTranslation(
@@ -187,7 +187,7 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
                     UNSTAKE_AMOUNT_FORMATTED,
                 );
                 await expect(tronStakingSection.summaryResourceReduction).toHaveTranslation(
-                    'TR_EARN_TRON_BANDWIDTH_REDUCTION',
+                    'TR_EARN_STAKING_TRX_BANDWIDTH_REDUCTION',
                     { values: { count: BANDWIDTH_REDUCTION } },
                 );
             });
@@ -205,7 +205,7 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
                     values: { aprPercent: `${luganodes?.apr}` },
                 });
                 await expect(tronStakingSection.unstakingCard).toContainTranslation(
-                    'TR_EARN_TRON_UNSTAKING_TITLE',
+                    'TR_EARN_STAKING_UNSTAKING',
                 );
                 await expect(tronStakingSection.unstakingAmount).toHaveText(
                     UNSTAKE_AMOUNT_ON_POSITION,

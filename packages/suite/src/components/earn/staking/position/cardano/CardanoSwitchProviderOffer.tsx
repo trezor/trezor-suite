@@ -39,6 +39,7 @@ export const CardanoSwitchProviderOffer = ({
     );
 
     const isEarningNothing = kind === 'outdated-provider' || kind === 'no-stake-pool';
+    const gainSign = isEarningNothing ? '+' : '';
 
     const formattedRewards = formatAmount(yearlyRewards);
 
@@ -46,10 +47,10 @@ export const CardanoSwitchProviderOffer = ({
 
     const title =
         isEarningNothing || providerName === undefined ? (
-            <Translation id="TR_EARN_STAKING_DETAIL_SWITCH_PROVIDER_TO_START_EARNING" />
+            <Translation id="TR_EARN_STAKING_ADA_SWITCH_PROVIDER_TO_START_EARNING" />
         ) : (
             <Translation
-                id="TR_EARN_STAKING_DETAIL_SWITCH_PROVIDER_TO_EARN_WITH"
+                id="TR_EARN_STAKING_ADA_SWITCH_PROVIDER_TO_EARN_WITH"
                 values={{ providerName }}
             />
         );
@@ -60,32 +61,21 @@ export const CardanoSwitchProviderOffer = ({
             title={title}
             description={
                 <Translation
-                    id="TR_EARN_STAKING_DETAIL_SWITCH_PROVIDER_RATE"
+                    id="TR_EARN_STAKING_ADA_SWITCH_PROVIDER_RATE"
                     values={{ rate: formattedRate }}
                 />
             }
             value={
                 fiatAmount === null ? null : (
                     <Translation
-                        id={
-                            isEarningNothing
-                                ? 'TR_EARN_STAKING_DETAIL_EARN_MORE_A_YEAR'
-                                : 'TR_EARN_STAKING_DETAIL_EARN_A_YEAR'
-                        }
-                        values={{ amount: BaseCurrencyAmountFormatter.format(fiatAmount) }}
+                        id="TR_EARN_AMOUNT_A_YEAR"
+                        values={{
+                            amount: `${gainSign}${BaseCurrencyAmountFormatter.format(fiatAmount)}`,
+                        }}
                     />
                 )
             }
-            valueDescription={
-                isEarningNothing ? (
-                    <Translation
-                        id="TR_EARN_STAKING_DETAIL_EARN_MORE_CRYPTO"
-                        values={{ amount: formattedRewards }}
-                    />
-                ) : (
-                    formattedRewards
-                )
-            }
+            valueDescription={`${gainSign}${formattedRewards}`}
         />
     );
 };

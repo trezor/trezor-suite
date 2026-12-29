@@ -137,7 +137,7 @@ describe('getTransactionReviewModalActionTranslation', () => {
     it.each([
         ['earn-yield-deposit', 'TR_EARN_YIELD_DEPOSIT', 'TR_EARN_YIELD_DEPOSIT_BUTTON'],
         ['earn-yield-withdraw', 'TR_EARN_YIELD_WITHDRAW_TITLE', 'TR_EARN_YIELD_WITHDRAW'],
-        ['earn-yield-claim', 'TR_EARN_YIELD_CLAIM_REWARDS', 'TR_EARN_YIELD_CLAIM'],
+        ['earn-yield-claim', 'TR_EARN_CLAIM_REWARDS', 'TR_EARN_YIELD_CLAIM'],
     ])('labels the %s review heading and send button separately', (routeName, heading, button) => {
         const precomposedForm = getFormState();
 

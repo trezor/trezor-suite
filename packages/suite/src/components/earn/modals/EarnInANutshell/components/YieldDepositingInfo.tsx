@@ -1,6 +1,7 @@
 import { AssetSymbol } from '@suite/assets';
 import { Translation } from '@suite/intl';
 import { type YieldDtoV2 } from '@suite-common/earn-stablecoin-api';
+import { isApyAvailable } from '@suite-common/wallet-utils';
 import { StepList } from '@trezor/components';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
@@ -45,12 +46,7 @@ export const YieldDepositingInfo = ({
                 />
             )}
             <EarnTransactionRow
-                heading={
-                    <Translation
-                        id="TR_EARN_YIELD_APPROVE_SPENDING_TRANSACTION"
-                        values={{ supplySymbol: depositSymbol }}
-                    />
-                }
+                heading={<Translation id="TR_EARN_YIELD_APPROVE_SPENDING_LIMIT" />}
             />
             <EarnTransactionRow
                 subheading={
@@ -75,21 +71,20 @@ export const YieldDepositingInfo = ({
                         />
                     }
                     content={{
-                        text:
-                            apy !== null && apy > 0 ? (
-                                <EarnYieldApyTooltip
-                                    vault={vault}
-                                    apyPercentage={apy}
-                                    networkSymbol={networkSymbol}
-                                >
-                                    <Translation
-                                        id="TR_EARN_APY_APPROX"
-                                        values={{ apyPercent: formatApyValue(apy) }}
-                                    />
-                                </EarnYieldApyTooltip>
-                            ) : (
-                                <Translation id="TR_EARN_APY_N_A" />
-                            ),
+                        text: isApyAvailable(apy) ? (
+                            <EarnYieldApyTooltip
+                                vault={vault}
+                                apyPercentage={apy}
+                                networkSymbol={networkSymbol}
+                            >
+                                <Translation
+                                    id="TR_EARN_APY_APPROX"
+                                    values={{ apyPercent: formatApyValue(apy) }}
+                                />
+                            </EarnYieldApyTooltip>
+                        ) : (
+                            <Translation id="TR_EARN_APY_NOT_AVAILABLE" />
+                        ),
                     }}
                 />
             )}

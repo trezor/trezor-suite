@@ -75,9 +75,7 @@ describe('Header', () => {
         expect(
             renderer.getByText(getTranslation('moduleTrading.tradingScreen.tabs.buy')),
         ).toBeOnTheScreen();
-        expect(
-            renderer.getByText(getTranslation('moduleTrading.tradingScreen.tabs.exchange')),
-        ).toBeOnTheScreen();
+        expect(renderer.getByText(getTranslation('generic.buttons.swap'))).toBeOnTheScreen();
         expect(
             renderer.getByText(getTranslation('moduleTrading.tradingScreen.tabs.sell')),
         ).toBeOnTheScreen();
@@ -104,9 +102,7 @@ describe('Header', () => {
         const store = createTestStore();
         const { renderer } = await renderHeaderWithStore(store);
 
-        await fireEvent.press(
-            renderer.getByText(getTranslation('moduleTrading.tradingScreen.tabs.exchange')),
-        );
+        await fireEvent.press(renderer.getByText(getTranslation('generic.buttons.swap')));
 
         expect(store.getState().wallet.trading.activeTradingType).toBe('exchange');
     });
@@ -121,9 +117,7 @@ describe('Header', () => {
         it('should report TradingNavigate event on tab change', async () => {
             const { renderer, reportMock } = await renderHeaderWithStore(store);
 
-            await fireEvent.press(
-                renderer.getByText(getTranslation('moduleTrading.tradingScreen.tabs.exchange')),
-            );
+            await fireEvent.press(renderer.getByText(getTranslation('generic.buttons.swap')));
 
             expect(reportMock).toHaveBeenCalledWith({
                 type: events.tradingNavigateEvent.name,
@@ -138,14 +132,10 @@ describe('Header', () => {
         it('should not report TradingNavigate event when tab was not changed', async () => {
             const { renderer, reportMock } = await renderHeaderWithStore(store);
 
-            await fireEvent.press(
-                renderer.getByText(getTranslation('moduleTrading.tradingScreen.tabs.exchange')),
-            );
+            await fireEvent.press(renderer.getByText(getTranslation('generic.buttons.swap')));
             reportMock.mockClear();
 
-            await fireEvent.press(
-                renderer.getByText(getTranslation('moduleTrading.tradingScreen.tabs.exchange')),
-            );
+            await fireEvent.press(renderer.getByText(getTranslation('generic.buttons.swap')));
 
             expect(reportMock).not.toHaveBeenCalled();
         });
@@ -153,9 +143,7 @@ describe('Header', () => {
         it('should report TradingNavigate event when tab was changed to buy', async () => {
             const { renderer, reportMock } = await renderHeaderWithStore(store);
 
-            await fireEvent.press(
-                renderer.getByText(getTranslation('moduleTrading.tradingScreen.tabs.exchange')),
-            );
+            await fireEvent.press(renderer.getByText(getTranslation('generic.buttons.swap')));
             reportMock.mockClear();
 
             await fireEvent.press(

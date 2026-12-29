@@ -153,6 +153,9 @@ export {
     selectDeviceStakingPositionEntries,
     selectDeviceStakingPositionsCount,
     selectDeviceStakingSymbols,
+    selectHasOutdatedStakingProvider,
+    selectOutdatedStakingProviderExtent,
+    type OutdatedStakingProviderExtent,
     type StakingDeviceRootState,
 } from './state/stakingDeviceSelectors';
 export {

@@ -24,7 +24,7 @@ export const TronVoteRemainingVotes = () => {
             data-testid="@staking/tron-vote/remaining-votes"
         >
             <Translation
-                id="TR_EARN_TRON_REMAINING_VOTES_OF_TOTAL"
+                id="TR_EARN_STAKING_TRX_REMAINING_VOTES_OF_TOTAL"
                 values={{
                     remaining: <HiddenPlaceholder value={remainingVotes} />,
                     total: <HiddenPlaceholder value={totalVotes} />,

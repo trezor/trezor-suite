@@ -78,7 +78,7 @@ export const SolanaRewardsHistory = ({ actions }: SolanaRewardsHistoryProps) => 
                     <Banner
                         icon
                         intent="warning"
-                        title={<Translation id="TR_EARN_REWARDS_FAILED_TO_REFRESH" />}
+                        title={<Translation id="TR_EARN_STAKING_SOL_REWARDS_FAILED_TO_REFRESH" />}
                         rightContent={
                             <Banner.Button onClick={() => rewardsQueryResult.refetch()}>
                                 <Translation id="TR_RETRY" />
@@ -143,7 +143,7 @@ export const SolanaRewardsHistory = ({ actions }: SolanaRewardsHistoryProps) => 
                                                         addressLabel={
                                                             <span data-testid={`${TEST_ID}/epoch`}>
                                                                 <Translation
-                                                                    id="TR_STAKE_REWARDS_BADGE"
+                                                                    id="TR_EARN_STAKING_SOL_REWARDS_BADGE"
                                                                     values={{ count: reward.epoch }}
                                                                 />
                                                             </span>

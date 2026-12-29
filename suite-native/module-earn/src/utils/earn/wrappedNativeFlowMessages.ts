@@ -8,7 +8,7 @@ type WrappedNativeFlowMessages = {
         TxKeyPath
     >;
     review: Record<'submitButton' | 'title', TxKeyPath>;
-    stepFooter: Record<'skipButton' | 'submitButton', TxKeyPath>;
+    stepFooter: Record<'submitButton', TxKeyPath>;
 };
 
 export const wrappedNativeFlowMessages = {
@@ -21,7 +21,7 @@ export const wrappedNativeFlowMessages = {
             amountLabel: 'earn.wrapNativeToken.amountToWrap',
             failedTitle: 'earn.wrapNativeToken.complete.failedTitle',
             pendingTransactionTitle: 'earn.wrapNativeToken.pendingTransactionTitle',
-            submitButton: 'earn.wrapNativeToken.submitButton',
+            submitButton: 'earn.wrapNativeToken.button',
             title: 'earn.wrapNativeToken.title',
         },
         review: {
@@ -29,7 +29,6 @@ export const wrappedNativeFlowMessages = {
             title: 'earn.wrapNativeToken.review.title',
         },
         stepFooter: {
-            skipButton: 'earn.yieldDepositFlowScreen.wrapSkipButton',
             submitButton: 'earn.yieldDepositFlowScreen.wrapSubmitButton',
         },
     },
@@ -42,7 +41,7 @@ export const wrappedNativeFlowMessages = {
             amountLabel: 'earn.unwrapNativeToken.amountToUnwrap',
             failedTitle: 'earn.unwrapNativeToken.complete.failedTitle',
             pendingTransactionTitle: 'earn.unwrapNativeToken.pendingTransactionTitle',
-            submitButton: 'earn.unwrapNativeToken.submitButton',
+            submitButton: 'earn.unwrapNativeToken.button',
             title: 'earn.unwrapNativeToken.title',
         },
         review: {
@@ -50,7 +49,6 @@ export const wrappedNativeFlowMessages = {
             title: 'earn.unwrapNativeToken.review.title',
         },
         stepFooter: {
-            skipButton: 'earn.yieldWithdrawFlowScreen.unwrapSkipButton',
             submitButton: 'earn.yieldWithdrawFlowScreen.unwrapSubmitButton',
         },
     },

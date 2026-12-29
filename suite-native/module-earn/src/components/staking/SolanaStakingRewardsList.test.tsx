@@ -114,9 +114,7 @@ describe('SolanaStakingRewardsList', () => {
             />,
         );
 
-        await screen.findByText(
-            getTranslation('earn.stakingManagementScreen.rewardsList.empty.title'),
-        );
+        await screen.findByText(getTranslation('earn.noRewards'));
         expect(screen.queryByText(itemLabel)).toBeNull();
         expect(getRewardsRequestCount()).toBe(1);
     });

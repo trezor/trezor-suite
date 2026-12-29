@@ -74,7 +74,7 @@ export const TronStakingUnstakeCard = ({ accountKey, nowMs }: TronStakingUnstake
                         spacing="sp12"
                     >
                         <Text variant="body-sm-strong">
-                            <Translation id="earn.tron.unstakingCard.title" />
+                            <Translation id="earn.unstaking" />
                         </Text>
 
                         <HStack alignItems="center" spacing="sp12">

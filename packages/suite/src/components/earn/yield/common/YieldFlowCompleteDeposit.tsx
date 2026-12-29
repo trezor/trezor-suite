@@ -36,7 +36,7 @@ export const YieldFlowCompleteDeposit = ({
             padding={{ vertical: 16, horizontal: 20 }}
         >
             <Text typographyStyle="body-md">
-                <Translation id="TR_EARN_DASHBOARD_TABLE_APY" />
+                <Translation id="TR_EARN_APY" />
             </Text>
             <Text typographyStyle="body-md-strong">
                 <EarnYieldApyTooltip

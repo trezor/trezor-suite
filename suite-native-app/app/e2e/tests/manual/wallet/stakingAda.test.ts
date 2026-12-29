@@ -21,7 +21,7 @@ describe.skip('Manual', () => {
                 'Verify no "Stake" or "Unstake" button is offered',
                 'Tap "Learn more" on the staked card and verify the sheet explains that the whole balance earns rewards',
                 'Tap "Learn more" in the sheet and verify the Cardano staking help article opens',
-                'Verify the Cardano staking transactions are listed under "Staking transactions"',
+                'Verify the Cardano staking transactions are listed under "Transactions"',
             ],
             category: TestCategory.ADA,
             priority: TestPriority.High,

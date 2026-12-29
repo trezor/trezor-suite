@@ -17,6 +17,7 @@ import { YieldSessionTxSimulationSheet } from '../../components/yield/YieldSessi
 import { YieldWrappedNativeReceivingCard } from '../../components/yield/YieldWrappedNativeReceivingCard';
 import { YieldWrappedNativeStepFooter } from '../../components/yield/YieldWrappedNativeStepFooter';
 import { useYieldDepositWrapController } from '../../hooks/yield/controllers/useYieldDepositWrapController';
+import { getYieldTokenContract } from '../../utils/yield/yieldFiatAmountUtils';
 import { yieldFlowDataToTokenMetadataSources } from '../../utils/yield/yieldFlowDataToTokenMetadataSources';
 
 export const YieldDepositWrapScreen = () => {
@@ -53,7 +54,7 @@ export const YieldDepositWrapScreen = () => {
                 <YieldFlowScreenHeader
                     account={account}
                     closeAction={header.onClose}
-                    title={yieldFlowData.vaultTokenName}
+                    title={yieldFlowData.vaultName}
                     tokenContract={tokenContract}
                 />
             }
@@ -93,7 +94,7 @@ export const YieldDepositWrapScreen = () => {
 
                         <Box paddingHorizontal="sp16">
                             <WrappedNativeTokenAmountInputCard
-                                amountLabel={<Translation id="earn.wrapNativeToken.amountToWrap" />}
+                                amountLabelId="earn.wrapNativeToken.amountToWrap"
                                 balance={amountInput.balance}
                                 isDisabled={amountInput.isDisabled}
                                 maxAmount={amountInput.maxAmount}
@@ -151,12 +152,12 @@ export const YieldDepositWrapScreen = () => {
             </Box>
             <YieldSessionPendingModal
                 pendingModal={pendingModal}
+                titleId="earn.wrapNativeToken.pendingTransactionTitle"
                 accountLabel={accountLabel}
                 accountSymbol={account.symbol}
                 amountLabel={<Translation id="earn.wrapNativeToken.amountToWrap" />}
-                title={<Translation id="earn.wrapNativeToken.pendingTransactionTitle" />}
-                vaultName={yieldFlowData.vaultTokenName}
-                vaultTokenContract={tokenContract}
+                vaultName={yieldFlowData.vaultName}
+                vaultTokenContract={getYieldTokenContract(yieldFlowData.receiptToken)}
             />
             <YieldSessionTxSimulationSheet account={account} flow="wrap" sheet={simulationSheet} />
         </Screen>

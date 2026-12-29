@@ -23,7 +23,7 @@ export const CardanoUnstakingCard = () => {
 
     return (
         <StakingPositionDetailCollapsibleCard
-            title={<Translation id="TR_STAKE_UNSTAKING" />}
+            title={<Translation id="TR_EARN_STAKING_UNSTAKING" />}
             cryptoAmount={null}
             fiatAmount={null}
             symbol={account.symbol}
@@ -43,7 +43,7 @@ export const CardanoUnstakingCard = () => {
 
                 <StepList.Item
                     state="default"
-                    title={<Translation id="TR_EARN_STAKING_DETAIL_DEPOSIT_REFUNDED_INSTANTLY" />}
+                    title={<Translation id="TR_EARN_STAKING_ADA_DEPOSIT_REFUNDED_INSTANTLY" />}
                     data-testid={`${TEST_ID}/refund-step`}
                 />
             </StepList>

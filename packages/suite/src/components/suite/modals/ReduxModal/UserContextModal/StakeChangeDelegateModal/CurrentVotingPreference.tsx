@@ -17,15 +17,15 @@ export const CurrentVotingPreference = ({ account }: CurrentVotingPreferenceProp
     const getCurrentPreferenceLabel = () => {
         switch (currentVotingOption?.type) {
             case undefined:
-                return <Translation id="TR_STAKE_NONE" />;
+                return <Translation id="TR_EARN_STAKING_ADA_NONE" />;
             case 'abstain':
-                return <Translation id="TR_STAKING_VOTE_ABSTAIN" />;
+                return <Translation id="TR_EARN_STAKING_ADA_VOTE_ABSTAIN" />;
             case 'no_confidence':
-                return <Translation id="TR_STAKING_VOTE_NO_CONFIDENCE" />;
+                return <Translation id="TR_EARN_STAKING_ADA_VOTE_NO_CONFIDENCE" />;
             case 'everstake':
                 return 'Everstake';
             default:
-                return <Translation id="TR_STAKE_PROVIDER_UNKNOWN" />;
+                return <Translation id="TR_EARN_STAKING_ADA_PROVIDER_UNKNOWN" />;
         }
     };
 
@@ -34,7 +34,7 @@ export const CurrentVotingPreference = ({ account }: CurrentVotingPreferenceProp
             <Row gap={20} justifyContent="space-between">
                 <Column gap={2}>
                     <Text intent="neutral" priority="secondary" typographyStyle="body-sm">
-                        <Translation id="TR_STAKING_CURRENT_PREFERENCE" />
+                        <Translation id="TR_EARN_STAKING_ADA_CURRENT_PREFERENCE" />
                     </Text>
                     <Text typographyStyle="body-md-strong">{getCurrentPreferenceLabel()}</Text>
                     {!!currentDrepId && (

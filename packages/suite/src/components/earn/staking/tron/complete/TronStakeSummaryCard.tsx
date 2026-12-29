@@ -14,8 +14,8 @@ import { getRepresentativeName, parseVoteCount } from '../utils/voteUtils';
 import { TronRepresentativeApr } from '../vote/TronRepresentativeApr';
 
 const RESOURCE_LABEL: Record<TronResourceType, TranslationKey> = {
-    bandwidth: 'TR_EARN_TRON_BANDWIDTH',
-    energy: 'TR_EARN_TRON_ENERGY',
+    bandwidth: 'TR_EARN_STAKING_TRX_BANDWIDTH',
+    energy: 'TR_EARN_STAKING_TRX_ENERGY',
 };
 
 export const TronStakeSummaryCard = () => {
@@ -40,7 +40,7 @@ export const TronStakeSummaryCard = () => {
                 <>
                     {freeze && (
                         <>
-                            <TronStakeInfoRow label={<Translation id="TR_EARN_TRON_SUPPLIED" />}>
+                            <TronStakeInfoRow label={<Translation id="TR_EARN_STAKING_STAKED" />}>
                                 <Row alignItems="center" gap={8}>
                                     <TokenIcon networkSymbol={account.symbol} size={24} />
                                     <Column gap={2} alignItems="flex-end">
@@ -69,7 +69,7 @@ export const TronStakeSummaryCard = () => {
                             </TronStakeInfoRow>
                             <Divider color="borderNeutral" margin={0} />
                             <TronStakeInfoRow
-                                label={<Translation id="TR_EARN_TRON_EARNED_RESOURCE" />}
+                                label={<Translation id="TR_EARN_STAKING_TRX_EARNED_RESOURCE" />}
                             >
                                 <Text
                                     typographyStyle="body-md-strong"
@@ -140,7 +140,7 @@ export const TronStakeSummaryCard = () => {
                                                     address={address}
                                                     representatives={representatives.data}
                                                 />{' '}
-                                                <Translation id="TR_EARN_TRON_APR_LABEL" />
+                                                <Translation id="TR_EARN_STAKING_TRX_APR_LABEL" />
                                             </Text>
                                         </Row>
                                     ))}

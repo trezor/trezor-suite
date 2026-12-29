@@ -9,11 +9,10 @@ import {
     hasEnoughBalanceForStaking,
     selectStakeableStakingProductDescriptorBySymbol,
 } from '@suite-common/earn-staking';
-import { type NetworksRootState, selectNativeTokenName } from '@suite-common/networks';
+import { getNetworkDisplaySymbol } from '@suite-common/wallet-config';
 import {
     type AccountsRootState,
     type EarnOnboardingRootState,
-    getEarnOpportunityKey,
     selectAccountNetworkSymbol,
     selectIsEarnOnboardingConfirmed,
 } from '@suite-common/wallet-core';
@@ -55,24 +54,17 @@ export const StakingFormScreen = () => {
 
     const stakingForm = useStakingForm(accountKey, isSubmitted);
 
-    const isOnboardingConfirmed = useSelector((state: EarnOnboardingRootState) =>
-        selectIsEarnOnboardingConfirmed(
-            state,
-            accountKey,
-            getEarnOpportunityKey({ type: 'staking', provider: 'everstake' }),
-        ),
-    );
     const networkSymbol = useSelector((state: AccountsRootState) =>
         selectAccountNetworkSymbol(state, accountKey),
     );
-    const nativeTokenName = useSelector((state: NetworksRootState) =>
-        networkSymbol ? selectNativeTokenName(state, networkSymbol) : undefined,
-    );
-    const stakingLimits = useSelector((state: StakingRootState) =>
+    const stakingProduct = useSelector((state: StakingRootState) =>
         networkSymbol
-            ? (selectStakeableStakingProductDescriptorBySymbol(state, networkSymbol)?.limits ??
-              null)
+            ? selectStakeableStakingProductDescriptorBySymbol(state, networkSymbol)
             : null,
+    );
+    const stakingLimits = stakingProduct?.limits ?? null;
+    const isOnboardingConfirmed = useSelector((state: EarnOnboardingRootState) =>
+        selectIsEarnOnboardingConfirmed(state, accountKey, stakingProduct?.consentKey ?? undefined),
     );
 
     const { analytics } = useServices(injectNativeAnalytics);
@@ -161,8 +153,8 @@ export const StakingFormScreen = () => {
                 <ScreenHeader
                     title={
                         <Translation
-                            id="earn.stakingFormScreen.title"
-                            values={{ assetName: nativeTokenName }}
+                            id="earn.stakeToken"
+                            values={{ displaySymbol: getNetworkDisplaySymbol(account.symbol) }}
                         />
                     }
                 />

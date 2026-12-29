@@ -56,8 +56,10 @@ export const SolExternalStakingBanner = ({
                                 color="contentPrimary"
                             />
                         ),
-                        symbol: <AssetSymbol networkSymbol={networkSymbol} variant="body-sm" />,
-                        fiat: (
+                        displaySymbol: (
+                            <AssetSymbol networkSymbol={networkSymbol} variant="body-sm" />
+                        ),
+                        fiatAmount: (
                             <CryptoToFiatAmountFormatter
                                 discreetMode="inline"
                                 value={totalStakedInUnits}

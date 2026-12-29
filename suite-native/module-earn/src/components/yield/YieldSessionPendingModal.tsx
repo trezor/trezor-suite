@@ -2,6 +2,7 @@ import { type ReactNode } from 'react';
 
 import { type TokenAddress } from '@suite-common/tokens';
 import { type BottomSheetModalRef } from '@suite-native/atoms';
+import { type TxKeyPath } from '@suite-native/intl';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { YieldPendingTransactionModal } from './YieldPendingTransactionModal';
@@ -26,7 +27,7 @@ type YieldSessionPendingModalProps = {
     amountTokenContract?: TokenAddress;
     withAmountSymbol?: boolean;
     shouldHandleDismiss?: boolean;
-    title: ReactNode;
+    titleId: TxKeyPath;
     vaultName?: string;
     vaultTokenContract?: TokenAddress;
 };

@@ -1,6 +1,7 @@
 import { AssetSymbol } from '@suite/assets';
 import { Translation } from '@suite/intl';
 import { type StakingNetworkType } from '@suite-common/wallet-config';
+import { isApyAvailable } from '@suite-common/wallet-utils';
 import { HandCoinsIcon, PiggyBankIcon, WalletIcon } from '@trezor/icons';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { exhaustive } from '@trezor/type-utils';
@@ -24,15 +25,19 @@ export const UpdateEarnInANutshellHighlights = ({
     apy,
 }: UpdateEarnInANutshellHighlightsProps) => {
     const formatApyValue = useFormatApy();
-    const networkDisplaySymbol = <AssetSymbol networkSymbol={networkSymbol} />;
+    const displaySymbol = <AssetSymbol networkSymbol={networkSymbol} />;
 
     const highlights: EarnInANutshellHighlight[] = [
         {
             icon: PiggyBankIcon,
             content: (
                 <Translation
-                    id="TR_EARN_APY_WITH_EVERSTAKE"
-                    values={{ apy: formatApyValue(apy), networkDisplaySymbol }}
+                    id={
+                        isApyAvailable(apy)
+                            ? 'TR_EARN_STAKING_ADA_APY_WITH_EVERSTAKE'
+                            : 'TR_EARN_STAKING_ADA_EVERSTAKE_NO_RATE'
+                    }
+                    values={{ apy: formatApyValue(apy), displaySymbol }}
                 />
             ),
         },
@@ -40,18 +45,15 @@ export const UpdateEarnInANutshellHighlights = ({
             icon: WalletIcon,
             content: (
                 <Translation
-                    id="TR_EARN_YOUR_FUNDS_STAY_ACCESSIBLE"
-                    values={{ networkDisplaySymbol }}
+                    id="TR_EARN_STAKING_ADA_YOUR_FUNDS_STAY_ACCESSIBLE"
+                    values={{ displaySymbol }}
                 />
             ),
         },
         {
             icon: HandCoinsIcon,
             content: (
-                <Translation
-                    id="TR_EARN_STAKE_ALL_YOUR_FUNDS_IS_STAKED"
-                    values={{ networkDisplaySymbol }}
-                />
+                <Translation id="TR_EARN_STAKING_ADA_ALL_FUNDS_STAKED" values={{ displaySymbol }} />
             ),
         },
     ];

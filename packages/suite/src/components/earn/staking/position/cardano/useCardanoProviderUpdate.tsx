@@ -97,7 +97,7 @@ export const useCardanoProviderUpdate = (): CardanoProviderUpdate => {
         if (!hasSpendableBalance) {
             return (
                 <Translation
-                    id="TR_EARN_STAKING_DETAIL_CHANGE_PROVIDER_NEEDS_BALANCE"
+                    id="TR_EARN_STAKING_ADA_CHANGE_PROVIDER_NEEDS_BALANCE"
                     values={{ displaySymbol: <AssetSymbol networkSymbol={account.symbol} /> }}
                 />
             );

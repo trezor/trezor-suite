@@ -1,8 +1,11 @@
 import { useSelector } from 'react-redux';
 
-import { type StakingDeviceRootState } from '@suite-common/earn-staking';
+import {
+    type StakingDeviceRootState,
+    selectHasOutdatedStakingProvider,
+} from '@suite-common/earn-staking';
 import { ZeroApyBadge } from '@suite-native/accounts';
-import { AssetYieldRateBadge, selectHasOutdatedStakingProvider } from '@suite-native/earn';
+import { AssetYieldRateBadge } from '@suite-native/earn';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
 type WalletAssetListItemEarnBadgeProps = {

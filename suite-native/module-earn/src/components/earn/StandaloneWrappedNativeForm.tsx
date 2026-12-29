@@ -85,7 +85,7 @@ export const StandaloneWrappedNativeForm = ({ flowType }: StandaloneWrappedNativ
 
                     <Form form={form.form}>
                         <WrappedNativeTokenAmountInputCard
-                            amountLabel={<Translation id={messages.amountLabel} />}
+                            amountLabelId={messages.amountLabel}
                             balance={amountInput.balance}
                             isDisabled={amountInput.isDisabled}
                             maxAmount={amountInput.maxAmount}
@@ -151,11 +151,11 @@ export const StandaloneWrappedNativeForm = ({ flowType }: StandaloneWrappedNativ
 
             <YieldSessionPendingModal
                 pendingModal={pendingModal}
+                titleId={messages.pendingTransactionTitle}
                 accountLabel={accountLabel}
                 accountSymbol={account.symbol}
                 amountLabel={<Translation id={messages.amountLabel} />}
                 amountTokenContract={spentTokenContract}
-                title={<Translation id={messages.pendingTransactionTitle} />}
             />
         </Screen>
     );

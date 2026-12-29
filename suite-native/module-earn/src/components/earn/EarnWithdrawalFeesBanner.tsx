@@ -52,8 +52,8 @@ export const EarnWithdrawalFeesBanner = ({
                 <Translation
                     id={
                         isBelowWithdrawalReserve
-                            ? 'earn.stakingFormScreen.withdrawalFeesRecommendation'
-                            : 'earn.stakingFormScreen.withdrawalFeesBanner'
+                            ? 'earn.feeReserveRecommended'
+                            : 'earn.feeReserveKept'
                     }
                     values={{
                         amount: CryptoAmountFormatter.format(

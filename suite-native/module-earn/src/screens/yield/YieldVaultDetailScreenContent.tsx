@@ -288,7 +288,7 @@ export const YieldVaultDetailScreenContent = ({
                     {yearlyRewards !== null && depositedPosition !== null && (
                         <VStack spacing="sp4" style={applyStyle(stakedSectionStyleWithBorder)}>
                             <Text variant="body-md" color="contentSecondary">
-                                <Translation id="earn.yearlyRewards" />
+                                <Translation id="earn.estimatedYearlyYield" />
                             </Text>
 
                             {wrappedNativeSymbol ? (
@@ -426,13 +426,13 @@ export const YieldVaultDetailScreenContent = ({
                     <HStack spacing="sp12" style={applyStyle(stakedSectionStyle)}>
                         <Box flex={1}>
                             <Button iconRight="arrowUp" size="medium" onPress={onDepositPress}>
-                                <Translation id="moduleAccounts.accountDetail.yield.deposit" />
+                                <Translation id="earn.yieldVault.deposit" />
                             </Button>
                         </Box>
 
                         <Box flex={1}>
                             <Button iconRight="arrowDown" size="medium" onPress={onWithdrawPress}>
-                                <Translation id="moduleAccounts.accountDetail.yield.withdraw" />
+                                <Translation id="earn.yieldVault.withdraw" />
                             </Button>
                         </Box>
                     </HStack>

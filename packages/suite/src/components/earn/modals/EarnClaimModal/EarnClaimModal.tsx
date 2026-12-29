@@ -161,19 +161,23 @@ export const EarnClaimModal = ({ onCancel, account: initialAccount }: EarnClaimM
             data-testid="@staking/claim-modal"
             heading={
                 <Translation
-                    id={isCardanoNetworkType ? 'TR_EARN_CLAIM_REWARDS' : 'TR_STAKE_CLAIM_TOKEN'}
-                    values={{ symbol: <AssetSymbol networkSymbol={account.symbol} /> }}
+                    id={
+                        isCardanoNetworkType
+                            ? 'TR_EARN_CLAIM_REWARDS'
+                            : 'TR_EARN_STAKING_CLAIM_TOKEN'
+                    }
+                    values={{ displaySymbol: <AssetSymbol networkSymbol={account.symbol} /> }}
                 />
             }
             description={
                 <Translation
                     id={
                         isCardanoNetworkType
-                            ? 'TR_STAKE_CLAIM_REWARDS_DESCRIPTION'
-                            : 'TR_STAKE_CLAIMED_AMOUNT_TRANSFERRED'
+                            ? 'TR_EARN_STAKING_CLAIM_REWARDS_DESCRIPTION'
+                            : 'TR_EARN_STAKING_CLAIMED_AMOUNT_TRANSFERRED'
                     }
                     values={{
-                        networkDisplaySymbol: <AssetSymbol networkSymbol={account.symbol} />,
+                        displaySymbol: <AssetSymbol networkSymbol={account.symbol} />,
                     }}
                 />
             }
@@ -215,7 +219,7 @@ export const EarnClaimModal = ({ onCancel, account: initialAccount }: EarnClaimM
                                     intent="warning"
                                     icon={WarningIcon}
                                     description={
-                                        <Translation id="TR_STAKE_DREP_DELEGATION_REQUIRED" />
+                                        <Translation id="TR_EARN_STAKING_ADA_DREP_DELEGATION_REQUIRED" />
                                     }
                                 />
                             )}
@@ -236,7 +240,7 @@ export const EarnClaimModal = ({ onCancel, account: initialAccount }: EarnClaimM
                                         <Row justifyContent="space-between">
                                             <Column>
                                                 <Paragraph typographyStyle="body-md">
-                                                    <Translation id="TR_STAKE_REWARDS" />
+                                                    <Translation id="TR_EARN_STAKING_REWARDS" />
                                                 </Paragraph>
                                             </Column>
                                             <Column>

@@ -40,7 +40,7 @@ export const TronWithdrawSubmitButton = () => {
         if (isWithdrawingDisabled) return;
 
         if (isWithdrawFirmwareOutdated) {
-            openFirmwareModal('TR_EARN_TRON_WITHDRAW_TITLE');
+            openFirmwareModal('TR_EARN_STAKING_TRX_WITHDRAW_TITLE');
 
             return;
         }

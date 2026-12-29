@@ -103,7 +103,7 @@ describe('TronVoteAllocationModal', () => {
         await userEvent.hover(screen.getByTestId(VOTE_BUTTON));
 
         expect(
-            await screen.findByText(messages.TR_STAKE_CLAIM_TRANSACTION_PENDING.defaultMessage),
+            await screen.findByText(messages.TR_EARN_TRANSACTION_PENDING.defaultMessage),
         ).toBeInTheDocument();
     });
 

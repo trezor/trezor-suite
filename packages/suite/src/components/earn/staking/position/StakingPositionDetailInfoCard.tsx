@@ -85,7 +85,7 @@ const getRestakedTooltipId = (rewardsKind: StakingRewardsKind): TranslationKey |
         case 'compounded':
             return 'TR_EARN_STAKING_DETAIL_TOTAL_REWARDS_TOOLTIP';
         case 'expected':
-            return 'TR_EARN_STAKING_DETAIL_TOTAL_REWARDS_SOLANA_TOOLTIP';
+            return 'TR_EARN_STAKING_SOL_TOTAL_REWARDS_TOOLTIP';
         case 'claimable':
             return null;
         default:
@@ -94,14 +94,15 @@ const getRestakedTooltipId = (rewardsKind: StakingRewardsKind): TranslationKey |
 };
 
 type UnavailableValueProps = {
+    translationId: 'TR_EARN_N_A' | 'TR_EARN_RATE_N_A';
     onRetry?: () => void;
     retryTestId?: string;
 };
 
-const UnavailableValue = ({ onRetry, retryTestId }: UnavailableValueProps) => (
+const UnavailableValue = ({ translationId, onRetry, retryTestId }: UnavailableValueProps) => (
     <Row gap={8} alignItems="center">
         <Text typographyStyle="body-sm">
-            <Translation id="TR_EARN_N_A" />
+            <Translation id={translationId} />
         </Text>
 
         {onRetry && (
@@ -182,6 +183,7 @@ export const StakingPositionDetailInfoCard = () => {
         if (!isApyAvailable(rate)) {
             return (
                 <UnavailableValue
+                    translationId="TR_EARN_RATE_N_A"
                     onRetry={
                         productInfo === null && isProductInfoFailed
                             ? () => dispatch(refreshStakingProductInfoThunk())
@@ -234,7 +236,7 @@ export const StakingPositionDetailInfoCard = () => {
                         id="TR_EARN_STAKING_DETAIL_YEARLY_REWARDS_EXCLUDES_UNRATED"
                         values={{
                             amount: <HiddenPlaceholder value={unratedAmount} />,
-                            symbol: <AssetSymbol networkSymbol={account.symbol} />,
+                            displaySymbol: <AssetSymbol networkSymbol={account.symbol} />,
                         }}
                     />
                 }
@@ -291,13 +293,13 @@ export const StakingPositionDetailInfoCard = () => {
                 rows={[
                     {
                         key: 'apy',
-                        label: <Translation id="TR_EARN_STAKING_DETAIL_RATE" />,
+                        label: <Translation id="TR_EARN_RATE" />,
                         value: getRateValue(),
                     },
                     {
                         key: 'estimated-yearly-rewards',
                         isHidden: position === null,
-                        label: <Translation id="TR_EARN_STAKING_DETAIL_ESTIMATED_YEARLY_REWARDS" />,
+                        label: <Translation id="TR_EARN_ESTIMATED_YEARLY_REWARDS" />,
                         value: getYearlyRewardsValue(),
                     },
                     {
@@ -319,7 +321,7 @@ export const StakingPositionDetailInfoCard = () => {
                                             size="small"
                                             data-testid="@earn/staking-position/restaked-badge"
                                         >
-                                            <Translation id="TR_STAKE_RESTAKED_BADGE" />
+                                            <Translation id="TR_EARN_STAKING_RESTAKED_BADGE" />
                                         </Badge>
                                     </Tooltip>
                                 )}
@@ -327,6 +329,7 @@ export const StakingPositionDetailInfoCard = () => {
                         ),
                         value: isTotalRewardsFailed ? (
                             <UnavailableValue
+                                translationId="TR_EARN_N_A"
                                 onRetry={() => lifetimeRewards.refetch()}
                                 retryTestId="@earn/staking-position/total-rewards/retry"
                             />
@@ -348,7 +351,7 @@ export const StakingPositionDetailInfoCard = () => {
                                 <Translation id="TR_EARN_N_A" />
                             ) : (
                                 <Translation
-                                    id="TR_STAKE_DAYS"
+                                    id="TR_EARN_STAKING_DAYS"
                                     values={{ count: nextPayoutInDays }}
                                 />
                             ),
@@ -358,20 +361,23 @@ export const StakingPositionDetailInfoCard = () => {
                         isHidden: rewardPeriodDays === null,
                         label: <Translation id="TR_EARN_STAKING_DETAIL_REWARD_CYCLE" />,
                         value: rewardPeriodDays !== null && (
-                            <Translation id="TR_STAKE_DAYS" values={{ count: rewardPeriodDays }} />
+                            <Translation
+                                id="TR_EARN_STAKING_DAYS"
+                                values={{ count: rewardPeriodDays }}
+                            />
                         ),
                     },
                     {
                         key: 'provider',
                         isHidden: provider?.name === undefined,
-                        label: <Translation id="TR_EARN_STAKING_DETAIL_PROVIDER" />,
+                        label: <Translation id="TR_EARN_PROVIDER" />,
                         value: provider?.name,
                     },
                     {
                         key: 'representatives',
                         isHidden: tronStakingDetails === null || votedTargets.length === 0,
                         onClick: () => setIsVoteAllocationModalOpen(true),
-                        label: <Translation id="TR_EARN_STAKING_DETAIL_TRON_REPRESENTATIVES" />,
+                        label: <Translation id="TR_EARN_STAKING_TRX_REPRESENTATIVES" />,
                         value: (
                             <Row alignItems="center" gap={8}>
                                 <Text typographyStyle="body-sm">
@@ -380,7 +386,7 @@ export const StakingPositionDetailInfoCard = () => {
                                         (votedTargets[0]?.name ?? votedTargets[0]?.address)
                                     ) : (
                                         <Translation
-                                            id="TR_EARN_STAKING_DETAIL_TRON_REPRESENTATIVES_SELECTED"
+                                            id="TR_EARN_STAKING_TRX_REPRESENTATIVES_SELECTED"
                                             values={{ count: votedTargets.length }}
                                         />
                                     )}
@@ -408,7 +414,7 @@ export const StakingPositionDetailInfoCard = () => {
                                         <Translation
                                             id={productTooltipId}
                                             values={{
-                                                symbol: (
+                                                displaySymbol: (
                                                     <AssetSymbol networkSymbol={account.symbol} />
                                                 ),
                                             }}
@@ -425,7 +431,7 @@ export const StakingPositionDetailInfoCard = () => {
                         onClick: votingDelegation.isChangeAvailable
                             ? votingDelegation.openChangeDelegateModal
                             : undefined,
-                        label: <Translation id="TR_EARN_STAKING_DETAIL_VOTING_DELEGATION" />,
+                        label: <Translation id="TR_EARN_STAKING_ADA_VOTING_DELEGATION" />,
                         value: (
                             <CardanoVotingDelegationValue
                                 voteDelegation={votingDelegation.voteDelegation}

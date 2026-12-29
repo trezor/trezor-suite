@@ -50,7 +50,7 @@ export const EmptyStakingCard = () => {
                             data-testid="@wallet/staking/empty-card/start-staking-button"
                             size="large"
                         >
-                            <Translation id="TR_STAKING_CARD_START_STAKING" />
+                            <Translation id="TR_EARN_STAKING_CARD_START_STAKING" />
                         </Button>
                     </Tooltip>
                 </Column>

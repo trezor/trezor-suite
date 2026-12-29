@@ -81,7 +81,7 @@ test.describe('ETH staking', { tag: ['@T3W1', '@T3T1'] }, () => {
                 await expect(stakingSection.stakingEmptyCard).toBeVisible();
                 await expect(stakingSection.balanceCard).toBeHidden();
                 await expect(stakingSection.startStakingButton).toHaveTranslation(
-                    'TR_STAKING_CARD_START_STAKING',
+                    'TR_EARN_STAKING_CARD_START_STAKING',
                 );
             });
 
@@ -89,8 +89,8 @@ test.describe('ETH staking', { tag: ['@T3W1', '@T3T1'] }, () => {
                 await stakingSection.startStakingButton.click();
                 await expect(page.modalHeader).toHaveTranslation('TR_EARN_STAKING_IN_A_NUTSHELL');
                 await stakingSection.continueButton.click();
-                await expect(page.modalHeader).toHaveTranslation('TR_EARN_STAKE_TOKEN', {
-                    values: { symbol: 'ETH' },
+                await expect(page.modalHeader).toHaveTranslation('TR_EARN_STAKING_STAKE_TOKEN', {
+                    values: { displaySymbol: 'ETH' },
                 });
                 await stakingSection.everstakeAcknowledgeCheckbox.click();
                 await stakingSection.confirmButton.click();
@@ -104,8 +104,8 @@ test.describe('ETH staking', { tag: ['@T3W1', '@T3T1'] }, () => {
                 await stakingSection.confirmAndStakeButton.click();
 
                 await expect(devicePrompt.outputValueOf('data')).toHaveTranslation(
-                    'TR_STAKE_ON_EVERSTAKE',
-                    { values: { symbol: 'ETH' } },
+                    'TR_EARN_STAKING_ON_EVERSTAKE',
+                    { values: { displaySymbol: 'ETH' } },
                 );
                 await expect(device).toShowOnDisplay({
                     T3W1: {
@@ -239,7 +239,7 @@ test.describe('ETH staking', { tag: ['@T3W1', '@T3T1'] }, () => {
                 });
                 await stakingSection.expectStakingPhase('receivingRewards');
                 await expect(stakingSection.stakeButton).toHaveTranslation(
-                    'TR_EARN_STAKING_DETAIL_STAKE_MORE',
+                    'TR_EARN_STAKING_STAKE_MORE',
                 );
                 await expect(stakingSection.stakeButton).toBeEnabled();
                 await expect(stakingSection.unstakeButton).toBeEnabled();

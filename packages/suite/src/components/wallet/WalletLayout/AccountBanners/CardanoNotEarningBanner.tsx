@@ -54,13 +54,13 @@ export const CardanoNotEarningBanner = ({ account }: CardanoNotEarningBannerProp
             icon
             intent="warning"
             data-testid="@wallet/cardano-not-earning-banner"
-            title={<Translation id="TR_EARN_STAKING_DETAIL_NOT_EARNING_TITLE" />}
+            title={<Translation id="TR_EARN_STAKING_ADA_NOT_EARNING_TITLE" />}
             description={
                 <Translation
                     id={
                         notice?.kind === 'outdated-provider'
-                            ? 'TR_EARN_STAKING_DETAIL_OUTDATED_PROVIDER_TEXT'
-                            : 'TR_EARN_STAKING_DETAIL_NO_STAKE_POOL_TEXT'
+                            ? 'TR_EARN_STAKING_ADA_OUTDATED_PROVIDER_TEXT'
+                            : 'TR_EARN_STAKING_ADA_NO_STAKE_POOL_TEXT'
                     }
                     values={{ displaySymbol: <AssetSymbol networkSymbol={account.symbol} /> }}
                 />
@@ -70,7 +70,7 @@ export const CardanoNotEarningBanner = ({ account }: CardanoNotEarningBannerProp
                     onClick={openStakingPosition}
                     data-testid="@wallet/cardano-not-earning-banner/update-provider-button"
                 >
-                    <Translation id="TR_EARN_UPDATE_PROVIDER" />
+                    <Translation id="TR_EARN_STAKING_ADA_UPDATE_PROVIDER" />
                 </Banner.Button>
             }
         />

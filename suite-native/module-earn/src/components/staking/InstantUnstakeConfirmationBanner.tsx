@@ -18,23 +18,6 @@ export const InstantUnstakeConfirmationBanner = ({
     if (!data) return null;
 
     const { amount, symbol, unstakingPeriodInDays, dismiss } = data;
-    const hasDays = unstakingPeriodInDays !== null && unstakingPeriodInDays > 0;
-
-    const description = hasDays ? (
-        <Translation
-            id="earn.stakingManagementScreen.instantUnstakeBanner.descriptionWithDays"
-            values={{
-                amount,
-                symbol: <AssetSymbol networkSymbol={symbol} variant="body-sm" />,
-                days: unstakingPeriodInDays,
-            }}
-        />
-    ) : (
-        <Translation
-            id="earn.stakingManagementScreen.instantUnstakeBanner.descriptionWithoutDays"
-            values={{ amount, symbol: <AssetSymbol networkSymbol={symbol} variant="body-sm" /> }}
-        />
-    );
 
     return (
         <BannerFull
@@ -43,11 +26,20 @@ export const InstantUnstakeConfirmationBanner = ({
             iconName="lightning"
             title={
                 <Translation
-                    id="earn.stakingManagementScreen.instantUnstakeBanner.title"
-                    values={{ amount, symbol: <AssetSymbol networkSymbol={symbol} /> }}
+                    id="earn.instantStakeBanner.unstakedTitle"
+                    values={{ amount, displaySymbol: <AssetSymbol networkSymbol={symbol} /> }}
                 />
             }
-            description={description}
+            description={
+                <Translation
+                    id="earn.stakingManagementScreen.instantUnstakeBanner.description"
+                    values={{
+                        amount,
+                        displaySymbol: <AssetSymbol networkSymbol={symbol} variant="body-sm" />,
+                        days: unstakingPeriodInDays ?? 0,
+                    }}
+                />
+            }
             primaryButtonLabel={translate('generic.buttons.gotIt')}
             onPressPrimaryButton={dismiss}
             primaryButtonProps={{ testID: '@staking/instant-unstake-banner/got-it-button' }}

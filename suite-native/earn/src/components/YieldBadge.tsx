@@ -29,15 +29,15 @@ type YieldBadgeVariantConfig = {
 
 const variantConfigMap: Record<YieldBadgeVariant, YieldBadgeVariantConfig> = {
     inactive: {
-        translationId: 'moduleAccountManagement.accountDetailContentScreen.yieldBadge.upToRate',
+        translationId: 'earn.yieldRateBadge.upToApy',
         intent: 'brand',
     },
     active: {
-        translationId: 'moduleAccountManagement.accountDetailContentScreen.yieldBadge.yieldRate',
+        translationId: 'earn.yieldRateBadge.apy',
         intent: 'brand',
     },
     promo: {
-        translationId: 'moduleAccountManagement.accountDetailContentScreen.yieldBadge.upToRate',
+        translationId: 'earn.yieldRateBadge.upToApy',
         intent: 'brand',
     },
 };
@@ -103,7 +103,7 @@ export const YieldBadge = ({ apy, variant, account, vaultId }: YieldBadgeProps) 
                 label={
                     <Translation
                         id={translationId}
-                        values={{ apy: PercentageFormatter.format(apy) }}
+                        values={{ value: PercentageFormatter.format(apy) }}
                     />
                 }
             />

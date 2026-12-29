@@ -83,7 +83,7 @@ test.describe('Staking - Cardano', { tag: ['@T3W1', '@T3T1'] }, () => {
                 await expect(stakingSection.stakingEmptyCard).toBeVisible();
                 await expect(stakingSection.balanceCard).toBeHidden();
                 await expect(stakingSection.startStakingButton).toHaveTranslation(
-                    'TR_STAKING_CARD_START_STAKING',
+                    'TR_EARN_STAKING_CARD_START_STAKING',
                 );
             });
 
@@ -91,15 +91,15 @@ test.describe('Staking - Cardano', { tag: ['@T3W1', '@T3T1'] }, () => {
                 await stakingSection.startStakingButton.click();
                 await expect(page.modalHeader).toHaveTranslation('TR_EARN_STAKING_IN_A_NUTSHELL');
                 await expect(earnNutshellModal.modalContainer).toContainTranslation(
-                    'TR_EARN_YOUR_FUNDS_STAY_ACCESSIBLE',
+                    'TR_EARN_STAKING_ADA_YOUR_FUNDS_STAY_ACCESSIBLE',
                     {
-                        values: { networkDisplaySymbol: 'ADA' },
+                        values: { displaySymbol: 'ADA' },
                     },
                 );
 
                 await stakingSection.continueButton.click();
-                await expect(page.modalHeader).toHaveTranslation('TR_EARN_STAKE_TOKEN', {
-                    values: { symbol: 'ADA' },
+                await expect(page.modalHeader).toHaveTranslation('TR_EARN_STAKING_STAKE_TOKEN', {
+                    values: { displaySymbol: 'ADA' },
                 });
                 await stakingSection.everstakeAcknowledgeCheckbox.click();
                 await stakingSection.confirmButton.click();
@@ -284,7 +284,7 @@ test.describe('Staking - Cardano', { tag: ['@T3W1', '@T3T1'] }, () => {
                 await expect(stakingSection.rewardsAmount).toBeHidden();
                 await expect(stakingAccountItemInLeftSection).toBeVisible();
                 await expect(stakingSection.cardanoStakedFullBalanceText).toHaveTranslation(
-                    'TR_EARN_STAKING_DETAIL_STAKED_IN_FULL_AUTOMATICALLY',
+                    'TR_EARN_STAKING_ADA_STAKED_IN_FULL_AUTOMATICALLY',
                 );
                 // The staking position page has no account balance, so the account shows it.
                 await walletPage.openAccount({ symbol: adaSymbol, type: 'normal', atIndex: 0 });

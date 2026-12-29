@@ -73,7 +73,7 @@ describe('TransactionReviewOutputItemContent', () => {
         });
 
         expect(getByTestId(CONTENT_TEST_ID)).toHaveTextContent(
-            `Values: [${ETH_ACCOUNT_KEY}]-[${USDC_CONTRACT}]-[transactionManagement.review.outputs.amountLabel]-[1000]`,
+            `Values: [${ETH_ACCOUNT_KEY}]-[${USDC_CONTRACT}]-[generic.amount]-[1000]`,
         );
     });
 
@@ -81,7 +81,7 @@ describe('TransactionReviewOutputItemContent', () => {
         const { getByTestId } = await renderContent(output('amount', '1000'));
 
         expect(getByTestId(CONTENT_TEST_ID)).toHaveTextContent(
-            `Values: [${ETH_ACCOUNT_KEY}]-[no-token]-[transactionManagement.review.outputs.amountLabel]-[1000]`,
+            `Values: [${ETH_ACCOUNT_KEY}]-[no-token]-[generic.amount]-[1000]`,
         );
     });
 
@@ -91,7 +91,7 @@ describe('TransactionReviewOutputItemContent', () => {
         });
 
         expect(getByTestId(CONTENT_TEST_ID)).toHaveTextContent(
-            `Values: [${ETH_ACCOUNT_KEY}]-[no-token]-[transactionManagement.review.outputs.amountLabel]-[21000000000000]`,
+            `Values: [${ETH_ACCOUNT_KEY}]-[no-token]-[generic.amount]-[21000000000000]`,
         );
     });
 

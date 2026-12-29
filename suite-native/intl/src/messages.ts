@@ -6,6 +6,7 @@
 export const messages = {
     generic: {
         trezorSuite: 'Trezor Suite',
+        amount: 'Amount',
         buttons: {
             cancel: 'Cancel',
             close: 'Close',
@@ -25,6 +26,10 @@ export const messages = {
             copy: 'Copy',
             understand: 'I understand',
             goBack: 'Go back',
+            buyAsset: 'Buy {displaySymbol}',
+            receiveAsset: 'Receive {displaySymbol}',
+            swap: 'Swap',
+            max: 'Max',
         },
         validateForm: 'Validate form',
         savedToClipboard: 'Saved to clipboard',
@@ -253,7 +258,6 @@ export const messages = {
     },
     accountList: {
         numberOfTokens: '+{numberOfTokens, plural, one{1 token} other{# tokens}}',
-        staking: 'Staking',
         externalPool: 'External pool',
     },
     assets: {
@@ -1469,7 +1473,8 @@ export const messages = {
             title: 'Security',
             mevProtection: {
                 title: 'MEV protection',
-                subtitle: 'Stay safe and secure fair prices by blocking transaction interference.',
+                subtitle:
+                    'Stay safe and secure fair prices by preventing others from interfering with your transactions.',
             },
             dustPhishing: {
                 title: 'Dust phishing protection',
@@ -1997,39 +2002,11 @@ export const messages = {
                 primaryButton: 'Remove asset',
             },
         },
-        accountDetailContentScreen: {
-            yieldBadge: {
-                upToRate: 'Up to {apy}% APY',
-                yieldRate: '{apy}% APY',
-            },
-        },
     },
     moduleAccounts: {
-        accountNotFound: 'Account {accountKey} not found.',
+        accountNotFound: 'Account not found',
         tokens: {
             errorMessage: 'Token not found.',
-        },
-        accountDetail: {
-            yield: {
-                infoText: 'This token represents your vault position. It grows as yield accrues.',
-                vault: 'Vault',
-                deposit: 'Deposit',
-                withdraw: 'Withdraw',
-                managePosition: 'Manage position',
-                firmwareUpdateAlert: {
-                    title: 'Firmware update required',
-                    description: 'Update firmware on the device {name} to use {featureName}.',
-                    primaryButtonTitle: 'Update',
-                    secondaryButtonTitle: 'Not now',
-                },
-                apyBreakdown: {
-                    autoCompounded: 'Automatically added and compounded.',
-                    manualCompound:
-                        'Bonus rewards are offered for a limited time and claimed separately in the Earn tab.',
-                    footerApy: 'APY may change over time.',
-                    footerApyApr: 'APY and APR may change over time.',
-                },
-            },
         },
         emptyState: {
             noAccountsTitle: 'No accounts',
@@ -2046,12 +2023,12 @@ export const messages = {
             bandwidth: {
                 label: 'Bandwidth',
                 description:
-                    'Used for all transactions like sending TRX. If you lack enough bandwidth, TRX is burned as a fee. Refills automatically over time (up to 24 hours).',
+                    'Used for all transactions, such as sending TRX. If it runs out, TRX is burned to cover network fees. It refills within 24 hours.',
             },
             energy: {
                 label: 'Energy',
                 description:
-                    'Used for smart contract actions like sending tokens. If depleted, TRX is burned as a fee. You get Energy by freezing TRX, and it refills automatically over time (up to 24 hours).',
+                    'Used for smart contract actions, such as sending tokens. If it runs out, TRX is burned to cover network fees. You get Energy by freezing TRX, and it refills within 24 hours.',
             },
         },
         accountSettingsBip329: {
@@ -2163,8 +2140,8 @@ export const messages = {
             claiming: 'Claiming',
             changeDelegate: 'Change delegate',
             changingDelegate: 'Changing delegate',
-            wrap: 'Wrap {nativeSymbol} into {wrappedAmount}',
-            unwrap: 'Unwrap {wrappedAmount} into {nativeSymbol}',
+            wrap: 'Wrap {nativeSymbol} to {wrappedAmount}',
+            unwrap: 'Unwrap {wrappedAmount} to {nativeSymbol}',
             tron: {
                 createAccount: 'Create account',
                 updateAccount: 'Update account',
@@ -2276,21 +2253,7 @@ export const messages = {
                 title: 'Earn',
                 viewAll: 'View all',
                 available: 'Available',
-                unstaked: 'Unstaked',
-                staked: 'Staked',
-                unstaking: 'Unstaking',
-            },
-            stakingBanner: {
-                title: 'Earn ~{apy}% APY by staking your {symbol}',
-                titleApr: 'Earn ~{apr}% APR by staking your {symbol}',
-                descriptionWithRewards:
-                    'Stake to earn ~{potentialRewards} {symbol} yearly at the current APY.',
-                descriptionWithRewardsApr:
-                    'Stake to earn ~{potentialRewards} {symbol} yearly at the current APR.',
-                description: 'Make your {symbol} work for you. Start staking for rewards.',
-            },
-            yieldBanner: {
-                description: 'Deposit your {symbol} in a vault and earn yield on it.',
+                unstaked: 'Not staked',
             },
             discoveryFailedBanner: {
                 title: 'Some accounts couldn’t load',
@@ -2447,7 +2410,7 @@ export const messages = {
         },
         defi: {
             banner: {
-                title: '{token} represents your position in a vault.',
+                title: '{token} represents your position in the vault.',
                 description:
                     'If you transfer this token, your entire position moves with it and you stop earning yield.',
             },
@@ -2661,315 +2624,16 @@ export const messages = {
         staking: 'Staking',
         yield: 'DeFi Yield',
         poweredBy: 'Powered by',
-        max: 'Max',
-        feeEstimationFailed:
-            "The network fee couldn't be estimated, so the transaction can't be prepared. Try again later.",
-        stakingOperatedByProviders: 'Staking is operated by independent providers',
-        portfolioTracker: {
-            alert: {
-                title: 'Earn is disabled in the portfolio tracker',
-                description: 'Connect your device for full functionality or use our desktop app.',
-                copyLabel: 'Tap to copy',
-            },
-        },
-        instantStakeBanner: {
-            stakedTitle: '{amount} {displaySymbol} staked instantly',
-            unstakedTitle: '{amount} {displaySymbol} unstaked instantly',
-            claimedTitle: '{amount} {displaySymbol} claimed',
-        },
-        promoStakeBanner: {
-            title: 'Earn up to {apy}% APY on your {symbol}',
-            eth: {
-                description: 'Stake {symbol} for network rewards, or deposit it in a yield vault.',
-            },
-            sol: {
-                description: 'Put your {symbol} to work. Stake now to earn rewards.',
-            },
-            exploreButton: 'Explore',
-        },
-        stakingDetailScreen: {
-            title: 'Staking',
-        },
-        stakingManagementScreen: {
-            yourStake: 'Your stake',
-            stakedLabel: 'Staked',
-            totalRewardsLabel: 'Total rewards',
-            autoRestakedBadge: 'Restaked',
-            nextRewardLabel: 'Next reward payout in ~{value, plural, one {# day} other {# days}}',
-            rewardsFrequencyLabel: 'Rewards every ~{value, plural, one {# day} other {# days}}',
-            cardanoDesktopOnlyBanner:
-                'Staking {symbol} can only be managed in Trezor Suite on desktop.',
-            cardanoAutoStakedBadge: 'Auto-staked',
-            cardanoLearnMoreLink: 'Learn more',
-            cardanoNotEarningBanner: {
-                title: 'Your Cardano is no longer earning rewards',
-                titlePartial: 'Some of your Cardano is no longer earning rewards',
-                description:
-                    'Use Trezor Suite on desktop to switch your provider and start earning again.',
-                button: 'Learn more',
-            },
-            cardanoDelegatedOutsideBanner: {
-                title: 'Delegated outside Trezor Suite',
-                description:
-                    "Your full balance is delegated to a pool that isn't managed in Trezor Suite.",
-            },
-            cardanoAutoStakedModal: {
-                title: 'Your whole balance earns rewards',
-                delegationDescription:
-                    'On Cardano you delegate your entire balance, not a set amount. Everything in this account earns rewards automatically, including {symbol} you receive later.',
-                accessibilityDescription:
-                    'Nothing gets locked. You can send or spend at any time and your stake adjusts automatically.',
-                learnMoreButton: 'Learn more',
-            },
-            unstakeButton: 'Unstake',
-            stakeButton: 'Stake',
-            stakeMoreButton: 'Stake more',
-            stakingHistory: 'Staking transactions',
-            pendingActions: 'Pending actions',
-            instantUnstakeBanner: {
-                title: '{amount} {symbol} unstaked instantly',
-                descriptionWithDays:
-                    "You've received {amount} {symbol} instantly. The remainder is paid out within {days, plural, one {# day} other {# days}}.",
-                descriptionWithoutDays: "You've received {amount} {symbol} instantly.",
-            },
-            outsideStakingBanner: {
-                title: "You're staking outside of Trezor Suite.",
-                description: '{amount} {symbol} (≈ {fiat}) is currently staked elsewhere.',
-            },
-            solRewardsWarning:
-                'Your latest reward is already recorded on-chain, but it may take some time to appear in Rewards history.',
-            rewardsList: {
-                title: 'Rewards history',
-                itemLabel: 'Reward',
-                epoch: 'Epoch number {epoch}',
-                empty: {
-                    title: 'No rewards',
-                    description:
-                        'Your rewards will appear within {days, plural, one {# day} other {# days}}.',
-                },
-            },
-            claim: {
-                readyToClaim: '{amount} unstaked and ready to claim',
-                claimButton: 'Claim',
-            },
-            unstakingItem: {
-                label: 'Unstaking (~{days, plural, one {# day} other {# days}})',
-                labelWithoutDays: 'Unstaking',
-                modalTitle: 'Unstaking',
-            },
-            pendingStakesItem: {
-                label: 'Pending stake',
-                modalTitle: 'Pending stake',
-            },
-            pendingItemModal: {
-                gotIt: 'Got it',
-                stepTransactionConfirmed: 'Transaction confirmed',
-                stepEntryPeriod: 'Staking activation (~{days, plural, one {# day} other {# days}})',
-                stepEntryPeriodWithoutDays: 'Staking activation',
-                stepStakedReceivingRewards: 'Staked & earning rewards',
-                stepWithdrawalPeriod:
-                    'Staking deactivation (~{days, plural, one {# day} other {# days}})',
-                stepWithdrawalPeriodWithoutDays: 'Staking deactivation',
-                stepReadyToClaim: 'Ready to claim',
-                sol: {
-                    stepUnstakedReadyToClaim: 'Unstaked and ready to claim',
-                },
-            },
-        },
-        noBalance: {
-            staking: {
-                title: 'Get {displaySymbol} to start staking',
-                subtitleWithMinimumBalance:
-                    'You need at least {minAmount} {displaySymbol} in your account, network fees included. When it arrives, you can start staking immediately.',
-                subtitleWithoutMinimum:
-                    'Receive {displaySymbol} in this account. Once it arrives, you can stake right away.',
-            },
-            yield: {
-                title: 'Get {tokenSymbol} to start earning',
-                subtitle:
-                    'No {tokenSymbol} in this account yet. Buy, swap, or receive to deposit here.',
-            },
-            earningApy: 'Earning ~{apy}% APY',
-            buyButton: 'Buy {displaySymbol}',
-            receiveButton: 'Receive {displaySymbol}',
-            swapButton: 'Swap',
-            receiveShortButton: 'Receive',
-        },
-        wrappedNativeToken: {
-            featureName: 'wrapping and unwrapping',
-            firmwareOutdated:
-                'Update the firmware on your Trezor to continue with this transaction.',
-            deviceNotConnected: 'Connect your Trezor to continue.',
-            failedSubtitle: 'Transaction not confirmed. Check account history and try again.',
-        },
-        wrapNativeToken: {
-            entryButton: 'Wrap',
-            title: 'Wrap {nativeSymbol} to {wrappedSymbol}',
-            amountToWrap: 'Amount to wrap',
-            reserveRecommendation:
-                'We recommend leaving {amount} {nativeSymbol} so you can pay future network fees.',
-            reserveKept:
-                "We've left {amount} {nativeSymbol} in your account so you can pay future network fees.",
-            insufficientFeeReserve:
-                'You need at least {amount} {nativeSymbol} to cover the network fees.',
-            submitButton: 'Wrap',
-            pendingTransactionTitle: 'Wrapping in progress',
-            review: {
-                title: 'Confirm wrap',
-                submitButton: 'Wrap now',
-            },
-            complete: {
-                title: 'Wrapping complete',
-                subtitle: '{nativeSymbol} was wrapped and {wrappedSymbol} is now in your account.',
-                failedTitle: 'Wrap transaction failed',
-            },
-        },
-        unwrapNativeToken: {
-            entryButton: 'Unwrap',
-            title: 'Unwrap {wrappedSymbol} to {nativeSymbol}',
-            amountToUnwrap: 'Amount to unwrap',
-            submitButton: 'Unwrap',
-            pendingTransactionTitle: 'Unwrapping in progress',
-            review: {
-                title: 'Confirm unwrap',
-                submitButton: 'Unwrap now',
-            },
-            complete: {
-                title: 'Unwrapping complete',
-                subtitle:
-                    '{wrappedSymbol} was unwrapped and {nativeSymbol} is now in your account.',
-                failedTitle: 'Unwrap transaction failed',
-            },
-        },
-        stakingConsentsScreen: {
-            maintained: 'Staking infrastructure is maintained by Everstake.',
-            acknowledge: 'I acknowledge and consent to stake with Everstake.',
-            title: 'Before you continue',
-            delegatingCard: {
-                eth: {
-                    benefits:
-                        'Stake your {displaySymbol} to help secure the network and earn rewards in return.',
-                    firstItem:
-                        'Your private keys stay on your Trezor device. Only you can initiate staking and unstaking, and Everstake never has access to your private keys.',
-                    secondItem:
-                        "Staked {displaySymbol} is held in Everstake's smart contracts and is subject to smart contract and operational risks that are not covered by your Trezor device's security protections.",
-                },
-                sol: {
-                    firstItem:
-                        'Stake your {displaySymbol} to earn rewards and boost network security.',
-                    secondItem:
-                        'With Trezor Suite, securely delegate your {displaySymbol} voting rights to Everstake. Earn rewards, rely on a trusted validator, keep full asset control.',
-                },
-            },
-        },
-        earnReviewAlerts: {
-            notSigned: {
-                title: 'Transaction was not signed',
-                description:
-                    'Your account balance may have changed. Review the transaction and try again.',
-            },
-            notSubmitted: {
-                title: 'Transaction was not submitted',
-                description:
-                    'The transaction was signed but could not be submitted to the network. Try again.',
-                pendingTransactionDescription:
-                    'A transaction is already pending for this account. Wait for it to confirm before trying again.',
-            },
-        },
-        earnReviewTitle: 'Confirm on Trezor',
-        earnAmountValidation: {
-            amountIsZero: 'Amount must be greater than 0.',
-            tooManyDecimals: 'Too many decimal places.',
-            amountExceedsMax: 'The amount exceeds the maximum allowed value of {maxAmount}.',
-        },
-        stakeTransactionDataReviewScreen: {
-            pendingTitle: 'Confirming stake…',
-            amountLabel: 'Staking amount',
-            viewTransactionButton: 'Stake now',
-        },
-        unstakeTransactionDataReviewScreen: {
-            pendingTitle: 'Confirming unstake…',
-            amountLabel: 'Unstaking amount',
-            viewTransactionButton: 'Unstake now',
-            followDeviceInstructions: "Follow the instructions on your Trezor's screen.",
-        },
-        unstakeOutputItem: {
-            title: 'Unstake',
-            description: 'Unstake {displaySymbol} from stake account?',
-            descriptionEverstake: 'Unstake {displaySymbol} from Everstake?',
-        },
-        stakeOutputItem: {
-            title: 'Stake',
-            description: 'Stake {displaySymbol} on Everstake?',
-        },
-        stakingSummaryOutputItem: {
-            title: 'Total including fee',
-        },
-        claimOutputItem: {
-            title: 'Claim',
-            description: 'Claim {displaySymbol} from account?',
-            descriptionEverstake: 'Claim {displaySymbol} from Everstake?',
-        },
-        stakingFormScreen: {
-            title: '{assetName} staking',
-            unstakeTitle: 'Unstake {displaySymbol}',
-            staked: 'Staked balance',
-            unstakingTimeline: 'Unstaking timeline',
-            unstakingPeriodInfo:
-                'The unstaking period is currently {days, plural, one {~# day} other {~# days}}.',
-            networkFeeWarning:
-                'Network fees may exceed this amount. Your balance may decrease. Enter a higher amount.',
-            reviewAndSign: 'Review & sign',
-            amountLabel: 'Amount',
-            stakeMaxButton: 'Stake max',
-            unstakeMaxButton: 'Unstake max',
-            withdrawalFeesRecommendation:
-                'We recommend leaving {amount} {displaySymbol} so you can pay future network fees.',
-            estimatedRewardsLabel: 'Estimated yearly rewards',
-            validation: {
-                amountBelowMinimum: 'Amount must be at least {amount} {symbol}.',
-                insufficientBalance: 'Insufficient balance to stake this amount.',
-                feeBufferReserve:
-                    'Insufficient funds remaining after the reserve for future network fees.',
-            },
-            withdrawalFeesBanner:
-                "We've left {amount} {displaySymbol} in your account so you can pay future network fees.",
-        },
-        unstakeFormScreen: {
-            validation: {
-                invalidUnstakeAmount:
-                    "Due to recent Solana blockchain changes, this amount can't be unstaked.\n\nTry {higher}{higherFiat},\n\nor {lower}{lowerFiat}.",
-                invalidUnstakeAmountHigherOnly:
-                    "Due to recent Solana blockchain changes, this amount can't be unstaked.\n\nTry {higher}{higherFiat}.",
-                insufficientBalance: 'Insufficient staked balance to unstake this amount.',
-            },
-        },
-        unstakeFlowScreen: {
-            canClaimWarning:
-                'You currently have {amount} from unstaking ready to claim. Claim it now, or wait until your new unstake is processed and claim everything at once.',
-            instantlyAvailable: {
-                label: 'Instantly available',
-                infoDescription:
-                    "Thanks to the staking pool's liquidity, part of your funds can be unstaked instantly. The rest follows the standard unstaking period.",
-            },
-            accountLimitBanner:
-                'Unstaking is limited to {limit} accounts per transaction. You can unstake up to {amount} {symbol}. Repeat to unstake more.',
-        },
         earnScreen: {
             otherOpportunities: 'Explore earn opportunities',
             depositsCard: {
                 title: 'Earning balance',
                 stakingPositions: 'Staking positions',
                 yieldPositions: 'DeFi Yield positions',
-                availableRewards: 'Bonus rewards',
                 claimRewardsButton: 'Claim rewards',
                 rewardsSummary:
                     '{tokenCount, plural, one {<text>in</text><tokenIcons></tokenIcons><text>{tokenSymbol}</text>} other {<text>in</text><tokenIcons></tokenIcons><text># tokens</text>}}{accountCount, plural, one {} other {<text>across</text><accountIcon></accountIcon><text># accounts</text>}}',
                 incompleteFiatTotal: 'Some fiat rates couldn’t load. Total may be incomplete.',
-            },
-            activeSheet: {
-                stakingPositionsTitle: 'Staking positions',
-                yieldPositionsTitle: 'Yield positions',
             },
             yieldLoadError: {
                 title: 'Unable to load yield opportunities',
@@ -2993,7 +2657,7 @@ export const messages = {
             enableNetworkModal: {
                 title: 'Enable {networkName} to start staking',
                 subtitle:
-                    'Stake your crypto to help secure the {networkName} network and earn rewards in return.',
+                    'Stake your crypto to help secure the network and earn rewards in return.',
                 cta: 'Enable {networkName}',
                 viewOnlyAlert: {
                     title: 'Connect & unlock your Trezor to enable {networkName}',
@@ -3004,15 +2668,216 @@ export const messages = {
                     title: 'Enable {networkName} to start earning yield',
                     subtitle:
                         'Put your assets to work on the {networkName} network—deposit them into a vault and earn yield.',
-                    cta: 'Enable {networkName}',
                 },
             },
             claimRewards: {
                 title: 'Bonus rewards to claim',
             },
         },
+        portfolioTracker: {
+            alert: {
+                title: 'Earn is disabled in the portfolio tracker',
+                description: 'Connect your device for full functionality or use our desktop app.',
+                copyLabel: 'Tap to copy',
+            },
+        },
+        promo: {
+            explore: 'Explore',
+            titleUpToApy: 'Earn up to {apy}% APY on your {displaySymbol}',
+            staking: {
+                operatedByProviders: 'Staking is operated by independent providers',
+                titleApy: 'Earn ~{apy}% APY by staking your {displaySymbol}',
+                titleApr: 'Earn ~{apr}% APR by staking your {displaySymbol}',
+                descriptionWithRewards:
+                    'Stake your balance and earn ~{potentialRewards} {displaySymbol} yearly at the current APY.',
+                descriptionWithRewardsApr:
+                    'Stake your balance and earn ~{potentialRewards} {displaySymbol} yearly at the current APR.',
+                description:
+                    'Make your {displaySymbol} work for you. Start staking to earn rewards.',
+                titleWithoutRate: 'Earn rewards on your {displaySymbol}',
+                eth: {
+                    description:
+                        'Stake {displaySymbol} for network rewards, or deposit it in a yield vault.',
+                },
+            },
+            yield: {
+                description: 'Deposit your {displaySymbol} in a vault and earn yield on it.',
+            },
+        },
+        noBalance: {
+            staking: {
+                title: 'Get {displaySymbol} to start staking',
+                subtitleWithMinimumBalance:
+                    'You need at least {minAmount} {displaySymbol} in your account to stake.',
+                subtitleWithoutMinimum:
+                    'Receive {displaySymbol} in this account. Once it arrives, you can stake right away.',
+            },
+            yield: {
+                title: 'Get {tokenSymbol} to start earning',
+                subtitle:
+                    'No {tokenSymbol} in this account yet. Buy, swap, or receive to deposit here.',
+            },
+            earningApy: 'Earning ~{apy}% APY',
+        },
+        baseCurrencyAmountLabel: 'Amount in base currency',
+        instantly: 'Instantly',
+        notAvailable: 'Not available',
+        notAvailableShort: 'N/A',
+        rewards: 'Rewards',
+        bonusRewards: 'Bonus rewards',
+        noRewards: 'No rewards',
+        networkFee: 'Network fee',
+        feeReserveRecommended:
+            'We recommend leaving {amount} {displaySymbol} so you can pay future network fees.',
+        feeReserveKept:
+            "We've left {amount} {displaySymbol} in your account so you can pay future network fees.",
+        feeExceedsAmountWarning:
+            'Network fees may exceed this amount. Your balance may decrease. Enter a higher amount.',
+        feeEstimationFailed:
+            "We couldn't estimate the network fee, so the transaction wasn't created. Try again.",
+        apyAbbr: 'APY',
+        aprAbbr: 'APR',
+        apyPercentage: '~{apy}% APY',
+        aprPercentage: '~{apy}% APR',
+        apyValueWithLabel: '{value} APY',
+        aprValueWithLabel: '{value} APR',
+        apyNotAvailable: 'N/A APY',
+        rateBreakdown: {
+            apyTitle: 'Annual percentage yield (APY)',
+            aprTitle: 'Annual percentage rate (APR)',
+            apyFooter: 'APY may change over time.',
+            aprFooter: 'APR may change over time.',
+        },
+        consentsTitle: 'Before you continue',
+        skip: 'Skip',
+        reviewAndSign: 'Review & sign',
+        signTransaction: 'Sign transaction',
+        earnReviewTitle: 'Confirm on Trezor',
+        earnReviewAlerts: {
+            notSigned: {
+                title: 'Transaction was not signed',
+                description:
+                    'Your account balance may have changed. Review the transaction and try again.',
+            },
+            notSubmitted: {
+                title: 'Transaction was not sent',
+                description:
+                    "The transaction was signed but couldn't be sent to the network. Try again.",
+                pendingTransactionDescription:
+                    'A transaction is already pending for this account. Wait for it to confirm before trying again.',
+            },
+            notPrepared: {
+                description: 'Check the details and try again.',
+            },
+        },
+        earnAmountValidation: {
+            amountIsZero: 'Amount must be greater than 0.',
+            tooManyDecimals: 'Maximum {decimals} decimals allowed',
+            amountExceedsMax: 'Amount exceeds the maximum allowed value of {maxAmount}.',
+        },
+        confirmingStake: 'Confirming stake…',
+        confirmingUnstake: 'Confirming unstake…',
+        confirmingClaim: 'Confirming claim…',
+        showTransactionDetails: 'Show transaction details',
+        hideTransactionDetails: 'Hide transaction details',
+        receiveInAccount: 'Receive {displaySymbol} in account',
+        transactionCompleteScreen: {
+            doneButton: 'Done',
+            stakeTitle: 'Staking complete',
+            stakeDescription:
+                "You'll earn rewards after staking activation ({days, plural, one {# day} other {# days}}).",
+            unstakeTitle: 'Unstaking complete',
+            unstakeAmountLabel: 'Unstaked',
+            claimTitle: 'Claim complete',
+            claimAmountLabel: 'Claimed',
+        },
+        messageSystem: {
+            depositDisabled: 'Deposit is currently disabled.',
+            withdrawDisabled: 'Withdrawal is currently disabled.',
+            claimDisabled: 'Claim is currently disabled.',
+            wrapDisabled: 'Wrapping is currently disabled.',
+            unwrapDisabled: 'Unwrapping is currently disabled.',
+        },
+        stake: 'Stake',
+        stakeToken: 'Stake {displaySymbol}',
+        staked: 'Staked',
+        unstake: 'Unstake',
+        unstakeToken: 'Unstake {displaySymbol}',
+        unstaking: 'Unstaking',
+        claim: 'Claim',
+        stakingManagementScreen: {
+            yourStake: 'Your stake',
+            totalRewardsLabel: 'Total rewards',
+            autoRestakedBadge: 'Auto-restaked',
+            nextRewardLabel: 'Next reward payout in ~{value, plural, one {# day} other {# days}}',
+            rewardsFrequencyLabel: 'Rewards every ~{value, plural, one {# day} other {# days}}',
+            cardanoDesktopOnlyBanner:
+                'Staking {displaySymbol} can only be managed in Trezor Suite on desktop.',
+            cardanoAutoStakedBadge: 'Auto-staked',
+            cardanoNotEarningBanner: {
+                title: 'Your ADA is no longer earning rewards',
+                titlePartial: 'Some of your ADA is no longer earning rewards',
+                description:
+                    'Use Trezor Suite on desktop to switch your provider and start earning again.',
+            },
+            cardanoDelegatedOutsideBanner: {
+                title: 'Delegated outside Trezor Suite',
+                description:
+                    "Your full balance is delegated to a pool that isn't managed in Trezor Suite.",
+            },
+            cardanoAutoStakedModal: {
+                title: 'Your whole balance earns rewards',
+                delegationDescription:
+                    'On Cardano you delegate your entire balance, not a set amount. Everything in this account earns rewards automatically, including {displaySymbol} you receive later.',
+                accessibilityDescription:
+                    'Nothing gets locked. You can send or spend at any time and your stake adjusts automatically.',
+            },
+            stakeMoreButton: 'Stake more',
+            pendingActions: 'Pending actions',
+            instantUnstakeBanner: {
+                description:
+                    "You've received {amount} {displaySymbol} instantly. {days, plural, =0 {} one {The remainder is paid out within # day.} other {The remainder is paid out within # days.}}",
+            },
+            outsideStakingBanner: {
+                title: 'You’re staking with another provider',
+                description:
+                    '{amount} {displaySymbol} (≈ {fiatAmount}) is currently staked elsewhere.',
+            },
+            solRewardsWarning: 'Recent rewards may take a while to appear in your rewards history.',
+            rewardsList: {
+                title: 'Rewards history',
+                itemLabel: 'Reward',
+                epoch: 'Epoch number {epoch}',
+                empty: {
+                    description:
+                        'Your rewards will appear within {days, plural, one {# day} other {# days}}.',
+                },
+            },
+            claim: {
+                readyToClaim: '{amount} unstaked and ready to claim',
+            },
+            pendingStakesItem: {
+                label: 'Pending stake',
+            },
+            pendingItemModal: {
+                stepTransactionConfirmed: 'Transaction confirmed',
+                stepStakedReceivingRewards: 'Staked & earning rewards',
+                stepReadyToClaim: 'Ready to claim',
+                sol: {
+                    stepUnstakedReadyToClaim: 'Unstaked and ready to claim',
+                },
+            },
+        },
+        stakingRate: {
+            apyDescription: 'Estimates yearly staking rewards with compounding.',
+            aprDescription: 'Estimates yearly staking rewards without compounding.',
+        },
+        stakingBottomSheet: {
+            description:
+                'Staking accounts can be viewed but not managed in the Trezor Suite mobile app.',
+        },
         howStakeWorksScreen: {
-            title: 'How {displaySymbol} staking works',
+            title: 'How staking works',
             subtitle:
                 'Earn rewards by temporarily locking your {displaySymbol} and helping secure the network.',
             benefits: {
@@ -3022,53 +2887,179 @@ export const messages = {
                 },
                 second: {
                     title: 'Staked {displaySymbol} is locked',
-                    description: "You can't send or swap it while staked",
+                    description: 'You can’t send or swap it while staked.',
                 },
                 third: {
-                    title: 'Unstake to get your funds in ~{days, plural, one {# day} other {# days}}',
+                    titleWithoutDays: 'Unstake anytime',
+                    descriptionWithoutDays:
+                        'After staking activation, you can unstake anytime. Claim your funds once unstaking is complete.',
                     unstakingDescription:
                         'After staking activation, you can unstake anytime. In ~{days, plural, one {# day} other {# days}}, your funds will be ready to claim.',
                 },
             },
-            timelineCardTitle: 'Staking timeline',
-            timelineBottomSheetTitle: 'Staking timeline & fees',
-            stakingTimelineTitle: 'Staking',
+            timelineTitle: 'Staking timeline',
             stakingTimeline: {
-                first: {
-                    title: 'Sign staking transaction',
-                    description: 'Network fee',
-                },
-                second: {
-                    activationTitle: 'Staking activation',
-                    description: '~{entryPeriod, plural, one {# day} other {# days}}',
-                },
                 third: {
-                    titleEthereum: 'Receive weekly rewards',
+                    rewardsWithoutPeriod: 'Receive rewards regularly',
                     titleSolana:
                         'Receive rewards every ~{days, plural, one {# day} other {# days}}',
-                    description: '~{apy}% APY',
                 },
             },
             unstakeTimelineTitle: 'Unstake',
             unstakeTimeline: {
-                first: {
-                    title: 'Sign unstaking transaction',
-                    description: 'Network fee',
-                },
-                second: {
-                    deactivationTitle: 'Staking deactivation',
-                    description: '~{unstakingPeriod, plural, one {# day} other {# days}}',
-                },
                 third: {
-                    title: 'Claim unstaked {symbol}',
-                    description: 'Network fee',
-                },
-                fourth: {
-                    title: 'Receive {symbol} in account',
-                    description: 'Instantly',
+                    title: 'Claim unstaked {displaySymbol}',
                 },
             },
         },
+        approximateDays: '~{count, plural, one {# day} other {# days}}',
+        stakingActivation: 'Staking activation',
+        stakingActivationWithDays:
+            'Staking activation (~{count, plural, one {# day} other {# days}})',
+        stakingDeactivation: 'Staking deactivation',
+        stakingDeactivationWithDays:
+            'Staking deactivation (~{count, plural, one {# day} other {# days}})',
+        stakingDeactivationPeriod: 'Unstaking takes ~{count, plural, one {# day} other {# days}}',
+        instantStakeBanner: {
+            stakedTitle: '{amount} {displaySymbol} staked instantly',
+            unstakedTitle: '{amount} {displaySymbol} unstaked instantly',
+            claimedTitle: '{amount} {displaySymbol} claimed',
+        },
+        stakingConsentsScreen: {
+            maintained: 'Staking infrastructure is maintained by {providerName}.',
+            acknowledge: 'I acknowledge and consent to stake with {providerName}.',
+            delegatingCard: {
+                privateKeys:
+                    'Your private keys stay on your Trezor device. Only you can initiate staking and unstaking, and {providerName} never has access to your private keys.',
+                eth: {
+                    smartContractRisks:
+                        "Staked {displaySymbol} is held in {providerName}'s smart contracts and is subject to smart contract and operational risks that are not covered by your Trezor device's security protections.",
+                },
+                sol: {
+                    delegateToValidator:
+                        'With Trezor Suite, easily and securely delegate your {displaySymbol} voting rights to the {providerName} validator node. Earn rewards, rely on a trusted validator, and retain full ownership of your assets.',
+                },
+                benefits:
+                    'Stake your {displaySymbol} to help secure the network and earn rewards in return.',
+            },
+        },
+        stakingFormScreen: {
+            unstakingTimeline: 'Unstaking timeline',
+            stakeMaxButton: 'Stake max',
+            unstakeMaxButton: 'Unstake max',
+            estimatedRewardsLabel: 'Estimated yearly rewards',
+            validation: {
+                amountBelowMinimum: 'Minimum amount to stake is {amount} {displaySymbol}',
+                insufficientBalance: 'Insufficient balance to stake this amount.',
+                feeBufferReserve:
+                    'Insufficient funds remaining after the reserve for future network fees.',
+            },
+        },
+        stakeOutputItem: {
+            description: 'Stake {displaySymbol} on {providerName}?',
+        },
+        stakeTransactionDataReviewScreen: {
+            amountLabel: 'Staking amount',
+        },
+        unstakeFormScreen: {
+            validation: {
+                invalidUnstakeAmount:
+                    "Due to recent Solana blockchain changes, this amount can't be unstaked.\n\nTry {higher}{higherFiat},\n\nor {lower}{lowerFiat}.",
+                invalidUnstakeAmountHigherOnly:
+                    "Due to recent Solana blockchain changes, this amount can't be unstaked.\n\nTry {higher}{higherFiat}.",
+                insufficientBalance: 'Insufficient staked balance to unstake this amount.',
+            },
+        },
+        unstakeFlowScreen: {
+            canClaimWarning:
+                'You currently have {amount} from unstaking ready to claim. Claim it now, or wait until your new unstake is processed and claim everything at once.',
+            instantlyAvailable: {
+                label: 'Instantly available',
+                infoDescription:
+                    "Thanks to the staking pool's liquidity, part of your funds can be unstaked instantly. The rest follows the standard unstaking period.",
+            },
+            accountLimitBanner:
+                'Unstaking is limited to {limit} accounts per transaction. You can unstake up to {amount} {displaySymbol}. Repeat to unstake more.',
+        },
+        unstakeOutputItem: {
+            description: 'Unstake {displaySymbol} from stake account?',
+            descriptionEverstake: 'Unstake {displaySymbol} from Everstake?',
+        },
+        unstakeTransactionDataReviewScreen: {
+            amountLabel: 'Unstaking amount',
+            followDeviceInstructions: "Follow the instructions on your Trezor's screen.",
+        },
+        claimReviewScreen: {
+            title: 'Claim {displaySymbol}',
+            instantClaimBanner: "You'll claim the {displaySymbol} instantly",
+            accountLimitBanner:
+                'Due to transaction size limits, you can claim from up to {limit} accounts per transaction. This transaction claims up to {amount} {displaySymbol}. Repeat to claim the rest.',
+        },
+        claimOutputItem: {
+            description: 'Claim {displaySymbol} from stake account?',
+            descriptionEverstake: 'Claim {displaySymbol} from Everstake?',
+        },
+        claimTransactionDataReviewScreen: {
+            amountLabel: 'Claiming amount',
+        },
+        tron: {
+            votes: 'Votes',
+            allVotesAssigned: '{count, plural, one {# vote assigned} other {All # votes assigned}}',
+            votesLeftBadge: '{count, plural, one {# unassigned vote} other {# unassigned votes}}',
+            votesBottomSheet: {
+                title: 'Assign all votes to earn more rewards.',
+            },
+            votesLeftNotice:
+                '{count, plural, one {# unassigned vote} other {# unassigned votes}}. Vote to earn rewards.',
+            readyToWithdrawAlert: '{amount} {displaySymbol} unstaked and ready to withdraw.',
+            resources: {
+                title: 'Resources',
+                availableOfTotal: '{available} / {total}',
+            },
+            unstakingCard: {
+                readyInDaysAndHours:
+                    'In ~{days, plural, one {# day} other {# days}} {hours, plural, one {# hour} other {# hours}}',
+                readyInHours: 'In ~{hours, plural, one {# hour} other {# hours}}',
+            },
+        },
+        yieldVault: {
+            infoText: 'This token represents your vault position. It grows as yield accrues.',
+            vault: 'Vault',
+            deposit: 'Deposit',
+            withdraw: 'Withdraw',
+            managePosition: 'Manage position',
+            firmwareUpdateAlert: {
+                title: 'Firmware update required',
+                description: 'Update firmware on the device {name} to use {featureName}.',
+                primaryButtonTitle: 'Update',
+                secondaryButtonTitle: 'Not now',
+            },
+            apyBreakdown: {
+                autoCompounded: 'Automatically added and compounded.',
+                manualCompound:
+                    'Bonus rewards are offered for a limited time and claimed separately in the Earn tab.',
+                footerApyApr: 'APY and APR rates may change over time.',
+            },
+        },
+        yieldUnavailable: {
+            title: 'DeFi Yield unavailable',
+            description: 'We couldn’t load the account or vault. Please try again later.',
+        },
+        yieldRateBadge: {
+            apy: '{value}% APY',
+            apr: '{value}% APR',
+            rate: '{value}% rate',
+            upToApy: 'up to {value}% APY',
+            upToApr: 'up to {value}% APR',
+            upToRate: 'up to {value}% rate',
+        },
+        tokenBalance: 'Vault token balance',
+        estimatedYearlyYield: 'Estimated yearly yield',
+        potentialRewards: 'Potential yearly yield',
+        potentialRewardsIfYouAdd: 'if you add {amountWithSymbol}',
+        yearlyRewardsDeposited: '{amountWithSymbol} deposited',
+        rewardsEveryBlock: 'Yield every block',
+        automaticCompounding: 'Automatic compounding',
         howYieldWorksScreen: {
             yieldTitle: 'How DeFi Yield works',
             yieldSubtitle: 'Put your assets to work and earn yield.',
@@ -3083,7 +3074,6 @@ export const messages = {
                     description: 'Withdraw anytime, subject to vault liquidity.',
                 },
                 second: {
-                    title: 'Automatic compounding',
                     description: 'Yield is automatically added and compounded.',
                 },
                 third: {
@@ -3117,54 +3107,20 @@ export const messages = {
                 },
             },
             timelineCardTitle: 'Deposit timeline',
-            timelineBottomSheetTitle: 'Deposit timeline',
             depositTimelineTitle: 'Deposit',
             depositTimeline: {
-                wrap: {
-                    description: 'Network fee',
-                },
                 first: {
-                    title: 'Approve spending transaction',
-                    description: 'Network fee',
-                },
-                second: {
-                    title: 'Sign deposit transaction',
-                    description: 'Network fee',
+                    title: 'Approve spending limit',
                 },
                 third: {
                     title: 'Your {vaultTokenSymbol} amount stays the same, but its value grows with every block',
-                    description: '~{apy}% Rate',
                 },
             },
             withdrawTimelineTitle: 'Withdraw',
-            withdrawTimeline: {
-                first: {
-                    title: 'Sign withdrawal transaction',
-                    description: 'Network fee',
-                },
-                unwrap: {
-                    description: 'Network fee',
-                },
-                second: {
-                    title: 'Receive {tokenSymbol} in account',
-                    description: 'Instantly',
-                },
-            },
             claimTimelineTitle: 'Claim rewards',
-            claimTimeline: {
-                first: {
-                    title: 'Sign claim transaction',
-                    description: 'Network fee',
-                },
-                second: {
-                    title: 'Receive {bonusRewardTokenSymbol} in account',
-                    description: 'Instantly',
-                },
-            },
         },
         yieldConsentsScreen: {
             terms: "By using the {providerName} protocol in this app, you agree to Trezor's <tos>Terms of Use</tos> and acknowledge <disclaimer>{providerName}'s Disclaimer</disclaimer>.",
-            title: 'Before you continue',
             providerCard: {
                 title: 'Deposit to {providerName}',
                 firstItem:
@@ -3174,180 +3130,6 @@ export const messages = {
                 thirdItem:
                     'Supplying assets involves smart contract risks. {providerName} applies rigorous security measures, but cannot guarantee against all losses.',
             },
-        },
-        yieldDepositFlowScreen: {
-            step: 'Step {stepNumber} of {stepCount}',
-            approvalStepTitle: 'Select amount & approve',
-            modalTitle: 'Deposit',
-            depositTransactionStepTitle: 'Deposit transaction',
-            wrapSubmitButton: 'Wrap {nativeSymbol}',
-            wrapSkipButton: 'Skip',
-            wrapReceivingLabel: 'Receiving',
-            depositPendingTitle: 'Confirming deposit…',
-            amountToDeposit: 'Amount to deposit',
-            balance: 'Balance:',
-            approvedAmount: 'Approved amount',
-            approvalLimit: 'Approval limit',
-            increaseApprovalLimit: 'Increase approval limit',
-            revokeApproval: 'Revoke approval',
-            skipApproval: 'Skip',
-            perDeposit: 'Per deposit',
-            estimatedRewardsLabel: 'Estimated yearly yield',
-            approvalLimitSheet: {
-                title: 'Choose approval limit',
-                perDeposit: {
-                    description:
-                        "Approve the exact amount for the vault. Valid until fully used or revoked, then you'll need to approve again and pay a network fee.",
-                },
-                unlimited: {
-                    title: 'Unlimited',
-                    description:
-                        'Approve once and avoid future network fees. The vault can spend any amount until you revoke the approval.',
-                    alert: 'If the vault is compromised, all your {tokenSymbol} may be lost.',
-                },
-            },
-            validation: {
-                insufficientBalance: 'Insufficient {tokenSymbol} balance.',
-            },
-            alerts: {
-                approvalUnavailable: {
-                    title: 'Approval unavailable',
-                    description: 'Approval failed. Check the amount and try again.',
-                },
-                approvalReviewUnavailable: {
-                    title: 'Approval review unavailable',
-                    description:
-                        "Approval review couldn't be prepared. Check the selected fee and try again.",
-                },
-                revokeReviewUnavailable: {
-                    title: 'Revoke approval review unavailable',
-                    description:
-                        "Revoke approval review couldn't be loaded. Check the selected fee and try again.",
-                },
-                revokeUnavailable: {
-                    title: 'Revoke approval unavailable',
-                    description:
-                        "Revoke approval couldn't be loaded. Check the approval and try again.",
-                },
-                depositUnavailable: {
-                    title: 'Deposit unavailable',
-                    description: "Deposit couldn't be prepared. Check the amount and try again.",
-                },
-                approvalTooLow: {
-                    title: 'Approval is too low. Change approval or lower the deposit amount.',
-                    primaryButton: 'Change approval',
-                },
-                approvalIncreaseRequiresRevoke: {
-                    title: 'To increase the approval limit, first revoke the current one.',
-                },
-                feeReserveTopUp: {
-                    title: 'We recommend holding at least {amount} {nativeSymbol} to cover future network fees, including withdrawal.',
-                },
-                transactionFailed: {
-                    title: 'Transaction failed',
-                    description: 'Transaction failed on the network. Review details and try again.',
-                },
-            },
-        },
-        yieldDepositRevokeScreen: {
-            title: 'Revoke {tokenSymbol} spending',
-            subtitle: 'Revoke this vault’s approved spending limit for your {tokenSymbol}.',
-            lowLimitInfoAlert:
-                'The approval limit is too low. Revoke it and approve a higher amount.',
-            account: 'Account',
-            provider: 'Vault',
-            limit: 'Limit',
-            pendingTitle: 'Confirming revoke…',
-        },
-        yieldWithdrawFlowScreen: {
-            withdrawalAmount: 'Withdrawal amount',
-            deposited: 'Deposited:',
-            withdrawPendingTitle: 'Confirming withdrawal…',
-            modalTitle: 'Withdraw',
-            withdrawStepTitle: 'Withdraw assets',
-            unwrapStepDescription:
-                'You can also unwrap {tokenSymbol} anytime from the {networkName} account screen.',
-            unwrapSubmitButton: 'Unwrap {tokenSymbol}',
-            unwrapSkipButton: 'Skip',
-            unwrapPendingTitle: 'Unwrapping in progress',
-            amountToWithdraw: 'Amount to withdraw',
-            amountExceedsDeposited: 'The amount exceeds your deposited balance.',
-            networkFeeWarning:
-                'Network fees may exceed this amount. Your balance may decrease. Enter a higher amount.',
-            maxWithdrawInfo:
-                'Amount switched to {vaultTokenSymbol} to withdraw your entire balance, including yield earned up to the moment the transaction is processed.',
-        },
-        yieldClaimFlowScreen: {
-            title: 'Claim rewards',
-            rewards: 'Bonus rewards',
-            rewardsLoadError: 'Unable to load bonus rewards',
-            noRewards: 'No rewards to claim.',
-            claimPendingTitle: 'Confirming claim…',
-            feeWarning: {
-                title: 'Network fees may exceed rewards.',
-                description: 'Consider waiting for your rewards to grow before claiming.',
-            },
-            unverifiableFeeWarning: {
-                title: "Rewards value can't be verified.",
-                description:
-                    "We couldn't determine the value of your rewards. Make sure the network fee doesn't exceed the rewards you're claiming.",
-            },
-            alerts: {
-                reviewMismatch: {
-                    title: "Claim couldn't be verified",
-                    description:
-                        "Reward details didn't match the transaction, so nothing was signed and no funds were moved. Tap Continue to retry with updated details. If the issue persists, contact Trezor Support.",
-                },
-            },
-        },
-        yieldDepositApprovalReviewScreen: {
-            submitButton: 'Approve',
-        },
-        yieldDepositRevokeReviewScreen: {
-            submitButton: 'Revoke approval',
-        },
-        yieldDepositReviewScreen: {
-            submitButton: 'Deposit',
-        },
-        yieldWithdrawReviewScreen: {
-            submitButton: 'Withdraw',
-            redeemSubmitButton: 'Redeem',
-        },
-        yieldClaimReviewScreen: {
-            submitButton: 'Claim now',
-        },
-        yieldDepositCompleteScreen: {
-            title: 'Deposit complete',
-            subtitle: 'Your deposit is now earning yield in the vault.',
-        },
-        yieldWithdrawCompleteScreen: {
-            title: 'Withdrawal complete',
-            subtitle: 'Your funds have been withdrawn from the vault.',
-        },
-        yieldClaimCompleteScreen: {
-            title: 'Claim complete',
-            subtitle: 'Bonus rewards added to your balance.',
-        },
-        yieldCompleteScreen: {
-            status: 'Status',
-            completed: 'Completed',
-            apy: 'APY',
-            received: 'Received',
-            rewards: 'Bonus rewards',
-            sent: 'Sent',
-            deposited: 'Deposited',
-            backToOverview: 'Back to overview',
-        },
-        transactionCompleteScreen: {
-            doneButton: 'Done',
-            stakeTitle: 'Staking complete',
-            stakeAmountLabel: 'Staked',
-            stakeDescription:
-                "You'll earn rewards after staking activation ({days, plural, one {# day} other {# days}}).",
-            unstakeTitle: 'Unstaking complete',
-            unstakeAmountLabel: 'Unstaked',
-            claimTitle: 'Claim complete',
-            claimAmountLabel: 'Claimed',
         },
         yieldReview: {
             outputs: {
@@ -3363,7 +3145,6 @@ export const messages = {
                 redeemFrom: 'Redeem from',
                 redeemTitle: 'Redeem',
                 rewardTokens: 'Reward tokens',
-                withdrawAmount: 'Withdraw amount',
                 withdrawDescription: 'Review details to withdraw from vault.',
                 withdrawFrom: 'Withdraw from',
                 withdrawTitle: 'Withdraw',
@@ -3377,93 +3158,186 @@ export const messages = {
                 unwrapTitle: 'Unwrap',
             },
         },
-        rewards: 'Rewards',
-        apyAbbr: 'APY',
-        apyValueWithLabel: '{value} APY',
-        aprValueWithLabel: '{value} APR',
-        aprAbbr: 'APR',
-        rateBreakdown: {
-            apyTitle: 'Annual percentage yield (APY)',
-            aprTitle: 'Annual percentage rate (APR)',
-            apyFooter: 'APY may change over time.',
-            aprFooter: 'APR may change over time.',
+        yieldCompleteScreen: {
+            status: 'Status',
+            completed: 'Completed',
+            received: 'Received',
+            sent: 'Sent',
+            deposited: 'Deposited',
+            backToOverview: 'Back to overview',
         },
-        stakingRate: {
-            apyDescription: 'Yearly staking reward estimate with compounding.',
-            aprDescription: 'Yearly staking reward estimate without compounding.',
+        confirmingApproval: 'Confirming approval…',
+        revokingApproval: 'Revoking approval…',
+        yieldDepositApprovalReviewScreen: {
+            submitButton: 'Approve',
         },
-        tron: {
-            votes: 'Votes',
-            allVotesAssigned: '{count, plural, one {# vote assigned} other {All # votes assigned}}',
-            votesLeftBadge: '{count, plural, one {# unassigned vote} other {# unassigned votes}}',
-            votesBottomSheet: {
-                title: 'Assign all votes to earn more rewards.',
+        yieldDepositRevokeScreen: {
+            title: 'Revoke {tokenSymbol} spending',
+            subtitle: 'Revoke this vault’s approved spending limit for your {tokenSymbol}.',
+            lowLimitInfoAlert:
+                'The approval limit is too low. Revoke it and approve a higher amount.',
+            account: 'Account',
+            limit: 'Limit',
+        },
+        yieldDepositFlowScreen: {
+            step: 'Step {stepNumber} of {stepCount}',
+            approvalStepTitle: 'Select amount & approve',
+            depositTransactionStepTitle: 'Deposit transaction',
+            wrapSubmitButton: 'Wrap {nativeSymbol}',
+            wrapReceivingLabel: 'Receiving',
+            depositPendingTitle: 'Confirming deposit…',
+            amountToDeposit: 'Amount to deposit',
+            balance: 'Balance:',
+            approvedAmount: 'Approved amount',
+            approvalLimit: 'Approval limit',
+            increaseApprovalLimit: 'Increase approval limit',
+            revokeApproval: 'Revoke approval',
+            perDeposit: 'Per deposit',
+            approvalLimitSheet: {
+                title: 'Choose approval limit',
+                perDeposit: {
+                    description:
+                        "Approve the exact amount for the vault. Valid until fully used or revoked, then you'll need to approve again and pay a network fee.",
+                },
+                unlimited: {
+                    title: 'Unlimited',
+                    description:
+                        'You won’t need to pay for another approval. Network fees still apply to deposits. The vault can spend any amount until you revoke approval.',
+                    alert: 'If the vault is compromised, all your {tokenSymbol} may be lost.',
+                },
             },
-            votesLeftNotice:
-                '{count, plural, one {# unassigned vote} other {# unassigned votes}}. Vote to earn rewards.',
-            readyToWithdrawAlert: '{amount} {displaySymbol} unstaked and ready to withdraw.',
-            resources: {
-                title: 'Resources',
-                bandwidth: 'Bandwidth',
-                energy: 'Energy',
-                availableOfTotal: '{available} / {total}',
+            validation: {
+                insufficientBalance: 'Insufficient {tokenSymbol} balance.',
             },
-            unstakingCard: {
-                title: 'Unstaking',
-                readyInDaysAndHours:
-                    'In ~{days, plural, one {# day} other {# days}} {hours, plural, one {# hour} other {# hours}}',
-                readyInHours: 'In ~{hours, plural, one {# hour} other {# hours}}',
+            alerts: {
+                approvalUnavailable: {
+                    title: 'Approval unavailable',
+                },
+                approvalReviewUnavailable: {
+                    title: 'Approval review unavailable',
+                },
+                revokeUnavailable: {
+                    title: 'Revoke approval unavailable',
+                },
+                revokeReviewUnavailable: {
+                    title: 'Revoke approval review unavailable',
+                },
+                nothingToRevoke: {
+                    title: 'Nothing to revoke',
+                    description: 'There’s no active spending approval for this token.',
+                },
+                depositUnavailable: {
+                    title: 'Deposit unavailable',
+                    description: "Deposit couldn't be prepared. Check the amount and try again.",
+                },
+                approvalTooLow: {
+                    title: 'The approval limit is too low. Change it or lower the deposit amount.',
+                    primaryButton: 'Change approval limit',
+                },
+                approvalIncreaseRequiresRevoke: {
+                    title: 'To increase the approval limit, first revoke the current one.',
+                },
+                feeReserveTopUp: {
+                    title: 'We recommend holding at least {amount} {displaySymbol} to cover future network fees, including withdrawal.',
+                },
+                transactionFailed: {
+                    title: 'Transaction failed',
+                    description: 'Transaction failed on the network. Review details and try again.',
+                },
             },
         },
-        notAvailable: 'Not available',
-        apyNotAvailable: 'APY not available',
-        apyPercentage: '~{apy}% APY',
-        aprPercentage: '~{apy}% APR',
-        rewardsEveryBlock: 'Yield every block',
-        yearlyRewards: 'Your yearly yield',
-        yearlyRewardsDeposited: '{amountWithSymbol} deposited',
-        potentialRewards: 'Potential yearly yield',
-        potentialRewardsIfYouAdd: 'If you add {amountWithSymbol}',
-        tokenBalance: 'Vault token balance',
-        notAvailableShort: 'N/A',
-        yieldRateBadge: {
-            apy: '{value}% APY',
-            apr: '{value}% APR',
-            rate: '{value}% Rate',
-            upToApy: 'up to {value}% APY',
-            upToApr: 'up to {value}% APR',
-            upToRate: 'up to {value}% Rate',
+        yieldDepositCompleteScreen: {
+            title: 'Deposit complete',
+            subtitle: 'Your deposit is now earning yield in the vault.',
         },
-        zeroApyBadge: 'No rewards',
-        messageSystem: {
-            depositDisabled: 'Deposit is currently disabled.',
-            withdrawDisabled: 'Withdrawal is currently disabled.',
-            claimDisabled: 'Claim is currently disabled.',
-            wrapDisabled: 'Wrapping is currently disabled.',
-            unwrapDisabled: 'Unwrapping is currently disabled.',
+        yieldWithdrawFlowScreen: {
+            deposited: 'Deposited:',
+            withdrawPendingTitle: 'Confirming withdrawal…',
+            withdrawStepTitle: 'Withdraw assets',
+            unwrapStepDescription:
+                'You can also unwrap {tokenSymbol} anytime from the {networkName} account screen.',
+            unwrapSubmitButton: 'Unwrap {tokenSymbol}',
+            amountToWithdraw: 'Amount to withdraw',
+            amountExceedsDeposited: 'The amount exceeds your deposited balance.',
+            maxWithdrawInfo:
+                'Amount switched to {vaultTokenSymbol} to withdraw your entire balance, including yield earned up to the moment the transaction is processed.',
         },
-        claimReviewScreen: {
-            title: 'Claim {displaySymbol}',
-            reviewAndSignButton: 'Review & sign',
-            amountLabel: 'Amount',
-            instantClaimBanner: "You'll claim the {displaySymbol} instantly",
-            accountLimitBanner:
-                'Due to transaction size limits, you can claim from up to {limit} accounts per transaction. This transaction claims up to {amount} {symbol}. Repeat to claim the rest.',
+        yieldWithdrawReviewScreen: {
+            redeemSubmitButton: 'Redeem',
         },
-        claimTransactionDataReviewScreen: {
-            pendingTitle: 'Confirming claim…',
-            amountLabel: 'Claiming amount',
-            viewTransactionButton: 'Claim now',
+        yieldWithdrawCompleteScreen: {
+            title: 'Withdrawal complete',
+            subtitle: 'Your funds have been withdrawn from the vault.',
         },
-        stakingBottomSheet: {
-            description:
-                'Staking accounts can be viewed but not managed in the Trezor Suite mobile app.',
+        yieldClaimFlowScreen: {
+            title: 'Claim rewards',
+            rewardsLoadError: 'Unable to load bonus rewards',
+            feeWarning: {
+                title: 'Network fees may exceed rewards.',
+                description: 'Consider waiting until your rewards increase before claiming.',
+            },
+            unverifiableFeeWarning: {
+                title: "Rewards value can't be verified.",
+                description:
+                    "We couldn't determine the value of your rewards. Make sure the network fee doesn't exceed the rewards you're claiming.",
+            },
+            alerts: {
+                reviewMismatch: {
+                    title: "Claim couldn't be verified",
+                    description:
+                        "Reward details didn't match the transaction, so nothing was signed and no funds were moved. Tap Continue to retry with updated details. If the issue persists, contact Trezor Support.",
+                },
+            },
+        },
+        yieldClaimReviewScreen: {
+            submitButton: 'Claim now',
+        },
+        yieldClaimCompleteScreen: {
+            title: 'Claim complete',
+            subtitle: 'Bonus rewards added to your balance.',
+        },
+        wrappedNativeToken: {
+            featureName: 'wrapping and unwrapping',
+            firmwareOutdated:
+                'Update the firmware on your Trezor to continue with this transaction.',
+            deviceNotConnected: 'Connect your Trezor to continue.',
+            failedSubtitle: 'Transaction not confirmed. Check account history and try again.',
+        },
+        wrapNativeToken: {
+            button: 'Wrap',
+            title: 'Wrap {nativeSymbol} to {wrappedSymbol}',
+            amountToWrap: 'Amount to wrap',
+            insufficientFeeReserve:
+                'You need at least {amount} {displaySymbol} to cover the network fees.',
+            pendingTransactionTitle: 'Wrapping in progress',
+            review: {
+                title: 'Confirm wrap',
+                submitButton: 'Wrap now',
+            },
+            complete: {
+                title: 'Wrapping complete',
+                subtitle: '{nativeSymbol} was wrapped and {wrappedSymbol} is now in your account.',
+                failedTitle: 'Wrap transaction failed',
+            },
+        },
+        unwrapNativeToken: {
+            button: 'Unwrap',
+            title: 'Unwrap {wrappedSymbol} to {nativeSymbol}',
+            amountToUnwrap: 'Amount to unwrap',
+            pendingTransactionTitle: 'Unwrapping in progress',
+            review: {
+                title: 'Confirm unwrap',
+                submitButton: 'Unwrap now',
+            },
+            complete: {
+                title: 'Unwrapping complete',
+                subtitle:
+                    '{wrappedSymbol} was unwrapped and {nativeSymbol} is now in your account.',
+                failedTitle: 'Unwrap transaction failed',
+            },
         },
     },
     moduleTrading: {
-        keyboardToolbar: {
-            max: 'Max',
-        },
         paymentMethods: {
             bankTransfer: 'Bank Transfer',
             creditCard: 'Credit/Debit Card',
@@ -3529,7 +3403,6 @@ export const messages = {
             tabs: {
                 buy: 'Buy',
                 sell: 'Sell',
-                exchange: 'Swap',
                 concierge: 'Concierge',
             },
             concierge: {
@@ -4260,7 +4133,6 @@ export const messages = {
         },
         ethVaultPromoBanner: {
             title: 'Earn with ETH',
-            button: 'Explore vault',
         },
         tradingExperiencePromoBanner: {
             title: 'Trading in Suite just got an upgrade',
@@ -4305,7 +4177,7 @@ export const messages = {
             description: {
                 title: {
                     general: 'Transaction fee',
-                    ethereum: 'Maximum fee',
+                    maximum: 'Maximum fee',
                     tron: 'Network fee',
                 },
                 body: 'Fees are paid directly to validators for processing your transactions.',
@@ -4372,7 +4244,6 @@ export const messages = {
         review: {
             outputs: {
                 addressLabel: 'Recipient address',
-                amountLabel: 'Amount',
                 destinationTagLabel: 'Destination tag',
                 timeboundsLabel: 'TimeBounds',
                 timeboundsNotSet: 'No restriction',
@@ -4414,9 +4285,7 @@ export const messages = {
                 summary: {
                     label: 'Total including fee',
                     totalAmount: 'Total amount',
-                    amount: 'Amount',
                     fee: 'incl. Transaction fee',
-                    maxFee: 'Maximum fee',
                 },
                 approveMaxAmount: 'Unlimited',
                 noAccount: 'Account not found.',
@@ -4438,7 +4307,7 @@ export const messages = {
                     'The transaction could not be prepared. Make sure the account is up to date and try again.',
                 stakedBalanceChanged:
                     'Your staked balance has changed. Check the updated amount and try again.',
-                solanaStakingFeeEstimateInvalid: 'Invalid network fee estimate. Try again.',
+                solanaStakingFeeEstimateInvalid: 'The network fee estimate is invalid. Try again.',
                 solanaStakingNothingToClaim:
                     'No SOL is currently available to claim. Your staking balance may have changed.',
                 remainingBalanceLessThanRent:

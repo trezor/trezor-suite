@@ -7,7 +7,7 @@ export const SolanaStakingRewardsEmptyState = () => (
         <IconCircle name="arrowLineDown" intent="neutral" size={48} />
         <VStack alignItems="center" spacing="sp4">
             <Text textAlign="center" variant="headline-sm">
-                <Translation id="earn.stakingManagementScreen.rewardsList.empty.title" />
+                <Translation id="earn.noRewards" />
             </Text>
             <Text textAlign="center" color="contentSecondary">
                 <Translation

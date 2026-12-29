@@ -30,7 +30,7 @@ export const YieldPositionsBottomSheet = ({
     return (
         <BottomSheetModal
             ref={ref}
-            title={<Translation id="earn.earnScreen.activeSheet.yieldPositionsTitle" />}
+            title={<Translation id="earn.earnScreen.depositsCard.yieldPositions" />}
             isCloseDisplayed
             onClose={onClose}
         >

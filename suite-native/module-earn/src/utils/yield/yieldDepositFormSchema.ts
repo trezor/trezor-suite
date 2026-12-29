@@ -54,7 +54,7 @@ export const yieldDepositFormValidationSchema = yup.object({
 
             if (!isDecimalsValid(value, decimals)) {
                 return this.createError({
-                    message: translate('earn.earnAmountValidation.tooManyDecimals'),
+                    message: translate('earn.earnAmountValidation.tooManyDecimals', { decimals }),
                 });
             }
 

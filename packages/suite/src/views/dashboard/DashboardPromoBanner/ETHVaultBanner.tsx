@@ -23,7 +23,7 @@ export const ETHVaultBanner = ({ onClose, onCTAClick }: ETHVaultBannerProps) => 
         <Banner
             title={<Translation id="TR_PROMO_BANNER_DASHBOARD_ETH_VAULT_TITLE" />}
             description={<Translation id="TR_PROMO_BANNER_DASHBOARD_ETH_VAULT_DESCRIPTION" />}
-            ctaLabel={<Translation id="TR_PROMO_BANNER_DASHBOARD_ETH_VAULT_BUTTON" />}
+            ctaLabel={<Translation id="TR_EARN_BANNER_BUTTON" />}
             onCTAClick={handleCTAClick}
             onClose={onClose}
             data-testid="@dashboard/promo-banner/eth-vault/button"

@@ -296,6 +296,7 @@ export const EarnYieldAccountOpportunity = ({
         onDepositMore: openYieldDepositFlow,
         onWithdraw: navigateToYieldWithdraw,
         onDepositNow: openYieldDepositFlow,
+        buyDisplaySymbol: opportunity.depositedSymbol,
         onBuy: navigateToTradingBuy,
     } as const;
 

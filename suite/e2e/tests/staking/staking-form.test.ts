@@ -60,8 +60,8 @@ test.describe('ETH staking form', { tag: ['@T3W1', '@T3T1'] }, () => {
                 await stakingSection.stakeButton.click();
                 await expect(page.modalHeader).toHaveTranslation('TR_EARN_STAKING_IN_A_NUTSHELL');
                 await stakingSection.continueButton.click();
-                await expect(page.modalHeader).toHaveTranslation('TR_EARN_STAKE_TOKEN', {
-                    values: { symbol: 'ETH' },
+                await expect(page.modalHeader).toHaveTranslation('TR_EARN_STAKING_STAKE_TOKEN', {
+                    values: { displaySymbol: 'ETH' },
                 });
                 await stakingSection.everstakeAcknowledgeCheckbox.click();
                 await stakingSection.confirmButton.click();
@@ -134,8 +134,8 @@ test.describe('ETH staking form', { tag: ['@T3W1', '@T3T1'] }, () => {
                         .click();
                     await expect
                         .soft(stakingSection.withdrawalWarning)
-                        .toHaveTranslation('TR_STAKE_LEFT_AMOUNT_FOR_WITHDRAWAL', {
-                            values: { amount: '0.005', networkDisplaySymbol: 'ETH' },
+                        .toHaveTranslation('TR_EARN_FEE_RESERVE_KEPT', {
+                            values: { amount: '0.005', displaySymbol: 'ETH' },
                         });
                     const expectedMax = new BigNumber(ethereumStakingBalance).minus(
                         WITHDRAWAL_BUFFER,

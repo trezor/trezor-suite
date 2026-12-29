@@ -122,7 +122,7 @@ test.describe('eth yield deposit with wrap', { tag: ['@webOnly', '@T3W1', '@T3T1
                 });
 
                 await expect(yieldConsentModal.heading).toHaveTranslation('TR_EARN_DEPOSIT_TOKEN', {
-                    values: { symbol: 'ETH' },
+                    values: { displaySymbol: 'ETH' },
                 });
                 await yieldConsentModal.acknowledgeCheckbox.click();
                 await yieldConsentModal.confirmButton.click();
@@ -151,8 +151,8 @@ test.describe('eth yield deposit with wrap', { tag: ['@webOnly', '@T3W1', '@T3T1
                 await yieldFlowSection.amountInput.fill('1234');
                 await expect(yieldFlowSection.insufficientFundsWarning).toBeHidden();
                 await expect(yieldFlowSection.reserveRecommendationWarning).toContainTranslation(
-                    'TR_EARN_YIELD_WRAP_RESERVE_RECOMMENDED',
-                    { values: { amount: '0.005', nativeSymbol: 'ETH' } },
+                    'TR_EARN_FEE_RESERVE_RECOMMENDED',
+                    { values: { amount: '0.005', displaySymbol: 'ETH' } },
                 );
                 await expect(yieldFlowSection.wrapButton).toBeEnabled();
                 await yieldFlowSection.maxButton.click();
@@ -336,7 +336,7 @@ test.describe('eth yield deposit with wrap', { tag: ['@webOnly', '@T3W1', '@T3T1
                     `${DEPOSIT_AMOUNT_FORMATTED}WETH`,
                 );
                 await expect(yieldFlowSection.pendingTransactionLabel).toHaveTranslation(
-                    'TR_EXCHANGE_APPROVAL_FORM_CONFIRMING_APPROVAL',
+                    'TR_CONFIRMING_APPROVAL',
                 );
 
                 await yieldFlowSection.pendingTransactionId.click();

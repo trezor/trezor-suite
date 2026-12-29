@@ -14,7 +14,6 @@ import {
 import {
     type AccountsRootState,
     type EarnOnboardingRootState,
-    getEarnOpportunityKey,
     selectDeviceAccountsByNetworkSymbol,
     selectIsEarnOnboardingConfirmed,
 } from '@suite-common/wallet-core';
@@ -61,16 +60,16 @@ export const HowStakeWorksScreen = () => {
 
     const resolvedAccountKey = accountKey || accounts[0]?.key;
     const isFocused = useIsFocused();
+    const stakingProduct = useSelector((state: StakingRootState) =>
+        selectStakeableStakingProductDescriptorBySymbol(state, symbol),
+    );
+    const stakingProductId = stakingProduct?.id ?? null;
     const isOnboardingConfirmed = useSelector((state: EarnOnboardingRootState) =>
         selectIsEarnOnboardingConfirmed(
             state,
             resolvedAccountKey,
-            getEarnOpportunityKey({ type: 'staking', provider: 'everstake' }),
+            stakingProduct?.consentKey ?? undefined,
         ),
-    );
-    const stakingProductId = useSelector(
-        (state: StakingRootState) =>
-            selectStakeableStakingProductDescriptorBySymbol(state, symbol)?.id ?? null,
     );
     // Stake is withheld by a switch or the firmware, or left out of the platform's operations.
     const { operations } = useStakingAccess(stakingProductId);
@@ -155,18 +154,8 @@ export const HowStakeWorksScreen = () => {
         <Screen header={<ScreenHeader closeActionType="back" />}>
             <VStack flex={1} justifyContent="space-between">
                 <VStack alignItems="flex-start" spacing="sp32">
-                    {/* TODO: replace with actual data */}
                     <HowEarnWorksHeaderSection
-                        title={
-                            <Translation
-                                id="earn.howStakeWorksScreen.title"
-                                values={{
-                                    displaySymbol: (
-                                        <AssetSymbol networkSymbol={symbol} variant="headline-md" />
-                                    ),
-                                }}
-                            />
-                        }
+                        title={<Translation id="earn.howStakeWorksScreen.title" />}
                         subtitle={
                             <Translation
                                 id="earn.howStakeWorksScreen.subtitle"
@@ -184,10 +173,7 @@ export const HowStakeWorksScreen = () => {
                     />
                     <HowEarnWorksBenefitsSection items={benefitItems} />
                     <HowEarnWorksTimelineCard
-                        cardTitle={<Translation id="earn.howStakeWorksScreen.timelineCardTitle" />}
-                        bottomSheetTitle={
-                            <Translation id="earn.howStakeWorksScreen.timelineBottomSheetTitle" />
-                        }
+                        title={<Translation id="earn.howStakeWorksScreen.timelineTitle" />}
                     >
                         {timelineSections.map(section => (
                             <TimelineDetailsCard

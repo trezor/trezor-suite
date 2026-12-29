@@ -28,7 +28,7 @@ export const YieldTransactionReviewSummaryCard = ({
             <TransactionReviewOutputItemValues
                 accountKey={accountKey}
                 value={fee}
-                translationKey="transactionManagement.review.outputs.summary.maxFee"
+                translationKey="transactionManagement.fees.description.title.maximum"
             />
         </TransactionReviewOutputCard>
     </View>

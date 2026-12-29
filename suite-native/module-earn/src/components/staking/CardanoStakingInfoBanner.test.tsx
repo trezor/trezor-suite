@@ -82,11 +82,7 @@ describe('CardanoStakingInfoBanner', () => {
             { preloadedState },
         );
 
-        await userEvent.press(
-            getByText(
-                getTranslation('earn.stakingManagementScreen.cardanoNotEarningBanner.button'),
-            ),
-        );
+        await userEvent.press(getByText(getTranslation('generic.buttons.learnMore')));
 
         await waitFor(() => expect(openURL).toHaveBeenCalledTimes(1));
         const url = new URL(openURL.mock.calls[0]?.[0] ?? '');
@@ -103,10 +99,6 @@ describe('CardanoStakingInfoBanner', () => {
         );
 
         expect(getByTestId('@staking/cardano-desktop-only-banner')).toBeTruthy();
-        expect(
-            queryByText(
-                getTranslation('earn.stakingManagementScreen.cardanoNotEarningBanner.button'),
-            ),
-        ).toBeNull();
+        expect(queryByText(getTranslation('generic.buttons.learnMore'))).toBeNull();
     });
 });

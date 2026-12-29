@@ -31,23 +31,23 @@ export const EarnEthBannerView = ({
             title={
                 apy === null ? (
                     <Translation
-                        id="TR_STAKING_BANNER_ETH_EARN_TITLE_NO_RATE"
+                        id="TR_EARN_STAKING_ETH_BANNER_EARN_TITLE_NO_RATE"
                         values={{ displaySymbol }}
                     />
                 ) : (
                     <Translation
-                        id="TR_STAKING_BANNER_ETH_EARN_TITLE"
+                        id="TR_EARN_BANNER_TITLE"
                         values={{ apy: formatApyValue(apy), displaySymbol }}
                     />
                 )
             }
             description={
-                <Translation id="TR_STAKING_BANNER_ETH_EARN_TEXT" values={{ displaySymbol }} />
+                <Translation id="TR_EARN_STAKING_ETH_BANNER_EARN_TEXT" values={{ displaySymbol }} />
             }
             rightContent={
                 <>
                     <Banner.Button onClick={onExplore}>
-                        <Translation id="TR_STAKING_BANNER_ETH_EARN_BUTTON" />
+                        <Translation id="TR_EARN_BANNER_BUTTON" />
                     </Banner.Button>
                     <Banner.IconButton
                         priority="secondary"

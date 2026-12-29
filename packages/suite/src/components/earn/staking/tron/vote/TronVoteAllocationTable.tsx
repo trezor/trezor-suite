@@ -23,13 +23,13 @@ export const TronVoteAllocationTable = ({
         <Table.Header>
             <Table.Row>
                 <Table.Cell>
-                    <Translation id="TR_EARN_TRON_REPRESENTATIVE" />
+                    <Translation id="TR_EARN_STAKING_TRX_REPRESENTATIVE" />
                 </Table.Cell>
                 <Table.Cell align="end">
                     <Translation id="TR_TRON_VOTES" />
                 </Table.Cell>
                 <Table.Cell align="end">
-                    <Translation id="TR_EARN_TRON_APR_LABEL" />
+                    <Translation id="TR_EARN_STAKING_TRX_APR_LABEL" />
                 </Table.Cell>
             </Table.Row>
         </Table.Header>

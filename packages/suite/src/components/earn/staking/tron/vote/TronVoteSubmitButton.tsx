@@ -54,13 +54,13 @@ export const TronVoteSubmitButton = () => {
 
     const getAllocationTooltipContent = () => {
         if (!hasVotesToSubmit) {
-            return <Translation id="TR_EARN_TRON_ASSIGN_AT_LEAST_ONE_VOTE" />;
+            return <Translation id="TR_EARN_STAKING_TRX_ASSIGN_AT_LEAST_ONE_VOTE" />;
         }
 
         if (isOverAllocated) {
             return (
                 <Translation
-                    id="TR_EARN_TRON_VOTES_EXCEED_TOTAL"
+                    id="TR_EARN_STAKING_TRX_VOTES_EXCEED_TOTAL"
                     values={{ total: <HiddenPlaceholder value={totalVotes} /> }}
                 />
             );
@@ -81,7 +81,7 @@ export const TronVoteSubmitButton = () => {
         }
 
         if (isVoteFirmwareOutdated) {
-            openFirmwareModal('TR_EARN_TRON_VOTE');
+            openFirmwareModal('TR_EARN_STAKING_TRX_VOTE');
 
             return;
         }

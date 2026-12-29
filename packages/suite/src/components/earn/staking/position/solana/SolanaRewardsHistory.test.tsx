@@ -115,8 +115,6 @@ describe('SolanaRewardsHistory', () => {
         renderHistory(dsolAccount);
 
         expect(screen.queryByTestId('@staking/rewards-item')).not.toBeInTheDocument();
-        expect(
-            screen.getByText(messages.TR_EARN_REWARDS_ARE_EMPTY.defaultMessage),
-        ).toBeInTheDocument();
+        expect(screen.getByText(messages.TR_EARN_NO_REWARDS.defaultMessage)).toBeInTheDocument();
     });
 });

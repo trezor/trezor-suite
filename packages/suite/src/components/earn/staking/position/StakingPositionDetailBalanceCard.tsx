@@ -33,7 +33,7 @@ export const StakingPositionDetailBalanceCard = () => {
 
     const note =
         descriptor.networkType === 'cardano' && position !== null && position.targets.length > 0 ? (
-            <Translation id="TR_EARN_STAKING_DETAIL_STAKED_IN_FULL_AUTOMATICALLY" />
+            <Translation id="TR_EARN_STAKING_ADA_STAKED_IN_FULL_AUTOMATICALLY" />
         ) : undefined;
 
     const getBottomContent = () => {
@@ -55,7 +55,7 @@ export const StakingPositionDetailBalanceCard = () => {
 
     return (
         <EarnPositionBalanceCard
-            translationId="TR_EARN_STAKING_DETAIL_STAKED"
+            translationId="TR_EARN_STAKING_STAKED"
             data-testid="@earn/staking-position/balance"
             fiatAmount={fiatAmount}
             cryptoAmount={stakedBalance}

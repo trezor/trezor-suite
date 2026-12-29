@@ -2,7 +2,7 @@ import { useState } from 'react';
 
 import { type AccountKey } from '@suite-common/wallet-types';
 import { type ActiveView, BaseAmountInputs, Text, VStack } from '@suite-native/atoms';
-import { Translation } from '@suite-native/intl';
+import { useTranslate } from '@suite-native/intl';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { EarnAmountErrorMessage } from './EarnAmountErrorMessage';
@@ -27,7 +27,9 @@ export const EarnAmountInputs = ({
     isWithdrawalFeesBannerVisible = true,
     onCurrencyChange,
 }: EarnAmountInputsProps) => {
+    const { translate } = useTranslate();
     const [isMaxSelected, setIsMaxSelected] = useState(false);
+    const amountLabel = translate('generic.amount');
 
     return (
         <VStack spacing="sp12">
@@ -38,9 +40,7 @@ export const EarnAmountInputs = ({
                 wrapperHeight={AMOUNT_INPUT_WRAPPER_HEIGHT}
                 renderTopRow={() => (
                     <>
-                        <Text variant="body-sm">
-                            <Translation id="earn.stakingFormScreen.amountLabel" />
-                        </Text>
+                        <Text variant="body-sm">{amountLabel}</Text>
                         <EarnMaxButton
                             accountKey={accountKey}
                             symbol={symbol}
@@ -53,6 +53,7 @@ export const EarnAmountInputs = ({
                 renderCryptoInput={({ onPress, isDisabled, inputRef }) => (
                     <EarnCryptoAmountInput
                         symbol={symbol}
+                        accessibilityLabel={amountLabel}
                         inputRef={inputRef}
                         isDisabled={isMaxSelected || isDisabled}
                         onPress={onPress}

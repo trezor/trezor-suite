@@ -31,11 +31,7 @@ export const AccountDetailsCard = ({ accountKey, tokenContract }: AccountDetails
     const isDefiToken = !!token && isErc4626(token);
 
     if (G.isNullable(account))
-        return (
-            <ErrorMessage
-                errorMessage={translate('moduleAccounts.accountNotFound', { accountKey })}
-            />
-        );
+        return <ErrorMessage errorMessage={translate('moduleAccounts.accountNotFound')} />;
 
     return (
         <VStack spacing="sp16">

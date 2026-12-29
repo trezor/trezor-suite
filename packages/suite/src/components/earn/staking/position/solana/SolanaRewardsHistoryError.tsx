@@ -11,8 +11,8 @@ type SolanaRewardsHistoryErrorProps = {
 // keeps the cached page instead.
 export const SolanaRewardsHistoryError = ({ onRetry }: SolanaRewardsHistoryErrorProps) => (
     <AccountExceptionLayout
-        title={<Translation id="TR_EARN_REWARDS_FAILED_TO_LOAD" />}
-        description={<Translation id="TR_EARN_REWARDS_FAILED_TO_LOAD_DESCRIPTION" />}
+        title={<Translation id="TR_EARN_STAKING_SOL_REWARDS_FAILED_TO_LOAD" />}
+        description={<Translation id="TR_EARN_STAKING_SOL_REWARDS_FAILED_TO_LOAD_DESCRIPTION" />}
         icon={WarningIcon}
         iconVariant="critical"
         data-testid="@staking/rewards-error"

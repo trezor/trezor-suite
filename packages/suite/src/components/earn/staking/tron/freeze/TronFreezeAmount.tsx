@@ -280,7 +280,7 @@ export const TronFreezeAmount = () => {
                         priority="secondary"
                         data-testid="@staking/tron-freeze/available-balance"
                     >
-                        <Translation id="TR_STAKE_AVAILABLE" />
+                        <Translation id="TR_EARN_STAKING_AVAILABLE" />
                         {': '}
                         <FormattedCryptoAmount
                             value={availableBalance}
@@ -322,12 +322,10 @@ export const TronFreezeAmount = () => {
                     data-testid="@staking/tron-freeze/reserve-left-banner"
                     description={
                         <Translation
-                            id="TR_EARN_TRON_RESERVE_LEFT_FOR_VOTING"
+                            id="TR_EARN_STAKING_TRX_RESERVE_LEFT_FOR_VOTING"
                             values={{
                                 amount: formatCryptoAmount(TRON_STAKING_RESERVE.toString()),
-                                networkDisplaySymbol: (
-                                    <AssetSymbol networkSymbol={account.symbol} />
-                                ),
+                                displaySymbol: <AssetSymbol networkSymbol={account.symbol} />,
                             }}
                         />
                     }
@@ -340,12 +338,10 @@ export const TronFreezeAmount = () => {
                     data-testid="@staking/tron-freeze/reserve-recommended-banner"
                     description={
                         <Translation
-                            id="TR_EARN_TRON_RESERVE_RECOMMENDED_FOR_VOTING"
+                            id="TR_EARN_STAKING_TRX_RESERVE_RECOMMENDED_FOR_VOTING"
                             values={{
                                 amount: formatCryptoAmount(TRON_STAKING_RESERVE.toString()),
-                                networkDisplaySymbol: (
-                                    <AssetSymbol networkSymbol={account.symbol} />
-                                ),
+                                displaySymbol: <AssetSymbol networkSymbol={account.symbol} />,
                             }}
                         />
                     }

@@ -11,9 +11,9 @@ type YieldPendingTransactionProps = {
 const getPendingTransactionLabel = (kind: YieldPendingTransactionState['type']): TranslationKey => {
     switch (kind) {
         case 'approve':
-            return 'TR_EXCHANGE_APPROVAL_FORM_CONFIRMING_APPROVAL';
+            return 'TR_CONFIRMING_APPROVAL';
         case 'revoke':
-            return 'TR_EXCHANGE_APPROVAL_FORM_REVOKING_APPROVAL';
+            return 'TR_REVOKING_APPROVAL';
         case 'deposit':
         case 'withdraw':
         case 'redeem':

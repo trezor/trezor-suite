@@ -2,11 +2,14 @@ import { useSelector } from 'react-redux';
 
 import { type RouteProp, useRoute } from '@react-navigation/native';
 
-import { type StakingDeviceRootState, useNetworkStakingRate } from '@suite-common/earn-staking';
+import {
+    type StakingDeviceRootState,
+    selectHasOutdatedStakingProvider,
+    useNetworkStakingRate,
+} from '@suite-common/earn-staking';
 import { useFormatters } from '@suite-common/formatters';
 import { isApyAvailable } from '@suite-common/wallet-utils';
 import { Text } from '@suite-native/atoms';
-import { selectHasOutdatedStakingProvider } from '@suite-native/earn';
 import { Translation, useTranslate } from '@suite-native/intl';
 import type { AssetsStackParamList, AssetsStackRoutes } from '@suite-native/navigation';
 
@@ -39,7 +42,7 @@ export const AssetDetailEarnStakingRate = () => {
                 />
             ) : (
                 <Translation
-                    id={isApr ? 'earn.yieldRateBadge.apr' : 'earn.yieldRateBadge.apy'}
+                    id={isApr ? 'earn.aprValueWithLabel' : 'earn.apyValueWithLabel'}
                     values={{ value: translate('earn.notAvailableShort') }}
                 />
             )}

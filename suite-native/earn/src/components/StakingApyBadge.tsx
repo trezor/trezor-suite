@@ -38,7 +38,7 @@ export const StakingApyBadge = ({ account }: StakingApyBadgeProps) => {
                 color="contentSecondary"
                 testID="@accountList/item/yieldRateBadge"
             >
-                <Translation id="earn.zeroApyBadge" />
+                <Translation id="earn.noRewards" />
             </Text>
         );
     }

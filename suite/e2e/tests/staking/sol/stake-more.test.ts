@@ -79,7 +79,7 @@ test.describe('sol staking', { tag: ['@T3W1', '@T3T1'] }, () => {
                 });
                 await expect(stakingSection.unstakeButton).toBeEnabled();
                 await expect(stakingSection.stakeButton).toHaveTranslation(
-                    'TR_EARN_STAKING_DETAIL_STAKE_MORE',
+                    'TR_EARN_STAKING_STAKE_MORE',
                 );
                 await expect(stakingSection.stakeButton).toBeEnabled();
             });
@@ -88,29 +88,29 @@ test.describe('sol staking', { tag: ['@T3W1', '@T3T1'] }, () => {
                 await stakingSection.stakeButton.click();
                 await expect(page.modalHeader).toHaveTranslation('TR_EARN_STAKING_IN_A_NUTSHELL');
                 await stakingSection.continueButton.click();
-                await expect(page.modalHeader).toHaveTranslation('TR_EARN_STAKE_TOKEN', {
-                    values: { symbol: 'SOL' },
+                await expect(page.modalHeader).toHaveTranslation('TR_EARN_STAKING_STAKE_TOKEN', {
+                    values: { displaySymbol: 'SOL' },
                 });
                 await stakingSection.everstakeAcknowledgeCheckbox.click();
                 await stakingSection.confirmButton.click();
-                await expect(page.modalHeader).toHaveTranslation('TR_EARN_STAKE_TOKEN', {
-                    values: { symbol: 'SOL' },
+                await expect(page.modalHeader).toHaveTranslation('TR_EARN_STAKING_STAKE_TOKEN', {
+                    values: { displaySymbol: 'SOL' },
                 });
                 await expect(stakingSection.availableBalanceWithSymbol).toHaveText('1,000 SOL');
                 await stakingSection.cryptoInput.fill(stakeMoreAmount);
             });
 
             await test.step('Initiate staking and confirm on device', async () => {
-                await expect(page.modalHeader).toHaveTranslation('TR_EARN_STAKE_TOKEN', {
-                    values: { symbol: 'SOL' },
+                await expect(page.modalHeader).toHaveTranslation('TR_EARN_STAKING_STAKE_TOKEN', {
+                    values: { displaySymbol: 'SOL' },
                 });
                 await stakingSection.continueButton.click();
                 await stakingSection.acknowledgeCheckbox.click();
                 await stakingSection.confirmAndStakeButton.click();
 
                 await expect(devicePrompt.outputValueOf('data')).toHaveTranslation(
-                    'TR_STAKE_ON_EVERSTAKE',
-                    { values: { symbol: 'SOL' } },
+                    'TR_EARN_STAKING_ON_EVERSTAKE',
+                    { values: { displaySymbol: 'SOL' } },
                 );
                 await expect(device).toShowOnDisplay({
                     T3W1: {

@@ -1,6 +1,13 @@
+import { useSelector } from 'react-redux';
+
 import { type RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 
-import { earnOnboardingActions, getEarnOpportunityKey } from '@suite-common/wallet-core';
+import {
+    type StakingRootState,
+    selectStakeableStakingProductDescriptorBySymbol,
+    selectStakingProvider,
+} from '@suite-common/earn-staking';
+import { earnOnboardingActions } from '@suite-common/wallet-core';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
 import { Text, VStack } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
@@ -16,6 +23,7 @@ import { injectDispatch } from '@trezor/redux-utils';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
 import { EarnConsentsDelegatingCard } from '../../components/earn/EarnConsentsDelegatingCard';
+import { EarnLoadingScreen } from '../../components/earn/EarnLoadingScreen';
 import { useNavigateBackAnalytics } from '../../hooks/earn/useNavigateBackAnalytics';
 
 const titleStyle = prepareNativeStyle(utils => ({
@@ -29,6 +37,12 @@ export const EarnConsentsScreen = () => {
         useNavigation<StackNavigationProps<RootStackParamList, RootStackRoutes.EarnConsents>>();
     const { accountKey, amount, account } = route.params;
     const networkSymbol = account.symbol;
+    const product = useSelector((state: StakingRootState) =>
+        selectStakeableStakingProductDescriptorBySymbol(state, networkSymbol),
+    );
+    const providerName = useSelector((state: StakingRootState) =>
+        product ? selectStakingProvider(state, product.providerId)?.name : undefined,
+    );
 
     const { analytics, dispatch } = useServices(injectNativeAnalytics, injectDispatch);
     const registerNavigateBackAnalytics = useNavigateBackAnalytics({
@@ -40,11 +54,14 @@ export const EarnConsentsScreen = () => {
         },
     });
 
+    const consentKey = product?.consentKey;
+    if (!consentKey || !providerName) return <EarnLoadingScreen />;
+
     const handleConfirm = () => {
         dispatch(
             earnOnboardingActions.confirmEarnOnboarding({
                 accountKey,
-                opportunity: getEarnOpportunityKey({ type: 'staking', provider: 'everstake' }),
+                opportunity: consentKey,
             }),
         );
         registerNavigateBackAnalytics();
@@ -69,9 +86,13 @@ export const EarnConsentsScreen = () => {
         <Screen header={<ScreenHeader closeActionType="back" />}>
             <VStack marginTop="sp32" spacing="sp16">
                 <Text variant="headline-md" style={applyStyle(titleStyle)}>
-                    <Translation id="earn.stakingConsentsScreen.title" />
+                    <Translation id="earn.consentsTitle" />
                 </Text>
-                <EarnConsentsDelegatingCard symbol={account.symbol} onConfirm={handleConfirm} />
+                <EarnConsentsDelegatingCard
+                    symbol={networkSymbol}
+                    providerName={providerName}
+                    onConfirm={handleConfirm}
+                />
             </VStack>
         </Screen>
     );

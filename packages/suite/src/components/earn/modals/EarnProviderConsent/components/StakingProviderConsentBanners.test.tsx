@@ -28,7 +28,10 @@ const renderBanners = (account: Account, flow: StakeModalFlow) => {
         },
     });
 
-    renderWithProviders(services, <StakingProviderConsentBanners account={account} flow={flow} />);
+    renderWithProviders(
+        services,
+        <StakingProviderConsentBanners account={account} providerName="Everstake" flow={flow} />,
+    );
 };
 
 const cardanoAccount = (poolId: string | null, isActive = true) =>
@@ -43,42 +46,44 @@ describe('Cardano consent voting defaults', () => {
             name: 'new stake defaults to Abstain',
             flow: EarnFlow.Stake,
             account: cardanoAccount(null, false),
-            message: 'TR_EARN_CARDANO_STAKE_STAYS_IN_WALLET',
+            message: 'TR_EARN_STAKING_ADA_STAKE_STAYS_IN_WALLET',
         },
         {
             name: 'Five Binaries migration resets to Abstain',
             flow: EarnFlow.UpdateProvider,
             account: cardanoAccount(getIndexOrThrow(FIVE_BINARIES_POOLS, 0)),
-            message: 'TR_EARN_CARDANO_UPDATE_ABSTAIN',
+            message: 'TR_EARN_STAKING_ADA_UPDATE_ABSTAIN',
         },
         {
             name: 'other pool migration keeps the live voting preference',
             flow: EarnFlow.UpdateProvider,
             account: cardanoAccount('another-pool'),
-            message: 'TR_EARN_CARDANO_UPDATE_KEEP_CURRENT_VOTE',
+            message: 'TR_EARN_STAKING_ADA_UPDATE_KEEP_CURRENT_VOTE',
         },
         {
             name: 'migration without a live delegation defaults to Abstain',
             flow: EarnFlow.UpdateProvider,
             account: cardanoAccount('another-pool', false),
-            message: 'TR_EARN_CARDANO_UPDATE_ABSTAIN',
+            message: 'TR_EARN_STAKING_ADA_UPDATE_ABSTAIN',
         },
     ] as const)('$name', ({ flow, account, message }) => {
         renderBanners(account, flow);
 
         expect(
-            screen.getByText(messages[message].defaultMessage.replace('{symbol}', 'ADA')),
+            screen.getByText(messages[message].defaultMessage.replace('{displaySymbol}', 'ADA')),
         ).toBeVisible();
         const otherMessages = [
-            'TR_EARN_CARDANO_STAKE_STAYS_IN_WALLET',
-            'TR_EARN_CARDANO_UPDATE_ABSTAIN',
-            'TR_EARN_CARDANO_UPDATE_KEEP_CURRENT_VOTE',
+            'TR_EARN_STAKING_ADA_STAKE_STAYS_IN_WALLET',
+            'TR_EARN_STAKING_ADA_UPDATE_ABSTAIN',
+            'TR_EARN_STAKING_ADA_UPDATE_KEEP_CURRENT_VOTE',
         ] as const;
         otherMessages
             .filter(id => id !== message)
             .forEach(id => {
                 expect(
-                    screen.queryByText(messages[id].defaultMessage.replace('{symbol}', 'ADA')),
+                    screen.queryByText(
+                        messages[id].defaultMessage.replace('{displaySymbol}', 'ADA'),
+                    ),
                 ).toBeNull();
             });
     });

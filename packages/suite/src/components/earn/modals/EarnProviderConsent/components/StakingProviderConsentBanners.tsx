@@ -14,11 +14,13 @@ import { exhaustive } from '@trezor/type-utils';
 interface StakingProviderConsentBannersProps {
     account: Account;
     flow: StakeModalFlow;
+    providerName: string;
 }
 
 export const StakingProviderConsentBanners = ({
     account,
     flow,
+    providerName,
 }: StakingProviderConsentBannersProps) => {
     const { networkType } = account;
     const displaySymbol = <AssetSymbol networkSymbol={account.symbol} />;
@@ -34,8 +36,8 @@ export const StakingProviderConsentBanners = ({
                         intent="info"
                         description={
                             <Translation
-                                id="TR_EARN_BY_STAKING_YOU_CAN_EARN_REWARDS"
-                                values={{ networkDisplaySymbol: displaySymbol }}
+                                id="TR_EARN_STAKING_BY_STAKING_YOU_CAN_EARN_REWARDS"
+                                values={{ displaySymbol }}
                             />
                         }
                     />
@@ -44,11 +46,8 @@ export const StakingProviderConsentBanners = ({
                         intent="info"
                         description={
                             <Translation
-                                id="TR_EARN_STAKE_EVERSTAKE_MANAGES"
-                                values={{
-                                    networkDisplaySymbol: displaySymbol,
-                                    t: text => <strong>{text}</strong>,
-                                }}
+                                id="TR_EARN_STAKING_PRIVATE_KEYS"
+                                values={{ providerName }}
                             />
                         }
                     />
@@ -57,8 +56,8 @@ export const StakingProviderConsentBanners = ({
                         intent="info"
                         description={
                             <Translation
-                                id="TR_EARN_STAKE_TREZOR_NO_LIABILITY"
-                                values={{ networkDisplaySymbol: displaySymbol }}
+                                id="TR_EARN_STAKING_ETH_SMART_CONTRACT_RISKS"
+                                values={{ displaySymbol, providerName }}
                             />
                         }
                     />
@@ -67,11 +66,11 @@ export const StakingProviderConsentBanners = ({
         case 'cardano': {
             const keepsCurrentVote =
                 !isCardanoStakedWithFiveBinaries(account) && hasCardanoLiveVoteDelegation(account);
-            let votingMessage: TranslationKey = 'TR_EARN_CARDANO_STAKE_STAYS_IN_WALLET';
+            let votingMessage: TranslationKey = 'TR_EARN_STAKING_ADA_STAKE_STAYS_IN_WALLET';
             if (flow === EarnFlow.UpdateProvider) {
                 votingMessage = keepsCurrentVote
-                    ? 'TR_EARN_CARDANO_UPDATE_KEEP_CURRENT_VOTE'
-                    : 'TR_EARN_CARDANO_UPDATE_ABSTAIN';
+                    ? 'TR_EARN_STAKING_ADA_UPDATE_KEEP_CURRENT_VOTE'
+                    : 'TR_EARN_STAKING_ADA_UPDATE_ABSTAIN';
             }
 
             return (
@@ -81,9 +80,9 @@ export const StakingProviderConsentBanners = ({
                         intent="info"
                         description={
                             <Translation
-                                id="TR_EARN_BY_STAKING_YOU_CAN_EARN_REWARDS"
+                                id="TR_EARN_STAKING_BY_STAKING_YOU_CAN_EARN_REWARDS"
                                 values={{
-                                    networkDisplaySymbol: displaySymbol,
+                                    displaySymbol,
                                     t: text => <strong>{text}</strong>,
                                 }}
                             />
@@ -92,9 +91,7 @@ export const StakingProviderConsentBanners = ({
                     <Banner
                         icon={ShieldWarningFilledIcon}
                         intent="info"
-                        description={
-                            <Translation id={votingMessage} values={{ symbol: displaySymbol }} />
-                        }
+                        description={<Translation id={votingMessage} values={{ displaySymbol }} />}
                     />
                 </>
             );
@@ -107,9 +104,9 @@ export const StakingProviderConsentBanners = ({
                         intent="info"
                         description={
                             <Translation
-                                id="TR_EARN_BY_STAKING_YOU_CAN_EARN_REWARDS"
+                                id="TR_EARN_STAKING_BY_STAKING_YOU_CAN_EARN_REWARDS"
                                 values={{
-                                    networkDisplaySymbol: displaySymbol,
+                                    displaySymbol,
                                     t: text => <strong>{text}</strong>,
                                 }}
                             />
@@ -120,8 +117,8 @@ export const StakingProviderConsentBanners = ({
                         intent="info"
                         description={
                             <Translation
-                                id="TR_EARN_SECURELY_DELEGATE_TO_EVERSTAKE"
-                                values={{ symbol: displaySymbol }}
+                                id="TR_EARN_STAKING_SOL_DELEGATE_TO_VALIDATOR"
+                                values={{ displaySymbol, providerName }}
                             />
                         }
                     />

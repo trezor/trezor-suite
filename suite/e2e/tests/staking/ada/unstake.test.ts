@@ -107,14 +107,14 @@ test.describe('Staking - Cardano', { tag: ['@T3W1', '@T3T1'] }, () => {
                 // The rewards are the claim card's alone, so the info card lists no total.
                 await expect(stakingSection.rewardsAmount).toBeHidden();
                 await expect(stakingSection.cardanoStakedFullBalanceText).toHaveTranslation(
-                    'TR_EARN_STAKING_DETAIL_STAKED_IN_FULL_AUTOMATICALLY',
+                    'TR_EARN_STAKING_ADA_STAKED_IN_FULL_AUTOMATICALLY',
                 );
             });
 
             await test.step('Initiate unstaking', async () => {
                 await stakingSection.unstakeButton.click();
-                await expect(page.modalHeader).toHaveTranslation('TR_STAKE_UNSTAKE_TOKEN', {
-                    values: { symbol: 'ADA' },
+                await expect(page.modalHeader).toHaveTranslation('TR_EARN_STAKING_UNSTAKE_TOKEN', {
+                    values: { displaySymbol: 'ADA' },
                 });
                 await expect(feeSection.maxFeeWithSymbol).toHaveText(
                     toADA(feeAmount, { maxDecimals: 4 }),
@@ -188,7 +188,7 @@ test.describe('Staking - Cardano', { tag: ['@T3W1', '@T3T1'] }, () => {
                 await expect(stakingSection.balanceCard).toBeHidden();
                 await expect(stakingSection.startStakingButton).toBeEnabled();
                 await expect(stakingSection.startStakingButton).toHaveTranslation(
-                    'TR_STAKING_CARD_START_STAKING',
+                    'TR_EARN_STAKING_CARD_START_STAKING',
                 );
                 await expect(stakingAccountItemInLeftSection).toBeHidden();
                 // The staking position page has no account balance, so the account shows it.

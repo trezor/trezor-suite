@@ -7,6 +7,6 @@ export const StakingRewardsWarning = () => (
         intent="info"
         icon
         data-testid="@wallet/staking/rewards-warning"
-        description={<Translation id="TR_EARN_STAKING_DETAIL_SOL_REWARD_DELAY" />}
+        description={<Translation id="TR_EARN_STAKING_SOL_REWARD_DELAY" />}
     />
 );

@@ -43,7 +43,7 @@ export const EthVaultPromoBanner = () => {
     return (
         <Banner
             title={<Translation id="banner.ethVaultPromoBanner.title" />}
-            ctaText={<Translation id="banner.ethVaultPromoBanner.button" />}
+            ctaText={<Translation id="earn.promo.explore" />}
             imageSource={ETH_VAULT_PROMO_BANNER_IMAGE}
             onPress={handlePress}
             onClose={handleClose}

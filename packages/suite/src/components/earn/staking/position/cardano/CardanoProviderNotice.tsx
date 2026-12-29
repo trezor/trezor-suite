@@ -16,18 +16,18 @@ type ProviderNotice = {
 const PROVIDER_NOTICES: Record<CardanoProviderUpdateKind, ProviderNotice> = {
     'outdated-provider': {
         intent: 'warning',
-        titleId: 'TR_EARN_STAKING_DETAIL_NOT_EARNING_TITLE',
-        textId: 'TR_EARN_STAKING_DETAIL_OUTDATED_PROVIDER_TEXT',
+        titleId: 'TR_EARN_STAKING_ADA_NOT_EARNING_TITLE',
+        textId: 'TR_EARN_STAKING_ADA_OUTDATED_PROVIDER_TEXT',
     },
     'no-stake-pool': {
         intent: 'warning',
-        titleId: 'TR_EARN_STAKING_DETAIL_NOT_EARNING_TITLE',
-        textId: 'TR_EARN_STAKING_DETAIL_NO_STAKE_POOL_TEXT',
+        titleId: 'TR_EARN_STAKING_ADA_NOT_EARNING_TITLE',
+        textId: 'TR_EARN_STAKING_ADA_NO_STAKE_POOL_TEXT',
     },
     'external-provider': {
         intent: 'info',
-        titleId: 'TR_EARN_STAKING_DETAIL_EXTERNAL_PROVIDER_TITLE',
-        textId: 'TR_EARN_STAKING_DETAIL_EXTERNAL_PROVIDER_TEXT',
+        titleId: 'TR_EARN_STAKING_ADA_EXTERNAL_PROVIDER_TITLE',
+        textId: 'TR_EARN_STAKING_ADA_EXTERNAL_PROVIDER_TEXT',
     },
 };
 

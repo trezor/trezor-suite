@@ -29,8 +29,8 @@ import { AssetSettingsAction } from './AssetSettingsAction';
 import { useNavigateToWrappedNativeFlow } from './useNavigateToWrappedNativeFlow';
 
 export const WRAPPED_NATIVE_ACTIONS = {
-    wrap: { labelId: 'earn.wrapNativeToken.entryButton', iconName: 'arrowURightDown' },
-    unwrap: { labelId: 'earn.unwrapNativeToken.entryButton', iconName: 'arrowUUpLeft' },
+    wrap: { labelId: 'earn.wrapNativeToken.button', iconName: 'arrowURightDown' },
+    unwrap: { labelId: 'earn.unwrapNativeToken.button', iconName: 'arrowUUpLeft' },
 } as const satisfies Record<WrappedNativeFlowType, { labelId: TxKeyPath; iconName: IconName }>;
 
 // Wrap is offered only on the coin and Unwrap only on its wrapped token, so the asset decides the flow.

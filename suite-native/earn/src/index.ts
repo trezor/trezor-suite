@@ -4,11 +4,6 @@ export { StakingApyBadge } from './components/StakingApyBadge';
 export { TokenYieldRateBadge } from './components/TokenYieldRateBadge';
 export { YieldBadge } from './components/YieldBadge';
 export { YieldDisabledAlert } from './components/YieldDisabledAlert';
-export {
-    selectHasOutdatedStakingProvider,
-    selectOutdatedStakingProviderExtent,
-    type OutdatedStakingProviderExtent,
-} from './outdatedStakingProviderSelectors';
 export { useAssetYieldRate } from './hooks/useAssetYieldRate';
 export type {
     AssetYieldRate,
@@ -30,7 +25,7 @@ export { useYieldEntryNavigationAnalytics } from './hooks/useYieldEntryNavigatio
 export type { YieldEntrySheet } from './hooks/useYieldEntryNavigationAnalytics';
 export { useYieldFlowData } from './hooks/useYieldFlowData';
 export { useYieldVaultByOutputTokenAddress } from './hooks/useYieldVaultByOutputTokenAddress';
-export { upToYieldRateTranslationIds } from './utils/getYieldRateLabelType';
+export { getYieldRateLabelType, upToYieldRateTranslationIds } from './utils/getYieldRateLabelType';
 export type { YieldRateLabelType } from './utils/getYieldRateLabelType';
 export type { StakingNavigateFn } from './utils/navigateByAccountState';
 export { navigateByYieldAccountState } from './utils/navigateByYieldAccountState';

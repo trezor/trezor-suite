@@ -129,14 +129,14 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
                     UNSTAKE_AMOUNT_ON_POSITION,
                 );
                 await expect(tronStakingSection.withdrawReadyButton).toHaveTranslation(
-                    'TR_EARN_TRON_WITHDRAW_TITLE',
+                    'TR_EARN_STAKING_TRX_WITHDRAW_TITLE',
                 );
             });
 
             await test.step('Open the withdraw form', async () => {
                 await tronStakingSection.withdrawReadyButton.click();
                 await expect(tronStakingSection.withdrawTitle).toHaveTranslation(
-                    'TR_EARN_TRON_WITHDRAW_TITLE',
+                    'TR_EARN_STAKING_TRX_WITHDRAW_TITLE',
                 );
                 await expect(tronStakingSection.withdrawAmount).toHaveText(
                     UNSTAKE_AMOUNT_FORMATTED,
@@ -158,7 +158,7 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
                 });
                 await devicePrompt.waitForFinalPromptAndConfirm();
                 await expect(tronStakingSection.reviewWithdrawNote).toHaveTranslation(
-                    'TR_EARN_TRON_CLAIM_WITHDRAW',
+                    'TR_EARN_STAKING_TRX_CLAIM_WITHDRAW',
                 );
                 await devicePrompt.sendButton.click();
                 await expect(tronStakingSection.pendingTransactionTitle).toHaveTranslation(
@@ -182,11 +182,11 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
                     hash: TRX_BEST_BLOCK.hash,
                 });
                 await expect(tronStakingSection.completeHeading).toHaveTranslation(
-                    'TR_EARN_TRON_WITHDRAW_COMPLETE',
+                    'TR_EARN_WITHDRAW_COMPLETE',
                     { timeout: tronStakingSection.chainConfirmationTimeout },
                 );
                 await expect(tronStakingSection.completeDescription).toHaveTranslation(
-                    'TR_EARN_TRON_WITHDRAW_DESCRIPTION',
+                    'TR_EARN_STAKING_TRX_AMOUNT_ADDED_TO_BALANCE',
                 );
                 await expect(tronStakingSection.toastMessage('tx-withdrawn')).toHaveTranslation(
                     'TOAST_TX_EARN_CONFIRMED',

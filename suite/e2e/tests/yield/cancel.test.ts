@@ -123,7 +123,7 @@ test.describe(
                     await expect(yieldConsentModal.heading).toHaveTranslation(
                         'TR_EARN_DEPOSIT_TOKEN',
                         {
-                            values: { symbol: 'USDT' },
+                            values: { displaySymbol: 'USDT' },
                         },
                     );
 

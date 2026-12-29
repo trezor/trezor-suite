@@ -2,7 +2,7 @@ import { useSelector } from 'react-redux';
 
 import { type RouteProp, useRoute } from '@react-navigation/native';
 
-import { type NetworksRootState, selectNativeTokenName } from '@suite-common/networks';
+import { getNetworkDisplaySymbol } from '@suite-common/wallet-config';
 import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
 import { Text } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
@@ -19,10 +19,6 @@ export const UnstakeFlowScreenHeader = () => {
         selectAccountByKey(state, accountKey),
     );
 
-    const nativeTokenName = useSelector((state: NetworksRootState) =>
-        account?.symbol ? selectNativeTokenName(state, account.symbol) : undefined,
-    );
-
     if (!account) return null;
 
     return (
@@ -30,8 +26,8 @@ export const UnstakeFlowScreenHeader = () => {
             customContent={
                 <Text variant="body-md-strong">
                     <Translation
-                        id="earn.stakingFormScreen.unstakeTitle"
-                        values={{ displaySymbol: nativeTokenName }}
+                        id="earn.unstakeToken"
+                        values={{ displaySymbol: getNetworkDisplaySymbol(account.symbol) }}
                     />
                 </Text>
             }

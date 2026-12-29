@@ -61,8 +61,8 @@ export const UnstakingTimelineCard = ({ accountKey }: UnstakingTimelineCardProps
                             intent="info"
                             title={
                                 <Translation
-                                    id="earn.stakingFormScreen.unstakingPeriodInfo"
-                                    values={{ days: unstakingPeriodInDays }}
+                                    id="earn.stakingDeactivationPeriod"
+                                    values={{ count: unstakingPeriodInDays }}
                                 />
                             }
                         />
@@ -82,23 +82,17 @@ export const UnstakingTimelineCard = ({ accountKey }: UnstakingTimelineCardProps
                     items={[
                         {
                             id: 'unstake.first',
-                            title: (
-                                <Translation id="earn.howStakeWorksScreen.unstakeTimeline.first.title" />
-                            ),
-                            description: (
-                                <Translation id="earn.howStakeWorksScreen.unstakeTimeline.first.description" />
-                            ),
+                            title: <Translation id="earn.signTransaction" />,
+                            description: <Translation id="earn.networkFee" />,
                         },
                         {
                             id: 'unstake.second',
-                            title: (
-                                <Translation id="earn.howStakeWorksScreen.unstakeTimeline.second.deactivationTitle" />
-                            ),
+                            title: <Translation id="earn.stakingDeactivation" />,
                             description:
                                 unstakingPeriodInDays !== null ? (
                                     <Translation
-                                        id="earn.howStakeWorksScreen.unstakeTimeline.second.description"
-                                        values={{ unstakingPeriod: unstakingPeriodInDays }}
+                                        id="earn.approximateDays"
+                                        values={{ count: unstakingPeriodInDays }}
                                     />
                                 ) : (
                                     <Translation id="earn.notAvailable" />
@@ -109,24 +103,20 @@ export const UnstakingTimelineCard = ({ accountKey }: UnstakingTimelineCardProps
                             title: (
                                 <Translation
                                     id="earn.howStakeWorksScreen.unstakeTimeline.third.title"
-                                    values={{ symbol: symbol.toUpperCase() }}
+                                    values={{ displaySymbol: symbol.toUpperCase() }}
                                 />
                             ),
-                            description: (
-                                <Translation id="earn.howStakeWorksScreen.unstakeTimeline.third.description" />
-                            ),
+                            description: <Translation id="earn.networkFee" />,
                         },
                         {
                             id: 'unstake.fourth',
                             title: (
                                 <Translation
-                                    id="earn.howStakeWorksScreen.unstakeTimeline.fourth.title"
-                                    values={{ symbol: symbol.toUpperCase() }}
+                                    id="earn.receiveInAccount"
+                                    values={{ displaySymbol: symbol.toUpperCase() }}
                                 />
                             ),
-                            description: (
-                                <Translation id="earn.howStakeWorksScreen.unstakeTimeline.fourth.description" />
-                            ),
+                            description: <Translation id="earn.instantly" />,
                         },
                     ]}
                 />

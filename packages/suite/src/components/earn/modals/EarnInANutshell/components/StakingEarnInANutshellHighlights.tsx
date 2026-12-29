@@ -30,7 +30,7 @@ export const StakingEarnInANutshellHighlights = ({
 }: StakingEarnInANutshellHighlightsProps) => {
     if (!isStakingNetworkType(networkType)) return null;
 
-    const networkDisplaySymbol = <AssetSymbol networkSymbol={networkSymbol} />;
+    const displaySymbol = <AssetSymbol networkSymbol={networkSymbol} />;
 
     const highlights: EarnInANutshellHighlight[] = (() => {
         switch (networkType) {
@@ -40,8 +40,8 @@ export const StakingEarnInANutshellHighlights = ({
                         icon: LockSimpleIcon,
                         content: (
                             <Translation
-                                id="TR_EARN_STAKED_AMOUNT_LOCKED"
-                                values={{ networkDisplaySymbol }}
+                                id="TR_EARN_STAKING_STAKED_AMOUNT_LOCKED"
+                                values={{ displaySymbol }}
                             />
                         ),
                     },
@@ -49,8 +49,8 @@ export const StakingEarnInANutshellHighlights = ({
                         icon: HandCoinsIcon,
                         content: (
                             <Translation
-                                id="TR_EARN_STAKE_REWARDS"
-                                values={{ networkDisplaySymbol }}
+                                id="TR_EARN_STAKING_COMPOUND_REWARDS_DESCRIPTION"
+                                values={{ displaySymbol }}
                             />
                         ),
                     },
@@ -58,10 +58,10 @@ export const StakingEarnInANutshellHighlights = ({
                         icon: ArrowBendDoubleUpLeftIcon,
                         content:
                             unstakingPeriod === null ? (
-                                <Translation id="TR_EARN_ETH_UNSTAKING_TAKES_WITHOUT_DAYS" />
+                                <Translation id="TR_EARN_STAKING_UNSTAKING_TAKES_WITHOUT_DAYS" />
                             ) : (
                                 <Translation
-                                    id="TR_EARN_ETH_UNSTAKING_TAKES"
+                                    id="TR_EARN_STAKING_UNSTAKING_TAKES"
                                     values={{ count: unstakingPeriod }}
                                 />
                             ),
@@ -73,8 +73,8 @@ export const StakingEarnInANutshellHighlights = ({
                         icon: LockSimpleIcon,
                         content: (
                             <Translation
-                                id="TR_EARN_STAKED_AMOUNT_LOCKED"
-                                values={{ networkDisplaySymbol }}
+                                id="TR_EARN_STAKING_STAKED_AMOUNT_LOCKED"
+                                values={{ displaySymbol }}
                             />
                         ),
                     },
@@ -82,8 +82,8 @@ export const StakingEarnInANutshellHighlights = ({
                         icon: HandCoinsIcon,
                         content: (
                             <Translation
-                                id="TR_EARN_STAKE_REWARDS"
-                                values={{ networkDisplaySymbol }}
+                                id="TR_EARN_STAKING_COMPOUND_REWARDS_DESCRIPTION"
+                                values={{ displaySymbol }}
                             />
                         ),
                     },
@@ -91,10 +91,10 @@ export const StakingEarnInANutshellHighlights = ({
                         icon: ArrowBendDoubleUpLeftIcon,
                         content:
                             unstakingPeriod === null ? (
-                                <Translation id="TR_EARN_SOL_UNSTAKING_TAKES_WITHOUT_DAYS" />
+                                <Translation id="TR_EARN_STAKING_UNSTAKING_TAKES_WITHOUT_DAYS" />
                             ) : (
                                 <Translation
-                                    id="TR_EARN_SOL_UNSTAKING_TAKES"
+                                    id="TR_EARN_STAKING_UNSTAKING_TAKES"
                                     values={{ count: unstakingPeriod }}
                                 />
                             ),
@@ -106,8 +106,8 @@ export const StakingEarnInANutshellHighlights = ({
                         icon: WalletIcon,
                         content: (
                             <Translation
-                                id="TR_EARN_YOUR_FUNDS_STAY_ACCESSIBLE"
-                                values={{ networkDisplaySymbol }}
+                                id="TR_EARN_STAKING_ADA_YOUR_FUNDS_STAY_ACCESSIBLE"
+                                values={{ displaySymbol }}
                             />
                         ),
                     },
@@ -115,8 +115,8 @@ export const StakingEarnInANutshellHighlights = ({
                         icon: HandCoinsIcon,
                         content: (
                             <Translation
-                                id="TR_EARN_STAKE_ALL_YOUR_FUNDS_IS_STAKED"
-                                values={{ networkDisplaySymbol }}
+                                id="TR_EARN_STAKING_ADA_ALL_FUNDS_STAKED"
+                                values={{ displaySymbol }}
                             />
                         ),
                     },
@@ -124,8 +124,8 @@ export const StakingEarnInANutshellHighlights = ({
                         icon: ScrollIcon,
                         content: (
                             <Translation
-                                id="TR_EARN_RETURNABLE_DEPOSIT_IS_REQUIRED"
-                                values={{ networkDisplaySymbol }}
+                                id="TR_EARN_STAKING_ADA_RETURNABLE_DEPOSIT_IS_REQUIRED"
+                                values={{ displaySymbol }}
                             />
                         ),
                     },

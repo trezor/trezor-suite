@@ -24,7 +24,7 @@ export const TronVoteForm = () => {
             <Column gap={16}>
                 <Row gap={8} width="100%" justifyContent="space-between" alignItems="flex-end">
                     <Text typographyStyle="headline-md" data-testid="@staking/tron-vote/title">
-                        <Translation id="TR_EARN_TRON_CHANGE_REPRESENTATIVE" />
+                        <Translation id="TR_EARN_STAKING_TRX_CHANGE_REPRESENTATIVE" />
                     </Text>
 
                     <TronVoteRemainingVotes />
@@ -39,7 +39,7 @@ export const TronVoteForm = () => {
                 {error && (
                     <Banner
                         intent="warning"
-                        description={<Translation id="TR_EARN_TRON_SUBMIT_ERROR" />}
+                        description={<Translation id="TR_EARN_STAKING_TRX_SUBMIT_ERROR" />}
                         data-testid="@staking/tron-vote/submit-error"
                     />
                 )}

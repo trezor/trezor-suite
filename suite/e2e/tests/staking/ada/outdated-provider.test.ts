@@ -70,27 +70,27 @@ test.describe(
             async ({ page, walletPage, stakingSection, earnNutshellModal, feeSection }) => {
                 await test.step('Verify global outdated staking banner', async () => {
                     await expect(stakingSection.cardanoOutdatedBannerParagraph).toHaveTranslation(
-                        'TR_STAKING_MODAL_OUTDATED',
+                        'TR_EARN_STAKING_ADA_OUTDATED',
                         { values: { apy: everstakePoolApy } },
                     );
                     await expect(
                         stakingSection.cardanoOutdatedBannerUpdateProviderButton,
-                    ).toHaveTranslation('TR_STAKING_MODAL_OUTDATED_BUTTON');
+                    ).toHaveTranslation('TR_EARN_STAKING_ADA_UPDATE_PROVIDER');
                 });
 
                 await test.step('Verify outdated staking warning in account menu', async () => {
                     await expect(
                         walletPage.stakingBadge({ symbol: adaSymbol }),
-                    ).toHaveAccessibleName(messages.TR_STAKING_REWARDS_REDUCED.defaultMessage);
+                    ).toHaveAccessibleName(messages.TR_EARN_NO_REWARDS.defaultMessage);
                 });
 
                 await test.step('Account overview notice opens the staking position page', async () => {
                     await walletPage.openAccount({ symbol: adaSymbol });
                     await expect(stakingSection.notEarningBanner).toContainTranslation(
-                        'TR_EARN_STAKING_DETAIL_NOT_EARNING_TITLE',
+                        'TR_EARN_STAKING_ADA_NOT_EARNING_TITLE',
                     );
                     await expect(stakingSection.notEarningBanner).toContainTranslation(
-                        'TR_EARN_STAKING_DETAIL_OUTDATED_PROVIDER_TEXT',
+                        'TR_EARN_STAKING_ADA_OUTDATED_PROVIDER_TEXT',
                     );
                     await stakingSection.notEarningBannerUpdateProviderButton.click();
                     await expect(stakingSection.stakingPositionContent).toBeVisible();
@@ -99,17 +99,17 @@ test.describe(
                 await test.step('Verify outdated provider notice on staking position page', async () => {
                     await expect(stakingSection.balanceCard).toBeVisible();
                     await expect(stakingSection.providerNotice).toContainTranslation(
-                        'TR_EARN_STAKING_DETAIL_NOT_EARNING_TITLE',
+                        'TR_EARN_STAKING_ADA_NOT_EARNING_TITLE',
                     );
                     await expect(stakingSection.providerNotice).toContainTranslation(
-                        'TR_EARN_STAKING_DETAIL_OUTDATED_PROVIDER_TEXT',
+                        'TR_EARN_STAKING_ADA_OUTDATED_PROVIDER_TEXT',
                     );
                     await expect(stakingSection.changeProviderButton).toHaveTranslation(
-                        'TR_EARN_STAKING_DETAIL_CHANGE_PROVIDER',
+                        'TR_EARN_STAKING_ADA_CHANGE_PROVIDER',
                     );
                     await expect(stakingSection.stakeButton).toBeHidden();
                     await expect(stakingSection.switchProviderOffer).toContainTranslation(
-                        'TR_EARN_STAKING_DETAIL_SWITCH_PROVIDER_TO_START_EARNING',
+                        'TR_EARN_STAKING_ADA_SWITCH_PROVIDER_TO_START_EARNING',
                     );
                 });
 
@@ -119,15 +119,17 @@ test.describe(
                         'TR_EARN_STAKING_IN_A_NUTSHELL',
                     );
                     await expect(earnNutshellModal.updateProviderHeading).toHaveTranslation(
-                        'TR_EARN_PROVIDER_UPDATE',
+                        'TR_EARN_STAKING_ADA_PROVIDER_UPDATE',
                     );
                     await earnNutshellModal.continueButton.click();
                 });
 
                 await test.step('Consent to stake with Everstake', async () => {
-                    await expect(page.modalHeader).toHaveTranslation('TR_EARN_UPDATE_PROVIDER');
+                    await expect(page.modalHeader).toHaveTranslation(
+                        'TR_EARN_STAKING_ADA_UPDATE_PROVIDER',
+                    );
                     await expect(stakingSection.everstakeAcknowledgeCheckbox).toHaveTranslation(
-                        'TR_EARN_CONSENT_TO_STAKING_WITH_PROVIDER',
+                        'TR_EARN_STAKING_CONSENT_TO_STAKING_WITH_PROVIDER',
                         { values: { providerName: 'Everstake' } },
                     );
                     await stakingSection.everstakeAcknowledgeCheckbox.click();
@@ -135,33 +137,31 @@ test.describe(
                 });
 
                 await test.step('Verify update provider stake modal', async () => {
-                    await expect(page.modalHeader).toHaveTranslation('TR_EARN_UPDATE_PROVIDER');
+                    await expect(page.modalHeader).toHaveTranslation(
+                        'TR_EARN_STAKING_ADA_UPDATE_PROVIDER',
+                    );
                     await expect(stakingSection.stakeModalAmount).toHaveTranslation(
-                        'TR_STAKE_FULL_BALANCE',
+                        'TR_EARN_STAKING_ADA_FULL_BALANCE',
                     );
                     await expect(stakingSection.stakeModalNewProvider).toHaveText('Everstake');
                     await expect(stakingSection.stakeModalFundsBanner).toHaveTranslation(
-                        'TR_STAKING_REWARDS_REMAIN_INTACT',
+                        'TR_EARN_STAKING_ADA_REWARDS_REMAIN_INTACT',
                     );
                     await expect(stakingSection.votingPreferenceHeading).toHaveTranslation(
-                        'TR_STAKING_WHO_VOTES_WITH_YOUR_FUNDS',
+                        'TR_EARN_STAKING_ADA_WHO_VOTES_WITH_YOUR_FUNDS',
                         { values: { displaySymbol: 'ADA' } },
                     );
                     await expect(stakingSection.votingPreferenceOptionLabels).toHaveTranslation([
-                        'TR_STAKING_VOTE_ABSTAIN',
-                        'TR_STAKING_VOTE_LET_EVERSTAKE_VOTE',
-                        'TR_STAKING_VOTE_CHOOSE_OWN_DREP',
+                        'TR_EARN_STAKING_ADA_VOTE_ABSTAIN',
+                        'TR_EARN_STAKING_ADA_VOTE_LET_EVERSTAKE_VOTE',
+                        'TR_EARN_STAKING_ADA_VOTE_CHOOSE_OWN_DREP',
                     ]);
                     await expect(stakingSection.stakeModalInfoCardHeadings).toHaveTranslation([
-                        'TR_STAKING_ONCE_YOU_CONFIRM',
-                        'TR_STAKING_ESTIMATED_GAINS',
+                        'TR_EARN_STAKING_ONCE_YOU_CONFIRM',
+                        'TR_EARN_STAKING_ESTIMATED_GAINS',
                     ]);
                     await expect(stakingSection.stakeModalInfoRowContents).toHaveTranslation(
-                        [
-                            'TR_TRADING_NETWORK_FEE',
-                            'TR_EARN_APPROXIMATE_DAYS_RANGE',
-                            'TR_EARN_APY_APPROX',
-                        ],
+                        ['TR_NETWORK_FEE', 'TR_EARN_APPROXIMATE_DAYS_RANGE', 'TR_EARN_APY_APPROX'],
                         {
                             values: {
                                 minDays: CARDANO_ACTIVATION_PERIOD_MIN_DAYS,
@@ -172,7 +172,7 @@ test.describe(
                     );
                     await expect(stakingSection.stakeModalInfoRowSubheadings).toHaveTranslation([
                         'TR_EARN_TIME_TO_START_EARNING',
-                        'TR_EARN_REWARDS_ARE_RESTAKED',
+                        'TR_EARN_STAKING_REWARDS_ARE_RESTAKED',
                     ]);
                     await expect(feeSection.maxFeeWithSymbol).toHaveText(
                         updateProviderFeeFormatted,
@@ -186,14 +186,14 @@ test.describe(
                     await stakingSection.cardanoOutdatedBannerUpdateProviderButton.click();
                     await expect(
                         stakingSection.earnDashboardUpdateProviderButton,
-                    ).toHaveTranslation('TR_EARN_UPDATE_PROVIDER');
+                    ).toHaveTranslation('TR_EARN_STAKING_ADA_UPDATE_PROVIDER');
                 });
 
                 await test.step('Earn button navigates to the staking position page', async () => {
                     await stakingSection.earnDashboardUpdateProviderButton.click();
                     await expect(stakingSection.stakingPositionContent).toBeVisible();
                     await expect(stakingSection.providerNotice).toContainTranslation(
-                        'TR_EARN_STAKING_DETAIL_NOT_EARNING_TITLE',
+                        'TR_EARN_STAKING_ADA_NOT_EARNING_TITLE',
                     );
                 });
             },

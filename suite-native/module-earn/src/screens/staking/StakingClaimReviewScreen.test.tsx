@@ -194,9 +194,7 @@ describe('StakingClaimReviewScreen fee readiness', () => {
         async symbol => {
             mockSymbol = symbol;
             const view = await renderClaim().view;
-            const button = view.getByText(
-                getTranslation('earn.claimReviewScreen.reviewAndSignButton'),
-            );
+            const button = view.getByText(getTranslation('earn.reviewAndSign'));
 
             expect(button).toBeEnabled();
             await fireEvent.press(button);
@@ -216,27 +214,21 @@ describe('StakingClaimReviewScreen fee readiness', () => {
             });
             const view = await renderClaim().view;
 
-            expect(
-                view.getByText(getTranslation('earn.claimReviewScreen.reviewAndSignButton')),
-            ).toBeDisabled();
+            expect(view.getByText(getTranslation('earn.reviewAndSign'))).toBeDisabled();
         },
     );
 
     it('blocks a claim while the position does not offer the withdrawal', async () => {
         const view = await renderClaim(['stake', 'unstake']).view;
 
-        expect(
-            view.getByText(getTranslation('earn.claimReviewScreen.reviewAndSignButton')),
-        ).toBeDisabled();
+        expect(view.getByText(getTranslation('earn.reviewAndSign'))).toBeDisabled();
     });
 
     it('explains why a Solana claim cannot continue after the balance is refreshed to zero', async () => {
         mockSymbol = 'sol';
         const { store, view: rendered } = renderClaim();
         const view = await rendered;
-        expect(
-            view.getByText(getTranslation('earn.claimReviewScreen.reviewAndSignButton')),
-        ).toBeEnabled();
+        expect(view.getByText(getTranslation('earn.reviewAndSign'))).toBeEnabled();
 
         await act(() => {
             store.dispatch(
@@ -255,8 +247,6 @@ describe('StakingClaimReviewScreen fee readiness', () => {
                 ),
             ),
         ).toBeVisible();
-        expect(
-            view.getByText(getTranslation('earn.claimReviewScreen.reviewAndSignButton')),
-        ).toBeDisabled();
+        expect(view.getByText(getTranslation('earn.reviewAndSign'))).toBeDisabled();
     });
 });

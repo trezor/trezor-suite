@@ -19,13 +19,13 @@ import { earnFlowToEventTypeMap } from '#src/constants/suite/staking';
 const getStakeEnteringMessageId = (networkType: NetworkType, entryPeriodDays: number | null) => {
     if (networkType === 'ethereum') {
         return entryPeriodDays === null
-            ? 'TR_STAKE_ENTERING_POOL_MAY_TAKE_WITHOUT_DAYS'
-            : 'TR_STAKE_ENTERING_POOL_MAY_TAKE';
+            ? 'TR_EARN_STAKING_ENTERING_POOL_MAY_TAKE_WITHOUT_DAYS'
+            : 'TR_EARN_STAKING_ENTERING_POOL_MAY_TAKE';
     }
 
     return entryPeriodDays === null
-        ? 'TR_STAKE_ACTIVATION_COULD_TAKE_WITHOUT_DAYS'
-        : 'TR_STAKE_ACTIVATION_COULD_TAKE';
+        ? 'TR_EARN_STAKING_ACTIVATION_COULD_TAKE_WITHOUT_DAYS'
+        : 'TR_EARN_STAKING_ACTIVATION_COULD_TAKE';
 };
 
 type ConfirmStakeModalProps = {
@@ -90,7 +90,7 @@ export const ConfirmStakeModal = ({
 
     return (
         <Modal
-            heading={<Translation id="TR_STAKE_CONFIRM_ENTRY_PERIOD" />}
+            heading={<Translation id="TR_EARN_STAKING_CONFIRM_ENTRY_PERIOD" />}
             onCancel={handleOnCancel}
             width={600}
             intent="warning"
@@ -101,7 +101,7 @@ export const ConfirmStakeModal = ({
                         onClick={onClick}
                         data-testid="@modal/staking/confirm-and-stake-button"
                     >
-                        <Translation id="TR_STAKE_CONFIRM_AND_STAKE" />
+                        <Translation id="TR_EARN_STAKING_CONFIRM_AND_STAKE" />
                     </Modal.Button>
                     <Modal.Button intent="neutral" priority="secondary" onClick={handleOnCancel}>
                         <Translation id="TR_CANCEL" />
@@ -116,9 +116,7 @@ export const ConfirmStakeModal = ({
                         <Translation
                             id={getStakeEnteringMessageId(account.networkType, entryPeriodDays)}
                             values={{
-                                networkDisplaySymbol: (
-                                    <AssetSymbol networkSymbol={account.symbol} />
-                                ),
+                                displaySymbol: <AssetSymbol networkSymbol={account.symbol} />,
                                 count: entryPeriodDays ?? undefined,
                             }}
                         />
@@ -133,11 +131,9 @@ export const ConfirmStakeModal = ({
                     }
                     description={
                         <Translation
-                            id="TR_STAKE_ETH_WILL_BE_BLOCKED"
+                            id="TR_EARN_STAKING_FUNDS_LOCKED"
                             values={{
-                                networkDisplaySymbol: (
-                                    <AssetSymbol networkSymbol={account.symbol} />
-                                ),
+                                displaySymbol: <AssetSymbol networkSymbol={account.symbol} />,
                             }}
                         />
                     }
@@ -150,7 +146,7 @@ export const ConfirmStakeModal = ({
                     onChange={() => setHasAgreed(!hasAgreed)}
                     isChecked={hasAgreed}
                 >
-                    <Translation id="TR_STAKE_ACKNOWLEDGE_ENTRY_PERIOD" />
+                    <Translation id="TR_EARN_STAKING_ACKNOWLEDGE_ENTRY_PERIOD" />
                 </Checkbox>
             </Card>
         </Modal>

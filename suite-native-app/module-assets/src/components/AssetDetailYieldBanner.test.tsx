@@ -82,7 +82,7 @@ const renderYieldBanner = async ({
 };
 
 const BANNER = '@asset-detail/yield-banner';
-const exploreButtonLabel = getTranslation('earn.promoStakeBanner.exploreButton');
+const exploreButtonLabel = getTranslation('earn.promo.explore');
 
 describe('AssetDetailYieldBanner', () => {
     beforeEach(() => {
@@ -95,13 +95,16 @@ describe('AssetDetailYieldBanner', () => {
 
         expect(
             screen.getByText(
-                getTranslation('earn.promoStakeBanner.title', { apy: '4.5', symbol: 'USDC' }),
+                getTranslation('earn.promo.titleUpToApy', {
+                    apy: '4.5',
+                    displaySymbol: 'USDC',
+                }),
             ),
         ).toBeTruthy();
         expect(
             screen.getByText(
-                getTranslation('moduleAssets.assetDetailScreen.yieldBanner.description', {
-                    symbol: 'USDC',
+                getTranslation('earn.promo.yield.description', {
+                    displaySymbol: 'USDC',
                 }),
             ),
         ).toBeTruthy();

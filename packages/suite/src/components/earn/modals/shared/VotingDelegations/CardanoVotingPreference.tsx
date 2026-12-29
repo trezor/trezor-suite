@@ -13,7 +13,7 @@ import {
 
 const KEEP_CURRENT_OPTION: VotingPreferenceOption = {
     type: 'current',
-    label: 'TR_STAKING_KEEP_CURRENT_DELEGATION',
+    label: 'TR_EARN_STAKING_ADA_KEEP_CURRENT_DELEGATION',
 };
 
 type CardanoVotingPreferenceProps = {
@@ -43,11 +43,11 @@ export const CardanoVotingPreference = ({ account }: CardanoVotingPreferenceProp
             account={account}
             heading={
                 <Translation
-                    id="TR_STAKING_WHO_VOTES_WITH_YOUR_FUNDS"
+                    id="TR_EARN_STAKING_ADA_WHO_VOTES_WITH_YOUR_FUNDS"
                     values={{ displaySymbol: <AssetSymbol networkSymbol={account.symbol} /> }}
                 />
             }
-            description={<Translation id="TR_STAKING_VOTING_PREFERENCE_DESCRIPTION" />}
+            description={<Translation id="TR_EARN_STAKING_ADA_VOTING_PREFERENCE_DESCRIPTION" />}
             options={options}
         />
     );

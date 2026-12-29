@@ -32,7 +32,7 @@ describe('EarnDashboardTableHeader', () => {
     it('should render reward column headers by default', () => {
         renderHeader();
 
-        expect(screen.getByText('TR_EARN_DASHBOARD_TABLE_YEARLY_REWARDS')).toBeInTheDocument();
+        expect(screen.getByText('TR_EARN_ESTIMATED_YEARLY_REWARDS')).toBeInTheDocument();
         expect(screen.getByText('TR_EARN_DASHBOARD_TABLE_POTENTIAL_REWARDS')).toBeInTheDocument();
     });
 
@@ -45,10 +45,8 @@ describe('EarnDashboardTableHeader', () => {
             renderHeader({ accountColumnTranslationId, showRewardsColumns: false });
 
             expect(screen.getByText(accountColumnTranslationId)).toBeInTheDocument();
-            expect(screen.getByText('TR_EARN_DASHBOARD_TABLE_RATE')).toBeInTheDocument();
-            expect(
-                screen.queryByText('TR_EARN_DASHBOARD_TABLE_YEARLY_REWARDS'),
-            ).not.toBeInTheDocument();
+            expect(screen.getByText('TR_EARN_RATE')).toBeInTheDocument();
+            expect(screen.queryByText('TR_EARN_ESTIMATED_YEARLY_REWARDS')).not.toBeInTheDocument();
             expect(
                 screen.queryByText('TR_EARN_DASHBOARD_TABLE_POTENTIAL_REWARDS'),
             ).not.toBeInTheDocument();

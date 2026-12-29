@@ -70,10 +70,7 @@ export const EarnActivateButton = ({ symbol }: EarnActivateButtonProps) => {
                 isDisabled={isButtonDisabled}
                 isLoading={isDiscoveringThisNetwork}
             >
-                <Translation
-                    id="TR_EARN_STAKING_DASHBOARD_ACTIVATE"
-                    values={{ networkName: name }}
-                />
+                <Translation id="TR_EARN_ENABLE_NETWORK" values={{ networkName: name }} />
             </Button>
         </Tooltip>
     );

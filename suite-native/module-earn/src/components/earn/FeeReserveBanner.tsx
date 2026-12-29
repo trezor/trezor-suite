@@ -32,7 +32,7 @@ export const FeeReserveBanner = ({
             isBalance: true,
             withSymbol: false,
         }),
-        nativeSymbol: (
+        displaySymbol: (
             <AssetSymbol networkSymbol={networkSymbol} color={intentToColorMap[intent].textColor} />
         ),
     };

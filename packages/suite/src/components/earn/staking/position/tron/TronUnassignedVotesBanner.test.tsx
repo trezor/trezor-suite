@@ -126,7 +126,7 @@ describe('TronUnassignedVotesBanner', () => {
         await userEvent.hover(voteButton);
 
         expect(
-            await screen.findByText(messages.TR_STAKE_CLAIM_TRANSACTION_PENDING.defaultMessage),
+            await screen.findByText(messages.TR_EARN_TRANSACTION_PENDING.defaultMessage),
         ).toBeInTheDocument();
         expect(actions).not.toContainEqual(
             expect.objectContaining({ type: gotoThunk.pending.type }),

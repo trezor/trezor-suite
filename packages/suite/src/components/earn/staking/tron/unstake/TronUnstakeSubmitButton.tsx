@@ -48,7 +48,7 @@ export const TronUnstakeSubmitButton = () => {
         }
 
         if (isUnstakeFirmwareOutdated) {
-            openFirmwareModal('TR_EARN_TRON_UNSTAKE_TITLE');
+            openFirmwareModal('TR_EARN_STAKING_UNSTAKE');
 
             return;
         }

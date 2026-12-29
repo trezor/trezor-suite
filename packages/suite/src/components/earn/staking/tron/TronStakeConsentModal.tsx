@@ -34,8 +34,10 @@ export const TronStakeConsentModal = ({ decision, onCancel }: TronStakeConsentMo
     return (
         <Modal
             data-testid="@modal/tron-stake-consent"
-            heading={<Translation id="TR_EARN_STAKE_TOKEN" values={{ symbol: 'TRX' }} />}
-            description={<Translation id="TR_TRON_STAKE_CONSENT_MODAL_DESCRIPTION" />}
+            heading={
+                <Translation id="TR_EARN_STAKING_STAKE_TOKEN" values={{ displaySymbol: 'TRX' }} />
+            }
+            description={<Translation id="TR_EARN_STAKING_TRX_STAKE_CONSENT_MODAL_DESCRIPTION" />}
             onCancel={onDecline}
             width={600}
             bottomContent={
@@ -63,13 +65,17 @@ export const TronStakeConsentModal = ({ decision, onCancel }: TronStakeConsentMo
                 <Banner
                     icon={FileFilledIcon}
                     intent="info"
-                    description={<Translation id="TR_TRON_STAKE_CONSENT_MODAL_BANNER_1_TEXT" />}
+                    description={
+                        <Translation id="TR_EARN_STAKING_TRX_STAKE_CONSENT_MODAL_BANNER_1_TEXT" />
+                    }
                 />
 
                 <Banner
                     icon={ShieldWarningFilledIcon}
                     intent="info"
-                    description={<Translation id="TR_TRON_STAKE_CONSENT_MODAL_BANNER_2_TEXT" />}
+                    description={
+                        <Translation id="TR_EARN_STAKING_TRX_STAKE_CONSENT_MODAL_BANNER_2_TEXT" />
+                    }
                 />
             </Column>
 
@@ -82,7 +88,7 @@ export const TronStakeConsentModal = ({ decision, onCancel }: TronStakeConsentMo
                         data-testid="@modal/tron-stake-consent/checkbox"
                     >
                         <Translation
-                            id="TR_TRON_STAKE_CONSENT_MODAL_CONSENT_TEXT"
+                            id="TR_EARN_STAKING_TRX_STAKE_CONSENT_MODAL_CONSENT_TEXT"
                             values={{
                                 p2p: children => (
                                     <TrezorLink href={P2P_ORG_TERMS_OF_SERVICE_URL}>

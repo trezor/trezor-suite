@@ -110,7 +110,7 @@ describe('SolanaStakingLimitBanner claim', () => {
 
         const banner = await screen.findByTestId('banner');
 
-        expect(banner).toHaveTextContent('TR_STAKE_CAN_CLAIM_FROM_ACCOUNTS');
+        expect(banner).toHaveTextContent('TR_EARN_STAKING_SOL_CAN_CLAIM_FROM_ACCOUNTS');
         expect(banner).toHaveTextContent('"limit":16');
         expect(banner).toHaveTextContent('"amount":"16"');
         expect(banner).toHaveTextContent('"symbol":"SOL"');

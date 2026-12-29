@@ -11,7 +11,7 @@ export const FeeLabelTranslation = ({
     supportsAdjustableFees,
 }: FeeLabelTranslationProps) => {
     if (networkType === 'ethereum' || (networkType === 'tron' && supportsAdjustableFees)) {
-        return <Translation id="transactionManagement.fees.description.title.ethereum" />;
+        return <Translation id="transactionManagement.fees.description.title.maximum" />;
     }
 
     if (networkType === 'tron') {

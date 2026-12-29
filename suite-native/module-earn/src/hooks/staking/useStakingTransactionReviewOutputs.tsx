@@ -9,9 +9,9 @@ import { isSupportedEthStakingNetworkSymbol } from '@trezor/network-ethereum-sui
 import { type EarnFormDraftPrefix } from '../../types';
 
 const titleTranslationId: Record<EarnFormDraftPrefix, TxKeyPath> = {
-    stake: 'earn.stakeOutputItem.title',
-    unstake: 'earn.unstakeOutputItem.title',
-    claim: 'earn.claimOutputItem.title',
+    stake: 'earn.stake',
+    unstake: 'earn.unstake',
+    claim: 'earn.claim',
 };
 
 const descriptionTranslationId: Record<EarnFormDraftPrefix, TxKeyPath> = {
@@ -31,21 +31,29 @@ const everstakeDescriptionTranslationId: Record<
 interface UseStakingTransactionReviewOutputsProps {
     account: Account | null;
     stakeType: EarnFormDraftPrefix;
+    providerName: string | undefined;
 }
 
 export const useStakingTransactionReviewOutputs = ({
     account,
     stakeType,
+    providerName,
 }: UseStakingTransactionReviewOutputsProps) => {
-    const getOutputTitle = useCallback(
-        () => <Translation id={titleTranslationId[stakeType]} />,
-        [stakeType],
-    );
+    const titleId = titleTranslationId[stakeType];
+    const getOutputTitle = useCallback(() => <Translation id={titleId} />, [titleId]);
 
     const getOutputValue = useCallback(() => {
         if (!account) return null;
 
         const displaySymbol = getNetworkDisplaySymbol(account.symbol);
+
+        if (stakeType === 'stake' && !providerName) {
+            return (
+                <Text variant="body-sm">
+                    <Translation id="earn.stakeToken" values={{ displaySymbol }} />
+                </Text>
+            );
+        }
 
         const isEverstakeStaking =
             stakeType !== 'stake' && isSupportedEthStakingNetworkSymbol(account.symbol);
@@ -58,11 +66,11 @@ export const useStakingTransactionReviewOutputs = ({
                             ? everstakeDescriptionTranslationId[stakeType]
                             : descriptionTranslationId[stakeType]
                     }
-                    values={{ displaySymbol }}
+                    values={{ displaySymbol, providerName }}
                 />
             </Text>
         );
-    }, [account, stakeType]);
+    }, [account, stakeType, providerName]);
 
-    return { getOutputTitle, getOutputValue };
+    return { titleId, getOutputTitle, getOutputValue };
 };

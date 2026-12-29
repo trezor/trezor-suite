@@ -1,6 +1,5 @@
 import { type ReactElement, useMemo } from 'react';
 
-import { Translation } from '@suite/intl';
 import { selectStakingPositionTransactions } from '@suite-common/earn-staking';
 import {
     selectAccountTransactionsWithNulls,
@@ -54,7 +53,6 @@ export const StakingPositionDetailTransactions = ({
             symbol={account.symbol}
             isLoading={!areAllTransactionsLoaded}
             customTotalItems={confirmedStakeTransactionsCount}
-            customHeading={<Translation id="TR_STAKING_TRANSACTIONS" />}
             customActions={actions}
             isExportable={false}
             isTxFilteringEnabled={false}

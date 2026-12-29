@@ -40,27 +40,27 @@ type RewardsEveryHeadingProps = { days: number | null };
 
 const RewardsEveryHeading = ({ days }: RewardsEveryHeadingProps) =>
     days === null ? (
-        <Translation id="TR_EARN_REWARDS_EVERY_WITHOUT_DAYS" />
+        <Translation id="TR_EARN_STAKING_REWARDS_EVERY_WITHOUT_DAYS" />
     ) : (
-        <Translation id="TR_EARN_REWARDS_EVERY" values={{ days }} />
+        <Translation id="TR_EARN_STAKING_REWARDS_EVERY" values={{ days }} />
     );
 
 const EthereumStakingRows = ({ networkSymbol, rate, entryPeriodDays }: EarnStakingRowsProps) => (
     <>
         <EarnTransactionRow />
         <EarnInfoRow
-            heading={<Translation id="TR_EARN_ENTER_THE_STAKING_POOL" />}
+            heading={<Translation id="TR_EARN_STAKING_ACTIVATION" />}
             subheading={
                 <Translation
-                    id="TR_EARN_STAKING_GETTING_READY"
-                    values={{ networkDisplaySymbol: <AssetSymbol networkSymbol={networkSymbol} /> }}
+                    id="TR_EARN_STAKING_STAKE_WAIT_FOR_ACTIVATION"
+                    values={{ displaySymbol: <AssetSymbol networkSymbol={networkSymbol} /> }}
                 />
             }
             content={getEarnInfoRowDaysContent(entryPeriodDays, 'TR_EARN_APPROXIMATE_DAYS')}
         />
         <EarnInfoRow
-            heading={<Translation id="TR_EARN_REWARDS_WEEKLY" />}
-            subheading={<Translation id="TR_EARN_REWARDS_ARE_RESTAKED" />}
+            heading={<Translation id="TR_EARN_STAKING_REWARDS_EVERY_WITHOUT_DAYS" />}
+            subheading={<Translation id="TR_EARN_STAKING_REWARDS_ARE_RESTAKED" />}
             content={{ text: rate }}
         />
     </>
@@ -75,18 +75,18 @@ const SolanaStakingRows = ({
     <>
         <EarnTransactionRow />
         <EarnInfoRow
-            heading={<Translation id="TR_EARN_WARM_UP_PERIOD" />}
+            heading={<Translation id="TR_EARN_STAKING_ACTIVATION" />}
             subheading={
                 <Translation
-                    id="TR_EARN_STAKE_WAIT_FOR_ACTIVATION"
-                    values={{ networkDisplaySymbol: <AssetSymbol networkSymbol={networkSymbol} /> }}
+                    id="TR_EARN_STAKING_STAKE_WAIT_FOR_ACTIVATION"
+                    values={{ displaySymbol: <AssetSymbol networkSymbol={networkSymbol} /> }}
                 />
             }
-            content={getEarnInfoRowDaysContent(entryPeriodDays, 'TR_UP_TO_DAYS')}
+            content={getEarnInfoRowDaysContent(entryPeriodDays, 'TR_EARN_APPROXIMATE_DAYS')}
         />
         <EarnInfoRow
             heading={<RewardsEveryHeading days={rewardPeriodDays} />}
-            subheading={<Translation id="TR_EARN_REWARDS_ARE_RESTAKED" />}
+            subheading={<Translation id="TR_EARN_STAKING_REWARDS_ARE_RESTAKED" />}
             content={{ text: rate }}
         />
     </>
@@ -105,8 +105,8 @@ const CardanoStakingRows = ({
                 <Translation
                     id={
                         flow === EarnFlow.UpdateProvider && hasCurrentProvider
-                            ? 'TR_EARN_KEEP_EARNING_REWARDS_WITH_CURRENT_PROVIDER'
-                            : 'TR_EARN_ENTER_ACTIVATION_PERIOD'
+                            ? 'TR_EARN_STAKING_ADA_KEEP_EARNING_REWARDS_WITH_CURRENT_PROVIDER'
+                            : 'TR_EARN_STAKING_ACTIVATION'
                     }
                 />
             }
@@ -126,12 +126,12 @@ const CardanoStakingRows = ({
         <EarnInfoRow
             heading={
                 flow === EarnFlow.UpdateProvider ? (
-                    <Translation id="TR_EARN_START_EARNING_FROM_NEW_PROVIDER" />
+                    <Translation id="TR_EARN_STAKING_ADA_START_EARNING_FROM_NEW_PROVIDER" />
                 ) : (
                     <RewardsEveryHeading days={rewardPeriodDays} />
                 )
             }
-            subheading={<Translation id="TR_EARN_REWARDS_ARE_RESTAKED" />}
+            subheading={<Translation id="TR_EARN_STAKING_REWARDS_ARE_RESTAKED" />}
             content={{ text: rate }}
         />
     </>

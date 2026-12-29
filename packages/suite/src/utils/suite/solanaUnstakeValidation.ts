@@ -17,20 +17,20 @@ export const validateSolanaUnstakeAmount =
         const bounds = getSolanaUnstakeAmountBounds(account, value);
         if (!bounds) return;
 
-        const symbol = getNetworkDisplaySymbol(account.symbol);
+        const displaySymbol = getNetworkDisplaySymbol(account.symbol);
 
         // the fiat approximations are only rendered in the rich <Translation> banner
         return bounds.closestLower
-            ? translationString('TR_STAKE_SOL_INVALID_UNSTAKE_AMOUNT', {
+            ? translationString('TR_EARN_STAKING_SOL_INVALID_UNSTAKE_AMOUNT', {
                   lower: bounds.closestLower,
                   higher: bounds.closestHigher,
-                  symbol,
+                  displaySymbol,
                   lowerFiat: '',
                   higherFiat: '',
               })
-            : translationString('TR_STAKE_SOL_INVALID_UNSTAKE_AMOUNT_HIGHER_ONLY', {
+            : translationString('TR_EARN_STAKING_SOL_INVALID_UNSTAKE_AMOUNT_HIGHER_ONLY', {
                   higher: bounds.closestHigher,
-                  symbol,
+                  displaySymbol,
                   higherFiat: '',
               });
     };

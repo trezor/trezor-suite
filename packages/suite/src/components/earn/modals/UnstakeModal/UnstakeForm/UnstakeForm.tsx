@@ -91,7 +91,7 @@ export const UnstakeForm = () => {
                         <Banner
                             intent="warning"
                             description={
-                                <Translation id="TR_STAKE_CARDANO_UNSTAKE_NEEDS_BALANCE" />
+                                <Translation id="TR_EARN_STAKING_ADA_UNSTAKE_NEEDS_BALANCE" />
                             }
                         />
                     )}
@@ -100,14 +100,16 @@ export const UnstakeForm = () => {
                             intent="info"
                             description={
                                 <Translation
-                                    id="TR_STAKE_CAN_CLAIM_WARNING"
+                                    id="TR_EARN_STAKING_CAN_CLAIM_WARNING"
                                     values={{
                                         amount: CryptoAmountFormatter.format(claimableAmount, {
                                             symbol,
                                             isBalance: true,
                                             withSymbol: false,
                                         }),
-                                        symbol: <AssetSymbol networkSymbol={account.symbol} />,
+                                        displaySymbol: (
+                                            <AssetSymbol networkSymbol={account.symbol} />
+                                        ),
                                         br: <br />,
                                     }}
                                 />
@@ -137,11 +139,11 @@ export const UnstakeForm = () => {
                                             <Translation
                                                 id={
                                                     unstakeAmountBounds.closestLower
-                                                        ? 'TR_STAKE_SOL_INVALID_UNSTAKE_AMOUNT'
-                                                        : 'TR_STAKE_SOL_INVALID_UNSTAKE_AMOUNT_HIGHER_ONLY'
+                                                        ? 'TR_EARN_STAKING_SOL_INVALID_UNSTAKE_AMOUNT'
+                                                        : 'TR_EARN_STAKING_SOL_INVALID_UNSTAKE_AMOUNT_HIGHER_ONLY'
                                                 }
                                                 values={{
-                                                    symbol: (
+                                                    displaySymbol: (
                                                         <AssetSymbol
                                                             networkSymbol={account.symbol}
                                                         />
@@ -173,7 +175,7 @@ export const UnstakeForm = () => {
                                             <Banner.Button
                                                 href={getStakingHelpCenterLink(account.networkType)}
                                             >
-                                                <Translation id="TR_STAKE_FIND_OUT_MORE" />
+                                                <Translation id="TR_EARN_STAKING_FIND_OUT_MORE" />
                                             </Banner.Button>
                                         ) : undefined
                                     }
@@ -200,12 +202,12 @@ export const UnstakeForm = () => {
                             <Tooltip
                                 maxWidth={328}
                                 content={
-                                    <Translation id="TR_STAKE_UNSTAKING_APPROXIMATE_DESCRIPTION" />
+                                    <Translation id="TR_EARN_STAKING_UNSTAKING_APPROXIMATE_DESCRIPTION" />
                                 }
                                 hasIcon
                             >
                                 <Translation
-                                    id="TR_STAKE_UNSTAKING_APPROXIMATE"
+                                    id="TR_EARN_STAKING_UNSTAKING_APPROXIMATE"
                                     values={{
                                         symbol: <AssetSymbol networkSymbol={account.symbol} />,
                                     }}

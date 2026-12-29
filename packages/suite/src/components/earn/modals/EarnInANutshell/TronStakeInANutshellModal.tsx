@@ -106,17 +106,19 @@ export const TronStakeInANutshellModal = ({
                     <EarnTransactionRow
                         heading={
                             <Translation
-                                id="TR_EARN_TRON_FREEZE_TRANSACTION"
+                                id="TR_EARN_STAKING_TRX_FREEZE_TRANSACTION"
                                 values={{ displaySymbol }}
                             />
                         }
                     />
                     <EarnTransactionRow
-                        heading={<Translation id="TR_EARN_TRON_VOTE_TRANSACTION" />}
+                        heading={<Translation id="TR_EARN_STAKING_TRX_VOTE_TRANSACTION" />}
                     />
                     <EarnInfoRow
-                        heading={<Translation id="TR_EARN_TRON_EARN_REWARDS" />}
-                        subheading={<Translation id="TR_EARN_TRON_REWARDS_CLAIMED_MANUALLY" />}
+                        heading={<Translation id="TR_EARN_STAKING_TRX_VOTING_REWARDS" />}
+                        subheading={
+                            <Translation id="TR_EARN_STAKING_TRX_REWARDS_CLAIMED_MANUALLY" />
+                        }
                         content={{
                             text: (
                                 <StakingRateTooltip
@@ -132,17 +134,17 @@ export const TronStakeInANutshellModal = ({
             ),
         },
         {
-            heading: <Translation id="TR_EARN_UNSTAKING_PROCESS" />,
+            heading: <Translation id="TR_EARN_STAKING_UNSTAKING_PROCESS" />,
             badge: <Translation id="TR_TX_FEE_COUNT" values={{ count: 2 }} />,
             content: (
                 <StepList bulletGap={12} gap={16} bulletSize="small" titleGap={4}>
                     <EarnTransactionRow />
                     <EarnInfoRow
-                        heading={<Translation id="TR_EARN_COOL_DOWN_PERIOD" />}
-                        content={getEarnInfoRowDaysContent(exitPeriodDays, 'TR_STAKE_DAYS')}
+                        heading={<Translation id="TR_EARN_STAKING_DEACTIVATION" />}
+                        content={getEarnInfoRowDaysContent(exitPeriodDays, 'TR_EARN_STAKING_DAYS')}
                     />
                     <EarnTransactionRow
-                        heading={<Translation id="TR_EARN_TRON_WITHDRAW_TITLE" />}
+                        heading={<Translation id="TR_EARN_STAKING_TRX_WITHDRAW_TITLE" />}
                     />
                 </StepList>
             ),
@@ -151,7 +153,7 @@ export const TronStakeInANutshellModal = ({
 
     return (
         <EarnInANutshellModalLayout
-            heading={<Translation id="TR_EARN_TRON_STAKING_IN_A_NUTSHELL" />}
+            heading={<Translation id="TR_EARN_STAKING_IN_A_NUTSHELL" />}
             onCancel={handleCancel}
             actionType={actionType}
             onAction={onAction}
@@ -160,20 +162,15 @@ export const TronStakeInANutshellModal = ({
                 items={[
                     {
                         icon: LightningIcon,
-                        content: <Translation id="TR_EARN_TRON_NUTSHELL_RESOURCES" />,
+                        content: <Translation id="TR_EARN_STAKING_TRX_CARD_GET_RESOURCES_TEXT" />,
                     },
                     {
                         icon: CheckSquareOffsetIcon,
-                        content: (
-                            <Translation
-                                id="TR_EARN_TRON_NUTSHELL_FREEZE_VOTE"
-                                values={{ displaySymbol }}
-                            />
-                        ),
+                        content: <Translation id="TR_EARN_STAKING_TRX_CARD_FREEZE_AND_VOTE_TEXT" />,
                     },
                     {
                         icon: LockSimpleOpenIcon,
-                        content: <Translation id="TR_EARN_TRON_NUTSHELL_UNSTAKE" />,
+                        content: <Translation id="TR_EARN_STAKING_TRX_CARD_UNSTAKE_ANYTIME_TEXT" />,
                     },
                 ]}
             />

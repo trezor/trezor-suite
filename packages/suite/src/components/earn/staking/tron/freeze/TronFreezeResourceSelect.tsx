@@ -11,8 +11,8 @@ import { BigNumber } from '@trezor/utils';
 import { useTronStakeContext } from '../TronStakeContext';
 
 const RESOURCE_LABEL: Record<TronResourceType, TranslationKey> = {
-    bandwidth: 'TR_EARN_TRON_BANDWIDTH',
-    energy: 'TR_EARN_TRON_ENERGY',
+    bandwidth: 'TR_EARN_STAKING_TRX_BANDWIDTH',
+    energy: 'TR_EARN_STAKING_TRX_ENERGY',
 };
 
 export const TronFreezeResourceSelect = () => {
@@ -47,9 +47,11 @@ export const TronFreezeResourceSelect = () => {
         <Column gap={8}>
             <Row gap={4} alignItems="center">
                 <Text typographyStyle="body-md">
-                    <Translation id="TR_EARN_TRON_RESOURCE_TO_EARN" />
+                    <Translation id="TR_EARN_STAKING_TRX_RESOURCE_TO_EARN" />
                 </Text>
-                <Tooltip content={<Translation id="TR_EARN_TRON_RESOURCE_TO_EARN_TOOLTIP" />}>
+                <Tooltip
+                    content={<Translation id="TR_EARN_STAKING_TRX_RESOURCE_TO_EARN_TOOLTIP" />}
+                >
                     <Icon as={InfoIcon} size={16} />
                 </Tooltip>
             </Row>

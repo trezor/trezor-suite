@@ -212,7 +212,7 @@ describe('StakingPositionDetailInfoCard', () => {
             expect(screen.getByText(/2\.50? SOL/)).toBeInTheDocument();
             expect(screen.queryByText(/0\.001/)).not.toBeInTheDocument();
             expect(screen.getByTestId(RESTAKED_BADGE)).toHaveTextContent(
-                messages.TR_STAKE_RESTAKED_BADGE.defaultMessage,
+                messages.TR_EARN_STAKING_RESTAKED_BADGE.defaultMessage,
             );
         });
 
@@ -269,6 +269,7 @@ describe('StakingPositionDetailInfoCard', () => {
         const RATE_VALUE = `${RATE_ROW}/value`;
         const YEARLY_REWARDS_VALUE = '@earn/position/info-row/estimated-yearly-rewards/value';
         const RETRY = '@earn/staking-position/rate/retry';
+        const RATE_N_A = messages.TR_EARN_RATE_N_A.defaultMessage;
         const N_A = messages.TR_EARN_N_A.defaultMessage;
         const SKELETON = '[data-component="Skeleton"]';
         const solPosition = mockStakedPosition(solProduct.id, '3000000000');
@@ -276,7 +277,7 @@ describe('StakingPositionDetailInfoCard', () => {
         it('waits for the product info with skeletons rather than a missing rate', () => {
             renderInfoCard({ account: solAccount, descriptor: solProduct, position: solPosition });
 
-            expect(screen.getByTestId(RATE_VALUE)).not.toHaveTextContent(N_A);
+            expect(screen.getByTestId(RATE_VALUE)).not.toHaveTextContent(RATE_N_A);
             expect(screen.getByTestId(RATE_VALUE).querySelector(SKELETON)).toBeInTheDocument();
             expect(screen.getByTestId(YEARLY_REWARDS_VALUE)).not.toHaveTextContent(N_A);
             expect(
@@ -301,7 +302,7 @@ describe('StakingPositionDetailInfoCard', () => {
                 queryClient,
             });
 
-            expect(screen.getByTestId(RATE_VALUE)).toHaveTextContent(N_A);
+            expect(screen.getByTestId(RATE_VALUE)).toHaveTextContent(RATE_N_A);
             expect(screen.getByTestId(YEARLY_REWARDS_VALUE)).toHaveTextContent(N_A);
 
             await userEvent.click(screen.getByTestId(RETRY));
@@ -317,7 +318,7 @@ describe('StakingPositionDetailInfoCard', () => {
                 productInfo: noRateInfo,
             });
 
-            expect(screen.getByTestId(RATE_VALUE)).toHaveTextContent(N_A);
+            expect(screen.getByTestId(RATE_VALUE)).toHaveTextContent(RATE_N_A);
             expect(screen.queryByTestId(RETRY)).not.toBeInTheDocument();
         });
 
@@ -330,7 +331,7 @@ describe('StakingPositionDetailInfoCard', () => {
             });
 
             const row = screen.getByTestId(RATE_ROW);
-            expect(row).toHaveTextContent(messages.TR_EARN_STAKING_DETAIL_RATE.defaultMessage);
+            expect(row).toHaveTextContent(messages.TR_EARN_RATE.defaultMessage);
             // One message names the approximate figure with its kind.
             expect(screen.getByTestId('@earn/staking-position/rate')).toHaveTextContent(
                 /^~4\s?% APY$/,
@@ -434,7 +435,7 @@ describe('StakingPositionDetailInfoCard', () => {
     });
 
     describe('representatives', () => {
-        const REPRESENTATIVES = messages.TR_EARN_STAKING_DETAIL_TRON_REPRESENTATIVES.defaultMessage;
+        const REPRESENTATIVES = messages.TR_EARN_STAKING_TRX_REPRESENTATIVES.defaultMessage;
         const HUNDRED_TRX = '100000000';
 
         const tronDetails: StakingPosition['details'] = {
@@ -475,7 +476,7 @@ describe('StakingPositionDetailInfoCard', () => {
     });
 
     describe('voting delegation', () => {
-        const VOTING_DELEGATION = messages.TR_EARN_STAKING_DETAIL_VOTING_DELEGATION.defaultMessage;
+        const VOTING_DELEGATION = messages.TR_EARN_STAKING_ADA_VOTING_DELEGATION.defaultMessage;
 
         // The account's own data says nothing of the DRep, so the row can only read the position.
         const everstakeAccount = mockCardanoStakingAccount('everstakeMissingDrep');
@@ -511,18 +512,18 @@ describe('StakingPositionDetailInfoCard', () => {
             [
                 'Abstain',
                 { kind: 'abstain', drepId: 'drep_always_abstain' },
-                'TR_STAKING_VOTE_ABSTAIN',
+                'TR_EARN_STAKING_ADA_VOTE_ABSTAIN',
             ],
             [
                 'No confidence',
                 { kind: 'no-confidence', drepId: 'drep_always_no_confidence' },
-                'TR_STAKING_VOTE_NO_CONFIDENCE',
+                'TR_EARN_STAKING_ADA_VOTE_NO_CONFIDENCE',
             ],
-            ['None', null, 'TR_STAKE_NONE'],
+            ['None', null, 'TR_EARN_STAKING_ADA_NONE'],
             [
                 'Custom DRep',
                 { kind: 'custom', drepId: 'drep1customdrep' },
-                'TR_EARN_STAKING_DETAIL_CUSTOM_DREP',
+                'TR_EARN_STAKING_ADA_CUSTOM_DREP',
             ],
             [
                 'a provider the platform does not register',
@@ -531,7 +532,7 @@ describe('StakingPositionDetailInfoCard', () => {
                     providerId: stakingProviderIdSchema.parse('unknown'),
                     drepId: 'drep1unknownprovider',
                 },
-                'TR_EARN_STAKING_DETAIL_CUSTOM_DREP',
+                'TR_EARN_STAKING_ADA_CUSTOM_DREP',
             ],
         ] as const)('names the current delegation %s', (_, voteDelegation, translationId) => {
             renderInfoCard({

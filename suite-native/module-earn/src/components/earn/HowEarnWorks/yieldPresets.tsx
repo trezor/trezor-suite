@@ -1,17 +1,24 @@
 import { useMemo } from 'react';
 
 import { isApyAvailable } from '@suite-common/wallet-utils';
-import { useFormattedEarnRate } from '@suite-native/earn';
-import { Translation } from '@suite-native/intl';
+import { type YieldRateLabelType, useFormattedEarnRate } from '@suite-native/earn';
+import { Translation, type TxKeyPath } from '@suite-native/intl';
 
 import { type HowEarnWorksBenefitItem } from './HowEarnWorksBenefitsSection';
 import { type HowEarnWorksScreenPreset, type HowEarnWorksTimelineSectionPreset } from './types';
 import { ApyDottedUnderline } from '../ApyDottedUnderline';
 
+const rateTranslationIds: Record<YieldRateLabelType, TxKeyPath> = {
+    apy: 'earn.apyPercentage',
+    apr: 'earn.aprPercentage',
+    rate: 'earn.yieldRateBadge.rate',
+};
+
 type UseHowYieldWorksPresetProps = {
     tokenSymbol: string;
     vaultTokenSymbol: string;
     apy: number | null;
+    rateLabelType: YieldRateLabelType;
     onApyPress: () => void;
     bonusRewardTokenSymbol?: string | null;
     wrappedNativeSymbol: string | null;
@@ -21,6 +28,7 @@ export const useHowYieldWorksPreset = ({
     tokenSymbol,
     vaultTokenSymbol,
     apy,
+    rateLabelType,
     onApyPress,
     bonusRewardTokenSymbol,
     wrappedNativeSymbol,
@@ -112,7 +120,7 @@ export const useHowYieldWorksPreset = ({
             {
                 id: 'yield-benefit-rewards',
                 icon: 'trendUp',
-                title: <Translation id="earn.howYieldWorksScreen.benefits.second.title" />,
+                title: <Translation id="earn.automaticCompounding" />,
                 description: (
                     <Translation id="earn.howYieldWorksScreen.benefits.second.description" />
                 ),
@@ -170,9 +178,7 @@ export const useHowYieldWorksPreset = ({
                                           }}
                                       />
                                   ),
-                                  description: (
-                                      <Translation id="earn.howYieldWorksScreen.depositTimeline.wrap.description" />
-                                  ),
+                                  description: <Translation id="earn.networkFee" />,
                               },
                           ]
                         : []),
@@ -181,18 +187,12 @@ export const useHowYieldWorksPreset = ({
                         title: (
                             <Translation id="earn.howYieldWorksScreen.depositTimeline.first.title" />
                         ),
-                        description: (
-                            <Translation id="earn.howYieldWorksScreen.depositTimeline.first.description" />
-                        ),
+                        description: <Translation id="earn.networkFee" />,
                     },
                     {
                         id: 'deposit.second',
-                        title: (
-                            <Translation id="earn.howYieldWorksScreen.depositTimeline.second.title" />
-                        ),
-                        description: (
-                            <Translation id="earn.howYieldWorksScreen.depositTimeline.second.description" />
-                        ),
+                        title: <Translation id="earn.signTransaction" />,
+                        description: <Translation id="earn.networkFee" />,
                     },
                     {
                         id: 'deposit.third',
@@ -204,8 +204,10 @@ export const useHowYieldWorksPreset = ({
                         ),
                         description: isApyAvailable(apy) ? (
                             <Translation
-                                id="earn.howYieldWorksScreen.depositTimeline.third.description"
-                                values={{ apy: formattedApy }}
+                                id={rateTranslationIds[rateLabelType]}
+                                values={{
+                                    [rateLabelType === 'rate' ? 'value' : 'apy']: formattedApy,
+                                }}
                             />
                         ) : (
                             <Translation id="earn.notAvailableShort" />
@@ -225,12 +227,8 @@ export const useHowYieldWorksPreset = ({
                 items: [
                     {
                         id: 'withdraw.first',
-                        title: (
-                            <Translation id="earn.howYieldWorksScreen.withdrawTimeline.first.title" />
-                        ),
-                        description: (
-                            <Translation id="earn.howYieldWorksScreen.withdrawTimeline.first.description" />
-                        ),
+                        title: <Translation id="earn.signTransaction" />,
+                        description: <Translation id="earn.networkFee" />,
                     },
                     ...(wrappedNativeSymbol !== null
                         ? [
@@ -245,9 +243,7 @@ export const useHowYieldWorksPreset = ({
                                           }}
                                       />
                                   ),
-                                  description: (
-                                      <Translation id="earn.howYieldWorksScreen.withdrawTimeline.unwrap.description" />
-                                  ),
+                                  description: <Translation id="earn.networkFee" />,
                               },
                           ]
                         : []),
@@ -255,15 +251,13 @@ export const useHowYieldWorksPreset = ({
                         id: 'withdraw.second',
                         title: (
                             <Translation
-                                id="earn.howYieldWorksScreen.withdrawTimeline.second.title"
+                                id="earn.receiveInAccount"
                                 values={{
-                                    tokenSymbol: wrappedNativeSymbol ?? tokenSymbol,
+                                    displaySymbol: wrappedNativeSymbol ?? tokenSymbol,
                                 }}
                             />
                         ),
-                        description: (
-                            <Translation id="earn.howYieldWorksScreen.withdrawTimeline.second.description" />
-                        ),
+                        description: <Translation id="earn.instantly" />,
                     },
                 ],
             },
@@ -276,24 +270,18 @@ export const useHowYieldWorksPreset = ({
                           items: [
                               {
                                   id: 'claim.first',
-                                  title: (
-                                      <Translation id="earn.howYieldWorksScreen.claimTimeline.first.title" />
-                                  ),
-                                  description: (
-                                      <Translation id="earn.howYieldWorksScreen.claimTimeline.first.description" />
-                                  ),
+                                  title: <Translation id="earn.signTransaction" />,
+                                  description: <Translation id="earn.networkFee" />,
                               },
                               {
                                   id: 'claim.second',
                                   title: (
                                       <Translation
-                                          id="earn.howYieldWorksScreen.claimTimeline.second.title"
-                                          values={{ bonusRewardTokenSymbol }}
+                                          id="earn.receiveInAccount"
+                                          values={{ displaySymbol: bonusRewardTokenSymbol }}
                                       />
                                   ),
-                                  description: (
-                                      <Translation id="earn.howYieldWorksScreen.claimTimeline.second.description" />
-                                  ),
+                                  description: <Translation id="earn.instantly" />,
                               },
                           ],
                       },
@@ -306,6 +294,7 @@ export const useHowYieldWorksPreset = ({
             vaultTokenSymbol,
             apy,
             formattedApy,
+            rateLabelType,
             onApyPress,
             bonusRewardTokenSymbol,
         ],

@@ -105,7 +105,7 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
                 await stakingSection.openStakingPosition({ symbol: trxSymbol });
                 await expect(tronStakingSection.stakedAmount).toHaveText(STAKE_AMOUNT_ON_POSITION);
                 await expect(tronStakingSection.rewardsCard).toContainTranslation(
-                    'TR_EARN_TRON_VOTING_REWARDS',
+                    'TR_EARN_STAKING_TRX_VOTING_REWARDS',
                 );
                 await expect(tronStakingSection.rewardsAmount).toHaveText(
                     REWARD_AMOUNT_ON_POSITION,
@@ -116,7 +116,7 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
             await test.step('Open the claim form', async () => {
                 await tronStakingSection.claimButton.click();
                 await expect(tronStakingSection.claimTitle).toHaveTranslation(
-                    'TR_EARN_TRON_CLAIM_TITLE',
+                    'TR_EARN_CLAIM_REWARDS',
                 );
                 await expect(tronStakingSection.claimAmount).toHaveText(REWARD_AMOUNT_FORMATTED);
                 await tronStakingSection.claimContinueButton.click();
@@ -136,7 +136,7 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
                 });
                 await devicePrompt.waitForFinalPromptAndConfirm();
                 await expect(tronStakingSection.reviewClaimNote).toHaveTranslation(
-                    'TR_EARN_TRON_CLAIM_CONFIRM',
+                    'TR_EARN_STAKING_TRX_CLAIM_CONFIRM',
                 );
                 await devicePrompt.sendButton.click();
                 await expect(tronStakingSection.pendingTransactionTitle).toHaveTranslation(
@@ -161,11 +161,11 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
                     hash: TRX_BEST_BLOCK.hash,
                 });
                 await expect(tronStakingSection.completeHeading).toHaveTranslation(
-                    'TR_EARN_TRON_CLAIM_COMPLETE',
+                    'TR_EARN_STAKING_TRX_CLAIM_COMPLETE',
                     { timeout: tronStakingSection.chainConfirmationTimeout },
                 );
                 await expect(tronStakingSection.completeDescription).toHaveTranslation(
-                    'TR_EARN_TRON_CLAIM_DESCRIPTION',
+                    'TR_EARN_STAKING_TRX_AMOUNT_ADDED_TO_BALANCE',
                 );
                 await expect(tronStakingSection.toastMessage('tx-claimed')).toHaveTranslation(
                     'TOAST_TX_EARN_CONFIRMED',
