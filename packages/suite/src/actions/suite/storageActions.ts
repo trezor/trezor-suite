@@ -143,8 +143,6 @@ type SaveExplorerParams = {
 };
 
 export const saveExplorer = (deps: DbDep, { symbol, explorer }: SaveExplorerParams) => {
-    if (!deps.db.isAccessible()) return;
-
     deps.db.removeItemByPK('explorer', symbol);
 
     if (explorer !== undefined) {
@@ -152,17 +150,11 @@ export const saveExplorer = (deps: DbDep, { symbol, explorer }: SaveExplorerPara
     }
 };
 
-export const saveDraft = (deps: DbDep, formState: FormState, accountKey: AccountKey) => {
-    if (!deps.db.isAccessible()) return;
+export const saveDraft = (deps: DbDep, formState: FormState, accountKey: AccountKey) =>
+    deps.db.addItem('sendFormDrafts', formState, accountKey, true);
 
-    return deps.db.addItem('sendFormDrafts', formState, accountKey, true);
-};
-
-export const removeDraft = (deps: DbDep, accountKey: AccountKey) => {
-    if (!deps.db.isAccessible()) return;
-
-    return deps.db.removeItemByPK('sendFormDrafts', accountKey);
-};
+export const removeDraft = (deps: DbDep, accountKey: AccountKey) =>
+    deps.db.removeItemByPK('sendFormDrafts', accountKey);
 
 type SaveAccountDraftThunkState = SendRootState;
 
@@ -175,7 +167,6 @@ export const saveAccountDraftThunk =
         getState: () => SaveAccountDraftThunkState,
         extra: SaveAccountDraftThunkDeps,
     ) => {
-        if (!extra.services.db.isAccessible()) return;
         const drafts = selectSendFormDrafts(getState());
         const draft = drafts[account.key];
         if (draft) {
@@ -194,8 +185,6 @@ export const saveAccountReceiveThunk =
         getState: () => SaveAccountReceiveThunkState,
         extra: SaveAccountReceiveThunkDeps,
     ) => {
-        if (!extra.services.db.isAccessible()) return;
-
         const receiveAccount = selectReceiveAccountState(getState(), accountKey);
 
         return receiveAccount
@@ -214,8 +203,6 @@ export const saveEarnOnboardingThunk =
         getState: () => SaveEarnOnboardingThunkState,
         extra: SaveEarnOnboardingThunkDeps,
     ) => {
-        if (!extra.services.db.isAccessible()) return;
-
         const confirmedOpportunities = selectConfirmedEarnOpportunities(getState(), accountKey);
 
         return confirmedOpportunities
@@ -223,17 +210,11 @@ export const saveEarnOnboardingThunk =
             : undefined;
     };
 
-const removeEarnOnboarding = (deps: DbDep, accountKey: AccountKey) => {
-    if (!deps.db.isAccessible()) return Promise.resolve();
+const removeEarnOnboarding = (deps: DbDep, accountKey: AccountKey) =>
+    deps.db.removeItemByPK('earnOnboarding', accountKey);
 
-    return deps.db.removeItemByPK('earnOnboarding', accountKey);
-};
-
-const removeAccountDraft = (deps: DbDep, account: Account) => {
-    if (!deps.db.isAccessible()) return Promise.resolve();
-
-    return deps.db.removeItemByPK('sendFormDrafts', account.key);
-};
+const removeAccountDraft = (deps: DbDep, account: Account) =>
+    deps.db.removeItemByPK('sendFormDrafts', account.key);
 
 type SaveCoinjoinAccountThunkState = CoinjoinRootState;
 
@@ -247,15 +228,13 @@ export const saveCoinjoinAccountThunk =
         extra: SaveCoinjoinAccountThunkDeps,
     ) => {
         const coinjoinAccount = selectCoinjoinAccountByKey(getState(), accountKey);
-        if (!coinjoinAccount || !extra.services.db.isAccessible()) return;
+        if (!coinjoinAccount) return;
         const serializedAccount = serializeCoinjoinAccount(coinjoinAccount);
 
         return extra.services.db.addItem('coinjoinAccounts', serializedAccount, accountKey, true);
     };
 
 export const removeCoinjoinAccount = async (deps: DbDep, accountKey: AccountKey) => {
-    if (!deps.db.isAccessible()) return;
-
     await deps.db.removeItemByPK('coinjoinAccounts', accountKey);
 };
 
@@ -270,7 +249,6 @@ export const saveCoinjoinDebugSettingsThunk =
         getState: () => SaveCoinjoinDebugSettingsThunkState,
         extra: SaveCoinjoinDebugSettingsThunkDeps,
     ) => {
-        if (!extra.services.db.isAccessible()) return;
         const debug = selectCoinjoinDebug(getState());
         extra.services.db.addItem('coinjoinDebugSettings', debug || {}, 'debug', true);
     };
@@ -284,7 +262,6 @@ export const saveThpCredentialsThunk = createThunk<
     void,
     { state: SaveThpCredentialsThunkState; extra: SaveThpCredentialsThunkDeps }
 >(`${STORAGE.MODULE_PREFIX}/saveThpCredentials`, async (_, { getState, extra }) => {
-    if (!extra.services.db.isAccessible()) return;
     const credentials = selectThpCredentials(getState());
     await extra.services.db.addItem('thp', { credentials }, 'value', true);
 });
@@ -298,7 +275,6 @@ export const saveKnownDevicesThunk = createThunk<
     void,
     { state: SaveKnownDevicesThunkState; extra: SaveKnownDevicesThunkDeps }
 >(`${STORAGE.MODULE_PREFIX}/saveKnownDevices`, async (_, { getState, extra }) => {
-    if (!extra.services.db.isAccessible()) return;
     const knownDevices = selectKnownDevices<DesktopBluetoothDevice>(getState());
 
     await extra.services.db.addItem(
@@ -334,8 +310,6 @@ export const saveAccountFormDraftThunk =
         getState: () => SaveAccountFormDraftThunkState,
         extra: SaveAccountFormDraftThunkDeps,
     ) => {
-        if (!extra.services.db.isAccessible()) return;
-
         const formDraftKey = getFormDraftKey(prefix, accountKey);
         const formDraft = selectFormDraft(getState(), formDraftKey);
 
@@ -344,31 +318,19 @@ export const saveAccountFormDraftThunk =
             : undefined;
     };
 
-const removeAccountFormDraft = (deps: DbDep, prefix: FormDraftKeyPrefix, accountKey: string) => {
-    if (!deps.db.isAccessible()) return;
-
-    return deps.db.removeItemByPK('formDrafts', getFormDraftKey(prefix, accountKey));
-};
+const removeAccountFormDraft = (deps: DbDep, prefix: FormDraftKeyPrefix, accountKey: string) =>
+    deps.db.removeItemByPK('formDrafts', getFormDraftKey(prefix, accountKey));
 
 export const saveDevice = (deps: DbDep, device: TrezorDevice) => {
-    if (!deps.db.isAccessible()) return;
     if (!isDeviceAcquired(device) || !device.state?.staticSessionId) return;
 
     return deps.db.addItem('devices', serializeDevice(device), device.state.staticSessionId, true);
 };
 
-const removeAccount = (deps: DbDep, account: Account) => {
-    if (!deps.db.isAccessible()) return;
-
-    return deps.db.removeItemByPK('accounts', [
-        account.descriptor,
-        account.symbol,
-        account.deviceState,
-    ]);
-};
+const removeAccount = (deps: DbDep, account: Account) =>
+    deps.db.removeItemByPK('accounts', [account.descriptor, account.symbol, account.deviceState]);
 
 export const removeAccountTransactions = async (deps: DbDep, account: Account) => {
-    if (!deps.db.isAccessible()) return;
     await deps.db.removeItemByIndex('txs', 'accountKey', [
         account.descriptor,
         account.symbol,
@@ -376,33 +338,21 @@ export const removeAccountTransactions = async (deps: DbDep, account: Account) =
     ]);
 };
 
-const removeAccountGraph = (deps: DbDep, account: Account) => {
-    if (!deps.db.isAccessible()) return;
-
-    return deps.db.removeItemByIndex('graph', 'accountKey', [
+const removeAccountGraph = (deps: DbDep, account: Account) =>
+    deps.db.removeItemByIndex('graph', 'accountKey', [
         account.descriptor,
         account.symbol,
         account.deviceState,
     ]);
-};
 
-export const removeAccountHistoricRates = (deps: DbDep, accountKey: string) => {
-    if (!deps.db.isAccessible()) return;
+export const removeAccountHistoricRates = (deps: DbDep, accountKey: string) =>
+    deps.db.removeItemByPK('historicRates', accountKey);
 
-    return deps.db.removeItemByPK('historicRates', accountKey);
-};
+export const removeAccountPhishing = (deps: DbDep, accountKey: AccountKey) =>
+    deps.db.removeItemByPK('phishing', accountKey);
 
-export const removeAccountPhishing = (deps: DbDep, accountKey: AccountKey) => {
-    if (!deps.db.isAccessible()) return;
-
-    return deps.db.removeItemByPK('phishing', accountKey);
-};
-
-export const removeAccountStellarContractTokens = (deps: DbDep, accountKey: AccountKey) => {
-    if (!deps.db.isAccessible()) return;
-
-    return deps.db.removeItemByPK('stellarContractTokens', accountKey);
-};
+export const removeAccountStellarContractTokens = (deps: DbDep, accountKey: AccountKey) =>
+    deps.db.removeItemByPK('stellarContractTokens', accountKey);
 
 type RemoveAccountWithDependenciesDeps = DbDep;
 
@@ -435,7 +385,6 @@ export const forgetDeviceThunk =
         getState: () => ForgetDeviceThunkState,
         extra: ForgetDeviceThunkDeps,
     ) => {
-        if (!extra.services.db.isAccessible()) return;
         if (!device.state?.staticSessionId) return;
         const { staticSessionId } = device.state;
 
@@ -473,8 +422,6 @@ const ACCOUNT_KEY_PATH_FIELDS = [
 ] as const satisfies readonly (keyof SuccessfulAccount)[];
 
 export const saveAccounts = async (deps: DbDep, accounts: SuccessfulAccount[]) => {
-    if (!deps.db.isAccessible()) return;
-
     try {
         return await deps.db.addItems('accounts', accounts, true);
     } catch (error) {
@@ -494,17 +441,11 @@ export const saveAccounts = async (deps: DbDep, accounts: SuccessfulAccount[]) =
     }
 };
 
-export const saveTradingTrade = (deps: DbDep, trade: TradingTransaction) => {
-    if (!deps.db.isAccessible()) return;
+export const saveTradingTrade = (deps: DbDep, trade: TradingTransaction) =>
+    deps.db.addItem('tradingTrades', trade, undefined, true);
 
-    return deps.db.addItem('tradingTrades', trade, undefined, true);
-};
-
-export const saveGraph = (deps: DbDep, graphData: GraphData[]) => {
-    if (!deps.db.isAccessible()) return;
-
-    return deps.db.addItems('graph', graphData, true);
-};
+export const saveGraph = (deps: DbDep, graphData: GraphData[]) =>
+    deps.db.addItems('graph', graphData, true);
 
 type SaveAccountHistoricRatesThunkState = TransactionsRootState;
 
@@ -517,7 +458,6 @@ export const saveAccountHistoricRatesThunk =
         getState: () => SaveAccountHistoricRatesThunkState,
         extra: SaveAccountHistoricRatesThunkDeps,
     ) => {
-        if (!extra.services.db.isAccessible()) return Promise.resolve();
         const allTxs = selectTransactions(getState());
         const accTxs = (allTxs[accountKey] || []).filter(isNotNullOrUndefined);
 
@@ -537,7 +477,6 @@ export const saveAccountTransactionsThunk =
         getState: () => SaveAccountTransactionsThunkState,
         extra: SaveAccountTransactionsThunkDeps,
     ) => {
-        if (!extra.services.db.isAccessible()) return Promise.resolve();
         const transactions = selectTransactions(getState());
         const phishing = selectPhishingTransactions(getState());
         const accTxs = transactions[account.key] || [];
@@ -566,7 +505,6 @@ export const savePhishingMetadataThunk =
         getState: () => SavePhishingMetadataThunkState,
         extra: SavePhishingMetadataThunkDeps,
     ) => {
-        if (!extra.services.db.isAccessible()) return;
         const oldState = selectPhishing(getState());
         const newState = { ...oldState, ...phishingMetadata };
 
@@ -649,7 +587,6 @@ export const saveWalletSettingsThunk =
         getState: () => SaveWalletSettingsThunkState,
         extra: SaveWalletSettingsThunkDeps,
     ) => {
-        if (!extra.services.db.isAccessible()) return;
         await extra.services.db.addItem(
             'walletSettings',
             {
@@ -671,7 +608,6 @@ export const saveDiscreetModeThunk =
         getState: () => SaveDiscreetModeThunkState,
         extra: SaveDiscreetModeThunkDeps,
     ) => {
-        if (!extra.services.db.isAccessible()) return;
         await extra.services.db.addItem(
             'discreetMode',
             selectDiscreetMode(getState()),
@@ -691,7 +627,6 @@ export const saveBackendThunk =
         getState: () => SaveBackendThunkState,
         extra: SaveBackendThunkDeps,
     ) => {
-        if (!extra.services.db.isAccessible()) return;
         await extra.services.db.addItem(
             'backendSettings',
             selectNetworkBlockchainInfo(getState(), symbol).backends,
@@ -714,7 +649,6 @@ export const saveSuiteSettingsThunk =
         getState: () => SaveSuiteSettingsThunkState,
         extra: SaveSuiteSettingsThunkDeps,
     ): Promise<void> => {
-        if (!extra.services.db.isAccessible()) return Promise.resolve();
         const suiteSettings = selectSuiteSettings(getState());
         const flags = selectFlags(getState());
         const evmSettings = selectEvmSettings(getState());
@@ -753,7 +687,6 @@ export const saveDebugSettingsThunk =
         getState: () => SaveDebugSettingsThunkState,
         extra: SaveDebugSettingsThunkDeps,
     ) => {
-        if (!extra.services.db.isAccessible()) return;
         await extra.services.db.addItem('debug', selectDebug(getState()), 'debug', true);
     };
 
@@ -768,8 +701,6 @@ export const saveStellarContractTokensThunk =
         getState: () => SaveStellarContractTokensThunkState,
         extra: SaveStellarContractTokensThunkDeps,
     ) => {
-        if (!extra.services.db.isAccessible()) return;
-
         const contracts = selectStellarContractTokens(getState(), accountKey);
 
         return contracts.length > 0
@@ -788,14 +719,15 @@ export const saveTokenManagementThunk =
         getState: () => SaveTokenManagementThunkState,
         extra: SaveTokenManagementThunkDeps,
     ) => {
-        if (!extra.services.db.isAccessible()) return;
         const data = selectNetworkTokenDefinitions(getState(), symbol)?.[type]?.[status];
 
         const key = `${symbol}-${type}-${status}`;
 
-        await extra.services.db.removeItemByPK('tokenManagement', key);
-
-        return data ? extra.services.db.addItem('tokenManagement', data, key, true) : undefined;
+        // Both start at once, so the data can't get lost if the db becomes inaccessible in between.
+        await Promise.all([
+            extra.services.db.removeItemByPK('tokenManagement', key),
+            data ? extra.services.db.addItem('tokenManagement', data, key, true) : undefined,
+        ]);
     };
 
 type SaveAnalyticsThunkState = AnalyticsRootState;
@@ -809,8 +741,6 @@ export const saveAnalyticsThunk =
         getState: () => SaveAnalyticsThunkState,
         extra: SaveAnalyticsThunkDeps,
     ) => {
-        if (!extra.services.db.isAccessible()) return;
-
         const analytics = selectAnalytics(getState());
         extra.services.db.addItem(
             'analytics',
@@ -847,7 +777,9 @@ const saveMetadata = async (
         MetadataPersistentKeys
     >;
 
-    await deps.db.addItem('metadata', nextMetadata, 'state', true);
+    // `addItem` would skip this write if the db became inaccessible during the read above.
+    const openedDb = await deps.db.getDB();
+    await openedDb.put('metadata', nextMetadata, 'state');
 };
 
 /**
@@ -889,8 +821,6 @@ export const saveSuiteSyncSettingsThunk =
         getState: () => SaveSuiteSyncSettingsThunkState,
         extra: SaveSuiteSyncSettingsThunkDeps,
     ) => {
-        if (!extra.services.db.isAccessible()) return;
-
         const suiteSync = selectSuiteSync(getState());
 
         return extra.services.db.addItem(
@@ -921,8 +851,6 @@ export const saveSuiteSyncOwnerThunk =
         _getState: () => unknown,
         extra: SaveSuiteSyncOwnerThunkDeps,
     ) => {
-        if (!extra.services.db.isAccessible()) return;
-
         if (owner === null) {
             return extra.services.db.removeItemByPK('suiteSyncOwners', deviceStaticId);
         }
@@ -940,10 +868,8 @@ export const saveSuiteSyncQuotaManagerThunk =
         _dispatch: Dispatch<UnknownAction>,
         getState: () => SaveSuiteSyncQuotaManagerThunkState,
         extra: SaveSuiteSyncQuotaManagerThunkDeps,
-    ) => {
-        if (!extra.services.db.isAccessible()) return;
-
-        return extra.services.db.addItem(
+    ) =>
+        extra.services.db.addItem(
             'suiteSyncQuotaManager',
             {
                 baseUrl: selectQuotaManagerBaseUrl(getState()),
@@ -954,7 +880,6 @@ export const saveSuiteSyncQuotaManagerThunk =
             'suiteSyncQuotaManager',
             true,
         );
-    };
 
 type SaveReferAFriendThunkState = ReferAFriendRootState;
 
@@ -966,10 +891,8 @@ export const saveReferAFriendThunk =
         _dispatch: Dispatch<UnknownAction>,
         getState: () => SaveReferAFriendThunkState,
         extra: SaveReferAFriendThunkDeps,
-    ) => {
-        if (!extra.services.db.isAccessible()) return;
-
-        return extra.services.db.addItem(
+    ) =>
+        extra.services.db.addItem(
             'referAFriend',
             {
                 settings: selectReferAFriendSettings(getState()),
@@ -978,7 +901,6 @@ export const saveReferAFriendThunk =
             'referAFriend',
             true,
         );
-    };
 
 type SaveDeviceMetadataErrorThunkState = { metadata: MetadataState };
 
@@ -991,8 +913,6 @@ export const saveDeviceMetadataErrorThunk =
         getState: () => SaveDeviceMetadataErrorThunkState,
         extra: SaveDeviceMetadataErrorThunkDeps,
     ) => {
-        if (!extra.services.db.isAccessible()) return;
-
         const error = selectMetadataError(getState());
         if (device.state?.staticSessionId && error?.[device.state.staticSessionId]) {
             await saveMetadata(extra.services, { error });
@@ -1010,8 +930,6 @@ export const saveMessageSystemThunk =
         getState: () => SaveMessageSystemThunkState,
         extra: SaveMessageSystemThunkDeps,
     ) => {
-        if (!extra.services.db.isAccessible()) return;
-
         extra.services.db.addItem(
             'messageSystem',
             {
@@ -1038,7 +956,6 @@ export const savePersistentDeviceDataThunk =
         getState: () => SavePersistentDeviceDataThunkState,
         extra: SavePersistentDeviceDataThunkDeps,
     ) => {
-        if (!extra.services.db.isAccessible()) return;
         const data = selectPersistentDeviceData(getState());
 
         await extra.services.db.addItem('persistentDeviceData', data, 'persistentDeviceData', true);
@@ -1055,7 +972,6 @@ export const saveConnectSettingsThunk =
         getState: () => SaveConnectSettingsThunkState,
         extra: SaveConnectSettingsThunkDeps,
     ) => {
-        if (!extra.services.db.isAccessible()) return;
         const permissions = selectConnectAppPermissions(getState());
         const walletConnectSessions = selectSessions(getState());
 
@@ -1081,7 +997,6 @@ export const saveFirmwareSettingsThunk =
         getState: () => SaveFirmwareSettingsThunkState,
         extra: SaveFirmwareSettingsThunkDeps,
     ) => {
-        if (!extra.services.db.isAccessible()) return;
         const firmwareChannel = selectFirmwareChannel(getState());
 
         extra.services.db.addItem(
@@ -1105,7 +1020,6 @@ export const saveFeatureFeedbackThunk =
         getState: () => SaveFeatureFeedbackThunkState,
         extra: SaveFeatureFeedbackThunkDeps,
     ) => {
-        if (!extra.services.db.isAccessible()) return;
         const featureFeedback = selectFeatureFeedback(getState());
 
         return extra.services.db.addItem(
