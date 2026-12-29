@@ -31,19 +31,16 @@ export const createDeriveReferralKey =
             }),
         );
 
-        try {
-            const keyResult = await deps.obtainReferralKey(standardWallet);
+        const keyResult = await deps.obtainReferralKey(standardWallet);
+        const result = keyResult.success
+            ? await deps.syncReferralAccount({
+                  walletDescriptor,
+                  referralKey: keyResult.payload,
+                  mode: 'refresh',
+              })
+            : keyResult;
 
-            if (!keyResult.success) {
-                return keyResult;
-            }
+        deps.dispatch(referAFriendActions.pendingActionFinished({ walletDescriptor }));
 
-            return await deps.syncReferralAccount({
-                walletDescriptor,
-                referralKey: keyResult.payload,
-                mode: 'refresh',
-            });
-        } finally {
-            deps.dispatch(referAFriendActions.pendingActionFinished({ walletDescriptor }));
-        }
+        return result;
     };

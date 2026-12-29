@@ -40,34 +40,33 @@ export const createJoinReferralProgram =
             referAFriendActions.pendingActionStarted({ walletDescriptor, pendingAction: 'join' }),
         );
 
-        try {
-            const keyResult = await deps.obtainReferralKey(standardWallet);
+        const keyResult = await deps.obtainReferralKey(standardWallet);
 
-            if (!keyResult.success) {
-                if (
-                    keyResult.error.code !== undefined &&
-                    JOIN_CANCELLATION_CODES.includes(keyResult.error.code)
-                ) {
-                    deps.analytics.report({
-                        type: events.promoReferAFriendEvent.name,
-                        payload: { action: 'cancel-join' },
-                    });
-                }
-
-                return keyResult;
-            }
-
-            return await deps.syncReferralAccount({
-                walletDescriptor,
-                referralKey: keyResult.payload,
-                mode: 'join',
-                onReferralLinkAvailable: () =>
-                    deps.analytics.report({
-                        type: events.promoReferAFriendEvent.name,
-                        payload: { action: 'join' },
-                    }),
+        if (
+            !keyResult.success &&
+            keyResult.error.code !== undefined &&
+            JOIN_CANCELLATION_CODES.includes(keyResult.error.code)
+        ) {
+            deps.analytics.report({
+                type: events.promoReferAFriendEvent.name,
+                payload: { action: 'cancel-join' },
             });
-        } finally {
-            deps.dispatch(referAFriendActions.pendingActionFinished({ walletDescriptor }));
         }
+
+        const result = keyResult.success
+            ? await deps.syncReferralAccount({
+                  walletDescriptor,
+                  referralKey: keyResult.payload,
+                  mode: 'join',
+                  onReferralLinkAvailable: () =>
+                      deps.analytics.report({
+                          type: events.promoReferAFriendEvent.name,
+                          payload: { action: 'join' },
+                      }),
+              })
+            : keyResult;
+
+        deps.dispatch(referAFriendActions.pendingActionFinished({ walletDescriptor }));
+
+        return result;
     };

@@ -36,22 +36,18 @@ export const createLeaveReferralProgram =
             referAFriendActions.pendingActionStarted({ walletDescriptor, pendingAction: 'leave' }),
         );
 
-        try {
-            const keyResult = await deps.obtainReferralKey(standardWallet);
+        const keyResult = await deps.obtainReferralKey(standardWallet);
+        const leaveResult = keyResult.success
+            ? await deps.referralApiFetch({
+                  method: 'POST',
+                  endpoint: 'v1/account/leave',
+                  referralKey: keyResult.payload,
+              })
+            : keyResult;
 
-            if (!keyResult.success) {
-                return keyResult;
-            }
-            const leaveResult = await deps.referralApiFetch({
-                method: 'POST',
-                endpoint: 'v1/account/leave',
-                referralKey: keyResult.payload,
-            });
+        deps.dispatch(referAFriendActions.pendingActionFinished({ walletDescriptor }));
 
-            if (!leaveResult.success) return leaveResult;
-        } finally {
-            deps.dispatch(referAFriendActions.pendingActionFinished({ walletDescriptor }));
-        }
+        if (!leaveResult.success) return leaveResult;
 
         deps.removeReferralKeyFromSession(walletDescriptor);
 
