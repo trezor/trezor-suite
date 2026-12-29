@@ -17,7 +17,7 @@ import { injectDispatch } from '@trezor/redux-utils';
 
 type NavigationProps = StackNavigationProps<
     DeviceSettingsStackParamList,
-    DeviceSettingsStackRoutes.DeviceTutorialStack
+    DeviceSettingsStackRoutes.DeviceTutorial
 >;
 
 export const useDeviceTutorial = () => {

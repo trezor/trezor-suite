@@ -133,6 +133,7 @@ export enum DeviceSettingsStackRoutes {
     DeviceAuthenticityStack = 'DeviceAuthenticityStack',
     WipeDevice = 'WipeDevice',
     WipeDeviceStack = 'WipeDeviceStack',
+    DeviceTutorial = 'DeviceTutorial',
     DeviceTutorialStack = 'DeviceTutorialStack',
 }
 

@@ -968,6 +968,12 @@ export const messages = {
         deviceTutorial: {
             title: 'Know your Trezor',
             subtitle: 'Learn how to use your Trezor with a short tutorial.',
+            content: 'Learn how to use your Trezor',
+            info: {
+                item1: 'Practice navigating your Trezor and confirming actions.',
+                item2: "The tutorial runs on your Trezor and won't change your wallet or settings.",
+                startButton: 'Start tutorial',
+            },
         },
         wipeDevice: {
             title: 'Wipe device',
