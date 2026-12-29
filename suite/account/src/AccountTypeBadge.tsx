@@ -4,12 +4,15 @@ import { getAccountTypeName } from '@suite-common/wallet-utils';
 import { Badge, type BadgeSize } from '@trezor/components';
 import type { Bip43Path } from '@trezor/crypto-utils';
 
+import { AttentionDot } from './AttentionDot';
+
 type AccountTypeBadgeProps = {
     accountType?: AccountType;
     path?: Bip43Path;
     networkType?: NetworkType;
     size?: BadgeSize;
     shouldDisplayNormalType?: boolean;
+    hasAttentionDot?: boolean;
 };
 
 export const AccountTypeBadge = ({
@@ -18,6 +21,7 @@ export const AccountTypeBadge = ({
     networkType,
     size = 'medium',
     shouldDisplayNormalType = false,
+    hasAttentionDot = false,
 }: AccountTypeBadgeProps) => {
     if (!accountType || !networkType) {
         return null;
@@ -30,6 +34,10 @@ export const AccountTypeBadge = ({
     const accountTypeName = getAccountTypeName({ path, accountType, networkType });
 
     return (
-        <Badge size={size}>{accountTypeName ? <Translation id={accountTypeName} /> : null}</Badge>
+        <AttentionDot isShown={hasAttentionDot}>
+            <Badge size={size}>
+                {accountTypeName ? <Translation id={accountTypeName} /> : null}
+            </Badge>
+        </AttentionDot>
     );
 };

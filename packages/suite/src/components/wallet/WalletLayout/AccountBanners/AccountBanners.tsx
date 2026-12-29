@@ -2,6 +2,7 @@ import { ContextMessage } from '@suite/message-system';
 import { selectRouteName } from '@suite/router';
 import { Context } from '@suite-common/message-system';
 import { type Account } from '@suite-common/wallet-types';
+import { isCardanoLegacyAccountWithFunds } from '@suite-common/wallet-utils';
 import { Column } from '@trezor/components';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
@@ -36,7 +37,7 @@ export const AccountBanners = ({ account }: AccountBannersProps) => {
             <AccountOutOfSync account={account} />
             <EvmExplanationBanner networkSymbol={account?.symbol} />
             <TaprootBanner account={account} />
-            <CardanoLegacyBanner account={account} />
+            {account && isCardanoLegacyAccountWithFunds(account) && <CardanoLegacyBanner />}
             {account?.networkType === 'stellar' && routeName === 'wallet-index' && (
                 <StellarLimitedHistoryBanner />
             )}

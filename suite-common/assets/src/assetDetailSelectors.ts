@@ -7,7 +7,11 @@ import {
     selectVisibleDeviceAccountsMap,
 } from '@suite-common/wallet-core';
 import { type Account, type AccountKey } from '@suite-common/wallet-types';
-import { hasAccountOrTokenSpendableBalance, isPositiveBalance } from '@suite-common/wallet-utils';
+import {
+    hasAccountOrTokenSpendableBalance,
+    isCardanoLegacyAccountWithFunds,
+    isPositiveBalance,
+} from '@suite-common/wallet-utils';
 import { createWeakMapSelector, returnStableArrayIfEmpty } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
 
@@ -33,6 +37,15 @@ export const selectWalletAssetAccounts = createMemoizedSelector(
 
         return returnStableArrayIfEmpty(accounts.filter(account => accountKeys.has(account.key)));
     },
+    { memoizeOptions: { resultEqualityCheck: shallowEqual } },
+);
+
+export const selectWalletAssetCardanoLegacyAccounts = createMemoizedSelector(
+    [selectWalletAssetAccounts, selectWalletAssetContractAddress],
+    (accounts, contractAddress): readonly Account[] =>
+        returnStableArrayIfEmpty(
+            contractAddress === undefined ? accounts.filter(isCardanoLegacyAccountWithFunds) : [],
+        ),
     { memoizeOptions: { resultEqualityCheck: shallowEqual } },
 );
 

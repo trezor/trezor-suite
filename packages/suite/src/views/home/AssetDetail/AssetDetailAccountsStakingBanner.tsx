@@ -13,10 +13,12 @@ import {
 
 type AssetDetailAccountsStakingBannerProps = {
     accounts: StakingBannerAccounts;
+    isAlreadyStaking: boolean;
 };
 
 export const AssetDetailAccountsStakingBanner = ({
     accounts,
+    isAlreadyStaking,
 }: AssetDetailAccountsStakingBannerProps) => {
     const { dispatch } = useServices(injectDispatch);
     const reportStakingNavigation = useReportStakingNavigation();
@@ -26,7 +28,7 @@ export const AssetDetailAccountsStakingBanner = ({
 
     const goToEarn = () => dispatch(gotoThunk({ routeName: 'suite-earn' }));
 
-    if (kind === undefined) {
+    if (kind === undefined || (kind === 'staking' && isAlreadyStaking)) {
         return null;
     }
 

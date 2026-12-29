@@ -5,7 +5,7 @@ import { useDevice } from '@suite/device';
 import { LearnMoreButton } from '@suite/external-links';
 import { Translation, type TranslationKey } from '@suite/intl';
 import { useReceiveDisabled } from '@suite/receive';
-import { getAccountTypeTech } from '@suite-common/wallet-utils';
+import { getAccountTypeTech, isCardanoLegacyAccountWithFunds } from '@suite-common/wallet-utils';
 import { Button, Card, Column, InfoItem, Paragraph } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
@@ -13,6 +13,7 @@ import {
     AccountNonce,
     AccountTypeDescription,
     Bip329Labels,
+    CardanoLegacyAccountDetails,
     CoinjoinLogs,
     ContentFlex,
     RescanAccount,
@@ -28,9 +29,10 @@ type DetailsRowProps = {
     description: ReactNode;
     children: ReactNode;
     learnMoreUrl?: Url;
+    notice?: ReactNode;
 };
 
-const DetailsRow = ({ title, description, learnMoreUrl, children }: DetailsRowProps) => {
+const DetailsRow = ({ title, description, learnMoreUrl, notice, children }: DetailsRowProps) => {
     const isContentBelowBreakpoint = useIsContentBelowBreakpoint();
 
     return (
@@ -47,6 +49,7 @@ const DetailsRow = ({ title, description, learnMoreUrl, children }: DetailsRowPr
                     <Paragraph typographyStyle="body-sm" intent="neutral" priority="secondary">
                         {description}
                     </Paragraph>
+                    {notice}
                     {learnMoreUrl && <LearnMoreButton url={learnMoreUrl} />}
                 </Column>
             </InfoItem>
@@ -80,6 +83,7 @@ export const WalletDetailsPage = () => {
     const accountTypeTech = getAccountTypeTech(account.path);
 
     const isCoinjoinAccount = account.backendType === 'coinjoin';
+    const hasCardanoLegacyFunds = isCardanoLegacyAccountWithFunds(account);
 
     // xPub is required by networks using UTXO model. Bitcoin, Bitcoin Cash, Litecoin, Dogecoin, Cardano etc.
     const shouldDisplayXpubSection =
@@ -101,8 +105,14 @@ export const WalletDetailsPage = () => {
                                 networkType={account.networkType}
                             />
                         }
+                        notice={
+                            hasCardanoLegacyFunds && (
+                                <CardanoLegacyAccountDetails account={account} />
+                            )
+                        }
                     >
                         <AccountTypeBadge
+                            hasAttentionDot={hasCardanoLegacyFunds}
                             accountType={account.accountType}
                             shouldDisplayNormalType
                             path={account.path}
