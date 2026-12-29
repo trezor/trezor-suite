@@ -15,6 +15,7 @@ import {
 import { checkOrigin } from '@trezor/node-utils/src/http';
 import {
     type AbstractApi,
+    type BridgeProtocolMessage,
     type Descriptor,
     TRANSPORT_ERROR as ERRORS,
     type PathPublic,
@@ -256,6 +257,21 @@ export class TrezordNode {
         this.handleResponse(res, str({ error: code, message }));
     }
 
+    private async handleMessage(
+        method: 'call' | 'receive' | 'send',
+        req: { params: { session: Session }; body: BridgeProtocolMessage },
+        res: Response,
+    ) {
+        const { session } = req.params;
+        const signal = this.createAbortSignal(res, session);
+        const result = await this.core[method]({ ...req.body, session, signal });
+        this.removeAbortableSignal(session);
+        if (!result.success) return this.handleError(res, result.error);
+
+        res.statusCode = 200;
+        this.handleResponse(res, str(result.payload));
+    }
+
     private handleInfo(_req: RequestWithParams, res: Response) {
         res.appendHeader('Content-Type', 'text/plain');
         res.statusCode = 200;
@@ -451,72 +467,21 @@ export class TrezordNode {
             validateSessionParams,
             parseBodyText,
             validateProtocolMessageBody(true),
-            (req, res) => {
-                const { session } = req.params;
-                const signal = this.createAbortSignal(res, session);
-                this.core
-                    .call({
-                        ...req.body,
-                        session,
-                        signal,
-                    })
-                    .then(result => {
-                        this.removeAbortableSignal(session);
-                        if (!result.success) return this.handleError(res, result.error);
-
-                        res.statusCode = 200;
-
-                        this.handleResponse(res, str(result.payload));
-                    });
-            },
+            (req, res) => this.handleMessage('call', req, res),
         ]);
 
         app.post('/read/:session', [
             validateSessionParams,
             parseBodyText,
             validateProtocolMessageBody(false),
-            (req, res) => {
-                const { session } = req.params;
-                const signal = this.createAbortSignal(res, session);
-                this.core
-                    .receive({
-                        ...req.body,
-                        session,
-                        signal,
-                    })
-                    .then(result => {
-                        this.removeAbortableSignal(session);
-                        if (!result.success) return this.handleError(res, result.error);
-
-                        res.statusCode = 200;
-
-                        this.handleResponse(res, str(result.payload));
-                    });
-            },
+            (req, res) => this.handleMessage('receive', req, res),
         ]);
 
         app.post('/post/:session', [
             validateSessionParams,
             parseBodyText,
             validateProtocolMessageBody(true),
-            (req, res) => {
-                const { session } = req.params;
-                const signal = this.createAbortSignal(res, session);
-                this.core
-                    .send({
-                        ...req.body,
-                        session,
-                        signal,
-                    })
-                    .then(result => {
-                        this.removeAbortableSignal(session);
-                        if (!result.success) return this.handleError(res, result.error);
-
-                        res.statusCode = 200;
-
-                        this.handleResponse(res, str(result.payload));
-                    });
-            },
+            (req, res) => this.handleMessage('send', req, res),
         ]);
 
         app.get('/', [
