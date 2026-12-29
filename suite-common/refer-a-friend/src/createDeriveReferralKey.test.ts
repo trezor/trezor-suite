@@ -1,6 +1,6 @@
 import { createMockDeps } from '@trezor/dependency-injection';
 import { createMockDispatch } from '@trezor/redux-utils/mocks';
-import { ok } from '@trezor/type-utils';
+import { err, ok } from '@trezor/type-utils';
 
 import { type DeriveReferralKeyDeps, createDeriveReferralKey } from './createDeriveReferralKey';
 import { referAFriendActions } from './referAFriendSlice';
@@ -37,13 +37,12 @@ describe('deriveReferralKey', () => {
         });
     });
 
-    it('finishes the pending action if key retrieval rejects', async () => {
+    it('returns the key error and finishes the pending action without syncing', async () => {
         const { deriveReferralKey, deps, wallet, actions } = setup();
-        deps.obtainReferralKey.mockRejectedValue(new Error('Unexpected failure'));
+        const failed = err({ message: 'Device not connected' });
+        deps.obtainReferralKey.mockResolvedValue(failed);
 
-        await expect(deriveReferralKey({ deviceId: wallet.device.id })).rejects.toThrow(
-            'Unexpected failure',
-        );
+        expect(await deriveReferralKey({ deviceId: wallet.device.id })).toEqual(failed);
         expect(actions).toContainEqual(
             referAFriendActions.pendingActionFinished({
                 walletDescriptor: wallet.walletDescriptor,

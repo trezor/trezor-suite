@@ -64,6 +64,18 @@ const setup = (hasStandardWallet = true) => {
 };
 
 describe('createReferAFriendCompositionRoot', () => {
+    it('returns a fetch error and finishes the pending leave', async () => {
+        const { services, fetch, deviceId, actions, walletDescriptor } = setup();
+        fetch.mockRejectedValue(new TypeError('Network request failed'));
+
+        expect(await services.leaveReferralProgram({ deviceId })).toEqual(
+            err({ message: 'Network request failed' }),
+        );
+        expect(actions).toContainEqual(
+            referAFriendActions.pendingActionFinished({ walletDescriptor }),
+        );
+    });
+
     it('never joins or refreshes using a hidden wallet alone', async () => {
         const { services, deviceId, actions, fetch, cipherKeyValue } = setup(false);
 

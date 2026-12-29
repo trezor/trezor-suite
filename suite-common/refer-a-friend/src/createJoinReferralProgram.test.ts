@@ -49,7 +49,7 @@ describe('joinReferralProgram', () => {
     });
 
     it('reports joining when the link becomes available even if sync later fails', async () => {
-        const { joinReferralProgram, deps, wallet, analytics } = setup();
+        const { joinReferralProgram, deps, wallet, analytics, actions } = setup();
         const failed = err({ message: 'Unavailable' });
         deps.syncReferralAccount.mockImplementation(params => {
             expect(analytics.report).not.toHaveBeenCalled();
@@ -59,6 +59,11 @@ describe('joinReferralProgram', () => {
         });
 
         expect(await joinReferralProgram({ deviceId: wallet.device.id })).toEqual(failed);
+        expect(actions).toContainEqual(
+            referAFriendActions.pendingActionFinished({
+                walletDescriptor: wallet.walletDescriptor,
+            }),
+        );
         expect(analytics.report).toHaveBeenCalledWith(
             expect.objectContaining({ payload: { action: 'join' } }),
         );

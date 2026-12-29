@@ -41,12 +41,33 @@ describe('leaveReferralProgram', () => {
             endpoint: 'v1/account/leave',
             referralKey: mockReferralKey,
         });
-        expect(actions).toContainEqual(
+        expect(actions).toEqual([
+            referAFriendActions.pendingActionStarted({
+                walletDescriptor: wallet.walletDescriptor,
+                pendingAction: 'leave',
+            }),
+            referAFriendActions.pendingActionFinished({
+                walletDescriptor: wallet.walletDescriptor,
+            }),
             referAFriendActions.removeReferralWallet({ walletDescriptor: wallet.walletDescriptor }),
-        );
+        ]);
         expect(deps.removeReferralKeyFromSession).toHaveBeenCalledWith(wallet.walletDescriptor);
         expect(analytics.report).toHaveBeenCalledWith(
             expect.objectContaining({ payload: { action: 'leave' } }),
+        );
+    });
+
+    it('finishes without requesting leave when the key is unavailable', async () => {
+        const { leaveReferralProgram, actions, wallet, deps } = setup();
+        const failed = err({ message: 'Device not connected' });
+        deps.obtainReferralKey.mockResolvedValue(failed);
+
+        expect(await leaveReferralProgram({ deviceId: wallet.device.id })).toEqual(failed);
+        expect(deps.referralApiFetch).not.toHaveBeenCalled();
+        expect(actions).toContainEqual(
+            referAFriendActions.pendingActionFinished({
+                walletDescriptor: wallet.walletDescriptor,
+            }),
         );
     });
 
@@ -56,6 +77,11 @@ describe('leaveReferralProgram', () => {
         deps.referralApiFetch.mockResolvedValue(failed);
 
         expect(await leaveReferralProgram({ deviceId: wallet.device.id })).toEqual(failed);
+        expect(actions).toContainEqual(
+            referAFriendActions.pendingActionFinished({
+                walletDescriptor: wallet.walletDescriptor,
+            }),
+        );
         expect(actions).not.toContainEqual(
             referAFriendActions.removeReferralWallet({ walletDescriptor: wallet.walletDescriptor }),
         );
