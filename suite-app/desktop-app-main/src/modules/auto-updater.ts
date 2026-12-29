@@ -162,9 +162,8 @@ export const init: ModuleInit = ({ mainWindowProxy, store, logger }) => {
             transferred: 0,
         });
 
-        updateCancellationToken = new CancellationToken();
-
         if (!isDownloading) {
+            updateCancellationToken = new CancellationToken();
             downloadVersion = updateVersion;
         }
         isDownloading = true;
