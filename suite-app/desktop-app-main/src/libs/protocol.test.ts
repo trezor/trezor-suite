@@ -1,6 +1,7 @@
 import {
     getLaunchDeeplinkWithTrailingArgs,
     hasUnpermittedDeeplinkCharacters,
+    isLaunchDeeplinkUnpermitted,
     isValidProtocol,
 } from './protocol';
 
@@ -77,5 +78,38 @@ describe('getLaunchDeeplinkWithTrailingArgs', () => {
         expect(
             getLaunchDeeplinkWithTrailingArgs(['suite', 'TrezorSuite://x', '--tor'], PROTOCOLS),
         ).toBe('TrezorSuite://x --tor');
+    });
+});
+
+describe(isLaunchDeeplinkUnpermitted.name, () => {
+    const mockLaunch = (argv: string[]) => {
+        jest.replaceProperty(process, 'argv', argv);
+        // Webpack inlines an array here, while assigning to `process.env` would turn it into a string.
+        jest.replaceProperty(process, 'env', {
+            ...process.env,
+            PROTOCOLS: PROTOCOLS as unknown as string,
+        });
+    };
+
+    afterEach(() => {
+        jest.restoreAllMocks();
+    });
+
+    it('accepts a launch without a deep link', () => {
+        mockLaunch(['suite', '--open-devtools']);
+
+        expect(isLaunchDeeplinkUnpermitted()).toBe(false);
+    });
+
+    it('accepts a launch with a regular deep link', () => {
+        mockLaunch(['suite', 'bitcoin:addr?amount=1']);
+
+        expect(isLaunchDeeplinkUnpermitted()).toBe(false);
+    });
+
+    it('refuses a launch with a deep link split to multiple args', () => {
+        mockLaunch(['suite', 'trezorsuite://x', '--', '--open-devtools']);
+
+        expect(isLaunchDeeplinkUnpermitted()).toBe(true);
     });
 });

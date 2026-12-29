@@ -38,7 +38,20 @@ export const getLaunchDeeplinkWithTrailingArgs = (
     return deeplinkIndex === -1 ? undefined : argv.slice(deeplinkIndex).join(' ');
 };
 
-const showUnpermittedDeeplinkAlertAndExit = () => {
+/**
+ * Whether the app was launched with a deep link containing unpermitted characters.
+ */
+export const isLaunchDeeplinkUnpermitted = (): boolean => {
+    const launchDeeplink = getLaunchDeeplinkWithTrailingArgs(
+        process.argv,
+        // Set by core.webpack.config.ts. If it's missing, this throws to fail-closed instead of silently returning.
+        process.env.PROTOCOLS as unknown as string[],
+    );
+
+    return launchDeeplink !== undefined && hasUnpermittedDeeplinkCharacters(launchDeeplink);
+};
+
+export const showUnpermittedDeeplinkAlertAndExit = () => {
     // On Windows, this opens a visible system dialog to warn the user, while on Linux it just prints to stderr.
     // To show a visible GUI on Linux, we'd have to await electronApp.whenReady(), but the app needs to exit immediately,
     // because by then, the electron app would process its switches.
@@ -47,24 +60,4 @@ const showUnpermittedDeeplinkAlertAndExit = () => {
         'Trezor Suite was opened by a link with forbidden characters (spaces or quotes).\nIf you opened it intentionally, please verify where the link came from.\nDo not interact with it in case of suspicion.',
     );
     electronApp.exit(1);
-};
-
-/**
- * Shows an alert and exits the app if it was launched with a deep link containing unpermitted characters.
- * Returns whether the app is exiting.
- */
-export const exitIfLaunchDeeplinkIsUnpermitted = (): boolean => {
-    const launchDeeplink = getLaunchDeeplinkWithTrailingArgs(
-        process.argv,
-        // Set by core.webpack.config.ts. If it's missing, this throws to fail-closed instead of silently returning.
-        process.env.PROTOCOLS as unknown as string[],
-    );
-
-    if (launchDeeplink !== undefined && hasUnpermittedDeeplinkCharacters(launchDeeplink)) {
-        showUnpermittedDeeplinkAlertAndExit();
-
-        return true;
-    }
-
-    return false;
 };
