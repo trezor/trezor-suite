@@ -10,6 +10,7 @@ export type ReferralKeySessionCache = {
     get: (walletDescriptor: WalletDescriptor) => ReferralKey | null;
     set: (walletDescriptor: WalletDescriptor, referralKey: ReferralKey) => void;
     remove: (walletDescriptor: WalletDescriptor) => void;
+    dispose: () => void;
 };
 
 export type ReferralKeySessionCacheDep = {
@@ -18,14 +19,22 @@ export type ReferralKeySessionCacheDep = {
 
 export const createReferralKeySessionCache = (): ReferralKeySessionCache => {
     const referralKeys = new Map<WalletDescriptor, ReferralKey>();
+    let isDisposed = false;
 
     return {
         get: walletDescriptor => referralKeys.get(walletDescriptor) ?? null,
         set: (walletDescriptor, referralKey) => {
+            // A key derivation started before disposal may still finish afterwards.
+            if (isDisposed) return;
+
             referralKeys.set(walletDescriptor, referralKey);
         },
         remove: walletDescriptor => {
             referralKeys.delete(walletDescriptor);
+        },
+        dispose: () => {
+            isDisposed = true;
+            referralKeys.clear();
         },
     };
 };

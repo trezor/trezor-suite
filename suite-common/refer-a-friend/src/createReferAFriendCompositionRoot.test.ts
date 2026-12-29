@@ -74,6 +74,7 @@ describe('createReferAFriendCompositionRoot', () => {
         expect(actions).toContainEqual(
             referAFriendActions.pendingActionFinished({ walletDescriptor }),
         );
+        services.dispose();
     });
 
     it('never joins or refreshes using a hidden wallet alone', async () => {
@@ -85,9 +86,10 @@ describe('createReferAFriendCompositionRoot', () => {
         expect(actions).toEqual([]);
         expect(cipherKeyValue).not.toHaveBeenCalled();
         expect(fetch).not.toHaveBeenCalled();
+        services.dispose();
     });
 
-    it('refreshes the standard wallet with the session key after joining without secure storage', async () => {
+    it('uses the session key for refreshes until disposal when secure storage is unavailable', async () => {
         const { services, fetch, deviceId, actions, walletDescriptor, cipherKeyValue } = setup();
         const account: ActiveReferralAccount = {
             status: 'active',
@@ -117,5 +119,14 @@ describe('createReferAFriendCompositionRoot', () => {
         expect(actions.slice(beforeRefresh)).toContainEqual(
             referAFriendActions.accountLoaded({ walletDescriptor, account, vouchers: [] }),
         );
+
+        services.dispose();
+        fetch.mockClear();
+
+        await services.fetchReferralAccount({ deviceId });
+
+        expect(actions.at(-1)).toEqual(referAFriendActions.accountKeyMissing({ walletDescriptor }));
+        expect(fetch).not.toHaveBeenCalled();
+        expect(cipherKeyValue).toHaveBeenCalledTimes(1);
     });
 });

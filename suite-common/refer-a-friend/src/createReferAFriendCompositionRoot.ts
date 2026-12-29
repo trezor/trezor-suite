@@ -50,6 +50,10 @@ export const injectReferAFriend = (services: ReferAFriendDep): ReferAFriendDep =
     referAFriend: services.referAFriend,
 });
 
+type ReferAFriendCompositionRoot = ReferAFriend & {
+    dispose: () => void;
+};
+
 export type ReferAFriendCompositionRootDeps = {
     dispatch: Dispatch;
     getState: () => ReferAFriendRootState & DeviceRootState;
@@ -84,7 +88,7 @@ const selectLinkedWalletDescriptor = (
 
 export const createReferAFriendCompositionRoot = (
     deps: ReferAFriendCompositionRootDeps,
-): ReferAFriend => {
+): ReferAFriendCompositionRoot => {
     const referralKeySessionCache = createReferralKeySessionCache();
 
     const referralApiFetch = createReferralApiFetch({
@@ -147,5 +151,6 @@ export const createReferAFriendCompositionRoot = (
             referralApiFetch,
             removeReferralKeyFromSession: referralKeySessionCache.remove,
         }),
+        dispose: referralKeySessionCache.dispose,
     };
 };
