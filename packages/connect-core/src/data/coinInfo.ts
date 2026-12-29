@@ -18,20 +18,25 @@ const bitcoinNetworks: BitcoinNetworkInfo[] = [];
 const ethereumNetworks: EthereumNetworkInfo[] = [];
 const miscNetworks: MiscNetworkInfo[] = [];
 
-export const getBitcoinNetwork = (
+const findNetwork = <T extends CoinInfo>(
+    networks: T[],
     symbolOrPath: CoinSymbol | number[],
-): Readonly<BitcoinNetworkInfo> | undefined => {
+): Readonly<T> | undefined => {
     if (typeof symbolOrPath === 'string') {
         const shortcut = symbolOrPath.toLowerCase();
 
-        return bitcoinNetworks.find(n => n.shortcut.toLowerCase() === shortcut);
+        return networks.find(n => n.shortcut.toLowerCase() === shortcut);
     }
     // @ts-expect-error: indexing with noUncheckedIndexedAccess
     const pathElement: number = symbolOrPath[1];
     const slip44 = fromHardenedPathPart(pathElement);
 
-    return bitcoinNetworks.find(n => n.slip44 === slip44);
+    return networks.find(n => n.slip44 === slip44);
 };
+
+export const getBitcoinNetwork = (
+    symbolOrPath: CoinSymbol | number[],
+): Readonly<BitcoinNetworkInfo> | undefined => findNetwork(bitcoinNetworks, symbolOrPath);
 
 // Bitcoin-family variant of `getCoinInfoOrThrow`: keeps the search scoped to bitcoin
 // networks (rejecting eth/misc symbols) and preserves the `CoinSymbol | number[]` input,
@@ -49,34 +54,11 @@ export const getBitcoinNetworkOrThrow = (
 
 export const getEthereumNetwork = (
     symbolOrPath: CoinSymbol | number[],
-): Readonly<EthereumNetworkInfo> | undefined => {
-    if (typeof symbolOrPath === 'string') {
-        const networkSymbol = symbolOrPath.toLowerCase();
-
-        return ethereumNetworks.find(network => network.shortcut.toLowerCase() === networkSymbol);
-    }
-
-    // @ts-expect-error: indexing with noUncheckedIndexedAccess
-    const ethPathElement: number = symbolOrPath[1];
-    const slip44 = fromHardenedPathPart(ethPathElement);
-
-    return ethereumNetworks.find(n => n.slip44 === slip44);
-};
+): Readonly<EthereumNetworkInfo> | undefined => findNetwork(ethereumNetworks, symbolOrPath);
 
 export const getMiscNetwork = (
     symbolOrPath: CoinSymbol | number[],
-): Readonly<MiscNetworkInfo> | undefined => {
-    if (typeof symbolOrPath === 'string') {
-        const shortcut = symbolOrPath.toLowerCase();
-
-        return miscNetworks.find(n => n.shortcut.toLowerCase() === shortcut);
-    }
-    // @ts-expect-error: indexing with noUncheckedIndexedAccess
-    const miscPathElement: number = symbolOrPath[1];
-    const slip44 = fromHardenedPathPart(miscPathElement);
-
-    return miscNetworks.find(n => n.slip44 === slip44);
-};
+): Readonly<MiscNetworkInfo> | undefined => findNetwork(miscNetworks, symbolOrPath);
 
 /*
  * Bitcoin networks
