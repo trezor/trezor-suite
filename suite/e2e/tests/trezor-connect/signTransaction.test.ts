@@ -5,6 +5,7 @@ import { Model } from '@trezor/trezor-user-env-link';
 import { expect, test } from '../../support/fixtures';
 import { createTestAnnotation } from '../../support/reporters/annotations';
 import { transformAddress } from '../../support/testExtends/customMatchers';
+import { initTrezorConnect } from '../../support/trezorConnect';
 
 test.describe(
     'TrezorConnect.signTransaction',
@@ -15,17 +16,7 @@ test.describe(
         test.beforeEach(async ({ onboardingPage }) => {
             await onboardingPage.completeOnboarding();
 
-            await test.step('Initialize TrezorConnect', async () => {
-                await TrezorConnect.init({
-                    manifest: {
-                        appUrl: 'http://localhost:8080',
-                        email: '',
-                        appName: 'Tester',
-                    },
-                    coreMode: 'suite-desktop',
-                    debug: true,
-                });
-            });
+            await initTrezorConnect();
         });
 
         test(

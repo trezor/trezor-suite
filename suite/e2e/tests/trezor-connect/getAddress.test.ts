@@ -3,6 +3,7 @@ import { TestStream } from '@trezor/e2e-utils';
 
 import { expect, test } from '../../support/fixtures';
 import { createTestAnnotation } from '../../support/reporters/annotations';
+import { initTrezorConnect } from '../../support/trezorConnect';
 
 const FIRST_ADDRESS = '1FH6ehAd5ZFXCM1cLGzHxK1s4dGdq1JusM';
 const SECOND_ADDRESS = '1Jxtem176sCXHnK7QCShoafF5VtWvMa7eq';
@@ -16,17 +17,7 @@ test.describe(
         test.beforeEach(async ({ onboardingPage }) => {
             await onboardingPage.completeOnboarding();
 
-            await test.step('Initialize TrezorConnect', async () => {
-                await TrezorConnect.init({
-                    manifest: {
-                        appUrl: 'http://localhost:8080',
-                        email: '',
-                        appName: 'Tester',
-                    },
-                    coreMode: 'suite-desktop',
-                    debug: true,
-                });
-            });
+            await initTrezorConnect();
         });
 
         test(

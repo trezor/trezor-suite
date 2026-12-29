@@ -3,6 +3,7 @@ import { TestStream } from '@trezor/e2e-utils';
 
 import { expect, test } from '../../support/fixtures';
 import { createTestAnnotation } from '../../support/reporters/annotations';
+import { initTrezorConnect } from '../../support/trezorConnect';
 
 // Separate from permissions.test.ts because the declaration is part of `TrezorConnect.init`, and
 // every connect-ws spec in this folder initializes exactly once per file.
@@ -20,18 +21,7 @@ test.describe(
         test.beforeEach(async ({ onboardingPage }) => {
             await onboardingPage.completeOnboarding();
 
-            await test.step('Initialize TrezorConnect with declared permissions', async () => {
-                await TrezorConnect.init({
-                    manifest: {
-                        appUrl: 'http://localhost:8080',
-                        email: '',
-                        appName: 'Tester',
-                    },
-                    coreMode: 'suite-desktop',
-                    debug: true,
-                    requestedPermissions: [...DECLARED_PERMISSIONS],
-                });
-            });
+            await initTrezorConnect({ requestedPermissions: [...DECLARED_PERMISSIONS] });
         });
 
         test(

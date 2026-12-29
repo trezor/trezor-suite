@@ -4,6 +4,7 @@ import { TestStream } from '@trezor/e2e-utils';
 
 import { expect, test } from '../../support/fixtures';
 import { createTestAnnotation } from '../../support/reporters/annotations';
+import { initTrezorConnect } from '../../support/trezorConnect';
 
 test.describe('TrezorConnect', { tag: ['@T3T1', '@T3W1', '@desktopOnly', '@windows'] }, () => {
     test.use({ electronConf: { exposeConnectWs: true } });
@@ -11,17 +12,7 @@ test.describe('TrezorConnect', { tag: ['@T3T1', '@T3W1', '@desktopOnly', '@windo
     test.beforeEach(async ({ onboardingPage }) => {
         await onboardingPage.completeOnboarding();
 
-        await test.step('Initialize TrezorConnect', async () => {
-            await TrezorConnect.init({
-                manifest: {
-                    appUrl: 'http://localhost:8080',
-                    email: '',
-                    appName: 'Tester',
-                },
-                coreMode: 'suite-desktop',
-                debug: true,
-            });
-        });
+        await initTrezorConnect();
     });
 
     test(
