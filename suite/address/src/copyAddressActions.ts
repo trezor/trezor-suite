@@ -34,4 +34,6 @@ export const copyAddressToClipboard = (address: string) => async (dispatch: Disp
     if (isSuccess) {
         dispatch(notificationsActions.addToast({ type: 'copy-to-clipboard' }));
     }
+
+    return isSuccess;
 };

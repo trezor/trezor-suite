@@ -1,8 +1,7 @@
+import { copyAddressToClipboard } from '@suite/address';
 import { Translation } from '@suite/intl';
-import { notificationsActions } from '@suite-common/toast-notifications';
 import { Button } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
-import { copyToClipboard } from '@trezor/dom-utils';
 import { CopyIcon } from '@trezor/icons';
 import { injectDispatch } from '@trezor/redux-utils';
 
@@ -17,13 +16,7 @@ export const SignVerifyCopyButton = ({
 }: SignVerifyCopyButtonProps) => {
     const { dispatch } = useServices(injectDispatch);
 
-    const copyValue = async () => {
-        const result = await copyToClipboard(value);
-
-        if (typeof result !== 'string') {
-            dispatch(notificationsActions.addToast({ type: 'copy-to-clipboard' }));
-        }
-    };
+    const copyValue = () => dispatch(copyAddressToClipboard(value));
 
     return (
         <Button

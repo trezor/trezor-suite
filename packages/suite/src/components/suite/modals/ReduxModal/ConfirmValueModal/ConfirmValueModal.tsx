@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect, useState } from 'react';
 
 import { AccountLabel } from '@suite/account';
-import { Address, selectAddressLabel } from '@suite/address';
+import { Address, copyAddressToClipboard, selectAddressLabel } from '@suite/address';
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { AssetSymbol } from '@suite/assets';
 import { useDevice } from '@suite/device';
@@ -12,7 +12,6 @@ import { MODAL_CONTEXT_USER, selectModalContext } from '@suite/modal';
 import { selectDesktopSuiteSyncInteraction } from '@suite/suite-sync';
 import { selectSelectedDeviceLabelOrName } from '@suite-common/device';
 import { getDeviceInternalModel } from '@suite-common/suite-utils';
-import { notificationsActions } from '@suite-common/toast-notifications';
 import { type Account } from '@suite-common/wallet-types';
 import {
     Banner,
@@ -33,7 +32,6 @@ import {
 } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { getDeviceColorVariant } from '@trezor/device-utils';
-import { copyToClipboard } from '@trezor/dom-utils';
 import {
     CheckIcon,
     CopyIcon,
@@ -102,7 +100,7 @@ export const ConfirmValueModal = ({
     const shouldShowAddressLabelAction = suiteSyncInteraction === null || !!device?.connected;
 
     const copy = async () => {
-        const result = await copyToClipboard(value);
+        const hasCopied = await dispatch(copyAddressToClipboard(value));
 
         if (account) {
             analytics.report({
@@ -111,9 +109,8 @@ export const ConfirmValueModal = ({
             });
         }
 
-        if (typeof result !== 'string') {
+        if (hasCopied) {
             setIsCopied(true);
-            dispatch(notificationsActions.addToast({ type: 'copy-to-clipboard' }));
         }
     };
 

@@ -1,6 +1,5 @@
-import { notificationsActions } from '@suite-common/toast-notifications';
+import { copyAddressToClipboard } from '@suite/address';
 import { useServices } from '@trezor/dependency-injection';
-import { copyToClipboard } from '@trezor/dom-utils';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { DetailTradeInfo } from '../../../components/Detail/DetailTradeInfo';
@@ -19,13 +18,7 @@ export const BuyDetailTradeInfo = () => {
 
     const orderId = trade.data.paymentId;
 
-    const copyOrderId = async () => {
-        const result = await copyToClipboard(orderId ?? '');
-
-        if (typeof result !== 'string') {
-            dispatch(notificationsActions.addToast({ type: 'copy-to-clipboard' }));
-        }
-    };
+    const copyOrderId = () => dispatch(copyAddressToClipboard(orderId ?? ''));
 
     return (
         <DetailTradeInfo orderId={orderId} onCopyOrderId={copyOrderId} date={trade.date}>

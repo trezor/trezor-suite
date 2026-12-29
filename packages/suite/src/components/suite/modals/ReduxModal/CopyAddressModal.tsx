@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { copyAddressToClipboard } from '@suite/address';
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { setFlag } from '@suite/flags';
 import { Translation } from '@suite/intl';
@@ -7,11 +8,9 @@ import {
     type AppCopyToClipboardFrom,
     COPY_TO_CLIPBOARD_TYPE_BY_ADDRESS_TYPE,
 } from '@suite-common/analytics';
-import { notificationsActions } from '@suite-common/toast-notifications';
 import { type AddressType } from '@suite-common/wallet-types';
 import { Card, Checkbox, H2, Modal, Paragraph } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
-import { copyToClipboard } from '@trezor/dom-utils';
 import { WarningIcon } from '@trezor/icons';
 import { injectDispatch } from '@trezor/redux-utils';
 
@@ -48,10 +47,8 @@ export const CopyAddressModal = ({
             dispatch(setFlag({ key: 'showCopyAddressModal', value: false }));
         }
 
-        const result = await copyToClipboard(address);
-        if (typeof result !== 'string') {
-            dispatch(notificationsActions.addToast({ type: 'copy-to-clipboard' }));
-        }
+        await dispatch(copyAddressToClipboard(address));
+
         if (copyAnalyticsFrom !== undefined) {
             analytics.report({
                 type: events.appCopyToClipboardEvent.name,

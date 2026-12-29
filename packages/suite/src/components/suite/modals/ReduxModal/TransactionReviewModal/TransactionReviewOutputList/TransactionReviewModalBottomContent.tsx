@@ -1,5 +1,6 @@
 import { useSelector } from 'react-redux';
 
+import { copyAddressToClipboard } from '@suite/address';
 import {
     type TransactionCreatedEventAction,
     events,
@@ -8,7 +9,6 @@ import {
 import { type ExtendedMessageDescriptor, Translation } from '@suite/intl';
 import { getTransactionCreatedEventPayload } from '@suite-common/analytics';
 import { selectConnectPopupCall } from '@suite-common/connect-popup';
-import { notificationsActions } from '@suite-common/toast-notifications';
 import { type YieldRootState } from '@suite-common/wallet-core';
 import {
     type Account,
@@ -18,7 +18,7 @@ import {
 import { isRbfCancelTransaction, isRbfTransaction } from '@suite-common/wallet-utils';
 import { Modal } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
-import { copyToClipboard, download } from '@trezor/dom-utils';
+import { download } from '@trezor/dom-utils';
 import { type RbfTransactionType } from '@trezor/network-module-suite-common-types';
 import { injectDispatch } from '@trezor/redux-utils';
 import { type Deferred } from '@trezor/utils';
@@ -119,12 +119,7 @@ export const TransactionReviewModalBottomContent = ({
     const handleCopy = async () => {
         if (!serializedTx) return;
 
-        const result = await copyToClipboard(serializedTx.tx);
-
-        if (typeof result !== 'string') {
-            dispatch(notificationsActions.addToast({ type: 'copy-to-clipboard' }));
-        }
-
+        await dispatch(copyAddressToClipboard(serializedTx.tx));
         reportTransactionCreatedEvent('copied');
     };
 
