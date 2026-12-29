@@ -2,7 +2,7 @@ import { type Dispatch, createListenerMiddleware, isAnyOf } from '@reduxjs/toolk
 import { type BuyTradeQuoteRequest } from 'invity-api';
 
 import { type QueryClientDep } from '@suite-common/react-query';
-import { setBitcoinAmountUnits, updateFiatRatesThunk } from '@suite-common/wallet-core';
+import { updateFiatRatesThunk } from '@suite-common/wallet-core';
 import { type WithServices } from '@trezor/redux-utils';
 
 import { getCachedBuyFormAsset, getCachedBuyFormBuyInfo } from './buyFormCatalogs';
@@ -15,15 +15,9 @@ import {
 } from './buyFormSelectors';
 import { buyFormActions } from './buyFormSlice';
 import { type BuyFormReceiveSelectors } from './createBuyFormReceiveSelectors';
-import { TRADING_QUOTES_DEBOUNCE_MS } from '../../constants';
-import { getNetworkDecimalsWithFallback } from '../../utils';
+import { startQuotesRequestListening } from '../quotesRequestListener';
 
 export type BuyQuotesListenerDeps = WithServices<QueryClientDep>;
-
-const isDebouncedQuotesChange = isAnyOf(
-    buyFormActions.amountChanged,
-    updateFiatRatesThunk.fulfilled,
-);
 
 export type BuyQuotesListenerReceiveSelectors<TState extends BuyFormSelectorState> = Pick<
     BuyFormReceiveSelectors<TState>,
@@ -59,54 +53,22 @@ export const prepareBuyQuotesListenerMiddleware = <TState extends BuyFormSelecto
         });
     };
 
-    buyQuotesListenerMiddleware.startListening({
-        actionCreator: setBitcoinAmountUnits,
-        effect: (_action, api) => {
-            const isAmountInSats = selectBuyFormIsAmountInSats(api.getState());
+    startQuotesRequestListening(buyQuotesListenerMiddleware, {
+        selectRequestKey: selectQuotesRequestKey,
+        getRequest: state => {
+            const request = getQuotesRequest(state);
 
-            if (isAmountInSats === selectBuyFormIsAmountInSats(api.getOriginalState())) {
-                return;
-            }
-
-            api.dispatch(
-                buyFormActions.cryptoAmountUnitChanged({
-                    isAmountInSats,
-                    decimals: getNetworkDecimalsWithFallback(
-                        selectBuyFormNetworkSymbol(api.getState()),
-                    ),
-                }),
-            );
-        },
-    });
-
-    buyQuotesListenerMiddleware.startListening({
-        predicate: (_action, currentState, previousState) =>
-            selectQuotesRequestKey(currentState) !== selectQuotesRequestKey(previousState),
-        effect: async (action, api) => {
-            api.cancelActiveListeners();
-
-            const request = getQuotesRequest(api.getState());
-
-            if (!request) {
-                api.dispatch(buyFormActions.quotesRequestDebounced(undefined));
-
-                return;
-            }
-
-            // The buy quotes query fetches whenever the debounced request changes; typing must not.
-            if (isDebouncedQuotesChange(action)) {
-                api.dispatch(buyFormActions.quotesDebounceStarted());
-                await api.delay(TRADING_QUOTES_DEBOUNCE_MS);
-            }
-
-            api.dispatch(
-                buyFormActions.quotesRequestDebounced({
+            return (
+                request && {
                     request,
-                    receiveAccountKey: receiveSelectors.selectBuyFormReceiveAccount(api.getState())
-                        ?.key,
-                }),
+                    receiveAccountKey: receiveSelectors.selectBuyFormReceiveAccount(state)?.key,
+                }
             );
         },
+        selectIsAmountInSats: selectBuyFormIsAmountInSats,
+        selectNetworkSymbol: selectBuyFormNetworkSymbol,
+        isDebouncedChange: isAnyOf(buyFormActions.amountChanged, updateFiatRatesThunk.fulfilled),
+        actions: buyFormActions,
     });
 
     return buyQuotesListenerMiddleware.middleware;
