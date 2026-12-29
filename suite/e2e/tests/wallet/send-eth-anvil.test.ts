@@ -5,9 +5,9 @@ import { asNetworkSymbol } from '@trezor/network-module-types';
 import { localizeNumber } from '@trezor/utils';
 
 import { formatAddressWithNewlines, toCompactAmount } from '../../support/common';
+import { evmRecipientScreen, evmSummaryScreen } from '../../support/deviceScreens';
 import { expect, test } from '../../support/fixtures';
 import { createTestAnnotation } from '../../support/reporters/annotations';
-import { transformAddress } from '../../support/testExtends/customMatchers';
 
 const ethSymbol = asNetworkSymbol('eth');
 const accountLabel = 'Ethereum #1';
@@ -60,17 +60,7 @@ test.describe('Send ETH on a mainnet fork', { tag: ['@T3W1', '@T3T1'] }, () => {
             await test.step('Verify Recipient address', async () => {
                 await tradingPage.sendButton.click();
                 await expect(devicePrompt.header.accountLabel).toHaveText(accountLabel);
-                await expect(device).toShowOnDisplay({
-                    T3W1: {
-                        header: { title: 'Send' },
-                        body: [transformAddress(recipientAddress, 'evmTetragrams')],
-                        actions: { right_button: 'Continue' },
-                    },
-                    T3T1: {
-                        header: { title: 'Address', subtitle: 'Recipient' },
-                        body: [transformAddress(recipientAddress, 'evmTetragrams')],
-                    },
-                });
+                await expect(device).toShowOnDisplay(evmRecipientScreen(recipientAddress));
             });
 
             await test.step('Verify Total including fee', async () => {
@@ -92,17 +82,9 @@ test.describe('Send ETH on a mainnet fork', { tag: ['@T3W1', '@T3T1'] }, () => {
                 const maxFeeWrapped = device.wrapText(`${ethereumMaximumFee} ETH`, {
                     isAmount: true,
                 });
-                await expect(device).toShowOnDisplay({
-                    T3W1: {
-                        header: { title: 'Send' },
-                        body: [['Amount'], [formattedSendAmount], ['Maximum fee'], maxFeeWrapped],
-                        actions: { right_button: 'Hold to sign' },
-                    },
-                    T3T1: {
-                        header: { title: 'Summary' },
-                        body: [['Amount'], [formattedSendAmount], ['Maximum fee'], maxFeeWrapped],
-                    },
-                });
+                await expect(device).toShowOnDisplay(
+                    evmSummaryScreen(formattedSendAmount, maxFeeWrapped),
+                );
             });
 
             await test.step('Sign and broadcast the transaction', async () => {

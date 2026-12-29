@@ -1,9 +1,9 @@
 import { TestStream } from '@trezor/e2e-utils';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
+import { bitcoinRecipientScreen } from '../../support/deviceScreens';
 import { expect, test } from '../../support/fixtures';
 import { createTestAnnotation } from '../../support/reporters/annotations';
-import { transformAddress } from '../../support/testExtends/customMatchers';
 
 const recipientAddress = 'ltc1q0lqwsyygg9frql6ujjfhevfculsxwledvv6yzc';
 
@@ -49,16 +49,7 @@ test.describe(
                 await page.getByTestId('outputs.0.setMax').click();
                 await tradingPage.sendButton.click();
                 await devicePrompt.confirmOnDevicePromptIsShown();
-                await expect(device).toShowOnDisplay({
-                    T3W1: {
-                        header: { title: 'Send' },
-                        body: [transformAddress(recipientAddress, 'fourTetragrams')],
-                        actions: { right_button: 'Continue' },
-                    },
-                    T3T1: {
-                        header: { title: 'Address', subtitle: 'Recipient #1' },
-                    },
-                });
+                await expect(device).toShowOnDisplay(bitcoinRecipientScreen(recipientAddress));
                 await devicePrompt.waitForPromptAndConfirm();
             },
         );

@@ -5,9 +5,9 @@ import { localizeNumber } from '@trezor/utils';
 
 import { swapStatusFlow } from '../../fixtures/trading/statusFlow';
 import { formatAddressWithNewlines, toExactAmount } from '../../support/common';
+import { evmRecipientScreen, evmSummaryScreen } from '../../support/deviceScreens';
 import { expect, test } from '../../support/fixtures';
 import { createTestAnnotation } from '../../support/reporters/annotations';
-import { transformAddress } from '../../support/testExtends/customMatchers';
 
 const ethSymbol = asNetworkSymbol('eth');
 const solSymbol = asNetworkSymbol('sol');
@@ -87,17 +87,7 @@ test.describe('Trading - Swap', { tag: ['@T3W1', '@T3T1'] }, () => {
                 await expect(devicePrompt.outputValueOf('address')).toHaveText(
                     formatAddressWithNewlines(sendAddress),
                 );
-                await expect(device).toShowOnDisplay({
-                    T3W1: {
-                        header: { title: 'Send' },
-                        body: [transformAddress(sendAddress, 'evmTetragrams')],
-                        actions: { right_button: 'Continue' },
-                    },
-                    T3T1: {
-                        header: { title: 'Address', subtitle: 'Recipient' },
-                        body: [transformAddress(sendAddress, 'evmTetragrams')],
-                    },
-                });
+                await expect(device).toShowOnDisplay(evmRecipientScreen(sendAddress));
                 await devicePrompt.waitForPromptAndConfirm();
             });
 
@@ -113,17 +103,9 @@ test.describe('Trading - Swap', { tag: ['@T3W1', '@T3T1'] }, () => {
                     );
                 }
                 const maxFeeWrapped = device.wrapText(`${reviewFee} ETH`, { isAmount: true });
-                await expect(device).toShowOnDisplay({
-                    T3W1: {
-                        header: { title: 'Send' },
-                        body: [['Amount'], [formattedSendAmount], ['Maximum fee'], maxFeeWrapped],
-                        actions: { right_button: 'Hold to sign' },
-                    },
-                    T3T1: {
-                        header: { title: 'Summary' },
-                        body: [['Amount'], [formattedSendAmount], ['Maximum fee'], maxFeeWrapped],
-                    },
-                });
+                await expect(device).toShowOnDisplay(
+                    evmSummaryScreen(formattedSendAmount, maxFeeWrapped),
+                );
                 await devicePrompt.waitForFinalPromptAndConfirm();
                 await expect(devicePrompt.sendButton).toBeEnabled();
             });

@@ -2,9 +2,9 @@ import { TestStream } from '@trezor/e2e-utils';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
+import { bitcoinRecipientScreen } from '../../support/deviceScreens';
 import { expect, test } from '../../support/fixtures';
 import { createTestAnnotation } from '../../support/reporters/annotations';
-import { transformAddress } from '../../support/testExtends/customMatchers';
 
 test.describe('Send form for bitcoin', { tag: ['@T3W1', '@T3T1'] }, () => {
     const ADDRESS_INDEX_1 = 'bcrt1qkvwu9g3k2pdxewfqr7syz89r3gj557l374sg5v';
@@ -73,16 +73,7 @@ test.describe('Send form for bitcoin', { tag: ['@T3W1', '@T3T1'] }, () => {
 
             await tradingPage.sendButton.click();
             await devicePrompt.confirmOnDevicePromptIsShown();
-            await expect(device).toShowOnDisplay({
-                T3W1: {
-                    header: { title: 'Send' },
-                    body: [transformAddress(ADDRESS_INDEX_1, 'fourTetragrams')],
-                    actions: { right_button: 'Continue' },
-                },
-                T3T1: {
-                    header: { title: 'Address', subtitle: 'Recipient #1' },
-                },
-            });
+            await expect(device).toShowOnDisplay(bitcoinRecipientScreen(ADDRESS_INDEX_1));
             await device.pressYes();
             await expect(device).toShowOnDisplay({
                 T3W1: {
@@ -142,16 +133,7 @@ test.describe('Send form for bitcoin', { tag: ['@T3W1', '@T3T1'] }, () => {
 
             await tradingPage.sendButton.click();
             await devicePrompt.confirmOnDevicePromptIsShown();
-            await expect(device).toShowOnDisplay({
-                T3W1: {
-                    header: { title: 'Send' },
-                    body: [transformAddress(ADDRESS_INDEX_1, 'fourTetragrams')],
-                    actions: { right_button: 'Continue' },
-                },
-                T3T1: {
-                    header: { title: 'Address', subtitle: 'Recipient #1' },
-                },
-            });
+            await expect(device).toShowOnDisplay(bitcoinRecipientScreen(ADDRESS_INDEX_1));
             await device.pressYes();
             await expect(device).toShowOnDisplay({
                 T3W1: {
