@@ -27,7 +27,6 @@ import { selectIsMevProtectionFeatureEnabled } from '@suite-common/mev';
 import { type WithSuiteSyncState, selectIsSuiteSyncEnabled } from '@suite-common/suite-sync';
 import { type SuiteSyncDep } from '@suite-common/suite-sync-types';
 import {
-    type BlockchainRootState,
     type CancelSignSendFormTransactionThunkDeps,
     type CancelSignSendFormTransactionThunkState,
     type EnhancePrecomposedTransactionThunkDeps,
@@ -265,7 +264,6 @@ type SignAndPushSendFormTransactionThunkParams = {
 };
 
 export type SignAndPushSendFormTransactionThunkState = ApplySendFormMetadataLabelsThunkState &
-    BlockchainRootState &
     CancelSignSendFormTransactionThunkState &
     EnhancePrecomposedTransactionThunkState &
     ModalRootState &
