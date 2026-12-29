@@ -74,7 +74,6 @@ export type UseTradingTransactionReturnProps = {
     serializedTx: SerializedTx | undefined;
     resolveTransactionSendConsent: (approved: boolean) => void;
     isTransactionSendConsentRequested: boolean;
-    waitForTransactionSendConsent: () => Promise<boolean>;
     tokenDecimals: number | null;
     shouldSendInSats: boolean;
     isSlip24Active: boolean;
@@ -263,7 +262,6 @@ export const useTradingTransaction = ({
         serializedTx,
         resolveTransactionSendConsent,
         isTransactionSendConsentRequested,
-        waitForTransactionSendConsent,
         tokenDecimals,
         shouldSendInSats,
         isSlip24Active,

@@ -40,7 +40,6 @@ const bottomButtonsContainerStyle = prepareNativeStyle(() => ({
 type FirmwareInstallationScreenContentProps = {
     onFirmwareInstallationSuccess: () => void;
     onFirmwareInstallationFailure?: () => void;
-    isRetryAllowed?: boolean;
     isTemporaryRememeberAllowed?: boolean;
     navigationLocation: 'settings' | 'onboarding';
     onCancelAction?: () => void;
@@ -52,7 +51,6 @@ export const FirmwareInstallationScreenContent = ({
     onFirmwareInstallationSuccess,
     onFirmwareInstallationFailure,
     onCancelAction,
-    isRetryAllowed = true,
     isTemporaryRememeberAllowed = true,
     navigationLocation,
 }: FirmwareInstallationScreenContentProps) => {
@@ -295,11 +293,9 @@ export const FirmwareInstallationScreenContent = ({
                 </VStack>
                 {isError && (
                     <VStack spacing="sp12" style={buttonStyle}>
-                        {isRetryAllowed && (
-                            <Button onPress={handleRetry} intent="critical" priority="primary">
-                                <Translation id="firmware.firmwareUpdateProgress.retryButton" />
-                            </Button>
-                        )}
+                        <Button onPress={handleRetry} intent="critical" priority="primary">
+                            <Translation id="firmware.firmwareUpdateProgress.retryButton" />
+                        </Button>
                         <Button
                             onPress={handleContactSupport}
                             intent="neutral"
