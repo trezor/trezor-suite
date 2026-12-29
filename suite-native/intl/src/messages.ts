@@ -1997,12 +1997,6 @@ export const messages = {
                 primaryButton: 'Remove asset',
             },
         },
-        accountDetailContentScreen: {
-            yieldBadge: {
-                upToRate: 'Up to {apy}% APY',
-                yieldRate: '{apy}% APY',
-            },
-        },
     },
     moduleAccounts: {
         accountNotFound: 'Account {accountKey} not found.',
