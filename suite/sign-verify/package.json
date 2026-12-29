@@ -12,13 +12,11 @@
     },
     "dependencies": {
         "@suite-common/sign-verify": "workspace:*",
-        "@suite-common/toast-notifications": "workspace:*",
         "@suite/address": "workspace:*",
         "@suite/device": "workspace:*",
         "@suite/intl": "workspace:*",
         "@trezor/components": "workspace:*",
         "@trezor/dependency-injection": "workspace:*",
-        "@trezor/dom-utils": "workspace:*",
         "@trezor/icons": "workspace:*",
         "@trezor/redux-utils": "workspace:*",
         "react": "19.3.0",

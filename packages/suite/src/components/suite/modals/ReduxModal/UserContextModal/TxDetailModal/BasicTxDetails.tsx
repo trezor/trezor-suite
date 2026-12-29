@@ -1,9 +1,9 @@
 import styled from 'styled-components';
 
+import { copyAddressToClipboard } from '@suite/address';
 import { useExternalLink } from '@suite/external-links';
 import { FeeRate } from '@suite/fees';
 import { Translation } from '@suite/intl';
-import { notificationsActions } from '@suite-common/toast-notifications';
 import { type Network } from '@suite-common/wallet-config';
 import { type PendingEvmNonceStatus, getFeeRate, isPending } from '@suite-common/wallet-utils';
 import {
@@ -23,7 +23,6 @@ import {
     Tooltip,
 } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
-import { copyToClipboard } from '@trezor/dom-utils';
 import {
     CalendarIcon,
     CopyIcon,
@@ -104,10 +103,7 @@ export const BasicTxDetails = ({
     // all solana txs which are fetched are already confirmed
     const isConfirmed = confirmations > 0 || tx.solanaSpecific?.status === 'confirmed';
 
-    const onTxIdCopy = () => {
-        copyToClipboard(tx.txid);
-        dispatch(notificationsActions.addToast({ type: 'copy-to-clipboard' }));
-    };
+    const onTxIdCopy = () => dispatch(copyAddressToClipboard(tx.txid));
 
     return (
         <Card>

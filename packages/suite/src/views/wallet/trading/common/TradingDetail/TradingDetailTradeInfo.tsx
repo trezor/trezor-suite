@@ -1,12 +1,11 @@
 import { type ReactNode } from 'react';
 
+import { copyAddressToClipboard } from '@suite/address';
 import { Translation } from '@suite/intl';
 import { AddressFormatter } from '@suite-common/formatters';
-import { notificationsActions } from '@suite-common/toast-notifications';
 import type { TradingProviderInfo, TradingTradeType } from '@suite-common/trading';
 import { Button, Column, InfoItem, Row, Text } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
-import { copyToClipboard } from '@trezor/dom-utils';
 import { CopyIcon } from '@trezor/icons';
 import { injectDispatch } from '@trezor/redux-utils';
 
@@ -30,12 +29,7 @@ export const TradingDetailTradeInfo = ({
 }: TradingDetailTradeInfoProps) => {
     const { dispatch } = useServices(injectDispatch);
 
-    const copyOrderId = async () => {
-        const result = await copyToClipboard(orderId || '');
-        if (typeof result !== 'string') {
-            dispatch(notificationsActions.addToast({ type: 'copy-to-clipboard' }));
-        }
-    };
+    const copyOrderId = () => dispatch(copyAddressToClipboard(orderId || ''));
 
     return (
         <Text typographyStyle="body-sm" as="div">
