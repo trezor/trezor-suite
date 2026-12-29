@@ -13,7 +13,7 @@ import {
 } from '@suite/recovery';
 import { selectSelectedDevice } from '@suite-common/device';
 import { isDeviceWithButtonOnlyNoTouchscreen } from '@suite-common/suite-utils';
-import { Badge, Banner, Column } from '@trezor/components';
+import { Banner, Column } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { DeviceModelInternal } from '@trezor/device-utils';
 import { injectDispatch } from '@trezor/redux-utils';
@@ -50,14 +50,7 @@ export const RecoveryStep = () => {
         if (deviceModelInternal === DeviceModelInternal.T1B1) {
             return (
                 <RecoveryStepBox
-                    heading={
-                        <Column gap={8} alignItems="center" justifyContent="center">
-                            <Badge intent="neutral" size="medium">
-                                <Translation id="TR_RECOVER_WALLET" />
-                            </Badge>
-                            <Translation id="TR_RECOVER_YOUR_WALLET_FROM" />
-                        </Column>
-                    }
+                    heading={<Translation id="TR_RECOVER_YOUR_WALLET_FROM" />}
                     description={<Translation id="TR_RECOVER_SUBHEADING_COMPUTER" />}
                 >
                     <SelectWordCount
@@ -86,14 +79,7 @@ export const RecoveryStep = () => {
 
         return (
             <RecoveryStepBox
-                heading={
-                    <Column gap={8} alignItems="center" justifyContent="center">
-                        <Badge intent="neutral" size="medium">
-                            <Translation id="TR_RECOVER_WALLET" />
-                        </Badge>
-                        <Translation id="TR_RECOVER_YOUR_WALLET_FROM" />
-                    </Column>
-                }
+                heading={<Translation id="TR_RECOVER_YOUR_WALLET_FROM" />}
                 description={<Translation id={subheadingKey} />}
                 innerActions={
                     <OnboardingCard.Button
@@ -124,14 +110,7 @@ export const RecoveryStep = () => {
 
         return (
             <RecoveryStepBox
-                heading={
-                    <Column gap={8} alignItems="center" justifyContent="center">
-                        <Badge intent="neutral" size="medium">
-                            <Translation id="TR_RECOVER_WALLET" />
-                        </Badge>
-                        <Translation id="TR_SELECT_RECOVERY_METHOD" />
-                    </Column>
-                }
+                heading={<Translation id="TR_SELECT_RECOVERY_METHOD" />}
                 description={
                     deviceModelInternal === DeviceModelInternal.T1B1 && wordsCount === 24 ? (
                         <Translation
@@ -158,14 +137,7 @@ export const RecoveryStep = () => {
         // On T1B1 we show confirm bubble only while we wait for confirmation that users wants to start the process
         return (
             <RecoveryStepBox
-                heading={
-                    <Column gap={8} alignItems="center" justifyContent="center">
-                        <Badge intent="neutral" size="medium">
-                            <Translation id="TR_RECOVER_WALLET" />
-                        </Badge>
-                        <Translation id="TR_RECOVER_YOUR_WALLET_FROM" />
-                    </Column>
-                }
+                heading={<Translation id="TR_RECOVER_YOUR_WALLET_FROM" />}
                 description={
                     deviceModelInternal === DeviceModelInternal.T1B1 ? null : (
                         <Translation id={subheadingKey} />
@@ -196,14 +168,7 @@ export const RecoveryStep = () => {
 
         return (
             <RecoveryStepBox
-                heading={
-                    <Column gap={8} alignItems="center" justifyContent="center">
-                        <Badge intent="neutral" size="medium">
-                            <Translation id="TR_RECOVER_WALLET" />
-                        </Badge>
-                        <Translation id="TR_RECOVER_YOUR_WALLET_FROM" />
-                    </Column>
-                }
+                heading={<Translation id="TR_RECOVER_YOUR_WALLET_FROM" />}
                 device={device}
                 description={
                     deviceModelInternal === DeviceModelInternal.T1B1 ? (
@@ -230,14 +195,7 @@ export const RecoveryStep = () => {
 
         return (
             <RecoveryStepBox
-                heading={
-                    <Column gap={8} alignItems="center" justifyContent="center">
-                        <Badge intent="neutral" size="medium">
-                            <Translation id="TR_RECOVER_WALLET" />
-                        </Badge>
-                        <Translation id="TR_WALLET_RECOVERED_FROM_SEED" />
-                    </Column>
-                }
+                heading={<Translation id="TR_WALLET_RECOVERED_FROM_SEED" />}
                 innerActions={
                     <OnboardingCard.Button
                         data-testid="@onboarding/recovery/continue-button"
@@ -252,14 +210,7 @@ export const RecoveryStep = () => {
     if (status === 'finished' && error) {
         return (
             <RecoveryStepBox
-                heading={
-                    <Column gap={8} alignItems="center" justifyContent="center">
-                        <Badge intent="neutral" size="medium">
-                            <Translation id="TR_RECOVER_WALLET" />
-                        </Badge>
-                        <Translation id="TR_RECOVERY_FAILED" />
-                    </Column>
-                }
+                heading={<Translation id="TR_RECOVERY_FAILED" />}
                 description={<Translation id="TR_RECOVERY_ERROR" values={{ error }} />}
                 intent="critical"
                 innerActions={
