@@ -83,6 +83,19 @@ const main: StorybookConfig = {
                         return null;
                     },
                 },
+                {
+                    // The Android ContextMenu imports XML icons, which Vite can't load, and native
+                    // Expo UI views, which throw on the web. Redirect to a stub without the menu.
+                    name: 'redirect-context-menu-to-web-stub',
+                    enforce: 'pre',
+                    resolveId(source) {
+                        if (source.endsWith('/ContextMenu/ContextMenu')) {
+                            return require.resolve('./mocks/ContextMenu.tsx');
+                        }
+
+                        return null;
+                    },
+                },
             ],
         };
 
