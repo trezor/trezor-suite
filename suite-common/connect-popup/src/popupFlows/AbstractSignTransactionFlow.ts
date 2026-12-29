@@ -24,6 +24,7 @@ import {
 import { CommonPopupFlow, type MaybePromise, type PopupFlowPayload } from './CommonPopupFlow';
 import { connectPopupActions } from '../connectPopupActions';
 import { getPermissionDeferred } from '../connectPopupPromiseManager';
+import { logConnectPopupError } from '../logConnectPopupError';
 
 type SigningAccountNetwork = Pick<Network, 'symbol' | 'name' | 'isHidden'>;
 
@@ -42,7 +43,7 @@ export abstract class AbstractSignTransactionFlow<
             return (await this.prepareSigning()) ?? this.payload;
         } catch (error) {
             // If an error occurs it's not a problem, we just fall back to generic UI
-            console.error('Error in Connect Popup %s hook:', this.method, error);
+            logConnectPopupError(`Error in Connect Popup ${this.method} hook`, error);
             if (error.code === 'Method_Cancel') {
                 // User cancelled the operation
                 throw error;

@@ -409,6 +409,9 @@ describe('connectPopupCallInnerThunk', () => {
         });
         expect(cleanup).toHaveBeenCalledTimes(1);
         expect(wasCleanedUpBeforeError).toBe(false);
+        expect(console.error).toHaveBeenCalledWith(
+            new Error('connectPopupCallThunk: Method_InvalidParameter'),
+        );
     });
 
     it('neither answers nor reports a call waiting for the device to be reconnected', async () => {

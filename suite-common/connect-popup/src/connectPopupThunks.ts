@@ -36,6 +36,7 @@ import {
     isDeviceReconnectError,
     isUtxoNetwork,
 } from './connectPopupTypes';
+import { logConnectPopupError } from './logConnectPopupError';
 import { type PopupFlow, type PopupFlowParams } from './popupFlows/CommonPopupFlow';
 import { createPopupFlow, isHostMethod } from './popupFlows/createPopupFlow';
 import {
@@ -118,7 +119,7 @@ export const connectPopupCallInnerThunk = createThunk<
         // through Redux.
         answerPopupCall(call.id, response);
     } catch (error) {
-        console.error('connectPopupCallThunk', error);
+        logConnectPopupError('connectPopupCallThunk', error);
         if (error?.error === 'switching-device') {
             // Do nothing, call will be restarted after device switch
             return;
@@ -288,7 +289,7 @@ export const connectPopupVerifyAddressThunk = createThunk<
             }),
         );
     } catch (error) {
-        console.error('connectPopupVerifyAddressThunk', error);
+        logConnectPopupError('connectPopupVerifyAddressThunk', error);
         dispatch(
             connectPopupActions.confirmAddresses({
                 exported: call.exported,
@@ -804,7 +805,7 @@ export const connectPopupVerifySelectAccountThunk = createThunk<
                     callId: call.callId,
                 });
                 if (!res.success) {
-                    console.error('connectPopupVerifySelectAccountThunk (xpub)', res.error);
+                    logConnectPopupError('connectPopupVerifySelectAccountThunk (xpub)', res.error);
                 }
                 patchCandidate({ verifying: false, validated: res.success ? 'valid' : 'failed' });
 
@@ -841,7 +842,7 @@ export const connectPopupVerifySelectAccountThunk = createThunk<
             });
 
             if (!res.success) {
-                console.error('connectPopupVerifySelectAccountThunk', res.error);
+                logConnectPopupError('connectPopupVerifySelectAccountThunk', res.error);
             }
             patchCandidate({
                 verifying: false,
@@ -849,7 +850,7 @@ export const connectPopupVerifySelectAccountThunk = createThunk<
                 mac: res.success ? res.payload.mac : undefined,
             });
         } catch (error) {
-            console.error('connectPopupVerifySelectAccountThunk', error);
+            logConnectPopupError('connectPopupVerifySelectAccountThunk', error);
             patchCandidate({ verifying: false, validated: 'failed' });
         }
     },
