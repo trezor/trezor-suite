@@ -8,6 +8,7 @@ import { Model } from '@trezor/trezor-user-env-link';
 import { DeviceFixture } from '../../support/device';
 import { expect, test } from '../../support/fixtures';
 import { createTestAnnotation } from '../../support/reporters/annotations';
+import { initTrezorConnect } from '../../support/trezorConnect';
 
 // Spy runs in the Electron main process to intercept ipcMain 'app/focus' events.
 // We cannot spy in the renderer because contextBridge.exposeInMainWorld freezes
@@ -63,17 +64,7 @@ test.describe(
             await settingsPage.navigateTo('application');
             await settingsPage.toggleDebugModeInSettings();
 
-            await test.step('Initialize TrezorConnect', async () => {
-                await TrezorConnect.init({
-                    manifest: {
-                        appUrl: 'http://localhost:8080',
-                        email: '',
-                        appName: 'Tester',
-                    },
-                    coreMode: 'suite-desktop',
-                    debug: true,
-                });
-            });
+            await initTrezorConnect();
         });
 
         test(
