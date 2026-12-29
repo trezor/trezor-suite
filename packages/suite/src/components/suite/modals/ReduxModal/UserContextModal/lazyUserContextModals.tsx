@@ -204,14 +204,6 @@ export const { LazyComponent: CriticalCoinjoinPhaseModal } = lazyComponentByName
         ),
     'CriticalCoinjoinPhaseModal',
 );
-export const { LazyComponent: DeviceAuthenticityOptOutModal } = lazyComponentByName(
-    () => import(/* webpackChunkName: "modals-user" */ './DeviceAuthenticityOptOutModal'),
-    'DeviceAuthenticityOptOutModal',
-);
-export const { LazyComponent: FirmwareRevisionOptOutModal } = lazyComponentByName(
-    () => import(/* webpackChunkName: "modals-user" */ './FirmwareRevisionOptOutModal'),
-    'FirmwareRevisionOptOutModal',
-);
 export const { LazyComponent: ImportTransactionModal } = lazyComponentByName(
     () =>
         import(
@@ -232,6 +224,10 @@ export const { LazyComponent: SafetyChecksModal, load: loadSafetyChecksModal } =
         () => import(/* webpackChunkName: "modals-user" */ './SafetyChecksModal'),
         'SafetyChecksModal',
     );
+export const { LazyComponent: SecurityCheckOptOutModal } = lazyComponentByName(
+    () => import(/* webpackChunkName: "modals-user" */ './SecurityCheckOptOutModal'),
+    'SecurityCheckOptOutModal',
+);
 export const { LazyComponent: StakeChangeDelegateModal } = lazyComponentByName(
     () =>
         import(

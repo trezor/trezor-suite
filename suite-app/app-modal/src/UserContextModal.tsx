@@ -26,14 +26,12 @@ import {
     ConnectSelectAccount,
     CopyAddressModal,
     CriticalCoinjoinPhaseModal,
-    DeviceAuthenticityOptOutModal,
     DisableTorModal,
     DisableTorStopCoinjoinModal,
     EarnClaimModal,
     EarnInANutshellModal,
     EarnProviderConsentModal,
     EarnTxSimulationModal,
-    FirmwareRevisionOptOutModal,
     ImportTransactionModal,
     MetadataProviderModal,
     MoreRoundsNeededModal,
@@ -43,6 +41,7 @@ import {
     type ReduxModalProps,
     RequestEnableTorModal,
     SafetyChecksModal,
+    SecurityCheckOptOutModal,
     StakeChangeDelegateModal,
     StakeModal,
     TorLoadingModal,
@@ -89,9 +88,15 @@ export const UserContextModal = ({ payload }: ReduxModalProps<typeof MODAL_CONTE
         case 'device-background-gallery':
             return <BackgroundGalleryModal onCancel={onCancel} />;
         case 'device-authenticity-check-opt-out':
-            return <DeviceAuthenticityOptOutModal onCancel={onCancel} />;
         case 'firmware-authenticity-checks-opt-out':
-            return <FirmwareRevisionOptOutModal onCancel={onCancel} />;
+            // The key resets the confirmation, so it never carries over to the other check.
+            return (
+                <SecurityCheckOptOutModal
+                    key={payload.type}
+                    type={payload.type}
+                    onCancel={onCancel}
+                />
+            );
         case 'qr-reader':
             return <QrScannerModal decision={payload.decision} onCancel={onCancel} />;
         case 'transaction-detail':
