@@ -47,13 +47,6 @@ export class InMemoryTestProvider extends AbstractMetadataProvider {
         return Promise.resolve(this.ok(Object.keys(this.#files)));
     }
 
-    renameFile(from: string, to: string) {
-        this.#files[to] = this.#files[from] ?? '';
-        delete this.#files[from];
-
-        return Promise.resolve(this.ok(undefined));
-    }
-
     isConnected() {
         return true;
     }

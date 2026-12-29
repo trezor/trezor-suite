@@ -2,7 +2,7 @@ import { type DesktopApiDep } from '@suite/desktop-app-api';
 import { AbstractMetadataProvider } from '@suite-common/metadata-types';
 
 export type FileSystemProviderDep = DesktopApiDep<
-    'metadataGetFiles' | 'metadataRead' | 'metadataRenameFile' | 'metadataWrite'
+    'metadataGetFiles' | 'metadataRead' | 'metadataWrite'
 >;
 
 export class FileSystemProvider extends AbstractMetadataProvider {
@@ -69,19 +69,6 @@ export class FileSystemProvider extends AbstractMetadataProvider {
         }
 
         return this.ok(response.payload);
-    }
-
-    async renameFile(from: string, to: string) {
-        const response = await this.deps.desktopApi.metadataRenameFile({
-            file: from,
-            to,
-        });
-
-        if (!response.success) {
-            return this.error('PROVIDER_ERROR', response.error);
-        }
-
-        return this.ok(undefined);
     }
 
     isConnected() {

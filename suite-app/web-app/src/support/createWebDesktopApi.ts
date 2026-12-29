@@ -43,7 +43,6 @@ export const createWebDesktopApi = (): DesktopApi => ({
     metadataWrite: unavailableAsync('metadataWrite'),
     metadataRead: unavailableAsync('metadataRead'),
     metadataGetFiles: unavailableAsync('metadataGetFiles'),
-    metadataRenameFile: unavailableAsync('metadataRenameFile'),
     getHttpReceiverAddress: unavailableAsync('getHttpReceiverAddress'),
     toggleTor: unavailableAsync('toggleTor'),
     changeTorSettings: unavailableAsync('changeTorSettings'),

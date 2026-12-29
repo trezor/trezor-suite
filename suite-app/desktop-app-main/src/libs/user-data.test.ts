@@ -7,7 +7,6 @@ import {
     open,
     read,
     readDir,
-    rename,
     resolveDirectoryInUserDataDir,
     resolvePathInUserDataDir,
     save,
@@ -162,20 +161,6 @@ describe('user-data path traversal protection', () => {
         expect(result).toStrictEqual({
             success: false,
             error: 'Path traversal attempt detected, file: "../../outside.txt"',
-        });
-    });
-
-    it('rejects file path traversal in rename()', async () => {
-        const result = await rename({
-            directory: '/metadata',
-            from: 'labels.json',
-            to: '../outside.txt',
-            logger,
-        });
-
-        expect(result).toStrictEqual({
-            success: false,
-            error: 'Path traversal attempt detected, file: "../outside.txt"',
         });
     });
 

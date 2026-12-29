@@ -201,7 +201,6 @@ describe(DropboxProvider.name, () => {
         ['getFileContent', provider => provider.getFileContent('file.mtdt')],
         ['setFileContent', provider => provider.setFileContent('file.mtdt', Buffer.from('labels'))],
         ['getFilesList', provider => provider.getFilesList()],
-        ['renameFile', provider => provider.renameFile('old.mtdt', 'new.mtdt')],
     ])(
         '%s resolves with a connectivity error when the Dropbox SDK fails to load',
         async (_, call) => {

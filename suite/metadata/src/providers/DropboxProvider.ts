@@ -288,24 +288,6 @@ export class DropboxProvider extends AbstractMetadataProvider {
         }
     }
 
-    async renameFile(from: string, to: string) {
-        const sdk = await this.getSDKResult();
-        if (!sdk.success) return sdk;
-
-        const { client } = sdk.payload;
-
-        try {
-            await client.filesMoveV2({
-                from_path: `/${from}`,
-                to_path: `/${to}`,
-            });
-
-            return this.ok(undefined);
-        } catch (error) {
-            return this.handleProviderError(error);
-        }
-    }
-
     async getProviderDetails() {
         const sdk = await this.getSDKResult();
         if (!sdk.success) return sdk;

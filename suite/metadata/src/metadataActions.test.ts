@@ -146,7 +146,6 @@ const initStore = (state: MetadataRootState) => {
                 removeAllListeners: null,
                 metadataGetFiles: null,
                 metadataRead: null,
-                metadataRenameFile: null,
                 metadataWrite: null,
             }),
         }),
