@@ -1,18 +1,33 @@
+import { useNavigation } from '@react-navigation/native';
+
 import { Translation } from '@suite-native/intl';
+import {
+    type DeviceSettingsStackParamList,
+    DeviceSettingsStackRoutes,
+    type StackNavigationProps,
+} from '@suite-native/navigation';
 
 import { DeviceSettingsItemCard } from './DeviceSettingsItemCard';
-import { useDeviceTutorial } from '../hooks/useDeviceTutorial';
+
+type NavigationProp = StackNavigationProps<
+    DeviceSettingsStackParamList,
+    DeviceSettingsStackRoutes.DeviceSettings
+>;
 
 export const DeviceTutorialCard = () => {
-    const { startDeviceTutorial } = useDeviceTutorial();
+    const navigation = useNavigation<NavigationProp>();
+
+    const handlePress = () => {
+        navigation.navigate(DeviceSettingsStackRoutes.DeviceTutorial);
+    };
 
     return (
         <DeviceSettingsItemCard
             icon="lightbulb"
-            onPress={startDeviceTutorial}
+            onPress={handlePress}
             title={<Translation id="moduleDeviceSettings.deviceTutorial.title" />}
-            subtitle={<Translation id="moduleDeviceSettings.deviceTutorial.subtitle" />}
-            testID="@device-tutorial/redirectToDeviceTutorialStack"
+            subtitle={<Translation id="moduleDeviceSettings.deviceTutorial.content" />}
+            testID="@device-tutorial/redirectToDeviceTutorialScreen"
         />
     );
 };

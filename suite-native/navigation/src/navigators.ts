@@ -431,6 +431,7 @@ export type DeviceSettingsStackParamList = {
     [DeviceSettingsStackRoutes.WipeDevice]: undefined;
     [DeviceSettingsStackRoutes.WipeDeviceStack]:
         NavigatorScreenParams<WipeDeviceStackParamList> | undefined;
+    [DeviceSettingsStackRoutes.DeviceTutorial]: undefined;
     [DeviceSettingsStackRoutes.DeviceTutorialStack]: undefined;
 };
 

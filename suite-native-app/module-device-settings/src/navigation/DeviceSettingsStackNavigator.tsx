@@ -24,6 +24,7 @@ import { DeviceAuthenticityScreen } from '../screens/DeviceAuthenticityScreen';
 import { DeviceConnectionScreen } from '../screens/DeviceConnectionScreen';
 import { DeviceFirmwareScreen } from '../screens/DeviceFirmwareScreen';
 import { DeviceSettingsScreen } from '../screens/DeviceSettingsScreen';
+import { DeviceTutorialScreen } from '../screens/DeviceTutorialScreen';
 import { ForgetDeviceScreen } from '../screens/ForgetDeviceScreen';
 import { PinProtectionScreen } from '../screens/PinProtectionScreen';
 import { WipeDeviceScreen } from '../screens/WipeDeviceScreen';
@@ -62,6 +63,10 @@ export const DeviceSettingsStackNavigator = () => (
         <DeviceSettingsStack.Screen
             name={DeviceSettingsStackRoutes.DeviceAuthenticity}
             component={DeviceAuthenticityScreen}
+        />
+        <DeviceSettingsStack.Screen
+            name={DeviceSettingsStackRoutes.DeviceTutorial}
+            component={DeviceTutorialScreen}
         />
         <DeviceSettingsStack.Screen
             name={DeviceSettingsStackRoutes.WipeDevice}
