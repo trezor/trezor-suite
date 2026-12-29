@@ -44,11 +44,7 @@ jobs:
         with:
           node-version-file: ".nvmrc"
       - name: Install SafeDep PMG
-        uses: safedep/pmg@ee9c6ccfb8c7cc31280fb91f1fa5031ec1c6ff18 # v0.34.0
-        continue-on-error: true
-        with:
-          version: v0.32.0
-          config-file: .github/pmg-config.yml
+        uses: ./.github/actions/install-pmg
       - name: Restore develop Yarn cache
         uses: ./.github/actions/restore-yarn-cache
       # We can skip the build for all dependencies, even for those whitelisted, because this process is used only to validate the yarn.lock file.
@@ -329,11 +325,7 @@ jobs:
           NX_CLOUD_ACCESS_TOKEN: *nx-cloud-access-token
         run: yarn depcheck
       - name: Install SafeDep PMG
-        uses: safedep/pmg@ee9c6ccfb8c7cc31280fb91f1fa5031ec1c6ff18 # v0.34.0
-        continue-on-error: true
-        with:
-          version: v0.32.0
-          config-file: .github/pmg-config.yml
+        uses: ./.github/actions/install-pmg
       - name: Yarn Dedupe check
         run: yarn dedupe --check
       - name: Check dependency domain lists
