@@ -14,6 +14,7 @@ import { DeviceUnavailable } from '#src/components/wallet/WalletLayout/AccountBa
 import { EvmExplanationBanner } from '#src/components/wallet/WalletLayout/AccountBanners/EvmExplanationBanner';
 import { SolanaLimitedHistoryBanner } from '#src/components/wallet/WalletLayout/AccountBanners/SolanaLimitedHistoryBanner';
 import { StellarLimitedHistoryBanner } from '#src/components/wallet/WalletLayout/AccountBanners/StellarLimitedHistoryBanner';
+import { WalletBackendDisconnected } from '#src/components/wallet/WalletLayout/AccountBanners/WalletBackendDisconnected';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { AssetDetailCardanoLegacyBanner } from './AssetDetailCardanoLegacyBanner';
@@ -47,6 +48,7 @@ export const AssetDetailAccountBanners = ({ assetKey }: AssetDetailAccountBanner
 
     return (
         <>
+            <WalletBackendDisconnected networkSymbol={networkSymbol} />
             <DeviceUnavailable />
             <AccountImported
                 isImported={hasImportedBalance}
