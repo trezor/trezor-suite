@@ -1,4 +1,4 @@
-import { Box, Button, IconList, IconListTextItem, VStack } from '@suite-native/atoms';
+import { Button, IconList, IconListTextItem, VStack } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import { DynamicScreenHeader, Screen } from '@suite-native/navigation';
 
@@ -25,11 +25,9 @@ export const DeviceTutorialScreen = () => {
                         <Translation id="moduleDeviceSettings.deviceTutorial.info.item2" />
                     </IconListTextItem>
                 </IconList>
-                <Box>
-                    <Button onPress={startDeviceTutorial} testID="@device-tutorial/start-button">
-                        <Translation id="moduleDeviceSettings.deviceTutorial.info.startButton" />
-                    </Button>
-                </Box>
+                <Button onPress={startDeviceTutorial} testID="@device-tutorial/start-button">
+                    <Translation id="moduleDeviceSettings.deviceTutorial.info.startButton" />
+                </Button>
             </VStack>
         </Screen>
     );
