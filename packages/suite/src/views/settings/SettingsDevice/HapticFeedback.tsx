@@ -36,7 +36,7 @@ export const HapticFeedback = ({ isDeviceLocked }: DeviceLabelProps) => {
     };
 
     return (
-        <Anchor anchorId={SettingsAnchor.PinProtection}>
+        <Anchor anchorId={SettingsAnchor.HapticFeedback}>
             {({ anchorId, anchorRef, shouldHighlight }) => (
                 <SectionItem
                     data-testid={anchorId}
