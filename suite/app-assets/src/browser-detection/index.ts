@@ -168,15 +168,7 @@ window.addEventListener('load', () => {
         continueToSuite: true,
     });
 
-    const updateChrome = getMainHtml({
-        title: titleOutdated,
-        subtitle: `${primarySubtitle}<br>${secondarySubtitleUpdate}`,
-        supportedBrowsers: [desktop, chrome],
-        continueToSuite: true,
-        shouldUpdate: true,
-    });
-
-    const updateFirefox = getMainHtml({
+    const outdatedBrowser = getMainHtml({
         title: titleOutdated,
         subtitle: `${primarySubtitle}<br>${secondarySubtitleUpdate}`,
         supportedBrowsers: [desktop, chrome],
@@ -250,14 +242,7 @@ window.addEventListener('load', () => {
         // Unsupported browser
         setBody(unsupportedBrowser);
     } else if (updateRequired) {
-        if (supportedBrowser.name === 'chrome' || supportedBrowser.name === 'chromium') {
-            // Outdated browser: update Chrome
-            setBody(updateChrome);
-        }
-        if (supportedBrowser.name === 'firefox') {
-            // Outdated browser: update Firefox
-            setBody(updateFirefox);
-        }
+        setBody(outdatedBrowser);
     } else {
         // Inject app div
         goToSuite();
