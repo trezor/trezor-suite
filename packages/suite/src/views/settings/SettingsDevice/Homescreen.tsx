@@ -5,13 +5,14 @@ import styled from 'styled-components';
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { useDevice } from '@suite/device';
 import { Translation } from '@suite/intl';
-import { Anchor, SettingsAnchor } from '@suite/router';
+import { SettingsAnchor } from '@suite/router';
 import { Column, Paragraph, Row, Tooltip } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { SectionItem } from '@trezor/product-components';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { applySettingsThunk } from '#src/actions/settings/deviceSettingsActions';
+import { AnchoredSectionItem } from '#src/components/settings/AnchoredSectionItem';
 import {
     ImageValidationError,
     convertImage,
@@ -109,43 +110,35 @@ export const Homescreen = ({ isDeviceLocked }: HomescreenProps) => {
 
     return (
         <>
-            <Anchor anchorId={SettingsAnchor.Homescreen}>
-                {({ anchorId, anchorRef, shouldHighlight }) => (
-                    <SectionItem
-                        data-testid={anchorId}
-                        ref={anchorRef}
-                        shouldHighlight={shouldHighlight}
-                    >
-                        <HomescreenSettingsTitle deviceModelInternal={deviceModelInternal} />
+            <AnchoredSectionItem anchorId={SettingsAnchor.Homescreen}>
+                <HomescreenSettingsTitle deviceModelInternal={deviceModelInternal} />
 
-                        <Row flex="1" gap={8} flexWrap="wrap" justifyContent="flex-end">
-                            <HiddenInput
-                                ref={fileInputElement}
-                                type="file"
-                                accept={['png', 'jpeg', 'gif', 'webp', 'svg+xml']
-                                    .map(format => `image/${format}`)
-                                    .join(', ')}
-                                onChange={e => onUploadHomescreen(e.target.files)}
-                            />
-                            <Tooltip
-                                maxWidth={285}
-                                content={
-                                    !isSupportedHomescreen && (
-                                        <Translation id="TR_UPDATE_FIRMWARE_HOMESCREEN_TOOLTIP" />
-                                    )
-                                }
-                            >
-                                <ChangeHomescreenButtons
-                                    deviceModelInternal={deviceModelInternal}
-                                    isDeviceLocked={isDeviceLocked}
-                                    isSupportedHomescreen={isSupportedHomescreen}
-                                    onImageUploadClick={() => fileInputElement?.current?.click()}
-                                />
-                            </Tooltip>
-                        </Row>
-                    </SectionItem>
-                )}
-            </Anchor>
+                <Row flex="1" gap={8} flexWrap="wrap" justifyContent="flex-end">
+                    <HiddenInput
+                        ref={fileInputElement}
+                        type="file"
+                        accept={['png', 'jpeg', 'gif', 'webp', 'svg+xml']
+                            .map(format => `image/${format}`)
+                            .join(', ')}
+                        onChange={e => onUploadHomescreen(e.target.files)}
+                    />
+                    <Tooltip
+                        maxWidth={285}
+                        content={
+                            !isSupportedHomescreen && (
+                                <Translation id="TR_UPDATE_FIRMWARE_HOMESCREEN_TOOLTIP" />
+                            )
+                        }
+                    >
+                        <ChangeHomescreenButtons
+                            deviceModelInternal={deviceModelInternal}
+                            isDeviceLocked={isDeviceLocked}
+                            isSupportedHomescreen={isSupportedHomescreen}
+                            onImageUploadClick={() => fileInputElement?.current?.click()}
+                        />
+                    </Tooltip>
+                </Row>
+            </AnchoredSectionItem>
             {customHomescreen && !validationError && (
                 <SectionItem>
                     <Column>

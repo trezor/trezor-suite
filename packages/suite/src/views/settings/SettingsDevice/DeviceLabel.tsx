@@ -2,9 +2,9 @@ import { useCallback } from 'react';
 
 import { Form } from '@suite/form';
 import { Translation } from '@suite/intl';
-import { Anchor, SettingsAnchor } from '@suite/router';
-import { SectionItem } from '@trezor/product-components';
+import { SettingsAnchor } from '@suite/router';
 
+import { AnchoredSectionItem } from '#src/components/settings/AnchoredSectionItem';
 import { ChangeDeviceLabelForm } from '#src/components/suite/ChangeDeviceLabelForm';
 import { MAX_LABEL_LENGTH } from '#src/constants/suite/device';
 import { useChangeDeviceLabel } from '#src/hooks/suite/useChangeDeviceLabel';
@@ -27,30 +27,21 @@ export const DeviceLabel = ({ isDeviceLocked }: DeviceLabelProps) => {
     const { formState } = form;
 
     return (
-        <Anchor anchorId={SettingsAnchor.DeviceLabel}>
-            {({ anchorId, anchorRef, shouldHighlight }) => (
-                <SectionItem
-                    data-testid={anchorId}
-                    ref={anchorRef}
-                    shouldHighlight={shouldHighlight}
-                    title={<Translation id="TR_DEVICE_SETTINGS_DEVICE_LABEL" />}
-                    description={
-                        <Translation
-                            id="TR_LABEL_REQUIREMENTS"
-                            values={{ length: MAX_LABEL_LENGTH }}
-                        />
-                    }
-                    actions={
-                        <Form form={form} formState={formState}>
-                            <ChangeDeviceLabelForm
-                                isVertical
-                                isDeviceLocked={isDeviceLocked}
-                                onClick={onSubmit}
-                            />
-                        </Form>
-                    }
-                />
-            )}
-        </Anchor>
+        <AnchoredSectionItem
+            anchorId={SettingsAnchor.DeviceLabel}
+            title={<Translation id="TR_DEVICE_SETTINGS_DEVICE_LABEL" />}
+            description={
+                <Translation id="TR_LABEL_REQUIREMENTS" values={{ length: MAX_LABEL_LENGTH }} />
+            }
+            actions={
+                <Form form={form} formState={formState}>
+                    <ChangeDeviceLabelForm
+                        isVertical
+                        isDeviceLocked={isDeviceLocked}
+                        onClick={onSubmit}
+                    />
+                </Form>
+            }
+        />
     );
 };

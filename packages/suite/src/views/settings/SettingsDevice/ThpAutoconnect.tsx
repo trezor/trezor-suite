@@ -1,12 +1,13 @@
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { useDevice } from '@suite/device';
 import { Translation } from '@suite/intl';
-import { Anchor, SettingsAnchor } from '@suite/router';
+import { SettingsAnchor } from '@suite/router';
 import { removeThpCredentialsThunk, startThpAutoconnectThunk } from '@suite-common/thp';
 import { Switch } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
-import { SectionItem } from '@trezor/product-components';
 import { injectDispatch } from '@trezor/redux-utils';
+
+import { AnchoredSectionItem } from '#src/components/settings/AnchoredSectionItem';
 
 interface PinProtectionProps {
     isDeviceLocked: boolean;
@@ -45,24 +46,18 @@ export const ThpAutoconnect = ({ isDeviceLocked }: PinProtectionProps) => {
     };
 
     return (
-        <Anchor anchorId={SettingsAnchor.ThpAutoconnect}>
-            {({ anchorId, anchorRef, shouldHighlight }) => (
-                <SectionItem
-                    data-testid={anchorId}
-                    ref={anchorRef}
-                    shouldHighlight={shouldHighlight}
-                    title={<Translation id="TR_THP_SETTINGS_AUTO_CONNECT" />}
-                    description={<Translation id="TR_THP_SETTINGS_AUTO_CONNECT_DESCRIPTION" />}
-                    actions={
-                        <Switch
-                            isChecked={isAutoconnectOn}
-                            onChange={handleChange}
-                            isDisabled={isDeviceLocked}
-                            data-testid="@settings/device/thp-autoconnect"
-                        />
-                    }
+        <AnchoredSectionItem
+            anchorId={SettingsAnchor.ThpAutoconnect}
+            title={<Translation id="TR_THP_SETTINGS_AUTO_CONNECT" />}
+            description={<Translation id="TR_THP_SETTINGS_AUTO_CONNECT_DESCRIPTION" />}
+            actions={
+                <Switch
+                    isChecked={isAutoconnectOn}
+                    onChange={handleChange}
+                    isDisabled={isDeviceLocked}
+                    data-testid="@settings/device/thp-autoconnect"
                 />
-            )}
-        </Anchor>
+            }
+        />
     );
 };

@@ -1,13 +1,13 @@
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { useDevice } from '@suite/device';
 import { Translation } from '@suite/intl';
-import { Anchor, SettingsAnchor } from '@suite/router';
+import { SettingsAnchor } from '@suite/router';
 import { Switch, Tooltip } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
-import { SectionItem } from '@trezor/product-components';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { changePinThunk } from '#src/actions/settings/deviceSettingsActions';
+import { AnchoredSectionItem } from '#src/components/settings/AnchoredSectionItem';
 
 interface PinProtectionProps {
     isDeviceLocked: boolean;
@@ -30,31 +30,23 @@ export const PinProtection = ({ isDeviceLocked }: PinProtectionProps) => {
     };
 
     return (
-        <Anchor anchorId={SettingsAnchor.PinProtection}>
-            {({ anchorId, anchorRef, shouldHighlight }) => (
-                <SectionItem
-                    data-testid={anchorId}
-                    ref={anchorRef}
-                    shouldHighlight={shouldHighlight}
-                    title={<Translation id="TR_DEVICE_SETTINGS_PIN_PROTECTION_TITLE" />}
-                    description={<Translation id="TR_DEVICE_SETTINGS_PIN_PROTECTION_DESC" />}
-                    actions={
-                        <Tooltip
-                            isActive={isDeviceLocked}
-                            content={
-                                <Translation id="TR_SETTINGS_DEVICE_BANNER_TITLE_REMEMBERED" />
-                            }
-                        >
-                            <Switch
-                                isChecked={!!pinProtection}
-                                onChange={handleChange}
-                                isDisabled={isDeviceLocked}
-                                data-testid="@settings/device/pin-switch"
-                            />
-                        </Tooltip>
-                    }
-                />
-            )}
-        </Anchor>
+        <AnchoredSectionItem
+            anchorId={SettingsAnchor.PinProtection}
+            title={<Translation id="TR_DEVICE_SETTINGS_PIN_PROTECTION_TITLE" />}
+            description={<Translation id="TR_DEVICE_SETTINGS_PIN_PROTECTION_DESC" />}
+            actions={
+                <Tooltip
+                    isActive={isDeviceLocked}
+                    content={<Translation id="TR_SETTINGS_DEVICE_BANNER_TITLE_REMEMBERED" />}
+                >
+                    <Switch
+                        isChecked={!!pinProtection}
+                        onChange={handleChange}
+                        isDisabled={isDeviceLocked}
+                        data-testid="@settings/device/pin-switch"
+                    />
+                </Tooltip>
+            }
+        />
     );
 };

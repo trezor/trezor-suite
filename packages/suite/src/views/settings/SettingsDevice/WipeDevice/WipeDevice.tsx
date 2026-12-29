@@ -2,9 +2,11 @@ import { useState } from 'react';
 
 import { useDevice } from '@suite/device';
 import { Translation } from '@suite/intl';
-import { Anchor, SettingsAnchor } from '@suite/router';
+import { SettingsAnchor } from '@suite/router';
 import { isDeviceInBootloaderMode } from '@trezor/device-utils';
 import { SectionItem } from '@trezor/product-components';
+
+import { AnchoredSectionItem } from '#src/components/settings/AnchoredSectionItem';
 
 import { WipeDeviceModal } from './WipeDeviceModal';
 
@@ -23,43 +25,37 @@ export const WipeDevice = ({ isDeviceLocked }: WipeDeviceProps) => {
         : 'TR_DEVICE_SETTINGS_WIPE_DEVICE';
 
     return (
-        <Anchor anchorId={SettingsAnchor.WipeDevice}>
-            {({ anchorId, anchorRef, shouldHighlight }) => (
-                <>
-                    {isModalOpen && <WipeDeviceModal onCancel={() => setIsModalOpen(false)} />}
-                    <SectionItem
-                        data-testid={anchorId}
-                        ref={anchorRef}
-                        shouldHighlight={shouldHighlight}
-                        title={<Translation id={headingTranslation} />}
-                        description={
-                            <Translation
-                                id={
-                                    isBootloaderMode
-                                        ? 'TR_FACTORY_RESET_DESCRIPTION'
-                                        : 'TR_WIPE_DEVICE_DESCRIPTION'
-                                }
-                            />
-                        }
-                        actions={
-                            <SectionItem.Button
-                                onClick={() => setIsModalOpen(true)}
-                                intent="critical"
-                                isDisabled={isDeviceLocked}
-                                data-testid="@settings/device/open-wipe-modal-button"
-                                tooltip={{
-                                    isActive: isDeviceLocked,
-                                    content: (
-                                        <Translation id="TR_SETTINGS_DEVICE_BANNER_TITLE_REMEMBERED" />
-                                    ),
-                                }}
-                            >
-                                <Translation id={headingTranslation} />
-                            </SectionItem.Button>
+        <>
+            {isModalOpen && <WipeDeviceModal onCancel={() => setIsModalOpen(false)} />}
+            <AnchoredSectionItem
+                anchorId={SettingsAnchor.WipeDevice}
+                title={<Translation id={headingTranslation} />}
+                description={
+                    <Translation
+                        id={
+                            isBootloaderMode
+                                ? 'TR_FACTORY_RESET_DESCRIPTION'
+                                : 'TR_WIPE_DEVICE_DESCRIPTION'
                         }
                     />
-                </>
-            )}
-        </Anchor>
+                }
+                actions={
+                    <SectionItem.Button
+                        onClick={() => setIsModalOpen(true)}
+                        intent="critical"
+                        isDisabled={isDeviceLocked}
+                        data-testid="@settings/device/open-wipe-modal-button"
+                        tooltip={{
+                            isActive: isDeviceLocked,
+                            content: (
+                                <Translation id="TR_SETTINGS_DEVICE_BANNER_TITLE_REMEMBERED" />
+                            ),
+                        }}
+                    >
+                        <Translation id={headingTranslation} />
+                    </SectionItem.Button>
+                }
+            />
+        </>
     );
 };
