@@ -1,6 +1,6 @@
 import { type ReactNode, useMemo } from 'react';
 
-import { Address, copyAddressToClipboard, showCopyAddressModal } from '@suite/address';
+import { Address, copyToClipboardWithToast, showCopyAddressModal } from '@suite/address';
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { selectIsDeviceCompromised } from '@suite/authenticity-checks';
 import { useDevice } from '@suite/device';
@@ -345,7 +345,7 @@ const TokenRowBasicActions = ({
                         dispatch(
                             shouldShowCopyAddressModal
                                 ? showCopyAddressModal(address, type)
-                                : copyAddressToClipboard(address),
+                                : copyToClipboardWithToast(address),
                         );
                     }}
                 />

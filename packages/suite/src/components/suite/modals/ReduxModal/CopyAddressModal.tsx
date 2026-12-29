@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { copyAddressToClipboard } from '@suite/address';
+import { copyToClipboardWithToast } from '@suite/address';
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { setFlag } from '@suite/flags';
 import { Translation } from '@suite/intl';
@@ -47,7 +47,7 @@ export const CopyAddressModal = ({
             dispatch(setFlag({ key: 'showCopyAddressModal', value: false }));
         }
 
-        await dispatch(copyAddressToClipboard(address));
+        await dispatch(copyToClipboardWithToast(address));
 
         if (copyAnalyticsFrom !== undefined) {
             analytics.report({

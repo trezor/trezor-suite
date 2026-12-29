@@ -1,6 +1,6 @@
 import styled from 'styled-components';
 
-import { copyAddressToClipboard } from '@suite/address';
+import { copyToClipboardWithToast } from '@suite/address';
 import { useExternalLink } from '@suite/external-links';
 import { FeeRate } from '@suite/fees';
 import { Translation } from '@suite/intl';
@@ -103,7 +103,7 @@ export const BasicTxDetails = ({
     // all solana txs which are fetched are already confirmed
     const isConfirmed = confirmations > 0 || tx.solanaSpecific?.status === 'confirmed';
 
-    const onTxIdCopy = () => dispatch(copyAddressToClipboard(tx.txid));
+    const onTxIdCopy = () => dispatch(copyToClipboardWithToast(tx.txid));
 
     return (
         <Card>

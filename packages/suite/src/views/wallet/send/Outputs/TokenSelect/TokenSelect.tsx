@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 
-import { Address, copyAddressToClipboard, showCopyAddressModal } from '@suite/address';
+import { Address, copyToClipboardWithToast, showCopyAddressModal } from '@suite/address';
 import { BaseCurrencyValue, FormattedCryptoAmount } from '@suite/amount';
 import { AssetIcon, AssetName, AssetSymbol } from '@suite/assets';
 import { HiddenPlaceholder } from '@suite/discreet-mode';
@@ -207,7 +207,7 @@ export const TokenSelect = ({ outputId }: TokenSelectProps) => {
                                                                       networkTokenContractAddress,
                                                                       'contract',
                                                                   )
-                                                                : copyAddressToClipboard(
+                                                                : copyToClipboardWithToast(
                                                                       networkTokenContractAddress,
                                                                   ),
                                                         );

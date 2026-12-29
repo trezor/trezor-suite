@@ -1,6 +1,6 @@
 import { type ReactNode } from 'react';
 
-import { copyAddressToClipboard } from '@suite/address';
+import { copyToClipboardWithToast } from '@suite/address';
 import { Translation } from '@suite/intl';
 import { AddressFormatter } from '@suite-common/formatters';
 import type { TradingProviderInfo, TradingTradeType } from '@suite-common/trading';
@@ -29,7 +29,7 @@ export const TradingDetailTradeInfo = ({
 }: TradingDetailTradeInfoProps) => {
     const { dispatch } = useServices(injectDispatch);
 
-    const copyOrderId = () => dispatch(copyAddressToClipboard(orderId || ''));
+    const copyOrderId = () => dispatch(copyToClipboardWithToast(orderId || ''));
 
     return (
         <Text typographyStyle="body-sm" as="div">

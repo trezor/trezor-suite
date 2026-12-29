@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { Address, copyAddressToClipboard, showCopyAddressModal } from '@suite/address';
+import { Address, copyToClipboardWithToast, showCopyAddressModal } from '@suite/address';
 import { HiddenPlaceholder, RedactNumericalValue } from '@suite/discreet-mode';
 import { selectIsCopyAddressModalShown } from '@suite/flags';
 import { Translation } from '@suite/intl';
@@ -136,7 +136,7 @@ const NftsRow = ({
                                                                       nft.contract || '',
                                                                       'contract',
                                                                   )
-                                                                : copyAddressToClipboard(
+                                                                : copyToClipboardWithToast(
                                                                       nft.contract,
                                                                   ),
                                                         );

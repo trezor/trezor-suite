@@ -3,7 +3,7 @@ import { useSelector } from 'react-redux';
 
 import styled, { css } from 'styled-components';
 
-import { AddressLabeling, copyAddressToClipboard } from '@suite/address';
+import { AddressLabeling, copyToClipboardWithToast } from '@suite/address';
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { Translation } from '@suite/intl';
 import { type SelectIsLabelActionEnabledState, selectIsLabelActionEnabled } from '@suite/labeling';
@@ -110,7 +110,7 @@ export const AddressHistoryRow = ({
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
 
     const handleCopy = () => {
-        dispatch(copyAddressToClipboard(item.address));
+        dispatch(copyToClipboardWithToast(item.address));
         analytics.report({
             type: events.receiveCopyAddressEvent.name,
             payload: { isFreshAddress: currentFreshAddress?.path === item.path },

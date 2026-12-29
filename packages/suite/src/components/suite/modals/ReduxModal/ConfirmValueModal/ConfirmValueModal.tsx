@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect, useState } from 'react';
 
 import { AccountLabel } from '@suite/account';
-import { Address, copyAddressToClipboard, selectAddressLabel } from '@suite/address';
+import { Address, copyToClipboardWithToast, selectAddressLabel } from '@suite/address';
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { AssetSymbol } from '@suite/assets';
 import { useDevice } from '@suite/device';
@@ -100,7 +100,7 @@ export const ConfirmValueModal = ({
     const shouldShowAddressLabelAction = suiteSyncInteraction === null || !!device?.connected;
 
     const copy = async () => {
-        const hasCopied = await dispatch(copyAddressToClipboard(value));
+        const hasCopied = await dispatch(copyToClipboardWithToast(value));
 
         if (account) {
             analytics.report({
