@@ -1729,15 +1729,14 @@ export const messages = {
         },
         createOrRecoverCrossroadsScreen: {
             create: {
-                title: 'Create a new wallet',
-                subtitle: 'Open a new wallet and secure assets with a unique wallet backup.',
-                button: 'Get started',
+                title: 'New wallet',
+                subtitle: 'You are new to Trezor, or you need an empty wallet.',
+                button: 'Create a new wallet',
             },
             recover: {
-                title: 'Recover access to assets',
-                subtitle:
-                    'Recover assets if your previous hardware wallet was lost, stolen, or damaged using a new Trezor.',
-                button: 'Recover',
+                title: 'Existing wallet',
+                subtitle: 'You already have a wallet backup and want to use it on this Trezor.',
+                button: 'Recover a wallet',
             },
         },
         createWalletLoadingScreen: {
