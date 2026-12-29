@@ -6,7 +6,7 @@ import { isCodesignBuild } from '@trezor/env-utils';
 
 import { createDesktopMainCompositionRoot } from './createDesktopMainCompositionRoot';
 import { hasSwitch } from './libs/process-switches';
-import { exitIfLaunchDeeplinkIsUnpermitted } from './libs/protocol';
+import { isLaunchDeeplinkUnpermitted, showUnpermittedDeeplinkAlertAndExit } from './libs/protocol';
 import { getUnsafeSwitchesPerEnv, showUnsafeSwitchesAlertAndExit } from './libs/unsafe-switches';
 import { clearUserDataOptimistically, initUserData } from './libs/user-data';
 
@@ -42,11 +42,12 @@ const startApp = () => {
     app();
 };
 
-if (!exitIfLaunchDeeplinkIsUnpermitted()) {
-    const unsafeSwitches = getUnsafeSwitchesPerEnv();
-    if (unsafeSwitches.length > 0) {
-        showUnsafeSwitchesAlertAndExit(unsafeSwitches);
-    } else {
-        startApp();
-    }
+// Perform both startup checks – abort launching the app if Suite was executed with potentially dangerous arguments.
+const unsafeSwitches = getUnsafeSwitchesPerEnv();
+if (isLaunchDeeplinkUnpermitted()) {
+    showUnpermittedDeeplinkAlertAndExit();
+} else if (unsafeSwitches.length > 0) {
+    showUnsafeSwitchesAlertAndExit(unsafeSwitches);
+} else {
+    startApp();
 }
