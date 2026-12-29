@@ -1,31 +1,25 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { useSelector } from 'react-redux';
 
 import { selectAccountIncludingChosenInTrading } from '@suite/account';
-import { events, injectDesktopAnalytics, redactRouterUrl } from '@suite/analytics';
-import { closeModal, preserveModalOnTxTimeout } from '@suite/modal';
-import { selectRouterUrl } from '@suite/router';
+import { closeModal } from '@suite/modal';
 import { selectSelectedDevice } from '@suite-common/device';
-import { useYieldVaultName } from '@suite-common/earn-stablecoin';
 import {
     TokenMetadataProvider,
     transactionReviewOutputsToTokenMetadataSources,
 } from '@suite-common/token';
-import { selectTradingExchangeSelectedQuoteSwapSlippage } from '@suite-common/trading';
-import { selectYieldTxReview } from '@suite-common/wallet-core';
-import { type FormState } from '@suite-common/wallet-types';
 import {
-    constructTransactionReviewOutputsOptional,
-    getDecreaseOutputId,
-} from '@suite-common/wallet-utils';
-import TrezorConnect from '@trezor/connect';
+    type TransactionReview,
+    useTransactionReviewDeadline,
+    useTransactionReviewOutputs,
+    useTransactionReviewProgress,
+} from '@suite-common/transaction-review';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 import { type Deferred } from '@trezor/utils';
 
-import { TransactionReviewModalBodyInner } from './TransactionReviewModalBodyInner';
-import { useTransactionReviewDeadline } from './useTransactionReviewDeadline';
-import { type TransactionReview } from './utils';
+import { TransactionReviewContext } from './TransactionReviewContext/TransactionReviewContext';
+import { useTransactionReviewExpiry } from './useTransactionReviewExpiry';
 import { ConfirmActionModal } from '../DeviceContextModal/ConfirmActionModal';
 import { ExpiredTxValidityModal } from '../UserContextModal/TxDetailModal/ExpiredTxValidityModal';
 
@@ -34,103 +28,46 @@ export type TransactionReviewModalBodyProps = {
     review: TransactionReview;
     tryAgainSignTx: () => void;
     cancelSignTx: () => void;
-    isRbfConfirmedError?: boolean;
-    precomposedForm?: FormState;
+    /** What the modal shows of the review. */
+    children: ReactNode;
 };
 
+/** Gathers the state of the review and provides it to what the modal renders. */
 export const TransactionReviewModalBody = ({
     decision,
     review,
     tryAgainSignTx,
     cancelSignTx,
-    precomposedForm,
-    isRbfConfirmedError,
+    children,
 }: TransactionReviewModalBodyProps) => {
-    const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
+    const { precomposedTx, precomposedForm, serializedTx } = review.txInfoState;
+
     const account = useSelector(selectAccountIncludingChosenInTrading);
     const device = useSelector(selectSelectedDevice);
-    const yieldTxReview = useSelector(selectYieldTxReview);
-    const swapSlippage = useSelector(selectTradingExchangeSelectedQuoteSwapSlippage);
-
-    const isYield = Boolean(yieldTxReview);
-    const vaultName = useYieldVaultName({ enabled: isYield, account, precomposedForm });
-    const availableRewards = isYield ? yieldTxReview.availableRewards : undefined;
     const [isSending, setIsSending] = useState(false);
-    const { precomposedTx, serializedTx } = review.txInfoState;
-    const [hasTxReviewExpired, setHasTxReviewExpired] = useState(false);
-    const prevSerializedTxRef = useRef(serializedTx);
+    const { dispatch } = useServices(injectDispatch);
 
-    const url = useSelector(selectRouterUrl);
-
-    // If the push fails (e.g. ExpiredTxValidity), clearSignedTransactionData clears serializedTx
-    // while isSending remains true, blocking the expired-state "Try again" button.
-    // Reset isSending so the expired UI can appear.
-    useEffect(() => {
-        if (prevSerializedTxRef.current && !serializedTx && isSending) {
-            setIsSending(false);
-        }
-        prevSerializedTxRef.current = serializedTx;
-    }, [isSending, serializedTx]);
-
-    const { deadline, shouldCheckTxTimeValidity } = useTransactionReviewDeadline({
-        account,
-        txInfoState: review.txInfoState,
-        precomposedForm,
-    });
-
-    useEffect(() => {
-        if (!shouldCheckTxTimeValidity) {
-            return;
-        }
-
-        const now = Date.now();
-        const timeLeft = Math.max(deadline - now, 0);
-        let mounted = true;
-
-        const timeoutId = setTimeout(() => {
-            if (mounted && !isSending) {
-                setHasTxReviewExpired(true);
-                dispatch(preserveModalOnTxTimeout());
-                TrezorConnect.cancel({ reason: 'tx-timeout' });
-            }
-        }, timeLeft);
-
-        return () => {
-            mounted = false;
-            clearTimeout(timeoutId);
-        };
-    }, [deadline, dispatch, isSending, shouldCheckTxTimeValidity]);
-
-    const decreaseOutputId = getDecreaseOutputId(precomposedTx, precomposedForm);
-
-    const outputs = constructTransactionReviewOutputsOptional({
-        account,
-        decreaseOutputId,
-        device,
-        availableRewards,
-        precomposedForm,
+    const outputs = useTransactionReviewOutputs({ account, precomposedTx, precomposedForm });
+    const progress = useTransactionReviewProgress({
+        networkSymbol: account?.symbol,
+        networkType: account?.networkType,
+        outputs,
         precomposedTx,
-        vaultName,
-        swapSlippage,
+        precomposedForm,
     });
-
-    const handleTryAgain = useCallback(
-        (cancel: boolean) => {
-            if (cancel && !serializedTx && !isSending) {
-                dispatch(preserveModalOnTxTimeout());
-                TrezorConnect.cancel({ reason: 'tx-timeout' });
-            }
-
-            setHasTxReviewExpired(false);
-            tryAgainSignTx();
-
-            analytics.report({
-                type: events.transactionTimeoutRetryEvent.name,
-                payload: { url: redactRouterUrl(url) },
-            });
-        },
-        [dispatch, isSending, serializedTx, tryAgainSignTx, url, analytics],
-    );
+    const { deadline, shouldCheckTxTimeValidity } = useTransactionReviewDeadline({
+        networkType: account?.networkType,
+        precomposedTx,
+        precomposedForm,
+    });
+    const { hasTxReviewExpired, handleTryAgain } = useTransactionReviewExpiry({
+        deadline,
+        shouldCheckTxTimeValidity,
+        serializedTx,
+        isSending,
+        setIsSending,
+        tryAgainSignTx,
+    });
 
     const onCancel = () => {
         dispatch(closeModal());
@@ -154,35 +91,38 @@ export const TransactionReviewModalBody = ({
         return <ExpiredTxValidityModal onTryAgain={handleTryAgain} onCancel={onCancel} />;
     }
 
-    const tokenMetadataSources = transactionReviewOutputsToTokenMetadataSources(
-        account.symbol,
-        outputs,
-        precomposedTx.token,
-    );
-
     // The review must label the tokens the signed transaction carries even when no
     // account holds them yet or their contract is cased differently from the stored one.
     return (
-        <TokenMetadataProvider sources={tokenMetadataSources}>
-            <TransactionReviewModalBodyInner
-                account={account}
-                outputs={outputs}
-                decision={decision}
-                review={review}
-                tryAgainSignTx={tryAgainSignTx}
-                cancelSignTx={cancelSignTx}
-                precomposedForm={precomposedForm}
-                vaultName={vaultName}
-                availableRewards={availableRewards}
-                precomposedTx={precomposedTx}
-                isSending={isSending}
-                setIsSending={setIsSending}
-                handleTryAgain={handleTryAgain}
-                hasTxReviewExpired={hasTxReviewExpired}
-                deadline={deadline}
-                shouldCheckTxTimeValidity={shouldCheckTxTimeValidity}
-                isRbfConfirmedError={isRbfConfirmedError}
-            />
+        <TokenMetadataProvider
+            sources={transactionReviewOutputsToTokenMetadataSources(
+                account.symbol,
+                outputs,
+                precomposedTx.token,
+            )}
+        >
+            <TransactionReviewContext.Provider
+                value={{
+                    ...progress,
+                    review,
+                    account,
+                    device,
+                    precomposedTx,
+                    precomposedForm,
+                    serializedTx,
+                    outputs,
+                    deadline,
+                    shouldCheckTxTimeValidity,
+                    hasTxReviewExpired,
+                    isSending,
+                    decision,
+                    setIsSending,
+                    onTryAgain: handleTryAgain,
+                    onCancel,
+                }}
+            >
+                {children}
+            </TransactionReviewContext.Provider>
         </TokenMetadataProvider>
     );
 };

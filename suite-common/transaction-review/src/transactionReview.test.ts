@@ -10,7 +10,8 @@ import { mockYieldSessionState } from '@suite-common/wallet-core/mocks';
 import { type AllowanceTransactionType, type FormState } from '@suite-common/wallet-types';
 import { type PrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 
-import { getTransactionReviewDeadline, selectTxType } from './utils';
+import { getTransactionReviewDeadline } from './transactionReviewDeadline';
+import { selectTransactionReviewTxType } from './transactionReviewSource';
 
 const SELECTED_QUOTE_TIMESTAMP = new Date('2026-10-23T10:00:00Z').getTime();
 const CREATED_TX_TIMESTAMP = SELECTED_QUOTE_TIMESTAMP + 20_000;
@@ -85,7 +86,7 @@ describe('getTransactionReviewDeadline', () => {
     });
 });
 
-describe('selectTxType', () => {
+describe('selectTransactionReviewTxType', () => {
     const precomposedForm: FormState = {
         outputs: [],
         feePerUnit: '20',
@@ -119,12 +120,18 @@ describe('selectTxType', () => {
     });
 
     it('names a staking review from the stake and the Tron stake sources', () => {
-        expect(selectTxType(createState(false), 'stake', precomposedForm)).toBe('stake');
-        expect(selectTxType(createState(false), 'tronStake', precomposedForm)).toBe('stake');
+        expect(selectTransactionReviewTxType(createState(false), 'stake', precomposedForm)).toBe(
+            'stake',
+        );
+        expect(
+            selectTransactionReviewTxType(createState(false), 'tronStake', precomposedForm),
+        ).toBe('stake');
     });
 
     it('names a yield review from the yield state', () => {
-        expect(selectTxType(createState(true), 'yield', precomposedForm)).toBe('yield');
+        expect(selectTransactionReviewTxType(createState(true), 'yield', precomposedForm)).toBe(
+            'yield',
+        );
     });
 
     it.each<AllowanceTransactionType>(['approve', 'revoke'])(
@@ -150,17 +157,19 @@ describe('selectTxType', () => {
                 },
             };
 
-            expect(selectTxType(state, 'send', precomposedForm)).toBe('yield');
+            expect(selectTransactionReviewTxType(state, 'send', precomposedForm)).toBe('yield');
         },
     );
 
     it('names a trade from the form and leaves a plain send unnamed', () => {
         expect(
-            selectTxType(createState(false), 'send', {
+            selectTransactionReviewTxType(createState(false), 'send', {
                 ...precomposedForm,
                 trading: { activeSection: 'exchange', isSlip24Active: false },
             }),
         ).toBe('trade');
-        expect(selectTxType(createState(false), 'send', precomposedForm)).toBeUndefined();
+        expect(
+            selectTransactionReviewTxType(createState(false), 'send', precomposedForm),
+        ).toBeUndefined();
     });
 });

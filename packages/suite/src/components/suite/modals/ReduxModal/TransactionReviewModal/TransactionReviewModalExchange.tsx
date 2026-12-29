@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { useSelector } from 'react-redux';
 
 import { closeModal } from '@suite/modal';
@@ -7,8 +7,8 @@ import {
     hasExpiringProviderTransaction,
     selectTradingExchangeSelectedQuote,
 } from '@suite-common/trading';
+import { type TransactionReview } from '@suite-common/transaction-review';
 import { sendFormActions } from '@suite-common/wallet-core';
-import { type FormState } from '@suite-common/wallet-types';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
@@ -17,21 +17,18 @@ import { useTradingExchangeTradeActions } from '#src/hooks/wallet/trading/useTra
 import { TransactionReviewModalBody } from './TransactionReviewModalBody';
 import { type TransactionReviewModalProps } from './TransactionReviewModalProps';
 import { TransactionReviewModalRefreshedQuoteGate } from './TransactionReviewModalRefreshedQuoteGate';
-import { type TransactionReview } from './utils';
 
 type TransactionReviewModalExchangeProps = {
     review: TransactionReview;
-    isRbfConfirmedError: boolean;
     cancelSignTx: () => void;
-    precomposedForm?: FormState;
+    children: ReactNode;
 } & Pick<TransactionReviewModalProps, 'decision'>;
 
 export const TransactionReviewModalExchange = ({
     decision,
     review,
     cancelSignTx,
-    isRbfConfirmedError,
-    precomposedForm,
+    children,
 }: TransactionReviewModalExchangeProps) => {
     const { dispatch } = useServices(injectDispatch);
     const { account, refreshSelectedQuote, sendTransaction } = useTradingExchangeTradeActions();
@@ -43,7 +40,7 @@ export const TransactionReviewModalExchange = ({
         account?.networkType,
     );
 
-    if (!precomposedForm) {
+    if (!review.txInfoState.precomposedForm) {
         return null;
     }
 
@@ -103,9 +100,9 @@ export const TransactionReviewModalExchange = ({
                 review={review}
                 tryAgainSignTx={handleTryAgainSignTx}
                 cancelSignTx={cancelSignTx}
-                isRbfConfirmedError={isRbfConfirmedError}
-                precomposedForm={precomposedForm}
-            />
+            >
+                {children}
+            </TransactionReviewModalBody>
         </>
     );
 };

@@ -1,52 +1,35 @@
 import { Translation } from '@suite/intl';
-import { selectSelectedDevice } from '@suite-common/device';
-import { type SerializedTx } from '@suite-common/wallet-core';
+import { isDeviceReviewOnlyTransaction } from '@suite-common/wallet-utils';
 import { ConfirmOnDevicePill } from '@trezor/product-components';
 
-import { useSelector } from '#src/hooks/suite/useSelector';
+import {
+    useTransactionReviewContext,
+    useTransactionReviewTotal,
+} from '../TransactionReviewContext/useTransactionReviewContext';
 
-interface GetActiveStepProps {
-    totalSteps: number | undefined;
-    serializedTx: SerializedTx | undefined;
-    reviewStep: number;
-}
+export const TransactionReviewModalConfirmOnDevice = () => {
+    const { device, precomposedTx, serializedTx, outputs, reviewStep, isSending, onCancel } =
+        useTransactionReviewContext();
+    const total = useTransactionReviewTotal();
 
-const getActiveStep = ({ totalSteps, serializedTx, reviewStep }: GetActiveStepProps) => {
-    if (totalSteps === undefined) return undefined;
+    // A review Suite cannot break down into rows has no steps to count.
+    const steps = isDeviceReviewOnlyTransaction(precomposedTx)
+        ? undefined
+        : outputs.length + (total ? 1 : 0);
+    // The pill counts from one, and shows every step as done once the transaction is signed.
+    const getActiveStep = () => {
+        if (steps === undefined) return undefined;
 
-    if (serializedTx) return totalSteps + 1;
-
-    // adjust for 0-based index
-    const offsetReviewStep = reviewStep + 1;
-
-    return Math.min(offsetReviewStep, totalSteps);
-};
-
-interface TransactionReviewModalConfirmOnDeviceProps {
-    totalSteps: number | undefined;
-    serializedTx: SerializedTx | undefined;
-    isSending: boolean;
-    reviewStep: number;
-    onCancel: () => void;
-}
-
-export const TransactionReviewModalConfirmOnDevice = ({
-    totalSteps,
-    serializedTx,
-    isSending,
-    reviewStep,
-    onCancel,
-}: TransactionReviewModalConfirmOnDeviceProps) => {
-    const device = useSelector(selectSelectedDevice);
-    const deviceModelInternal = device?.features?.internal_model;
+        return serializedTx ? steps + 1 : Math.min(reviewStep + 1, steps);
+    };
 
     return (
         <ConfirmOnDevicePill
             title={<Translation id="TR_CONFIRM_ON_TREZOR" />}
-            steps={totalSteps}
-            activeStep={getActiveStep({ totalSteps, serializedTx, reviewStep })}
-            deviceModelInternal={deviceModelInternal}
-            deviceUnitColor={device?.features?.unit_color}
+            steps={steps}
+            activeStep={getActiveStep()}
+            deviceModelInternal={device.features?.internal_model}
+            deviceUnitColor={device.features?.unit_color}
             successText={<Translation id="TR_CONFIRMED_TX" />}
             onCancel={isSending ? undefined : onCancel}
         />
