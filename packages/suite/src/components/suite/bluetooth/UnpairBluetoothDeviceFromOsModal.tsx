@@ -34,8 +34,8 @@ export const UnpairBluetoothDeviceFromOsModal = ({
 
     const onCancel = () => {
         dispatch(bluetoothActions.setIsDeviceOsUnpairingRequired(false));
-        // NOTE: skipToggleModalConnection=true is when user forgets the device from settings,
-        // then we only dispalys this unpair modal and we don't want to continue to the "connect device again"
+        // Forgetting a device in settings ends with this modal. After a wipe or a lost pairing, the
+        // user is expected to connect the device again.
         if (!skipToggleModalConnection) {
             dispatch(toggleConnectionModal());
         }

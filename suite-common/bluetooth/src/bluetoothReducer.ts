@@ -135,10 +135,16 @@ export const prepareBluetoothReducerCreator = <T extends BluetoothDeviceCommon>(
                 }
             })
             .addCase(bluetoothActions.setIsDeviceOsUnpairingRequired, (state, { payload }) => {
+                // One modal stands for all pending unpairings, so the connection modal is skipped
+                // only when none of them needs it.
+                const canSkipToggleModalConnection =
+                    state.isDeviceOsUnpairingRequired?.skipToggleModalConnection ?? true;
+
                 state.isDeviceOsUnpairingRequired = payload.isDeviceOsUnpairingRequired
                     ? {
                           isRequired: true,
-                          skipToggleModalConnection: payload.skipToggleModalConnection ?? false,
+                          skipToggleModalConnection:
+                              canSkipToggleModalConnection && payload.skipToggleModalConnection,
                       }
                     : null;
             })

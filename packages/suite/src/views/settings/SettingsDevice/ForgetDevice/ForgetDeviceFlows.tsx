@@ -25,7 +25,7 @@ export const ImmediateForgetFlow = ({ onCancel }: ForgetFlowProps) => {
     return (
         <ConfirmationModal
             onConfirm={() => {
-                forgetDevice();
+                forgetDevice({ skipToggleModalConnection: true });
                 dispatch(gotoThunk({ routeName: 'suite-index' }));
                 onCancel();
             }}
@@ -59,6 +59,7 @@ export const ConnectedCableForgetFlow = ({
                     forgetDevice({
                         deviceId,
                         toastType: 'device-forgotten',
+                        skipToggleModalConnection: true,
                     });
                     dispatch(gotoThunk({ routeName: 'suite-index' }));
                     onCancel();
