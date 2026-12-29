@@ -190,42 +190,6 @@ export const readDir = async ({
     }
 };
 
-type UserDataRenameParams = {
-    directory: string;
-    from: string;
-    to: string;
-    logger: UserDataLogger;
-};
-
-export const rename = async ({
-    directory,
-    from,
-    to,
-    logger,
-}: UserDataRenameParams): Promise<InvokeResult> => {
-    const resolvedFromResult = resolvePathInUserDataDir(directory, from);
-    if (!resolvedFromResult.success) {
-        return { success: false, error: resolvedFromResult.error };
-    }
-    const { file: fromPath } = resolvedFromResult.payload;
-
-    const resolvedToResult = resolvePathInUserDataDir(directory, to);
-    if (!resolvedToResult.success) {
-        return { success: false, error: resolvedToResult.error };
-    }
-    const { file: toPath } = resolvedToResult.payload;
-
-    try {
-        await fs.promises.rename(fromPath, toPath);
-
-        return { success: true };
-    } catch (error) {
-        logger.error('user-data', `Rename file name failed: ${error.message}`);
-
-        return { success: false, error: error.message, code: error.code };
-    }
-};
-
 type UserDataClearParams = {
     logger: UserDataLogger;
 };

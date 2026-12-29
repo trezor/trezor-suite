@@ -3,12 +3,12 @@
  */
 import { ipcMain } from '../ipcMain';
 import type { ModuleInit } from './module';
-import { read, readDir, rename, save } from '../libs/user-data';
+import { read, readDir, save } from '../libs/user-data';
 
 const DATA_DIR = '/metadata';
 
 // Suite keeps only labeling files (`<hash>.mtdt`, `<hash>_v<version>.mtdt`) and password files (`<hash>.pswd`)
-// in this directory, so no other name is read, written or renamed here.
+// in this directory, so no other name is read or written here.
 const FILE_NAME = /^[0-9a-f]{64}(?:_v\d+)?\.mtdt$|^[0-9a-f]{64}\.pswd$/;
 
 const isFileName = (name: unknown): name is string =>
@@ -52,21 +52,6 @@ export const init: ModuleInit = ({ logger }) => {
         logger.info(SERVICE_NAME, `Retrieving metadata file names from ${DATA_DIR}`);
         const resp = await readDir({
             directory: DATA_DIR,
-            logger,
-        });
-
-        return resp;
-    });
-
-    ipcMain.handle('metadata/rename-file', async (_, message) => {
-        const { file, to } = message;
-        if (!isFileName(file)) return invalidFileName(file);
-        if (!isFileName(to)) return invalidFileName(to);
-        logger.info(SERVICE_NAME, `Renaming metadata file ${file} name to ${to}`);
-        const resp = await rename({
-            directory: DATA_DIR,
-            from: file,
-            to,
             logger,
         });
 
