@@ -4,45 +4,37 @@ import { useSelector } from 'react-redux';
 import { CommonActions, StackActions, useNavigation } from '@react-navigation/native';
 
 import { type StakingRootState, selectIsStakingAccountActive } from '@suite-common/earn-staking';
-import {
-    type AccountsRootState,
-    type SendRootState,
-    cancelSignSendFormTransactionThunk,
-    selectAccountByKey,
-    selectSendSerializedTx,
-    sendFormActions,
-} from '@suite-common/wallet-core';
+import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { AppTabsRoutes, RootStackRoutes, useDisableIOSGesture } from '@suite-native/navigation';
-import {
-    type TransactionReviewOutputsState,
-    selectIsTransactionReviewInProgress,
-    useShowReviewCancellationAlert,
-} from '@suite-native/transaction-management';
-import { useServices } from '@trezor/dependency-injection';
-import { injectDispatch } from '@trezor/redux-utils';
+import { useShowReviewCancellationAlert } from '@suite-native/transaction-management';
+import { useFreshRef } from '@trezor/react-utils';
 
-import { useEarnReviewCancellationAnalytics } from './useEarnReviewCancellationAnalytics';
-import { type EarnFormDraftPrefix } from '../../types';
 import { resolveStakingHomeRoute } from '../../utils/staking/resolveStakingHomeRoute';
+import { useEarnReviewCancellationAnalytics } from '../earn/useEarnReviewCancellationAnalytics';
 
 const CLOSE_FLOW_ACTION_TYPE = StackActions.popToTop().type;
 const REVIEW_EXIT_ACTION_TYPES = ['GO_BACK', CLOSE_FLOW_ACTION_TYPE];
 
-type UseEarnReviewBackNavigationParams = {
-    formType: EarnFormDraftPrefix;
+type UseStakingReviewBackNavigationParams = {
     accountKey: AccountKey;
+    isReviewInProgress: boolean;
+    isSigned: boolean;
     isPushing: boolean;
+    onCancel: () => void;
+    onSuccess: () => void;
 };
 
-export const useEarnReviewBackNavigation = ({
-    formType,
+// Where a staking review goes when it is left, and what leaving means for its transaction. The
+// transaction itself is the caller's: it says how far the review got and how to give it up.
+export const useStakingReviewBackNavigation = ({
     accountKey,
+    isReviewInProgress,
+    isSigned,
     isPushing,
-}: UseEarnReviewBackNavigationParams) => {
-    const isTransactionReviewInProgress = useSelector((state: TransactionReviewOutputsState) =>
-        selectIsTransactionReviewInProgress(state, formType, accountKey),
-    );
+    onCancel,
+    onSuccess,
+}: UseStakingReviewBackNavigationParams) => {
     const account = useSelector((state: AccountsRootState) =>
         selectAccountByKey(state, accountKey),
     );
@@ -50,12 +42,14 @@ export const useEarnReviewBackNavigation = ({
         selectIsStakingAccountActive(state, accountKey),
     );
 
-    const { dispatch } = useServices(injectDispatch);
-    const serializedTx = useSelector((state: SendRootState) => selectSendSerializedTx(state));
+    const onCancelRef = useFreshRef(onCancel);
+    const onSuccessRef = useFreshRef(onSuccess);
+
     const reportReviewCancellation = useEarnReviewCancellationAnalytics({
         networkSymbol: account?.symbol,
         txType: 'stake',
     });
+
     const navigation = useNavigation();
     const showReviewCancellationAlert = useShowReviewCancellationAlert();
 
@@ -93,14 +87,13 @@ export const useEarnReviewBackNavigation = ({
 
     useEffect(() => {
         const cleanup = (actionType: string) => {
-            if (serializedTx && isTransactionReviewInProgress && !isPushing)
-                reportReviewCancellation(actionType);
-            dispatch(cancelSignSendFormTransactionThunk());
+            if (isSigned && isReviewInProgress && !isPushing) reportReviewCancellation(actionType);
+            onCancelRef.current();
         };
 
         const unsubscribe = navigation.addListener('beforeRemove', e => {
             if (isReviewNavigationSuccessRef.current) {
-                dispatch(sendFormActions.discardTransaction());
+                onSuccessRef.current();
 
                 return;
             }
@@ -109,7 +102,7 @@ export const useEarnReviewBackNavigation = ({
             const isClosingWholeFlow = actionType === CLOSE_FLOW_ACTION_TYPE;
             const isLeavingReview = REVIEW_EXIT_ACTION_TYPES.includes(actionType);
 
-            if (!isLeavingReview || !isTransactionReviewInProgress) {
+            if (!isLeavingReview || !isReviewInProgress) {
                 cleanup(actionType);
 
                 // Redirect the close button to the staking home; let plain back/swipe proceed.
@@ -147,16 +140,15 @@ export const useEarnReviewBackNavigation = ({
 
         return unsubscribe;
     }, [
-        accountKey,
         navigation,
-        isTransactionReviewInProgress,
-        showReviewCancellationAlert,
-        dispatch,
-        formType,
-        navigateToStakingHome,
-        serializedTx,
-        reportReviewCancellation,
+        isReviewInProgress,
+        isSigned,
         isPushing,
+        showReviewCancellationAlert,
+        navigateToStakingHome,
+        reportReviewCancellation,
+        onCancelRef,
+        onSuccessRef,
     ]);
 
     const navigateBack = useCallback(() => {

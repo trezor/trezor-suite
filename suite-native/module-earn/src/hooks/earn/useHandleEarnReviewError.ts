@@ -1,41 +1,14 @@
 import { useCallback } from 'react';
 
-import { exhaustive } from '@trezor/type-utils';
-
-import { useShowDeviceDisconnectedDuringEarnReviewAlert } from './useShowDeviceDisconnectedDuringEarnReviewAlert';
-import { useShowPushTransactionFailedDuringReviewAlert } from './useShowPushTransactionFailedDuringReviewAlert';
+import { useEarnReviewReaction } from './useEarnReviewReaction';
 import { type EarnReviewErrorPayload, getEarnReviewErrorReaction } from '../../utils/earn/utils';
 
 export const useHandleEarnReviewError = (navigation: { pop: () => void }) => {
-    const showDeviceDisconnectedAlert = useShowDeviceDisconnectedDuringEarnReviewAlert();
-    const { showReviewAlert } = useShowPushTransactionFailedDuringReviewAlert();
+    const reactToReviewError = useEarnReviewReaction(navigation);
 
     return useCallback(
-        (payload: EarnReviewErrorPayload) => {
-            const reaction = getEarnReviewErrorReaction(payload);
-
-            switch (reaction) {
-                case 'none':
-                    return;
-                case 'popScreen':
-                    navigation.pop();
-
-                    return;
-                case 'pendingConflict':
-                case 'pushFailed':
-                case 'signFailed':
-                case 'preparationFailed':
-                    showReviewAlert(reaction);
-
-                    return;
-                case 'deviceDisconnected':
-                    showDeviceDisconnectedAlert();
-
-                    return;
-                default:
-                    exhaustive(reaction);
-            }
-        },
-        [navigation, showDeviceDisconnectedAlert, showReviewAlert],
+        (payload: EarnReviewErrorPayload) =>
+            reactToReviewError(getEarnReviewErrorReaction(payload)),
+        [reactToReviewError],
     );
 };

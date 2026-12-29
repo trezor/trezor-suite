@@ -32,8 +32,13 @@ jest.mock('@suite-common/wallet-core', () => ({
     ...jest.requireActual('@suite-common/wallet-core'),
     pushStakeTransactionThunk: () => () => mockBroadcast(),
 }));
-jest.mock('./useEarnReviewBackNavigation', () => ({
-    useEarnReviewBackNavigation: () => ({
+jest.mock('@suite-native/transaction-management', () => ({
+    ...jest.requireActual('@suite-native/transaction-management'),
+    selectIsTransactionReviewInProgress: () => false,
+    selectIsTransactionAlreadySigned: () => false,
+}));
+jest.mock('../staking/useStakingReviewBackNavigation', () => ({
+    useStakingReviewBackNavigation: () => ({
         closeReview: jest.fn(),
         markReviewNavigationSuccess: jest.fn(),
     }),

@@ -1,7 +1,10 @@
 import {
     type StakingRootState,
+    type StakingSession,
+    getStakingSessionKey,
     selectStakeableStakingProductDescriptorBySymbol,
     selectStakingAccountPositionEntry,
+    selectStakingSession,
 } from '@suite-common/earn-staking';
 import { type StakingOperation, type StakingProductId } from '@suite-common/earn-staking-common';
 import { type AccountsRootState, selectAccountNetworkSymbol } from '@suite-common/wallet-core';
@@ -31,4 +34,18 @@ export const selectStakingFlowProductId = (
     }
 
     return selectStakeableStakingProductDescriptorBySymbol(state, networkSymbol)?.id ?? null;
+};
+
+export const selectStakingFlowSession = (
+    state: StakingRootState & AccountsRootState,
+    accountKey: AccountKey,
+    stakeType: EarnFormDraftPrefix,
+): StakingSession | null => {
+    const productId = selectStakingFlowProductId(state, accountKey, stakeType);
+
+    if (productId === null) return null;
+
+    const operation = STAKING_FLOW_OPERATIONS[stakeType];
+
+    return selectStakingSession(state, getStakingSessionKey({ accountKey, productId, operation }));
 };

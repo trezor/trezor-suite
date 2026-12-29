@@ -4,7 +4,7 @@ import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
 import { act, renderHookWithStoreProvider } from '@suite-native/test-utils-store';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
-import { useEarnReviewBackNavigation } from './useEarnReviewBackNavigation';
+import { useStakingReviewBackNavigation } from '../staking/useStakingReviewBackNavigation';
 import { useYieldActionReviewBackNavigation } from '../yield/useYieldActionReviewBackNavigation';
 import { useYieldApprovalReviewNavigation } from '../yield/useYieldApprovalReviewNavigation';
 
@@ -45,10 +45,13 @@ jest.mock('../yield/useShowYieldReviewCancellationAlert', () => ({
 }));
 
 const useStakingReviewNavigation = () =>
-    useEarnReviewBackNavigation({
-        formType: 'stake',
+    useStakingReviewBackNavigation({
         accountKey: mockAccount.key,
+        isReviewInProgress: true,
+        isSigned: mockIsSigned,
         isPushing: mockIsPushing,
+        onCancel: jest.fn(),
+        onSuccess: jest.fn(),
     });
 const useYieldReviewNavigation = () => {
     let reviewStatus: 'sending' | 'signed' | 'idle' = 'idle';

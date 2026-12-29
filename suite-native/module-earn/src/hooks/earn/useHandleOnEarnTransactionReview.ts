@@ -8,9 +8,11 @@ import { selectIsMevProtectionFeatureEnabled } from '@suite-common/mev';
 import {
     type AccountsRootState,
     type FormDraftRootState,
+    cancelSignSendFormTransactionThunk,
     pushStakeTransactionThunk,
     selectAccountNetworkSymbol,
     selectFormDraft,
+    sendFormActions,
 } from '@suite-common/wallet-core';
 import { type AccountKey, type FormState } from '@suite-common/wallet-types';
 import { getFormDraftKey } from '@suite-common/wallet-utils';
@@ -20,15 +22,20 @@ import {
     type RootStackRoutes,
     type StackNavigationProps,
 } from '@suite-native/navigation';
+import {
+    type TransactionReviewOutputsState,
+    selectIsTransactionAlreadySigned,
+    selectIsTransactionReviewInProgress,
+} from '@suite-native/transaction-management';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
-import { useEarnReviewBackNavigation } from './useEarnReviewBackNavigation';
 import { useEarnSelectedPrecomposedTransaction } from './useEarnSelectedPrecomposedTransaction';
 import { useHandleEarnReviewError } from './useHandleEarnReviewError';
 import { signStakeTransactionThunk } from '../../thunks/staking/stakingThunks';
 import { type EarnFormDraftPrefix } from '../../types';
 import { reportTransactionCreated } from '../../utils/earn/earnAnalyticsUtils';
+import { useStakingReviewBackNavigation } from '../staking/useStakingReviewBackNavigation';
 
 type NavigationProps = StackNavigationProps<RootStackParamList, RootStackRoutes>;
 
@@ -43,10 +50,28 @@ export const useHandleOnEarnTransactionReview = ({
     stakeType,
     isPushing,
 }: HandleOnEarnTransactionReviewProps) => {
-    const { closeReview, markReviewNavigationSuccess } = useEarnReviewBackNavigation({
-        formType: stakeType,
+    const { analytics, dispatch } = useServices(injectNativeAnalytics, injectDispatch);
+
+    const isReviewInProgress = useSelector((state: TransactionReviewOutputsState) =>
+        selectIsTransactionReviewInProgress(state, stakeType, accountKey),
+    );
+    const isSigned = useSelector(selectIsTransactionAlreadySigned);
+    const cancelSigning = useCallback(
+        () => dispatch(cancelSignSendFormTransactionThunk()),
+        [dispatch],
+    );
+    const discardTransaction = useCallback(
+        () => dispatch(sendFormActions.discardTransaction()),
+        [dispatch],
+    );
+
+    const { closeReview, markReviewNavigationSuccess } = useStakingReviewBackNavigation({
         accountKey,
+        isReviewInProgress,
+        isSigned,
         isPushing,
+        onCancel: cancelSigning,
+        onSuccess: discardTransaction,
     });
 
     const navigation = useNavigation<NavigationProps>();
@@ -61,8 +86,6 @@ export const useHandleOnEarnTransactionReview = ({
     );
 
     const isMevProtectionFeatureEnabled = useSelector(selectIsMevProtectionFeatureEnabled);
-
-    const { analytics, dispatch } = useServices(injectNativeAnalytics, injectDispatch);
 
     const handleSign = useCallback(async (): Promise<boolean> => {
         if (!precomposedTransaction) return false;

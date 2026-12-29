@@ -24,28 +24,41 @@ export const EMPTY_STAKING_FEE_DRAFT: FormState = {
     selectedUtxos: [],
 };
 
+export const getStakingFeeLevel = (
+    feeDraft: FormState | null | undefined,
+): StakingFeeLevelLabel => {
+    const selectedFee = feeDraft?.selectedFee;
+
+    if (selectedFee === undefined) {
+        return 'normal';
+    }
+
+    if (!isArrayMember(selectedFee, STAKING_FEE_LEVEL_LABELS)) {
+        return 'normal';
+    }
+
+    return selectedFee;
+};
+
 type GetStakingFeeChoiceParams = {
     feeDraft: FormState | null | undefined;
     networkType: NetworkType | undefined;
     isEip1559: boolean;
 };
 
-const DEFAULT_STAKING_FEE_CHOICE: StakingFeeChoice = { feeLevel: 'normal', customFee: undefined };
-
 export const getStakingFeeChoice = ({
     feeDraft,
     networkType,
     isEip1559,
 }: GetStakingFeeChoiceParams): StakingFeeChoice => {
-    if (feeDraft == null || networkType === undefined) return DEFAULT_STAKING_FEE_CHOICE;
+    const feeLevel = getStakingFeeLevel(feeDraft);
+
+    if (feeDraft == null || networkType === undefined) return { feeLevel, customFee: undefined };
 
     const { selectedFee, feePerUnit, feeLimit, maxFeePerGas, maxPriorityFeePerGas } = feeDraft;
 
     return {
-        feeLevel:
-            selectedFee !== undefined && isArrayMember(selectedFee, STAKING_FEE_LEVEL_LABELS)
-                ? selectedFee
-                : 'normal',
+        feeLevel,
         customFee: toStakingCustomFee({
             selectedFee,
             feePerUnit,
