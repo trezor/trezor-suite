@@ -1,8 +1,6 @@
-import { type ReactNode } from 'react';
-
 import styled, { css } from 'styled-components';
 
-import { type Color, type SpacingValue } from '@trezor/theme';
+import { type Color } from '@trezor/theme';
 
 import {
     type FrameProps,
@@ -11,7 +9,6 @@ import {
     withFrameProps,
 } from '../../utils/frameProps';
 import { type TransientProps } from '../../utils/transientProps';
-import { Column, Row } from '../Flex/Flex';
 
 export const allowedDividerFrameProps = [
     'margin',
@@ -26,9 +23,6 @@ export type DividerProps = AllowedFrameProps & {
     orientation?: DividerOrientation;
     strokeWidth?: number;
     color?: Color;
-    children?: ReactNode;
-    contentPosition?: 'start' | 'center' | 'end'; // TODO: unify with uiAlignments in the future"
-    gap?: SpacingValue;
 };
 
 const Line = styled.div<
@@ -56,46 +50,10 @@ const Line = styled.div<
     ${withFrameProps}
 `;
 
-type DividerContentProps = {
-    line: ReactNode;
-    children?: ReactNode;
-    contentPosition?: 'start' | 'center' | 'end'; // TODO: unify with uiAlignments in the future"
-};
-
-const DividerContent = ({ line, children, contentPosition }: DividerContentProps) => {
-    if (contentPosition === 'start') {
-        return (
-            <>
-                {children} {line}
-            </>
-        );
-    }
-
-    if (contentPosition === 'center') {
-        return (
-            <>
-                {line}
-                {children}
-                {line}
-            </>
-        );
-    }
-
-    return (
-        <>
-            {line}
-            {children}
-        </>
-    );
-};
-
 export const Divider = ({
     strokeWidth = 1,
     color,
     orientation = 'horizontal',
-    children,
-    contentPosition = 'center',
-    gap = 32,
     ...rest
 }: DividerProps) => {
     const frameProps: AllowedFrameProps = {
@@ -105,40 +63,13 @@ export const Divider = ({
 
     const framePropsTransient = pickAndPrepareFrameProps(frameProps, allowedDividerFrameProps);
 
-    const line = (
+    return (
         <Line
-            data-component={children === undefined ? 'Divider' : undefined}
+            data-component="Divider"
             $color={color}
             $strokeWidth={strokeWidth}
             $orientation={orientation}
-            {...(children === undefined ? framePropsTransient : {})}
+            {...framePropsTransient}
         />
-    );
-
-    if (children === undefined) {
-        return line;
-    }
-
-    const content = (
-        <DividerContent line={line} contentPosition={contentPosition}>
-            {children}
-        </DividerContent>
-    );
-
-    return orientation === 'horizontal' ? (
-        <Row gap={gap} width="100%" alignItems="center" data-component="Divider" {...frameProps}>
-            {content}
-        </Row>
-    ) : (
-        <Column
-            gap={gap}
-            height="100%"
-            alignItems="center"
-            justifyContent="space-evenly"
-            data-component="Divider"
-            {...frameProps}
-        >
-            {content}
-        </Column>
     );
 };
