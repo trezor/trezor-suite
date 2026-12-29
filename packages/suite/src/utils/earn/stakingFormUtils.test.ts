@@ -1,4 +1,3 @@
-import { stakingAmountSchema } from '@suite-common/earn-staking-common';
 import { mockStakingProductDescriptor } from '@suite-common/earn-staking-common/mocks';
 import { type NetworkType } from '@suite-common/wallet-config';
 import { CARDANO_EVERSTAKE_DREP } from '@suite-common/wallet-constants';
@@ -7,39 +6,13 @@ import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import {
     getInitialStakeVotingOption,
-    isStakingAmountInBounds,
     isStakingFeeAdjustable,
     toCardanoDrepOption,
-    toStakingCustomFee,
-    toStakingFormAmount,
     toStakingFormLimits,
     toVotingDelegationOption,
 } from './stakingFormUtils';
 
 const eth = asNetworkSymbol('eth');
-const sol = asNetworkSymbol('sol');
-
-describe('toStakingFormAmount', () => {
-    it('reads the amount of the input in the smallest unit of the network', () => {
-        expect(toStakingFormAmount('1.5', eth)).toBe('1500000000000000000');
-        expect(toStakingFormAmount('0.000000001', sol)).toBe('1');
-    });
-
-    it.each(['', '0', '-1', 'abc', '1.', '.', '1e3'])(
-        'reads no amount from the input "%s"',
-        value => {
-            expect(toStakingFormAmount(value, eth)).toBeNull();
-        },
-    );
-
-    it('reads no amount from an input the form has not set', () => {
-        expect(toStakingFormAmount(undefined, eth)).toBeNull();
-    });
-
-    it('reads no amount finer than the smallest unit', () => {
-        expect(toStakingFormAmount('0.0000000001', sol)).toBeNull();
-    });
-});
 
 describe('toStakingFormLimits', () => {
     it('gives the product limits in the unit the form shows', () => {
@@ -63,23 +36,6 @@ describe('toStakingFormLimits', () => {
     });
 });
 
-describe('isStakingAmountInBounds', () => {
-    const bounds = { min: stakingAmountSchema.parse('10'), max: stakingAmountSchema.parse('100') };
-
-    it.each(['10', '55', '100'])('takes %s, within the bounds or on them', amount => {
-        expect(isStakingAmountInBounds(stakingAmountSchema.parse(amount), bounds)).toBe(true);
-    });
-
-    it.each(['9', '101'])('refuses %s, outside the bounds', amount => {
-        expect(isStakingAmountInBounds(stakingAmountSchema.parse(amount), bounds)).toBe(false);
-    });
-
-    it('refuses a missing amount, and any amount while the product gives no bounds', () => {
-        expect(isStakingAmountInBounds(null, bounds)).toBe(false);
-        expect(isStakingAmountInBounds(stakingAmountSchema.parse('55'), null)).toBe(false);
-    });
-});
-
 describe('isStakingFeeAdjustable', () => {
     it.each<[NetworkType, boolean]>([
         ['ethereum', true],
@@ -87,68 +43,6 @@ describe('isStakingFeeAdjustable', () => {
         ['cardano', false],
     ])('%s → %s', (networkType, expected) => {
         expect(isStakingFeeAdjustable(networkType)).toBe(expected);
-    });
-});
-
-describe('toStakingCustomFee', () => {
-    const noFee = { feePerUnit: '', feeLimit: '', maxFeePerGas: '', maxPriorityFeePerGas: '' };
-    const gasPriceFee = {
-        ...noFee,
-        selectedFee: 'custom',
-        feePerUnit: '20',
-        feeLimit: '250000',
-        networkType: 'ethereum',
-        isEip1559: false,
-    } as const;
-    const eip1559Fee = {
-        ...gasPriceFee,
-        maxFeePerGas: '25',
-        maxPriorityFeePerGas: '2',
-        isEip1559: true,
-    } as const;
-
-    it('has no custom fee at another level or before a rate is entered', () => {
-        expect(toStakingCustomFee({ ...gasPriceFee, selectedFee: 'normal' })).toBeUndefined();
-        expect(toStakingCustomFee({ ...gasPriceFee, feePerUnit: '' })).toBeUndefined();
-    });
-
-    it('takes the gas price with the gas limit', () => {
-        expect(toStakingCustomFee(gasPriceFee)).toEqual({ feePerUnit: '20', feeLimit: '250000' });
-    });
-
-    it('takes the EIP-1559 pair with the gas limit', () => {
-        expect(toStakingCustomFee(eip1559Fee)).toEqual({
-            feePerUnit: '20',
-            feeLimit: '250000',
-            maxFeePerGas: '25',
-            maxPriorityFeePerGas: '2',
-        });
-    });
-
-    it.each(['feeLimit', 'maxFeePerGas', 'maxPriorityFeePerGas'] as const)(
-        'has no custom fee while the %s the form requires is empty',
-        field => {
-            expect(toStakingCustomFee({ ...eip1559Fee, [field]: '' })).toBeUndefined();
-        },
-    );
-
-    it('leaves the EIP-1559 fields out where the form asks for a gas price', () => {
-        expect(toStakingCustomFee({ ...eip1559Fee, isEip1559: false })).toEqual({
-            feePerUnit: '20',
-            feeLimit: '250000',
-        });
-    });
-
-    it('takes the rate alone on a network without a gas limit', () => {
-        expect(
-            toStakingCustomFee({
-                ...noFee,
-                selectedFee: 'custom',
-                feePerUnit: '20',
-                networkType: 'bitcoin',
-                isEip1559: false,
-            }),
-        ).toEqual({ feePerUnit: '20' });
     });
 });
 

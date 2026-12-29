@@ -2,10 +2,7 @@ import {
     CARDANO_CURRENT_DREP_OPTION,
     type CardanoDrepOption,
     type StakingAmount,
-    type StakingAmountBounds,
-    type StakingCustomFee,
     type StakingProductLimits,
-    stakingAmountSchema,
 } from '@suite-common/earn-staking-common';
 import { type NetworkType } from '@suite-common/wallet-config';
 import { CARDANO_EVERSTAKE_DREP } from '@suite-common/wallet-constants';
@@ -16,7 +13,7 @@ import {
     hasCardanoLiveVoteDelegation,
     isCardanoStakedWithFiveBinaries,
 } from '@suite-common/wallet-core';
-import { type Account, type FormState, type StakingLimits } from '@suite-common/wallet-types';
+import { type Account, type StakingLimits } from '@suite-common/wallet-types';
 import { getAccountDecimals } from '@suite-common/wallet-utils';
 import {
     CARDANO_ALWAYS_ABSTAIN_DREP_ID,
@@ -26,32 +23,6 @@ import {
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { exhaustive } from '@trezor/type-utils';
 import { BigNumber } from '@trezor/utils';
-
-const DECIMAL_AMOUNT = /^\d+(\.\d+)?$/;
-
-export const toStakingFormAmount = (
-    value: string | undefined,
-    networkSymbol: NetworkSymbol,
-): StakingAmount | null => {
-    const decimals = getAccountDecimals(networkSymbol);
-
-    if (value === undefined || decimals === undefined || !DECIMAL_AMOUNT.test(value)) return null;
-
-    const amount = new BigNumber(value).shiftedBy(decimals);
-
-    if (!amount.isInteger() || !amount.gt(0)) return null;
-
-    return stakingAmountSchema.parse(amount.toFixed());
-};
-
-export const isStakingAmountInBounds = (
-    amount: StakingAmount | null,
-    bounds: StakingAmountBounds | null,
-) =>
-    amount !== null &&
-    bounds !== null &&
-    new BigNumber(amount).gte(bounds.min) &&
-    new BigNumber(amount).lte(bounds.max);
 
 export const toStakingFormLimits = (
     limits: StakingProductLimits,
@@ -70,38 +41,6 @@ export const toStakingFormLimits = (
 };
 
 export const isStakingFeeAdjustable = (networkType: NetworkType) => networkType !== 'cardano';
-
-type CustomFeeFields = Pick<
-    FormState,
-    'selectedFee' | 'feePerUnit' | 'feeLimit' | 'maxFeePerGas' | 'maxPriorityFeePerGas'
-> & {
-    networkType: NetworkType;
-    isEip1559: boolean;
-};
-
-export const toStakingCustomFee = ({
-    selectedFee,
-    feePerUnit,
-    feeLimit,
-    maxFeePerGas,
-    maxPriorityFeePerGas,
-    networkType,
-    isEip1559,
-}: CustomFeeFields): StakingCustomFee | undefined => {
-    if (selectedFee !== 'custom' || !feePerUnit) return undefined;
-
-    if (networkType !== 'ethereum') {
-        return { feePerUnit, ...(feeLimit ? { feeLimit } : {}) };
-    }
-
-    if (!feeLimit) return undefined;
-
-    if (!isEip1559) return { feePerUnit, feeLimit };
-
-    if (!maxFeePerGas || !maxPriorityFeePerGas) return undefined;
-
-    return { feePerUnit, feeLimit, maxFeePerGas, maxPriorityFeePerGas };
-};
 
 export const toCardanoDrepOption = (option: VotingDelegationOption): CardanoDrepOption | null => {
     switch (option.type) {

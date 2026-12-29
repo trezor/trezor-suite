@@ -5,8 +5,10 @@ import {
     type StakingOperationViewModel,
     getStakingCurrentStep,
     getStakingSessionKey,
+    isStakingAmountInBounds,
     selectStakeableStakingProductDescriptorBySymbol,
     selectStakingSession,
+    toStakingFormAmount,
     useStakingAccountPosition,
     useStakingAmountBounds,
     useStakingOperation,
@@ -22,7 +24,6 @@ import { type Account } from '@suite-common/wallet-types';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { type TronFlow } from '#src/types/earn/tronStakeFlow';
-import { isStakingAmountInBounds, toStakingFormAmount } from '#src/utils/earn/stakingFormUtils';
 
 import { type useTronStakeForm } from './useTronStakeForm';
 import {

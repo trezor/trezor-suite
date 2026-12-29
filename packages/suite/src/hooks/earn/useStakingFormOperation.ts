@@ -3,7 +3,7 @@ import { type UseFormReturn, useWatch } from 'react-hook-form';
 
 import { useFees } from '@suite/fees';
 import { isTranslationKey, useTranslation } from '@suite/intl';
-import { useStakingOperation } from '@suite-common/earn-staking';
+import { toStakingCustomFee, useStakingOperation } from '@suite-common/earn-staking';
 import {
     STAKING_FEE_LEVEL_LABELS,
     type StakingAmount,
@@ -27,7 +27,6 @@ import { submitStakingStepThunk } from '#src/actions/wallet/staking/submitStakin
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { useCustomFeeValidation } from '#src/hooks/wallet/form/useCustomFeeValidation';
 import { CRYPTO_INPUT, FIAT_INPUT } from '#src/types/earn/earnFormFields';
-import { toStakingCustomFee } from '#src/utils/earn/stakingFormUtils';
 
 const AMOUNT_FIELDS = [CRYPTO_INPUT, FIAT_INPUT] as const;
 
