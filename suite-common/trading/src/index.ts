@@ -92,6 +92,7 @@ export {
     generateTradeApiInstallSalt,
 } from './utils/tradeApiSaltUtils';
 export * from './utils/tradingAccountUtils';
+export * from './utils/composeAddressPlaceholderUtils';
 export * from './utils/buy/buyUtils';
 export * from './utils/buy/buyQuoteShortfallUtils';
 export * from './utils/requestedAmountShortfallUtils';
