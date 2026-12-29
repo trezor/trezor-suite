@@ -81,10 +81,6 @@ const buildArgs = (params: LaunchSuiteParams) => {
         );
     }
 
-    if (params.exposeConnectWs) {
-        args.push('--expose-connect-ws');
-    }
-
     if (params.offlineMode) {
         args.push('--offline-mode');
     }
