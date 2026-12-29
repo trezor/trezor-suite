@@ -1,4 +1,4 @@
-import { type UpdateInfo, autoUpdater } from 'electron-updater';
+import { type UpdateDownloadedEvent, type UpdateInfo, autoUpdater } from 'electron-updater';
 
 import { type Dependencies } from './module';
 
@@ -6,6 +6,7 @@ const mockIpcListeners: Record<string, (...args: any[]) => void> = {};
 
 jest.mock('electron-updater', () => ({
     autoUpdater: Object.assign(new (jest.requireActual('events').EventEmitter)(), {
+        autoInstallEvent: 'onQuit',
         downloadUpdate: jest.fn(() => new Promise(() => {})),
         setFeedURL: jest.fn(),
     }),
@@ -39,6 +40,7 @@ describe('auto-updater', () => {
                     allowPrerelease: false,
                     isAutomaticUpdateEnabled: true,
                 }),
+                setUpdateSettings: jest.fn(),
             },
             logger: { info: jest.fn(), warn: jest.fn() },
         } as unknown as Dependencies);
@@ -54,5 +56,42 @@ describe('auto-updater', () => {
         // electron-updater listens only to the token that started the running download.
         const runningDownloadToken = jest.mocked(autoUpdater.downloadUpdate).mock.calls[0]?.[0];
         expect(runningDownloadToken?.cancel).toHaveBeenCalledTimes(1);
+    });
+
+    describe('leaving early access with a downloaded update', () => {
+        const leaveEarlyAccess = async (isInStableChannel: boolean) => {
+            jest.spyOn(global, 'fetch').mockResolvedValue(
+                new Response('signature', { status: isInStableChannel ? 200 : 404 }),
+            );
+            autoUpdater.emit('update-downloaded', {
+                version: '26.2.0',
+                downloadedFile: '/pending/Trezor-Suite-26.2.0.AppImage',
+            } as UpdateDownloadedEvent);
+
+            mockIpcListeners['update/allow-prerelease']?.({}, false);
+            await new Promise(setImmediate);
+        };
+
+        const { platform } = process;
+
+        beforeAll(() => {
+            Object.defineProperty(process, 'platform', { value: 'linux' });
+        });
+
+        afterAll(() => {
+            Object.defineProperty(process, 'platform', { value: platform });
+        });
+
+        it('does not install a pre-release on quit', async () => {
+            await leaveEarlyAccess(false);
+
+            expect(autoUpdater.autoInstallEvent).toBe('manual');
+        });
+
+        it('still installs a stable version on quit', async () => {
+            await leaveEarlyAccess(true);
+
+            expect(autoUpdater.autoInstallEvent).toBe('onQuit');
+        });
     });
 });
