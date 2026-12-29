@@ -70,6 +70,21 @@ describe('auto-updater', () => {
         expect(autoUpdater.autoInstallEvent).toBe('onQuit');
     });
 
+    it('prepares an update downloaded with automatic updates off when the user wants it on quit', () => {
+        mockIpcListeners['update/set-automatic-update-enabled']?.({}, false);
+        autoUpdater.emit('update-downloaded', {
+            version: '26.2.0',
+            downloadedFile: '/pending/Trezor-Suite-26.2.0.AppImage',
+        } as UpdateDownloadedEvent);
+        jest.mocked(autoUpdater.downloadUpdate).mockClear();
+
+        mockIpcListeners['update/set-auto-install-on-app-quit']?.();
+        mockIpcListeners['update/set-auto-install-on-app-quit']?.();
+
+        // electron-updater adds the install on quit only at the end of a download.
+        expect(autoUpdater.downloadUpdate).toHaveBeenCalledTimes(1);
+    });
+
     describe('leaving early access with a downloaded update', () => {
         const leaveEarlyAccess = async (isInStableChannel: boolean) => {
             jest.spyOn(global, 'fetch').mockResolvedValue(
