@@ -1,4 +1,20 @@
-import { formatCoinBalance } from './balanceUtils';
+import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { asNetworkSymbol } from '@trezor/network-module-types';
+
+import { formatCoinBalance, isAccountAwaitingActivation } from './balanceUtils';
+
+describe('an account awaiting activation', () => {
+    it.each([
+        { symbol: 'xlm', balance: '0', isAwaiting: true },
+        { symbol: 'xrp', balance: '0', isAwaiting: true },
+        { symbol: 'xlm', balance: '10000000', isAwaiting: false },
+        { symbol: 'btc', balance: '0', isAwaiting: false },
+    ])('$symbol holding $balance: $isAwaiting', ({ symbol, balance, isAwaiting }) => {
+        const account = mockWalletAccount({ symbol: asNetworkSymbol(symbol), balance });
+
+        expect(isAccountAwaitingActivation(account)).toBe(isAwaiting);
+    });
+});
 
 test('formatBalanceUtils', () => {
     // @ts-expect-error

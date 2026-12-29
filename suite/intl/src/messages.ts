@@ -4496,6 +4496,12 @@ export const messages = defineMessages({
         description: 'Number of words. For example: 12 words',
         id: 'TR_WORDS',
     },
+    TR_RECEIVE_ACTIVATE_ACCOUNT: {
+        defaultMessage: 'Send at least {minBalance} {displaySymbol} to activate this account.',
+        description:
+            'Receive page of an empty XRP or Stellar account. {minBalance} is the reserve the network requires, e.g. 1; {displaySymbol} is the coin symbol, e.g. XLM',
+        id: 'TR_RECEIVE_ACTIVATE_ACCOUNT',
+    },
     TR_RESERVE_INFO: {
         defaultMessage:
             '{networkName} addresses require a minimum balance of {minBalance} {displaySymbol} to activate and maintain the account.',
