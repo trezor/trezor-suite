@@ -39,19 +39,6 @@ class PassphraseModule {
         await TrezorUserEnvLink.inputEmu(passphrase);
     }
 
-    public async allowPassphraseOnEmu() {
-        if (getModelFromEnv() === Model.T3W1) {
-            await TrezorUserEnvLink.pressYes();
-            await TrezorUserEnvLink.pressYes();
-
-            return;
-        }
-
-        await TrezorUserEnvLink.swipeEmu('up');
-        await TrezorUserEnvLink.swipeEmu('up');
-        await TrezorUserEnvLink.pressYes();
-    }
-
     public async expectConfirmPassphraseOnDeviceRequest() {
         await waitForVisible(by.id('@screen/PassphraseConfirmOnTrezor'));
     }

@@ -68,10 +68,6 @@ class TransactionReviewActions extends TradingActions {
         await waitForVisible(this.getElementById('footer/submit-button'));
     }
 
-    async confirmTransaction() {
-        await this.getElementById('footer/submit-button').tap();
-    }
-
     async cancelTransaction() {
         // for some reason we can have 2 back buttons in this screen
         await element(by.id('@screen/sub-header/go-back-button')).atIndex(0).tap();

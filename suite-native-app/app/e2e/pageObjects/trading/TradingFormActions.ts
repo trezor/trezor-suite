@@ -29,10 +29,6 @@ export abstract class TradingFormActions extends TradingActions {
         return this.getElementById('fiat-amount-input');
     }
 
-    getReceiveCryptoAmountElement() {
-        return this.getElementById('crypto-amount-input');
-    }
-
     getSendCryptoAmountElement() {
         return this.getElementById('send-amount-input');
     }
