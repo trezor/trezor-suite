@@ -10,6 +10,5 @@ module.exports = {
     collectCoverage: true,
     collectCoverageFrom: ['**/src/**/*.ts', '!**/*.test.ts', '!**/__fixtures__/**'],
     testPathIgnorePatterns: [...testPathIgnorePatterns, 'src/types', 'src/ui'],
-    setupFiles: ['./setup.js'],
     testEnvironment: '../../JestCustomEnv.js',
 };
