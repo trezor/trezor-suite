@@ -127,6 +127,17 @@ beforeEach(() => {
     jest.mocked(useUnstakeForm).mockReturnValue({
         account: mockWalletAccount({ symbol: asNetworkSymbol('eth') }),
         isFeeReady: true,
+        stakedBalance: '2.05',
+        maxAmount: '2.05',
+        fees: {
+            formDraft: undefined,
+            formDraftKey: 'unstake-account-key',
+            selectedFee: 'normal',
+            hasFeeEstimationError: false,
+            isComposingFeeLevels: false,
+            retryFeeEstimation: jest.fn(),
+            updateFeeLevelThunk: jest.fn(),
+        },
         form: {
             formState: { isValid: true },
             handleSubmit: (callback: () => void) => callback,

@@ -1,98 +1,72 @@
-import { useMemo } from 'react';
 import { useSelector } from 'react-redux';
 
 import {
     formatStakingAmount,
+    isStakingAmountInBounds,
     isStakingOperationAvailable,
+    toStakingFormAmount,
     useApproximateInstantUnstakeAmount,
     useStakingAccountPosition,
+    useStakingAmountBounds,
 } from '@suite-common/earn-staking';
 import { getNetwork } from '@suite-common/wallet-config';
 import {
     type AccountsRootState,
     WALLET_SDK_SOURCE_MOBILE,
-    getStakingContractAddress,
+    getSolanaUnstakeAmountBounds,
     selectAccountByKey,
 } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
-import { isPositiveBalance } from '@suite-common/wallet-utils';
 import { useForm, useWatch } from '@suite-native/forms';
 import { useTranslate } from '@suite-native/intl';
-import {
-    UNSTAKE_INTERCHANGES,
-    buildUnstakeData,
-    fromEther,
-} from '@trezor/network-ethereum-suite-common';
 
+import { useStakingFormOperation } from './useStakingFormOperation';
 import { type EarnFormValues } from '../../utils/earn/earnFormSchema';
 import { isNetworkFeeAboveAmount } from '../../utils/earn/isNetworkFeeAboveAmount';
-import { buildEarnComposeFormState } from '../../utils/earn/utils';
 import { unstakeFormValidationSchema } from '../../utils/staking/unstakeFormSchema';
-import { useComposeEarnFees } from '../earn/useComposeEarnFees';
 
 export const useUnstakeForm = (accountKey: AccountKey, isSubmitted = false) => {
     const { translate } = useTranslate();
-
     const account = useSelector((state: AccountsRootState) =>
         selectAccountByKey(state, accountKey),
     );
+    const networkSymbol = account?.symbol;
 
-    const { position, totals, access } = useStakingAccountPosition(accountKey);
+    const { productId, position, totals, access } = useStakingAccountPosition(accountKey);
+    const bounds = useStakingAmountBounds({ accountKey, productId, operation: 'unstake' });
 
-    const network = account ? getNetwork(account.symbol) : null;
-
-    // The whole stake can be unstaked; a withdrawal waits for its own flow.
-    const unstakableBalance = account
-        ? formatStakingAmount({ amount: totals.staked, networkSymbol: account.symbol })
-        : '0';
-    const canClaim = isStakingOperationAvailable({ position, access, operation: 'withdraw' });
-    const claimableAmount = account
-        ? formatStakingAmount({ amount: totals.withdrawable, networkSymbol: account.symbol })
-        : '0';
+    const maxAmount =
+        networkSymbol === undefined || bounds === null
+            ? undefined
+            : formatStakingAmount({ amount: bounds.max, networkSymbol });
 
     const form = useForm<EarnFormValues>({
         validation: unstakeFormValidationSchema,
         mode: 'onTouched',
         context: {
             account,
-            symbol: account?.symbol,
-            unstakableBalance,
-            decimals: network?.decimals,
+            maxAmount,
+            decimals: networkSymbol === undefined ? undefined : getNetwork(networkSymbol).decimals,
             translate,
         },
         defaultValues: { amount: '', fiat: '' },
     });
 
     const amountValue = useWatch({ control: form.control, name: 'amount' });
-    const {
-        formState: { isValid },
-    } = form;
 
-    const networkType = account?.networkType;
-    const contractAddress = account ? getStakingContractAddress(account, 'unstake') : undefined;
-    const unstakeFormState = useMemo(() => {
-        if (contractAddress === undefined || !isValid || !amountValue) return undefined;
+    const unstakeAmount =
+        networkSymbol === undefined ? null : toStakingFormAmount(amountValue, networkSymbol);
+    // Solana unstakes whole stake accounts or splits one; some amounts fit neither.
+    const isUnstakeable =
+        account !== null &&
+        isStakingAmountInBounds(unstakeAmount, bounds) &&
+        getSolanaUnstakeAmountBounds(account, amountValue) === null;
 
-        if (networkType === 'solana') {
-            // Solana compose uses output amount (not calldata); pass the real amount, not '0'.
-            return buildEarnComposeFormState(contractAddress, amountValue, '');
-        }
-
-        const amountWei = fromEther(amountValue).toWei();
-        if (!isPositiveBalance(amountWei)) return undefined;
-
-        return buildEarnComposeFormState(
-            contractAddress,
-            '0',
-            buildUnstakeData(amountWei, UNSTAKE_INTERCHANGES, WALLET_SDK_SOURCE_MOBILE),
-        );
-    }, [contractAddress, networkType, isValid, amountValue]);
-
-    const fees = useComposeEarnFees({
+    const { fees, isFeeReady, feeInBaseUnits } = useStakingFormOperation({
         accountKey,
-        formState: unstakeFormState,
-        formDraftPrefix: 'unstake',
-        isSubmitted,
+        stakeType: 'unstake',
+        amount: isUnstakeable ? unstakeAmount : null,
+        isEnabled: isUnstakeable && !isSubmitted,
     });
 
     const approximatedInstantEthAmount = useApproximateInstantUnstakeAmount({
@@ -103,21 +77,27 @@ export const useUnstakeForm = (accountKey: AccountKey, isSubmitted = false) => {
 
     if (!account) return null;
 
-    const showNetworkFeeWarning = isNetworkFeeAboveAmount({
-        amount: amountValue,
-        feeInBaseUnits: fees.feeInBaseUnits,
-        networkSymbol: account.symbol,
-    });
-
     return {
         form,
         account,
         amountValue,
-        unstakableBalance,
-        canClaim,
-        claimableAmount,
-        showNetworkFeeWarning,
-        ...fees,
+        stakedBalance: formatStakingAmount({
+            amount: totals.staked,
+            networkSymbol: account.symbol,
+        }),
+        maxAmount: maxAmount ?? '0',
+        canClaim: isStakingOperationAvailable({ position, access, operation: 'withdraw' }),
+        claimableAmount: formatStakingAmount({
+            amount: totals.withdrawable,
+            networkSymbol: account.symbol,
+        }),
+        showNetworkFeeWarning: isNetworkFeeAboveAmount({
+            amount: amountValue,
+            feeInBaseUnits,
+            networkSymbol: account.symbol,
+        }),
         approximatedInstantEthAmount,
+        fees,
+        isFeeReady,
     };
 };

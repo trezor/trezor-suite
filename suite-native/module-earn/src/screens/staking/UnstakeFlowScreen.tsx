@@ -88,18 +88,14 @@ export const UnstakeFlowScreen = () => {
         form,
         account,
         amountValue,
-        unstakableBalance,
+        stakedBalance,
+        maxAmount,
         canClaim,
         claimableAmount,
         showNetworkFeeWarning,
-        formDraft,
-        formDraftKey,
-        hasFeeEstimationError,
-        isComposingFeeLevels,
-        retryFeeEstimation,
-        isFeeReady,
-        updateFeeLevelThunk,
         approximatedInstantEthAmount,
+        fees,
+        isFeeReady,
     } = unstakeForm;
 
     const {
@@ -152,7 +148,7 @@ export const UnstakeFlowScreen = () => {
                 <EarnAmountCard
                     accountKey={accountKey}
                     label={<Translation id="earn.stakingFormScreen.staked" />}
-                    cryptoAmount={unstakableBalance ?? undefined}
+                    cryptoAmount={stakedBalance}
                 />
 
                 {isAccountLimitExceeded && networkSymbol && (
@@ -196,7 +192,7 @@ export const UnstakeFlowScreen = () => {
                     <Box marginTop="sp16">
                         <EarnOutputFields
                             accountKey={accountKey}
-                            maxAmount={unstakableBalance}
+                            maxAmount={maxAmount}
                             maxButtonVariant="unstake"
                             isWithdrawalFeesBannerVisible={false}
                             unstakeInstantAmount={approximatedInstantEthAmount}
@@ -220,18 +216,7 @@ export const UnstakeFlowScreen = () => {
                 )}
                 {isValid && (
                     <Box marginTop="sp24">
-                        <EarnFeeSection
-                            accountKey={accountKey}
-                            fees={{
-                                hasFeeEstimationError,
-                                isComposingFeeLevels,
-                                retryFeeEstimation,
-                                updateFeeLevelThunk,
-                                selectedFee: formDraft?.selectedFee ?? 'normal',
-                                formDraft,
-                                formDraftKey,
-                            }}
-                        />
+                        <EarnFeeSection accountKey={accountKey} fees={fees} />
                     </Box>
                 )}
             </Box>
