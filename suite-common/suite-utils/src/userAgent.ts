@@ -39,7 +39,8 @@ export const getCpuArch = async () => {
     return architecture ?? '';
 };
 export const getBrowserName = () => {
-    const browserName = getUserAgentParser().getBrowser().name?.replaceAll(' ', '');
+    // Browser detection also runs this and `getOsNameWeb` in outdated browsers without `replaceAll`.
+    const browserName = getUserAgentParser().getBrowser().name?.replace(/ /g, '');
 
     return browserName?.toLowerCase() || '';
 };
@@ -47,7 +48,7 @@ export const getBrowserName = () => {
 export const getBrowserVersion = () => getUserAgentParser().getBrowser().version || '';
 
 // generally works the same as `getOsName`, just with different information source, but does not work in some specific iOS cases
-export const getOsNameWeb = () => getUserAgentParser().getOS().name?.replaceAll(' ', '');
+export const getOsNameWeb = () => getUserAgentParser().getOS().name?.replace(/ /g, '');
 
 export const getOsFamily = () => {
     const osName = getUserAgentParser().getOS().name?.toLowerCase().replaceAll(' ', '');
