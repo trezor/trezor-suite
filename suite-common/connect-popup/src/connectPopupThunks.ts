@@ -276,6 +276,9 @@ export const connectPopupVerifyAddressThunk = createThunk<
             chunked: false,
             callId: call.callId,
         });
+        // The call was cancelled meanwhile, its closed popup must not open again.
+        if (selectConnectPopupCall(getState())?.state !== 'address-confirmation') return;
+
         const validatedStatus = res.success ? 'valid' : 'failed';
         dispatch(
             connectPopupActions.confirmAddresses({
