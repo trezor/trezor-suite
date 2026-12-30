@@ -7,7 +7,8 @@ import { selectSelectedDevice } from '@suite-common/device';
 import {
     VOUCHER_WAITING_PERIOD_DAYS_CARD,
     VOUCHER_WAITING_PERIOD_DAYS_OTHER,
-    injectReferAFriend,
+    injectFetchReferralAccount,
+    injectFetchReferralProgram,
     selectDoesReferralExistOnlyForOtherWallets,
     selectIsReferralWalletDescriptorAvailable,
     selectReferralAccountState,
@@ -78,7 +79,10 @@ export const ReferAFriendPage = () => {
     );
 
     const leaveModal = useModal();
-    const { referAFriend } = useServices(injectReferAFriend);
+    const { fetchReferralProgram, fetchReferralAccount } = useServices(
+        injectFetchReferralProgram,
+        injectFetchReferralAccount,
+    );
     const { formatNumber } = useIntl();
     const { join, leave } = useReferralActions();
 
@@ -91,15 +95,15 @@ export const ReferAFriendPage = () => {
 
     useEffect(() => {
         if (isReferralAvailable) {
-            referAFriend.fetchReferralProgram();
+            fetchReferralProgram();
         }
-    }, [isReferralAvailable, referAFriend]);
+    }, [isReferralAvailable, fetchReferralProgram]);
 
     useEffect(() => {
         if (isReferralAvailable && deviceId !== undefined) {
-            referAFriend.fetchReferralAccount({ deviceId });
+            fetchReferralAccount({ deviceId });
         }
-    }, [isReferralAvailable, deviceId, referAFriend]);
+    }, [isReferralAvailable, deviceId, fetchReferralAccount]);
 
     useEffect(() => {
         if (!isReferralAvailable || !isJoined) {
@@ -121,7 +125,7 @@ export const ReferAFriendPage = () => {
             <Column width="100%" maxWidth={760} margin={{ horizontal: 'auto' }}>
                 <ReferralError
                     title="TR_REFERRAL_ERROR_PROGRAM"
-                    onRetry={() => referAFriend.fetchReferralProgram()}
+                    onRetry={() => fetchReferralProgram()}
                 />
             </Column>
         );

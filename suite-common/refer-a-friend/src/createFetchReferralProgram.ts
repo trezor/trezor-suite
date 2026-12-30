@@ -7,6 +7,8 @@ export type FetchReferralProgramDeps = ReferralDispatchDep & ReferralApiFetchDep
 
 export type FetchReferralProgram = () => Promise<void>;
 
+export type FetchReferralProgramDep = { fetchReferralProgram: FetchReferralProgram };
+
 export const createFetchReferralProgram =
     (deps: FetchReferralProgramDeps): FetchReferralProgram =>
     async () => {
@@ -38,3 +40,9 @@ export const createFetchReferralProgram =
 
         deps.dispatch(referAFriendActions.programLoaded(programResult.data));
     };
+
+export const injectFetchReferralProgram = (services: {
+    referAFriend: FetchReferralProgramDep;
+}): FetchReferralProgramDep => ({
+    fetchReferralProgram: services.referAFriend.fetchReferralProgram,
+});

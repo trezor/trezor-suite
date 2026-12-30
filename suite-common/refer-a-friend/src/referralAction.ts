@@ -26,7 +26,6 @@ export type DeviceIdParams = { deviceId: string };
 
 export type ReferralActionResult = Result<void, ReferralError>;
 
-/** @serviceContract */
 export type ReferralAction = (params: DeviceIdParams) => Promise<ReferralActionResult>;
 
 // The page is blocked without a standard wallet, so the actions should never get here without it.

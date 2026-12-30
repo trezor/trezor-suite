@@ -2,7 +2,7 @@ import { type ReactNode } from 'react';
 import { useSelector } from 'react-redux';
 
 import { selectDeviceId } from '@suite-common/device';
-import { injectReferAFriend } from '@suite-common/refer-a-friend';
+import { injectLeaveReferralProgram } from '@suite-common/refer-a-friend';
 import { useAlert } from '@suite-native/alerts';
 import { BannerInline } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
@@ -14,14 +14,14 @@ type LeaveProgramLinkProps = {
 };
 
 export const LeaveProgramLink = ({ label }: LeaveProgramLinkProps) => {
-    const { referAFriend } = useServices(injectReferAFriend);
+    const { leaveReferralProgram } = useServices(injectLeaveReferralProgram);
     const { showAlert } = useAlert();
 
     const deviceId = useSelector(selectDeviceId);
 
     const leaveProgram = () => {
         if (deviceId) {
-            referAFriend.leaveReferralProgram({ deviceId });
+            leaveReferralProgram({ deviceId });
         }
     };
 

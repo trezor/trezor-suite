@@ -5,8 +5,9 @@ import { type ObtainReferralKeyDep } from './createObtainReferralKey';
 import { type SyncReferralAccountDep } from './createSyncReferralAccount';
 import { referAFriendActions } from './referAFriendSlice';
 import {
+    type DeviceIdParams,
     type GetReferralStandardWalletDep,
-    type ReferralAction,
+    type ReferralActionResult,
     type ReferralDispatchDep,
     standardWalletUnavailableError,
 } from './referralAction';
@@ -23,12 +24,16 @@ export type JoinReferralProgramDeps = ReferralDispatchDep &
     SyncReferralAccountDep &
     AnalyticsDep;
 
+export type JoinReferralProgram = (params: DeviceIdParams) => Promise<ReferralActionResult>;
+
+export type JoinReferralProgramDep = { joinReferralProgram: JoinReferralProgram };
+
 /**
  * "Join program" click is the terms consent. An account created elsewhere (another computer,
  * reinstall) is only loaded, nothing is created again.
  */
 export const createJoinReferralProgram =
-    (deps: JoinReferralProgramDeps): ReferralAction =>
+    (deps: JoinReferralProgramDeps): JoinReferralProgram =>
     async ({ deviceId }) => {
         const standardWallet = deps.getReferralStandardWallet(deviceId);
 
@@ -70,3 +75,9 @@ export const createJoinReferralProgram =
 
         return result;
     };
+
+export const injectJoinReferralProgram = (services: {
+    referAFriend: JoinReferralProgramDep;
+}): JoinReferralProgramDep => ({
+    joinReferralProgram: services.referAFriend.joinReferralProgram,
+});

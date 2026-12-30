@@ -13,6 +13,8 @@ export type FetchReferralAccountDeps = ReferralDispatchDep &
 
 export type FetchReferralAccount = (params: DeviceIdParams) => Promise<void>;
 
+export type FetchReferralAccountDep = { fetchReferralAccount: FetchReferralAccount };
+
 /**
  * Loads the account of the device's standard wallet with a stored link, without any device
  * interaction. Without a usable key, it only marks the key as missing, the user then derives it
@@ -37,3 +39,9 @@ export const createFetchReferralAccount =
 
         await deps.syncReferralAccount({ mode: 'refresh', walletDescriptor, referralKey });
     };
+
+export const injectFetchReferralAccount = (services: {
+    referAFriend: FetchReferralAccountDep;
+}): FetchReferralAccountDep => ({
+    fetchReferralAccount: services.referAFriend.fetchReferralAccount,
+});

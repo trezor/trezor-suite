@@ -4,8 +4,9 @@ import { type ObtainReferralKeyDep } from './createObtainReferralKey';
 import { type SyncReferralAccountDep } from './createSyncReferralAccount';
 import { referAFriendActions } from './referAFriendSlice';
 import {
+    type DeviceIdParams,
     type GetReferralStandardWalletDep,
-    type ReferralAction,
+    type ReferralActionResult,
     type ReferralDispatchDep,
     standardWalletUnavailableError,
 } from './referralAction';
@@ -15,8 +16,12 @@ export type DeriveReferralKeyDeps = ReferralDispatchDep &
     ObtainReferralKeyDep &
     SyncReferralAccountDep;
 
+export type DeriveReferralKey = (params: DeviceIdParams) => Promise<ReferralActionResult>;
+
+export type DeriveReferralKeyDep = { deriveReferralKey: DeriveReferralKey };
+
 export const createDeriveReferralKey =
-    (deps: DeriveReferralKeyDeps): ReferralAction =>
+    (deps: DeriveReferralKeyDeps): DeriveReferralKey =>
     async ({ deviceId }) => {
         const standardWallet = deps.getReferralStandardWallet(deviceId);
 
@@ -44,3 +49,9 @@ export const createDeriveReferralKey =
 
         return result;
     };
+
+export const injectDeriveReferralKey = (services: {
+    referAFriend: DeriveReferralKeyDep;
+}): DeriveReferralKeyDep => ({
+    deriveReferralKey: services.referAFriend.deriveReferralKey,
+});

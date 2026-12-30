@@ -7,17 +7,23 @@ import { type GetTrezorConnectDep } from '@trezor/connect-common';
 import { type WalletDescriptor } from '@trezor/device-utils';
 
 import { type ReferralApiFetchDeps, createReferralApiFetch } from './api/createReferralApiFetch';
-import { createDeriveReferralKey } from './createDeriveReferralKey';
+import { type DeriveReferralKeyDep, createDeriveReferralKey } from './createDeriveReferralKey';
 import {
-    type FetchReferralAccount,
+    type FetchReferralAccountDep,
     createFetchReferralAccount,
 } from './createFetchReferralAccount';
 import {
-    type FetchReferralProgram,
+    type FetchReferralProgramDep,
     createFetchReferralProgram,
 } from './createFetchReferralProgram';
-import { createJoinReferralProgram } from './createJoinReferralProgram';
-import { createLeaveReferralProgram } from './createLeaveReferralProgram';
+import {
+    type JoinReferralProgramDep,
+    createJoinReferralProgram,
+} from './createJoinReferralProgram';
+import {
+    type LeaveReferralProgramDep,
+    createLeaveReferralProgram,
+} from './createLeaveReferralProgram';
 import { createObtainReferralKey } from './createObtainReferralKey';
 import { createSyncReferralAccount } from './createSyncReferralAccount';
 import {
@@ -27,20 +33,15 @@ import {
 import { createReferralKeySessionCache } from './key/createReferralKeySessionCache';
 import { createRetrieveReferralKeyFromDevice } from './key/createRetrieveReferralKeyFromDevice';
 import { createSaveReferralKey } from './key/createSaveReferralKey';
-import { type ReferralAction, type ReferralStandardWallet } from './referralAction';
+import { type ReferralStandardWallet } from './referralAction';
 
-export type ReferAFriend = {
-    fetchReferralProgram: FetchReferralProgram;
-    fetchReferralAccount: FetchReferralAccount;
-    joinReferralProgram: ReferralAction;
-    deriveReferralKey: ReferralAction;
-    leaveReferralProgram: ReferralAction;
-};
+export type ReferAFriend = FetchReferralProgramDep &
+    FetchReferralAccountDep &
+    JoinReferralProgramDep &
+    DeriveReferralKeyDep &
+    LeaveReferralProgramDep;
 
 export type ReferAFriendDep = { referAFriend: ReferAFriend };
-export const injectReferAFriend = (services: ReferAFriendDep): ReferAFriendDep => ({
-    referAFriend: services.referAFriend,
-});
 
 type ReferAFriendCompositionRoot = ReferAFriend & {
     dispose: () => void;

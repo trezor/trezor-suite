@@ -5,8 +5,9 @@ import { type ReferralApiFetchDep } from './api/createReferralApiFetch';
 import { type ObtainReferralKeyDep } from './createObtainReferralKey';
 import { referAFriendActions } from './referAFriendSlice';
 import {
+    type DeviceIdParams,
     type GetReferralStandardWalletDep,
-    type ReferralAction,
+    type ReferralActionResult,
     type ReferralDispatchDep,
     type RemoveReferralKeyFromSessionDep,
     standardWalletUnavailableError,
@@ -19,12 +20,16 @@ export type LeaveReferralProgramDeps = ReferralDispatchDep &
     RemoveReferralKeyFromSessionDep &
     AnalyticsDep;
 
+export type LeaveReferralProgram = (params: DeviceIdParams) => Promise<ReferralActionResult>;
+
+export type LeaveReferralProgramDep = { leaveReferralProgram: LeaveReferralProgram };
+
 /**
  * The code stops working at checkout, vouchers already issued stay on the backend.
  * Locally, the key and the link are forgotten, rejoining requires a new derivation.
  */
 export const createLeaveReferralProgram =
-    (deps: LeaveReferralProgramDeps): ReferralAction =>
+    (deps: LeaveReferralProgramDeps): LeaveReferralProgram =>
     async ({ deviceId }) => {
         const standardWallet = deps.getReferralStandardWallet(deviceId);
 
@@ -60,3 +65,9 @@ export const createLeaveReferralProgram =
 
         return ok(undefined);
     };
+
+export const injectLeaveReferralProgram = (services: {
+    referAFriend: LeaveReferralProgramDep;
+}): LeaveReferralProgramDep => ({
+    leaveReferralProgram: services.referAFriend.leaveReferralProgram,
+});

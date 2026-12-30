@@ -6,7 +6,10 @@ import { PORTFOLIO_TRACKER_DEVICE_ID } from '@suite-common/device';
 import { stakingInitialState } from '@suite-common/earn-staking';
 import { messageSystemInitialState } from '@suite-common/message-system';
 import { mockNetworksState } from '@suite-common/networks/mocks';
-import { type ReferAFriendDep } from '@suite-common/refer-a-friend';
+import {
+    type FetchReferralAccountDep,
+    type FetchReferralProgramDep,
+} from '@suite-common/refer-a-friend';
 import { type TokenAddress } from '@suite-common/tokens';
 import {
     type WalletAssetKey,
@@ -202,16 +205,17 @@ const createStore = ({
     });
 };
 
+type PortfolioReferralServices = {
+    referAFriend: FetchReferralProgramDep & FetchReferralAccountDep;
+};
+
 const renderPortfolioAssetsContent = async (params: CreateStoreParams) =>
     await renderWithStoreProvider(<PortfolioAssetsContent />, {
         services: {
-            ...createMockDeps<ReferAFriendDep>({
+            ...createMockDeps<PortfolioReferralServices>({
                 referAFriend: {
                     fetchReferralProgram: () => Promise.resolve(),
                     fetchReferralAccount: () => Promise.resolve(),
-                    joinReferralProgram: null,
-                    leaveReferralProgram: null,
-                    deriveReferralKey: null,
                 },
             }),
             store: createStore(params),

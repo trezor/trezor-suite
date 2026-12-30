@@ -2,7 +2,12 @@ import { useSelector } from 'react-redux';
 
 import { useTranslation } from '@suite/intl';
 import { selectDeviceId } from '@suite-common/device';
-import { type ReferralAction, injectReferAFriend } from '@suite-common/refer-a-friend';
+import {
+    type ReferralAction,
+    injectDeriveReferralKey,
+    injectJoinReferralProgram,
+    injectLeaveReferralProgram,
+} from '@suite-common/refer-a-friend';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
@@ -10,7 +15,12 @@ import { injectDispatch } from '@trezor/redux-utils';
 export const useReferralActions = () => {
     const deviceId = useSelector(selectDeviceId);
 
-    const { dispatch, referAFriend } = useServices(injectDispatch, injectReferAFriend);
+    const { dispatch, joinReferralProgram, deriveReferralKey, leaveReferralProgram } = useServices(
+        injectDispatch,
+        injectJoinReferralProgram,
+        injectDeriveReferralKey,
+        injectLeaveReferralProgram,
+    );
     const { translationString } = useTranslation();
 
     const runReferralAction = async (action: ReferralAction) => {
@@ -32,8 +42,8 @@ export const useReferralActions = () => {
     };
 
     return {
-        join: () => runReferralAction(referAFriend.joinReferralProgram),
-        deriveKey: () => runReferralAction(referAFriend.deriveReferralKey),
-        leave: () => runReferralAction(referAFriend.leaveReferralProgram),
+        join: () => runReferralAction(joinReferralProgram),
+        deriveKey: () => runReferralAction(deriveReferralKey),
+        leave: () => runReferralAction(leaveReferralProgram),
     };
 };

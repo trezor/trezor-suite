@@ -4,7 +4,7 @@ import { useSelector } from 'react-redux';
 import {
     type ReferralProgram,
     getReferralRewardsSummary,
-    injectReferAFriend,
+    injectFetchReferralAccount,
     selectReferralAccountState,
 } from '@suite-common/refer-a-friend';
 import { useServices } from '@trezor/dependency-injection';
@@ -31,7 +31,7 @@ export const ReferralJoinedContent = ({
 }: ReferralJoinedContentProps) => {
     const accountState = useSelector(selectReferralAccountState);
 
-    const { referAFriend } = useServices(injectReferAFriend);
+    const { fetchReferralAccount } = useServices(injectFetchReferralAccount);
     const { formatNumber, formatDate } = useIntl();
     const { deriveKey } = useReferralActions();
 
@@ -84,7 +84,7 @@ export const ReferralJoinedContent = ({
             {accountState.status === 'error' && (
                 <ReferralError
                     title="TR_REFERRAL_ERROR_REWARDS"
-                    onRetry={() => referAFriend.fetchReferralAccount({ deviceId })}
+                    onRetry={() => fetchReferralAccount({ deviceId })}
                 />
             )}
         </>
