@@ -6,12 +6,12 @@ import {
     confirmAddressOnDeviceThunk,
     prepareWalletSettingsReducer,
 } from '@suite-common/wallet-core';
+import { mockAccounts } from '@suite-common/wallet-core/mocks';
 import { type Account, AddressDisplayOptions } from '@suite-common/wallet-types';
 import { createThunk } from '@trezor/redux-utils';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 
 import { type GetPurchaseAddressThunkState, getPurchaseAddressThunk } from './getPurchaseAddress';
-import { accounts } from '../../reducers/__fixtures__/account';
 
 const walletSettingsReducer = prepareWalletSettingsReducer({
     actionTypes: { storageLoad: mockActionType('storageLoad') },
@@ -20,7 +20,7 @@ const walletSettingsReducer = prepareWalletSettingsReducer({
 const reducer = combineReducers({
     device: () => deviceInitialState,
     wallet: combineReducers({
-        accounts: () => accounts,
+        accounts: () => mockAccounts,
         settings: walletSettingsReducer,
     }),
 });
@@ -30,7 +30,7 @@ jest.mock('@suite-common/wallet-core', () => ({
     confirmAddressOnDeviceThunk: jest.fn(),
 }));
 
-const baseAccount = accounts[0];
+const baseAccount = mockAccounts[0];
 if (!baseAccount) throw new Error('Missing test fixture');
 const mockAccount: Account = {
     ...baseAccount,

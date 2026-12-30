@@ -1,9 +1,9 @@
 import { type CryptoId } from 'invity-api';
 
+import { mockAccounts } from '@suite-common/wallet-core/mocks';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { mockActionType } from '@trezor/redux-utils/mocks';
 
-import { accounts } from './account';
 import { buyThunks } from '../../thunks/buy';
 import { exchangeThunks } from '../../thunks/exchange';
 import { type TradingTransactionBuy, type TradingTransactionExchange } from '../../types';
@@ -15,7 +15,7 @@ import {
 
 const storageLoadActionType = mockActionType('storageLoad');
 // @ts-expect-error: indexing with noUncheckedIndexedAccess
-const firstAccount: (typeof accounts)[number] = accounts[0];
+const firstAccount: (typeof mockAccounts)[number] = mockAccounts[0];
 
 const tradeBuy: TradingTransactionBuy = {
     date: 'ddd',
