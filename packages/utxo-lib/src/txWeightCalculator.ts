@@ -76,7 +76,7 @@ export class TxWeightCalculator {
     addInput(input: Input) {
         this.inputs_count += 1;
 
-        let input_script_size = 0;
+        let input_script_size: number;
 
         if (input.multisig) {
             if (input.script_type === 'SPENDTAPROOT') {
@@ -87,15 +87,14 @@ export class TxWeightCalculator {
                 : input.multisig.pubkeys.length;
             let multisig_script_size = _TXSIZE_MULTISIGSCRIPT + n * (1 + _TXSIZE_PUBKEY);
             if (SEGWIT_INPUT_SCRIPT_TYPES.includes(input.script_type)) {
-                // eslint-disable-next-line no-useless-assignment -- Fixed separately in #31838.
                 multisig_script_size += getVarIntSize(multisig_script_size);
             } else {
                 multisig_script_size += getOpPushSize(multisig_script_size);
-                input_script_size =
-                    1 + // the OP_FALSE bug in multisig
-                    input.multisig.m * (1 + _TXSIZE_DER_SIGNATURE) +
-                    multisig_script_size;
             }
+            input_script_size =
+                1 + // the OP_FALSE bug in multisig
+                input.multisig.m * (1 + _TXSIZE_DER_SIGNATURE) +
+                multisig_script_size;
         } else if (input.script_type === 'SPENDTAPROOT') {
             input_script_size = 1 + _TXSIZE_SCHNORR_SIGNATURE;
         } else {
