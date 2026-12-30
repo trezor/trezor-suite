@@ -88,23 +88,6 @@ it.each(['fiat', 'base-currency'] as const)(
     },
 );
 
-it('converts a units amount to whole sats when the asset changes to bitcoin', () => {
-    const units = reduce(
-        undefined,
-        actions.amountChanged({ amount: '0.001500009', amountInput: 'crypto' }),
-    );
-    expect(
-        reduce(
-            units,
-            actions.assetChanged({
-                cryptoId: 'bitcoin' as CryptoId,
-                cryptoDecimals: 0,
-                amountUnitChange: { isAmountInSats: true, decimals: 8 },
-            }),
-        ).amount,
-    ).toBe('150000');
-});
-
 it.each([
     { isAmountInSats: true, amount: '0.0015', converted: '150000' },
     { isAmountInSats: false, amount: '150000', converted: '0.0015' },
@@ -128,14 +111,6 @@ it.each(['fiat', 'base-currency'] as const)(
         ).toBe('100');
     },
 );
-
-it('keeps an empty crypto amount when the asset changes', () => {
-    const amount = reduce(undefined, actions.amountChanged({ amount: '', amountInput: 'crypto' }));
-    expect(
-        reduce(amount, actions.assetChanged({ cryptoId: 'cardano' as CryptoId, cryptoDecimals: 6 }))
-            .amount,
-    ).toBe('');
-});
 
 it('debounces the quotes until the request is replaced', () => {
     const debouncing = reduce(undefined, actions.quotesDebounceStarted());

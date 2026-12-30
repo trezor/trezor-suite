@@ -15,6 +15,11 @@ type CryptoInputParams = CryptoInputUnit & {
     value: string;
 };
 
+type CryptoInputAssetChange = {
+    cryptoDecimals: number;
+    amountUnitChange?: CryptoInputUnit;
+};
+
 export const convertCryptoAmountUnit = (
     amount: BigNumber,
     { isAmountInSats, decimals }: CryptoInputUnit,
@@ -33,6 +38,23 @@ export const convertCryptoInputUnit = (value: string, unit: CryptoInputUnit): st
     return convertCryptoAmountUnit(amount, unit)
         .decimalPlaces(unit.isAmountInSats ? 0 : unit.decimals, BigNumber.ROUND_DOWN)
         .toFixed();
+};
+
+export const convertCryptoInputForAsset = (
+    value: string,
+    { cryptoDecimals, amountUnitChange }: CryptoInputAssetChange,
+): string => {
+    const amount = new BigNumber(value);
+
+    if (amount.isNaN()) {
+        return value;
+    }
+
+    const convertedAmount = amountUnitChange
+        ? convertCryptoAmountUnit(amount, amountUnitChange)
+        : amount;
+
+    return convertedAmount.decimalPlaces(cryptoDecimals, BigNumber.ROUND_DOWN).toFixed();
 };
 
 export const cryptoInputToUnits = ({
