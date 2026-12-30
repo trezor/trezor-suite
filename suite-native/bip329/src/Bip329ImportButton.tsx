@@ -10,14 +10,17 @@ import { useToast } from '@suite-native/toasts';
 import { useServices } from '@trezor/dependency-injection';
 import { type StaticSessionId } from '@trezor/device-utils';
 import { type AccountDescriptor } from '@trezor/network-module-suite-common-types';
+import { type NetworkSymbol } from '@trezor/network-module-types';
 
 type Bip329ImportButtonProps = {
     accountDescriptor: AccountDescriptor;
+    networkSymbol: NetworkSymbol;
     deviceStaticSessionId: StaticSessionId;
 };
 
 export const Bip329ImportButton = ({
     accountDescriptor,
+    networkSymbol,
     deviceStaticSessionId,
 }: Bip329ImportButtonProps) => {
     const [isImporting, setIsImporting] = useState(false);
@@ -70,6 +73,7 @@ export const Bip329ImportButton = ({
         const result = await bip329.import({
             deviceStaticSessionId,
             accountDescriptor,
+            networkSymbol,
             bip329Labels: parsed.payload,
         });
 

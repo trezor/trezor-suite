@@ -3,7 +3,6 @@ import {
     type UpdateAddressLabelDep,
     type UpdateOutputLabelDep,
 } from '@suite-common/suite-sync-types';
-import { asNetworkSymbol } from '@trezor/network-module-types';
 import { exhaustive, ok } from '@trezor/type-utils';
 
 export type ImportBip329ToSuiteSyncDep = {
@@ -14,7 +13,7 @@ export type Bip329ToSuiteSyncDeps = UpdateAddressLabelDep & UpdateOutputLabelDep
 
 export const createBip329ToSuiteSync =
     (deps: Bip329ToSuiteSyncDeps): ImportBip329 =>
-    async ({ deviceStaticSessionId, accountDescriptor, bip329Labels }) => {
+    async ({ deviceStaticSessionId, accountDescriptor, networkSymbol, bip329Labels }) => {
         for (const label of bip329Labels) {
             switch (label.type) {
                 case 'output': {
@@ -28,7 +27,7 @@ export const createBip329ToSuiteSync =
                         txId,
                         txTargetId,
                         label: label.label ?? null,
-                        networkSymbol: asNetworkSymbol('btc'),
+                        networkSymbol,
                         deviceStaticSessionId,
                         accountDescriptor,
                     });
@@ -44,7 +43,7 @@ export const createBip329ToSuiteSync =
                     const result = await deps.updateAddressLabel({
                         address: label.ref,
                         label: label.label ?? null,
-                        networkSymbol: asNetworkSymbol('btc'),
+                        networkSymbol,
                         deviceStaticSessionId,
                         accountDescriptor,
                     });
