@@ -18,7 +18,7 @@ export const palette = {
     lightGreen900: '#062D16',
     lightGreen800: '#133E25',
     lightGreen700: '#1E5736',
-    lightGreen600: '#24844C',
+    lightGreen600: '#237B48',
     lightGreen500: '#36AB66',
     lightGreen400: '#4BCE81',
     lightGreen300: '#60E198',

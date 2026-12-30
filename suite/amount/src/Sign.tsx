@@ -39,11 +39,11 @@ export const Sign = ({
     }
 
     if (isValuePositive) {
-        return <StyledSign $color={grayscale ? defaultColor : theme.contentBrand}>+</StyledSign>;
+        return <StyledSign $color={grayscale ? defaultColor : theme.contentPositive}>+</StyledSign>;
     }
 
     if (!isValuePositive && showMinusSign) {
-        return <StyledSign $color={grayscale ? defaultColor : theme.contentCritical}>–</StyledSign>;
+        return <StyledSign $color={grayscale ? defaultColor : theme.contentNegative}>–</StyledSign>;
     }
 
     return null;
