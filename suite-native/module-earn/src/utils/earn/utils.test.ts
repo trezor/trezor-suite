@@ -20,6 +20,10 @@ describe('getEarnReviewErrorReaction', () => {
         ).toBe('none');
     });
 
+    it('tells a device with another wallet apart from a disconnected one', () => {
+        expect(getEarnReviewErrorReaction({ error: 'device-mismatch' })).toBe('deviceMismatch');
+    });
+
     it('pops the review screen when the user cancels on the device', () => {
         expect(
             getEarnReviewErrorReaction({

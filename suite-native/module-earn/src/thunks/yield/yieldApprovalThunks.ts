@@ -1,12 +1,19 @@
+import { isRejected } from '@reduxjs/toolkit';
+
+import { selectSelectedDevice } from '@suite-common/device';
 import { type TokenAddress } from '@suite-common/tokens';
 import {
     type FormDraftRootState,
     REVOKE_ALLOWANCE_AMOUNT,
+    type SignTransactionThunkDeps,
+    type SignTransactionThunkState,
+    type SignTransactionTimeoutError,
     type YieldFlowResolvedData,
     type YieldRootState,
     selectDeepCopyOfFormDraft,
     selectYieldSession,
     sendFormActions,
+    signTransactionThunk,
 } from '@suite-common/wallet-core';
 import {
     type AllowanceLimitType,
@@ -20,6 +27,10 @@ import { createThunk } from '@trezor/redux-utils';
 import { exhaustive } from '@trezor/type-utils';
 
 import { EARN_MODULE_PREFIX } from '../../constants';
+import {
+    type SignYieldTransactionError,
+    getDeviceMismatchError,
+} from '../../utils/earn/deviceTransactionUtils';
 import {
     buildYieldAllowanceFormState,
     getYieldAllowanceFeeState,
@@ -159,5 +170,37 @@ export const prepareYieldAllowanceReviewTransactionThunk = createThunk<
                 accountKey: flowData.account.key,
             }),
         );
+    },
+);
+
+export type SignYieldApprovalThunkState = SignTransactionThunkState;
+
+export type SignYieldApprovalThunkDeps = SignTransactionThunkDeps;
+
+export const signYieldApprovalThunk = createThunk<
+    void,
+    Parameters<typeof signTransactionThunk>[0],
+    {
+        rejectValue: SignYieldTransactionError | SignTransactionTimeoutError | undefined;
+        state: SignYieldApprovalThunkState;
+        extra: SignYieldApprovalThunkDeps;
+    }
+>(
+    `${EARN_MODULE_PREFIX}/signYieldApprovalThunk`,
+    async (params, { dispatch, getState, rejectWithValue }) => {
+        const deviceMismatchError = getDeviceMismatchError(
+            selectSelectedDevice(getState()),
+            params.selectedAccount,
+        );
+
+        if (deviceMismatchError) {
+            return rejectWithValue(deviceMismatchError);
+        }
+
+        const response = await dispatch(signTransactionThunk(params));
+
+        if (isRejected(response)) {
+            return rejectWithValue(response.payload);
+        }
     },
 );
