@@ -456,7 +456,10 @@ export const YieldDepositForm = () => {
                                         }
                                     />
                                 ),
-                                onEdit: isDisabled ? undefined : handleOnModify,
+                                onEdit:
+                                    isDisabled || isSubmittingAction || depositPendingTransaction
+                                        ? undefined
+                                        : handleOnModify,
                                 content: () => (
                                     <YieldApproveStep
                                         token={token}
