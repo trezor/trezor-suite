@@ -1,4 +1,5 @@
 import { type BackendType, getNetwork } from '@suite-common/wallet-config';
+import { type Blockchain } from '@suite-common/wallet-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import { type BlockchainRootState, selectNetworkBlockchainInfo } from './blockchainReducer';
@@ -32,6 +33,15 @@ export const selectBlockchainIdentityConnections = (
     state: BlockchainRootState,
     symbol: NetworkSymbol,
 ) => selectNetworkBlockchainInfo(state, symbol).identityConnections;
+
+export const getBackendConnection = (blockchain: Blockchain, identity: string | undefined) =>
+    (identity === undefined ? undefined : blockchain.identityConnections?.[identity]) ?? blockchain;
+
+export const selectBackendConnection = (
+    state: BlockchainRootState,
+    symbol: NetworkSymbol,
+    identity: string | undefined,
+) => getBackendConnection(selectNetworkBlockchainInfo(state, symbol), identity);
 
 export const selectBlockchainSyncTimeout = (state: BlockchainRootState, symbol: NetworkSymbol) =>
     selectNetworkBlockchainInfo(state, symbol).syncTimeout;

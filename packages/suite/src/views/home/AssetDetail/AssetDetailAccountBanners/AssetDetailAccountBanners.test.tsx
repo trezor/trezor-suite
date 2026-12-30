@@ -36,6 +36,7 @@ const CARDANO_TOKEN =
 
 const IMPORTED_BANNER = '@wallet/account-banner/imported';
 const CARDANO_LEGACY_BANNER = '@wallet/account-banner/cardano-legacy';
+const BACKEND_BANNER = '@wallet/account-banner/backend-disconnected';
 
 const intl = createIntl({ locale: 'en' });
 const accountLabelMessage: MessageDescriptor = messages.LABELING_ACCOUNT;
@@ -73,9 +74,17 @@ type RenderBannersParams = {
     symbol: NetworkSymbol;
     contractAddress?: TokenAddress;
     accounts: Account[];
+    isBackendConnected?: boolean;
+    isWalletConnectionUp?: boolean;
 };
 
-const renderBanners = ({ symbol, contractAddress, accounts }: RenderBannersParams) => {
+const renderBanners = ({
+    symbol,
+    contractAddress,
+    accounts,
+    isBackendConnected = true,
+    isWalletConnectionUp = true,
+}: RenderBannersParams) => {
     const initialState: MockSuiteState = {
         ...mockInitialAppState,
         networks: mockNetworksState([symbol]),
@@ -92,7 +101,13 @@ const renderBanners = ({ symbol, contractAddress, accounts }: RenderBannersParam
             ...mockInitialAppState.wallet,
             selectedAccount: selectedAccountInitialState,
             accounts,
-            blockchain: { [symbol]: { ...DEFAULT_BLOCKCHAIN, connected: true } },
+            blockchain: {
+                [symbol]: {
+                    ...DEFAULT_BLOCKCHAIN,
+                    connected: isBackendConnected,
+                    identityConnections: { [DEVICE_STATE]: { connected: isWalletConnectionUp } },
+                },
+            },
             settings: { ...mockInitialAppState.wallet.settings, enabledNetworks: [symbol] },
         },
     };
@@ -197,6 +212,29 @@ describe('AssetDetailAccountBanners', () => {
 
         expect(screen.getByTestId(IMPORTED_BANNER)).toBeInTheDocument();
         expect(screen.queryByTestId(CARDANO_LEGACY_BANNER)).not.toBeInTheDocument();
+    });
+
+    it('reports a dead backend once for accounts that share it', () => {
+        renderBanners({
+            symbol: XLM,
+            isBackendConnected: false,
+            accounts: [
+                mockAssetAccount({ symbol: XLM, index: 0, balance: '500' }),
+                mockAssetAccount({ symbol: XLM, index: 1, balance: '500' }),
+            ],
+        });
+
+        expect(screen.getAllByTestId(BACKEND_BANNER)).toHaveLength(1);
+    });
+
+    it('reports the wallet connection of an Ethereum network that is down while the shared one is up', () => {
+        renderBanners({
+            symbol: ETH,
+            isWalletConnectionUp: false,
+            accounts: [mockAssetAccount({ symbol: ETH, balance: '500' })],
+        });
+
+        expect(screen.getByTestId(BACKEND_BANNER)).toBeInTheDocument();
     });
 
     it.each([
