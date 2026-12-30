@@ -30,6 +30,12 @@ describe('useTronRewardsClaimCoolDown', () => {
         expect(result.current.claimCooldownEndsAt).toBe(NOW_MS + 100_000);
     });
 
+    it('does not add a minute to a whole hour', () => {
+        const { result } = renderHook(() => useTronRewardsClaimCoolDown(NOW_MS + 3_600_000));
+
+        expect(result.current.minClaimMinutes).toBe(0);
+    });
+
     it('reports no cooldown once its end has passed', () => {
         const { result } = renderHook(() => useTronRewardsClaimCoolDown(NOW_MS - 1_000));
 
@@ -52,7 +58,7 @@ describe('useTronRewardsClaimCoolDown', () => {
         expect(result.current.isClaimOnCooldown).toBe(false);
     });
 
-    it('does not enable the claim before the deadline', () => {
+    it('still shows one minute and keeps Claim disabled in the last second', () => {
         // `useCountdownTimer` defaults to `pastDeadlineLeadMs: 1000`, which would report the
         // deadline as passed a second early; the hook opts out of that lead.
         const { result } = renderHook(() => useTronRewardsClaimCoolDown(NOW_MS + 2_000));
@@ -62,5 +68,6 @@ describe('useTronRewardsClaimCoolDown', () => {
         });
 
         expect(result.current.isClaimOnCooldown).toBe(true);
+        expect(result.current.minClaimMinutes).toBe(1);
     });
 });

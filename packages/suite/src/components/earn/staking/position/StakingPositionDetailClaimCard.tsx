@@ -5,17 +5,13 @@ import { Translation } from '@suite/intl';
 import { openModal } from '@suite/modal';
 import { gotoThunk } from '@suite/router';
 import { formatStakingAmount, useStakingAccess } from '@suite-common/earn-staking';
-import {
-    type StakingPosition,
-    ZERO_STAKING_AMOUNT,
-    hasPendingStakingOperation,
-    hasStakingPositionWarning,
-} from '@suite-common/earn-staking-common';
+import { type StakingPosition, ZERO_STAKING_AMOUNT } from '@suite-common/earn-staking-common';
 import { selectFiatFromCryptoValue } from '@suite-common/wallet-core';
 import { isPositiveBalance } from '@suite-common/wallet-utils';
 import { Button, Card, Row, TOOLTIP_DELAY_NONE, Text, Tooltip } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
+import { exhaustive } from '@trezor/type-utils';
 
 import { CountdownTimer } from '#src/components/suite/CountdownTimer';
 import { useStakingOperationSwitch } from '#src/hooks/earn/useStakingOperationSwitch';
@@ -24,6 +20,10 @@ import { useTronRewardsClaimCoolDown } from '#src/hooks/earn/useTronRewardsClaim
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { StakingPositionAmount } from './StakingPositionAmount';
+import {
+    type StakingClaimBlockedReason,
+    getStakingClaimBlockedReason,
+} from './getStakingClaimBlockedReason';
 import { getStakingPositionOperationState } from './getStakingPositionOperationState';
 import { useStakingPositionDetail } from './useStakingPositionDetail';
 
@@ -44,7 +44,7 @@ export const StakingPositionDetailClaimCard = () => {
     const { message: claimMessageContent } = useStakingOperationSwitch(descriptor.id, 'claim');
     const { openFirmwareModal, firmwareModal } = useTronFirmwareUpgradeModal();
 
-    const { isClaimOnCooldown, claimCooldownEndsAt } = useTronRewardsClaimCoolDown(
+    const { isClaimOnCooldown, claimCooldownEndsAt, minClaimMinutes } = useTronRewardsClaimCoolDown(
         getRewardClaimAvailableAt(position),
     );
 
@@ -65,13 +65,14 @@ export const StakingPositionDetailClaimCard = () => {
         return null;
     }
 
-    const isDrepDelegationRequired = hasStakingPositionWarning(position, 'missing-drep');
-    const isClaimPending = hasPendingStakingOperation(position, 'claim');
-
     const claim = getStakingPositionOperationState({ position, access, operation: 'claim' });
 
-    const isClaimBlocked = claim.isDisabled || isDrepDelegationRequired || isClaimPending;
-    const isClaimDisabled = isClaimBlocked || isClaimOnCooldown;
+    const claimBlockedReason = getStakingClaimBlockedReason({
+        position,
+        access,
+        isClaimOnCooldown,
+    });
+    const isClaimDisabled = claimBlockedReason !== null;
 
     const labelTranslationId = isTron
         ? 'TR_EARN_TRON_VOTING_REWARDS'
@@ -111,39 +112,42 @@ export const StakingPositionDetailClaimCard = () => {
         });
     };
 
-    const getClaimBlockedReason = (): ReactNode => {
-        if (claim.availability === 'withheld') {
-            return claimMessageContent;
+    const getClaimTooltipContent = (
+        reason: Exclude<StakingClaimBlockedReason, 'cooldown'> | null,
+    ): ReactNode => {
+        switch (reason) {
+            case 'switched-off':
+                return claimMessageContent;
+            case 'missing-drep':
+                return <Translation id="TR_STAKE_DREP_DELEGATION_REQUIRED" />;
+            case 'transaction-pending':
+                return <Translation id="TR_STAKE_CLAIM_TRANSACTION_PENDING" />;
+            case 'not-offered':
+            case null:
+                return null;
+            default:
+                return exhaustive(reason);
         }
-
-        if (isDrepDelegationRequired) {
-            return <Translation id="TR_STAKE_DREP_DELEGATION_REQUIRED" />;
-        }
-
-        if (hasPendingStakingOperation(position)) {
-            return <Translation id="TR_STAKE_CLAIM_TRANSACTION_PENDING" />;
-        }
-
-        return null;
     };
 
-    const claimButtonTooltipProps = isClaimBlocked
-        ? ({ content: getClaimBlockedReason() } as const)
-        : ({
-              isActive: isClaimOnCooldown,
-              tooltipMaxWidth: 220,
-              content: claimCooldownEndsAt !== null && (
-                  <CountdownTimer
-                      deadline={claimCooldownEndsAt}
-                      message="TR_EARN_TRON_CLAIM_COOLDOWN"
-                      minUnit="minute"
-                      unitDisplay="narrow"
-                  />
-              ),
-              placement: 'top',
-              cursor: 'not-allowed',
-              delayShow: TOOLTIP_DELAY_NONE,
-          } as const);
+    const claimButtonTooltipProps =
+        claimBlockedReason === 'cooldown'
+            ? ({
+                  tooltipMaxWidth: 220,
+                  content: claimCooldownEndsAt !== null && (
+                      <CountdownTimer
+                          deadline={claimCooldownEndsAt}
+                          message="TR_EARN_TRON_CLAIM_COOLDOWN"
+                          minUnit="minute"
+                          minUnitValue={minClaimMinutes}
+                          unitDisplay="narrow"
+                      />
+                  ),
+                  placement: 'top',
+                  cursor: 'not-allowed',
+                  delayShow: TOOLTIP_DELAY_NONE,
+              } as const)
+            : ({ content: getClaimTooltipContent(claimBlockedReason) } as const);
 
     return (
         <>
