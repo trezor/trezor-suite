@@ -9,8 +9,8 @@ import { useSelector } from '#src/hooks/suite/useSelector';
 type Trend = 'up' | 'down' | 'stable';
 
 const trendStyles: Record<Trend, { icon?: IconComponent; color: Color }> = {
-    up: { icon: TrendUpIcon, color: 'contentBrand' },
-    down: { icon: TrendDownIcon, color: 'contentCritical' },
+    up: { icon: TrendUpIcon, color: 'contentPositive' },
+    down: { icon: TrendDownIcon, color: 'contentNegative' },
     stable: { color: 'contentSecondary' },
 };
 
