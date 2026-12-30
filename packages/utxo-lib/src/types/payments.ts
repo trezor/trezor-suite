@@ -10,6 +10,8 @@ export type PaymentName =
     | 'p2ms' // Multisig
     | 'embed'; // OP_RETURN
 
+export type CoinSelectPaymentType = 'p2pkh' | 'p2sh' | 'p2tr' | 'p2wpkh' | 'p2wsh';
+
 export interface Payment {
     name?: PaymentName;
     network?: Network;

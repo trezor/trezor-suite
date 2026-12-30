@@ -1,4 +1,2 @@
 
 
-packages/utxo-lib/src/types/coinselect.ts > packages/utxo-lib/src/types/compose.ts
-suite-app/desktop-app-main/src/modules/index.ts > suite-app/desktop-app-main/src/modules/http-receiver.ts > suite-app/desktop-app-main/src/libs/connect-ws.ts
