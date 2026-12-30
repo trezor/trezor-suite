@@ -1,13 +1,9 @@
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { type TranslationKey } from '@suite/intl';
-import { openModal } from '@suite/modal';
 import { selectIsRegionRestricted } from '@suite/regions';
 import { gotoThunk } from '@suite/router';
 import { hasEnoughBalanceForStaking, useStakingAccess } from '@suite-common/earn-staking';
-import {
-    getStakingEarningAmount,
-    isStakingPositionActive,
-} from '@suite-common/earn-staking-common';
+import { getStakingEarningAmount } from '@suite-common/earn-staking-common';
 import { EarnFlow } from '@suite-common/suite-types/src/staking';
 import { getTradingPrefilledFromAccountData, tradingActions } from '@suite-common/trading';
 import { isPositiveBalance } from '@suite-common/wallet-utils';
@@ -15,6 +11,7 @@ import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { openStakingFlowThunk } from '#src/actions/wallet/stake/openStakingFlowThunk';
+import { openTronStakeFlowThunk } from '#src/actions/wallet/stake/openTronStakeFlowThunk';
 import { useStakingOperationSwitch } from '#src/hooks/earn/useStakingOperationSwitch';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
@@ -115,24 +112,7 @@ export const useStakingPositionStake = ({
             return;
         }
 
-        // The first Tron stake opens the intro. An account that staked before skips it, also while
-        // nothing is frozen any more and its TRX only waits in the unfreeze queue.
-        if (position !== null && isStakingPositionActive(position)) {
-            dispatch(
-                gotoThunk({
-                    routeName: 'earn-tron-stake',
-                    params: {
-                        symbol: account.symbol,
-                        accountIndex: account.index,
-                        accountType: account.accountType,
-                    },
-                }),
-            );
-        } else {
-            dispatch(
-                openModal({ type: 'tron-stake-in-a-nutshell', actionType: 'continue', account }),
-            );
-        }
+        dispatch(openTronStakeFlowThunk({ account }));
 
         analytics.report({
             type: events.stakingStakeEvent.name,
