@@ -415,6 +415,12 @@ export class Device extends TypedEmitter<DeviceEvents> implements IDevice {
             this.keepTransportSession = false;
         }
 
+        // Our own acquire of a device that has not been read yet. Unless its status changed, clients
+        // keep the previous owner until the run ends with DEVICE.CONNECT, or with a release that
+        // reports the change.
+        const isSameStatus = this.busy === this.lastEmittedMessage?.status;
+        if (this.isUsedHere() && this.isUnacquired() && isSameStatus) return;
+
         this.emitDeviceChanged();
     }
 
