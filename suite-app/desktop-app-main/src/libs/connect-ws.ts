@@ -24,7 +24,7 @@ import { createConnectionSession } from './createConnectionSession';
 import { createProcessLookup } from './createProcessLookup';
 import { type createHttpReceiver } from './http-receiver';
 import { getProcessIcon } from './process-icon';
-import { type Dependencies } from '../modules';
+import { type Dependencies } from '../modules/module';
 
 const LOG_PREFIX = 'connect-ws';
 export const MAX_CONCURRENT_CONNECTIONS = 50;

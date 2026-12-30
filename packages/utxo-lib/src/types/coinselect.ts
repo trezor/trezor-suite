@@ -1,6 +1,8 @@
 import type { ComposeFeePolicy, TransactionInputOutputSortingStrategy } from './compose';
+import type { CoinSelectPaymentType } from './payments';
 
-export type CoinSelectPaymentType = 'p2pkh' | 'p2sh' | 'p2tr' | 'p2wpkh' | 'p2wsh';
+// Keeps the published `lib/types/coinselect` path working.
+export type { CoinSelectPaymentType };
 
 export interface CoinSelectOptions {
     txType: CoinSelectPaymentType;

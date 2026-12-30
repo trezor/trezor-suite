@@ -1,5 +1,5 @@
 import type { Network } from '../networks';
-import type { CoinSelectPaymentType } from './coinselect';
+import type { CoinSelectPaymentType } from './payments';
 
 // UTXO == unspent transaction output = all I can spend
 export interface ComposeInput {
