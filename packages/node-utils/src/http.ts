@@ -613,15 +613,16 @@ export const checkOrigin = ({
 const checkReferer = ({
     request,
     allowedReferer,
-    pathname,
     logger,
 }: {
     request: Request;
     allowedReferer: string[];
-    pathname: string;
     logger: Log;
 }) => {
     const { referer, origin } = request.headers;
+    // The query strings are left out of the logs, because they can carry an access token.
+    const [loggedUrl] = request.url.split('?');
+    const loggedReferer = referer?.split('?')[0];
     const referers = allowedReferer ?? [];
     let isRefererAllowed: boolean;
     // Allow all origins
@@ -638,7 +639,7 @@ const checkReferer = ({
         try {
             domain = new URL(referer).hostname;
         } catch {
-            logger.warn(`Invalid referer ${referer}`);
+            logger.warn(`Invalid referer ${loggedReferer}`);
         }
 
         isRefererAllowed =
@@ -654,8 +655,8 @@ const checkReferer = ({
     }
 
     if (!isRefererAllowed) {
-        logger.warn(`Referer rejected for ${pathname}`);
-        logger.warn(`- Received: referer: '${referer}', origin: '${origin}'`);
+        logger.warn(`Referer rejected for ${loggedUrl}`);
+        logger.warn(`- Received: referer: '${loggedReferer}', origin: '${origin}'`);
         logger.warn(`- Allowed referers: ${referers.map(o => `'${o}'`).join(', ')}`);
 
         return false;
@@ -675,7 +676,6 @@ export const allowReferers =
             checkReferer({
                 request,
                 allowedReferer,
-                pathname: request.url,
                 logger,
             })
         ) {
