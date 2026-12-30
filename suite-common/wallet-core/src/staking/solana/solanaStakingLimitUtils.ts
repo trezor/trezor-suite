@@ -1,10 +1,12 @@
 import { type Account } from '@suite-common/wallet-types';
+import { type PrecomposedLevels } from '@trezor/network-module-suite-common-types';
 import { MAX_CLAIM_ACCOUNTS, StakeState } from '@trezor/network-solana/constants';
 import solana from '@trezor/network-solana/runtime';
 import { BigNumber } from '@trezor/utils';
 
 import { getSolanaStakingAccountsByStatus } from './solanaStakingUtils';
 import { WALLET_SDK_SOURCE } from '../shared/stakingConstants';
+import { getOutputTxAmount } from '../shared/stakingUtils';
 
 export type SolanaStakingLimitType = 'claim' | 'unstake';
 
@@ -45,6 +47,26 @@ export const resolveSolanaStakingLimit = (
         isLimitExceeded: deactivatedAccountCount > MAX_CLAIM_ACCOUNTS,
         estimatedAmount: totalClaimAmount,
     };
+};
+
+type GetSolanaUnstakeLimitParams = {
+    requestedAmount: string | null;
+    composedLevels?: PrecomposedLevels;
+};
+
+export const getSolanaUnstakeLimit = ({
+    requestedAmount,
+    composedLevels,
+}: GetSolanaUnstakeLimitParams): SolanaStakingLimit | null => {
+    const unstakeAmount = getOutputTxAmount(composedLevels);
+
+    if (requestedAmount === null || unstakeAmount === null) return null;
+
+    return resolveSolanaStakingLimit({
+        type: 'unstake',
+        outputAmount: requestedAmount,
+        unstakeAmount: unstakeAmount.toString(),
+    });
 };
 
 export const getSolanaDeactivatedAccountCount = (account: Account): number =>

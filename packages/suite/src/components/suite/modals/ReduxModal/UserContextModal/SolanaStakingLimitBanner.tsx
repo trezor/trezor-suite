@@ -7,6 +7,7 @@ import {
     estimateSolanaStakingLimit,
     getOutputTxAmount,
     getSolanaDeactivatedAccountCount,
+    getSolanaUnstakeLimit,
     selectBlockchainUrlBySymbol,
 } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
@@ -22,6 +23,7 @@ interface SolanaStakingLimitBannerProps {
     account: Account;
     composedLevels?: PrecomposedLevels;
     type: 'claim' | 'unstake';
+    requestedAmount?: string | null;
 }
 
 const NO_LIMIT: SolanaStakingLimit = { isLimitExceeded: false, estimatedAmount: '0' };
@@ -30,13 +32,14 @@ export const SolanaStakingLimitBanner = ({
     account,
     composedLevels,
     type,
+    requestedAmount = null,
 }: SolanaStakingLimitBannerProps) => {
     const blockchainUrl = useSelector(state => selectBlockchainUrlBySymbol(state, account.symbol));
 
-    const [limit, setLimit] = useState<SolanaStakingLimit>(NO_LIMIT);
+    const [claimLimit, setClaimLimit] = useState<SolanaStakingLimit>(NO_LIMIT);
 
     useEffect(() => {
-        if (account.networkType !== 'solana') {
+        if (account.networkType !== 'solana' || type !== 'claim') {
             return;
         }
 
@@ -55,12 +58,12 @@ export const SolanaStakingLimitBanner = ({
         })
             .then(resolved => {
                 if (isActive) {
-                    setLimit(resolved);
+                    setClaimLimit(resolved);
                 }
             })
             .catch(() => {
                 if (isActive) {
-                    setLimit(NO_LIMIT);
+                    setClaimLimit(NO_LIMIT);
                 }
             });
 
@@ -69,7 +72,10 @@ export const SolanaStakingLimitBanner = ({
         };
     }, [account, composedLevels, blockchainUrl, type]);
 
-    if (!limit.isLimitExceeded) return null;
+    const limit =
+        type === 'claim' ? claimLimit : getSolanaUnstakeLimit({ requestedAmount, composedLevels });
+
+    if (account.networkType !== 'solana' || !limit?.isLimitExceeded) return null;
 
     return (
         <Banner
