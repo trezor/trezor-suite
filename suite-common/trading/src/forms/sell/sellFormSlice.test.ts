@@ -1,3 +1,5 @@
+import { type CryptoId } from 'invity-api';
+
 import { type AccountKey } from '@suite-common/wallet-types';
 
 import {
@@ -9,6 +11,7 @@ import { mockSellRequest } from '../../../mocks';
 import { tradingSellActions } from '../../reducers/sellReducer';
 
 const accountKey = 'test-account' as AccountKey;
+const tether = 'ethereum--0xdac17f958d2ee523a2206206994597c13d831ec7' as CryptoId;
 const quotesRequest: SellFormDebouncedQuotesRequest = { request: mockSellRequest, accountKey };
 
 const createFilledState = () =>
@@ -18,6 +21,7 @@ const createFilledState = () =>
         actions.countrySubdivisionChanged({ country: 'US', countrySubdivision: 'NY' }),
         actions.paymentMethodChanged({ paymentMethod: 'creditCard' }),
         actions.providerChanged({ provider: 'provider1' }),
+        actions.assetChanged({ accountKey, cryptoId: tether, cryptoDecimals: 6 }),
         actions.amountLimitsChanged({ currency: 'eur', minFiat: '20' }),
         actions.quotesRequestDebounced(quotesRequest),
     ].reduce(reduce, reduce(undefined, actions.opened()));
@@ -55,6 +59,28 @@ it('drops the subdivision and the limits when the country changes', () => {
         countrySubdivision: undefined,
         amountLimits: undefined,
     });
+});
+
+it.each([
+    {
+        name: 'cuts a crypto amount to the decimals of the new asset',
+        amount: '1.123456789',
+        amountInput: 'crypto' as const,
+        expected: '1.123456',
+    },
+    {
+        name: 'keeps an amount typed in the base currency when the asset changes',
+        amount: '5.123456789',
+        amountInput: 'base-currency' as const,
+        expected: '5.123456789',
+    },
+])('$name', ({ amount, amountInput, expected }) => {
+    const state = [
+        actions.amountChanged({ amount, amountInput }),
+        actions.assetChanged({ accountKey, cryptoId: tether, cryptoDecimals: 6 }),
+    ].reduce(reduce, reduce(undefined, actions.opened()));
+
+    expect(state).toMatchObject({ amount: expected, asset: { accountKey, cryptoId: tether } });
 });
 
 it('drops the limits when the fiat currency changes', () => {

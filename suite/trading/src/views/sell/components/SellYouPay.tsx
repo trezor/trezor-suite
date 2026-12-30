@@ -1,24 +1,19 @@
 import { useSelector } from 'react-redux';
 
 import { Translation } from '@suite/intl';
-import {
-    selectSellFormCryptoId,
-    selectSellFormNetworkSymbolAndContractAddress,
-} from '@suite-common/trading';
+import { selectSellFormCryptoId } from '@suite-common/trading';
 import { Row } from '@trezor/components';
 
 import { SellAmountField } from './SellAmountField';
+import { SellAssetField } from './SellAssetField';
+import { SellBalance } from './SellBalance';
 import { SellBaseCurrencyAmountField } from './SellBaseCurrencyAmountField';
 import { SellFieldError } from './SellFieldError';
 import { SellNetworkReserveBanner } from './SellNetworkReserveBanner';
-import { AssetLabel } from '../../../components/AssetSelect/AssetLabel';
 import { FormSection } from '../../../components/FormSection/FormSection';
 
 export const SellYouPay = () => {
     const cryptoId = useSelector(selectSellFormCryptoId);
-    const { networkSymbol, contractAddress } = useSelector(
-        selectSellFormNetworkSymbolAndContractAddress,
-    );
 
     return (
         <FormSection
@@ -28,12 +23,11 @@ export const SellYouPay = () => {
         >
             <Row gap={12} alignItems="center">
                 <SellAmountField side="crypto" />
-                {!!networkSymbol && (
-                    <AssetLabel networkSymbol={networkSymbol} contractAddress={contractAddress} />
-                )}
+                <SellAssetField />
             </Row>
-            <Row minHeight={20}>
+            <Row gap={8} justifyContent="space-between" alignItems="center" minHeight={20}>
                 <SellBaseCurrencyAmountField />
+                <SellBalance />
             </Row>
             <SellNetworkReserveBanner />
         </FormSection>

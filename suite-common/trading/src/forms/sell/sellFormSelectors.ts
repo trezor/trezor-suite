@@ -98,8 +98,13 @@ export const selectSellFormAmountInCrypto = (state: SellFormRootState) =>
 export const selectSellFormAccount = (state: SellFormSelectorState) =>
     selectTradingFormAccount(state, 'sell');
 
-export const selectSellFormCryptoId = (state: SellFormSelectorState) =>
-    selectTradingFormCryptoId(state, 'sell');
+export const selectSellFormCryptoId = (state: SellFormSelectorState) => {
+    const { asset } = selectSellForm(state);
+
+    return asset && asset.accountKey === selectSellFormAccount(state)?.key
+        ? asset.cryptoId
+        : selectTradingFormCryptoId(state, 'sell');
+};
 
 export const selectSellFormNetworkSymbolAndContractAddress = createMemoizedSelector(
     [selectSellFormCryptoId],
@@ -114,6 +119,19 @@ export const selectSellFormIsAmountInSats = (state: SellFormSelectorState) =>
 
 const selectSellFormContractAddress = (state: SellFormSelectorState) =>
     selectSellFormNetworkSymbolAndContractAddress(state).contractAddress;
+
+const selectSellFormToken = createMemoizedSelector(
+    [selectSellFormAccount, selectSellFormContractAddress],
+    (account, contractAddress) => findToken(account?.tokens, contractAddress),
+);
+
+export const selectSellFormTokenDecimals = (state: SellFormSelectorState) =>
+    selectSellFormToken(state)?.decimals;
+
+export const selectSellFormBalance = (state: SellFormSelectorState) =>
+    selectSellFormContractAddress(state)
+        ? selectSellFormToken(state)?.balance
+        : selectSellFormAccount(state)?.formattedBalance;
 
 export const selectSellFormFiatCurrency = (state: SellFormSelectorState) =>
     selectSellForm(state).fiatCurrency ??
@@ -149,8 +167,8 @@ const selectSellFormFiatDecimals = (state: SellFormSelectorState) =>
     });
 
 const selectSellFormCryptoDecimals = (state: SellFormSelectorState) =>
-    findToken(selectSellFormAccount(state)?.tokens, selectSellFormContractAddress(state))
-        ?.decimals ?? getNetworkDecimalsWithFallback(selectSellFormNetworkSymbol(state));
+    selectSellFormTokenDecimals(state) ??
+    getNetworkDecimalsWithFallback(selectSellFormNetworkSymbol(state));
 
 export const selectSellFormBaseCurrencyRateTicker = createMemoizedSelector(
     [selectSellFormNetworkSymbolAndContractAddress],
@@ -405,9 +423,6 @@ const selectSellFormComposeAmountError = (
         ? undefined
         : selectSellFormQuoteBalanceError(state, quote));
 
-const selectSellFormTokenBalance = (state: SellFormSelectorState) =>
-    findToken(selectSellFormAccount(state)?.tokens, selectSellFormContractAddress(state))?.balance;
-
 const selectSellFormFeeInfo = (state: SellFormComposeSelectorState) =>
     selectConvertedNetworkFeeInfo(state, selectSellFormAccount(state)?.symbol);
 
@@ -449,7 +464,7 @@ export const selectSellFormComposeInputs = (
         account.key,
         selectSellFormCryptoId(state),
         account.availableBalance,
-        selectSellFormTokenBalance(state),
+        selectSellFormToken(state)?.balance,
         selectSellFormFeeLevelsKey(state),
         feeInfo.blockHeight,
         feeEstimate.address,

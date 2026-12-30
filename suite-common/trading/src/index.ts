@@ -58,13 +58,14 @@ export * from './forms/buy/createBuyFormReceiveSelectors';
 export { getBuyFormAsset } from './forms/buy/buyFormCatalogs';
 export {
     type SellFormAmountChange,
+    type SellFormAsset,
     type SellFormCountrySubdivisionChange,
     type SellFormRootState,
     sellFormActions,
 } from './forms/sell/sellFormSlice';
 export * from './forms/sell/sellFormSelectors';
 export * from './forms/sell/sellFormOtcSelectors';
-export { openSellFormThunk } from './forms/sell/sellFormThunks';
+export { changeSellFormAssetThunk, openSellFormThunk } from './forms/sell/sellFormThunks';
 export { type TradingFormsListenerDeps } from './forms/quotesRequestListener';
 export { prepareTradingFormsListenerMiddleware } from './forms/tradingFormsListenerMiddleware';
 export { TradingTokenMetadataProvider } from './components/TradingTokenMetadataProvider';

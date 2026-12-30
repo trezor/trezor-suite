@@ -59,8 +59,7 @@ export const openBuyFormThunk = createThunk<void, void, { state: OpenBuyFormThun
     (_, { dispatch, getState }) => {
         const account = selectTradingFormAccount(getState(), 'buy');
 
-        // TODO: the buy account still lives in wallet.trading. Move it out of the wallet with the asset
-        // picker (#36643).
+        // TODO: the buy account still lives in wallet.trading. Move it into the form state.
         if (account && !selectTradingBuyAccountKey(getState())) {
             dispatch(tradingBuyActions.setTradingAccountKey(account.key));
         }
