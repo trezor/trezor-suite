@@ -6,6 +6,7 @@ import {
     stackNavigationOptionsConfig,
 } from '@suite-native/navigation';
 
+import { EarnAssetScreen } from '../screens/earn/EarnAssetScreen';
 import { EarnScreen } from '../screens/earn/EarnScreen';
 
 const AccountsStack = createNativeStackNavigator<EarnStackParamList>();
@@ -19,6 +20,11 @@ export const EarnStackNavigator = () => (
             options={{ title: EarnStackRoutes.Earn }}
             name={EarnStackRoutes.Earn}
             component={EarnScreen}
+        />
+        <AccountsStack.Screen
+            options={{ title: EarnStackRoutes.EarnAsset }}
+            name={EarnStackRoutes.EarnAsset}
+            component={EarnAssetScreen}
         />
     </AccountsStack.Navigator>
 );

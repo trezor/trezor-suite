@@ -4,8 +4,8 @@ import { DeviceManagerScreenHeader } from '@suite-native/device-manager';
 import { ContextMessage } from '@suite-native/message-system';
 import { Screen } from '@suite-native/navigation';
 
+import { EarnAssetList } from '../../components/earn/EarnAssetList';
 import { EarnPortfolioTrackerGuard } from '../../components/earn/EarnPortfolioTrackerGuard';
-import { EarnPromoList } from '../../components/earn/EarnPromoList';
 import { EarnScreenHeader } from '../../components/earn/EarnScreenHeader';
 
 const EarnScreenContent = () => (
@@ -15,7 +15,7 @@ const EarnScreenContent = () => (
             <ContextMessage context={Context.getEarnDashboard('yield')} />
 
             <EarnScreenHeader />
-            <EarnPromoList />
+            <EarnAssetList />
         </VStack>
     </Screen>
 );

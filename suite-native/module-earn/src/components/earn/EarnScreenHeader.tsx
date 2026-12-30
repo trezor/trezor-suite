@@ -16,11 +16,11 @@ import { VStack } from '@suite-native/atoms';
 import { returnStableArrayIfEmpty } from '@trezor/redux-utils';
 
 import { EarnBalanceCard } from './EarnBalanceCard';
+import { EarnBonusRewardsCard } from './EarnBonusRewardsCard';
+import { EarnPositionsCard } from './EarnPositionsCard';
 import { useMessageSystemEarnDashboard } from '../../hooks/earn/useMessageSystemEarnDashboard';
 import { useReportEarnDashboardReadyEvent } from '../../hooks/earn/useReportEarnDashboardReadyEvent';
 import { CardanoStakingInfoBanner } from '../staking/CardanoStakingInfoBanner';
-import { StakingPositionsCard } from '../staking/StakingPositionsCard';
-import { YieldPositionsCard } from '../yield/YieldPositionsCard';
 
 const EMPTY_ARRAY = returnStableArrayIfEmpty<never>([]);
 
@@ -78,8 +78,11 @@ export const EarnScreenHeader = () => {
 
             <VStack spacing="sp12">
                 <EarnBalanceCard />
-                <StakingPositionsCard />
-                <YieldPositionsCard />
+                <EarnBonusRewardsCard hasYieldPositions={yieldPositions.length > 0} />
+                <EarnPositionsCard
+                    stakingEntries={stakingPositionEntries}
+                    yieldItems={yieldPositions}
+                />
             </VStack>
         </VStack>
     );
