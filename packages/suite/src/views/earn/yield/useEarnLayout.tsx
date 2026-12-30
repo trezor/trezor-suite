@@ -4,6 +4,7 @@ import { type TranslationKey } from '@suite/intl';
 import { type EarnParams, gotoThunk } from '@suite/router';
 import { selectSelectedDevice } from '@suite-common/device';
 import { type YieldDtoV2, useGetVaultByAddress } from '@suite-common/earn-stablecoin-api';
+import { type GuardedQuery, getQueriesState } from '@suite-common/react-query';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { type EarnAnalyticsStep } from '@suite-common/suite-types/src/staking';
 import { getNetworkByYieldXyzId, getNetworkOptional } from '@suite-common/wallet-config';
@@ -35,11 +36,8 @@ type GetEarnLayoutResultParams = {
     failure: EarnRouteAccountFailure | null;
     device?: TrezorDevice;
     routeParams?: EarnParams;
-    vault?: YieldDtoV2;
+    vaultQuery: GuardedQuery & { data: YieldDtoV2 | null | undefined };
     type: YieldPositionFlowType;
-    isYieldOpportunitiesLoading: boolean;
-    isYieldOpportunitiesSuccess: boolean;
-    isYieldOpportunitiesError: boolean;
 };
 
 type VaultValidationParams = {
@@ -93,16 +91,13 @@ const isVaultAddressMismatch = ({
     );
 };
 
-const getEarnLayoutResult = ({
+export const getEarnLayoutResult = ({
     account,
     failure,
     device,
     routeParams,
-    vault,
+    vaultQuery,
     type,
-    isYieldOpportunitiesLoading,
-    isYieldOpportunitiesSuccess,
-    isYieldOpportunitiesError,
 }: GetEarnLayoutResultParams): EarnLayoutState => {
     if (!routeParams) {
         return { status: 'invalid', reason: 'missing-route-params' };
@@ -116,16 +111,15 @@ const getEarnLayoutResult = ({
         return { status: 'invalid', reason: 'missing-account' };
     }
 
-    if (isYieldOpportunitiesLoading) {
+    const { data: vault } = vaultQuery;
+    const { status: vaultStatus } = getQueriesState([vaultQuery]);
+
+    if (vaultStatus === 'pending') {
         return { status: 'loading' };
     }
 
-    if (isYieldOpportunitiesError) {
+    if (vaultStatus === 'error') {
         return { status: 'invalid', reason: 'yield-opportunities-error' };
-    }
-
-    if (!isYieldOpportunitiesSuccess) {
-        return { status: 'loading' };
     }
 
     if (!vault) {
@@ -162,12 +156,7 @@ export const useEarnLayout = ({ type, fallbackTitleId }: UseEarnLayoutParams): E
     const vaultAddress = routeParams?.vaultAddress
         ? getContractAddressForNetworkSymbol(routeParams.symbol, routeParams.vaultAddress)
         : undefined;
-    const {
-        data: vault,
-        isLoading,
-        isSuccess,
-        isError,
-    } = useGetVaultByAddress({
+    const vaultQuery = useGetVaultByAddress({
         enabled: true,
         outputToken: vaultAddress,
         network: getNetworkOptional(routeParams?.symbol)?.yieldXyzId ?? undefined,
@@ -184,11 +173,8 @@ export const useEarnLayout = ({ type, fallbackTitleId }: UseEarnLayoutParams): E
         failure,
         device: selectedDevice,
         routeParams,
-        vault: vault ?? undefined,
+        vaultQuery,
         type,
-        isYieldOpportunitiesLoading: isLoading,
-        isYieldOpportunitiesSuccess: isSuccess,
-        isYieldOpportunitiesError: isError,
     });
 
     const isFirmwareNotSupported =
