@@ -1,4 +1,3 @@
-import { useMemo } from 'react';
 import { useSelector } from 'react-redux';
 import { useThrottle } from 'react-use';
 
@@ -10,7 +9,6 @@ import { selectTokenDefinitions } from '@suite-common/token-definitions';
 import { usePreferredCurrencyUsdThreshold } from '@suite-common/trading';
 import { selectBaseCurrency, selectCurrentFiatRates } from '@suite-common/wallet-core';
 import { type NetworkSymbol } from '@trezor/network-module-types';
-import { useFreshRef } from '@trezor/react-utils';
 
 import { buildAccountAssetRows } from './buildAccountAssetRows';
 import { buildGroupedAssetOptions } from './buildGroupedAssetOptions';
@@ -20,13 +18,16 @@ type UseAccountAssetSelectOptionsParams = {
     networkFilter: NetworkSymbol | undefined;
 };
 
+const hasSameLoadedState = (current: unknown, next: unknown) =>
+    (current === undefined) === (next === undefined);
+
 export const useAccountAssetSelectOptions = ({
     supportedCryptoIds,
     networkFilter,
 }: UseAccountAssetSelectOptionsParams) => {
     const accounts = useSelector(selectVisibleDeviceAccountsWithSuiteSyncLabel);
     const supportedNetworks = useSelector(selectSupportedNetworkSymbols);
-    const fiatRates = useSelector(selectCurrentFiatRates);
+    const fiatRates = useSelector(selectCurrentFiatRates, hasSameLoadedState);
     const baseCurrencyCode = useSelector(selectBaseCurrency);
     const tokenDefinitions = useSelector(selectTokenDefinitions);
     const threshold = usePreferredCurrencyUsdThreshold();
@@ -34,47 +35,24 @@ export const useAccountAssetSelectOptions = ({
     // Accounts are constantly being updated in Redux. So throttle them to significantly reduce re-renders
     const throttledAccounts = useThrottle(accounts, 1000);
 
-    const fiatRatesRef = useFreshRef(fiatRates);
-    const hasFiatRates = fiatRates !== undefined;
+    const { accountAssets, networks } = fiatRates
+        ? buildAccountAssetRows({
+              supportedNetworks,
+              accounts: throttledAccounts,
+              networkSymbolFilter: networkFilter,
+              tokenDefinitions,
+              baseCurrencyCode,
+              fiatRates,
+          })
+        : { accountAssets: [], networks: [] };
 
-    const { accountAssets, networks } = useMemo(() => {
-        const currentFiatRates = hasFiatRates ? fiatRatesRef.current : undefined;
-
-        if (!currentFiatRates) {
-            return { accountAssets: [], networks: [] };
-        }
-
-        return buildAccountAssetRows({
-            supportedNetworks,
-            accounts: throttledAccounts,
-            networkSymbolFilter: networkFilter,
-            tokenDefinitions,
-            baseCurrencyCode,
-            fiatRates: currentFiatRates,
-        });
-    }, [
-        hasFiatRates,
-        fiatRatesRef,
-        supportedNetworks,
-        throttledAccounts,
-        networkFilter,
-        tokenDefinitions,
+    const accountsWithGroups = buildGroupedAssetOptions({
+        accountAssets,
+        tradableCryptoIds: new Set(supportedCryptoIds),
+        threshold,
+        fiatRates,
         baseCurrencyCode,
-    ]);
-
-    const tradableCryptoIds = useMemo(() => new Set(supportedCryptoIds), [supportedCryptoIds]);
-
-    const accountsWithGroups = useMemo(
-        () =>
-            buildGroupedAssetOptions({
-                accountAssets,
-                tradableCryptoIds,
-                threshold,
-                fiatRates: hasFiatRates ? fiatRatesRef.current : undefined,
-                baseCurrencyCode,
-            }),
-        [accountAssets, tradableCryptoIds, threshold, hasFiatRates, fiatRatesRef, baseCurrencyCode],
-    );
+    });
 
     return { accounts: accountsWithGroups, networks };
 };
