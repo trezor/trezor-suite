@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { useSelector } from 'react-redux';
 
-import { useBitcoinAmountUnit } from '@suite/amount';
+import { NetworkReserveBanner, useBitcoinAmountUnit } from '@suite/amount';
 import { useIsFeeRefetchDisabled } from '@suite/fees';
 import { Translation } from '@suite/intl';
 import { useFormatters } from '@suite-common/formatters';
@@ -40,7 +40,6 @@ import { AssetPickerInputBalance } from './TradingFormInput/TradingFormInputAsse
 import { TradingFormInputBuyAsset } from './TradingFormInput/TradingFormInputBuyAsset/TradingFormInputBuyAsset';
 import { TradingFormInputSellAsset } from './TradingFormInput/TradingFormInputSellAsset/TradingFormInputSellAsset';
 import { TradingFractionButtons } from './TradingFractionButtons';
-import { TradingNetworkReserveBanner } from './TradingNetworkReserveBanner';
 import {
     TRADING_AMOUNT_HEIGHT,
     TRADING_AMOUNT_PLACEHOLDER,
@@ -176,7 +175,7 @@ export const TradingExchangeFormInputs = () => {
                         </Row>
                     </Row>
                     {showReserveBanner && !!sendCryptoSelect && asset && (
-                        <TradingNetworkReserveBanner
+                        <NetworkReserveBanner
                             symbol={asset.symbol}
                             contractAddress={tokenAddress}
                         />

@@ -1,3 +1,5 @@
+import { useSelector } from 'react-redux';
+
 import { Translation } from '@suite/intl';
 import { SettingsAnchor, gotoThunk } from '@suite/router';
 import { getNetwork } from '@suite-common/wallet-config';
@@ -8,17 +10,12 @@ import { useServices } from '@trezor/dependency-injection';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { injectDispatch } from '@trezor/redux-utils';
 
-import { useSelector } from '#src/hooks/suite/useSelector';
-
-interface TradingNetworkReserveBannerProps {
+type NetworkReserveBannerProps = {
     symbol: NetworkSymbol;
     contractAddress?: string;
-}
+};
 
-export const TradingNetworkReserveBanner = ({
-    symbol,
-    contractAddress,
-}: TradingNetworkReserveBannerProps) => {
+export const NetworkReserveBanner = ({ symbol, contractAddress }: NetworkReserveBannerProps) => {
     const { dispatch } = useServices(injectDispatch);
     const isNetworkReserveEnabled = useSelector(selectIsNetworkReserveEnabled);
 

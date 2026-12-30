@@ -17737,6 +17737,7 @@ __metadata:
     "@suite/assets": "workspace:*"
     "@suite/discreet-mode": "workspace:*"
     "@suite/intl": "workspace:*"
+    "@suite/router": "workspace:*"
     "@suite/ui-animations": "workspace:*"
     "@trezor/blockchain-link-types": "workspace:*"
     "@trezor/components": "workspace:*"

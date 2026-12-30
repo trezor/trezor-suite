@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 
 import {
     BaseCurrencyValue,
+    NetworkReserveBanner,
     useBitcoinAmountUnit,
     validateDecimals,
     validateInteger,
@@ -37,7 +38,6 @@ import { useLayoutSize } from '#src/hooks/suite/useLayoutSize';
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { useSendFormContext } from '#src/hooks/wallet/useSendForm';
 import { getFeeInUnits } from '#src/utils/wallet/trading/tradingUtils';
-import { TradingNetworkReserveBanner } from '#src/views/wallet/trading/common/TradingForm/TradingNetworkReserveBanner';
 
 import { BaseCurrencyInput } from './BaseCurrencyInput';
 import { SendMaxSwitch } from './SendMaxSwitch';
@@ -287,7 +287,7 @@ export const Amount = ({ output, outputId }: AmountProps) => {
             </Flex>
 
             {showReserveBanner && (
-                <TradingNetworkReserveBanner
+                <NetworkReserveBanner
                     symbol={network.symbol}
                     contractAddress={tokenValue ?? undefined}
                 />
