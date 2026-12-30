@@ -4,8 +4,15 @@
 
 import { bech32, bech32m } from '@scure/base';
 
+import { decodeCashAddressOutput, encodeP2sh32CashAddress } from './bchUtils';
 import * as bs58check from './bs58check';
-import { bitcoin as BITCOIN_NETWORK, type Network } from './networks';
+import {
+    bitcoin as BITCOIN_NETWORK,
+    type Network,
+    bitcoincash,
+    bitcoincashTest,
+    isNetworkType,
+} from './networks';
 import * as payments from './payments';
 import * as bscript from './script';
 
@@ -88,6 +95,23 @@ function toFutureSegwitAddress(output: Buffer, network = BITCOIN_NETWORK) {
     return toBech32(data, version, network.bech32);
 }
 
+// BCH only: OP_HASH256 {hash256(redeemScript)} OP_EQUAL
+function toP2sh32Address(output: Buffer, network: Network) {
+    const isP2sh32 =
+        output.length === 35 &&
+        output[0] === bscript.OPS.OP_HASH256 &&
+        output[1] === 0x20 &&
+        output[34] === bscript.OPS.OP_EQUAL;
+    if (!isP2sh32 || !isNetworkType('bitcoinCash', network)) {
+        throw new TypeError('Invalid script for P2SH32 address');
+    }
+
+    return encodeP2sh32CashAddress(
+        output.subarray(2, 34),
+        network.pubKeyHash === bitcoincash.pubKeyHash ? 'mainnet' : 'testnet',
+    );
+}
+
 export function fromOutputScript(output: Buffer, network = BITCOIN_NETWORK) {
     try {
         return payments.p2pkh({ output, network }).address as string;
@@ -119,13 +143,36 @@ export function fromOutputScript(output: Buffer, network = BITCOIN_NETWORK) {
     } catch {
         // empty
     }
+    try {
+        return toP2sh32Address(output, network);
+    } catch {
+        // empty
+    }
 
     throw new Error(`${bscript.toASM(output)} has no matching Address`);
+}
+
+// P2SH32 and token-aware BCH addresses have no legacy base58 form
+function fromCashAddressOutput(address: string, network: Network): Base58CheckResult {
+    if (!isNetworkType('bitcoinCash', network)) {
+        throw new TypeError(`${address} is not a cash address`);
+    }
+    const { network: prefixNetwork, type, hash } = decodeCashAddressOutput(address);
+    const { pubKeyHash, scriptHash } = prefixNetwork === 'mainnet' ? bitcoincash : bitcoincashTest;
+
+    return { hash, version: type === 'p2pkh' ? pubKeyHash : scriptHash };
 }
 
 function decodeAddress(address: string, network: Network) {
     try {
         const { hash, version } = fromBase58Check(address, network);
+
+        return { success: true, format: 'base58', version, hash } as const;
+    } catch {
+        // silent
+    }
+    try {
+        const { hash, version } = fromCashAddressOutput(address, network);
 
         return { success: true, format: 'base58', version, hash } as const;
     } catch {
@@ -153,7 +200,9 @@ function identifyAddressType(
 ) {
     if (format === 'base58') {
         if (version === network.pubKeyHash) return 'p2pkh' as const;
-        if (version === network.scriptHash) return 'p2sh' as const;
+        if (version === network.scriptHash) {
+            return hash.length === 32 ? ('p2sh32' as const) : ('p2sh' as const);
+        }
     } else if (format === 'bech32') {
         if (version === 0) {
             if (hash.length === 20) return 'p2wpkh' as const;
@@ -183,6 +232,8 @@ function createOutputScript(
             return payments.p2pkh({ hash }).output as Buffer;
         case 'p2sh':
             return payments.p2sh({ hash }).output as Buffer;
+        case 'p2sh32':
+            return bscript.compile([bscript.OPS.OP_HASH256, hash, bscript.OPS.OP_EQUAL]);
         case 'p2wpkh':
             return payments.p2wpkh({ hash }).output as Buffer;
         case 'p2wsh':

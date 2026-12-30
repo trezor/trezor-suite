@@ -351,6 +351,114 @@ export default {
             },
         ],
     },
+    bitcoinCash: {
+        valid: [
+            {
+                network: 'bitcoincash',
+                address:
+                    'bitcoincash:p0df6q3q2jvd4ye97fz234enm3004zrjvldvjffdjjtwgk37pmusufhw4dt5l',
+                plainAddress:
+                    'bitcoincash:p0df6q3q2jvd4ye97fz234enm3004zrjvldvjffdjjtwgk37pmusufhw4dt5l',
+                type: 'p2sh32',
+                script: 'aa20da9d02205498da9325f244a8d733dc5efa887267dac9252d9496e45a3e0ef90e87',
+            },
+            {
+                network: 'bitcoincash',
+                address:
+                    'bitcoincash:r0df6q3q2jvd4ye97fz234enm3004zrjvldvjffdjjtwgk37pmusumyj552d5',
+                plainAddress:
+                    'bitcoincash:p0df6q3q2jvd4ye97fz234enm3004zrjvldvjffdjjtwgk37pmusufhw4dt5l',
+                type: 'p2sh32',
+                script: 'aa20da9d02205498da9325f244a8d733dc5efa887267dac9252d9496e45a3e0ef90e87',
+            },
+            {
+                network: 'bitcoincash',
+                address: 'bitcoincash:zq6wnnkrz7ykaqvxrx4hmjvayvzjzml54urudyn9ex',
+                plainAddress: 'bitcoincash:qq6wnnkrz7ykaqvxrx4hmjvayvzjzml54uyk76arx4',
+                type: 'p2pkh',
+                script: '76a91434e9cec317896e818619ab7dc99d2305216ff4af88ac',
+            },
+            {
+                network: 'bitcoincash',
+                address: 'bitcoincash:rq6wnnkrz7ykaqvxrx4hmjvayvzjzml54u5est5xzm',
+                plainAddress: 'bitcoincash:pq6wnnkrz7ykaqvxrx4hmjvayvzjzml54unnr46qag',
+                type: 'p2sh',
+                script: 'a91434e9cec317896e818619ab7dc99d2305216ff4af87',
+            },
+            {
+                network: 'bitcoincashTest',
+                address: 'bchtest:p0df6q3q2jvd4ye97fz234enm3004zrjvldvjffdjjtwgk37pmusu2slt4cpd',
+                plainAddress:
+                    'bchtest:p0df6q3q2jvd4ye97fz234enm3004zrjvldvjffdjjtwgk37pmusu2slt4cpd',
+                type: 'p2sh32',
+                script: 'aa20da9d02205498da9325f244a8d733dc5efa887267dac9252d9496e45a3e0ef90e87',
+            },
+        ],
+        invalid: [
+            {
+                description: 'a 32-byte P2PKH hash',
+                network: 'bitcoincash',
+                address:
+                    'bitcoincash:q0df6q3q2jvd4ye97fz234enm3004zrjvldvjffdjjtwgk37pmusuq2qp4lvw',
+            },
+            {
+                description: 'an unknown address type',
+                network: 'bitcoincash',
+                address: 'bitcoincash:yq6wnnkrz7ykaqvxrx4hmjvayvzjzml54u2z30p036',
+            },
+            {
+                description: 'the reserved version bit',
+                network: 'bitcoincash',
+                address:
+                    'bitcoincash:30df6q3q2jvd4ye97fz234enm3004zrjvldvjffdjjtwgk37pmusu5zca6rr4',
+            },
+            {
+                description: 'a 31-byte P2SH32 hash',
+                network: 'bitcoincash',
+                address: 'bitcoincash:p0df6q3q2jvd4ye97fz234enm3004zrjvldvjffdjjtwgk37pmuszwu6ceqj',
+            },
+            {
+                description: 'a 33-byte P2SH32 hash',
+                network: 'bitcoincash',
+                address:
+                    'bitcoincash:p0df6q3q2jvd4ye97fz234enm3004zrjvldvjffdjjtwgk37pmusuqq9pj63zes',
+            },
+            {
+                description: 'a wrong checksum',
+                network: 'bitcoincash',
+                address:
+                    'bitcoincash:p0df6q3q2jvd4ye97fz234enm3004zrjvldvjffdjjtwgk37pmusufhw4dt5m',
+            },
+            {
+                description: 'mixed case',
+                network: 'bitcoincash',
+                address:
+                    'bitcoincash:P0df6q3q2jvd4ye97fz234enm3004zrjvldvjffdjjtwgk37pmusufhw4dt5l',
+            },
+            {
+                description: 'a testnet address on mainnet',
+                network: 'bitcoincash',
+                address: 'bchtest:p0df6q3q2jvd4ye97fz234enm3004zrjvldvjffdjjtwgk37pmusu2slt4cpd',
+            },
+            {
+                description: 'a mainnet address on testnet',
+                network: 'bitcoincashTest',
+                address:
+                    'bitcoincash:p0df6q3q2jvd4ye97fz234enm3004zrjvldvjffdjjtwgk37pmusufhw4dt5l',
+            },
+            {
+                description: 'an eCash address',
+                network: 'bitcoincash',
+                address: 'ecash:p0df6q3q2jvd4ye97fz234enm3004zrjvldvjffdjjtwgk37pmusun2f79vv4',
+            },
+            {
+                description: 'a P2SH32 address on Bitcoin',
+                network: 'bitcoin',
+                address:
+                    'bitcoincash:p0df6q3q2jvd4ye97fz234enm3004zrjvldvjffdjjtwgk37pmusufhw4dt5l',
+            },
+        ],
+    },
     // based on https://github.com/trezor/trezor-address-validator/blob/master/test/wallet_address_validator.js
     addressTypes: [
         ['bitcoin', '1NSAR5mUUL3qZP29BfFj5jBPR5yWiiZZWi', 'p2pkh'],

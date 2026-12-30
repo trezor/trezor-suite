@@ -6,7 +6,11 @@ import { type AddressValidator, addressType } from '@trezor/network-module-suite
 
 type BitcoinCashNetworkSymbol = Extract<BitcoinNetworkSymbol, 'bch'>;
 
-const CASHADDR_REGEXP = /^[qQpP]{1}[0-9a-zA-Z]{41}$/;
+// The first two characters hold the version byte (see "Version byte" in the spec):
+// - 160-bit hash: P2PKH (q), P2SH (p) and their token-aware variants (z, r)
+// - 256-bit hash: P2SH32 (p) and its token-aware variant (r)
+// https://github.com/cashtokens/cashtokens#cashaddress-token-support
+const CASHADDR_REGEXP = /^(?:[qpzr][qpzr][0-9a-z]{40}|[pr][vdw0][0-9a-z]{59})$/;
 
 // Base32 charset used for the cashaddr payload (see "Base32" in the spec).
 const CASHADDR_CHARSET = 'qpzry9x8gf2tvdw0s3jn54khce6mua7l';

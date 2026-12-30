@@ -117,6 +117,34 @@ describe('address', () => {
         });
     });
 
+    describe('Bitcoin Cash P2SH32 and token-aware addresses', () => {
+        fixtures.bitcoinCash.valid.forEach(f => {
+            it(`${f.address} pays to ${f.type}`, () => {
+                const network = getNetwork(f.network);
+                expect(baddress.toOutputScript(f.address, network).toString('hex')).toBe(f.script);
+                expect(baddress.getAddressType(f.address, network)).toBe(f.type);
+                expect(baddress.fromOutputScript(Buffer.from(f.script, 'hex'), network)).toBe(
+                    f.plainAddress,
+                );
+            });
+        });
+
+        fixtures.bitcoinCash.invalid.forEach(f => {
+            it(`refuses ${f.description}`, () => {
+                expect(() => baddress.toOutputScript(f.address, getNetwork(f.network))).toThrow(
+                    'has no matching Script',
+                );
+            });
+        });
+
+        it('has no P2SH32 address on other networks', () => {
+            const { script } = fixtures.bitcoinCash.valid[0];
+            expect(() => baddress.fromOutputScript(Buffer.from(script, 'hex'))).toThrow(
+                'has no matching Address',
+            );
+        });
+    });
+
     describe('getAddressType', () => {
         fixtures.addressTypes.forEach(([network, address, type]) => {
             it(`${network} ${address}`, () => {
