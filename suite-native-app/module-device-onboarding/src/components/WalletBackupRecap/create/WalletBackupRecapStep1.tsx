@@ -2,7 +2,10 @@ import { type SharedValue } from 'react-native-reanimated';
 
 import { VStack } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
-import { SwipeableWalkthroughStep } from '@suite-native/swipeable-walkthrough';
+import {
+    SwipeableWalkthroughStep,
+    SwipeableWalkthroughStepHeader,
+} from '@suite-native/swipeable-walkthrough';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
 import { WalletBackupRecapListItem } from './WalletBackupRecapListItem';
@@ -25,12 +28,16 @@ export const WalletBackupRecapStep1 = ({
         <SwipeableWalkthroughStep
             stepId="walletBackupRecapStep1"
             totalSteps={WALLET_BACKUP_RECAP_STEPS}
-            callout={
-                <Translation id="moduleDeviceOnboarding.walletBackupRecapScreen.step1.callout" />
-            }
-            title={<Translation id="moduleDeviceOnboarding.walletBackupRecapScreen.step1.title" />}
             currentStepIndex={currentStepIndex}
         >
+            <SwipeableWalkthroughStepHeader
+                callout={
+                    <Translation id="moduleDeviceOnboarding.walletBackupRecapScreen.step1.callout" />
+                }
+                title={
+                    <Translation id="moduleDeviceOnboarding.walletBackupRecapScreen.step1.title" />
+                }
+            />
             <VStack flex={1} marginTop="sp32" spacing="sp32" style={applyStyle(containerStyle)}>
                 {walletBackupSecuritySteps.map((item, index) => {
                     const isLast = walletBackupSecuritySteps.length - 1 === index;

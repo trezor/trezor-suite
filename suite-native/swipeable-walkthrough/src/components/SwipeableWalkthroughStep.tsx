@@ -6,16 +6,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AnimatedBox, IconButton, VStack } from '@suite-native/atoms';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
-import { SwipeableWalkthroughStepHeader } from './SwipeableWalkthroughStepHeader';
 import { useSwipeableWalkthroughStepHeight } from '../hooks/useSwipeableWalkthroughStepHeight';
 
 export type SwipeableWalkthroughStepProps = {
     children: ReactNode;
     currentStepIndex: SharedValue<number>;
     totalSteps: number;
-    title?: ReactNode;
-    callout?: ReactNode;
-    description?: ReactNode;
     continueButton?: ReactNode;
     stepId?: string;
 };
@@ -45,9 +41,6 @@ const scrollViewContentStyle = prepareNativeStyle<{
 
 export const SwipeableWalkthroughStep = ({
     totalSteps,
-    callout,
-    title,
-    description,
     children,
     currentStepIndex,
     continueButton,
@@ -94,11 +87,6 @@ export const SwipeableWalkthroughStep = ({
                 })}
                 testID="@swipeableWalkthroughStep/scrollView"
             >
-                <SwipeableWalkthroughStepHeader
-                    callout={callout}
-                    title={title}
-                    description={description}
-                />
                 <VStack
                     marginBottom="sp16"
                     spacing="sp24"
