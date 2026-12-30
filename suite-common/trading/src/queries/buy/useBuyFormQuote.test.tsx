@@ -12,6 +12,7 @@ import {
 import { type Account } from '@suite-common/wallet-types';
 import { type WithServices } from '@trezor/redux-utils';
 
+import { getBuyQuotesQueryKey } from './buyQuotesQueryOptions';
 import { useBuyFormQuote } from './useBuyFormQuote';
 import {
     mockBuyCatalog,
@@ -68,6 +69,14 @@ const renderWithBuyForm = <Result,>(callback: () => Result) => {
     return {
         result,
         dispatch,
+        refetchQuotes: () =>
+            act(() => {
+                void queryClient.refetchQueries({
+                    queryKey: getBuyQuotesQueryKey(
+                        services.store.getState().tradingForms.buy.debouncedQuotesRequest?.request,
+                    ),
+                });
+            }),
         startDebounce: () => dispatch(buyFormActions.quotesDebounceStarted()),
         requestQuotes: (fiatStringAmount: string) =>
             dispatch(
@@ -159,6 +168,23 @@ describe('useBuyFormQuote', () => {
         expect(result.current.hasNoOffer).toBe(false);
 
         await waitFor(() => expect(result.current.hasNoOffer).toBe(true));
+    });
+
+    it('keeps the result of a request while the same request is fetched again', async () => {
+        fetchBuyQuotes.mockResolvedValue([]);
+        const { result, requestQuotes, refetchQuotes } = renderWithBuyForm(useBuyFormQuote);
+        requestQuotes('100');
+        await waitFor(() => expect(result.current.hasNoOffer).toBe(true));
+        fetchBuyQuotes.mockReturnValue(new Promise(() => {}));
+
+        refetchQuotes();
+
+        await waitFor(() => expect(result.current.isLoading).toBe(true));
+        expect(result.current).toMatchObject({ isQuotePending: false, hasNoOffer: true });
+
+        requestQuotes('200');
+
+        expect(result.current).toMatchObject({ isQuotePending: true, hasNoOffer: false });
     });
 
     it('has no offer only without an amount error', async () => {

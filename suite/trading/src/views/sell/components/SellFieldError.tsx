@@ -24,7 +24,7 @@ export const SellFieldError = ({ cryptoId, side }: SellFieldErrorProps) => {
     const fiatCurrency = useSelector(selectSellFormFiatCurrency);
     const networkSymbol = useSelector(selectSellFormNetworkSymbol);
     const isAmountInSats = useSelector(selectSellFormIsAmountInSats);
-    const { amountError, isQuoteLoading } = useSellFormAmountError(side);
+    const { amountError, isQuotePending } = useSellFormAmountError(side);
     const errorMessage = useAmountErrorMessage({
         amountError,
         fiatCurrency,
@@ -38,7 +38,7 @@ export const SellFieldError = ({ cryptoId, side }: SellFieldErrorProps) => {
 
     return (
         <FieldErrorBadge
-            errorMessage={isQuoteLoading ? undefined : errorMessage}
+            errorMessage={isQuotePending ? undefined : errorMessage}
             onClick={canFillAmountLimit ? fillAmountLimit : undefined}
             data-testid={`@trading/form/${side === 'crypto' ? 'you-pay' : 'you-get'}/error`}
         />

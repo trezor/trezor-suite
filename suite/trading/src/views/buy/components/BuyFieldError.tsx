@@ -28,7 +28,7 @@ export const BuyFieldError = ({ side, 'data-testid': dataTestId }: BuyFieldError
     const networkSymbol = useSelector(selectBuyFormNetworkSymbol);
     const isAmountInSats = useSelector(selectBuyFormIsAmountInSats);
     const amountInCrypto = useSelector(selectBuyFormAmountInCrypto);
-    const { isLoading: isQuotesLoading } = useBuyFormQuote();
+    const { isQuotePending } = useBuyFormQuote();
     const canFillAmountLimit = useSelector(selectBuyFormCanFillAmountLimit);
     const amountErrorMessage = useAmountErrorMessage({
         amountError,
@@ -40,7 +40,7 @@ export const BuyFieldError = ({ side, 'data-testid': dataTestId }: BuyFieldError
     const { fillAmountLimit } = useBuyFormActions();
 
     const isActive = amountInCrypto === (side === 'crypto');
-    const isVisible = isActive && !isQuotesLoading;
+    const isVisible = isActive && !isQuotePending;
 
     return (
         <FieldErrorBadge

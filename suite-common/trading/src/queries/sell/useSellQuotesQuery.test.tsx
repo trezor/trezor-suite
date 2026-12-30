@@ -18,7 +18,7 @@ import { asNetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices } from '@trezor/redux-utils';
 
 import { type SellQuote } from './sellQuote';
-import { getSellQuotesQueryOptions } from './sellQuotesQueryOptions';
+import { getSellQuotesQueryKey, getSellQuotesQueryOptions } from './sellQuotesQueryOptions';
 import { useSellFormQuote } from './useSellFormQuote';
 import { useSellQuotesQuery } from './useSellQuotesQuery';
 import {
@@ -32,6 +32,7 @@ import { TRADE_API_RELOAD_QUOTES_AFTER_SECONDS } from '../../constants';
 import {
     type SellFormSelectorState,
     selectSellFormAmountError,
+    selectSellFormDebouncedQuotesRequest,
 } from '../../forms/sell/sellFormSelectors';
 import { sellFormActions } from '../../forms/sell/sellFormSlice';
 import { quotesReceived } from '../../forms/tradingFormsActions';
@@ -344,5 +345,28 @@ describe('useSellFormQuote', () => {
         await waitFor(() =>
             expect(result.current).toMatchObject({ isLoading: false, hasNoOffer: true }),
         );
+    });
+
+    it('keeps the result of a request while the same request is fetched again', async () => {
+        const fetchSellQuotes = jest.mocked(tradeApi.fetchSellQuotes).mockResolvedValue([]);
+        const { result, debounce, queryClient, getState } = renderWithSellForm(() =>
+            useSellFormQuote(),
+        );
+        await debounce();
+        await waitFor(() => expect(result.current.hasNoOffer).toBe(true));
+        fetchSellQuotes.mockReturnValue(new Promise(() => {}));
+
+        act(() => {
+            void queryClient.refetchQueries({
+                queryKey: getSellQuotesQueryKey(selectSellFormDebouncedQuotesRequest(getState())),
+            });
+        });
+
+        await waitFor(() => expect(result.current.isLoading).toBe(true));
+        expect(result.current).toMatchObject({ isQuotePending: false, hasNoOffer: true });
+
+        await debounce({ ...mockSellRequest, cryptoStringAmount: '2' });
+
+        expect(result.current).toMatchObject({ isQuotePending: true, hasNoOffer: false });
     });
 });

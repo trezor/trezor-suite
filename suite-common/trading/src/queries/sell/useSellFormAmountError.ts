@@ -10,12 +10,12 @@ import {
 import { type TradingAmountType } from '../../types';
 
 export const useSellFormAmountError = (side: TradingAmountType | 'base-currency') => {
-    const { quote, isLoading: isQuoteLoading } = useSellFormQuote();
+    const { quote, isQuotePending } = useSellFormQuote();
     const amountError = useSelector((state: SellFormSelectorState) => {
         const amountInCrypto = selectSellFormAmountInCrypto(state);
         const typedAmountError = selectSellFormAmountError(state);
         const getQuoteBalanceError = () =>
-            amountInCrypto || isQuoteLoading
+            amountInCrypto || isQuotePending
                 ? undefined
                 : selectSellFormQuoteBalanceError(state, quote);
 
@@ -30,5 +30,5 @@ export const useSellFormAmountError = (side: TradingAmountType | 'base-currency'
         return amountInCrypto ? undefined : typedAmountError;
     });
 
-    return { amountError, isQuoteLoading };
+    return { amountError, isQuotePending };
 };
