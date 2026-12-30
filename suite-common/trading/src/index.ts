@@ -57,10 +57,6 @@ export { changeBuyFormAssetThunk, openBuyFormThunk } from './forms/buy/buyFormTh
 export * from './forms/buy/createBuyFormReceiveSelectors';
 export { getBuyFormAsset } from './forms/buy/buyFormCatalogs';
 export {
-    type BuyQuotesListenerDeps as TradingBuyQuotesListenerDeps,
-    prepareBuyQuotesListenerMiddleware as prepareTradingBuyQuotesListenerMiddleware,
-} from './forms/buy/buyQuotesListener';
-export {
     type SellFormAmountChange,
     type SellFormCountrySubdivisionChange,
     type SellFormRootState,
@@ -69,10 +65,8 @@ export {
 export * from './forms/sell/sellFormSelectors';
 export * from './forms/sell/sellFormOtcSelectors';
 export { openSellFormThunk } from './forms/sell/sellFormThunks';
-export {
-    type SellQuotesListenerDeps as TradingSellQuotesListenerDeps,
-    prepareSellQuotesListenerMiddleware as prepareTradingSellQuotesListenerMiddleware,
-} from './forms/sell/sellQuotesListener';
+export { type TradingFormsListenerDeps } from './forms/quotesRequestListener';
+export { prepareTradingFormsListenerMiddleware } from './forms/tradingFormsListenerMiddleware';
 export { TradingTokenMetadataProvider } from './components/TradingTokenMetadataProvider';
 export * from './hooks/useTradingDetail';
 export type * from './types/tradingDetail';

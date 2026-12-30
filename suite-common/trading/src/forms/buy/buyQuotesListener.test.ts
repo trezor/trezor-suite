@@ -1,4 +1,10 @@
-import { type Middleware, type UnknownAction, configureStore } from '@reduxjs/toolkit';
+import {
+    type Dispatch,
+    type Middleware,
+    type UnknownAction,
+    configureStore,
+    createListenerMiddleware,
+} from '@reduxjs/toolkit';
 
 import { updateFiatRatesThunk } from '@suite-common/wallet-core';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
@@ -11,7 +17,7 @@ import {
     type SelectBuyFormQuotesRequestParams,
 } from './buyFormSelectors';
 import { buyFormActions } from './buyFormSlice';
-import { prepareBuyQuotesListenerMiddleware } from './buyQuotesListener';
+import { startBuyQuotesListening } from './buyQuotesListener';
 import { mockTradingQueryClient } from '../../../mocks/mockTradingQueryClient';
 import { type BuyCatalog } from '../../queries/catalogs/useBuyCatalogQuery';
 import { type TradingAssetOption } from '../../types';
@@ -78,28 +84,27 @@ const buyCatalog: BuyCatalog = {
 const asset = { id: 'bitcoin', networkSymbol: 'btc' } as TradingAssetOption;
 
 const createStore = (queryClient = mockTradingQueryClient()) => {
-    const quotesListenerMiddleware: Middleware =
-        prepareBuyQuotesListenerMiddleware<ListenerTestState>(
-            () => ({ services: { queryClient } }),
-            {
-                selectBuyFormReceiveAccount: state => {
-                    const { receive } = state.tradingForms.buy;
+    const quotesListener = createListenerMiddleware<ListenerTestState, Dispatch>();
+    const quotesListenerMiddleware: Middleware = quotesListener.middleware;
 
-                    return receive?.type === 'account' && receive.accountKey === receiveAccount.key
-                        ? receiveAccount
-                        : null;
-                },
-                selectBuyFormRequestReceiveAddress: state => {
-                    const { receive } = state.tradingForms.buy;
+    startBuyQuotesListening(quotesListener, () => ({ services: { queryClient } }), {
+        selectBuyFormReceiveAccount: state => {
+            const { receive } = state.tradingForms.buy;
 
-                    if (receive?.type === 'external') {
-                        return receive.address;
-                    }
+            return receive?.type === 'account' && receive.accountKey === receiveAccount.key
+                ? receiveAccount
+                : null;
+        },
+        selectBuyFormRequestReceiveAddress: state => {
+            const { receive } = state.tradingForms.buy;
 
-                    return receive?.type === 'account' ? receiveAccountAddress : undefined;
-                },
-            },
-        );
+            if (receive?.type === 'external') {
+                return receive.address;
+            }
+
+            return receive?.type === 'account' ? receiveAccountAddress : undefined;
+        },
+    });
 
     return configureStore({
         reducer: {

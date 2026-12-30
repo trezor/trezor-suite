@@ -4,12 +4,16 @@ import {
     type UnknownAction,
 } from '@reduxjs/toolkit';
 
+import { type QueryClientDep } from '@suite-common/react-query';
 import { setBitcoinAmountUnits } from '@suite-common/wallet-core';
 import { type NetworkSymbol } from '@trezor/network-module-types';
+import { type WithServices } from '@trezor/redux-utils';
 
 import { TRADING_QUOTES_DEBOUNCE_MS } from '../constants';
 import { getNetworkDecimalsWithFallback } from '../utils';
 import { type CryptoInputUnit } from '../utils/cryptoInputUtils';
+
+export type TradingFormsListenerDeps = WithServices<QueryClientDep>;
 
 type QuotesRequestListenerActions<TDebouncedRequest> = {
     cryptoAmountUnitChanged: (unit: CryptoInputUnit) => UnknownAction;
