@@ -1,4 +1,4 @@
-import { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { useSharedValue } from 'react-native-reanimated';
 import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
@@ -8,7 +8,8 @@ import { selectSessions, walletConnectDisconnectThunk } from '@suite-common/wall
 // eslint-disable-next-line local-rules/no-package-deep-imports
 import { type WalletConnectSession } from '@suite-common/walletconnect/src/walletConnectTypes';
 import {
-    AnimatedBox,
+    AccordionContent,
+    AnimatedChevron,
     Button,
     Card,
     CardDivider,
@@ -19,10 +20,6 @@ import {
     VStack,
     useBottomSheetModal,
 } from '@suite-native/atoms';
-// TODO fix deep import
-// eslint-disable-next-line local-rules/no-package-deep-imports
-import { AccordionContent } from '@suite-native/atoms/src/Accordion/AccordionContent';
-import { Icon } from '@suite-native/icons';
 import { Translation, useTranslate } from '@suite-native/intl';
 import {
     type RootStackParamList,
@@ -55,15 +52,6 @@ export const SessionDetailCard = ({ session }: { session: WalletConnectSession }
     const peerName = sanitizeName(session.peer.metadata.name);
     const peerUrl = session.peer.metadata.url;
     const isExpanded = useSharedValue(false);
-    const animatedChevronStyle = useAnimatedStyle(() => ({
-        transform: [
-            {
-                rotate: withTiming(`${isExpanded.value ? -180 : 0}deg`, {
-                    duration: 200,
-                }),
-            },
-        ],
-    }));
 
     return (
         <Card key={session.topic}>
@@ -83,9 +71,7 @@ export const SessionDetailCard = ({ session }: { session: WalletConnectSession }
                                 </Text>
                             )}
                         </VStack>
-                        <AnimatedBox style={animatedChevronStyle}>
-                            <Icon name="caretDown" size="mediumLarge" />
-                        </AnimatedBox>
+                        <AnimatedChevron isExpanded={isExpanded} color="contentPrimary" />
                     </HStack>
                 </PressableOpacity>
                 <AccordionContent isOpened={isExpanded}>

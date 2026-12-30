@@ -1,12 +1,11 @@
 import { useState } from 'react';
-import { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { useSharedValue } from 'react-native-reanimated';
 
 import { type TokenInfoBranded } from '@suite-common/tokens';
 import { type Account } from '@suite-common/wallet-types';
 import { AccountsListTokenItem } from '@suite-native/accounts';
-import { AccordionContent, AnimatedBox, PressableOpacity, Text } from '@suite-native/atoms';
+import { AccordionContent, AnimatedChevron, PressableOpacity, Text } from '@suite-native/atoms';
 import { TokenYieldRateBadge } from '@suite-native/earn';
-import { Icon } from '@suite-native/icons';
 import { Translation } from '@suite-native/intl';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
@@ -17,8 +16,6 @@ type ZeroBalanceTokensSectionProps = {
     account: Account;
     onSelect: OnSelectAsset;
 };
-
-const ANIMATION_DURATION = 200;
 
 const headerStyle = prepareNativeStyle<{ isOpen: boolean }>((utils, { isOpen }) => ({
     flexDirection: 'row',
@@ -49,25 +46,13 @@ export const ZeroBalanceTokensSection = ({
         isExpanded.value = newValue;
     };
 
-    const animatedCaretStyle = useAnimatedStyle(() => ({
-        transform: [
-            {
-                rotate: withTiming(isExpanded.value ? '-180deg' : '0deg', {
-                    duration: ANIMATION_DURATION,
-                }),
-            },
-        ],
-    }));
-
     return (
         <>
             <PressableOpacity onPress={handleToggle} style={applyStyle(headerStyle, { isOpen })}>
                 <Text variant="body-sm">
                     <Translation id="moduleAccountManagement.accountOverviewScreen.zeroBalanceSection.title" />
                 </Text>
-                <AnimatedBox style={animatedCaretStyle}>
-                    <Icon name="caretDown" size="small" />
-                </AnimatedBox>
+                <AnimatedChevron isExpanded={isExpanded} size="small" color="contentPrimary" />
             </PressableOpacity>
             <AccordionContent isOpened={isExpanded}>
                 {tokens.map((token, index) => (

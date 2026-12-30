@@ -1,4 +1,4 @@
-import { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { useSharedValue } from 'react-native-reanimated';
 import { useSelector } from 'react-redux';
 
 import { connectPopupActions, selectConnectAppPermissions } from '@suite-common/connect-popup';
@@ -6,7 +6,8 @@ import { connectPopupActions, selectConnectAppPermissions } from '@suite-common/
 // eslint-disable-next-line local-rules/no-package-deep-imports
 import { type AppRememberedPermission } from '@suite-common/connect-popup/src/connectPopupTypes';
 import {
-    AnimatedBox,
+    AccordionContent,
+    AnimatedChevron,
     Button,
     Card,
     CardDivider,
@@ -15,10 +16,6 @@ import {
     Text,
     VStack,
 } from '@suite-native/atoms';
-// TODO fix deep import
-// eslint-disable-next-line local-rules/no-package-deep-imports
-import { AccordionContent } from '@suite-native/atoms/src/Accordion/AccordionContent';
-import { Icon } from '@suite-native/icons';
 import { Translation } from '@suite-native/intl';
 import { Screen, ScreenHeader } from '@suite-native/navigation';
 import { sanitizeName } from '@trezor/connect-common';
@@ -36,15 +33,6 @@ const PermissionDetailCard = ({ app }: { app: AppRememberedPermission }) => {
         dispatch(connectPopupActions.forgetAppPermissions(app));
     };
     const isExpanded = useSharedValue(false);
-    const animatedChevronStyle = useAnimatedStyle(() => ({
-        transform: [
-            {
-                rotate: withTiming(`${isExpanded.value ? -180 : 0}deg`, {
-                    duration: 200,
-                }),
-            },
-        ],
-    }));
 
     return (
         <Card>
@@ -64,9 +52,7 @@ const PermissionDetailCard = ({ app }: { app: AppRememberedPermission }) => {
                                 </Text>
                             )}
                         </VStack>
-                        <AnimatedBox style={animatedChevronStyle}>
-                            <Icon name="caretDown" size="mediumLarge" />
-                        </AnimatedBox>
+                        <AnimatedChevron isExpanded={isExpanded} color="contentPrimary" />
                     </HStack>
                 </PressableOpacity>
                 <AccordionContent isOpened={isExpanded}>
