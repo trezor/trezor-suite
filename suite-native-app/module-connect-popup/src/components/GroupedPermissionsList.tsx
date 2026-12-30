@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Pressable } from 'react-native';
-import { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { useSharedValue } from 'react-native-reanimated';
 
 import {
     PERMISSION_PREVIEW_LIMIT,
@@ -9,14 +9,12 @@ import {
     permissionIcons,
 } from '@suite-common/connect-popup';
 import { injectHasNetworkIcon } from '@suite-common/networks';
-import { AccordionContent, AnimatedBox, Box, HStack, Text, VStack } from '@suite-native/atoms';
+import { AccordionContent, AnimatedChevron, Box, HStack, Text, VStack } from '@suite-native/atoms';
 import { Icon, NetworkIcon } from '@suite-native/icons';
 import { Translation, type TxKeyPath } from '@suite-native/intl';
 import { type MethodPermission, type PermissionRequest } from '@trezor/connect';
 import { useServices } from '@trezor/dependency-injection';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
-
-const CHEVRON_ANIMATION_DURATION = 200;
 
 const permissionTranslationKeysMap = {
     read_address: 'moduleConnectPopup.permissions.read_address',
@@ -92,16 +90,6 @@ const PermissionGroup = ({ coin, permissions, defaultIsOpen }: PermissionGroupPr
     const [isOpen, setIsOpen] = useState(defaultIsOpen);
     const isOpenedShared = useSharedValue(defaultIsOpen);
 
-    const chevronStyle = useAnimatedStyle(() => ({
-        transform: [
-            {
-                rotate: withTiming(`${isOpenedShared.value ? -180 : 0}deg`, {
-                    duration: CHEVRON_ANIMATION_DURATION,
-                }),
-            },
-        ],
-    }));
-
     const handleToggle = () => {
         const nextIsOpen = !isOpen;
         setIsOpen(nextIsOpen);
@@ -131,9 +119,7 @@ const PermissionGroup = ({ coin, permissions, defaultIsOpen }: PermissionGroupPr
                         </Text>
                         {!isOpen && <PermissionPreview permissions={permissions} />}
                     </HStack>
-                    <AnimatedBox style={chevronStyle}>
-                        <Icon name="caretDown" size="mediumLarge" color="contentSecondary" />
-                    </AnimatedBox>
+                    <AnimatedChevron isExpanded={isOpenedShared} color="contentSecondary" />
                 </HStack>
             </Pressable>
             <AccordionContent isOpened={isOpenedShared}>
