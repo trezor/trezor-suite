@@ -15,9 +15,10 @@ import {
     cancelDiscoveryThunk,
     runAdditionalDiscoveryThunk,
 } from './discoveryThunks';
-import { UNKNOWN_ERROR_CODE, getErrorCode, hasDiscoveryEnded } from './discoveryUtils';
+import { getErrorCode, hasDiscoveryEnded } from './discoveryUtils';
 import { accountsActions } from '../accounts/accountsActions';
 import { selectAccounts } from '../accounts/accountsSelectors';
+import { UNKNOWN_ERROR_CODE } from '../getReportableErrorCode';
 import { selectEnabledNetworks } from '../settings/walletSettingsReducer';
 import {
     type ChangeCoinVisibilityThunkState,

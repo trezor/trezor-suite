@@ -7,9 +7,10 @@ import { type WithServices, createOwnedAction, createThunk } from '@trezor/redux
 import { DISCOVERY_MODULE_PREFIX } from './discoveryActions';
 import { selectDiscoveryByDevicePath } from './discoverySelectors';
 import { type DiscoveryRootState } from './discoveryTypes';
-import { getDiscoveryOutcome, getReportableErrorCode, hasDiscoveryEnded } from './discoveryUtils';
+import { getDiscoveryOutcome, hasDiscoveryEnded } from './discoveryUtils';
 import { type AccountsRootState } from '../accounts/accountsReducer';
 import { selectAccountsByDeviceState } from '../accounts/accountsSelectors';
+import { getReportableErrorCode } from '../getReportableErrorCode';
 
 // Private on purpose: a discovery may only change through updateDiscoveryThunk and deleteDiscoveryThunk,
 // which report the outcome of the run. Reducers and middlewares get the matchers.
