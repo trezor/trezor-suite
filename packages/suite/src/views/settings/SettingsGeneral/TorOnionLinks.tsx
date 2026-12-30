@@ -1,13 +1,13 @@
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { Translation } from '@suite/intl';
-import { Anchor, SettingsAnchor } from '@suite/router';
+import { SettingsAnchor } from '@suite/router';
 import { selectTorOnionLinks, suiteSettingsActions } from '@suite/settings';
 import { selectIsTorEnabled, selectIsTorEnabling } from '@suite/tor';
 import { Switch } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
-import { SectionItem } from '@trezor/product-components';
 import { injectDispatch } from '@trezor/redux-utils';
 
+import { AnchoredSectionItem } from '#src/components/settings/AnchoredSectionItem';
 import { useSelector } from '#src/hooks/suite/useSelector';
 /* keep torOnionLinks value as it is but hide this section when tor is off.
    when tor is off this value has no effect anyway (handled by ExternalLink hook) */
@@ -31,23 +31,17 @@ export const TorOnionLinks = () => {
     }
 
     return (
-        <Anchor anchorId={SettingsAnchor.TorOnionLinks}>
-            {({ anchorId, anchorRef, shouldHighlight }) => (
-                <SectionItem
-                    data-testid={anchorId}
-                    ref={anchorRef}
-                    shouldHighlight={shouldHighlight}
-                    title={<Translation id="TR_ONION_LINKS_TITLE" />}
-                    description={<Translation id="TR_ONION_LINKS_DESCRIPTION" />}
-                    actions={
-                        <Switch
-                            data-testid="@settings/general/onion-links-switch"
-                            isChecked={torOnionLinks}
-                            onChange={handleChange}
-                        />
-                    }
+        <AnchoredSectionItem
+            anchorId={SettingsAnchor.TorOnionLinks}
+            title={<Translation id="TR_ONION_LINKS_TITLE" />}
+            description={<Translation id="TR_ONION_LINKS_DESCRIPTION" />}
+            actions={
+                <Switch
+                    data-testid="@settings/general/onion-links-switch"
+                    isChecked={torOnionLinks}
+                    onChange={handleChange}
                 />
-            )}
-        </Anchor>
+            }
+        />
     );
 };

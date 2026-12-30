@@ -2,11 +2,11 @@ import styled from 'styled-components';
 
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { Translation } from '@suite/intl';
-import { Anchor, SettingsAnchor } from '@suite/router';
+import { SettingsAnchor } from '@suite/router';
 import { Switch, Tooltip } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
-import { SectionItem } from '@trezor/product-components';
 
+import { AnchoredSectionItem } from '#src/components/settings/AnchoredSectionItem';
 import { useBioAuthDesktopApi } from '#src/hooks/suite/useBioAuthDesktopApi';
 
 const PositionedSwitch = styled.div`
@@ -36,40 +36,34 @@ export const BioAuthSettings = () => {
     const tooltipActive = isBioAuthAvailable === false;
 
     return (
-        <Anchor anchorId={SettingsAnchor.BioAuth}>
-            {({ anchorId, anchorRef, shouldHighlight }) => (
-                <SectionItem
-                    data-testid={anchorId}
-                    ref={anchorRef}
-                    shouldHighlight={shouldHighlight}
-                    title={<Translation id="TR_BIO_AUTH" />}
-                    description={<Translation id="TR_BIO_AUTH_DESCRIPTION" />}
-                    actions={
-                        <PositionedSwitch>
-                            <Tooltip
-                                isActive={tooltipActive}
-                                width="100%"
-                                placement="bottom"
-                                cursor={tooltipActive ? 'not-allowed' : undefined}
-                                content={
-                                    isBioAuthAvailable === null ? (
-                                        <Translation id="TR_BIO_AUTH_STATE_UNKNOWN_TOOLTIP" />
-                                    ) : (
-                                        <Translation id="TR_BIO_AUTH_UNAVAILABLE_TOOLTIP" />
-                                    )
-                                }
-                            >
-                                <Switch
-                                    isDisabled={isCallInProgress || tooltipActive}
-                                    data-testid="@bioAuth/toggle-switch"
-                                    isChecked={optimisticUpdateIsBioAuthEnabled ?? isBioAuthEnabled}
-                                    onChange={onChange}
-                                />
-                            </Tooltip>
-                        </PositionedSwitch>
-                    }
-                />
-            )}
-        </Anchor>
+        <AnchoredSectionItem
+            anchorId={SettingsAnchor.BioAuth}
+            title={<Translation id="TR_BIO_AUTH" />}
+            description={<Translation id="TR_BIO_AUTH_DESCRIPTION" />}
+            actions={
+                <PositionedSwitch>
+                    <Tooltip
+                        isActive={tooltipActive}
+                        width="100%"
+                        placement="bottom"
+                        cursor={tooltipActive ? 'not-allowed' : undefined}
+                        content={
+                            isBioAuthAvailable === null ? (
+                                <Translation id="TR_BIO_AUTH_STATE_UNKNOWN_TOOLTIP" />
+                            ) : (
+                                <Translation id="TR_BIO_AUTH_UNAVAILABLE_TOOLTIP" />
+                            )
+                        }
+                    >
+                        <Switch
+                            isDisabled={isCallInProgress || tooltipActive}
+                            data-testid="@bioAuth/toggle-switch"
+                            isChecked={optimisticUpdateIsBioAuthEnabled ?? isBioAuthEnabled}
+                            onChange={onChange}
+                        />
+                    </Tooltip>
+                </PositionedSwitch>
+            }
+        />
     );
 };

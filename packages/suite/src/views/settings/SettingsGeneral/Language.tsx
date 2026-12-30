@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { LearnMoreButton } from '@suite/external-links';
 import { Translation, useTranslation } from '@suite/intl';
-import { Anchor, SettingsAnchor } from '@suite/router';
+import { SettingsAnchor } from '@suite/router';
 import { selectAutodetectLanguage, selectLanguage, suiteSettingsActions } from '@suite/settings';
 import { LANGUAGES, type Locale, type LocaleInfo } from '@suite-common/locale';
 import { useServices } from '@trezor/dependency-injection';
@@ -13,6 +13,7 @@ import { injectDispatch } from '@trezor/redux-utils';
 import { CROWDIN_URL } from '@trezor/urls';
 import { typedObjectEntries } from '@trezor/utils';
 
+import { AnchoredSectionItem } from '#src/components/settings/AnchoredSectionItem';
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { getOsLocale } from '#src/utils/suite/l10n';
 
@@ -98,33 +99,25 @@ export const Language = () => {
     };
 
     return (
-        <Anchor anchorId={SettingsAnchor.Language}>
-            {({ anchorId, anchorRef, shouldHighlight }) => (
-                <SectionItem
-                    data-testid={anchorId}
-                    ref={anchorRef}
-                    shouldHighlight={shouldHighlight}
-                    title={<Translation id="TR_LANGUAGE" />}
-                    description={
-                        isCommunityLanguage && <Translation id="TR_LANGUAGE_DESCRIPTION" />
-                    }
-                    bottomContent={
-                        isCommunityLanguage ? (
-                            <LearnMoreButton url={CROWDIN_URL}>
-                                <Translation id="TR_LANGUAGE_CREDITS" />
-                            </LearnMoreButton>
-                        ) : undefined
-                    }
-                    actions={
-                        <SectionItem.Select
-                            value={selectedValue}
-                            options={options}
-                            onChange={onChange}
-                            data-testid="@settings/language-select"
-                        />
-                    }
+        <AnchoredSectionItem
+            anchorId={SettingsAnchor.Language}
+            title={<Translation id="TR_LANGUAGE" />}
+            description={isCommunityLanguage && <Translation id="TR_LANGUAGE_DESCRIPTION" />}
+            bottomContent={
+                isCommunityLanguage ? (
+                    <LearnMoreButton url={CROWDIN_URL}>
+                        <Translation id="TR_LANGUAGE_CREDITS" />
+                    </LearnMoreButton>
+                ) : undefined
+            }
+            actions={
+                <SectionItem.Select
+                    value={selectedValue}
+                    options={options}
+                    onChange={onChange}
+                    data-testid="@settings/language-select"
                 />
-            )}
-        </Anchor>
+            }
+        />
     );
 };

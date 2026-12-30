@@ -1,13 +1,14 @@
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { injectDesktopApi } from '@suite/desktop-app-api';
 import { Translation, useTranslation } from '@suite/intl';
-import { Anchor, SettingsAnchor } from '@suite/router';
+import { SettingsAnchor } from '@suite/router';
 import { selectAutodetectTheme, selectTheme, suiteSettingsActions } from '@suite/settings';
 import { useServices } from '@trezor/dependency-injection';
 import { SectionItem } from '@trezor/product-components';
 import { injectDispatch } from '@trezor/redux-utils';
 import { type ThemeColorVariant } from '@trezor/theme';
 
+import { AnchoredSectionItem } from '#src/components/settings/AnchoredSectionItem';
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { getOsTheme } from '#src/utils/suite/env';
 
@@ -91,25 +92,19 @@ export const Theme = () => {
 
     return (
         <>
-            <Anchor anchorId={SettingsAnchor.Theme}>
-                {({ anchorId, anchorRef, shouldHighlight }) => (
-                    <SectionItem
-                        data-testid={anchorId}
-                        ref={anchorRef}
-                        shouldHighlight={shouldHighlight}
-                        title={<Translation id="TR_COLOR_SCHEME" />}
-                        description={<Translation id="TR_COLOR_SCHEME_DESCRIPTION" />}
-                        actions={
-                            <SectionItem.Select
-                                value={selectedValue}
-                                options={optionGroups}
-                                onChange={onChange}
-                                data-testid="@theme/color-scheme-select"
-                            />
-                        }
+            <AnchoredSectionItem
+                anchorId={SettingsAnchor.Theme}
+                title={<Translation id="TR_COLOR_SCHEME" />}
+                description={<Translation id="TR_COLOR_SCHEME_DESCRIPTION" />}
+                actions={
+                    <SectionItem.Select
+                        value={selectedValue}
+                        options={optionGroups}
+                        onChange={onChange}
+                        data-testid="@theme/color-scheme-select"
                     />
-                )}
-            </Anchor>
+                }
+            />
         </>
     );
 };

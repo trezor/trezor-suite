@@ -2,15 +2,15 @@ import { useState } from 'react';
 
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { Translation } from '@suite/intl';
-import { Anchor, SettingsAnchor } from '@suite/router';
+import { SettingsAnchor } from '@suite/router';
 import { selectDevices } from '@suite-common/device';
 import { selectIsDeviceAutoEjectEnabled } from '@suite-common/wallet-core';
 import { Modal, Switch } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
-import { SectionItem } from '@trezor/product-components';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { setAutoEjectEnabledThunk } from '#src/actions/suite/autoEjectThunks';
+import { AnchoredSectionItem } from '#src/components/settings/AnchoredSectionItem';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 type AutoEjectConfirmationModalProps = {
@@ -78,31 +78,25 @@ export const AutoEject = () => {
     };
 
     return (
-        <Anchor anchorId={SettingsAnchor.AutoEject}>
-            {({ anchorId, anchorRef, shouldHighlight }) => (
-                <>
-                    <SectionItem
-                        data-testid={anchorId}
-                        ref={anchorRef}
-                        shouldHighlight={shouldHighlight}
-                        title={<Translation id="TR_AUTO_EJECT" />}
-                        description={<Translation id="TR_AUTO_EJECT_DESCRIPTION" />}
-                        actions={
-                            <Switch
-                                isChecked={isAutoEjectEnabled}
-                                onChange={handleSubmit}
-                                data-testid="@settings/auto-eject-switch"
-                            />
-                        }
+        <>
+            <AnchoredSectionItem
+                anchorId={SettingsAnchor.AutoEject}
+                title={<Translation id="TR_AUTO_EJECT" />}
+                description={<Translation id="TR_AUTO_EJECT_DESCRIPTION" />}
+                actions={
+                    <Switch
+                        isChecked={isAutoEjectEnabled}
+                        onChange={handleSubmit}
+                        data-testid="@settings/auto-eject-switch"
                     />
-                    {isConfirmationModalOpen && (
-                        <AutoEjectConfirmationModal
-                            onCancel={() => setIsConfirmationModalOpen(false)}
-                            onSubmit={toggleAutoEject}
-                        />
-                    )}
-                </>
+                }
+            />
+            {isConfirmationModalOpen && (
+                <AutoEjectConfirmationModal
+                    onCancel={() => setIsConfirmationModalOpen(false)}
+                    onSubmit={toggleAutoEject}
+                />
             )}
-        </Anchor>
+        </>
     );
 };
