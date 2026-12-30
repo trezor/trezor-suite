@@ -161,7 +161,7 @@ const initModulesInner = <
                         ?.getInstance()
                         ?.webContents.send('handshake/event', {
                             type: 'error',
-                            message: `${moduleToLoad} error`,
+                            message: `${moduleName} error`,
                         });
 
                     throw new Error(
