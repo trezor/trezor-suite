@@ -32,6 +32,8 @@ export class BackendManager {
     private readonly attempts: { [shortcut: CoinShortcutIdentity]: number } = {};
     private readonly custom: { [shortcut: CoinShortcut]: BlockchainLinkSettings } = {};
     private readonly preferred: { [shortcut: CoinShortcut]: string } = {};
+    // A backend's own coinInfo may be narrowed to the preferred url, so keep what it was created from.
+    private readonly params = new WeakMap<Blockchain, BackendParams>();
 
     get(shortcut: CoinShortcut, identity = DEFAULT_IDENTITY): Blockchain | null {
         return this.instances[`${shortcut}/${identity}`] ?? null;
@@ -69,6 +71,7 @@ export class BackendManager {
                 },
             });
             this.setInstance(coinIdentity, backend);
+            this.params.set(backend, { coinInfo, postMessage, identity });
         }
 
         const reconnect = this.clearReconnect(coinIdentity);
@@ -111,8 +114,12 @@ export class BackendManager {
         // disconnect and remove them
         backends.forEach(i => i.disconnect());
 
-        // initialize again using old backends as params
-        return Promise.all(backends.map(backend => this.getOrConnect(backend, { force: true })));
+        // initialize again using params of the old backends
+        return Promise.all(
+            backends.map(backend =>
+                this.getOrConnect(this.params.get(backend) ?? backend, { force: true }),
+            ),
+        );
     }
 
     isSupported(coinInfo: BackendCoinInfo) {
