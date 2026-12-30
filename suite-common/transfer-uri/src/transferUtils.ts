@@ -5,12 +5,12 @@ import { type Result } from '@trezor/type-utils';
 type BaseTransferUriInfo = {
     scheme: Protocol;
     address: string;
+    amount?: string; // in whole coins; a token amount is in `tokenAmount`
+    label?: string;
 };
 
 export type BipTransferUriInfo = BaseTransferUriInfo & {
     format: 'bip321';
-    amount?: string;
-    label?: string;
     message?: string;
 };
 
@@ -32,5 +32,4 @@ export type TransferUriResult = Result<TransferUriInfo, TransferUriError>;
 
 /** Whether a decoded transfer URI carries a spendable amount (native amount or token amount). */
 export const isAmountPresent = (info: TransferUriInfo): boolean =>
-    (info.format === 'bip321' && info.amount !== undefined) ||
-    (info.format === 'erc681' && info.tokenAmount !== undefined);
+    info.amount !== undefined || (info.format === 'erc681' && info.tokenAmount !== undefined);

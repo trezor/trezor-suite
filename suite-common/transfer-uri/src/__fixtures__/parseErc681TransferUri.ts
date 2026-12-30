@@ -56,8 +56,87 @@ export const parseErc681TransferUri: ParseErc681TransferUriFixture[] = [
         result: null,
     },
     {
-        description: 'should return null for simple ETH transfer (no function)',
-        uri: 'ethereum:0x89205a3a3b2a69de6dbf7f01ed13b2108b2c43e7?value=1000000000000000000',
+        description: 'should convert the value of a plain transfer to ETH',
+        uri: 'ethereum:0x8e23ee67d1332ad560396262c48ffbb01f93d052?value=1000000000000000000',
+        result: {
+            recipientAddress: '0x8e23ee67d1332ad560396262c48ffbb01f93d052',
+            amount: '1',
+        },
+    },
+    {
+        description:
+            'should convert the value of a plain transfer with @chainId, ignoring gas parameters',
+        uri: 'ethereum:0x8e23ee67d1332ad560396262c48ffbb01f93d052@8453?value=1500000000000000000&gas=21000&gasPrice=5',
+        result: {
+            recipientAddress: '0x8e23ee67d1332ad560396262c48ffbb01f93d052',
+            amount: '1.5',
+            networkSymbol: asNetworkSymbol('base'),
+        },
+    },
+    {
+        description: 'should keep the label next to a value',
+        uri: 'ethereum:0x8e23ee67d1332ad560396262c48ffbb01f93d052?value=1000000000000000000&label=Bob',
+        result: {
+            recipientAddress: '0x8e23ee67d1332ad560396262c48ffbb01f93d052',
+            amount: '1',
+            label: 'Bob',
+        },
+    },
+    {
+        description: 'should parse the BIP-321 amount of a plain transfer',
+        uri: 'ethereum:0x8e23ee67d1332ad560396262c48ffbb01f93d052@1?amount=1.5&label=Bob',
+        result: {
+            recipientAddress: '0x8e23ee67d1332ad560396262c48ffbb01f93d052',
+            amount: '1.5',
+            label: 'Bob',
+            networkSymbol: asNetworkSymbol('eth'),
+        },
+    },
+    {
+        description: 'should convert a value in scientific notation',
+        uri: 'ethereum:0x8e23ee67d1332ad560396262c48ffbb01f93d052@1?value=2.014e18',
+        result: {
+            recipientAddress: '0x8e23ee67d1332ad560396262c48ffbb01f93d052',
+            amount: '2.014',
+            networkSymbol: asNetworkSymbol('eth'),
+        },
+    },
+    {
+        description: 'should convert one wei exactly',
+        uri: 'ethereum:0x8e23ee67d1332ad560396262c48ffbb01f93d052@1?value=1',
+        result: {
+            recipientAddress: '0x8e23ee67d1332ad560396262c48ffbb01f93d052',
+            amount: '0.000000000000000001',
+            networkSymbol: asNetworkSymbol('eth'),
+        },
+    },
+    {
+        description: 'should convert the largest uint256 value exactly',
+        uri: 'ethereum:0x8e23ee67d1332ad560396262c48ffbb01f93d052@1?value=115792089237316195423570985008687907853269984665640564039457584007913129639935',
+        result: {
+            recipientAddress: '0x8e23ee67d1332ad560396262c48ffbb01f93d052',
+            amount: '115792089237316195423570985008687907853269984665640564039457.584007913129639935',
+            networkSymbol: asNetworkSymbol('eth'),
+        },
+    },
+    {
+        description: 'should return null for a zero value',
+        uri: 'ethereum:0x8e23ee67d1332ad560396262c48ffbb01f93d052@1?value=0',
+        result: null,
+    },
+    {
+        description: 'should return null for a value that is not a number',
+        uri: 'ethereum:0x8e23ee67d1332ad560396262c48ffbb01f93d052@1?value=abc',
+        result: null,
+    },
+    {
+        description: 'should return null for a value that is not a whole number of wei',
+        uri: 'ethereum:0x8e23ee67d1332ad560396262c48ffbb01f93d052@1?value=1.5',
+        result: null,
+    },
+    {
+        description: 'should return null for a value with an absurd exponent',
+        uri: 'ethereum:0x8e23ee67d1332ad560396262c48ffbb01f93d052@1?value=1e999999999',
         result: null,
     },
     {
@@ -122,6 +201,11 @@ export const parseErc681TransferUri: ParseErc681TransferUriFixture[] = [
     {
         description: 'should return null for ERC-681 URI with unsupported @chainId',
         uri: 'ethereum:0x8e23ee67d1332ad560396262c48ffbb01f93d052@99999',
+        result: null,
+    },
+    {
+        description: 'should return null for unsupported @chainId with a value',
+        uri: 'ethereum:0x8e23ee67d1332ad560396262c48ffbb01f93d052@99999?value=1000000000000000000',
         result: null,
     },
 ];

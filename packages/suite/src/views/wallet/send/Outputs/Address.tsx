@@ -277,19 +277,23 @@ export const Address = ({ output, outputId, outputsCount }: AddressProps) => {
                     }
                 }
             }
-        } else {
-            if (result.payload.amount) {
-                // BIP-21 amounts are always in whole coins; the field follows the sats setting.
-                const amount = shouldSendInSats
-                    ? convertAmountUnitsToSubunits(result.payload.amount, network.decimals)
-                    : result.payload.amount;
-                setValue(amountInputName, amount, { shouldValidate: true });
+        }
+
+        if (result.payload.amount) {
+            // An ETH amount must not end up as an amount of a token selected earlier.
+            if (network.networkType === 'ethereum') {
+                setValue(`outputs.${outputId}.token`, null, { shouldDirty: true });
             }
-            if (result.payload.label) {
-                setValue(`outputs.${outputId}.label`, result.payload.label, {
-                    shouldValidate: true,
-                });
-            }
+            // The amount is always in whole coins; the field follows the sats setting.
+            const amount = shouldSendInSats
+                ? convertAmountUnitsToSubunits(result.payload.amount, network.decimals)
+                : result.payload.amount;
+            setValue(amountInputName, amount, { shouldValidate: true });
+        }
+        if (result.payload.label) {
+            setValue(`outputs.${outputId}.label`, result.payload.label, {
+                shouldValidate: true,
+            });
         }
 
         composeTransaction(amountInputName);
@@ -301,6 +305,7 @@ export const Address = ({ output, outputId, outputsCount }: AddressProps) => {
         dispatch,
         inputName,
         network.decimals,
+        network.networkType,
         outputId,
         setValue,
         shouldSendInSats,

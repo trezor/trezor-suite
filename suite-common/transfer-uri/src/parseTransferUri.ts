@@ -18,6 +18,8 @@ const erc681ToTransferUriInfo = (
     scheme: erc681.networkSymbol ? asProtocol(erc681.networkSymbol) : scheme,
     networkSymbol: erc681.networkSymbol,
     address: erc681.recipientAddress,
+    amount: erc681.amount,
+    label: erc681.label,
     token: erc681.contractAddress,
     tokenAmount: erc681.tokenAmount,
 });
@@ -45,6 +47,10 @@ export const parseTransferUri = (
     if (scheme === 'ethereum') {
         const erc681 = parseErc681TransferUri(uri);
         if (erc681) return ok(erc681ToTransferUriInfo(erc681, scheme));
+
+        // BIP-321 would take the @chainId as a part of the address and ignore the `value`.
+        const hasChainId = url.username !== '' || url.pathname.includes('@');
+        if (hasChainId || url.searchParams.has('value')) return err({ type: 'INVALID_URI' });
     }
 
     return parseBip321Uri(url);

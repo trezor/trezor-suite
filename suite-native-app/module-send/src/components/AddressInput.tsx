@@ -76,6 +76,7 @@ export const AddressInput = ({ index, accountKey, onQrNetworkMismatch }: Address
     const utxoLabelFieldName = getOutputFieldName(index, 'label');
     const tokenFieldName = getOutputFieldName(index, 'token');
     const { setValue, control, prefillAmount } = useSendFormContext();
+    const outputToken = useWatch({ control, name: tokenFieldName });
     const { getState, analytics, addressValidator, getNamedAddressSupport } = useServices(
         injectGetState,
         injectNativeAnalytics,
@@ -139,7 +140,8 @@ export const AddressInput = ({ index, accountKey, onQrNetworkMismatch }: Address
             // Token amount is in subunits; convert it to display units using the holding
             // account's decimals (the target account when switching networks, see below).
             const toDisplayAmount = (tokenAccount: typeof account) => {
-                if (!erc681.token || erc681.tokenAmount === undefined) return undefined;
+                if (!erc681.token) return erc681.amount;
+                if (erc681.tokenAmount === undefined) return undefined;
 
                 const token = tokenAccount?.tokens?.find(
                     t => t.contract.toLowerCase() === erc681.token!.toLowerCase(),
@@ -161,6 +163,7 @@ export const AddressInput = ({ index, accountKey, onQrNetworkMismatch }: Address
                         tokenContract: erc681.token ? toTokenAddress(erc681.token) : undefined,
                         initialAddress: erc681Address,
                         initialAmount: toDisplayAmount(matchingAccount),
+                        initialLabel: erc681.label,
                     });
 
                     return;
@@ -176,6 +179,16 @@ export const AddressInput = ({ index, accountKey, onQrNetworkMismatch }: Address
                 if (displayAmount !== undefined) {
                     prefillAmount({ amount: displayAmount, recipientIndex: index });
                 }
+            } else if (
+                erc681.amount &&
+                !outputToken &&
+                selectNetworkSymbolForProtocol(getState(), erc681.scheme) === symbol
+            ) {
+                // The amount is in the coin of the link's network, never in a token or another coin.
+                prefillAmount({ amount: erc681.amount, recipientIndex: index });
+            }
+            if (erc681.label) {
+                setValue(utxoLabelFieldName, erc681.label, { shouldValidate: true });
             }
             analytics.report({
                 type: events.sendAddressFilledEvent.name,
@@ -194,7 +207,7 @@ export const AddressInput = ({ index, accountKey, onQrNetworkMismatch }: Address
             const bip321 = parsed.payload;
             onQrNetworkMismatch?.(null);
             setValue(addressFieldName, correctAddress(bip321.address), { shouldValidate: true });
-            if (bip321.amount) {
+            if (bip321.amount && !(outputToken && account?.networkType === 'ethereum')) {
                 prefillAmount({ amount: bip321.amount, recipientIndex: index });
             }
             if (bip321.label) {
@@ -247,7 +260,6 @@ export const AddressInput = ({ index, accountKey, onQrNetworkMismatch }: Address
     };
 
     const utxoLabel = useWatch({ control, name: utxoLabelFieldName });
-    const outputToken = useWatch({ control, name: tokenFieldName });
     const address = useWatch({ control, name: addressFieldName });
 
     return (

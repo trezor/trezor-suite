@@ -44,6 +44,15 @@ describe(parseTransferUri.name, () => {
         );
     });
 
+    it.each(['?value=abc', '?value=0', '@1?value=abc', '@999999?value=1'])(
+        'refuses an Ethereum payment it cannot read: %s',
+        suffix => {
+            expect(parse(`ethereum:0x8e23ee67d1332ad560396262c48ffbb01f93d052${suffix}`)).toEqual(
+                err({ type: 'INVALID_URI' }),
+            );
+        },
+    );
+
     // --- BIP-321 delegation ---
 
     it('delegates BIP-321 URIs to the bip321 parser (amount, label, message)', () => {

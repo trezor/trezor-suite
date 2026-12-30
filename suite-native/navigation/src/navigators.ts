@@ -277,6 +277,7 @@ export type SendStackParamList = {
         postNavigationAction?: 'deviceDisconnectedAlert';
         initialAddress?: string;
         initialAmount?: string;
+        initialLabel?: string;
     };
     [SendStackRoutes.SendUtxo]: {
         accountKey: AccountKey;
