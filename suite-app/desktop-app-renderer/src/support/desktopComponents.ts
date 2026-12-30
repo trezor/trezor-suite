@@ -8,6 +8,7 @@ import { AssetDetailPage } from '@suite-app/module-assets';
 import { WalletAnonymizePage, WalletCoinjoinPage } from '@suite-app/module-coinjoin';
 import { ConnectPopupPage } from '@suite-app/module-connect-popup';
 import {
+    EarnAssetPage,
     EarnClaimPage,
     EarnDepositPage,
     EarnPage,
@@ -78,6 +79,7 @@ export const desktopComponents: Record<PageName, ComponentType> = {
     'suite-asset': AssetDetailPage,
     'suite-earn': EarnPage,
     'earn-positions': EarnPositionsPage,
+    'earn-asset': EarnAssetPage,
     'suite-refer-a-friend': ReferAFriendPage,
     'earn-yield-deposit': EarnDepositPage,
     'earn-yield-withdraw': EarnWithdrawPage,

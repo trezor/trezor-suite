@@ -1,3 +1,19 @@
+export {
+    getEarnOpportunityAccounts,
+    type EarnOpportunityAccount,
+} from './assets/earnAssetAccounts';
+export {
+    getEarnFiatAmountsByAsset,
+    getYieldEarnOpportunities,
+    groupEarnOpportunitiesByAsset,
+    type EarnAsset,
+    type EarnAssetFiatAmount,
+    type EarnOpportunity,
+    type EarnStakingOpportunity,
+    type EarnYieldOpportunity,
+} from './assets/earnAssets';
+export { useEarnAssetEstimate, type EarnAssetEstimate } from './hooks/useEarnAssetEstimate';
+export { useEarnAssets } from './hooks/useEarnAssets';
 export { useEarnMissingRateTickersQuery } from './hooks/useEarnMissingRateTickersQuery';
 export { useStakingActivationDays } from './hooks/useStakingActivationDays';
 export { estimateEarnRewards, type EstimateEarnRewardsParams } from './utils/earnRewardsUtils';

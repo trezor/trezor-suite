@@ -72,6 +72,12 @@ export const routes = [
         app: 'earn',
     },
     {
+        name: 'earn-asset',
+        pattern: '/earn/asset',
+        app: 'earn',
+        params: assetParams,
+    },
+    {
         name: 'suite-refer-a-friend',
         pattern: '/refer-a-friend',
         app: 'refer-a-friend',

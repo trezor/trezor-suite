@@ -226,7 +226,7 @@ const getAppParams = (route: Route, hash: HashString = '') => {
                 ? validateAssetParams(hash)
                 : validateDashboardParams(hash);
         case 'earn':
-            return undefined;
+            return route.name === 'earn-asset' ? validateAssetParams(hash) : undefined;
         case 'earn-yield':
             return validateEarnYieldParams(route, hash);
         case 'earn-staking':
