@@ -9,7 +9,7 @@ import { useTranslation } from '@suite/intl';
 import { Labeling } from '@suite/labeling';
 import { useDisplayBaseCurrency } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
-import { isUtxoBased } from '@suite-common/wallet-utils';
+import { isCardanoLegacyAccountWithFunds, isUtxoBased } from '@suite-common/wallet-utils';
 import { Column, H2, Row, Text, motionEasing } from '@trezor/components';
 import { TokenIcon } from '@trezor/product-components';
 
@@ -54,6 +54,7 @@ export const AccountDetails = ({
     } = selectedAccount;
     const { shallDisplayBaseCurrency } = useDisplayBaseCurrency(symbol);
     const isCompact = isBalanceShown || isAddressShown;
+    const hasLegacyFunds = isCardanoLegacyAccountWithFunds(selectedAccount);
 
     const getTypographyStyle = () => {
         if (isCompact) {
@@ -82,6 +83,7 @@ export const AccountDetails = ({
                         path={path}
                         networkType={networkType}
                         size={isCompact ? 'small' : 'medium'}
+                        hasAttentionDot={hasLegacyFunds}
                     />
                 }
                 gap={8}
@@ -99,6 +101,7 @@ export const AccountDetails = ({
             accountType,
             networkType,
             isCompact,
+            hasLegacyFunds,
             translationString,
         ],
     );
