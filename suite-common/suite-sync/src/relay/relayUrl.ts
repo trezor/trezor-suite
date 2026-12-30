@@ -1,6 +1,6 @@
 import { isCodesignBuild } from '@trezor/env-utils';
 import { TOR_URLS } from '@trezor/urls';
-import { isNotNull, typedObjectValues, urlToOnion } from '@trezor/utils';
+import { isNotNull, urlToOnion } from '@trezor/utils';
 
 import { type WithSuiteSyncState } from '../suiteSyncSlice';
 
@@ -8,46 +8,22 @@ import { type WithSuiteSyncState } from '../suiteSyncSlice';
 
 type Environment = 'dev' | 'local' | 'prod';
 
-type TorVariant = 'clearnet' | 'onion';
-
-type SuiteSyncRelayUrlMap = Record<Environment, Record<TorVariant, string>>;
-
 type GetSuiteSyncRelayUrlParams = {
     env: Environment;
     isTorEnabled: boolean;
 };
 
-const LOCAL_SUITE_SYNC_RELAY_URL = 'http://127.0.0.1:4000/evolu/';
-
-const DEFAULT_SUITE_SYNC_RELAY_URL_DEV = 'https://suite-sync-dev.suite.sldev.cz/evolu/';
-
-const DEFAULT_SUITE_SYNC_RELAY_URL_DEV_ONION =
-    urlToOnion(DEFAULT_SUITE_SYNC_RELAY_URL_DEV, TOR_URLS) ?? DEFAULT_SUITE_SYNC_RELAY_URL_DEV;
-
-const DEFAULT_SUITE_SYNC_RELAY_URL_PROD = 'https://suite-sync.trezor.io/evolu/';
-
-const DEFAULT_SUITE_SYNC_RELAY_URL_PROD_ONION =
-    urlToOnion(DEFAULT_SUITE_SYNC_RELAY_URL_PROD, TOR_URLS) ?? DEFAULT_SUITE_SYNC_RELAY_URL_PROD;
-
-const SUITE_SYNC_RELAY_URL: SuiteSyncRelayUrlMap = {
-    local: {
-        clearnet: LOCAL_SUITE_SYNC_RELAY_URL,
-        onion: LOCAL_SUITE_SYNC_RELAY_URL,
-    },
-    dev: {
-        clearnet: DEFAULT_SUITE_SYNC_RELAY_URL_DEV,
-        onion: DEFAULT_SUITE_SYNC_RELAY_URL_DEV_ONION,
-    },
-    prod: {
-        clearnet: DEFAULT_SUITE_SYNC_RELAY_URL_PROD,
-        onion: DEFAULT_SUITE_SYNC_RELAY_URL_PROD_ONION,
-    },
+const SUITE_SYNC_RELAY_URL: Record<Environment, string> = {
+    local: 'http://127.0.0.1:4000/evolu/',
+    dev: 'https://suite-sync-dev.suite.sldev.cz/evolu/',
+    prod: 'https://suite-sync.trezor.io/evolu/',
 };
 
-const getTorVariant = (isTorEnabled: boolean): TorVariant => (isTorEnabled ? 'onion' : 'clearnet');
+export const getSuiteSyncRelayUrl = ({ env, isTorEnabled }: GetSuiteSyncRelayUrlParams): string => {
+    const url = SUITE_SYNC_RELAY_URL[env];
 
-export const getSuiteSyncRelayUrl = ({ env, isTorEnabled }: GetSuiteSyncRelayUrlParams): string =>
-    SUITE_SYNC_RELAY_URL[env][getTorVariant(isTorEnabled)];
+    return isTorEnabled ? (urlToOnion(url, TOR_URLS) ?? url) : url;
+};
 
 const getSuiteSyncRelayUrlEnvironment = (): Environment => (isCodesignBuild() ? 'prod' : 'dev');
 type GetSuiteSyncDefaultRelayUrlParams = { isTorEnabled: boolean };
@@ -61,10 +37,10 @@ export const getSuiteSyncDefaultRelayUrl = ({
     });
 
 export const getSuiteSyncTrezorRelayUrls = (): string[] =>
-    typedObjectValues({
-        dev: SUITE_SYNC_RELAY_URL.dev,
-        prod: SUITE_SYNC_RELAY_URL.prod,
-    }).flatMap(urlsByTor => typedObjectValues(urlsByTor));
+    (['dev', 'prod'] as const).flatMap(env => [
+        getSuiteSyncRelayUrl({ env, isTorEnabled: false }),
+        getSuiteSyncRelayUrl({ env, isTorEnabled: true }),
+    ]);
 
 export const selectSuiteSyncCustomRelayUrl = (state: WithSuiteSyncState): string | null => {
     const { suiteSyncRelayUrl } = state.suiteSync.settings;
