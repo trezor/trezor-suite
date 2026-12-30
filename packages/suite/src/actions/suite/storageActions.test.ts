@@ -36,6 +36,7 @@ import {
     prepareEarnOnboardingReducer,
     prepareFiatRatesReducer,
     prepareSendFormReducer,
+    prepareStellarContractTokensReducer,
     prepareTransactionsReducer,
     prepareWalletSettingsReducer,
     transactionsActions,
@@ -77,6 +78,9 @@ const discoveryReducer = prepareDiscoveryReducer({});
 const earnOnboardingReducer = prepareEarnOnboardingReducer(mockExtraDependenciesForReducers);
 const fiatRatesReducer = prepareFiatRatesReducer(mockExtraDependenciesForReducers);
 const sendFormReducer = prepareSendFormReducer(mockExtraDependenciesForReducers);
+const stellarContractTokensReducer = prepareStellarContractTokensReducer(
+    mockExtraDependenciesForReducers,
+);
 const tradingReducer = prepareTradingReducer(mockExtraDependenciesForReducers);
 const transactionsReducer = prepareTransactionsReducer(mockExtraDependenciesForReducers);
 const walletSettingsReducer = prepareWalletSettingsReducer(mockExtraDependenciesForReducers);
@@ -224,6 +228,10 @@ const getInitialState = (prevState?: Partial<PartialState>, action?: any): State
         graph: graphReducer(prevState?.wallet?.graph, action || ({ type: 'foo' } as any)),
         earnOnboarding: earnOnboardingReducer(
             prevState?.wallet?.earnOnboarding,
+            action || ({ type: 'foo' } as any),
+        ),
+        stellarContractTokens: stellarContractTokensReducer(
+            prevState?.wallet?.stellarContractTokens,
             action || ({ type: 'foo' } as any),
         ),
         trading: tradingReducer(prevState?.wallet?.trading, action || ({ type: 'foo' } as any)),
@@ -618,6 +626,27 @@ describe('Storage actions', () => {
         await new Promise(resolve => setTimeout(resolve, 100));
         store.dispatch((await preloadStore())!);
         expect(selectDevices(store.getState())[0]?.label).toBe('New Label');
+    });
+
+    it('should store manually added Stellar tokens with the device', async () => {
+        const accXlm = mockWalletAccount({
+            deviceState: dev1.state?.staticSessionId,
+            symbol: asNetworkSymbol('xlm'),
+            descriptor: asAccountDescriptor('stellarDescriptor'),
+        });
+        const stellarContractTokens = { [accXlm.key]: ['stellarContract'] };
+        const store = mockStore(
+            db,
+            getInitialState({ wallet: { accounts: [accXlm], stellarContractTokens } }),
+        );
+
+        await store.dispatch(storageActions.rememberDeviceThunk(dev1));
+
+        const reloadedStore = mockStore(db, getInitialState());
+        reloadedStore.dispatch((await preloadStore())!);
+        expect(reloadedStore.getState().wallet.stellarContractTokens).toEqual(
+            stellarContractTokens,
+        );
     });
 
     it('should store graph data with the device and remove it on ACCOUNT.REMOVE (triggered by disabling the coin)', async () => {
