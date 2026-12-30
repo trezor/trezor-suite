@@ -15,7 +15,6 @@
         "buffer",
         "node-gyp",
         "version-bump-prompt",
-        "uuid",
         "uint8array-tools",
         "bitcore-lib",
         "@arethetypeswrong/cli"
