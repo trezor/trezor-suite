@@ -1,6 +1,9 @@
 import { HoldToConfirmButton } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
-import { SwipeableWalkthroughStep } from '@suite-native/swipeable-walkthrough';
+import {
+    SwipeableWalkthroughStep,
+    SwipeableWalkthroughStepHeader,
+} from '@suite-native/swipeable-walkthrough';
 
 import { type WalletBackupTutorialNumberedStepProps } from './WalletBackupRecapStep1';
 import { WalletRecapStepContent } from '../WalletRecapStepContent';
@@ -23,14 +26,16 @@ export const WalletBackupRecapStep4 = ({
                 />
             }
         >
-            <WalletRecapStepContent
-                callout={
-                    <Translation id="moduleDeviceOnboarding.walletBackupRecapScreen.step4.callout" />
-                }
-                title={
-                    <Translation id="moduleDeviceOnboarding.walletBackupRecapScreen.step4.title" />
-                }
-            />
+            <WalletRecapStepContent>
+                <SwipeableWalkthroughStepHeader
+                    callout={
+                        <Translation id="moduleDeviceOnboarding.walletBackupRecapScreen.step4.callout" />
+                    }
+                    title={
+                        <Translation id="moduleDeviceOnboarding.walletBackupRecapScreen.step4.title" />
+                    }
+                />
+            </WalletRecapStepContent>
         </SwipeableWalkthroughStep>
     );
 };

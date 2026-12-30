@@ -1,5 +1,8 @@
 import { Translation } from '@suite-native/intl';
-import { SwipeableWalkthroughStep } from '@suite-native/swipeable-walkthrough';
+import {
+    SwipeableWalkthroughStep,
+    SwipeableWalkthroughStepHeader,
+} from '@suite-native/swipeable-walkthrough';
 
 import { type WalletBackupTutorialNumberedStepProps } from './WalletBackupRecapStep1';
 import { WalletRecapStepContent } from '../WalletRecapStepContent';
@@ -13,11 +16,15 @@ export const WalletBackupRecapStep3 = ({
         currentStepIndex={currentStepIndex}
         stepId="walletBackupRecapStep3"
     >
-        <WalletRecapStepContent
-            callout={
-                <Translation id="moduleDeviceOnboarding.walletBackupRecapScreen.step3.callout" />
-            }
-            title={<Translation id="moduleDeviceOnboarding.walletBackupRecapScreen.step3.title" />}
-        />
+        <WalletRecapStepContent>
+            <SwipeableWalkthroughStepHeader
+                callout={
+                    <Translation id="moduleDeviceOnboarding.walletBackupRecapScreen.step3.callout" />
+                }
+                title={
+                    <Translation id="moduleDeviceOnboarding.walletBackupRecapScreen.step3.title" />
+                }
+            />
+        </WalletRecapStepContent>
     </SwipeableWalkthroughStep>
 );

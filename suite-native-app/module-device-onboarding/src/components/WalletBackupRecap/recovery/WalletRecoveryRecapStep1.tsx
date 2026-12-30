@@ -1,7 +1,10 @@
 import { type SharedValue } from 'react-native-reanimated';
 
 import { Translation } from '@suite-native/intl';
-import { SwipeableWalkthroughStep } from '@suite-native/swipeable-walkthrough';
+import {
+    SwipeableWalkthroughStep,
+    SwipeableWalkthroughStepHeader,
+} from '@suite-native/swipeable-walkthrough';
 
 import { WalletRecapStepContent } from '../../WalletBackupRecap/WalletRecapStepContent';
 
@@ -19,13 +22,15 @@ export const WalletRecoveryRecapStep1 = ({
         totalSteps={WALLET_RECOVERY_RECAP_STEPS}
         currentStepIndex={currentStepIndex}
     >
-        <WalletRecapStepContent
-            callout={
-                <Translation id="moduleDeviceOnboarding.walletRecoveryRecapScreen.step1.callout" />
-            }
-            title={
-                <Translation id="moduleDeviceOnboarding.walletRecoveryRecapScreen.step1.title" />
-            }
-        />
+        <WalletRecapStepContent>
+            <SwipeableWalkthroughStepHeader
+                callout={
+                    <Translation id="moduleDeviceOnboarding.walletRecoveryRecapScreen.step1.callout" />
+                }
+                title={
+                    <Translation id="moduleDeviceOnboarding.walletRecoveryRecapScreen.step1.title" />
+                }
+            />
+        </WalletRecapStepContent>
     </SwipeableWalkthroughStep>
 );

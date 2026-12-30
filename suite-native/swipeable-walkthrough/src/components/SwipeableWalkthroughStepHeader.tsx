@@ -20,8 +20,6 @@ export const SwipeableWalkthroughStepHeader = ({
 }: SwipeableWalkthroughStepHeaderProps) => {
     const { applyStyle } = useNativeStyles();
 
-    if (!title || !callout) return;
-
     return (
         <VStack spacing="sp8">
             <VStack spacing="sp12" alignItems="center">
