@@ -9,6 +9,7 @@ import {
     validateTradingAmountDecimals,
     validateTradingAmountIsInteger,
     validateTradingAmountIsPositive,
+    validateTradingAmountNetworkReserve,
     validateTradingCryptoAmountLimits,
     validateTradingFiatAmountLimits,
 } from '../../validation/tradingAmountValidation';
@@ -29,6 +30,7 @@ export type SellFormValidationContext = {
     isAmountInSats: boolean;
     account: Account | undefined;
     contractAddress: string | undefined;
+    isNetworkReserveEnabled: boolean;
 };
 
 type AmountBlock = TradingAmountBlock<SellFormValidationContext>;
@@ -47,6 +49,14 @@ const cryptoAmountBlocks: AmountBlock[] = [
             : validateTradingAmountDecimals(amount, { decimals: cryptoDecimals }),
     (amount, { account, contractAddress, isAmountInSats }) =>
         validateTradingAmountBalance(amount, { account, contractAddress, isAmountInSats }),
+    (
+        amount,
+        { account, contractAddress, isNetworkReserveEnabled, cryptoDecimals, isAmountInSats },
+    ) =>
+        validateTradingAmountNetworkReserve(
+            cryptoInputToUnits({ value: amount, isAmountInSats, decimals: cryptoDecimals }),
+            { account, contractAddress, isNetworkReserveEnabled },
+        ),
     (amount, { amountLimits, cryptoDecimals, isAmountInSats }) =>
         validateTradingCryptoAmountLimits(
             cryptoInputToUnits({ value: amount, isAmountInSats, decimals: cryptoDecimals }),

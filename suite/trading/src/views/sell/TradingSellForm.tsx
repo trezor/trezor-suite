@@ -2,12 +2,7 @@ import { useEffect } from 'react';
 import { useSelector } from 'react-redux';
 
 import { selectIsFeeRefetchBlockedByModal } from '@suite/fees';
-import {
-    openSellFormThunk,
-    selectSellFormAccount,
-    sellFormActions,
-    useSellFormCompose,
-} from '@suite-common/trading';
+import { openSellFormThunk, selectSellFormAccount, sellFormActions } from '@suite-common/trading';
 import { useFetchFees } from '@suite-common/wallet-core';
 import { Banner, Column } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
@@ -15,6 +10,7 @@ import { injectDispatch } from '@trezor/redux-utils';
 
 import { SellCountryField } from './components/SellCountryField';
 import { SellCountrySubdivisionField } from './components/SellCountrySubdivisionField';
+import { SellFeeEstimateError } from './components/SellFeeEstimateError';
 import { SellOfferMessage } from './components/SellOfferMessage';
 import { SellOtcBanner } from './components/SellOtcBanner';
 import { SellPaymentMethodField } from './components/SellPaymentMethodField';
@@ -31,7 +27,6 @@ export const TradingSellForm = () => {
     const isRefetchDisabled = useSelector(selectIsFeeRefetchBlockedByModal);
 
     useFetchFees({ networkSymbol: account?.symbol, isRefetchDisabled });
-    useSellFormCompose();
 
     useEffect(() => {
         dispatch(openSellFormThunk());
@@ -63,6 +58,7 @@ export const TradingSellForm = () => {
             </Column>
             <SellOfferMessage />
             <SellTorWarning />
+            <SellFeeEstimateError />
             <SellOtcBanner />
         </FormLayout>
     );

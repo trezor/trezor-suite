@@ -18983,6 +18983,7 @@ __metadata:
     "@trezor/react-utils": "workspace:*"
     "@trezor/redux-utils": "workspace:*"
     "@trezor/theme": "workspace:*"
+    "@trezor/type-utils": "workspace:*"
     "@trezor/urls": "workspace:*"
     "@trezor/utils": "workspace:*"
     "@types/invity-api": "npm:^1.1.25"

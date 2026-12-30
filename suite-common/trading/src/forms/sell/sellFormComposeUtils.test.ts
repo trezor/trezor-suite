@@ -1,8 +1,10 @@
+import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import {
     type PrecomposedLevels,
     type PrecomposedLevelsCardano,
     type PrecomposedTransaction,
 } from '@trezor/network-module-suite-common-types';
+import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { getSellFormComposeResult } from './sellFormComposeUtils';
 
@@ -23,6 +25,18 @@ const ERROR_LEVEL: PrecomposedTransaction = {
     errorMessage: { id: 'AMOUNT_IS_NOT_ENOUGH', values: { symbol: 'BTC' } },
 };
 
+const BTC_INPUTS = {
+    account: mockWalletAccount({ symbol: asNetworkSymbol('btc') }),
+    amount: '0.1',
+    contractAddress: undefined,
+    isNetworkReserveEnabled: true,
+};
+
+const BASE_INPUTS = {
+    ...BTC_INPUTS,
+    account: mockWalletAccount({ symbol: asNetworkSymbol('base'), formattedBalance: '1' }),
+};
+
 describe('getSellFormComposeResult', () => {
     it('uses the normal level when it fits', () => {
         const normal = getFinalLevel('2000');
@@ -32,9 +46,10 @@ describe('getSellFormComposeResult', () => {
             low: getFinalLevel('1000'),
         };
 
-        expect(getSellFormComposeResult(levels)).toEqual({
+        expect(getSellFormComposeResult(levels, BTC_INPUTS)).toEqual({
             composed: { selectedFee: 'normal', transaction: normal },
             error: undefined,
+            hasFailed: false,
         });
     });
 
@@ -47,7 +62,7 @@ describe('getSellFormComposeResult', () => {
             low,
         };
 
-        expect(getSellFormComposeResult(levels).composed).toEqual({
+        expect(getSellFormComposeResult(levels, BTC_INPUTS).composed).toEqual({
             selectedFee: 'low',
             transaction: low,
         });
@@ -65,16 +80,53 @@ describe('getSellFormComposeResult', () => {
             },
         };
 
-        expect(getSellFormComposeResult(levels).composed).toEqual({
+        expect(getSellFormComposeResult(levels, BTC_INPUTS).composed).toEqual({
             selectedFee: 'normal',
             transaction: levels.normal,
         });
     });
 
     it('reports the compose error of the normal level when no level fits', () => {
-        expect(getSellFormComposeResult({ normal: ERROR_LEVEL, low: ERROR_LEVEL })).toEqual({
+        expect(
+            getSellFormComposeResult({ normal: ERROR_LEVEL, low: ERROR_LEVEL }, BTC_INPUTS),
+        ).toEqual({
             composed: undefined,
             error: { type: 'compose', key: 'AMOUNT_IS_NOT_ENOUGH', values: { symbol: 'BTC' } },
+            hasFailed: false,
+        });
+    });
+
+    it('reports a failed compose without an error', () => {
+        expect(getSellFormComposeResult(undefined, BTC_INPUTS)).toEqual({
+            composed: undefined,
+            error: undefined,
+            hasFailed: true,
+        });
+    });
+
+    it('reports the network reserve with the composed fee and keeps the transaction', () => {
+        const normal = getFinalLevel('100000000000000');
+        const inputs = { ...BASE_INPUTS, amount: '0.9998' };
+
+        expect(getSellFormComposeResult({ normal }, inputs)).toEqual({
+            composed: { selectedFee: 'normal', transaction: normal },
+            error: { type: 'networkReserve' },
+            hasFailed: false,
+        });
+        expect(
+            getSellFormComposeResult({ normal }, { ...inputs, amount: '0.9997' }).error,
+        ).toBeUndefined();
+    });
+
+    it('reports the network reserve over a compose error and for a failed compose', () => {
+        const inputs = { ...BASE_INPUTS, amount: '0.9999' };
+
+        expect(getSellFormComposeResult({ normal: ERROR_LEVEL }, inputs).error).toEqual({
+            type: 'networkReserve',
+        });
+        expect(getSellFormComposeResult(undefined, inputs)).toMatchObject({
+            error: { type: 'networkReserve' },
+            hasFailed: true,
         });
     });
 });

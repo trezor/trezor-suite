@@ -141,7 +141,21 @@ const FINAL_LEVEL: PrecomposedTransaction = {
     outputsPermutation: [],
 };
 
+const ERROR_LEVEL: PrecomposedTransaction = {
+    type: 'error',
+    error: 'NOT-ENOUGH-FUNDS',
+    errorMessage: { id: 'AMOUNT_IS_NOT_ENOUGH' },
+};
+
 const composeMock = jest.mocked(composeSendFormTransactionFeeLevelsThunk);
+
+const mockComposedLevel = (level: PrecomposedTransaction | Promise<PrecomposedTransaction>) =>
+    composeMock.mockImplementation(
+        createThunk(
+            composeSendFormTransactionFeeLevelsThunk.typePrefix,
+            async (_, { fulfillWithValue }) => fulfillWithValue({ normal: await level }),
+        ),
+    );
 
 const getComposedFormState = (call = 0): FormState | undefined =>
     composeMock.mock.calls[call]?.[0].formState;
@@ -264,12 +278,7 @@ beforeEach(() => {
     fetchSellQuotes = jest
         .spyOn(tradeApi, 'fetchSellQuotes')
         .mockResolvedValue([mockRawSellQuote()]);
-    composeMock.mockImplementation(
-        createThunk(
-            composeSendFormTransactionFeeLevelsThunk.typePrefix,
-            (_, { fulfillWithValue }) => fulfillWithValue({ normal: FINAL_LEVEL }),
-        ),
-    );
+    mockComposedLevel(FINAL_LEVEL);
 });
 
 afterEach(() => {
@@ -409,5 +418,35 @@ describe('compose', () => {
         await form.dispatch(feesUpdated(2, '6'));
 
         await waitFor(() => expect(composeMock).toHaveBeenCalledTimes(6));
+    });
+
+    it('keeps the error over a new compose for the same quotes request, not for a new one', async () => {
+        mockComposedLevel(ERROR_LEVEL);
+        const form = renderCompose();
+        await form.requestCrypto('0.01');
+        await waitFor(() => expect(form.result.current.error?.type).toBe('compose'));
+        mockComposedLevel(new Promise(() => {}));
+
+        await form.refetchQuotes();
+
+        await waitFor(() => expect(form.result.current.isComposing).toBe(true));
+        expect(form.result.current.error?.type).toBe('compose');
+
+        await form.requestCrypto('0.02');
+
+        await waitFor(() => expect(composeMock).toHaveBeenCalledTimes(3));
+        expect(form.result.current.error).toBeUndefined();
+    });
+
+    it('does not offer the transaction of the previous compose while a new one runs', async () => {
+        const form = renderCompose();
+        await form.requestCrypto('0.01');
+        await waitFor(() => expect(form.result.current.composed).toBeDefined());
+        mockComposedLevel(new Promise(() => {}));
+
+        await form.refetchQuotes();
+
+        await waitFor(() => expect(form.result.current.isComposing).toBe(true));
+        expect(form.result.current.composed).toBeUndefined();
     });
 });
