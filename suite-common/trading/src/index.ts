@@ -79,6 +79,7 @@ export * from './utils/amountLimitUtils';
 export * from './utils/formatTradingLimitAmount';
 export * from './utils/baseCurrencyAmountUtils';
 export * from './utils/cryptoInputUtils';
+export * from './utils/sellExchangeAmountUtils';
 export * from './validation/tradingAmountValidation';
 export * from './utils/apiKeyUtils';
 export {
