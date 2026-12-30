@@ -65,19 +65,5 @@ module.exports = {
             },
         },
     },
-    safelist: [
-        {
-            pattern: /_border-[^/]+$/,
-            variants: ['dark', 'hover', 'focus', 'dark:hover', 'dark:focus'],
-        },
-        {
-            pattern: /_text-[^/]+$/,
-            variants: ['dark', 'hover', 'focus', 'dark:hover', 'dark:focus'],
-        },
-        {
-            pattern: /_bg-[^/]+$/,
-            variants: ['dark', 'hover', 'focus', 'dark:hover', 'dark:focus'],
-        },
-    ],
     darkMode: ['class', 'html[class~="dark"]'],
 };
