@@ -3,7 +3,6 @@ import { decodeFunctionResult } from 'viem';
 import { DEFAULT_PAYMENT } from '@suite-common/wallet-constants';
 import { type StakeType } from '@suite-common/wallet-types';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
-import { type BlockchainEstimatedFee } from '@trezor/blockchain-core';
 import { type InternalTransfer } from '@trezor/blockchain-link-types';
 import {
     type EthereumTransaction,
@@ -14,28 +13,17 @@ import {
     type EthereumNetworkSymbol,
     isSupportedEthereumNetwork,
 } from '@trezor/network-ethereum-types';
-import {
-    type PrecomposedLevels,
-    type WalletAccountTransaction,
-} from '@trezor/network-module-suite-common-types';
+import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
-import { type Ok, type PartialRecord, exhaustive } from '@trezor/type-utils';
-import { BigNumber, throwError } from '@trezor/utils';
+import { type PartialRecord, exhaustive } from '@trezor/type-utils';
+import { BigNumber } from '@trezor/utils';
 
 import { ETH_NETWORK_ADDRESSES, type EthNetworkAddresses } from './ethereumNetworkAddresses';
-import {
-    MIN_ETH_AMOUNT_FOR_STAKING,
-    STAKE_GAS_LIMIT_RESERVE,
-    UNSTAKE_INTERCHANGES,
-} from './ethereumStakingConstants';
+import { UNSTAKE_INTERCHANGES } from './ethereumStakingConstants';
 import { isSupportedEthStakingNetworkSymbol } from './ethereumStakingUtils';
 import {
     type EthNetwork,
     type GetStakeFormsDefaultValuesParams,
-    type GetStakeTxGasLimitParams,
-    type PrepareClaimEthTxParams,
-    type PrepareStakeEthTxParams,
-    type PrepareUnstakeEthTxParams,
     type StakeTxBaseArgs,
     type VerifyEthereumStakingLiveStateParams,
 } from './types';
@@ -45,7 +33,6 @@ import { type VerifyIssue } from '../calldata/types/verifier';
 import { Verifier } from '../calldata/verifier';
 import { fromEther, fromWei } from '../ethConverter';
 import { toEvmSignTransaction } from '../evmSignTransaction';
-import { getNetworkConfig } from '../networkConfig';
 
 // The source the Everstake Wallet SDK attributes a contract call to: each app that integrates the
 // SDK has its own. The staking products and the legacy stake flows read them from here alone.
@@ -55,12 +42,6 @@ export const EVERSTAKE_SDK_SOURCE = {
 } as const;
 
 const WALLET_SDK_SOURCE = EVERSTAKE_SDK_SOURCE.desktop;
-
-const getEstimateFeeParams = (to: string, amount: string, data: string) => ({
-    to,
-    value: amount ? fromEther(amount).toWei('hex') : '0x00',
-    data: data || '',
-});
 
 const isPending = (tx: Pick<WalletAccountTransaction, 'blockHeight'>) =>
     !!tx && (!tx.blockHeight || tx.blockHeight < 0);
@@ -318,196 +299,6 @@ const getEthNetworkAddresses = (symbol: NetworkSymbol): EthNetworkAddresses | nu
     return ethNetwork ? ETH_NETWORK_ADDRESSES[ethNetwork] : null;
 };
 
-export const getAdjustedGasLimitConsumption = (estimatedFee: Ok<BlockchainEstimatedFee>) =>
-    new BigNumber(estimatedFee.payload.levels[0]?.feeLimit ?? '')
-        .plus(STAKE_GAS_LIMIT_RESERVE)
-        .integerValue(BigNumber.ROUND_DOWN)
-        .toNumber();
-
-export const stake = async ({
-    from,
-    amount,
-    symbol,
-    identity,
-    feeLimit,
-}: StakeTxBaseArgs & {
-    amount: string;
-}) => {
-    const amountWei = fromEther(amount).toWei();
-
-    if (new BigNumber(amount).lt(MIN_ETH_AMOUNT_FOR_STAKING)) {
-        const displaySymbol = isSupportedEthereumNetwork(symbol)
-            ? getNetworkConfig(symbol).displaySymbol
-            : symbol;
-        throw new Error(`Min amount ${MIN_ETH_AMOUNT_FOR_STAKING} ${displaySymbol}`);
-    }
-
-    try {
-        const { addressContractPool } =
-            getEthNetworkAddresses(symbol) ??
-            throwError(`Unsupported staking network symbol: ${symbol}`);
-        const data = buildStakeData();
-
-        // gasLimit calculation based on address, amount and data size
-        // amount is essential for a proper calculation of gasLimit (via blockbook/geth)
-        const estimatedFee = await TrezorBlockchain.estimateFee({
-            coin: asCoinSymbol(symbol),
-            identity,
-            request: {
-                blocks: [2],
-                specific: {
-                    from,
-                    ...getEstimateFeeParams(addressContractPool, amount, data),
-                },
-            },
-        });
-
-        if (!estimatedFee.success) {
-            throw new Error(estimatedFee.error.message);
-        }
-
-        // Create the transaction
-        return {
-            from,
-            to: addressContractPool,
-            value: amountWei,
-            gasLimit: feeLimit ?? getAdjustedGasLimitConsumption(estimatedFee),
-            data,
-        };
-    } catch (e) {
-        throw new Error(e, { cause: e });
-    }
-};
-
-export const unstake = async ({
-    from,
-    amount,
-    identity,
-    interchanges,
-    symbol,
-    feeLimit,
-}: StakeTxBaseArgs & {
-    amount: string;
-    interchanges: number;
-}) => {
-    try {
-        const accountInfo = await TrezorBlockchain.getAccountInfo({
-            coin: asCoinSymbol(symbol),
-            identity,
-            details: 'tokenBalances',
-            descriptor: from,
-        });
-        if (!accountInfo.success) {
-            throw new Error(accountInfo.error.message);
-        }
-
-        const validation = validateEthereumUnstakeLiveState(
-            accountInfo.payload?.misc?.stakingPools?.[0],
-            amount,
-        );
-        if (!validation.isValid) {
-            throw new Error(getEthereumStakingLiveStateErrorMessage(validation.reason));
-        }
-
-        const UINT16_MAX = 65535;
-        if (interchanges > UINT16_MAX) {
-            interchanges = UINT16_MAX;
-        }
-
-        const amountWei = fromEther(amount).toWei();
-        const { addressContractPool } =
-            getEthNetworkAddresses(symbol) ??
-            throwError(`Unsupported staking network symbol: ${symbol}`);
-        const data = buildUnstakeData(amountWei, interchanges);
-
-        // gasLimit calculation based on address, amount and data size
-        // amount is essential for a proper calculation of gasLimit (via blockbook/geth)
-        const estimatedFee = await TrezorBlockchain.estimateFee({
-            coin: asCoinSymbol(symbol),
-            identity,
-            request: {
-                blocks: [2],
-                specific: {
-                    from,
-                    ...getEstimateFeeParams(addressContractPool, '0', data),
-                },
-            },
-        });
-        if (!estimatedFee.success) {
-            throw new Error(estimatedFee.error.message);
-        }
-
-        // Create the transaction
-        return {
-            from,
-            value: '0',
-            to: addressContractPool,
-            gasLimit: feeLimit ?? getAdjustedGasLimitConsumption(estimatedFee),
-            data,
-        };
-    } catch (error) {
-        throw new Error(error, { cause: error });
-    }
-};
-
-export const claimWithdrawRequest = async ({
-    from,
-    symbol,
-    identity,
-    feeLimit,
-}: StakeTxBaseArgs) => {
-    try {
-        const accountInfo = await TrezorBlockchain.getAccountInfo({
-            coin: asCoinSymbol(symbol),
-            identity,
-            details: 'tokenBalances',
-            descriptor: from,
-        });
-        if (!accountInfo.success) {
-            throw new Error(accountInfo.error.message);
-        }
-
-        const validation = validateEthereumClaimLiveState(
-            accountInfo.payload?.misc?.stakingPools?.[0],
-        );
-        if (!validation.isValid) {
-            throw new Error(getEthereumStakingLiveStateErrorMessage(validation.reason));
-        }
-
-        const { addressContractAccounting } =
-            getEthNetworkAddresses(symbol) ??
-            throwError(`Unsupported staking network symbol: ${symbol}`);
-        const data = buildClaimWithdrawRequestData();
-
-        // gasLimit calculation based on address, amount and data size
-        // amount is essential for a proper calculation of gasLimit (via blockbook/geth)
-        const estimatedFee = await TrezorBlockchain.estimateFee({
-            coin: asCoinSymbol(symbol),
-            identity,
-            request: {
-                blocks: [2],
-                specific: {
-                    from,
-                    ...getEstimateFeeParams(addressContractAccounting, '0', data),
-                },
-            },
-        });
-        if (!estimatedFee.success) {
-            throw new Error(estimatedFee.error.message);
-        }
-
-        return {
-            from,
-            to: addressContractAccounting,
-            value: '0',
-            gasLimit: feeLimit ?? getAdjustedGasLimitConsumption(estimatedFee),
-            data,
-        };
-    } catch (error) {
-        throw new Error(error, { cause: error });
-    }
-};
-
 export const getStakeFormsDefaultValues = ({
     address,
     stakeType,
@@ -561,203 +352,6 @@ export const transformTx = (
             ? { maxFeePerGas, maxPriorityFeePerGas: maxPriorityFeePerGas || '0' }
             : { gasPrice: gasPrice ?? '' },
     });
-};
-
-type PrepareStakeEthTxResponse =
-    | {
-          success: true;
-          tx: EthereumTransaction | EthereumTransactionEIP1559;
-      }
-    | {
-          success: false;
-          errorMessage: string;
-      };
-
-export const prepareStakeEthTx = async ({
-    symbol,
-    from,
-    amount,
-    gasPrice,
-    nonce,
-    chainId,
-    feeLimit,
-    maxFeePerGas,
-    maxPriorityFeePerGas,
-    identity,
-}: PrepareStakeEthTxParams): Promise<PrepareStakeEthTxResponse> => {
-    try {
-        const tx = await stake({
-            from,
-            amount,
-            symbol,
-            identity,
-            feeLimit,
-        });
-
-        const transformedTx = transformTx(
-            tx,
-            nonce,
-            chainId,
-            gasPrice,
-            maxFeePerGas,
-            maxPriorityFeePerGas,
-        );
-
-        return {
-            success: true,
-            tx: transformedTx,
-        };
-    } catch (e) {
-        console.error(e);
-
-        return {
-            success: false,
-            errorMessage: e.message,
-        };
-    }
-};
-
-export const prepareUnstakeEthTx = async ({
-    symbol,
-    from,
-    amount,
-    gasPrice,
-    nonce,
-    chainId,
-    identity,
-    interchanges = UNSTAKE_INTERCHANGES,
-    feeLimit,
-    maxFeePerGas,
-    maxPriorityFeePerGas,
-}: PrepareUnstakeEthTxParams): Promise<PrepareStakeEthTxResponse> => {
-    try {
-        const tx = await unstake({
-            from,
-            amount,
-            identity,
-            interchanges,
-            symbol,
-            feeLimit,
-        });
-
-        const transformedTx = transformTx(
-            tx,
-            nonce,
-            chainId,
-            gasPrice,
-            maxFeePerGas,
-            maxPriorityFeePerGas,
-        );
-
-        return {
-            success: true,
-            tx: transformedTx,
-        };
-    } catch (e) {
-        console.error(e);
-
-        return {
-            success: false,
-            errorMessage: e.message,
-        };
-    }
-};
-
-export const prepareClaimEthTx = async ({
-    symbol,
-    identity,
-    from,
-    gasPrice,
-    nonce,
-    chainId,
-    feeLimit,
-    maxFeePerGas,
-    maxPriorityFeePerGas,
-}: PrepareClaimEthTxParams): Promise<PrepareStakeEthTxResponse> => {
-    try {
-        const tx = await claimWithdrawRequest({ from, symbol, identity, feeLimit });
-        const transformedTx = transformTx(
-            tx,
-            nonce,
-            chainId,
-            gasPrice,
-            maxFeePerGas,
-            maxPriorityFeePerGas,
-        );
-
-        return {
-            success: true,
-            tx: transformedTx,
-        };
-    } catch (e) {
-        console.error(e);
-
-        return {
-            success: false,
-            errorMessage: e.message,
-        };
-    }
-};
-
-type GetStakeTxGasLimitResponse =
-    | {
-          success: true;
-          gasLimit: string;
-      }
-    | {
-          success: false;
-          error: PrecomposedLevels; // TODO: wrong error
-      };
-
-export const getStakeTxGasLimit = async ({
-    stakeType,
-    from,
-    amount,
-    symbol,
-    identity,
-}: GetStakeTxGasLimitParams): Promise<GetStakeTxGasLimitResponse> => {
-    try {
-        let txData;
-        if (stakeType === 'stake') {
-            txData = await stake({ from, amount, symbol, identity });
-        }
-        if (stakeType === 'unstake') {
-            // Increase allowedInterchangeNum to enable instant unstaking.
-            txData = await unstake({
-                from,
-                amount,
-                interchanges: UNSTAKE_INTERCHANGES,
-                symbol,
-                identity,
-            });
-        }
-        if (stakeType === 'claim') {
-            txData = await claimWithdrawRequest({ from, symbol, identity });
-        }
-
-        if (!txData) {
-            throw new Error('No tx data');
-        }
-
-        return {
-            success: true,
-            gasLimit: txData.gasLimit.toString(),
-        };
-    } catch (error) {
-        console.error(error);
-
-        return {
-            success: false,
-            error: {
-                // TODO: get rid of generic error
-                normal: {
-                    error: 'INCORRECT-FEE-RATE',
-                    errorMessage: { id: 'TR_GENERIC_ERROR_TITLE' },
-                    type: 'error',
-                },
-            },
-        };
-    }
 };
 
 export const getInstantStakeType = (

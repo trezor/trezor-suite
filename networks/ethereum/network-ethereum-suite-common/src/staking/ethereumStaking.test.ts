@@ -1,55 +1,34 @@
 import { TrezorBlockchain } from '@trezor/blockchain-core';
-import {
-    type BlockchainEstimatedFee,
-    type BlockchainEstimatedFeeLevel,
-} from '@trezor/blockchain-core';
 import { type InternalTransfer } from '@trezor/blockchain-link-types';
 import { type AccountInfo, type OkWithDevice } from '@trezor/connect-common';
 import { type SerializedError } from '@trezor/connect-common/src/constants/errors';
 import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
-import { type Err, type Ok, type Result } from '@trezor/type-utils';
+import { type Err, type Result } from '@trezor/type-utils';
 
 import {
-    claimFailedFixture,
-    claimFixture,
-    getAdjustedGasLimitConsumptionFixture,
     getChangedInternalTxFixture,
     getEthNetworkForWalletSdkFixture,
     getInstantStakeTypeFixture,
     getStakeFormsDefaultValuesFixture,
-    getStakeTxGasLimitFixture,
     simulateUnstakeFixture,
-    stakeFailedFixture,
-    stakeFixture,
     transformTxFixtures,
-    unstakeFailedFixture,
-    unstakeFixture,
 } from './__fixtures__/ethereumStaking';
 import {
     buildStakeData,
     buildUnstakeData,
-    claimWithdrawRequest,
-    getAdjustedGasLimitConsumption,
     getChangedInternalTx,
     getEthNetworkForWalletSdk,
     getInstantStakeType,
     getStakeFormsDefaultValues,
-    getStakeTxGasLimit,
     getUnstakeAmountFromCalldata,
     simulateUnstake,
-    stake,
     transformTx,
-    unstake,
     validateEthereumClaimLiveState,
     validateEthereumUnstakeLiveState,
     verifyEthereumStakingLiveState,
 } from './ethereumStaking';
-import {
-    type GetStakeFormsDefaultValuesParams,
-    type GetStakeTxGasLimitParams,
-    type StakeTxBaseArgs,
-} from './types';
+import { type GetStakeFormsDefaultValuesParams, type StakeTxBaseArgs } from './types';
 
 const ethSymbol = asNetworkSymbol('eth');
 
@@ -64,79 +43,14 @@ describe('transformTx', () => {
 });
 
 type AccountInfoResult = Result<AccountInfo>;
-type EstimateFeeResult = Result<BlockchainEstimatedFeeLevel>;
 
 const mockTrezorConnect = (test: Record<string, any>) => {
-    const { accountInfo, estimatedFee } = test;
-    if (!accountInfo && !estimatedFee) return null;
-    if (accountInfo) {
-        jest.spyOn(TrezorBlockchain, 'getAccountInfo').mockImplementation(() =>
-            Promise.resolve(accountInfo as AccountInfoResult),
-        );
-    }
-    if (estimatedFee) {
-        jest.spyOn(TrezorBlockchain, 'estimateFee').mockImplementation(() =>
-            Promise.resolve(estimatedFee as EstimateFeeResult),
-        );
-    }
+    const { accountInfo } = test;
+    if (!accountInfo) return null;
+    jest.spyOn(TrezorBlockchain, 'getAccountInfo').mockImplementation(() =>
+        Promise.resolve(accountInfo as AccountInfoResult),
+    );
 };
-
-type StakeTxArgs = StakeTxBaseArgs & { amount: string };
-
-describe('stake', () => {
-    stakeFixture.forEach(test => {
-        it(test.description, async () => {
-            mockTrezorConnect(test);
-            const result = await stake(test.args as StakeTxArgs);
-            expect(result).toEqual(test.result);
-        });
-    });
-    stakeFailedFixture.forEach(test => {
-        it(test.description, async () => {
-            mockTrezorConnect(test);
-            await expect(stake(test.args as StakeTxArgs)).rejects.toThrow(test.result);
-        });
-    });
-});
-
-type UnstakeTxArgs = StakeTxBaseArgs & {
-    amount: string;
-    interchanges: number;
-};
-
-describe('unstake', () => {
-    unstakeFixture.forEach(test => {
-        it(test.description, async () => {
-            mockTrezorConnect(test);
-            const result = await unstake(test.args as UnstakeTxArgs);
-            expect(result).toEqual(test.result);
-        });
-    });
-    unstakeFailedFixture.forEach(test => {
-        it(test.description, async () => {
-            mockTrezorConnect(test);
-            await expect(unstake(test.args as UnstakeTxArgs)).rejects.toThrow(test.result);
-        });
-    });
-});
-
-describe('claim', () => {
-    claimFixture.forEach(test => {
-        it(test.description, async () => {
-            mockTrezorConnect(test);
-            const result = await claimWithdrawRequest(test.args as StakeTxBaseArgs);
-            expect(result).toEqual(test.result);
-        });
-    });
-    claimFailedFixture.forEach(test => {
-        it(test.description, async () => {
-            mockTrezorConnect(test);
-            await expect(claimWithdrawRequest(test.args as StakeTxBaseArgs)).rejects.toThrow(
-                test.result,
-            );
-        });
-    });
-});
 
 describe('getStakeFormsDefaultValues', () => {
     getStakeFormsDefaultValuesFixture.forEach(test => {
@@ -144,43 +58,6 @@ describe('getStakeFormsDefaultValues', () => {
             expect(
                 getStakeFormsDefaultValues(test.args as GetStakeFormsDefaultValuesParams),
             ).toEqual(test.result);
-        });
-    });
-});
-
-describe('getStakeTxGasLimit', () => {
-    beforeAll(() => {
-        const originalError = console.error;
-
-        jest.spyOn(console, 'error').mockImplementation((...args) => {
-            const errorMessage = args[0];
-
-            if (typeof errorMessage === 'object') {
-                return;
-            }
-
-            originalError(...args);
-        });
-    });
-
-    getStakeTxGasLimitFixture.forEach(test => {
-        it(test.description, async () => {
-            mockTrezorConnect(test);
-            const result = await getStakeTxGasLimit(test.args as GetStakeTxGasLimitParams);
-            expect(result).toEqual(test.result);
-        });
-    });
-});
-
-type GetAdjustedGasLimitConsumptionArgs = Ok<BlockchainEstimatedFee>;
-
-describe('getAdjustedGasLimitConsumption', () => {
-    getAdjustedGasLimitConsumptionFixture.forEach(test => {
-        it(test.description, () => {
-            const result = getAdjustedGasLimitConsumption(
-                test.args.estimatedFee as GetAdjustedGasLimitConsumptionArgs,
-            );
-            expect(result).toEqual(test.result);
         });
     });
 });
