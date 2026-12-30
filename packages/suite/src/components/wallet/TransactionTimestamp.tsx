@@ -13,5 +13,5 @@ export const TransactionTimestamp = ({
 }: TransactionTimestampProps) => {
     const { blockTime } = transaction;
 
-    return blockTime && <FormattedDate value={new Date(blockTime * 1000)} time date={showDate} />;
+    return !!blockTime && <FormattedDate value={new Date(blockTime * 1000)} time date={showDate} />;
 };
