@@ -1,6 +1,7 @@
 import { events } from '@suite/analytics';
 import { EarnFlow } from '@suite-common/suite-types/src/staking';
-import { type TronFlow } from '@suite-common/wallet-core';
+
+import { type TronFlow } from '#src/types/earn/tronStakeFlow';
 
 export const earnFlowToEventTypeMap = {
     [EarnFlow.Stake]: events.stakingStakeEvent.name,

@@ -3,16 +3,16 @@ import {
     StakingAdapterError,
     type StakingOperationOptions,
     type StakingOptionValue,
+    TRON_MAX_VOTED_REPRESENTATIVES,
     TRON_RESOURCE_OPTION_KEY,
     TRON_SUN_PER_VOTE,
     type TronResource,
     type TronVoteAllocation,
+    tronVoteAllocationRecordSchema,
 } from '@suite-common/earn-staking-common';
 import { tronAddressToHex } from '@trezor/network-tron/utils';
 import { BigNumber } from '@trezor/utils';
 
-import { TRON_MAX_VOTED_REPRESENTATIVES } from './constants';
-import { tronVoteAllocationRecordSchema } from './types';
 import { isTronResource, toWholeVotes } from './utils';
 
 export const hasUnknownTronOptions = (

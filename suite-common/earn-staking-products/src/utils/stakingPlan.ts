@@ -15,14 +15,27 @@ import { isPositiveStakingAmount } from './stakingAmounts';
 
 export type StakingStepPayload = { kind: StakingStepKind };
 
-export type ToStakingStepOptions = Partial<Pick<StakingStep, 'review' | 'awaitConfirmation'>>;
+export type ToStakingStepOptions = Partial<
+    Pick<StakingStep, 'review' | 'awaitConfirmation' | 'transactionFlow'>
+>;
 
-// One transaction per step, named after its payload; the review and the wait for confirmation
-// are the product's call.
+// One transaction per step, named after its payload; the review, the wait for confirmation and
+// a broadcast flow other than the plan's are the product's call.
 export const toStakingStep = <TPayload extends StakingStepPayload>(
     payload: TPayload,
-    { review = 'app-and-device', awaitConfirmation = false }: ToStakingStepOptions = {},
-): StakingStep => ({ id: payload.kind, kind: payload.kind, awaitConfirmation, review, payload });
+    {
+        review = 'app-and-device',
+        awaitConfirmation = false,
+        transactionFlow,
+    }: ToStakingStepOptions = {},
+): StakingStep => ({
+    id: payload.kind,
+    kind: payload.kind,
+    awaitConfirmation,
+    review,
+    ...(transactionFlow === undefined ? {} : { transactionFlow }),
+    payload,
+});
 
 export type StakingPlannerParams = Pick<StakingPlan, 'productId' | 'operation' | 'amount'> &
     Partial<Pick<StakingPlan, 'options'>>;

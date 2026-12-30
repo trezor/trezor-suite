@@ -3,7 +3,6 @@ import { type ExchangeTrade } from 'invity-api';
 import { getProviderTransactionDeadline } from '@suite-common/trading';
 import {
     type SendState,
-    type TronStakeTxReviewState,
     type YieldRootState,
     type YieldTxReviewState,
     selectIsYieldTransactionInReview,
@@ -18,7 +17,6 @@ import { type StakingTxReviewState } from './stakingTransactionReview';
  * the modal resolves it. Keyed by the source, so a state can only travel with its own flow.
  */
 export type TransactionReview =
-    | { source: 'tronStake'; txInfoState: TronStakeTxReviewState }
     | { source: 'yield'; txInfoState: YieldTxReviewState }
     | { source: 'send'; txInfoState: SendState }
     | { source: 'staking'; txInfoState: StakingTxReviewState };
@@ -28,22 +26,16 @@ export type TransactionReviewSource = TransactionReview['source'];
 export type TxInfoState = TransactionReview['txInfoState'];
 
 type GetTransactionReviewParams = {
-    tronStakeTxReview: TronStakeTxReviewState;
     yieldTxReview: YieldTxReviewState;
     send: SendState;
     stakingTxReview: StakingTxReviewState | null;
 };
 
 export const getTransactionReview = ({
-    tronStakeTxReview,
     yieldTxReview,
     send,
     stakingTxReview,
 }: GetTransactionReviewParams): TransactionReview => {
-    if (tronStakeTxReview.precomposedTx) {
-        return { source: 'tronStake', txInfoState: tronStakeTxReview };
-    }
-
     if (yieldTxReview.precomposedTx) {
         return { source: 'yield', txInfoState: yieldTxReview };
     }
@@ -108,7 +100,7 @@ export const selectTxType = (
         return precomposedForm.txType;
     }
 
-    if (reviewSource === 'staking' || reviewSource === 'tronStake') {
+    if (reviewSource === 'staking') {
         return 'stake';
     }
 

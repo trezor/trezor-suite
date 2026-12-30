@@ -10,6 +10,7 @@ import {
     type StakingProductAdapter,
     type StakingProductLimits,
     type StakingStepOutput,
+    TRON_STAKE_RESERVE,
     TRON_VOTES_OPTION_KEY,
     type TronVoteAllocation,
 } from '@suite-common/earn-staking-common';
@@ -25,7 +26,6 @@ import {
 import { exhaustive } from '@trezor/type-utils';
 import { BigNumber } from '@trezor/utils';
 
-import { TRON_STAKE_RESERVE } from './constants';
 import { getTronVoteTotal, hasUnknownTronOptions, parseTronVoteAllocation } from './options';
 import { type TronStepPayload, parseTronStepPayload } from './types';
 import { type TronStepCheck, checkTronStep, getTronMaxStakeAmount } from './utils';

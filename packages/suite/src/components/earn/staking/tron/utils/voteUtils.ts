@@ -1,11 +1,53 @@
 import { type TrxStats } from '@suite-common/earn-staking-api';
-import {
-    type TronVoteAllocation,
-    getAllocatedVotesTotal,
-    splitVotesEvenly,
-} from '@suite-common/wallet-core';
+import { TRON_MAX_VOTED_REPRESENTATIVES } from '@suite-common/earn-staking-common';
+import { type Account } from '@suite-common/wallet-types';
+import { getTronStakingInfo } from '@suite-common/wallet-utils';
+import { BigNumber } from '@trezor/utils';
 
-import { type TronVoteFormAllocation } from '../hooks/useTronStakeForm';
+export type TronVoteAllocation = {
+    address: string;
+    count: number;
+};
+
+export type TronVoteFormAllocation = {
+    address: string;
+    votes: string;
+};
+
+const toWholeVotes = (votingPower: string): number =>
+    new BigNumber(votingPower).integerValue(BigNumber.ROUND_FLOOR).toNumber();
+
+export const getTotalVotes = (account: Account): number =>
+    toWholeVotes(getTronStakingInfo(account)?.totalVotingPower ?? '0');
+
+export const getCurrentVoteAllocations = (account: Account): TronVoteAllocation[] =>
+    (getTronStakingInfo(account)?.votes ?? [])
+        .map(({ address, voteCount }) => ({ address, count: toWholeVotes(voteCount) }))
+        .filter(({ count }) => count > 0);
+
+export const getAllocatedVotesTotal = (allocations: TronVoteAllocation[]): number =>
+    allocations.reduce((total, { count }) => total + count, 0);
+
+export const hasTooManyRepresentatives = (allocations: TronVoteAllocation[]): boolean =>
+    allocations.filter(({ count }) => count > 0).length > TRON_MAX_VOTED_REPRESENTATIVES;
+
+type SplitVotesEvenlyParams = {
+    votes: number;
+    shares: number;
+};
+
+export const splitVotesEvenly = ({ votes, shares }: SplitVotesEvenlyParams): number[] => {
+    if (shares <= 0) {
+        return [];
+    }
+
+    const baseShare = Math.floor(votes / shares);
+    const remainder = votes - baseShare * shares;
+
+    return Array.from({ length: shares }, (_, index) =>
+        index < remainder ? baseShare + 1 : baseShare,
+    );
+};
 
 export const parseVoteCount = (value: string): number | null => {
     const trimmedValue = value.trim();

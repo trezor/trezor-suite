@@ -18,6 +18,7 @@ import {
     TRX_MOCKED_ACCOUNT,
     TRX_MOCKED_RESOURCES,
 } from '../../../support/mocks/trx-endpoints';
+import { transformAddress } from '../../../support/testExtends/customMatchers';
 
 const trxSymbol = asNetworkSymbol('trx');
 
@@ -183,7 +184,6 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
                 await tronStakingSection.freezeAmountInput.fill(STAKE_AMOUNT);
                 await expect(tronStakingSection.freezeAmountError).toBeHidden();
                 await expect(tronStakingSection.freezeReserveLeftBanner).toBeHidden();
-                await expect(tronStakingSection.freezeReserveRecommendedBanner).toBeHidden();
                 await tronStakingSection.freezeContinueButton.click();
             });
 
@@ -192,7 +192,7 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
                 await expect(device).toShowOnDisplay({
                     T3W1: {
                         header: { title: 'Stake' },
-                        body: [device.wrapText(TRX_FIRST_ACCOUNT_ADDRESS, { lengthOverride: 18 })],
+                        body: [transformAddress(TRX_FIRST_ACCOUNT_ADDRESS, 'fourTetragrams')],
                         actions: { right_button: 'Confirm' },
                     },
                 });

@@ -22,6 +22,7 @@ import { useSelector } from '#src/hooks/suite/useSelector';
 import { TronCurrencySwitchButton } from '../TronCurrencySwitchButton';
 import { useTronStakeContext } from '../TronStakeContext';
 import { getStakedBalance } from './unstakeUtils';
+import { useRevalidateTronAmount } from '../hooks/useRevalidateTronAmount';
 
 export const TronUnstakeAmount = () => {
     const locale = useSelector(selectLanguage);
@@ -42,6 +43,8 @@ export const TronUnstakeAmount = () => {
 
     const resourceType = useWatch({ control, name: 'resourceType' });
     const stakedBalance = getStakedBalance(account, resourceType);
+
+    useRevalidateTronAmount({ methods: form.methods, limitsKey: stakedBalance });
 
     const cryptoInputRules = {
         required: translationString('AMOUNT_IS_NOT_SET'),

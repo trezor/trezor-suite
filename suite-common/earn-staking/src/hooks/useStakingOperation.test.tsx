@@ -1799,6 +1799,74 @@ describe('useStakingOperation', () => {
         });
     });
 
+    it('keeps the session it saw through once the finished operation leaves the form disabled', async () => {
+        const rendered = renderOperation();
+
+        await waitForComposed(rendered);
+
+        const signed = await act(() => rendered.result.current.sign('normal'));
+
+        if (!signed.success) throw new Error('Expected the step to sign');
+
+        await act(() => rendered.result.current.broadcast(signed.attempt));
+
+        // The amount no longer fits the balance the operation left, as after staking most of it.
+        rendered.rerender(props({ enabled: false }));
+        await settle();
+
+        expect(rendered.result.current.step).toBeNull();
+        expect(rendered.result.current.session?.plan.amount).toBe(oneEth);
+        expect(rendered.result.current.session?.steps[0]).toMatchObject({
+            status: 'done',
+            txid: 'tx-stake',
+        });
+        expect(rendered.result.current.signRequest).toBeNull();
+        expect(rendered.adapter.planOperation).toHaveBeenCalledTimes(1);
+    });
+
+    it('plans anew, over the session it saw through, once the form is enabled with another amount', async () => {
+        const rendered = renderOperation();
+
+        await waitForComposed(rendered);
+
+        const signed = await act(() => rendered.result.current.sign('normal'));
+
+        if (!signed.success) throw new Error('Expected the step to sign');
+
+        await act(() => rendered.result.current.broadcast(signed.attempt));
+
+        rendered.rerender(props({ enabled: false }));
+        rendered.rerender(props({ amount: twoEth }));
+
+        expect(rendered.result.current.session).toBeNull();
+
+        await settle();
+        await waitForComposed(rendered);
+
+        expect(rendered.result.current.session?.plan.amount).toBe(twoEth);
+    });
+
+    it('shows a disabled form no finished session another form left behind', async () => {
+        const rendered = renderOperation();
+
+        await waitForComposed(rendered);
+
+        const signed = await act(() => rendered.result.current.sign('normal'));
+
+        if (!signed.success) throw new Error('Expected the step to sign');
+
+        await act(() => rendered.result.current.broadcast(signed.attempt));
+
+        rendered.unmount();
+
+        const later = renderAnother(rendered, { enabled: false });
+
+        await settle();
+
+        expect(later.result.current.session).toBeNull();
+        expect(rendered.adapter.planOperation).toHaveBeenCalledTimes(1);
+    });
+
     it('keeps the result of a signed session it took over instead of planning again', async () => {
         const rendered = renderOperation();
 
@@ -2166,6 +2234,37 @@ describe('useStakingOperation', () => {
         await waitForComposed(rendered);
 
         expect(rendered.adapter.planOperation).toHaveBeenCalledTimes(3);
+    });
+
+    it('plans anew on retry once the step failed on chain', async () => {
+        const rendered = renderOperation({
+            planOperation: mock(({ amount }) => Promise.resolve(freezeAndVotePlanFor(amount))),
+        });
+
+        await waitForComposed(rendered);
+        await signFreeze(rendered.store);
+        act(() => {
+            [
+                stakingActions.stepBroadcasting(freezeAttempt),
+                stakingActions.stepBroadcast({ ...freezeAttempt, txid: 'tx-freeze' }),
+                stakingActions.stepFailed({
+                    sessionKey,
+                    stepId: 'freeze',
+                    txid: 'tx-freeze',
+                    error: { kind: 'confirmation-failed', code: null },
+                }),
+            ].forEach(action => rendered.store.dispatch(action));
+        });
+
+        expect(rendered.result.current.step?.status).toBe('failed');
+        expect(rendered.result.current.error).toMatchObject({ kind: 'confirmation-failed' });
+
+        act(() => rendered.result.current.retryPreparation());
+        await settle();
+        await waitForComposed(rendered);
+
+        expect(rendered.adapter.planOperation).toHaveBeenCalledTimes(2);
+        expect(rendered.result.current.step).toMatchObject({ id: 'freeze', error: null });
     });
 
     it('reports an operation the engine refuses to plan as its rejection, with no adapter code', async () => {

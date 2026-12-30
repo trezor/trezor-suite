@@ -12,8 +12,8 @@ import { Button, Tooltip } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 
 import { useEarnDeviceStatus } from '#src/hooks/earn/useEarnDeviceStatus';
+import { useStakingOperationSwitch } from '#src/hooks/earn/useStakingOperationSwitch';
 import { useTronFirmwareUpgradeModal } from '#src/hooks/earn/useTronFirmwareUpgradeModal';
-import { useMessageSystemStaking } from '#src/hooks/suite/useMessageSystemStaking';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { useTronStakeContext } from '../TronStakeContext';
@@ -23,16 +23,15 @@ export const TronUnstakeSubmitButton = () => {
     const { device, isLocked } = useDevice();
     const { analytics } = useServices(injectDesktopAnalytics);
     const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
-    const { account, form, actions, amountInput, fees } = useTronStakeContext();
-    const { isSubmitting, pendingTxid, submitAction } = actions;
+    const { account, form, actions, amountInput } = useTronStakeContext();
+    const { canSubmit, isSubmitting, pendingTxid, submitAction } = actions;
     const { isValid: isAmountValid } = useFormState({ control: form.methods.control });
-    const isValid = isAmountValid && fees.composedLevels?.normal?.type === 'final';
+    const isValid = isAmountValid && canSubmit;
 
     const { openFirmwareModal, firmwareModal } = useTronFirmwareUpgradeModal();
 
-    const { isUnstakingDisabled, unstakingMessageContent } = useMessageSystemStaking(
-        account.symbol,
-    );
+    const { isDisabled: isUnstakingDisabled, message: unstakingMessageContent } =
+        useStakingOperationSwitch(actions.productId, 'unstake');
 
     const productId = useSelector(
         state => selectStakeableStakingProductDescriptorBySymbol(state, account.symbol)?.id ?? null,
@@ -65,7 +64,7 @@ export const TronUnstakeSubmitButton = () => {
             },
         });
 
-        submitAction();
+        void submitAction();
     };
 
     return (

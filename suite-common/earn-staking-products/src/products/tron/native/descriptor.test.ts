@@ -54,13 +54,13 @@ describe('createTronNativeProductDescriptor', () => {
         });
     });
 
-    it('keeps the legacy limits in sun', () => {
+    it('keeps the legacy limits in sun, with the reserve as what a stake leaves in the balance', () => {
         expect(TRON_NATIVE_PRODUCT_LIMITS).toEqual({
             minStakeAmount: '1000000',
             maxStakeAmount: '1000000000000000',
-            minWithdrawalAmount: '10000',
+            minWithdrawalAmount: '500000',
             feeBufferBalance: '5000000',
-            minBalanceForStaking: '1010000',
+            minBalanceForStaking: '1500000',
             minStakeAmountForDashboard: '1000000',
             registrationDeposit: '0',
         });

@@ -2,7 +2,7 @@ import { Form } from '@suite/form';
 import { Translation } from '@suite/intl';
 import { Banner, Column, Text } from '@trezor/components';
 
-import { useMessageSystemStaking } from '#src/hooks/suite/useMessageSystemStaking';
+import { useStakingOperationSwitch } from '#src/hooks/earn/useStakingOperationSwitch';
 
 import { useTronStakeContext } from '../TronStakeContext';
 import { TronStakeFees } from '../TronStakeFees';
@@ -11,10 +11,11 @@ import { TronClaimAmount } from './TronClaimAmount';
 import { TronClaimSubmitButton } from './TronClaimSubmitButton';
 
 export const TronClaimForm = () => {
-    const { form, actions, account } = useTronStakeContext();
+    const { form, actions } = useTronStakeContext();
     const { error } = actions;
 
-    const { isClaimingDisabled, claimingMessageContent } = useMessageSystemStaking(account.symbol);
+    const { isDisabled: isClaimingDisabled, message: claimingMessageContent } =
+        useStakingOperationSwitch(actions.productId, 'claim');
 
     const { formState } = form.methods;
 

@@ -134,12 +134,20 @@ const solAccount = mockWalletAccount({
     balance: '10000000000',
     availableBalance: '10000000000',
 });
+// Tron stakes from pages, which no device prompt replaces.
+const trxAccount = mockWalletAccount({
+    symbol: asNetworkSymbol('trx'),
+    balance: '10000000000',
+    availableBalance: '10000000000',
+});
 const ethProduct = mockStakingProductDescriptor();
 const adaProduct = mockStakingProductDescriptor({ networkSymbol: asNetworkSymbol('ada') });
 const solProduct = mockStakingProductDescriptor({ networkSymbol: asNetworkSymbol('sol') });
+const trxProduct = mockStakingProductDescriptor({ networkSymbol: asNetworkSymbol('trx') });
 
 const getProduct = (account: Account) => {
     if (account.networkType === 'cardano') return adaProduct;
+    if (account.networkType === 'tron') return trxProduct;
 
     return account.networkType === 'solana' ? solProduct : ethProduct;
 };
@@ -286,7 +294,11 @@ const setup = async ({
     );
     await store.dispatch(composeStakingStepThunk({ sessionKey }));
     store.dispatch(formDraftActions.storeDraft({ key: draftKey, formDraft: { cryptoInput: '1' } }));
-    store.dispatch(openModal(formModal));
+
+    if (account.networkType !== 'tron') {
+        store.dispatch(openModal(formModal));
+    }
+
     store.clearActions();
 
     const getStep = () => {
@@ -1015,6 +1027,82 @@ describe('submitStakingStepThunk', () => {
         });
     });
 
+    it('sees a step submitted from a page through, and leaves its session to the page', async () => {
+        const { store, adapter, sessionKey, getModal, submit, answerReview } = await setup({
+            account: trxAccount,
+        });
+
+        const submitted = submit();
+
+        await answerReview(true);
+        await submitted;
+
+        expect(adapter.broadcastStep).toHaveBeenCalledTimes(1);
+        expect(getModal()).toBeUndefined();
+        // The page shows its summary from the finished session and discards it when it is left.
+        expect(selectStakingSession(store.getState(), sessionKey)?.steps).toEqual([
+            expect.objectContaining({ status: 'done', txid: 'tx-stake' }),
+        ]);
+        expect(syncAccountsWithBlockchainThunk).toHaveBeenCalledWith({ symbol: 'trx' });
+    });
+
+    it('opens no modal over a page whose signing the product refused, and names the code', async () => {
+        const { getModal, getToasts, getStep, submit } = await setup({
+            account: trxAccount,
+            signStep: mock(() => Promise.reject(new StakingAdapterError('composed-step-stale'))),
+        });
+
+        await submit();
+
+        expect(getToasts()).toEqual([
+            expect.objectContaining({ type: 'sign-tx-error', error: 'composed-step-stale' }),
+        ]);
+        expect(getModal()).toBeUndefined();
+        expect(getStep()?.status).toBe('composed');
+    });
+
+    it('opens no modal over a page when the session check fails', async () => {
+        jest.mocked(verifyDeviceReady).mockResolvedValue({
+            status: 'failed',
+            error: { code: 'Device_InvalidState', message: 'Passphrase is incorrect' },
+        });
+
+        const { adapter, getModal, getToasts, submit } = await setup({ account: trxAccount });
+
+        await submit();
+
+        expect(adapter.signStep).not.toHaveBeenCalled();
+        expect(getToasts()).toEqual([
+            expect.objectContaining({
+                type: 'sign-tx-error',
+                error: ERRORS.ERROR_CODES.Device_InvalidState,
+            }),
+        ]);
+        expect(getModal()).toBeUndefined();
+    });
+
+    it('reviews the signature of a page again after a failed vote report, and leaves the page be once it is declined', async () => {
+        const broadcastStep = mock<StakingProductAdapter['broadcastStep']>(() =>
+            Promise.reject(new StakingAdapterError('report-failed')),
+        );
+        const { adapter, getModal, getStep, submit, answerReview, waitUntil } = await setup({
+            account: trxAccount,
+            broadcastStep,
+        });
+
+        const submitted = submit();
+
+        await answerReview(true);
+        await waitUntil(() => getStep()?.error?.kind === 'broadcast-failed');
+        await answerReview(false);
+        await submitted;
+
+        expect(adapter.signStep).toHaveBeenCalledTimes(1);
+        expect(broadcastStep).toHaveBeenCalledTimes(1);
+        expect(getModal()).toBeUndefined();
+        expect(getStep()?.status).toBe('composed');
+    });
+
     it('broadcasts a Cardano step once the device confirmed it, with no review of its own', async () => {
         const { adapter, report, getModal, submit } = await setup({ account: adaAccount });
 
@@ -1217,6 +1305,30 @@ describe('retryStakingSigningThunk', () => {
         expect(signStep).toHaveBeenCalledTimes(1);
         expect(getStep()?.status).toBe('composed');
         expect(getToasts()).toEqual([]);
+        expect(getModal()).toBeUndefined();
+    });
+
+    it('opens no modal over a page when the device check of a retry fails', async () => {
+        const signStep = mock<StakingProductAdapter['signStep']>(() =>
+            Promise.resolve({ serializedTx: 'signed-stake', details: null }),
+        );
+
+        signStep.mockRejectedValueOnce(
+            new StakingAdapterError(STAKING_SIGNING_ERROR_CODES.expired),
+        );
+
+        const { store, sessionKey, getModal, submit } = await setup({
+            account: trxAccount,
+            signStep,
+        });
+
+        await submit();
+
+        jest.mocked(verifyDeviceReady).mockResolvedValue({ status: 'cancelled' });
+
+        await store.dispatch(retryStakingSigningThunk({ sessionKey, feeLevel: 'normal' }));
+
+        expect(signStep).toHaveBeenCalledTimes(1);
         expect(getModal()).toBeUndefined();
     });
 

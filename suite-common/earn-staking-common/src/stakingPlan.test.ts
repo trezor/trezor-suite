@@ -36,6 +36,24 @@ describe('stakingPlanSchema', () => {
         expect(stakingPlanSchema.parse(plan)).toEqual(plan);
     });
 
+    it('accepts a step that names the flow its broadcast reports', () => {
+        const plan = mockStakingPlan({
+            steps: [mockStakingStep({ id: 'freeze', kind: 'freeze', transactionFlow: 'freeze' })],
+        });
+
+        expect(stakingPlanSchema.parse(plan)).toEqual(plan);
+    });
+
+    it('rejects a step flow that is none of the broadcast flows', () => {
+        const result = stakingPlanSchema.safeParse({
+            ...mockStakingPlan(),
+            steps: [mockStakingStep({ transactionFlow: 'redelegate' as never })],
+        });
+
+        expect(result.success).toBe(false);
+        expect(result.error?.issues[0]?.path).toEqual(['steps', 0, 'transactionFlow']);
+    });
+
     it('accepts an operation without an amount', () => {
         const plan = mockStakingPlan({ operation: 'claim', amount: null });
 

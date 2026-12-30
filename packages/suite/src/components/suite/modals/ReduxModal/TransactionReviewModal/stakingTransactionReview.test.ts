@@ -1,6 +1,13 @@
 import { type StakingReview, type StakingReviewStep } from '@suite-common/earn-staking';
 import { mockStakingSession, mockStakingSigningStep } from '@suite-common/earn-staking/mocks';
-import { type StakingOperation, stakingAmountSchema } from '@suite-common/earn-staking-common';
+import {
+    type StakingOperation,
+    type StakingOperationOptions,
+    type StakingStepKind,
+    stakingAmountSchema,
+    toTronResourceOptions,
+    toTronVoteOptions,
+} from '@suite-common/earn-staking-common';
 import {
     mockComposedStakingStep,
     mockSignedStakingStep,
@@ -98,7 +105,7 @@ describe('toStakingTxReviewState', () => {
             fee: feeWithRent,
             totalSpent: '1004608260',
         });
-        expect(state?.precomposedForm.cryptoInput).toBe('1.00228288');
+        expect(state?.precomposedForm).toMatchObject({ cryptoInput: '1.00228288' });
     });
 
     it('builds the stake form the review reads its labels, outputs and analytics from', () => {
@@ -132,7 +139,7 @@ describe('toStakingTxReviewState', () => {
             account,
         });
 
-        expect(state?.precomposedForm.stakeType).toBe(stakeType);
+        expect(state?.precomposedForm).toMatchObject({ stakeType });
     });
 
     it('shows the level the step is signed at', () => {
@@ -194,5 +201,176 @@ describe('toStakingTxReviewState', () => {
         });
 
         expect(toStakingTxReviewState({ review: reviewOf(step), account })).toBeNull();
+    });
+});
+
+describe('toStakingTxReviewState of a Tron step', () => {
+    const LUGANODES = 'TGyrSc9ZmTdbYziuk1SKEmdtCdETafewJ9';
+    const P2P = 'TB8Qn8qBtHkBoYNd9Z9rGYZVbJ7H5Q9pYg';
+
+    const tronAccount = mockWalletAccount({ symbol: asNetworkSymbol('trx') });
+    const hundredTrx = stakingAmountSchema.parse('100000000');
+    const bandwidthFee = stakingAmountSchema.parse('268000');
+
+    // The Tron kit's level: the bytes priced at the bandwidth the account lacks, and what leaves
+    // the balance as the total, the frozen amount with the fee for a freeze and the fee otherwise.
+    const tronComposed = (spentFromBalance: string, outputs = [hundredTrx]) =>
+        mockComposedStakingStep({
+            feeLevels: mockStakingFeeLevels({
+                normal: mockStakingFinalFeeLevel({
+                    fee: bandwidthFee,
+                    totalSpent: stakingAmountSchema.parse(spentFromBalance),
+                    feePerUnit: '1000',
+                    feeLimit: null,
+                    extras: { bytes: 268 },
+                }),
+            }),
+            outputs: outputs.map(amount => ({ address: tronAccount.descriptor, amount })),
+        });
+
+    type TronReviewParams = {
+        kind: StakingStepKind;
+        operation: StakingOperation;
+        options?: StakingOperationOptions;
+        stepOptions?: StakingOperationOptions;
+        composed?: ReturnType<typeof tronComposed>;
+    };
+
+    const tronReviewOf = ({
+        kind,
+        operation,
+        options = {},
+        stepOptions = {},
+        composed = tronComposed(bandwidthFee),
+    }: TronReviewParams): StakingReview => {
+        const step = mockStakingSigningStep({
+            id: kind,
+            kind,
+            composed,
+            stepOptions,
+            signingStartedAt: SIGNING_STARTED_AT,
+        });
+
+        return {
+            session: mockStakingSession({
+                accountKey: tronAccount.key,
+                plan: mockStakingPlan({ operation, options }),
+                steps: [step],
+            }),
+            step,
+        };
+    };
+
+    const tronForm = (tronStaking: unknown) => ({
+        outputs: [],
+        feePerUnit: '0',
+        feeLimit: '',
+        options: ['broadcast'],
+        tronStaking,
+        isCoinControlEnabled: false,
+        hasCoinControlBeenOpened: false,
+        selectedUtxos: [],
+    });
+
+    it('reviews a freeze from the form the Tron review renders, with no stake type', () => {
+        const state = toStakingTxReviewState({
+            review: tronReviewOf({
+                kind: 'freeze',
+                operation: 'stake',
+                options: toTronResourceOptions('energy'),
+                composed: tronComposed('100268000'),
+            }),
+            account: tronAccount,
+        });
+
+        expect(state?.precomposedForm).toEqual(tronForm({ kind: 'freeze', resource: 'energy' }));
+        expect(state?.precomposedTx).toMatchObject({
+            fee: bandwidthFee,
+            totalSpent: '100268000',
+            bytes: 268,
+            outputs: [{ address: tronAccount.descriptor, amount: hundredTrx }],
+        });
+        expect(state?.accountKey).toBe(tronAccount.key);
+    });
+
+    it('reviews the amount of an unstake, which leaves the balance nothing but the fee', () => {
+        const state = toStakingTxReviewState({
+            review: tronReviewOf({
+                kind: 'unstake',
+                operation: 'unstake',
+                options: toTronResourceOptions('bandwidth'),
+            }),
+            account: tronAccount,
+        });
+
+        expect(state?.precomposedForm).toEqual(
+            tronForm({ kind: 'unstake', resource: 'bandwidth' }),
+        );
+        expect(state?.precomposedTx.totalSpent).toBe('100268000');
+    });
+
+    it('reviews the vote of a stake from the allocation its step was composed with', () => {
+        const state = toStakingTxReviewState({
+            review: tronReviewOf({
+                kind: 'vote',
+                operation: 'stake',
+                options: toTronResourceOptions('bandwidth'),
+                stepOptions: toTronVoteOptions([
+                    { address: LUGANODES, votes: 600 },
+                    { address: P2P, votes: 400 },
+                ]),
+                composed: tronComposed(bandwidthFee, []),
+            }),
+            account: tronAccount,
+        });
+
+        expect(state?.precomposedForm).toEqual(
+            tronForm({
+                kind: 'vote',
+                votes: '1000',
+                allocations: [
+                    { address: LUGANODES, votes: '600' },
+                    { address: P2P, votes: '400' },
+                ],
+            }),
+        );
+    });
+
+    it('reviews a vote on its own from the allocation of its plan, without the representatives given none', () => {
+        const state = toStakingTxReviewState({
+            review: tronReviewOf({
+                kind: 'vote',
+                operation: 'vote',
+                options: toTronVoteOptions([
+                    { address: LUGANODES, votes: 1000 },
+                    { address: P2P, votes: 0 },
+                ]),
+                composed: tronComposed(bandwidthFee, []),
+            }),
+            account: tronAccount,
+        });
+
+        expect(state?.precomposedForm).toEqual(
+            tronForm({
+                kind: 'vote',
+                votes: '1000',
+                allocations: [{ address: LUGANODES, votes: '1000' }],
+            }),
+        );
+    });
+
+    it.each(['withdraw', 'claim'] as const)('reviews a %s by its kind alone', kind => {
+        const state = toStakingTxReviewState({
+            review: tronReviewOf({ kind, operation: kind }),
+            account: tronAccount,
+        });
+
+        expect(state?.precomposedForm).toEqual(tronForm({ kind }));
+    });
+
+    it('has nothing to review for a freeze whose plan names no resource', () => {
+        const review = tronReviewOf({ kind: 'freeze', operation: 'stake' });
+
+        expect(toStakingTxReviewState({ review, account: tronAccount })).toBeNull();
     });
 });

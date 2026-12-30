@@ -3,11 +3,9 @@ import { Translation } from '@suite/intl';
 import { type StakingRootState, selectStakingReview } from '@suite-common/earn-staking';
 import {
     type SendRootState,
-    type TronStakeRootState,
     type YieldRootState,
     selectPrecomposedSendForm,
     selectResolvedEthereumNonce,
-    selectTronStakeTxReview,
     selectYieldTxReview,
 } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
@@ -19,10 +17,7 @@ import { type GeneralPrecomposedTransactionFinal } from '@trezor/network-module-
 
 import { useSelector } from '#src/hooks/suite/useSelector';
 
-type TransactionReviewEthereumState = SendRootState &
-    StakingRootState &
-    TronStakeRootState &
-    YieldRootState;
+type TransactionReviewEthereumState = SendRootState & StakingRootState & YieldRootState;
 
 type TransactionReviewEthereumNotesProps = {
     account: Account & { networkType: 'ethereum' };
@@ -35,7 +30,6 @@ type TransactionReviewEthereumNotesProps = {
 // state). Every flow resolves the exact signed-with nonce before the device button-request fires,
 // so it's normally set by the time this modal renders; the Note simply doesn't render until then.
 const selectReviewEthereumNonce = (state: TransactionReviewEthereumState) => {
-    if (selectTronStakeTxReview(state).precomposedTx) return undefined; // TRON has no EVM nonce
     const yieldTxReview = selectYieldTxReview(state);
     if (yieldTxReview.precomposedTx) return yieldTxReview.precomposedForm?.ethereumNonce;
     if (state.wallet.send?.precomposedTx) {

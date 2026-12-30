@@ -66,15 +66,22 @@ export {
     toCardanoDrepOptions,
 } from './cardanoStakingOptions';
 export {
+    TRON_MAX_PENDING_UNSTAKES,
+    TRON_MAX_VOTED_REPRESENTATIVES,
     TRON_RESOURCE_OPTION_KEY,
     TRON_RESOURCES,
+    TRON_STAKE_RESERVE,
     TRON_SUN_PER_VOTE,
     TRON_VOTES_OPTION_KEY,
     type TronResource,
     type TronVoteAllocation,
+    type TronVoteAllocationRecord,
+    getTronResourceOption,
+    getTronVoteAllocation,
     toTronResourceOptions,
     toTronVoteAllocationRecord,
     toTronVoteOptions,
+    tronVoteAllocationRecordSchema,
 } from './tronStakingOptions';
 export {
     composedStakingStepSchema,

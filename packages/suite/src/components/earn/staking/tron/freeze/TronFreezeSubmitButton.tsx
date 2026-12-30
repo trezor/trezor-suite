@@ -12,8 +12,8 @@ import { Button, Tooltip } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 
 import { useEarnDeviceStatus } from '#src/hooks/earn/useEarnDeviceStatus';
+import { useStakingOperationSwitch } from '#src/hooks/earn/useStakingOperationSwitch';
 import { useTronFirmwareUpgradeModal } from '#src/hooks/earn/useTronFirmwareUpgradeModal';
-import { useMessageSystemStaking } from '#src/hooks/suite/useMessageSystemStaking';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { useTronStakeContext } from '../TronStakeContext';
@@ -24,12 +24,13 @@ export const TronFreezeSubmitButton = () => {
     const { analytics } = useServices(injectDesktopAnalytics);
     const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
     const { account, form, actions, amountInput } = useTronStakeContext();
-    const { isSubmitting, pendingTxid, submitAction } = actions;
+    const { canSubmit, isSubmitting, pendingTxid, submitAction } = actions;
     const { isValid } = useFormState({ control: form.methods.control });
 
     const { openFirmwareModal, firmwareModal } = useTronFirmwareUpgradeModal();
 
-    const { isStakingDisabled, stakingMessageContent } = useMessageSystemStaking(account.symbol);
+    const { isDisabled: isStakingDisabled, message: stakingMessageContent } =
+        useStakingOperationSwitch(actions.productId, 'stake');
 
     // A first stake has no position yet, so the gate reads the product the network stakes on.
     const productId = useSelector(
@@ -63,7 +64,7 @@ export const TronFreezeSubmitButton = () => {
             },
         });
 
-        submitAction();
+        void submitAction();
     };
 
     return (
@@ -79,6 +80,7 @@ export const TronFreezeSubmitButton = () => {
                     isDisabled={
                         isStakingDisabled ||
                         !isValid ||
+                        !canSubmit ||
                         isSubmitting ||
                         isDeviceLocked ||
                         !!pendingTxid

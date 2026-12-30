@@ -501,6 +501,37 @@ describe('broadcastStakingStepThunk', () => {
         ]);
     });
 
+    it('reports the flow the step names, whatever the operation of its plan', async () => {
+        const freezePlan = mockStakingPlan({
+            steps: [
+                mockStakingStep({ id: 'freeze', kind: 'freeze', transactionFlow: 'freeze' }),
+                mockStakingStep({ id: 'vote', kind: 'vote' }),
+            ],
+        });
+        const freezeSession = mockStakingSession({ accountKey: account.key, plan: freezePlan });
+        const freeze = { sessionKey: freezeSession.key, stepId: 'freeze', attemptId };
+        const { store, actions } = initStore({
+            staking: [
+                stakingActions.stepComposed({ ...freeze, composed }),
+                stakingActions.stepSigning({
+                    ...freeze,
+                    feeLevel: 'normal',
+                    signingStartedAt: Date.now(),
+                }),
+                stakingActions.stepSigned({ ...freeze, signed }),
+            ].reduce(
+                stakingReducer,
+                mockStakingState({ descriptors: [eth], sessions: [freezeSession] }),
+            ),
+        });
+
+        await store.dispatch(broadcastStakingStepThunk(reviewed(freezeSession)));
+
+        expect(broadcastStatuses(actions)).toEqual([
+            expect.objectContaining({ account, txid: 'tx1', flow: 'freeze', status: 'success' }),
+        ]);
+    });
+
     it('resolves the MEV protection flag from the wallet setting', async () => {
         const { store, adapter } = initStore({
             settings: { ...initialWalletSettingsState, mevProtection: false },

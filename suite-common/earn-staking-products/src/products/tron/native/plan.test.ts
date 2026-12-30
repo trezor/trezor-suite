@@ -76,7 +76,7 @@ describe('planTronNativeOperation', () => {
         jest.useRealTimers();
     });
 
-    it('plans a stake as a freeze that confirms before the vote, which takes its allocation later', async () => {
+    it('plans a stake as a freeze that confirms before the vote, which takes its allocation later and confirms too', async () => {
         const planned = await plan('none', { amount: STAKE_AMOUNT, options: BANDWIDTH_OPTIONS });
 
         assertStakingPlan(planned);
@@ -92,12 +92,13 @@ describe('planTronNativeOperation', () => {
                     kind: 'freeze',
                     awaitConfirmation: true,
                     review: 'app-and-device',
+                    transactionFlow: 'freeze',
                     payload: { kind: 'freeze', amount: STAKE_AMOUNT, resource: 'bandwidth' },
                 },
                 {
                     id: 'vote',
                     kind: 'vote',
-                    awaitConfirmation: false,
+                    awaitConfirmation: true,
                     review: 'app-and-device',
                     payload: { kind: 'vote', votes: null },
                 },
@@ -170,7 +171,7 @@ describe('planTronNativeOperation', () => {
             steps: [
                 {
                     id: 'vote',
-                    awaitConfirmation: false,
+                    awaitConfirmation: true,
                     payload: {
                         kind: 'vote',
                         votes: {
@@ -250,6 +251,7 @@ describe('planTronNativeOperation', () => {
             steps: [
                 {
                     id: 'unstake',
+                    awaitConfirmation: true,
                     payload: { kind: 'unstake', amount: '500000000', resource: 'energy' },
                 },
             ],
@@ -285,7 +287,7 @@ describe('planTronNativeOperation', () => {
         assertStakingPlan(planned);
         expect(planned).toMatchObject({
             amount: '300000000',
-            steps: [{ id: 'withdraw', payload: { kind: 'withdraw' } }],
+            steps: [{ id: 'withdraw', awaitConfirmation: true, payload: { kind: 'withdraw' } }],
         });
     });
 
@@ -317,7 +319,7 @@ describe('planTronNativeOperation', () => {
         assertStakingPlan(planned);
         expect(planned).toMatchObject({
             amount: '1500000',
-            steps: [{ id: 'claim', payload: { kind: 'claim' } }],
+            steps: [{ id: 'claim', awaitConfirmation: true, payload: { kind: 'claim' } }],
         });
     });
 

@@ -2,7 +2,7 @@ import { Form } from '@suite/form';
 import { Translation } from '@suite/intl';
 import { Banner, Column, Row, Text } from '@trezor/components';
 
-import { useMessageSystemStaking } from '#src/hooks/suite/useMessageSystemStaking';
+import { useStakingOperationSwitch } from '#src/hooks/earn/useStakingOperationSwitch';
 
 import { TronVoteAllocationSection } from './TronVoteAllocationSection';
 import { TronVoteRemainingVotes } from './TronVoteRemainingVotes';
@@ -12,10 +12,11 @@ import { TronStakeFees } from '../TronStakeFees';
 import { TronStakePendingTransaction } from '../TronStakePendingTransaction';
 
 export const TronVoteForm = () => {
-    const { account, form, actions } = useTronStakeContext();
+    const { form, actions } = useTronStakeContext();
     const { error } = actions;
 
-    const { isVotingDisabled, votingMessageContent } = useMessageSystemStaking(account.symbol);
+    const { isDisabled: isVotingDisabled, message: votingMessageContent } =
+        useStakingOperationSwitch(actions.productId, 'vote');
 
     const { formState } = form.methods;
 

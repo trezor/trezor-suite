@@ -42,6 +42,9 @@ export const isStakingSessionActive = (session: StakingSession) =>
     (hasStakingStepWithStatus(session, ['done']) &&
         hasStakingStepWithStatus(session, ['pending', 'composed']));
 
+export const isStakingSessionFinished = (session: StakingSession) =>
+    session.steps.every(step => step.status === 'done');
+
 const stakingSessionsSlice = createSlice({
     name: STAKING_SESSIONS_ACTION_PREFIX,
     initialState: stakingSessionsInitialState,

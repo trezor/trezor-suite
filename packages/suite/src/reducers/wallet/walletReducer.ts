@@ -24,7 +24,6 @@ import {
     type StellarContractTokensState,
     type TransactionsReducerDeps,
     type TransactionsState,
-    type TronStakeReducerState,
     type WalletSettingsReducerDeps,
     type YieldState,
     accountsRefreshTimeReducer,
@@ -41,7 +40,6 @@ import {
     prepareStellarContractTokensReducer,
     prepareTransactionsReducer,
     prepareWalletSettingsReducer,
-    tronStakeReducer,
     yieldReducer,
 } from '@suite-common/wallet-core';
 import {
@@ -79,7 +77,6 @@ export type WalletState = {
     settings: WalletSettings;
     stablecoinYield: YieldState;
     stellarContractTokens: StellarContractTokensState;
-    tronStake: TronStakeReducerState;
     earnOnboarding: EarnOnboardingState;
 };
 
@@ -135,7 +132,6 @@ export const createWalletReducer = (deps: WalletReducerDeps): WalletReducer => {
         settings: walletSettingsReducer,
         stablecoinYield: yieldReducer,
         stellarContractTokens: stellarContractTokensReducer,
-        tronStake: tronStakeReducer,
         earnOnboarding: earnOnboardingReducer,
     });
 };

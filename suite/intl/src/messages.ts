@@ -12610,6 +12610,11 @@ export const messages = defineMessages({
         defaultMessage:
             'We recommend leaving {amount} {networkDisplaySymbol} so you can pay voting fees.',
     },
+    TR_EARN_TRON_STAKE_BALANCE_TOO_LOW: {
+        id: 'TR_EARN_TRON_STAKE_BALANCE_TOO_LOW',
+        defaultMessage:
+            "Your balance doesn't cover the minimum stake of {minAmount} {networkDisplaySymbol}, the {reserveAmount} {networkDisplaySymbol} left for voting fees and the network fee.",
+    },
     TR_EARN_TRON_WITHDRAW_COMPLETE: {
         id: 'TR_EARN_TRON_WITHDRAW_COMPLETE',
         defaultMessage: 'Withdrawal complete',
@@ -12653,6 +12658,11 @@ export const messages = defineMessages({
     TR_EARN_TRON_UNSTAKE_DESCRIPTION: {
         id: 'TR_EARN_TRON_UNSTAKE_DESCRIPTION',
         defaultMessage: 'You can withdraw your {displaySymbol} in 14 days.',
+    },
+    TR_EARN_TRON_UNSTAKE_RETURNS_UNLOCKED: {
+        id: 'TR_EARN_TRON_UNSTAKE_RETURNS_UNLOCKED',
+        defaultMessage:
+            'Unstaking also returns {amount} that has finished unlocking to your balance.',
     },
     TR_EARN_TRON_UNSTAKE_COMPLETE: {
         id: 'TR_EARN_TRON_UNSTAKE_COMPLETE',
@@ -12754,6 +12764,11 @@ export const messages = defineMessages({
         id: 'TR_EARN_TRON_VOTES_EXCEED_TOTAL',
         defaultMessage: 'You can assign at most {total} votes.',
     },
+    TR_EARN_TRON_TOO_MANY_REPRESENTATIVES: {
+        id: 'TR_EARN_TRON_TOO_MANY_REPRESENTATIVES',
+        defaultMessage:
+            'You can vote for at most {count} representatives at once. Remove the votes of some of them to continue.',
+    },
     TR_EARN_TRON_INVALID_VOTE_COUNT: {
         id: 'TR_EARN_TRON_INVALID_VOTE_COUNT',
         defaultMessage: 'Enter a whole number of votes.',
@@ -12838,6 +12853,11 @@ export const messages = defineMessages({
     TR_EARN_TRON_UNSTAKE_AMOUNT_EXCEEDS_STAKED: {
         id: 'TR_EARN_TRON_UNSTAKE_AMOUNT_EXCEEDS_STAKED',
         defaultMessage: 'Amount exceeds your staked balance.',
+    },
+    TR_EARN_TRON_UNSTAKE_LIMIT_REACHED: {
+        id: 'TR_EARN_TRON_UNSTAKE_LIMIT_REACHED',
+        defaultMessage:
+            "You've reached the number of unstakes the network lets unlock at once. You can unstake again in {value}.",
     },
     TR_EARN_TRON_BANDWIDTH_REDUCTION: {
         id: 'TR_EARN_TRON_BANDWIDTH_REDUCTION',

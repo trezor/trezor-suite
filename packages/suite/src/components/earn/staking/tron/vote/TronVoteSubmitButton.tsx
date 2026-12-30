@@ -8,20 +8,23 @@ import {
     selectStakeableStakingProductDescriptorBySymbol,
     useStakingAccess,
 } from '@suite-common/earn-staking';
-import { getTotalVotes, selectHasRunningDiscovery } from '@suite-common/wallet-core';
+import { TRON_MAX_VOTED_REPRESENTATIVES } from '@suite-common/earn-staking-common';
+import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
 import { Button, Tooltip } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { InfoIcon } from '@trezor/icons';
 
 import { useEarnDeviceStatus } from '#src/hooks/earn/useEarnDeviceStatus';
+import { useStakingOperationSwitch } from '#src/hooks/earn/useStakingOperationSwitch';
 import { useTronFirmwareUpgradeModal } from '#src/hooks/earn/useTronFirmwareUpgradeModal';
-import { useMessageSystemStaking } from '#src/hooks/suite/useMessageSystemStaking';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { useTronStakeContext } from '../TronStakeContext';
 import {
     getRemainingVotes,
+    getTotalVotes,
     getVotingDelegationAnalyticsValue,
+    hasTooManyRepresentatives,
     parseVoteAllocations,
 } from '../utils/voteUtils';
 
@@ -30,13 +33,14 @@ export const TronVoteSubmitButton = () => {
     const { device, isLocked } = useDevice();
     const { analytics } = useServices(injectDesktopAnalytics);
     const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
-    const { account, form, actions, fees, representatives } = useTronStakeContext();
-    const { isSubmitting, pendingTxid, submitAction } = actions;
+    const { account, form, actions, representatives } = useTronStakeContext();
+    const { canSubmit, isSubmitting, pendingTxid, submitAction } = actions;
     const { control } = form.methods;
 
     const { openFirmwareModal, firmwareModal } = useTronFirmwareUpgradeModal();
 
-    const { isVotingDisabled, votingMessageContent } = useMessageSystemStaking(account.symbol);
+    const { isDisabled: isVotingDisabled, message: votingMessageContent } =
+        useStakingOperationSwitch(actions.productId, 'vote');
 
     const productId = useSelector(
         state => selectStakeableStakingProductDescriptorBySymbol(state, account.symbol)?.id ?? null,
@@ -44,13 +48,12 @@ export const TronVoteSubmitButton = () => {
     const access = useStakingAccess(productId);
     const isVoteFirmwareOutdated = access.disabled.vote?.kind === 'firmware';
 
-    const isFeeReady = fees.composedLevels?.normal?.type === 'final';
-
     const allocations = useWatch({ control, name: 'voteAllocations' });
     const parsedAllocations = parseVoteAllocations(allocations);
     const hasVotesToSubmit = parsedAllocations.some(({ count }) => count > 0);
     const totalVotes = getTotalVotes(account);
     const isOverAllocated = getRemainingVotes({ totalVotes, allocations }) < 0;
+    const isOverRepresentativeLimit = hasTooManyRepresentatives(parsedAllocations);
 
     const getAllocationTooltipContent = () => {
         if (!hasVotesToSubmit) {
@@ -62,6 +65,15 @@ export const TronVoteSubmitButton = () => {
                 <Translation
                     id="TR_EARN_TRON_VOTES_EXCEED_TOTAL"
                     values={{ total: <HiddenPlaceholder value={totalVotes} /> }}
+                />
+            );
+        }
+
+        if (isOverRepresentativeLimit) {
+            return (
+                <Translation
+                    id="TR_EARN_TRON_TOO_MANY_REPRESENTATIVES"
+                    values={{ count: TRON_MAX_VOTED_REPRESENTATIVES }}
                 />
             );
         }
@@ -100,7 +112,7 @@ export const TronVoteSubmitButton = () => {
             },
         });
 
-        submitAction();
+        void submitAction();
     };
 
     return (
@@ -118,9 +130,10 @@ export const TronVoteSubmitButton = () => {
                         isVotingDisabled ||
                         !hasVotesToSubmit ||
                         isOverAllocated ||
+                        isOverRepresentativeLimit ||
                         isSubmitting ||
                         isDeviceLocked ||
-                        !isFeeReady ||
+                        !canSubmit ||
                         !!pendingTxid
                     }
                     isLoading={isSubmitting || isDiscoveryRunning}

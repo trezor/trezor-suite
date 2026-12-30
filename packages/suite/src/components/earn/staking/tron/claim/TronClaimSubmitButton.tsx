@@ -12,9 +12,9 @@ import { useServices } from '@trezor/dependency-injection';
 
 import { CountdownTimer } from '#src/components/suite/CountdownTimer';
 import { useEarnDeviceStatus } from '#src/hooks/earn/useEarnDeviceStatus';
+import { useStakingOperationSwitch } from '#src/hooks/earn/useStakingOperationSwitch';
 import { useTronFirmwareUpgradeModal } from '#src/hooks/earn/useTronFirmwareUpgradeModal';
 import { useTronRewardsClaimCoolDown } from '#src/hooks/earn/useTronRewardsClaimCoolDown';
-import { useMessageSystemStaking } from '#src/hooks/suite/useMessageSystemStaking';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { useTronStakeContext } from '../TronStakeContext';
@@ -24,11 +24,12 @@ export const TronClaimSubmitButton = () => {
     const { device, isLocked } = useDevice();
     const { analytics } = useServices(injectDesktopAnalytics);
     const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
-    const { account, actions, fees } = useTronStakeContext();
-    const { isSubmitting, pendingTxid, submitAction } = actions;
+    const { account, actions } = useTronStakeContext();
+    const { canSubmit, isSubmitting, pendingTxid, submitAction } = actions;
     const { openFirmwareModal, firmwareModal } = useTronFirmwareUpgradeModal();
 
-    const { isClaimingDisabled, claimingMessageContent } = useMessageSystemStaking(account.symbol);
+    const { isDisabled: isClaimingDisabled, message: claimingMessageContent } =
+        useStakingOperationSwitch(actions.productId, 'claim');
 
     const { totals, access } = useStakingAccountPosition(account.key);
 
@@ -52,7 +53,7 @@ export const TronClaimSubmitButton = () => {
         isSubmitting ||
         isDeviceLocked ||
         !!pendingTxid ||
-        fees.composedLevels?.normal?.type !== 'final';
+        !canSubmit;
     const isLoading = isSubmitting || isDiscoveryRunning;
 
     const tooltipContent =
@@ -85,7 +86,7 @@ export const TronClaimSubmitButton = () => {
             },
         });
 
-        submitAction();
+        void submitAction();
     };
 
     return (

@@ -8,6 +8,7 @@ import {
     stakingOperationSchema,
     stakingStepKindSchema,
 } from './stakingOperation';
+import { stakingTransactionFlowSchema } from './stakingProductDescriptor';
 import { stakingProductIdSchema } from './stakingProductId';
 import { stakingProviderIdSchema } from './stakingProvider';
 
@@ -22,6 +23,7 @@ export const stakingStepSchema = z.strictObject({
     kind: stakingStepKindSchema,
     awaitConfirmation: z.boolean(),
     review: stakingStepReviewSchema,
+    transactionFlow: stakingTransactionFlowSchema.optional(),
     payload: z.unknown(),
 });
 

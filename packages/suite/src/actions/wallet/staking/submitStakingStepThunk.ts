@@ -162,7 +162,19 @@ type StakingFlowOrigin = 'form' | 'review';
 
 type ReleaseScreenParams = {
     origin: StakingFlowOrigin;
-    formModal: UserContextPayload;
+    formModal: UserContextPayload | null;
+};
+
+// A form modal that a device prompt replaced is opened again; a page stayed where it was.
+const returnToForm = (
+    formModal: UserContextPayload | null,
+    dispatch: StakingStepFlowApi['dispatch'],
+) => {
+    dispatch(closeModal());
+
+    if (formModal !== null) {
+        dispatch(openModal(formModal));
+    }
 };
 
 // What a flow the user backed out of leaves on screen: its own device prompt, which gives way to
@@ -178,11 +190,7 @@ const releaseScreen = (
         return;
     }
 
-    dispatch(closeModal());
-
-    if (origin === 'form') {
-        dispatch(openModal(formModal));
-    }
+    returnToForm(origin === 'form' ? formModal : null, dispatch);
 };
 
 type ReadyDeviceParams = ReleaseScreenParams & {
@@ -230,8 +238,7 @@ const getReadyDevice = async (
         dispatch(getSigningErrorToast(readiness.error.code ?? STAKING_SIGNING_ERROR_CODES.failed));
     }
 
-    dispatch(closeModal());
-    dispatch(openModal(formModal));
+    returnToForm(formModal, dispatch);
 
     return null;
 };
@@ -311,8 +318,7 @@ const signReviewAndBroadcast = async (
             dispatch(getSigningErrorToast(errorCode ?? rejection));
         }
 
-        dispatch(closeModal());
-        dispatch(openModal(formModal));
+        returnToForm(formModal, dispatch);
 
         return;
     }
@@ -338,8 +344,9 @@ const signReviewAndBroadcast = async (
 
         const sent = selectStepUnderWay(getState(), sessionKey);
 
-        // A plan with a step left, as one that waits for a confirmation, keeps its session.
-        if (sent !== null && sent.step === null) {
+        // A plan with a step left, as one that waits for a confirmation, keeps its session. So
+        // does a page, which shows the result of a finished one and discards it when it is left.
+        if (sent !== null && sent.step === null && formModal !== null) {
             await dispatch(discardStakingSessionThunk({ sessionKey, sessionId: sent.session.id }));
         }
 
@@ -400,7 +407,10 @@ const signReviewAndBroadcast = async (
 
         // Without a review to send the signature from again, the form signs anew.
         await dispatch(discardStakingSessionThunk({ sessionKey, sessionId: session.id }));
-        dispatch(openModal(formModal));
+
+        if (formModal !== null) {
+            dispatch(openModal(formModal));
+        }
 
         return;
     }
@@ -449,8 +459,7 @@ const signReviewAndBroadcast = async (
         }
     }
 
-    dispatch(closeModal());
-    dispatch(openModal(formModal));
+    returnToForm(formModal, dispatch);
 };
 
 export type SubmitStakingStepThunkState = SignStakingStepThunkState &

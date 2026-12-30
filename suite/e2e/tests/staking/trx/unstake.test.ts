@@ -9,6 +9,7 @@ import {
 import { expect, test } from '../../../support/fixtures';
 import { TRON_LUGANODES_ADDRESS } from '../../../support/mocks/tronEarnApiMock';
 import { TRX_BEST_BLOCK, TRX_FIRST_ACCOUNT_ADDRESS } from '../../../support/mocks/trx-endpoints';
+import { transformAddress } from '../../../support/testExtends/customMatchers';
 
 const trxSymbol = asNetworkSymbol('trx');
 
@@ -126,7 +127,7 @@ test.describe('Staking - Tron', { tag: ['@webOnly', '@T3W1', '@T3T1'] }, () => {
                 await expect(device).toShowOnDisplay({
                     T3W1: {
                         header: { title: 'Unstake' },
-                        body: [device.wrapText(TRX_FIRST_ACCOUNT_ADDRESS, { lengthOverride: 18 })],
+                        body: [transformAddress(TRX_FIRST_ACCOUNT_ADDRESS, 'fourTetragrams')],
                         actions: { right_button: 'Confirm' },
                     },
                 });

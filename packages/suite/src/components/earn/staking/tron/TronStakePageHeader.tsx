@@ -2,7 +2,12 @@ import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { Translation } from '@suite/intl';
 import { openModal } from '@suite/modal';
 import { goBackThunk, selectRouteName, selectSettingsBackRoute } from '@suite/router';
-import { selectTronStakeSession } from '@suite-common/wallet-core';
+import {
+    getStakingCurrentStep,
+    getStakingSessionKey,
+    selectStakingAccountShownProductDescriptor,
+    selectStakingSession,
+} from '@suite-common/earn-staking';
 import { type Account } from '@suite-common/wallet-types';
 import { Box } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
@@ -26,12 +31,24 @@ export const TronStakePageHeader = ({ account }: TronStakePageHeaderProps) => {
     const routeName = useSelector(selectRouteName);
 
     const flow = routeName ? TRON_FLOW_BY_ROUTE[routeName] : undefined;
-    const flowStep = useSelector(state =>
-        account && flow ? selectTronStakeSession(state, account.key, flow).step : undefined,
-    );
+    // A session with no step left is the summary of a finished flow, which leaving does not close.
+    const isFlowComplete = useSelector(state => {
+        if (!account || !flow) return false;
+
+        const productId = selectStakingAccountShownProductDescriptor(state, account.key)?.id;
+
+        if (productId === undefined) return false;
+
+        const session = selectStakingSession(
+            state,
+            getStakingSessionKey({ accountKey: account.key, productId, operation: flow }),
+        );
+
+        return session !== null && getStakingCurrentStep(session) === null;
+    });
 
     const reportFlowClose = () => {
-        if (!account || !flow || flowStep === 'complete') {
+        if (!account || !flow || isFlowComplete) {
             return;
         }
 

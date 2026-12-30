@@ -98,28 +98,7 @@ export * from './staking/solana/solanaStakingLimitUtils';
 export * from './staking/solana/solanaStakingThunks';
 export * from './staking/solana/solanaStakingUtils';
 export * from './staking/stakingTransactionThunks';
-export { composeTronClaimFeeLevelsThunk } from './staking/tron/actions/claim/composeClaim';
-export { submitTronClaimThunk } from './staking/tron/actions/claim/submitClaim';
-export { composeTronFreezeFeeLevelsThunk } from './staking/tron/actions/freeze/composeFreeze';
-export { submitTronFreezeThunk } from './staking/tron/actions/freeze/submitFreeze';
-export { composeTronUnstakeFeeLevelsThunk } from './staking/tron/actions/unstake/composeUnstake';
-export { submitTronUnstakeThunk } from './staking/tron/actions/unstake/submitUnstake';
-export { composeTronVoteFeeLevelsThunk } from './staking/tron/actions/vote/composeVote';
-export { submitTronVoteThunk } from './staking/tron/actions/vote/submitVote';
-export {
-    type TronVoteAllocation,
-    getAllocatedVotesTotal,
-    getCurrentVoteAllocations,
-    getTotalVotes,
-    splitVotesEvenly,
-} from './staking/tron/actions/vote/voteContract';
-export { composeTronWithdrawFeeLevelsThunk } from './staking/tron/actions/withdraw/composeWithdraw';
-export { confirmTronPendingTransactionThunk } from './staking/tron/shared/confirmPendingTransactionThunk';
-export { submitTronWithdrawThunk } from './staking/tron/actions/withdraw/submitWithdraw';
 export * from './staking/tron/tronStakingConstants';
-export * from './staking/tron/tronStakingReducer';
-export * from './staking/tron/tronStakingSelectors';
-export * from './staking/tron/tronStakingTypes';
 export * from './staking/tron/tronStakingUtils';
 export * from './token/stellarContractTokensSlice';
 export * from './token/stellarTokenThunks';

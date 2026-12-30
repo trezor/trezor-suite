@@ -6,7 +6,6 @@ import {
     getYieldSessionKey,
     initialStablecoinYieldState,
     initialStablecoinYieldTxReviewState,
-    initialTronStakeTxReview,
 } from '@suite-common/wallet-core';
 import { mockYieldSessionState } from '@suite-common/wallet-core/mocks';
 import {
@@ -127,9 +126,8 @@ describe('selectTxType', () => {
         },
     });
 
-    it('names a staking review from the staking, the stake and the Tron stake sources', () => {
+    it('names a staking review from the staking source', () => {
         expect(selectTxType(createState(false), 'staking', precomposedForm)).toBe('stake');
-        expect(selectTxType(createState(false), 'tronStake', precomposedForm)).toBe('stake');
     });
 
     it('names a yield review from the yield state', () => {
@@ -198,7 +196,6 @@ describe('getTransactionReview', () => {
     };
 
     const idleSend: SendState = { drafts: {} };
-    const tronStakeTxReview = { ...initialTronStakeTxReview, precomposedTx };
     const yieldTxReview = { ...initialStablecoinYieldTxReviewState, precomposedTx };
     const send: SendState = { ...idleSend, precomposedTx };
     const stakingTxReview: StakingTxReviewState = {
@@ -208,22 +205,10 @@ describe('getTransactionReview', () => {
     };
 
     const idle = {
-        tronStakeTxReview: initialTronStakeTxReview,
         yieldTxReview: initialStablecoinYieldTxReviewState,
         send: idleSend,
         stakingTxReview: null,
     };
-
-    it('reviews the Tron stake transaction before any other', () => {
-        expect(
-            getTransactionReview({
-                tronStakeTxReview,
-                yieldTxReview,
-                send,
-                stakingTxReview,
-            }),
-        ).toEqual({ source: 'tronStake', txInfoState: tronStakeTxReview });
-    });
 
     it('reviews the yield transaction before a send and a staking step', () => {
         expect(getTransactionReview({ ...idle, yieldTxReview, send, stakingTxReview })).toEqual({

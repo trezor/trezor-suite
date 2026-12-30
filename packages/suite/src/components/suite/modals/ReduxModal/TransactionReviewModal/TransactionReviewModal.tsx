@@ -8,7 +8,6 @@ import {
     selectPrecomposedSendForm,
     selectSend,
     selectSendPrecomposedTx,
-    selectTronStakeTxReview,
     selectYieldTxReview,
     sendFormActions,
 } from '@suite-common/wallet-core';
@@ -21,7 +20,6 @@ import {
 } from '#src/actions/wallet/send/sendFormThunks';
 import { cancelSignYieldTxThunk } from '#src/actions/wallet/stablecoin-yield/cancelSignYieldTx';
 import { retryStakingSigningThunk } from '#src/actions/wallet/staking/submitStakingStepThunk';
-import { cancelSignTronFreezeTxThunk } from '#src/actions/wallet/tron-stake/cancelSignTronFreezeTx';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { TransactionReviewModalBody } from './TransactionReviewModalBody';
@@ -36,7 +34,6 @@ import { getTransactionReview } from './utils';
 export const TransactionReviewModal = ({ type, decision }: TransactionReviewModalProps) => {
     const send = useSelector(selectSend);
     const yieldTxReview = useSelector(selectYieldTxReview);
-    const tronStakeTxReview = useSelector(selectTronStakeTxReview);
     const sendPrecomposedForm = useSelector(selectPrecomposedSendForm);
     const sendPrecomposedTx = useSelector(selectSendPrecomposedTx);
     const selectedAccount = useSelector(selectFullSelectedAccount);
@@ -44,12 +41,7 @@ export const TransactionReviewModal = ({ type, decision }: TransactionReviewModa
 
     const { stakingReview, stakingAccount, stakingTxReview } = useStakingTxReview();
 
-    const review = getTransactionReview({
-        tronStakeTxReview,
-        yieldTxReview,
-        send,
-        stakingTxReview,
-    });
+    const review = getTransactionReview({ yieldTxReview, send, stakingTxReview });
     const { precomposedForm } = review.txInfoState;
 
     const stakingRetryRef = useRef<{ abort: () => void } | null>(null);
@@ -68,9 +60,6 @@ export const TransactionReviewModal = ({ type, decision }: TransactionReviewModa
 
     const cancelSignTx = () => {
         switch (review.source) {
-            case 'tronStake':
-                dispatch(cancelSignTronFreezeTxThunk());
-                break;
             case 'yield':
                 dispatch(cancelSignYieldTxThunk());
                 break;
@@ -135,7 +124,6 @@ export const TransactionReviewModal = ({ type, decision }: TransactionReviewModa
             case 'staking':
                 await retryStakingSigning();
                 break;
-            case 'tronStake':
             case 'yield':
                 break;
         }
