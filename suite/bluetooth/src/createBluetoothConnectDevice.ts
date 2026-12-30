@@ -7,7 +7,8 @@ import {
     type Device,
     type TrezorConnectPrivilegedAPI,
 } from '@trezor/connect';
-import { type BluetoothIpcApi } from '@trezor/transport-bluetooth';
+import { type BluetoothDevice, type BluetoothIpcApi } from '@trezor/transport-bluetooth';
+import { createDeferred } from '@trezor/utils';
 
 import {
     setBluetoothDeviceNeedsManualPairing,
@@ -17,7 +18,7 @@ import {
 
 type BluetoothConnectDeviceDeps = {
     dispatch: Dispatch;
-    bluetoothIpc: Pick<BluetoothIpcApi, 'connectDevice' | 'disconnectDevice'>;
+    bluetoothIpc: Pick<BluetoothIpcApi, 'connectDevice' | 'disconnectDevice' | 'on' | 'off'>;
     getTrezorConnect: () => Pick<TrezorConnectPrivilegedAPI, 'on' | 'off'>;
 };
 
@@ -65,29 +66,34 @@ export const createBluetoothConnectDevice =
         }
 
         // wait for device handshake in @trezor/connect
-        await new Promise<void>(resolve => {
-            const trezorConnect = deps.getTrezorConnect();
-            const closeViewAfterConnection = (device: Device) => {
-                if (
-                    device.descriptor.apiType !== 'bluetooth' ||
-                    device.descriptor.id !== deviceId
-                ) {
-                    return;
-                }
+        const trezorConnect = deps.getTrezorConnect();
+        const handshake = createDeferred<boolean>();
+        const closeViewAfterConnection = (device: Device) => {
+            if (device.descriptor.apiType === 'bluetooth' && device.descriptor.id === deviceId) {
+                handshake.resolve(true);
+            }
+        };
+        // @trezor/connect reports nothing when the device disconnects during the handshake
+        const stopAfterDisconnection = (devices: BluetoothDevice[]) => {
+            const device = devices.find(({ id }) => id === deviceId);
+            if (device?.connectionStatus.type === 'disconnected') {
+                handshake.resolve(false);
+            }
+        };
 
-                trezorConnect.off('device-connect', closeViewAfterConnection);
-                trezorConnect.off('device-connect_unacquired', closeViewAfterConnection);
-                trezorConnect.off('device-disconnect', closeViewAfterConnection);
+        trezorConnect.on('device-connect', closeViewAfterConnection);
+        trezorConnect.on('device-connect_unacquired', closeViewAfterConnection);
+        trezorConnect.on('device-disconnect', closeViewAfterConnection);
+        deps.bluetoothIpc.on('device-list-update', stopAfterDisconnection);
 
-                resolve();
-            };
+        const success = await handshake.promise;
 
-            trezorConnect.on('device-connect', closeViewAfterConnection);
-            trezorConnect.on('device-connect_unacquired', closeViewAfterConnection);
-            trezorConnect.on('device-disconnect', closeViewAfterConnection);
-        });
+        trezorConnect.off('device-connect', closeViewAfterConnection);
+        trezorConnect.off('device-connect_unacquired', closeViewAfterConnection);
+        trezorConnect.off('device-disconnect', closeViewAfterConnection);
+        deps.bluetoothIpc.off('device-list-update', stopAfterDisconnection);
 
         deps.dispatch(stopConnectingBluetoothDevice({ deviceId }));
 
-        return { success: result.success };
+        return { success };
     };
