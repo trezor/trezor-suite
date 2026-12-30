@@ -1,5 +1,9 @@
 import { Translation, type TranslationKey } from '@suite/intl';
-import { type EarnAsset, type EarnOpportunity } from '@suite-common/earn';
+import {
+    type EarnAsset,
+    type EarnOpportunity,
+    getEarnOpportunityProviderName,
+} from '@suite-common/earn';
 import { type StakingProductType } from '@suite-common/earn-staking-common';
 import { getNetwork } from '@suite-common/wallet-config';
 import {
@@ -18,7 +22,6 @@ import { TokenIcon } from '@trezor/product-components';
 import { EarnAssetEstimate } from './EarnAssetEstimate';
 import { EarnRateHeadline } from './EarnRateHeadline';
 import { useStartEarning } from './useStartEarning';
-import { EARN_PROVIDER_METADATA, isEarnProviderId } from '../../providers/providerMetadata';
 
 type OpportunityTexts = {
     titleId?: TranslationKey;
@@ -51,14 +54,6 @@ const YIELD_TEXTS: OpportunityTexts = {
     descriptionId: 'TR_EARN_OPPORTUNITY_YIELD_DESCRIPTION',
     providerId: 'TR_EARN_OPPORTUNITY_POWERED_BY_PROVIDER',
     tag: { id: 'TR_EARN_OPPORTUNITY_TAG_FLEXIBLE', intent: 'info' },
-};
-
-const getProviderName = (opportunity: EarnOpportunity): string => {
-    if (opportunity.kind === 'yield') return EARN_PROVIDER_METADATA.morpho.name;
-
-    const { providerId }: { providerId: string } = opportunity.descriptor;
-
-    return isEarnProviderId(providerId) ? EARN_PROVIDER_METADATA[providerId].name : providerId;
 };
 
 type EarnOpportunityCardProps = {
@@ -111,7 +106,9 @@ export const EarnOpportunityCard = ({ asset, opportunity }: EarnOpportunityCardP
                                 >
                                     <Translation
                                         id={texts.providerId}
-                                        values={{ provider: getProviderName(opportunity) }}
+                                        values={{
+                                            provider: getEarnOpportunityProviderName(opportunity),
+                                        }}
                                     />
                                     {hasMoreNetworks &&
                                         ` • ${getNetwork(opportunity.networkSymbol).name}`}

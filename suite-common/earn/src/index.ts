@@ -12,6 +12,7 @@ export {
     type EarnStakingOpportunity,
     type EarnYieldOpportunity,
 } from './assets/earnAssets';
+export { getEarnOpportunityProviderName } from './assets/earnOpportunityProvider';
 export { useEarnAssetEstimate, type EarnAssetEstimate } from './hooks/useEarnAssetEstimate';
 export { useEarnAssets } from './hooks/useEarnAssets';
 export { useEarnMissingRateTickersQuery } from './hooks/useEarnMissingRateTickersQuery';

@@ -9,5 +9,5 @@ export const useEarnDashboardAssets = () => {
     const { isDisabled: isStakingHidden } = useMessageSystemEarnDashboard('staking');
     const { isDisabled: isYieldHidden } = useMessageSystemEarnDashboard('yield');
 
-    return useEarnAssets({ isStakingHidden, isYieldHidden });
+    return useEarnAssets({ areTestnetsEnabled: false, isStakingHidden, isYieldHidden });
 };

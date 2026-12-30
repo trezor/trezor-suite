@@ -26,6 +26,7 @@ import { type EarnRootState } from '../state/earnSelectors';
 export type EarnAssetsRootState = EarnRootState & StakingPromoRootState;
 
 type UseEarnAssetsParams = {
+    areTestnetsEnabled: boolean;
     isStakingHidden: boolean;
     isYieldHidden: boolean;
 };
@@ -38,12 +39,13 @@ type UseEarnAssetsResult = {
 };
 
 export const useEarnAssets = ({
+    areTestnetsEnabled,
     isStakingHidden,
     isYieldHidden,
 }: UseEarnAssetsParams): UseEarnAssetsResult => {
     const deps = useServices(injectStakingProductRepository);
     const descriptors = useSelector((state: EarnAssetsRootState) =>
-        selectStakingPromoProductDescriptors(state, false),
+        selectStakingPromoProductDescriptors(state, areTestnetsEnabled),
     );
     const supportedNetworks = useSelector(selectDeviceSupportedNetworks);
     const accounts = useSelector(selectVisibleDeviceAccounts);
