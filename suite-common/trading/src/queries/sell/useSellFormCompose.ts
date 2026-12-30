@@ -1,6 +1,6 @@
-import { useSelector } from 'react-redux';
+import { useSelector, useStore } from 'react-redux';
 
-import { isFulfilled } from '@reduxjs/toolkit';
+import { type Store, isFulfilled } from '@reduxjs/toolkit';
 
 import { skipToken, tradingQueryKeys, useQuery } from '@suite-common/react-query';
 import { composeSendFormTransactionFeeLevelsThunk } from '@suite-common/wallet-core';
@@ -19,45 +19,67 @@ import {
     type SellFormComposeSelectorState,
     selectSellFormComposeInputs,
     selectSellFormDebouncedQuotesRequest,
+    selectSellFormIsMax,
+    selectSellFormMaxComposeInputs,
 } from '../../forms/sell/sellFormSelectors';
+import { sellFormActions } from '../../forms/sell/sellFormSlice';
 
 type SellFormComposeInputs = NonNullable<ReturnType<typeof selectSellFormComposeInputs>>;
 
 const COMPOSE_QUERY_KEY = [...tradingQueryKeys.all(), 'compose', 'sell'] as const;
+const MAX_COMPOSE_REQUEST = 'max';
 
-const composeSellForm = async (dispatch: Dispatch, inputs: SellFormComposeInputs) => {
+type ComposeSellFormParams = {
+    store: Store<SellFormComposeSelectorState>;
+    dispatch: Dispatch;
+    inputs: SellFormComposeInputs;
+};
+
+const composeSellForm = async ({ store, dispatch, inputs }: ComposeSellFormParams) => {
     const result = await dispatch(
         composeSendFormTransactionFeeLevelsThunk({
             formState: getSellFormComposeFormState(inputs),
             composeContext: getSellFormComposeContext(inputs),
         }),
     );
+    const composeResult = getSellFormComposeResult(
+        isFulfilled(result) ? result.payload : undefined,
+        inputs,
+    );
 
-    return getSellFormComposeResult(isFulfilled(result) ? result.payload : undefined, inputs);
+    if (
+        composeResult.maxAmount &&
+        selectSellFormMaxComposeInputs(store.getState(), inputs.feeEstimate)?.key === inputs.key
+    ) {
+        dispatch(sellFormActions.maxAmountComposed({ amount: composeResult.maxAmount }));
+    }
+
+    return composeResult;
 };
 
 export const useSellFormCompose = () => {
+    const store = useStore<SellFormComposeSelectorState>();
     const { dispatch } = useServices(injectDispatch);
     const { quote, quotesUpdatedAt, areQuotesLoaded } = useSellFormQuote();
     const feeEstimate = useSellFormFeeEstimate();
     const inputs = useSelector(
         (state: SellFormComposeSelectorState) =>
-            areQuotesLoaded && feeEstimate
+            feeEstimate && (areQuotesLoaded || selectSellFormIsMax(state))
                 ? selectSellFormComposeInputs(state, quote, feeEstimate, quotesUpdatedAt)
                 : undefined,
         (previous, next) => previous?.key === next?.key,
     );
 
     const debouncedQuotesRequest = useSelector(selectSellFormDebouncedQuotesRequest);
+    const composeRequest = inputs?.isMax ? MAX_COMPOSE_REQUEST : debouncedQuotesRequest;
 
     // eslint-disable-next-line @tanstack/query/exhaustive-deps -- cache identity is the key of the inputs
     const { data, isFetching, isPlaceholderData, refetch } = useQuery({
-        queryKey: [...COMPOSE_QUERY_KEY, debouncedQuotesRequest, inputs?.key],
-        queryFn: inputs ? () => composeSellForm(dispatch, inputs) : skipToken,
+        queryKey: [...COMPOSE_QUERY_KEY, composeRequest, inputs?.key],
+        queryFn: inputs ? () => composeSellForm({ store, dispatch, inputs }) : skipToken,
         ...SELL_COMPOSE_QUERY_CONFIG,
         placeholderData: (previous, previousQuery) =>
-            inputs &&
-            deepEqual(previousQuery?.queryKey[COMPOSE_QUERY_KEY.length], debouncedQuotesRequest)
+            inputs && deepEqual(previousQuery?.queryKey[COMPOSE_QUERY_KEY.length], composeRequest)
                 ? previous
                 : undefined,
     });

@@ -26,6 +26,7 @@ type SellFormComposed = {
 
 type SellFormComposeResult = {
     composed: SellFormComposed | undefined;
+    maxAmount: string | undefined;
     error: TradingAmountError | undefined;
     hasFailed: boolean;
 };
@@ -43,6 +44,7 @@ type GetSellFormComposeFormStateParams = {
     amount: string;
     contractAddress: string | undefined;
     feeEstimate: SellFormFeeEstimate;
+    isMax: boolean;
 };
 
 // TODO: share with the exchange form when it is rebuilt on a slice.
@@ -50,8 +52,10 @@ export const getSellFormComposeFormState = ({
     amount,
     contractAddress,
     feeEstimate,
+    isMax,
 }: GetSellFormComposeFormStateParams): FormState => ({
     ...DEFAULT_VALUES,
+    setMaxOutputId: isMax ? 0 : undefined,
     selectedUtxos: [],
     options: ['broadcast'],
     outputs: [
@@ -106,19 +110,30 @@ type SellFormComposeResultInputs = {
     amount: string;
     contractAddress: string | undefined;
     isNetworkReserveEnabled: boolean;
+    isMax: boolean;
 };
 
 // TODO: share with the exchange form when it is rebuilt on a slice.
 export const getSellFormComposeResult = (
     levels: GeneralPrecomposedLevels | undefined,
-    { account, amount, contractAddress, isNetworkReserveEnabled }: SellFormComposeResultInputs,
+    {
+        account,
+        amount,
+        contractAddress,
+        isNetworkReserveEnabled,
+        isMax,
+    }: SellFormComposeResultInputs,
 ): SellFormComposeResult => {
     const selectedFee = levels ? getSellFormFeeLevel(levels) : DEFAULT_FEE_LEVEL;
     const level = levels?.[selectedFee];
-    const composed: SellFormComposed | undefined =
-        level && level.type !== 'error' ? { selectedFee, transaction: level } : undefined;
+    const passingLevel = level && level.type !== 'error' ? level : undefined;
+    const composed: SellFormComposed | undefined = passingLevel && {
+        selectedFee,
+        transaction: passingLevel,
+    };
     const errorMessage = level?.type === 'error' ? level.errorMessage : undefined;
-    const reserveError = validateTradingAmountNetworkReserve(amount, {
+    const maxAmount = isMax ? passingLevel?.max : undefined;
+    const reserveError = validateTradingAmountNetworkReserve(isMax ? (maxAmount ?? '') : amount, {
         account,
         contractAddress,
         isNetworkReserveEnabled,
@@ -132,6 +147,7 @@ export const getSellFormComposeResult = (
 
     return {
         composed,
+        maxAmount,
         error:
             reserveError ??
             (errorMessage && {

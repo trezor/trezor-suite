@@ -232,6 +232,12 @@ const renderCompose = (initialAccount: Account = btcAccount) => {
     return {
         ...renderHookWithStoreProvider(() => useSellFormCompose(), { services, wrapper }),
         dispatch,
+        getFormAmount: () => services.store.getState().tradingForms.sell.amount,
+        applyMax: () =>
+            dispatch(
+                sellFormActions.opened(),
+                sellFormActions.fractionApplied({ amount: '', isMax: true }),
+            ),
         refetchQuotes: () =>
             act(() =>
                 queryClient.refetchQueries({
@@ -448,5 +454,59 @@ describe('compose', () => {
 
         await waitFor(() => expect(form.result.current.isComposing).toBe(true));
         expect(form.result.current.composed).toBeUndefined();
+    });
+});
+
+describe('Max', () => {
+    it('composes without quotes, writes the max into the form and does not compose again when its quotes arrive', async () => {
+        const form = renderCompose();
+
+        await form.applyMax();
+
+        await waitFor(() => expect(form.getFormAmount()).toBe('0.5'));
+        expect(fetchSellQuotes).not.toHaveBeenCalled();
+        expect(getComposedFormState()).toMatchObject({ setMaxOutputId: 0 });
+
+        await form.dispatch(
+            sellFormActions.quotesRequestDebounced({
+                request: { ...mockSellRequest, cryptoStringAmount: '0.5' },
+                accountKey: btcAccount.key,
+            }),
+        );
+        await waitFor(() => expect(fetchSellQuotes).toHaveBeenCalled());
+        await flush();
+
+        expect(composeMock).toHaveBeenCalledTimes(1);
+        expect(form.result.current.composed).toBeDefined();
+    });
+
+    it('composes again after a balance change and writes the new max', async () => {
+        const form = renderCompose();
+        await form.applyMax();
+        await waitFor(() => expect(form.getFormAmount()).toBe('0.5'));
+        mockComposedLevel({ ...FINAL_LEVEL, max: '0.4' });
+
+        await form.dispatch(accountUpdated({ ...btcAccount, availableBalance: '90000000' }));
+
+        await waitFor(() => expect(form.getFormAmount()).toBe('0.4'));
+        expect(composeMock).toHaveBeenCalledTimes(2);
+    });
+
+    it('does not write the max of a compose that finishes after Max ended', async () => {
+        const level = createDeferred<PrecomposedTransaction>();
+        mockComposedLevel(level.promise);
+        const form = renderCompose();
+        await form.applyMax();
+        await waitFor(() => expect(composeMock).toHaveBeenCalledTimes(1));
+
+        await form.dispatch(
+            sellFormActions.amountChanged({ amount: '0.01', amountInput: 'crypto' }),
+        );
+        await act(() => {
+            level.resolve(FINAL_LEVEL);
+        });
+        await flush();
+
+        expect(form.getFormAmount()).toBe('0.01');
     });
 });
