@@ -1,6 +1,3 @@
-import { useMemo } from 'react';
-import { useSelector } from 'react-redux';
-
 import { type RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 
 import {
@@ -8,11 +5,7 @@ import {
     isStakingOperationAvailable,
     useStakingAccountPosition,
 } from '@suite-common/earn-staking';
-import {
-    type AccountsRootState,
-    getStakingContractAddress,
-    selectAccountByKey,
-} from '@suite-common/wallet-core';
+import { getNetworkType } from '@suite-common/wallet-config';
 import { isPositiveBalance } from '@suite-common/wallet-utils';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
 import { AssetSymbol } from '@suite-native/assets';
@@ -26,18 +19,16 @@ import {
     type StackNavigationProps,
 } from '@suite-native/navigation';
 import { useServices } from '@trezor/dependency-injection';
-import { buildClaimWithdrawRequestData } from '@trezor/network-ethereum-suite-common';
 import { MAX_DEACTIVATE_ACCOUNTS_WITH_SPLIT } from '@trezor/network-solana/constants';
 
 import { EarnAmountCard } from '../../components/earn/EarnAmountCard';
 import { EarnFeeSection } from '../../components/earn/EarnFeeSection';
 import { StakingPendingTransactionModal } from '../../components/staking/StakingPendingTransactionModal';
-import { useComposeEarnFees } from '../../hooks/earn/useComposeEarnFees';
 import { useEarnDeviceStatus } from '../../hooks/earn/useEarnDeviceStatus';
 import { useNavigateBackAnalytics } from '../../hooks/earn/useNavigateBackAnalytics';
 import { useSolanaStakingLimit } from '../../hooks/staking/useSolanaStakingLimit';
+import { useStakingFormOperation } from '../../hooks/staking/useStakingFormOperation';
 import { useStakingPendingTransaction } from '../../hooks/staking/useStakingPendingTransaction';
-import { buildEarnComposeFormState } from '../../utils/earn/utils';
 
 export const StakingClaimReviewScreen = () => {
     const route = useRoute<RouteProp<RootStackParamList, RootStackRoutes.StakingClaimReview>>();
@@ -53,55 +44,20 @@ export const StakingClaimReviewScreen = () => {
         stakeType: 'claim',
     });
 
-    const account = useSelector((state: AccountsRootState) =>
-        selectAccountByKey(state, accountKey),
-    );
     const { position, totals, access } = useStakingAccountPosition(accountKey);
-
-    const canClaimInstantly = isStakingOperationAvailable({
-        position,
-        access,
-        operation: 'withdraw',
-    });
+    const canClaim = isStakingOperationAvailable({ position, access, operation: 'withdraw' });
     const claimableAmount = formatStakingAmount({
         amount: totals.withdrawable,
         networkSymbol: symbol,
     });
-    const networkType = account?.networkType;
-    const contractAddress = account ? getStakingContractAddress(account, 'claim') : undefined;
     const hasNoClaimableSolanaStake =
-        networkType === 'solana' && !isPositiveBalance(claimableAmount);
+        getNetworkType(symbol) === 'solana' && !isPositiveBalance(claimableAmount);
 
-    const claimFormState = useMemo(() => {
-        if (contractAddress === undefined) return undefined;
-
-        // Ethereum claims via calldata, Solana via the claimable amount.
-        if (networkType === 'ethereum') {
-            return buildEarnComposeFormState(contractAddress, '0', buildClaimWithdrawRequestData());
-        }
-
-        if (networkType === 'solana') {
-            if (!isPositiveBalance(claimableAmount)) return undefined;
-
-            return buildEarnComposeFormState(contractAddress, claimableAmount, '');
-        }
-
-        return buildEarnComposeFormState(contractAddress, '0', '');
-    }, [networkType, contractAddress, claimableAmount]);
-
-    const {
-        formDraft,
-        formDraftKey,
-        hasFeeEstimationError,
-        isComposingFeeLevels,
-        retryFeeEstimation,
-        isFeeReady,
-        updateFeeLevelThunk,
-    } = useComposeEarnFees({
+    const { fees, isFeeReady } = useStakingFormOperation({
         accountKey,
-        formState: claimFormState,
-        formDraftPrefix: 'claim',
-        isSubmitted,
+        stakeType: 'claim',
+        amount: null,
+        isEnabled: canClaim && !isSubmitted,
     });
 
     const { isLimitExceeded: isAccountLimitExceeded, formattedAmount: claimableLimitAmount } =
@@ -164,12 +120,7 @@ export const StakingClaimReviewScreen = () => {
             }
             footer={
                 <Box paddingHorizontal="sp16" paddingBottom="sp16">
-                    <Button
-                        onPress={handleReviewAndSign}
-                        isDisabled={
-                            isPending || !claimFormState || !canClaimInstantly || !isFeeReady
-                        }
-                    >
+                    <Button onPress={handleReviewAndSign} isDisabled={isPending || !isFeeReady}>
                         <Translation id="earn.claimReviewScreen.reviewAndSignButton" />
                     </Button>
                 </Box>
@@ -191,21 +142,8 @@ export const StakingClaimReviewScreen = () => {
                             }
                         />
                     )}
-                    {!hasNoClaimableSolanaStake && (
-                        <EarnFeeSection
-                            accountKey={accountKey}
-                            fees={{
-                                hasFeeEstimationError,
-                                isComposingFeeLevels,
-                                retryFeeEstimation,
-                                updateFeeLevelThunk,
-                                selectedFee: formDraft?.selectedFee ?? 'normal',
-                                formDraft,
-                                formDraftKey,
-                            }}
-                        />
-                    )}
-                    {canClaimInstantly && isFeeReady && (
+                    {canClaim && <EarnFeeSection accountKey={accountKey} fees={fees} />}
+                    {isFeeReady && (
                         <BannerInline
                             intent="brand"
                             title={

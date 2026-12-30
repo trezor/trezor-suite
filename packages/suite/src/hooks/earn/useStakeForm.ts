@@ -5,8 +5,10 @@ import { useDebounce } from 'react-use';
 import type { AmountLimitProps } from '@suite/amount';
 import {
     formatStakingAmount,
+    isStakingAmountInBounds,
     selectIsStakingOperationPending,
     selectStakeableStakingProductDescriptorBySymbol,
+    toStakingFormAmount,
     useStakingAmountBounds,
 } from '@suite-common/earn-staking';
 import { type StakingAmount, toCardanoDrepOptions } from '@suite-common/earn-staking-common';
@@ -32,9 +34,7 @@ import { useSelector } from '#src/hooks/suite/useSelector';
 import { CRYPTO_INPUT, FIAT_INPUT, OUTPUT_AMOUNT } from '#src/types/earn/earnFormFields';
 import {
     getInitialStakeVotingOption,
-    isStakingAmountInBounds,
     toCardanoDrepOption,
-    toStakingFormAmount,
     toStakingFormLimits,
     toVotingDelegationOption,
 } from '#src/utils/earn/stakingFormUtils';

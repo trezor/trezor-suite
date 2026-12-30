@@ -32,7 +32,7 @@ import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 import { BigNumber, createDeferred } from '@trezor/utils';
 
 import { useYieldClaimFees } from './useYieldClaimFees';
-import { updateEarnSelectedFeeLevelThunk } from '../earn/useComposeEarnFees';
+import { updateEarnSelectedFeeLevelThunk } from '../../thunks/earn/updateEarnSelectedFeeLevelThunk';
 
 const mockGetCurrentNonce = jest.fn<Promise<{ nonce: string; confirmedNonce: string }>, []>();
 

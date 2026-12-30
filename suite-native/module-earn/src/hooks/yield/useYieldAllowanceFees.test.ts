@@ -17,7 +17,7 @@ import { createDeferred } from '@trezor/utils';
 
 import { useYieldAllowanceFees } from './useYieldAllowanceFees';
 import { getYieldAllowanceFormDraftKey } from '../../thunks/yield/yieldApprovalThunks';
-import { buildEarnComposeFormState } from '../../utils/earn/utils';
+import { buildYieldAllowanceFormState } from '../../utils/yield/yieldApprovalUtils';
 
 type ComposeResult = {
     type: string;
@@ -202,8 +202,11 @@ describe('useYieldAllowanceFees recovery', () => {
         };
         mockCompose.mockResolvedValue(fulfilled({ ...FEE_LEVELS, custom } as PrecomposedLevels));
         const draft: FormState = {
-            ...buildEarnComposeFormState(TRANSACTION.modalState.contractAddress, '0', '0x'),
-            selectedFee: 'custom',
+            ...buildYieldAllowanceFormState({
+                approvalModalState: TRANSACTION.modalState,
+                data: '0x',
+                selectedFee: 'custom',
+            }),
             feePerUnit: '15',
             feeLimit: '30000',
             maxFeePerGas: '30',

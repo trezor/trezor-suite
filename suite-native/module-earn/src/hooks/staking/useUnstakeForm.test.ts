@@ -1,35 +1,47 @@
-import { mockStakingState } from '@suite-common/earn-staking/mocks';
-import { stakingAmountSchema } from '@suite-common/earn-staking-common';
+import { type StakingDep } from '@suite-common/earn-staking';
+import {
+    mockStakingProductRepository,
+    mockStakingServices,
+    mockStakingState,
+} from '@suite-common/earn-staking/mocks';
+import {
+    type StakingProductAdapter,
+    type StakingProductDescriptor,
+    stakingAmountSchema,
+} from '@suite-common/earn-staking-common';
 import {
     mockStakingPosition,
+    mockStakingProductAdapter,
     mockStakingProductDescriptor,
 } from '@suite-common/earn-staking-common/mocks';
 import { messageSystemInitialState } from '@suite-common/message-system';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
+import { type Account } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { getTranslation } from '@suite-native/intl';
 import { act, renderHookWithStoreProvider } from '@suite-native/test-utils-store';
-import { getEthereumStakingAddressByType } from '@trezor/network-ethereum-suite-common';
+import { mock } from '@trezor/dependency-injection';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { StakeState } from '@trezor/network-solana/constants';
 import { BigNumber } from '@trezor/utils';
 
+import { useStakingFormOperation } from './useStakingFormOperation';
 import { useUnstakeForm } from './useUnstakeForm';
-import { useComposeEarnFees } from '../earn/useComposeEarnFees';
+import { SOLANA_UNSTAKE_AMOUNT_BOUNDS_ERROR } from '../../utils/staking/unstakeFormSchema';
 
-jest.mock('../earn/useComposeEarnFees', () => ({ useComposeEarnFees: jest.fn(() => ({})) }));
+jest.mock('./useStakingFormOperation');
 // The ETH form also simulates the instant unstake amount, which needs no network here.
 jest.mock('@suite-common/earn-staking', () => ({
     ...jest.requireActual('@suite-common/earn-staking'),
     useApproximateInstantUnstakeAmount: () => undefined,
 }));
 
-type ComposedFees = ReturnType<typeof useComposeEarnFees>;
-
-const mockComposedFee = (feeInBaseUnits: string | null) =>
-    jest.mocked(useComposeEarnFees).mockReturnValue({
-        feeInBaseUnits,
+const mockOperationFee = (feeInBaseUnits: string | null) =>
+    jest.mocked(useStakingFormOperation).mockReturnValue({
+        fees: {} as ReturnType<typeof useStakingFormOperation>['fees'],
         isFeeReady: feeInBaseUnits !== null,
-    } as unknown as ComposedFees);
+        feeInBaseUnits,
+    });
 
 const solProduct = mockStakingProductDescriptor({
     networkSymbol: asNetworkSymbol('sol'),
@@ -41,15 +53,29 @@ const ethProduct = mockStakingProductDescriptor();
 const selectedDevice = mockSuiteDevice();
 const zero = stakingAmountSchema.parse('0');
 
-const renderEthUnstake = (stakedWei: string) => {
-    const account = mockWalletAccount({
-        symbol: asNetworkSymbol('eth'),
-        deviceState: selectedDevice.state?.staticSessionId,
-    });
+// As the products do: a position gives up to all it has staked.
+const getAmountBounds = mock<StakingProductAdapter['getAmountBounds']>(({ position }) => ({
+    min: stakingAmountSchema.parse('1'),
+    max: position?.balances.staked ?? zero,
+}));
+
+type RenderUnstakeFormParams = {
+    account: Account;
+    descriptor: StakingProductDescriptor;
+    staked: string;
+    isSubmitted?: boolean;
+};
+
+const renderUnstakeForm = async ({
+    account,
+    descriptor,
+    staked,
+    isSubmitted = false,
+}: RenderUnstakeFormParams) => {
     const position = mockStakingPosition({
-        productId: ethProduct.id,
+        productId: descriptor.id,
         balances: {
-            staked: stakingAmountSchema.parse(stakedWei),
+            staked: stakingAmountSchema.parse(staked),
             pending: zero,
             unstaking: zero,
             withdrawable: zero,
@@ -59,15 +85,22 @@ const renderEthUnstake = (stakedWei: string) => {
         targets: [],
         operations: ['stake', 'unstake'],
     });
+    const adapter = mockStakingProductAdapter({ descriptor, getAmountBounds });
+    const services: StakingDep = {
+        staking: mockStakingServices({
+            stakingProductRepository: mockStakingProductRepository({ get: mock(() => adapter) }),
+        }),
+    };
 
-    return renderHookWithStoreProvider(() => useUnstakeForm(account.key), {
+    return await renderHookWithStoreProvider(() => useUnstakeForm(account.key, isSubmitted), {
+        services,
         preloadedState: {
             device: { devices: [selectedDevice], selectedDevice },
             messageSystem: messageSystemInitialState,
             earn: {
                 staking: mockStakingState({
                     platform: 'mobile',
-                    descriptors: [ethProduct],
+                    descriptors: [descriptor],
                     positions: { [account.key]: [position] },
                 }),
             },
@@ -76,138 +109,159 @@ const renderEthUnstake = (stakedWei: string) => {
     });
 };
 
-// The stake accounts feed the amount-bounds check of the form; their sum is the position.
-const renderUnstake = (stakes: string[]) => {
-    const account = mockWalletAccount(
-        { symbol: asNetworkSymbol('sol'), deviceState: selectedDevice.state?.staticSessionId },
-        {
-            misc: {
-                solStakingAccounts: stakes.map(stake => ({
-                    status: StakeState.Active,
-                    stake,
-                    rentExemptReserve: '2282880',
-                })),
-            },
-        },
-    );
-    const position = mockStakingPosition({
-        productId: solProduct.id,
-        balances: {
-            staked: stakingAmountSchema.parse(BigNumber.sum(0, ...stakes).toFixed(0)),
-            pending: zero,
-            unstaking: zero,
-            withdrawable: zero,
-            rewards: zero,
-        },
-        unlocks: [],
-        targets: [],
-        operations: ['stake', 'unstake'],
+const renderEthUnstake = (stakedWei: string, isSubmitted = false) =>
+    renderUnstakeForm({
+        account: mockWalletAccount({
+            symbol: asNetworkSymbol('eth'),
+            deviceState: selectedDevice.state?.staticSessionId,
+        }),
+        descriptor: ethProduct,
+        staked: stakedWei,
+        isSubmitted,
     });
 
-    return renderHookWithStoreProvider(() => useUnstakeForm(account.key), {
-        preloadedState: {
-            device: { devices: [selectedDevice], selectedDevice },
-            messageSystem: messageSystemInitialState,
-            earn: {
-                staking: mockStakingState({
-                    platform: 'mobile',
-                    descriptors: [solProduct],
-                    positions: { [account.key]: [position] },
-                }),
+// The stake accounts feed the split rule of the form; their sum is the position.
+const renderSolUnstake = (stakes: string[]) =>
+    renderUnstakeForm({
+        account: mockWalletAccount(
+            { symbol: asNetworkSymbol('sol'), deviceState: selectedDevice.state?.staticSessionId },
+            {
+                misc: {
+                    solStakingAccounts: stakes.map(stake => ({
+                        status: StakeState.Active,
+                        stake,
+                        rentExemptReserve: '2282880',
+                    })),
+                },
             },
-            wallet: { accounts: [account] },
-        },
+        ),
+        descriptor: solProduct,
+        staked: BigNumber.sum(0, ...stakes).toFixed(0),
     });
-};
 
-describe('useUnstakeForm Solana amounts', () => {
-    beforeEach(() => jest.clearAllMocks());
+type Rendered = Awaited<ReturnType<typeof renderUnstakeForm>>;
 
-    it.each(['1', '1.1', '1.000000001', '3.5'])(
-        'passes the exact valid amount %s SOL into staking composition',
-        async amount => {
-            const { result } = await renderUnstake(['3500000000']);
-            await act(async () => {
-                result.current?.form.setValue('amount', amount, { shouldValidate: true });
-                await result.current?.form.trigger();
-            });
+const typeAmount = ({ result }: Rendered, amount: string) =>
+    act(async () => {
+        result.current?.form.setValue('amount', amount, { shouldValidate: true });
+        await result.current?.form.trigger();
+    });
 
-            expect(result.current?.form.formState.isValid).toBe(true);
-            expect(useComposeEarnFees).toHaveBeenLastCalledWith(
-                expect.objectContaining({
-                    formDraftPrefix: 'unstake',
-                    formState: expect.objectContaining({
-                        outputs: [expect.objectContaining({ amount })],
-                    }),
-                }),
-            );
-        },
-    );
+// The hook does not subscribe to the form's errors, so they are read from the field itself.
+const getAmountError = ({ result }: Rendered) => result.current?.form.getFieldState('amount').error;
 
-    it('explains the invalid split between 1 and 2 SOL accounts before estimating fees', async () => {
-        const { result } = await renderUnstake(['1000000000', '2000000000']);
-        await act(async () => {
-            result.current?.form.setValue('amount', '1.1', { shouldValidate: true });
-            await result.current?.form.trigger();
+beforeEach(() => {
+    jest.clearAllMocks();
+    mockOperationFee(null);
+});
+
+describe('useUnstakeForm', () => {
+    it('prepares nothing before an amount is entered', async () => {
+        const { result } = await renderEthUnstake('2050000000000000000');
+
+        expect(useStakingFormOperation).toHaveBeenLastCalledWith({
+            accountKey: result.current?.account.key,
+            stakeType: 'unstake',
+            amount: null,
+            isEnabled: false,
         });
+    });
 
-        expect(result.current?.form.formState.isValid).toBe(false);
-        expect(result.current?.form.formState.errors.amount?.type).toBe(
-            'solana-unstake-amount-bounds',
+    it('hands an amount the position has staked to the engine in base units', async () => {
+        const rendered = await renderEthUnstake('2050000000000000000');
+
+        await typeAmount(rendered, '0.01');
+
+        expect(useStakingFormOperation).toHaveBeenLastCalledWith({
+            accountKey: rendered.result.current?.account.key,
+            stakeType: 'unstake',
+            amount: '10000000000000000',
+            isEnabled: true,
+        });
+        expect(getAmountError(rendered)).toBeUndefined();
+    });
+
+    it('shows what is staked and offers the most the product gives up as the maximum', async () => {
+        const { result } = await renderEthUnstake('2050000000000000000');
+
+        expect(result.current?.stakedBalance).toBe('2.05');
+        expect(result.current?.maxAmount).toBe('2.05');
+    });
+
+    it('prepares nothing for more than is staked, and says why', async () => {
+        const rendered = await renderEthUnstake('2050000000000000000');
+
+        await typeAmount(rendered, '2.06');
+
+        expect(useStakingFormOperation).toHaveBeenLastCalledWith(
+            expect.objectContaining({ amount: null, isEnabled: false }),
         );
-        expect(useComposeEarnFees).toHaveBeenLastCalledWith(
-            expect.objectContaining({ formState: undefined }),
+        expect(getAmountError(rendered)?.message).toBe(
+            getTranslation('earn.unstakeFormScreen.validation.insufficientBalance'),
+        );
+    });
+
+    it('holds its operation once the unstake is submitted', async () => {
+        const rendered = await renderEthUnstake('2050000000000000000', true);
+
+        await typeAmount(rendered, '1');
+
+        expect(useStakingFormOperation).toHaveBeenLastCalledWith(
+            expect.objectContaining({ amount: '1000000000000000000', isEnabled: false }),
         );
     });
 });
 
+describe('useUnstakeForm Solana amounts', () => {
+    it.each([
+        ['1', '1000000000'],
+        ['1.1', '1100000000'],
+        ['1.000000001', '1000000001'],
+        ['3.5', '3500000000'],
+    ])('hands the exact amount of %s SOL to the engine', async (amount, lamports) => {
+        const rendered = await renderSolUnstake(['3500000000']);
+
+        await typeAmount(rendered, amount);
+
+        expect(useStakingFormOperation).toHaveBeenLastCalledWith(
+            expect.objectContaining({ amount: lamports, isEnabled: true }),
+        );
+        expect(getAmountError(rendered)).toBeUndefined();
+    });
+
+    it('prepares nothing for an amount that splits neither the 1 nor the 2 SOL account', async () => {
+        const rendered = await renderSolUnstake(['1000000000', '2000000000']);
+
+        await typeAmount(rendered, '1.1');
+
+        expect(useStakingFormOperation).toHaveBeenLastCalledWith(
+            expect.objectContaining({ amount: null, isEnabled: false }),
+        );
+        expect(getAmountError(rendered)?.type).toBe(SOLANA_UNSTAKE_AMOUNT_BOUNDS_ERROR);
+    });
+});
+
 describe('useUnstakeForm network fee warning', () => {
-    beforeEach(() => jest.clearAllMocks());
+    // 1.000000001 SOL fee against 1 SOL unstaked.
+    it.each([
+        [null, false],
+        ['1000000001', true],
+    ])('with a fee of %s against 1 SOL unstaked, warns: %s', async (feeInBaseUnits, isWarned) => {
+        mockOperationFee(feeInBaseUnits);
+        const rendered = await renderSolUnstake(['3500000000']);
 
-    const setAmount = async (
-        result: { current: ReturnType<typeof useUnstakeForm> },
-        amount: string,
-    ) => {
-        await act(async () => {
-            result.current?.form.setValue('amount', amount, { shouldValidate: true });
-            await result.current?.form.trigger();
-        });
-    };
+        await typeAmount(rendered, '1');
 
-    it('warns only once the composed fee is above the unstaked amount', async () => {
-        mockComposedFee(null);
-        const { result } = await renderUnstake(['3500000000']);
-        await setAmount(result, '1');
-        expect(result.current?.showNetworkFeeWarning).toBe(false);
-
-        // 1.000000001 SOL fee against 1 SOL unstaked.
-        mockComposedFee('1000000001');
-        await setAmount(result, '1');
-        expect(result.current?.showNetworkFeeWarning).toBe(true);
+        expect(rendered.result.current?.showNetworkFeeWarning).toBe(isWarned);
     });
 
     it('does not warn for a small ETH amount whose fee is still lower', async () => {
-        // 0.0002 ETH fee against 0.01 ETH unstaked: the former fixed 0.02 ETH threshold warned here.
-        mockComposedFee('200000000000000');
-        const { result } = await renderEthUnstake('1000000000000000000');
-        await setAmount(result, '0.01');
+        // 0.0002 ETH fee against 0.01 ETH unstaked.
+        mockOperationFee('200000000000000');
+        const rendered = await renderEthUnstake('1000000000000000000');
 
-        expect(result.current?.form.formState.isValid).toBe(true);
-        expect(useComposeEarnFees).toHaveBeenLastCalledWith(
-            expect.objectContaining({
-                formDraftPrefix: 'unstake',
-                formState: expect.objectContaining({
-                    outputs: [
-                        expect.objectContaining({
-                            address: getEthereumStakingAddressByType(
-                                asNetworkSymbol('eth'),
-                                'unstake',
-                            ),
-                        }),
-                    ],
-                }),
-            }),
-        );
-        expect(result.current?.showNetworkFeeWarning).toBe(false);
+        await typeAmount(rendered, '0.01');
+
+        expect(rendered.result.current?.showNetworkFeeWarning).toBe(false);
     });
 });

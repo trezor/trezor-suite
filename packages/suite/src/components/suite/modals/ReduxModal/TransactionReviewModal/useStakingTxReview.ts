@@ -1,11 +1,9 @@
 import { useState } from 'react';
 
-import { selectStakingReview } from '@suite-common/earn-staking';
+import { selectStakingReview, toStakingTxReviewState } from '@suite-common/earn-staking';
 import { selectAccountByKey } from '@suite-common/wallet-core';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
-
-import { toStakingTxReviewState } from './stakingTransactionReview';
 
 export const useStakingTxReview = () => {
     const liveStakingReview = useSelector(selectStakingReview);

@@ -1,31 +1,5 @@
 import { isUserCancelledSignErrorCode } from '@suite-common/earn-stablecoin';
 import { isSigningCancelled } from '@suite-common/wallet-core';
-import { type FormState } from '@suite-common/wallet-types';
-
-export const buildEarnComposeFormState = (
-    contractAddress: string,
-    amount: string,
-    calldata: string,
-): FormState => ({
-    outputs: [
-        {
-            address: contractAddress,
-            amount,
-            type: 'payment',
-            token: null,
-            fiat: '',
-            currency: { label: '', value: '' },
-        },
-    ],
-    options: ['transactionData'],
-    transactionData: calldata,
-    isCoinControlEnabled: false,
-    hasCoinControlBeenOpened: false,
-    selectedUtxos: [],
-    selectedFee: 'normal',
-    feePerUnit: '',
-    feeLimit: '',
-});
 
 export const isUserCancelledSignError = (
     payload: { errorCode?: string; message?: string } | undefined,
@@ -60,14 +34,6 @@ export const getEarnReviewErrorReaction = (
 
     if (payload?.error === 'push-transaction-failed') {
         return 'pushFailed';
-    }
-
-    if (payload?.error === 'stake-live-state-invalid') {
-        return 'signFailed';
-    }
-
-    if (payload?.error === 'stake-preparation-failed') {
-        return 'preparationFailed';
     }
 
     const errorCode = payload?.errorCode;

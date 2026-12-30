@@ -5,6 +5,8 @@ import { useDebounce } from 'react-use';
 import type { AmountLimitProps } from '@suite/amount';
 import {
     formatStakingAmount,
+    isStakingAmountInBounds,
+    toStakingFormAmount,
     useApproximateInstantUnstakeAmount,
     useStakingAccountPosition,
     useStakingAmountBounds,
@@ -29,7 +31,6 @@ import { BigNumber, isChanged, throwError } from '@trezor/utils';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { CRYPTO_INPUT, FIAT_INPUT, OUTPUT_AMOUNT } from '#src/types/earn/earnFormFields';
-import { isStakingAmountInBounds, toStakingFormAmount } from '#src/utils/earn/stakingFormUtils';
 
 import { useRevalidateAmountOnBalanceChange } from './useRevalidateAmountOnBalanceChange';
 import { useStakingFormOperation } from './useStakingFormOperation';

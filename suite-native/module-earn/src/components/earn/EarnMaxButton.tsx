@@ -1,20 +1,9 @@
 import { useSelector } from 'react-redux';
 
 import { events } from '@suite-common/analytics';
-import {
-    type StakingRootState,
-    formatStakingAmount,
-    selectStakingAccountTotals,
-} from '@suite-common/earn-staking';
-import {
-    type AccountsRootState,
-    getMaxStakeAmount,
-    selectAccountByKey,
-    selectBaseCurrency,
-    selectIsBaseCurrencyInSats,
-} from '@suite-common/wallet-core';
-import { type AccountKey, type StakeType } from '@suite-common/wallet-types';
-import { formatNetworkAmount, getDecimalsForBaseCurrency } from '@suite-common/wallet-utils';
+import { selectBaseCurrency, selectIsBaseCurrencyInSats } from '@suite-common/wallet-core';
+import { type StakeType } from '@suite-common/wallet-types';
+import { getDecimalsForBaseCurrency } from '@suite-common/wallet-utils';
 import { injectNativeAnalytics } from '@suite-native/analytics';
 import { HStack, Switch, Text } from '@suite-native/atoms';
 import { useCryptoFiatConverters } from '@suite-native/formatters';
@@ -29,16 +18,16 @@ import { type EarnFormValues } from '../../utils/earn/earnFormSchema';
 export type EarnMaxButtonVariant = Extract<StakeType, 'stake' | 'unstake'>;
 
 type EarnMaxButtonProps = {
-    accountKey: AccountKey;
     symbol: NetworkSymbol;
+    maxAmount: string;
     isChecked: boolean;
     onChange: (value: boolean) => void;
     variant?: EarnMaxButtonVariant;
 };
 
 export const EarnMaxButton = ({
-    accountKey,
     symbol,
+    maxAmount,
     isChecked,
     onChange,
     variant = 'stake',
@@ -46,12 +35,6 @@ export const EarnMaxButton = ({
     const { setValue } = useFormContext<EarnFormValues>();
     const { analytics } = useServices(injectNativeAnalytics);
 
-    const account = useSelector((state: AccountsRootState) =>
-        selectAccountByKey(state, accountKey),
-    );
-    const stakedAmount = useSelector(
-        (state: StakingRootState) => selectStakingAccountTotals(state, accountKey).staked,
-    );
     const baseCurrencyCode = useSelector(selectBaseCurrency);
     const isBaseCurrencyInSats = useSelector(selectIsBaseCurrencyInSats);
     const converters = useCryptoFiatConverters({ symbol });
@@ -61,21 +44,7 @@ export const EarnMaxButton = ({
         isInSats: isBaseCurrencyInSats,
     });
 
-    const getMaxAmount = (): string => {
-        if (variant === 'unstake') {
-            return formatStakingAmount({ amount: stakedAmount, networkSymbol: symbol });
-        }
-
-        const availableAmount = formatNetworkAmount(account!.availableBalance, symbol);
-
-        return getMaxStakeAmount({ balance: availableAmount, symbol });
-    };
-
     const setMaxAmount = () => {
-        if (!account) return;
-
-        const maxAmount = getMaxAmount();
-
         setValue('amount', maxAmount, { shouldValidate: true });
 
         const fiatValue = converters?.convertCryptoToFiat?.(new BigNumber(maxAmount));
@@ -87,7 +56,7 @@ export const EarnMaxButton = ({
     const handleChange = (value: boolean) => {
         onChange(value);
 
-        if (!value || !account) {
+        if (!value) {
             setValue('amount', '', { shouldValidate: false });
             setValue('fiat', '', { shouldValidate: false });
 

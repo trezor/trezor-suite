@@ -16,9 +16,9 @@ import { useServices } from '@trezor/dependency-injection';
 import { getEarnYieldClaimContractAddress } from '@trezor/network-ethereum-suite-common';
 import { injectDispatch } from '@trezor/redux-utils';
 
+import { updateEarnSelectedFeeLevelThunk } from '../../thunks/earn/updateEarnSelectedFeeLevelThunk';
 import { getYieldClaimFormDraftKey } from '../../thunks/yield/yieldClaimThunks';
 import { getYieldClaimFee } from '../../utils/yield/yieldClaimFeeUtils';
-import { updateEarnSelectedFeeLevelThunk } from '../earn/useComposeEarnFees';
 import {
     type ComposeTxResult,
     type ComposedTxBase,

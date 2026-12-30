@@ -1,5 +1,6 @@
 import { type ExchangeTrade } from 'invity-api';
 
+import { type StakingTxReviewState } from '@suite-common/earn-staking';
 import { getProviderTransactionDeadline } from '@suite-common/trading';
 import {
     type SendState,
@@ -9,8 +10,6 @@ import {
 } from '@suite-common/wallet-core';
 import { type Account, type FormState } from '@suite-common/wallet-types';
 import { getTxValidityTimeoutInMs } from '@suite-common/wallet-utils';
-
-import { type StakingTxReviewState } from './stakingTransactionReview';
 
 /**
  * The flow whose transaction the review modal shows, with that flow's state, as picked in the order

@@ -6,7 +6,6 @@ import { type TokenAddress } from '@suite-common/tokens';
 import { type TradingAssetOption, type TradingType } from '@suite-common/trading';
 import { type AccountType } from '@suite-common/wallet-config';
 import {
-    type Account,
     type AccountKey,
     type AllowanceLimitType,
     type AllowanceTransactionType,
@@ -575,13 +574,10 @@ export type RootStackParamList = {
     };
     [RootStackRoutes.EarnConsents]: {
         accountKey: AccountKey;
-        amount: string;
-        account: Account;
     };
     [RootStackRoutes.StakingTransactionDataReview]: {
         accountKey: AccountKey;
         stakeType: 'stake' | 'unstake' | 'claim';
-        amount?: string;
     };
     [RootStackRoutes.StakingTransactionComplete]: {
         accountKey: AccountKey;

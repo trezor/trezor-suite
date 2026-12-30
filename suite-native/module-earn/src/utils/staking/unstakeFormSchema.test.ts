@@ -27,12 +27,7 @@ const validate = (amount: string, context: Omit<UnstakeFormContext, 'translate'>
     );
 
 describe('unstakeFormValidationSchema — Solana unstake amount bounds', () => {
-    const context = {
-        account: solAccount,
-        symbol: solAccount.symbol,
-        unstakableBalance: '3.42',
-        decimals: 9,
-    };
+    const context = { account: solAccount, maxAmount: '3.42', decimals: 9 };
 
     beforeEach(() => {
         translate.mockClear();
@@ -63,21 +58,33 @@ describe('unstakeFormValidationSchema — Solana unstake amount bounds', () => {
     });
 });
 
-describe('unstakeFormValidationSchema — unstakable balance', () => {
-    const context = {
-        account: ethAccount,
-        symbol: ethAccount.symbol,
-        unstakableBalance: '2.05',
-        decimals: 18,
-    };
+describe('unstakeFormValidationSchema — the most the position gives up', () => {
+    const context = { account: ethAccount, maxAmount: '2.05', decimals: 18 };
 
     it('allows the whole ETH balance including restaked rewards', async () => {
         await expect(validate('2.05', context)).resolves.toMatchObject({ amount: '2.05' });
     });
 
-    it('rejects an amount above the unstakable balance', async () => {
+    it('rejects an amount above it', async () => {
         await expect(validate('2.06', context)).rejects.toThrow(
             'earn.unstakeFormScreen.validation.insufficientBalance',
+        );
+    });
+
+    it('holds an unstake to what is staked alone, not to the most a stake may be', async () => {
+        const largePosition = { ...context, maxAmount: '2000000' };
+
+        await expect(validate('1500000', largePosition)).resolves.toMatchObject({
+            amount: '1500000',
+        });
+    });
+
+    it('rejects zero and an amount finer than the network counts', async () => {
+        await expect(validate('0', context)).rejects.toThrow(
+            'earn.earnAmountValidation.amountIsZero',
+        );
+        await expect(validate('1.0000000000000000001', context)).rejects.toThrow(
+            'earn.earnAmountValidation.tooManyDecimals',
         );
     });
 });

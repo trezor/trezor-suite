@@ -15,6 +15,7 @@ import { AMOUNT_INPUT_UNFOCUSED_OFFSET, AMOUNT_INPUT_WRAPPER_HEIGHT } from '../.
 type EarnAmountInputsProps = {
     accountKey: AccountKey;
     symbol: NetworkSymbol;
+    maxAmount: string;
     maxButtonVariant?: EarnMaxButtonVariant;
     isWithdrawalFeesBannerVisible?: boolean;
     onCurrencyChange?: (activeView: ActiveView) => void;
@@ -23,6 +24,7 @@ type EarnAmountInputsProps = {
 export const EarnAmountInputs = ({
     accountKey,
     symbol,
+    maxAmount,
     maxButtonVariant,
     isWithdrawalFeesBannerVisible = true,
     onCurrencyChange,
@@ -42,8 +44,8 @@ export const EarnAmountInputs = ({
                             <Translation id="earn.stakingFormScreen.amountLabel" />
                         </Text>
                         <EarnMaxButton
-                            accountKey={accountKey}
                             symbol={symbol}
+                            maxAmount={maxAmount}
                             isChecked={isMaxSelected}
                             onChange={setIsMaxSelected}
                             variant={maxButtonVariant}

@@ -9,8 +9,8 @@ import { useServices } from '@trezor/dependency-injection';
 import { type PrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 import { injectDispatch } from '@trezor/redux-utils';
 
+import { updateEarnSelectedFeeLevelThunk } from '../../thunks/earn/updateEarnSelectedFeeLevelThunk';
 import { getYieldDepositFormDraftKey } from '../../utils/yield/yieldDepositUtils';
-import { updateEarnSelectedFeeLevelThunk } from '../earn/useComposeEarnFees';
 import {
     type ComposeTxResult,
     type ComposedTxBase,

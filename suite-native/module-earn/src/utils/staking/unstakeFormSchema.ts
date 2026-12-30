@@ -1,21 +1,16 @@
 import { getNetworkDisplaySymbol } from '@suite-common/wallet-config';
-import {
-    getSolanaUnstakeAmountBounds,
-    getStakingLimitsByNetworkSymbol,
-} from '@suite-common/wallet-core';
+import { getSolanaUnstakeAmountBounds } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { isDecimalsValid } from '@suite-common/wallet-utils';
 import { yup } from '@suite-native/forms';
 import { type Translate } from '@suite-native/intl';
-import { type NetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
 export const SOLANA_UNSTAKE_AMOUNT_BOUNDS_ERROR = 'solana-unstake-amount-bounds';
 
 export type UnstakeFormContext = {
     account?: Account;
-    symbol?: NetworkSymbol;
-    unstakableBalance?: string;
+    maxAmount?: string;
     decimals?: number;
     translate: Translate;
 };
@@ -33,24 +28,6 @@ export const unstakeFormValidationSchema = yup.object({
             if (new BigNumber(value).isZero()) {
                 return this.createError({
                     message: translate('earn.earnAmountValidation.amountIsZero'),
-                });
-            }
-
-            return true;
-        })
-        .test('max-amount', 'Amount exceeds maximum.', function (value) {
-            const { symbol, translate } = this.options.context as UnstakeFormContext;
-
-            if (!value || !symbol) return true;
-
-            const limits = getStakingLimitsByNetworkSymbol(symbol);
-            if (!limits) return true;
-
-            if (new BigNumber(value).gt(limits.MAX_AMOUNT_FOR_STAKING)) {
-                return this.createError({
-                    message: translate('earn.earnAmountValidation.amountExceedsMax', {
-                        maxAmount: limits.MAX_AMOUNT_FOR_STAKING.toString(),
-                    }),
                 });
             }
 
@@ -79,11 +56,11 @@ export const unstakeFormValidationSchema = yup.object({
             });
         })
         .test('is-higher-than-staked', "You don't have enough staked balance.", function (value) {
-            const { unstakableBalance, translate } = this.options.context as UnstakeFormContext;
+            const { maxAmount, translate } = this.options.context as UnstakeFormContext;
 
-            if (!value || !unstakableBalance) return true;
+            if (!value || maxAmount === undefined) return true;
 
-            if (new BigNumber(value).gt(unstakableBalance)) {
+            if (new BigNumber(value).gt(maxAmount)) {
                 return this.createError({
                     message: translate('earn.unstakeFormScreen.validation.insufficientBalance'),
                 });

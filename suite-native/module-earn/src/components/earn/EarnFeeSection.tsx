@@ -4,7 +4,7 @@ import { FeeSelector, type FeeSelectorProps } from '@suite-native/transaction-ma
 
 import { EarnFeeEstimationErrorAlert } from './EarnFeeEstimationErrorAlert';
 
-type EarnFees = Pick<
+export type EarnFees = Pick<
     FeeSelectorProps,
     'formDraft' | 'formDraftKey' | 'selectedFee' | 'getCustomFeeLevel'
 > & {
