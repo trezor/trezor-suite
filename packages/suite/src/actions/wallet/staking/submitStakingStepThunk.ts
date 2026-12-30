@@ -108,11 +108,15 @@ const SUPERSEDED_REJECTIONS = [
 ] as const satisfies StakingEngineRejection[];
 
 // The toast names a code, never the message of a device or a backend, which may carry account data.
-const getSigningErrorToast = (code: string) =>
-    notificationsActions.addToast({
-        type: 'sign-tx-error',
-        error: getDeviceErrorMessage({ code, message: '' }) ?? code,
-    });
+const getSigningErrorToast = (code: string) => {
+    const deviceError = getDeviceErrorMessage({ code, message: '' });
+
+    return notificationsActions.addToast(
+        deviceError === undefined
+            ? { type: 'staking-sign-error', code }
+            : { type: 'sign-tx-error', error: deviceError },
+    );
+};
 
 const selectStepUnderWay = (state: SubmitStakingStepThunkState, sessionKey: StakingSessionKey) => {
     const session = selectStakingSession(state, sessionKey);

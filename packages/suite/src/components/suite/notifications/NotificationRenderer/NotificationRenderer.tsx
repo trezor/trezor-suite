@@ -12,6 +12,8 @@ import { ERRORS } from '@trezor/connect-common';
 import { ArrowDownIcon, ArrowUpIcon, CheckIcon, GearIcon, TorBrowserIcon } from '@trezor/icons';
 import { exhaustive } from '@trezor/type-utils';
 
+import { getStakingErrorMessageId } from '#src/utils/earn/stakingErrorMessages';
+
 import { ActionRenderer } from './ActionRenderer';
 import { AutoEjectRenderer } from './AutoEjectRenderer';
 import { CoinProtocolRenderer } from './CoinProtocolRenderer';
@@ -201,6 +203,20 @@ export const NotificationRenderer = ({
                 variant: 'error',
                 message: 'TOAST_SIGN_TX_ERROR',
                 values: { error: getErrorValue(notification.error) },
+            });
+
+        case 'staking-broadcast-error':
+            return renderNotificationView(render, notification, {
+                variant: 'error',
+                message: 'TOAST_BROADCAST_TX_ERROR',
+                values: { error: <Translation id={getStakingErrorMessageId(notification.code)} /> },
+            });
+
+        case 'staking-sign-error':
+            return renderNotificationView(render, notification, {
+                variant: 'error',
+                message: 'TOAST_SIGN_TX_ERROR',
+                values: { error: <Translation id={getStakingErrorMessageId(notification.code)} /> },
             });
 
         case 'verify-address-error':

@@ -505,7 +505,7 @@ describe('submitStakingStepThunk', () => {
         await submit();
 
         expect(getToasts()).toEqual([
-            expect.objectContaining({ type: 'sign-tx-error', error: 'pool-state-unavailable' }),
+            expect.objectContaining({ type: 'staking-sign-error', code: 'pool-state-unavailable' }),
         ]);
         expect(getModal()).toEqual(formModal);
     });
@@ -543,7 +543,7 @@ describe('submitStakingStepThunk', () => {
         await submit();
 
         expect(getToasts()).toEqual([
-            expect.objectContaining({ type: 'sign-tx-error', error: 'signing-expired' }),
+            expect.objectContaining({ type: 'staking-sign-error', code: 'signing-expired' }),
         ]);
         expect(getModal()).toEqual(formModal);
         expect(getStep()).toMatchObject({ status: 'composed', error: { kind: 'expired' } });
@@ -565,7 +565,7 @@ describe('submitStakingStepThunk', () => {
         await submit();
 
         expect(getToasts()).toEqual([
-            expect.objectContaining({ type: 'sign-tx-error', error: 'signing-expired' }),
+            expect.objectContaining({ type: 'staking-sign-error', code: 'signing-expired' }),
         ]);
         expect(getModal()).toEqual(formModal);
     });
@@ -586,7 +586,7 @@ describe('submitStakingStepThunk', () => {
         await submit();
 
         expect(getToasts()).toEqual([
-            expect.objectContaining({ type: 'sign-tx-error', error: 'signing-expired' }),
+            expect.objectContaining({ type: 'staking-sign-error', code: 'signing-expired' }),
         ]);
         expect(getModal()).toEqual(formModal);
     });
