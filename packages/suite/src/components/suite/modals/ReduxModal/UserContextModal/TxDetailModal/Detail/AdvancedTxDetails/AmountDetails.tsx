@@ -81,7 +81,7 @@ export const AmountDetails = ({ tx, isTestnet }: AmountDetailsProps) => {
                 <Table.Header>
                     <Table.Row>
                         <Table.Cell colSpan={3} align="end">
-                            {tx.blockTime && (
+                            {!!tx.blockTime && (
                                 <FormattedDate value={new Date(tx.blockTime * 1000)} date />
                             )}
                         </Table.Cell>
