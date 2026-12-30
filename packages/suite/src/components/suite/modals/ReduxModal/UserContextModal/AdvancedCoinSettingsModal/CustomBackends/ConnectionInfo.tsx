@@ -28,9 +28,13 @@ const ConnectionInfo = ({ symbol }: ConnectionInfoProps) => {
                         {url}
                     </InfoItem>
 
-                    <InfoItem label={<Translation id="SETTINGS_ADV_COIN_CONN_INFO_BLOCK_HASH" />}>
-                        {hash}
-                    </InfoItem>
+                    {hash && (
+                        <InfoItem
+                            label={<Translation id="SETTINGS_ADV_COIN_CONN_INFO_BLOCK_HASH" />}
+                        >
+                            {hash}
+                        </InfoItem>
+                    )}
 
                     <InfoItem label={<Translation id="SETTINGS_ADV_COIN_CONN_INFO_BLOCK_HEIGHT" />}>
                         {height}
