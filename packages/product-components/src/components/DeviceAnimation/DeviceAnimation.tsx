@@ -19,9 +19,6 @@ import {
     type ModelFor,
 } from './deviceAnimationConfig';
 
-const getThemeVariant = (theme: any) =>
-    (theme?.legacy?.THEME as string | undefined)?.toLowerCase() === 'dark' ? 'dark' : 'light';
-
 type Base = AllowedAnimationPrimitiveFrameProps & {
     loop?: boolean;
     shape?: Shape;
@@ -60,7 +57,7 @@ export const DeviceAnimation = forwardRef<HTMLVideoElement, DeviceAnimationProps
         const frameProps = pickAndPrepareFrameProps(rest, allowedAnimationPrimitivesFrameProps);
 
         const model = getNarrowedDeviceModelInternal(props.deviceModelInternal);
-        const variant = getThemeVariant(theme);
+        const variant = theme.mode;
         const modelDir = model.toLowerCase();
 
         const withThemeVariant = (base: string) => `${base}_${variant}.webm`;
@@ -121,7 +118,7 @@ export const DeviceAnimation = forwardRef<HTMLVideoElement, DeviceAnimationProps
                 case 'PAIRING_MODE':
                     return (
                         <Video
-                            src={`${basePath}/pairing_mode_${theme.mode}.webm`}
+                            src={`${basePath}/${withThemeVariant('pairing_mode')}`}
                             {...commonVideoProps}
                         />
                     );
