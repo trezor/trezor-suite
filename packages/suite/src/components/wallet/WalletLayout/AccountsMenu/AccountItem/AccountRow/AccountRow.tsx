@@ -34,8 +34,7 @@ const Container = styled.button<{ $isActive?: boolean; $isCollapsed?: boolean }>
     ${({ $isActive, theme }) =>
         $isActive &&
         css`
-            background: ${theme.elementFillElevated} !important;
-            box-shadow: ${theme.elementShadowElevated};
+            background: ${theme.elementFillGhostSelected} !important;
         `}
 
     ${({ $isCollapsed }) =>

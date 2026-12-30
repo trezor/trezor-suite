@@ -12,8 +12,7 @@ const Item = styled.div<{ $isActive: boolean }>`
         color 0.15s,
         background 0.15s;
     cursor: pointer;
-    background: ${({ theme }) => theme.elementFillElevated};
-    box-shadow: ${({ theme }) => theme.elementShadowElevated};
+    background: ${({ theme }) => theme.elementFillGhostSelected};
     color: ${({ theme }) => theme.contentPrimary};
 
     &:hover,
@@ -25,7 +24,6 @@ const Item = styled.div<{ $isActive: boolean }>`
         !$isActive &&
         css`
             background: none;
-            box-shadow: none;
             color: ${theme.contentSecondary};
         `}
 `;
