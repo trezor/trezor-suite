@@ -16,7 +16,6 @@ import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 import { type Color } from '@trezor/theme';
 
 import { WalletBackupTutorialStep } from './WalletBackupTutorialStep';
-import { type WalletBackupTutorialNumberedStepProps } from './WalletBackupTutorialStep1';
 import { RecoveryCardSvg } from '../../assets/RecoveryCardSvg';
 
 const imageContainerStyle = prepareNativeStyle(() => ({
@@ -74,9 +73,7 @@ const SectionHeader = ({
 const IMAGE_WIDTH = 60;
 const IMAGE_HEIGHT = 56;
 
-export const WalletBackupTutorialStep3 = ({
-    currentStepIndex,
-}: WalletBackupTutorialNumberedStepProps) => {
+export const WalletBackupTutorialStep3 = () => {
     const { applyStyle } = useNativeStyles();
 
     return (
@@ -88,7 +85,6 @@ export const WalletBackupTutorialStep3 = ({
             title={
                 <Translation id="moduleDeviceOnboarding.walletBackupTutorialScreen.step3.title" />
             }
-            currentStepIndex={currentStepIndex}
         >
             <Box style={applyStyle(stepContainerStyle)}>
                 <Card style={applyStyle(cardStyle)}>

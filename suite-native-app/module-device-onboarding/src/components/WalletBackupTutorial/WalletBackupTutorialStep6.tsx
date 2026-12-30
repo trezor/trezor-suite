@@ -1,4 +1,4 @@
-import { useDerivedValue } from 'react-native-reanimated';
+import { type SharedValue } from 'react-native-reanimated';
 
 import { useNavigation } from '@react-navigation/native';
 import { useSetAtom } from 'jotai';
@@ -15,12 +15,11 @@ import {
 
 import { WalletBackupInstructionCards } from './WalletBackupInstructionCards';
 import { WalletBackupTutorialStep } from './WalletBackupTutorialStep';
-import { type WalletBackupTutorialNumberedStepProps } from './WalletBackupTutorialStep1';
 import { updateOnboardingAnalyticsAtom } from '../../../atoms';
 
-type WalletBackupTutorialStep6Props = WalletBackupTutorialNumberedStepProps & {
+type WalletBackupTutorialStep6Props = {
+    isFocused: SharedValue<boolean>;
     selectedType: BackupType;
-    stepIndex?: number;
 };
 
 type NavigationProps = StackToStackCompositeNavigationProps<
@@ -30,14 +29,11 @@ type NavigationProps = StackToStackCompositeNavigationProps<
 >;
 
 export const WalletBackupTutorialStep6 = ({
-    currentStepIndex,
+    isFocused,
     selectedType,
-    stepIndex,
 }: WalletBackupTutorialStep6Props) => {
     const navigation = useNavigation<NavigationProps>();
     const updateOnboardingAnalytics = useSetAtom(updateOnboardingAnalyticsAtom);
-
-    const isStepFocused = useDerivedValue(() => currentStepIndex.value === stepIndex);
 
     const isMultishareSelected = selectedType === 'shamir-advanced';
 
@@ -53,7 +49,6 @@ export const WalletBackupTutorialStep6 = ({
     return (
         <WalletBackupTutorialStep
             stepId="walletBackupTutorialStep6"
-            currentStepIndex={currentStepIndex}
             callout={
                 <Translation id="moduleDeviceOnboarding.walletBackupTutorialScreen.step6.callout" />
             }
@@ -61,15 +56,12 @@ export const WalletBackupTutorialStep6 = ({
                 <Translation id="moduleDeviceOnboarding.walletBackupTutorialScreen.step6.title" />
             }
             continueButton={
-                <HoldToConfirmButton
-                    onSuccess={handleHoldToStartSuccess}
-                    isDisplayed={isStepFocused}
-                />
+                <HoldToConfirmButton onSuccess={handleHoldToStartSuccess} isDisplayed={isFocused} />
             }
         >
             <WalletBackupInstructionCards
                 isMultishareSelected={isMultishareSelected}
-                isStepFocused={isStepFocused}
+                isStepFocused={isFocused}
             />
         </WalletBackupTutorialStep>
     );

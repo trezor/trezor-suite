@@ -16,8 +16,6 @@ import { useHandleCheckBackupExitButtonPress } from '../components/CheckBackupSc
 import { CheckBackupTutorialStep1 } from '../components/CheckBackupTutorialStep1';
 import { CheckBackupTutorialStep2 } from '../components/CheckBackupTutorialStep2';
 
-const WALLET_BACKUP_TUTORIAL_STEPS_COUNT = 2;
-
 export const DeviceCheckBackupTutorialScreen = () => {
     const handleExitButtonPress = useHandleCheckBackupExitButtonPress();
     const currentStepIndex = useSharedValue(0);
@@ -43,12 +41,9 @@ export const DeviceCheckBackupTutorialScreen = () => {
             isScrollable={false}
             noHorizontalPadding
         >
-            <SwipeableWalkthrough
-                currentStepIndex={currentStepIndex}
-                totalSteps={WALLET_BACKUP_TUTORIAL_STEPS_COUNT}
-            >
-                <CheckBackupTutorialStep1 currentStepIndex={currentStepIndex} />
-                <CheckBackupTutorialStep2 currentStepIndex={currentStepIndex} />
+            <SwipeableWalkthrough currentStepIndex={currentStepIndex}>
+                <CheckBackupTutorialStep1 />
+                <CheckBackupTutorialStep2 />
             </SwipeableWalkthrough>
         </Screen>
     );

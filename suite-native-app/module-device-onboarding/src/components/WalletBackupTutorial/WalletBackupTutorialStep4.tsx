@@ -3,11 +3,8 @@ import { Translation } from '@suite-native/intl';
 
 import { ProtectWalletBackupSvg } from '../ProtectWalletBackupSvg';
 import { WalletBackupTutorialStep } from './WalletBackupTutorialStep';
-import { type WalletBackupTutorialNumberedStepProps } from './WalletBackupTutorialStep1';
 
-export const WalletBackupTutorialStep4 = ({
-    currentStepIndex,
-}: WalletBackupTutorialNumberedStepProps) => (
+export const WalletBackupTutorialStep4 = () => (
     <WalletBackupTutorialStep
         stepId="walletBackupTutorialStep4"
         callout={
@@ -17,7 +14,6 @@ export const WalletBackupTutorialStep4 = ({
         description={
             <Translation id="moduleDeviceOnboarding.walletBackupTutorialScreen.step4.description" />
         }
-        currentStepIndex={currentStepIndex}
     >
         <Box flex={1} justifyContent="center" alignItems="center">
             <ProtectWalletBackupSvg />

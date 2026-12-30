@@ -4,18 +4,10 @@ import {
     SwipeableWalkthroughStepHeader,
 } from '@suite-native/swipeable-walkthrough';
 
-import { type WalletBackupTutorialNumberedStepProps } from './WalletBackupRecapStep1';
 import { WalletRecapStepContent } from '../WalletRecapStepContent';
-import { WALLET_BACKUP_RECAP_STEPS } from './presets';
 
-export const WalletBackupRecapStep3 = ({
-    currentStepIndex,
-}: WalletBackupTutorialNumberedStepProps) => (
-    <SwipeableWalkthroughStep
-        totalSteps={WALLET_BACKUP_RECAP_STEPS}
-        currentStepIndex={currentStepIndex}
-        stepId="walletBackupRecapStep3"
-    >
+export const WalletBackupRecapStep3 = () => (
+    <SwipeableWalkthroughStep stepId="walletBackupRecapStep3">
         <WalletRecapStepContent>
             <SwipeableWalkthroughStepHeader
                 callout={

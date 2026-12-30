@@ -16,7 +16,6 @@ import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 import { HELP_CENTER_MULTI_SHARE_BACKUP_URL } from '@trezor/urls';
 
 import { WalletBackupTutorialStep } from './WalletBackupTutorialStep';
-import { type WalletBackupTutorialNumberedStepProps } from './WalletBackupTutorialStep1';
 import { walletBackupTutorialCopyByType } from './presets';
 import { WalletBackupSheet } from '../WalletBackupSheet/WalletBackupSheet';
 
@@ -46,10 +45,9 @@ const innerContainerStyle = prepareNativeStyle(_ => ({
 type WalletBackupTutorialStep5Props = {
     selectedType: BackupType;
     onSelectType: (type: BackupType) => void;
-} & WalletBackupTutorialNumberedStepProps;
+};
 
 export const WalletBackupTutorialStep5 = ({
-    currentStepIndex,
     selectedType,
     onSelectType,
 }: WalletBackupTutorialStep5Props) => {
@@ -78,7 +76,6 @@ export const WalletBackupTutorialStep5 = ({
             title={
                 <Translation id="moduleDeviceOnboarding.walletBackupTutorialScreen.step5.title" />
             }
-            currentStepIndex={currentStepIndex}
         >
             <Box flex={1} marginTop="sp32" style={applyStyle(innerContainerStyle)}>
                 <Card style={applyStyle(cardStyle, { isCalloutButtonShown })}>

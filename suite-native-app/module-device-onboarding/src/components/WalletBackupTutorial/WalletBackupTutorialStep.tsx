@@ -5,9 +5,7 @@ import {
     type SwipeableWalkthroughStepProps,
 } from '@suite-native/swipeable-walkthrough';
 
-import { WALLET_BACKUP_TUTORIAL_STEPS_COUNT } from '../../constants';
-
-export type WalletBackupTutorialStepProps = Omit<SwipeableWalkthroughStepProps, 'totalSteps'> &
+export type WalletBackupTutorialStepProps = SwipeableWalkthroughStepProps &
     SwipeableWalkthroughStepHeaderProps;
 
 export const WalletBackupTutorialStep = ({
@@ -17,10 +15,7 @@ export const WalletBackupTutorialStep = ({
     children,
     ...swipeableWalkthroughStepProps
 }: WalletBackupTutorialStepProps) => (
-    <SwipeableWalkthroughStep
-        {...swipeableWalkthroughStepProps}
-        totalSteps={WALLET_BACKUP_TUTORIAL_STEPS_COUNT}
-    >
+    <SwipeableWalkthroughStep {...swipeableWalkthroughStepProps}>
         <SwipeableWalkthroughStepHeader callout={callout} title={title} description={description} />
         {children}
     </SwipeableWalkthroughStep>

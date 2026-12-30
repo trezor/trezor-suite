@@ -1,5 +1,3 @@
-import { type SharedValue } from 'react-native-reanimated';
-
 import { VStack } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import {
@@ -9,27 +7,17 @@ import {
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
 import { WalletBackupRecapListItem } from './WalletBackupRecapListItem';
-import { WALLET_BACKUP_RECAP_STEPS, walletBackupSecuritySteps } from './presets';
-
-export type WalletBackupTutorialNumberedStepProps = {
-    currentStepIndex: SharedValue<number>;
-};
+import { walletBackupSecuritySteps } from './presets';
 
 const containerStyle = prepareNativeStyle(() => ({
     width: '100%',
 }));
 
-export const WalletBackupRecapStep1 = ({
-    currentStepIndex,
-}: WalletBackupTutorialNumberedStepProps) => {
+export const WalletBackupRecapStep1 = () => {
     const { applyStyle } = useNativeStyles();
 
     return (
-        <SwipeableWalkthroughStep
-            stepId="walletBackupRecapStep1"
-            totalSteps={WALLET_BACKUP_RECAP_STEPS}
-            currentStepIndex={currentStepIndex}
-        >
+        <SwipeableWalkthroughStep stepId="walletBackupRecapStep1">
             <SwipeableWalkthroughStepHeader
                 callout={
                     <Translation id="moduleDeviceOnboarding.walletBackupRecapScreen.step1.callout" />

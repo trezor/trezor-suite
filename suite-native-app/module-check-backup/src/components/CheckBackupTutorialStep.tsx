@@ -8,16 +8,13 @@ import {
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
 export type WalletBackupTutorialStepProps = SwipeableWalkthroughStepHeaderProps &
-    Omit<SwipeableWalkthroughStepProps, 'totalSteps' | 'children'>;
-
-const CHECK_BACKUP_TUTORIAL_STEPS_COUNT = 2;
+    Omit<SwipeableWalkthroughStepProps, 'children'>;
 
 const innerContainerStyle = prepareNativeStyle(utils => ({
     bottom: utils.spacings.sp16,
 }));
 
 export const CheckBackupTutorialStep = ({
-    currentStepIndex,
     callout,
     title,
     description,
@@ -26,11 +23,7 @@ export const CheckBackupTutorialStep = ({
     const { applyStyle } = useNativeStyles();
 
     return (
-        <SwipeableWalkthroughStep
-            {...swipeableWalkthroughStepProps}
-            currentStepIndex={currentStepIndex}
-            totalSteps={CHECK_BACKUP_TUTORIAL_STEPS_COUNT}
-        >
+        <SwipeableWalkthroughStep {...swipeableWalkthroughStepProps}>
             <Box
                 flex={1}
                 justifyContent="center"

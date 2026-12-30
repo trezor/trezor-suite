@@ -1,5 +1,3 @@
-import { type SharedValue } from 'react-native-reanimated';
-
 import { useNavigation } from '@react-navigation/native';
 
 import { Button, VStack } from '@suite-native/atoms';
@@ -13,10 +11,6 @@ import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
 import { CheckBackupTutorialStep } from './CheckBackupTutorialStep';
 
-export type WalletBackupTutorialNumberedStepProps = {
-    currentStepIndex: SharedValue<number>;
-};
-
 const continueButtonContainerStyle = prepareNativeStyle(() => ({
     width: '100%',
 }));
@@ -26,9 +20,7 @@ type NavigationProps = StackNavigationProps<
     DeviceCheckBackupStackRoutes.CheckBackupTutorial
 >;
 
-export const CheckBackupTutorialStep2 = ({
-    currentStepIndex,
-}: WalletBackupTutorialNumberedStepProps) => {
+export const CheckBackupTutorialStep2 = () => {
     const { applyStyle } = useNativeStyles();
 
     const navigation = useNavigation<NavigationProps>();
@@ -44,7 +36,6 @@ export const CheckBackupTutorialStep2 = ({
     return (
         <CheckBackupTutorialStep
             stepId="checkBackupTutorialStep2"
-            currentStepIndex={currentStepIndex}
             callout={<Translation id="moduleCheckBackup.checkBackupTutorialScreen.step2.callout" />}
             title={<Translation id="moduleCheckBackup.checkBackupTutorialScreen.step2.title" />}
             description={
