@@ -1,8 +1,6 @@
 {
     "ignore-patterns": ["libDev", "lib"],
     "ignores": [
-        "@trezor/connect-core",
-        "@vitest/browser",
         "crypto-browserify",
         "process",
         "stream-browserify",

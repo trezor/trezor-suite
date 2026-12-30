@@ -39,7 +39,6 @@
         "react-native-permissions",
         "react-native-screens",
         "react-native-svg",
-        "redux-persist",
         "@config-plugins/detox",
         "@currents/cmd",
         "expo-atlas",
