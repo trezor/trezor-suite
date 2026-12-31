@@ -1,0 +1,4 @@
+{
+    "_comment": "Only the standalone USB recorder uses the full checkout's Connect and protobuf imports. Connect already depends on the wrapper for its e2e tests.",
+    "ignore-patterns": ["libDev", "lib", "scripts/record-firmware-update.ts"]
+}

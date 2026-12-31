@@ -11,7 +11,7 @@ import { parseArgs } from 'node:util';
 // imported from other packages; the modules resolve through the monorepo's
 // hoisted node_modules at runtime.
 import TrezorConnect, { DEVICE_EVENT, TRANSPORT_EVENT } from '@trezor/connect';
-import { MessagesSchema, protobufManager } from '@trezor/protobuf';
+import { protobufManager } from '@trezor/protobuf';
 import { isTransportInstance } from '@trezor/transport-common';
 
 import { FrameReassembler } from '../src/frameReassembler';
@@ -23,16 +23,28 @@ import type {
 } from '../src/recordedFrame';
 import { RecordingNodeUsbTransport } from './recordingNodeUsbTransport';
 
-const DEFAULT_FIRMWARE_BY_MODEL: Record<string, string> = {
-    T1B1: 'connect-data/files/firmware/t1b1/trezor-t1b1-1.13.1.bin',
-    T2T1: 'connect-data/files/firmware/t2t1/trezor-t2t1-2.9.1.bin',
-    T2B1: 'connect-data/files/firmware/t2b1/trezor-t2b1-2.9.1.bin',
-    T3B1: 'connect-data/files/firmware/t3b1/trezor-t3b1-2.9.1.bin',
-    T3T1: 'connect-data/files/firmware/t3t1/trezor-t3t1-2.9.1.bin',
-    T3W1: 'connect-data/files/firmware/t3w1/trezor-t3w1-2.9.3.bin',
-};
-
 const REPO_PACKAGES_ROOT = path.resolve(__dirname, '../../');
+const MODELS = ['T1B1', 'T2T1', 'T2B1', 'T3B1', 'T3T1', 'T3W1'];
+
+const findBundledFirmware = (model: string) => {
+    if (!MODELS.includes(model)) return;
+    const directory = path.resolve(
+        REPO_PACKAGES_ROOT,
+        'connect-data/files/firmware',
+        model.toLowerCase(),
+    );
+    const prefix = `trezor-${model.toLowerCase()}-`;
+    const latest = fs
+        .readdirSync(directory)
+        .filter(
+            file =>
+                file.startsWith(prefix) && /^\d+\.\d+\.\d+\.bin$/.test(file.slice(prefix.length)),
+        )
+        .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
+        .at(-1);
+
+    return latest && path.join(directory, latest);
+};
 
 const printUsage = () => {
     console.log(`Usage:
@@ -45,12 +57,12 @@ const printUsage = () => {
 Defaults:
   --firmware  derived from --model (latest .bin bundled in packages/connect-data)
   --from-fw   "unknown" (only metadata; edit later if needed)
-  --out       .context/firmware-update-<model>-<sha8>.json (in workspace root)
+  --out       .context/firmware-update-<model>-<binary-name>.json (in workspace root)
 
 What this does:
   1. Initializes TrezorConnect with a recording USB transport.
   2. Calls firmwareUpdate() against the physically connected device.
-  3. Logs every USB chunk in both directions, reassembles them into protobuf
+  3. Collects USB chunks in both directions, reassembles them into protobuf
      frames, and detects device-disconnect / -reconnect events.
   4. When the device emits a ButtonRequest, prints a hint so you know to press
      the physical button. Connect handles ButtonAck automatically.
@@ -94,16 +106,11 @@ const optionalArg = (value: unknown): string | undefined =>
     typeof value === 'string' && value.length > 0 ? value : undefined;
 
 const model = requireArg('model', values.model);
-const defaultFirmwareRelative = DEFAULT_FIRMWARE_BY_MODEL[model];
-const firmwarePath: string | undefined =
-    optionalArg(values.firmware) ??
-    (defaultFirmwareRelative
-        ? path.resolve(REPO_PACKAGES_ROOT, defaultFirmwareRelative)
-        : undefined);
+const firmwarePath = optionalArg(values.firmware) ?? findBundledFirmware(model);
 if (!firmwarePath) {
     printUsage();
     console.error(
-        `\nMissing --firmware and no default known for model "${model}". Known models: ${Object.keys(DEFAULT_FIRMWARE_BY_MODEL).join(', ')}`,
+        `\nMissing --firmware and no default known for model "${model}". Known models: ${MODELS.join(', ')}`,
     );
     process.exit(2);
 }
@@ -117,6 +124,10 @@ const outPath: string =
     );
 
 const firmwareBuffer = fs.readFileSync(path.resolve(firmwarePath));
+if (firmwareBuffer.subarray(0, 40).toString().startsWith('version https://git-lfs.github.com/')) {
+    console.error('Firmware is a Git LFS pointer. Fetch the binary before recording.');
+    process.exit(2);
+}
 const firmwareSha256 = createHash('sha256').update(firmwareBuffer).digest('hex');
 
 const events: RecordedEvent[] = [];
@@ -132,29 +143,13 @@ const reassemblers = {
     in: new FrameReassembler('in', lookupMessageName),
 };
 
-protobufManager.load(MessagesSchema as unknown as Parameters<typeof protobufManager.load>[0]);
-
-let buttonRequestMessageType: number | undefined;
-try {
-    buttonRequestMessageType = protobufManager.findSchema('ButtonRequest').messageType;
-    console.log(`ButtonRequest messageType = ${buttonRequestMessageType}`);
-} catch (e) {
-    console.warn(
-        `Could not resolve ButtonRequest message type — recording will continue but won't print user-action hints (${(e as Error).message})`,
-    );
-}
-
 const formatFrame = (frame: RecordedFrameEvent): string =>
     `[${frame.dir.padEnd(3)}] type=${frame.messageType} ${frame.name} (${frame.hex.length / 2} B)`;
 
 const handleFrame = (frame: RecordedFrameEvent) => {
     events.push(frame);
     console.log(formatFrame(frame));
-    if (
-        frame.dir === 'in' &&
-        buttonRequestMessageType !== undefined &&
-        frame.messageType === buttonRequestMessageType
-    ) {
+    if (frame.dir === 'in' && frame.name === 'ButtonRequest') {
         console.log(
             '\n  >>> Device is waiting for user input. Press the corresponding button on the physical device.\n',
         );
@@ -176,6 +171,44 @@ const observeChunks = (dir: 'out' | 'in', chunk: Buffer, ts: number) => {
     }
 };
 
+const toFixtureEvent = (event: RecordedEvent): RecordedEvent => {
+    if (event.kind === 'marker') return event;
+
+    switch (event.name) {
+        case 'Initialize':
+        case 'Features': {
+            const frame = Buffer.from(event.hex, 'hex');
+            const header = frame.subarray(0, 9);
+            const { message } = protobufManager.decode(event.messageType, frame.subarray(9));
+            const fields = Object.fromEntries(
+                Object.entries(message).filter(([, value]) => value != null),
+            );
+            delete fields.session_id;
+            delete fields.label;
+            if (fields.device_id) fields.device_id = '000000000000000000000001';
+            const body = protobufManager.encode(event.name, fields).message;
+            header.writeUInt32BE(body.length, 5);
+
+            return { ...event, hex: Buffer.concat([header, body]).toString('hex') };
+        }
+        case 'Cancel':
+        case 'GetFeatures':
+        case 'RebootToBootloader':
+        case 'ButtonRequest':
+        case 'ButtonAck':
+        case 'FirmwareErase':
+        case 'FirmwareRequest':
+        case 'FirmwareUpload':
+        case 'GetFirmwareHash':
+        case 'FirmwareHash':
+        case 'Failure':
+        case 'Success':
+            return event;
+        default:
+            throw new Error('Unsupported message in firmware recording');
+    }
+};
+
 const writeFixture = () => {
     const fixture: RecordingFixture = {
         meta: {
@@ -187,7 +220,7 @@ const writeFixture = () => {
             recordedAt: new Date().toISOString(),
             protocol: 'v1',
         },
-        events,
+        events: events.map(toFixtureEvent),
     };
     const resolvedOut = path.resolve(outPath);
     fs.mkdirSync(path.dirname(resolvedOut), { recursive: true });
@@ -208,17 +241,15 @@ console.log('=== Recorder script started ===');
 
     console.log('[3] manual transport.init() preflight (bypasses TrezorConnect)...');
     const preflight = await transport.init();
-    console.log(
-        `[3a] preflight result: success=${preflight.success}${preflight.success ? '' : ' error=' + JSON.stringify(preflight.error)}`,
-    );
+    console.log(`[3a] preflight result: success=${preflight.success}`);
     if (preflight.success) {
         transport.listen();
         const enumerateRes = await transport.enumerate();
         console.log(
             `[3b] enumerate result:`,
             enumerateRes.success
-                ? `${enumerateRes.payload.length} device(s): ${JSON.stringify(enumerateRes.payload)}`
-                : `error=${JSON.stringify(enumerateRes.error)}`,
+                ? `${enumerateRes.payload.length} device(s)`
+                : 'enumeration failed',
         );
     }
     transport.stop();
@@ -230,11 +261,11 @@ console.log('=== Recorder script started ===');
     );
 
     TrezorConnect.on(TRANSPORT_EVENT, event => {
-        console.log(`[TRANSPORT_EVENT]`, event.type, JSON.stringify(event.payload, null, 2));
+        console.log(`[TRANSPORT_EVENT]`, event.type);
     });
 
     TrezorConnect.on(DEVICE_EVENT, event => {
-        console.log(`[DEVICE_EVENT]`, event.type, event.payload?.path);
+        console.log(`[DEVICE_EVENT]`, event.type);
         if (event.type === 'device-connect' || event.type === 'device-changed') {
             if (!deviceReady) {
                 deviceReady = true;
@@ -245,6 +276,7 @@ console.log('=== Recorder script started ===');
             }
         }
         if (event.type === 'device-disconnect') {
+            knownDevicePath = undefined;
             pushMarker({ kind: 'marker', ts: Date.now(), type: 'device-disconnect' });
         }
     });
@@ -257,7 +289,7 @@ console.log('=== Recorder script started ===');
             email: 'noreply@trezor.io',
         },
         transports: [transportForConnect],
-        debug: true,
+        debug: false,
     });
     console.log('[5] TrezorConnect.init resolved, sleeping 2s for transport to settle');
     await sleep(2000);
@@ -273,15 +305,14 @@ console.log('=== Recorder script started ===');
             firmwareBuffer.byteOffset + firmwareBuffer.byteLength,
         ) as ArrayBuffer;
         const result = await TrezorConnect.firmwareUpdate({ binary });
-        console.log('\nfirmwareUpdate result:', JSON.stringify(result, null, 2));
-    } catch (err) {
-        console.error('\nfirmwareUpdate threw:', err);
-    } finally {
+        if (!result.success) {
+            throw new Error('Firmware update failed');
+        }
         writeFixture();
+    } finally {
         await TrezorConnect.dispose();
     }
-})().catch(err => {
-    console.error(err);
-    writeFixture();
+})().catch(() => {
+    console.error('Firmware recording failed. No usable fixture was produced.');
     process.exit(1);
 });
