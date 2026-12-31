@@ -1,5 +1,3 @@
-import { type ReactNode } from 'react';
-
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
 import {
@@ -9,7 +7,6 @@ import {
 import { TokenIcon } from '../TokenIcon/TokenIcon';
 
 type TransactionIconProps = {
-    icon?: ReactNode;
     notificationType: TransactionNotificationType;
     symbol: NetworkSymbol;
     token?: TransactionNotificationToken;
@@ -32,16 +29,7 @@ const shouldDisplayAssetLogo = ({ notificationType, token }: ShouldDisplayAssetL
     return (isApprovalType || isTransferTokenType || isYieldType) && !!token;
 };
 
-export const TransactionIcon = ({
-    icon,
-    notificationType,
-    symbol,
-    token,
-}: TransactionIconProps) => {
-    if (icon) {
-        return icon;
-    }
-
+export const TransactionIcon = ({ notificationType, symbol, token }: TransactionIconProps) => {
     if (shouldDisplayAssetLogo({ notificationType, token }) && token) {
         return (
             <TokenIcon

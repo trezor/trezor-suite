@@ -16,7 +16,6 @@ type TransactionAmountProps = {
     notificationType: TransactionNotificationType;
     symbol: NetworkSymbol;
     token?: TransactionNotificationToken;
-    tokenSymbol?: string;
     isInfiniteApproval?: boolean;
     unlimitedApprovalLabel?: ReactNode;
     renderAmount?: (amount: ReactNode) => ReactNode;
@@ -27,7 +26,6 @@ export const TransactionAmount = ({
     notificationType,
     symbol,
     token,
-    tokenSymbol,
     isInfiniteApproval,
     unlimitedApprovalLabel,
     renderAmount,
@@ -35,7 +33,7 @@ export const TransactionAmount = ({
     const shouldRenderApprovalAmountWithSymbol =
         notificationType === 'tx-approved' || notificationType === 'tx-revoked';
     const resolvedTokenDisplaySymbol = useSelector((state: NetworkConfigState) =>
-        selectDisplaySymbol(state, tokenSymbol ?? token?.symbol ?? symbol),
+        selectDisplaySymbol(state, token?.symbol ?? symbol),
     );
     const displaySymbol = formatDisplaySymbol(resolvedTokenDisplaySymbol);
     const resolvedAmountValue =
