@@ -2,9 +2,11 @@ import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
 
+import { useStakingActivationDays } from '@suite-common/earn';
 import {
     type StakingRootState,
     formatStakingAmount,
+    getStakingNextPayoutInDays,
     selectStakingAccountNotice,
     useNetworkStakingRate,
     useStakingAccountPosition,
@@ -115,6 +117,7 @@ export const StakingManagementStakedCard = ({
     const { totalRewards, isTotalRewardsLoading } = useStakingTotalRewards(accountKey);
     const isTotalRewardsShown = totalRewards !== null || isTotalRewardsLoading;
     const nextRewardInDays = useStakingDaysUntil(nextRewardAt);
+    const daysUntilActivation = useStakingActivationDays(accountKey);
 
     const principal =
         position === null || productDescriptor === null
@@ -124,6 +127,13 @@ export const StakingManagementStakedCard = ({
     const stakedBalance = formatStakingAmount({ amount: principal, networkSymbol });
     const hasStakedBalance = new BigNumber(principal).gt(0);
     const hasUnstakableBalance = new BigNumber(totals.staked).gt(0);
+
+    const nextPayoutInDays = getStakingNextPayoutInDays({
+        nextRewardInDays,
+        daysUntilActivation,
+        rewardPeriodDays,
+        hasStake: hasUnstakableBalance,
+    });
 
     const areStakeActionsShown = access.access === 'manage';
     const isStakeDisabled = access.disabled.stake !== undefined;
@@ -296,11 +306,11 @@ export const StakingManagementStakedCard = ({
                             />
                         </Text>
                     ) : (
-                        nextRewardInDays !== null && (
+                        nextPayoutInDays !== null && (
                             <Text variant="body-sm">
                                 <Translation
                                     id="earn.stakingManagementScreen.nextRewardLabel"
-                                    values={{ value: nextRewardInDays }}
+                                    values={{ value: nextPayoutInDays }}
                                 />
                             </Text>
                         )
