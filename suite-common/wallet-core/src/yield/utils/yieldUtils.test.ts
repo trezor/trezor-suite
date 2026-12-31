@@ -21,8 +21,9 @@ import {
     getYieldVaultByOutputTokenAddress,
     getYieldVaultForOutputToken,
     getYieldVaultsForInputToken,
+    getYieldWithdrawalLimit,
     hasYieldVaultPosition,
-    isYieldVaultOperational,
+    isYieldDepositAvailable,
     splitYieldPendingTransaction,
 } from './yieldUtils';
 
@@ -544,21 +545,62 @@ describe('yieldUtils', () => {
 
         const heldUsdc = { address: USDC_ADDRESS, symbol: 'USDC', decimals: 6 };
 
-        describe('isYieldVaultOperational', () => {
-            it('accepts a vault that is neither under maintenance nor deprecated', () => {
-                expect(isYieldVaultOperational(createVaultFixture({}))).toBe(true);
+        describe('vault action availability', () => {
+            const vault = createVaultFixture({
+                tokenAddress: USDC_ADDRESS,
+                outputTokenAddress: RECEIPT_ADDRESS,
             });
 
-            it('rejects a vault under maintenance', () => {
-                expect(
-                    isYieldVaultOperational(createVaultFixture({ underMaintenance: true })),
-                ).toBe(false);
+            const shareToken = {
+                ...vault.token,
+                symbol: 'trUSDC',
+                decimals: 18,
+                address: RECEIPT_ADDRESS,
+            };
+            const withLiquidity = (liquidity: string | null, price = '1.25') => ({
+                ...vault,
+                state: {
+                    pricePerShareState: { price, quoteToken: vault.token, shareToken },
+                    liquidityState: { liquidity, token: vault.token },
+                },
             });
 
-            it('rejects a deprecated vault', () => {
-                expect(isYieldVaultOperational(createVaultFixture({ deprecated: true }))).toBe(
-                    false,
-                );
+            it.each([{ enter: false }, { underMaintenance: true }, { deprecated: true }])(
+                'stops deposits without preventing withdrawals for %o',
+                flags => {
+                    const paused = createVaultFixture(flags);
+                    expect(isYieldDepositAvailable(paused)).toBe(false);
+                    expect(getYieldWithdrawalLimit(paused, '10')).toEqual({ type: 'unlimited' });
+                },
+            );
+
+            it('honors a paused exit even when liquidity covers the position', () => {
+                const paused = { ...withLiquidity('100'), status: { enter: true, exit: false } };
+                expect(isYieldDepositAvailable(paused)).toBe(true);
+                expect(getYieldWithdrawalLimit(paused, '10')).toEqual({ type: 'unavailable' });
+            });
+
+            it.each(['0', '0.0000009'])('blocks amounts below one token subunit (%s)', amount => {
+                expect(getYieldWithdrawalLimit(withLiquidity(amount), '10')).toEqual({
+                    type: 'unavailable',
+                });
+            });
+
+            it.each([null, '12.5', '20'])(
+                'keeps full redemption for unknown or sufficient liquidity (%s)',
+                amount => {
+                    expect(getYieldWithdrawalLimit(withLiquidity(amount), '10')).toEqual({
+                        type: 'unlimited',
+                    });
+                },
+            );
+
+            it('rounds available assets and shares down using their own decimals', () => {
+                expect(getYieldWithdrawalLimit(withLiquidity('5.0000009', '1.5'), '10')).toEqual({
+                    type: 'partial',
+                    amount: '5',
+                    shares: '3.333333333333333333',
+                });
             });
         });
 
@@ -782,7 +824,7 @@ describe('yieldUtils', () => {
                 ).toBeUndefined();
             });
 
-            it('ignores vaults under maintenance', () => {
+            it('keeps a vault under maintenance reachable for withdrawals', () => {
                 const vault = createVaultFixture({
                     tokenAddress: USDC_ADDRESS,
                     outputTokenAddress: RECEIPT_ADDRESS,
@@ -795,7 +837,7 @@ describe('yieldUtils', () => {
                         networkSymbol: ethSymbol,
                         token: heldReceiptToken,
                     }),
-                ).toBeUndefined();
+                ).toBe(vault);
             });
 
             it('still matches a vault with deposits closed — it describes an existing position', () => {

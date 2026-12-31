@@ -4,7 +4,7 @@ import {
     type MessageSystemRootState,
     selectIsYieldFeatureDisabled,
 } from '@suite-common/message-system';
-import { getYieldVaultContractAddress } from '@suite-common/wallet-core';
+import { getYieldVaultContractAddress, isYieldDepositAvailable } from '@suite-common/wallet-core';
 import { getApyPercent, isApyAvailable } from '@suite-common/wallet-utils';
 
 // Each vault can be remotely killed on its own via the message system — a killed vault
@@ -29,7 +29,7 @@ export const selectBestEnabledYieldVault = (
     vaults: YieldDtoV2[],
 ): YieldDtoV2 | null =>
     vaults.reduce<YieldDtoV2 | null>((best, vault) => {
-        if (!selectIsYieldVaultDepositEnabled(state, vault)) {
+        if (!isYieldDepositAvailable(vault) || !selectIsYieldVaultDepositEnabled(state, vault)) {
             return best;
         }
 

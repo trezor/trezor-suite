@@ -567,10 +567,12 @@ export const getWithdrawRequestAmount = ({
         return null;
     }
 
+    // Divide in share subunits to avoid rounding up at the last decimal of a receipt token.
     return new BigNumber(amount)
-        .div(pricePerShare)
-        .decimalPlaces(receiptToken.decimals, BigNumber.ROUND_DOWN)
-        .toString();
+        .shiftedBy(receiptToken.decimals)
+        .dividedToIntegerBy(pricePerShare)
+        .shiftedBy(-receiptToken.decimals)
+        .toFixed();
 };
 
 export const canConvertOutputTokenBalanceToInputTokenAmount = ({
@@ -644,8 +646,73 @@ const getVaultAddressFromYieldId = (yieldId: string) =>
 export const getYieldVaultContractAddress = (vault: Pick<YieldDtoV2, 'id' | 'outputToken'>) =>
     vault.outputToken?.address ?? getVaultAddressFromYieldId(vault.id);
 
-export const isYieldVaultOperational = (vault: Pick<YieldDtoV2, 'metadata'>): boolean =>
-    !vault.metadata.underMaintenance && !vault.metadata.deprecated;
+export const isYieldDepositAvailable = (vault: Pick<YieldDtoV2, 'metadata' | 'status'>) =>
+    vault.status.enter && !vault.metadata.underMaintenance && !vault.metadata.deprecated;
+
+export type YieldWithdrawalLimit =
+    | { type: 'unlimited' }
+    | { type: 'unavailable' }
+    | { type: 'partial'; amount: string; shares: string };
+
+type WithdrawalVault = Pick<YieldDtoV2, 'network' | 'token' | 'outputToken' | 'state' | 'status'>;
+
+// Liquidity is vault-wide and reported in underlying units. Missing data is not a pause.
+// Without a position, the composer checks the requested amount against the vault cap alone.
+export const getYieldWithdrawalLimit = (
+    vault: WithdrawalVault,
+    depositedSharesAmount?: string,
+): YieldWithdrawalLimit => {
+    if (!vault.status.exit) return { type: 'unavailable' };
+
+    const liquidityState = vault.state?.liquidityState;
+    if (liquidityState?.liquidity == null) return { type: 'unlimited' };
+
+    const networkSymbol = getNetworkByYieldXyzId(vault.network)?.symbol;
+    const { token, outputToken } = vault;
+    const liquidity = new BigNumber(liquidityState.liquidity);
+    if (
+        !networkSymbol ||
+        liquidityState.token.network !== vault.network ||
+        !doTokensMatch({ networkSymbol, firstToken: token, secondToken: liquidityState.token }) ||
+        !liquidity.isFinite() ||
+        liquidity.lt(0)
+    ) {
+        return { type: 'unlimited' };
+    }
+
+    const available = liquidity.decimalPlaces(token.decimals, BigNumber.ROUND_DOWN);
+    if (available.isZero()) return { type: 'unavailable' };
+
+    const pricePerShareState = vault.state?.pricePerShareState;
+    if (
+        !outputToken ||
+        !canConvertOutputTokenBalanceToInputTokenAmount({
+            networkSymbol,
+            token,
+            outputToken,
+            pricePerShareState,
+        })
+    ) {
+        return { type: 'unlimited' };
+    }
+
+    const amount = available.toFixed();
+    const shares = getWithdrawRequestAmount({
+        networkSymbol,
+        token,
+        receiptToken: outputToken,
+        amount,
+        pricePerShare: pricePerShareState?.price,
+    });
+    if (
+        shares === null ||
+        (depositedSharesAmount !== undefined && new BigNumber(depositedSharesAmount).lte(shares))
+    ) {
+        return { type: 'unlimited' };
+    }
+
+    return { type: 'partial', amount, shares };
+};
 
 type YieldVaultMatchFields = Pick<
     YieldDtoV2,
@@ -669,8 +736,7 @@ export const getYieldVaultsForInputToken = <TVault extends YieldVaultMatchFields
 }: GetYieldVaultsForTokenParams<TVault>): TVault[] =>
     (vaults ?? []).filter(
         vault =>
-            isYieldVaultOperational(vault) &&
-            vault.status.enter &&
+            isYieldDepositAvailable(vault) &&
             isYieldVaultOnNetwork(vault, networkSymbol) &&
             doTokensMatch({ networkSymbol, firstToken: token, secondToken: vault.token }),
     );
@@ -682,7 +748,6 @@ export const getYieldVaultForOutputToken = <TVault extends YieldVaultMatchFields
 }: GetYieldVaultsForTokenParams<TVault>): TVault | undefined =>
     vaults?.find(
         vault =>
-            isYieldVaultOperational(vault) &&
             isYieldVaultOnNetwork(vault, networkSymbol) &&
             doTokensMatch({ networkSymbol, firstToken: token, secondToken: vault.outputToken }),
     );

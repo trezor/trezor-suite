@@ -145,6 +145,8 @@ const createRates = (entries: RateEntry[]): CurrentRatesByKey =>
 
 const vault = {
     id: 'vault-usdc',
+    status: { enter: true, exit: true },
+    metadata: { name: 'Vault USDC', underMaintenance: false, deprecated: false },
     network: 'ethereum',
     token: {
         address: UNDERLYING_TOKEN_CONTRACT,
@@ -565,6 +567,14 @@ describe('selectYieldListItems', () => {
 
 describe('selectYieldPromoListItems', () => {
     const state = createState([]);
+
+    it('keeps positions visible when deposits are paused and omits the offer', () => {
+        const paused = { ...vault, status: { enter: false, exit: true } };
+        const positionState = createState([createEthAccount('ethposition', '2000000')]);
+
+        expect(selectYieldPromoListItems(positionState, [paused])).toEqual([]);
+        expect(selectYieldListItems(positionState, [paused])).toHaveLength(1);
+    });
 
     it('maps vaults to promo items regardless of account positions', () => {
         expect(selectYieldPromoListItems(state, [vault])).toEqual([

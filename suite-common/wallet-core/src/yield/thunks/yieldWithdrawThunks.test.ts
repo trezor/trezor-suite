@@ -48,6 +48,7 @@ const buildFlowData = (overrides: Record<string, unknown> = {}) =>
         vault: {
             id: `eth-${VAULT_OUTPUT_TOKEN_ADDRESS}`,
             chainId: 1,
+            status: { enter: true, exit: true },
             outputToken: { address: VAULT_OUTPUT_TOKEN_ADDRESS },
         },
         token: {
@@ -161,6 +162,67 @@ describe(composeYieldWithdrawTransactionThunk.name, () => {
             expect(JSON.parse(result.unsignedTransaction).to).toBe(VAULT_OUTPUT_TOKEN_ADDRESS);
         }
     });
+
+    it('rejects a paused exit before fee estimation', async () => {
+        const flowData = buildFlowData();
+        const result = await composeWithdraw({
+            flowData: {
+                ...flowData,
+                vault: { ...flowData.vault, status: { enter: true, exit: false } },
+            },
+            amount: '1',
+            operation: 'redeem',
+        });
+        expect(result).toEqual({ type: 'error', reason: 'withdrawal-unavailable' });
+        expect(estimateYieldFeeLevel).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        { operation: 'withdraw', amount: '5.000001' },
+        { operation: 'redeem', amount: '4.000000000000000001' },
+    ] as const)(
+        'rejects $operation above the vault liquidity before fee estimation',
+        async ({ operation, amount }) => {
+            const flowData = buildFlowData();
+            const token = {
+                network: 'ethereum',
+                symbol: 'USDC',
+                name: 'USD Coin',
+                address: flowData.token.contractAddress,
+                decimals: 6,
+            };
+            const outputToken = {
+                network: 'ethereum',
+                symbol: 'musdc',
+                name: 'Vault USDC',
+                address: VAULT_OUTPUT_TOKEN_ADDRESS,
+                decimals: 18,
+            };
+            const result = await composeWithdraw({
+                flowData: buildFlowData({
+                    vault: {
+                        ...flowData.vault,
+                        network: 'ethereum',
+                        token,
+                        outputToken,
+                        state: {
+                            liquidityState: { token, liquidity: '5' },
+                            pricePerShareState: {
+                                shareToken: outputToken,
+                                quoteToken: token,
+                                price: '1.25',
+                            },
+                        },
+                    },
+                }),
+                operation,
+                amount,
+            });
+
+            expect(result).toEqual({ type: 'error', reason: 'withdrawal-unavailable' });
+            expect(estimateYieldFeeLevel).not.toHaveBeenCalled();
+        },
+    );
 
     it('fails when no vault address can be resolved', async () => {
         const result = await composeWithdraw({

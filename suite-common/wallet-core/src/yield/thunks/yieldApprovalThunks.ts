@@ -13,7 +13,11 @@ import { exhaustive } from '@trezor/type-utils';
 import { BigNumber } from '@trezor/utils';
 
 import { fetchAllowance } from '../../allowance/fetchAllowance';
-import { getWithdrawRequestAmount, getYieldVaultAddress } from '../utils/yieldUtils';
+import {
+    getWithdrawRequestAmount,
+    getYieldVaultAddress,
+    isYieldDepositAvailable,
+} from '../utils/yieldUtils';
 import { YIELD_PREFIX } from '../yieldConstants';
 import { type YieldRootState, type YieldTranslationKey, yieldActions } from '../yieldReducer';
 import { selectYieldSession } from '../yieldSelectors';
@@ -338,6 +342,8 @@ export const submitYieldRevokeThunk = createThunk<
 export const submitYieldApproveThunk = createThunk<void, SubmitYieldApprovePayload, void>(
     `${YIELD_THUNK_PREFIX}/submitApprove`,
     async ({ flowKey, flowType, flowData, amount }, { dispatch }) => {
+        if (flowType === 'deposit' && !isYieldDepositAvailable(flowData.vault)) return;
+
         const requestAmount = getApprovalRequestAmount({
             flowType,
             amount,

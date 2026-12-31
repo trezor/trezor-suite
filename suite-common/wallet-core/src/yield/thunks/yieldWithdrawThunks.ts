@@ -1,18 +1,26 @@
 import { getNetwork } from '@suite-common/wallet-config';
 import { asEvmAddress } from '@trezor/network-ethereum-suite-common';
 import { createThunk } from '@trezor/redux-utils';
+import { BigNumber } from '@trezor/utils';
 
 import {
     type ComposeYieldEvmTransactionErrorReason,
     type ComposeYieldEvmTransactionThunkState,
     composeYieldEvmTransactionThunk,
 } from './composeYieldEvmTransactionThunk';
-import { buildYieldWithdrawCalldata, getYieldVaultAddress } from '../utils/yieldUtils';
+import {
+    buildYieldWithdrawCalldata,
+    getYieldVaultAddress,
+    getYieldWithdrawalLimit,
+} from '../utils/yieldUtils';
 import { YIELD_PREFIX } from '../yieldConstants';
 import type { YieldFlowResolvedData, YieldWithdrawOperation } from '../yieldTypes';
 
 export type ComposeYieldWithdrawErrorReason =
-    ComposeYieldEvmTransactionErrorReason | 'missing-vault-address' | 'vault-chain-mismatch';
+    | ComposeYieldEvmTransactionErrorReason
+    | 'missing-vault-address'
+    | 'vault-chain-mismatch'
+    | 'withdrawal-unavailable';
 
 export type ComposeYieldWithdrawResult =
     | {
@@ -64,6 +72,15 @@ export const composeYieldWithdrawTransactionThunk = createThunk<
 
         if (vault.chainId !== network.chainId) {
             return { type: 'error', reason: 'vault-chain-mismatch' } as const;
+        }
+
+        const limit = getYieldWithdrawalLimit(vault);
+        if (
+            limit.type === 'unavailable' ||
+            (limit.type === 'partial' &&
+                new BigNumber(amount).gt(operation === 'redeem' ? limit.shares : limit.amount))
+        ) {
+            return { type: 'error', reason: 'withdrawal-unavailable' } as const;
         }
 
         const ownerAddress = asEvmAddress(account.descriptor);

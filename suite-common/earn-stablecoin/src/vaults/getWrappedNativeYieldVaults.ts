@@ -1,6 +1,6 @@
 import { type YieldDtoV2 } from '@suite-common/earn-stablecoin-api';
 import { getNetworkByYieldXyzId } from '@suite-common/wallet-config';
-import { isYieldVaultOperational } from '@suite-common/wallet-core';
+import { isYieldDepositAvailable } from '@suite-common/wallet-core';
 import { isWrappedNativeToken } from '@trezor/network-ethereum-suite-common';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 
@@ -21,8 +21,7 @@ export const getWrappedNativeYieldVaults = <TVault extends WrappedNativeVaultFie
 }: GetWrappedNativeYieldVaultsParams<TVault>): TVault[] =>
     vaults.filter(
         vault =>
-            isYieldVaultOperational(vault) &&
-            vault.status.enter &&
+            isYieldDepositAvailable(vault) &&
             getNetworkByYieldXyzId(vault.network)?.symbol === networkSymbol &&
             isWrappedNativeToken(networkSymbol, vault.token.address),
     );
