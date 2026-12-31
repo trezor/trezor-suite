@@ -20,12 +20,12 @@ import { useSelector } from 'react-redux';
 import { useSystemLocaleListener } from './hooks/useSystemLocaleListener';
 import { useTranslatedMessages } from './hooks/useTranslatedMessages';
 import { DEFAULT_LOCALE } from './languages';
-import { selectLocale } from './localeSlice';
+import { selectSupportedLanguageLocale } from './localeSlice';
 
 export const IntlProvider = ({ children }: { children: React.ReactNode }) => {
     useSystemLocaleListener();
 
-    const locale = useSelector(selectLocale);
+    const locale = useSelector(selectSupportedLanguageLocale);
     const messages = useTranslatedMessages();
 
     return (
