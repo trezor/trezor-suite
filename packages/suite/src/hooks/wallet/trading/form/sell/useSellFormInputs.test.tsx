@@ -20,9 +20,9 @@ jest.mock('#src/hooks/wallet/trading/form/common/useTradingAssetDecimals', () =>
 }));
 
 const mockFiatRatesUpdater = jest.fn(() => Promise.resolve({ rate: 50000 }));
-jest.mock('#src/hooks/wallet/trading/form/common/useTradingFiatValues', () => ({
+jest.mock('@suite-common/trading', () => ({
+    ...jest.requireActual('@suite-common/trading'),
     useTradingFiatValues: () => ({
-        fiatRate: { rate: 50000 },
         fiatRatesUpdater: mockFiatRatesUpdater,
     }),
 }));

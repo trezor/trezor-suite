@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import {
     type TradingAssetSellOption,
     type TradingComposedTransactionInfo,
+    useTradingFiatValues,
 } from '@suite-common/trading';
 import { selectAccountByKey } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
@@ -14,7 +15,6 @@ import {
 } from '@trezor/network-module-suite-common-types';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
-import { useTradingFiatValues } from '#src/hooks/wallet/trading/form/common/useTradingFiatValues';
 import { getFeeInUnits } from '#src/utils/wallet/trading/tradingUtils';
 
 import { useTradingAssetDecimals } from './useTradingAssetDecimals';

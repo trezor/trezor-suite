@@ -2,29 +2,17 @@ import { useSelector } from 'react-redux';
 
 import type { CryptoId } from 'invity-api';
 
-import {
-    cryptoIdToNetworkSymbol,
-    useTradingFiatValues as useCommonTradingFiatValues,
-} from '@suite-common/trading';
-import {
-    type WalletSettingsRootState,
-    selectBaseCurrency,
-    selectIsAmountInSats,
-} from '@suite-common/wallet-core';
+import { useTradingFiatValues as useCommonTradingFiatValues } from '@suite-common/trading';
+import { selectBaseCurrency } from '@suite-common/wallet-core';
 import { asBaseCurrencyAmount } from '@suite-common/wallet-types';
 
 export const useTradingFiatValues = (
     amount: string | undefined,
     cryptoId: CryptoId | undefined,
 ) => {
-    const symbol = cryptoIdToNetworkSymbol(cryptoId);
-    const shouldSendInSats = useSelector((state: WalletSettingsRootState) =>
-        selectIsAmountInSats(state, symbol),
-    );
     const fiatCurrency = useSelector(selectBaseCurrency);
 
     const ret = useCommonTradingFiatValues({
-        shouldSendInSats,
         fiatCurrency,
         cryptoId,
         amount,

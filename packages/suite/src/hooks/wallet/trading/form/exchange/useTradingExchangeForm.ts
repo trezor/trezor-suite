@@ -29,6 +29,7 @@ import {
     selectTradingVerifiedAddress,
     tradingExchangeActions,
     useTradingExchangeCatalogQuery,
+    useTradingFiatValues,
 } from '@suite-common/trading';
 import { getNetwork } from '@suite-common/wallet-config';
 import { type Account } from '@suite-common/wallet-types';
@@ -38,7 +39,6 @@ import { injectDispatch } from '@trezor/redux-utils';
 import { useSolanaSubscribeBlocks } from '#src/hooks/wallet/form/useSolanaSubscribeBlocks';
 import { useTradingAmountUnitSync } from '#src/hooks/wallet/trading/form/common/useTradingAmountUnitSync';
 import { useTradingComposeTransaction } from '#src/hooks/wallet/trading/form/common/useTradingComposeTransaction';
-import { useTradingFiatValues } from '#src/hooks/wallet/trading/form/common/useTradingFiatValues';
 import { useTradingExchangeFormDefaultValues } from '#src/hooks/wallet/trading/form/exchange/useTradingExchangeFormDefaultValues';
 import { useTradingExchangeTradeActions } from '#src/hooks/wallet/trading/useTradingExchangeTradeActions';
 import { type TradingExchangeFormContextProps } from '#src/types/trading/tradingForm';
