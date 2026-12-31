@@ -714,7 +714,11 @@ describe('Storage actions', () => {
     });
 
     it('should store the Suite Sync quota of a wallet and remove it on forgetDevice', async () => {
-        const store = mockStore(db, getInitialState());
+        const initialState = getInitialState();
+        const store = mockStore(db, {
+            ...initialState,
+            device: { ...initialState.device, devices: [dev1] },
+        });
         const { walletDescriptor, deviceId } = parseStaticSessionId(dev1.state!.staticSessionId!);
         const loadQuota = async () => {
             const reloadedStore = mockStore(db, getInitialState());
@@ -745,6 +749,33 @@ describe('Storage actions', () => {
         store.dispatch(deviceActions.forgetDevice({ device: dev1 }));
 
         expect((await loadQuota()).ownersAllowance).toEqual([]);
+    });
+
+    it('persists wallet quota only while the device is remembered', async () => {
+        const initialState = getInitialState();
+        const device = { ...dev1, remember: false };
+        const store = mockStore(db, {
+            ...initialState,
+            device: { ...initialState.device, devices: [device] },
+        });
+        const { walletDescriptor } = parseStaticSessionId(device.state!.staticSessionId!);
+        const quota = { walletDescriptor, totalSpace: 5 };
+        const loadOwners = async () => {
+            const reloadedStore = mockStore(db, getInitialState());
+            reloadedStore.dispatch((await preloadStore())!);
+
+            return reloadedStore.getState().suiteSyncQuotaManager.ownersAllowance;
+        };
+
+        store.dispatch(suiteSyncQuotaManagerActions.quotaManagerOwnerFetched(quota));
+        expect(store.getState().suiteSyncQuotaManager.ownersAllowance).toEqual([quota]);
+        expect(await loadOwners()).toEqual([]);
+
+        store.dispatch(deviceActions.setRememberDevice({ device, remember: true }));
+        expect(await loadOwners()).toEqual([quota]);
+
+        store.dispatch(deviceActions.setRememberDevice({ device, remember: false }));
+        expect(await loadOwners()).toEqual([]);
     });
 
     it('should load the trade API install salt created by the database migration', async () => {

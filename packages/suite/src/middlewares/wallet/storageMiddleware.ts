@@ -459,6 +459,7 @@ export const prepareStorageMiddleware = createMiddlewareWithExtraDeps<
             suiteSyncQuotaManagerActions.updateQuotaManagerBaseUrl,
             suiteSyncQuotaManagerActions.enforceQuotaManagerUpdated,
             suiteSyncQuotaManagerActions.eraseFetchedData,
+            deviceActions.setRememberDevice,
             deviceActions.forgetDevice,
         )(action)
     ) {

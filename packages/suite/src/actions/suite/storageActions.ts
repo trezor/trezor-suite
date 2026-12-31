@@ -68,7 +68,7 @@ import {
 } from '@suite-common/suite-sync-quota-manager';
 import { type SuiteSyncOwnerSerialized } from '@suite-common/suite-sync-storage';
 import type { TrezorDevice } from '@suite-common/suite-types';
-import { isDeviceAcquired } from '@suite-common/suite-utils';
+import { getIsDeviceRemembered, isDeviceAcquired } from '@suite-common/suite-utils';
 import { type ThpRootState, selectThpCredentials } from '@suite-common/thp';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import {
@@ -119,7 +119,7 @@ import {
 } from '@suite-common/wallet-utils';
 import { type WalletConnectStateRootState, selectSessions } from '@suite-common/walletconnect';
 import { type StaticSessionId } from '@trezor/connect';
-import { parseStaticSessionId } from '@trezor/device-utils';
+import { type WalletDescriptor, parseStaticSessionId } from '@trezor/device-utils';
 import type { NetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices, createThunk } from '@trezor/redux-utils/';
 import { cloneObject, isNotNullOrUndefined, typedObjectKeys } from '@trezor/utils';
@@ -930,7 +930,7 @@ export const saveSuiteSyncOwnerThunk =
         return extra.services.db.addItem('suiteSyncOwners', owner, deviceStaticId, true);
     };
 
-type SaveSuiteSyncQuotaManagerThunkState = WithSuiteSyncQuotaManagerState;
+type SaveSuiteSyncQuotaManagerThunkState = WithSuiteSyncQuotaManagerState & DeviceRootState;
 
 type SaveSuiteSyncQuotaManagerThunkDeps = WithServices<DbDep>;
 
@@ -943,13 +943,25 @@ export const saveSuiteSyncQuotaManagerThunk =
     ) => {
         if (!extra.services.db.isAccessible()) return;
 
+        // The quota snapshot covers all wallets, including those only open for this session.
+        const rememberedWallets = new Set<WalletDescriptor>();
+        for (const device of selectDevices(getState())) {
+            if (getIsDeviceRemembered(device) && device.state?.staticSessionId) {
+                rememberedWallets.add(
+                    parseStaticSessionId(device.state.staticSessionId).walletDescriptor,
+                );
+            }
+        }
+
         return extra.services.db.addItem(
             'suiteSyncQuotaManager',
             {
                 baseUrl: selectQuotaManagerBaseUrl(getState()),
                 enforceQuotaManager: selectEnforceQuotaManager(getState()),
                 registeredDevices: selectRegisteredDevices(getState()),
-                ownersAllowance: selectOwnersAllowance(getState()),
+                ownersAllowance: selectOwnersAllowance(getState()).filter(owner =>
+                    rememberedWallets.has(owner.walletDescriptor),
+                ),
             },
             'suiteSyncQuotaManager',
             true,
