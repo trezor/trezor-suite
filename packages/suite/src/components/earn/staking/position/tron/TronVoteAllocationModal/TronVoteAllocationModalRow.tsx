@@ -8,6 +8,7 @@ import { useFormatApy } from '#src/hooks/earn/useFormatApy';
 
 interface TronVoteAllocationModalRowProps {
     target: StakingPositionTarget;
+    showRate: boolean;
     rate: number | null;
     symbol: NetworkSymbol;
 }
@@ -15,6 +16,7 @@ interface TronVoteAllocationModalRowProps {
 export const TronVoteAllocationModalRow = ({
     target,
     rate,
+    showRate,
     symbol,
 }: TronVoteAllocationModalRowProps) => {
     const formatApyValue = useFormatApy();
@@ -31,9 +33,11 @@ export const TronVoteAllocationModalRow = ({
                 />
             </Table.Cell>
 
-            <Table.Cell data-testid="@modal/tron-vote-allocation/row-apr">
-                {formatApyValue(rate, { withSymbol: true })}
-            </Table.Cell>
+            {showRate && (
+                <Table.Cell data-testid="@modal/tron-vote-allocation/row-apr">
+                    {formatApyValue(rate, { withSymbol: true })}
+                </Table.Cell>
+            )}
         </Table.Row>
     );
 };

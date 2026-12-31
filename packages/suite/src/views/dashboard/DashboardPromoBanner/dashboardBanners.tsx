@@ -20,6 +20,11 @@ export type BannerEligibilityContext = {
     isRegionRestricted: boolean;
 };
 
+const isFinancialPromotionEligible = ({
+    selectedDevice,
+    isRegionRestricted,
+}: BannerEligibilityContext) => !hasBitcoinOnlyFirmware(selectedDevice) && !isRegionRestricted;
+
 type DashboardBannerDefinition = {
     flag: BooleanFlagKey;
     isEligible?: (context: BannerEligibilityContext) => boolean;
@@ -43,18 +48,17 @@ export const DASHBOARD_BANNERS: Record<DashboardBannerType, DashboardBannerDefin
     },
     'defi-yield': {
         flag: 'showDefiYieldDashboardPromoBanner',
-        isEligible: ({ selectedDevice }) => !hasBitcoinOnlyFirmware(selectedDevice),
+        isEligible: isFinancialPromotionEligible,
         render: handlers => <DefiYieldBanner {...handlers} />,
     },
     'eth-vault': {
         flag: 'showETHVaultDashboardPromoBanner',
-        isEligible: ({ selectedDevice }) => !hasBitcoinOnlyFirmware(selectedDevice),
+        isEligible: isFinancialPromotionEligible,
         render: handlers => <ETHVaultBanner {...handlers} />,
     },
     'trading-experience': {
         flag: 'showTradingExperienceDashboardPromoBanner',
-        isEligible: ({ selectedDevice, isRegionRestricted }) =>
-            !hasBitcoinOnlyFirmware(selectedDevice) && !isRegionRestricted,
+        isEligible: isFinancialPromotionEligible,
         render: handlers => <TradingExperienceBanner {...handlers} />,
     },
     'bfh26-ts7-accessory-pack': {

@@ -1,5 +1,6 @@
 import { type ReactNode, createContext, useContext, useMemo } from 'react';
 
+import { selectIsRegionRestricted } from '@suite/regions';
 import { useEarnMissingRateTickersQuery } from '@suite-common/earn';
 import { type YieldDtoV2 } from '@suite-common/earn-stablecoin-api';
 import { type Variant } from '@suite-common/suite-types';
@@ -85,6 +86,7 @@ type YieldVaultDetailContextType = {
     account: Account;
     vault: YieldDtoV2;
     hasVaultPosition: boolean;
+    isRegionRestricted: boolean;
     positionInUnderlying: string;
     hasPositionInUnderlying: boolean;
     depositableBalance: string;
@@ -112,6 +114,7 @@ export const YieldVaultDetailProvider = ({
     children,
     yieldFlowData,
 }: YieldVaultDetailProviderProps) => {
+    const isRegionRestricted = useSelector(selectIsRegionRestricted);
     const {
         account,
         vault,
@@ -271,6 +274,7 @@ export const YieldVaultDetailProvider = ({
         account,
         vault,
         hasVaultPosition,
+        isRegionRestricted,
         positionInUnderlying,
         hasPositionInUnderlying,
         depositableBalance,

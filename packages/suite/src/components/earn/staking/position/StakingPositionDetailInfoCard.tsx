@@ -116,7 +116,8 @@ export const StakingPositionDetailInfoCard = () => {
     const { PercentageFormatter } = useFormatters();
     const { dispatch } = useServices(injectDispatch);
 
-    const { account, descriptor, position, provider } = useStakingPositionDetail();
+    const { account, descriptor, position, provider, isRegionRestricted } =
+        useStakingPositionDetail();
     const {
         productInfo,
         isPending: isProductInfoPending,
@@ -291,12 +292,13 @@ export const StakingPositionDetailInfoCard = () => {
                 rows={[
                     {
                         key: 'apy',
+                        isHidden: isRegionRestricted,
                         label: <Translation id="TR_EARN_STAKING_DETAIL_RATE" />,
                         value: getRateValue(),
                     },
                     {
                         key: 'estimated-yearly-rewards',
-                        isHidden: position === null,
+                        isHidden: isRegionRestricted || position === null,
                         label: <Translation id="TR_EARN_STAKING_DETAIL_ESTIMATED_YEARLY_REWARDS" />,
                         value: getYearlyRewardsValue(),
                     },
@@ -311,7 +313,7 @@ export const StakingPositionDetailInfoCard = () => {
                             <Row alignItems="center" gap={8}>
                                 <Translation id="TR_EARN_STAKING_DETAIL_TOTAL_REWARDS" />
 
-                                {restakedTooltipId !== null && (
+                                {!isRegionRestricted && restakedTooltipId !== null && (
                                     <Tooltip content={<Translation id={restakedTooltipId} />}>
                                         <Badge
                                             intent="brand"

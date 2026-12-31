@@ -322,7 +322,11 @@ export const TronFreezeAmount = () => {
                     data-testid="@staking/tron-freeze/reserve-left-banner"
                     description={
                         <Translation
-                            id="TR_EARN_TRON_RESERVE_LEFT_FOR_VOTING"
+                            id={
+                                actions.isFreezeOnly
+                                    ? 'TR_STAKE_LEFT_AMOUNT_FOR_WITHDRAWAL'
+                                    : 'TR_EARN_TRON_RESERVE_LEFT_FOR_VOTING'
+                            }
                             values={{
                                 amount: formatCryptoAmount(TRON_STAKING_RESERVE.toString()),
                                 networkDisplaySymbol: (
@@ -340,7 +344,11 @@ export const TronFreezeAmount = () => {
                     data-testid="@staking/tron-freeze/reserve-recommended-banner"
                     description={
                         <Translation
-                            id="TR_EARN_TRON_RESERVE_RECOMMENDED_FOR_VOTING"
+                            id={
+                                actions.isFreezeOnly
+                                    ? 'TR_STAKE_RECOMMENDED_AMOUNT_FOR_WITHDRAWALS'
+                                    : 'TR_EARN_TRON_RESERVE_RECOMMENDED_FOR_VOTING'
+                            }
                             values={{
                                 amount: formatCryptoAmount(TRON_STAKING_RESERVE.toString()),
                                 networkDisplaySymbol: (

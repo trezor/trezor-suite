@@ -1,13 +1,15 @@
 import { Banner } from '@trezor/components';
 
 import { useYieldVaultDetail } from './useYieldVaultDetail';
+import { EarnRegionNotice } from '../../common/EarnRegionNotice';
 
 export const YieldVaultDetailBanners = () => {
-    const { messageSystem } = useYieldVaultDetail();
+    const { messageSystem, isRegionRestricted, hasVaultPosition } = useYieldVaultDetail();
 
     return (
         <>
-            {messageSystem.deposit.isDisabled && (
+            {isRegionRestricted && !hasVaultPosition && <EarnRegionNotice />}
+            {!isRegionRestricted && messageSystem.deposit.isDisabled && (
                 <Banner
                     intent={messageSystem.deposit.variant}
                     description={messageSystem.deposit.content}

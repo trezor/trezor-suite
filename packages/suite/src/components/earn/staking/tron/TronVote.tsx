@@ -4,8 +4,10 @@ import { Column } from '@trezor/components';
 
 import { TronStakeContext } from './TronStakeContext';
 import { TronStakeComplete } from './complete/TronStakeComplete';
+import { TronStakeSummaryCard } from './complete/TronStakeSummaryCard';
 import { TronVoteSummaryCard } from './complete/TronVoteSummaryCard';
 import { useTronStakeFlow } from './hooks/useTronStakeFlow';
+import { TronRestrictedVoteStatus } from './vote/TronRestrictedVoteStatus';
 import { TronVoteForm } from './vote/TronVoteForm';
 
 interface TronVoteProps {
@@ -14,13 +16,13 @@ interface TronVoteProps {
 
 export const TronVote = ({ account }: TronVoteProps) => {
     const context = useTronStakeFlow({ account, flow: 'vote' });
-    const { step } = context.actions;
+    const { step, isRegionRestricted } = context.actions;
 
     return (
         <TronStakeContext.Provider value={context}>
             <Column alignItems="center">
                 <Column gap={24} width="100%" maxWidth={500}>
-                    {step === 'complete' ? (
+                    {step === 'complete' && (
                         <TronStakeComplete
                             account={account}
                             flow="vote"
@@ -30,11 +32,15 @@ export const TronVote = ({ account }: TronVoteProps) => {
                                 <Translation id="TR_EARN_TRON_VOTE_COMPLETE_DESCRIPTION" />
                             }
                         >
-                            <TronVoteSummaryCard />
+                            {isRegionRestricted ? (
+                                <TronStakeSummaryCard />
+                            ) : (
+                                <TronVoteSummaryCard />
+                            )}
                         </TronStakeComplete>
-                    ) : (
-                        <TronVoteForm />
                     )}
+                    {step === 'vote' &&
+                        (isRegionRestricted ? <TronRestrictedVoteStatus /> : <TronVoteForm />)}
                 </Column>
             </Column>
         </TronStakeContext.Provider>

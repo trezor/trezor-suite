@@ -5,13 +5,14 @@ import { type UseQueryResult } from '@suite-common/react-query';
 import { type TronFlow, tronStakeActions } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { useServices } from '@trezor/dependency-injection';
-import { injectDispatch } from '@trezor/redux-utils';
+import { injectDispatch, injectGetState } from '@trezor/redux-utils';
 
 import { useTronAmountInput } from './useTronAmountInput';
 import { type TronStakeActions, useTronStakeActions } from './useTronStakeActions';
 import { useTronStakeFees } from './useTronStakeFees';
 import { useTronStakeForm } from './useTronStakeForm';
 import { useTronStakePendingTransactionTracking } from './useTronStakePendingTransactionTracking';
+import { selectTronStakeFlowStep } from '../utils/selectTronStakeFlowStep';
 
 export interface TronStakeContextValues {
     account: Account;
@@ -31,7 +32,7 @@ export const useTronStakeFlow = ({
     account,
     flow,
 }: UseTronStakeFlowProps): TronStakeContextValues => {
-    const { dispatch } = useServices(injectDispatch);
+    const { dispatch, getState } = useServices(injectDispatch, injectGetState);
     const { stats } = useTronStakingStats();
 
     const form = useTronStakeForm({ account, flow });
@@ -46,11 +47,11 @@ export const useTronStakeFlow = ({
 
     useEffect(
         () => () => {
-            if (actions.step === 'complete') {
+            if (selectTronStakeFlowStep(getState(), account.key, flow) === 'complete') {
                 dispatch(tronStakeActions.reset({ accountKey: account.key, flow }));
             }
         },
-        [account.key, flow, actions.step, dispatch],
+        [account.key, flow, dispatch, getState],
     );
 
     return {

@@ -11404,6 +11404,7 @@ __metadata:
     "@suite-common/wallet-core": "workspace:*"
     "@suite-common/wallet-types": "workspace:*"
     "@suite/modal": "workspace:*"
+    "@suite/regions": "workspace:*"
     "@suite/tor": "workspace:*"
     "@trezor/connect": "workspace:*"
     "@trezor/dependency-injection": "workspace:*"
@@ -11809,6 +11810,7 @@ __metadata:
   resolution: "@suite-app/module-earn@workspace:suite-app/module-earn"
   dependencies:
     "@suite/intl": "workspace:*"
+    "@suite/regions": "workspace:*"
     "@suite/router": "workspace:*"
     "@trezor/dependency-injection": "workspace:*"
     "@trezor/network-ethereum-suite-common": "workspace:*"

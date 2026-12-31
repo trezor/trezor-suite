@@ -7,6 +7,7 @@ import {
     selectFirmwareRevisionCheckErrorIfEnabled,
 } from '@suite/authenticity-checks';
 import { MessageSystemBanner } from '@suite/message-system';
+import { selectIsRegionRestricted } from '@suite/regions';
 import { selectIsSuiteOnline } from '@suite/suite-lifecycle';
 import { SuiteSyncBanner, selectIsSuiteSyncBannerVisible } from '@suite/suite-sync';
 import {
@@ -58,6 +59,7 @@ export const SuiteBanners = ({ isOnboarding, fill }: SuiteBannersProps) => {
     const isDeviceBackupUnfinished = useSelector(selectIsDeviceBackupUnfinished);
     const isDeviceBackupRequired = useSelector(selectIsDeviceBackupRequired);
     const transport = useSelector(selectSuiteTransport);
+    const isRegionRestricted = useSelector(selectIsRegionRestricted);
     const isCardanoOutdatedStakingBannerShown = useSelector(
         selectIsCardanoOutdatedStakingBannerShown,
     );
@@ -120,7 +122,7 @@ export const SuiteBanners = ({ isOnboarding, fill }: SuiteBannersProps) => {
     } else if (legacyBridgeDetected) {
         banner = <BridgeDeprecated />;
         priority = 30;
-    } else if (isCardanoOutdatedStakingBannerShown) {
+    } else if (!isRegionRestricted && isCardanoOutdatedStakingBannerShown) {
         banner = <CardanoOutdatedStakingBanner />;
         priority = 20;
     } else if (deviceStaticSessionId !== null && isSuiteSyncBannerVisible) {

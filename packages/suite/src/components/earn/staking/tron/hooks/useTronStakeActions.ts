@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { setConnectionModal, setConnectionMode, useDevice } from '@suite/device';
 import { closeModal, openDeferredModal, preserveModal } from '@suite/modal';
+import { selectIsRegionRestricted } from '@suite/regions';
 import {
     formatStakingAmount,
     settleTronUnlocks,
@@ -32,13 +33,14 @@ import {
 } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { useServices } from '@trezor/dependency-injection';
-import { injectDispatch } from '@trezor/redux-utils';
+import { injectDispatch, injectGetState } from '@trezor/redux-utils';
 import { exhaustive } from '@trezor/type-utils';
 
 import { useMessageSystemStaking } from '#src/hooks/suite/useMessageSystemStaking';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { type useTronStakeForm } from './useTronStakeForm';
+import { selectTronStakeFlowStep } from '../utils/selectTronStakeFlowStep';
 import { getVotingDelegationAnalyticsValue, parseVoteAllocations } from '../utils/voteUtils';
 
 interface UseTronStakeActionsProps {
@@ -48,6 +50,8 @@ interface UseTronStakeActionsProps {
 }
 
 export interface TronStakeActions {
+    isRegionRestricted: boolean;
+    isFreezeOnly: boolean;
     step: TronStakeStepId;
     goToStep: (step: TronStakeStepId) => void;
     submitAction: () => void;
@@ -65,11 +69,22 @@ export const useTronStakeActions = ({
     flow,
 }: UseTronStakeActionsProps): TronStakeActions => {
     const { device } = useDevice();
-    const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
-    const { stats } = useTronStakingStats();
-    const { step, isSubmitting, error, pendingTxid, freeze, submitted } = useSelector(state =>
-        selectTronStakeSession(state, account.key, flow),
+    const isRegionRestricted = useSelector(selectIsRegionRestricted);
+    const { analytics, dispatch, getState } = useServices(
+        injectDesktopAnalytics,
+        injectDispatch,
+        injectGetState,
     );
+    const { stats } = useTronStakingStats();
+    const step = useSelector(state => selectTronStakeFlowStep(state, account.key, flow));
+    const {
+        step: sessionStep,
+        isSubmitting,
+        error,
+        pendingTxid,
+        freeze,
+        submitted,
+    } = useSelector(state => selectTronStakeSession(state, account.key, flow));
     const {
         productId: accountProductId,
         position,
@@ -138,7 +153,7 @@ export const useTronStakeActions = ({
                 break;
             }
             case 'vote': {
-                if (isVotingDisabled) break;
+                if (isRegionRestricted || isVotingDisabled) break;
 
                 const allocations = parseVoteAllocations(form.methods.getValues('voteAllocations'));
                 const votingDelegation = getVotingDelegationAnalyticsValue(allocations, stats.data);
@@ -196,6 +211,7 @@ export const useTronStakeActions = ({
                         flow,
                         allocations,
                         requestVoteConsent,
+                        canSign: () => !selectIsRegionRestricted(getState()),
                         requestPushApproval,
                         onSigningStart: () => dispatch(preserveModal()),
                         onSettled: () => dispatch(closeModal()),
@@ -263,6 +279,10 @@ export const useTronStakeActions = ({
     };
 
     return {
+        isRegionRestricted,
+        isFreezeOnly:
+            isRegionRestricted &&
+            (step === 'freeze' || (sessionStep === 'vote' && step === 'complete')),
         step,
         goToStep,
         submitAction,

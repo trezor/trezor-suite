@@ -152,6 +152,7 @@ const submit = (operation: TronStakingGoldenOperation) => {
                 account,
                 device,
                 flow: 'vote',
+                canSign: () => true,
                 allocations: [...MOCK_TRON_STAKING_GOLDEN_VOTES],
                 requestPushApproval,
             });

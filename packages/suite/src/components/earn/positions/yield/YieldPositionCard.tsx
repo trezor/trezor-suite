@@ -1,5 +1,6 @@
 import { useSelector } from 'react-redux';
 
+import { selectIsRegionRestricted } from '@suite/regions';
 import { TokenMetadataProvider } from '@suite-common/token';
 import {
     type AccountsRootState,
@@ -18,6 +19,7 @@ type YieldPositionCardProps = {
 };
 
 export const YieldPositionCard = ({ position }: YieldPositionCardProps) => {
+    const isRegionRestricted = useSelector(selectIsRegionRestricted);
     const {
         accountKey,
         networkSymbol,
@@ -60,7 +62,7 @@ export const YieldPositionCard = ({ position }: YieldPositionCardProps) => {
                 label={vaultName}
                 account={account}
                 balance={{ cryptoAmount: tokenBalance, fiatAmount }}
-                badges={<EarnRateBadge rateKind="apy" rate={apy} />}
+                badges={!isRegionRestricted && <EarnRateBadge rateKind="apy" rate={apy} />}
                 onClick={onPositionCardClick}
             />
         </TokenMetadataProvider>

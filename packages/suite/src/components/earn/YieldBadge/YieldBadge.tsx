@@ -1,6 +1,7 @@
 import styled from 'styled-components';
 
 import { Translation, type TranslationKey } from '@suite/intl';
+import { selectIsRegionRestricted } from '@suite/regions';
 import { EarnAnchor, gotoThunk } from '@suite/router';
 import { type StakingRateKind } from '@suite-common/earn-staking-common';
 import { type Account } from '@suite-common/wallet-types';
@@ -12,6 +13,7 @@ import { getBorderRadiusCssValue } from '@trezor/theme';
 
 import { getYieldOpportunityAnchor } from '#src/components/earn/utils/getYieldOpportunityAnchor';
 import { useFormatApy } from '#src/hooks/earn/useFormatApy';
+import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { useReportYieldNavigation } from '../yield/hooks/useReportYieldNavigation';
 
@@ -104,6 +106,9 @@ export const YieldBadge = ({
     const { dispatch } = useServices(injectDispatch);
     const reportYieldNavigation = useReportYieldNavigation();
     const formatApyValue = useFormatApy();
+    const isRegionRestricted = useSelector(selectIsRegionRestricted);
+
+    if (isRegionRestricted) return null;
 
     const { translationId, iconLeft, priority, shouldAnchorAtVaultRow } = getVariantConfig({
         variant,

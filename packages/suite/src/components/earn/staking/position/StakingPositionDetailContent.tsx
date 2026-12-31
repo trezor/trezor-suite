@@ -25,10 +25,11 @@ import {
     StakingPositionDetailProvider,
     useStakingPositionDetail,
 } from './useStakingPositionDetail';
+import { EarnRegionNotice } from '../../common/EarnRegionNotice';
 import { EarnPositionAccountBanners } from '../../common/position/EarnPositionAccountBanners';
 
 const StakingPositionDetailOverview = () => {
-    const { account } = useStakingPositionDetail();
+    const { account, isRegionRestricted } = useStakingPositionDetail();
     const isFirstTimeStaking = useIsFirstTimeStaking();
 
     if (isFirstTimeStaking) {
@@ -37,7 +38,14 @@ const StakingPositionDetailOverview = () => {
                 <EarnPositionAccountBanners account={account} />
                 <StakingPositionDetailContextMessage />
 
-                <EmptyStakingCard />
+                {isRegionRestricted ? (
+                    <>
+                        <EarnRegionNotice />
+                        <TronResourcesCard />
+                    </>
+                ) : (
+                    <EmptyStakingCard />
+                )}
             </Column>
         );
     }
@@ -46,13 +54,13 @@ const StakingPositionDetailOverview = () => {
         <Column width="100%" maxWidth={480} gap={16} margin={{ horizontal: 'auto' }}>
             <EarnPositionAccountBanners account={account} />
             <StakingPositionDetailContextMessage />
-            <EthereumInstantStakeBanner />
+            {!isRegionRestricted && <EthereumInstantStakeBanner />}
 
             <StakingPositionDetailStakedElsewhereBanner showFor="only-staked-elsewhere" />
             <StakingPositionDetailBalanceCard />
             <DebugOnlyCardanoStakingCard />
 
-            <TronUnassignedVotesBanner />
+            {!isRegionRestricted && <TronUnassignedVotesBanner />}
 
             <StakingPositionDetailWithdrawCard />
 
@@ -71,7 +79,7 @@ const StakingPositionDetailOverview = () => {
 
             <TronResourcesCard />
 
-            <StakingPositionDetailLegalMessage />
+            {!isRegionRestricted && <StakingPositionDetailLegalMessage />}
         </Column>
     );
 };

@@ -1,6 +1,7 @@
 import { AssetSymbol } from '@suite/assets';
 import { closeTokenYieldBanner, selectIsTokenYieldBannerClosed } from '@suite/flags';
 import { Translation } from '@suite/intl';
+import { selectIsRegionRestricted } from '@suite/regions';
 import { gotoThunk } from '@suite/router';
 import {
     selectListedWalletAssetContractAddress,
@@ -27,6 +28,7 @@ type AssetDetailYieldBannerProps = {
 export const AssetDetailYieldBanner = ({ assetKey }: AssetDetailYieldBannerProps) => {
     const { dispatch } = useServices(injectDispatch);
     const reportYieldNavigation = useReportYieldNavigation();
+    const isRegionRestricted = useSelector(selectIsRegionRestricted);
     const formatApy = useFormatApy();
     const networkSymbol = useSelector(state =>
         selectListedWalletAssetNetworkSymbol(state, assetKey),
@@ -50,6 +52,7 @@ export const AssetDetailYieldBanner = ({ assetKey }: AssetDetailYieldBannerProps
     if (
         networkSymbol === undefined ||
         contractAddress === undefined ||
+        isRegionRestricted ||
         isBannerClosed ||
         apy === null ||
         !isApyAvailable(apy)

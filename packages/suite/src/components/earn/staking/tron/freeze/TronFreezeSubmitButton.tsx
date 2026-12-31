@@ -85,7 +85,9 @@ export const TronFreezeSubmitButton = () => {
                     }
                     isLoading={isSubmitting || isDiscoveryRunning}
                 >
-                    <Translation id="TR_CONTINUE" />
+                    <Translation
+                        id={actions.isFreezeOnly ? 'TR_EARN_TRON_FREEZE' : 'TR_CONTINUE'}
+                    />
                 </Button>
             </Tooltip>
         </>

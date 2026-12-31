@@ -27,6 +27,7 @@ export const YieldVaultDetailInfoCard = () => {
         yearlyRewards,
         positionInUnderlying,
         hasPositionInUnderlying,
+        isRegionRestricted,
     } = useYieldVaultDetail();
 
     const formattedYearlyRewards = CryptoAmountFormatter.format(yearlyRewards.crypto, {
@@ -59,6 +60,7 @@ export const YieldVaultDetailInfoCard = () => {
             rows={[
                 {
                     key: 'apy',
+                    isHidden: isRegionRestricted,
                     label: <Translation id="TR_EARN_YIELD_VAULT_DETAIL_APY" />,
                     value: (
                         <EarnYieldApyTooltip
@@ -71,7 +73,7 @@ export const YieldVaultDetailInfoCard = () => {
                 },
                 {
                     key: 'estimated-yearly-rewards',
-                    isHidden: !hasPositionInUnderlying,
+                    isHidden: isRegionRestricted || !hasPositionInUnderlying,
                     label: <Translation id="TR_EARN_YIELD_VAULT_DETAIL_ESIMATED_YEARLY_REWARDS" />,
                     value: (
                         <>

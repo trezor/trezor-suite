@@ -1,8 +1,8 @@
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { Translation } from '@suite/intl';
 import { openModal } from '@suite/modal';
+import { selectIsRegionRestricted } from '@suite/regions';
 import { goBackThunk, selectRouteName, selectSettingsBackRoute } from '@suite/router';
-import { selectTronStakeSession } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { Box } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
@@ -15,6 +15,8 @@ import { TRON_FLOW_BY_ROUTE } from '#src/constants/suite/staking';
 import { useLayoutSize } from '#src/hooks/suite/useLayoutSize';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
+import { selectTronStakeFlowStep } from './utils/selectTronStakeFlowStep';
+
 type TronStakePageHeaderProps = {
     account?: Account;
 };
@@ -25,9 +27,10 @@ export const TronStakePageHeader = ({ account }: TronStakePageHeaderProps) => {
     const previousRoute = useSelector(selectSettingsBackRoute);
     const routeName = useSelector(selectRouteName);
 
+    const isRegionRestricted = useSelector(selectIsRegionRestricted);
     const flow = routeName ? TRON_FLOW_BY_ROUTE[routeName] : undefined;
     const flowStep = useSelector(state =>
-        account && flow ? selectTronStakeSession(state, account.key, flow).step : undefined,
+        account && flow ? selectTronStakeFlowStep(state, account.key, flow) : undefined,
     );
 
     const reportFlowClose = () => {
@@ -88,7 +91,15 @@ export const TronStakePageHeader = ({ account }: TronStakePageHeaderProps) => {
 
     return (
         <EarnAccountPageHeader
-            title={<Translation id="TR_EARN_STAKING" />}
+            title={
+                <Translation
+                    id={
+                        isRegionRestricted && flow === 'stake'
+                            ? 'TR_EARN_TRON_RESOURCES'
+                            : 'TR_EARN_STAKING'
+                    }
+                />
+            }
             account={account}
             onBack={onBackClick}
             actions={

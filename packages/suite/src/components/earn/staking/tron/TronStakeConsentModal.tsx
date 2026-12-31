@@ -12,10 +12,15 @@ import { type Deferred } from '@trezor/utils';
 
 interface TronStakeConsentModalProps {
     decision: Deferred<boolean>;
+    isFreezeOnly: boolean;
     onCancel: () => void;
 }
 
-export const TronStakeConsentModal = ({ decision, onCancel }: TronStakeConsentModalProps) => {
+export const TronStakeConsentModal = ({
+    decision,
+    isFreezeOnly,
+    onCancel,
+}: TronStakeConsentModalProps) => {
     const [isConsentGiven, setIsConsentGiven] = useState(false);
 
     const onSubmit = (value: boolean) => {
@@ -34,8 +39,25 @@ export const TronStakeConsentModal = ({ decision, onCancel }: TronStakeConsentMo
     return (
         <Modal
             data-testid="@modal/tron-stake-consent"
-            heading={<Translation id="TR_EARN_STAKE_TOKEN" values={{ symbol: 'TRX' }} />}
-            description={<Translation id="TR_TRON_STAKE_CONSENT_MODAL_DESCRIPTION" />}
+            heading={
+                isFreezeOnly ? (
+                    <Translation
+                        id="TR_EARN_TRON_FREEZE_STEP_TITLE"
+                        values={{ displaySymbol: 'TRX' }}
+                    />
+                ) : (
+                    <Translation id="TR_EARN_STAKE_TOKEN" values={{ symbol: 'TRX' }} />
+                )
+            }
+            description={
+                <Translation
+                    id={
+                        isFreezeOnly
+                            ? 'TR_EARN_TRON_NUTSHELL_RESOURCES'
+                            : 'TR_TRON_STAKE_CONSENT_MODAL_DESCRIPTION'
+                    }
+                />
+            }
             onCancel={onDecline}
             width={600}
             bottomContent={
@@ -59,19 +81,21 @@ export const TronStakeConsentModal = ({ decision, onCancel }: TronStakeConsentMo
                 </>
             }
         >
-            <Column gap={12} margin={{ top: 8, bottom: 20 }}>
-                <Banner
-                    icon={FileFilledIcon}
-                    intent="info"
-                    description={<Translation id="TR_TRON_STAKE_CONSENT_MODAL_BANNER_1_TEXT" />}
-                />
+            {!isFreezeOnly && (
+                <Column gap={12} margin={{ top: 8, bottom: 20 }}>
+                    <Banner
+                        icon={FileFilledIcon}
+                        intent="info"
+                        description={<Translation id="TR_TRON_STAKE_CONSENT_MODAL_BANNER_1_TEXT" />}
+                    />
 
-                <Banner
-                    icon={ShieldWarningFilledIcon}
-                    intent="info"
-                    description={<Translation id="TR_TRON_STAKE_CONSENT_MODAL_BANNER_2_TEXT" />}
-                />
-            </Column>
+                    <Banner
+                        icon={ShieldWarningFilledIcon}
+                        intent="info"
+                        description={<Translation id="TR_TRON_STAKE_CONSENT_MODAL_BANNER_2_TEXT" />}
+                    />
+                </Column>
+            )}
 
             <Column gap={12}>
                 <Card>
@@ -81,21 +105,25 @@ export const TronStakeConsentModal = ({ decision, onCancel }: TronStakeConsentMo
                         isChecked={isConsentGiven}
                         data-testid="@modal/tron-stake-consent/checkbox"
                     >
-                        <Translation
-                            id="TR_TRON_STAKE_CONSENT_MODAL_CONSENT_TEXT"
-                            values={{
-                                p2p: children => (
-                                    <TrezorLink href={P2P_ORG_TERMS_OF_SERVICE_URL}>
-                                        {children}
-                                    </TrezorLink>
-                                ),
-                                luganodes: children => (
-                                    <TrezorLink href={LUGANODES_TERMS_OF_SERVICE_URL}>
-                                        {children}
-                                    </TrezorLink>
-                                ),
-                            }}
-                        />
+                        {isFreezeOnly ? (
+                            <Translation id="TR_EARN_TRON_FREEZE_CONSENT" />
+                        ) : (
+                            <Translation
+                                id="TR_TRON_STAKE_CONSENT_MODAL_CONSENT_TEXT"
+                                values={{
+                                    p2p: children => (
+                                        <TrezorLink href={P2P_ORG_TERMS_OF_SERVICE_URL}>
+                                            {children}
+                                        </TrezorLink>
+                                    ),
+                                    luganodes: children => (
+                                        <TrezorLink href={LUGANODES_TERMS_OF_SERVICE_URL}>
+                                            {children}
+                                        </TrezorLink>
+                                    ),
+                                }}
+                            />
+                        )}
                     </Checkbox>
                 </Card>
             </Column>

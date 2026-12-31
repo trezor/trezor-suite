@@ -28,6 +28,7 @@ interface SubmitVoteThunkArguments extends VoteThunkArguments {
     device: TrezorDevice;
     flow: TronFlow;
     requestVoteConsent?: () => Promise<boolean>;
+    canSign: () => boolean;
     requestPushApproval: () => Promise<boolean>;
     onSigningStart?: () => void;
     onSettled?: () => void;
@@ -51,6 +52,7 @@ export const submitTronVoteThunk = createThunk<
             flow,
             allocations,
             requestVoteConsent,
+            canSign,
             requestPushApproval,
             onSigningStart,
             onSettled,
@@ -133,10 +135,11 @@ export const submitTronVoteThunk = createThunk<
                 account,
                 device,
                 contract,
+                canSign,
             });
 
             if ('error' in signResult) {
-                if (signResult.error.kind === 'cancelled') {
+                if (signResult.error.kind === 'cancelled' && canSign()) {
                     extra.services.analytics.report({
                         type: events.transactionCancelEvent.name,
                         payload: {

@@ -1,4 +1,5 @@
-import { type DesktopAnalyticsDep } from '@suite/analytics';
+import { closeModal } from '@suite/modal';
+import { selectIsRegionRestricted } from '@suite/regions';
 import { events } from '@suite-common/analytics';
 import { deviceInitialState } from '@suite-common/device';
 import { mockGetAccountSyncInterval } from '@suite-common/networks/mocks';
@@ -6,7 +7,6 @@ import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import {
-    type ComposeYieldDepositTransactionThunkState,
     type YieldFlowResolvedData,
     transactionsActions,
     yieldActions,
@@ -17,12 +17,12 @@ import { mockAnalytics } from '@trezor/analytics-uploader/mocks';
 import { asGetter } from '@trezor/dependency-injection';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
+import { PUSH_TRANSACTION_FAILED_CAUSE } from '../earnTransaction';
 import {
-    PUSH_TRANSACTION_FAILED_CAUSE,
-    type SendEarnTransactionDeps,
-    type SendEarnTransactionState,
-} from '../earnTransaction';
-import { submitYieldDepositThunk } from './submitYieldDepositThunk';
+    type SubmitYieldDepositThunkDeps,
+    type SubmitYieldDepositThunkState,
+    submitYieldDepositThunk,
+} from './submitYieldDepositThunk';
 
 const mockComposeYieldDepositTransactionThunk = jest.fn();
 const mockOpenDeferredModal = jest.fn();
@@ -30,9 +30,7 @@ const mockSendEarnTransaction = jest.fn();
 
 const mockSentResult = (txid: string) => ({ status: 'sent' as const, txid, fee: '31500000000' });
 
-type SubmitYieldDepositThunkDeps = SendEarnTransactionDeps & { services: DesktopAnalyticsDep };
-type SubmitYieldDepositThunkState = ComposeYieldDepositTransactionThunkState &
-    SendEarnTransactionState;
+jest.mock('@suite/regions', () => ({ selectIsRegionRestricted: jest.fn() }));
 
 jest.mock('@suite-common/wallet-core', () => ({
     ...jest.requireActual('@suite-common/wallet-core'),
@@ -41,6 +39,7 @@ jest.mock('@suite-common/wallet-core', () => ({
 }));
 
 jest.mock('@suite/modal', () => ({
+    ...jest.requireActual('@suite/modal'),
     openDeferredModal: (payload: unknown) => mockOpenDeferredModal(payload),
 }));
 
@@ -150,6 +149,7 @@ describe('submitYieldDepositThunk', () => {
 
     beforeEach(() => {
         jest.clearAllMocks();
+        jest.mocked(selectIsRegionRestricted).mockReturnValue(false);
         mockComposeYieldDepositTransactionThunk.mockImplementation(() => () => ({
             unwrap: () =>
                 Promise.resolve({
@@ -168,6 +168,26 @@ describe('submitYieldDepositThunk', () => {
                 }),
         );
         mockSendEarnTransaction.mockResolvedValue(mockSentResult('0xdeposit'));
+    });
+
+    it('closes the simulation without signing if a restriction arrives during review', async () => {
+        const resolve = jest.fn();
+        mockOpenDeferredModal.mockImplementation(() => () => {
+            jest.mocked(selectIsRegionRestricted).mockReturnValue(true);
+
+            return Promise.resolve({
+                value: true,
+                resolve,
+                selectedFee: null,
+                selectedFeeLevel: 'normal',
+            });
+        });
+
+        const store = await dispatchDeposit(jest.fn());
+
+        expect(mockSendEarnTransaction).not.toHaveBeenCalled();
+        expect(resolve).toHaveBeenCalled();
+        expect(store.getActions()).toContainEqual(closeModal());
     });
 
     it('passes the selected fee level from simulation to signing', async () => {

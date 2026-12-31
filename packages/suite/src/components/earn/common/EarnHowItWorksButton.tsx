@@ -1,6 +1,9 @@
 import { Translation, useTranslation } from '@suite/intl';
+import { selectIsRegionRestricted } from '@suite/regions';
 import { Button, IconButton } from '@trezor/components';
 import { InfoIcon } from '@trezor/icons';
+
+import { useSelector } from '#src/hooks/suite/useSelector';
 
 type EarnHowItWorksButtonProps = {
     isCompact: boolean;
@@ -16,6 +19,9 @@ export const EarnHowItWorksButton = ({
     'data-testid': dataTestId,
 }: EarnHowItWorksButtonProps) => {
     const { translationString } = useTranslation();
+    const isRegionRestricted = useSelector(selectIsRegionRestricted);
+    if (isRegionRestricted) return null;
+
     const label = <Translation id="TR_EARN_HOW_IT_WORKS" />;
 
     return isCompact ? (

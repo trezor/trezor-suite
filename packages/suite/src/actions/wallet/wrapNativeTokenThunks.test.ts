@@ -1,5 +1,14 @@
+import { closeModal } from '@suite/modal';
+import { type RegionsRootState } from '@suite/regions';
 import { type AnalyticsDep, events } from '@suite-common/analytics';
 import { deviceActions, deviceInitialState } from '@suite-common/device';
+import {
+    geolocationActions,
+    geolocationInitialState,
+    geolocationReducer,
+} from '@suite-common/geolocation';
+import { Feature } from '@suite-common/message-system';
+import { mockMessageSystemStateWithFeatureFlags } from '@suite-common/message-system/mocks';
 import { mockGetAccountSyncInterval } from '@suite-common/networks/mocks';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { type TestCompositionStore, createTestCompositionRoot } from '@suite-common/test-utils';
@@ -43,7 +52,9 @@ const mockSentResult = (txid: string) => ({
 const mockCancelledResult = { status: 'cancelled' as const, stage: 'signing' as const };
 
 type WrapNativeTokenThunkDeps = SendEarnTransactionDeps & WithServices<AnalyticsDep>;
-type WrapNativeTokenThunkState = ComposeYieldWrapTransactionThunkState & SendEarnTransactionState;
+type WrapNativeTokenThunkState = ComposeYieldWrapTransactionThunkState &
+    SendEarnTransactionState &
+    RegionsRootState;
 type WrapNativeTokenTestStore = TestCompositionStore<
     WrapNativeTokenThunkState,
     WrapNativeTokenThunkDeps
@@ -56,6 +67,7 @@ jest.mock('@suite-common/wallet-core', () => ({
 }));
 
 jest.mock('@suite/modal', () => ({
+    ...jest.requireActual('@suite/modal'),
     openDeferredModal: (payload: unknown) => mockOpenDeferredModal(payload),
 }));
 
@@ -90,7 +102,14 @@ const DEVICE_DISCONNECTED = ERRORS.ERROR_CODES.Device_Disconnected;
 
 const buildStore = (report: jest.Mock) =>
     createTestCompositionRoot<WrapNativeTokenThunkDeps, WrapNativeTokenThunkState>({
-        preloadedState: { device: { ...deviceInitialState, selectedDevice: owner } },
+        preloadedState: {
+            device: { ...deviceInitialState, selectedDevice: owner },
+            geolocation: geolocationInitialState,
+            messageSystem: mockMessageSystemStateWithFeatureFlags(
+                { [Feature.regions.presenceRestriction]: true },
+                { [Feature.regions.presenceRestriction]: { countries: ['GB'] } },
+            ),
+        },
         services: () => ({
             analytics: mockAnalytics(report),
             networks: { getAccountSyncInterval: mockGetAccountSyncInterval() },
@@ -193,6 +212,38 @@ describe('submitWrapNativeTokenThunk', () => {
             );
         },
     );
+
+    it('blocks only the deposit wrap when the region changes during simulation', async () => {
+        const store = buildStore(jest.fn());
+        const initial = store.getState();
+        store.replaceReducer((state = initial, action) => ({
+            ...state,
+            geolocation: geolocationReducer(state.geolocation, action),
+        }));
+        const resolve = jest.fn();
+        mockOpenDeferredModal.mockImplementation(() => () => {
+            store.dispatch(geolocationActions.setCountryCode('GB'));
+
+            return Promise.resolve({ value: true, resolve });
+        });
+
+        const payload = { account, token, wrapAmount: '1' };
+        await store
+            .dispatch(
+                submitWrapNativeTokenThunk({
+                    ...payload,
+                    yieldFlow: { flowKey: 'deposit', flowType: 'deposit' },
+                }),
+            )
+            .unwrap();
+
+        expect(mockSendEarnTransaction).not.toHaveBeenCalled();
+        expect(resolve).toHaveBeenCalled();
+        expect(store.getActions()).toContainEqual(closeModal());
+
+        await store.dispatch(submitWrapNativeTokenThunk(payload)).unwrap();
+        expect(mockSendEarnTransaction).toHaveBeenCalledTimes(1);
+    });
 
     it('passes the selected fee level from simulation to signing', async () => {
         mockOpenDeferredModal.mockImplementation(

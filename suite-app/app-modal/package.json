@@ -14,6 +14,7 @@
         "@suite-common/wallet-core": "workspace:*",
         "@suite-common/wallet-types": "workspace:*",
         "@suite/modal": "workspace:*",
+        "@suite/regions": "workspace:*",
         "@suite/tor": "workspace:*",
         "@trezor/connect": "workspace:*",
         "@trezor/dependency-injection": "workspace:*",

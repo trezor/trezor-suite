@@ -55,9 +55,10 @@ export const Navigation = ({ children }: NavigationProps) => {
     const isActivityNewContentIndicatorVisible = useSelector(
         selectIsNewContentIndicatorVisible(NewContentIndicatorId.Activity26_8),
     );
-    const isEarnNewContentIndicatorVisible = useSelector(
+    const hasEarnNewContent = useSelector(
         selectIsNewContentIndicatorVisible(NewContentIndicatorId.Earn26_8),
     );
+    const isEarnNewContentIndicatorVisible = !isRegionRestricted && hasEarnNewContent;
     const isSwapNewContentIndicatorVisible = useSelector(
         selectIsNewContentIndicatorVisible(NewContentIndicatorId.Swap26_10),
     );

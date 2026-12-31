@@ -36,6 +36,7 @@ jest.mock('@trezor/connect', () => {
         default: {
             ...actual.default,
             tronComposeTransaction: jest.fn(),
+            tronSignTransaction: jest.fn(),
         },
     };
 });
@@ -63,6 +64,9 @@ const withScopeMock = withScope as jest.Mock;
 const captureExceptionMock = jest.mocked(captureException);
 const reportTronVoteTxIdMock = jest.mocked(reportTronVoteTxId);
 const signTronContractMock = jest.mocked(signTronContract);
+const actualSignTronContract = jest.requireActual<{
+    signTronContract: typeof signTronContract;
+}>('../../shared/signTronContract').signTronContract;
 const tronComposeTransactionMock = TrezorConnect.tronComposeTransaction as jest.Mock;
 const pushTransactionMock = TrezorBlockchain.pushTransaction as jest.Mock;
 const scope = { setTag: jest.fn(), setExtra: jest.fn(), setLevel: jest.fn() };
@@ -118,6 +122,7 @@ const submitVote = (
             account,
             device,
             flow: FLOW,
+            canSign: () => true,
             allocations: ALLOCATIONS,
             requestPushApproval,
         }),
@@ -137,6 +142,42 @@ beforeEach(() => {
 });
 
 describe('submitTronVoteThunk', () => {
+    it('does not request a signature when voting becomes restricted after consent', async () => {
+        const store = initStore();
+        signTronContractMock.mockImplementationOnce(actualSignTronContract);
+        let isRestricted = false;
+        (TrezorBlockchain.getInfo as jest.Mock).mockImplementationOnce(() => {
+            isRestricted = true;
+
+            return Promise.resolve({
+                success: true,
+                payload: { blockHash: 'a'.repeat(64), blockHeight: 1 },
+            });
+        });
+
+        await store.dispatch(
+            submitTronVoteThunk({
+                account: buildAccount(),
+                device,
+                flow: FLOW,
+                allocations: ALLOCATIONS,
+                requestVoteConsent: () => Promise.resolve(true),
+                canSign: () => !isRestricted,
+                requestPushApproval: () => Promise.resolve(true),
+            }),
+        );
+
+        expect(TrezorConnect.tronSignTransaction).not.toHaveBeenCalled();
+        expect(getSubmitFinishedActions(store)).toEqual([
+            tronStakeActions.submitFinished({
+                accountKey: ACCOUNT_KEY,
+                flow: FLOW,
+                error: { kind: 'cancelled' },
+            }),
+        ]);
+        expect(analytics.report).not.toHaveBeenCalled();
+    });
+
     it('broadcasts only after the signed txid has been reported', async () => {
         const reportRequested = createDeferred();
         const reportResult = createDeferred<boolean>();
@@ -285,6 +326,7 @@ describe('submitTronVoteThunk', () => {
                 account: buildAccount(),
                 device,
                 flow: FLOW,
+                canSign: () => true,
                 allocations: [
                     { address: REPRESENTATIVE_ADDRESS, count: 16 },
                     { address: OTHER_REPRESENTATIVE_ADDRESS, count: 30 },
@@ -334,6 +376,7 @@ describe('submitTronVoteThunk', () => {
                 account: buildAccount(),
                 device,
                 flow: FLOW,
+                canSign: () => true,
                 allocations: [
                     { address: REPRESENTATIVE_ADDRESS, count: 16 },
                     { address: OTHER_REPRESENTATIVE_ADDRESS, count: 0 },
@@ -395,9 +438,6 @@ describe('submitTronVoteThunk', () => {
 });
 
 it('finishes a Tron unstake after transaction preparation rejects and permits a retry', async () => {
-    const actualSignTronContract = jest.requireActual<{
-        signTronContract: typeof signTronContract;
-    }>('../../shared/signTronContract').signTronContract;
     const getBlockchainInfo = jest.spyOn(TrezorBlockchain, 'getInfo');
     getBlockchainInfo.mockRejectedValueOnce(new Error('Backend account data'));
     signTronContractMock.mockImplementationOnce(actualSignTronContract);
@@ -446,7 +486,12 @@ it('reports the freeze of a Tron stake as freeze and the vote that completes it 
         submitTronFreezeThunk({ ...submission, amount: '1', resourceType: 'energy' }),
     );
     await store.dispatch(
-        submitTronVoteThunk({ ...submission, flow: 'stake', allocations: ALLOCATIONS }),
+        submitTronVoteThunk({
+            ...submission,
+            flow: 'stake',
+            allocations: ALLOCATIONS,
+            canSign: () => true,
+        }),
     );
 
     expect(
@@ -470,6 +515,7 @@ describe('Tron signing cancellation analytics', () => {
                     account,
                     device,
                     flow: FLOW,
+                    canSign: () => true,
                     allocations: ALLOCATIONS,
                     requestPushApproval: jest.fn(),
                 }),

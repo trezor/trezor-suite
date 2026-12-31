@@ -1,4 +1,5 @@
 import { events, injectDesktopAnalytics } from '@suite/analytics';
+import { selectIsRegionRestricted } from '@suite/regions';
 import { gotoThunk } from '@suite/router';
 import {
     selectListedWalletAssetAmount,
@@ -25,6 +26,7 @@ type AssetDetailEarnProps = {
 
 export const AssetDetailEarn = ({ assetKey }: AssetDetailEarnProps) => {
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
+    const isRegionRestricted = useSelector(selectIsRegionRestricted);
     const networkSymbol = useSelector(state =>
         selectListedWalletAssetNetworkSymbol(state, assetKey),
     );
@@ -45,12 +47,17 @@ export const AssetDetailEarn = ({ assetKey }: AssetDetailEarnProps) => {
     );
 
     // The rate staking pays on the network, Tron's included, as the trade box and Earn show it.
-    const stakingRate = useNetworkStakingRate({ networkSymbol: networkSymbol ?? null });
+    const stakingRate = useNetworkStakingRate({
+        networkSymbol: isRegionRestricted ? null : (networkSymbol ?? null),
+    });
 
     if (
         networkSymbol === undefined ||
         contractAddress !== undefined ||
         !isStakingSupported ||
+        (isRegionRestricted &&
+            !isPositiveBalance(stakingAmount) &&
+            !isPositiveBalance(unstakingAmount)) ||
         amount === undefined ||
         !isPositiveBalance(amount) ||
         availableAmount === undefined

@@ -2,6 +2,7 @@ export { createDesktopReadDevicePresenceSignals } from './createDesktopReadDevic
 export { createWebReadDevicePresenceSignals } from './createWebReadDevicePresenceSignals';
 export { presenceTorMiddleware } from './presenceTorMiddleware';
 export {
+    type RegionsRootState,
     getPresenceDiagnosticsRows,
     selectIsRegionRestricted,
     selectPresenceDiagnostics,

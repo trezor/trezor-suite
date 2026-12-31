@@ -15,7 +15,7 @@ import { setWidth as setGuideWidth } from '#src/actions/suite/guideActions';
 import { MIN_CONTENT_WIDTH } from '#src/constants/suite/layout';
 import { GUIDE_ANIMATION_DURATION_MS, useGuide } from '#src/hooks/guide/useGuide';
 import { useSelector } from '#src/hooks/suite/useSelector';
-import { selectGuideView, selectGuideWidth } from '#src/selectors/suite/guideSelectors';
+import { selectGuideWidth, selectVisibleGuideView } from '#src/selectors/suite/guideSelectors';
 import { useResponsiveContext } from '#src/support/suite/ResponsiveContext';
 
 import { Feedback } from './Feedback';
@@ -47,7 +47,7 @@ const getGuideContent = (activeView: ActiveView) => {
 };
 
 export const GuideRouter = () => {
-    const activeView = useSelector(selectGuideView);
+    const activeView = useSelector(selectVisibleGuideView);
     const storedWidth = useSelector(selectGuideWidth);
     const { isGuideOpen, closeGuide, isGuideOnTop } = useGuide();
     const { contentWidth } = useResponsiveContext();

@@ -16,6 +16,7 @@
     },
     "dependencies": {
         "@suite/intl": "workspace:*",
+        "@suite/regions": "workspace:*",
         "@suite/router": "workspace:*",
         "@trezor/dependency-injection": "workspace:*",
         "@trezor/network-ethereum-suite-common": "workspace:*",

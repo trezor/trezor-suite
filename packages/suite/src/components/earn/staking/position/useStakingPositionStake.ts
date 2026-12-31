@@ -1,7 +1,6 @@
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { type TranslationKey } from '@suite/intl';
-import { openModal } from '@suite/modal';
-import { selectIsRegionRestricted } from '@suite/regions';
+import { openDeferredModal, openModal } from '@suite/modal';
 import { gotoThunk } from '@suite/router';
 import { hasEnoughBalanceForStaking, useStakingAccess } from '@suite-common/earn-staking';
 import {
@@ -10,13 +9,13 @@ import {
 } from '@suite-common/earn-staking-common';
 import { EarnFlow } from '@suite-common/suite-types/src/staking';
 import { getTradingPrefilledFromAccountData, tradingActions } from '@suite-common/trading';
+import { selectTronStakeSession, tronStakeActions } from '@suite-common/wallet-core';
 import { isPositiveBalance } from '@suite-common/wallet-utils';
 import { useServices } from '@trezor/dependency-injection';
-import { injectDispatch } from '@trezor/redux-utils';
+import { injectDispatch, injectGetState } from '@trezor/redux-utils';
 
 import { openStakingFlowThunk } from '#src/actions/wallet/stake/openStakingFlowThunk';
 import { useStakingOperationSwitch } from '#src/hooks/earn/useStakingOperationSwitch';
-import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { getStakingEarnProvider } from './getStakingEarnProvider';
 import { getStakingPositionOperationState } from './getStakingPositionOperationState';
@@ -40,12 +39,15 @@ export type StakingPositionStake = {
 export const useStakingPositionStake = ({
     openFirmwareModal,
 }: UseStakingPositionStakeParams): StakingPositionStake => {
-    const { account, descriptor, position } = useStakingPositionDetail();
-    const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
+    const { account, descriptor, position, isRegionRestricted } = useStakingPositionDetail();
+    const { analytics, dispatch, getState } = useServices(
+        injectDesktopAnalytics,
+        injectDispatch,
+        injectGetState,
+    );
 
     const access = useStakingAccess(descriptor.id);
     const { message: stakeMessageContent } = useStakingOperationSwitch(descriptor.id, 'stake');
-    const isRegionRestricted = useSelector(selectIsRegionRestricted);
 
     const isTron = descriptor.networkType === 'tron';
     const hasStaked =
@@ -90,7 +92,7 @@ export const useStakingPositionStake = ({
         });
     };
 
-    const onStakeClick = () => {
+    const onStakeClick = async () => {
         if (isStakeDisabled) return;
 
         if (isFirmwareOutdated) {
@@ -115,9 +117,32 @@ export const useStakingPositionStake = ({
             return;
         }
 
-        // The first Tron stake opens the intro. An account that staked before skips it, also while
-        // nothing is frozen any more and its TRX only waits in the unfreeze queue.
-        if (position !== null && isStakingPositionActive(position)) {
+        const isFirstStake = position === null || !isStakingPositionActive(position);
+
+        if (isFirstStake && !isRegionRestricted) {
+            dispatch(
+                openModal({ type: 'tron-stake-in-a-nutshell', actionType: 'continue', account }),
+            );
+        } else {
+            // A first freeze needs consent but skips the intro promoting voting rewards.
+            if (
+                isFirstStake &&
+                !(await dispatch(openDeferredModal({ type: 'tron-stake-consent' })))
+            ) {
+                return;
+            }
+
+            // Freeze starts a new session if a previous freeze was left at the voting step.
+            const session = selectTronStakeSession(getState(), account.key, 'stake');
+            if (
+                isRegionRestricted &&
+                session.step === 'vote' &&
+                !session.isSubmitting &&
+                !session.pendingTxid
+            ) {
+                dispatch(tronStakeActions.reset({ accountKey: account.key, flow: 'stake' }));
+            }
+
             dispatch(
                 gotoThunk({
                     routeName: 'earn-tron-stake',
@@ -127,10 +152,6 @@ export const useStakingPositionStake = ({
                         accountType: account.accountType,
                     },
                 }),
-            );
-        } else {
-            dispatch(
-                openModal({ type: 'tron-stake-in-a-nutshell', actionType: 'continue', account }),
             );
         }
 

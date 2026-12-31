@@ -15,7 +15,7 @@ import { useStakingPositionEarnMore } from './useStakingPositionEarnMore';
 import { EarnPositionBalanceCard } from '../../common/position/EarnPositionBalanceCard';
 
 export const StakingPositionDetailBalanceCard = () => {
-    const { account, descriptor, position } = useStakingPositionDetail();
+    const { account, descriptor, position, isRegionRestricted } = useStakingPositionDetail();
     const { isShown: isEarnMoreShown } = useStakingPositionEarnMore();
     const providerUpdate = useCardanoProviderUpdate();
     const switchProviderOffer = useCardanoSwitchProviderOffer(providerUpdate);
@@ -70,7 +70,7 @@ export const StakingPositionDetailBalanceCard = () => {
             }
             note={note}
             actions={<StakingPositionDetailBalanceCardActions providerUpdate={providerUpdate} />}
-            bottomContent={getBottomContent()}
+            bottomContent={isRegionRestricted ? undefined : getBottomContent()}
         />
     );
 };

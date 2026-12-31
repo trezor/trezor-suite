@@ -3,10 +3,12 @@ import { useSelector } from 'react-redux';
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { DebugOnlyBadge, selectIsDebugModeActive } from '@suite/debug';
 import { Translation } from '@suite/intl';
+import { selectIsRegionRestricted } from '@suite/regions';
 import { gotoThunk } from '@suite/router';
 import { selectIsNftSectionEnabled } from '@suite/settings';
 import {
     type StakingAccountProductRootState,
+    selectIsStakingAccountActive,
     selectStakingAccountShownProductDescriptor,
 } from '@suite-common/earn-staking';
 import { type Account } from '@suite-common/wallet-types';
@@ -33,11 +35,16 @@ export const AccountNavigation = ({ account }: AccountNavigationProps) => {
     const enabledNftSection = useSelector(selectIsNftSectionEnabled);
     const isDebugModeActive = useSelector(selectIsDebugModeActive);
     const isAssetFirstHome = useIsAssetFirstHome();
+    const isRegionRestricted = useSelector(selectIsRegionRestricted);
+    const showTronResources = isRegionRestricted && account?.networkType === 'tron';
 
     // The tab opens the account's staking position page, so it shows only when there is one to open.
     const canOpenStakingPosition = useSelector(
         (state: StakingAccountProductRootState) =>
             account !== undefined &&
+            (!isRegionRestricted ||
+                showTronResources ||
+                selectIsStakingAccountActive(state, account.key)) &&
             selectStakingAccountShownProductDescriptor(state, account.key) !== null,
     );
 
@@ -91,9 +98,13 @@ export const AccountNavigation = ({ account }: AccountNavigationProps) => {
                 reportStakingNavigation('account/navigation', account.symbol);
                 dispatch(goToStakingPositionThunk({ accountKey: account.key }));
             },
-            title: <Translation id="TR_EARN_STAKING" />,
-            // The asset-first account overview has a Staking row in its Assets table instead.
-            isHidden: isAssetFirstHome || !canOpenStakingPosition,
+            title: (
+                <Translation
+                    id={showTronResources ? 'TR_EARN_TRON_RESOURCES' : 'TR_EARN_STAKING'}
+                />
+            ),
+            // The asset list has a row for active positions, but a first freeze needs a way in.
+            isHidden: (isAssetFirstHome && !showTronResources) || !canOpenStakingPosition,
             'data-testid': '@wallet/menu/staking',
         },
         {

@@ -86,7 +86,7 @@ export const TradeBox = ({ account }: TradeBoxProps) => {
                                 </InfoItem>
                             </>
                         ) : null}
-                        {yieldBadge && (
+                        {!isRegionRestricted && yieldBadge && (
                             <Row alignItems="center">
                                 <YieldBadge
                                     rate={yieldBadge.rate}
@@ -100,7 +100,7 @@ export const TradeBox = ({ account }: TradeBoxProps) => {
                         )}
                     </Flex>
                     <Row gap={12}>
-                        {hasEarnOption && (
+                        {!isRegionRestricted && hasEarnOption && (
                             <TradeBoxActionButton account={account} type="earn">
                                 <Translation id="TR_EARN" />
                             </TradeBoxActionButton>

@@ -288,6 +288,21 @@ const signReviewAndBroadcast = async (
         if (ended?.session.id !== session.id) return;
         if (ended.step !== null && isStakingReviewStep(ended.step)) return;
 
+        // A region change can remove the form before the device slot opens.
+        if (rejection === 'operation-not-available') {
+            if (
+                selectModalType(getState()) === formModal.type ||
+                selectIsDeviceInteractionModalActive(getState()) ||
+                selectIsReviewOnScreen(getState())
+            ) {
+                dispatch(closeModal());
+            } else {
+                dispatch(removePreserveModal());
+            }
+
+            return;
+        }
+
         if (signal.aborted) {
             releaseScreen({ origin, formModal }, { dispatch, getState });
 
