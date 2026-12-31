@@ -13,6 +13,7 @@ import { YieldStackRoutes } from '@suite-native/navigation';
 import { act, renderHookWithStoreProvider } from '@suite-native/test-utils-store';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
+import { mockRestrictedEarnRegion } from '../../../../mocks/mockRestrictedEarnRegion';
 import { mockYieldWrappedNativeStepResult } from '../../../../mocks/mockYieldWrappedNativeStepResult';
 import { useYieldDepositGasReserve } from '../useYieldDepositGasReserve';
 import { useYieldWrappedNativeStep } from '../useYieldWrappedNativeStep';
@@ -53,11 +54,12 @@ const resolvedYieldFlowData = buildFlowData('0.2');
 
 const enabledMessageSystem = { isDisabled: false, content: undefined, variant: undefined };
 
-const renderWrapController = async () => {
+const renderWrapController = async (region?: typeof mockRestrictedEarnRegion) => {
     const services: NativeAnalyticsDep = { analytics: mockNativeAnalytics(jest.fn()) };
     const view = await renderHookWithStoreProvider(useYieldDepositWrapController, {
         services,
         preloadedState: {
+            ...region,
             deviceAuthorization: deviceAuthorizationInitialState,
             device: { selectedDevice: { connected: true } },
         },
@@ -228,6 +230,25 @@ describe('useYieldDepositWrapController', () => {
         expect(result.current.amountInput.isDisabled).toBe(true);
         expect(result.current.feeReserve.isInsufficient).toBe(true);
         expect(result.current.footer.isSubmitDisabled).toBe(true);
+    });
+
+    it('keeps the pending wrap visible without opening approval when restricted', async () => {
+        const step = mockYieldWrappedNativeStepResult();
+        useYieldWrappedNativeStepMock.mockReturnValue(step);
+        const { result, rerender } = await renderWrapController(mockRestrictedEarnRegion);
+
+        if (result.current.status !== 'ready') throw new Error('not ready');
+        expect(result.current.pendingModal?.pendingTransaction).toBe(step.pendingTransaction);
+
+        useYieldWrappedNativeStepMock.mockReturnValue(
+            mockYieldWrappedNativeStepResult({
+                session: mockYieldSessionState({ step: 'approve' }),
+                pendingTransaction: undefined,
+                isStepPending: false,
+            }),
+        );
+        await rerender({});
+        expect(mockReplace).not.toHaveBeenCalled();
     });
 
     it('replaces the screen with the approval once the wrap step resolves', async () => {

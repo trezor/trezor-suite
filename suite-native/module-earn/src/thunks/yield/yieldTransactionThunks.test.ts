@@ -1,6 +1,7 @@
 import { combineReducers, isFulfilled, isRejected } from '@reduxjs/toolkit';
 
 import { deviceInitialState } from '@suite-common/device';
+import { geolocationActions, geolocationReducer } from '@suite-common/geolocation';
 import { mockGetAccountSyncInterval } from '@suite-common/networks/mocks';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
@@ -8,6 +9,7 @@ import {
     type YieldFlowToken,
     type YieldPositionAction,
     buildYieldDepositCalldata,
+    buildYieldWithdrawCalldata,
     initialWalletSettingsState,
     selectYieldSession,
     selectYieldTxReview,
@@ -36,6 +38,7 @@ import {
     pushYieldActionReviewThunk,
     signYieldActionReviewThunk,
 } from './yieldTransactionThunks';
+import { mockRestrictedEarnRegion } from '../../../mocks/mockRestrictedEarnRegion';
 
 jest.mock('@trezor/connect', () => ({
     __esModule: true,
@@ -161,6 +164,8 @@ const buildStore = (firmwarePatch = 4) => {
         services,
         reducer: combineReducers({
             device: () => device,
+            messageSystem: () => mockRestrictedEarnRegion.messageSystem,
+            geolocation: geolocationReducer,
             wallet: combineReducers({
                 settings: () => initialWalletSettingsState,
                 stablecoinYield: yieldReducer,
@@ -182,7 +187,18 @@ const prepareActionReview = ({ store, ...params }: PrepareParams) => {
             amount: '1',
             receiptAmount: '0.99',
             unsignedTransaction:
-                params.flowType === 'deposit' ? JSON.stringify(depositTransaction) : '0xunsignedtx',
+                params.flowType === 'deposit'
+                    ? JSON.stringify(depositTransaction)
+                    : JSON.stringify({
+                          ...depositTransaction,
+                          data: buildYieldWithdrawCalldata({
+                              amount: '1',
+                              flowData,
+                              operation: params.operation,
+                              ownerAddress,
+                              receiverAddress: ownerAddress,
+                          }),
+                      }),
         }),
     );
 };
@@ -415,6 +431,26 @@ describe('pushYieldActionReviewThunk', () => {
 });
 
 describe('signYieldActionReviewThunk', () => {
+    it('blocks a deposit prepared before a region restriction while still allowing redemption', async () => {
+        const store = buildStore();
+        prepareActionReview({ store, flowType: 'deposit', flowKey: FLOW_KEY });
+        store.dispatch(geolocationActions.setCountryCode('GB'));
+
+        await expect(signDeposit(store).unwrap()).rejects.toMatchObject({
+            error: 'earn-region-restricted',
+        });
+        expect(ethereumSignTransactionMock).not.toHaveBeenCalled();
+
+        const exit = { flowType: 'withdraw', operation: 'redeem', flowKey: FLOW_KEY } as const;
+        prepareActionReview({ store, ...exit });
+        ethereumSignTransactionMock.mockResolvedValueOnce({
+            success: true,
+            payload: { serializedTx: '0xdeadbeef' },
+        });
+        await store.dispatch(signYieldActionReviewThunk({ flowData, ...exit })).unwrap();
+        expect(ethereumSignTransactionMock).toHaveBeenCalledTimes(1);
+    });
+
     it('discards a late signature if the same flow already has a newer signed review', async () => {
         const store = buildStore();
         const review = { store, flowType: 'deposit', flowKey: FLOW_KEY } as const;

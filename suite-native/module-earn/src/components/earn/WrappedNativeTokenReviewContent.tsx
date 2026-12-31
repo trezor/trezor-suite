@@ -1,7 +1,11 @@
+import { useSelector } from 'react-redux';
+
 import { type WrappedNativeFlowType, type YieldFlowDisplayToken } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
+import { selectIsRegionRestricted } from '@suite-native/regions';
 import { TransactionReviewScreen } from '@suite-native/transaction-review';
 
+import { EarnRegionRestrictedScreen } from './EarnEntryGuard';
 import { useWrappedNativeTokenReview } from '../../hooks/earn/useWrappedNativeTokenReview';
 import { useYieldReviewActiveStep } from '../../hooks/yield/useYieldReviewActiveStep';
 import {
@@ -67,6 +71,12 @@ export const WrappedNativeTokenReviewContent = ({
     });
 
     const isSigned = review.status === 'signed' || review.status === 'sending';
+    const isRegionRestricted = useSelector(selectIsRegionRestricted);
+    const isDepositBlocked =
+        isRegionRestricted &&
+        flowContext === 'in-flow' &&
+        flowType === 'wrap' &&
+        review.status === 'idle';
     const activeStep = useYieldReviewActiveStep(account.symbol);
 
     const titleTranslationId = wrappedNativeFlowMessages[flowType].review.title;
@@ -78,9 +88,13 @@ export const WrappedNativeTokenReviewContent = ({
         isSigned,
         leaveReviewFromDeviceCancel: review.leaveReviewFromDeviceCancel,
         revealConfirmOnTrezorSheet,
-        shouldAutoStartReview: review.status === 'idle',
+        shouldAutoStartReview: review.status === 'idle' && !isDepositBlocked,
         startReview: review.startReview,
     });
+
+    if (isDepositBlocked) {
+        return <EarnRegionRestrictedScreen />;
+    }
 
     const reviewOutputs = getYieldStatefulReviewOutputs({
         activeStep,

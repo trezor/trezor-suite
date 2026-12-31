@@ -8,6 +8,7 @@ import { type YieldDtoV2 } from '@suite-common/earn-stablecoin-api';
 import { type EarnListRootState, selectYieldPromoListItems } from '@suite-common/wallet-core';
 import { injectNativeAnalytics } from '@suite-native/analytics';
 import { useEarnEntryId } from '@suite-native/navigation';
+import { selectIsRegionRestricted } from '@suite-native/regions';
 import { useServices } from '@trezor/dependency-injection';
 
 import { selectStakingPromoListDescriptors } from '../../earnScreenSelectors';
@@ -37,11 +38,12 @@ export const useReportEarnDashboardReadyEvent = ({
     const isFocused = useIsFocused();
     const entryId = useEarnEntryId();
 
+    const isRegionRestricted = useSelector(selectIsRegionRestricted);
     const vaults = useSelector((state: EarnListRootState) =>
         selectYieldPromoListItems(state, yieldOpportunities),
     );
     const stakingPromoDescriptors = useSelector(selectStakingPromoListDescriptors);
-    const availableVaultCount = isYieldDisabled ? 0 : vaults.length;
+    const availableVaultCount = isYieldDisabled || isRegionRestricted ? 0 : vaults.length;
     const availableStakingCount = isStakingDisabled ? 0 : stakingPromoDescriptors.length;
     const hasYieldPosition = !isYieldDisabled && yieldPositionsCount > 0;
     const hasStakingPosition = !isStakingDisabled && stakingPositionsCount > 0;

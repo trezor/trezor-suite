@@ -18,6 +18,7 @@ import {
     asDecimalTokenAmount,
 } from '@suite-native/formatters';
 import { Translation } from '@suite-native/intl';
+import { selectIsRegionRestricted } from '@suite-native/regions';
 import { TokenIcon } from '@suite-native/tokens';
 import { useServices } from '@trezor/dependency-injection';
 import { isWrappedNativeToken } from '@trezor/network-ethereum-suite-common';
@@ -31,6 +32,7 @@ type YieldPositionCardProps = {
 };
 
 export const YieldPositionCard = ({ item, onClose }: YieldPositionCardProps) => {
+    const isRegionRestricted = useSelector(selectIsRegionRestricted);
     const { PercentageFormatter, NetworkNameFormatter } = useFormatters();
     const { analytics } = useServices(injectNativeAnalytics);
     const { navigateToYieldDetail } = useYieldDetailNavigation();
@@ -109,6 +111,7 @@ export const YieldPositionCard = ({ item, onClose }: YieldPositionCardProps) => 
                 )
             }
             valueDescription={
+                !isRegionRestricted &&
                 item.apy != null && (
                     <Text variant="body-sm" color="contentSecondary">
                         {!isApyAvailable(item.apy) ? (

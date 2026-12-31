@@ -7,6 +7,7 @@ import { Translation } from '@suite-native/intl';
 import { ContextMessage } from '@suite-native/message-system';
 import { Screen } from '@suite-native/navigation';
 
+import { EarnEntryGuard } from '../../components/earn/EarnEntryGuard';
 import { EarnFeeSection } from '../../components/earn/EarnFeeSection';
 import { YieldAmountInputCard } from '../../components/yield/YieldAmountInputCard';
 import { YieldDepositApprovedAmountCard } from '../../components/yield/YieldDepositApprovedAmountCard';
@@ -24,7 +25,7 @@ export const YieldDepositScreen = () => {
     const controller = useYieldDepositController();
 
     if (controller.status !== 'ready') {
-        return null;
+        return <EarnEntryGuard />;
     }
 
     const {
@@ -156,18 +157,6 @@ export const YieldDepositScreen = () => {
                     )}
                 </VStack>
             </Box>
-
-            <YieldSessionPendingModal
-                pendingModal={pendingModal}
-                accountLabel={accountLabel}
-                accountSymbol={account.symbol}
-                amountLabel={<Translation id="earn.yieldDepositFlowScreen.amountToDeposit" />}
-                amountTokenContract={tokenContract}
-                title={<Translation id="earn.yieldDepositFlowScreen.depositPendingTitle" />}
-                vaultName={yieldFlowData.vaultTokenName}
-                vaultTokenContract={tokenContract}
-            />
-
             <YieldSessionTxSimulationSheet
                 account={account}
                 flow="deposit"
@@ -178,7 +167,17 @@ export const YieldDepositScreen = () => {
 
     return (
         <TokenMetadataProvider sources={yieldFlowDataToTokenMetadataSources(yieldFlowData)}>
-            {content}
+            <EarnEntryGuard>{content}</EarnEntryGuard>
+            <YieldSessionPendingModal
+                pendingModal={pendingModal}
+                accountLabel={accountLabel}
+                accountSymbol={account.symbol}
+                amountLabel={<Translation id="earn.yieldDepositFlowScreen.amountToDeposit" />}
+                amountTokenContract={tokenContract}
+                title={<Translation id="earn.yieldDepositFlowScreen.depositPendingTitle" />}
+                vaultName={yieldFlowData.vaultTokenName}
+                vaultTokenContract={tokenContract}
+            />
         </TokenMetadataProvider>
     );
 };

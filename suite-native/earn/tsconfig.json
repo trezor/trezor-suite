@@ -47,6 +47,7 @@
         { "path": "../intl" },
         { "path": "../link" },
         { "path": "../navigation" },
+        { "path": "../regions" },
         {
             "path": "../../packages/dependency-injection"
         },

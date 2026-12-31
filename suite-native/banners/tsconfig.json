@@ -35,6 +35,7 @@
         { "path": "../intl" },
         { "path": "../link" },
         { "path": "../navigation" },
+        { "path": "../regions" },
         { "path": "../trading-shared" },
         { "path": "../../packages/connect" },
         {

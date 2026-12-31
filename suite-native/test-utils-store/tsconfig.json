@@ -8,6 +8,9 @@
         {
             "path": "../../suite-common/geolocation"
         },
+        {
+            "path": "../../suite-common/message-system"
+        },
         { "path": "../formatters-config" },
         { "path": "../test-utils" },
         { "path": "../../packages/utils" }

@@ -21,6 +21,7 @@ import {
     useNavigateToInitialScreen,
     useNavigationRemoveGuard,
 } from '@suite-native/navigation';
+import { selectIsRegionRestricted } from '@suite-native/regions';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
@@ -41,6 +42,7 @@ export const YieldDepositCompleteScreen = () => {
     const route = useRoute<RouteProps>();
     const navigation = useNavigation<NavigationProps>();
     const navigateToInitialScreen = useNavigateToInitialScreen();
+    const isRegionRestricted = useSelector(selectIsRegionRestricted);
 
     const yieldFlowData = useYieldFlowData(route.params);
     const { vault, account, apy, flowData, flowKey, resolutionStatus } = yieldFlowData;
@@ -112,7 +114,7 @@ export const YieldDepositCompleteScreen = () => {
 
         return getYieldDepositCompleteRows({
             accountSymbol: account.symbol,
-            apyValue: (
+            apyValue: !isRegionRestricted && (
                 <ApyDottedUnderline onPress={openApyBreakdownBottomSheet}>
                     <Text variant="body-md" color="contentPrimary">
                         <ApyValue apy={apy} />
@@ -128,7 +130,15 @@ export const YieldDepositCompleteScreen = () => {
                 tokenContract: hasWrappedInput ? undefined : flowData.token.contractAddress,
             },
         });
-    }, [openApyBreakdownBottomSheet, account, apy, flowData, resolutionStatus, session]);
+    }, [
+        openApyBreakdownBottomSheet,
+        account,
+        apy,
+        flowData,
+        isRegionRestricted,
+        resolutionStatus,
+        session,
+    ]);
 
     if (resolutionStatus !== 'resolved' || session?.step !== 'complete') {
         return null;
@@ -143,15 +153,21 @@ export const YieldDepositCompleteScreen = () => {
                 onButtonPress={() => forceNavigation(handleExit)}
                 rows={rows}
                 title={<Translation id="earn.yieldDepositCompleteScreen.title" />}
-                subtitle={<Translation id="earn.yieldDepositCompleteScreen.subtitle" />}
+                subtitle={
+                    !isRegionRestricted && (
+                        <Translation id="earn.yieldDepositCompleteScreen.subtitle" />
+                    )
+                }
             />
 
-            <YieldApyBreakdownBottomSheet
-                ref={apyBreakdownBottomSheetRef}
-                onClose={closeApyBreakdownBottomSheet}
-                account={account}
-                vault={vault}
-            />
+            {!isRegionRestricted && (
+                <YieldApyBreakdownBottomSheet
+                    ref={apyBreakdownBottomSheetRef}
+                    onClose={closeApyBreakdownBottomSheet}
+                    account={account}
+                    vault={vault}
+                />
+            )}
         </>
     );
 

@@ -10,6 +10,7 @@ import { isApyAvailable } from '@suite-common/wallet-utils';
 import { HStack, Text } from '@suite-native/atoms';
 import { Icon } from '@suite-native/icons';
 import { Translation } from '@suite-native/intl';
+import { selectIsRegionRestricted } from '@suite-native/regions';
 
 import { type TokenYieldRateToken } from '../hooks/useAssetYieldRate';
 import { useFormattedEarnRate } from '../hooks/useFormattedEarnRate';
@@ -20,6 +21,7 @@ type StakingApyBadgeProps = {
 };
 
 export const StakingApyBadge = ({ account }: StakingApyBadgeProps) => {
+    const isRegionRestricted = useSelector(selectIsRegionRestricted);
     const { rate, rateKind, isPending } = useNetworkStakingRate({
         networkSymbol: account.symbol,
         accountKey: account.key,
@@ -29,7 +31,7 @@ export const StakingApyBadge = ({ account }: StakingApyBadgeProps) => {
         selectStakingAccountNotice(state, account.key),
     );
 
-    if (notice?.kind === 'outdated-provider') return null;
+    if (isRegionRestricted || notice?.kind === 'outdated-provider') return null;
 
     if (notice?.kind === 'no-stake-pool') {
         return (

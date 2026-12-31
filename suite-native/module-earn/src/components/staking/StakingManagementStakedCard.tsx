@@ -5,6 +5,7 @@ import { useNavigation } from '@react-navigation/native';
 import {
     type StakingRootState,
     formatStakingAmount,
+    getStakingOperationAvailability,
     selectStakingAccountNotice,
     useNetworkStakingRate,
     useStakingAccountPosition,
@@ -41,6 +42,7 @@ import {
     RootStackRoutes,
     type StackNavigationProps,
 } from '@suite-native/navigation';
+import { selectIsRegionRestricted } from '@suite-native/regions';
 import { useServices } from '@trezor/dependency-injection';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
@@ -85,6 +87,7 @@ export const StakingManagementStakedCard = ({
     accountKey,
     networkSymbol,
 }: StakingManagementStakedCardProps) => {
+    const isRegionRestricted = useSelector(selectIsRegionRestricted);
     const { applyStyle } = useNativeStyles();
     const { isPortfolioTrackerDevice, openPortfolioTrackerSheet } = useEarnPortfolioTrackerGuard();
     const navigation = useNavigation<NavigationProp>();
@@ -93,7 +96,7 @@ export const StakingManagementStakedCard = ({
         useBottomSheetModal();
 
     const networkType = getNetworkType(networkSymbol);
-    const isCardanoStaking = networkType === 'cardano';
+    const showAutoStakingInfo = networkType === 'cardano' && !isRegionRestricted;
     const isSolanaStaking = networkType === 'solana';
 
     const {
@@ -125,8 +128,16 @@ export const StakingManagementStakedCard = ({
     const hasStakedBalance = new BigNumber(principal).gt(0);
     const hasUnstakableBalance = new BigNumber(totals.staked).gt(0);
 
-    const areStakeActionsShown = access.access === 'manage';
-    const isStakeDisabled = access.disabled.stake !== undefined;
+    const stakeAvailability = getStakingOperationAvailability({
+        position,
+        access,
+        operation: 'stake',
+    });
+    const isStakeShown = stakeAvailability !== 'unavailable';
+    const areStakeActionsShown =
+        access.access === 'manage' && (isStakeShown || hasUnstakableBalance);
+    const hasSectionBelowRewards = !isRegionRestricted || areStakeActionsShown;
+    const isStakeDisabled = stakeAvailability === 'withheld';
     const isUnstakeDisabled = access.disabled.unstake !== undefined;
 
     // Rewards that cannot be claimed on their own stay in the stake.
@@ -177,7 +188,9 @@ export const StakingManagementStakedCard = ({
             <Card noPadding>
                 <VStack
                     spacing="sp4"
-                    style={applyStyle(stakedSectionStyle, { hasBottomBorder: true })}
+                    style={applyStyle(stakedSectionStyle, {
+                        hasBottomBorder: isTotalRewardsShown || hasSectionBelowRewards,
+                    })}
                 >
                     <HStack alignItems="center" justifyContent="space-between">
                         <HStack alignItems="center" spacing="sp8">
@@ -185,7 +198,7 @@ export const StakingManagementStakedCard = ({
                                 <Translation id="earn.stakingManagementScreen.stakedLabel" />
                             </Text>
 
-                            {isCardanoStaking && (
+                            {showAutoStakingInfo && (
                                 <Badge
                                     label={
                                         <Translation id="earn.stakingManagementScreen.cardanoAutoStakedBadge" />
@@ -196,7 +209,7 @@ export const StakingManagementStakedCard = ({
                             )}
                         </HStack>
 
-                        {isCardanoStaking && (
+                        {showAutoStakingInfo && (
                             <PressableOpacity onPress={openAutoStakedModal}>
                                 <Text variant="body-sm" color="contentBrand">
                                     <Translation id="earn.stakingManagementScreen.cardanoLearnMoreLink" />
@@ -225,7 +238,9 @@ export const StakingManagementStakedCard = ({
                 {isTotalRewardsShown && (
                     <VStack
                         spacing="sp4"
-                        style={applyStyle(stakedSectionStyle, { hasBottomBorder: true })}
+                        style={applyStyle(stakedSectionStyle, {
+                            hasBottomBorder: hasSectionBelowRewards,
+                        })}
                     >
                         <HStack alignItems="center" spacing="sp4">
                             <Text variant="body-md" color="contentSecondary">
@@ -238,7 +253,7 @@ export const StakingManagementStakedCard = ({
                                 />
                             </Text>
 
-                            {areRewardsAutoRestaked && (
+                            {!isRegionRestricted && areRewardsAutoRestaked && (
                                 <Badge
                                     label={
                                         <Translation id="earn.stakingManagementScreen.autoRestakedBadge" />
@@ -267,45 +282,47 @@ export const StakingManagementStakedCard = ({
                     </VStack>
                 )}
 
-                <HStack
-                    justifyContent="space-between"
-                    style={applyStyle(stakedSectionStyle, {
-                        hasBottomBorder: areStakeActionsShown,
-                    })}
-                >
-                    <StakingRateDetails
-                        networkSymbol={networkSymbol}
-                        rate={isNotEarning ? null : rate}
-                        rateKind={rateKind}
+                {!isRegionRestricted && (
+                    <HStack
+                        justifyContent="space-between"
+                        style={applyStyle(stakedSectionStyle, {
+                            hasBottomBorder: areStakeActionsShown,
+                        })}
                     >
-                        <Text variant="body-sm">
-                            <ApyValue
-                                apy={rate}
-                                isNotEarning={isNotEarning}
-                                withLabel
-                                rateType={rateKind ?? 'apy'}
-                            />
-                        </Text>
-                    </StakingRateDetails>
-
-                    {rewardPeriodDays !== null ? (
-                        <Text variant="body-sm">
-                            <Translation
-                                id="earn.stakingManagementScreen.rewardsFrequencyLabel"
-                                values={{ value: rewardPeriodDays }}
-                            />
-                        </Text>
-                    ) : (
-                        nextRewardInDays !== null && (
+                        <StakingRateDetails
+                            networkSymbol={networkSymbol}
+                            rate={isNotEarning ? null : rate}
+                            rateKind={rateKind}
+                        >
                             <Text variant="body-sm">
-                                <Translation
-                                    id="earn.stakingManagementScreen.nextRewardLabel"
-                                    values={{ value: nextRewardInDays }}
+                                <ApyValue
+                                    apy={rate}
+                                    isNotEarning={isNotEarning}
+                                    withLabel
+                                    rateType={rateKind ?? 'apy'}
                                 />
                             </Text>
-                        )
-                    )}
-                </HStack>
+                        </StakingRateDetails>
+
+                        {rewardPeriodDays !== null ? (
+                            <Text variant="body-sm">
+                                <Translation
+                                    id="earn.stakingManagementScreen.rewardsFrequencyLabel"
+                                    values={{ value: rewardPeriodDays }}
+                                />
+                            </Text>
+                        ) : (
+                            nextRewardInDays !== null && (
+                                <Text variant="body-sm">
+                                    <Translation
+                                        id="earn.stakingManagementScreen.nextRewardLabel"
+                                        values={{ value: nextRewardInDays }}
+                                    />
+                                </Text>
+                            )
+                        )}
+                    </HStack>
+                )}
 
                 {areStakeActionsShown && (
                     <VStack style={applyStyle(buttonsRowStyle)}>
@@ -318,20 +335,22 @@ export const StakingManagementStakedCard = ({
                         )}
 
                         <HStack spacing="sp12">
-                            <Button
-                                flex={1}
-                                priority="secondary"
-                                onPress={handleStake}
-                                isDisabled={isStakeDisabled}
-                            >
-                                <Translation
-                                    id={
-                                        hasStakedBalance
-                                            ? 'earn.stakingManagementScreen.stakeMoreButton'
-                                            : 'earn.stakingManagementScreen.stakeButton'
-                                    }
-                                />
-                            </Button>
+                            {isStakeShown && (
+                                <Button
+                                    flex={1}
+                                    priority="secondary"
+                                    onPress={handleStake}
+                                    isDisabled={isStakeDisabled}
+                                >
+                                    <Translation
+                                        id={
+                                            hasStakedBalance
+                                                ? 'earn.stakingManagementScreen.stakeMoreButton'
+                                                : 'earn.stakingManagementScreen.stakeButton'
+                                        }
+                                    />
+                                </Button>
+                            )}
 
                             {hasUnstakableBalance && (
                                 <Button
@@ -348,7 +367,7 @@ export const StakingManagementStakedCard = ({
                 )}
             </Card>
 
-            {isCardanoStaking && (
+            {showAutoStakingInfo && (
                 <CardanoAutoStakedModal ref={autoStakedModalRef} networkSymbol={networkSymbol} />
             )}
         </>

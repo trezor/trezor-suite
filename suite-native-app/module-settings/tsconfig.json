@@ -74,6 +74,7 @@
         {
             "path": "../../suite-native/navigation"
         },
+        { "path": "../../suite-native/regions" },
         { "path": "../../suite-native/search" },
         { "path": "../../suite-native/send" },
         { "path": "../../suite-native/settings" },

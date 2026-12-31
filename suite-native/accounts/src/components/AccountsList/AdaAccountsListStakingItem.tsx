@@ -6,6 +6,7 @@ import { type Account } from '@suite-common/wallet-types';
 import { IconCircle } from '@suite-native/atoms';
 import { Icon } from '@suite-native/icons';
 import { Translation } from '@suite-native/intl';
+import { selectIsRegionRestricted } from '@suite-native/regions';
 
 import { AccountsListItemBase } from './AccountsListItemBase';
 import { ExternalPoolBadge } from './ExternalPoolBadge';
@@ -29,11 +30,14 @@ export const AdaAccountsListStakingItem = ({
     badges,
     ...props
 }: AdaAccountsListStakingItemProps) => {
+    const isRegionRestricted = useSelector(selectIsRegionRestricted);
     const notice = useSelector((state: StakingRootState) =>
         selectStakingAccountNotice(state, account.key),
     );
 
     const mainValue = useMemo(() => {
+        if (isRegionRestricted) return null;
+
         if (notice?.kind === 'outdated-provider') {
             return <ZeroApyBadge />;
         }
@@ -46,7 +50,7 @@ export const AdaAccountsListStakingItem = ({
         ) : (
             <Icon name="check" color="contentBrand" />
         );
-    }, [notice]);
+    }, [isRegionRestricted, notice]);
 
     return (
         <AccountsListItemBase

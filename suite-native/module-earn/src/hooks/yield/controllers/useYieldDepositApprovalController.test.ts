@@ -2,12 +2,14 @@ import { Keyboard } from 'react-native';
 
 import { combineReducers } from '@reduxjs/toolkit';
 
+import { geolocationActions, geolocationReducer } from '@suite-common/geolocation';
 import { yieldActions } from '@suite-common/wallet-core';
 import { mockResolvedYieldFlowData, mockYieldSessionState } from '@suite-common/wallet-core/mocks';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { type NativeAnalyticsDep } from '@suite-native/analytics';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
 import { deviceAuthorizationReducer } from '@suite-native/device-authorization';
+import { YieldStackRoutes } from '@suite-native/navigation';
 import {
     act,
     createLightStore,
@@ -18,6 +20,7 @@ import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { useYieldDepositApprovalController } from './useYieldDepositApprovalController';
 import { useYieldFlowScreenBase } from './useYieldFlowScreenBase';
+import { mockRestrictedEarnRegion } from '../../../../mocks/mockRestrictedEarnRegion';
 import { mockYieldFlowScreenBaseResult } from '../../../../mocks/mockYieldFlowScreenBaseResult';
 import { mockYieldPendingTransactionResult } from '../../../../mocks/mockYieldPendingTransactionResult';
 import { YieldFlowExitAnalyticsProvider } from '../../../components/yield/YieldFlowExitAnalyticsProvider';
@@ -25,6 +28,7 @@ import { useYieldApprovalFees } from '../useYieldApprovalFees';
 import { useYieldDepositForm } from '../useYieldDepositForm';
 import { useYieldDepositGasReserve } from '../useYieldDepositGasReserve';
 import { useYieldPendingTransaction } from '../useYieldPendingTransaction';
+import { useYieldPendingTransactionTracking } from '../useYieldPendingTransactionTracking';
 
 const mockNavigate = jest.fn();
 let mockNavigationRoutes: unknown[];
@@ -107,6 +111,8 @@ const renderApprovalController = () => {
     const store = createLightStore({
         reducer: {
             deviceAuthorization: deviceAuthorizationReducer,
+            geolocation: geolocationReducer,
+            messageSystem: createStaticReducer(mockRestrictedEarnRegion.messageSystem),
             device: createStaticReducer({ selectedDevice: { connected: true } }),
             locale: createStaticReducer({
                 appLocaleCode: 'en-US',
@@ -125,7 +131,7 @@ const renderApprovalController = () => {
     return renderHookWithStoreProvider(useYieldDepositApprovalController, {
         wrapper: YieldFlowExitAnalyticsProvider,
         services: { ...services, store },
-    }).then(view => ({ ...view, services, dispatchSpy }));
+    }).then(view => ({ ...view, services, dispatchSpy, store }));
 };
 
 describe('useYieldDepositApprovalController', () => {
@@ -258,6 +264,30 @@ describe('useYieldDepositApprovalController', () => {
         if (result.current.status !== 'ready') throw new Error('not ready');
         expect(result.current.footer.onSkipPress).toBeDefined();
         expect(result.current.footer.isDisabled).toBe(false);
+    });
+
+    it('continues once when an approval confirms under a temporary region restriction', async () => {
+        const { store, rerender } = await renderApprovalController();
+        await act(() => {
+            store.dispatch(geolocationActions.setCountryCode('GB'));
+        });
+
+        const tracker = jest.mocked(useYieldPendingTransactionTracking).mock.lastCall?.[0];
+        useYieldFlowScreenBaseMock.mockReturnValue(
+            buildScreenBase({ session: buildSession('action') }),
+        );
+        await act(() => tracker?.onApprovalConfirmed?.());
+        expect(mockNavigate).not.toHaveBeenCalled();
+
+        await act(() => {
+            store.dispatch(geolocationActions.setCountryCode('CZ'));
+        });
+        await rerender({});
+        expect(mockNavigate).toHaveBeenCalledTimes(1);
+        expect(mockNavigate).toHaveBeenCalledWith(
+            YieldStackRoutes.YieldDeposit,
+            expect.objectContaining({ accountKey: 'account-key' }),
+        );
     });
 
     it('disables the skip and submit once the session moved past the approve step', async () => {

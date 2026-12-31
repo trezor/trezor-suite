@@ -54,6 +54,7 @@
         { "path": "../intl" },
         { "path": "../labeling" },
         { "path": "../navigation" },
+        { "path": "../regions" },
         { "path": "../search" },
         { "path": "../tokens" },
         { "path": "../../packages/connect" },

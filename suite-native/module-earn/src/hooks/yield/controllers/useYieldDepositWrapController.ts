@@ -1,4 +1,5 @@
 import { useCallback, useEffect } from 'react';
+import { useSelector } from 'react-redux';
 
 import { type RouteProp, useIsFocused, useNavigation, useRoute } from '@react-navigation/native';
 
@@ -22,6 +23,7 @@ import {
     type YieldStackParamList,
     YieldStackRoutes,
 } from '@suite-native/navigation';
+import { selectIsRegionRestricted } from '@suite-native/regions';
 
 import { useYieldCurrencyToggleAnalytics } from '../useYieldCurrencyToggleAnalytics';
 import { useYieldDepositGasReserve } from '../useYieldDepositGasReserve';
@@ -34,6 +36,7 @@ type NavigationProps = StackNavigationProps<YieldStackParamList, YieldStackRoute
 export const useYieldDepositWrapController = () => {
     const route = useRoute<RouteProps>();
     const navigation = useNavigation<NavigationProps>();
+    const isRegionRestricted = useSelector(selectIsRegionRestricted);
     const isFocused = useIsFocused();
 
     const yieldFlowData = useYieldFlowData(route.params);
@@ -107,7 +110,8 @@ export const useYieldDepositWrapController = () => {
         decimals: account ? getNetwork(account.symbol).decimals : 0,
         flowKey,
         flowType: 'deposit',
-        isDisabled: wrapMessageSystem.isDisabled || depositMessageSystem.isDisabled,
+        isDisabled:
+            isRegionRestricted || wrapMessageSystem.isDisabled || depositMessageSystem.isDisabled,
         isWrappedNativeVault,
         onNavigateToReview: handleNavigateToReview,
         onSkipAnalytics: handleSkipAnalytics,
@@ -120,7 +124,7 @@ export const useYieldDepositWrapController = () => {
     const { amountValue, fees, session, simulation } = step;
 
     useEffect(() => {
-        if (!isFocused || !session) {
+        if (isRegionRestricted || !isFocused || !session) {
             return;
         }
 
@@ -133,7 +137,7 @@ export const useYieldDepositWrapController = () => {
         if (session.step === 'action') {
             navigation.replace(YieldStackRoutes.YieldDeposit, route.params);
         }
-    }, [isFocused, navigation, route.params, session]);
+    }, [isFocused, isRegionRestricted, navigation, route.params, session]);
 
     if (yieldFlowData.resolutionStatus !== 'resolved' || !isWrappedNativeVault) {
         return { status: 'loading' as const };

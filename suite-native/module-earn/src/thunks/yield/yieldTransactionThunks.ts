@@ -27,10 +27,12 @@ import {
     yieldActions,
 } from '@suite-common/wallet-core';
 import { type NativeAnalyticsDep } from '@suite-native/analytics';
+import { type RegionsRootState, selectIsRegionRestricted } from '@suite-native/regions';
 import { type SignTransactionError } from '@trezor/network-module-suite-common-types';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
 
 import { EARN_MODULE_PREFIX } from '../../constants';
+import { type EarnRegionRestrictedError } from '../../types';
 import {
     pushYieldTransaction,
     signYieldTransactionOnDevice,
@@ -46,6 +48,7 @@ type YieldActionReviewThunkPayload = {
 } & YieldPositionAction;
 
 export type SignYieldActionReviewThunkState = DeviceRootState &
+    RegionsRootState &
     YieldRootState &
     WalletSettingsRootState;
 
@@ -55,7 +58,7 @@ export const signYieldActionReviewThunk = createThunk<
     { serializedTx: string },
     YieldActionReviewThunkPayload,
     {
-        rejectValue: SignTransactionError;
+        rejectValue: SignTransactionError | EarnRegionRestrictedError;
         state: SignYieldActionReviewThunkState;
         extra: SignYieldActionReviewThunkDeps;
     }
@@ -80,6 +83,10 @@ export const signYieldActionReviewThunk = createThunk<
                 error: 'sign-transaction-failed',
                 message: 'Invalid input data.',
             });
+        }
+
+        if (flowType === 'deposit' && selectIsRegionRestricted(getState())) {
+            return rejectWithValue({ error: 'earn-region-restricted' });
         }
 
         if (!isYieldSupported(device, { flowType, vaultToken: flowData.token })) {

@@ -22,6 +22,7 @@ import {
 } from '@suite-native/atoms';
 import { DiscreetTranslation } from '@suite-native/formatters';
 import { Translation, type TxKeyPath } from '@suite-native/intl';
+import { selectIsRegionRestricted } from '@suite-native/regions';
 
 import { TronStakingVotesBottomSheet } from './TronStakingVotesBottomSheet';
 
@@ -54,6 +55,7 @@ const TronResourceRow = ({ labelId, available, total }: TronResourceRowProps) =>
 );
 
 export const TronResourcesCard = ({ accountKey }: TronResourcesCardProps) => {
+    const isRegionRestricted = useSelector(selectIsRegionRestricted);
     const votesModal = useBottomSheetModal();
 
     const account = useSelector((state: AccountsRootState) =>
@@ -99,30 +101,34 @@ export const TronResourcesCard = ({ accountKey }: TronResourcesCardProps) => {
                         available={resources.availableEnergy}
                         total={resources.totalEnergy}
                     />
-                    <HStack justifyContent="space-between" alignItems="center">
-                        <Text variant="body-sm" color="contentSecondary">
-                            <Translation id="earn.tron.votes" />
-                        </Text>
-                        {notice?.kind === 'votes-left' ? (
-                            <PressableOpacity onPress={votesModal.openModal}>
-                                <TronUnassignedVotesBadge count={notice.count} />
-                            </PressableOpacity>
-                        ) : (
-                            <Text variant="body-sm">
-                                <DiscreetTranslation
-                                    id="earn.tron.allVotesAssigned"
-                                    values={{ count: votingPower }}
-                                    variant="body-sm"
-                                />
+                    {!isRegionRestricted && (
+                        <HStack justifyContent="space-between" alignItems="center">
+                            <Text variant="body-sm" color="contentSecondary">
+                                <Translation id="earn.tron.votes" />
                             </Text>
-                        )}
-                    </HStack>
+                            {notice?.kind === 'votes-left' ? (
+                                <PressableOpacity onPress={votesModal.openModal}>
+                                    <TronUnassignedVotesBadge count={notice.count} />
+                                </PressableOpacity>
+                            ) : (
+                                <Text variant="body-sm">
+                                    <DiscreetTranslation
+                                        id="earn.tron.allVotesAssigned"
+                                        values={{ count: votingPower }}
+                                        variant="body-sm"
+                                    />
+                                </Text>
+                            )}
+                        </HStack>
+                    )}
                 </VStack>
             </Card>
-            <TronStakingVotesBottomSheet
-                ref={votesModal.bottomSheetRef}
-                onClose={votesModal.closeModal}
-            />
+            {!isRegionRestricted && (
+                <TronStakingVotesBottomSheet
+                    ref={votesModal.bottomSheetRef}
+                    onClose={votesModal.closeModal}
+                />
+            )}
         </VStack>
     );
 };

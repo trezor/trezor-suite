@@ -3,6 +3,7 @@ import { BannerInline, Box, Button, ScreenFooterGradient, VStack } from '@suite-
 import { Translation } from '@suite-native/intl';
 import { DynamicScreenHeader, Screen } from '@suite-native/navigation';
 
+import { EarnEntryGuard } from '../../components/earn/EarnEntryGuard';
 import { EarnFeeSection } from '../../components/earn/EarnFeeSection';
 import { YieldDepositRevokeDetailsCard } from '../../components/yield/YieldDepositRevokeDetailsCard';
 import { YieldPendingTransactionModal } from '../../components/yield/YieldPendingTransactionModal';
@@ -13,7 +14,7 @@ export const YieldDepositRevokeScreen = () => {
     const revokeScreen = useYieldDepositRevokeScreen();
 
     if (revokeScreen === null) {
-        return null;
+        return <EarnEntryGuard />;
     }
 
     const {
@@ -106,7 +107,14 @@ export const YieldDepositRevokeScreen = () => {
                     )}
                 </VStack>
             </Box>
+        </Screen>
+    );
 
+    return (
+        <TokenMetadataProvider
+            sources={yieldFlowDataToTokenMetadataSources(revokeScreen.yieldFlowData)}
+        >
+            <EarnEntryGuard>{content}</EarnEntryGuard>
             {pendingModal && (
                 <YieldPendingTransactionModal
                     ref={pendingBottomSheetRef}
@@ -126,14 +134,6 @@ export const YieldDepositRevokeScreen = () => {
                     vaultTokenContract={tokenContract}
                 />
             )}
-        </Screen>
-    );
-
-    return (
-        <TokenMetadataProvider
-            sources={yieldFlowDataToTokenMetadataSources(revokeScreen.yieldFlowData)}
-        >
-            {content}
         </TokenMetadataProvider>
     );
 };

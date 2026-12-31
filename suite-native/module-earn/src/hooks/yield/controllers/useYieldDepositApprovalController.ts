@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 import { Keyboard } from 'react-native';
+import { useSelector } from 'react-redux';
 
 import { type RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 
@@ -13,6 +14,7 @@ import {
     YieldStackRoutes,
     useNavigateToInitialScreen,
 } from '@suite-native/navigation';
+import { selectIsRegionRestricted } from '@suite-native/regions';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
@@ -20,6 +22,7 @@ import { getYieldApprovalAnalyticsType } from '../../../utils/yield/yieldAnalyti
 import { isYieldApprovalAllowanceUnlimited } from '../../../utils/yield/yieldApprovalUtils';
 import { useRefreshYieldDepositAllowanceOnIdle } from '../useRefreshYieldDepositAllowanceOnIdle';
 import { useReturnToYieldDepositWrapStep } from '../useReturnToYieldDepositWrapStep';
+import { useYieldAllowanceConfirmation } from '../useYieldAllowanceConfirmation';
 import { useYieldApprovalFees } from '../useYieldApprovalFees';
 import { useYieldApprovalLimit } from '../useYieldApprovalLimit';
 import { useYieldCurrencyToggleAnalytics } from '../useYieldCurrencyToggleAnalytics';
@@ -40,6 +43,7 @@ type NavigationProps = StackNavigationProps<
 export const useYieldDepositApprovalController = () => {
     const route = useRoute<RouteProps>();
     const navigation = useNavigation<NavigationProps>();
+    const isRegionRestricted = useSelector(selectIsRegionRestricted);
     const { dispatch } = useServices(injectDispatch);
     const navigateToInitialScreen = useNavigateToInitialScreen();
 
@@ -176,6 +180,10 @@ export const useYieldDepositApprovalController = () => {
     const handleApprovalConfirmed = useCallback(() => {
         navigation.navigate(YieldStackRoutes.YieldDeposit, route.params);
     }, [navigation, route.params]);
+    const { onConfirmed } = useYieldAllowanceConfirmation({
+        canContinue: isFocused && !isRegionRestricted && session?.step === 'action',
+        onContinue: handleApprovalConfirmed,
+    });
     const handleCloseApproval = useCallback(() => {
         const isApprovalRemovedByPopToTop = navigation.getState().routes.length > 1;
 
@@ -246,7 +254,7 @@ export const useYieldDepositApprovalController = () => {
         flowKey,
         flowType: 'deposit',
         isScreenFocused: isFocused,
-        onApprovalConfirmed: handleApprovalConfirmed,
+        onApprovalConfirmed: onConfirmed,
         pendingTransaction: approvalPendingTransaction,
         vault: yieldFlowData.vault,
     });

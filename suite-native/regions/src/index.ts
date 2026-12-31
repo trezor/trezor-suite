@@ -1,5 +1,6 @@
 export { createNativeReadDevicePresenceSignals } from './createNativeReadDevicePresenceSignals';
 export {
+    type RegionsRootState,
     getPresenceDiagnosticsRows,
     selectIsRegionRestricted,
     selectPresenceDiagnostics,

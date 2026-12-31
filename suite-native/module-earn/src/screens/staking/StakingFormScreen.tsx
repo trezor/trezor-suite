@@ -28,9 +28,11 @@ import {
     ScreenHeader,
     type StackNavigationProps,
 } from '@suite-native/navigation';
+import { selectIsRegionRestricted } from '@suite-native/regions';
 import { useServices } from '@trezor/dependency-injection';
 
 import { EarnAmountCard } from '../../components/earn/EarnAmountCard';
+import { EarnRegionRestrictedScreen } from '../../components/earn/EarnEntryGuard';
 import { EarnFeeSection } from '../../components/earn/EarnFeeSection';
 import { EarnOutputFields } from '../../components/earn/EarnOutputFields';
 import { StakingFormScreenFooter } from '../../components/staking/StakingFormScreenFooter';
@@ -53,6 +55,7 @@ export const StakingFormScreen = () => {
         stakeType: 'stake',
     });
 
+    const isRegionRestricted = useSelector(selectIsRegionRestricted);
     const stakingForm = useStakingForm(accountKey, isSubmitted);
 
     const isOnboardingConfirmed = useSelector((state: EarnOnboardingRootState) =>
@@ -101,6 +104,10 @@ export const StakingFormScreen = () => {
         },
         !!stakingForm && !isPending,
     );
+
+    if (isRegionRestricted && !isSubmitted) {
+        return <EarnRegionRestrictedScreen />;
+    }
 
     if (!stakingForm) {
         return null;

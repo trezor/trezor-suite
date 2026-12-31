@@ -110,6 +110,7 @@ const renderClaim = (operations: StakingOperation[] = ['stake', 'unstake', 'with
             discreetMode: createStaticReducer(baseState.discreetMode),
             locale: createStaticReducer(baseState.locale),
             device: createStaticReducer({ devices: [selectedDevice], selectedDevice }),
+            geolocation: createStaticReducer(baseState.geolocation),
             messageSystem: createStaticReducer(messageSystemInitialState),
             earn: combineReducers({ staking: stakingReducer }),
             wallet: createStaticReducer({ ...baseState.wallet, accounts: [mockAccount] }),
