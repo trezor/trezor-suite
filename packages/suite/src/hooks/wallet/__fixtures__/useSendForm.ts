@@ -2387,6 +2387,7 @@ type ScannedAmountParams = {
     amount: string;
     fiat: string;
     token?: string;
+    resolvedAddress?: string;
     outputCount?: number;
 };
 
@@ -2394,6 +2395,7 @@ const getScannedAmount = ({
     symbol: rawSymbol,
     scheme,
     token,
+    resolvedAddress,
     outputCount = 1,
     ...expected
 }: ScannedAmountParams) => {
@@ -2413,7 +2415,8 @@ const getScannedAmount = ({
     });
     const output = {
         ...DEFAULT_PAYMENT,
-        address,
+        address: resolvedAddress ? 'name.eth' : address,
+        resolvedAddress,
         amount: '0.1',
         token: token ?? null,
     };
@@ -2475,4 +2478,9 @@ export const scannedAmount = [
 export const scannedAmountOfSecondOutput = getScannedAmount({
     ...scannedBitcoinAmount,
     outputCount: 2,
+});
+
+export const scannedAfterResolvedName = getScannedAmount({
+    ...scannedEthereumAmount,
+    resolvedAddress: ETH_TOKEN,
 });

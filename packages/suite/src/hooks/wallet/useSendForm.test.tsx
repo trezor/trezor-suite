@@ -749,4 +749,25 @@ describe('useSendForm hook', () => {
         },
         TEST_TIMEOUT,
     );
+
+    it.each(['', 'ethereum:'])(
+        'uses the scanned address "%s…" instead of an earlier resolved name',
+        async prefix => {
+            const { address, store } = fixtures.scannedAfterResolvedName;
+            const { callback, unmount } = await scanWithSendMax({ store, uri: prefix + address });
+
+            await waitFor(() =>
+                expect(callback.getContextValues?.().composedLevels?.normal).toMatchObject({
+                    outputs: [{ address }],
+                }),
+            );
+            expect(callback.getContextValues?.().getValues('outputs.0')).toMatchObject({
+                address,
+                resolvedAddress: undefined,
+            });
+
+            unmount();
+        },
+        TEST_TIMEOUT,
+    );
 });

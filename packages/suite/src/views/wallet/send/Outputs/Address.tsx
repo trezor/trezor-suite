@@ -234,6 +234,7 @@ export const Address = ({ output, outputId, outputsCount }: AddressProps) => {
             }
 
             if (addressValidator.isAddressValid(symbol, uri)) {
+                setValue(resolvedAddressInputName, undefined);
                 setValue(inputName, uri, { shouldValidate: true });
 
                 composeTransaction(inputName);
@@ -257,6 +258,7 @@ export const Address = ({ output, outputId, outputsCount }: AddressProps) => {
             return;
         }
 
+        setValue(resolvedAddressInputName, undefined);
         setValue(inputName, parsedAddress, { shouldValidate: true });
 
         const fillAmount = (amount: string) => {
@@ -308,6 +310,7 @@ export const Address = ({ output, outputId, outputsCount }: AddressProps) => {
         inputName,
         network.decimals,
         outputId,
+        resolvedAddressInputName,
         setAmount,
         setValue,
         shouldSendInSats,
