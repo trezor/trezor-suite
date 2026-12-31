@@ -26,11 +26,10 @@ const DIAG_SCRIPT: &str = r#"
   }
   report('diag', 'diagnostics running');
   window.addEventListener('error', function (e) {
-    report('js-error', (e.message || '') + ' @ ' + (e.filename || '') + ':' + (e.lineno || ''));
+    report('js-error', 'line=' + e.lineno);
   }, true);
-  window.addEventListener('unhandledrejection', function (e) {
-    var r = e && e.reason;
-    report('promise-rejection', (r && (r.message || r)) || 'unknown');
+  window.addEventListener('unhandledrejection', function () {
+    report('promise-rejection', 'unhandled');
   });
   var ticks = 0;
   var iv = setInterval(function () {
@@ -143,7 +142,7 @@ pub fn create_main_window(app: &AppHandle, proxy: Option<String>) -> tauri::Resu
             if navigation_allowed(url) {
                 return true;
             }
-            log::info!("navigation to {url} blocked; opening externally");
+            log::info!("navigation blocked; opening externally");
             crate::external_links::open(&open_external, url.as_str());
             false
         });
@@ -165,7 +164,8 @@ pub fn create_main_window(app: &AppHandle, proxy: Option<String>) -> tauri::Resu
     // Restore the saved position only if it still lands on a connected monitor — otherwise a window
     // last placed on a now-disconnected external display would open off-screen and invisible.
     if let Some((x, y)) = pos {
-        if position_on_screen(&win, x, y, width, height) {
+        let scale = win.scale_factor().unwrap_or(1.0);
+        if position_on_screen(&win, x, y, width * scale, height * scale) {
             let _ = win.set_position(tauri::PhysicalPosition::new(x as i32, y as i32));
         } else {
             log::info!("window: saved position off-screen; letting the OS place the window");
@@ -217,7 +217,10 @@ pub fn save_bounds(app: &AppHandle) {
         return;
     };
     let store = app.state::<crate::store::Store>();
-    let size = win.inner_size().ok();
+    // The builder takes logical dimensions, while the saved screen position is physical.
+    let size = win.inner_size().ok().and_then(|size| {
+        win.scale_factor().ok().map(|scale| size.to_logical::<f64>(scale))
+    });
     let pos = win.outer_position().ok();
     if let Some(size) = size {
         let mut bounds = json!({ "width": size.width, "height": size.height });

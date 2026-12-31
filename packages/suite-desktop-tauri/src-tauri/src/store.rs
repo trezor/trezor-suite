@@ -40,6 +40,7 @@ impl Store {
     /// Atomically persist `data` to store.json: write a sibling temp file, fsync, then rename over
     /// the target (atomic replace on POSIX + Windows). A crash mid-write can never truncate the
     /// real file — the worst case is a leftover *.tmp, not lost settings (electron-store parity).
+    /// Hold the data lock through the rename so concurrent writes cannot share the temp file.
     fn write_snapshot(&self, data: &Value) {
         let path = self.path.lock().unwrap().clone();
         let Some(path) = path else { return };
@@ -88,44 +89,35 @@ impl Store {
     }
 
     pub fn set(&self, key: &str, value: Value) {
-        let snapshot = {
-            let mut data = self.data.lock().unwrap();
-            if let Some(obj) = data.as_object_mut() {
-                obj.insert(key.to_string(), value);
-            }
-            data.clone()
-        };
-        self.write_snapshot(&snapshot);
+        let mut data = self.data.lock().unwrap();
+        if let Some(obj) = data.as_object_mut() {
+            obj.insert(key.to_string(), value);
+        }
+        self.write_snapshot(&data);
     }
 
     /// Shallow-merge `patch` into the stored object under `key` (over its defaults). The whole
     /// read-modify-write happens under ONE lock so concurrent set_*_settings calls can't lose
     /// each other's writes (desktop_invoke commands run concurrently on the async runtime).
     pub fn merge(&self, key: &str, default: Value, patch: &Value) {
-        let snapshot = {
-            let mut data = self.data.lock().unwrap();
-            let mut current = Self::defaulted(data.get(key), &default);
-            if let (Some(cur), Some(p)) = (current.as_object_mut(), patch.as_object()) {
-                for (k, v) in p {
-                    cur.insert(k.clone(), v.clone());
-                }
+        let mut data = self.data.lock().unwrap();
+        let mut current = Self::defaulted(data.get(key), &default);
+        if let (Some(cur), Some(p)) = (current.as_object_mut(), patch.as_object()) {
+            for (k, v) in p {
+                cur.insert(k.clone(), v.clone());
             }
-            if let Some(obj) = data.as_object_mut() {
-                obj.insert(key.to_string(), current);
-            }
-            data.clone()
-        };
-        self.write_snapshot(&snapshot);
+        }
+        if let Some(obj) = data.as_object_mut() {
+            obj.insert(key.to_string(), current);
+        }
+        self.write_snapshot(&data);
     }
 
     /// Deletes all items from the store (`store/clear`).
     pub fn clear(&self) {
-        let snapshot = {
-            let mut data = self.data.lock().unwrap();
-            *data = json!({});
-            data.clone()
-        };
-        self.write_snapshot(&snapshot);
+        let mut data = self.data.lock().unwrap();
+        *data = json!({});
+        self.write_snapshot(&data);
     }
 
     // --- typed accessors (defaults mirror libs/store.ts) ------------------------------------
