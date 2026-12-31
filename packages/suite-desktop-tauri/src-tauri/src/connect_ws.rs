@@ -12,7 +12,7 @@ use futures_util::{SinkExt, StreamExt};
 use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
-use tauri::{AppHandle, Emitter};
+use tauri::{AppHandle, Emitter, Manager};
 use tokio::sync::oneshot;
 
 // message-type constants (packages/connect-common/src/events)
@@ -197,7 +197,13 @@ pub async fn handle_socket(
                 };
 
                 let payload = m.get("payload").cloned().unwrap_or(json!({}));
-                let method = payload.get("method").and_then(|v| v.as_str()).unwrap_or("");
+                let Some(method) = payload
+                    .get("method")
+                    .and_then(Value::as_str)
+                    .filter(|s| !s.is_empty())
+                else {
+                    continue;
+                };
                 let mut rest = payload.clone();
                 if let Some(obj) = rest.as_object_mut() {
                     obj.remove("method");
@@ -205,6 +211,10 @@ pub async fn handle_socket(
 
                 // resolve the calling process (name, fullPath, warning) once per connection
                 if process_info.is_none() {
+                    let store = app.state::<crate::store::Store>();
+                    if store.connect_settings()["hasUsedConnectWs"] != true {
+                        store.set_connect_settings(&json!({ "hasUsedConnectWs": true }));
+                    }
                     process_info = Some(
                         tauri::async_runtime::spawn_blocking(move || {
                             process_info_from_peer(peer_port)
@@ -220,13 +230,20 @@ pub async fn handle_socket(
                 });
 
                 let (tx, rx) = oneshot::channel::<Value>();
-                pending.lock().unwrap().insert(id.clone(), tx);
-                connection_ids.insert(id.clone());
+                // Each client counts from zero. Give the renderer a distinct ID for each call
+                // and restore the client's ID only when replying on its socket.
+                let request_id = crate::new_token();
+                {
+                    let mut map = pending.lock().unwrap();
+                    connection_ids.retain(|key| map.contains_key(key));
+                    map.insert(request_id.clone(), tx);
+                    connection_ids.insert(request_id.clone());
+                }
 
                 let _ = app.emit(
                     "desktop://connect-popup/call",
                     json!({
-                        "id": id,
+                        "id": request_id,
                         "method": method,
                         "payload": rest,
                         "origin": origin,
@@ -237,7 +254,6 @@ pub async fn handle_socket(
 
                 let sink = sink.clone();
                 let pending = pending.clone();
-                let id2 = id.clone();
                 tokio::spawn(async move {
                     // Bound the wait so a renderer that never responds (window not ready, user
                     // dismissed) can't leak the pending entry + spawned task forever (Electron uses
@@ -246,16 +262,16 @@ pub async fn handle_socket(
                         tokio::time::timeout(std::time::Duration::from_secs(300), rx).await;
                     // resolve_pending already removed the entry on a real response; on timeout/drop
                     // remove it ourselves.
-                    pending.lock().unwrap().remove(&id2);
+                    pending.lock().unwrap().remove(&request_id);
                     let response = match outcome {
                         Ok(Ok(mut response)) => {
                             if let Some(obj) = response.as_object_mut() {
-                                obj.insert("id".into(), json!(id2));
+                                obj.insert("id".into(), json!(id));
                             }
                             response
                         }
                         _ => json!({
-                            "id": id2,
+                            "id": id,
                             "success": false,
                             "payload": { "error": "connect-popup response timeout" },
                             "error": "connect-popup response timeout",

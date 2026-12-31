@@ -175,38 +175,10 @@ fn has_switch(name: &str) -> bool {
     std::env::args().any(|a| a == flag)
 }
 
-/// Channels whose args carry confidential/user data (labels, plaintext handed to safe-storage,
-/// URLs) that must never be persisted to the on-disk log (root CLAUDE.md rule). We log only the
-/// channel name for these.
-fn channel_args_sensitive(channel: &str) -> bool {
-    matches!(
-        channel,
-        "safe-storage/encrypt"
-            | "safe-storage/decrypt"
-            | "metadata/write"
-            | "metadata/read"
-            | "metadata/rename-file"
-            | "metadata/get-files"
-            | "system/open-settings"
-            | "__external-link"
-            | "handshake/client"
-            | "bio-auth/validate-bio-auth"
-    )
-}
-
-/// Log an IPC call without leaking confidential payloads.
-fn log_ipc(kind: &str, channel: &str, args: &Value) {
-    if channel_args_sensitive(channel) {
-        log::info!("{kind} {channel} [args redacted]");
-    } else {
-        log::info!("{kind} {channel} {args}");
-    }
-}
-
 /// Fire-and-forget desktopApi channel (mirrors ipcRenderer.send).
 #[tauri::command]
 fn desktop_send(app: AppHandle, channel: String, args: Value) {
-    log_ipc("desktop_send", &channel, &args);
+    log::info!("desktop_send {channel}");
     let first = args.get(0).cloned().unwrap_or(Value::Null);
     let first_bool = first.as_bool().unwrap_or(false);
     match channel.as_str() {
@@ -270,7 +242,7 @@ fn desktop_send(app: AppHandle, channel: String, args: Value) {
 /// of the Electron suite-desktop-core module IPC handlers.
 #[tauri::command]
 async fn desktop_invoke(app: AppHandle, channel: String, args: Value) -> Value {
-    log_ipc("desktop_invoke", &channel, &args);
+    log::info!("desktop_invoke {channel}");
 
     match channel.as_str() {
         // --- handshake ---------------------------------------------------------------

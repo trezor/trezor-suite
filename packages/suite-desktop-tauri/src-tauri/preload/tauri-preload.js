@@ -39,7 +39,7 @@
             // guard against re-delivery for once(): if the event fires before ev.listen() resolved
             // (so entry.unlisten is still null), the underlying subscription is still live and would
             // call us again — drop the second delivery and detach as soon as we can.
-            if (once && entry.fired) return;
+            if (entry.removed || (once && entry.fired)) return;
             entry.fired = true;
             var payload = event && event.payload;
             var args = Array.isArray(payload) ? payload : [payload];
@@ -72,6 +72,7 @@
         var arr = listeners[channel];
         if (!arr) return;
         arr.forEach(function (e) {
+            e.removed = true;
             if (e.unlisten) e.unlisten();
         });
         listeners[channel] = [];
