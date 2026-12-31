@@ -31,9 +31,10 @@ describe('reportYieldTransactionResolution', () => {
     const reportResolution = (
         type: ReportYieldTransactionResolutionParams['pendingTransaction']['type'],
         outcome: ReportYieldTransactionResolutionParams['outcome'],
+        analytics = mockAnalytics<AnalyticsSharedEvents>(report),
     ) =>
         reportYieldTransactionResolution({
-            analytics: mockAnalytics<AnalyticsSharedEvents>(report),
+            analytics,
             networkSymbol: asNetworkSymbol('eth'),
             outcome,
             pendingTransaction: {
@@ -91,5 +92,14 @@ describe('reportYieldTransactionResolution', () => {
             ],
             [{ type: event.name, payload: { ...payload, type: 'leftPending' } }],
         ]);
+    });
+
+    it('reports a confirmed claim once when its screen is opened again', () => {
+        const analytics = mockAnalytics<AnalyticsSharedEvents>(report);
+
+        reportResolution('claim', 'success', analytics);
+        reportResolution('claim', 'success', analytics);
+
+        expect(report).toHaveBeenCalledTimes(1);
     });
 });
