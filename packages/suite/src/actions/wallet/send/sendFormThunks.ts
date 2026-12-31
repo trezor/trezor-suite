@@ -47,6 +47,7 @@ import {
     selectIsSendFormSigning,
     selectPrecomposedSendForm,
     selectSendFormDrafts,
+    selectSendPrecomposedTx,
     selectSendSerializedTx,
     selectYieldApprovalInReview,
     sendFormActions,
@@ -395,6 +396,14 @@ export const signAndPushSendFormTransactionThunk = createThunk<
                 assetSymbol: selectedAccount.symbol,
             },
         });
+
+        // Leaving the account during the signing cleared the review, so there is nothing to confirm.
+        if (!selectSendPrecomposedTx(getState())) {
+            dispatch(sendFormActions.discardTransaction());
+            dispatch(closeModal());
+
+            return;
+        }
 
         // Open a deferred modal and get the decision
         const reviewDecision = dispatch(

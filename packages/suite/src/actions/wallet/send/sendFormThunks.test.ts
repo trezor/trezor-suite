@@ -36,6 +36,7 @@ let mockApprovalType: 'approve' | 'revoke' = 'approve';
 let mockPushSuccess = false;
 let mockDevicePath = 'test-device';
 let mockSignedTransaction: SerializedTx | undefined;
+let mockPrecomposedTransaction: object | undefined = {};
 const mockPushTransaction =
     mock<(params: Parameters<typeof pushSendFormTransactionThunk>[0]) => void>();
 
@@ -57,6 +58,7 @@ jest.mock('@suite-common/wallet-core', () => ({
         mockIsYieldTransaction ? { txType: mockApprovalType } : null,
     selectIsMevProtectionEnabled: () => false,
     selectIsSendFormSigning: () => false,
+    selectSendPrecomposedTx: () => mockPrecomposedTransaction,
     selectSendSerializedTx: () => mockSignedTransaction,
     cancelSignSendFormTransactionThunk: () => ({ type: 'test/clear-send' }),
     pushSendFormTransactionThunk: (params: Parameters<typeof pushSendFormTransactionThunk>[0]) => {
@@ -336,6 +338,20 @@ describe('signAndPushSendFormTransactionThunk result', () => {
             expect(mockOpenReview).not.toHaveBeenCalled();
         } finally {
             mockDevicePath = 'test-device';
+        }
+    });
+
+    it('closes the review when it was cleared before the signing ended', async () => {
+        mockPrecomposedTransaction = undefined;
+
+        try {
+            const { actions } = await signAndPush();
+
+            expect(actions).toContainEqual(sendFormActions.discardTransaction());
+            expect(actions).toContainEqual(closeModal());
+            expect(mockOpenReview).not.toHaveBeenCalled();
+        } finally {
+            mockPrecomposedTransaction = {};
         }
     });
 
