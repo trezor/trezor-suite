@@ -70,6 +70,18 @@ describe('createSendAmountConversion', () => {
         });
     });
 
+    it.each([
+        ['turns off Send max of the prefilled recipient', 1, undefined],
+        ['keeps Send max of another recipient', 0, 0],
+    ])('%s', (_, setMaxOutputId, expected) => {
+        const { form, conversion } = setup();
+        form.setValue('setMaxOutputId', setMaxOutputId);
+
+        conversion.prefillAmount({ amount: '0.5', recipientIndex: 1 });
+
+        expect(form.getValues('setMaxOutputId')).toBe(expected);
+    });
+
     it('converts whole Bitcoin prefills to sats before computing fiat', () => {
         const { form, conversion } = setup({ bitcoinAmountUnit: PROTO.AmountUnit.SATOSHI });
 
