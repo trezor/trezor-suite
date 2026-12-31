@@ -66,15 +66,15 @@ describe('SlippageSummary', () => {
         expect(getByText(`${mercuryoDexQuote.receiveStringAmount} BTC`)).toBeOnTheScreen();
     });
 
-    it('should calculate values from the provided receive amount', async () => {
+    it('should calculate the minimum from the quote when the provided amount differs', async () => {
         const { getByText } = await renderSlippageSummary({
             slippage: '1',
-            receiveAmount: '1',
+            receiveAmount: '0.0009',
         });
 
-        expect(getByText('1 BTC')).toBeOnTheScreen();
-        expect(getByText('-0.01 BTC')).toBeOnTheScreen();
-        expect(getByText('0.99 BTC')).toBeOnTheScreen();
+        expect(getByText('0.0009 BTC')).toBeOnTheScreen();
+        expect(getByText('-0.00007281 BTC')).toBeOnTheScreen();
+        expect(getByText('0.00082718 BTC')).toBeOnTheScreen();
     });
 
     it('should calculate deduction and minimum receive from slippage', async () => {
