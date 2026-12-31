@@ -36,8 +36,9 @@ import {
     type GeneralPrecomposedTransaction,
     type GeneralPrecomposedTransactionFinal,
 } from '@trezor/network-module-suite-common-types';
-import { BigNumber, versionUtils } from '@trezor/utils';
+import { versionUtils } from '@trezor/utils';
 
+import { getAmountAfterSlippage } from './amountUtils';
 import { datetimeToLocktime } from './bitcoinUtils';
 import { getShortFingerprint, isCardanoTx } from './cardanoUtils';
 import { isCompleteTradingForm, isExchangeTradingForm } from './sendFormUtils';
@@ -701,10 +702,10 @@ const constructNewFlow = ({
             isClearSignedExchangeSwap && swapSlippage
                 ? {
                       ...trading.receive,
-                      amount: new BigNumber(trading.receive.amount)
-                          .multipliedBy(new BigNumber(100).minus(swapSlippage))
-                          .dividedBy(100)
-                          .toString(),
+                      amount: getAmountAfterSlippage({
+                          amount: trading.receive.amount,
+                          slippage: swapSlippage,
+                      }).toString(),
                   }
                 : trading.receive;
         const receive = isPartialClearSignedSwap ? undefined : slippageAdjustedReceive;

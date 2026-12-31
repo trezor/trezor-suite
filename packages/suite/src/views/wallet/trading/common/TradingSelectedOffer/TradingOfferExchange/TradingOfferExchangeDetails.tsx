@@ -11,6 +11,7 @@ import {
 import { networksCollection } from '@suite-common/wallet-config';
 import { selectIsMevProtectionEnabled } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
+import { getAmountAfterSlippage } from '@suite-common/wallet-utils';
 import { Card, Column, InfoItem, Text, Tooltip } from '@trezor/components';
 import { BigNumber } from '@trezor/utils';
 
@@ -80,9 +81,10 @@ export const TradingOfferExchangeDetails = ({
 
     const quoteReceiveAmount = new BigNumber(exchangeQuote.receiveStringAmount ?? '');
     const minimumYouGetAmount = formatCryptoAmountAsAmount(
-        quoteReceiveAmount.minus(
-            quoteReceiveAmount.multipliedBy(exchangeQuote.swapSlippage ?? '').dividedBy(100),
-        ),
+        getAmountAfterSlippage({
+            amount: quoteReceiveAmount,
+            slippage: exchangeQuote.swapSlippage ?? '',
+        }),
         quoteReceiveAmount,
         decimals,
     );

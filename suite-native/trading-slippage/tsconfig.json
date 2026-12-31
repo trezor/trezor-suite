@@ -3,6 +3,9 @@
     "compilerOptions": { "outDir": "libDev" },
     "references": [
         { "path": "../../suite-common/trading" },
+        {
+            "path": "../../suite-common/wallet-utils"
+        },
         { "path": "../atoms" },
         { "path": "../forms" },
         { "path": "../helpers" },
@@ -15,7 +18,6 @@
             "path": "../../packages/dependency-injection"
         },
         { "path": "../../packages/urls" },
-        { "path": "../../packages/utils" },
         {
             "path": "../../suite-common/wallet-core"
         },

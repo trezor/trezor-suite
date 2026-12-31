@@ -122,11 +122,20 @@ describe('useTradingContentBuilder', () => {
         expect(getByText('-1.22 BTC')).toBeOnTheScreen();
     });
 
-    it('renders receive amount adjusted by slippage with plus prefix for DEX quote', async () => {
-        const { getByText } = await renderContentBuilder();
+    it.each([
+        [undefined, '+0.45796014 ETH'],
+        ['5', '+0.4394567 ETH'],
+    ])(
+        'renders receive amount with plus prefix for DEX quote with swapSlippage=%s',
+        async (swapSlippage, expectedAmount) => {
+            const { getByText } = await renderContentBuilder(
+                {},
+                { ...mercuryoDexQuote, swapSlippage },
+            );
 
-        expect(getByText('+0.45796014 ETH')).toBeOnTheScreen();
-    });
+            expect(getByText(expectedAmount)).toBeOnTheScreen();
+        },
+    );
 
     it('renders receive amount without slippage for non-DEX quote', async () => {
         const { getByText } = await renderContentBuilder({}, mercuryoFixedBestQuote);

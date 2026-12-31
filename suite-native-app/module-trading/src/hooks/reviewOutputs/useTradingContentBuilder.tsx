@@ -5,7 +5,11 @@ import type { FiatCurrencyCode } from 'invity-api';
 
 import type { DeviceRootState } from '@suite-common/device';
 import { type TokenAddress } from '@suite-common/tokens';
-import { selectTradingExchangeSelectedQuoteIsDex } from '@suite-common/trading';
+import {
+    TRADING_SETTINGS_MAX_SLIPPAGE_PERCENTAGE_DEFAULT,
+    selectTradingExchangeSelectedQuoteIsDex,
+    selectTradingExchangeSelectedQuoteSwapSlippage,
+} from '@suite-common/trading';
 import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
 import {
     type AccountKey,
@@ -13,10 +17,10 @@ import {
     type FormStateTradingFiatCurrency,
     type TransactionReviewOutputType,
 } from '@suite-common/wallet-types';
+import { getAmountAfterSlippage } from '@suite-common/wallet-utils';
 import { HStack, Text, VStack } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import { type ExchangeFlowType } from '@suite-native/navigation';
-import { useReceiveAmountWithSlippage } from '@suite-native/trading-quote-utils';
 import { type TokenInfo } from '@trezor/connect';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
@@ -47,7 +51,9 @@ export const useTradingContentBuilder = (): ContentBuilderFunction => {
     const { getState } = useStore();
     const { applyStyle } = useNativeStyles();
     const isDexQuote = useSelector(selectTradingExchangeSelectedQuoteIsDex);
-    const getReceiveAmountWithSlippage = useReceiveAmountWithSlippage();
+    const swapSlippage =
+        useSelector(selectTradingExchangeSelectedQuoteSwapSlippage) ??
+        TRADING_SETTINGS_MAX_SLIPPAGE_PERCENTAGE_DEFAULT;
 
     return useCallback(
         ({ outputType, send, receive }) => {
@@ -79,7 +85,10 @@ export const useTradingContentBuilder = (): ContentBuilderFunction => {
                             direction="to"
                             amount={
                                 isDexQuote
-                                    ? getReceiveAmountWithSlippage(cryptoReceive.amount)
+                                    ? getAmountAfterSlippage({
+                                          amount: cryptoReceive.amount,
+                                          slippage: swapSlippage,
+                                      }).toString()
                                     : cryptoReceive.amount
                             }
                             cryptoId={cryptoReceive.cryptoId}
@@ -110,6 +119,6 @@ export const useTradingContentBuilder = (): ContentBuilderFunction => {
                 </VStack>
             );
         },
-        [getState, applyStyle, isDexQuote, getReceiveAmountWithSlippage],
+        [getState, applyStyle, isDexQuote, swapSlippage],
     );
 };

@@ -2,7 +2,7 @@ import { asNetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
 import { asAmountSubunit, asAmountUnit } from './AmountTypes';
-import { subunitsToUnits, unitsToSubunits } from './amountUtils';
+import { getAmountAfterSlippage, subunitsToUnits, unitsToSubunits } from './amountUtils';
 
 const btcSymbol = asNetworkSymbol('btc');
 
@@ -30,5 +30,15 @@ describe(unitsToSubunits.name, () => {
             decimals: 2,
         });
         expect(decimalsResult.toString()).toEqual('100');
+    });
+});
+
+describe(getAmountAfterSlippage.name, () => {
+    it.each([
+        ['1', '0', '1'],
+        ['1', '5', '0.95'],
+        ['1000', '0.1', '999'],
+    ])('reduces %s by %s %%', (amount, slippage, expected) => {
+        expect(getAmountAfterSlippage({ amount, slippage }).toString()).toBe(expected);
     });
 });
