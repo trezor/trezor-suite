@@ -31,14 +31,12 @@ const THROTTLE_OPTIONS: ThrottledTransportOptions = {
 type QueuedRequest<TClusterUrl extends ClusterUrl, TResponse = unknown> = Readonly<{
     config: Parameters<RpcTransportFromClusterUrl<TClusterUrl>>[0];
     reject: (reason?: unknown) => void;
-    requestNumber: number;
     resolve: (value: TResponse | PromiseLike<TResponse>) => void;
 }>;
 
 type ThrottledTransportOptions = {
     maxRps?: number;
     interval?: number;
-    debug?: boolean;
     timeout?: number;
 };
 
@@ -56,7 +54,6 @@ const getThrottledTransport = <TClusterUrl extends ClusterUrl>(
     {
         maxRps = DEFAULT_MAX_RPS,
         interval = DEFAULT_INTERVAL,
-        debug = false,
         timeout = DEFAULT_REQUEST_TIMEOUT,
     }: ThrottledTransportOptions = {},
 ): RpcTransportFromClusterUrl<TClusterUrl> => {
@@ -77,26 +74,10 @@ const getThrottledTransport = <TClusterUrl extends ClusterUrl>(
         if (requestBudgetRemaining === 0) {
             return;
         }
-        if (debug) {
-            console.warn('[transport] Processing request queue', {
-                numQueuedRequests: queuedRequests.length,
-            });
-        }
         while (queuedRequests.length && requestBudgetRemaining > 0) {
             const request = queuedRequests.shift()!;
-            if (debug) {
-                console.warn(`[transport] Processing request ${request.requestNumber}`, {
-                    requestBudgetRemaining,
-                });
-            }
             if (request.config.signal?.aborted) {
-                if (debug) {
-                    console.warn(`[transport] Skipping aborted request ${request.requestNumber}`);
-                }
                 continue;
-            }
-            if (debug) {
-                console.warn(`[transport] Starting request ${request.requestNumber}`);
             }
             /**
              * When a request's slot comes up, delegate it to the underlying transport.
@@ -110,15 +91,7 @@ const getThrottledTransport = <TClusterUrl extends ClusterUrl>(
                 .catch(request.reject);
             requestBudgetRemaining--;
             if (pendingQueueRunTimerId === undefined) {
-                if (debug) {
-                    console.warn(
-                        `[transport] Setting request budget reset deadline for ${interval} ms from now`,
-                    );
-                }
                 pendingQueueRunTimerId = setTimeout(() => {
-                    if (debug) {
-                        console.warn('[transport] Replenishing request budget');
-                    }
                     pendingQueueRunTimerId = undefined;
                     requestBudgetRemaining = maxRps;
                     processQueue();
@@ -126,7 +99,6 @@ const getThrottledTransport = <TClusterUrl extends ClusterUrl>(
             }
         }
     };
-    let requestCount = 0;
 
     /**
      * Whenever the throttling transport is called, return a promise for the response, to be
@@ -139,7 +111,6 @@ const getThrottledTransport = <TClusterUrl extends ClusterUrl>(
             queuedRequests.push({
                 config,
                 reject,
-                requestNumber: ++requestCount,
                 resolve,
             });
 
