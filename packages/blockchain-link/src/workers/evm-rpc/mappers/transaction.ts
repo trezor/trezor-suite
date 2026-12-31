@@ -156,6 +156,7 @@ export const mapTransaction = ({
         isAddress: true,
         amount: value.toString(),
         n: 0,
+        isAccountTarget: isToMe || undefined,
     };
 
     let type: TransformedTransaction['type'] = 'unknown';

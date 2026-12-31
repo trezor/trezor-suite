@@ -93,6 +93,7 @@ describe(mapTransaction.name, () => {
 
         expect(result.type).toBe('recv');
         expect(result.amount).toBe('5');
+        expect(result.targets).toEqual([expect.objectContaining({ isAccountTarget: true })]);
         expect(result.details.vout[0]?.isAccountOwned).toBe(true);
     });
 
@@ -101,6 +102,7 @@ describe(mapTransaction.name, () => {
 
         expect(result.type).toBe('self');
         expect(result.amount).toBe(FEE);
+        expect(result.targets).toEqual([expect.objectContaining({ isAccountTarget: true })]);
     });
 
     it('matches the descriptor regardless of address casing', () => {
