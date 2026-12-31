@@ -16,9 +16,11 @@ export type ReportYieldTransactionResolutionParams = AnalyticsDep & {
     withdrawOperation: YieldWithdrawOperation | undefined;
 };
 
-// A confirmed claim stays pending in its session while Merkl catches up, so a page or screen opened
-// again meanwhile resolves it once more. Scoped to the app's analytics instance. Transaction
-// identifiers stay local and are never part of event payloads.
+// A transaction can be resolved more than once. A confirmed claim stays pending in its session while
+// Merkl catches up, so a page or screen opened again meanwhile resolves it too. On mobile, the
+// approval screen from before a revoke stays open under the new one, and both follow the approval.
+// Scoped to the app's analytics instance. Transaction identifiers stay local and are never part of
+// event payloads.
 const reportedTransactions = new WeakMap<AnalyticsDep['analytics'], Set<string>>();
 
 /** Returns false if the transaction was already marked. */
@@ -33,8 +35,8 @@ const markAsReported = (analytics: AnalyticsDep['analytics'], transactionKey: st
 };
 
 /**
- * Reports how a broadcast Yield transaction ended. Callers decide when. A confirmed claim is
- * reported once, every other call sends one event.
+ * Reports how a broadcast Yield transaction ended. Callers decide when. The success or error of a
+ * transaction is reported once, `leftPending` with every call.
  */
 export const reportYieldTransactionResolution = ({
     analytics,
@@ -46,11 +48,7 @@ export const reportYieldTransactionResolution = ({
 }: ReportYieldTransactionResolutionParams) => {
     const { submittedAt, txid, type } = pendingTransaction;
 
-    if (
-        type === 'claim' &&
-        outcome === 'success' &&
-        !markAsReported(analytics, `${networkSymbol}:${txid}`)
-    ) {
+    if (outcome !== 'leftPending' && !markAsReported(analytics, `${networkSymbol}:${txid}`)) {
         return;
     }
 
