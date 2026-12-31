@@ -36,7 +36,6 @@
         - [coins support](./packages/connect/supported-coins.md)
         - [events](./packages/connect/events.md)
         - [login with Trezor](./packages/connect/login-with-trezor.md)
-        - [models](./packages/connect/models.md)
         - [path](./packages/connect/path.md)
         - [methods](./packages/connect/methods/index.md)
     - [@trezor/suite](./packages/suite/index.md)

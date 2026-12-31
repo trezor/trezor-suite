@@ -17,4 +17,4 @@ Edit the relevant file directly: `packages/connect-data/files/coins.json` for Bi
 
 > Warning: the retired pipeline used to drop any coin whose `support` map was `false` for every device model. Nothing filters those out anymore, so a coin present in the JSON is parsed by `packages/connect-core/src/data/coinInfo.ts` and surfaces in `getAllNetworks()` regardless of its `support` values. When adding a coin, make sure its `support` map reflects reality — a coin unsupported on all models should not be added.
 
-> Note: the `submodules/trezor-common` submodule is still required for other purposes (e2e test vectors and `yarn update-models`) and is unaffected by coin-definition edits.
+> Note: the `submodules/trezor-common` submodule is still required for other purposes (e2e test vectors) and is unaffected by coin-definition edits.
