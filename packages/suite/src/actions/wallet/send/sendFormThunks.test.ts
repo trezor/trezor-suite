@@ -56,6 +56,7 @@ jest.mock('@suite-common/wallet-core', () => ({
     selectYieldApprovalInReview: () =>
         mockIsYieldTransaction ? { txType: mockApprovalType } : null,
     selectIsMevProtectionEnabled: () => false,
+    selectIsSendFormSigning: () => false,
     selectSendSerializedTx: () => mockSignedTransaction,
     cancelSignSendFormTransactionThunk: () => ({ type: 'test/clear-send' }),
     pushSendFormTransactionThunk: (params: Parameters<typeof pushSendFormTransactionThunk>[0]) => {

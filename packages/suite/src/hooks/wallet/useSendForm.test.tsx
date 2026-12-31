@@ -15,6 +15,8 @@ import { type SuiteRouterHistoryDep } from '@suite/router';
 import { mockSuiteRouterHistory } from '@suite/router/mocks';
 import { suiteSettingsInitialState } from '@suite/settings';
 import { mockAddressValidator, mockGetNamedAddressSupport } from '@suite-common/address/mocks';
+import { type GetDebugSettingsDep } from '@suite-common/connect-init';
+import { mockGetDebugSettings } from '@suite-common/connect-init/mocks';
 import { type StakingDep } from '@suite-common/earn-staking';
 import { mockStakingServices } from '@suite-common/earn-staking/mocks';
 import {
@@ -45,6 +47,7 @@ import {
     initPreloadedState,
     testMocks,
 } from '@suite-common/test-utils';
+import { DEFAULT_PAYMENT } from '@suite-common/wallet-constants';
 import { type SendState } from '@suite-common/wallet-core';
 import {
     type FormState,
@@ -130,6 +133,7 @@ interface Args {
 const TrezorConnect = testMocks.getTrezorConnectMock();
 type SendFormTestServices = SuiteRouterHistoryDep &
     DesktopAnalyticsDep &
+    GetDebugSettingsDep &
     GetIsWindowVisibleDep &
     GetTradedAccountKeysDep &
     MigrateSuiteSyncLabelsForRbfTransactionDep &
@@ -144,6 +148,7 @@ type SendFormTestServices = SuiteRouterHistoryDep &
 const extraServices = {
     suiteRouterHistory: mockSuiteRouterHistory(),
     analytics: mockDesktopAnalytics(),
+    getDebugSettings: mockGetDebugSettings(),
     getIsWindowVisible: mockGetIsWindowVisible(),
     getTradedAccountKeys: mockGetTradedAccountKeys(),
     migrateSuiteSyncLabelsForRbfTransaction: mockMigrateSuiteSyncLabelsForRbfTransaction(),
@@ -550,43 +555,143 @@ describe('useSendForm hook', () => {
         );
     });
 
-    it(
-        'signs the values from the moment the review was opened',
-        async () => {
+    describe('review', () => {
+        const renderEthereumForm = async (draft?: Partial<FormState>) => {
             const services = createTestServices({
                 selectedAccount: fixtures.ETH_ACCOUNT,
-                send: { drafts: fixtures.getDraft() },
+                send: { drafts: fixtures.getDraft(draft) },
             });
             const callback: TestCallback = {};
-            const { unmount } = renderWithProviders(
-                { ...services, networks: { ...services.networks, networkIcon } },
-                <SendFormWrapper>
-                    <Component callback={callback} />
-                </SendFormWrapper>,
-            );
-            await waitForLoader();
+            const openForm = async () => {
+                const { unmount } = renderWithProviders(
+                    { ...services, networks: { ...services.networks, networkIcon } },
+                    <SendFormWrapper>
+                        <Component callback={callback} />
+                    </SendFormWrapper>,
+                );
+                await waitFor(() =>
+                    expect(callback.getContextValues?.().composedLevels).toBeDefined(),
+                );
+
+                return unmount;
+            };
+            const unmount = await openForm();
             const nonce = createDeferred<any>();
             jest.mocked(TrezorBlockchain.getAccountInfo).mockReturnValueOnce(nonce.promise);
+            const resolveNonce = () =>
+                act(() => {
+                    nonce.resolve({ success: false, error: {} });
 
-            await userEvent.click(findByTestId('@send/review-button'));
-            act(() => callback.getContextValues!().setValue('outputs.0.amount', '2'));
-            await act(() => {
-                nonce.resolve({ success: false, error: {} });
+                    return nonce.promise;
+                });
+            const reviewButton = () => findByTestId('@send/review-button');
 
-                return nonce.promise;
-            });
+            return { callback, services, openForm, unmount, resolveNonce, reviewButton };
+        };
 
-            await waitFor(() =>
+        it.each(['edited', 'opened again and edited'])(
+            'signs only the values from the moment it was opened when the form is %s',
+            async change => {
+                const { callback, services, openForm, unmount, resolveNonce, reviewButton } =
+                    await renderEthereumForm();
+                await userEvent.click(reviewButton());
+                if (change !== 'edited') {
+                    unmount();
+                    await openForm();
+                }
+
+                const { setValue, composeTransaction } = callback.getContextValues!();
+                act(() => setValue('outputs.0.amount', '2'));
+                await act(() => composeTransaction('outputs.0.amount'));
+                await userEvent.click(reviewButton());
+                await resolveNonce();
+
+                await waitFor(() =>
+                    expect(TrezorConnect.ethereumSignTransaction).toHaveBeenCalledTimes(1),
+                );
                 expect(TrezorConnect.ethereumSignTransaction).toHaveBeenCalledWith(
                     expect.objectContaining({
                         transaction: expect.objectContaining({ value: '0xde0b6b3a7640000' }), // 1 ETH
                     }),
-                ),
-            );
-            unmount();
-        },
-        TEST_TIMEOUT,
-    );
+                );
+                expect(
+                    services.store.getState().wallet.send.precomposedForm?.outputs[0]?.amount,
+                ).toBe('1');
+            },
+            TEST_TIMEOUT,
+        );
+
+        it(
+            'signs only once when it is opened twice at the same moment',
+            async () => {
+                const { callback, unmount, resolveNonce, reviewButton } =
+                    await renderEthereumForm();
+                const { signTransaction } = callback.getContextValues!();
+                act(() => {
+                    signTransaction();
+                    signTransaction();
+                });
+                await resolveNonce();
+
+                await waitFor(() => expect(reviewButton()).toBeEnabled());
+                expect(TrezorConnect.ethereumSignTransaction).toHaveBeenCalledTimes(1);
+                unmount();
+            },
+            TEST_TIMEOUT,
+        );
+
+        it.each(['Failure_ActionCancelled', 'Failure_DataError'])(
+            'can be opened again after %s',
+            async code => {
+                jest.mocked(TrezorConnect.ethereumSignTransaction).mockResolvedValueOnce({
+                    success: false,
+                    error: { code, message: code },
+                } as any);
+                const { unmount, resolveNonce, reviewButton } = await renderEthereumForm();
+                await userEvent.click(reviewButton());
+                expect(reviewButton()).toBeDisabled();
+                await resolveNonce();
+
+                await waitFor(() => expect(reviewButton()).toBeEnabled());
+                await userEvent.click(reviewButton());
+                await waitFor(() =>
+                    expect(TrezorConnect.ethereumSignTransaction).toHaveBeenCalledTimes(2),
+                );
+                unmount();
+            },
+            TEST_TIMEOUT,
+        );
+
+        it(
+            'can be opened again after an unexpected error',
+            async () => {
+                const fetchDefinition = jest
+                    .spyOn(global, 'fetch')
+                    .mockImplementationOnce(() => {
+                        throw new Error('unexpected');
+                    })
+                    .mockResolvedValue({ ok: false } as Response);
+                const { callback, unmount, resolveNonce, reviewButton } = await renderEthereumForm({
+                    outputs: [
+                        { ...DEFAULT_PAYMENT, address: '0xABCD', token: '0xABCD', amount: '0.001' },
+                    ],
+                });
+                const { signTransaction } = callback.getContextValues!();
+                await act(() =>
+                    expect(signTransaction()).rejects.toMatchObject({ message: 'unexpected' }),
+                );
+                await userEvent.click(reviewButton());
+                await resolveNonce();
+
+                await waitFor(() =>
+                    expect(TrezorConnect.ethereumSignTransaction).toHaveBeenCalledTimes(1),
+                );
+                unmount();
+                fetchDefinition.mockRestore();
+            },
+            TEST_TIMEOUT,
+        );
+    });
 
     fixtures.feeChange.forEach(f => {
         // Add conditional test execution

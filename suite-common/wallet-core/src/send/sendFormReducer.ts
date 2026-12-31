@@ -23,6 +23,7 @@ export type SendState = {
     sendRaw?: boolean;
     precomposedTx?: GeneralPrecomposedTransactionFinal;
     precomposedForm?: FormState; // Used to pass the form state to the review modal. Holds similar data as drafts, but drafts are not used in RBF form.
+    isSigning?: boolean; // Set only by desktop and web, while a transaction is being prepared and signed.
     signedTx?: BlockbookTransaction;
     serializedTx?: SerializedTx; // Hexadecimal representation of signed transaction (payload for TrezorBlockchain.pushTransaction).
     accountKey?: AccountKey; // Account key for the transaction being processed.
@@ -82,6 +83,9 @@ export const prepareSendFormReducer = createReducerWithExtraDeps(
                     state.accountKey = accountKey;
                 },
             )
+            .addCase(sendFormActions.setIsSigning, (state, { payload: isSigning }) => {
+                state.isSigning = isSigning;
+            })
             .addCase(
                 sendFormActions.storeSignedTransaction,
                 (state, { payload: { serializedTx, signedTx } }) => {
