@@ -64,6 +64,8 @@ export const useYieldDepositController = () => {
     const allowanceAmount = session?.approval.allowanceAmount;
     const allowanceStatus = session?.approval.allowanceStatus;
     const {
+        displayedPendingTransaction,
+        isSheetPresented,
         pendingBottomSheetRef,
         pendingModalProps,
         pendingTransaction: actionPendingTransaction,
@@ -156,10 +158,15 @@ export const useYieldDepositController = () => {
     });
 
     useEffect(() => {
+        // Wait for sheet dismissal to avoid a Fabric crash (see useYieldPendingSheet).
+        if (isSheetPresented) {
+            return;
+        }
+
         if (session?.step === 'complete') {
             navigation.replace(YieldStackRoutes.YieldDepositComplete, route.params);
         }
-    }, [navigation, route.params, session?.step]);
+    }, [isSheetPresented, navigation, route.params, session?.step]);
 
     const handleGoBackToApproval = useCallback(() => {
         if (!flowKey || isDepositPending) {
@@ -244,7 +251,10 @@ export const useYieldDepositController = () => {
         dispatch(yieldActions.disposeSession({ flowType: 'deposit', flowKey }));
     }, [dispatch, flowKey, navigateToInitialScreen, session?.action.pendingTransaction]);
 
-    if (yieldFlowData.resolutionStatus !== 'resolved' || !isDepositSessionReady) {
+    // The completed session keeps the screen under the sheet until the sheet is dismissed.
+    const isScreenReady = isDepositSessionReady || isSheetPresented;
+
+    if (yieldFlowData.resolutionStatus !== 'resolved' || !isScreenReady) {
         return { status: 'loading' as const };
     }
 
@@ -254,7 +264,7 @@ export const useYieldDepositController = () => {
         tokenContract: route.params.tokenContract,
         accountLabel:
             yieldFlowData.account.accountLabel ?? getNetwork(yieldFlowData.account.symbol).name,
-        isInteractionBlocked: isDepositPending,
+        isInteractionBlocked: isDepositPending || isSheetPresented,
         disabledAlert: messageSystem.isDisabled
             ? { content: messageSystem.content, variant: messageSystem.variant }
             : null,
@@ -295,9 +305,9 @@ export const useYieldDepositController = () => {
             onContinue: handleContinue,
         },
         pendingModal:
-            actionPendingTransaction && pendingModalProps
+            displayedPendingTransaction && pendingModalProps
                 ? {
-                      pendingTransaction: actionPendingTransaction,
+                      pendingTransaction: displayedPendingTransaction,
                       modalProps: pendingModalProps,
                       bottomSheetRef: pendingBottomSheetRef,
                   }

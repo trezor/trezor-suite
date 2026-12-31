@@ -117,10 +117,15 @@ export const useYieldDepositWrapController = () => {
         tokenSymbol: nativeSymbol,
         vault,
     });
-    const { amountValue, fees, session, simulation } = step;
+    const { amountValue, fees, isSheetPresented, session, simulation } = step;
 
     useEffect(() => {
         if (!isFocused || !session) {
+            return;
+        }
+
+        // Wait for sheet dismissal to avoid a Fabric crash (see useYieldPendingSheet).
+        if (isSheetPresented) {
             return;
         }
 
@@ -133,7 +138,7 @@ export const useYieldDepositWrapController = () => {
         if (session.step === 'action') {
             navigation.replace(YieldStackRoutes.YieldDeposit, route.params);
         }
-    }, [isFocused, navigation, route.params, session]);
+    }, [isFocused, isSheetPresented, navigation, route.params, session]);
 
     if (yieldFlowData.resolutionStatus !== 'resolved' || !isWrappedNativeVault) {
         return { status: 'loading' as const };
@@ -208,9 +213,9 @@ export const useYieldDepositWrapController = () => {
             onSubmit: simulation.handleSubmit,
         },
         pendingModal:
-            step.pendingTransaction && step.pendingModalProps
+            step.displayedPendingTransaction && step.pendingModalProps
                 ? {
-                      pendingTransaction: step.pendingTransaction,
+                      pendingTransaction: step.displayedPendingTransaction,
                       modalProps: step.pendingModalProps,
                       bottomSheetRef: step.pendingBottomSheetRef,
                   }

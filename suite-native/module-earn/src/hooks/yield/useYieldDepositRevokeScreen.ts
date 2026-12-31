@@ -65,6 +65,8 @@ export const useYieldDepositRevokeScreen = () => {
     const allowanceStatus = session?.approval.allowanceStatus;
     const approvalModalState = session?.approval.modalState;
     const {
+        displayedPendingTransaction,
+        isSheetPresented,
         pendingBottomSheetRef,
         pendingModalProps,
         pendingTransaction: revokePendingTransaction,
@@ -83,6 +85,7 @@ export const useYieldDepositRevokeScreen = () => {
     const [hasShownMissingAmountError, setHasShownMissingAmountError] = useState(false);
     const [hasShownRevokePreparationError, setHasShownRevokePreparationError] = useState(false);
     const [isPreparingReview, setIsPreparingReview] = useState(false);
+    const [isRevokeConfirmed, setIsRevokeConfirmed] = useState(false);
     const isPreparingRevoke = session?.approval.isSubmitting ?? false;
     const hasRevokeRequestAmount = isPositiveBalance(revokeRequestAmount);
     const shouldShowLowLimitWarning = !!route.params.shouldShowLowLimitWarning;
@@ -137,7 +140,8 @@ export const useYieldDepositRevokeScreen = () => {
         resolutionStatus === 'resolved' &&
         allowanceStatus === 'loaded' &&
         !hasApprovedAllowanceAmount &&
-        revokePendingTransaction === undefined;
+        revokePendingTransaction === undefined &&
+        !isRevokeConfirmed;
 
     const handleRevokeConfirmed = useCallback(() => {
         if (resolutionStatus !== 'resolved') {
@@ -151,17 +155,24 @@ export const useYieldDepositRevokeScreen = () => {
                 amount: intendedDepositAmount,
             }),
         );
+        setIsRevokeConfirmed(true);
+    }, [dispatch, flowKey, intendedDepositAmount, resolutionStatus]);
+
+    useEffect(() => {
+        // Wait for sheet dismissal to avoid a Fabric crash (see useYieldPendingSheet).
+        if (!isRevokeConfirmed || isSheetPresented) {
+            return;
+        }
+
         navigation.replace(YieldStackRoutes.YieldDepositApproval, {
             accountKey: route.params.accountKey,
             tokenContract: route.params.tokenContract,
             yieldId: route.params.yieldId,
         });
     }, [
-        dispatch,
-        flowKey,
-        intendedDepositAmount,
+        isRevokeConfirmed,
+        isSheetPresented,
         navigation,
-        resolutionStatus,
         route.params.accountKey,
         route.params.tokenContract,
         route.params.yieldId,
@@ -315,12 +326,14 @@ export const useYieldDepositRevokeScreen = () => {
 
     const accountLabel = account.accountLabel ?? getNetwork(account.symbol).name;
     const feeSection = revokeFeeTransaction !== null ? revokeFees : null;
+    const isSheetNeeded = revokePendingTransaction !== undefined || isSheetPresented;
     const pendingModal =
-        revokePendingTransaction && pendingModalProps
+        isSheetNeeded && displayedPendingTransaction && pendingModalProps
             ? {
-                  amount: allowanceAmount ?? revokePendingTransaction.amount,
+                  amount: allowanceAmount ?? displayedPendingTransaction.amount,
                   fee: pendingModalProps.fee,
                   isExploreDisabled: pendingModalProps.isExploreDisabled,
+                  onDismiss: pendingModalProps.onDismiss,
                   onExplorePress: pendingModalProps.onExplorePress,
                   submittedAt: pendingModalProps.submittedAt,
                   txid: pendingModalProps.txid,

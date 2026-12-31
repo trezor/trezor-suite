@@ -3,11 +3,13 @@ import { type NativeAnalyticsDep } from '@suite-native/analytics';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
 import { deviceAuthorizationInitialState } from '@suite-native/device-authorization';
 import { useYieldFlowData } from '@suite-native/earn';
+import { YieldStackRoutes } from '@suite-native/navigation';
 import { act, renderHookWithStoreProvider } from '@suite-native/test-utils-store';
 
 import { useYieldAllowanceFees } from './useYieldAllowanceFees';
 import { useYieldDepositRevokeScreen } from './useYieldDepositRevokeScreen';
 import { useYieldPendingTransaction } from './useYieldPendingTransaction';
+import { useYieldPendingTransactionTracking } from './useYieldPendingTransactionTracking';
 import { useYieldSession } from './useYieldSession';
 import { mockYieldPendingTransactionResult } from '../../../mocks/mockYieldPendingTransactionResult';
 import { updateEarnSelectedFeeLevelThunk } from '../earn/useComposeEarnFees';
@@ -15,6 +17,7 @@ import { updateEarnSelectedFeeLevelThunk } from '../earn/useComposeEarnFees';
 const resolvedFlow = mockResolvedYieldFlowData();
 const mockNavigation = {
     navigate: jest.fn(),
+    replace: jest.fn(),
     isFocused: () => true,
 };
 const mockPrepareReview = jest.fn();
@@ -62,7 +65,7 @@ const renderRevoke = async (connected = true) => {
     return { ...view, analytics: services.analytics };
 };
 
-describe('revoke submit analytics', () => {
+describe('useYieldDepositRevokeScreen', () => {
     beforeEach(() => {
         jest.clearAllMocks();
         mockIsFocused = true;
@@ -107,6 +110,40 @@ describe('revoke submit analytics', () => {
 
         expect(useYieldAllowanceFees).toHaveBeenLastCalledWith(
             expect.objectContaining({ isEnabled: false }),
+        );
+    });
+
+    it('returns to the approval once the pending sheet is dismissed', async () => {
+        jest.mocked(useYieldPendingTransaction).mockReturnValue(
+            mockYieldPendingTransactionResult({ isSheetPresented: true }),
+        );
+        const { result, rerender } = await renderRevoke();
+
+        await act(() =>
+            jest
+                .mocked(useYieldPendingTransactionTracking)
+                .mock.calls.at(-1)?.[0]
+                .onRevokeConfirmed?.(),
+        );
+        jest.mocked(useYieldSession).mockReturnValue(
+            mockYieldSessionState({
+                approval: { allowanceAmount: '0', allowanceStatus: 'loaded' },
+            }),
+        );
+        await rerender({});
+
+        expect(result.current).not.toBeNull();
+        expect(mockNavigation.replace).not.toHaveBeenCalled();
+
+        jest.mocked(useYieldPendingTransaction).mockReturnValue(
+            mockYieldPendingTransactionResult(),
+        );
+        await rerender({});
+
+        expect(mockNavigation.replace).toHaveBeenCalledTimes(1);
+        expect(mockNavigation.replace).toHaveBeenCalledWith(
+            YieldStackRoutes.YieldDepositApproval,
+            expect.objectContaining({ accountKey: 'account-key' }),
         );
     });
 

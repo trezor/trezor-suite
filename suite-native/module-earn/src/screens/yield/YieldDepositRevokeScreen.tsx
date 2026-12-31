@@ -118,6 +118,7 @@ export const YieldDepositRevokeScreen = () => {
                     withAmountSymbol={!isApprovedAmountUnlimited}
                     fee={pendingModal.fee}
                     isExploreDisabled={pendingModal.isExploreDisabled}
+                    onDismiss={pendingModal.onDismiss}
                     onExplorePress={pendingModal.onExplorePress}
                     submittedAt={pendingModal.submittedAt}
                     txid={pendingModal.txid}
