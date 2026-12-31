@@ -1,12 +1,11 @@
 import { type ReactNode } from 'react';
 
-import { Card, Column, type IconComponent, InfoItem, Tooltip } from '@trezor/components';
+import { Card, Column, type IconComponent, InfoItem } from '@trezor/components';
 
 type SettingsSectionProps = {
     title: ReactNode;
     icon?: IconComponent;
     children?: ReactNode;
-    tooltipText?: ReactNode;
     hasVerticalLayout?: boolean;
     hasContainer?: boolean;
 };
@@ -15,7 +14,6 @@ export const SettingsSection = ({
     title,
     icon,
     children,
-    tooltipText,
     hasVerticalLayout,
     hasContainer = true,
 }: SettingsSectionProps) => {
@@ -27,11 +25,7 @@ export const SettingsSection = ({
             direction={hasVerticalLayout ? 'column' : 'row'}
             labelWidth={width}
             icon={icon}
-            label={
-                <Tooltip hasIcon content={tooltipText}>
-                    {title}
-                </Tooltip>
-            }
+            label={title}
             intent="neutral"
             priority="primary"
             typographyStyle="headline-sm"
