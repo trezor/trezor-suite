@@ -4,9 +4,9 @@ import {
     setStorageError,
 } from '@suite/suite-lifecycle';
 
+import { loadStoragePayloadAndRememberRows } from '#src/actions/suite/storageActions';
 import { storageLoad } from '#src/actions/suite/storageLifecycleActions';
 import { type DbDep } from '#src/storage/Db';
-import { loadStoragePayload } from '#src/storage/loadStoragePayload';
 
 type PreloadStoreDeps = DbDep;
 
@@ -49,7 +49,7 @@ export const createPreloadStore =
                 return setStorageError(dbError);
             }
 
-            return storageLoad(await loadStoragePayload(deps.db));
+            return storageLoad(await loadStoragePayloadAndRememberRows(deps));
         } catch (error) {
             console.error(error); // Report the error to sentry instead of silently failing
 
