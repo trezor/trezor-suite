@@ -91,7 +91,13 @@ const renderUseSendForm = async () => {
             fees: {
                 xlm: {
                     status: 'loaded',
-                    data: { blockHeight: 0, blockTime: 0, minFee: 100, maxFee: 100, levels: [] },
+                    data: {
+                        blockHeight: 0,
+                        blockTime: 0,
+                        minFee: 100,
+                        maxFee: 100,
+                        levels: [{ label: 'normal', feePerUnit: '100', blocks: 1 }],
+                    },
                 },
             },
             send: {
@@ -126,6 +132,7 @@ const renderUseSendForm = async () => {
             // formState is a proxy that only updates the fields read during render.
             return {
                 handleSubmitSendForm: sendForm?.handleSubmitSendForm,
+                isFeeReady: sendForm?.isFeeReady,
                 isSubmitting: sendForm?.form.formState.isSubmitting,
             };
         },
@@ -140,12 +147,30 @@ const renderUseSendForm = async () => {
         },
     );
 
+    await waitFor(() => expect(result.current.isFeeReady).toBe(true));
+
     return { result, actions };
 };
+
+const fulfilledComposeAction = (payload: PrecomposedLevels) => ({
+    type: 'composeSendFormTransactionFeeLevelsThunk/fulfilled',
+    payload,
+    meta: { requestId: 'requestId', requestStatus: 'fulfilled', arg: undefined },
+});
+
+const mockComposeThunk = (compose: () => Promise<UnknownAction>) =>
+    jest
+        .mocked(composeSendFormTransactionFeeLevelsThunk)
+        .mockReturnValue(
+            compose as unknown as ReturnType<typeof composeSendFormTransactionFeeLevelsThunk>,
+        );
 
 describe('useSendForm Stellar submit', () => {
     beforeEach(() => {
         jest.clearAllMocks();
+        mockComposeThunk(() =>
+            Promise.resolve(fulfilledComposeAction({ normal: finalTransaction })),
+        );
     });
 
     it('keeps the form submitting until the signing request settles', async () => {
@@ -242,10 +267,10 @@ const composedLevels: PrecomposedLevels = {
 
 const pendingComposes: Deferred<PrecomposedLevels>[] = [];
 
-const fulfilledComposeAction = (payload: PrecomposedLevels) => ({
-    type: 'composeSendFormTransactionFeeLevelsThunk/fulfilled',
-    payload,
-    meta: { requestId: 'requestId', requestStatus: 'fulfilled', arg: undefined },
+const rejectedComposeAction = () => ({
+    type: 'composeSendFormTransactionFeeLevelsThunk/rejected',
+    error: {},
+    meta: { requestId: 'requestId', requestStatus: 'rejected', arg: undefined },
 });
 
 type RenderSendFormParams = {
@@ -309,13 +334,14 @@ const resolveCompose = (index: number, levels: PrecomposedLevels) =>
 
 describe('useSendForm compose results', () => {
     beforeEach(() => {
+        jest.clearAllMocks();
         pendingComposes.length = 0;
-        jest.mocked(composeSendFormTransactionFeeLevelsThunk).mockImplementation((() => {
+        mockComposeThunk(() => {
             const compose = createDeferred<PrecomposedLevels>();
             pendingComposes.push(compose);
 
-            return () => compose.promise.then(fulfilledComposeAction);
-        }) as unknown as typeof composeSendFormTransactionFeeLevelsThunk);
+            return compose.promise.then(fulfilledComposeAction, rejectedComposeAction);
+        });
     });
 
     it('drops a compose that started before the latest edit', async () => {
@@ -338,6 +364,68 @@ describe('useSendForm compose results', () => {
         await resolveCompose(1, composedLevels);
 
         expect(storedFeeLevels).toEqual([composedLevels]);
+    });
+
+    it('offers the review only for the composed form values', async () => {
+        const { result } = await renderSendForm({ feeLevels: composedLevels });
+        const { form } = result.current!;
+        const submit = () => act(() => result.current!.handleSubmitSendForm());
+
+        await act(() => form.setValue('isDestinationTagEnabled', false));
+        await enterOutput(form, recipientA, '5');
+        await waitFor(() => expect(pendingComposes).toHaveLength(1));
+        await resolveCompose(0, composedLevels);
+        await waitFor(() => expect(result.current!.isFeeReady).toBe(true));
+
+        await enterOutput(form, recipientB, '6');
+        expect(result.current!.isFeeReady).toBe(false);
+        await submit();
+        expect(mockNavigation.navigate).not.toHaveBeenCalled();
+
+        await waitFor(() => expect(pendingComposes).toHaveLength(2));
+        await act(() => pendingComposes[1]?.reject(new Error('compose failed')));
+        expect(result.current!.isFeeReady).toBe(false);
+
+        await enterOutput(form, recipientB, '7');
+        await waitFor(() => expect(pendingComposes).toHaveLength(3));
+        await resolveCompose(2, composedLevels);
+        await waitFor(() => expect(result.current!.isFeeReady).toBe(true));
+        await submit();
+        expect(mockNavigation.navigate).toHaveBeenCalled();
+    });
+
+    it.each<[string, (form: SendForm, submit: () => Promise<void>) => Promise<unknown>]>([
+        [
+            'just before the submit',
+            (form, submit) => {
+                form.setValue('outputs.0.address', recipientB);
+
+                return submit();
+            },
+        ],
+        [
+            'during its validation',
+            (form, submit) => {
+                const submitting = submit();
+                form.setValue('outputs.0.address', recipientB);
+
+                return submitting;
+            },
+        ],
+    ])('does not open the review of values changed %s', async (_, changeAndSubmit) => {
+        const { result } = await renderSendForm({ feeLevels: composedLevels });
+        const { form } = result.current!;
+        await act(() => form.setValue('isDestinationTagEnabled', false));
+        await enterOutput(form, recipientA, '5');
+        await waitFor(() => expect(pendingComposes).toHaveLength(1));
+        await resolveCompose(0, composedLevels);
+        await waitFor(() => expect(result.current!.isFeeReady).toBe(true));
+
+        await act(async () => {
+            await changeAndSubmit(form, result.current!.handleSubmitSendForm);
+        });
+
+        expect(mockNavigation.navigate).not.toHaveBeenCalled();
     });
 
     it('flags the amount before storing the error levels of its compose', async () => {

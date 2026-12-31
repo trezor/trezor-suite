@@ -172,6 +172,9 @@ export const useSendForm = (accountKey: AccountKey, tokenContract?: TokenAddress
     const [maxSendAmountByFeeLevel, setMaxSendAmountByFeeLevel] = useState<FeeLevelsMaxAmount>();
     const recipientComposeErrorRef = useRef<RecipientComposeError>(undefined);
     const latestComposeIdRef = useRef(0);
+    // False while the stored draft and fee levels belong to earlier form values.
+    const [isComposed, setIsComposed] = useState(false);
+    const composedValuesRef = useRef<string>(undefined);
 
     const account = useSelector((state: AccountsRootState) =>
         selectAccountByKey(state, accountKey),
@@ -344,6 +347,8 @@ export const useSendForm = (accountKey: AccountKey, tokenContract?: TokenAddress
                         feeLevels: response.payload,
                     }),
                 );
+                composedValuesRef.current = JSON.stringify(getValues());
+                setIsComposed(true);
             }
         }
     }, [
@@ -387,6 +392,12 @@ export const useSendForm = (accountKey: AccountKey, tokenContract?: TokenAddress
         prefillValuesFromStoredDraft();
     }, []);
 
+    // Fee and account updates also compose, but for the same values, so they keep the review ready.
+    useEffect(() => {
+        composedValuesRef.current = undefined;
+        setIsComposed(false);
+    }, [watchedFormValues, selectedUtxos]);
+
     // Triggered for every change of watchedFormValues. The id is bumped before debouncing, so a
     // compose that started before this change is dropped even if it lands within the debounce.
     useEffect(() => {
@@ -398,6 +409,7 @@ export const useSendForm = (accountKey: AccountKey, tokenContract?: TokenAddress
     useEffect(
         () => () => {
             latestComposeIdRef.current += 1;
+            composedValuesRef.current = undefined;
         },
         [],
     );
@@ -626,7 +638,13 @@ export const useSendForm = (accountKey: AccountKey, tokenContract?: TokenAddress
     const handleSubmitSendForm = handleSubmit(async formValues => {
         Keyboard.dismiss();
 
-        if (!network) return;
+        // The form and the composed transaction may have changed since the last render, for example
+        // during the validation, which is asynchronous.
+        const isUpToDate =
+            composedValuesRef.current === JSON.stringify(getValues()) &&
+            selectSendFormDraftByKey(getState(), accountKey, tokenContract) === sendFormDraft &&
+            selectFeeLevels(getState()) === feeLevels;
+        if (!network || !isComposed || !isUpToDate) return;
 
         const selectedFee: FeeLevelLabel = sendFormDraft?.selectedFee ?? 'normal';
         const selectedFeeLevelTransaction = feeLevels[selectedFee];
@@ -703,7 +721,7 @@ export const useSendForm = (accountKey: AccountKey, tokenContract?: TokenAddress
         amount,
         maxSpendableAmount,
         maxAmountForReserve,
-        isFeeReady,
+        isFeeReady: isFeeReady && isComposed,
         isResolvingNamedAddress,
     };
 };
