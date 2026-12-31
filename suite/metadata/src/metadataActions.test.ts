@@ -13,6 +13,7 @@ import TrezorConnect from '@trezor/connect';
 import { createMockDeps } from '@trezor/dependency-injection';
 import { asWalletDescriptor } from '@trezor/device-utils';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
+import { createDeferred } from '@trezor/utils';
 
 import * as fixtures from './__fixtures__/metadataActions';
 import * as metadataActions from './metadataActions';
@@ -20,7 +21,9 @@ import * as metadataLabelingActions from './metadataLabelingActions';
 import * as metadataProviderActions from './metadataProviderThunks';
 import { type MetadataRootState, metadataReducer } from './metadataReducer';
 import * as metadataThunks from './metadataThunks';
+import * as metadataUtils from './metadataUtils';
 import { DropboxProvider } from './providers/DropboxProvider';
+import { InMemoryTestProvider } from './providers/InMemoryTestProvider';
 
 const deviceReducer = prepareDeviceReducer({
     actionTypes: {
@@ -401,6 +404,157 @@ describe('Metadata Actions', () => {
 
         expect(store.getState().metadata.hasLegacyLabelsMigrated).toEqual({
             [otherWalletDescriptor]: true,
+        });
+    });
+});
+
+describe('saving labels while their file is not loaded', () => {
+    const staticSessionId = '1stTestnetAddress@device_id:0';
+    const aesKey = '9bc3736f0b45cd681854a724b5bba67b9da1e50bc9983fd2dd56e53e74b75480';
+    const accountKeys = { fileName: 'account.mtdt', aesKey };
+    const walletKeys = { fileName: 'wallet.mtdt', aesKey, key: '' };
+    const storedLabels = {
+        accountLabel: 'Stored account',
+        outputLabels: { txid: { 0: 'Stored output' } },
+        addressLabels: { stored: 'Stored address' },
+    };
+
+    const setup = async (files: Record<string, Buffer> = {}) => {
+        const provider = new InMemoryTestProvider();
+        await Promise.all(
+            Object.entries(files).map(([name, content]) => provider.setFileContent(name, content)),
+        );
+        metadataProviderActions.providerInstance.labels = provider;
+
+        const { type, clientId, isCloud } = provider;
+        const { dispatch } = initStore(
+            getInitialState({
+                metadata: {
+                    enabled: true,
+                    initiating: false,
+                    hasLegacyLabelsMigrated: {},
+                    selectedProvider: { labels: clientId, passwords: '' },
+                    providers: [{ type, clientId, isCloud, data: {}, tokens: {}, user: '' }],
+                },
+                device: { state: { staticSessionId }, metadata: { 1: walletKeys } },
+                accounts: [
+                    { key: 'account', deviceState: staticSessionId, metadata: { 1: accountKeys } },
+                ],
+            }),
+        );
+
+        return {
+            provider,
+            load: () => dispatch(metadataLabelingActions.fetchAndSaveMetadataThunk()),
+            saveAddressLabel: (address: string) =>
+                dispatch(
+                    metadataLabelingActions.addAccountMetadataThunk({
+                        type: 'addressLabel',
+                        entityKey: 'account',
+                        defaultValue: address,
+                        value: `New ${address}`,
+                        accountDescriptor: 'xpub',
+                        networkSymbol: 'btc',
+                    }),
+                ),
+            saveWalletLabel: () =>
+                dispatch(
+                    metadataLabelingActions.addDeviceMetadataThunk({
+                        type: 'walletLabel',
+                        entityKey: staticSessionId,
+                        value: 'New wallet',
+                    }),
+                ),
+            readFile: async (name: string) => (await provider.getFileContent(name)).payload,
+        };
+    };
+
+    const setupStoredLabels = async () =>
+        setup({ [accountKeys.fileName]: await metadataUtils.encrypt(storedLabels, aesKey) });
+
+    const mockConnectionError = (provider: InMemoryTestProvider) =>
+        jest
+            .spyOn(provider, 'getFileContent')
+            .mockResolvedValue(provider.error('CONNECTIVITY_ERROR', 'offline') as never);
+
+    afterEach(() => {
+        metadataProviderActions.providerInstance.labels = undefined;
+    });
+
+    it('keeps the stored labels after loading them failed', async () => {
+        const { provider, load, saveAddressLabel, readFile } = await setupStoredLabels();
+        const connectionError = mockConnectionError(provider);
+        await load();
+        connectionError.mockRestore();
+
+        await saveAddressLabel('a');
+
+        expect(metadataUtils.decrypt(await readFile(accountKeys.fileName), aesKey)).toMatchObject({
+            ...storedLabels,
+            addressLabels: { stored: 'Stored address', a: 'New a' },
+        });
+    });
+
+    it('keeps every label when more of them are saved while loading is running', async () => {
+        const { provider, load, saveAddressLabel, readFile } = await setupStoredLabels();
+        const contentBeforeSaving = await provider.getFileContent(accountKeys.fileName);
+        const slowRead = createDeferred<typeof contentBeforeSaving>();
+        const getFileContent = jest
+            .spyOn(provider, 'getFileContent')
+            .mockReturnValueOnce(slowRead.promise);
+
+        const loading = load();
+        await new Promise(resolve => setTimeout(resolve));
+        expect(getFileContent).toHaveBeenCalledWith(accountKeys.fileName);
+        await Promise.all([saveAddressLabel('a'), saveAddressLabel('b')]);
+        slowRead.resolve(contentBeforeSaving);
+        await loading;
+        await saveAddressLabel('c');
+
+        expect(metadataUtils.decrypt(await readFile(accountKeys.fileName), aesKey)).toMatchObject({
+            ...storedLabels,
+            addressLabels: { stored: 'Stored address', a: 'New a', b: 'New b', c: 'New c' },
+        });
+    });
+
+    it('saves nothing when the file cannot be read', async () => {
+        const { provider, saveAddressLabel, saveWalletLabel } = await setupStoredLabels();
+        mockConnectionError(provider);
+        const setFileContent = jest.spyOn(provider, 'setFileContent');
+
+        const results = [await saveAddressLabel('a'), await saveWalletLabel()];
+
+        expect(results).toMatchObject([
+            { success: false, code: 'CONNECTIVITY_ERROR' },
+            { success: false, code: 'CONNECTIVITY_ERROR' },
+        ]);
+        expect(setFileContent).not.toHaveBeenCalled();
+    });
+
+    it('does not overwrite files that cannot be decrypted', async () => {
+        const unreadable = Buffer.from('content encrypted by a different key');
+        const { saveAddressLabel, saveWalletLabel, readFile } = await setup({
+            [accountKeys.fileName]: unreadable,
+            [walletKeys.fileName]: unreadable,
+        });
+
+        const results = [await saveAddressLabel('a'), await saveWalletLabel()];
+
+        expect(results).toMatchObject([{ success: false }, { success: false }]);
+        expect(await readFile(accountKeys.fileName)).toEqual(unreadable);
+        expect(await readFile(walletKeys.fileName)).toEqual(unreadable);
+    });
+
+    it('creates files that do not exist yet', async () => {
+        const { saveAddressLabel, saveWalletLabel, readFile } = await setup();
+
+        await Promise.all([saveAddressLabel('a'), saveAddressLabel('b'), saveWalletLabel()]);
+
+        expect(metadataUtils.decrypt(await readFile(accountKeys.fileName), aesKey)).toMatchObject({
+            addressLabels: { a: 'New a', b: 'New b' },
+        });
+        expect(metadataUtils.decrypt(await readFile(walletKeys.fileName), aesKey)).toMatchObject({
+            walletLabel: 'New wallet',
         });
     });
 });

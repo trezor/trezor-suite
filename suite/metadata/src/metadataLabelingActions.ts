@@ -48,7 +48,7 @@ type LabelableEntity = ReturnType<ReturnType<typeof getLabelableEntitiesThunk>>[
 
 type FetchMetadataParams = {
     provider: MetadataProvider;
-    entity: LabelableEntity;
+    entity: Pick<LabelableEntity, 'type' | MetadataEncryptionVersion>;
     encryptionVersion?: MetadataEncryptionVersion;
 };
 
@@ -81,7 +81,8 @@ const fetchMetadata =
             throw response;
         }
 
-        if (!response.payload) {
+        // a missing or an empty file, there are no labels in it
+        if (!response.payload?.length) {
             return undefined;
         }
 
@@ -249,11 +250,18 @@ export const fetchAndSaveMetadataThunk =
             const labelableEntities = dispatch(
                 getLabelableEntitiesThunk(device.state.staticSessionId),
             );
+            const labelsBeforeFetch = selectSelectedProviderForLabels(getState())?.data;
             const promises = labelableEntities.map(entity =>
                 dispatch(fetchMetadata({ provider, entity })).then(result => {
-                    if (result) {
-                        dispatch(metadataDataThunks.setMetadata({ ...result, provider }));
+                    if (!result) return;
+
+                    // labels saved in the meantime are newer than the fetched file
+                    const currentLabels = selectSelectedProviderForLabels(getState())?.data;
+                    if (currentLabels?.[result.fileName] !== labelsBeforeFetch?.[result.fileName]) {
+                        return;
                     }
+
+                    dispatch(metadataDataThunks.setMetadata({ ...result, provider }));
                 }),
             );
             await Promise.all(promises);
@@ -303,31 +311,55 @@ export const fetchAndSaveMetadataForAllDevicesThunk =
         });
     };
 
+/**
+ * Saving replaces the whole file, so labels that are not loaded yet have to be read from it first.
+ */
+const fetchLabelsBeforeSavingThunk =
+    (params: FetchMetadataParams) => async (dispatch: Dispatch) => {
+        try {
+            const result = await dispatch(fetchMetadata(params));
+
+            return { success: true as const, payload: result?.data };
+        } catch (error) {
+            // an error returned by the provider is thrown as it is, others come from decrypting
+            return error.success === false
+                ? (error as MetadataProviderError)
+                : { success: false as const, error: `${error.message}` };
+        }
+    };
+
 type AddDeviceMetadataThunkState = MetadataRootState;
 
 export const addDeviceMetadataThunk =
     (payload: Extract<MetadataAddPayload, { type: 'walletLabel' }>) =>
-    (dispatch: Dispatch, getState: () => AddDeviceMetadataThunkState) => {
+    async (dispatch: Dispatch, getState: () => AddDeviceMetadataThunkState) => {
         const devices = selectDevices(getState());
         const device = devices.find(d => d.state?.staticSessionId === payload.entityKey);
         const provider = selectSelectedProviderForLabels(getState());
 
-        if (!provider)
-            return Promise.resolve({
-                success: false as const,
-                error: 'provider missing',
-            });
+        if (!provider) return { success: false as const, error: 'provider missing' };
 
         const { fileName, aesKey } = device?.metadata[METADATA_LABELING.ENCRYPTION_VERSION] || {};
-        if (!fileName || !aesKey) {
-            return Promise.resolve({
+        if (!device || !fileName || !aesKey) {
+            return {
                 success: false as const,
                 error: `fileName or aesKey is missing for device ${device?.state}`,
-            });
+            };
         }
 
-        // todo: not danger overwrite empty?
-        const metadata = fileName ? provider.data[fileName] : undefined;
+        const fetchResult = provider.data[fileName]
+            ? undefined
+            : await dispatch(
+                  fetchLabelsBeforeSavingThunk({
+                      provider,
+                      entity: { ...device.metadata, type: 'device' },
+                  }),
+              );
+        if (fetchResult && !fetchResult.success) return fetchResult;
+
+        // another label could be saved while the file was being read
+        const metadata =
+            selectSelectedProviderForLabels(getState())?.data[fileName] ?? fetchResult?.payload;
 
         const nextMetadata = cloneObject(
             metadata ?? METADATA_LABELING.DEFAULT_WALLET_METADATA,
@@ -356,7 +388,7 @@ export const addDeviceMetadataThunk =
         );
         if (!providerInstance) {
             // provider should always be set here
-            return Promise.resolve({ success: false as const, error: 'no provider instance' });
+            return { success: false as const, error: 'no provider instance' };
         }
 
         return metadataDataThunks.encryptAndSaveMetadata({
@@ -376,27 +408,36 @@ type AddAccountMetadataThunkState = MetadataRootState;
  */
 export const addAccountMetadataThunk =
     (payload: Exclude<MetadataAddPayload, { type: 'walletLabel' }>) =>
-    (dispatch: Dispatch, getState: () => AddAccountMetadataThunkState) => {
+    async (dispatch: Dispatch, getState: () => AddAccountMetadataThunkState) => {
         const account = selectAccounts(getState()).find(({ key }) => key === payload.entityKey);
         const provider = selectSelectedProviderForLabels(getState());
 
         if (!account || !provider) {
-            return Promise.resolve({
-                success: false as const,
-                error: 'account or provider missing',
-            });
+            return { success: false as const, error: 'account or provider missing' };
         }
 
-        // todo: not danger overwrite empty?
         const { fileName, aesKey } = account.metadata?.[METADATA_LABELING.ENCRYPTION_VERSION] || {};
 
         if (!fileName || !aesKey) {
-            return Promise.resolve({
+            return {
                 success: false as const,
                 error: `filename of version ${METADATA_LABELING.ENCRYPTION_VERSION} does not exist for account ${account.path}`,
-            });
+            };
         }
-        const data = provider.data[fileName];
+
+        const fetchResult = provider.data[fileName]
+            ? undefined
+            : await dispatch(
+                  fetchLabelsBeforeSavingThunk({
+                      provider,
+                      entity: { ...account.metadata, type: 'account' },
+                  }),
+              );
+        if (fetchResult && !fetchResult.success) return fetchResult;
+
+        // another label could be saved while the file was being read
+        const data =
+            selectSelectedProviderForLabels(getState())?.data[fileName] ?? fetchResult?.payload;
 
         const nextMetadata = cloneObject(
             data ?? METADATA_LABELING.DEFAULT_ACCOUNT_METADATA,
@@ -409,7 +450,7 @@ export const addAccountMetadataThunk =
                     // If we try to delete already deleted label it's ok.
                     // No problem happened. ¯\_ (ツ)_/¯
 
-                    return Promise.resolve({ success: true as const });
+                    return { success: true as const };
                 }
 
                 delete outputLabelsForTxid[payload.outputIndex];
@@ -460,7 +501,7 @@ export const addAccountMetadataThunk =
 
         // we might intentionally skip saving metadata content to persistent storage.
         if (payload.skipSave) {
-            return Promise.resolve({ success: true as const });
+            return { success: true as const };
         }
 
         const providerInstance = dispatch(
@@ -471,7 +512,7 @@ export const addAccountMetadataThunk =
         );
         if (!providerInstance) {
             // provider should always be set here
-            return Promise.resolve({ success: false as const, error: 'no provider instance' });
+            return { success: false as const, error: 'no provider instance' };
         }
 
         return metadataDataThunks.encryptAndSaveMetadata({
