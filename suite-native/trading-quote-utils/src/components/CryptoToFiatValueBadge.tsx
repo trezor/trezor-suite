@@ -15,16 +15,16 @@ export const CryptoToFiatValueBadge = ({
     cryptoId,
     ...textProps
 }: CryptoToFiatValueBadgeProps) => {
-    const baseCurrencyAmount = useTradingFiatValues(amount, cryptoId)?.baseCurrencyAmount;
+    const fiatValue = useTradingFiatValues(amount, cryptoId)?.fiatValue;
     const { BaseCurrencyAmountFormatter } = useFormatters();
 
-    if (!baseCurrencyAmount) {
+    if (!fiatValue) {
         return <Box />;
     }
 
     return (
         <Text variant="body-sm" {...textProps}>
-            <BaseCurrencyAmountFormatter value={baseCurrencyAmount} />
+            <BaseCurrencyAmountFormatter value={fiatValue} />
         </Text>
     );
 };

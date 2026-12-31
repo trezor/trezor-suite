@@ -10,7 +10,6 @@ import {
 } from '@suite-native/trading-fixtures';
 import { useTradingFiatValues } from '@suite-native/trading-quote-utils';
 import { asNetworkSymbol } from '@trezor/network-module-types';
-import { BigNumber } from '@trezor/utils';
 
 import {
     type PreloadedStatePartial,
@@ -73,8 +72,6 @@ describe('useTradingFiatValues', () => {
 
             expect(result.current?.fiatValue?.toString()).toBe('50000');
             expect(result.current?.symbol).toBe('btc');
-            expect(result.current?.baseCurrencyAmount).toBeInstanceOf(BigNumber);
-            expect(result.current?.baseCurrencyAmount?.toString()).toBe('50000');
         });
     });
 
@@ -86,8 +83,6 @@ describe('useTradingFiatValues', () => {
             expect(result.current?.fiatValue?.toString()).toBe('100');
             expect(result.current?.symbol).toBe('eth');
             expect(result.current?.tokenAddress).toBe(usdcAsset.contractAddress!);
-            expect(result.current?.baseCurrencyAmount).toBeInstanceOf(BigNumber);
-            expect(result.current?.baseCurrencyAmount?.toString()).toBe('100');
         });
     });
 
