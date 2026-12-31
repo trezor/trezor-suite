@@ -28,7 +28,7 @@ export const useNativeYieldVault = ({ account }: UseNativeYieldVaultProps) => {
     );
     const isYieldOptionRelevant = account?.networkType === 'ethereum' && !isYieldDepositDisabled;
 
-    const { data: availableVaults } = useAllYieldOpportunities({
+    const { data: availableVaults, isPending } = useAllYieldOpportunities({
         enabled: isYieldOptionRelevant,
     });
 
@@ -60,5 +60,8 @@ export const useNativeYieldVault = ({ account }: UseNativeYieldVaultProps) => {
             ? { id: bestEnabledVault.id, apy: bestVaultApy }
             : null;
 
-    return { hasYieldOption, bestVault };
+    // Lets a banner wait for the vaults instead of changing under the user.
+    const isResolving = isYieldOptionRelevant && isPending;
+
+    return { hasYieldOption, bestVault, isResolving };
 };

@@ -196,7 +196,11 @@ const exploreButtonLabel = getTranslation('earn.promoStakeBanner.exploreButton')
 describe('AssetDetailStakingBanner', () => {
     beforeEach(() => {
         jest.clearAllMocks();
-        mockUseNativeYieldVault.mockReturnValue({ hasYieldOption: false, bestVault: null });
+        mockUseNativeYieldVault.mockReturnValue({
+            hasYieldOption: false,
+            bestVault: null,
+            isResolving: false,
+        });
     });
 
     it('promotes the yearly rewards of an asset with an account that is not staking', async () => {
@@ -274,6 +278,7 @@ describe('AssetDetailStakingBanner', () => {
         mockUseNativeYieldVault.mockReturnValue({
             hasYieldOption: true,
             bestVault: { id: 'weth-vault', apy: 4 },
+            isResolving: false,
         });
 
         await renderStakingBanner({ accounts: [mockAccount(ETH)], stakingRate: 3 });
