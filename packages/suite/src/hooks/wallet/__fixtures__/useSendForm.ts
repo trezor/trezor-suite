@@ -2376,3 +2376,103 @@ export const amountUnitChange = [
         ],
     },
 ];
+
+const ETH_ADDRESS = '0xdB09b793984B862C430b64B9ed53AcF867cC041F';
+const ETH_TOKEN = '0xdAC17F958D2ee523a2206206994597C13D831ec7';
+
+type ScannedAmountParams = {
+    symbol: string;
+    scheme: string;
+    address: string;
+    amount: string;
+    fiat: string;
+    token?: string;
+    outputCount?: number;
+};
+
+const getScannedAmount = ({
+    symbol: rawSymbol,
+    scheme,
+    token,
+    outputCount = 1,
+    ...expected
+}: ScannedAmountParams) => {
+    const symbol = asNetworkSymbol(rawSymbol);
+    const { address, amount } = expected;
+    const { balance, availableBalance } = (symbol === eth ? ETH_ACCOUNT : BTC_ACCOUNT).account!;
+    const { addresses, utxo } = BTC_ACCOUNT.account!;
+    const account = mockWalletAccount({
+        symbol,
+        balance,
+        availableBalance,
+        addresses,
+        utxo,
+        tokens: token
+            ? [{ standard: 'ERC20', contract: token, symbol: 'usdt', decimals: 6, balance: '100' }]
+            : [],
+    });
+    const output = {
+        ...DEFAULT_PAYMENT,
+        address,
+        amount: '0.1',
+        token: token ?? null,
+    };
+
+    return {
+        ...expected,
+        symbol,
+        token,
+        uri: token
+            ? `${scheme}:${token}@1/transfer?address=${address}&uint256=${amount}`
+            : `${scheme}:${address}?amount=0.5`,
+        store: {
+            selectedAccount: { status: 'loaded', account, network: getNetwork(symbol) },
+            fees: { ...DEFAULT_FEES, [symbol]: DEFAULT_FEES[symbol] ?? DEFAULT_FEES[btc] },
+            send: {
+                drafts: {
+                    [account.key]: {
+                        ...DEFAULT_DRAFT,
+                        outputs: Array.from({ length: outputCount }, () => output),
+                        setMaxOutputId: 0,
+                    },
+                },
+            },
+        },
+    };
+};
+
+const scannedBitcoinAmount = {
+    symbol: 'btc',
+    scheme: 'bitcoin',
+    address: 'A',
+    amount: '50000000',
+    fiat: '0.50',
+};
+
+const scannedEthereumAmount = {
+    symbol: 'eth',
+    scheme: 'ethereum',
+    address: ETH_ADDRESS,
+    amount: '500000000000000000',
+    fiat: '0.50',
+};
+
+export const scannedAmount = [
+    scannedBitcoinAmount,
+    { symbol: 'ltc', scheme: 'litecoin', address: 'A', amount: '50000000', fiat: '' },
+    { symbol: 'ada', scheme: 'cardano', address: 'A', amount: '500000', fiat: '' },
+    scannedEthereumAmount,
+    {
+        symbol: 'eth',
+        scheme: 'ethereum',
+        address: ETH_ADDRESS,
+        amount: '500000',
+        fiat: '',
+        token: ETH_TOKEN,
+    },
+].map(getScannedAmount);
+
+export const scannedAmountOfSecondOutput = getScannedAmount({
+    ...scannedBitcoinAmount,
+    outputCount: 2,
+});

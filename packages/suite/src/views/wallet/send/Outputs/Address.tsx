@@ -101,6 +101,7 @@ export const Address = ({ output, outputId, outputsCount }: AddressProps) => {
         getDefaultValue,
         formState: { errors },
         setValue,
+        setAmount,
         watch,
         getValues,
         setDraftSaveRequest,
@@ -258,6 +259,12 @@ export const Address = ({ output, outputId, outputsCount }: AddressProps) => {
 
         setValue(inputName, parsedAddress, { shouldValidate: true });
 
+        const fillAmount = (amount: string) => {
+            // As when typing an amount. Send max would otherwise replace the scanned one.
+            if (getValues('setMaxOutputId') === outputId) setValue('setMaxOutputId', undefined);
+            setAmount(outputId, amount);
+        };
+
         if (result.payload.format === 'erc681') {
             const { token, tokenAmount } = result.payload;
 
@@ -269,10 +276,8 @@ export const Address = ({ output, outputId, outputsCount }: AddressProps) => {
                         t => t.contract.toLowerCase() === token.toLowerCase(),
                     );
                     if (accountToken) {
-                        setValue(
-                            amountInputName,
+                        fillAmount(
                             convertAmountSubunitsToUnits(tokenAmount, accountToken.decimals),
-                            { shouldValidate: true },
                         );
                     }
                 }
@@ -283,7 +288,7 @@ export const Address = ({ output, outputId, outputsCount }: AddressProps) => {
                 const amount = shouldSendInSats
                     ? convertAmountUnitsToSubunits(result.payload.amount, network.decimals)
                     : result.payload.amount;
-                setValue(amountInputName, amount, { shouldValidate: true });
+                fillAmount(amount);
             }
             if (result.payload.label) {
                 setValue(`outputs.${outputId}.label`, result.payload.label, {
@@ -299,9 +304,11 @@ export const Address = ({ output, outputId, outputsCount }: AddressProps) => {
         analytics,
         composeTransaction,
         dispatch,
+        getValues,
         inputName,
         network.decimals,
         outputId,
+        setAmount,
         setValue,
         shouldSendInSats,
         symbol,
