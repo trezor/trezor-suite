@@ -32,6 +32,7 @@ import {
 } from './discoveryThunks';
 import { reportWalletBalanceDebounced } from '../accounts/accountBalanceAnalytics';
 import { accountsActions } from '../accounts/accountsActions';
+import { fetchAndUpdateAccountThunk } from '../accounts/accountsThunks';
 import { blockchainInitialState } from '../blockchain/blockchainReducer';
 import {
     type WalletSettingsRootState,
@@ -335,7 +336,7 @@ describe('runAdditionalDiscoveryThunk accounts', () => {
     });
 
     // Rediscovers the existing wallet, in which Connect finds the given account.
-    const discoverAccount = async (
+    const rediscoverWallet = async (
         account: object,
         state = createState({ status: 'progress', total: 1, progress: 0 }, existingWallet),
     ) => {
@@ -371,8 +372,12 @@ describe('runAdditionalDiscoveryThunk accounts', () => {
             runAdditionalDiscoveryThunk({ staticSessionId: existingWalletState, trigger: 'retry' }),
         );
 
-        return actions.find(accountsActions.createAccount.match)?.payload.account;
+        return actions;
     };
+
+    const discoverAccount = async (...params: Parameters<typeof rediscoverWallet>) =>
+        (await rediscoverWallet(...params)).find(accountsActions.createAccount.match)?.payload
+            .account;
 
     it('gives a discovered account the type of the custom backend', async () => {
         const eth = asNetworkSymbol('eth');
@@ -398,6 +403,15 @@ describe('runAdditionalDiscoveryThunk accounts', () => {
         expect(
             await discoverAccount({ symbol: 'btc', failed: true, code: 'blockchain_link/connect' }),
         ).toMatchObject({ failed: true, errorCode: 'blockchain_link/connect' });
+    });
+
+    it.each([
+        { backend: 'direct RPC', symbol: 'arc', updates: 1 },
+        { backend: 'Blockbook', symbol: 'eth', updates: 0 },
+    ])('updates a used $backend account $updates times', async ({ symbol, updates }) => {
+        const actions = await rediscoverWallet({ symbol });
+
+        expect(actions.filter(fetchAndUpdateAccountThunk.pending.match)).toHaveLength(updates);
     });
 });
 
