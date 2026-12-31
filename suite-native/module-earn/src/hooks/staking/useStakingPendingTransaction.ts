@@ -34,7 +34,10 @@ import { useEarnPendingTransactionSheet } from '../earn/useEarnPendingTransactio
 type NavigationProps = StackNavigationProps<RootStackParamList, RootStackRoutes>;
 
 type NavigateToPushedTransactionActionParams =
-    RootStackParamList[RootStackRoutes.StakingTransactionComplete] & { failedTxid?: string };
+    RootStackParamList[RootStackRoutes.StakingTransactionComplete] & {
+        failedTxid?: string;
+        stakingManagementKey?: string;
+    };
 
 const navigateToPushedTransactionAction = ({
     accountKey,
@@ -42,6 +45,7 @@ const navigateToPushedTransactionAction = ({
     failedTxid,
     productId,
     stakeType,
+    stakingManagementKey,
 }: NavigateToPushedTransactionActionParams) =>
     CommonActions.reset({
         index: 2,
@@ -51,6 +55,8 @@ const navigateToPushedTransactionAction = ({
                 params: { screen: AppTabsRoutes.EarnStack },
             },
             {
+                // Its key keeps the open page mounted, so it can still announce an instant unstake.
+                key: stakingManagementKey,
                 name: RootStackRoutes.StakingManagement,
                 params: { accountKey },
             },
@@ -143,6 +149,9 @@ export const useStakingPendingTransaction = ({
                 failedTxid: isTransactionFailed ? txid : undefined,
                 productId,
                 stakeType,
+                stakingManagementKey: navigation
+                    .getState()
+                    .routes.findLast(({ name }) => name === RootStackRoutes.StakingManagement)?.key,
             }),
         );
     }, [
