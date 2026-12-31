@@ -93,6 +93,8 @@ async fn cors_layer(req: Request, next: Next) -> Response {
 
     let method = req.method().clone();
     let path = req.uri().path().to_string();
+    let route = req.extensions().get::<axum::extract::MatchedPath>().cloned();
+    let route = route.as_ref().map_or("unknown", |r| r.as_str());
 
     // Enforce the origin gate for EVERY route (not just /enumerate + /listen), matching the JS
     // global middleware (http.ts:254-297): a disallowed origin must never reach acquire/call/read/
@@ -106,7 +108,7 @@ async fn cors_layer(req: Request, next: Next) -> Response {
         } else {
             StatusCode::NOT_FOUND
         };
-        log::info!("bridge: {method} {path} (origin=DENIED) -> {status}");
+        log::info!("bridge: {method} {route} (origin=DENIED) -> {status}");
         return status.into_response();
     }
 
@@ -118,7 +120,7 @@ async fn cors_layer(req: Request, next: Next) -> Response {
     };
 
     log::info!(
-        "bridge: {method} {path} (origin={}) -> {}",
+        "bridge: {method} {route} (origin={}) -> {}",
         if allowed { "allowed" } else { "DENIED" },
         res.status(),
     );

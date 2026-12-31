@@ -8,7 +8,7 @@
 
 use std::collections::HashMap;
 use std::sync::Arc;
-use tokio::sync::Mutex;
+use tokio::sync::{mpsc, watch, Mutex};
 
 pub const CHUNK_SIZE: usize = 64;
 
@@ -93,8 +93,14 @@ impl Transport {
 // UDP (emulator)
 // ---------------------------------------------------------------------------------------------
 
+struct UdpEndpoint {
+    socket: Arc<tokio::net::UdpSocket>,
+    pong: watch::Receiver<()>,
+    reports: Mutex<mpsc::Receiver<Vec<u8>>>,
+}
+
 pub struct UdpTransport {
-    sockets: Mutex<HashMap<String, Arc<tokio::net::UdpSocket>>>,
+    sockets: Mutex<HashMap<String, Arc<UdpEndpoint>>>,
     /// emulator address to probe on enumerate (overridable for tests)
     addr: String,
 }
@@ -111,35 +117,57 @@ impl UdpTransport {
         }
     }
 
-    async fn socket_for(&self, path: &str) -> Result<Arc<tokio::net::UdpSocket>, String> {
+    async fn socket_for(&self, path: &str) -> Result<Arc<UdpEndpoint>, String> {
         let mut guard = self.sockets.lock().await;
-        if let Some(s) = guard.get(path) {
+        if let Some(s) = guard.get(path).filter(|s| s.pong.has_changed().is_ok()) {
             return Ok(s.clone());
         }
         let sock = tokio::net::UdpSocket::bind("127.0.0.1:0")
             .await
             .map_err(|e| e.to_string())?;
         sock.connect(path).await.map_err(|e| e.to_string())?;
-        let sock = Arc::new(sock);
-        guard.insert(path.to_string(), sock.clone());
-        Ok(sock)
+        let socket = Arc::new(sock);
+        let (pong_tx, pong) = watch::channel(());
+        let (reports_tx, reports) = mpsc::channel(128);
+        let endpoint = Arc::new(UdpEndpoint {
+            socket: socket.clone(),
+            pong,
+            reports: Mutex::new(reports),
+        });
+        // The hotplug poller and device calls share a UDP peer. Only one task may consume
+        // datagrams, otherwise enumeration can discard a response or a read can steal a pong.
+        tokio::spawn(async move {
+            let mut buf = [0; CHUNK_SIZE];
+            loop {
+                let received = tokio::select! {
+                    _ = reports_tx.closed() => break,
+                    result = socket.recv(&mut buf) => result,
+                };
+                let Ok(n) = received else {
+                    // Wake any pending read and let the next poll recreate this endpoint.
+                    break;
+                };
+                if buf[..n].starts_with(PONG) {
+                    pong_tx.send_replace(());
+                } else if reports_tx.send(buf[..n].to_vec()).await.is_err() {
+                    break;
+                }
+            }
+        });
+        guard.insert(path.to_string(), endpoint.clone());
+        Ok(endpoint)
     }
 
     pub async fn enumerate(&self) -> Vec<DeviceDescriptor> {
-        // ping the emulator; if it pongs, report one emulator device
         let ok = async {
-            let sock = self.socket_for(&self.addr).await.ok()?;
-            sock.send(PING).await.ok()?;
-            let mut buf = [0u8; 64];
-            let n = tokio::time::timeout(std::time::Duration::from_millis(500), sock.recv(&mut buf))
+            let endpoint = self.socket_for(&self.addr).await.ok()?;
+            let mut pong = endpoint.pong.clone();
+            pong.mark_unchanged();
+            endpoint.socket.send(PING).await.ok()?;
+            tokio::time::timeout(std::time::Duration::from_millis(500), pong.changed())
                 .await
                 .ok()?
-                .ok()?;
-            if &buf[..n.min(PONG.len())] == PONG {
-                Some(())
-            } else {
-                None
-            }
+                .ok()
         }
         .await;
 
@@ -162,22 +190,20 @@ impl UdpTransport {
     }
 
     pub async fn write(&self, path: &str, chunk: &[u8]) -> Result<(), String> {
-        let sock = self.socket_for(path).await?;
-        sock.send(chunk).await.map_err(|e| e.to_string())?;
+        let endpoint = self.socket_for(path).await?;
+        endpoint.socket.send(chunk).await.map_err(|e| e.to_string())?;
         Ok(())
     }
 
     pub async fn read(&self, path: &str) -> Result<Vec<u8>, String> {
-        let sock = self.socket_for(path).await?;
-        let mut buf = [0u8; 64];
-        loop {
-            let n = sock.recv(&mut buf).await.map_err(|e| e.to_string())?;
-            // skip PONG keep-alives
-            if &buf[..n.min(PONG.len())] == PONG {
-                continue;
-            }
-            return Ok(buf[..n].to_vec());
-        }
+        self.socket_for(path)
+            .await?
+            .reports
+            .lock()
+            .await
+            .recv()
+            .await
+            .ok_or_else(|| "udp receiver stopped".to_string())
     }
 }
 
@@ -224,6 +250,18 @@ impl UsbTransport {
         }
     }
 
+    // Mirror getUSBDescriptorModel in transport-common/src/utils/descriptor.ts.
+    fn descriptor_model(version_major: u8, product: Option<&str>) -> u8 {
+        match (version_major, product) {
+            (1, _) => 1,
+            (2, Some("TREZOR")) => 2,
+            (2, Some("Trezor Safe 3")) => 4,
+            (2, Some("Trezor Safe 5")) => 5,
+            (2, Some("Trezor Safe 7")) => 6,
+            _ => 0,
+        }
+    }
+
     /// `None` means enumeration itself failed (transient nusb/OS error) — the caller must keep the
     /// previous descriptor state, NOT reconcile against an empty list (which would wipe every live
     /// session). `Some(vec)` (possibly empty) is an authoritative snapshot.
@@ -250,15 +288,14 @@ impl UsbTransport {
                     format!("bootloader{bootloader_counter}")
                 }
             };
-            // nusb DeviceInfo exposes bcdDevice via device_version()? fall back to 2 (modern)
-            let version_major = 2;
+            let version_major = (info.device_version() >> 8) as u8;
             out.push(DeviceDescriptor {
                 path,
                 device_type: Self::device_type(vid, pid, version_major),
                 product: Some(pid),
                 vendor: Some(vid),
                 id: serial,
-                model: 0,
+                model: Self::descriptor_model(version_major, info.product_string()),
             });
         }
         Some(out)
@@ -442,9 +479,51 @@ impl UsbTransport {
 }
 
 #[cfg(test)]
+mod tests {
+    use super::{UdpTransport, UsbTransport, PING, PONG};
+
+    #[test]
+    fn usb_device_types_and_models() {
+        assert_eq!(UsbTransport::device_type(0x534c, 1, 1), 0);
+        assert_eq!(UsbTransport::device_type(0x1209, 0x53c0, 1), 2);
+        assert_eq!(UsbTransport::device_type(0x1209, 0x53c0, 2), 4);
+        assert_eq!(UsbTransport::descriptor_model(1, None), 1);
+        assert_eq!(UsbTransport::descriptor_model(2, Some("TREZOR")), 2);
+        assert_eq!(UsbTransport::descriptor_model(2, Some("Trezor Safe 7")), 6);
+        assert_eq!(UsbTransport::descriptor_model(2, None), 0);
+    }
+
+    #[tokio::test]
+    async fn udp_enumeration_preserves_interleaved_reports() {
+        let device = tokio::net::UdpSocket::bind("127.0.0.1:0").await.unwrap();
+        let addr = device.local_addr().unwrap().to_string();
+        let udp = UdpTransport::new_with_addr(&addr);
+        let reply = async {
+            let mut buf = [0; 64];
+            let (n, peer) = device.recv_from(&mut buf).await.unwrap();
+            assert_eq!(&buf[..n], PING);
+            device.send_to(&[0x3f; 64], peer).await.unwrap();
+            device.send_to(PONG, peer).await.unwrap();
+        };
+        let (devices, ()) = tokio::time::timeout(std::time::Duration::from_secs(2), async {
+            tokio::join!(udp.enumerate(), reply)
+        })
+        .await
+        .unwrap();
+        assert_eq!(devices.len(), 1);
+        let report = tokio::time::timeout(std::time::Duration::from_secs(1), udp.read(&addr))
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(report, [0x3f; 64]);
+    }
+}
+
+#[cfg(test)]
 mod nusb_smoke {
     /// Diagnostic: does nusb enumerate ANY usb device on this host? (run with --nocapture)
     #[test]
+    #[ignore = "requires live USB access"]
     fn list_all() {
         match nusb::list_devices() {
             Ok(list) => {
@@ -453,12 +532,10 @@ mod nusb_smoke {
                 for d in &devs {
                     let is_trezor = super::UsbTransport::is_trezor(d.vendor_id(), d.product_id());
                     eprintln!(
-                        "  vid={:04x} pid={:04x} class={:02x} serial={:?} product={:?}{}",
+                        "  vid={:04x} pid={:04x} class={:02x}{}",
                         d.vendor_id(),
                         d.product_id(),
                         d.class(),
-                        d.serial_number(),
-                        d.product_string(),
                         if is_trezor { "  <<< TREZOR" } else { "" },
                     );
                     for i in d.interfaces() {
@@ -479,6 +556,7 @@ mod nusb_smoke {
     /// Live round-trip: GetFeatures → Features over the real USB transport. Verifies interrupt
     /// transfers work end-to-end. Early-returns (CI-safe) if no device is attached.
     #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    #[ignore = "requires live USB access"]
     async fn trezor_getfeatures_roundtrip() {
         use super::super::protocol::{create_chunks, read_v1_message, v1_encode, Message};
         let t = std::sync::Arc::new(super::UsbTransport::new());
@@ -493,7 +571,7 @@ mod nusb_smoke {
         // (first acquire previous=null → no reset, re-acquire → reset). Reads the FULL multi-report
         // response like the server's v1_read, so no reports are left queued between cycles.
         for cycle in 0..2 {
-            eprintln!("cycle {cycle}: opening {path}...");
+            eprintln!("cycle {cycle}: opening device...");
             t.open(&path, cycle > 0).await.expect("open");
             for chunk in create_chunks(&v1_encode(&get_features)) {
                 tokio::time::timeout(std::time::Duration::from_secs(8), t.write(&path, &chunk))
@@ -528,6 +606,7 @@ mod nusb_smoke {
     /// Live round-trip via rusb (libusb) — the reliable path. Verifies GetFeatures → Features works
     /// where nusb's async interrupt-OUT never completes on macOS. CI-safe (early-return, no device).
     #[test]
+    #[ignore = "requires live USB access"]
     fn rusb_getfeatures_roundtrip() {
         use super::super::protocol::{create_chunks, v1_encode, Message};
         use rusb::UsbContext;
@@ -591,7 +670,7 @@ mod nusb_smoke {
                     }
                 }
             }
-            eprintln!("rusb read {} bytes, head: {:02x?}", resp.len(), &resp[..9.min(resp.len())]);
+            eprintln!("rusb read {} bytes", resp.len());
             assert!(resp.len() >= 5, "no response");
             let msg_type = u16::from_be_bytes([resp[3], resp[4]]);
             eprintln!("rusb msg type = {msg_type} (17=Features OK)");
@@ -605,6 +684,7 @@ mod nusb_smoke {
     /// Diagnostic: open the Trezor and print each endpoint's transfer type (bulk vs interrupt) —
     /// determines whether `bulk_in`/`bulk_out` is the correct nusb transfer.
     #[test]
+    #[ignore = "requires live USB access"]
     fn trezor_endpoints() {
         let Ok(list) = nusb::list_devices() else {
             eprintln!("list_devices failed");

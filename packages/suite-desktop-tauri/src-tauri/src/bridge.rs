@@ -12,15 +12,12 @@ use tauri::{AppHandle, Emitter};
 pub struct BridgeState {
     /// our in-process server was started
     started: AtomicBool,
-    /// an external Bridge already held the port; we deferred to it
-    using_external: AtomicBool,
 }
 
 impl BridgeState {
     pub fn new() -> Self {
         Self {
             started: AtomicBool::new(false),
-            using_external: AtomicBool::new(false),
         }
     }
 }
@@ -33,7 +30,7 @@ impl Default for BridgeState {
 
 /// Is our in-process bridge active (started and not deferring to an external one)?
 pub fn process_running(state: &BridgeState) -> bool {
-    state.started.load(Ordering::SeqCst) && !state.using_external.load(Ordering::SeqCst)
+    state.started.load(Ordering::SeqCst)
 }
 
 /// Start the in-process bridge unless it (or an external Bridge) is already running. Emulator mode
@@ -44,7 +41,6 @@ pub fn spawn(_app: &AppHandle, state: &BridgeState) -> bool {
     }
     if crate::bridge_server::service_up() {
         log::info!("bridge: a Bridge is already running on 127.0.0.1:21328; deferring to it");
-        state.using_external.store(true, Ordering::SeqCst);
         return true;
     }
     let use_udp = std::env::var("TREZOR_BRIDGE_UDP").map(|v| v == "1").unwrap_or(false);
