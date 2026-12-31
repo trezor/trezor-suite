@@ -26,6 +26,7 @@ import { AccountOverviewScreenHeader } from '../components/AccountOverview/Accou
 import { AccountOverviewTabBar } from '../components/AccountOverview/AccountOverviewTabBar';
 import { AccountOverviewTabContent } from '../components/AccountOverview/AccountOverviewTabContent';
 import { AccountOverviewTronResources } from '../components/AccountOverview/AccountOverviewTronResources';
+import { isTokenListedInFlow } from '../components/AccountOverview/isTokenListedInFlow';
 import { type AccountOverviewTab } from '../components/AccountOverview/types';
 
 type AccountOverviewScreenProps = NativeStackScreenProps<
@@ -82,7 +83,9 @@ export const AccountOverviewScreen = ({
         selectAreTokensSupportedByAccount(state, accountKey),
     );
 
-    const tokenCount = sections.filter(item => item.type === 'token').length;
+    const tokenCount = sections.filter(
+        item => item.type === 'token' && isTokenListedInFlow(item.token, flowType),
+    ).length;
 
     return (
         <Screen

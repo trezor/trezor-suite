@@ -56,7 +56,7 @@ const TokensTab = ({
                 <ActiveTokensTab
                     accountKey={accountKey}
                     onSelect={onSelect}
-                    isStakingDisplayed={flowType === 'overview'}
+                    flowType={flowType}
                     ListHeaderComponent={ListHeaderComponent}
                     onScroll={onScroll}
                 />
@@ -75,6 +75,7 @@ const TokensTab = ({
                 <HiddenTokensTab
                     accountKey={accountKey}
                     onSelect={onSelect}
+                    flowType={flowType}
                     ListHeaderComponent={ListHeaderComponent}
                     onScroll={onScroll}
                 />
