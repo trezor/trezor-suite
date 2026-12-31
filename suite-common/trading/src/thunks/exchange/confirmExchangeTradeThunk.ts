@@ -32,6 +32,7 @@ export type ConfirmExchangeTradeThunkProps = {
     trade?: ExchangeTrade;
     approvalFlow?: boolean;
     isTradeSubmitted?: boolean;
+    isRetryCurrent?: () => boolean;
 
     triggerAnalyticsTradeConfirmation: () => void;
     processResponseData: (response: ExchangeTrade) => void;
@@ -61,6 +62,7 @@ export const confirmExchangeTradeThunk = createThunk<
             account,
             approvalFlow = false,
             isTradeSubmitted = false,
+            isRetryCurrent,
             triggerAnalyticsTradeConfirmation,
             processResponseData,
             nextStep,
@@ -95,7 +97,7 @@ export const confirmExchangeTradeThunk = createThunk<
                 }),
             ).unwrap());
 
-        if (!isReceiveAddressAccepted) {
+        if (!isReceiveAddressAccepted || isRetryCurrent?.() === false) {
             return undefined;
         }
 
@@ -123,7 +125,7 @@ export const confirmExchangeTradeThunk = createThunk<
             signal,
         );
 
-        if (signal.aborted) {
+        if (signal.aborted || isRetryCurrent?.() === false) {
             return undefined;
         }
 
@@ -212,7 +214,7 @@ export const confirmExchangeTradeThunk = createThunk<
                 }),
             ).unwrap());
 
-        if (!isResponseAddressAccepted) {
+        if (!isResponseAddressAccepted || isRetryCurrent?.() === false) {
             return undefined;
         }
 

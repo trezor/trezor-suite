@@ -38,6 +38,10 @@ const startAttempt = createAction(`${SEND_MODULE_PREFIX}/start-attempt`, (payloa
     payload,
 }));
 
+const requestRetry = createAction<{ attemptId: string; retryId: string }>(
+    `${SEND_MODULE_PREFIX}/request-retry`,
+);
+
 const setIsSigning = createAction(`${SEND_MODULE_PREFIX}/set-is-signing`, (payload: boolean) => ({
     payload,
 }));
@@ -77,6 +81,7 @@ export const sendFormActions = {
     removeDraft,
     storePrecomposedTransaction,
     startAttempt,
+    requestRetry,
     setIsSigning,
     storeSignedTransaction,
     storeResolvedEthereumNonce,

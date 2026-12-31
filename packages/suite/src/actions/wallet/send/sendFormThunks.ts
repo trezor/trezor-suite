@@ -368,6 +368,21 @@ export const signAndPushSendFormTransactionThunk = createThunk<
                     attemptId,
                 }),
             );
+            // Only Retry can take over the review while signing is locked. A late success
+            // must not open another confirmation. An explicit device rejection still stops it.
+            const currentAttemptId = selectSendFormAttemptId(getState());
+            if (currentAttemptId && currentAttemptId !== attemptId) {
+                if (
+                    isRejected(signResponse) &&
+                    signResponse.payload?.error !== 'sign-transaction-timeout'
+                ) {
+                    dispatch(sendFormActions.discardTransaction());
+                    dispatch(closeModal());
+                }
+
+                return;
+            }
+
             signed = { enhancedPrecomposedTransaction, signResponse };
         } finally {
             dispatch(sendFormActions.setIsSigning(false));

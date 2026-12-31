@@ -841,6 +841,27 @@ describe('useSendForm hook', () => {
             );
         });
 
+        it('ignores a successful signature returned after retry was requested', async () => {
+            const { store, pay, getDecision } = createPayments();
+            const sign = signOnTrezor.getMockImplementation()!;
+            store.dispatch(sendFormActions.startAttempt('first'));
+            signOnTrezor.mockImplementationOnce(params => {
+                store.dispatch(
+                    sendFormActions.requestRetry({ attemptId: 'first', retryId: 'retry' }),
+                );
+
+                return sign(params);
+            });
+
+            await pay(SECOND, 'first');
+
+            expect(getDecision()).toBeUndefined();
+            expect(store.getState().wallet.send.serializedTx).toBeUndefined();
+            expect(selectSendFormAttemptId(store.getState())).toBe('retry');
+            expect(selectIsSendFormSigning(store.getState())).toBe(false);
+            expect(TrezorBlockchain.pushTransaction).not.toHaveBeenCalled();
+        });
+
         it('the trade to be prepared', async () => {
             const { store, pay } = createPayments();
             store.dispatch(sendFormActions.startAttempt('left'));

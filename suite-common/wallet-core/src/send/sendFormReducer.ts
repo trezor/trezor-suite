@@ -24,6 +24,7 @@ export type SendState = {
     precomposedTx?: GeneralPrecomposedTransactionFinal;
     precomposedForm?: FormState; // Used to pass the form state to the review modal. Holds similar data as drafts, but drafts are not used in RBF form.
     attemptId?: string; // Set only by desktop and web. The payment that the review belongs to, until the review is cleared.
+    isRetryPending?: boolean;
     isSigning?: boolean; // Set only by desktop and web, while a transaction is being prepared and signed.
     signedTx?: BlockbookTransaction;
     serializedTx?: SerializedTx; // Hexadecimal representation of signed transaction (payload for TrezorBlockchain.pushTransaction).
@@ -84,6 +85,7 @@ export const prepareSendFormReducer = createReducerWithExtraDeps(
                 ) => {
                     if (isGivenUp(state, attemptId)) return;
 
+                    delete state.isRetryPending;
                     state.precomposedTx = precomposedTransaction;
                     // Deep-cloning to prevent buggy interaction between react-hook-form and immer, see https://github.com/orgs/react-hook-form/discussions/3715#discussioncomment-2151458
                     // Otherwise, whenever the outputs fieldArray is updated after the form draft or precomposedForm is saved, there is na error:
@@ -93,10 +95,22 @@ export const prepareSendFormReducer = createReducerWithExtraDeps(
                     state.accountKey = accountKey;
                 },
             )
+            .addCase(sendFormActions.requestRetry, (state, { payload }) => {
+                if (state.isRetryPending || state.attemptId !== payload.attemptId) return;
+
+                // Retire the signature immediately, but keep the review and the device lock
+                // until the previous signing settles.
+                state.isRetryPending = true;
+                state.attemptId = payload.retryId;
+                delete state.serializedTx;
+                delete state.signedTx;
+                delete state.resolvedEthereumNonce;
+            })
             .addCase(sendFormActions.startAttempt, (state, { payload: attemptId }) => {
                 // The Trezor still signs the payment in the review.
                 if (state.isSigning) return;
 
+                if (state.attemptId !== attemptId) delete state.isRetryPending;
                 state.attemptId = attemptId;
                 delete state.serializedTx;
                 delete state.signedTx;
@@ -119,6 +133,7 @@ export const prepareSendFormReducer = createReducerWithExtraDeps(
             })
             .addCase(sendFormActions.discardTransaction, state => {
                 delete state.attemptId;
+                delete state.isRetryPending;
                 delete state.precomposedTx;
                 delete state.precomposedForm;
                 delete state.serializedTx;
@@ -139,6 +154,7 @@ export const prepareSendFormReducer = createReducerWithExtraDeps(
             .addCase(sendFormActions.dispose, state => {
                 delete state.sendRaw;
                 delete state.attemptId;
+                delete state.isRetryPending;
                 delete state.precomposedTx;
                 delete state.precomposedForm;
                 delete state.serializedTx;

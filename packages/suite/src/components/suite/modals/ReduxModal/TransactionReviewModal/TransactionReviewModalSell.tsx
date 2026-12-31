@@ -1,12 +1,10 @@
-import { sendFormActions } from '@suite-common/wallet-core';
 import { type FormState } from '@suite-common/wallet-types';
-import { useServices } from '@trezor/dependency-injection';
-import { injectDispatch } from '@trezor/redux-utils';
 
 import { useTradingSellTradeActions } from '#src/hooks/wallet/trading/useTradingSellTradeActions';
 
 import { TransactionReviewModalBody } from './TransactionReviewModalBody';
 import { type TransactionReviewModalProps } from './TransactionReviewModalProps';
+import { useRetryTrade } from './useRetryTrade';
 import { type TransactionReview } from './utils';
 
 type TransactionReviewModalSellProps = {
@@ -23,12 +21,11 @@ export const TransactionReviewModalSell = ({
     isRbfConfirmedError,
     precomposedForm,
 }: TransactionReviewModalSellProps) => {
-    const { dispatch } = useServices(injectDispatch);
+    const { retryTrade } = useRetryTrade();
     const { sendTransaction } = useTradingSellTradeActions();
 
-    const handleTryAgainSignTx = async () => {
-        dispatch(sendFormActions.discardTransaction());
-        await sendTransaction();
+    const handleTryAgainSignTx = (retryId?: string) => {
+        if (retryId) retryTrade(retryId, sendTransaction);
     };
 
     return (

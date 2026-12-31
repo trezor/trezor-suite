@@ -1,6 +1,7 @@
 import '@suite-common/test-utils/globalOverrides';
 
 import { useState } from 'react';
+import { useSelector } from 'react-redux';
 
 import { act, fireEvent, screen } from '@testing-library/react';
 
@@ -11,12 +12,13 @@ import { mockNetworkIcon } from '@suite-common/networks/mocks';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { DEFAULT_PAYMENT } from '@suite-common/wallet-constants';
-import { sendFormActions } from '@suite-common/wallet-core';
+import { prepareSendFormReducer, selectSend, sendFormActions } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { mock } from '@trezor/dependency-injection';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices } from '@trezor/redux-utils';
+import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 import { type Deferred, createDeferred } from '@trezor/utils';
 
 import { renderWithProviders } from '#src/support/test-utils/hooksHelper';
@@ -103,6 +105,28 @@ const ReopenableReview = ({ account, isSignatureHeld, decisions }: ReopenableRev
     );
 };
 
+type TradeReviewProps = { decision: ReviewDecision };
+
+const TradeReview = ({ decision }: TradeReviewProps) => {
+    const send = useSelector(selectSend);
+
+    return (
+        <TransactionReviewModalBody
+            account={solAccount}
+            decision={decision}
+            review={{ source: 'send', txInfoState: send }}
+            tryAgainSignTx={mock()}
+            cancelSignTx={mock()}
+            precomposedForm={send.precomposedForm}
+        />
+    );
+};
+
+const sendReducer = prepareSendFormReducer({
+    actionTypes: { storageLoad: mockActionType('storageLoad') },
+    reducers: { storageLoadFormDrafts: mockReducer() },
+});
+
 const createTestServices = () => {
     const analytics = mockDesktopAnalytics(mock<DesktopAnalyticsDep['analytics']['report']>());
 
@@ -110,16 +134,10 @@ const createTestServices = () => {
         WithServices<DesktopAnalyticsDep>,
         MockSuiteState
     >({
-        reducer: (state = mockInitialAppState, action) =>
-            sendFormActions.setIsSigning.match(action)
-                ? {
-                      ...state,
-                      wallet: {
-                          ...state.wallet,
-                          send: { ...state.wallet.send, isSigning: action.payload },
-                      },
-                  }
-                : state,
+        reducer: (state = mockInitialAppState, action) => ({
+            ...state,
+            wallet: { ...state.wallet, send: sendReducer(state.wallet.send, action) },
+        }),
         preloadedState: {
             ...mockInitialAppState,
             metadata: initialMetadataState,
@@ -218,6 +236,39 @@ describe('TransactionReviewModalBody', () => {
         );
 
         expect(sentReports).toHaveLength(1);
+    });
+
+    it('dismisses the signed review on retry and lets the user cancel during fee preparation', async () => {
+        const { services } = createTestServices();
+        const { store } = services;
+        const decision = createDeferred<boolean>();
+        const { precomposedForm, precomposedTx, serializedTx } = getStakingReview({
+            account: solAccount,
+        }).txInfoState;
+        if (!precomposedForm || !precomposedTx || !serializedTx)
+            throw new Error('Missing test transaction');
+
+        store.dispatch(sendFormActions.startAttempt('first'));
+        store.dispatch(
+            sendFormActions.storePrecomposedTransaction({
+                formState: {
+                    ...precomposedForm,
+                    trading: { activeSection: 'sell', isSlip24Active: false },
+                },
+                precomposedTransaction: precomposedTx,
+            }),
+        );
+        store.dispatch(sendFormActions.storeSignedTransaction({ serializedTx }));
+
+        renderWithProviders(services, <TradeReview decision={decision} />);
+        fireEvent.click(await screen.findByTestId('@modal/header/try-again-button'));
+
+        await expect(decision.promise).resolves.toBe(false);
+        expect(store.getState().wallet.send.serializedTx).toBeUndefined();
+        expect(store.getState().wallet.send.attemptId).toBeDefined();
+        fireEvent.click(screen.getByTestId('@confirm-on-device/close-button'));
+
+        expect(store.getState().wallet.send.attemptId).toBeUndefined();
     });
 
     it.each([

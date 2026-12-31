@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
 
 import { selectAccountIncludingChosenInTrading } from '@suite/account';
@@ -12,7 +12,11 @@ import {
     transactionReviewOutputsToTokenMetadataSources,
 } from '@suite-common/token';
 import { selectTradingExchangeSelectedQuoteSwapSlippage } from '@suite-common/trading';
-import { selectIsSendFormSigning, selectYieldTxReview } from '@suite-common/wallet-core';
+import {
+    selectIsSendFormSigning,
+    selectYieldTxReview,
+    sendFormActions,
+} from '@suite-common/wallet-core';
 import { type Account, type FormState } from '@suite-common/wallet-types';
 import {
     constructTransactionReviewOutputsOptional,
@@ -24,6 +28,7 @@ import { injectDispatch } from '@trezor/redux-utils';
 import { type Deferred } from '@trezor/utils';
 
 import { TransactionReviewModalBodyInner } from './TransactionReviewModalBodyInner';
+import { useRetryTrade } from './useRetryTrade';
 import { useTransactionReviewDeadline } from './useTransactionReviewDeadline';
 import { type TransactionReview } from './utils';
 import { ConfirmActionModal } from '../DeviceContextModal/ConfirmActionModal';
@@ -33,7 +38,7 @@ export type TransactionReviewModalBodyProps = {
     decision: Deferred<boolean, string | number | undefined> | undefined;
     review: TransactionReview;
     account?: Account;
-    tryAgainSignTx: () => void;
+    tryAgainSignTx: (retryId?: string) => void;
     cancelSignTx: () => void;
     isRbfConfirmedError?: boolean;
     precomposedForm?: FormState;
@@ -49,6 +54,7 @@ export const TransactionReviewModalBody = ({
     isRbfConfirmedError,
 }: TransactionReviewModalBodyProps) => {
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
+    const { closeRetry, isCurrentRetry } = useRetryTrade();
     const flowAccount = useSelector(selectAccountIncludingChosenInTrading);
     const account = reviewAccount ?? flowAccount;
     const device = useSelector(selectSelectedDevice);
@@ -62,7 +68,9 @@ export const TransactionReviewModalBody = ({
     const [reviewedDecision, setReviewedDecision] = useState(decision);
     const { precomposedTx, serializedTx } = review.txInfoState;
     const [hasTxReviewExpired, setHasTxReviewExpired] = useState(false);
-    const [isRetryRequested, setIsRetryRequested] = useState(false);
+    const attemptId = review.source === 'send' ? review.txInfoState.attemptId : undefined;
+    const isRetryPending = review.source === 'send' && review.txInfoState.isRetryPending;
+    const [pendingRetry, setPendingRetry] = useState<(() => void) | null>(null);
     const isSigning = useSelector(selectIsSendFormSigning) && review.source === 'send';
     const prevSerializedTxRef = useRef(serializedTx);
 
@@ -92,7 +100,7 @@ export const TransactionReviewModalBody = ({
     });
 
     useEffect(() => {
-        if (!shouldCheckTxTimeValidity) {
+        if (isRetryPending || !shouldCheckTxTimeValidity) {
             return;
         }
 
@@ -112,16 +120,16 @@ export const TransactionReviewModalBody = ({
             mounted = false;
             clearTimeout(timeoutId);
         };
-    }, [deadline, dispatch, isSending, shouldCheckTxTimeValidity]);
+    }, [deadline, dispatch, isRetryPending, isSending, shouldCheckTxTimeValidity]);
 
     // The previous signing keeps the Trezor until Connect has cancelled it.
     useEffect(() => {
-        if (!isRetryRequested || isSigning) return;
+        if (!pendingRetry || isSigning) return;
 
-        setIsRetryRequested(false);
+        setPendingRetry(null);
         setHasTxReviewExpired(false);
-        tryAgainSignTx();
-    }, [isRetryRequested, isSigning, tryAgainSignTx]);
+        pendingRetry();
+    }, [pendingRetry, isSigning]);
 
     const decreaseOutputId = getDecreaseOutputId(precomposedTx, precomposedForm);
 
@@ -136,23 +144,33 @@ export const TransactionReviewModalBody = ({
         swapSlippage,
     });
 
-    const handleTryAgain = useCallback(
-        (cancel: boolean) => {
-            if (cancel && !serializedTx && !isSending) {
-                dispatch(preserveModalOnTxTimeout());
-                TrezorConnect.cancel({ reason: 'tx-timeout' });
-            }
+    const handleTryAgain = (cancel: boolean) => {
+        if (isRetryPending || pendingRetry || isSending) return;
 
-            setHasTxReviewExpired(false);
-            setIsRetryRequested(true);
+        const retryId = attemptId && crypto.randomUUID();
+        if (attemptId && retryId) {
+            dispatch(sendFormActions.requestRetry({ attemptId, retryId }));
+            decision?.resolve(false);
+        }
 
-            analytics.report({
-                type: events.transactionTimeoutRetryEvent.name,
-                payload: { url: redactRouterUrl(url) },
-            });
-        },
-        [dispatch, isSending, serializedTx, url, analytics],
-    );
+        if (cancel && !serializedTx) {
+            dispatch(preserveModalOnTxTimeout());
+            TrezorConnect.cancel({ reason: 'tx-timeout' });
+        }
+
+        setHasTxReviewExpired(false);
+        // Keep the action from the click so a later render cannot substitute another trade.
+        setPendingRetry(() => () => {
+            if (retryId && !isCurrentRetry(retryId)) return;
+
+            tryAgainSignTx(retryId);
+        });
+
+        analytics.report({
+            type: events.transactionTimeoutRetryEvent.name,
+            payload: { url: redactRouterUrl(url) },
+        });
+    };
 
     const onCancel = () => {
         dispatch(closeModal());
@@ -162,6 +180,10 @@ export const TransactionReviewModalBody = ({
     };
 
     if (!device) return null;
+    if (attemptId && isRetryPending && !isSigning && precomposedForm?.trading) {
+        return <ConfirmActionModal device={device} onCancel={() => closeRetry(attemptId)} />;
+    }
+
     if (
         !account ||
         !precomposedTx ||
