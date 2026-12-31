@@ -39,7 +39,7 @@ const encodeInnerContract = (contract: TronContracts): InnerContract => {
             };
         }
         case 'TriggerSmartContract': {
-            const { owner_address, contract_address, data } = contract.parameter.value;
+            const { owner_address, contract_address, call_value, data } = contract.parameter.value;
             const schema = getSchema('TronTriggerSmartContract');
 
             return {
@@ -49,6 +49,8 @@ const encodeInnerContract = (contract: TronContracts): InnerContract => {
                     create(schema, {
                         ownerAddress: hexToBytes(owner_address ?? ''),
                         contractAddress: hexToBytes(contract_address ?? ''),
+                        // The firmware signs an explicit 0 too, so only a missing value is omitted.
+                        callValue: call_value == null ? undefined : BigInt(call_value),
                         data: hexToBytes(data ?? ''),
                     }),
                 ),
