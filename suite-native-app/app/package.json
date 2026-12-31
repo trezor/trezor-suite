@@ -203,7 +203,7 @@
         "@suite-common/geolocation": "workspace:*",
         "@suite-native-app/storybook": "workspace:*",
         "@suite-native/test-utils-store": "workspace:*",
-        "@tanstack/react-query": "5.105.0",
+        "@tanstack/react-query": "5.108.7",
         "@trezor/connect-core": "workspace:*",
         "@trezor/connect-mobile": "workspace:^",
         "@trezor/eslint": "workspace:*",
