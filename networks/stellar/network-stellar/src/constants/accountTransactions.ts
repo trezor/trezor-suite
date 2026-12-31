@@ -231,21 +231,26 @@ export const transformStellarTransaction = (
                 tokenDetailByMint,
             );
 
-            if (transferTx.type !== 'unknown') {
-                return transferTx;
-            }
-
             // Balance changes cover classic assets only; lumens a call moved show only in the effects.
             const { movements, counterparty } = selectOwnMovements(deltas, descriptor);
 
+            if (transferTx.type !== 'unknown' && movements.every(({ asset }) => asset)) {
+                return transferTx;
+            }
+
             if (movements.length > 0) {
-                return transformMovements({
+                const movementsTx = transformMovements({
                     baseTx: contractTx,
                     movements,
                     descriptor,
                     counterparty,
                     tokenDetailByMint,
                 });
+
+                // Balance changes name the other side of each token transfer; the effects do not.
+                return transferTx.type === 'unknown'
+                    ? movementsTx
+                    : { ...movementsTx, tokens: transferTx.tokens };
             }
 
             // A non-SAC call has no balance changes; the decoded call at least says what ran.
