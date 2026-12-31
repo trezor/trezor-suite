@@ -64,14 +64,9 @@ export const checkFirmwareHash = async ({
         release,
     });
 
-    // release was found, but not its binary - happens on desktop, where only local files are searched
+    // release was found, but not its binary - happens on desktop, where only local files are searched,
+    // or the binary is only a git LFS pointer (can happen on dev) - see getBinary.ts
     if (firmwareBinary === null) {
-        return createFailResult('check-unsupported');
-    }
-    // binary was found, but it's likely a git LFS pointer (can happen on dev) - see onCallFirmwareUpdate.ts
-    if (firmwareBinary.binary.byteLength < 200) {
-        logger.warn(`Firmware binary for hash check suspiciously small (< 200 b)`);
-
         return createFailResult('check-unsupported');
     }
 

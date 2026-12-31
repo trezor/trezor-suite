@@ -5,8 +5,6 @@ import type { MethodMessage } from '../core/AbstractMethod';
 import { AbstractMethod } from '../core/AbstractMethod';
 
 export default class EvoluGetNode extends AbstractMethod<'evoluGetNode', PROTO.EvoluGetNode> {
-    hasBundle?: boolean;
-
     constructor(message: MethodMessage<'evoluGetNode'>) {
         const { payload } = message;
 

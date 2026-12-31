@@ -43,7 +43,6 @@ import type { DeviceCommands } from '../device/DeviceCommands';
  */
 export interface DeviceLifecycleEvents {
     'device-connect': void;
-    'device-connect_unacquired': void;
     'device-changed': void;
     'device-disconnect': void;
     'device-trezor_push_notification': DecodedTrezorPushNotification;
