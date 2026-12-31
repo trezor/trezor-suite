@@ -1,4 +1,6 @@
 import { type useYieldVaultApy } from '@suite-common/earn-stablecoin';
+import { mockStakingState } from '@suite-common/earn-staking/mocks';
+import { mockStakingProductDescriptor } from '@suite-common/earn-staking-common/mocks';
 import { type TokenAddress } from '@suite-common/tokens';
 import { type Account } from '@suite-common/wallet-types';
 import { mockAccountToken, mockWalletAccount } from '@suite-common/wallet-types/mocks';
@@ -14,12 +16,13 @@ import {
     screen,
 } from '@suite-native/test-utils-store';
 import { mock } from '@trezor/dependency-injection';
-import { asNetworkSymbol } from '@trezor/network-module-types';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
 import { AssetDetailYieldBanner } from './AssetDetailYieldBanner';
 
 const DEVICE_STATE = 'aliceWallet@device:0';
 const ETH = asNetworkSymbol('eth');
+const BASE = asNetworkSymbol('base');
 const USDC_CONTRACT = '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48' as TokenAddress;
 
 const mockDispatchNavigation = mock<(action: unknown) => void>();
@@ -50,22 +53,32 @@ const ethereumAccount: Account = mockWalletAccount({
     ],
 });
 
+const baseAccount: Account = mockWalletAccount({ symbol: BASE, deviceState: DEVICE_STATE });
+
 const USDC_BANNER_KEY = `${ETH}-${USDC_CONTRACT}`;
 
 type RenderYieldBannerParams = {
+    networkSymbol?: NetworkSymbol;
     tokenContract?: TokenAddress;
     closedTokenYieldBannerKeys?: string[];
 };
 
 const renderYieldBanner = async ({
+    networkSymbol = ETH,
     tokenContract,
     closedTokenYieldBannerKeys = [],
 }: RenderYieldBannerParams = {}) => {
-    mockRouteParams = { networkSymbol: ETH, tokenContract };
+    mockRouteParams = { networkSymbol, tokenContract };
 
     const store = createStoreFromPreloadedState({
         device: { selectedDevice: { state: { staticSessionId: DEVICE_STATE } } },
-        wallet: { accounts: [ethereumAccount] },
+        wallet: { accounts: [ethereumAccount, baseAccount] },
+        earn: {
+            staking: mockStakingState({
+                platform: 'mobile',
+                descriptors: [mockStakingProductDescriptor()],
+            }),
+        },
         tokenDefinitions: {
             [ETH]: { coin: { data: [USDC_CONTRACT], hide: [], show: [] } },
         },
@@ -115,7 +128,16 @@ describe('AssetDetailYieldBanner', () => {
         expect(screen.queryByTestId(BANNER)).toBeNull();
     });
 
-    it('is left out for a coin, which gets the staking banner instead', async () => {
+    it('offers a coin that cannot be staked the rate of its wrapped-coin vault', async () => {
+        await renderYieldBanner({ networkSymbol: BASE });
+
+        expect(screen.getByTestId(BANNER)).toBeTruthy();
+        expect(mockUseYieldVaultApy).toHaveBeenCalledWith(
+            expect.objectContaining({ symbol: BASE, contractAddress: undefined }),
+        );
+    });
+
+    it('is left out for a coin that can be staked, which gets the staking banner instead', async () => {
         await renderYieldBanner();
 
         expect(screen.queryByTestId(BANNER)).toBeNull();

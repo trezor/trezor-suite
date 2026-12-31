@@ -10,6 +10,10 @@ import {
     selectWalletAssetTokenSymbol,
 } from '@suite-common/assets';
 import { useYieldVaultApy } from '@suite-common/earn-stablecoin';
+import {
+    type StakingAccessRootState,
+    selectStakeableStakingProductDescriptorBySymbol,
+} from '@suite-common/earn-staking';
 import { isApyAvailable } from '@suite-common/wallet-utils';
 import { injectNativeAnalytics } from '@suite-native/analytics';
 import { AssetSymbol } from '@suite-native/assets';
@@ -40,7 +44,12 @@ export const AssetDetailYieldBanner = () => {
     const tokenDecimals = useSelector((state: AssetTableState) =>
         selectWalletAssetTokenDecimals(state, assetKey),
     );
-    const bannerKey = `${networkSymbol}-${tokenContract?.toLowerCase()}`;
+    const isOfferedByStakingBanner = useSelector(
+        (state: StakingAccessRootState) =>
+            tokenContract === undefined &&
+            selectStakeableStakingProductDescriptorBySymbol(state, networkSymbol) !== null,
+    );
+    const bannerKey = `${networkSymbol}-${tokenContract?.toLowerCase() ?? 'native'}`;
     const isBannerClosed = useSelector((state: BannerFlagsSliceRootState) =>
         selectIsTokenYieldBannerClosed(state, bannerKey),
     );
@@ -55,7 +64,7 @@ export const AssetDetailYieldBanner = () => {
     const resetToEarn = useResetToEarn();
 
     if (
-        tokenContract === undefined ||
+        isOfferedByStakingBanner ||
         assetKey === undefined ||
         isBannerClosed ||
         apy === null ||
