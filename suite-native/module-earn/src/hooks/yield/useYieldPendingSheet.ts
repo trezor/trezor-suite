@@ -16,10 +16,12 @@ const SHEET_DISMISS_TIMEOUT_MS = 1_000;
  * crashes Fabric with "addViewAt: failed to insert view".
  *
  * Callers keep the sheet rendered from `displayedPendingTransaction`, hold their
- * `navigation.replace` while `isSheetPresented`, and pass `handleSheetDismissed` to the sheet.
+ * `navigation.replace` while `isSheetPresented`, and pass `handleSheetDismissed` to the sheet. They
+ * always open it with `openSheet`, because it can close and open again before the confirmation.
  */
 export const useYieldPendingSheet = (
     actionPendingTransaction: YieldPendingTransactionState | undefined,
+    openModal: () => void,
 ) => {
     const previousPendingTransaction = usePreviousDefined(actionPendingTransaction);
     const isPending = !!actionPendingTransaction;
@@ -30,6 +32,11 @@ export const useYieldPendingSheet = (
             setIsSheetPresented(true);
         }
     }, [isPending]);
+
+    const openSheet = useCallback(() => {
+        setIsSheetPresented(true);
+        openModal();
+    }, [openModal]);
 
     // The sheet may never report its dismissal — it is only opened while the screen is focused, and
     // the portal owns the teardown either way. Without this the flow strands the user on a finished
@@ -51,6 +58,7 @@ export const useYieldPendingSheet = (
         // dismisses rather than vanishing mid-animation.
         displayedPendingTransaction: actionPendingTransaction ?? previousPendingTransaction,
         isSheetPresented,
+        openSheet,
         handleSheetDismissed,
     };
 };

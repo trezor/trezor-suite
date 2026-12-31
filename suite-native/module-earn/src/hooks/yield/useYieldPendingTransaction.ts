@@ -38,14 +38,18 @@ export const useYieldPendingTransaction = ({
     const {
         bottomSheetRef: pendingBottomSheetRef,
         closeModal: closePendingBottomSheet,
-        openModal: openPendingBottomSheet,
+        openModal,
     } = useBottomSheetModal();
     const matchingPendingTransaction = getPendingTransactionByType(
         pendingTransaction,
         transactionType,
     );
-    const { displayedPendingTransaction, isSheetPresented, handleSheetDismissed } =
-        useYieldPendingSheet(matchingPendingTransaction);
+    const {
+        displayedPendingTransaction,
+        isSheetPresented,
+        openSheet: openPendingBottomSheet,
+        handleSheetDismissed,
+    } = useYieldPendingSheet(matchingPendingTransaction, openModal);
     const { explorerUrl, openInBlockchain } = useYieldPendingTransactionDetails({
         accountKey: accountKey ?? null,
         txid: displayedPendingTransaction?.txid ?? null,
