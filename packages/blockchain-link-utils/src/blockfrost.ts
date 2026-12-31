@@ -166,6 +166,9 @@ export const transformInputOutput = (
         value: utxo.amount.find(a => a.unit === asset)?.quantity ?? '0',
     }));
 
+const getGain = (spent: VinVout[], received: VinVout[]) =>
+    new BigNumber(received.reduce(sumVinVout, 0)).minus(spent.reduce(sumVinVout, 0));
+
 export const filterTokenTransfers = (
     accountAddress: AccountAddresses,
     tx: BlockfrostTransaction,
@@ -174,6 +177,7 @@ export const filterTokenTransfers = (
     const transfers: TokenTransfer[] = [];
     const myNonChangeAddresses = accountAddress.used.concat(accountAddress.unused);
     const myAddresses = accountAddress.change.concat(myNonChangeAddresses);
+    const isOwnAddress = (address: string) => myAddresses.some(a => a.address === address);
     tx.txUtxos.outputs.forEach(output => {
         output.amount
             .filter(a => a.unit !== 'lovelace')
@@ -188,6 +192,26 @@ export const filterTokenTransfers = (
 
                 if (incoming.length === 0 && outgoing.length === 0) return null;
 
+                // A transaction the account pays for can also bring tokens in (a purchase, a mint)
+                // or move the reserves of a pool, so it lists what each side gained in total.
+                const isOwnOutput = isOwnAddress(output.address);
+                const ownGain = getGain(outgoing, incoming);
+                const gain = isOwnOutput
+                    ? ownGain
+                    : BigNumber.min(
+                          ownGain.negated(),
+                          getGain(
+                              filterTargets(output.address, inputs),
+                              filterTargets(output.address, outputs),
+                          ),
+                      );
+                const isListed = transfers.some(
+                    ({ contract, to }) =>
+                        contract === tokenUnit && (isOwnOutput || to === output.address),
+                );
+                if (type === 'sent' && (gain.lte(0) || isListed)) return null;
+                const transferType = type === 'sent' && isOwnOutput ? 'recv' : type;
+
                 const incomingForOutput = filterTargets(
                     myNonChangeAddresses,
                     transformInputOutput([output], tokenUnit),
@@ -195,7 +219,7 @@ export const filterTokenTransfers = (
 
                 let amount = '0';
                 if (type === 'sent') {
-                    amount = isChange ? '0' : asset.quantity;
+                    amount = gain.toString();
                 } else if (type === 'recv') {
                     amount = incomingForOutput.reduce(sumVinVout, 0).toString();
                 } else if (type === 'self' && !isChange) {
@@ -207,13 +231,16 @@ export const filterTokenTransfers = (
 
                 transfers.push({
                     ...transformToken(asset),
-                    type,
+                    type: transferType,
                     amount: amount.toString(),
                     from:
-                        type === 'sent' || type === 'self'
+                        transferType === 'sent' || transferType === 'self'
                             ? tx.address
-                            : tx.txUtxos.inputs.find(i => i.amount.find(a => a.unit === tokenUnit))
-                                  ?.address || '',
+                            : tx.txUtxos.inputs.find(
+                                  i =>
+                                      !isOwnAddress(i.address) &&
+                                      i.amount.find(a => a.unit === tokenUnit),
+                              )?.address || '',
                     to: type === 'recv' ? tx.address : output.address,
                     standard: 'BLOCKFROST',
                 });
