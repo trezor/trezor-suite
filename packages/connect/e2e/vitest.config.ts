@@ -4,7 +4,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { nodePolyfills } from 'vite-plugin-node-polyfills';
 import wasm from 'vite-plugin-wasm';
-import { type Plugin, defineConfig } from 'vitest/config';
+import { type Plugin, configDefaults, defineConfig } from 'vitest/config';
 
 const isWebProject = process.env.VITEST_PROJECT === 'browser';
 const nodeRequire = createRequire(import.meta.url);
@@ -284,6 +284,9 @@ export default defineConfig(
                               : `e2e/tests/**/${p}*.test.ts`,
                       )
                     : ['e2e/tests/**/*.test.ts'],
+                exclude: isWebProject
+                    ? [...configDefaults.exclude, 'e2e/tests/device/firmwareUpdate.test.ts']
+                    : configDefaults.exclude,
                 globals: true,
                 fileParallelism: false,
                 testTimeout: 30000,

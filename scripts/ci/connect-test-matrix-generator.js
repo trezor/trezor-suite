@@ -220,6 +220,9 @@ const filterCartesianResultByArgs = () => {
     };
 
     return cartesian.filter(m => {
+        // Firmware replay uses Node UDP sockets.
+        if (m.groups === groups.firmwareUpdate && m.env !== 'node') return false;
+
         return Object.keys(m).every(key => {
             const filterBy = parsedArgs[key];
             if (filterBy === 'all') return true;

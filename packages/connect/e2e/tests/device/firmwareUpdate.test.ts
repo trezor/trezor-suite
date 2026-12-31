@@ -79,6 +79,7 @@ describe('TrezorConnect.firmwareUpdate (replay via EmulatorWrapper)', () => {
                     },
                 }),
             ],
+            debug: false,
             pendingTransportEvent: true,
         });
     });
@@ -94,7 +95,7 @@ describe('TrezorConnect.firmwareUpdate (replay via EmulatorWrapper)', () => {
         const result = await TrezorConnect.firmwareUpdate({ binary: firmwareBinary });
 
         if (!result.success) {
-            throw new Error(`firmwareUpdate failed: ${JSON.stringify(result.error)}`);
+            throw new Error('Firmware update replay failed');
         }
         expect(result.success).toBe(true);
         expect(result.payload.versionCheck).toBe(true);
