@@ -1,16 +1,15 @@
 import fetch from 'cross-fetch';
 import { promises as fs } from 'fs';
 
-import { httpRequest as browserHttpRequest, tryLocalAssetRequire } from './assetUtils';
-import type { HttpRequestOptions, HttpRequestReturnType, HttpRequestType } from './assetsTypes';
+import { httpRequest as browserHttpRequest } from './assetUtils';
+import type { HttpRequestReturnType, HttpRequestType } from './assetsTypes';
 
 if (global && typeof global.fetch !== 'function') {
     global.fetch = fetch;
 }
 
 /**
- * Http request wrapper for Suite Web & Desktop, that first tries to read files locally (unless forced to skip),
- * then fetches from remote source.
+ * Http request wrapper for Node.js and Suite Desktop, that also reads files from a local path.
  *
  * ATTENTION !!! For suite-native, see assets.native.ts
  * (automatically replaced by bundler, no explicit import)
@@ -18,15 +17,9 @@ if (global && typeof global.fetch !== 'function') {
 export function httpRequest<T extends HttpRequestType>(
     url: string,
     type: T,
-    options?: HttpRequestOptions,
+    options?: RequestInit,
 ): Promise<HttpRequestReturnType<T>> {
-    const asset = options?.skipLocalForceDownload ? null : tryLocalAssetRequire(url);
-
-    if (!asset) {
-        return /^https?/.test(url)
-            ? browserHttpRequest(url, type, options)
-            : (fs.readFile(url) as Promise<HttpRequestReturnType<T>>);
-    }
-
-    return asset as Promise<HttpRequestReturnType<T>>;
+    return /^https?/.test(url)
+        ? browserHttpRequest(url, type, options)
+        : (fs.readFile(url) as Promise<HttpRequestReturnType<T>>);
 }

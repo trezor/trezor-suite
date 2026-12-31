@@ -7,7 +7,3 @@ export type HttpRequestReturnType<T extends HttpRequestType> = T extends 'text'
       : T extends 'json'
         ? Record<string, any>
         : never;
-
-export interface HttpRequestOptions extends RequestInit {
-    skipLocalForceDownload?: boolean;
-}
