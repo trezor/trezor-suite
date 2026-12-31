@@ -102,7 +102,7 @@ const NftsRow = ({
                     />
                 </Table.Cell>
                 <Table.Cell colSpan={1} align="end">
-                    <Row gap={8}>
+                    <Row gap={8} onClick={e => e.stopPropagation()}>
                         <Dropdown
                             placement={{ position: 'bottom', alignment: 'start' }}
                             tooltip={{
