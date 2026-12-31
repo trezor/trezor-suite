@@ -93,9 +93,6 @@ type Params = {
 };
 
 export default class TronSignTransaction extends AbstractMethod<'tronSignTransaction', Params> {
-    hasBundle?: boolean;
-    progress = 0;
-
     constructor(message: MethodMessage<'tronSignTransaction'>) {
         const { payload } = message;
 

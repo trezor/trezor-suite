@@ -186,9 +186,6 @@ export class DeviceList extends TypedEmitter<DeviceListEvents> implements IDevic
 
         device.lifecycle.on(DEVICE.CONNECT, () => this.emit(DEVICE.CONNECT, device));
         device.lifecycle.on(DEVICE.CHANGED, () => this.emit(DEVICE.CHANGED, device));
-        device.lifecycle.on(DEVICE.CONNECT_UNACQUIRED, () =>
-            this.emit(DEVICE.CONNECT_UNACQUIRED, device),
-        );
         device.lifecycle.on(DEVICE.TREZOR_PUSH_NOTIFICATION, payload => {
             this.emit(DEVICE.TREZOR_PUSH_NOTIFICATION, {
                 device,

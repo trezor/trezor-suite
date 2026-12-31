@@ -7,8 +7,6 @@ export default class EvoluGetDelegatedIdentityKey extends AbstractMethod<
     'evoluGetDelegatedIdentityKey',
     PROTO.EvoluGetDelegatedIdentityKey
 > {
-    hasBundle?: boolean;
-
     constructor(message: MethodMessage<'evoluGetDelegatedIdentityKey'>) {
         super(message, {});
     }

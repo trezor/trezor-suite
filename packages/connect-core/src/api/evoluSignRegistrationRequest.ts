@@ -8,8 +8,6 @@ export default class EvoluSignRegistrationRequest extends AbstractMethod<
     'evoluSignRegistrationRequest',
     PROTO.EvoluSignRegistrationRequest
 > {
-    hasBundle?: boolean;
-
     constructor(message: MethodMessage<'evoluSignRegistrationRequest'>) {
         const { payload } = message;
 
