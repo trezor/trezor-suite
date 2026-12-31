@@ -21,7 +21,7 @@ import { useEarnRouteAccount } from '#src/components/earn/utils/useEarnRouteAcco
 import { YieldPageHeader } from '#src/components/earn/yield/common/YieldPageHeader';
 import { useLayout } from '#src/hooks/suite/useLayout';
 import { useSelector } from '#src/hooks/suite/useSelector';
-import { type EarnLayoutState, type EarnRouteAccountFailure } from '#src/types/earn/earnLayout';
+import { type EarnLayoutFallbackState, type EarnLayoutState } from '#src/types/earn/earnLayout';
 
 type EarnYieldAnalyticsStep = Extract<EarnAnalyticsStep, 'yield-deposit' | 'yield-withdraw'>;
 
@@ -32,7 +32,7 @@ type UseEarnLayoutParams = {
 
 type GetEarnLayoutResultParams = {
     account?: Account;
-    failure: EarnRouteAccountFailure | null;
+    fallback: EarnLayoutFallbackState;
     device?: TrezorDevice;
     routeParams?: EarnParams;
     vault?: YieldDtoV2;
@@ -95,7 +95,7 @@ const isVaultAddressMismatch = ({
 
 const getEarnLayoutResult = ({
     account,
-    failure,
+    fallback,
     device,
     routeParams,
     vault,
@@ -104,16 +104,8 @@ const getEarnLayoutResult = ({
     isYieldOpportunitiesSuccess,
     isYieldOpportunitiesError,
 }: GetEarnLayoutResultParams): EarnLayoutState => {
-    if (!routeParams) {
-        return { status: 'invalid', reason: 'missing-route-params' };
-    }
-
-    if (failure !== null) {
-        return { status: 'account-failed', failure };
-    }
-
-    if (!account) {
-        return { status: 'invalid', reason: 'missing-account' };
+    if (!routeParams || !account) {
+        return fallback;
     }
 
     if (isYieldOpportunitiesLoading) {
@@ -156,7 +148,7 @@ const getEarnLayoutResult = ({
 export const useEarnLayout = ({ type, fallbackTitleId }: UseEarnLayoutParams): EarnLayoutState => {
     const analyticsStep = getAnalyticsStep(type);
     const { dispatch } = useServices(injectDispatch);
-    const { account, routeParams, failure } = useEarnRouteAccount();
+    const { account, routeParams, fallback } = useEarnRouteAccount();
     const selectedDevice = useSelector(selectSelectedDevice);
     // Normalized so a hand-written URL resolves the same vault as one the app produced.
     const vaultAddress = routeParams?.vaultAddress
@@ -181,7 +173,7 @@ export const useEarnLayout = ({ type, fallbackTitleId }: UseEarnLayoutParams): E
 
     const layoutState = getEarnLayoutResult({
         account,
-        failure,
+        fallback,
         device: selectedDevice,
         routeParams,
         vault: vault ?? undefined,
