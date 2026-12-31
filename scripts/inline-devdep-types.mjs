@@ -8,13 +8,12 @@
 // files cross-reference each other when they depend on another leaked package.
 
 import { resolve, dirname, relative, join } from 'path';
-import { fileURLToPath } from 'url';
 import { existsSync, readFileSync, writeFileSync, readdirSync, statSync, rmSync } from 'fs';
 
 import { rollup } from 'rollup';
 import dts from 'rollup-plugin-dts';
 
-const packagesDir = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'packages');
+import { getTrezorPackageDir } from './ci/trezor-package-path.ts';
 
 function readProdClosure(startDir) {
     const visited = new Set();
@@ -30,7 +29,7 @@ function readProdClosure(startDir) {
             if (visited.has(dep)) continue;
             visited.add(dep);
             if (dep.startsWith('@trezor/')) {
-                visit(resolve(packagesDir, dep.replace('@trezor/', '')));
+                visit(getTrezorPackageDir(dep.replace('@trezor/', '')));
             }
         }
     }
@@ -42,12 +41,13 @@ function redirectWorkspaceSrc() {
     return {
         name: 'redirect-workspace-src',
         resolveId(source) {
-            const subMatch = source.match(/^@trezor\/([^/]+)\/src\/(.+)$/);
+            const subMatch = source.match(/^@trezor\/([^/]+)\/(?:src\/)?(.+)$/);
             if (subMatch) {
                 const [, pkg, subpath] = subMatch;
+                const packageDir = getTrezorPackageDir(pkg);
                 for (const base of [
-                    resolve(packagesDir, pkg, 'libDev', subpath),
-                    resolve(packagesDir, pkg, 'libDev', 'src', subpath),
+                    resolve(packageDir, 'libDev', subpath),
+                    resolve(packageDir, 'libDev', 'src', subpath),
                 ]) {
                     for (const candidate of [`${base}.d.ts`, `${base}/index.d.ts`]) {
                         if (existsSync(candidate)) return candidate;
@@ -57,9 +57,10 @@ function redirectWorkspaceSrc() {
             const rootMatch = source.match(/^@trezor\/([^/]+)$/);
             if (rootMatch) {
                 const [, pkg] = rootMatch;
+                const packageDir = getTrezorPackageDir(pkg);
                 for (const candidate of [
-                    resolve(packagesDir, pkg, 'libDev', 'index.d.ts'),
-                    resolve(packagesDir, pkg, 'libDev', 'src', 'index.d.ts'),
+                    resolve(packageDir, 'libDev', 'index.d.ts'),
+                    resolve(packageDir, 'libDev', 'src', 'index.d.ts'),
                 ]) {
                     if (existsSync(candidate)) return candidate;
                 }
@@ -108,7 +109,7 @@ function expandLeakSet(initialLeaks, prodClosure) {
     const queue = [...initialLeaks];
     while (queue.length) {
         const pkg = queue.shift();
-        const libDev = resolve(packagesDir, pkg.replace('@trezor/', ''), 'libDev');
+        const libDev = resolve(getTrezorPackageDir(pkg.replace('@trezor/', '')), 'libDev');
         for (const file of walkDts(libDev, '.d.ts')) {
             const content = readFileSync(file, 'utf8');
             for (const m of content.matchAll(IMPORT_RE)) {
@@ -127,10 +128,24 @@ function vendorBaseName(pkg) {
     return `_vendor_${pkg.replace('@trezor/', '').replace(/-/g, '_')}`;
 }
 
+// Imports of a subpath, such as `<pkg>/types`, are redirected to the same vendor file as imports of
+// the package root, so the file has to carry the exports of every entry point.
+function getEntryPoints(pkg) {
+    const pkgJsonPath = resolve(getTrezorPackageDir(pkg.replace('@trezor/', '')), 'package.json');
+    const { exports = { '.': '' } } = JSON.parse(readFileSync(pkgJsonPath, 'utf8'));
+
+    return Object.keys(exports).map(subpath => `${pkg}${subpath.slice(1)}`);
+}
+
 async function buildVendorForPackage(pkg, prodClosure, leakSet, libAbs) {
     const baseName = vendorBaseName(pkg);
     const entryPath = resolve(libAbs, `${baseName}-entry.d.ts`);
-    writeFileSync(entryPath, `export * from '${pkg}';\n`);
+    writeFileSync(
+        entryPath,
+        getEntryPoints(pkg)
+            .map(entryPoint => `export * from '${entryPoint}';\n`)
+            .join(''),
+    );
 
     try {
         const bundle = await rollup({
