@@ -134,10 +134,7 @@ export const TransactionRenderer = ({ render: View, ...props }: TransactionRende
                                             alignItems="center"
                                             data-testid={`${toastTestIdPrefix}/account`}
                                         >
-                                            <AccountLabeling
-                                                account={account}
-                                                showAccountTypeBadge
-                                            />
+                                            <AccountLabeling account={account} />
                                         </Row>
                                     ),
                                     confirmations,

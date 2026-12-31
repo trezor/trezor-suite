@@ -15,7 +15,7 @@ export const AllowanceAccountRow = ({ account }: AllowanceAccountRowProps) => (
         </Text>
         <Row gap={8} data-testid="@modal/approve/account-value">
             <NetworkIcon networkSymbol={account.symbol} size={20} />
-            <AccountLabeling account={account} showAccountTypeBadge typographyStyle="body-sm" />
+            <AccountLabeling account={account} typographyStyle="body-sm" />
         </Row>
     </CardList.Item>
 );

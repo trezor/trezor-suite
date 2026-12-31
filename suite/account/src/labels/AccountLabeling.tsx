@@ -12,14 +12,12 @@ import { WalletLabeling } from './WalletLabeling';
 
 type AccountLabelingProps = {
     account: WalletAccount | WalletAccount[];
-    showAccountTypeBadge?: boolean;
     accountLabelRowProps?: Omit<FlexProps, 'children'>;
     typographyStyle?: TypographyStyle;
 };
 
 export const AccountLabeling = ({
     account,
-    showAccountTypeBadge,
     accountLabelRowProps,
     typographyStyle,
 }: AccountLabelingProps) => {
@@ -37,7 +35,7 @@ export const AccountLabeling = ({
     const accountLabel = (
         <AccountLabel
             account={firstAccount}
-            showAccountTypeBadge={showAccountTypeBadge}
+            showAccountTypeBadge
             rowProps={accountLabelRowProps}
             typographyStyle={typographyStyle}
         />

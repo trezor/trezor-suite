@@ -55,7 +55,7 @@ export const TradingReceiveAccountSuiteOption = ({
             <AssetItemIdentityLayout
                 icon={<TokenIcon size={24} networkSymbol={account.symbol} />}
                 data-testid="@trading/receive-account-modal/option/suite/name"
-                primaryContent={<AccountLabeling account={account} showAccountTypeBadge />}
+                primaryContent={<AccountLabeling account={account} />}
                 secondaryContent={
                     isUtxoBasedNetwork ? undefined : (
                         <Address

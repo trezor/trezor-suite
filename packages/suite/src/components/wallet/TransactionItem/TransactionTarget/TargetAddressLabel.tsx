@@ -64,7 +64,7 @@ export const TargetAddressLabel = ({
                 }
 
                 if (senderAccount) {
-                    return <AccountLabeling key={i} account={senderAccount} showAccountTypeBadge />;
+                    return <AccountLabeling key={i} account={senderAccount} />;
                 }
 
                 return (

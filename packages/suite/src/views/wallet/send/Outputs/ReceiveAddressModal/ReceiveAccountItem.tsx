@@ -40,7 +40,7 @@ export const ReceiveAccountItem = ({ account, onAccountSelect }: ReceiveAccountI
                 <Column>
                     <Row alignItems="center" gap={8}>
                         <Text maxWidth={200} as="div">
-                            <AccountLabeling account={account} showAccountTypeBadge />
+                            <AccountLabeling account={account} />
                         </Text>
 
                         {account.key === selectedAccountKey && (

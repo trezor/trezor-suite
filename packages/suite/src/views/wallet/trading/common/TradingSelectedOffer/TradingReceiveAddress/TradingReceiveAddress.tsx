@@ -71,7 +71,7 @@ export const TradingReceiveAddress = () => {
                                 ellipsisLineCount={1}
                                 maxWidth={200}
                             >
-                                <AccountLabeling account={selectedAccount} showAccountTypeBadge />
+                                <AccountLabeling account={selectedAccount} />
                             </Text>
                         ) : (
                             <>
