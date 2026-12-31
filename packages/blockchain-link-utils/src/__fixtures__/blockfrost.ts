@@ -150,6 +150,14 @@ export default {
                 assetName: 'BerrySapphire',
             },
         },
+        {
+            description: 'parse asset hex with accents and emoji',
+            hex: 'b863bc7369f46136ac1048adb2fa7dae3af944c3bbb2be2f216a8d4fc5bd6c75c5a5f09f908e',
+            result: {
+                policyId: 'b863bc7369f46136ac1048adb2fa7dae3af944c3bbb2be2f216a8d4f',
+                assetName: 'Žluť🐎',
+            },
+        },
     ],
     transformTokenInfo: [
         {

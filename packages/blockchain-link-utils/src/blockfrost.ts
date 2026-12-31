@@ -51,12 +51,17 @@ export const transformUtxos = (utxos: BlockfrostUtxos[]): Utxo[] => {
 };
 
 const hexToString = (input: string): string => {
-    let str = '';
-    for (let n = 0; n < input.length; n += 2) {
-        str += String.fromCharCode(parseInt(input.substring(n, n + 2), 16));
-    }
+    try {
+        // Reads the bytes as UTF-8 and throws if they aren't. Works in React Native and web workers too.
+        return decodeURIComponent(input.replace(/../g, '%$&'));
+    } catch {
+        let str = '';
+        for (let n = 0; n < input.length; n += 2) {
+            str += String.fromCharCode(parseInt(input.substring(n, n + 2), 16));
+        }
 
-    return str;
+        return str;
+    }
 };
 
 const getSubtype = (
