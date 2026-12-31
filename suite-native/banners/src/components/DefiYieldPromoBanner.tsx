@@ -1,53 +1,18 @@
-import { useNavigation } from '@react-navigation/native';
-
-import { events as commonAnalyticsEvents } from '@suite-common/analytics';
-import { injectNativeAnalytics } from '@suite-native/analytics';
 import { Translation } from '@suite-native/intl';
-import {
-    type AppTabsParamList,
-    AppTabsRoutes,
-    EarnStackRoutes,
-    type TabNavigationProp,
-} from '@suite-native/navigation';
-import { useServices } from '@trezor/dependency-injection';
-import { injectDispatch } from '@trezor/redux-utils';
+import { AppTabsRoutes, EarnStackRoutes } from '@suite-native/navigation';
 
 import { setIsDefiYieldPromoBannerClosed } from '../bannerFlagsSlice';
 import { DEFI_YIELD_PROMO_BANNER_IMAGE } from '../imageSources';
-import { Banner } from './Banner';
+import { AppTabPromoBanner } from './AppTabPromoBanner';
 
-type NavigationProps = TabNavigationProp<AppTabsParamList, AppTabsRoutes>;
-
-export const DefiYieldPromoBanner = () => {
-    const { analytics, dispatch } = useServices(injectNativeAnalytics, injectDispatch);
-    const navigation = useNavigation<NavigationProps>();
-
-    const handlePress = () => {
-        analytics.report({
-            type: commonAnalyticsEvents.promoDashboardBannerEvent.name,
-            payload: { action: 'cta', bannerType: 'defi-yield' },
-        });
-        navigation.navigate(AppTabsRoutes.EarnStack, {
-            screen: EarnStackRoutes.Earn,
-        });
-    };
-
-    const handleClose = () => {
-        analytics.report({
-            type: commonAnalyticsEvents.promoDashboardBannerEvent.name,
-            payload: { action: 'close', bannerType: 'defi-yield' },
-        });
-        dispatch(setIsDefiYieldPromoBannerClosed());
-    };
-
-    return (
-        <Banner
-            title={<Translation id="banner.yieldPromoBanner.title" />}
-            ctaText={<Translation id="banner.yieldPromoBanner.button" />}
-            imageSource={DEFI_YIELD_PROMO_BANNER_IMAGE}
-            onPress={handlePress}
-            onClose={handleClose}
-            testID="@home/defi-yield-promo-cta"
-        />
-    );
-};
+export const DefiYieldPromoBanner = () => (
+    <AppTabPromoBanner
+        bannerType="defi-yield"
+        title={<Translation id="banner.yieldPromoBanner.title" />}
+        ctaText={<Translation id="banner.yieldPromoBanner.button" />}
+        imageSource={DEFI_YIELD_PROMO_BANNER_IMAGE}
+        target={[AppTabsRoutes.EarnStack, { screen: EarnStackRoutes.Earn }]}
+        closeAction={setIsDefiYieldPromoBannerClosed()}
+        testID="@home/defi-yield-promo-cta"
+    />
+);
