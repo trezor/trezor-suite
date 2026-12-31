@@ -1,4 +1,3 @@
-import { G } from '@mobily/ts-belt';
 import { isRejected } from '@reduxjs/toolkit';
 
 import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
@@ -137,15 +136,11 @@ export const convertSendFormDraftsBtcAmountUnitsThunk = createThunk<
     { state: ConvertSendFormDraftsBtcAmountUnitsThunkState }
 >(
     `${SEND_MODULE_PREFIX}/convertSendFormDraftsBtcAmountUnitsThunk`,
-    ({ selectedAccountKey, isOnSendPage }, { dispatch, getState, rejectWithValue }) => {
+    ({ selectedAccountKey, isOnSendPage }, { dispatch, getState }) => {
         const sendFormDrafts = selectSendFormDrafts(getState());
         const areSatsAmountUnit = selectAreSatsAmountUnit(getState());
 
         const draftEntries = typedObjectEntries(sendFormDrafts);
-
-        if (G.isNullable(selectedAccountKey)) {
-            return rejectWithValue('Account not found.');
-        }
 
         draftEntries.forEach(([accountKey, draft]) => {
             // Todo: is this cast correct? https://github.com/trezor/trezor-suite/issues/24918

@@ -408,6 +408,7 @@ describe('walletMiddleware', () => {
     });
 
     it.each([
+        ['converts the drafts when the unit changes', PROTO.AmountUnit.BITCOIN, '1000'],
         ['keeps the drafts when the unit stays the same', PROTO.AmountUnit.SATOSHI, '0.00001'],
     ])('%s in the settings', (_, bitcoinAmountUnit, amount) => {
         const account = mockWalletAccount({ symbol: asNetworkSymbol('btc') });
