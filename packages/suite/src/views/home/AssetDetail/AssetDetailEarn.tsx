@@ -10,7 +10,11 @@ import {
     selectWalletAssetUnstakingAmount,
     selectWalletAssetUnstakingRatio,
 } from '@suite-common/assets';
-import { selectIsStakingSupportedSymbol, useNetworkStakingRate } from '@suite-common/earn-staking';
+import {
+    selectDeviceStakingEarningStatus,
+    selectIsStakingSupportedSymbol,
+    useNetworkStakingRate,
+} from '@suite-common/earn-staking';
 import { type WalletAssetKey } from '@suite-common/wallet-core';
 import { isPositiveBalance } from '@suite-common/wallet-utils';
 import { useServices } from '@trezor/dependency-injection';
@@ -47,6 +51,10 @@ export const AssetDetailEarn = ({ assetKey }: AssetDetailEarnProps) => {
     // The rate staking pays on the network, Tron's included, as the trade box and Earn show it.
     const stakingRate = useNetworkStakingRate({ networkSymbol: networkSymbol ?? null });
 
+    const earningStatus = useSelector(state =>
+        networkSymbol === undefined ? null : selectDeviceStakingEarningStatus(state, networkSymbol),
+    );
+
     if (
         networkSymbol === undefined ||
         contractAddress !== undefined ||
@@ -65,6 +73,7 @@ export const AssetDetailEarn = ({ assetKey }: AssetDetailEarnProps) => {
             stakingAmount={stakingAmount}
             stakingRatio={stakingRatio}
             stakingRate={stakingRate}
+            earningStatus={earningStatus}
             unstakingAmount={unstakingAmount}
             unstakingRatio={unstakingRatio}
             onViewAll={() => {

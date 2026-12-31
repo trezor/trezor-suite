@@ -1,6 +1,9 @@
 import { AssetItemIdentityLayout } from '@suite/assets';
 import { Translation } from '@suite/intl';
-import { useNetworkStakingRate } from '@suite-common/earn-staking';
+import {
+    selectStakingAccountEarningStatus,
+    useNetworkStakingRate,
+} from '@suite-common/earn-staking';
 import { useFormatters } from '@suite-common/formatters';
 import { type AccountKey, type AssetBalance } from '@suite-common/wallet-types';
 import { isApyAvailable } from '@suite-common/wallet-utils';
@@ -11,6 +14,7 @@ import { type NetworkSymbol } from '@trezor/network-module-types';
 import { AssetTableRowView } from '#src/components/wallet/assets/AssetTableRowView';
 import { StakingRateText } from '#src/components/wallet/assets/StakingRateText';
 import { useOpenAccountStaking } from '#src/components/wallet/assets/useOpenAccountStaking';
+import { useSelector } from '#src/hooks/suite/useSelector';
 
 type AccountStakingRowProps = {
     accountKey: AccountKey;
@@ -31,6 +35,10 @@ export const AccountStakingRow = ({
     const { NetworkNameFormatter } = useFormatters();
     const openAccountStaking = useOpenAccountStaking({ from: 'account-overview' });
     const { rate, rateKind } = useNetworkStakingRate({ networkSymbol, accountKey });
+    const earningStatus = useSelector(state =>
+        selectStakingAccountEarningStatus(state, accountKey),
+    );
+    const isNotEarning = earningStatus === 'not-earning';
 
     return (
         <AssetTableRowView
@@ -43,10 +51,14 @@ export const AccountStakingRow = ({
                     secondaryContent={<NetworkNameFormatter value={networkSymbol} />}
                     data-testid="@dashboard/home-asset/name"
                     badge={
-                        isApyAvailable(rate) &&
+                        (isNotEarning || isApyAvailable(rate)) &&
                         rateKind !== null && (
-                            <Badge intent="brand" size="small">
-                                <StakingRateText rate={rate} rateKind={rateKind} />
+                            <Badge intent={isNotEarning ? 'neutral' : 'brand'} size="small">
+                                <StakingRateText
+                                    rate={rate}
+                                    rateKind={rateKind}
+                                    earningStatus={earningStatus}
+                                />
                             </Badge>
                         )
                     }

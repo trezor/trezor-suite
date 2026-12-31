@@ -22,6 +22,7 @@ import {
     selectIsStakingOperationPending,
     selectStakingAccountAmount,
     selectStakingAccountAmountStakedElsewhere,
+    selectStakingAccountEarningStatus,
     selectStakingAccountLockup,
     selectStakingAccountNotice,
     selectStakingAccountPositionDetails,
@@ -332,6 +333,93 @@ describe('selectStakingAccountNotice', () => {
 
     it('is null without a position', () => {
         expect(selectStakingAccountNotice(createState(), unknownAccountKey)).toBeNull();
+    });
+});
+
+describe('selectStakingAccountEarningStatus', () => {
+    const externalProduct = mockStakingProductDescriptor({
+        networkSymbol: asNetworkSymbol('ada'),
+        providerId: stakingProviderIdSchema.parse('external'),
+        type: 'native',
+        operations: ['unstake', 'claim', 'vote'],
+    });
+    const externalPosition = { ...adaPosition, productId: externalProduct.id };
+
+    const selectCardanoStatus = (position: StakingPosition) =>
+        selectStakingAccountEarningStatus(
+            createState({
+                descriptors: [externalProduct],
+                positions: { [adaAccount.key]: [position] },
+            }),
+            adaAccount.key,
+        );
+
+    it('does not know what an external pool earns', () => {
+        expect(selectCardanoStatus(externalPosition)).toBe('unknown');
+    });
+
+    it('is not earning with a retired provider or without a pool', () => {
+        expect(
+            selectCardanoStatus({
+                ...externalPosition,
+                warnings: [{ code: 'outdated-provider', providerId: externalProduct.providerId }],
+            }),
+        ).toBe('not-earning');
+        expect(
+            selectCardanoStatus({
+                ...externalPosition,
+                targets: [],
+                warnings: [{ code: 'no-stake-pool' }],
+            }),
+        ).toBe('not-earning');
+    });
+
+    it.each([
+        { staked: '500000', power: '0', unallocated: '0', expected: 'not-earning' },
+        { staked: '5000000', power: '5000000', unallocated: '5000000', expected: 'not-earning' },
+        { staked: '5000000', power: '5000000', unallocated: '2000000', expected: 'earning' },
+        { staked: '5000000', power: '5000000', unallocated: '0', expected: 'earning' },
+    ])(
+        'is $expected for TRON with $staked sun staked and $unallocated voting power left',
+        ({ staked, power, unallocated, expected }) => {
+            const position = mockStakingPosition({
+                productId: trx.id,
+                balances: balances({ staked: amount(staked) }),
+                details: {
+                    kind: 'tron-staking',
+                    frozen: { energy: amount(staked), bandwidth: amount('0') },
+                    delegated: { energy: amount('0'), bandwidth: amount('0') },
+                    votingPower: amount(power),
+                    unallocatedVotingPower: amount(unallocated),
+                    rewardClaimAvailableAt: null,
+                },
+            });
+            const state = createState({ positions: { [trxAccount.key]: [position] } });
+
+            expect(selectStakingAccountEarningStatus(state, trxAccount.key)).toBe(expected);
+        },
+    );
+
+    it.each([
+        { funds: { unstaking: amount('500000000') }, expected: 'not-earning' },
+        { funds: { withdrawable: amount('500000000') }, expected: 'not-earning' },
+        {
+            funds: { staked: amount('1000000000'), unstaking: amount('500000000') },
+            expected: 'earning',
+        },
+        {
+            funds: { pending: amount('1000000000'), withdrawable: amount('500000000') },
+            expected: 'earning',
+        },
+    ])('is $expected for a SOL position with $funds', ({ funds, expected }) => {
+        const position = { ...solPosition, balances: balances(funds) };
+        const state = createState({ positions: { [solAccount.key]: [position] } });
+
+        expect(selectStakingAccountEarningStatus(state, solAccount.key)).toBe(expected);
+    });
+
+    it('is null without a position', () => {
+        expect(selectStakingAccountEarningStatus(createState(), unknownAccountKey)).toBeNull();
     });
 });
 

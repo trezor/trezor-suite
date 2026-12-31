@@ -2,6 +2,7 @@ import { useSelector } from 'react-redux';
 
 import {
     type StakingRootState,
+    selectStakingAccountEarningStatus,
     selectStakingAccountNotice,
     useNetworkStakingRate,
 } from '@suite-common/earn-staking';
@@ -29,9 +30,13 @@ export const StakingApyBadge = ({ account }: StakingApyBadgeProps) => {
         selectStakingAccountNotice(state, account.key),
     );
 
+    const earningStatus = useSelector((state: StakingRootState) =>
+        selectStakingAccountEarningStatus(state, account.key),
+    );
+
     if (notice?.kind === 'outdated-provider') return null;
 
-    if (notice?.kind === 'no-stake-pool') {
+    if (earningStatus === 'not-earning') {
         return (
             <Text
                 variant="body-sm"
