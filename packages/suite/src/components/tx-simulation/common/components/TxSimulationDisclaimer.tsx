@@ -1,42 +1,55 @@
-import { type TxSimulationBannerProps } from '@suite/tx-simulation/src/common';
-import { EvmTxSimulationDisclaimer } from '@suite/tx-simulation/src/evm';
-import { SolanaTxSimulationDisclaimer } from '@suite/tx-simulation/src/solana';
-import { StellarTxSimulationDisclaimer } from '@suite/tx-simulation/src/stellar';
-import { type NetworkTxSimulationResult } from '@suite-common/tx-simulation';
+import { TxSimulationBanner, type TxSimulationBannerProps } from '@suite/tx-simulation/src/common';
+import {
+    type NetworkTxSimulationResult,
+    getSimulationErrorRiskLevel,
+    getTxSimulationRiskSummary,
+    isTxSimulationResultWithMethods,
+} from '@suite-common/tx-simulation';
 
 export type TxSimulationDisclaimerProps = {
     result: NetworkTxSimulationResult;
 } & Pick<TxSimulationBannerProps, 'isAccepted' | 'onChange'>;
 
 export function TxSimulationDisclaimer({
-    result: { method, payload },
+    result,
     isAccepted,
     onChange,
 }: TxSimulationDisclaimerProps) {
-    switch (method) {
-        case 'ethereumSignTransaction':
-        case 'ethereumSignTypedData':
+    const { simulationFailure, validationRisk } = getTxSimulationRiskSummary(result);
+
+    if (simulationFailure) {
+        const isEvm = isTxSimulationResultWithMethods(
+            ['ethereumSignTransaction', 'ethereumSignTypedData'],
+            result,
+        );
+
+        return (
+            <TxSimulationBanner
+                type={isEvm ? getSimulationErrorRiskLevel(simulationFailure.error) : 'error'}
+                title="TR_SIMULATION_ERROR"
+                isAccepted={isAccepted}
+                onChange={onChange}
+            />
+        );
+    }
+
+    switch (validationRisk?.riskLevel) {
+        case 'Malicious':
             return (
-                <EvmTxSimulationDisclaimer
-                    result={payload}
+                <TxSimulationBanner
+                    type="error"
+                    title="TR_SIMULATION_MALICIOUS"
+                    description={validationRisk.description}
                     isAccepted={isAccepted}
                     onChange={onChange}
                 />
             );
-
-        case 'solanaSignTransaction':
+        case 'Warning':
             return (
-                <SolanaTxSimulationDisclaimer
-                    result={payload}
-                    isAccepted={isAccepted}
-                    onChange={onChange}
-                />
-            );
-
-        case 'stellarSignTransaction':
-            return (
-                <StellarTxSimulationDisclaimer
-                    result={payload}
+                <TxSimulationBanner
+                    type="warning"
+                    title="TR_SIMULATION_WARNING"
+                    description={validationRisk.description}
                     isAccepted={isAccepted}
                     onChange={onChange}
                 />

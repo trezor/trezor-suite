@@ -54,9 +54,7 @@ const getValidationRiskSummary = (
 const getEvmValidation = (
     validation: TransactionScanResponse['validation'],
 ): ValidationLike | undefined =>
-    validation && 'features' in validation
-        ? { ...validation, features: validation.features ?? [] }
-        : undefined;
+    validation ? { ...validation, features: validation.features ?? [] } : undefined;
 
 // Solana's `features` is a plain string list; `extended_features` carries the structured entries.
 const getSolanaValidation = (validation: SolanaValidation | null): ValidationLike | undefined =>
@@ -64,7 +62,10 @@ const getSolanaValidation = (validation: SolanaValidation | null): ValidationLik
 
 const getStellarValidation = (
     validation: StellarValidation | null | undefined,
-): ValidationLike | undefined => (validation && 'features' in validation ? validation : undefined);
+): ValidationLike | undefined =>
+    validation && 'result_type' in validation
+        ? { ...validation, features: validation.features ?? [] }
+        : undefined;
 
 export type TxSimulationFailure = { error: string };
 
