@@ -38,7 +38,7 @@ export const SendOutputsScreen = ({
     const { accountKey, tokenContract, postNavigationAction, initialAddress, initialAmount } =
         params;
     const { hasCoinControl } = useServices(injectHasCoinControl);
-    const sendForm = useSendForm(accountKey, tokenContract);
+    const sendForm = useSendForm(accountKey, tokenContract, !!initialAddress);
     const { totalSelectedAmount, selectedUtxos } = useUtxoSelection(accountKey);
     const isCardanoTokenSendAdaInsufficient = useSelector((state: CardanoTokenSendRootState) =>
         selectIsCardanoTokenSendAdaInsufficient(state, accountKey, tokenContract),

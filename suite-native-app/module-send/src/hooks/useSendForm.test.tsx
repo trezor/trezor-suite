@@ -251,15 +251,23 @@ const fulfilledComposeAction = (payload: PrecomposedLevels) => ({
 type RenderSendFormParams = {
     feeLevels?: PrecomposedLevels;
     onStoreFeeLevels?: (feeLevels: unknown) => void;
+    scanned?: { savedDraft: object; onStoreDraft: (draft: unknown) => void };
 };
 
-const renderSendForm = ({ feeLevels = {}, onStoreFeeLevels }: RenderSendFormParams = {}) => {
+const renderSendForm = ({
+    feeLevels = {},
+    onStoreFeeLevels,
+    scanned,
+}: RenderSendFormParams = {}) => {
     const store = createStoreFromPreloadedState({
         device: { devices: [], selectedDevice: undefined },
         wallet: {
             accounts: [xrpAccount],
             fees: { [xrpSymbol]: { status: 'loaded', data: feeInfo } },
-            send: { drafts: {}, feeLevels },
+            send: {
+                drafts: scanned ? { [xrpAccount.key]: scanned.savedDraft } : {},
+                feeLevels,
+            },
             settings: { networkReserve: false },
         },
     });
@@ -268,13 +276,16 @@ const renderSendForm = ({ feeLevels = {}, onStoreFeeLevels }: RenderSendFormPara
         if (transactionManagementActions.storeFeeLevels.match(action)) {
             onStoreFeeLevels?.(action.payload.feeLevels);
         }
+        if (sendFormActions.storeDraft.match(action)) {
+            scanned?.onStoreDraft(action.payload.formState);
+        }
 
         return dispatch(action);
     }) as typeof store.dispatch;
 
     return renderHookWithStoreProvider(
         () => {
-            const sendForm = useSendForm(xrpAccount.key);
+            const sendForm = useSendForm(xrpAccount.key, undefined, !!scanned);
             void sendForm?.form.formState.isValid;
 
             return sendForm;
@@ -338,6 +349,32 @@ describe('useSendForm compose results', () => {
         await resolveCompose(1, composedLevels);
 
         expect(storedFeeLevels).toEqual([composedLevels]);
+    });
+
+    it('replaces the saved draft only once a scanned payment is valid', async () => {
+        const drafts: unknown[] = [];
+        const savedDraft = {
+            setMaxOutputId: 0,
+            destinationTag: '1',
+            outputs: [{ address: recipientB, amount: '9' }],
+        };
+        const { result } = await renderSendForm({
+            scanned: { savedDraft, onStoreDraft: draft => drafts.push(draft) },
+        });
+        const { form } = result.current!;
+        expect(form.getValues('destinationTag')).toBeFalsy();
+        expect(form.getValues('setMaxOutputId')).toBeUndefined();
+
+        await act(() => form.setValue('isDestinationTagEnabled', false));
+        await enterOutput(form, recipientA, '0.5');
+        await waitFor(() => expect(pendingComposes).toHaveLength(1));
+        await resolveCompose(0, belowReserveLevels);
+        expect(drafts).toEqual([]);
+
+        await enterOutput(form, recipientA, '5');
+        await waitFor(() => expect(pendingComposes).toHaveLength(2));
+        await resolveCompose(1, composedLevels);
+        expect(drafts).toMatchObject([{ outputs: [{ address: recipientA, amount: '5' }] }]);
     });
 
     it('flags the amount before storing the error levels of its compose', async () => {
