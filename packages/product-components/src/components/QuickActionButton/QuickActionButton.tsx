@@ -17,7 +17,6 @@ type QuickActionButtonProps = {
     subIcon?: IconComponent;
     tooltip?: Partial<ManagedTooltipProps>;
     'data-testid'?: string;
-    isOpen?: boolean;
 } & (
     | { iconComponent: ReactNode; icon?: undefined }
     | { iconComponent?: undefined; icon: IconComponent }
@@ -28,7 +27,6 @@ export const QuickActionButton = ({
     tooltip,
     'data-testid': dataTest,
     'aria-label': ariaLabel,
-    isOpen,
     iconComponent,
     icon: IconComponent,
     subIconIntent,
@@ -41,7 +39,7 @@ export const QuickActionButton = ({
     );
 
     return (
-        <Tooltip content={tooltip?.content} cursor="pointer" {...tooltip} isOpen={isOpen}>
+        <Tooltip content={tooltip?.content} cursor="pointer" {...tooltip}>
             <Box
                 as="button"
                 aria-label={ariaLabel}
