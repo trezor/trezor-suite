@@ -402,7 +402,6 @@ test.describe('eth yield withdrawal with unwrap', { tag: ['@webOnly', '@T3W1', '
                 await withdrawEvents.expectNext({
                     ...WITHDRAW_CONTEXT,
                     type: 'unwrap-success',
-                    wrappedNative: 'true',
                     durationMs: expect.stringMatching(/^\d+$/),
                 });
 
