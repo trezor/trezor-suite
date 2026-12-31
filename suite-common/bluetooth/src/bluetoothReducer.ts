@@ -142,9 +142,6 @@ export const prepareBluetoothReducerCreator = <T extends BluetoothDeviceCommon>(
                       }
                     : null;
             })
-            .addCase('REMOVE_KNOWN', state => {
-                state.knownDevices = [];
-            })
 
             .addMatcher(
                 action =>
