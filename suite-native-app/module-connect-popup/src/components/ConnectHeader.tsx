@@ -14,7 +14,7 @@ export const ConnectHeader = () => {
     const device = useSelector(selectConnectPopupDisplayDevice);
 
     // The wallet the caller named is not found yet, or the wallet of a failed call is gone.
-    if (!device) return null;
+    if (!canSwitchDevice && !device) return null;
 
     return (
         <Box>
