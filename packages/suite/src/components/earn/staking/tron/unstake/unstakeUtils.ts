@@ -11,15 +11,8 @@ export const getStakedBalance = (account: Account, resourceType: TronResourceTyp
             ? stakingInfo?.stakedBalanceEnergy
             : stakingInfo?.stakedBalanceBandwidth;
 
-    const delegated =
-        resourceType === 'energy'
-            ? stakingInfo?.delegatedBalanceEnergy
-            : stakingInfo?.delegatedBalanceBandwidth;
-
-    const unstakeable = BigNumber.max(new BigNumber(staked ?? 0).minus(delegated ?? 0), 0);
-
     return subunitsToUnits({
-        value: asAmountSubunit(unstakeable),
+        value: asAmountSubunit(new BigNumber(staked ?? 0)),
         symbol: account.symbol,
     }).toString();
 };
