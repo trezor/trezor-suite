@@ -364,6 +364,13 @@ export const connectPopupLoadSelectAccountPageThunk = createThunk<
             return;
         }
 
+        // A web popup may have read the device without authorizing the requested wallet.
+        // Use the caller's state for derivation only, never for looking up stored accounts.
+        const derivationDevice =
+            device.type === 'acquired' && !device.state?.staticSessionId
+                ? { ...device, ...getConnectDevice(device, parseRequestedDevice(call.payload)) }
+                : device;
+
         // Keep the picker's two load layers from stepping on each other (see #29662):
         //  - loadingKey dedups an *identical* load. The concrete double-dispatch is the cold-cache
         //    manual drill-in: a nav thunk resets `candidates` to [] AND dispatches a load, while the
@@ -496,7 +503,7 @@ export const connectPopupLoadSelectAccountPageThunk = createThunk<
                         accountType: activeTab.accountType ?? 'normal',
                         bip43Path: activeTab.bip43Path as Bip43PathTemplate,
                     },
-                    device: activeDevice,
+                    device: derivationDevice,
                     callId: initialCall.callId,
                 });
 
@@ -656,7 +663,7 @@ export const connectPopupLoadSelectAccountPageThunk = createThunk<
                     accountType: activeTab.accountType ?? 'normal',
                     bip43Path: activeTab.bip43Path as Bip43PathTemplate,
                 },
-                device: activeDevice,
+                device: derivationDevice,
                 callId: initialCall.callId,
             });
 
@@ -814,13 +821,7 @@ export const connectPopupVerifySelectAccountThunk = createThunk<
 
         patchCandidate({ verifying: true });
 
-        const deviceParams = {
-            path: device.path,
-            instance: device.instance,
-            state: device.state,
-            useEmptyPassphrase: device.useEmptyPassphrase,
-        };
-
+        const deviceParams = getConnectDevice(device, parseRequestedDevice(call.payload));
         const { networkType } = getNetwork(candidate.symbol);
         const accountType =
             call.options.accountTypeTabs.find(tab => tab.key === candidate.accountTypeKey)
