@@ -21794,7 +21794,6 @@ __metadata:
   dependencies:
     "@trezor/eslint": "workspace:*"
     "@trezor/transport-common": "workspace:*"
-    "@trezor/type-utils": "workspace:*"
     "@trezor/utils": "workspace:*"
     "@types/node": "npm:22.13.10"
     "@types/w3c-web-usb": "npm:^1.0.14"
