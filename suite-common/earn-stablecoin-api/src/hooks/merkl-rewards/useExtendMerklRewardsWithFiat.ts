@@ -16,7 +16,7 @@ import { BigNumber } from '@trezor/utils';
 
 import { type MerklChainsRewards } from './useGetMerklRewards';
 
-function extendMerklRewardsWithFiat(
+export function extendMerklRewardsWithFiat(
     chainsRewards: MerklChainsRewards = [],
     baseCurrency: BaseCurrencyCode,
     currentFiatRates: RatesByKey | undefined,
@@ -49,7 +49,11 @@ function extendMerklRewardsWithFiat(
             const network = getNetworkByEvmChainId(chainId);
 
             const rewardsWithFiat = rewards.map(reward => {
-                const claimable = asBaseCurrencyAmount(new BigNumber(reward.claimable));
+                // The claim pays `amount - claimed`. The `claimable` from the API is also reduced by
+                // `pending`, which is not part of `amount`.
+                const claimable = asBaseCurrencyAmount(
+                    new BigNumber(reward.amount).minus(reward.claimed),
+                );
 
                 if (!network) {
                     return {
