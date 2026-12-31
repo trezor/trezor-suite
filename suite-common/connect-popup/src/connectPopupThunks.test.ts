@@ -26,6 +26,7 @@ import {
     connectPopupFinishCallThunk,
     connectPopupLoadSelectAccountPageThunk,
     connectPopupSelectManualAccountThunk,
+    connectPopupVerifyAddressThunk,
 } from './connectPopupThunks';
 import { CALL_SOURCE_DESKTOP_WS } from './connectPopupTypes';
 import { type RequestPopupCallDeps, createRequestPopupCall } from './createRequestPopupCall';
@@ -290,6 +291,65 @@ describe('connectPopupSelectManualAccountThunk — account-only picker', () => {
         store.dispatch(connectPopupActions.approvePermissions());
 
         expect(selectConnectPopupCall(store.getState())?.state).toBe('ongoing');
+    });
+});
+
+describe('connectPopupVerifyAddressThunk', () => {
+    const confirmation = {
+        state: 'address-confirmation',
+        method: 'getAddress',
+        callId: 'first',
+        exported: false,
+        addresses: [
+            { address: 'first', loading: false, validated: 'not-started', validatePayload: {} },
+        ],
+    };
+
+    afterEach(() => {
+        jest.restoreAllMocks();
+    });
+
+    it('does not reopen a cancelled export when verification throws after the callback', async () => {
+        const store = initStore(confirmation);
+        jest.spyOn(TrezorConnect, 'getAddress').mockRejectedValueOnce(TypedError('Method_Cancel'));
+
+        const verification = store.dispatch(connectPopupVerifyAddressThunk({ index: 0 }));
+        store.dispatch(connectPopupActions.rejectPermissions(TypedError('Method_Cancel')));
+        store.dispatch(connectPopupActions.deeplinkCallback({ callbackUrl: 'app://callback' }));
+        await verification;
+
+        expect(selectConnectPopupCall(store.getState())?.state).toBe('deeplink-callback');
+    });
+
+    it('does not update a later export when the device answers the cancelled one', async () => {
+        const store = initStore(confirmation);
+        jest.spyOn(TrezorConnect, 'getAddress').mockResolvedValueOnce({
+            success: false,
+            error: serializeError(TypedError('Method_Cancel')),
+        });
+
+        const verification = store.dispatch(connectPopupVerifyAddressThunk({ index: 0 }));
+        store.dispatch(connectPopupActions.rejectPermissions(TypedError('Method_Cancel')));
+        store.dispatch(
+            connectPopupActions.initiateCall({
+                method: 'getAddress',
+                methodInfo: { methodTitle: 'Export', permissionTypes: [] },
+                source: {
+                    type: 'deeplink',
+                    origin: 'app://callback',
+                    manifest: { appName: 'app' },
+                },
+                callId: 'next',
+                payload: {},
+            }),
+        );
+        store.dispatch(connectPopupActions.confirmAddresses({ exported: false, addresses: [] }));
+        await verification;
+
+        expect(selectConnectPopupCall(store.getState())).toMatchObject({
+            callId: 'next',
+            addresses: [],
+        });
     });
 });
 
