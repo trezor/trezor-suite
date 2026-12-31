@@ -72,6 +72,20 @@ export default [
         vbytes: 190,
     },
     {
+        description: 'internal P2SH multisig output',
+        inputs,
+        outputs: [
+            {
+                address_n: [2147483696, 2147483648, 2147483648, 2147483648, 1, 0],
+                amount: '10000',
+                script_type: 'PAYTOMULTISIG',
+                multisig: { m: 2, pubkeys: [], signatures: [] },
+            },
+        ],
+        tx: '01000000016d20f69067ad1ffd50ee7c0f377dde2c932ccb03e84b5659732da99c20f1f650010000006a47304402203239b33a93c205e1a463304c10383fcfea109012aa7c8b71238c22d2f02dfb98022074f687be14198ca844ab35823dfb70cabbb208338ea7154516a1c657e8b5a3de012102a7a079c1ef9916b289c2ff21a992c808d0de3dfcf8a9f163205c5c9e21f55d5cffffffff01102700000000000017a914c9e193b1af9e4349d2ee53b4190e2bd36e59719e8700000000',
+        vbytes: 190,
+    },
+    {
         description: 'internal P2SH output',
         inputs,
         outputs: [
@@ -108,6 +122,20 @@ export default [
                 address: 'bc1qrp33g0q5c5txsp9arysrx4k6zdkfs4nce4xj0gdcccefvpysxf3qccfmv3',
                 amount: '10000',
                 script_type: 'PAYTOADDRESS',
+            },
+        ],
+        tx: '01000000016d20f69067ad1ffd50ee7c0f377dde2c932ccb03e84b5659732da99c20f1f650010000006a4730440220714c3704cb9aee785a5e03eb77eacf5bd95d29a4fe9cf33e4a868aa4100d2b6902207c5bdef296404d3fedeaaa71579140768b72c0bea882c7a2f16c029963d7c622012102a7a079c1ef9916b289c2ff21a992c808d0de3dfcf8a9f163205c5c9e21f55d5cffffffff0110270000000000002200201863143c14c5166804bd19203356da136c985678cd4d27a1b8c632960490326200000000',
+        vbytes: 201,
+    },
+    {
+        description: 'internal P2WSH multisig output',
+        inputs,
+        outputs: [
+            {
+                address_n: [2147483696, 2147483648, 2147483648, 2147483650, 1, 0],
+                amount: '10000',
+                script_type: 'PAYTOWITNESS',
+                multisig: { m: 2, pubkeys: [], signatures: [] },
             },
         ],
         tx: '01000000016d20f69067ad1ffd50ee7c0f377dde2c932ccb03e84b5659732da99c20f1f650010000006a4730440220714c3704cb9aee785a5e03eb77eacf5bd95d29a4fe9cf33e4a868aa4100d2b6902207c5bdef296404d3fedeaaa71579140768b72c0bea882c7a2f16c029963d7c622012102a7a079c1ef9916b289c2ff21a992c808d0de3dfcf8a9f163205c5c9e21f55d5cffffffff0110270000000000002200201863143c14c5166804bd19203356da136c985678cd4d27a1b8c632960490326200000000',
