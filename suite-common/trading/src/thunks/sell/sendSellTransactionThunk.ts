@@ -12,10 +12,12 @@ import { type TradingRootState, tradingActions } from '../../reducers/tradingCom
 import {
     selectTradingSellSelectedQuote,
     selectTradingTradeApiKey,
+    selectTradingTradeByOrderId,
 } from '../../selectors/tradingSelectors';
 import { tradeApi } from '../../tradeApi';
 import { type TradingError } from '../../types';
 import { getTradingFormState } from '../../utils';
+import { sellUtils } from '../../utils/sell/sellUtils';
 import { toSendTransactionTradingError } from '../../utils/tradingErrorUtils';
 import { tradingThunks } from '../common';
 import { buildRecomposeInputsFromTrade } from '../common/buildRecomposeInputsFromTrade';
@@ -69,7 +71,17 @@ export const sendSellTransactionThunk = createThunk<
         // destinationAddress may be set by useTradingWatchTrade hook to the trade object
         const destinationAddress = selectedTrade?.destinationAddress ?? trade?.destinationAddress;
 
+        const savedTrade = selectTradingTradeByOrderId(getState(), selectedTrade?.orderId);
+        const isAlreadySent = savedTrade?.tradeType === 'sell' && !!savedTrade.data.txid;
+
         dispatch(tradingActions.setModalAccountKey(account.key));
+
+        if (isAlreadySent) {
+            dispatch(tradingSellActions.saveTransactionId(savedTrade.key));
+            nextStep();
+
+            return;
+        }
 
         if (!selectedTrade?.orderId || !destinationAddress || !selectedTrade.cryptoStringAmount) {
             return rejectWithValue({
@@ -111,7 +123,6 @@ export const sendSellTransactionThunk = createThunk<
             );
         }
 
-        // send txid to the server as confirmation
         const { txid } = recomposeAndSignTx.payload.payload;
         const tradeRequest: SellFiatTrade = {
             ...selectedTrade,
@@ -120,37 +131,37 @@ export const sendSellTransactionThunk = createThunk<
             destinationPaymentExtraId,
         };
 
-        const apiKey =
-            selectTradingTradeApiKey(getState(), selectedTrade.orderId) ??
-            tradeApi.getCurrentApiKey();
+        const { orderId } = selectedTrade;
+        const apiKey = selectTradingTradeApiKey(getState(), orderId) ?? tradeApi.getCurrentApiKey();
+        const saveSentTrade = (data: SellFiatTrade) =>
+            dispatch(
+                tradingActions.saveTrade({
+                    tradeType: 'sell',
+                    date: new Date().toISOString(),
+                    key: orderId,
+                    data,
+                    sendAccountKey: account.key,
+                    apiKey,
+                }),
+            );
+
+        // The transaction can't be taken back, so saving the trade must not wait for the confirmation.
+        saveSentTrade(tradeRequest);
+        dispatch(tradingSellActions.saveTransactionId(orderId));
+        nextStep();
+
         const response = await tradeApi.doSellConfirm(tradeRequest, apiKey);
 
-        if (!response) {
-            return rejectWithValue({
-                type: 'error',
-                code: 'no-response',
-            });
-        }
+        const sentTrade = selectTradingTradeByOrderId(getState(), orderId);
 
-        if (response.error || !response.status || !response.orderId) {
-            return rejectWithValue({
-                type: 'error',
-                code: 'invalid-response',
-                cause: response.error ? { source: 'invity', message: response.error } : undefined,
-            });
+        if (sentTrade && !response?.error && response?.orderId === orderId) {
+            saveSentTrade(
+                sellUtils.keepNewerData({
+                    requestedData: tradeRequest,
+                    responseData: { ...tradeRequest, error: undefined, ...response },
+                    savedTrade: sentTrade,
+                }),
+            );
         }
-
-        dispatch(
-            tradingActions.saveTrade({
-                tradeType: 'sell',
-                date: new Date().toISOString(),
-                key: response.orderId,
-                data: response,
-                sendAccountKey: account.key,
-                apiKey,
-            }),
-        );
-        dispatch(tradingSellActions.saveTransactionId(selectedTrade.orderId));
-        nextStep();
     },
 );

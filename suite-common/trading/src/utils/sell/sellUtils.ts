@@ -5,7 +5,7 @@ import {
     type SellTradeStatus,
 } from 'invity-api';
 
-import { type TradingAmountLimitProps } from '../../types';
+import { type TradingAmountLimitProps, type TradingTransaction } from '../../types';
 
 type GetAmountLimitsProps = {
     request: SellFiatTradeQuoteRequest;
@@ -99,7 +99,19 @@ const needToRegisterOrVerifyBankAccount = ({ provider, quote }: SellQuoteParams)
 };
 
 const isReadyToSendCrypto = (trade: SellFiatTrade) =>
-    trade.status === 'SEND_CRYPTO' && !!trade.destinationAddress;
+    trade.status === 'SEND_CRYPTO' && !!trade.destinationAddress && !trade.txid;
+
+type KeepNewerDataParams = {
+    requestedData: SellFiatTrade;
+    responseData: SellFiatTrade;
+    savedTrade: TradingTransaction | undefined;
+};
+
+// If the trade was saved during the request, the response can be older, so it only adds what is missing.
+const keepNewerData = ({ requestedData, responseData, savedTrade }: KeepNewerDataParams) =>
+    savedTrade?.tradeType === 'sell' && savedTrade.data !== requestedData
+        ? { ...responseData, ...savedTrade.data, error: savedTrade.data.error }
+        : responseData;
 
 export const sellUtils = {
     getAmountLimits,
@@ -107,4 +119,5 @@ export const sellUtils = {
     getStatusMessage,
     needToRegisterOrVerifyBankAccount,
     isReadyToSendCrypto,
+    keepNewerData,
 };

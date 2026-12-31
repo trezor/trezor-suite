@@ -13,6 +13,7 @@ import {
     selectTradingBuySelectedQuote,
     selectTradingExchangeSelectedQuote,
     selectTradingSellSelectedQuote,
+    selectTradingTradeByOrderId,
 } from '../../selectors/tradingSelectors';
 import { tradeApi } from '../../tradeApi';
 import {
@@ -21,6 +22,7 @@ import {
     type TradingType,
     type TradingWatchTradeResponsePropsMap,
 } from '../../types';
+import { sellUtils } from '../../utils/sell/sellUtils';
 
 export type WatchTradeThunk = {
     account: Account;
@@ -145,6 +147,12 @@ export const watchTradeThunk = createThunk<void, WatchTradeThunk, { state: Watch
                     data.tradeData.destinationPaymentExtraId =
                         data.response.destinationPaymentExtraId;
                 }
+
+                data.tradeData = sellUtils.keepNewerData({
+                    requestedData: trade.data,
+                    responseData: data.tradeData,
+                    savedTrade: selectTradingTradeByOrderId(getState(), trade.data.orderId),
+                });
 
                 const selectedQuote = selectTradingSellSelectedQuote(getState());
 

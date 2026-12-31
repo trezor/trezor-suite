@@ -22,9 +22,11 @@ export const useTradingTransactionClick = () => {
     };
 
     const openSell = (trade: TradingTransactionSell) => {
-        const { status, amountInCrypto, fiatCurrency, cryptoCurrency } = trade.data;
+        const { status, txid, amountInCrypto, fiatCurrency, cryptoCurrency } = trade.data;
         const canResume =
-            (status === 'SUBMITTED' || status === 'SEND_CRYPTO') && cryptoCurrency !== undefined;
+            (status === 'SUBMITTED' || status === 'SEND_CRYPTO') &&
+            !txid &&
+            cryptoCurrency !== undefined;
 
         dispatch(tradingSellActions.saveTransactionId(trade.key));
 

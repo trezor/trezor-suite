@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useSelector } from 'react-redux';
 
+import { gotoThunk } from '@suite/router';
 import { leaveTradingFlowThunk } from '@suite/trading';
 import {
     selectTradingSellActiveTrade,
@@ -38,7 +39,9 @@ export const useTradingSellConfirm = () => {
 
     useEffect(() => {
         if (isFromRedirect) {
-            if (transactionId && trade) {
+            if (transactionId && trade?.data.txid) {
+                dispatch(gotoThunk({ routeName: 'wallet-trading-sell-detail', replace: true }));
+            } else if (transactionId && trade) {
                 dispatch(tradingSellActions.saveSelectedQuote(trade.data));
                 dispatch(tradingSellActions.setFormStep('SEND_TRANSACTION'));
                 if (trade.sendAccountKey) {

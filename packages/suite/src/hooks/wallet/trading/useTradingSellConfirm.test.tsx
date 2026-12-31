@@ -7,6 +7,7 @@ import { type TradingFlowRootState, tradingFlowReducer } from '@suite/trading';
 import { createTestCompositionRoot, renderHookWithStoreProvider } from '@suite-common/test-utils';
 import {
     type TradingRootState,
+    type TradingTransactionSell,
     sellInitialState,
     initialState as tradingInitialState,
 } from '@suite-common/trading';
@@ -52,6 +53,7 @@ type StateOverrides = {
     quotesRequest?: typeof QUOTES_REQUEST | undefined;
     accountKey?: Account['key'] | undefined;
     accounts?: Account[];
+    sentTrade?: TradingTransactionSell;
 };
 
 type State = GotoThunkState & TradingRootState & TradingFlowRootState & AccountsRootState;
@@ -66,6 +68,8 @@ const buildState = (overrides: StateOverrides = {}): Pick<State, 'wallet'> => {
         selectedQuote,
         quotesRequest,
         tradingAccountKey: accountKey,
+        transactionId: overrides.sentTrade?.key,
+        isFromRedirect: !!overrides.sentTrade,
     };
 
     return {
@@ -73,6 +77,7 @@ const buildState = (overrides: StateOverrides = {}): Pick<State, 'wallet'> => {
             accounts,
             trading: {
                 ...tradingInitialState,
+                trades: overrides.sentTrade ? [overrides.sentTrade] : [],
                 sell: { ...sellInitialState, ...overridesForSell },
             },
         },
@@ -82,7 +87,11 @@ const buildState = (overrides: StateOverrides = {}): Pick<State, 'wallet'> => {
 const renderConfirm = (overrides?: StateOverrides) => {
     const state = buildState(overrides);
 
-    const suiteRouterHistory = { ...mockSuiteRouterHistory(), navigate: jest.fn() };
+    const suiteRouterHistory = {
+        ...mockSuiteRouterHistory(),
+        navigate: jest.fn(),
+        replace: jest.fn(),
+    };
     const { services } = createTestCompositionRoot<WithServices<SuiteRouterHistoryDep>, State>({
         preloadedState: state,
         reducer: {
@@ -117,6 +126,23 @@ describe('useTradingSellConfirm', () => {
                 pathname: '/accounts/coinmarket/sell',
                 hash: '',
             });
+        });
+    });
+
+    it('opens the detail of a trade whose transaction was already sent', () => {
+        const { suiteRouterHistory } = renderConfirm({
+            sentTrade: {
+                tradeType: 'sell',
+                date: '2025-04-09',
+                key: 'orderId',
+                data: { ...SELECTED_QUOTE, orderId: 'orderId', status: 'PENDING', txid: 'txid' },
+                sendAccountKey: ACCOUNT.key,
+            },
+        });
+
+        expect(suiteRouterHistory.replace).toHaveBeenCalledWith({
+            pathname: '/accounts/coinmarket/sell/detail',
+            hash: '',
         });
     });
 
