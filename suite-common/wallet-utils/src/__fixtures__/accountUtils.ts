@@ -665,6 +665,7 @@ const evmTokenCases = [
 ];
 
 const STELLAR_USDC = 'USDC-GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN';
+const STELLAR_LOWERCASE_USDC = STELLAR_USDC.replace('USDC-', 'usdc-');
 const STELLAR_CONTRACT = 'CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA';
 const stellarToken = (contract: string, balance: string) =>
     mockAccountToken({ standard: 'STELLAR-CLASSIC', contract, decimals: 7, balance });
@@ -689,6 +690,18 @@ const stellarTokenCases = [
         account: stellarAccount([stellarToken(STELLAR_USDC, '12.5')]),
         freshInfo: stellarFreshInfo([stellarToken(STELLAR_USDC, '125000000')]),
         result: false,
+    },
+    {
+        description: 'stellar: a balance changes beside an asset differing only in code case',
+        account: stellarAccount([
+            stellarToken(STELLAR_USDC, '1'),
+            stellarToken(STELLAR_LOWERCASE_USDC, '2'),
+        ]),
+        freshInfo: stellarFreshInfo([
+            stellarToken(STELLAR_USDC, '10000001'),
+            stellarToken(STELLAR_LOWERCASE_USDC, '20000000'),
+        ]),
+        result: true,
     },
     {
         description: 'stellar: account without funds has no token list',
