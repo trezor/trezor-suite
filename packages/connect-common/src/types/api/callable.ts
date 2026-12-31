@@ -11,6 +11,7 @@ import type { TrezorConnectRipple } from './ripple';
 import type { TrezorConnectSolana } from './solana';
 import type { TrezorConnectStellar } from './stellar';
 import type { TrezorConnectTron } from './tron';
+import type { TrezorConnectWard } from './ward';
 
 // The methods Connect core implements for every API: hosts call them through Trezor Suite and Suite
 // calls them itself. The explicit intersection prevents TypeScript from expanding the entire callable
@@ -25,7 +26,8 @@ export type TrezorConnectCallable = TrezorConnectDevice &
     TrezorConnectSolana &
     TrezorConnectStellar &
     TrezorConnectTron &
-    TrezorConnectNostr;
+    TrezorConnectNostr &
+    TrezorConnectWard;
 
 // The methods hosts call, all of them served through Trezor Suite.
 export type TrezorConnectHostMethods = TrezorConnectCallable & TrezorConnectPopup;

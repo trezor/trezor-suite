@@ -4,6 +4,7 @@
     "references": [
         { "path": "../blockchain-core" },
         { "path": "../connect" },
+        { "path": "../connect-core" },
         { "path": "../protobuf" },
         { "path": "../transport" },
         { "path": "../transport-bluetooth" },
