@@ -117,11 +117,14 @@ const getSubtype = (
     }
 };
 
+// CIP-68 user tokens start their name with a 4-byte label, 222 (NFT), 333 (FT) or 444 (RFT), which isn't text.
+const CIP68_LABEL = /^(000de140|0014df10|001bc280)/;
+
 export const parseAsset = (hex: string): ParseAssetResult => {
     const policyIdSize = 56;
     const policyId = hex.slice(0, policyIdSize);
     const assetNameInHex = hex.slice(policyIdSize);
-    const assetName = hexToString(assetNameInHex);
+    const assetName = hexToString(assetNameInHex.replace(CIP68_LABEL, ''));
 
     return {
         policyId,
