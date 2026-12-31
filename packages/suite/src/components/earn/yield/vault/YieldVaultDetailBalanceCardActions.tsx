@@ -1,20 +1,14 @@
 import { useSelector } from 'react-redux';
 
 import { events, injectDesktopAnalytics } from '@suite/analytics';
-import { FirmwareUpgradeNeededModal } from '@suite/firmware-upgrade';
-import { Translation, useTranslation } from '@suite/intl';
-import { openModal } from '@suite/modal';
+import { Translation } from '@suite/intl';
 import { selectIsRegionRestricted } from '@suite/regions';
 import { gotoThunk } from '@suite/router';
-import { sharedEvents } from '@suite-common/analytics/src/analyticsEvents';
-import { selectSelectedDevice } from '@suite-common/device';
-import { EarnFlow, EarnProvider } from '@suite-common/suite-types';
 import {
     getTradingPrefilledFromAccountData,
     toTokenCryptoId,
     tradingActions,
 } from '@suite-common/trading';
-import { getYieldVaultContractAddress, isYieldSupported } from '@suite-common/wallet-core';
 import { getContractAddressForNetworkSymbol } from '@suite-common/wallet-utils';
 import { Button, Tooltip } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
@@ -22,38 +16,22 @@ import { PlusIcon } from '@trezor/icons';
 import { isWrappedNativeToken } from '@trezor/network-ethereum-suite-common';
 import { injectDispatch } from '@trezor/redux-utils';
 
-import { useFirmwareUpgradeModal } from '#src/hooks/suite/useFirmwareUpgradeModal';
-
 import { useYieldVaultDetail } from './useYieldVaultDetail';
 import { EarnPositionBalanceCardActions } from '../../common/position/EarnPositionBalanceCardActions';
-import { getEarnRouteParams } from '../../utils/getEarnRouteParams';
-import { useReportYieldNavigation } from '../hooks/useReportYieldNavigation';
+import { WrappedNativeFirmwareUpgradeModal } from '../common/WrappedNativeFirmwareUpgradeModal';
+import { useStartYieldFlow } from '../common/useStartYieldFlow';
 
 // Wide enough for the longer deposit label with its icon; a narrower row wraps the actions instead.
 const ACTION_MIN_WIDTH = 180;
 
 export const YieldVaultDetailBalanceCardActions = () => {
-    const selectedDevice = useSelector(selectSelectedDevice);
     const isRegionRestricted = useSelector(selectIsRegionRestricted);
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
-    const reportYieldNavigation = useReportYieldNavigation();
 
-    const { translationString } = useTranslation();
-
-    const { isFirmwareModalOpen, openFirmwareModal, closeFirmwareModal, updateFirmware } =
-        useFirmwareUpgradeModal();
+    const { startDeposit, startWithdraw, firmwareModal } = useStartYieldFlow('vault-detail');
 
     const { account, vault, hasVaultPosition, hasDepositableBalance, messageSystem } =
         useYieldVaultDetail();
-
-    const vaultContractAddress = getYieldVaultContractAddress(vault);
-
-    const isFirmwareOutdated = !isYieldSupported(selectedDevice, {
-        vaultToken: {
-            networkSymbol: account.symbol,
-            contractAddress: vault.token.address,
-        },
-    });
 
     const isDepositMoreDisabled =
         !vault.status.enter || !hasDepositableBalance || messageSystem.deposit.isDisabled;
@@ -105,92 +83,8 @@ export const YieldVaultDetailBalanceCardActions = () => {
         );
     };
 
-    const onDepositClick = () => {
-        if (isFirmwareOutdated) {
-            analytics.report({
-                type: sharedEvents.yieldDepositEvent.name,
-                payload: {
-                    action: 'continue',
-                    type: 'firmware-upgrade-needed-modal',
-                    networkSymbol: account.symbol,
-                    vaultId: vault.id,
-                },
-            });
-
-            openFirmwareModal();
-
-            return;
-        }
-
-        reportYieldNavigation({
-            action: 'continue',
-            from: 'vault-detail',
-            to: 'deposit-in-a-nutshell-modal',
-            networkSymbol: account.symbol,
-            vaultId: vault.id,
-        });
-
-        dispatch(
-            openModal({
-                type: 'earn-in-a-nutshell',
-                flow: EarnFlow.Yield,
-                provider: EarnProvider.Morpho,
-                account,
-                analyticsStep: 'earn-dashboard',
-                yieldContext: {
-                    id: vault.id,
-                    vaultAddress: vaultContractAddress ?? undefined,
-                    tokenContractAddress: vault.token.address ?? undefined,
-                },
-            }),
-        );
-    };
-
-    const onWithdrawClick = () => {
-        if (!vaultContractAddress) return;
-
-        if (isFirmwareOutdated) {
-            analytics.report({
-                type: sharedEvents.yieldWithdrawEvent.name,
-                payload: {
-                    action: 'continue',
-                    type: 'firmware-upgrade-needed-modal',
-                    networkSymbol: account.symbol,
-                    vaultId: vault.id,
-                },
-            });
-
-            openFirmwareModal();
-
-            return;
-        }
-
-        reportYieldNavigation({
-            action: 'continue',
-            from: 'vault-detail',
-            to: 'withdraw-form',
-            networkSymbol: account.symbol,
-            vaultId: vault.id,
-        });
-
-        dispatch(
-            gotoThunk({
-                routeName: 'earn-yield-withdraw',
-                params: getEarnRouteParams({
-                    account,
-                    vaultAddress: vaultContractAddress,
-                }),
-            }),
-        );
-    };
-
-    const firmwareModal = isFirmwareModalOpen && (
-        <FirmwareUpgradeNeededModal
-            onClose={closeFirmwareModal}
-            onUpdate={updateFirmware}
-            featureName={translationString('TR_EARN_DEFI_YIELD')}
-        />
-    );
+    const onDepositClick = () => startDeposit({ account, vault });
+    const onWithdrawClick = () => startWithdraw({ account, vault });
 
     if (!hasVaultPosition && !hasDepositableBalance) {
         if (isRegionRestricted) {
@@ -212,7 +106,7 @@ export const YieldVaultDetailBalanceCardActions = () => {
 
     return (
         <>
-            {firmwareModal}
+            <WrappedNativeFirmwareUpgradeModal firmwareModal={firmwareModal} />
 
             <EarnPositionBalanceCardActions>
                 {hasVaultPosition ? (
