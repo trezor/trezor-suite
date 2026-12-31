@@ -38,7 +38,8 @@ export const SendOutputsScreen = ({
     const { accountKey, tokenContract, postNavigationAction, initialAddress, initialAmount } =
         params;
     const { hasCoinControl } = useServices(injectHasCoinControl);
-    const sendForm = useSendForm(accountKey, tokenContract, !!initialAddress);
+    const isNewPayment = !!initialAddress;
+    const sendForm = useSendForm(accountKey, tokenContract, isNewPayment);
     const { totalSelectedAmount, selectedUtxos } = useUtxoSelection(accountKey);
     const isCardanoTokenSendAdaInsufficient = useSelector((state: CardanoTokenSendRootState) =>
         selectIsCardanoTokenSendAdaInsufficient(state, accountKey, tokenContract),
@@ -115,6 +116,7 @@ export const SendOutputsScreen = ({
             <SendFeeSection
                 accountKey={accountKey}
                 tokenContract={tokenContract}
+                isNewPayment={isNewPayment}
                 isFormValid={isValid && !isCardanoTokenSendAdaInsufficient}
             />
             {isMissingUtxos ? (

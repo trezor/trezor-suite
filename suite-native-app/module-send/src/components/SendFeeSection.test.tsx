@@ -38,32 +38,67 @@ type RenderSendFeeSectionParams = {
     feeInfo?: FeeInfo;
     feeStatus: FeesStatus;
     isFormValid?: boolean;
+    isNewPayment?: boolean;
+    savedDraft?: { selectedFee: 'high'; setMaxOutputId: number };
 };
 
 const renderSendFeeSection = ({
     feeInfo,
     feeStatus,
     isFormValid = true,
+    isNewPayment = false,
+    savedDraft,
 }: RenderSendFeeSectionParams) =>
-    renderWithStoreProvider(<SendFeeSection accountKey={account.key} isFormValid={isFormValid} />, {
-        preloadedState: {
-            wallet: {
-                accounts: [account],
-                fees: {
-                    [btcSymbol]: {
-                        status: feeStatus,
-                        data: feeInfo,
+    renderWithStoreProvider(
+        <SendFeeSection
+            accountKey={account.key}
+            isFormValid={isFormValid}
+            isNewPayment={isNewPayment}
+        />,
+        {
+            preloadedState: {
+                wallet: {
+                    accounts: [account],
+                    fees: {
+                        [btcSymbol]: {
+                            status: feeStatus,
+                            data: feeInfo,
+                        },
                     },
+                    send: { drafts: savedDraft ? { [account.key]: savedDraft } : {} },
                 },
-                send: { drafts: {} },
             },
         },
-    });
+    );
 
 describe('SendFeeSection', () => {
     beforeEach(() => {
         jest.clearAllMocks();
     });
+
+    it.each([
+        { isNewPayment: true, selectedFee: 'normal', selectedSetMaxOutputId: undefined },
+        { isNewPayment: false, selectedFee: 'high', selectedSetMaxOutputId: 0 },
+    ])(
+        'opens the fee selector with $selectedFee when isNewPayment is $isNewPayment',
+        async ({ isNewPayment, selectedFee, selectedSetMaxOutputId }) => {
+            const savedDraft = { selectedFee: 'high', setMaxOutputId: 0 } as const;
+            await renderSendFeeSection({
+                feeInfo: networkFeeInfo,
+                feeStatus: 'loaded',
+                isNewPayment,
+                savedDraft,
+            });
+
+            expect(mockFeeSelector).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    selectedFee,
+                    selectedSetMaxOutputId,
+                    formDraft: isNewPayment ? null : savedDraft,
+                }),
+            );
+        },
+    );
 
     it('renders nothing when the send form is invalid', async () => {
         const { toJSON } = await renderSendFeeSection({
