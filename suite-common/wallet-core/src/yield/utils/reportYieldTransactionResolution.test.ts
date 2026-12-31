@@ -94,11 +94,15 @@ describe('reportYieldTransactionResolution', () => {
         ]);
     });
 
-    it('reports a confirmed claim once when its screen is opened again', () => {
+    it.each([
+        ['claim', 'success'],
+        ['approve', 'success'],
+        ['approve', 'error'],
+    ] as const)('reports %s with %s once when two screens resolve it', (type, outcome) => {
         const analytics = mockAnalytics<AnalyticsSharedEvents>(report);
 
-        reportResolution('claim', 'success', analytics);
-        reportResolution('claim', 'success', analytics);
+        reportResolution(type, outcome, analytics);
+        reportResolution(type, outcome, analytics);
 
         expect(report).toHaveBeenCalledTimes(1);
     });

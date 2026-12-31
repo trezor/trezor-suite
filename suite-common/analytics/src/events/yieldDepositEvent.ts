@@ -50,6 +50,10 @@ export const yieldDepositEvent: EventDef<Attributes, EventType.YieldDeposit> = {
             version: '27.1.0',
             notes: 'Skipping wrap reports wrap/skip on desktop and mobile. Earlier versions reported wrap/cancel.',
         },
+        {
+            version: '27.1.0',
+            notes: 'Mobile reports the result of an approval once. Earlier versions reported it twice when the approval followed a revoke.',
+        },
     ],
 
     attributes: {
