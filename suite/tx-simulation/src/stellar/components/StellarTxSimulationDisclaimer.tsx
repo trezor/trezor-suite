@@ -30,13 +30,13 @@ export function StellarTxSimulationDisclaimer({
         );
     }
 
-    switch (validation && 'result_type' in validation ? validation.result_type : undefined) {
+    switch (validation?.result_type) {
         case 'Malicious':
             return (
                 <TxSimulationBanner
                     type="error"
                     title="TR_SIMULATION_MALICIOUS"
-                    description="TR_SIMULATION_MALICIOUS_DESC"
+                    description={validation.description}
                     isAccepted={isAccepted}
                     onChange={onChange}
                 />
@@ -46,7 +46,7 @@ export function StellarTxSimulationDisclaimer({
                 <TxSimulationBanner
                     type="warning"
                     title="TR_SIMULATION_WARNING"
-                    description="TR_SIMULATION_WARNING_DESC"
+                    description={validation.description}
                     isAccepted={isAccepted}
                     onChange={onChange}
                 />
