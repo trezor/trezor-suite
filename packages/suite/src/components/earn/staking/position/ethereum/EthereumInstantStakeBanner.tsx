@@ -1,5 +1,5 @@
 import { useStakingActivationDays } from '@suite-common/earn';
-import { useStakingDaysUntil, useStakingPeriods } from '@suite-common/earn-staking';
+import { useStakingPeriods, useStakingUnlockDays } from '@suite-common/earn-staking';
 import { isPositiveBalance } from '@suite-common/wallet-utils';
 
 import { InstantStakeBanner } from './InstantStakeBanner';
@@ -14,9 +14,9 @@ export const EthereumInstantStakeBanner = () => {
 
     const { fill, dismiss } = useAnnouncedInstantFill(position);
 
-    const { entryPeriodDays, exitPeriodDays } = useStakingPeriods(descriptor.id);
+    const { entryPeriodDays } = useStakingPeriods(descriptor.id);
     const daysUntilActivation = useStakingActivationDays(account.key, descriptor.id);
-    const daysUntilUnlock = useStakingDaysUntil(position?.unlocks[0]?.availableAt ?? null);
+    const daysToUnstake = useStakingUnlockDays(descriptor.id, position);
 
     if (descriptor.networkType !== 'ethereum' || fill === null) {
         return null;
@@ -31,7 +31,7 @@ export const EthereumInstantStakeBanner = () => {
                     ? (daysUntilActivation ?? entryPeriodDays)
                     : null
             }
-            daysToUnstake={daysUntilUnlock ?? exitPeriodDays}
+            daysToUnstake={daysToUnstake}
             onClose={dismiss}
         />
     );

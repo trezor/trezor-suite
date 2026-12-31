@@ -1,7 +1,7 @@
 import {
     formatStakingAmount,
     useStakingAccountPosition,
-    useStakingPeriods,
+    useStakingUnlockDays,
 } from '@suite-common/earn-staking';
 import { BASE_CRYPTO_MAX_DISPLAYED_DECIMALS } from '@suite-common/formatters';
 import { getNetworkType } from '@suite-common/wallet-config';
@@ -55,8 +55,8 @@ export const StakingManagementUnstakingModal = ({
     const { applyStyle } = useNativeStyles();
     const { networkSymbol } = parseAccountKey(accountKey);
 
-    const { productId, totals } = useStakingAccountPosition(accountKey);
-    const { exitPeriodDays } = useStakingPeriods(productId);
+    const { productId, position, totals } = useStakingAccountPosition(accountKey);
+    const daysToUnstake = useStakingUnlockDays(productId, position);
 
     const unstakingBalance = formatStakingAmount({ amount: totals.unstaking, networkSymbol });
 
@@ -79,7 +79,7 @@ export const StakingManagementUnstakingModal = ({
 
     const inProgressLabel = (
         <StakingDaysLabel
-            days={exitPeriodDays}
+            days={daysToUnstake}
             withDaysId="earn.stakingManagementScreen.pendingItemModal.stepWithdrawalPeriod"
             withoutDaysId="earn.stakingManagementScreen.pendingItemModal.stepWithdrawalPeriodWithoutDays"
         />

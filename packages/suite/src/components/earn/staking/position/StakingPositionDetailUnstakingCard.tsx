@@ -1,9 +1,5 @@
 import { Translation } from '@suite/intl';
-import {
-    formatStakingAmount,
-    useStakingDaysUntil,
-    useStakingPeriods,
-} from '@suite-common/earn-staking';
+import { formatStakingAmount, useStakingUnlockDays } from '@suite-common/earn-staking';
 import { ZERO_STAKING_AMOUNT, hasPendingStakingOperation } from '@suite-common/earn-staking-common';
 import { selectFiatFromCryptoValue } from '@suite-common/wallet-core';
 import { isPositiveBalance } from '@suite-common/wallet-utils';
@@ -23,8 +19,7 @@ const TEST_ID = '@earn/staking-position/unstaking-card';
 export const StakingPositionDetailUnstakingCard = () => {
     const { account, descriptor, position } = useStakingPositionDetail();
 
-    const { exitPeriodDays } = useStakingPeriods(descriptor.id);
-    const daysUntilUnlock = useStakingDaysUntil(position?.unlocks[0]?.availableAt ?? null);
+    const daysToUnstake = useStakingUnlockDays(descriptor.id, position);
 
     const unstakingAmount = formatStakingAmount({
         amount: position?.balances.unstaking ?? ZERO_STAKING_AMOUNT,
@@ -42,9 +37,7 @@ export const StakingPositionDetailUnstakingCard = () => {
         return null;
     }
 
-    // A dated unlock counts down; without one the product's exit period stands in, as legacy did.
     // The step that waits for it tells the days, so the title does not repeat them.
-    const daysToUnstake = daysUntilUnlock ?? exitPeriodDays;
     const exitStepTitle =
         daysToUnstake === null ? (
             <Translation
