@@ -13,7 +13,7 @@ import {
 import type { BaseCurrencyCode } from '@trezor/blockchain-link-types';
 import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
 import { type NetworkSymbol } from '@trezor/network-module-types';
-import { typedObjectKeys, unique } from '@trezor/utils';
+import { typedObjectEntries, typedObjectKeys, unique } from '@trezor/utils';
 
 const ONE_HOUR_IN_SECONDS = 60 * 60;
 
@@ -61,47 +61,17 @@ export const roundTimestampToNearestPastHour = (timestamp: Timestamp): Timestamp
 export const roundTimestampsToNearestPastHour = (timestamps: Timestamp[]): Timestamp[] =>
     timestamps.map(timestamp => roundTimestampToNearestPastHour(timestamp));
 
-const combineFiatRates = (fiatRates: RatesByTimestamps, accountRates: RatesByTimestamps) => {
-    for (const fiatRateKey of typedObjectKeys(accountRates)) {
-        if (Object.prototype.hasOwnProperty.call(accountRates, fiatRateKey)) {
-            if (!fiatRates[fiatRateKey]) {
-                // @ts-expect-error: indexing with noUncheckedIndexedAccess
-                fiatRates[fiatRateKey] = accountRates[fiatRateKey];
-            } else {
-                // @ts-expect-error: indexing with noUncheckedIndexedAccess
-                const innerAccountRates: Record<Timestamp, number> = accountRates[fiatRateKey];
-                const innerFiatRates: Record<Timestamp, number> = fiatRates[fiatRateKey];
-                for (const timestamp of typedObjectKeys(innerAccountRates)) {
-                    if (
-                        Object.prototype.hasOwnProperty.call(innerAccountRates, timestamp) &&
-                        !innerFiatRates[timestamp]
-                    ) {
-                        // @ts-expect-error: indexing with noUncheckedIndexedAccess
-                        innerFiatRates[timestamp] = innerAccountRates[timestamp];
-                    }
-                }
-            }
-        }
-    }
-};
-
 export const buildHistoricRatesFromStorage = (storageHistoricRates: RatesByTimestamps[]) => {
     const historicFiatRates: RatesByTimestamps = {};
 
     storageHistoricRates.forEach(fiatRates => {
-        for (const fiatRateKey of typedObjectKeys(fiatRates)) {
-            if (Object.prototype.hasOwnProperty.call(fiatRates, fiatRateKey)) {
-                if (!historicFiatRates[fiatRateKey]) {
-                    // @ts-expect-error: indexing with noUncheckedIndexedAccess
-                    historicFiatRates[fiatRateKey] = fiatRates[fiatRateKey];
-                } else {
-                    const target: Record<Timestamp, number> = historicFiatRates[fiatRateKey];
-                    // @ts-expect-error: indexing with noUncheckedIndexedAccess
-                    const source: Record<Timestamp, number> = fiatRates[fiatRateKey];
-                    combineFiatRates(target, source);
-                }
-            }
-        }
+        typedObjectEntries(fiatRates).forEach(([fiatRateKey, ratesByTimestamp]) => {
+            const target = (historicFiatRates[fiatRateKey] ??= {});
+
+            typedObjectEntries(ratesByTimestamp).forEach(([timestamp, rate]) => {
+                target[timestamp] ||= rate;
+            });
+        });
     });
 
     return historicFiatRates;
