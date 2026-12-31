@@ -22,21 +22,17 @@ export function extendMerklRewardsWithFiat(
     currentFiatRates: RatesByKey | undefined,
 ) {
     const toFiatFromSubunits = (
-        valueInSubunits: BigNumber | string | null,
+        valueInSubunits: BigNumber,
         decimals: number,
         rate: number | undefined,
     ) => {
-        if (valueInSubunits === null || rate === undefined) {
+        if (rate === undefined) {
             return null;
         }
 
         return toFiatCurrency({
             amount: subunitsToUnits({
-                value: asAmountSubunit(
-                    typeof valueInSubunits === 'string'
-                        ? new BigNumber(valueInSubunits)
-                        : valueInSubunits,
-                ),
+                value: asAmountSubunit(valueInSubunits),
                 decimals,
             }),
             rate,
@@ -59,12 +55,7 @@ export function extendMerklRewardsWithFiat(
                     return {
                         ...reward,
                         claimable,
-                        fiat: {
-                            amount: null,
-                            claimed: null,
-                            pending: null,
-                            claimable: null,
-                        },
+                        fiat: { claimable: null },
                     };
                 }
 
@@ -88,9 +79,6 @@ export function extendMerklRewardsWithFiat(
                     ...reward,
                     claimable,
                     fiat: {
-                        amount: toFiatFromSubunits(reward.amount, reward.token.decimals, rate),
-                        claimed: toFiatFromSubunits(reward.claimed, reward.token.decimals, rate),
-                        pending: toFiatFromSubunits(reward.pending, reward.token.decimals, rate),
                         claimable: toFiatFromSubunits(claimable, reward.token.decimals, rate),
                     },
                 };

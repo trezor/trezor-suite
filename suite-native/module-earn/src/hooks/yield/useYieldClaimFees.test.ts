@@ -94,7 +94,7 @@ const createAccountRewards = (amount = '100'): StablecoinYieldAccountRewards => 
                 chainId: 1,
                 decimals: 18,
             },
-            fiat: { amount: null, claimed: null, pending: null, claimable: null },
+            fiat: { claimable: null },
         },
     ],
     totalFiatClaimableAmount: asBaseCurrencyAmount(new BigNumber(1)),

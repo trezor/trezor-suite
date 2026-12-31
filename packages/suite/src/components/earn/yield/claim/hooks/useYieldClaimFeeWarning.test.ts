@@ -56,12 +56,7 @@ const accountRewards: YieldAccountRewards = {
             claimable: asBaseCurrencyAmount(new BigNumber('2500000000000000000')),
             token: { address: MORPHO_TOKEN, chainId: 1, symbol: 'MORPHO', decimals: 18 },
             proofs: PROOF,
-            fiat: {
-                amount: asBaseCurrencyAmount(new BigNumber('2.5')),
-                claimed: asBaseCurrencyAmount(new BigNumber('0')),
-                pending: asBaseCurrencyAmount(new BigNumber('0')),
-                claimable: asBaseCurrencyAmount(new BigNumber('2.5')),
-            },
+            fiat: { claimable: asBaseCurrencyAmount(new BigNumber('2.5')) },
         },
     ],
     totalClaimableFiatAmount: asBaseCurrencyAmount(new BigNumber('2.5')),
