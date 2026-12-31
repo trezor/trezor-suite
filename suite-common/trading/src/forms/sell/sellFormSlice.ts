@@ -9,6 +9,7 @@ import {
     type TradingAmountInputSource,
     type TradingAmountLimitProps,
     type TradingCountryCode,
+    type TradingFractionButton,
     type TradingPaymentMethodProps,
 } from '../../types';
 import {
@@ -34,7 +35,11 @@ export type SellFormAsset = {
 export type SellFormState = {
     amount: string;
     amountInput: SellFormAmountInput;
+    fractionButton: TradingFractionButton | undefined;
     isMax: boolean;
+    // TODO: mirrors the sell account key in wallet.trading to see an account change. Keep the
+    // account only here once the confirm screen reads the rebuilt form (#36652).
+    accountKey: AccountKey | undefined;
     asset: SellFormAsset | undefined;
     fiatCurrency: FiatCurrencyCode | undefined;
     country: TradingCountryCode | undefined;
@@ -54,7 +59,9 @@ export type SellFormRootState = {
 
 export type SellFormAmountChange = Pick<SellFormState, 'amount' | 'amountInput'>;
 
-export type SellFormFractionChange = Pick<SellFormState, 'amount' | 'isMax'>;
+export type SellFormFractionChange = Pick<SellFormState, 'amount'> & {
+    fractionButton: TradingFractionButton;
+};
 
 export type SellFormAssetChange = SellFormAsset & {
     cryptoDecimals: number;
@@ -85,7 +92,9 @@ export type SellFormProviderChange = {
 const sellFormInitialState: SellFormState = {
     amount: '',
     amountInput: 'crypto',
+    fractionButton: undefined,
     isMax: false,
+    accountKey: undefined,
     asset: undefined,
     fiatCurrency: undefined,
     country: undefined,
@@ -101,6 +110,7 @@ const sellFormInitialState: SellFormState = {
 
 const resetForm = (state: SellFormState): SellFormState => ({
     ...sellFormInitialState,
+    accountKey: state.accountKey,
     instanceId: state.instanceId + 1,
     isOpen: state.isOpen,
     debouncedQuotesRequest: state.debouncedQuotesRequest,
@@ -117,6 +127,7 @@ const sellFormSlice = createSlice({
         opened(state: SellFormState) {
             state.instanceId += 1;
             state.isOpen = true;
+            state.fractionButton = undefined;
         },
         closed(state: SellFormState) {
             state.isOpen = false;
@@ -124,12 +135,14 @@ const sellFormSlice = createSlice({
         amountChanged(state: SellFormState, { payload }: PayloadAction<SellFormAmountChange>) {
             state.amount = payload.amount;
             state.amountInput = payload.amountInput;
+            state.fractionButton = undefined;
             state.isMax = false;
         },
         fractionApplied(state: SellFormState, { payload }: PayloadAction<SellFormFractionChange>) {
             state.amount = payload.amount;
             state.amountInput = 'fraction';
-            state.isMax = payload.isMax;
+            state.fractionButton = payload.fractionButton;
+            state.isMax = payload.fractionButton === 'max';
         },
         maxAmountComposed(
             state: SellFormState,
@@ -138,6 +151,7 @@ const sellFormSlice = createSlice({
             state.amount = payload.amount;
         },
         assetChanged(state: SellFormState, { payload }: PayloadAction<SellFormAssetChange>) {
+            state.accountKey = payload.accountKey;
             state.asset = { accountKey: payload.accountKey, cryptoId: payload.cryptoId };
             state.amountLimits = undefined;
             state.isMax = false;
@@ -157,6 +171,7 @@ const sellFormSlice = createSlice({
         ) {
             state.fiatCurrency = payload.fiatCurrency;
             state.amountLimits = undefined;
+            state.fractionButton = undefined;
             state.isMax = false;
         },
         countryChanged(state: SellFormState, { payload }: PayloadAction<SellFormCountryChange>) {
@@ -204,10 +219,14 @@ const sellFormSlice = createSlice({
         builder.addCase(
             tradingSellActions.setTradingAccountKey,
             (state: SellFormState, { payload }) => {
-                if (payload === undefined) {
-                    return resetForm(state);
+                const hasAccountChanged =
+                    state.accountKey !== undefined && state.accountKey !== payload;
+
+                if (payload === undefined || hasAccountChanged) {
+                    return { ...resetForm(state), accountKey: payload };
                 }
 
+                state.accountKey = payload;
                 state.amountLimits = undefined;
             },
         );

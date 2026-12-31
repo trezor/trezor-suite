@@ -11,6 +11,7 @@ import { mockSellRequest } from '../../../mocks';
 import { tradingSellActions } from '../../reducers/sellReducer';
 
 const accountKey = 'test-account' as AccountKey;
+const otherAccountKey = 'other-account' as AccountKey;
 const tether = 'ethereum--0xdac17f958d2ee523a2206206994597c13d831ec7' as CryptoId;
 const quotesRequest: SellFormDebouncedQuotesRequest = { request: mockSellRequest, accountKey };
 
@@ -91,32 +92,42 @@ it.each([
 
 it.each([
     {
-        name: 'a typed amount ends Max',
+        name: 'a typed amount ends Max and drops the fraction button',
         action: actions.amountChanged({ amount: '1', amountInput: 'crypto' }),
-        expected: { amountInput: 'crypto', isMax: false },
+        expected: { amountInput: 'crypto', isMax: false, fractionButton: undefined },
     },
     {
-        name: 'an asset change ends Max',
+        name: 'an asset change ends Max and keeps the fraction button',
         action: actions.assetChanged({ accountKey, cryptoId: tether, cryptoDecimals: 6 }),
-        expected: { amountInput: 'fraction', isMax: false },
+        expected: { amountInput: 'fraction', isMax: false, fractionButton: 'max' },
     },
     {
-        name: 'a fiat currency change ends Max',
+        name: 'a fiat currency change ends Max and drops the fraction button',
         action: actions.fiatCurrencyChanged({ fiatCurrency: 'usd' }),
-        expected: { amountInput: 'fraction', isMax: false },
+        expected: { amountInput: 'fraction', isMax: false, fractionButton: undefined },
     },
     {
-        name: 'an amount unit change keeps Max',
+        name: 'an amount unit change keeps Max and the fraction button',
         action: actions.cryptoAmountUnitChanged({ isAmountInSats: false, decimals: 8 }),
-        expected: { amountInput: 'fraction', isMax: true },
+        expected: { amountInput: 'fraction', isMax: true, fractionButton: 'max' },
+    },
+    {
+        name: 'reopening the form keeps Max and drops the fraction button',
+        action: actions.opened(),
+        expected: { amountInput: 'fraction', isMax: true, fractionButton: undefined },
     },
 ])('$name', ({ action, expected }) => {
     const composedMax = [
-        actions.fractionApplied({ amount: '', isMax: true }),
+        actions.fractionApplied({ amount: '', fractionButton: 'max' }),
         actions.maxAmountComposed({ amount: '0.9' }),
     ].reduce(reduce, reduce(undefined, actions.opened()));
 
-    expect(composedMax).toMatchObject({ amount: '0.9', amountInput: 'fraction', isMax: true });
+    expect(composedMax).toMatchObject({
+        amount: '0.9',
+        amountInput: 'fraction',
+        isMax: true,
+        fractionButton: 'max',
+    });
     expect(reduce(composedMax, action)).toMatchObject(expected);
 });
 
@@ -130,23 +141,31 @@ it.each([
     {
         name: 'the sell quotes and params are cleared',
         action: tradingSellActions.clearQuotesAndParams(),
+        expectedAccountKey: accountKey,
     },
     {
         name: 'the trading account is unset',
         action: tradingSellActions.setTradingAccountKey(undefined),
+        expectedAccountKey: undefined,
     },
-])('resets the inputs as a new instance when $name', ({ action }) => {
+    {
+        name: 'the account changes without an asset change',
+        action: tradingSellActions.setTradingAccountKey(otherAccountKey),
+        expectedAccountKey: otherAccountKey,
+    },
+])('resets the inputs as a new instance when $name', ({ action, expectedAccountKey }) => {
     const filled = createFilledState();
 
     expect(reduce(filled, action)).toEqual({
         ...reduce(undefined, { type: 'init' }),
+        accountKey: expectedAccountKey,
         instanceId: filled.instanceId + 1,
         isOpen: true,
         debouncedQuotesRequest: quotesRequest,
     });
 });
 
-it('keeps the inputs and drops the limits when a trading account is set', () => {
+it('keeps the inputs and drops the limits when the account of the picked asset is set', () => {
     const filled = createFilledState();
 
     expect(reduce(filled, tradingSellActions.setTradingAccountKey(accountKey))).toEqual({

@@ -56,6 +56,8 @@ export type TradingTypeWithConcierge = TradingType | 'concierge';
 export type TradingAmountType = 'crypto' | 'fiat';
 export type TradingAmountInputSource = TradingAmountType | 'base-currency' | 'fraction';
 
+export type TradingFractionButton = '25%' | '50%' | 'max';
+
 export type SelectedTradingAsset = {
     symbol: NetworkSymbol;
     decimals: number;

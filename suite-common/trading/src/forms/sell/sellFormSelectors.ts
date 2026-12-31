@@ -2,12 +2,15 @@ import { type SellFiatTradeQuoteRequest } from 'invity-api';
 
 import { truncateCryptoAmount } from '@suite-common/formatters';
 import {
+    type DiscoveryRootState,
     type FeesRootState,
     type FiatRatesRootState,
     type WalletSettingsRootState,
+    selectAreFeesLoading,
     selectBaseCurrency,
     selectConvertedNetworkFeeInfo,
     selectCurrentFiatRates,
+    selectHasRunningDiscovery,
     selectIsAmountInSats,
     selectIsBaseCurrencyInSats,
     selectIsNetworkReserveEnabled,
@@ -101,6 +104,9 @@ export const selectSellFormAmountInput = (state: SellFormRootState) =>
 
 export const selectSellFormAmountInCrypto = (state: SellFormRootState) =>
     selectSellFormAmountInput(state) !== 'fiat';
+
+export const selectSellFormFractionButton = (state: SellFormRootState) =>
+    selectSellForm(state).fractionButton;
 
 export const selectSellFormIsMax = (state: SellFormRootState) => selectSellForm(state).isMax;
 
@@ -484,6 +490,12 @@ const selectSellFormComposeAmountError = (
 
 const selectSellFormFeeInfo = (state: SellFormComposeSelectorState) =>
     selectConvertedNetworkFeeInfo(state, selectSellFormAccount(state)?.symbol);
+
+export const selectSellFormIsAccountDataLoading = (
+    state: SellFormComposeSelectorState & DiscoveryRootState,
+) =>
+    selectHasRunningDiscovery(state) ||
+    selectAreFeesLoading(state, selectSellFormAccount(state)?.symbol);
 
 const selectSellFormFeeLevelsKey = createMemoizedComposeSelector(
     [selectSellFormFeeInfo],

@@ -19,7 +19,7 @@ import {
 } from '../../validation/tradingAmountValidation';
 
 // TODO: share with the exchange form when it is rebuilt on a slice.
-type SellFormComposed = {
+export type SellFormComposed = {
     selectedFee: FeeLevelLabel;
     transaction: NonNullable<TradingComposedTransactionInfo['composed']>;
 };

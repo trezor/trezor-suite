@@ -1,6 +1,7 @@
 import { useSelector } from 'react-redux';
 
 import {
+    type TradingFractionButton,
     selectSellFormIsBalanceZero,
     selectSellFormIsMax,
     useSellFormCompose,
@@ -9,7 +10,6 @@ import {
 
 import { FractionButtons } from '../../../components/FractionButtons/FractionButtons';
 import { useSellFormActions } from '../hooks/useSellFormActions';
-import { type SellFormFractionButton } from '../state/sellFormThunks';
 
 export const SellFractionButtons = () => {
     const isBalanceZero = useSelector(selectSellFormIsBalanceZero);
@@ -18,7 +18,7 @@ export const SellFractionButtons = () => {
     const { composed, hasFailed, retry } = useSellFormCompose();
     const { applyFraction } = useSellFormActions();
 
-    const handleSelect = (button: SellFormFractionButton) => {
+    const handleSelect = (button: TradingFractionButton) => {
         applyFraction({
             button,
             feeInSubunits: composed?.transaction.fee,

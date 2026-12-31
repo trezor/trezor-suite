@@ -17,6 +17,10 @@ import {
     applySellFormFractionThunk,
     fillSellFormAmountLimitThunk,
 } from '../state/sellFormThunks';
+import {
+    type ContinueSellFormParams,
+    continueSellFormThunk,
+} from '../thunks/continueSellFormThunk';
 
 export const useSellFormActions = () => {
     const { dispatch } = useServices(injectDispatch);
@@ -38,5 +42,6 @@ export const useSellFormActions = () => {
         fillAmountLimit: () => dispatch(fillSellFormAmountLimitThunk()),
         applyFraction: (params: ApplySellFormFractionParams) =>
             dispatch(applySellFormFractionThunk(params)),
+        submit: (params: ContinueSellFormParams) => dispatch(continueSellFormThunk(params)),
     };
 };

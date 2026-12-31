@@ -13,6 +13,7 @@ import { Banner, Column } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
+import { SellContinueButton } from './components/SellContinueButton';
 import { SellCountryField } from './components/SellCountryField';
 import { SellCountrySubdivisionField } from './components/SellCountrySubdivisionField';
 import { SellFeeEstimateError } from './components/SellFeeEstimateError';
@@ -67,6 +68,7 @@ export const TradingSellForm = () => {
             </Column>
             <SellOfferMessage />
             <SellTorWarning />
+            <SellContinueButton />
             <SellFeeEstimateError />
             <SellOtcBanner />
         </FormLayout>

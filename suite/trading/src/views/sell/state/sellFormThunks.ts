@@ -3,6 +3,7 @@ import { type DesktopAnalyticsDep, events } from '@suite/analytics';
 import {
     type SellFormSelectorState,
     type SellQuote,
+    type TradingFractionButton,
     selectSellFormCryptoAmount,
     selectSellFormFractionAmount,
     selectSellFormTokenMaxAmount,
@@ -38,10 +39,8 @@ export const fillSellFormAmountLimitThunk = createThunk<
 
 const FRACTION_DIVISORS = { '25%': 4, '50%': 2 } as const;
 
-export type SellFormFractionButton = '25%' | '50%' | 'max';
-
 export type ApplySellFormFractionParams = {
-    button: SellFormFractionButton;
+    button: TradingFractionButton;
     feeInSubunits: string | undefined;
     quote: SellQuote | undefined;
 };
@@ -69,7 +68,7 @@ export const applySellFormFractionThunk = createThunk<
                     amount:
                         selectSellFormTokenMaxAmount(getState()) ??
                         selectSellFormCryptoAmount(getState(), quote),
-                    isMax: true,
+                    fractionButton: button,
                 }),
             );
 
@@ -82,7 +81,7 @@ export const applySellFormFractionThunk = createThunk<
         });
 
         if (amount !== undefined) {
-            dispatch(sellFormActions.fractionApplied({ amount, isMax: false }));
+            dispatch(sellFormActions.fractionApplied({ amount, fractionButton: button }));
         }
     },
 );

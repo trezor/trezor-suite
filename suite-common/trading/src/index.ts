@@ -65,6 +65,7 @@ export {
 } from './forms/sell/sellFormSlice';
 export * from './forms/sell/sellFormSelectors';
 export * from './forms/sell/sellFormOtcSelectors';
+export { type SellFormComposed } from './forms/sell/sellFormComposeUtils';
 export { changeSellFormAssetThunk, openSellFormThunk } from './forms/sell/sellFormThunks';
 export { type TradingFormsListenerDeps } from './forms/quotesRequestListener';
 export { prepareTradingFormsListenerMiddleware } from './forms/tradingFormsListenerMiddleware';
