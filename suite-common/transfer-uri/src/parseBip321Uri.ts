@@ -3,6 +3,7 @@ import { type Result, err, ok } from '@trezor/type-utils';
 
 import { type BipTransferUriInfo, type TransferUriError } from './transferUtils';
 
+const DECIMAL_REGEXP = /^(?:\d+(?:\.\d+)?|\.\d+)$/;
 const SINGLE_VALUE_PARAMS = ['amount', 'label', 'message', 'spl-token'] as const;
 
 const removeLeadingTrailingSlashes = (text: string) => text.replace(/^\/{0,2}|\/$/g, '');
@@ -29,11 +30,11 @@ export const parseBip321Uri = (uri: URL): Result<BipTransferUriInfo, TransferUri
     if (hasDuplicateParam) return err({ type: 'INVALID_URI' });
 
     const token = searchParams.get('spl-token') ?? undefined;
-    // Without the token, the rest would combine with what the form already holds.
-    if (token === '') return err({ type: 'INVALID_URI' });
-
-    const rawAmount = searchParams.get('amount');
-    const amount = rawAmount !== null && Number.parseFloat(rawAmount) > 0 ? rawAmount : undefined;
+    const amount = searchParams.get('amount') ?? undefined;
+    // Without the amount or the token, the rest would combine with what the form already holds.
+    const isAmountValid =
+        amount === undefined || (DECIMAL_REGEXP.test(amount) && Number(amount) > 0);
+    if (token === '' || !isAmountValid) return err({ type: 'INVALID_URI' });
 
     return ok({
         format: 'bip321',

@@ -39,30 +39,11 @@ const cases: { description: string; uri: string; expected: Result<unknown, unkno
             message: undefined,
         }),
     },
-    {
-        description: 'ignores a zero amount',
-        uri: 'bitcoin:bc1qaddr?amount=0',
-        expected: ok({
-            format: 'bip321',
-            scheme: 'bitcoin',
-            address: 'bc1qaddr',
-            amount: undefined,
-            label: undefined,
-            message: undefined,
-        }),
-    },
-    {
-        description: 'ignores a negative amount',
-        uri: 'bitcoin:bc1qaddr?amount=-1',
-        expected: ok({
-            format: 'bip321',
-            scheme: 'bitcoin',
-            address: 'bc1qaddr',
-            amount: undefined,
-            label: undefined,
-            message: undefined,
-        }),
-    },
+    ...['0', '-1', '', 'abc', '1abc', '1,5'].map(amount => ({
+        description: `errors with INVALID_URI for the amount "${amount}"`,
+        uri: `bitcoin:bc1qaddr?amount=${amount}`,
+        expected: err({ type: 'INVALID_URI' }),
+    })),
     {
         description: 'parses the token of a Solana Pay URI',
         uri: 'solana:recipient?amount=5&spl-token=mint',
