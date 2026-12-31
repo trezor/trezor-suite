@@ -19,6 +19,7 @@ import {
     type YieldStackParamList,
     YieldStackRoutes,
     useNavigateToInitialScreen,
+    useNavigationRemoveGuard,
 } from '@suite-native/navigation';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
@@ -65,13 +66,17 @@ export const YieldWithdrawCompleteScreen = () => {
         navigateToInitialScreen();
     }, [account?.symbol, analytics, dispatch, flowKey, navigateToInitialScreen, vault?.id]);
 
+    const { forceNavigation } = useNavigationRemoveGuard({
+        onBlocked: params => params.forceNavigation(handleExit),
+    });
+
     useEffect(() => {
         if (resolutionStatus !== 'resolved') {
             return;
         }
 
         if (!session) {
-            navigateToInitialScreen();
+            forceNavigation(navigateToInitialScreen);
 
             return;
         }
@@ -79,7 +84,14 @@ export const YieldWithdrawCompleteScreen = () => {
         if (session.step !== 'complete') {
             navigation.replace(YieldStackRoutes.YieldWithdraw, route.params);
         }
-    }, [navigation, navigateToInitialScreen, resolutionStatus, route.params, session]);
+    }, [
+        forceNavigation,
+        navigation,
+        navigateToInitialScreen,
+        resolutionStatus,
+        route.params,
+        session,
+    ]);
 
     const rows = useMemo(() => {
         if (resolutionStatus !== 'resolved' || !session) {
@@ -121,7 +133,7 @@ export const YieldWithdrawCompleteScreen = () => {
             type="withdraw"
             feedbackContext={{ feature: 'yield', vaultId: vault.id }}
             buttonTranslationId="earn.yieldCompleteScreen.backToOverview"
-            onButtonPress={handleExit}
+            onButtonPress={() => forceNavigation(handleExit)}
             rows={rows}
             title={<Translation id="earn.yieldWithdrawCompleteScreen.title" />}
             subtitle={<Translation id="earn.yieldWithdrawCompleteScreen.subtitle" />}
