@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useRef } from 'react';
 
 import { injectDesktopAnalytics } from '@suite/analytics';
-import { type EventInstance, events } from '@suite-common/analytics';
-import { type EvmPendingTxStatus, type WrappedNativeFlowType } from '@suite-common/wallet-core';
+import { events } from '@suite-common/analytics';
+import {
+    type EvmPendingTxStatus,
+    type WrappedNativeFlowType,
+    reportWrappedNativeFlow,
+    reportWrappedNativeResolution,
+} from '@suite-common/wallet-core';
 import { useServices } from '@trezor/dependency-injection';
 import { useCurrentRef } from '@trezor/react-utils';
 
 import { useEarnDeviceStatus } from '#src/hooks/earn/useEarnDeviceStatus';
-
-// Wrap and unwrap share one attribute schema, so one payload type serves both events.
-type WrappedNativeFlowPayload = EventInstance<typeof events.yieldWrapEvent>['payload'];
 
 type UseWrappedNativeFlowAnalyticsParams = {
     flowType: WrappedNativeFlowType;
@@ -34,20 +36,13 @@ export const useWrappedNativeFlowAnalytics = ({
     const hasReportedResolutionRef = useRef(false);
     const startRef = useRef<{ txid: string; startedAt: number } | null>(null);
 
-    const report = useCallback(
-        (payload: WrappedNativeFlowPayload) => {
-            if (flowType === 'wrap') {
-                analytics.report({ type: events.yieldWrapEvent.name, payload });
-            } else {
-                analytics.report({ type: events.yieldUnwrapEvent.name, payload });
-            }
-        },
-        [analytics, flowType],
-    );
-
     const reportSubmit = useCallback(() => {
-        report({ type: 'submit', action: 'continue', networkSymbol, deviceStatus });
-    }, [report, networkSymbol, deviceStatus]);
+        reportWrappedNativeFlow({
+            analytics,
+            flowType,
+            payload: { type: 'submit', action: 'continue', networkSymbol, deviceStatus },
+        });
+    }, [analytics, flowType, networkSymbol, deviceStatus]);
 
     // No `vaultId` — that is what separates these from the in-flow deposit-max / withdraw-max.
     const reportMaxClick = useCallback(() => {
@@ -78,20 +73,14 @@ export const useWrappedNativeFlowAnalytics = ({
         }
 
         hasReportedResolutionRef.current = true;
-        const durationMs = startRef.current ? Date.now() - startRef.current.startedAt : undefined;
-
-        report(
-            status === 'confirmed'
-                ? { type: 'success', action: 'continue', networkSymbol, durationMs }
-                : {
-                      type: 'error',
-                      action: 'continue',
-                      networkSymbol,
-                      errorMessage: 'on-chain-failure',
-                      durationMs,
-                  },
-        );
-    }, [status, networkSymbol, report, txid]);
+        reportWrappedNativeResolution({
+            analytics,
+            flowType,
+            networkSymbol,
+            outcome: status === 'confirmed' ? 'success' : 'error',
+            startedAt: startRef.current?.startedAt,
+        });
+    }, [analytics, flowType, status, networkSymbol, txid]);
 
     const latestRef = useCurrentRef({ status, networkSymbol, txid });
 
@@ -106,14 +95,15 @@ export const useWrappedNativeFlowAnalytics = ({
                 return;
             }
 
-            report({
-                type: 'leftPending',
-                action: 'continue',
+            reportWrappedNativeResolution({
+                analytics,
+                flowType,
                 networkSymbol: snapshot.networkSymbol,
-                durationMs: startRef.current ? Date.now() - startRef.current.startedAt : undefined,
+                outcome: 'leftPending',
+                startedAt: startRef.current?.startedAt,
             });
         },
-        [report, latestRef],
+        [analytics, flowType, latestRef],
     );
 
     return { reportSubmit, reportMaxClick };

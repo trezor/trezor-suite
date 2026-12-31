@@ -1,11 +1,14 @@
 import { useEffect, useRef } from 'react';
 
-import { type EvmPendingTxStatus, type WrappedNativeFlowType } from '@suite-common/wallet-core';
+import {
+    type EvmPendingTxStatus,
+    type WrappedNativeFlowType,
+    reportWrappedNativeResolution,
+} from '@suite-common/wallet-core';
+import { injectNativeAnalytics } from '@suite-native/analytics';
+import { useServices } from '@trezor/dependency-injection';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { useCurrentRef } from '@trezor/react-utils';
-
-import { useWrappedNativeFlowReport } from './useWrappedNativeFlowReport';
-import { getWrappedNativeResolutionPayload } from '../../utils/earn/wrappedNativeAnalyticsUtils';
 
 type UseWrappedNativeFlowResolutionAnalyticsParams = {
     flowType: WrappedNativeFlowType;
@@ -22,7 +25,7 @@ export const useWrappedNativeFlowResolutionAnalytics = ({
     txid,
     submittedAt,
 }: UseWrappedNativeFlowResolutionAnalyticsParams) => {
-    const report = useWrappedNativeFlowReport(flowType);
+    const { analytics } = useServices(injectNativeAnalytics);
     const hasReportedResolutionRef = useRef(false);
     const startRef = useRef<{ txid: string; startedAt: number } | null>(null);
 
@@ -34,20 +37,23 @@ export const useWrappedNativeFlowResolutionAnalytics = ({
     }, [submittedAt, txid]);
 
     useEffect(() => {
-        if (!txid || hasReportedResolutionRef.current) {
-            return;
-        }
-
-        const durationMs = startRef.current ? Date.now() - startRef.current.startedAt : undefined;
-        const payload = getWrappedNativeResolutionPayload({ durationMs, networkSymbol, status });
-
-        if (!payload) {
+        if (
+            !txid ||
+            hasReportedResolutionRef.current ||
+            (status !== 'confirmed' && status !== 'failed')
+        ) {
             return;
         }
 
         hasReportedResolutionRef.current = true;
-        report(payload);
-    }, [networkSymbol, report, status, txid]);
+        reportWrappedNativeResolution({
+            analytics,
+            flowType,
+            networkSymbol,
+            outcome: status === 'confirmed' ? 'success' : 'error',
+            startedAt: startRef.current?.startedAt,
+        });
+    }, [analytics, flowType, networkSymbol, status, txid]);
 
     const latestRef = useCurrentRef({ status, networkSymbol, txid });
 
@@ -63,13 +69,14 @@ export const useWrappedNativeFlowResolutionAnalytics = ({
                 return;
             }
 
-            report({
-                type: 'leftPending',
-                action: 'continue',
+            reportWrappedNativeResolution({
+                analytics,
+                flowType,
                 networkSymbol: snapshot.networkSymbol,
-                durationMs: startRef.current ? Date.now() - startRef.current.startedAt : undefined,
+                outcome: 'leftPending',
+                startedAt: startRef.current?.startedAt,
             });
         },
-        [report, latestRef],
+        [analytics, flowType, latestRef],
     );
 };
