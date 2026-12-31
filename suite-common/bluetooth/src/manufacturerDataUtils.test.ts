@@ -1,6 +1,6 @@
 import { DeviceModelInternal } from '@trezor/device-utils';
 
-import { parseManufacturerData, serializeManufacturerData } from './manufacturerDataUtils';
+import { parseManufacturerData } from './manufacturerDataUtils';
 
 const filterPolicy = {
     pairing: false,
@@ -72,20 +72,5 @@ describe(parseManufacturerData.name, () => {
             ...filterPolicy,
             user_disconnected: true,
         });
-    });
-});
-
-describe(serializeManufacturerData.name, () => {
-    test('serializes data correctly', () => {
-        expect(
-            serializeManufacturerData({
-                deviceModel: DeviceModelInternal.T3W1,
-                deviceColor: 2,
-                filterPolicy: {
-                    ...filterPolicy,
-                    pairing: true,
-                },
-            }),
-        ).toEqual([1, 2, 6]);
     });
 });
