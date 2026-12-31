@@ -36,6 +36,7 @@ import { TargetAddressLabel } from './TargetAddressLabel';
 import { TokenTransferAddressLabel } from './TokenTransferAddressLabel';
 import { AmountComponent } from '../../AmountComponent';
 import { TransactionTargetLayout } from '../TransactionTargetLayout';
+import { isStellarContractSwap } from '../isStellarContractSwap';
 
 type TransactionTargetProps = Target & {
     transaction: WalletAccountTransaction;
@@ -101,12 +102,13 @@ export const TransactionTarget = ({
     }, [type, payload, transaction, isSolanaUnstakeTx]);
 
     const operation = getTxOperation(type === 'target' ? transaction.type : payload.type);
+    const showNativeAmount = transaction.type !== 'self' || isStellarContractSwap(transaction);
 
     const amountComponent = useMemo(() => {
         switch (type) {
             case 'target':
             case 'internal':
-                return amount && transaction.type !== 'self' ? (
+                return amount && showNativeAmount ? (
                     <FormattedCryptoAmount
                         value={amount}
                         networkSymbol={transaction.symbol}
@@ -126,7 +128,7 @@ export const TransactionTarget = ({
             default:
                 return exhaustive(type);
         }
-    }, [amount, operation, transaction.symbol, type, payload, transaction.type]);
+    }, [amount, operation, transaction.symbol, type, payload, showNativeAmount]);
 
     const isNft = type === 'token' && isNftTokenTransfer(payload);
 
