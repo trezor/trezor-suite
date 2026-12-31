@@ -175,7 +175,9 @@ export const mapTransaction = ({
                 amount = fee;
             } else {
                 type = 'sent';
-                targets = tx.to ? [target] : [];
+                // As in blockbook, a called contract that got no native value isn't a recipient
+                // when the account's tokens moved.
+                targets = tx.to && (value > 0n || !tokens.length) ? [target] : [];
             }
         } else if (isToMe || myTransfers.length) {
             type = 'recv';

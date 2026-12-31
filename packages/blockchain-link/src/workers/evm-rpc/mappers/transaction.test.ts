@@ -148,6 +148,7 @@ describe(mapTransaction.name, () => {
 
         expect(result.type).toBe('sent');
         expect(result.amount).toBe('0');
+        expect(result.targets).toEqual([]);
         expect(result.tokens).toHaveLength(1);
         expect(result.tokens[0]).toMatchObject({
             type: 'sent',
@@ -156,6 +157,15 @@ describe(mapTransaction.name, () => {
             symbol: 'EURC',
             decimals: 6,
         });
+    });
+
+    it('keeps the called contract as a target when it also got native value', () => {
+        const result = map(
+            makeTx({ from: ME, to: CONTRACT, value: 5n }),
+            makeReceipt({ logs: [transferLog(CONTRACT, ME, OTHER, 1n)] }),
+        );
+
+        expect(result.targets).toEqual([expect.objectContaining({ amount: '5' })]);
     });
 
     it('reads a token receive even when the account is not the transaction target', () => {
