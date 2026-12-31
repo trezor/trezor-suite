@@ -11,6 +11,7 @@ import {
     getConvertedOutputTokenBalanceToInputTokenAmount,
     getWithdrawRequestAmount,
     getYieldWithdrawInputToken,
+    getYieldWithdrawalLimit,
     splitYieldPendingTransaction,
     yieldActions,
 } from '@suite-common/wallet-core';
@@ -24,6 +25,7 @@ import {
     YieldStackRoutes,
 } from '@suite-native/navigation';
 import { useServices } from '@trezor/dependency-injection';
+import { useValueChangeEffect } from '@trezor/react-utils';
 import { injectDispatch } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
 
@@ -111,8 +113,25 @@ export const useYieldWithdrawController = () => {
     const activeInputToken = flowData
         ? getYieldWithdrawInputToken({ flowData, operation })
         : undefined;
+    const withdrawalLimit = useMemo(
+        () =>
+            vault && depositedSharesAmount !== null
+                ? getYieldWithdrawalLimit(vault, depositedSharesAmount)
+                : null,
+        [depositedSharesAmount, vault],
+    );
+    const isWithdrawalPaused = withdrawalLimit?.type === 'unavailable';
+    const partialLimit = withdrawalLimit?.type === 'partial' ? withdrawalLimit : null;
+
+    // A liquidity refresh must not silently change the amount the user chose.
+    useValueChangeEffect(partialLimit?.amount ?? withdrawalLimit?.type, () => {
+        setIsMaxSelected(false);
+        setIsMaxWithdrawInfoVisible(false);
+    });
+
     const amountValidationError = getYieldWithdrawAmountValidationError({
         amount,
+        availableAmount: isSharesInput ? partialLimit?.shares : partialLimit?.amount,
         decimals: activeInputToken?.decimals,
     });
 
@@ -142,6 +161,7 @@ export const useYieldWithdrawController = () => {
         isEnabled:
             resolutionStatus === 'resolved' &&
             !!amount &&
+            !isWithdrawalPaused &&
             !isAmountTooHigh &&
             !isAmountValidationErrorDisplayed,
     });
@@ -208,6 +228,7 @@ export const useYieldWithdrawController = () => {
         vaultId: vault?.id,
     });
     const isSubmitDisabled =
+        isWithdrawalPaused ||
         !amount ||
         isWithdrawPending ||
         isAmountTooHigh ||
@@ -297,7 +318,7 @@ export const useYieldWithdrawController = () => {
                 return;
             }
 
-            if (!depositedAmount || !depositedSharesAmount) {
+            if (isWithdrawalPaused || !depositedAmount || !depositedSharesAmount) {
                 return;
             }
 
@@ -311,6 +332,15 @@ export const useYieldWithdrawController = () => {
             // Max switches inputs, so release the keyboard from the current one.
             Keyboard.dismiss();
 
+            if (partialLimit) {
+                setAssetAmount(partialLimit.amount);
+                setSharesAmount(partialLimit.shares);
+                setIsMaxWithdrawInfoVisible(false);
+                setOperation('withdraw');
+
+                return;
+            }
+
             setAssetAmount(depositedAmount);
             setSharesAmount(depositedSharesAmount);
 
@@ -322,7 +352,15 @@ export const useYieldWithdrawController = () => {
             setOperation('redeem');
             setIsMaxWithdrawInfoVisible(true);
         },
-        [depositedAmount, depositedSharesAmount, isSharesInput, reportInteraction, setOperation],
+        [
+            depositedAmount,
+            depositedSharesAmount,
+            isSharesInput,
+            isWithdrawalPaused,
+            partialLimit,
+            reportInteraction,
+            setOperation,
+        ],
     );
 
     const handleAmountChange = useCallback(
@@ -458,6 +496,7 @@ export const useYieldWithdrawController = () => {
 
     return {
         status: 'ready' as const,
+        withdrawalLimit,
         yieldFlowData,
         tokenContract: route.params.tokenContract,
         accountLabel: resolvedAccount.accountLabel ?? getNetwork(resolvedAccount.symbol).name,
@@ -491,11 +530,15 @@ export const useYieldWithdrawController = () => {
                   approximateAmount: assetAmount || (depositedAmount ?? ''),
               }
             : null,
-        feeEstimationError: hasFeeEstimationError
-            ? { onRetry: withdrawFees.retryFeeEstimation }
-            : null,
+        feeEstimationError:
+            hasFeeEstimationError && !isWithdrawalPaused && !isAmountValidationErrorDisplayed
+                ? { onRetry: withdrawFees.retryFeeEstimation }
+                : null,
         feeSelector:
-            withdrawFeeFormDraft && !hasFeeEstimationError
+            withdrawFeeFormDraft &&
+            !hasFeeEstimationError &&
+            !isWithdrawalPaused &&
+            !isAmountValidationErrorDisplayed
                 ? {
                       formDraft: withdrawFeeFormDraft,
                       formDraftKey: withdrawFees.formDraftKey,
@@ -505,10 +548,14 @@ export const useYieldWithdrawController = () => {
                   }
                 : null,
         warning: {
-            isAmountTooHigh: !isAmountValidationErrorDisplayed && isAmountTooHigh,
-            isMaxWithdrawInfoVisible,
+            isAmountTooHigh:
+                !isWithdrawalPaused && !isAmountValidationErrorDisplayed && isAmountTooHigh,
+            isMaxWithdrawInfoVisible:
+                isMaxWithdrawInfoVisible && withdrawalLimit?.type === 'unlimited',
             shouldShowNetworkFeeWarning:
-                !isAmountValidationErrorDisplayed && shouldShowNetworkFeeWarning,
+                !isWithdrawalPaused &&
+                !isAmountValidationErrorDisplayed &&
+                shouldShowNetworkFeeWarning,
         },
         footer: {
             isDisabled: isSubmitDisabled,

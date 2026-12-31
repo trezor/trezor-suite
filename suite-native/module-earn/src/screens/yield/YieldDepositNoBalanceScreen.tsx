@@ -4,7 +4,7 @@ import { type RouteProp, useIsFocused, useRoute } from '@react-navigation/native
 
 import { events } from '@suite-common/analytics';
 import { TokenMetadataProvider } from '@suite-common/token';
-import { hasYieldDepositableBalance } from '@suite-common/wallet-core';
+import { hasYieldDepositableBalance, isYieldDepositAvailable } from '@suite-common/wallet-core';
 import { injectNativeAnalytics } from '@suite-native/analytics';
 import { useYieldFlowData } from '@suite-native/earn';
 import { Translation } from '@suite-native/intl';
@@ -18,6 +18,7 @@ import { useServices } from '@trezor/dependency-injection';
 
 import { EarnNoBalanceCard } from '../../components/earn/EarnNoBalanceCard';
 import { EarnNoBalanceFooter } from '../../components/earn/EarnNoBalanceFooter';
+import { YieldDepositPausedScreen } from '../../components/yield/YieldDepositPausedScreen';
 import { YieldFlowScreenHeader } from '../../components/yield/YieldFlowScreenHeader';
 import {
     type EarnNoBalanceAction,
@@ -140,6 +141,10 @@ export const YieldDepositNoBalanceScreen = () => {
 
     if (resolutionStatus !== 'resolved') {
         return null;
+    }
+
+    if (!isYieldDepositAvailable(vault)) {
+        return <YieldDepositPausedScreen />;
     }
 
     const depositSymbol = wrappedNativeSymbol ?? tokenSymbol;

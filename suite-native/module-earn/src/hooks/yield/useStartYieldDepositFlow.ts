@@ -11,6 +11,7 @@ import {
     type YieldRootState,
     hasYieldDepositableBalance,
     initYieldAllowanceThunk,
+    isYieldDepositAvailable,
     selectYieldSession,
     selectYieldSessionByFlowKey,
     trackWrappedNativeTokenThunk,
@@ -117,6 +118,8 @@ export const useStartYieldDepositFlow = ({
 
                     return 'deposit-form';
                 }
+
+                if (!isYieldDepositAvailable(flowData.vault)) return null;
 
                 let vaultTokenBalance = flowData.token.balance;
 

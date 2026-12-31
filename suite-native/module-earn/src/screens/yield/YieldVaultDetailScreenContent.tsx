@@ -24,7 +24,11 @@ import {
     VStack,
     useBottomSheetModal,
 } from '@suite-native/atoms';
-import { useStablecoinYieldFirmwareUpdateAlert, useYieldFlowData } from '@suite-native/earn';
+import {
+    YieldDisabledAlert,
+    useStablecoinYieldFirmwareUpdateAlert,
+    useYieldFlowData,
+} from '@suite-native/earn';
 import {
     CompactCryptoAmountFormatter,
     CompactTokenAmountFormatter,
@@ -44,6 +48,7 @@ import { BigNumber } from '@trezor/utils';
 
 import { ApyDottedUnderline } from '../../components/earn/ApyDottedUnderline';
 import { YieldApyBreakdownBottomSheet } from '../../components/yield/YieldApyBreakdownBottomSheet';
+import { useYieldVaultAvailability } from '../../hooks/yield/useYieldVaultAvailability';
 import { yieldVaultDetailToTokenMetadataSources } from '../../utils/yield/yieldVaultDetailToTokenMetadataSources';
 
 const stakedSectionStyle = prepareNativeStyle(utils => ({
@@ -81,6 +86,7 @@ export const YieldVaultDetailScreenContent = ({
     });
 
     const { vault, apy, depositedSharesAmount, token, wrappedNativeSymbol } = yieldFlowData;
+    const deposit = useYieldVaultAvailability('deposit', vault);
 
     const apyValue = apy && isApyAvailable(apy) ? PercentageFormatter.format(apy) : null;
 
@@ -120,6 +126,7 @@ export const YieldVaultDetailScreenContent = ({
 
     const potentialRewards = useMemo(() => {
         if (
+            deposit.isDisabled ||
             !token?.balance ||
             !depositedPosition?.balance ||
             !depositedPosition?.tokenSymbol ||
@@ -144,10 +151,10 @@ export const YieldVaultDetailScreenContent = ({
             potentialRewards: potentialRewardsValue,
             additionalDepositAmount,
         };
-    }, [account, vault, token, depositedPosition]);
+    }, [account, vault, token, depositedPosition, deposit.isDisabled]);
 
     const onDepositPress = useCallback(() => {
-        if (!vault?.token.address) {
+        if (!vault?.token.address || deposit.isDisabled) {
             return;
         }
 
@@ -193,7 +200,15 @@ export const YieldVaultDetailScreenContent = ({
                 yieldId: vault.id,
             },
         });
-    }, [account, analytics, isFirmwareSupported, navigation, showFirmwareUpdateAlert, vault]);
+    }, [
+        account,
+        analytics,
+        deposit.isDisabled,
+        isFirmwareSupported,
+        navigation,
+        showFirmwareUpdateAlert,
+        vault,
+    ]);
 
     const onWithdrawPress = useCallback(() => {
         if (!vault?.token.address) {
@@ -342,6 +357,16 @@ export const YieldVaultDetailScreenContent = ({
                         </VStack>
                     )}
 
+                    {deposit.isDisabled && (
+                        <Box style={applyStyle(stakedSectionStyleWithBorder)}>
+                            <YieldDisabledAlert
+                                type="deposit"
+                                content={deposit.content}
+                                variant={deposit.variant}
+                            />
+                        </Box>
+                    )}
+
                     {potentialRewards && depositedPosition && (
                         <VStack spacing="sp4" style={applyStyle(stakedSectionStyleWithBorder)}>
                             <Text variant="body-md" color="contentSecondary">
@@ -425,7 +450,12 @@ export const YieldVaultDetailScreenContent = ({
 
                     <HStack spacing="sp12" style={applyStyle(stakedSectionStyle)}>
                         <Box flex={1}>
-                            <Button iconRight="arrowUp" size="medium" onPress={onDepositPress}>
+                            <Button
+                                iconRight="arrowUp"
+                                size="medium"
+                                isDisabled={deposit.isDisabled || !vault?.token.address}
+                                onPress={onDepositPress}
+                            >
                                 <Translation id="moduleAccounts.accountDetail.yield.deposit" />
                             </Button>
                         </Box>

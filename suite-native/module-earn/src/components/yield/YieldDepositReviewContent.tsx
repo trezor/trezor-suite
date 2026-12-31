@@ -1,6 +1,7 @@
-import { type YieldFlowResolvedData } from '@suite-common/wallet-core';
+import { type YieldFlowResolvedData, isYieldDepositAvailable } from '@suite-common/wallet-core';
 import { TransactionReviewScreen } from '@suite-native/transaction-review';
 
+import { YieldDepositPausedScreen } from './YieldDepositPausedScreen';
 import { YieldTransactionReviewSummaryCard } from './YieldTransactionReviewSummaryCard';
 import { useYieldDepositReview } from '../../hooks/yield/useYieldDepositReview';
 import { useYieldReviewActiveStep } from '../../hooks/yield/useYieldReviewActiveStep';
@@ -44,17 +45,23 @@ export const YieldDepositReviewContent = ({
     const isSigned = review.status === 'signed' || review.status === 'sending';
     const activeStep = useYieldReviewActiveStep(flowData.account.symbol);
 
+    const isDepositBlocked = !isYieldDepositAvailable(flowData.vault) && review.status === 'idle';
+
     useYieldReviewSheetAutoStart({
         closeSheet,
         hasLeftReview,
         isSigned,
         leaveReviewFromDeviceCancel: review.leaveReviewFromDeviceCancel,
         revealConfirmOnTrezorSheet,
-        shouldAutoStartReview: review.status === 'idle',
+        shouldAutoStartReview: review.status === 'idle' && !isDepositBlocked,
         startReview: review.startReview,
     });
 
     const accountKey = flowData.account.key;
+
+    if (isDepositBlocked) {
+        return <YieldDepositPausedScreen />;
+    }
 
     const reviewOutputs = getYieldStatefulReviewOutputs({
         activeStep,

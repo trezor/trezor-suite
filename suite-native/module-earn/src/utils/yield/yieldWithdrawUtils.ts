@@ -9,9 +9,11 @@ export const getYieldWithdrawFormDraftKey = (flowKey: string) =>
 
 export const getYieldWithdrawAmountValidationError = ({
     amount,
+    availableAmount,
     decimals,
 }: {
     amount: string;
+    availableAmount?: string;
     decimals?: number;
 }): TxKeyPath | null => {
     if (!amount || decimals === undefined) {
@@ -20,6 +22,10 @@ export const getYieldWithdrawAmountValidationError = ({
 
     if (new BigNumber(amount).isZero()) {
         return 'earn.earnAmountValidation.amountIsZero';
+    }
+
+    if (availableAmount !== undefined && new BigNumber(amount).gt(availableAmount)) {
+        return 'earn.yieldWithdrawFlowScreen.amountExceedsAvailable';
     }
 
     if (!isDecimalsValid(amount, decimals)) {

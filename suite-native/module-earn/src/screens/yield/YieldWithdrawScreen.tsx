@@ -2,6 +2,7 @@ import { Context } from '@suite-common/message-system';
 import { TokenMetadataProvider } from '@suite-common/token';
 import {
     AnimatedDoubleInput,
+    BannerInline,
     Box,
     Button,
     Card,
@@ -74,9 +75,11 @@ export const YieldWithdrawScreen = () => {
         stepCard,
         tokenContract,
         warning,
+        withdrawalLimit,
         yieldFlowData,
     } = controller;
     const { account } = yieldFlowData;
+    const isWithdrawalPaused = withdrawalLimit?.type === 'unavailable';
 
     const content = (
         <Screen
@@ -119,6 +122,37 @@ export const YieldWithdrawScreen = () => {
                             variant={disabledAlert.variant}
                         />
                     )}
+                    {isWithdrawalPaused && (
+                        <BannerInline
+                            intent="info"
+                            title={<Translation id="earn.yieldWithdrawFlowScreen.paused" />}
+                        />
+                    )}
+                    {withdrawalLimit?.type === 'partial' && (
+                        <BannerInline
+                            intent="info"
+                            title={
+                                <Translation
+                                    id="earn.yieldWithdrawFlowScreen.partial"
+                                    values={{
+                                        amount: (
+                                            <YieldFormattedAmount
+                                                value={withdrawalLimit.amount}
+                                                networkSymbol={account.symbol}
+                                                tokenContract={getYieldTokenContract(
+                                                    yieldFlowData.flowData.token,
+                                                )}
+                                                isExactTokenAmount
+                                                discreetMode="auto"
+                                                color="contentInfo"
+                                                variant="body-sm"
+                                            />
+                                        ),
+                                    }}
+                                />
+                            }
+                        />
+                    )}
                     <Card style={applyStyle(withdrawFormCardStyle)}>
                         <VStack spacing="sp12">
                             <HStack justifyContent="space-between" alignItems="center">
@@ -128,6 +162,7 @@ export const YieldWithdrawScreen = () => {
                                 {depositedRow && (
                                     <EarnMaxSwitch
                                         isChecked={amountForm.isMaxSelected}
+                                        isDisabled={isWithdrawalPaused}
                                         onChange={amountForm.onMaxChange}
                                         testID="@yield-withdraw/max-switch"
                                     />
@@ -147,7 +182,11 @@ export const YieldWithdrawScreen = () => {
                                         placeholder="0"
                                         keyboardType="numeric"
                                         maxLength={AMOUNT_INPUT_MAX_LENGTH}
-                                        editable={!isDisabled && !amountForm.isMaxSelected}
+                                        editable={
+                                            !isDisabled &&
+                                            !amountForm.isMaxSelected &&
+                                            !isWithdrawalPaused
+                                        }
                                         onChangeText={amountForm.onAmountChange}
                                         onPress={onPress}
                                         hasError={!isDisabled && !!amountForm.validationError}
@@ -176,7 +215,11 @@ export const YieldWithdrawScreen = () => {
                                         placeholder="0"
                                         keyboardType="numeric"
                                         maxLength={AMOUNT_INPUT_MAX_LENGTH}
-                                        editable={!isDisabled && !amountForm.isMaxSelected}
+                                        editable={
+                                            !isDisabled &&
+                                            !amountForm.isMaxSelected &&
+                                            !isWithdrawalPaused
+                                        }
                                         onChangeText={amountForm.onAmountChange}
                                         onPress={onPress}
                                         style={applyStyle(withdrawOutputAmountInputStyle)}

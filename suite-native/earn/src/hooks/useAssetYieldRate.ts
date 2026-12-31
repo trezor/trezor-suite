@@ -19,6 +19,7 @@ import { getNetworkType } from '@suite-common/wallet-config';
 import {
     getYieldVaultForOutputToken,
     getYieldVaultsForInputToken,
+    isYieldDepositAvailable,
 } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { getApyPercent } from '@suite-common/wallet-utils';
@@ -87,7 +88,7 @@ export const useAssetYieldRate = ({
                 token: heldToken,
             });
 
-            return vault ? [vault] : emptyVaults;
+            return vault && isYieldDepositAvailable(vault) ? [vault] : emptyVaults;
         }
 
         return getYieldVaultsForInputToken({ vaults, networkSymbol, token: heldToken });

@@ -9,6 +9,7 @@ import {
     type ResolvedYieldFlowData,
     type YieldRootState,
     initYieldAllowanceThunk,
+    isYieldDepositAvailable,
     selectYieldSession,
     submitYieldApproveThunk,
     yieldActions,
@@ -51,7 +52,12 @@ export const useYieldDepositApprovalSubmit = ({
 
     const handleSubmitApproval = useCallback(
         async (amount: string) => {
-            if (isCheckingApproval || !flowData || !flowKey) {
+            if (
+                isCheckingApproval ||
+                !flowData ||
+                !flowKey ||
+                !isYieldDepositAvailable(flowData.vault)
+            ) {
                 return;
             }
 

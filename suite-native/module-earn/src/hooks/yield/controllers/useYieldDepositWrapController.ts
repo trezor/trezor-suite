@@ -9,14 +9,9 @@ import {
     getWrapReserveStatus,
     getWrappableNativeBalance,
     getYieldNativeFeeStatus,
-    getYieldVaultContractAddress,
 } from '@suite-common/wallet-core';
 import { isPositiveBalance } from '@suite-common/wallet-utils';
-import {
-    useMessageSystemWrappedNative,
-    useMessageSystemYield,
-    useYieldFlowData,
-} from '@suite-native/earn';
+import { useMessageSystemWrappedNative, useYieldFlowData } from '@suite-native/earn';
 import {
     type StackNavigationProps,
     type YieldStackParamList,
@@ -26,6 +21,7 @@ import {
 import { useYieldCurrencyToggleAnalytics } from '../useYieldCurrencyToggleAnalytics';
 import { useYieldDepositGasReserve } from '../useYieldDepositGasReserve';
 import { useYieldFlowAnalytics } from '../useYieldFlowAnalytics';
+import { useYieldVaultAvailability } from '../useYieldVaultAvailability';
 import { useYieldWrappedNativeStep } from '../useYieldWrappedNativeStep';
 
 type RouteProps = RouteProp<YieldStackParamList, YieldStackRoutes.YieldDepositWrap>;
@@ -44,7 +40,6 @@ export const useYieldDepositWrapController = () => {
         vaultId: vault?.id,
     });
 
-    const vaultContractAddress = vault ? getYieldVaultContractAddress(vault) : undefined;
     const reportCurrencyToggle = useYieldCurrencyToggleAnalytics({
         networkSymbol: account?.symbol,
         vaultId: vault?.id,
@@ -56,7 +51,7 @@ export const useYieldDepositWrapController = () => {
         [reportInteraction],
     );
 
-    const depositMessageSystem = useMessageSystemYield('deposit', { vaultContractAddress });
+    const depositAvailability = useYieldVaultAvailability('deposit', vault);
     const wrapMessageSystem = useMessageSystemWrappedNative('wrap');
 
     const nativeSymbol = toTokenSymbol(account ? getNetworkDisplaySymbol(account.symbol) : '');
@@ -107,7 +102,7 @@ export const useYieldDepositWrapController = () => {
         decimals: account ? getNetwork(account.symbol).decimals : 0,
         flowKey,
         flowType: 'deposit',
-        isDisabled: wrapMessageSystem.isDisabled || depositMessageSystem.isDisabled,
+        isDisabled: wrapMessageSystem.isDisabled || depositAvailability.isDisabled,
         isWrappedNativeVault,
         onNavigateToReview: handleNavigateToReview,
         onSkipAnalytics: handleSkipAnalytics,
@@ -140,8 +135,8 @@ export const useYieldDepositWrapController = () => {
     }
 
     const resolvedAccount = yieldFlowData.account;
-    const depositAlert = depositMessageSystem.isDisabled
-        ? { content: depositMessageSystem.content, variant: depositMessageSystem.variant }
+    const depositAlert = depositAvailability.isDisabled
+        ? { content: depositAvailability.content, variant: depositAvailability.variant }
         : null;
     const wrapAlert = wrapMessageSystem.isDisabled
         ? { content: wrapMessageSystem.content, variant: wrapMessageSystem.variant }
@@ -154,7 +149,7 @@ export const useYieldDepositWrapController = () => {
         !step.isStepSessionReady ||
         step.isStepPending ||
         isNativeFeeInsufficient ||
-        depositMessageSystem.isDisabled ||
+        depositAvailability.isDisabled ||
         wrapMessageSystem.isDisabled;
 
     return {
@@ -204,7 +199,10 @@ export const useYieldDepositWrapController = () => {
         footer: {
             isSubmitDisabled,
             isSubmitLoading: fees.isFeePreparing,
-            onSkip: hasWrappedTokenBalance && !step.isStepPending ? step.handleSkip : undefined,
+            onSkip:
+                !depositAvailability.isDisabled && hasWrappedTokenBalance && !step.isStepPending
+                    ? step.handleSkip
+                    : undefined,
             onSubmit: simulation.handleSubmit,
         },
         pendingModal:

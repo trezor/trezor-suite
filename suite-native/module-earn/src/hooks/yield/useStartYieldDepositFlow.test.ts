@@ -1,6 +1,5 @@
 import { type Store, combineReducers } from '@reduxjs/toolkit';
 
-import { type YieldDtoV2 } from '@suite-common/earn-stablecoin-api';
 import { type TokenAddress } from '@suite-common/tokens';
 import {
     type AccountsRootState,
@@ -13,6 +12,7 @@ import {
     yieldActions,
     yieldReducer,
 } from '@suite-common/wallet-core';
+import { mockYieldVault } from '@suite-common/wallet-core/mocks';
 import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import { asAmountSubunit } from '@suite-common/wallet-utils';
 import { type YieldFlowParams, YieldStackRoutes } from '@suite-native/navigation';
@@ -76,7 +76,7 @@ const account = {
 
 const accountWithNativeBalance = { ...account, formattedBalance: '1' } as Account;
 
-const vault = {
+const vault = mockYieldVault({
     id: yieldId,
     outputToken: {
         address: receiptTokenContract,
@@ -85,7 +85,7 @@ const vault = {
         decimals: 18,
         network: 'ethereum',
     },
-} as YieldDtoV2;
+});
 
 const flowData = {
     account,
@@ -173,6 +173,22 @@ describe('useStartYieldDepositFlow', () => {
         jest.clearAllMocks();
         fetchAllowanceMock.mockResolvedValue(allowanceSubunits('0'));
         fetchWrappedNativeTokenInfoMock.mockResolvedValue(null);
+    });
+
+    it('does not request an allowance or open approval when the vault stops deposits', async () => {
+        const { result } = await renderUseStartYieldDepositFlow(buildStore(), {
+            ...defaultHookParams,
+            flowData: {
+                ...flowData,
+                vault: { ...vault, status: { ...vault.status, enter: false } },
+            },
+        });
+        await act(async () => {
+            await result.current.handleStartYieldDepositFlow();
+        });
+
+        expect(fetchAllowanceMock).not.toHaveBeenCalled();
+        expect(mockNavigate).not.toHaveBeenCalled();
     });
 
     it('replaces the skipped onboarding route after initializing allowance', async () => {

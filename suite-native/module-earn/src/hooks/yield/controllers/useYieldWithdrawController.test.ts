@@ -165,6 +165,96 @@ describe('useYieldWithdrawController', () => {
         jest.restoreAllMocks();
     });
 
+    it.each([
+        { operation: 'withdraw', overLimit: '5.01', allowed: '5' },
+        { operation: 'redeem', overLimit: '2.01', allowed: '2' },
+    ] as const)(
+        'caps $operation and uses the exact available underlying amount for Max',
+        async ({ operation, overLimit, allowed }) => {
+            const { vault } = yieldFlowData;
+            if (!vault.outputToken) throw new Error('Missing receipt token');
+            useYieldFlowScreenBaseMock.mockReturnValue(
+                mockYieldFlowScreenBaseResult({
+                    session: mockYieldSessionState({
+                        step: 'action',
+                        withdrawOperation: operation,
+                    }),
+                    yieldFlowData: mockResolvedYieldFlowData({
+                        vault: {
+                            ...vault,
+                            state: {
+                                liquidityState: { liquidity: '5', token: vault.token },
+                                pricePerShareState: {
+                                    price: '2.5',
+                                    quoteToken: vault.token,
+                                    shareToken: vault.outputToken,
+                                },
+                            },
+                        },
+                    }),
+                }),
+            );
+            useYieldWithdrawFeesMock.mockReturnValue({ ...withdrawFees, isWithdrawFeeReady: true });
+            const { result, dispatch, rerender } = await renderWithdrawController();
+            const initial = result.current;
+            if (initial.status !== 'ready') throw new Error('not ready');
+
+            await act(() => initial.amountForm.onAmountChange(overLimit));
+            if (result.current.status !== 'ready') throw new Error('not ready');
+            expect(result.current.footer.isDisabled).toBe(true);
+            expect(result.current.amountForm.validationError).toBe(
+                'earn.yieldWithdrawFlowScreen.amountExceedsAvailable',
+            );
+
+            await act(() => initial.amountForm.onAmountChange(allowed));
+            expect(result.current.footer.isDisabled).toBe(false);
+
+            await act(() => initial.amountForm.onMaxChange(true));
+            expect(result.current.amountForm.assetAmount).toBe('5');
+            expect(result.current.amountForm.sharesAmount).toBe('2');
+            expect(result.current.depositedRow?.amount).toBe(operation === 'withdraw' ? '10' : '4');
+            expect(dispatch).toHaveBeenCalledWith(
+                yieldActions.setWithdrawOperation({
+                    flowType: 'withdraw',
+                    flowKey: yieldFlowData.flowKey,
+                    operation: 'withdraw',
+                }),
+            );
+
+            useYieldFlowScreenBaseMock.mockReturnValue(
+                mockYieldFlowScreenBaseResult({ session: null, yieldFlowData }),
+            );
+            await rerender({});
+            expect(result.current.amountForm.isMaxSelected).toBe(false);
+            expect(result.current.amountForm.assetAmount).toBe('5');
+        },
+    );
+
+    it('stops further withdrawals when exit closes after the fee is ready', async () => {
+        useYieldWithdrawFeesMock.mockReturnValue({
+            ...withdrawFees,
+            isWithdrawFeeReady: true,
+            preparedAction: { amount: '1', unsignedTransaction: '{}' },
+        });
+        const { result, rerender } = await renderWithdrawController();
+        const initial = result.current;
+        if (initial.status !== 'ready') throw new Error('not ready');
+        await act(() => initial.amountForm.onAmountChange('1'));
+
+        useYieldFlowScreenBaseMock.mockReturnValue(
+            mockYieldFlowScreenBaseResult({
+                yieldFlowData: mockResolvedYieldFlowData({
+                    vault: { ...yieldFlowData.vault, status: { enter: true, exit: false } },
+                }),
+            }),
+        );
+        await rerender({});
+        if (result.current.status !== 'ready') throw new Error('not ready');
+        expect(result.current.footer.isDisabled).toBe(true);
+        await act(() => result.current.status === 'ready' && result.current.footer.onContinue());
+        expect(mockNavigate).not.toHaveBeenCalled();
+    });
+
     it('blocks the continue handler when the selected fee is unavailable', async () => {
         useYieldWithdrawFeesMock.mockReturnValue({
             ...withdrawFees,

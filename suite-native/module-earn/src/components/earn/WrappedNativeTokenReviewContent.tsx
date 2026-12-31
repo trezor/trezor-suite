@@ -16,6 +16,7 @@ import {
     getYieldReviewSummaryState,
     getYieldStatefulReviewOutputs,
 } from '../../utils/yield/yieldReviewOutputUtils';
+import { YieldDepositPausedScreen } from '../yield/YieldDepositPausedScreen';
 import { YieldTransactionReviewSummaryCard } from '../yield/YieldTransactionReviewSummaryCard';
 
 type WrappedNativeTokenReviewContentProps = {
@@ -23,6 +24,7 @@ type WrappedNativeTokenReviewContentProps = {
     amount: string;
     flowContext: 'standalone' | 'in-flow';
     flowType: WrappedNativeFlowType;
+    isDepositPaused?: boolean;
     onBroadcast?: (broadcast: YieldBroadcastTransaction) => void;
     onError?: (errorMessage: 'submit-failed' | 'push-failed') => void;
     preview: YieldReviewPreview;
@@ -36,6 +38,7 @@ export const WrappedNativeTokenReviewContent = ({
     flowContext,
     flowType,
     onBroadcast,
+    isDepositPaused = false,
     onError,
     preview,
     spentToken,
@@ -78,9 +81,13 @@ export const WrappedNativeTokenReviewContent = ({
         isSigned,
         leaveReviewFromDeviceCancel: review.leaveReviewFromDeviceCancel,
         revealConfirmOnTrezorSheet,
-        shouldAutoStartReview: review.status === 'idle',
+        shouldAutoStartReview: review.status === 'idle' && !isDepositPaused,
         startReview: review.startReview,
     });
+
+    if (isDepositPaused && review.status === 'idle') {
+        return <YieldDepositPausedScreen />;
+    }
 
     const reviewOutputs = getYieldStatefulReviewOutputs({
         activeStep,

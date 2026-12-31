@@ -5,6 +5,7 @@ import { type RouteProp, useNavigation, useRoute } from '@react-navigation/nativ
 
 import {
     type YieldRootState,
+    isYieldDepositAvailable,
     selectYieldSessionByFlowKey,
     yieldActions,
 } from '@suite-common/wallet-core';
@@ -108,6 +109,7 @@ export const YieldDepositWrapReviewScreen = () => {
             amount={review.amount}
             flowContext="in-flow"
             flowType="wrap"
+            isDepositPaused={!isYieldDepositAvailable(vault)}
             onBroadcast={handleBroadcast}
             onError={handleReviewError}
             preview={preview}
