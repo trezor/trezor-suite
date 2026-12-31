@@ -86,7 +86,6 @@ export const TransactionReviewSummary = ({
                         <AccountLabel
                             account={account}
                             showAccountTypeBadge
-                            accountTypeBadgeSize="small"
                             data-testid="@modal/header/account-label"
                         />
                     </Row>

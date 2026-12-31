@@ -32,13 +32,7 @@ export const GlobalReceiveAccountListItem = ({
         <>
             <AssetItemIdentityLayout
                 icon={<TokenIcon networkSymbol={account.symbol} size={iconSize} />}
-                primaryContent={
-                    <AccountLabel
-                        account={account}
-                        accountTypeBadgeSize="small"
-                        showAccountTypeBadge
-                    />
-                }
+                primaryContent={<AccountLabel account={account} showAccountTypeBadge />}
                 secondaryContent={
                     address === undefined ? undefined : (
                         <Address

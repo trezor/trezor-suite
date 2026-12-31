@@ -42,11 +42,7 @@ export const EarnYieldClaimRewardsBannerAccountsTooltip = ({
                     {rewards.map(({ account, fiat }) => (
                         <Fragment key={account.key}>
                             <Text>
-                                <AccountLabel
-                                    account={account}
-                                    showAccountTypeBadge
-                                    accountTypeBadgeSize="small"
-                                />
+                                <AccountLabel account={account} showAccountTypeBadge />
                             </Text>
 
                             <HiddenPlaceholder>

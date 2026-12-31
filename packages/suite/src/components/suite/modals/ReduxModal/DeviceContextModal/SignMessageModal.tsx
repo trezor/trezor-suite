@@ -117,11 +117,7 @@ export const SignMessageModal = ({
                             <Row gap={4}>
                                 <TokenIcon size={16} networkSymbol={network.symbol} />
                                 {account ? (
-                                    <AccountLabel
-                                        account={account}
-                                        showAccountTypeBadge
-                                        accountTypeBadgeSize="small"
-                                    />
+                                    <AccountLabel account={account} showAccountTypeBadge />
                                 ) : (
                                     network.name
                                 )}

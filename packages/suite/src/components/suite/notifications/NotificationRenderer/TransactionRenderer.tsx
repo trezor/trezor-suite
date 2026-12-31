@@ -137,7 +137,6 @@ export const TransactionRenderer = ({ render: View, ...props }: TransactionRende
                                             <AccountLabeling
                                                 account={account}
                                                 showAccountTypeBadge
-                                                accountTypeBadgeSize="small"
                                             />
                                         </Row>
                                     ),

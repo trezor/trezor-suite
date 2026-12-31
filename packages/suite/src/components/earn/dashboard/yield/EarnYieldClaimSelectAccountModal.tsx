@@ -208,7 +208,6 @@ export const EarnYieldClaimSelectAccountModal = ({
                                     <AccountLabel
                                         account={accountRewards.account}
                                         showAccountTypeBadge
-                                        accountTypeBadgeSize="small"
                                         typographyStyle="body-md-strong"
                                     />
 

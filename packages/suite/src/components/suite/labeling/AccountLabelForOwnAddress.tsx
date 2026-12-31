@@ -27,7 +27,5 @@ export const AccountLabelForOwnAddress = ({ symbol, address, knownOnly }: Addres
         return !knownOnly ? <Address value={address} isTruncated /> : null;
     }
 
-    return (
-        <AccountLabeling account={firstAccount} accountTypeBadgeSize="small" showAccountTypeBadge />
-    );
+    return <AccountLabeling account={firstAccount} showAccountTypeBadge />;
 };

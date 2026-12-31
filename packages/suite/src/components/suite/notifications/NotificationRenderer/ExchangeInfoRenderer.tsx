@@ -39,7 +39,6 @@ export const ExchangeInfoRenderer = ({ render: View, ...props }: ExchangeInfoRen
                                         <AccountLabeling
                                             account={sendAccount}
                                             showAccountTypeBadge
-                                            accountTypeBadgeSize="small"
                                             accountLabelRowProps={{
                                                 display: 'inline-flex',
                                                 gap: 4,
@@ -52,7 +51,6 @@ export const ExchangeInfoRenderer = ({ render: View, ...props }: ExchangeInfoRen
                                         <AccountLabeling
                                             account={receiveAccount}
                                             showAccountTypeBadge
-                                            accountTypeBadgeSize="small"
                                             accountLabelRowProps={{
                                                 display: 'inline-flex',
                                                 gap: 4,

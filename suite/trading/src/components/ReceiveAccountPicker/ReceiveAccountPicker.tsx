@@ -42,11 +42,7 @@ export const ReceiveAccountPicker = ({ account, address, onClick }: ReceiveAccou
                             ellipsisLineCount={1}
                             maxWidth={200}
                         >
-                            <AccountLabeling
-                                account={account}
-                                accountTypeBadgeSize="small"
-                                showAccountTypeBadge
-                            />
+                            <AccountLabeling account={account} showAccountTypeBadge />
                         </Text>
                     ) : (
                         <>

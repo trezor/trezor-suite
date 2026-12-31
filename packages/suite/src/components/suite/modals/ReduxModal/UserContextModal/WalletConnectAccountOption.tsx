@@ -41,7 +41,6 @@ const WalletConnectAccountOptionComponent = ({ account }: WalletConnectAccountOp
                         <AccountLabel
                             account={account}
                             showAccountTypeBadge
-                            accountTypeBadgeSize="small"
                             rowProps={{ flex: '1', minWidth: 0 }}
                         />
                         {tokenCount > 0 && (
