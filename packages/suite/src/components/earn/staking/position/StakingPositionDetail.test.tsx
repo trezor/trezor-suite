@@ -17,8 +17,13 @@ import {
     routerReducer,
 } from '@suite/router';
 import { mockSuiteRouterHistory } from '@suite/router/mocks';
+import { stakingActions, stakingReducer } from '@suite-common/earn-staking';
 import { mockStakingServices } from '@suite-common/earn-staking/mocks';
-import { type StakingPosition, stakingProviderIdSchema } from '@suite-common/earn-staking-common';
+import {
+    type StakingPosition,
+    stakingAmountSchema,
+    stakingProviderIdSchema,
+} from '@suite-common/earn-staking-common';
 import { mockStakingProductDescriptor } from '@suite-common/earn-staking-common/mocks';
 import { mockNetworksServices } from '@suite-common/networks/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
@@ -44,6 +49,7 @@ import {
 const CONTENT = '@earn/staking-position/content';
 const EMPTY_STAKING_CARD = '@wallet/staking/empty-card';
 const BALANCE_CARD = '@earn/staking-position/balance';
+const INSTANT_STAKE_BANNER = '@staking/instant-stake-banner';
 
 const ethAccount = mockWalletAccount({
     symbol: ETH,
@@ -167,6 +173,7 @@ const renderDetail = (
     };
     const reducer: Reducer<MockSuiteState> = (state = initialState, action) => ({
         ...state,
+        earn: { ...state.earn, staking: stakingReducer(state.earn.staking, action) },
         modal: modalReducer(state.modal, action),
         router: routerReducer(state.router, action),
     });
@@ -223,6 +230,50 @@ describe('StakingPositionDetail', () => {
         expect(screen.getByTestId(CONTENT)).toBeInTheDocument();
         expect(screen.getByTestId(EMPTY_STAKING_CARD)).toBeInTheDocument();
         expect(screen.queryByTestId(BALANCE_CARD)).not.toBeInTheDocument();
+    });
+
+    it('keeps the message of an instant payout that ended the whole staking', () => {
+        const { store } = renderDetail(
+            { ...ethAccountParams, productId: ethProduct.id },
+            {
+                positions: [
+                    {
+                        ...ethPosition,
+                        pendingTransactions: [{ txid: '0x1', operation: 'unstake' }],
+                    },
+                ],
+            },
+        );
+        const syncPositions = (positions: readonly StakingPosition[]) =>
+            act(() => {
+                store.dispatch(
+                    stakingActions.positionsSynced({
+                        accountKey: ethAccount.key,
+                        positions,
+                        transactions: {},
+                    }),
+                );
+            });
+
+        syncPositions([
+            {
+                ...ethPosition,
+                details: {
+                    kind: 'everstake-pooled',
+                    instantFills: [
+                        {
+                            txid: '0x1',
+                            operation: 'unstake',
+                            amount: stakingAmountSchema.parse('1000000000000000000'),
+                        },
+                    ],
+                },
+            },
+        ]);
+        syncPositions([]);
+
+        expect(screen.getByTestId(EMPTY_STAKING_CARD)).toBeInTheDocument();
+        expect(screen.getByTestId(INSTANT_STAKE_BANNER)).toBeInTheDocument();
     });
 
     it('keeps its content while a foreground app, as the device switcher, is open over it', () => {
