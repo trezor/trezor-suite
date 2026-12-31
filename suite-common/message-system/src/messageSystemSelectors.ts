@@ -114,7 +114,7 @@ export const selectFeatureMessage = createMemoizedSelector(
         ),
 );
 
-const selectFeatureMessages = createMemoizedSelector(
+export const selectFeaturesConfig = createMemoizedSelector(
     [selectActiveFeatureMessages, (_state, domain: FeatureDomain) => domain],
     (activeFeatureMessages, domain) =>
         activeFeatureMessages.filter(message =>
@@ -186,12 +186,6 @@ export const selectIsYieldFeatureDisabled = createMemoizedSelector(
 
         return featureFlag !== undefined ? !featureFlag : false;
     },
-);
-
-export const selectFeaturesConfig = createMemoizedSelector(
-    [selectFeatureMessages, (_state, domain: FeatureDomain) => domain],
-    (messages, domain) =>
-        messages.filter(message => message?.feature?.find(feature => feature.domain === domain)),
 );
 
 // These don't need memoization as they're simple computations
