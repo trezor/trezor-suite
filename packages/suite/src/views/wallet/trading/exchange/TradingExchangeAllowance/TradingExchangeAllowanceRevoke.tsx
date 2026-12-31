@@ -8,9 +8,9 @@ import { openModal } from '@suite/modal';
 import { REVOKE_ALLOWANCE_AMOUNT } from '@suite-common/wallet-core';
 import { type Account, type FeeLevelLabel } from '@suite-common/wallet-types';
 import { asAmountSubunit, subunitsToUnits } from '@suite-common/wallet-utils';
-import { Button, Column, Row, Spinner, Text, TextButton } from '@trezor/components';
+import { Banner, Button, Column, Row, Spinner, Text, TextButton } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
-import { PencilSimpleIcon } from '@trezor/icons';
+import { PencilSimpleIcon, WarningIcon } from '@trezor/icons';
 import { useAsyncClickHandler } from '@trezor/react-utils';
 import { injectDispatch } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
@@ -64,6 +64,7 @@ export const TradingExchangeAllowanceRevoke = ({
         isComposing,
         isSending,
         composedTransaction,
+        composedLevelsError,
         canSubmit,
         selectedFee,
         methods,
@@ -168,7 +169,7 @@ export const TradingExchangeAllowanceRevoke = ({
                         <Text typographyStyle="body-sm" intent="neutral" priority="secondary">
                             <Translation id="TR_NETWORK_FEE" />
                         </Text>
-                        {isComposing || !composedTransaction ? (
+                        {isComposing || (!composedTransaction && !composedLevelsError) ? (
                             <Spinner size={16} isDisabled />
                         ) : (
                             <TextButton
@@ -179,21 +180,37 @@ export const TradingExchangeAllowanceRevoke = ({
                                 isUnderlined
                                 data-testid="@trading/allowance/fee"
                             >
-                                <BaseCurrencyValue
-                                    disableHiddenPlaceholder
-                                    amount={subunitsToUnits({
-                                        value: asAmountSubunit(
-                                            new BigNumber(composedTransaction.fee),
-                                        ),
-                                        symbol: account.symbol,
-                                    }).toString()}
-                                    symbol={account.symbol}
-                                    rateType="current"
-                                    showApproximationIndicator
-                                />
+                                {composedTransaction ? (
+                                    <BaseCurrencyValue
+                                        disableHiddenPlaceholder
+                                        amount={subunitsToUnits({
+                                            value: asAmountSubunit(
+                                                new BigNumber(composedTransaction.fee),
+                                            ),
+                                            symbol: account.symbol,
+                                        }).toString()}
+                                        symbol={account.symbol}
+                                        rateType="current"
+                                        showApproximationIndicator
+                                    />
+                                ) : (
+                                    '-'
+                                )}
                             </TextButton>
                         )}
                     </Row>
+                )}
+                {hasAllowance && !isRevokePending && composedLevelsError && (
+                    <Banner
+                        intent="critical"
+                        icon={WarningIcon}
+                        description={
+                            <Translation
+                                id={composedLevelsError.id}
+                                values={composedLevelsError.values}
+                            />
+                        }
+                    />
                 )}
                 {revokeTxid !== null && (
                     <Row justifyContent="center" gap={4} margin={{ top: 4 }}>
