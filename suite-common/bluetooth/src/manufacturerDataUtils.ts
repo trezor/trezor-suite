@@ -25,28 +25,6 @@ const parseFilterPolicy = (value: number): BluetoothFilterPolicy => ({
     user_disconnected: !!(value & ADV_FLAG_USER_DISCONNECT),
 });
 
-const serializeFilterPolicy = (policy?: BluetoothFilterPolicy) => {
-    let value = 0;
-    if (policy) {
-        if (policy.pairing) {
-            value |= ADV_FLAG_PAIRING;
-        }
-        if (policy.bond_memory_full) {
-            value |= ADV_FLAG_BOND_MEM_FULL;
-        }
-        if (policy.connected) {
-            value |= ADV_FLAG_DEV_CONNECTED;
-        }
-    }
-
-    return value;
-};
-
-const serializeDeviceModel = (m: DeviceModelInternal) =>
-    Object.keys(MODEL_BLE_CODE)
-        .map(k => Number(k))
-        .find(k => MODEL_BLE_CODE[k] === m) || 0;
-
 /**
  * Manufacturer Specific Data
  *
@@ -73,9 +51,3 @@ export const parseManufacturerData = (bytes: number[]): BluetoothManufacturerDat
         filterPolicy: parseFilterPolicy(filterPolicyByte),
     };
 };
-
-export const serializeManufacturerData = (data: BluetoothManufacturerData): number[] => [
-    serializeFilterPolicy(data.filterPolicy),
-    data.deviceColor,
-    serializeDeviceModel(data.deviceModel),
-];

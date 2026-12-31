@@ -28,4 +28,4 @@ export {
 
 export { filterOutOldDuplicates } from './filterOutOldDuplicates';
 
-export { parseManufacturerData, serializeManufacturerData } from './manufacturerDataUtils';
+export { parseManufacturerData } from './manufacturerDataUtils';
