@@ -3,6 +3,7 @@ import { type useNetworkStakingRate } from '@suite-common/earn-staking';
 import { mockStakingState } from '@suite-common/earn-staking/mocks';
 import {
     type StakingPosition,
+    type StakingProductDescriptor,
     stakingAmountSchema,
     stakingProviderIdSchema,
 } from '@suite-common/earn-staking-common';
@@ -138,6 +139,7 @@ const mockDelegation = (): StakingPosition =>
 
 type RenderStakingBannerParams = {
     accounts: Account[];
+    stakingProducts?: StakingProductDescriptor[];
     stakingPositions?: Partial<Record<AccountKey, readonly StakingPosition[]>>;
     stakingRate?: number;
     closedEarnBannerSymbols?: NetworkSymbol[];
@@ -146,6 +148,7 @@ type RenderStakingBannerParams = {
 
 const renderStakingBanner = async ({
     accounts,
+    stakingProducts = STAKING_PRODUCTS,
     stakingPositions = {},
     stakingRate,
     closedEarnBannerSymbols = [],
@@ -171,7 +174,7 @@ const renderStakingBanner = async ({
         earn: {
             staking: mockStakingState({
                 platform: 'mobile',
-                descriptors: STAKING_PRODUCTS,
+                descriptors: stakingProducts,
                 positions: stakingPositions,
             }),
         },
@@ -321,6 +324,20 @@ describe('AssetDetailStakingBanner', () => {
 
     it('stays hidden once the banner was dismissed for the network', async () => {
         await renderStakingBanner({ accounts: [mockAccount(SOL)], closedEarnBannerSymbols: [SOL] });
+
+        expect(screen.queryByText(exploreButtonLabel)).toBeNull();
+    });
+
+    it('stays hidden for an asset whose staking the app only shows', async () => {
+        await renderStakingBanner({
+            accounts: [mockAccount(ADA)],
+            stakingProducts: [
+                {
+                    ...ADA_STAKING_PRODUCT,
+                    platforms: { desktop: { access: 'manage' }, mobile: { access: 'read-only' } },
+                },
+            ],
+        });
 
         expect(screen.queryByText(exploreButtonLabel)).toBeNull();
     });

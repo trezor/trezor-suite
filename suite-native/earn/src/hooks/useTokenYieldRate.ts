@@ -19,6 +19,5 @@ export const useTokenYieldRate = ({ account, token, variant }: UseTokenYieldRate
         networkSymbol: account.symbol,
         token,
         variant,
-        stakingScope: 'manageable',
         accountKey: account.key,
     });
