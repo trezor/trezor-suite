@@ -26,7 +26,7 @@ import type { BaseCurrencyCode } from '@trezor/blockchain-link-types';
 import { useServices } from '@trezor/dependency-injection';
 import { useValueChangeEffect } from '@trezor/react-utils';
 import { injectDispatch } from '@trezor/redux-utils';
-import { throwError } from '@trezor/utils';
+import { cloneObject, throwError } from '@trezor/utils';
 
 import { fillSendForm, resetProtocol } from '#src/actions/suite/protocolActions';
 import {
@@ -274,7 +274,8 @@ export const useSendForm = (props: UseSendFormProps): SendContextValues => {
 
     // get response from TransactionReviewModal
     const sign = useCallback(async () => {
-        const currentFormState = getValues();
+        // The values are live and the form can still be edited while the signing is being prepared.
+        const currentFormState = cloneObject(getValues());
         const precomposedTransaction = composedLevels
             ? composedLevels[currentFormState.selectedFee || 'normal']
             : undefined;

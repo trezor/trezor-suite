@@ -1,9 +1,10 @@
 import '@suite-common/test-utils/globalOverrides';
 
-import { type PropsWithChildren, useEffect, useState } from 'react';
+import { type PropsWithChildren, act, useEffect, useState } from 'react';
 import { type DeepPartial } from 'react-hook-form';
 
 import { waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 import { selectFullSelectedAccount } from '@suite/account';
 import { type DesktopAnalyticsDep } from '@suite/analytics';
@@ -58,6 +59,7 @@ import { createEthereumSuiteCommonNetworkModule } from '@trezor/network-ethereum
 import { asProtocol } from '@trezor/network-module-suite-common-types';
 import { createRippleSuiteCommonNetworkModule } from '@trezor/network-ripple-suite-common';
 import { type WithServices } from '@trezor/redux-utils';
+import { createDeferred } from '@trezor/utils';
 
 import { type ProtocolState } from '#src/reducers/suite/protocolState';
 import { createTestNetworkSuiteCommonModuleApi } from '#src/support/test-utils/createTestNetworkSuiteCommonModuleApi';
@@ -547,6 +549,44 @@ describe('useSendForm hook', () => {
             TEST_TIMEOUT,
         );
     });
+
+    it(
+        'signs the values from the moment the review was opened',
+        async () => {
+            const services = createTestServices({
+                selectedAccount: fixtures.ETH_ACCOUNT,
+                send: { drafts: fixtures.getDraft() },
+            });
+            const callback: TestCallback = {};
+            const { unmount } = renderWithProviders(
+                { ...services, networks: { ...services.networks, networkIcon } },
+                <SendFormWrapper>
+                    <Component callback={callback} />
+                </SendFormWrapper>,
+            );
+            await waitForLoader();
+            const nonce = createDeferred<any>();
+            jest.mocked(TrezorBlockchain.getAccountInfo).mockReturnValueOnce(nonce.promise);
+
+            await userEvent.click(findByTestId('@send/review-button'));
+            act(() => callback.getContextValues!().setValue('outputs.0.amount', '2'));
+            await act(() => {
+                nonce.resolve({ success: false, error: {} });
+
+                return nonce.promise;
+            });
+
+            await waitFor(() =>
+                expect(TrezorConnect.ethereumSignTransaction).toHaveBeenCalledWith(
+                    expect.objectContaining({
+                        transaction: expect.objectContaining({ value: '0xde0b6b3a7640000' }), // 1 ETH
+                    }),
+                ),
+            );
+            unmount();
+        },
+        TEST_TIMEOUT,
+    );
 
     fixtures.feeChange.forEach(f => {
         // Add conditional test execution

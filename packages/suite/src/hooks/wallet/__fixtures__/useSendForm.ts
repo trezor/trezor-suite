@@ -483,7 +483,7 @@ const DEFAULT_DRAFT = {
     selectedUtxos: [],
 };
 
-const getDraft = (draft?: any): Record<SendFormDraftKey, FormState> => ({
+export const getDraft = (draft?: any): Record<SendFormDraftKey, FormState> => ({
     ['xpub-btc-1stTestnetAddress@device_id:0' as SendFormDraftKey]: {
         ...DEFAULT_DRAFT,
         outputs: [
