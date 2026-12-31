@@ -317,7 +317,9 @@ export const getRootReducer: any = (selectedAccount = BTC_ACCOUNT, fees = DEFAUL
                 ],
                 () => ({}),
             ),
-            selectedAccount: createReducer(selectedAccount, () => ({})),
+            selectedAccount: createReducer(selectedAccount as SelectedAccountStatus, builder =>
+                builder.addCase(accountsActions.updateSelectedAccount, (_, { payload }) => payload),
+            ),
             phishing: createReducer(
                 { dustPhishing: { isEnabled: false, dustThreshold: '0' } },
                 () => ({}),
@@ -483,7 +485,7 @@ const DEFAULT_DRAFT = {
     selectedUtxos: [],
 };
 
-const getDraft = (draft?: any): Record<SendFormDraftKey, FormState> => ({
+export const getDraft = (draft?: any): Record<SendFormDraftKey, FormState> => ({
     ['xpub-btc-1stTestnetAddress@device_id:0' as SendFormDraftKey]: {
         ...DEFAULT_DRAFT,
         outputs: [
