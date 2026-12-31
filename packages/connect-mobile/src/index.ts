@@ -200,7 +200,10 @@ export class TrezorConnectDeeplink implements TrezorConnectCore<ConnectMobileSet
 
         // A successful call answers with `payload`, a failed one with `error`.
         const { success, payload, error, device } = parsedParams ?? {};
-        if (success ? payload === undefined : !error?.code) {
+        if (
+            typeof success !== 'boolean' ||
+            (success ? payload === undefined : typeof error?.code !== 'string' || !error.code)
+        ) {
             this.messages.resolve(id, {
                 id,
                 ...createErrorMessage(
