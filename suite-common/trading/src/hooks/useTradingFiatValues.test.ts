@@ -108,7 +108,7 @@ describe('useTradingFiatValues', () => {
             );
 
             expect(result.current).not.toBeNull();
-            expect(result.current?.fiatValue).toBe('50000.00');
+            expect(result.current?.fiatValue?.toString()).toBe('50000');
             expect(result.current?.symbol).toBe('btc');
             expect(result.current?.accountBalance).toBe('1');
             expect(result.current?.tokenAddress).toBeUndefined();
@@ -142,7 +142,7 @@ describe('useTradingFiatValues', () => {
             );
 
             expect(result.current).not.toBeNull();
-            expect(result.current?.fiatValue).toBe('7500.00');
+            expect(result.current?.fiatValue?.toString()).toBe('7500');
             expect(result.current?.symbol).toBe('eth');
             expect(result.current?.tokenAddress).toBeUndefined();
         });

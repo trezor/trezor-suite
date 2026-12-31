@@ -12,7 +12,6 @@ import {
     selectIsAmountInSats,
 } from '@suite-common/wallet-core';
 import { asBaseCurrencyAmount } from '@suite-common/wallet-types';
-import { BigNumber } from '@trezor/utils';
 
 export const useTradingFiatValues = (
     amount: string | undefined,
@@ -39,6 +38,8 @@ export const useTradingFiatValues = (
 
     return {
         ...ret,
-        baseCurrencyAmount: fiatValue ? asBaseCurrencyAmount(new BigNumber(fiatValue)) : undefined,
+        baseCurrencyAmount: fiatValue
+            ? asBaseCurrencyAmount(fiatValue.decimalPlaces(2))
+            : undefined,
     };
 };

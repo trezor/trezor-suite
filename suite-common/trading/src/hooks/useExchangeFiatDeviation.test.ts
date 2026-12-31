@@ -1,118 +1,118 @@
-import { renderHook } from '@testing-library/react';
 import { type CryptoId } from 'invity-api';
 
+import { type Timestamp } from '@suite-common/wallet-types';
+import { getFiatRateKey } from '@suite-common/wallet-utils';
 import type { BaseCurrencyCode } from '@trezor/blockchain-link-types';
-import { asNetworkSymbol } from '@trezor/network-module-types';
+import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-types';
 
 import { useExchangeFiatDeviation } from './useExchangeFiatDeviation';
-import { type TradingFiatRatesReturn, useTradingFiatValues } from './useTradingFiatValues';
+import {
+    createTestStateWithWalletSettings,
+    renderHookWithTradingStore,
+} from '../test-utils/testUtils';
 
-jest.mock('./useTradingFiatValues', () => ({
-    useTradingFiatValues: jest.fn(),
-}));
-
-const mockedUseTradingFiatValues = jest.mocked(useTradingFiatValues);
-
-const BITCOIN_CRYPTO_ID = 'bitcoin' as CryptoId;
-const ETHEREUM_CRYPTO_ID = 'ethereum' as CryptoId;
 const btcSymbol = asNetworkSymbol('btc');
+const ethSymbol = asNetworkSymbol('eth');
 
-const defaultProps = {
-    sendCryptoId: BITCOIN_CRYPTO_ID,
-    sendAmount: '1',
-    receiveCryptoId: ETHEREUM_CRYPTO_ID,
-    receiveAmount: '10',
-    fiatCurrency: 'usd' as BaseCurrencyCode,
+type RenderProps = {
+    sendAmount: string;
+    receiveAmount: string;
+    fiatCurrency?: BaseCurrencyCode;
+    rate?: number;
 };
 
-const createTradingFiatValuesResult = (fiatValue: string | null): TradingFiatRatesReturn => ({
-    fiatValue,
-    fiatRate: undefined,
-    accountBalance: '1',
-    formattedBalance: '1',
-    symbol: btcSymbol,
-    networkDecimals: 8,
-    tokenAddress: undefined,
-    fiatRatesUpdater: () => Promise.resolve(null),
-});
+const renderUseExchangeFiatDeviation = ({
+    sendAmount,
+    receiveAmount,
+    fiatCurrency = 'usd',
+    rate = 1,
+}: RenderProps) => {
+    const createRate = (symbol: NetworkSymbol) => ({
+        rate,
+        usdRate: rate,
+        lastTickerTimestamp: 1000000 as Timestamp,
+        lastSuccessfulFetchTimestamp: 1000000 as Timestamp,
+        isLoading: false,
+        error: null,
+        ticker: { symbol },
+    });
 
-const renderUseExchangeFiatDeviation = (props: Partial<typeof defaultProps> = {}) =>
-    renderHook(() => useExchangeFiatDeviation({ ...defaultProps, ...props }));
+    return renderHookWithTradingStore(
+        () =>
+            useExchangeFiatDeviation({
+                sendCryptoId: 'bitcoin' as CryptoId,
+                sendAmount,
+                receiveCryptoId: 'ethereum' as CryptoId,
+                receiveAmount,
+                fiatCurrency,
+            }),
+        {
+            preloadedState: createTestStateWithWalletSettings({
+                fiat: {
+                    current: {
+                        [getFiatRateKey(btcSymbol, fiatCurrency)]: createRate(btcSymbol),
+                        [getFiatRateKey(ethSymbol, fiatCurrency)]: createRate(ethSymbol),
+                    },
+                    lastWeek: {},
+                    historic: {},
+                },
+            }),
+        },
+    );
+};
 
 describe('useExchangeFiatDeviation', () => {
-    beforeEach(() => {
-        jest.clearAllMocks();
-    });
-    it('returns deviation and no threshold flags when below threshold', () => {
-        mockedUseTradingFiatValues
-            .mockReturnValueOnce(createTradingFiatValuesResult('1000'))
-            .mockReturnValueOnce(createTradingFiatValuesResult('980'));
+    it.each([
+        ['no threshold flags when below threshold', '1000', '980', 0.02, false, false],
+        ['the first threshold at 10%', '1000', '900', 0.1, true, false],
+        ['both thresholds at 20%', '1000', '800', 0.2, true, true],
+        ['the whole send value when nothing is received', '1000', '0', 1, true, true],
+    ])(
+        'reports %s',
+        (_, sendAmount, receiveAmount, deviation, exceedsThreshold, exceedsHighThreshold) => {
+            const { result } = renderUseExchangeFiatDeviation({ sendAmount, receiveAmount });
 
-        const { result } = renderUseExchangeFiatDeviation();
+            expect(result.current).toEqual({ deviation, exceedsThreshold, exceedsHighThreshold });
+        },
+    );
 
-        expect(result.current).toEqual({
-            deviation: 0.02,
-            exceedsThreshold: false,
-            exceedsHighThreshold: false,
-        });
-    });
+    it.each([
+        ['$300 to $120', '300', '120', true],
+        ['$1,200 to $520', '1200', '520', true],
+        ['$1,500 to $1,490', '1500', '1490', false],
+        ['$9,000 to $6,000', '9000', '6000', true],
+    ])(
+        'compares %s with bitcoin at $100,000 as the base currency',
+        (_, sendAmount, receiveAmount, isWarningExpected) => {
+            const { result } = renderUseExchangeFiatDeviation({
+                sendAmount,
+                receiveAmount,
+                fiatCurrency: 'btc',
+                rate: 0.00001,
+            });
 
-    it('sets deviation at 10%', () => {
-        mockedUseTradingFiatValues
-            .mockReturnValueOnce(createTradingFiatValuesResult('1000'))
-            .mockReturnValueOnce(createTradingFiatValuesResult('900'));
-
-        const { result } = renderUseExchangeFiatDeviation();
-
-        expect(result.current).toEqual({
-            deviation: 0.1,
-            exceedsThreshold: true,
-            exceedsHighThreshold: false,
-        });
-    });
-
-    it('sets deviation at 20%', () => {
-        mockedUseTradingFiatValues
-            .mockReturnValueOnce(createTradingFiatValuesResult('1000'))
-            .mockReturnValueOnce(createTradingFiatValuesResult('800'));
-
-        const { result } = renderUseExchangeFiatDeviation();
-
-        expect(result.current).toEqual({
-            deviation: 0.2,
-            exceedsThreshold: true,
-            exceedsHighThreshold: true,
-        });
-    });
-
-    it('reports the whole send value as deviation when nothing is received', () => {
-        mockedUseTradingFiatValues
-            .mockReturnValueOnce(createTradingFiatValuesResult('1000'))
-            .mockReturnValueOnce(createTradingFiatValuesResult('0.00'));
-
-        const { result } = renderUseExchangeFiatDeviation({ receiveAmount: '0' });
-
-        expect(result.current).toEqual({
-            deviation: 1,
-            exceedsThreshold: true,
-            exceedsHighThreshold: true,
-        });
-    });
+            expect(result.current).toMatchObject({
+                exceedsThreshold: isWarningExpected,
+                exceedsHighThreshold: isWarningExpected,
+            });
+        },
+    );
 
     it('returns null when the send value is zero', () => {
-        mockedUseTradingFiatValues
-            .mockReturnValueOnce(createTradingFiatValuesResult('0.00'))
-            .mockReturnValueOnce(createTradingFiatValuesResult('980'));
-
-        const { result } = renderUseExchangeFiatDeviation();
+        const { result } = renderUseExchangeFiatDeviation({
+            sendAmount: '0',
+            receiveAmount: '980',
+        });
 
         expect(result.current).toBeNull();
     });
 
     it('returns null when fiat values are missing', () => {
-        mockedUseTradingFiatValues.mockReturnValue(null);
-
-        const { result } = renderUseExchangeFiatDeviation();
+        const { result } = renderUseExchangeFiatDeviation({
+            sendAmount: '1000',
+            receiveAmount: '980',
+            rate: 0,
+        });
 
         expect(result.current).toBeNull();
     });

@@ -21,13 +21,6 @@ export type FiatDeviationResult = {
     exceedsHighThreshold: boolean;
 };
 
-const parseFiatValue = (value: string | undefined | null): number | null => {
-    if (!value) return null;
-    const n = Number(value);
-
-    return Number.isFinite(n) && n >= 0 ? n : null;
-};
-
 export const useExchangeFiatDeviation = ({
     sendCryptoId,
     sendAmount,
@@ -47,15 +40,15 @@ export const useExchangeFiatDeviation = ({
         amount: receiveAmount,
     });
 
-    const sendFiatValue = parseFiatValue(sendFiat?.fiatValue);
-    const receiveFiatValue = parseFiatValue(receiveFiat?.fiatValue);
+    const sendFiatValue = sendFiat?.fiatValue;
+    const receiveFiatValue = receiveFiat?.fiatValue;
 
     // The send value divides the deviation, while receiving nothing is a full 100% deviation.
-    if (sendFiatValue === null || sendFiatValue === 0 || receiveFiatValue === null) {
+    if (!sendFiatValue?.gt(0) || !receiveFiatValue) {
         return null;
     }
 
-    const deviation = (sendFiatValue - receiveFiatValue) / sendFiatValue;
+    const deviation = sendFiatValue.minus(receiveFiatValue).div(sendFiatValue).toNumber();
 
     return {
         deviation,

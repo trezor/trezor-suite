@@ -10,7 +10,12 @@ import {
     selectFiatRatesByFiatRateKey,
     updateFiatRatesThunk,
 } from '@suite-common/wallet-core';
-import { type FiatRatesResult, type Rate, type Timestamp } from '@suite-common/wallet-types';
+import {
+    type BaseCurrencyAmount,
+    type FiatRatesResult,
+    type Rate,
+    type Timestamp,
+} from '@suite-common/wallet-types';
 import {
     convertAmountUnitsToSubunits,
     getFiatRateKey,
@@ -38,7 +43,7 @@ export interface TradingFiatRatesProps {
 }
 
 export interface TradingFiatRatesReturn {
-    fiatValue: string | null;
+    fiatValue: BaseCurrencyAmount | null;
     fiatRate: Rate | undefined;
     accountBalance: string;
     formattedBalance: string;
@@ -137,10 +142,9 @@ export const useTradingFiatValues = ({
     const formattedBalance = shouldSendInSats
         ? convertAmountUnitsToSubunits(amount, network.decimals)
         : amount;
-    const fiatValue = toFiatCurrency({ amount, rate: fiatRate?.rate })?.toFixed(2) ?? null;
 
     return {
-        fiatValue,
+        fiatValue: toFiatCurrency({ amount, rate: fiatRate?.rate }),
         fiatRate,
         accountBalance: amount,
         formattedBalance,
