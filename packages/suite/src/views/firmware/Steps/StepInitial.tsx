@@ -62,9 +62,8 @@ export const StepInitial = ({
                             }
                             data-testid="@firmware/install-button"
                             isDisabled={
-                                isCustomFirmware
-                                    ? !isCustomFirmwareUploaded
-                                    : multipleDevicesConnected
+                                multipleDevicesConnected ||
+                                (isCustomFirmware && !isCustomFirmwareUploaded)
                             }
                         >
                             <Translation id={shouldCheckSeed ? 'TR_CONTINUE' : 'TR_INSTALL'} />
