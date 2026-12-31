@@ -30,7 +30,6 @@ export type LoadingContentProps = {
     isLoading?: boolean;
     size?: SpinnerSize;
     isSuccessful?: boolean;
-    isLoadingPositionReversed?: boolean;
     /**
      * If true, `children` will slide to the right when loading starts and are initially placed at -{size}px.
      */
@@ -42,7 +41,6 @@ export const LoadingContent = ({
     isLoading = false,
     size = 24,
     isSuccessful = true,
-    isLoadingPositionReversed = false,
     slideContent = true,
 }: LoadingContentProps) => {
     const [isSpinnerVisible, setIsSpinnerVisible] = useState(false);
@@ -56,28 +54,18 @@ export const LoadingContent = ({
 
     return (
         <LoadingWrapper data-component="LoadingContent">
-            {!isLoadingPositionReversed && (
-                <LoadingContentSpinner
-                    isLoading={isLoading}
-                    isSuccessful={isSuccessful}
-                    isVisible={isSpinnerVisible}
-                    size={size}
-                />
-            )}
+            <LoadingContentSpinner
+                isLoading={isLoading}
+                isSuccessful={isSuccessful}
+                isVisible={isSpinnerVisible}
+                size={size}
+            />
             {slideContent ? (
                 <ContentCell $isLoading={isLoading} $size={size}>
                     {children}
                 </ContentCell>
             ) : (
                 children
-            )}
-            {isLoadingPositionReversed && (
-                <LoadingContentSpinner
-                    isLoading={isLoading}
-                    isSuccessful={isSuccessful}
-                    isVisible={isSpinnerVisible}
-                    size={size}
-                />
             )}
         </LoadingWrapper>
     );
