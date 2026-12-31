@@ -23,6 +23,7 @@ type TronRawData = {
     expiration: number;
     timestamp: number;
     fee_limit?: number;
+    data?: string;
     contract: TronContractInput[];
 };
 
@@ -157,6 +158,8 @@ const tronRequestThunk = createThunk<
                     expiration: rawData.expiration,
                     timestamp: rawData.timestamp,
                     fee_limit: rawData.fee_limit,
+                    // An empty memo is not part of the transaction, but the firmware would sign it.
+                    data: rawData.data || undefined,
                     contract: rawData.contract,
                 },
                 source: {
