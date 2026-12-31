@@ -8,7 +8,7 @@ import { lazyComponentByName } from '@trezor/lazy-loading';
 /**
  * Eager: ActivateAssetsModal, AddAccountModal and TransactionReviewModal set state.modal.preserve
  * from a mount effect, and a lazy boundary would delay it past UI_EVENTS.CLOSE_UI_WINDOW, which
- * resets the modal (see modalReducer). QrScannerModal already lazy loads @zxing/library itself.
+ * resets the modal (see modalReducer). QrScannerModal already lazy loads qr itself.
  */
 import { ActivateAssetsModal } from './ActivateAssetsModal';
 import { TransactionReviewModal } from '../TransactionReviewModal/TransactionReviewModal';

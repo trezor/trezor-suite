@@ -71,8 +71,7 @@ pako
 pdfmake
 @types/pdfmake
 qrcode.react
-react-zxing
-@zxing/library
+qr
 vm-browserify
 core-js
 styled-components
