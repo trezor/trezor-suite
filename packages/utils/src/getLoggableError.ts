@@ -1,5 +1,17 @@
-// These point to a mistake in the code, so their message is logged too.
-const ENGINE_ERROR_NAMES = ['TypeError', 'ReferenceError'];
+// Custom names and even engine-generated messages can include input values.
+const ERROR_NAMES = new Set([
+    'AbortError',
+    'AggregateError',
+    'Error',
+    'EvalError',
+    'RangeError',
+    'ReferenceError',
+    'SolanaError',
+    'SyntaxError',
+    'TimeoutError',
+    'TypeError',
+    'URIError',
+]);
 
 // V8 and Hermes put the message in front of the frames, so only the frames are kept.
 const STACK_FRAME = /^\s+at .+:\d+:\d+\)?$|^[^@]*@\S+:\d+:\d+$/;
@@ -9,13 +21,16 @@ const STACK_FRAME = /^\s+at .+:\d+:\d+\)?$|^[^@]*@\S+:\d+:\d+$/;
  * An `Error` keeps its stack.
  */
 export const getLoggableError = (text: string, error: unknown, code?: string): Error | string => {
-    const { name = 'unknown error', message }: Partial<Error> = Object(error);
-    const reason = ENGINE_ERROR_NAMES.includes(name) ? `${name}: ${message}` : (code ?? name);
-    const loggedText = `${text}: ${reason}`;
+    if (!(error instanceof Error)) return `${text}: ${code ?? 'unknown error'}`;
 
-    if (!(error instanceof Error)) return loggedText;
+    const name = ERROR_NAMES.has(error.name) ? error.name : 'Error';
+    const loggedText = `${text}: ${code ?? name}`;
 
-    const frames = error.stack?.split('\n').filter(line => STACK_FRAME.test(line)) ?? [];
+    // A multiline message can itself contain lines that look like frames.
+    const stack = typeof error.stack === 'string' ? error.stack : '';
+    const header = `${error.name}: ${error.message}`;
+    const trace = stack.startsWith(header) ? stack.slice(header.length) : stack;
+    const frames = trace.split('\n').filter(line => STACK_FRAME.test(line));
     const loggableError = new Error(loggedText);
     loggableError.name = name;
     loggableError.stack = [`${name}: ${loggedText}`, ...frames].join('\n');
