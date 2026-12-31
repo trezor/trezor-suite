@@ -298,9 +298,9 @@ const outputSchema = yup.object({
             'too-many-decimals',
             'Too many decimals.',
             (value, { options: { context } }: yup.TestContext<SendFormFormContext>) => {
-                const { decimals = 8 } = context!;
+                const { decimals = 8, isValueInSats } = context!;
 
-                return isDecimalsValid(value, decimals);
+                return isDecimalsValid(value, isValueInSats ? 0 : decimals);
             },
         )
         // A manual setError would be wiped by the next revalidation, which re-mounts the fee
