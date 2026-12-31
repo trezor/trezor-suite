@@ -853,8 +853,9 @@ export const isAccountOutdated = (account: Account, freshInfo: AccountInfo) => {
                 freshInfo.misc!.stellarSequence !== account.misc.stellarSequence ||
                 freshInfo.balance !== account.balance ||
                 freshInfo.misc!.reserve !== account.misc.reserve ||
-                // compare token balances (detect token balance changes)
-                JSON.stringify(freshInfo.tokens) !== JSON.stringify(account.tokens)
+                haveTokenBalancesChanged(freshInfo.tokens, account.tokens) ||
+                // a contract token the user removed at zero balance
+                (freshInfo.tokens?.length ?? 0) !== (account.tokens?.length ?? 0)
             );
         case 'ethereum':
             return (

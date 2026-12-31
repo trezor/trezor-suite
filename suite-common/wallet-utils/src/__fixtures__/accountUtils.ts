@@ -664,4 +664,65 @@ const evmTokenCases = [
     },
 ];
 
-export const isAccountOutdated = [...cardanoOutdatedCases, ...evmTokenCases];
+const STELLAR_USDC = 'USDC-GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN';
+const STELLAR_CONTRACT = 'CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA';
+const stellarToken = (contract: string, balance: string) =>
+    mockAccountToken({ standard: 'STELLAR-CLASSIC', contract, decimals: 7, balance });
+const stellarHistory = { total: -1, unconfirmed: 0 };
+const stellarMisc = { stellarSequence: '1', reserve: '10000000' };
+const stellarAccount = (tokens: AccountWithNetworkType<'stellar'>['tokens']) =>
+    ({
+        ...mockWalletAccount({
+            symbol: asNetworkSymbol('xlm'),
+            balance: '100000000',
+            history: stellarHistory,
+            tokens,
+        }),
+        misc: stellarMisc,
+    }) as AccountWithNetworkType<'stellar'>;
+const stellarFreshInfo = (tokens: TokenInfo[] | undefined, balance = '100000000') =>
+    ({ balance, history: stellarHistory, misc: stellarMisc, tokens }) as AccountInfo;
+
+const stellarTokenCases = [
+    {
+        description: 'stellar: same token, same balance',
+        account: stellarAccount([stellarToken(STELLAR_USDC, '12.5')]),
+        freshInfo: stellarFreshInfo([stellarToken(STELLAR_USDC, '125000000')]),
+        result: false,
+    },
+    {
+        description: 'stellar: account without funds has no token list',
+        account: stellarAccount([]),
+        freshInfo: stellarFreshInfo(undefined),
+        result: false,
+    },
+    {
+        description: 'stellar: token balance moved',
+        account: stellarAccount([stellarToken(STELLAR_USDC, '12.5')]),
+        freshInfo: stellarFreshInfo([stellarToken(STELLAR_USDC, '125000001')]),
+        result: true,
+    },
+    {
+        description: 'stellar: a token the account did not have',
+        account: stellarAccount([]),
+        freshInfo: stellarFreshInfo([stellarToken(STELLAR_USDC, '0')]),
+        result: true,
+    },
+    {
+        description: 'stellar: contract token removed by the user at zero',
+        account: stellarAccount([
+            stellarToken(STELLAR_USDC, '12.5'),
+            stellarToken(STELLAR_CONTRACT, '0'),
+        ]),
+        freshInfo: stellarFreshInfo([stellarToken(STELLAR_USDC, '125000000')]),
+        result: true,
+    },
+    {
+        description: 'stellar: incoming lumens next to an unchanged token',
+        account: stellarAccount([stellarToken(STELLAR_USDC, '12.5')]),
+        freshInfo: stellarFreshInfo([stellarToken(STELLAR_USDC, '125000000')], '200000000'),
+        result: true,
+    },
+];
+
+export const isAccountOutdated = [...cardanoOutdatedCases, ...evmTokenCases, ...stellarTokenCases];
