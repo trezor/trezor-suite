@@ -46,8 +46,9 @@ export const useYieldWithdraw = ({
     const {
         token,
         receiptToken,
-        depositedSharesAmount,
-        setAmountInput,
+        withdrawalLimit,
+        maxAmount,
+        setMaxAmount,
         liveAmount,
         flow,
         flowKey,
@@ -74,37 +75,38 @@ export const useYieldWithdraw = ({
         setOperation(operation === 'redeem' ? 'withdraw' : 'redeem');
     }, [operation, setOperation]);
 
-    const selectMaxWithdraw = useCallback(() => {
-        // Max redeems the whole share balance; shares have no fiat rate, so the input stays in crypto.
-        if (operation === 'redeem') {
-            setAmountInput(depositedSharesAmount);
+    // A partial withdrawal requests the exact amount of the underlying token. A full
+    // withdrawal redeems all shares so it also includes yield earned before settlement.
+    const maxOperation = withdrawalLimit.type === 'partial' ? 'withdraw' : 'redeem';
+    const selectMaxWithdraw = () => {
+        if (operation === maxOperation) {
+            setMaxAmount(maxAmount);
 
             return;
         }
 
         setIsMaxWithdrawSelectionPending(true);
-        setOperation('redeem');
-    }, [depositedSharesAmount, operation, setAmountInput, setOperation]);
+        setOperation(maxOperation);
+    };
 
-    // The flow resets the form while switching units, so fill it only after redeem is ready.
+    // The form resets on unit changes, so wait for the requested unit before filling Max.
     useEffect(() => {
-        if (
-            !isMaxWithdrawSelectionPending ||
-            operation !== 'redeem' ||
-            flow.currentStep !== 'action'
-        ) {
-            return;
+        if (!isMaxWithdrawSelectionPending || flow.currentStep !== 'action') return;
+
+        if (operation === maxOperation && withdrawalLimit.type !== 'unavailable') {
+            setMaxAmount(maxAmount);
+            setMaxWithdrawInfoAmount(operation === 'redeem' ? maxAmount : null);
         }
 
-        setAmountInput(depositedSharesAmount);
-        setMaxWithdrawInfoAmount(depositedSharesAmount);
         setIsMaxWithdrawSelectionPending(false);
     }, [
-        depositedSharesAmount,
         flow.currentStep,
-        operation,
         isMaxWithdrawSelectionPending,
-        setAmountInput,
+        maxAmount,
+        maxOperation,
+        operation,
+        setMaxAmount,
+        withdrawalLimit.type,
     ]);
 
     useEffect(() => {

@@ -62,6 +62,8 @@ export const YieldDepositForm = () => {
         isApprovalInsufficient,
         isSubmittingApprove,
         isSubmittingAction,
+        isDepositPaused,
+        ensureApprovalReady,
         submitWrap,
         skipWrap,
         returnToWrapStep,
@@ -89,12 +91,14 @@ export const YieldDepositForm = () => {
     } = useMessageSystemWrappedNative('wrap');
 
     const {
-        isDisabled,
+        isDisabled: isDepositDisabled,
         content: disabledContent,
         variant: disabledVariant,
     } = useMessageSystemYield('deposit', {
         vaultContractAddress: getYieldVaultContractAddress(vault),
     });
+
+    const isDisabled = isDepositDisabled || isDepositPaused;
 
     const { approvalPendingTransaction, actionPendingTransaction: depositPendingTransaction } =
         splitYieldPendingTransaction(pendingTransaction, 'deposit');
@@ -349,8 +353,14 @@ export const YieldDepositForm = () => {
                             {isDisabled && (
                                 <YieldDisabledBanner
                                     type="deposit"
-                                    content={disabledContent}
-                                    variant={disabledVariant}
+                                    content={
+                                        isDepositDisabled ? (
+                                            disabledContent
+                                        ) : (
+                                            <Translation id="TR_EARN_YIELD_DEPOSITS_PAUSED" />
+                                        )
+                                    }
+                                    variant={isDepositDisabled ? disabledVariant : 'info'}
                                 />
                             )}
 
@@ -584,9 +594,10 @@ export const YieldDepositForm = () => {
                 </Column>
             </Column>
 
-            {approveModalState && (
+            {approveModalState && (!isDepositPaused || approveModalState.txType === 'revoke') && (
                 <YieldApproveModal
                     {...approveModalState}
+                    ensureDeviceReady={ensureApprovalReady}
                     account={account}
                     vaultId={vault.id}
                     onCancel={handleApproveModalCancel}

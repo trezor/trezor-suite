@@ -1,4 +1,5 @@
 import { Form } from '@suite/form';
+import { Translation } from '@suite/intl';
 import { ContextMessage } from '@suite/message-system';
 import { type YieldDtoV2 } from '@suite-common/earn-stablecoin-api';
 import { Context } from '@suite-common/message-system';
@@ -38,6 +39,20 @@ export const YieldDeposit = ({ account, vault }: YieldDepositProps) => {
     // and the completion stay visible after the feature is disabled remotely.
     const isFormHidden =
         !hasVaultTokenContract || (isDisabled && !yieldDepositContextValues.hasTransactionActivity);
+
+    if (
+        yieldDepositContextValues.isDepositPaused &&
+        !yieldDepositContextValues.hasTransactionActivity &&
+        !isDisabled
+    ) {
+        return (
+            <YieldDisabledBanner
+                type="deposit"
+                content={<Translation id="TR_EARN_YIELD_DEPOSITS_PAUSED" />}
+                variant="info"
+            />
+        );
+    }
 
     const { formState } = yieldDepositContextValues.methods;
 

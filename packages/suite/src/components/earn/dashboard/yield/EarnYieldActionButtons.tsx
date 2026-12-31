@@ -9,9 +9,7 @@ import { EarnBuyButton } from '../common/EarnBuyButton';
 type EarnYieldActionButtonsProps = {
     hasDepositedBalance: boolean;
     hasAdditionalDepositAmount: boolean;
-    isDepositMoreDisabled: boolean;
     isDepositDisabled: boolean;
-    isDepositNowDisabled: boolean;
     isWithdrawDisabled: boolean;
     depositMessageContent: ReactNode;
     withdrawMessageContent: ReactNode;
@@ -24,9 +22,7 @@ type EarnYieldActionButtonsProps = {
 export const EarnYieldActionButtons = ({
     hasDepositedBalance,
     hasAdditionalDepositAmount,
-    isDepositMoreDisabled,
     isDepositDisabled,
-    isDepositNowDisabled,
     isWithdrawDisabled,
     depositMessageContent,
     withdrawMessageContent,
@@ -42,7 +38,7 @@ export const EarnYieldActionButtons = ({
                     <Button
                         data-testid="@earn/dashboard/deposit-more-button"
                         size="small"
-                        isDisabled={isDepositMoreDisabled}
+                        isDisabled={isDepositDisabled || !hasAdditionalDepositAmount}
                         iconLeft={isDepositDisabled ? InfoIcon : undefined}
                         onClick={onDepositMore}
                     >
@@ -65,12 +61,12 @@ export const EarnYieldActionButtons = ({
             </>
         )}
 
-        {!hasDepositedBalance && hasAdditionalDepositAmount && (
+        {!hasDepositedBalance && (hasAdditionalDepositAmount || isDepositDisabled) && (
             <Tooltip content={depositMessageContent}>
                 <Button
                     data-testid="@earn/dashboard/deposit-now-button"
                     size="small"
-                    isDisabled={isDepositNowDisabled}
+                    isDisabled={isDepositDisabled}
                     iconLeft={isDepositDisabled ? InfoIcon : undefined}
                     onClick={onDepositNow}
                 >
@@ -79,7 +75,7 @@ export const EarnYieldActionButtons = ({
             </Tooltip>
         )}
 
-        {!hasDepositedBalance && !hasAdditionalDepositAmount && (
+        {!hasDepositedBalance && !hasAdditionalDepositAmount && !isDepositDisabled && (
             <EarnBuyButton onClick={onBuy} data-testid="@earn/dashboard/buy-button" />
         )}
     </>

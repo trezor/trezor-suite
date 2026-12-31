@@ -41,7 +41,9 @@ export const YieldWithdrawForm = () => {
         vault,
         token,
         receiptToken,
-        maxAmount,
+        depositedAmount,
+        depositedSharesAmount,
+        withdrawalLimit,
         errorMessage,
         pendingTransaction,
         amountIssues,
@@ -84,6 +86,7 @@ export const YieldWithdrawForm = () => {
     );
     const unwrapPendingTransaction =
         pendingTransaction?.type === 'unwrap' ? pendingTransaction : undefined;
+    const isWithdrawUnavailable = withdrawalLimit.type === 'unavailable';
     const isSharesInput = operation === 'redeem';
     const withdrawInputUnit = isSharesInput ? 'shares' : 'asset';
     const inputTokenSymbol = getYieldWithdrawInputToken({
@@ -114,7 +117,7 @@ export const YieldWithdrawForm = () => {
     const shouldCheckUnwrapAmount = !isAmountInvalidDecimals && !unwrapPendingTransaction;
 
     const handleOnWithdraw = () => {
-        if (isDisabled) return;
+        if (isDisabled || isWithdrawUnavailable || hasBlockingAmountIssue) return;
 
         const apyBreakdown = getApyBreakdown(vault.rewardRate?.components);
         analytics.report({
@@ -184,7 +187,8 @@ export const YieldWithdrawForm = () => {
     // Fire once per form mount when the user first hits the insufficient-funds banner
     // (no actionable button on this banner, so impression is the only signal available).
     const hasFiredInsufficientFundsRef = useRef(false);
-    const showsInsufficientFunds = shouldCheckWithdrawAmount && isAmountTooHigh;
+    const showsInsufficientFunds =
+        shouldCheckWithdrawAmount && withdrawalLimit.type === 'unlimited' && isAmountTooHigh;
 
     useEffect(() => {
         if (!showsInsufficientFunds || hasFiredInsufficientFundsRef.current) {
@@ -217,7 +221,38 @@ export const YieldWithdrawForm = () => {
     };
 
     const getWithdrawWarning = () => {
-        if (shouldCheckWithdrawAmount && isAmountTooHigh) {
+        if (
+            !withdrawPendingTransaction &&
+            !isSubmittingAction &&
+            withdrawalLimit.type !== 'unlimited'
+        ) {
+            return (
+                <Banner
+                    intent="info"
+                    data-testid="@yield/form/withdrawal-limit"
+                    description={
+                        withdrawalLimit.type === 'partial' ? (
+                            <Translation
+                                id="TR_EARN_YIELD_WITHDRAWAL_LIMIT"
+                                values={{
+                                    amount: (
+                                        <FormattedCryptoAmount
+                                            value={withdrawalLimit.amount}
+                                            networkSymbol={token.symbol}
+                                            tokenDecimals={token.decimals}
+                                        />
+                                    ),
+                                }}
+                            />
+                        ) : (
+                            <Translation id="TR_EARN_YIELD_WITHDRAWALS_PAUSED" />
+                        )
+                    }
+                />
+            );
+        }
+
+        if (showsInsufficientFunds) {
             return <YieldActionStepWarning isInsufficientFunds />;
         }
 
@@ -279,13 +314,18 @@ export const YieldWithdrawForm = () => {
                                     approxFiat={actionApproxFiat}
                                     summaryValue={
                                         <FormattedCryptoAmount
-                                            value={maxAmount}
+                                            value={
+                                                isSharesInput
+                                                    ? depositedSharesAmount
+                                                    : depositedAmount
+                                            }
                                             networkSymbol={inputTokenSymbol}
                                         />
                                     }
                                     warning={getWithdrawWarning()}
                                     isDisabled={
                                         isDisabled ||
+                                        isWithdrawUnavailable ||
                                         hasBlockingAmountIssue ||
                                         isSubmittingAction ||
                                         !!withdrawPendingTransaction
@@ -294,14 +334,14 @@ export const YieldWithdrawForm = () => {
                                     pendingTransaction={withdrawPendingTransaction}
                                     unitToggle={
                                         // The unit is part of the transaction being signed.
-                                        !isDisabled && !isSubmittingAction
+                                        !isDisabled && !isWithdrawUnavailable && !isSubmittingAction
                                             ? {
                                                   otherTokenSymbol: otherUnitTokenSymbol,
                                                   onClick: handleToggleWithdrawInputUnit,
                                               }
                                             : undefined
                                     }
-                                    onMaxClick={handleMaxClick}
+                                    onMaxClick={isWithdrawUnavailable ? undefined : handleMaxClick}
                                     onSubmit={handleOnWithdraw}
                                     onPendingTxClick={openPendingTransaction}
                                 />

@@ -64,7 +64,7 @@ const vault = {
         enter: true,
         exit: true,
     },
-} satisfies YieldDtoV2 as unknown as YieldDtoV2;
+} satisfies YieldDtoV2;
 const token = {
     networkSymbol: account.symbol,
     symbol: 'WETH',
@@ -134,6 +134,7 @@ const createTestServices = () =>
 type RenderYieldFormOptions = {
     flowType?: YieldPositionFlowType;
     flowData?: ResolvedYieldFlowData;
+    vault?: YieldDtoV2;
     gasReserve?: YieldGasReserve;
 };
 
@@ -141,6 +142,7 @@ type RenderYieldFormOptions = {
 const renderYieldForm = ({
     flowType = 'deposit',
     flowData: currentFlowData = flowData,
+    vault: currentVault = vault,
     gasReserve = FALLBACK_YIELD_GAS_RESERVE,
 }: RenderYieldFormOptions = {}) =>
     renderHookWithStoreProvider(
@@ -149,7 +151,7 @@ const renderYieldForm = ({
                 flowType,
                 flowData: currentFlowData,
                 account,
-                vault,
+                vault: currentVault,
                 flowKey: FLOW_KEY,
                 session: mockSession,
                 gasReserve,
@@ -271,9 +273,45 @@ describe('useYieldForm', () => {
         },
     );
 
-    it('uses the token balance as the unwrap max amount', () => {
+    it.each([
+        { operation: 'withdraw', limit: '5', aboveLimit: '5.000000000000000001' },
+        { operation: 'redeem', limit: '3.333333333333333333', aboveLimit: '3.333333333333333334' },
+    ] as const)(
+        'caps $operation at the available vault liquidity',
+        ({ operation, limit, aboveLimit }) => {
+            mockSession.step = 'action';
+            mockSession.withdrawOperation = operation;
+            const { result } = renderYieldForm({
+                flowType: 'withdraw',
+                flowData: { ...flowData, depositedAmount: '6' },
+                vault: {
+                    ...vault,
+                    state: {
+                        pricePerShareState: {
+                            price: '1.5',
+                            shareToken: vault.outputToken,
+                            quoteToken: vault.token,
+                        },
+                        liquidityState: { liquidity: '5', token: vault.token },
+                    },
+                },
+            });
+
+            expect(result.current.maxAmount).toBe(limit);
+            act(() => result.current.setAmountInput(limit));
+            expect(result.current.amountIssues).toEqual([]);
+
+            act(() => result.current.setAmountInput(aboveLimit));
+            expect(result.current.amountIssues).toEqual(['amount-too-high']);
+        },
+    );
+
+    it('uses the token balance as the unwrap max amount even after withdrawals pause', () => {
         mockSession.step = 'unwrap';
-        const { result } = renderYieldForm({ flowType: 'withdraw' });
+        const { result } = renderYieldForm({
+            flowType: 'withdraw',
+            vault: { ...vault, status: { enter: true, exit: false } },
+        });
 
         expect(result.current.maxAmount).toBe('25');
     });
