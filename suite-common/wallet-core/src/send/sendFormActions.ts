@@ -28,10 +28,15 @@ const storePrecomposedTransaction = createAction(
         formState: FormState;
         precomposedTransaction: GeneralPrecomposedTransactionFinal;
         accountKey?: AccountKey;
+        attemptId?: string;
     }) => ({
         payload,
     }),
 );
+
+const startAttempt = createAction(`${SEND_MODULE_PREFIX}/start-attempt`, (payload: string) => ({
+    payload,
+}));
 
 const setIsSigning = createAction(`${SEND_MODULE_PREFIX}/set-is-signing`, (payload: boolean) => ({
     payload,
@@ -39,7 +44,11 @@ const setIsSigning = createAction(`${SEND_MODULE_PREFIX}/set-is-signing`, (paylo
 
 const storeSignedTransaction = createAction(
     `${SEND_MODULE_PREFIX}/store-signed-transaction`,
-    (payload: { serializedTx: SerializedTx; signedTx?: BlockbookTransaction }) => ({
+    (payload: {
+        serializedTx: SerializedTx;
+        signedTx?: BlockbookTransaction;
+        attemptId?: string;
+    }) => ({
         payload,
     }),
 );
@@ -67,6 +76,7 @@ export const sendFormActions = {
     storeDraft,
     removeDraft,
     storePrecomposedTransaction,
+    startAttempt,
     setIsSigning,
     storeSignedTransaction,
     storeResolvedEthereumNonce,

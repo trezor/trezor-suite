@@ -25,7 +25,11 @@ import {
     useTradingExchangeProviders,
 } from '@suite-common/trading';
 import { getNetworkDisplaySymbol } from '@suite-common/wallet-config';
-import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
+import {
+    type AccountsRootState,
+    selectAccountByKey,
+    selectIsSendFormSigning,
+} from '@suite-common/wallet-core';
 import { Banner, Button, Card, Column, H2, Row, Text } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { ArrowsClockwiseIcon, WarningCircleIcon } from '@trezor/icons';
@@ -84,6 +88,7 @@ export const TradingOfferExchange = ({ stepLabel }: TradingOfferExchangeProps) =
     const selectedQuote = useSelector(selectTradingExchangeSelectedQuote);
     const trade = useSelector(selectTradingExchangeActiveTrade);
     const isLoading = useSelector(selectTradingExchangeIsLoading);
+    const isSigning = useSelector(selectIsSendFormSigning);
     const selectedQuoteTimestamp = useSelector(selectTradingExchangeSelectedQuoteTimestamp);
 
     const isTxSimulationFeatureEnabled = useSelector((state: MessageSystemRootState) =>
@@ -118,6 +123,7 @@ export const TradingOfferExchange = ({ stepLabel }: TradingOfferExchangeProps) =
 
     const isConfirmDisabled =
         isLoading ||
+        isSigning ||
         !selectedQuote ||
         !sendAccount ||
         isSimulationLoading ||
@@ -278,7 +284,7 @@ export const TradingOfferExchange = ({ stepLabel }: TradingOfferExchangeProps) =
                     <TradingOfferExchangeIssueBanner
                         issue={visibleIssue}
                         isContinueDisabled={isConfirmDisabled || disabled}
-                        isContinueLoading={isLoading || disabled}
+                        isContinueLoading={isLoading || isSigning || disabled}
                         onContinueAnywayClick={onConfirmAndSendButtonClick}
                     />
                 )}
@@ -315,7 +321,7 @@ export const TradingOfferExchange = ({ stepLabel }: TradingOfferExchangeProps) =
                 {!isProviderTransactionExpired && !shouldGoBackToTradeForm && (
                     <Button
                         data-testid="@trading/offer/confirm-on-trezor-and-send"
-                        isLoading={isLoading || disabled}
+                        isLoading={isLoading || isSigning || disabled}
                         isDisabled={isConfirmDisabled || disabled}
                         onClick={onConfirmAndSendButtonClick}
                         size="large"

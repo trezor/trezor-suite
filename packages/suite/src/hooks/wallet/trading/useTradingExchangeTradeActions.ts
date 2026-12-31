@@ -23,7 +23,11 @@ import {
     selectTradingIsSlip24Allowed,
     tradingExchangeActions,
 } from '@suite-common/trading';
-import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
+import {
+    type AccountsRootState,
+    selectAccountByKey,
+    sendFormActions,
+} from '@suite-common/wallet-core';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch, injectGetState } from '@trezor/redux-utils';
 
@@ -109,6 +113,10 @@ export const useTradingExchangeTradeActions = () => {
             return false;
         }
 
+        // The user can leave while the trade is being prepared, before there is anything to sign.
+        const attemptId = crypto.randomUUID();
+        dispatch(sendFormActions.startAttempt(attemptId));
+
         const commonFunctions = await getTradeRequestParams(trade?.data);
 
         if (!commonFunctions) {
@@ -130,6 +138,7 @@ export const useTradingExchangeTradeActions = () => {
                     precomposedTransaction,
                     selectedAccount,
                     paymentRequests,
+                    attemptId,
                 }),
             ).unwrap();
 

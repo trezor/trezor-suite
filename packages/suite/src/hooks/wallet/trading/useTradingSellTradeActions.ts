@@ -17,7 +17,11 @@ import {
     selectTradingSellSelectedQuote,
     sellThunks,
 } from '@suite-common/trading';
-import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
+import {
+    type AccountsRootState,
+    selectAccountByKey,
+    sendFormActions,
+} from '@suite-common/wallet-core';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
@@ -63,6 +67,10 @@ export const useTradingSellTradeActions = () => {
     const sendTransaction = async () => {
         if (!account) return false;
 
+        // The user can leave while the trade is being prepared, before there is anything to sign.
+        const attemptId = crypto.randomUUID();
+        dispatch(sendFormActions.startAttempt(attemptId));
+
         const nextStep = () => {
             dispatch(gotoThunk({ routeName: 'wallet-trading-sell-detail' }));
         };
@@ -79,6 +87,7 @@ export const useTradingSellTradeActions = () => {
                     precomposedTransaction,
                     selectedAccount,
                     paymentRequests,
+                    attemptId,
                 }),
             ).unwrap();
 

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSelector } from 'react-redux';
 
 import { type ExtendedMessageDescriptor, type TranslationKey, isTranslationKey } from '@suite/intl';
-import { REVOKE_ALLOWANCE_AMOUNT } from '@suite-common/wallet-core';
+import { REVOKE_ALLOWANCE_AMOUNT, selectIsSendFormSigning } from '@suite-common/wallet-core';
 import {
     type Account,
     type AllowanceLimitType,
@@ -59,6 +60,7 @@ export const useAllowanceTransaction = ({
 }: UseAllowanceTransactionParams) => {
     const [limitType, setLimitType] = useState<AllowanceLimitType>(DEFAULT_LIMIT_TYPE);
     const [isSending, setIsSending] = useState(false);
+    const isSigning = useSelector(selectIsSendFormSigning);
 
     const token = findToken(account.tokens, tokenContractAddress);
 
@@ -114,6 +116,7 @@ export const useAllowanceTransaction = ({
         networkType: account.networkType,
     });
     const canSubmit =
+        !isSigning &&
         isTokenResolved &&
         !isComposing &&
         !!composedTransaction &&

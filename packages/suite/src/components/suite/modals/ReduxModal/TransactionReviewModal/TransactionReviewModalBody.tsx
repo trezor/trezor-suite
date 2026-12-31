@@ -12,7 +12,7 @@ import {
     transactionReviewOutputsToTokenMetadataSources,
 } from '@suite-common/token';
 import { selectTradingExchangeSelectedQuoteSwapSlippage } from '@suite-common/trading';
-import { selectYieldTxReview } from '@suite-common/wallet-core';
+import { selectIsSendFormSigning, selectYieldTxReview } from '@suite-common/wallet-core';
 import { type Account, type FormState } from '@suite-common/wallet-types';
 import {
     constructTransactionReviewOutputsOptional,
@@ -62,6 +62,8 @@ export const TransactionReviewModalBody = ({
     const [reviewedDecision, setReviewedDecision] = useState(decision);
     const { precomposedTx, serializedTx } = review.txInfoState;
     const [hasTxReviewExpired, setHasTxReviewExpired] = useState(false);
+    const [isRetryRequested, setIsRetryRequested] = useState(false);
+    const isSigning = useSelector(selectIsSendFormSigning) && review.source === 'send';
     const prevSerializedTxRef = useRef(serializedTx);
 
     // A failed push may open the review again for the same signature. The modal stays mounted
@@ -112,6 +114,15 @@ export const TransactionReviewModalBody = ({
         };
     }, [deadline, dispatch, isSending, shouldCheckTxTimeValidity]);
 
+    // The previous signing keeps the Trezor until Connect has cancelled it.
+    useEffect(() => {
+        if (!isRetryRequested || isSigning) return;
+
+        setIsRetryRequested(false);
+        setHasTxReviewExpired(false);
+        tryAgainSignTx();
+    }, [isRetryRequested, isSigning, tryAgainSignTx]);
+
     const decreaseOutputId = getDecreaseOutputId(precomposedTx, precomposedForm);
 
     const outputs = constructTransactionReviewOutputsOptional({
@@ -133,14 +144,14 @@ export const TransactionReviewModalBody = ({
             }
 
             setHasTxReviewExpired(false);
-            tryAgainSignTx();
+            setIsRetryRequested(true);
 
             analytics.report({
                 type: events.transactionTimeoutRetryEvent.name,
                 payload: { url: redactRouterUrl(url) },
             });
         },
-        [dispatch, isSending, serializedTx, tryAgainSignTx, url, analytics],
+        [dispatch, isSending, serializedTx, url, analytics],
     );
 
     const onCancel = () => {

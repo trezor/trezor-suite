@@ -20,7 +20,7 @@ import {
     useTradingProviderCompanyName,
     useTradingSellProviders,
 } from '@suite-common/trading';
-import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
+import { selectHasRunningDiscovery, selectIsSendFormSigning } from '@suite-common/wallet-core';
 import { Card, Column, H2, Skeleton, Text } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { ArrowSquareOutIcon } from '@trezor/icons';
@@ -54,6 +54,7 @@ export const TradingOfferSell = ({ requestTrade, isRequestDisabled }: TradingOff
     const providers = useTradingSellProviders();
     const quotesRequest = useSelector(selectTradingSellQuotesRequest);
     const isLoading = useSelector(selectTradingSellIsLoading);
+    const isSigning = useSelector(selectIsSendFormSigning);
     const isDiscoveryRunning = useSelector(selectHasRunningDiscovery);
     const shouldAnimateSkeleton = useSelector(selectShouldAnimateLoadingSkeleton);
     const { composed } = useSelector(selectTradingComposedTransactionInfo);
@@ -80,7 +81,8 @@ export const TradingOfferSell = ({ requestTrade, isRequestDisabled }: TradingOff
     const isSendStep = formStep === 'SEND_TRANSACTION';
     const isPartnerReadyToReceive = sellUtils.isReadyToSendCrypto(selectedTrade);
     const isProviderLoaded = !!selectedTrade.exchange && !!providers?.[selectedTrade.exchange];
-    const isSendDisabled = isLoading || !isProviderLoaded || isDiscoveryRunning || isSending;
+    const isSendDisabled =
+        isLoading || !isProviderLoaded || isDiscoveryRunning || isSending || isSigning;
 
     const { networkSymbol, contractAddress } = cryptoIdToNetworkSymbolAndContractAddress(
         selectedTrade.cryptoCurrency,
@@ -207,7 +209,7 @@ export const TradingOfferSell = ({ requestTrade, isRequestDisabled }: TradingOff
 
                     {isSendStep && isPartnerReadyToReceive && (
                         <TradingOfferSellSendButton
-                            isLoading={isLoading || isSending || !isProviderLoaded}
+                            isLoading={isLoading || isSending || isSigning || !isProviderLoaded}
                             isDisabled={isSendDisabled}
                             onClick={() => sendWithDevice(onConfirmAndSendClick)}
                         />

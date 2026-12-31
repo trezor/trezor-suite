@@ -148,6 +148,7 @@ type SimulationOverrides = {
     simulationError?: Error | null;
     selectedQuote?: ExchangeTrade;
     formStep?: TradingExchangeStepType;
+    isSigning?: boolean;
 };
 
 const renderOfferExchange = ({
@@ -158,6 +159,7 @@ const renderOfferExchange = ({
     simulationError = null,
     selectedQuote = SELECTED_QUOTE,
     formStep = exchangeInitialState.formStep,
+    isSigning = false,
 }: SimulationOverrides = {}) => {
     mockUseDexExchangeTxSimulation.mockReturnValue({
         isEnabled: isSimulationEnabled,
@@ -184,6 +186,7 @@ const renderOfferExchange = ({
             router: { ...mockInitialAppState.router, hash: '#eth/0/normal' },
             wallet: {
                 ...mockInitialAppState.wallet,
+                send: { ...mockInitialAppState.wallet.send, isSigning },
                 trading: {
                     ...tradingInitialState,
                     exchange: { ...exchangeInitialState, selectedQuote, formStep },
@@ -229,6 +232,12 @@ describe('TradingOfferExchange', () => {
         renderOfferExchange({ isSimulationLoading: true });
 
         expect(screen.getByTestId('info-item-receive')).toHaveTextContent('loading');
+        expect(screen.getByTestId('@trading/offer/confirm-on-trezor-and-send')).toBeDisabled();
+    });
+
+    it('blocks the confirmation while another transaction is being signed', () => {
+        renderOfferExchange({ isSigning: true });
+
         expect(screen.getByTestId('@trading/offer/confirm-on-trezor-and-send')).toBeDisabled();
     });
 

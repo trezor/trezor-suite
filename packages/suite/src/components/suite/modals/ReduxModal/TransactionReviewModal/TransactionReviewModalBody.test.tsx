@@ -11,6 +11,7 @@ import { mockNetworkIcon } from '@suite-common/networks/mocks';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { DEFAULT_PAYMENT } from '@suite-common/wallet-constants';
+import { sendFormActions } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { mock } from '@trezor/dependency-injection';
@@ -102,16 +103,23 @@ const ReopenableReview = ({ account, isSignatureHeld, decisions }: ReopenableRev
     );
 };
 
-const renderReview = (
-    { account, isSignatureHeld }: StakingReviewParams = { account: solAccount },
-) => {
-    const decisions: ReopenableReviewProps['decisions'] = [createDeferred(), createDeferred()];
+const createTestServices = () => {
     const analytics = mockDesktopAnalytics(mock<DesktopAnalyticsDep['analytics']['report']>());
 
     const { services } = createTestCompositionRoot<
         WithServices<DesktopAnalyticsDep>,
         MockSuiteState
     >({
+        reducer: (state = mockInitialAppState, action) =>
+            sendFormActions.setIsSigning.match(action)
+                ? {
+                      ...state,
+                      wallet: {
+                          ...state.wallet,
+                          send: { ...state.wallet.send, isSigning: action.payload },
+                      },
+                  }
+                : state,
         preloadedState: {
             ...mockInitialAppState,
             metadata: initialMetadataState,
@@ -123,8 +131,20 @@ const renderReview = (
         services: () => ({ analytics }),
     });
 
+    return {
+        services: { ...services, networks: { networkIcon: mockNetworkIcon() } },
+        report: analytics.report,
+    };
+};
+
+const renderReview = (
+    { account, isSignatureHeld }: StakingReviewParams = { account: solAccount },
+) => {
+    const decisions: ReopenableReviewProps['decisions'] = [createDeferred(), createDeferred()];
+    const { services, report } = createTestServices();
+
     renderWithProviders(
-        { ...services, networks: { networkIcon: mockNetworkIcon() } },
+        services,
         <ReopenableReview
             account={account}
             isSignatureHeld={isSignatureHeld}
@@ -132,7 +152,7 @@ const renderReview = (
         />,
     );
 
-    return { decisions, report: analytics.report };
+    return { decisions, report };
 };
 
 const send = () => act(() => fireEvent.click(screen.getByTestId('@modal/send')));
@@ -199,4 +219,48 @@ describe('TransactionReviewModalBody', () => {
 
         expect(sentReports).toHaveLength(1);
     });
+
+    it.each([
+        { screenName: 'review', button: '@modal/header/try-again-button', age: 0 },
+        { screenName: 'expired screen', button: '@modal/tx-expired/try-again-button', age: 60_000 },
+    ])(
+        'tries again from the $screenName once the previous signing has ended',
+        async ({ button, age }) => {
+            const { precomposedForm, precomposedTx } = getStakingReview({
+                account: solAccount,
+            }).txInfoState;
+            const tryAgainSignTx = mock<() => void>();
+            const { services } = createTestServices();
+            services.store.dispatch(sendFormActions.setIsSigning(true));
+
+            renderWithProviders(
+                services,
+                <TransactionReviewModalBody
+                    decision={undefined}
+                    review={{
+                        source: 'send',
+                        txInfoState: {
+                            drafts: {},
+                            precomposedForm,
+                            precomposedTx: precomposedTx && {
+                                ...precomposedTx,
+                                createdTimestamp: Date.now() - age,
+                            },
+                        },
+                    }}
+                    account={solAccount}
+                    tryAgainSignTx={tryAgainSignTx}
+                    cancelSignTx={mock()}
+                    precomposedForm={precomposedForm}
+                />,
+            );
+            fireEvent.click(await screen.findByTestId(button));
+
+            expect(tryAgainSignTx).not.toHaveBeenCalled();
+
+            act(() => services.store.dispatch(sendFormActions.setIsSigning(false)));
+
+            expect(tryAgainSignTx).toHaveBeenCalledTimes(1);
+        },
+    );
 });
