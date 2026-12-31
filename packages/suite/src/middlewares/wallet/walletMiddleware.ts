@@ -21,6 +21,7 @@ import {
     convertSendFormDraftsBtcAmountUnitsThunk,
     selectAccounts,
     selectAllNetworkSymbolsOfVisibleAccounts,
+    selectBitcoinAmountUnit,
     selectNetworksWithPendingTxs,
     sendFormActions,
     setCustomBackendThunk,
@@ -129,7 +130,10 @@ const walletMiddleware =
             api.dispatch(tradingActions.setVerifiedAddress(undefined));
         }
 
-        if (action.type === WALLET_SETTINGS.SET_BITCOIN_AMOUNT_UNITS) {
+        if (
+            action.type === WALLET_SETTINGS.SET_BITCOIN_AMOUNT_UNITS &&
+            selectBitcoinAmountUnit(prevState) !== selectBitcoinAmountUnit(api.getState())
+        ) {
             const nextSelectedAccountKey = selectSelectedAccountKey(api.getState());
             const suiteRouteName = selectRouteName(api.getState());
             api.dispatch(

@@ -23,16 +23,20 @@ import {
     accountsRefreshTimeReducer,
     blockchainActions,
     formDraftInitialState,
+    formDraftReducer,
     prepareAccountsReducer,
     prepareBlockchainMiddleware,
     prepareBlockchainReducer,
     prepareBlockchainSubscriptionMiddleware,
     prepareSendFormReducer,
     prepareWalletSettingsReducer,
+    setBitcoinAmountUnits,
 } from '@suite-common/wallet-core';
 import { type BlockchainNetworks, type WalletSettings } from '@suite-common/wallet-types';
 import { mockGetTradedAccountKeys, mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { getFormDraftKey } from '@suite-common/wallet-utils';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
+import { PROTO } from '@trezor/connect';
 import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
@@ -157,6 +161,7 @@ const mockStore = (preloadedState: State) =>
                     action,
                 ),
                 send: sendFormReducer(state.wallet.send, action),
+                formDrafts: formDraftReducer(state.wallet.formDrafts, action),
             },
         }),
         preloadedState,
@@ -400,5 +405,27 @@ describe('walletMiddleware', () => {
                 expect(store.getState().wallet.send?.drafts).toEqual(expectedDrafts);
             },
         );
+    });
+
+    it.each([
+        ['keeps the drafts when the unit stays the same', PROTO.AmountUnit.SATOSHI, '0.00001'],
+    ])('%s in the settings', (_, bitcoinAmountUnit, amount) => {
+        const account = mockWalletAccount({ symbol: asNetworkSymbol('btc') });
+        const tradingKey = getFormDraftKey('trading-exchange', account.key);
+        const getDraft = (draftAmount: string) => ({ outputs: [{ amount: draftAmount }] }) as any;
+        const state = getInitialState({
+            router: { app: 'settings' },
+            accounts: [account],
+            settings: { bitcoinAmountUnit },
+            send: { drafts: { [account.key]: getDraft('0.00001') } },
+        });
+        state.wallet.formDrafts = { [tradingKey]: getDraft('0.00001') };
+        const store = mockStore(state);
+
+        store.dispatch(setBitcoinAmountUnits(PROTO.AmountUnit.SATOSHI));
+
+        const { send, formDrafts } = store.getState().wallet;
+        expect(send.drafts).toEqual({ [account.key]: getDraft(amount) });
+        expect(formDrafts).toEqual({ [tradingKey]: getDraft(amount) });
     });
 });
