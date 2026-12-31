@@ -273,6 +273,31 @@ describe('sendSellTransactionThunk', () => {
         });
     });
 
+    it('keeps updates received while sending even if confirmation fails', async () => {
+        const { store, account, trade, mockNextStep } = getMocks();
+        store.dispatch(tradingActions.saveTrade(trade));
+        tradeApi.doSellConfirm = () => Promise.resolve({ error: 'offline' });
+
+        const sending = store.dispatch(
+            sellThunks.sendTransactionThunk({
+                account,
+                trade: trade.data,
+                decimals: getNetwork(account.symbol).decimals,
+                shouldSendInSats: false,
+                nextStep: mockNextStep,
+                signAndPushSendFormTransaction: jest.fn(),
+            }),
+        );
+        const updated: SellFiatTrade = { ...trade.data, status: 'SUCCESS', fiatStringAmount: '25' };
+        store.dispatch(tradingActions.saveTrade({ ...trade, data: updated }));
+        await sending.unwrap();
+
+        expect(store.getState().wallet.trading.trades[0]?.data).toEqual({
+            ...updated,
+            txid: 'txid',
+        });
+    });
+
     it('should send the transaction of a trade only once', async () => {
         const { store, account, trade, mockNextStep } = getMocks();
 
@@ -321,34 +346,47 @@ describe('sendSellTransactionThunk', () => {
         ]);
     });
 
-    it('should only add missing data to a trade saved during the confirmation', async () => {
-        const { store, account, trade, mockNextStep } = getMocks();
-        const newerTrade: TradingTransactionSell = {
-            ...trade,
-            data: { ...trade.data, status: 'SUCCESS', fiatStringAmount: '25', txid: 'txid' },
-        };
+    it.each([
+        ['SUCCESS', '25', 'PENDING', '10'],
+        ['PENDING', '25', 'PENDING', '10'],
+        ['PENDING', '10', 'PENDING', '25'],
+        ['SUCCESS', '10', 'SUCCESS', '25'],
+    ] as const)(
+        'merges watch %s %s with confirmation %s %s',
+        async (status, fiatStringAmount, confirmStatus, confirmAmount) => {
+            const { store, account, trade, mockNextStep } = getMocks();
+            const newerTrade: TradingTransactionSell = {
+                ...trade,
+                data: { ...trade.data, status, fiatStringAmount, txid: 'txid' },
+            };
 
-        tradeApi.doSellConfirm = () => {
-            store.dispatch(tradingActions.saveTrade(newerTrade));
+            tradeApi.doSellConfirm = () => {
+                store.dispatch(tradingActions.saveTrade(newerTrade));
 
-            return Promise.resolve({ ...trade.data, status: 'PENDING', id: 'id' });
-        };
+                return Promise.resolve({
+                    ...trade.data,
+                    status: confirmStatus,
+                    fiatStringAmount: confirmAmount,
+                    id: 'id',
+                });
+            };
 
-        await store.dispatch(
-            sellThunks.sendTransactionThunk({
-                account,
-                trade: { ...trade.data },
-                decimals: getNetwork(account.symbol).decimals,
-                shouldSendInSats: false,
-                nextStep: mockNextStep,
-                signAndPushSendFormTransaction: jest.fn(),
-            }),
-        );
+            await store.dispatch(
+                sellThunks.sendTransactionThunk({
+                    account,
+                    trade: { ...trade.data },
+                    decimals: getNetwork(account.symbol).decimals,
+                    shouldSendInSats: false,
+                    nextStep: mockNextStep,
+                    signAndPushSendFormTransaction: jest.fn(),
+                }),
+            );
 
-        expect(store.getState().wallet.trading.trades.map(({ data }) => data)).toEqual([
-            { ...newerTrade.data, id: 'id' },
-        ]);
-    });
+            expect(store.getState().wallet.trading.trades.map(({ data }) => data)).toEqual([
+                { ...newerTrade.data, fiatStringAmount: '25', id: 'id' },
+            ]);
+        },
+    );
 
     it('should confirm the sell with the API key the trade was created with', async () => {
         const { store, account, trade, mockNextStep } = getMocks();

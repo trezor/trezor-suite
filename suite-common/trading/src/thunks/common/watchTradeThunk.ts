@@ -13,7 +13,7 @@ import {
     selectTradingBuySelectedQuote,
     selectTradingExchangeSelectedQuote,
     selectTradingSellSelectedQuote,
-    selectTradingTradeByOrderId,
+    selectTradingSellTradeByOrderId,
 } from '../../selectors/tradingSelectors';
 import { tradeApi } from '../../tradeApi';
 import {
@@ -132,8 +132,12 @@ export const watchTradeThunk = createThunk<void, WatchTradeThunk, { state: Watch
             }
 
             case 'sell': {
+                const getCurrentTrade = () =>
+                    selectTradingSellTradeByOrderId(getState(), trade.data.orderId) ?? trade;
+
+                const requestedTrade = getCurrentTrade();
                 const data = await watchTradeData<typeof tradeType>({
-                    trade,
+                    trade: requestedTrade,
                     refreshCount,
                     apiKey,
                 });
@@ -148,27 +152,25 @@ export const watchTradeThunk = createThunk<void, WatchTradeThunk, { state: Watch
                         data.response.destinationPaymentExtraId;
                 }
 
-                data.tradeData = sellUtils.keepNewerData({
-                    requestedData: trade.data,
-                    responseData: data.tradeData,
-                    savedTrade: selectTradingTradeByOrderId(getState(), trade.data.orderId),
+                const currentTrade = getCurrentTrade();
+                const tradeData = sellUtils.mergeTradeUpdate({
+                    requestedData: requestedTrade.data,
+                    currentData: currentTrade.data,
+                    updates: data.tradeData,
                 });
+
+                // Saving an unchanged trade would start watching it again right away.
+                if (tradeData === currentTrade.data) {
+                    return;
+                }
 
                 const selectedQuote = selectTradingSellSelectedQuote(getState());
 
-                if (selectedQuote?.orderId === data.tradeData.orderId) {
-                    dispatch(tradingSellActions.saveSelectedQuote(data.tradeData));
+                if (selectedQuote?.orderId === tradeData.orderId) {
+                    dispatch(tradingSellActions.saveSelectedQuote(tradeData));
                 }
 
-                dispatch(
-                    tradingActions.saveTrade({
-                        tradeType,
-                        date: trade.date,
-                        key: data.tradeData.orderId,
-                        data: data.tradeData,
-                        sendAccountKey: trade.sendAccountKey,
-                    }),
-                );
+                dispatch(tradingActions.saveTrade({ ...currentTrade, data: tradeData }));
 
                 return;
             }

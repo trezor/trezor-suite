@@ -457,6 +457,38 @@ describe('watchTradeThunk', () => {
                 expect(await watch(trade, { error: 'Error' }, savedTrade)).toEqual(savedTrade.data);
             });
 
+            it('keeps the saved reference when a late watch repeats the confirmation', async () => {
+                const store = getStore({ trades: [sentTrade] });
+                jest.spyOn(tradeApi, 'watchTrade').mockResolvedValue({ status: 'PENDING' });
+
+                const watching = store.dispatch(
+                    watchTradeThunk({ account, trade: sentTrade, refreshCount }),
+                );
+                store.dispatch(
+                    tradingActions.saveTrade(
+                        getSell({ ...sentTrade.data, status: 'PENDING', id: 'id' }),
+                    ),
+                );
+                const confirmed = store.getState().wallet.trading.trades[0];
+                await watching.unwrap();
+
+                expect(store.getState().wallet.trading.trades[0]).toBe(confirmed);
+            });
+
+            it.each(['PENDING', 'SUCCESS'] as const)(
+                'keeps the confirmation ID and applies the %s watch amount',
+                async status => {
+                    const trade = getSell({ ...sentTrade.data, fiatStringAmount: '10' });
+                    const confirmed = getSell({ ...trade.data, id: 'id', status: 'PENDING' });
+                    const response = { status, fiatStringAmount: '25' };
+
+                    expect(await watch(trade, response, confirmed)).toEqual({
+                        ...confirmed.data,
+                        ...response,
+                    });
+                },
+            );
+
             it('should only add missing data to a trade saved during the request', async () => {
                 const savedTrade = getSell({ ...sentTrade.data, fiatStringAmount: '25' });
                 const response = { fiatStringAmount: '10', rate: 2 };

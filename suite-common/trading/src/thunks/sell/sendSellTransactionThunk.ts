@@ -11,8 +11,8 @@ import { tradingSellActions } from '../../reducers/sellReducer';
 import { type TradingRootState, tradingActions } from '../../reducers/tradingCommonReducer';
 import {
     selectTradingSellSelectedQuote,
+    selectTradingSellTradeByOrderId,
     selectTradingTradeApiKey,
-    selectTradingTradeByOrderId,
 } from '../../selectors/tradingSelectors';
 import { tradeApi } from '../../tradeApi';
 import { type TradingError } from '../../types';
@@ -71,12 +71,14 @@ export const sendSellTransactionThunk = createThunk<
         // destinationAddress may be set by useTradingWatchTrade hook to the trade object
         const destinationAddress = selectedTrade?.destinationAddress ?? trade?.destinationAddress;
 
-        const savedTrade = selectTradingTradeByOrderId(getState(), selectedTrade?.orderId);
-        const isAlreadySent = savedTrade?.tradeType === 'sell' && !!savedTrade.data.txid;
+        const getSavedTrade = () =>
+            selectTradingSellTradeByOrderId(getState(), selectedTrade?.orderId);
+
+        const savedTrade = getSavedTrade();
 
         dispatch(tradingActions.setModalAccountKey(account.key));
 
-        if (isAlreadySent) {
+        if (savedTrade?.data.txid) {
             dispatch(tradingSellActions.saveTransactionId(savedTrade.key));
             nextStep();
 
@@ -124,44 +126,45 @@ export const sendSellTransactionThunk = createThunk<
         }
 
         const { txid } = recomposeAndSignTx.payload.payload;
-        const tradeRequest: SellFiatTrade = {
+        const { orderId, cryptoStringAmount } = selectedTrade;
+        // The saved trade could have been updated while the transaction was being sent.
+        const sentData: SellFiatTrade = {
             ...selectedTrade,
+            ...getSavedTrade()?.data,
             txid,
+            cryptoStringAmount,
             destinationAddress,
             destinationPaymentExtraId,
         };
-
-        const { orderId } = selectedTrade;
         const apiKey = selectTradingTradeApiKey(getState(), orderId) ?? tradeApi.getCurrentApiKey();
-        const saveSentTrade = (data: SellFiatTrade) =>
-            dispatch(
-                tradingActions.saveTrade({
-                    tradeType: 'sell',
-                    date: new Date().toISOString(),
-                    key: orderId,
-                    data,
-                    sendAccountKey: account.key,
-                    apiKey,
-                }),
-            );
 
         // The transaction can't be taken back, so saving the trade must not wait for the confirmation.
-        saveSentTrade(tradeRequest);
+        dispatch(
+            tradingActions.saveTrade({
+                tradeType: 'sell',
+                date: new Date().toISOString(),
+                key: orderId,
+                data: sentData,
+                sendAccountKey: account.key,
+                apiKey,
+            }),
+        );
         dispatch(tradingSellActions.saveTransactionId(orderId));
         nextStep();
 
-        const response = await tradeApi.doSellConfirm(tradeRequest, apiKey);
+        const response = await tradeApi.doSellConfirm(sentData, apiKey);
+        const currentTrade = getSavedTrade();
 
-        const sentTrade = selectTradingTradeByOrderId(getState(), orderId);
+        if (currentTrade && !response?.error && response?.orderId === orderId) {
+            const data = sellUtils.mergeTradeUpdate({
+                requestedData: sentData,
+                currentData: currentTrade.data,
+                updates: { ...response, error: undefined },
+            });
 
-        if (sentTrade && !response?.error && response?.orderId === orderId) {
-            saveSentTrade(
-                sellUtils.keepNewerData({
-                    requestedData: tradeRequest,
-                    responseData: { ...tradeRequest, error: undefined, ...response },
-                    savedTrade: sentTrade,
-                }),
-            );
+            if (data !== currentTrade.data) {
+                dispatch(tradingActions.saveTrade({ ...currentTrade, data }));
+            }
         }
     },
 );
