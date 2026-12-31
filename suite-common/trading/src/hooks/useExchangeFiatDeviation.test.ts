@@ -98,11 +98,14 @@ describe('useExchangeFiatDeviation', () => {
         },
     );
 
-    it('returns null when the send value is zero', () => {
-        const { result } = renderUseExchangeFiatDeviation({
-            sendAmount: '0',
-            receiveAmount: '980',
-        });
+    it.each([
+        ['0', '980'],
+        ['-1', '980'],
+        ['1000', '-1'],
+        ['Infinity', '980'],
+        ['1000', 'Infinity'],
+    ])('returns null for invalid values (%s to %s)', (sendAmount, receiveAmount) => {
+        const { result } = renderUseExchangeFiatDeviation({ sendAmount, receiveAmount });
 
         expect(result.current).toBeNull();
     });

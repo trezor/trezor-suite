@@ -44,7 +44,12 @@ export const useExchangeFiatDeviation = ({
     const receiveFiatValue = receiveFiat?.fiatValue;
 
     // The send value divides the deviation, while receiving nothing is a full 100% deviation.
-    if (!sendFiatValue?.gt(0) || !receiveFiatValue) {
+    if (
+        !sendFiatValue?.isFinite() ||
+        !sendFiatValue.gt(0) ||
+        !receiveFiatValue?.isFinite() ||
+        receiveFiatValue.lt(0)
+    ) {
         return null;
     }
 
