@@ -2041,6 +2041,10 @@ export const messages = defineMessages({
         defaultMessage: 'Unstaked',
         id: 'TR_ASSET_DETAIL_UNSTAKED',
     },
+    TR_ASSET_DETAIL_MANAGE_POSITION: {
+        defaultMessage: 'Manage position',
+        id: 'TR_ASSET_DETAIL_MANAGE_POSITION',
+    },
     TR_ASSET_DETAIL_MY_BALANCE: {
         defaultMessage: 'My balance',
         id: 'TR_ASSET_DETAIL_MY_BALANCE',

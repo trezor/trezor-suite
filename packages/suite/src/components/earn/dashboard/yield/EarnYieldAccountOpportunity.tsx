@@ -68,7 +68,6 @@ export const EarnYieldAccountOpportunity = ({
     const vaultContractAddress = getYieldVaultContractAddress(opportunity.vault);
     const navigateToYieldVault = useOpenYieldVault({
         from: 'earn-dashboard',
-        account: opportunity.account,
         vaultId: opportunity.vault.id,
         vaultAddress: vaultContractAddress,
     });
@@ -329,7 +328,7 @@ export const EarnYieldAccountOpportunity = ({
                 {firmwareModal}
                 <Card
                     paddingType="small"
-                    onClick={navigateToYieldVault}
+                    onClick={() => navigateToYieldVault(opportunity.account)}
                     data-testid={`@earn/dashboard/row/${opportunity.vault.id}`}
                 >
                     <Column gap={12} width="100%">
@@ -399,7 +398,7 @@ export const EarnYieldAccountOpportunity = ({
             {firmwareModal}
             <Table.Row
                 ref={setAnchorElement}
-                onClick={navigateToYieldVault}
+                onClick={() => navigateToYieldVault(opportunity.account)}
                 isHighlighted={shouldHighlight}
                 data-testid={`@earn/dashboard/row/${opportunity.vault.id}`}
             >

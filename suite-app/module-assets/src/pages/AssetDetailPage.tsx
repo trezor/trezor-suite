@@ -17,6 +17,7 @@ import {
     AssetDetailStakingBanner,
     AssetDetailTransactions,
     AssetDetailYieldBanner,
+    AssetDetailYieldPosition,
     AssetNotExists,
     PageHeader,
     selectRoutedAssetKey,
@@ -56,6 +57,7 @@ export const AssetDetailPage = () => {
                     <AssetDetailBalance assetKey={assetKey} />
                 </Box>
                 <AssetDetailEarn assetKey={assetKey} />
+                <AssetDetailYieldPosition assetKey={assetKey} />
             </Row>
             <AssetDetailStakingBanner assetKey={assetKey} />
             <AssetDetailYieldBanner assetKey={assetKey} />

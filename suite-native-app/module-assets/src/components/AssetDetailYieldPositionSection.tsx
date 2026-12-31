@@ -7,13 +7,10 @@ import {
     selectWalletAssetHoldingAccountKeys,
     selectWalletAssetKey,
 } from '@suite-common/assets';
+import { useYieldVaultByOutputTokenAddress } from '@suite-common/earn-stablecoin';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { Button, Divider, Text, VStack, useBottomSheetModal } from '@suite-native/atoms';
-import {
-    useYieldDetailNavigation,
-    useYieldEntryNavigationAnalytics,
-    useYieldVaultByOutputTokenAddress,
-} from '@suite-native/earn';
+import { useYieldDetailNavigation, useYieldEntryNavigationAnalytics } from '@suite-native/earn';
 import { Translation } from '@suite-native/intl';
 import type { AssetsStackParamList, AssetsStackRoutes } from '@suite-native/navigation';
 
