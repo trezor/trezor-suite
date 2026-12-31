@@ -273,6 +273,15 @@ describe('getTxSimulationRiskSummary', () => {
         expect(summary.validationRisk).toBeNull();
     });
 
+    it('treats a failed Stellar validation as a simulation failure so it can be acknowledged', () => {
+        const summary = getTxSimulationRiskSummary(
+            createStellarResult({ validation: { status: 'Error', error: 'Validation failed' } }),
+        );
+
+        expect(summary.simulationFailure).toEqual({ error: 'Validation failed' });
+        expect(summary.validationRisk).toBeNull();
+    });
+
     it('treats a Stellar simulation without an account summary as a simulation failure', () => {
         const summary = getTxSimulationRiskSummary(
             createStellarResult({ simulation: { status: 'Success' } as StellarSimulation }),
