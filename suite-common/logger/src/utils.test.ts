@@ -7,6 +7,7 @@ import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { type StaticSessionId } from '@trezor/connect';
 import { asAccountDescriptor } from '@trezor/network-module-suite-common-types';
 import { asNetworkSymbol } from '@trezor/network-module-types';
+import { type DeepPartial } from '@trezor/type-utils';
 
 import {
     REDACTED_REPLACEMENT,
@@ -55,7 +56,47 @@ describe('logsUtils', () => {
                 utxo: REDACTED_REPLACEMENT,
                 metadata: REDACTED_REPLACEMENT,
                 key: REDACTED_REPLACEMENT,
+                page: undefined,
             });
+        });
+
+        it('should log only the listed fields of tokens', () => {
+            const token = { standard: 'BLOCKFROST', name: 'Coin', symbol: 'COIN' } as const;
+            const tokens = [
+                { ...token, contract: 'coin-unit', decimals: 6, fingerprint: 'fingerprint' },
+                { ...token, contract: 'nft-unit', decimals: 0 },
+            ];
+
+            expect(redactAccount({ networkType: 'cardano', tokens })?.tokens).toEqual([
+                { ...token, contract: 'coin-unit', decimals: 6, balance: REDACTED_REPLACEMENT },
+                {
+                    standard: 'BLOCKFROST',
+                    contract: REDACTED_REPLACEMENT,
+                    name: REDACTED_REPLACEMENT,
+                    symbol: REDACTED_REPLACEMENT,
+                    decimals: 0,
+                    balance: REDACTED_REPLACEMENT,
+                },
+            ]);
+        });
+
+        it.each<[DeepPartial<Account>, object | undefined]>([
+            [{ networkType: 'ripple', misc: { sequence: 1, reserve: '2' } }, { reserve: '2' }],
+            [{ networkType: 'solana', misc: { rent: 1, owner: 'owner' } }, { rent: 1 }],
+            [
+                {
+                    networkType: 'tron',
+                    misc: { tronResources: { totalEnergy: 1, totalEnergyLimit: 2 } },
+                },
+                { tronResources: { totalEnergyLimit: 2 } },
+            ],
+            [
+                { networkType: 'cardano', misc: { staking: { drep: { drep_id: 'drep' } } } },
+                { staking: expect.objectContaining({ drep: REDACTED_REPLACEMENT }) },
+            ],
+            [{ networkType: 'ethereum', misc: { nonce: '1' } }, undefined],
+        ])('should log only the listed network details of %j', (networkAccount, expected) => {
+            expect(redactAccount(networkAccount)?.misc).toEqual(expected);
         });
     });
 

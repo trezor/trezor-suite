@@ -1,3 +1,4 @@
+import { D } from '@mobily/ts-belt';
 import { hmac } from '@noble/hashes/hmac.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex, randomBytes, utf8ToBytes } from '@noble/hashes/utils.js';
@@ -51,23 +52,26 @@ export const startTime = new Date().toUTCString();
 
 export const prettifyLog = (json: Record<any, any>) => JSON.stringify(json, null, 2);
 
+// A field added to `Account` is not logged until it is listed here.
+const LOGGED_ACCOUNT_FIELDS = [
+    'symbol',
+    'networkType',
+    'accountType',
+    'index',
+    'path',
+    'backendType',
+    'empty',
+    'visible',
+    'imported',
+    'failed',
+    'errorCode',
+] as const;
+
 // [typescript-performance]: Keep this explicit type to prevent TypeScript from expanding the
 // inferred type in the emitted declaration.
-type RedactedAccount = Omit<
-    DeepPartial<Account>,
-    | 'descriptor'
-    | 'deviceState'
-    | 'addresses'
-    | 'balance'
-    | 'availableBalance'
-    | 'formattedBalance'
-    | 'history'
-    | 'tokens'
-    | 'utxo'
-    | 'metadata'
-    | 'key'
-    | 'misc'
-> & {
+type RedactedAccount = Pick<DeepPartial<Account>, (typeof LOGGED_ACCOUNT_FIELDS)[number]> & {
+    status?: string;
+    syncing?: boolean;
     descriptor: string;
     deviceState: string;
     addresses: string;
@@ -82,13 +86,72 @@ type RedactedAccount = Omit<
     misc: object | undefined;
 };
 
+const redactTokens = ({ tokens, networkType }: DeepPartial<Account>) =>
+    tokens?.map(token => {
+        // An NFT on Cardano and Solana is a token of its own, so these fields hold its id.
+        const isNft =
+            token?.decimals === 0 && (networkType === 'cardano' || networkType === 'solana');
+
+        return {
+            standard: token?.standard,
+            contract: isNft ? REDACTED_REPLACEMENT : token?.contract,
+            name: isNft ? REDACTED_REPLACEMENT : token?.name,
+            symbol: isNft ? REDACTED_REPLACEMENT : token?.symbol,
+            decimals: token?.decimals,
+            balance: REDACTED_REPLACEMENT,
+        };
+    });
+
+const redactNetworkDetails = (account: DeepPartial<Account>) => {
+    if (!account.misc) return undefined;
+
+    switch (account.networkType) {
+        case 'cardano': {
+            const { staking } = account.misc;
+
+            return {
+                staking: {
+                    isActive: staking?.isActive,
+                    address: REDACTED_REPLACEMENT,
+                    rewards: REDACTED_REPLACEMENT,
+                    poolId: staking?.poolId ? REDACTED_REPLACEMENT : null,
+                    drep: staking?.drep ? REDACTED_REPLACEMENT : null,
+                },
+            };
+        }
+        case 'ripple':
+            return { reserve: account.misc.reserve };
+        case 'solana':
+            return { rent: account.misc.rent, solEpoch: account.misc.solEpoch };
+        case 'tron': {
+            const { tronResources } = account.misc;
+
+            // The staked bandwidth and the energy follow from the staked amount, so they are left
+            // out.
+            return {
+                tronResources: tronResources && {
+                    availableFreeBandwidth: tronResources.availableFreeBandwidth,
+                    totalFreeBandwidth: tronResources.totalFreeBandwidth,
+                    totalBandwidthLimit: tronResources.totalBandwidthLimit,
+                    totalBandwidthWeight: tronResources.totalBandwidthWeight,
+                    totalEnergyLimit: tronResources.totalEnergyLimit,
+                    totalEnergyWeight: tronResources.totalEnergyWeight,
+                },
+            };
+        }
+        default:
+            return undefined;
+    }
+};
+
 export const redactAccount = (
     account: DeepPartial<Account> | undefined,
 ): RedactedAccount | undefined => {
     if (!account) return undefined;
 
     return {
-        ...account,
+        ...D.selectKeys(account, LOGGED_ACCOUNT_FIELDS),
+        ...('status' in account && { status: account.status, syncing: account.syncing }),
         descriptor: REDACTED_REPLACEMENT,
         deviceState: REDACTED_REPLACEMENT,
         addresses: REDACTED_REPLACEMENT,
@@ -96,27 +159,11 @@ export const redactAccount = (
         availableBalance: REDACTED_REPLACEMENT,
         formattedBalance: REDACTED_REPLACEMENT,
         history: REDACTED_REPLACEMENT,
-        tokens: account?.tokens?.map(t => ({
-            ...t,
-            balance: REDACTED_REPLACEMENT,
-        })),
+        tokens: redactTokens(account),
         utxo: REDACTED_REPLACEMENT,
         metadata: REDACTED_REPLACEMENT,
         key: REDACTED_REPLACEMENT,
-        misc: account.misc
-            ? {
-                  ...account.misc,
-                  staking:
-                      'staking' in account.misc
-                          ? {
-                                ...account.misc.staking,
-                                address: REDACTED_REPLACEMENT,
-                                rewards: REDACTED_REPLACEMENT,
-                                poolId: account.misc.staking?.poolId ? REDACTED_REPLACEMENT : null,
-                            }
-                          : undefined,
-              }
-            : undefined,
+        misc: redactNetworkDetails(account),
     };
 };
 
