@@ -89,7 +89,13 @@ export const yieldDepositEvent: EventDef<Attributes, EventType.YieldDeposit> = {
         durationMs: {
             description:
                 'Milliseconds between submission (pending tx appearing in state) and resolution (success / error / leftPending)',
-            changelog: [{ version: '26.5.2', notes: 'added' }],
+            changelog: [
+                { version: '26.5.2', notes: 'added' },
+                {
+                    version: '27.1.0',
+                    notes: 'Desktop measures approvals and revokes from the submission. Earlier versions restarted the measurement when the page was reopened or the transaction was sped up, so these durations get longer.',
+                },
+            ],
         },
         errorMessage: {
             description:

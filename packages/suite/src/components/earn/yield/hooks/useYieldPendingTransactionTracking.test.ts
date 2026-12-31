@@ -106,8 +106,7 @@ describe('useYieldPendingTransactionTracking', () => {
     });
 
     it('measures durationMs from the stored submittedAt, not from the mount time', () => {
-        // The tx resolves right on mount — the mount-scoped ref would measure ~0 ms here, only the
-        // stored submittedAt gives the real time since broadcast (it survives leaving the page).
+        // The tx resolves right on mount, as it does when the page is reopened after confirmation.
         mockGetPendingTxStatus.mockReturnValue('confirmed');
 
         renderTracking(pendingDeposit());
