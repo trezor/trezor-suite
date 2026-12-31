@@ -20,14 +20,6 @@ export const formDraftSlice = createSlice({
     extraReducers: builder => {
         builder
             .addCase(storageLoad, (state, { payload }) => {
-                // Preserve handling of error payloads sent with STORAGE.LOAD.
-                if (
-                    typeof payload === 'string' &&
-                    (payload === 'blocked' || payload === 'blocking')
-                ) {
-                    return;
-                }
-
                 type StoredFormDraft = { key: string; value: FieldValues };
 
                 payload.formDrafts.forEach(({ key, value }: StoredFormDraft) => {
