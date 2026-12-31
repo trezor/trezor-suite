@@ -7,13 +7,16 @@ import {
     mockStakingPosition,
     mockStakingProductDescriptor,
 } from '@suite-common/earn-staking-common/mocks';
+import { geolocationInitialState } from '@suite-common/geolocation';
 import {
-    type MessageSystemRootState,
+    Feature,
     type MessageSystemState,
     messageSystemInitialState,
 } from '@suite-common/message-system';
+import { mockMessageSystemStateWithFeatureFlags } from '@suite-common/message-system/mocks';
 import { type NetworksRootState } from '@suite-common/networks';
 import { mockNetworksState } from '@suite-common/networks/mocks';
+import type { RegionsRootState } from '@suite-common/regions';
 import type { TrezorDevice } from '@suite-common/suite-types';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import type { AccountsRootState } from '@suite-common/wallet-core';
@@ -115,7 +118,7 @@ const paused = mockStakingProductDescriptor({
     },
 });
 
-type AccessState = StakingRootState & MessageSystemRootState & DeviceRootState & NetworksRootState;
+type AccessState = StakingRootState & RegionsRootState & DeviceRootState & NetworksRootState;
 
 const createDevice = (firmware: VersionArray, viewOnly = false): TrezorDevice => {
     const device = mockSuiteDevice({ connected: !viewOnly, remember: viewOnly });
@@ -146,9 +149,56 @@ const createState = ({
     descriptors = DESCRIPTORS,
 }: StateParams = {}): AccessState => ({
     earn: { staking: mockStakingState({ platform, descriptors }) },
+    geolocation: geolocationInitialState,
     messageSystem: disabled.length > 0 ? disableFeatures(disabled) : messageSystemInitialState,
     device: { ...deviceInitialState, selectedDevice: device },
     networks: mockNetworksState(asNetworkSymbols(['btc', 'eth', 'thod', 'sol', 'ada', 'trx'])),
+});
+
+describe('regional staking restrictions', () => {
+    it('hides opportunities and keeps exits, Cardano governance and Tron resources available', () => {
+        const cardano = mockStakingProductDescriptor({
+            networkSymbol: asNetworkSymbol('ada'),
+            type: 'native',
+            operations: ['stake', 'unstake', 'claim', 'vote'],
+        });
+        const domain = Feature.regions.presenceRestriction;
+        const state: AccessState = {
+            ...createState({ descriptors: [manage, subset, cardano, gated] }),
+            messageSystem: mockMessageSystemStateWithFeatureFlags(
+                { [domain]: true },
+                { [domain]: { countries: ['GB'] } },
+            ),
+            geolocation: { ...geolocationInitialState, countryCode: 'GB' },
+        };
+
+        expect(selectStakingPromoProductDescriptors(state, false)).toEqual([]);
+        expect(selectIsStakingPromotedSymbol(state, gated.networkSymbol, 'offered')).toBe(false);
+        expect(selectStakingProductAccess(state, manage.id)).toEqual({
+            access: 'manage',
+            operations: ['unstake', 'withdraw'],
+            disabled: {},
+        });
+        expect(selectStakingProductAccess(state, subset.id).operations).toEqual(['unstake']);
+        expect(selectStakingProductAccess(state, cardano.id).operations).toEqual([
+            'unstake',
+            'claim',
+            'vote',
+        ]);
+        expect(selectStakingProductAccess(state, gated.id).operations).toEqual([
+            'stake',
+            'unstake',
+            'withdraw',
+            'claim',
+        ]);
+
+        const unrestricted: AccessState = {
+            ...state,
+            geolocation: { ...geolocationInitialState, countryCode: 'CZ' },
+        };
+        expect(selectStakingProductAccess(unrestricted, manage.id).operations).toContain('stake');
+        expect(selectStakingProductAccess(unrestricted, gated.id).operations).toContain('vote');
+    });
 });
 
 describe('selectStakingProductAccess', () => {

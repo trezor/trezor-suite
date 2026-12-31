@@ -1,6 +1,8 @@
 import { deviceInitialState, portfolioTrackerDevice } from '@suite-common/device';
 import { mockStakingState } from '@suite-common/earn-staking/mocks';
 import { mockStakingProductDescriptor } from '@suite-common/earn-staking-common/mocks';
+import { geolocationInitialState } from '@suite-common/geolocation';
+import { messageSystemInitialState } from '@suite-common/message-system';
 import { mockNetworksState } from '@suite-common/networks/mocks';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
@@ -24,6 +26,8 @@ const createState = (device?: TrezorDevice, areTestnetsEnabled = false) => ({
         devices: device ? [device] : [],
     },
     earn: { staking },
+    geolocation: geolocationInitialState,
+    messageSystem: messageSystemInitialState,
     networks: mockNetworksState(allSymbols),
     appSettings: { ...appSettingsInitialState, areTestnetsEnabled },
 });

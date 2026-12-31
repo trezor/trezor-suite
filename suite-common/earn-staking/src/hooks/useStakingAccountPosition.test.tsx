@@ -8,10 +8,9 @@ import {
     mockStakingPosition,
     mockStakingProductDescriptor,
 } from '@suite-common/earn-staking-common/mocks';
-import {
-    type MessageSystemRootState,
-    messageSystemInitialState,
-} from '@suite-common/message-system';
+import { geolocationReducer } from '@suite-common/geolocation';
+import { messageSystemInitialState } from '@suite-common/message-system';
+import type { RegionsRootState } from '@suite-common/regions';
 import { createTestCompositionRoot, renderHookWithStoreProvider } from '@suite-common/test-utils';
 import type { AccountsRootState } from '@suite-common/wallet-core';
 import { type Account, type AccountKey } from '@suite-common/wallet-types';
@@ -25,7 +24,7 @@ import type { StakingDep } from '../stakingServices';
 import { type StakingRootState, stakingReducer } from '../state/stakingReducer';
 
 type HookDeps = { services: StakingDep };
-type HookState = StakingRootState & AccountsRootState & MessageSystemRootState & DeviceRootState;
+type HookState = StakingRootState & AccountsRootState & RegionsRootState & DeviceRootState;
 
 const eth = mockStakingProductDescriptor();
 const ethPosition = mockStakingPosition();
@@ -51,6 +50,7 @@ const renderStakingAccountPosition = (accountKey: AccountKey) => {
         reducer: {
             earn: combineReducers({ staking: stakingReducer }),
             wallet: combineReducers({ accounts: (state: Account[] = []) => state }),
+            geolocation: geolocationReducer,
             messageSystem: (state = messageSystemInitialState) => state,
             device: (state = deviceInitialState) => state,
         },

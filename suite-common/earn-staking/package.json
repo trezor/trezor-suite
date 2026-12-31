@@ -21,6 +21,7 @@
         "@suite-common/mev": "workspace:*",
         "@suite-common/networks": "workspace:*",
         "@suite-common/react-query": "workspace:*",
+        "@suite-common/regions": "workspace:*",
         "@suite-common/suite-types": "workspace:*",
         "@suite-common/toast-notifications": "workspace:*",
         "@suite-common/wallet-config": "workspace:*",
@@ -40,6 +41,7 @@
         "react-redux": "9.3.1"
     },
     "devDependencies": {
+        "@suite-common/geolocation": "workspace:*",
         "@suite-common/test-utils": "workspace:*",
         "@trezor/analytics-uploader": "workspace:*",
         "@trezor/requirements": "workspace:*"

@@ -9,6 +9,7 @@
         { "path": "../mev" },
         { "path": "../networks" },
         { "path": "../react-query" },
+        { "path": "../regions" },
         { "path": "../suite-types" },
         { "path": "../toast-notifications" },
         { "path": "../wallet-config" },
@@ -34,6 +35,7 @@
         { "path": "../../packages/redux-utils" },
         { "path": "../../packages/utils" },
         { "path": "../../packages/zod" },
+        { "path": "../geolocation" },
         { "path": "../test-utils" },
         {
             "path": "../../packages/analytics-uploader"

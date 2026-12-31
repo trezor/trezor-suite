@@ -5,6 +5,7 @@ import { deviceInitialState } from '@suite-common/device';
 import {
     type BroadcastStakingStepThunkDeps,
     type BroadcastStakingStepThunkState,
+    type SignStakingStepThunkState,
     type StakingMiddlewareDeps,
     type StakingSessionKey,
     broadcastStakingStepThunk,
@@ -37,6 +38,7 @@ import {
     createStakingProductsCompositionRoot,
     stakingProviders,
 } from '@suite-common/earn-staking-products';
+import { geolocationReducer } from '@suite-common/geolocation';
 import { messageSystemInitialState } from '@suite-common/message-system';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
@@ -100,7 +102,7 @@ const withoutParams = (call: TronStakingGoldenCall, keys: string[]): TronStaking
     };
 };
 
-type State = BroadcastStakingStepThunkState;
+type State = BroadcastStakingStepThunkState & SignStakingStepThunkState;
 type Extra = BroadcastStakingStepThunkDeps & StakingMiddlewareDeps;
 type StakingBlockchain = ReturnType<GetTrezorBlockchain<StakingProductsBlockchainMethod>>;
 type StakingConnect = ReturnType<GetTrezorConnect<StakingProductsConnectMethod>>;
@@ -286,6 +288,7 @@ const createStore = ({ pushedTxids = {} }: CreateStoreParams = {}) => {
             device: (state = { ...deviceInitialState, selectedDevice }) => state,
             notifications: (state = []) => state,
             tokenDefinitions: (state = {}) => state,
+            geolocation: geolocationReducer,
             messageSystem: (state = messageSystemInitialState) => state,
         },
     });

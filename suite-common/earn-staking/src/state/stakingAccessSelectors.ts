@@ -1,6 +1,7 @@
 import { type DeviceRootState, selectDeviceFirmwareVersionArray } from '@suite-common/device';
 import type {
     FirmwareVersion,
+    StakingNetworkType,
     StakingOperation,
     StakingPlatform,
     StakingPlatformSupport,
@@ -16,6 +17,7 @@ import {
     selectMessageSystem,
 } from '@suite-common/message-system';
 import { type NetworksRootState, selectSupportedNetworkSymbols } from '@suite-common/networks';
+import { type RegionsRootState, selectIsRegionRestricted } from '@suite-common/regions';
 import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
 import type { AccountKey } from '@suite-common/wallet-types';
 import { isTestnet } from '@suite-common/wallet-utils';
@@ -56,9 +58,9 @@ export type ResolvedStakingProductAccess = {
     disabled: StakingDisabledOperations;
 };
 
-export type StakingAccessRootState = StakingRootState & MessageSystemRootState & DeviceRootState;
+export type StakingAccessRootState = StakingRootState & RegionsRootState & DeviceRootState;
 
-export type StakingPromoRootState = StakingRootState & NetworksRootState;
+export type StakingPromoRootState = StakingRootState & NetworksRootState & RegionsRootState;
 
 export type StakingAccountProductRootState = StakingRootState & AccountsRootState;
 
@@ -129,14 +131,30 @@ const getDisabledReason = ({
     return null;
 };
 
+// A Tron freeze grants network resources. Only the subsequent vote earns rewards.
+// A Cardano governance vote can be required to withdraw rewards.
+export const isRegionRestrictedStakingOperation = (
+    networkType: StakingNetworkType,
+    operation: StakingOperation,
+) =>
+    operation === 'redelegate' ||
+    (networkType === 'tron' ? operation === 'vote' : operation === 'stake');
+
 export const selectStakingProductAccess = createWeakMapSelector(
     [
         selectProductDescriptorParam,
         selectStakingPlatform,
         selectMessageSystem,
         selectDeviceFirmwareVersionArray,
+        selectIsRegionRestricted,
     ],
-    (descriptor, platform, messageSystem, firmware): ResolvedStakingProductAccess => {
+    (
+        descriptor,
+        platform,
+        messageSystem,
+        firmware,
+        isRegionRestricted,
+    ): ResolvedStakingProductAccess => {
         if (descriptor === null || platform === null) return HIDDEN;
 
         const support = descriptor.platforms[platform];
@@ -152,6 +170,13 @@ export const selectStakingProductAccess = createWeakMapSelector(
         const disabled: StakingDisabledOperations = {};
 
         const operations = getPlatformOperations(descriptor, support).filter(operation => {
+            if (
+                isRegionRestricted &&
+                isRegionRestrictedStakingOperation(descriptor.networkType, operation)
+            ) {
+                return false;
+            }
+
             const reason = getDisabledReason({ descriptor, operation, messageSystem, firmware });
 
             if (reason === null) return true;
@@ -323,7 +348,7 @@ export const selectIsStakingPromotedSymbol = (
     networkSymbol: NetworkSymbol,
     scope: StakingPromotionScope,
 ): boolean => {
-    if (isTestnet(networkSymbol)) {
+    if (isTestnet(networkSymbol) || selectIsRegionRestricted(state)) {
         return false;
     }
 
@@ -338,14 +363,18 @@ export const selectStakingPromoProductDescriptors = createWeakMapSelector(
         selectStakingPlatform,
         selectSupportedNetworkSymbols,
         selectAreTestnetsEnabledParam,
+        selectIsRegionRestricted,
     ],
     (
         descriptors,
         platform,
         supportedNetworkSymbols,
         areTestnetsEnabled,
-    ): readonly StakingProductDescriptor[] =>
-        returnStableArrayIfEmpty(
+        isRegionRestricted,
+    ): readonly StakingProductDescriptor[] => {
+        if (isRegionRestricted) return returnStableArrayIfEmpty([]);
+
+        return returnStableArrayIfEmpty(
             createStableDescriptors(
                 ...descriptors
                     .filter(
@@ -359,5 +388,6 @@ export const selectStakingPromoProductDescriptors = createWeakMapSelector(
                             supportedNetworkSymbols.indexOf(b.networkSymbol),
                     ),
             ),
-        ),
+        );
+    },
 );

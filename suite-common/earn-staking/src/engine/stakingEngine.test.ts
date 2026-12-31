@@ -21,6 +21,7 @@ import {
     mockStakingStep,
     mockStakingVoteAllocation,
 } from '@suite-common/earn-staking-common/mocks';
+import { geolocationReducer } from '@suite-common/geolocation';
 import { messageSystemInitialState } from '@suite-common/message-system';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
@@ -53,7 +54,7 @@ import { cancelStakingStepThunk } from './cancelStakingStepThunk';
 import { composeStakingStepThunk } from './composeStakingStepThunk';
 import { discardStakingSessionThunk } from './discardStakingSessionThunk';
 import { planStakingOperationThunk } from './planStakingOperationThunk';
-import { signStakingStepThunk } from './signStakingStepThunk';
+import { type SignStakingStepThunkState, signStakingStepThunk } from './signStakingStepThunk';
 import {
     MOCK_STAKING_DEVICE_CALL_ID,
     mockStakingDeviceAccess,
@@ -138,7 +139,7 @@ const feesState: FeesState = {
     },
 };
 
-type State = BroadcastStakingStepThunkState;
+type State = BroadcastStakingStepThunkState & SignStakingStepThunkState;
 type Extra = BroadcastStakingStepThunkDeps & StakingMiddlewareDeps;
 type PrivilegedConnect = ReturnType<StakingDeviceAccessDeps['getTrezorConnect']>;
 
@@ -274,6 +275,7 @@ const initStore = ({
             device: (state = deviceState) => state,
             notifications: (state = []) => state,
             tokenDefinitions: (state = {}) => state,
+            geolocation: geolocationReducer,
             messageSystem: (state = messageSystemInitialState) => state,
         },
         preloadedState: { earn: { staking: mockStakingState({ descriptors: [eth] }) } },

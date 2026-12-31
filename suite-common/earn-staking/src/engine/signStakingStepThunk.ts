@@ -12,6 +12,7 @@ import {
     signedStakingStepDetailsSchema,
 } from '@suite-common/earn-staking-common';
 import type { QueryClientDep } from '@suite-common/react-query';
+import { type RegionsRootState, selectIsRegionRestricted } from '@suite-common/regions';
 import type { AcquiredDevice, TrezorDevice } from '@suite-common/suite-types';
 import {
     type AccountsRootState,
@@ -34,6 +35,7 @@ import { callStakingAdapter, warnStakingAdapterFailure } from './callStakingAdap
 import { STAKING_ENGINE_ACTION_PREFIX } from './constants';
 import { getStakingStepParams } from './getStakingStepParams';
 import type { StakingEngineRejection } from './stakingEngineRejection';
+import { isRegionRestrictedStakingOperation } from '../state/stakingAccessSelectors';
 import { type StakingRootState, stakingActions } from '../state/stakingReducer';
 import type { StakingSessionKey } from '../state/stakingSessionKey';
 import {
@@ -63,10 +65,11 @@ const toStakingSigningDevice = (device: AcquiredDevice): StakingSigningDevice =>
     useEmptyPassphrase: device.useEmptyPassphrase,
 });
 
-type SigningRefusal = Extract<
+type SigningDeviceRefusal = Extract<
     StakingEngineRejection,
-    'device-not-selected' | 'device-disconnected' | 'device-mismatch' | 'account-not-found'
+    'device-not-selected' | 'device-disconnected' | 'device-mismatch'
 >;
+type SigningRefusal = SigningDeviceRefusal | 'operation-not-available';
 
 type GetSigningDeviceParams = {
     device: TrezorDevice | undefined;
@@ -75,7 +78,7 @@ type GetSigningDeviceParams = {
 
 type GetSigningDeviceResult =
     | { success: true; device: StakingSigningDevice }
-    | { success: false; rejection: Exclude<SigningRefusal, 'account-not-found'> };
+    | { success: false; rejection: SigningDeviceRefusal };
 
 const getSigningDevice = ({
     device,
@@ -109,6 +112,7 @@ class StakingSigningRefusal extends Error {
 }
 
 export type SignStakingStepThunkState = StakingRootState &
+    RegionsRootState &
     AccountsRootState &
     TransactionsRootState &
     DeviceRootState &
@@ -238,6 +242,16 @@ export const signStakingStepThunk = createThunk<
 
                 if (isAttemptExpired()) {
                     throw new StakingAdapterError(STAKING_SIGNING_ERROR_CODES.expired);
+                }
+
+                // A Tron stake plan can include a separate vote after the freeze.
+                const operation = step.kind === 'vote' ? 'vote' : session.plan.operation;
+
+                if (
+                    selectIsRegionRestricted(getState()) &&
+                    isRegionRestrictedStakingOperation(adapter.descriptor.networkType, operation)
+                ) {
+                    throw new StakingSigningRefusal('operation-not-available');
                 }
 
                 const currentDevice = getSigningDevice({

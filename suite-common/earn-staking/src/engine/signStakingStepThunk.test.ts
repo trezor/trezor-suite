@@ -25,6 +25,9 @@ import {
     mockStakingProductAdapter,
     mockStakingProductDescriptor,
 } from '@suite-common/earn-staking-common/mocks';
+import { geolocationActions, geolocationReducer } from '@suite-common/geolocation';
+import { Feature } from '@suite-common/message-system';
+import { mockMessageSystemStateWithFeatureFlags } from '@suite-common/message-system/mocks';
 import type { TrezorDevice } from '@suite-common/suite-types';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
@@ -176,6 +179,13 @@ const initStore = ({
         }),
         middleware,
         reducer: {
+            geolocation: geolocationReducer,
+            messageSystem: (
+                state = mockMessageSystemStateWithFeatureFlags(
+                    { [Feature.regions.presenceRestriction]: true },
+                    { [Feature.regions.presenceRestriction]: { countries: ['GB'] } },
+                ),
+            ) => state,
             earn: combineReducers({ staking: stakingReducer }),
             wallet: combineReducers({
                 accounts: (state = [account], action: UnknownAction) =>
@@ -242,6 +252,24 @@ describe('signStakingStepThunk', () => {
 
     afterEach(() => {
         jest.restoreAllMocks();
+    });
+
+    it('refuses a new stake when the region changes while waiting for the device', async () => {
+        let store: Store | null = null;
+        const deviceAccess = mockStakingDeviceAccess({
+            run: mockStakingDeviceAccessRun((_attemptId, callback) => {
+                store?.dispatch(geolocationActions.setCountryCode('GB'));
+
+                return callback(MOCK_STAKING_DEVICE_CALL_ID);
+            }),
+        });
+        const started = initStore({ deviceAccess });
+
+        store = started.store;
+
+        expect((await sign(store)).payload).toBe('operation-not-available');
+        expect(started.onDevice).not.toHaveBeenCalled();
+        expect(getStep(store)?.status).toBe('composed');
     });
 
     it('signs the composed step, its device call inside the device access, and stores the signature', async () => {

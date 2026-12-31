@@ -53,6 +53,7 @@ import {
     mockStakingProductInfo,
     mockStakingStep,
 } from '@suite-common/earn-staking-common/mocks';
+import { geolocationReducer } from '@suite-common/geolocation';
 import { messageSystemInitialState } from '@suite-common/message-system';
 import { mockGetAccountSyncInterval } from '@suite-common/networks/mocks';
 import { type TrezorDevice } from '@suite-common/suite-types';
@@ -250,6 +251,7 @@ const setup = async ({
             notifications: (state = []) => state,
             tokenDefinitions: (state = {}) => state,
             messageSystem: (state = messageSystemInitialState) => state,
+            geolocation: geolocationReducer,
         },
         // The review modal's decision is a deferred promise, kept in the modal state.
         serializableCheck: {
