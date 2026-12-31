@@ -24,8 +24,7 @@ export interface FieldBasic<Value> extends FieldCommon {
         | 'textarea'
         | 'number'
         | 'json'
-        | 'function'
-        | 'file';
+        | 'function';
     value: Value;
     defaultValue?: Value;
     affect?: string;
