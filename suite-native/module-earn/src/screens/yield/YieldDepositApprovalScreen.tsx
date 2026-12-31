@@ -46,6 +46,7 @@ export const YieldDepositApprovalScreen = () => {
     } = controller;
     const { account, apy, token } = yieldFlowData;
 
+    const isRevokePending = pendingModal?.pendingTransaction.type === 'revoke';
     const pendingModalAmount = pendingModal?.pendingTransaction.isAmountUnlimited ? (
         <Translation id="earn.yieldDepositFlowScreen.approvalLimitSheet.unlimited.title" />
     ) : (
@@ -166,10 +167,26 @@ export const YieldDepositApprovalScreen = () => {
                 accountLabel={accountLabel}
                 accountSymbol={account.symbol}
                 amount={pendingModalAmount}
-                amountLabel={<Translation id="earn.yieldDepositFlowScreen.approvalLimit" />}
+                amountLabel={
+                    <Translation
+                        id={
+                            isRevokePending
+                                ? 'earn.yieldDepositFlowScreen.approvedAmount'
+                                : 'earn.yieldDepositFlowScreen.approvalLimit'
+                        }
+                    />
+                }
                 amountTokenContract={tokenContract}
                 withAmountSymbol={!pendingModal?.pendingTransaction.isAmountUnlimited}
-                title={<Translation id="moduleTrading.tradingConfirmationScreen.approveTitle" />}
+                title={
+                    <Translation
+                        id={
+                            isRevokePending
+                                ? 'earn.yieldDepositRevokeScreen.pendingTitle'
+                                : 'moduleTrading.tradingConfirmationScreen.approveTitle'
+                        }
+                    />
+                }
                 vaultName={yieldFlowData.vaultTokenName}
                 vaultTokenContract={tokenContract}
             />
