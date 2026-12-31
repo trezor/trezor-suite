@@ -8,6 +8,7 @@ import {
 import {
     mockStakingPosition,
     mockStakingProductDescriptor,
+    mockStakingProductInfo,
 } from '@suite-common/earn-staking-common/mocks';
 import { mockNetworksState } from '@suite-common/networks/mocks';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
@@ -24,6 +25,7 @@ import {
     selectDeviceStakingEntryByWarning,
     selectDeviceStakingPositionEntries,
     selectDeviceStakingPositionsCount,
+    selectDeviceStakingRate,
     selectDeviceStakingSymbols,
 } from './stakingDeviceSelectors';
 import { mockStakingState } from '../../mocks';
@@ -230,6 +232,48 @@ const describeEntries = (state: StakingDeviceRootState) =>
         accountKey,
         productId: descriptor.id,
     }));
+
+describe('selectDeviceStakingRate', () => {
+    const listed = {
+        providerId: stakingProviderIdSchema.parse('luganodes'),
+        address: 'listed',
+    };
+    const vote = (address: string, providerId: string) =>
+        mockStakingPosition({
+            productId: trx.id,
+            balances: balances({ staked: amount('1000000') }),
+            targets: [
+                {
+                    address,
+                    providerId: stakingProviderIdSchema.parse(providerId),
+                    amount: amount('1000000'),
+                },
+            ],
+        });
+    const productInfo = mockStakingProductInfo({
+        rate: 3.6,
+        targets: [
+            { ...listed, rate: 3.2, saturation: null },
+            { ...listed, address: 'other', rate: 3.6, saturation: null },
+        ],
+    });
+
+    it.each([
+        { name: 'has no rate when only unlisted votes are visible', visible: false, rate: null },
+        { name: 'uses the known rate from another visible account', visible: true, rate: 3.2 },
+    ])('$name', ({ visible, rate }) => {
+        const second = createAccount({ symbol: 'trx', descriptor: 'trx2', index: 1, visible });
+        const state = createState({
+            accounts: [trxAccount, second],
+            positions: {
+                [trxAccount.key]: [vote('unlisted', 'external')],
+                [second.key]: [vote(listed.address, listed.providerId)],
+            },
+        });
+
+        expect(selectDeviceStakingRate(state, trx.id, productInfo)).toBe(rate);
+    });
+});
 
 describe('selectDeviceStakingPositionEntries', () => {
     it('lists the counted positions of the visible device accounts in network order', () => {

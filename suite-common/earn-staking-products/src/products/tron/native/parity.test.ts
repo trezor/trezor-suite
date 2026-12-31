@@ -359,7 +359,7 @@ const SCENARIOS: {
     },
     {
         scenario: 'votedExternal',
-        expected: { ...TRON_STAKED_READING, apy: HIGHEST_APR },
+        expected: { ...TRON_STAKED_READING, apy: null },
         expectedDetails: {
             ...LUGANODES_VOTED_DETAILS,
             votes: [{ address: MOCK_TRON_EXTERNAL_SR, voteCount: '1000' }],

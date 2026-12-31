@@ -23,11 +23,7 @@ export const ApyValue = ({
         }
 
         if (apy == null || !isApyAvailable(apy)) {
-            return (
-                <>
-                    <Translation id="earn.notAvailableShort" />%
-                </>
-            );
+            return <Translation id="earn.notAvailableShort" />;
         }
 
         return <>~{PercentageFormatter.format(apy, { withSymbol: true })}</>;

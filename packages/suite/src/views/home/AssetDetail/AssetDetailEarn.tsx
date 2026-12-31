@@ -44,8 +44,10 @@ export const AssetDetailEarn = ({ assetKey }: AssetDetailEarnProps) => {
             networkSymbol !== undefined && selectIsStakingSupportedSymbol(state, networkSymbol),
     );
 
-    // The rate staking pays on the network, Tron's included, as the trade box and Earn show it.
-    const stakingRate = useNetworkStakingRate({ networkSymbol: networkSymbol ?? null });
+    const stakingRate = useNetworkStakingRate({
+        networkSymbol: networkSymbol ?? null,
+        isStakedBalance: true,
+    });
 
     if (
         networkSymbol === undefined ||

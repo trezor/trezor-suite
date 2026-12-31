@@ -1,7 +1,10 @@
 import type { DeviceRootState } from '@suite-common/device';
 import {
     type StakingPositionWarningCode,
+    type StakingProductId,
+    type StakingProductInfo,
     getStakingPositionAmount,
+    getStakingPositionRate,
     hasStakingPositionWarning,
     isStakingPositionActive,
 } from '@suite-common/earn-staking-common';
@@ -97,6 +100,22 @@ export const selectDeviceActiveStakingPositionEntriesBySymbol = createWeakMapSel
                 ...entries.filter(({ descriptor }) => descriptor.networkSymbol === networkSymbol),
             ),
         ),
+);
+
+export const selectDeviceStakingRate = createWeakMapSelector(
+    [
+        selectDeviceStakingPositionEntries,
+        (_state: StakingDeviceRootState, productId: StakingProductId) => productId,
+        (_state: StakingDeviceRootState, _productId: StakingProductId, info: StakingProductInfo) =>
+            info,
+    ],
+    (entries, productId, productInfo): number | null => {
+        const targets = entries.flatMap(({ position }) =>
+            position.productId === productId ? position.targets : [],
+        );
+
+        return getStakingPositionRate({ position: { targets }, productInfo });
+    },
 );
 
 export const selectDeviceStakingSymbols = createWeakMapSelector(

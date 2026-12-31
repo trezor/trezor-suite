@@ -8,12 +8,17 @@ import {
 import type { AccountKey } from '@suite-common/wallet-types';
 
 import { useStakingProductInfo } from './useStakingProductInfo';
+import {
+    type StakingDeviceRootState,
+    selectDeviceStakingRate,
+} from '../state/stakingDeviceSelectors';
 import type { StakingRootState } from '../state/stakingReducer';
 import { selectStakingPosition, selectStakingProductDescriptor } from '../state/stakingSelectors';
 
 export type UseStakingRateParams = {
     productId: StakingProductId | null;
     accountKey?: AccountKey;
+    isStakedBalance?: boolean;
 };
 
 export type StakingRateResult = {
@@ -25,6 +30,7 @@ export type StakingRateResult = {
 export const useStakingRate = ({
     productId,
     accountKey,
+    isStakedBalance,
 }: UseStakingRateParams): StakingRateResult => {
     const { productInfo, isPending } = useStakingProductInfo(productId);
 
@@ -40,7 +46,12 @@ export const useStakingRate = ({
             : selectStakingPosition(state, accountKey, productId),
     );
 
-    const rate = getStakingPositionRate({ position, productInfo });
+    const deviceRate = useSelector((state: StakingDeviceRootState) =>
+        isStakedBalance && productId !== null && productInfo !== null
+            ? selectDeviceStakingRate(state, productId, productInfo)
+            : null,
+    );
+    const rate = isStakedBalance ? deviceRate : getStakingPositionRate({ position, productInfo });
 
     return { rate, rateKind, isPending };
 };
