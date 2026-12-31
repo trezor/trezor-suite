@@ -19,7 +19,7 @@ import {
     selectVisibleDeviceAccounts,
 } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
-import { convertAmountSubunitsToUnits } from '@suite-common/wallet-utils';
+import { convertAmountSubunitsToUnits, findScannedToken } from '@suite-common/wallet-utils';
 import { type NativeAccountsRootState, selectFreshAccountAddress } from '@suite-native/accounts';
 import { events, injectNativeAnalytics } from '@suite-native/analytics';
 import { Button, HStack, Text, VStack } from '@suite-native/atoms';
@@ -75,7 +75,7 @@ export const AddressInput = ({ index, accountKey, onQrNetworkMismatch }: Address
     const addressFieldName = getOutputFieldName(index, 'address');
     const utxoLabelFieldName = getOutputFieldName(index, 'label');
     const tokenFieldName = getOutputFieldName(index, 'token');
-    const { setValue, control, prefillAmount } = useSendFormContext();
+    const { setValue, getValues, control, prefillAmount } = useSendFormContext();
     const { getState, analytics, addressValidator, getNamedAddressSupport } = useServices(
         injectGetState,
         injectNativeAnalytics,
@@ -127,6 +127,18 @@ export const AddressInput = ({ index, accountKey, onQrNetworkMismatch }: Address
             selectNetworkSymbolForProtocol(getState(), protocol),
         );
 
+        // The form pays the asset it was opened with, so another token needs a form of its own.
+        // The account may no longer hold the token of the form either.
+        const isOtherToken = (contract?: string) => {
+            if (!contract) return false;
+
+            const token = findScannedToken(account, contract);
+
+            return !token || token !== findScannedToken(account, getValues(tokenFieldName));
+        };
+        // As with any other code that can't be used: the address field shows it as invalid.
+        const refuseCode = () => setValue(addressFieldName, qrCodeData, { shouldValidate: true });
+
         // ERC-681 (Ethereum) — may switch to a matching account on another EVM network.
         const erc681 =
             parsed.success &&
@@ -141,31 +153,36 @@ export const AddressInput = ({ index, accountKey, onQrNetworkMismatch }: Address
             const toDisplayAmount = (tokenAccount: typeof account) => {
                 if (!erc681.token || erc681.tokenAmount === undefined) return undefined;
 
-                const token = tokenAccount?.tokens?.find(
-                    t => t.contract.toLowerCase() === erc681.token!.toLowerCase(),
-                );
+                const token = findScannedToken(tokenAccount, erc681.token);
 
                 return token
                     ? convertAmountSubunitsToUnits(erc681.tokenAmount, token.decimals)
                     : undefined;
             };
 
-            if (erc681.networkSymbol && erc681.networkSymbol !== symbol) {
+            const qrNetworkSymbol = erc681.networkSymbol ?? symbol;
+            if (qrNetworkSymbol !== symbol || isOtherToken(erc681.token)) {
                 // EVM accounts share the same address across networks, so descriptor matches.
                 const matchingAccount = deviceAccounts.find(
-                    a => a.symbol === erc681.networkSymbol && a.descriptor === account?.descriptor,
+                    a => a.symbol === qrNetworkSymbol && a.descriptor === account?.descriptor,
                 );
-                if (matchingAccount) {
+                const token = findScannedToken(matchingAccount, erc681.token);
+                if (matchingAccount && (token || !erc681.token)) {
                     navigation.replace(SendStackRoutes.SendOutputs, {
                         accountKey: matchingAccount.key,
-                        tokenContract: erc681.token ? toTokenAddress(erc681.token) : undefined,
+                        tokenContract: token ? toTokenAddress(token.contract) : undefined,
                         initialAddress: erc681Address,
                         initialAmount: toDisplayAmount(matchingAccount),
                     });
 
                     return;
                 }
-                onQrNetworkMismatch?.(erc681.networkSymbol);
+                onQrNetworkMismatch?.(qrNetworkSymbol === symbol ? null : qrNetworkSymbol);
+                if (erc681.token) {
+                    refuseCode();
+
+                    return;
+                }
             } else {
                 onQrNetworkMismatch?.(null);
             }
@@ -193,6 +210,21 @@ export const AddressInput = ({ index, accountKey, onQrNetworkMismatch }: Address
         ) {
             const bip321 = parsed.payload;
             onQrNetworkMismatch?.(null);
+            if (isOtherToken(bip321.token)) {
+                const token = findScannedToken(account, bip321.token);
+                if (token) {
+                    navigation.replace(SendStackRoutes.SendOutputs, {
+                        accountKey,
+                        tokenContract: toTokenAddress(token.contract),
+                        initialAddress: correctAddress(bip321.address),
+                        initialAmount: bip321.amount,
+                    });
+                } else {
+                    refuseCode();
+                }
+
+                return;
+            }
             setValue(addressFieldName, correctAddress(bip321.address), { shouldValidate: true });
             if (bip321.amount) {
                 prefillAmount({ amount: bip321.amount, recipientIndex: index });

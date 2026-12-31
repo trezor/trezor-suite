@@ -55,6 +55,7 @@ import {
     networkAmountToSmallestUnit,
 } from './amountUtils';
 import { isBaseCurrencyWithSats } from './baseCurrency';
+import { getContractAddressForNetworkSymbol } from './tokenUtils';
 
 export const calculateTotal = (amount: string, fee: string): string => {
     try {
@@ -355,6 +356,22 @@ export const findToken = (tokens: Account['tokens'], address?: string | null) =>
     if (!address || !tokens) return;
 
     return tokens.find(t => t.contract.toLowerCase() === address.toLowerCase());
+};
+
+/**
+ * Finds the token named by a payment code. Unlike `findToken`, it ignores the letter case only on
+ * EVM networks: elsewhere another case makes another address.
+ */
+export const findScannedToken = (
+    account: Pick<Account, 'symbol' | 'tokens'> | null | undefined,
+    contract?: string | null,
+) => {
+    if (!account || !contract) return;
+
+    const normalize = (address: string) =>
+        getContractAddressForNetworkSymbol(account.symbol, address);
+
+    return account.tokens?.find(token => normalize(token.contract) === normalize(contract));
 };
 
 // BTC composeTransaction

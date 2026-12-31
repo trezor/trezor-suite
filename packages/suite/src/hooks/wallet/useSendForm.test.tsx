@@ -770,4 +770,26 @@ describe('useSendForm hook', () => {
         },
         TEST_TIMEOUT,
     );
+
+    it.each(fixtures.missingToken)(
+        'keeps the form when the account does not hold the scanned token: $description',
+        async ({ address, code, store }) => {
+            const { callback, services, unmount } = await scanWithSendMax({ store, uri: code });
+
+            await waitFor(() =>
+                expect(services.store.getActions()).toContainEqual(
+                    expect.objectContaining({
+                        payload: expect.objectContaining({ type: 'qr-incorrect-address' }),
+                    }),
+                ),
+            );
+            expect(callback.getContextValues?.().getValues()).toMatchObject({
+                outputs: [{ address, token: null }],
+                setMaxOutputId: 0,
+            });
+
+            unmount();
+        },
+        TEST_TIMEOUT,
+    );
 });

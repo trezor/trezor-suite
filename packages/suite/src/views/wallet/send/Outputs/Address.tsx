@@ -36,6 +36,7 @@ import {
     checkIsAddressNotUsedNotChecksummed,
     convertAmountSubunitsToUnits,
     convertAmountUnitsToSubunits,
+    findScannedToken,
     isProgramDerivedAccount,
     tryGetAccountIdentity,
 } from '@suite-common/wallet-utils';
@@ -245,7 +246,7 @@ export const Address = ({ output, outputId, outputsCount }: AddressProps) => {
             return;
         }
 
-        const { scheme, address: parsedAddress } = result.payload;
+        const { scheme, address: parsedAddress, token } = result.payload;
 
         if (selectNetworkSymbolForProtocol(getState(), scheme) !== symbol) {
             dispatch(
@@ -258,8 +259,18 @@ export const Address = ({ output, outputId, outputsCount }: AddressProps) => {
             return;
         }
 
+        const accountToken = findScannedToken(account, token);
+        if (token && !accountToken) {
+            dispatch(notificationsActions.addToast({ type: 'qr-incorrect-address' }));
+
+            return;
+        }
+
         setValue(resolvedAddressInputName, undefined);
         setValue(inputName, parsedAddress, { shouldValidate: true });
+        if (accountToken) {
+            setValue(`outputs.${outputId}.token`, accountToken.contract, { shouldDirty: true });
+        }
 
         const fillAmount = (amount: string) => {
             // As when typing an amount. Send max would otherwise replace the scanned one.
@@ -268,21 +279,10 @@ export const Address = ({ output, outputId, outputsCount }: AddressProps) => {
         };
 
         if (result.payload.format === 'erc681') {
-            const { token, tokenAmount } = result.payload;
+            const { tokenAmount } = result.payload;
 
-            if (token) {
-                setValue(`outputs.${outputId}.token`, token, { shouldDirty: true });
-
-                if (tokenAmount) {
-                    const accountToken = account.tokens?.find(
-                        t => t.contract.toLowerCase() === token.toLowerCase(),
-                    );
-                    if (accountToken) {
-                        fillAmount(
-                            convertAmountSubunitsToUnits(tokenAmount, accountToken.decimals),
-                        );
-                    }
-                }
+            if (accountToken && tokenAmount) {
+                fillAmount(convertAmountSubunitsToUnits(tokenAmount, accountToken.decimals));
             }
         } else {
             if (result.payload.amount) {
@@ -301,7 +301,7 @@ export const Address = ({ output, outputId, outputsCount }: AddressProps) => {
 
         composeTransaction(amountInputName);
     }, [
-        account.tokens,
+        account,
         amountInputName,
         analytics,
         composeTransaction,

@@ -3,15 +3,17 @@ import { type Result, err, ok } from '@trezor/type-utils';
 
 import { type BipTransferUriInfo, type TransferUriError } from './transferUtils';
 
-const SINGLE_VALUE_PARAMS = ['amount', 'label', 'message'] as const;
+const SINGLE_VALUE_PARAMS = ['amount', 'label', 'message', 'spl-token'] as const;
 
 const removeLeadingTrailingSlashes = (text: string) => text.replace(/^\/{0,2}|\/$/g, '');
 
 /**
- * Extracts BIP-321 / BIP-21 fields from an already-parsed, scheme-validated URL.
+ * Extracts BIP-321 / BIP-21 fields from an already-parsed, scheme-validated URL. Solana Pay links
+ * have the same shape and can name a token in `spl-token`.
  * The URI/scheme validation is done upstream by `parseTransferUri`.
  * @see https://github.com/bitcoin/bips/blob/master/bip-0321.mediawiki
  * @see https://github.com/bitcoin/bips/blob/master/bip-0021.mediawiki
+ * @see https://docs.solanapay.com/spec
  */
 export const parseBip321Uri = (uri: URL): Result<BipTransferUriInfo, TransferUriError> => {
     const { protocol, pathname, host, searchParams } = uri;
@@ -26,6 +28,10 @@ export const parseBip321Uri = (uri: URL): Result<BipTransferUriInfo, TransferUri
     );
     if (hasDuplicateParam) return err({ type: 'INVALID_URI' });
 
+    const token = searchParams.get('spl-token') ?? undefined;
+    // Without the token, the rest would combine with what the form already holds.
+    if (token === '') return err({ type: 'INVALID_URI' });
+
     const rawAmount = searchParams.get('amount');
     const amount = rawAmount !== null && Number.parseFloat(rawAmount) > 0 ? rawAmount : undefined;
 
@@ -33,6 +39,7 @@ export const parseBip321Uri = (uri: URL): Result<BipTransferUriInfo, TransferUri
         format: 'bip321',
         scheme,
         address,
+        token,
         amount,
         label: searchParams.get('label') ?? undefined,
         message: searchParams.get('message') ?? undefined,

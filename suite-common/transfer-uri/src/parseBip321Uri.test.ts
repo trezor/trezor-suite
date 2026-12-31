@@ -64,6 +64,24 @@ const cases: { description: string; uri: string; expected: Result<unknown, unkno
         }),
     },
     {
+        description: 'parses the token of a Solana Pay URI',
+        uri: 'solana:recipient?amount=5&spl-token=mint',
+        expected: ok({
+            format: 'bip321',
+            scheme: 'solana',
+            address: 'recipient',
+            token: 'mint',
+            amount: '5',
+            label: undefined,
+            message: undefined,
+        }),
+    },
+    {
+        description: 'errors with INVALID_URI when the token is empty',
+        uri: 'solana:recipient?amount=5&spl-token=',
+        expected: err({ type: 'INVALID_URI' }),
+    },
+    {
         description: 'parses the address from the host form (bitcoin://addr)',
         uri: 'bitcoin://bc1qaddr?amount=1',
         expected: ok({
