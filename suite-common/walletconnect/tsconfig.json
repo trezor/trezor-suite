@@ -22,7 +22,6 @@
         {
             "path": "../../packages/connect-common"
         },
-        { "path": "../../packages/crypto-utils" },
         { "path": "../../packages/env-utils" },
         {
             "path": "../../networks/ethereum/network-ethereum-suite-common"

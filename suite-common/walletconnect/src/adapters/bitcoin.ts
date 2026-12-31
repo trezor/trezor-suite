@@ -10,7 +10,6 @@ import { getAccountIdentity, getUnusedChangeAddress } from '@suite-common/wallet
 import { TrezorBlockchain } from '@trezor/blockchain-core';
 import TrezorConnect, { type ComposeOutput } from '@trezor/connect';
 import { asCoinSymbol } from '@trezor/connect-common';
-import type { Bip43Path } from '@trezor/crypto-utils';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
 
 import { WALLETCONNECT_MODULE } from '../walletConnectConstants';
@@ -46,7 +45,7 @@ export type BitcoinRequestThunkState = DeviceRootState &
 export type BitcoinRequestThunkDeps = WithServices<RequestPopupCallDep>;
 
 const bitcoinRequestThunk = createThunk<
-    | { address: string; publicKey: string; path: Bip43Path }[]
+    | { address: string; path: string }[]
     | { address: string; signature: string }
     | { txid: string }
     | undefined,
@@ -81,11 +80,7 @@ const bitcoinRequestThunk = createThunk<
                 ...account.addresses.used,
                 ...account.addresses.change,
                 ...account.addresses.unused,
-            ].flatMap(a => ({
-                address: a.address,
-                publicKey: account.descriptor,
-                path: account.path,
-            }));
+            ].map(({ address, path }) => ({ address, path }));
         }
         case 'signMessage': {
             const { account: firstAddress, message, address } = event.params.request.params;
