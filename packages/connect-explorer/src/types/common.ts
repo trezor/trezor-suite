@@ -16,15 +16,7 @@ export interface FieldCommon {
 }
 
 export interface FieldBasic<Value> extends FieldCommon {
-    type:
-        | 'input'
-        | 'input-long'
-        | 'select'
-        | 'checkbox'
-        | 'textarea'
-        | 'number'
-        | 'json'
-        | 'function';
+    type: 'input' | 'input-long' | 'select' | 'checkbox' | 'textarea' | 'number' | 'json';
     value: Value;
     defaultValue?: Value;
     affect?: string;

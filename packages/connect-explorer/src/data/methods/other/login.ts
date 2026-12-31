@@ -17,25 +17,4 @@ export default [
             },
         ],
     },
-    {
-        name,
-        submitButton: 'Login',
-        fields: [
-            {
-                name: 'callback',
-                type: 'function',
-                value() {
-                    return new Promise(resolve => {
-                        // wait 3 sec. and resolve
-                        setTimeout(() => {
-                            resolve({
-                                challengeHidden: '0123456789abcdef',
-                                challengeVisual: 'Login to',
-                            });
-                        }, 3000);
-                    });
-                },
-            },
-        ],
-    },
 ];
