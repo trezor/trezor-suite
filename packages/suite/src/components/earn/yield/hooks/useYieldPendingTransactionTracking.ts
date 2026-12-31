@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-import { type DesktopAnalytics, injectDesktopAnalytics } from '@suite/analytics';
+import { injectDesktopAnalytics } from '@suite/analytics';
 import { type YieldDtoV2 } from '@suite-common/earn-stablecoin-api';
 import {
     type YieldFlowType,
@@ -16,10 +16,6 @@ import { useCurrentRef } from '@trezor/react-utils';
 import { injectDispatch, injectGetState } from '@trezor/redux-utils';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
-
-// Keep claim deduplication across page remounts while Merkl catches up, scoped to this app's
-// analytics instance. Transaction identifiers stay local and are never part of event payloads.
-const reportedClaimTransactions = new WeakMap<DesktopAnalytics, Set<string>>();
 
 type UseYieldPendingTransactionTrackingProps = {
     account: Account;
@@ -72,33 +68,16 @@ export const useYieldPendingTransactionTracking = ({
             return;
         }
 
-        let shouldReportResolution = true;
-
-        if (
-            pendingTransaction.type === 'claim' &&
-            flowType === 'claim' &&
-            pendingTxStatus === 'confirmed'
-        ) {
-            const claimKey = `${account.symbol}:${pendingTransaction.txid}`;
-            const reported = reportedClaimTransactions.get(analytics) ?? new Set<string>();
-            shouldReportResolution = !reported.has(claimKey);
-
-            reported.add(claimKey);
-            reportedClaimTransactions.set(analytics, reported);
-        }
-
         const isFailed = pendingTxStatus === 'failed';
 
-        if (shouldReportResolution) {
-            reportYieldTransactionResolution({
-                analytics,
-                networkSymbol: account.symbol,
-                outcome: isFailed ? 'error' : 'success',
-                pendingTransaction,
-                vault,
-                withdrawOperation,
-            });
-        }
+        reportYieldTransactionResolution({
+            analytics,
+            networkSymbol: account.symbol,
+            outcome: isFailed ? 'error' : 'success',
+            pendingTransaction,
+            vault,
+            withdrawOperation,
+        });
 
         if (isFailed) {
             dispatch(yieldActions.transactionFailed({ flowType, flowKey }));

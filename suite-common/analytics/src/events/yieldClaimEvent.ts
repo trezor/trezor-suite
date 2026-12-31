@@ -24,6 +24,10 @@ export const yieldClaimEvent: EventDef<Attributes, EventType.YieldClaim> = {
             version: '26.11.0',
             notes: 'Desktop reports one success per confirmed claim transaction while waiting for Merkl. Mobile simulation cancellation includes backdrop and gesture dismissal exactly once and excludes dismissal after Continue.',
         },
+        {
+            version: '27.1.0',
+            notes: 'Mobile reports a confirmed claim once. Earlier versions reported it again when the claim screen was reopened soon after the confirmation.',
+        },
     ],
 
     attributes: {

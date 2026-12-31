@@ -16,9 +16,25 @@ export type ReportYieldTransactionResolutionParams = AnalyticsDep & {
     withdrawOperation: YieldWithdrawOperation | undefined;
 };
 
+// A confirmed claim stays pending in its session while Merkl catches up, so a page or screen opened
+// again meanwhile resolves it once more. Scoped to the app's analytics instance. Transaction
+// identifiers stay local and are never part of event payloads.
+const reportedTransactions = new WeakMap<AnalyticsDep['analytics'], Set<string>>();
+
+/** Returns false if the transaction was already marked. */
+const markAsReported = (analytics: AnalyticsDep['analytics'], transactionKey: string) => {
+    const reported = reportedTransactions.get(analytics) ?? new Set<string>();
+    const isFirstReport = !reported.has(transactionKey);
+
+    reported.add(transactionKey);
+    reportedTransactions.set(analytics, reported);
+
+    return isFirstReport;
+};
+
 /**
- * Reports how a broadcast Yield transaction ended. Every call sends one event, so callers decide
- * when a transaction is reported and make sure it is not reported twice.
+ * Reports how a broadcast Yield transaction ended. Callers decide when. A confirmed claim is
+ * reported once, every other call sends one event.
  */
 export const reportYieldTransactionResolution = ({
     analytics,
@@ -28,7 +44,16 @@ export const reportYieldTransactionResolution = ({
     vault,
     withdrawOperation,
 }: ReportYieldTransactionResolutionParams) => {
-    const { submittedAt, type } = pendingTransaction;
+    const { submittedAt, txid, type } = pendingTransaction;
+
+    if (
+        type === 'claim' &&
+        outcome === 'success' &&
+        !markAsReported(analytics, `${networkSymbol}:${txid}`)
+    ) {
+        return;
+    }
+
     const durationMs = submittedAt ? Date.now() - submittedAt : undefined;
     const errorMessage = outcome === 'error' ? { errorMessage: 'on-chain-failure' } : {};
     const wrappedNative = isWrappedNativeToken(networkSymbol, vault?.token.address);
