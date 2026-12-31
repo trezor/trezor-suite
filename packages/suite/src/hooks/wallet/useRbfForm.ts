@@ -5,13 +5,12 @@ import { useBitcoinAmountUnit } from '@suite/amount';
 import { selectEffectiveTargetAnonymityByAccountKey } from '@suite/coinjoin';
 import { useFees } from '@suite/fees';
 import { type Network, getNetwork } from '@suite-common/wallet-config';
+import { DEFAULT_OPRETURN, DEFAULT_PAYMENT, DEFAULT_VALUES } from '@suite-common/wallet-constants';
 import {
-    DEFAULT_OPRETURN,
-    DEFAULT_PAYMENT,
-    DEFAULT_VALUES,
-    ETH_SPEED_UP_TX_MULTIPLIER,
-} from '@suite-common/wallet-constants';
-import { DEFAULT_FEE_INFO, selectRawNetworkFeeInfo } from '@suite-common/wallet-core';
+    DEFAULT_FEE_INFO,
+    getEthereumRbfFeeInfo,
+    selectRawNetworkFeeInfo,
+} from '@suite-common/wallet-core';
 import {
     type Account,
     type ChainedTransactions,
@@ -24,14 +23,12 @@ import {
     getConvertedOrDefaultFeeInfo,
 } from '@suite-common/wallet-utils';
 import { type AccountUtxo, type FeeLevel } from '@trezor/connect';
-import { isEip1559 } from '@trezor/network-ethereum-suite-common';
 import {
     type Output,
     type PrecomposedLevels,
     type PrecomposedLevelsCardano,
     type RbfTransactionParams,
     type RbfTransactionParamsBitcoin,
-    type RbfTransactionParamsEthereum,
 } from '@trezor/network-module-suite-common-types';
 import { BigNumber, throwError } from '@trezor/utils';
 
@@ -102,74 +99,14 @@ const getBitcoinFeeInfo = (info: FeeInfo, rbfParams: RbfTransactionParamsBitcoin
     };
 };
 
-const getEthereumFeeInfo = (info: FeeInfo, rbfParams: RbfTransactionParamsEthereum): FeeInfo => {
-    // use maxFeePerGas as fallback in case backend does not return eip1559 fees
-    const currentGasPrice = new BigNumber(rbfParams.gasPrice || rbfParams.maxFeePerGas);
-    const feeInfo = getConvertedOrDefaultFeeInfo({
-        networkType: 'ethereum',
-        feeInfo: info,
-    });
-
-    const feeLevel = feeInfo.levels[0];
-    if (isEip1559(rbfParams) && isEip1559(feeLevel)) {
-        // to bump fee, both maxFeePerGas and maxPriorityFeePerGas have to be higher
-        const currentMaxFee = new BigNumber(rbfParams.maxFeePerGas);
-        const currentMaxPriorityFee = new BigNumber(rbfParams.maxPriorityFeePerGas);
-
-        const { levels: feeLevelsForEip1559 } = feeInfo;
-        // @ts-expect-error: indexing with noUncheckedIndexedAccess
-        const fallbackLevel: (typeof feeLevelsForEip1559)[number] = feeLevelsForEip1559[0];
-        const highLevel =
-            feeLevelsForEip1559.find(level => level.label === 'high') || fallbackLevel;
-        const highMaxFeePerGas = highLevel.maxFeePerGas;
-        const highMaxPriorityFeePerGas = highLevel.maxPriorityFeePerGas;
-        const newMaxFeePerGas = BigNumber.maximum(currentMaxFee, highMaxFeePerGas ?? 0)
-            .multipliedBy(ETH_SPEED_UP_TX_MULTIPLIER)
-            .decimalPlaces(9, BigNumber.ROUND_UP)
-            .toString();
-        const newMaxPriorityFeePerGas = BigNumber.maximum(
-            currentMaxPriorityFee,
-            highMaxPriorityFeePerGas ?? 0,
-        )
-            .multipliedBy(ETH_SPEED_UP_TX_MULTIPLIER)
-            .decimalPlaces(9, BigNumber.ROUND_UP)
-            .toString();
-
-        return {
-            ...feeInfo,
-            levels: [
-                {
-                    ...highLevel,
-                    label: 'normal' as const,
-                    maxFeePerGas: newMaxFeePerGas,
-                    maxPriorityFeePerGas: newMaxPriorityFeePerGas,
-                },
-            ],
-        };
-    }
-
-    const { levels: feeLevels } = feeInfo;
-    // @ts-expect-error: indexing with noUncheckedIndexedAccess
-    const firstLevel: (typeof feeLevels)[number] = feeLevels[0];
-    const minFeeFromNetwork = new BigNumber(firstLevel.feePerUnit);
-    const fee = BigNumber.maximum(minFeeFromNetwork, currentGasPrice.plus(feeInfo.minFee));
-
-    // increase FeeLevel only if it's lower than predefined
-    const levels = feeInfo.levels.map(level => ({
-        ...level,
-        feePerUnit: fee.toString(),
-    }));
-
-    return {
-        ...feeInfo,
-        levels,
-        minFee: currentGasPrice.plus(feeInfo.minFee).toNumber(), // increase required minFee rate
-    };
-};
-
 const getRbfFeeInfo = (info: FeeInfo, rbfParams: RbfTransactionParams) => {
     if (rbfParams.type === 'bitcoin') return getBitcoinFeeInfo(info, rbfParams);
-    if (rbfParams.type === 'ethereum') return getEthereumFeeInfo(info, rbfParams);
+    if (rbfParams.type === 'ethereum') {
+        return getEthereumRbfFeeInfo(
+            getConvertedOrDefaultFeeInfo({ networkType: 'ethereum', feeInfo: info }),
+            rbfParams,
+        );
+    }
 
     return info;
 };
