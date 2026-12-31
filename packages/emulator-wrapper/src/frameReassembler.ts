@@ -40,6 +40,10 @@ export class FrameReassembler {
         return this.appendContinuationChunk(chunk);
     }
 
+    get pendingMessageType() {
+        return this.state?.messageType;
+    }
+
     reset() {
         this.state = null;
     }

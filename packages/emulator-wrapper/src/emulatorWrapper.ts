@@ -45,13 +45,10 @@ const DEFAULT_LISTEN_HOST = '127.0.0.1';
 const bindSocket = (socket: dgram.Socket, port: number, host: string) =>
     new Promise<number>((resolve, reject) => {
         socket.once('listening', () => {
-            socket.removeAllListeners('error');
+            socket.removeListener('error', reject);
             resolve(socket.address().port);
         });
-        socket.once('error', error => {
-            socket.removeAllListeners('listening');
-            reject(error);
-        });
+        socket.once('error', reject);
         socket.bind(port, host);
     });
 
@@ -92,9 +89,7 @@ export class EmulatorWrapper {
         }
         this.running = true;
         try {
-            this.endpoints = await Promise.all(
-                this.endpointConfigs.map(endpoint => this.startEndpoint(endpoint)),
-            );
+            await Promise.all(this.endpointConfigs.map(endpoint => this.startEndpoint(endpoint)));
         } catch (error) {
             await this.stop();
             throw error;
@@ -122,7 +117,7 @@ export class EmulatorWrapper {
         );
     }
 
-    private async startEndpoint(config: ProxyEndpointConfig): Promise<EndpointRuntime> {
+    private async startEndpoint(config: ProxyEndpointConfig) {
         const listenSocket = dgram.createSocket('udp4');
         const upstreamSocket = dgram.createSocket('udp4');
         const runtime: EndpointRuntime = {
@@ -131,6 +126,9 @@ export class EmulatorWrapper {
             upstreamSocket,
             actualListenPort: config.listenPort,
         };
+
+        // Track both sockets before binding so stop() also cleans up a failed start.
+        this.endpoints.push(runtime);
 
         const isMainEndpoint = config === this.mainEndpointConfig;
         listenSocket.on('message', (message, info) => {
@@ -191,16 +189,17 @@ export class EmulatorWrapper {
             this.listenHost,
         );
 
-        const BUFFER_SIZE = 4 * 1024 * 1024;
-        try {
-            listenSocket.setRecvBufferSize(BUFFER_SIZE);
-            listenSocket.setSendBufferSize(BUFFER_SIZE);
-            upstreamSocket.setRecvBufferSize(BUFFER_SIZE);
-            upstreamSocket.setSendBufferSize(BUFFER_SIZE);
-        } catch (e) {
-            this.log(`wrapper buffer resize warning: ${(e as Error).message}`);
-        }
-
-        return runtime;
+        const resizeBuffers = (socket: dgram.Socket) => {
+            const bufferSize = 4 * 1024 * 1024;
+            try {
+                socket.setRecvBufferSize(bufferSize);
+                socket.setSendBufferSize(bufferSize);
+            } catch {
+                this.log('wrapper buffer resize failed');
+            }
+        };
+        resizeBuffers(listenSocket);
+        // The upstream socket binds implicitly on its first send.
+        upstreamSocket.once('listening', () => resizeBuffers(upstreamSocket));
     }
 }

@@ -1,4 +1,6 @@
 import UDP from 'dgram';
+import { lookup } from 'dns/promises';
+import { isIPv4 } from 'net';
 
 import {
     AbstractApi,
@@ -176,11 +178,16 @@ export class UdpApi extends AbstractApi {
 
     public async enumerate(signal?: AbortSignal) {
         // in theory we could support multiple devices, but we don't yet
-        const paths = this.debugLink
-            ? [PathInternal(`${this.host}:${this.debugPort}`)]
-            : [PathInternal(`${this.host}:${this.mainPort}`)];
-
         try {
+            // Incoming datagrams are buffered by numeric IPv4 address, even for hostnames.
+            const address = isIPv4(this.host)
+                ? this.host
+                : (await lookup(this.host, { family: 4 })).address;
+            if (signal?.aborted) {
+                return error({ code: ERRORS.ABORTED_BY_SIGNAL });
+            }
+            const port = this.debugLink ? this.debugPort : this.mainPort;
+            const paths = [PathInternal(`${address}:${port}`)];
             const enumerateResult = await Promise.all(
                 paths.map(path =>
                     this.ping(path, signal).then(pinged =>
@@ -203,7 +210,9 @@ export class UdpApi extends AbstractApi {
         } catch {
             this.handleDevicesChange([]);
 
-            return error({ code: ERRORS.ABORTED_BY_SIGNAL });
+            return error({
+                code: signal?.aborted ? ERRORS.ABORTED_BY_SIGNAL : ERRORS.UNEXPECTED_ERROR,
+            });
         }
     }
 

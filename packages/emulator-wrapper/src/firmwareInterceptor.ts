@@ -89,23 +89,20 @@ export class FirmwareInterceptor {
             return { handled: false };
         }
 
-        if (this.isExhausted()) {
-            return { handled: false };
-        }
-
-        const wholeFrame = this.reassembler.addChunk(chunk, now);
-        if (!wholeFrame) {
-            return { handled: true, replyChunks: [] };
-        }
-
         const nextOutIdx = this.findNextOutEventIndex();
         if (nextOutIdx === -1) {
-            this.log(`cursor exhausted after reassembly; pass-through ${wholeFrame.name}`);
-
             return { handled: false };
         }
 
         const expectedEvent = this.events[nextOutIdx] as RecordedFrameEvent;
+        const wholeFrame = this.reassembler.addChunk(chunk, now);
+        if (!wholeFrame) {
+            // Forward unrelated frames from the first chunk, including all continuations.
+            return this.reassembler.pendingMessageType === expectedEvent.messageType
+                ? { handled: true, replyChunks: [] }
+                : { handled: false };
+        }
+
         if (expectedEvent.messageType !== wholeFrame.messageType) {
             this.log(
                 `WARN expected ${expectedEvent.name}(${expectedEvent.messageType}), got ${wholeFrame.name}(${wholeFrame.messageType}); pass-through`,

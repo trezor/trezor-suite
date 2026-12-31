@@ -179,6 +179,20 @@ describe('EmulatorWrapper (pass-through)', () => {
         expect(endpoint.targetPort).toBe(mainEmulator.port);
     });
 
+    it('releases the main port when binding the debug endpoint fails', async () => {
+        const socket = await createBoundClient();
+        const listenPort = socket.address().port;
+        await closeSocket(socket);
+        const main = { listenPort, targetHost: LOCALHOST, targetPort: 21324 };
+        wrapper = new EmulatorWrapper({ main, debug: { ...main } });
+
+        await expect(wrapper.start()).rejects.toMatchObject({ code: 'EADDRINUSE' });
+
+        wrapper = new EmulatorWrapper({ main });
+        await wrapper.start();
+        expect(wrapper.getEndpoints()[0]?.listenPort).toBe(listenPort);
+    });
+
     it('rejects start() when called twice without stop()', async () => {
         mainEmulator = await startFakeEmulator(() => PONG);
         wrapper = new EmulatorWrapper({

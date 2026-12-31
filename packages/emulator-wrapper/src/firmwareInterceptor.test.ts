@@ -115,6 +115,20 @@ describe('FirmwareInterceptor', () => {
         expect(result.handled).toBe(false);
     });
 
+    it('passes every chunk of an unrelated frame through without advancing replay', () => {
+        const interceptor = new FirmwareInterceptor({ fixture });
+        const frame = Buffer.alloc(160, 0x23);
+        frame[0] = 0x3f;
+        frame.writeUInt16BE(0xffff, 3);
+        frame.writeUInt32BE(frame.length - 9, 5);
+
+        for (const chunk of createChunks(frame, CHUNK_HEADER, CHUNK_SIZE)) {
+            expect(interceptor.handleClientChunk(chunk).handled).toBe(false);
+        }
+        expect(interceptor.handleClientChunk(Buffer.from('other')).handled).toBe(false);
+        expect(interceptor.cursorIndex).toBe(0);
+    });
+
     it('passes unknown messageType through with WARN', () => {
         const interceptor = new FirmwareInterceptor({ fixture });
         const warnings: string[] = [];
