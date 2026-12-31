@@ -8,16 +8,10 @@ type DataAnalyticsProps = {
     onConfirm: (trackingEnabled: boolean) => void;
     analyticsLink?: (chunks: ReactNode[]) => JSX.Element;
     tosLink?: (chunks: ReactNode[]) => JSX.Element;
-    isInitialTrackingEnabled?: boolean;
 };
 
-export const DataAnalytics = ({
-    onConfirm,
-    analyticsLink,
-    tosLink,
-    isInitialTrackingEnabled = true,
-}: DataAnalyticsProps) => {
-    const [trackingEnabled, setTrackingEnabled] = useState<boolean>(isInitialTrackingEnabled);
+export const DataAnalytics = ({ onConfirm, analyticsLink, tosLink }: DataAnalyticsProps) => {
+    const [trackingEnabled, setTrackingEnabled] = useState(true);
 
     return (
         <Card data-testid="@analytics/consent" paddingType="large" maxWidth={550}>
