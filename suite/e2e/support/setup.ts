@@ -15,12 +15,14 @@ type AutoStartDesktopApi = {
 
 type DesktopApiWindow = Window & { desktopApi: AutoStartDesktopApi };
 
+type ElectronSetupParams = { measurePerf: boolean; enableAutomationTools: boolean };
+
 export const electronSetup = async (
     testInfo: TestInfo,
     locale: string | undefined,
     colorScheme: any,
     electronConf: ElectronConf,
-    measurePerf: boolean,
+    { measurePerf, enableAutomationTools }: ElectronSetupParams,
 ) => {
     // Activate the test-runner's TestTracing so test.step(), beforeEach, and
     // fixture events are recorded. Config-level trace: 'off' suppresses this by
@@ -33,6 +35,7 @@ export const electronSetup = async (
         artefactFolder: testInfo.outputDir,
         viewport: testInfo.project.use.viewport!,
         ...electronConf,
+        enableAutomationTools,
     });
 
     // The reload puts the init script in place before the renderer's React loads; the window is
@@ -116,11 +119,15 @@ export const electronTeardown = async (
     }
 };
 
-type WebSetupParams = { webClipboardRead: boolean; measurePerf: boolean };
+type WebSetupParams = {
+    webClipboardRead: boolean;
+    measurePerf: boolean;
+    enableAutomationTools: boolean;
+};
 
 export const webSetup = async (
     browserContext: BrowserContext,
-    { webClipboardRead, measurePerf }: WebSetupParams,
+    { webClipboardRead, measurePerf, enableAutomationTools }: WebSetupParams,
 ) => {
     await TrezorUserEnvLink.startBridge(BRIDGE_VERSION);
 
@@ -166,6 +173,13 @@ export const webSetup = async (
     // a Connect popup opened from it must not carry the instrumentation.
     if (measurePerf) {
         await page.addInitScript(installPerfInstrumentation);
+    }
+
+    // The app reads the gate once, when it boots.
+    if (enableAutomationTools) {
+        await page.addInitScript(() => {
+            window.automationTools = true;
+        });
     }
 
     // Tells the app to attach Redux Store to window object. suite-app/web-app/src/support/usePlaywright.ts
