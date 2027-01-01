@@ -5,7 +5,7 @@ import type { TDocumentDefinitions } from 'pdfmake/interfaces';
 import { trezorLogo } from '@suite-common/suite-constants';
 import { type TokenDefinitions, isPhishingTransaction } from '@suite-common/token-definitions';
 import { type TokenAddress } from '@suite-common/tokens';
-import { getNetworkDisplaySymbol } from '@suite-common/wallet-config';
+import { getNetworkDisplaySymbol, getNetworkType } from '@suite-common/wallet-config';
 import { subtypeToStakeTypeMap } from '@suite-common/wallet-core';
 import {
     type ExportFileType,
@@ -21,7 +21,7 @@ import {
     isNftTokenTransfer,
     roundTimestampToNearestPastHour,
 } from '@suite-common/wallet-utils';
-import type { BaseCurrencyCode } from '@trezor/blockchain-link-types';
+import type { BaseCurrencyCode, TransferType } from '@trezor/blockchain-link-types';
 import { type TransactionTarget } from '@trezor/connect';
 import { fromWei, getEffectiveGasPrice } from '@trezor/network-ethereum-suite-common';
 import { type WalletAccountTransaction } from '@trezor/network-module-suite-common-types';
@@ -151,6 +151,7 @@ const prepareContent = (
     historicFiatRates?: RatesByTimestamps,
 ): Fields[] => {
     const { transactions, symbol, baseCurrencyCode } = data;
+    const isEvm = getNetworkType(symbol) === 'ethereum';
 
     return transactions
         .filter(
@@ -174,13 +175,19 @@ const prepareContent = (
                 timestamp: t.blockTime?.toString() || '',
                 type: t.type.toUpperCase(),
                 txid: t.txid,
+                fee: '',
+                feeSymbol: '',
             };
             const symbol = getNetworkDisplaySymbol(data.symbol);
             const fiatRateKey = getFiatRateKey(t.symbol, baseCurrencyCode);
             const roundedTimestamp = roundTimestampToNearestPastHour(t.blockTime as Timestamp);
             const historicRate = historicFiatRates?.[fiatRateKey]?.[roundedTimestamp];
 
-            let hasFeeBeenAlreadyUsed = t.type === 'recv'; // TODO: use similar logic as in TransactionItem
+            const hasOwnedInput = isEvm && t.details.vin.some(input => input.isAccountOwned);
+            const getLegType = (type: TransferType) =>
+                isEvm && t.type !== 'failed' && type !== 'unknown'
+                    ? type.toUpperCase()
+                    : sharedData.type;
             let tokens: Array<Fields | null> = [];
             let internalTransfers: Array<Fields | null> = [];
             let targets: Array<Fields | null> = [];
@@ -201,10 +208,13 @@ const prepareContent = (
                     if (!target?.addresses?.length || !target?.amount) {
                         return null;
                     }
-                    const targetData = {
+
+                    return {
                         ...sharedData,
-                        fee: !hasFeeBeenAlreadyUsed ? t.fee : '', // fee only once per tx
-                        feeSymbol: !hasFeeBeenAlreadyUsed ? symbol : '',
+                        type:
+                            !hasOwnedInput && target.isAccountTarget
+                                ? getLegType('recv')
+                                : sharedData.type,
                         address: target.isAddress ? (target.addresses[0] ?? '') : '', // SENT - it is destination address, RECV - it is MY address
                         label: target.isAddress && target.outputLabel ? target.outputLabel : '',
                         amount: target.isAddress ? target.amount : '',
@@ -212,9 +222,6 @@ const prepareContent = (
                         fiat: target.isAddress ? getFiatAmount(target.amount, historicRate) : '',
                         other: !target.isAddress ? (target.addresses[0] ?? '') : '', // e.g. OP_RETURN
                     };
-                    hasFeeBeenAlreadyUsed = true;
-
-                    return targetData;
                 });
             }
 
@@ -232,10 +239,9 @@ const prepareContent = (
                     const historicTokenRate =
                         historicFiatRates?.[tokenFiatRateKey]?.[roundedTimestamp];
 
-                    const tokenData = {
+                    return {
                         ...sharedData,
-                        fee: !hasFeeBeenAlreadyUsed ? t.fee : '', // fee only once per tx
-                        feeSymbol: !hasFeeBeenAlreadyUsed ? symbol : '',
+                        type: getLegType(token.type),
                         address: token.to || '', // SENT - it is destination address, RECV - it is MY address
                         label: '', // token transactions do not have labels
                         amount: token.amount, // TODO: what to show if token.decimals missing so amount is not formatted correctly?
@@ -243,18 +249,20 @@ const prepareContent = (
                         fiat: getFiatAmount(token.amount, historicTokenRate),
                         other: '',
                     };
-                    hasFeeBeenAlreadyUsed = true;
-
-                    return tokenData;
                 });
             }
 
             if (t.internalTransfers.length > 0) {
                 internalTransfers = t.internalTransfers.map(internal => {
-                    const internalTransferData = {
+                    // The parser retains staking pool-to-treasury traces for staking calculations.
+                    // They do not move funds into or out of this account.
+                    if (isEvm && internal.type === 'external') {
+                        return null;
+                    }
+
+                    return {
                         ...sharedData,
-                        fee: !hasFeeBeenAlreadyUsed ? t.fee : '', // fee only once per tx
-                        feeSymbol: !hasFeeBeenAlreadyUsed ? symbol : '',
+                        type: getLegType(internal.type === 'external' ? 'unknown' : internal.type),
                         address: internal.to || '', // SENT - it is destination address, RECV - it is MY address
                         label: '', // internal transactions do not have labels
                         amount: internal.amount,
@@ -262,9 +270,6 @@ const prepareContent = (
                         fiat: getFiatAmount(internal.amount, historicRate),
                         other: '',
                     };
-                    hasFeeBeenAlreadyUsed = true;
-
-                    return internalTransferData;
                 });
             }
 
@@ -293,21 +298,30 @@ const prepareContent = (
                         ...sharedData,
                         symbol,
                         amount,
-                        fee: !hasFeeBeenAlreadyUsed ? t.fee : '',
-                        feeSymbol: !hasFeeBeenAlreadyUsed ? symbol : '',
                         address: stakeTypeLabel,
                         label: '',
                         fiat: getFiatAmount(amount, historicRate),
                         other: '',
                     },
                 ];
-
-                hasFeeBeenAlreadyUsed = true;
             }
 
-            return [...targets, ...tokens, ...internalTransfers, ...cardanoStaking];
-        })
-        .filter(isNotNull);
+            const rows = [...targets, ...tokens, ...internalTransfers, ...cardanoStaking].filter(
+                isNotNull,
+            );
+            // Another account can initiate and pay for an outgoing EVM token transfer.
+            if (isEvm ? hasOwnedInput : t.type !== 'recv') {
+                // Preserve row order, but prefer a non-receive row for the single fee.
+                const feeRow =
+                    (isEvm ? rows.find(row => row.type !== 'RECV') : undefined) ?? rows[0];
+                if (feeRow) {
+                    feeRow.fee = t.fee;
+                    feeRow.feeSymbol = symbol;
+                }
+            }
+
+            return rows;
+        });
 };
 
 const prepareCsv = (
