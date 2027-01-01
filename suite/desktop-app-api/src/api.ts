@@ -1,3 +1,9 @@
+import type {
+    MessageCache,
+    MessageContext,
+    MessageIntent,
+    MessageSystemState,
+} from '@suite-common/message-system-core';
 import { type DecryptionError, type EncryptionError } from '@suite-common/platform-encryption';
 import { type Result } from '@trezor/type-utils';
 
@@ -30,9 +36,16 @@ import {
 import { type InvokeMethod, type ListenerMethod, type SendMethod } from './methods';
 
 // Event messages from renderer to main process
+export type MessageSeed = MessageCache &
+    Pick<MessageSystemState, 'configSource' | 'dismissedMessages'>;
+type MessageSnapshot = { revision: number; state: MessageSystemState };
+
 // Sent by DesktopApi.[method] via ipcRenderer.send (see ./main)
 // Handled by ipcMain.on (see suite-app/desktop-app-main/src/modules/*)
 export interface MainChannels {
+    'message-system/reset': void;
+    'message-system/context': MessageContext;
+    'message-system/intent': MessageIntent;
     'app/restart': void;
     'app/focus': void;
     'app/hide': void;
@@ -55,6 +68,7 @@ export interface MainChannels {
 // Sent by mainWindow.webContents.send (see suite-app/desktop-app-main/src/modules/*)
 // Handled by DesktopApi.on/once (see ./main)
 export interface RendererChannels {
+    'message-system/snapshot': MessageSnapshot;
     // oauth
     'oauth/response':
         | {
@@ -125,6 +139,7 @@ export interface RendererChannels {
 // Sent by DesktopApi.[method] via ipcRenderer.invoke (./main)
 // Handled by ipcMain.handle (see suite-app/desktop-app-main/src/modules/*)
 export interface InvokeChannels {
+    'message-system/connect': (seed: MessageSeed) => MessageSnapshot;
     'handshake/client': () => HandshakeInit;
     'handshake/load-modules': (payload: HandshakeClient) => InvokeResult<HandshakeElectron>;
     'handshake/load-tor-module': () => HandshakeTorModule;
@@ -205,6 +220,12 @@ type DesktopApiInvoke<K extends keyof InvokeChannels> = InvokeMethod<{ 0: Invoke
 /** @serviceContract */
 export type DesktopApi = {
     available: boolean;
+    messageSystemConfig: {
+        connect: (seed: MessageSeed, receive: (state: MessageSystemState) => void) => Promise<void>;
+        context: DesktopApiSend<'message-system/context'>;
+        intent: DesktopApiSend<'message-system/intent'>;
+    };
+    resetMessageSystem: DesktopApiSend<'message-system/reset'>;
     on: DesktopApiListener;
     once: DesktopApiListener;
     removeAllListeners: (channel: keyof RendererChannels) => void;

@@ -28,6 +28,32 @@ export const createDesktopApiBridge = <R extends StrictIpcRenderer<any, IpcRende
     ipcRenderer: R,
 ): DesktopApi => ({
     available: true,
+    resetMessageSystem: () => ipcRenderer.send('message-system/reset'),
+    messageSystemConfig: {
+        context: value => ipcRenderer.send('message-system/context', value),
+        intent: value => ipcRenderer.send('message-system/intent', value),
+        connect: async (
+            { currentSequence, signedConfig, configSource, dismissedMessages },
+            receive,
+        ) => {
+            let latest = -1;
+            const accept = ({ revision, state }: RendererChannels['message-system/snapshot']) => {
+                if (revision <= latest) return;
+                latest = revision;
+                receive(state);
+            };
+            ipcRenderer.removeAllListeners('message-system/snapshot');
+            ipcRenderer.on('message-system/snapshot', (_, snapshot) => accept(snapshot));
+            accept(
+                await ipcRenderer.invoke('message-system/connect', {
+                    currentSequence,
+                    signedConfig,
+                    configSource,
+                    dismissedMessages,
+                }),
+            );
+        },
+    },
     on: (channel, listener) =>
         omitElectronEvent(ipcRenderer.on.bind(ipcRenderer), channel, listener),
     once: (channel, listener) =>

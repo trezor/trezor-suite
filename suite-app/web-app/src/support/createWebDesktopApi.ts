@@ -13,6 +13,12 @@ const unavailableAsync =
 
 export const createWebDesktopApi = (): DesktopApi => ({
     available: false,
+    resetMessageSystem: unavailable('resetMessageSystem'),
+    messageSystemConfig: {
+        connect: unavailableAsync('message-system/connect'),
+        context: unavailable('message-system/context'),
+        intent: unavailable('message-system/intent'),
+    },
     on: unavailable('on'),
     once: unavailable('once'),
     removeAllListeners: unavailable('removeAllListeners'),
