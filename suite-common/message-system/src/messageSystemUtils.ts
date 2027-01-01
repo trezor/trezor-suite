@@ -1,17 +1,26 @@
 import {
     type ConditionEvaluationParams,
+    type DeviceFacts,
     getValidExperimentIds as getValidExperimentIdsForPlatform,
     getValidMessages as getValidMessagesForPlatform,
+    isDeviceCompatible as isDeviceCompatibleWithFacts,
     validateConditions as validateConditionsForPlatform,
 } from '@suite-common/message-system-core';
 import type {
     Action,
     Category,
     Condition,
+    Device,
     Experiments,
     Localization,
     MessageSystem,
+    TrezorDevice,
 } from '@suite-common/suite-types';
+import {
+    getBootloaderVersion,
+    getFirmwareRevision,
+    getFirmwareVersion,
+} from '@trezor/device-utils';
 import { exhaustive } from '@trezor/type-utils';
 
 import { getMessageSystemPlatform } from './getMessageSystemPlatform';
@@ -21,19 +30,40 @@ export {
     categorizeMessages,
     createVersionRange,
     isCountryCodeCompatible,
-    isDeviceCompatible,
     isDurationCompatible,
     isEnvironmentCompatible,
     isTransportCompatible,
     isVersionCompatible,
 } from '@suite-common/message-system-core';
 
-export type Options = Omit<ConditionEvaluationParams, 'getPlatform'>;
+export type Options = Omit<ConditionEvaluationParams, 'getPlatform' | 'device'> & {
+    device?: TrezorDevice;
+};
+
+const getDeviceFacts = (device?: TrezorDevice): DeviceFacts | undefined => {
+    if (!device) return undefined;
+    if (!device.features) return { hasFeatures: false };
+
+    return {
+        hasFeatures: true,
+        model: device.features.internal_model,
+        vendor: device.features.vendor,
+        firmware: getFirmwareVersion(device),
+        bootloader: getBootloaderVersion(device),
+        revision: getFirmwareRevision(device),
+        variant: device.firmwareType,
+        thpProperties: device.thp?.properties,
+    };
+};
+
+export const isDeviceCompatible = (conditions: Device[], device?: TrezorDevice): boolean =>
+    isDeviceCompatibleWithFacts(conditions, getDeviceFacts(device));
 
 // In the renderer the platform facts are read from the ambient environment on every evaluation.
 // The Electron main process has no `window`, so it passes them to the core explicitly instead.
 const toEvaluationParams = (options: Options): ConditionEvaluationParams => ({
     ...options,
+    device: getDeviceFacts(options.device),
     getPlatform: getMessageSystemPlatform,
 });
 

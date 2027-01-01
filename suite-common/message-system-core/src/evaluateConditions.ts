@@ -10,19 +10,13 @@ import type {
     MessageSystem,
     Settings,
     Transport,
-    TrezorDevice,
     TrezorHostProtocolTHPProperties,
     Version,
 } from '@suite-common/suite-types';
-import type { TransportInfo } from '@trezor/connect';
-import {
-    getBootloaderVersion,
-    getFirmwareRevision,
-    getFirmwareVersion,
-} from '@trezor/device-utils';
+import type { DeviceThpState, TransportInfo } from '@trezor/connect';
 import type { Environment as EnvironmentType } from '@trezor/env-utils';
 
-import type { ConditionEvaluationParams, MessageSystemSettings } from './types';
+import type { ConditionEvaluationParams, DeviceFacts, MessageSystemSettings } from './types';
 
 /**
  * Creates a version range by chaining single versions using '||' delimiter.
@@ -106,7 +100,7 @@ export const isTransportCompatible = (
 
 const isThpPropertiesCompatible = (
     condition?: TrezorHostProtocolTHPProperties,
-    device?: NonNullable<TrezorDevice['thp']>['properties'],
+    device?: DeviceThpState['properties'],
 ) => {
     if (!condition) return true;
 
@@ -148,21 +142,18 @@ const isThpPropertiesCompatible = (
     return true;
 };
 
-export const isDeviceCompatible = (deviceConditions: Device[], device?: TrezorDevice): boolean => {
+export const isDeviceCompatible = (deviceConditions: Device[], device?: DeviceFacts): boolean => {
     // if device conditions are empty, then device should be empty
     if (!deviceConditions.length) {
         return !device;
     }
-    if (!device?.features) {
+    if (!device?.hasFeatures) {
         return false;
     }
 
-    const deviceFwVersion = getFirmwareVersion(device);
-    const deviceBootloaderVersion = getBootloaderVersion(device);
-    const deviceFwRevision = getFirmwareRevision(device);
-    const deviceFwType = device.firmwareType;
-    const deviceInternalModel = device.features.internal_model.toLowerCase();
-    const deviceVendor = device.features.vendor?.toLowerCase();
+    const deviceInternalModel = device.model.toLowerCase();
+    const deviceVendor = device.vendor?.toLowerCase();
+    const deviceFwRevision = device.revision.toLowerCase();
 
     return deviceConditions.some(deviceCondition => {
         const {
@@ -183,15 +174,14 @@ export const isDeviceCompatible = (deviceConditions: Device[], device?: TrezorDe
         return (
             modelCondition.toLowerCase() === deviceInternalModel &&
             (vendorCondition.toLowerCase() === deviceVendor || vendorCondition === '*') &&
-            (variantCondition.toLowerCase() === deviceFwType || variantCondition === '*') &&
-            (firmwareRevisionCondition.toLowerCase() === deviceFwRevision.toLowerCase() ||
+            (variantCondition.toLowerCase() === device.variant || variantCondition === '*') &&
+            (firmwareRevisionCondition.toLowerCase() === deviceFwRevision ||
                 firmwareRevisionCondition === '*') &&
-            ((firmwareRange !== null && semver.satisfies(deviceFwVersion, firmwareRange)) ||
+            ((firmwareRange !== null && semver.satisfies(device.firmware, firmwareRange)) ||
                 firmwareCondition === '*') &&
-            ((bootloaderRange !== null &&
-                semver.satisfies(deviceBootloaderVersion, bootloaderRange)) ||
+            ((bootloaderRange !== null && semver.satisfies(device.bootloader, bootloaderRange)) ||
                 bootloaderCondition === '*') &&
-            isThpPropertiesCompatible(thpPropertiesCondition, device.thp?.properties)
+            isThpPropertiesCompatible(thpPropertiesCondition, device.thpProperties)
         );
     });
 };
