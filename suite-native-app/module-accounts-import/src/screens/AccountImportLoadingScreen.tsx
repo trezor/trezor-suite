@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useSelector } from 'react-redux';
 
-import { selectBaseCurrency } from '@suite-common/wallet-core';
+import { fetchWatchOnlyAccountInfoThunk } from '@suite-common/wallet-core';
 import { type SpinnerLoadingState } from '@suite-native/atoms';
 import {
     type AccountsImportStackParamList,
@@ -16,7 +15,6 @@ import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 import { resolveAfter } from '@trezor/utils';
 
-import { getAccountInfoThunk } from '../accountsImportThunks';
 import { AccountImportLoader } from '../components/AccountImportLoader';
 import { useShowImportError } from '../useShowImportError';
 
@@ -32,7 +30,6 @@ export const AccountImportLoadingScreen = ({
     const { dispatch } = useServices(injectDispatch);
     const showImportError = useShowImportError(networkSymbol, navigation);
     const [accountInfo, setAccountInfo] = useState<AccountInfo | null>(null);
-    const baseCurrencyCode = useSelector(selectBaseCurrency);
     const [error, setError] = useState<string>();
     const [accountInfoFetchResult, setAccountInfoFetchResult] =
         useState<SpinnerLoadingState>('idle');
@@ -42,7 +39,7 @@ export const AccountImportLoadingScreen = ({
     const fetchAccountInfo = useCallback(async () => {
         try {
             const response = await dispatch(
-                getAccountInfoThunk({ symbol: networkSymbol, baseCurrencyCode, xpubAddress }),
+                fetchWatchOnlyAccountInfoThunk({ symbol: networkSymbol, descriptor: xpubAddress }),
             ).unwrap();
 
             if (response) {
@@ -50,10 +47,10 @@ export const AccountImportLoadingScreen = ({
                 setAccountInfoFetchResult('success');
             }
         } catch (response) {
-            setError(response);
+            setError(response?.message);
             setAccountInfoFetchResult('error');
         }
-    }, [dispatch, baseCurrencyCode, networkSymbol, xpubAddress]);
+    }, [dispatch, networkSymbol, xpubAddress]);
 
     useEffect(() => {
         fetchAccountInfo();

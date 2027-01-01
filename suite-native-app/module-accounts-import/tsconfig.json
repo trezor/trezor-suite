@@ -46,22 +46,9 @@
         {
             "path": "../../suite-native/video-assets"
         },
-        {
-            "path": "../../packages/blockchain-core"
-        },
-        {
-            "path": "../../packages/blockchain-link-types"
-        },
         { "path": "../../packages/connect" },
         {
-            "path": "../../packages/connect-common"
-        },
-        { "path": "../../packages/crypto-utils" },
-        {
             "path": "../../packages/dependency-injection"
-        },
-        {
-            "path": "../../networks/network-module/suite-common/suite-common-types"
         },
         {
             "path": "../../networks/network-module/network-module-types"
@@ -71,7 +58,6 @@
             "path": "../../packages/styles-native"
         },
         { "path": "../../packages/utils" },
-        { "path": "../../packages/utxo-lib" },
         {
             "path": "../../suite-native/test-utils-store"
         },

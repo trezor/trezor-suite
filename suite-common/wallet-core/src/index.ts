@@ -7,6 +7,8 @@ export * from './accounts/accountsReducer';
 export * from './accounts/accountsRefreshTimeReducer';
 export * from './accounts/accountsSelectors';
 export * from './accounts/accountsThunks';
+export * from './accounts/watchOnlyAccountThunks';
+export * from './accounts/watchOnlyWalletSelectors';
 export * from './accounts/earnOnboarding';
 export { useSelector as useAccountsSelector } from './accounts/hooks/useSelector';
 export * from './allowance/allowanceConstants';
