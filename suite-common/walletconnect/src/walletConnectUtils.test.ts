@@ -1,5 +1,8 @@
+import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import { asNetworkSymbol } from '@trezor/network-module-types';
+
 import { type WalletConnectSession } from './walletConnectTypes';
-import { getSessionNetworks } from './walletConnectUtils';
+import { getSessionNetworks, isWalletConnectSupportedAccount } from './walletConnectUtils';
 
 const mockWalletConnectSession = (
     namespaces: WalletConnectSession['namespaces'],
@@ -45,5 +48,25 @@ describe(getSessionNetworks.name, () => {
         });
 
         expect(symbols).toEqual(['eth']);
+    });
+});
+
+describe(isWalletConnectSupportedAccount.name, () => {
+    it.each([
+        { account: 'an account of a Trezor', overrides: {}, expected: true },
+        {
+            account: 'a coinjoin account',
+            overrides: { backendType: 'coinjoin' },
+            expected: false,
+        },
+        {
+            account: 'a watch-only account, which no Trezor can sign for',
+            overrides: { accountType: 'imported', imported: true },
+            expected: false,
+        },
+    ] as const)('is $expected for $account', ({ overrides, expected }) => {
+        const account = mockWalletAccount({ symbol: asNetworkSymbol('btc'), ...overrides });
+
+        expect(isWalletConnectSupportedAccount(account)).toBe(expected);
     });
 });
