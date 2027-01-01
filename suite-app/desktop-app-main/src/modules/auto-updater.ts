@@ -175,6 +175,10 @@ export const init: ModuleInit = ({ mainWindowProxy, store, logger }) => {
 
         if (!isDownloading) {
             updateCancellationToken = new CancellationToken();
+            // A new version can replace the pending installer even after cancellation.
+            if (downloadVersion !== updateVersion) {
+                downloadedFileName = undefined;
+            }
             downloadVersion = updateVersion;
         }
         isDownloading = true;
@@ -192,12 +196,15 @@ export const init: ModuleInit = ({ mainWindowProxy, store, logger }) => {
     const blockDownloadedPrerelease = async () => {
         setAutoInstall({ isBlocked: true });
         updateCancellationToken?.cancel();
-        if (!downloadedFileName) return;
+        const fileName = downloadedFileName;
+        if (!fileName) return;
 
         try {
             // A pre-release cannot be told by its version number, but its files are not in the stable channel.
-            await getSignatureFile({ originalUpdateFileName: downloadedFileName, feedURL });
-            setAutoInstall({ isBlocked: false });
+            await getSignatureFile({ originalUpdateFileName: fileName, feedURL });
+            if (fileName === downloadedFileName) {
+                setAutoInstall({ isBlocked: false });
+            }
         } catch {
             logger.info(SERVICE_NAME, 'Downloaded pre-release will not be installed');
         }
