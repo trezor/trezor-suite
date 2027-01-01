@@ -15,9 +15,9 @@ const fundedSymbol = asNetworkSymbol('eth');
 const fundedAccountIndex = 2;
 const insufficientCryptoAmount = '1000';
 
-const sellBalance = '69.17132';
+const sellBalance = '18.071803';
 const sellDecimals = 6;
-const amount = '37.12345';
+const amount = '12.12345';
 const baseCurrencyAmount = '10';
 
 // Each "To" asset and the Suite receive network expected for it.

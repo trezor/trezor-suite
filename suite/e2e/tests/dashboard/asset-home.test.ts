@@ -12,8 +12,8 @@ const baseSymbol = asNetworkSymbol('base');
 const ethSymbol = asNetworkSymbol('eth');
 const arbSymbol = asNetworkSymbol('arb');
 const solSymbol = asNetworkSymbol('sol');
-const hiddenTokenContract = '0x75a465395Df64FEa66A64D871EE01229e5BF4FDA';
-const pepeContract = '0x52b492a33E447Cdb854c7FC19F1e57E8BfA1777D';
+const hiddenTokenContract = '0xBC9D0B7a56185aa2da3077885F1F429dFF7E639A';
+const smallBalanceTokenContract = '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913';
 const usdcContract = '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48';
 
 test.use({ startEmulator: false, setupEmulator: false });
@@ -67,7 +67,10 @@ test.describe('Asset home', { tag: ['@noDevice'] }, () => {
             });
 
             await test.step('Hide small balances and restore them', async () => {
-                const smallBalanceToken = homeAssetsSection.assetToken(baseSymbol, pepeContract);
+                const smallBalanceToken = homeAssetsSection.assetToken(
+                    baseSymbol,
+                    smallBalanceTokenContract,
+                );
                 const higherBalanceToken = homeAssetsSection.assetToken(ethSymbol, usdcContract);
                 await expect(smallBalanceToken).toBeVisible();
                 await expect(higherBalanceToken).toBeVisible();
