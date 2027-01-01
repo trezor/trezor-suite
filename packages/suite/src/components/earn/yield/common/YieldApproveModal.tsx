@@ -1,4 +1,5 @@
 import { injectDesktopAnalytics } from '@suite/analytics';
+import { useDeviceReadyGuardWithToast } from '@suite/device';
 import { events } from '@suite-common/analytics';
 import { useYieldOpportunity } from '@suite-common/earn-stablecoin-api';
 import { getCoingeckoId } from '@suite-common/wallet-config';
@@ -17,7 +18,6 @@ import { exhaustive } from '@trezor/type-utils';
 import { type AllowanceProvider } from '#src/components/wallet/Allowance/AllowanceProviderInfo';
 import { ApproveModal } from '#src/components/wallet/Allowance/ApproveModal';
 import { RevokeModal } from '#src/components/wallet/Allowance/RevokeModal';
-import { useDeviceReadyGuardWithToast } from '#src/hooks/wallet/useDeviceReadyGuardWithToast';
 
 export type YieldApproveModalProps = {
     amount: string;

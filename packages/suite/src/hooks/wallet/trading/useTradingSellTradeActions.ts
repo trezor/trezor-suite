@@ -2,6 +2,7 @@ import { useSelector } from 'react-redux';
 
 import { useBitcoinAmountUnit } from '@suite/amount';
 import { gotoThunk } from '@suite/router';
+import { signAndPushSendFormTransactionThunk } from '@suite/send';
 import { selectHasExperimentalFeature } from '@suite/settings';
 import { type DeviceRootState } from '@suite-common/device';
 import {
@@ -21,7 +22,6 @@ import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
-import { signAndPushSendFormTransactionThunk } from '#src/actions/wallet/send/sendFormThunks';
 import { useTradingAssetDecimals } from '#src/hooks/wallet/trading/form/common/useTradingAssetDecimals';
 import { useTradingFormAccount } from '#src/hooks/wallet/trading/form/useTradingFormAccount';
 

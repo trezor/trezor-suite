@@ -1,11 +1,12 @@
 import { useCallback } from 'react';
 
-import { type DeviceSessionError, useDeviceReadyGuard } from '@suite/device';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
-import { getDeviceErrorMessage } from '#src/utils/wallet/getDeviceErrorMessage';
+import { getDeviceErrorMessage } from './getDeviceErrorMessage';
+import { useDeviceReadyGuard } from './useDeviceReadyGuard';
+import { type DeviceSessionError } from './verifyDeviceReady';
 
 export const useDeviceReadyGuardWithToast = (expectedWallet?: string) => {
     const { dispatch } = useServices(injectDispatch);

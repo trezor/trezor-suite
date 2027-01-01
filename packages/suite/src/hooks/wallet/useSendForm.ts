@@ -13,6 +13,12 @@ import { type SelectedAccountState } from '@suite/account';
 import { useBitcoinAmountUnit } from '@suite/amount';
 import { useFees } from '@suite/fees';
 import { gotoThunk } from '@suite/router';
+import {
+    getSendFormDraftThunk,
+    removeSendFormDraftThunk,
+    saveSendFormDraftThunk,
+    signAndPushSendFormTransactionThunk,
+} from '@suite/send';
 import { useExcludedUtxos } from '@suite-common/transaction-search';
 import { selectCurrentFiatRates } from '@suite-common/wallet-core';
 import { type FeesState, type FormState } from '@suite-common/wallet-types';
@@ -29,12 +35,6 @@ import { injectDispatch } from '@trezor/redux-utils';
 import { throwError } from '@trezor/utils';
 
 import { fillSendForm, resetProtocol } from '#src/actions/suite/protocolActions';
-import {
-    getSendFormDraftThunk,
-    removeSendFormDraftThunk,
-    saveSendFormDraftThunk,
-    signAndPushSendFormTransactionThunk,
-} from '#src/actions/wallet/send/sendFormThunks';
 import { useSelector } from '#src/hooks/suite/useSelector';
 import {
     selectProtocol,

@@ -1,6 +1,6 @@
 import { combineReducers } from '@reduxjs/toolkit';
 
-import { metadataReducer, selectLabelingDataForAccount } from '@suite/metadata';
+import { metadataActions, metadataReducer, selectLabelingDataForAccount } from '@suite/metadata';
 import { prepareSuiteSettingsReducer } from '@suite/settings';
 import { suiteLifecycleReducer } from '@suite/suite-lifecycle';
 import { deviceInitialState } from '@suite-common/device';
@@ -28,9 +28,12 @@ import {
     asStateBeforePush,
     moveLabelsForRbfThunk,
 } from './moveLabelsForRbfThunk';
-import { mockExtraDependenciesForReducers } from '../../../mocks/mockExtraDependenciesForReducers';
 
-const accountsReducer = prepareAccountsReducer(mockExtraDependenciesForReducers);
+const accountsReducer = prepareAccountsReducer({
+    actionTypes: { storageLoad: mockActionType('storageLoad') },
+    actions: { setAccountAddMetadata: metadataActions.setAccountAdd },
+    reducers: { storageLoadAccounts: mockReducer() },
+});
 
 const rootReducer = combineReducers({
     wallet: combineReducers({

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
+import { useCustomFeeValidation } from '@suite/fees';
 import { type ExtendedMessageDescriptor, type TranslationKey, isTranslationKey } from '@suite/intl';
 import { REVOKE_ALLOWANCE_AMOUNT } from '@suite-common/wallet-core';
 import {
@@ -11,8 +12,6 @@ import {
 import { asAmountSubunit, findToken, getAllowanceAmountForLimit } from '@suite-common/wallet-utils';
 import { useCurrentRef } from '@trezor/react-utils';
 import { BigNumber } from '@trezor/utils';
-
-import { useCustomFeeValidation } from '#src/hooks/wallet/form/useCustomFeeValidation';
 
 import { useAllowanceCompose } from './useAllowanceCompose';
 import { useAllowanceSend } from './useAllowanceSend';

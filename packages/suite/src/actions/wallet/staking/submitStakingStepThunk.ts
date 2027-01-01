@@ -3,6 +3,7 @@ import { type ThunkDispatch, type UnknownAction } from '@reduxjs/toolkit';
 import { type DesktopAnalyticsDep, events } from '@suite/analytics';
 import {
     WALLET_MISMATCH_ERROR_CODE,
+    getDeviceErrorMessage,
     isDeviceConnected,
     setConnectionModal,
     setConnectionMode,
@@ -68,7 +69,6 @@ import { type WithServices, createThunk } from '@trezor/redux-utils';
 import { isArrayMember } from '@trezor/utils';
 
 import { toStakingTxReviewState } from '#src/components/suite/modals/ReduxModal/TransactionReviewModal/stakingTransactionReview';
-import { getDeviceErrorMessage } from '#src/utils/wallet/getDeviceErrorMessage';
 
 import { getStakingCardanoPoolDelegation } from './getStakingCardanoPoolDelegation';
 import { getStakingFormModal } from './getStakingFormModal';

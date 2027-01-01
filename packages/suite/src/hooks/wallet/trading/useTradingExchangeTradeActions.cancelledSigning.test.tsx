@@ -30,8 +30,8 @@ jest.mock('@suite-common/wallet-core', () => {
     };
 });
 
-jest.mock('#src/actions/wallet/send/sendFormThunks', () => ({
-    ...jest.requireActual('#src/actions/wallet/send/sendFormThunks'),
+jest.mock('@suite/send', () => ({
+    ...jest.requireActual('@suite/send'),
     signAndPushSendFormTransactionThunk: jest.fn(() => (dispatch: (action: unknown) => void) => {
         dispatch(
             notificationsActions.addToast({

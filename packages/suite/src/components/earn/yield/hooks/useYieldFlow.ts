@@ -3,6 +3,7 @@ import { type UseFormReturn } from 'react-hook-form';
 import { useSelector } from 'react-redux';
 
 import { injectDesktopAnalytics } from '@suite/analytics';
+import { useDeviceReadyGuardWithToast } from '@suite/device';
 import { type TranslationKey } from '@suite/intl';
 import { openModal } from '@suite/modal';
 import { events } from '@suite-common/analytics';
@@ -41,7 +42,6 @@ import { submitYieldWithdrawThunk } from '#src/actions/wallet/stablecoin-yield/s
 import { submitUnwrapNativeTokenThunk } from '#src/actions/wallet/unwrapNativeTokenThunks';
 import { submitWrapNativeTokenThunk } from '#src/actions/wallet/wrapNativeTokenThunks';
 import { type EarnAmountCardFiatToggleProps } from '#src/components/earn/common/EarnAmountCard';
-import { useDeviceReadyGuardWithToast } from '#src/hooks/wallet/useDeviceReadyGuardWithToast';
 
 import {
     getYieldModifyAmountInput,

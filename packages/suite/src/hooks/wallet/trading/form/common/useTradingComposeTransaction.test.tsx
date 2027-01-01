@@ -44,7 +44,7 @@ jest.mock('@suite/intl', () => ({
 let mockComposedLevels: PrecomposedLevels | undefined;
 let mockSelectedFee = 'normal';
 
-jest.mock('#src/hooks/wallet/form/useCompose', () => ({
+jest.mock('@suite/send', () => ({
     useCompose: () => ({
         isLoading: false,
         composeRequest: jest.fn(),

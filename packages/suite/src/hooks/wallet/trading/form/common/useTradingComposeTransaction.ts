@@ -4,6 +4,7 @@ import { type UseFormReturn, useWatch } from 'react-hook-form';
 import { useBitcoinAmountUnit } from '@suite/amount';
 import { useFees } from '@suite/fees';
 import { isTranslationKey, useTranslation } from '@suite/intl';
+import { useCompose } from '@suite/send';
 import { selectSelectedDevice } from '@suite-common/device';
 import {
     TRADING_EXCHANGE_FROM_ADDRESS,
@@ -39,7 +40,6 @@ import { injectDispatch } from '@trezor/redux-utils';
 import { BigNumber, noop } from '@trezor/utils';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
-import { useCompose } from '#src/hooks/wallet/form/useCompose';
 import {
     type TradingSellExchangeFormProps,
     type TradingUseComposeTransactionProps,

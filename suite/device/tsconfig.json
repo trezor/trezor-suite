@@ -6,7 +6,13 @@
         {
             "path": "../../suite-common/suite-types"
         },
+        {
+            "path": "../../suite-common/toast-notifications"
+        },
         { "path": "../../packages/connect" },
+        {
+            "path": "../../packages/connect-common"
+        },
         {
             "path": "../../packages/dependency-injection"
         },

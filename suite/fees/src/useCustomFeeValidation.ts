@@ -1,16 +1,17 @@
 import { useCallback } from 'react';
 import { type UseFormReturn, useFormState, useWatch } from 'react-hook-form';
 
-import {
-    type CustomFeeRules,
-    type FeesFormValues,
-    getCustomFeeEthereumRules,
-    getCustomFeeRuleError,
-} from '@suite/fees';
 import { useTranslation } from '@suite/intl';
 import { type NetworkType } from '@suite-common/wallet-config';
 import { type FeeInfo } from '@suite-common/wallet-types';
 import { isEip1559 } from '@trezor/network-ethereum-suite-common';
+
+import {
+    type CustomFeeRules,
+    getCustomFeeEthereumRules,
+    getCustomFeeRuleError,
+} from './CollapsibleFees/CustomFee/getCustomFeeEthereumRules';
+import { type FeesFormValues } from './useFees';
 
 const CUSTOM_FEE_FIELDS = [
     'feeLimit',

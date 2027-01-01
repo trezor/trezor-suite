@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { type UseFormReturn, useWatch } from 'react-hook-form';
 
-import { useFees } from '@suite/fees';
+import { useCustomFeeValidation, useFees } from '@suite/fees';
 import { isTranslationKey, useTranslation } from '@suite/intl';
 import { useStakingOperation } from '@suite-common/earn-staking';
 import {
@@ -25,7 +25,6 @@ import { isArrayMember } from '@trezor/utils';
 
 import { submitStakingStepThunk } from '#src/actions/wallet/staking/submitStakingStepThunk';
 import { useSelector } from '#src/hooks/suite/useSelector';
-import { useCustomFeeValidation } from '#src/hooks/wallet/form/useCustomFeeValidation';
 import { CRYPTO_INPUT, FIAT_INPUT } from '#src/types/earn/earnFormFields';
 import { toStakingCustomFee } from '#src/utils/earn/stakingFormUtils';
 

@@ -13,6 +13,12 @@
             "path": "../../suite-common/metadata-types"
         },
         {
+            "path": "../../suite-common/suite-rbf-labels-migrations"
+        },
+        {
+            "path": "../../suite-common/suite-rbf-labels-migrations-types"
+        },
+        {
             "path": "../../suite-common/suite-sync"
         },
         {
@@ -57,6 +63,10 @@
         { "path": "../../packages/redux-utils" },
         { "path": "../../packages/type-utils" },
         { "path": "../../packages/urls" },
-        { "path": "../../packages/utils" }
+        { "path": "../../packages/utils" },
+        {
+            "path": "../../suite-common/test-utils"
+        },
+        { "path": "../suite-lifecycle" }
     ]
 }

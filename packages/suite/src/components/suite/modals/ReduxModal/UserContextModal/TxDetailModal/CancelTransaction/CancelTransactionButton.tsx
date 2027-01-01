@@ -2,12 +2,12 @@ import { useState } from 'react';
 
 import { useDevice } from '@suite/device';
 import { Translation } from '@suite/intl';
+import { signAndPushSendFormTransactionThunk } from '@suite/send';
 import { type Account } from '@suite-common/wallet-types';
 import { Modal } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
-import { signAndPushSendFormTransactionThunk } from '#src/actions/wallet/send/sendFormThunks';
 import { useCancelTxContext } from '#src/hooks/wallet/useCancelTxContext';
 
 type CancelTransactionButtonProps = {

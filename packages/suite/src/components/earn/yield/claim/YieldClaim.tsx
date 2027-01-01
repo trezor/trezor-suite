@@ -2,7 +2,7 @@ import { useCallback, useEffect } from 'react';
 import { useSelector } from 'react-redux';
 
 import { injectDesktopAnalytics } from '@suite/analytics';
-import { useDevice } from '@suite/device';
+import { useDevice, useDeviceReadyGuardWithToast } from '@suite/device';
 import { FirmwareUpgradeNeededModal } from '@suite/firmware-upgrade';
 import { Translation, useTranslation } from '@suite/intl';
 import { ContextMessage } from '@suite/message-system';
@@ -29,7 +29,6 @@ import { claimMerklRewardsThunk } from '#src/actions/wallet/stablecoin-yield/cla
 import { useEarnDeviceStatus } from '#src/hooks/earn/useEarnDeviceStatus';
 import { useFirmwareUpgradeModal } from '#src/hooks/suite/useFirmwareUpgradeModal';
 import { useMessageSystemYield } from '#src/hooks/suite/useMessageSystemYield';
-import { useDeviceReadyGuardWithToast } from '#src/hooks/wallet/useDeviceReadyGuardWithToast';
 
 import { YieldClaimFeeWarning } from './YieldClaimFeeWarning';
 import { YieldRewardsList } from './YieldRewardsList';

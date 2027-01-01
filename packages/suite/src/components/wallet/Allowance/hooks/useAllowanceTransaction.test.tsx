@@ -93,7 +93,7 @@ jest.mock('@suite/intl', () => ({
     useTranslation: () => ({ translationString: (id: string) => id }),
 }));
 
-jest.mock('#src/actions/wallet/send/sendFormThunks', () => ({
+jest.mock('@suite/send', () => ({
     signAndPushSendFormTransactionThunk: (params: unknown) => mockSignAndPush(params),
 }));
 
