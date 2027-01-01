@@ -164,6 +164,23 @@ export class AnalyticsFixture {
         return this.requests.filter(req => req.c_type === eventType);
     }
 
+    findEventPayloadsByType(eventType: string) {
+        return this.findAnalyticsEventsByType(eventType).map(req =>
+            Object.fromEntries(Object.entries(req).filter(([key]) => !key.startsWith('c_'))),
+        );
+    }
+
+    expectNoRequestToContain(confidentialValues: string[]) {
+        const normalizedValues = confidentialValues.map(value => value.toLowerCase());
+        const leakingRequests = this.requests.filter(req =>
+            Object.entries(req)
+                .flat()
+                .some(param => normalizedValues.some(value => param.toLowerCase().includes(value))),
+        );
+
+        expect(leakingRequests, 'analytics requests carrying a confidential value').toEqual([]);
+    }
+
     /**
      * Tracks how many events of the given type were already checked, so each check expects
      * exactly one new event. Analytics requests are sent asynchronously after the UI action,
@@ -193,10 +210,23 @@ export class AnalyticsFixture {
     @step()
     async interceptAnalytics() {
         await this.page.route('**://data.trezor.io/suite/log/**', route => {
-            const url = route.request().url();
-            const params = new URLSearchParams(url);
-            this.requests.push(Object.fromEntries(params.entries()));
+            const { searchParams } = new URL(route.request().url());
+            this.requests.push(Object.fromEntries(searchParams.entries()));
             route.continue();
+        });
+    }
+
+    /**
+     * Records analytics requests by only listening to them, so unlike interceptAnalytics it needs
+     * no page.route() and also works on desktop.
+     */
+    recordAnalytics() {
+        this.page.on('request', request => {
+            const { hostname, pathname, searchParams } = new URL(request.url());
+
+            if (hostname === 'data.trezor.io' && pathname.startsWith('/suite/log/')) {
+                this.requests.push(Object.fromEntries(searchParams.entries()));
+            }
         });
     }
 

@@ -376,6 +376,7 @@ export const ReferAFriendPage = () => {
                             gap={8}
                             justifyContent="space-between"
                             padding={{ vertical: 12, horizontal: 20 }}
+                            data-testid="@referral/faq/toggle"
                         >
                             <Text typographyStyle="body-md">
                                 <Translation id="TR_REFERRAL_FAQ_TITLE" />
@@ -393,6 +394,7 @@ export const ReferAFriendPage = () => {
                                                 padding={{ vertical: 16, horizontal: 20 }}
                                                 gap={8}
                                                 justifyContent="space-between"
+                                                data-testid={`@referral/faq-item/${id}`}
                                             >
                                                 <Text typographyStyle="body-sm">{question}</Text>
                                                 <Collapsible.ToggleIcon
