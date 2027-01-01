@@ -7,7 +7,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { type Storage } from 'redux-persist';
 
 import { unecryptedJotaiStorage } from './atomWithUnecryptedStorage';
-import { type EnsureEncryptionKeyDep } from './createEnsureEncryptionKey';
+import { type AppStateDep, type EnsureEncryptionKeyDep } from './createEnsureEncryptionKey';
 
 export const ENCRYPTED_STORAGE_ID = 'trezorSuite-app-storage';
 
@@ -55,7 +55,23 @@ const tryInitStorage = (encryptionKey: string) => {
     }
 };
 
-type MMKVStorageDeps = EnsureEncryptionKeyDep;
+const waitUntilAppIsActive = ({ appState }: AppStateDep) =>
+    new Promise<void>(resolve => {
+        if (appState.currentState === 'active') {
+            resolve();
+
+            return;
+        }
+
+        const subscription = appState.addEventListener('change', nextAppState => {
+            if (nextAppState === 'active') {
+                subscription.remove();
+                resolve();
+            }
+        });
+    });
+
+type MMKVStorageDeps = EnsureEncryptionKeyDep & AppStateDep;
 
 type GetMMKVRaw = {
     getMMKV: () => Promise<MMKV>;
@@ -81,7 +97,14 @@ export const createMMKVStorage = (deps: MMKVStorageDeps): MMKVStorage => {
             return mmkv;
         }
 
-        const encryptionKey = await deps.ensureEncryptionKey();
+        let encryptionKey = await deps.ensureEncryptionKey();
+
+        if (encryptionKey === null) {
+            // The key is unreadable while the phone is locked, which is not a failure the user
+            // can act on. It becomes readable once the app is brought to the foreground.
+            await waitUntilAppIsActive(deps);
+            encryptionKey = await deps.ensureEncryptionKey();
+        }
 
         if (encryptionKey === null) {
             alertUser({ mmkvInstance: mmkv });

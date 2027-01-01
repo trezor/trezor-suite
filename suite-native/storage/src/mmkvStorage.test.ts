@@ -1,7 +1,8 @@
-import { Alert } from 'react-native';
+import { Alert, type AppStateStatus } from 'react-native';
 import * as MMKV from 'react-native-mmkv';
 
 import {
+    type AppStateDep,
     type EnsureEncryptionKeyDep,
     type StorageEncryptionKey,
 } from './createEnsureEncryptionKey';
@@ -19,6 +20,11 @@ const deps: EnsureEncryptionKeyDep = {
     ensureEncryptionKey: () => encryptionKeyPromise,
 };
 
+const createActiveAppState = (): AppStateDep['appState'] => ({
+    currentState: 'active',
+    addEventListener: jest.fn(),
+});
+
 describe('createMMKVStorage', () => {
     beforeEach(() => {
         jest.clearAllMocks();
@@ -29,7 +35,7 @@ describe('createMMKVStorage', () => {
     });
 
     it('shares one MMKV instance across concurrent initialization and subsequent operations', async () => {
-        const storage = createMMKVStorage(deps);
+        const storage = createMMKVStorage({ ...deps, appState: createActiveAppState() });
 
         const [firstInstance, secondInstance] = await Promise.all([
             storage.getMMKV(),
@@ -59,7 +65,7 @@ describe('createMMKVStorage', () => {
         jest.mocked(MMKV.createMMKV).mockImplementationOnce(() => {
             throw error;
         });
-        const storage = createMMKVStorage(deps);
+        const storage = createMMKVStorage({ ...deps, appState: createActiveAppState() });
 
         await expect(storage.getMMKV()).rejects.toThrow(error);
         expect(alertSpy).toHaveBeenCalledTimes(1);
@@ -75,11 +81,45 @@ describe('createMMKVStorage', () => {
         const unreadableKeyDeps: EnsureEncryptionKeyDep = {
             ensureEncryptionKey: () => Promise.resolve(null),
         };
-        const storage = createMMKVStorage(unreadableKeyDeps);
+        const storage = createMMKVStorage({
+            ...unreadableKeyDeps,
+            appState: createActiveAppState(),
+        });
 
         await expect(storage.getMMKV()).rejects.toThrow('Encryption key is unreadable!');
 
         expect(MMKV.createMMKV).not.toHaveBeenCalled();
         expect(alertSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it('waits for the app to become active when the key is unreadable in the background', async () => {
+        const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+        const remove = jest.fn();
+        let notifyAppState = (_appState: AppStateStatus) => {};
+        const appState: AppStateDep['appState'] = {
+            currentState: 'background',
+            addEventListener: (_type, listener) => {
+                notifyAppState = listener;
+
+                return { remove };
+            },
+        };
+        const ensureEncryptionKey = jest
+            .fn<ReturnType<EnsureEncryptionKeyDep['ensureEncryptionKey']>, []>()
+            .mockResolvedValueOnce(null)
+            .mockResolvedValue(encryptionKey);
+        const storage = createMMKVStorage({ ensureEncryptionKey, appState });
+
+        const mmkvPromise = storage.getMMKV();
+        await new Promise(setImmediate);
+
+        expect(MMKV.createMMKV).not.toHaveBeenCalled();
+
+        notifyAppState('active');
+        await mmkvPromise;
+
+        expect(remove).toHaveBeenCalledTimes(1);
+        expect(MMKV.createMMKV).toHaveBeenCalledTimes(1);
+        expect(alertSpy).not.toHaveBeenCalled();
     });
 });
