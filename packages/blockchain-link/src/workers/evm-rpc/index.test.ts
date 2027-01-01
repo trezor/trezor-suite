@@ -10,6 +10,7 @@ class FakeSocket extends EventTarget {
     static readonly CONNECTING = 0;
     readyState = FakeSocket.CONNECTING;
     onopen?: () => void;
+    onerror?: (event: Event) => void;
     private lastRequestId?: number;
 
     constructor() {
@@ -24,6 +25,14 @@ class FakeSocket extends EventTarget {
 
     close() {
         this.readyState = CLOSED;
+    }
+
+    fail() {
+        this.readyState = CLOSED;
+        const error = new Event('error');
+        this.dispatchEvent(error);
+        this.onerror?.(error);
+        this.dispatchEvent(new Event('close'));
     }
 
     send(data: string) {
@@ -95,6 +104,35 @@ describe('EvmRpcWorker cleanup', () => {
 
         await expect(failure).resolves.toBe('All backends are down');
         expect(sockets.map(({ readyState }) => readyState)).toEqual([CLOSED]);
+    });
+
+    it('does not reconnect when opening fails after cleanup', async () => {
+        const { worker, connecting } = await startConnecting();
+        const failure = connecting.catch((error: Error) => error.message);
+
+        worker.cleanup();
+        sockets[0]?.fail();
+        await tick(3000);
+
+        await expect(failure).resolves.toBe('All backends are down');
+        expect(sockets.map(({ readyState }) => readyState)).toEqual([CLOSED]);
+    });
+
+    it('reconnects on the next request after a dropped connection', async () => {
+        const { worker, socket, client } = await connect();
+        socket.fail();
+
+        const running = client.getBlockNumber();
+        await tick();
+        const replacement = sockets[1]!;
+        replacement.open();
+        await tick();
+        replacement.answer('0x5');
+
+        await expect(running).resolves.toBe(5n);
+        worker.cleanup();
+        await tick();
+        expect(replacement.readyState).toBe(CLOSED);
     });
 
     it('opens no other socket to retry an interrupted request', async () => {

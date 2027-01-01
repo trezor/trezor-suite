@@ -26,8 +26,30 @@ const getWebSocketTransport =
         // viem shares one socket among clients with the same URL, keepAlive and reconnect. With an
         // interval of its own, a client gets a socket it can close without cutting off the others.
         const keepAlive = { interval: KEEP_ALIVE_INTERVAL_MS + ++createdTransports };
-        const { config, value } = webSocket(url, { keepAlive })(parameters);
+        // viem can schedule a reconnect before getRpcClient resolves, leaving cleanup no
+        // client to close. Let the next request (including a retry) reopen the socket.
+        const { config, value } = webSocket(url, { keepAlive, reconnect: false })(parameters);
         let socket: Promise<{ close: () => void }> | undefined;
+
+        const openSocket = async () => {
+            try {
+                const client = await value!.getRpcClient();
+                client.socket.addEventListener(
+                    'close',
+                    () => {
+                        socket = undefined;
+                        // Evict the disconnected client from viem's cache.
+                        if (!signal.aborted) client.close();
+                    },
+                    { once: true },
+                );
+
+                return client;
+            } catch (error) {
+                socket = undefined;
+                throw error;
+            }
+        };
 
         signal.addEventListener('abort', () => {
             socket?.then(openSocket => openSocket.close()).catch(() => {});
@@ -45,7 +67,7 @@ const getWebSocketTransport =
                 // viem opens a socket for any request that has none, a retried one included.
                 request: async (args): Promise<any> => {
                     assertNotAborted();
-                    socket = value?.getRpcClient();
+                    socket ??= openSocket();
                     await socket;
                     assertNotAborted();
 
