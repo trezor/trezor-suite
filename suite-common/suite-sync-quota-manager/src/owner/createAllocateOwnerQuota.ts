@@ -21,7 +21,11 @@ import { type PrepareChallengeSessionFetchDep } from '../challenge/createPrepare
 
 const EVOLU_SIGN_ADD_SPACE_TO_OWNER_REQUEST_HEADER = 'EvoluAddSpaceToOwnerV1';
 
-type GetLeftDeviceQuota = (deviceId: string) => number | undefined;
+export type GetLeftDeviceQuota = (deviceId: string) => number | undefined;
+
+export type GetLeftDeviceQuotaDep = {
+    getLeftDeviceQuota: GetLeftDeviceQuota;
+};
 
 export type AllocateOwnerQuotaParams = {
     ownerId: SuiteSyncOwnerId;
@@ -31,19 +35,21 @@ export type AllocateOwnerQuotaParams = {
     isWriteMode: boolean;
 };
 
+export type AllocateOwnerQuotaOutcome =
+    { status: 'Allocated'; allocatedBytes: number } | { status: 'NoQuotaLeft' };
+
 export type AllocateOwnerQuotaErr =
     | ProofOfDelegatedSignFailedType
     | WriteModeRequiredForAllocationErrType
     | QuotaManagerCommunicationFailedErrType;
 
-export type AllocateOwnerQuotaDeps = {
-    getLeftDeviceQuota: GetLeftDeviceQuota;
-} & TransferStorageFetchDep &
+export type AllocateOwnerQuotaDeps = GetLeftDeviceQuotaDep &
+    TransferStorageFetchDep &
     PrepareChallengeSessionFetchDep;
 
 export type AllocateOwnerQuota = (
     params: AllocateOwnerQuotaParams,
-) => Promise<Result<void, AllocateOwnerQuotaErr>>;
+) => Promise<Result<AllocateOwnerQuotaOutcome, AllocateOwnerQuotaErr>>;
 
 export type AllocateOwnerQuotaDep = {
     allocateOwnerQuota: AllocateOwnerQuota;
@@ -64,7 +70,7 @@ export const createAllocateOwnerQuota =
         if (sizeToAllocate === 0) {
             // This is OK, user has no Quota Left and it is reflected in the Redux state,
             // so the Banner will be shown to the user. No additional handling needed here.
-            return ok();
+            return ok({ status: 'NoQuotaLeft' });
         }
 
         const sessionChallenge = await deps.prepareChallengeSessionFetch();
@@ -111,5 +117,5 @@ export const createAllocateOwnerQuota =
             return err(QuotaManagerCommunicationFailed(transferStorageResult.error));
         }
 
-        return ok();
+        return ok({ status: 'Allocated', allocatedBytes: sizeToAllocate });
     };

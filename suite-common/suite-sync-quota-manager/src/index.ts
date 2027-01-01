@@ -1,9 +1,16 @@
 export { createSuiteSyncQuotaManagerCompositionRoot } from './createSuiteSyncQuotaManagerCompositionRoot';
 export type { EnsureQuotaDep } from './createEnsureQuota';
 export type {
+    EnsureDeviceHasQuota,
+    EnsureDeviceHasQuotaDep,
+} from './device/createEnsureDeviceHasQuota';
+export type {
     AllocateOwnerQuota,
     AllocateOwnerQuotaDep,
     AllocateOwnerQuotaErr,
+    AllocateOwnerQuotaOutcome,
+    GetLeftDeviceQuota,
+    GetLeftDeviceQuotaDep,
 } from './owner/createAllocateOwnerQuota';
 export type { GetOwnerHasAllowanceDep } from './owner/getOwnerHasAllowance';
 export type { GetQuotaManagerUrl, GetQuotaManagerUrlDep } from './quotaManagerUrl';

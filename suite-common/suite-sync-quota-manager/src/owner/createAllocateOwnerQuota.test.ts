@@ -10,6 +10,8 @@ import { type AllocateOwnerQuotaDeps, createAllocateOwnerQuota } from './createA
 const ownerId = asSuiteSyncOwnerId('owner-id');
 const walletDescriptor: WalletDescriptor = asWalletDescriptor('descriptor');
 const deviceId = 'device-123';
+const expectedPublicKey =
+    '0428a3cefc19b41ff56795e371aab72d6d85a3ca2200bd46c54e611a36222295a88b44d6f23ce94025b6010f9eb0f9168ad35d8396dc865fa0a16f2f5471816a45';
 
 describe(createAllocateOwnerQuota.name, () => {
     it("does not attempt allocation when write mode is off and returns 'WriteModeRequiredForAllocation'", async () => {
@@ -32,7 +34,7 @@ describe(createAllocateOwnerQuota.name, () => {
         expect(deps.transferStorageFetch).not.toHaveBeenCalled();
     });
 
-    it('returns ok and does not attempt allocation when no quota is left', async () => {
+    it('returns NoQuotaLeft and does not attempt allocation when no quota is left', async () => {
         const deps = createMockDeps<AllocateOwnerQuotaDeps>({
             getLeftDeviceQuota: () => 0,
             prepareChallengeSessionFetch: null,
@@ -47,12 +49,12 @@ describe(createAllocateOwnerQuota.name, () => {
             isWriteMode: true,
         });
 
-        expect(result).toEqual(ok());
+        expect(result).toEqual(ok({ status: 'NoQuotaLeft' }));
         expect(deps.prepareChallengeSessionFetch).not.toHaveBeenCalled();
         expect(deps.transferStorageFetch).not.toHaveBeenCalled();
     });
 
-    it('returns ok and does not attempt allocation when the device quota is negative', async () => {
+    it('returns NoQuotaLeft and does not attempt allocation when the device quota is negative', async () => {
         const deps = createMockDeps<AllocateOwnerQuotaDeps>({
             getLeftDeviceQuota: () => -500,
             prepareChallengeSessionFetch: null,
@@ -67,7 +69,7 @@ describe(createAllocateOwnerQuota.name, () => {
             isWriteMode: true,
         });
 
-        expect(result).toEqual(ok());
+        expect(result).toEqual(ok({ status: 'NoQuotaLeft' }));
         expect(deps.prepareChallengeSessionFetch).not.toHaveBeenCalled();
         expect(deps.transferStorageFetch).not.toHaveBeenCalled();
     });
@@ -114,13 +116,14 @@ describe(createAllocateOwnerQuota.name, () => {
             isWriteMode: true,
         });
 
-        expect(result).toEqual(ok());
+        expect(result).toEqual(
+            ok({ status: 'Allocated', allocatedBytes: DEFAULT_ACCOUNT_SIZE_QUOTA }),
+        );
         expect(deps.prepareChallengeSessionFetch).toHaveBeenCalledWith();
         expect(deps.transferStorageFetch).toHaveBeenCalledWith({
             params: {
                 ownerId,
-                publicKey:
-                    '0428a3cefc19b41ff56795e371aab72d6d85a3ca2200bd46c54e611a36222295a88b44d6f23ce94025b6010f9eb0f9168ad35d8396dc865fa0a16f2f5471816a45',
+                publicKey: expectedPublicKey,
                 proof: '2944ed0b226eb961750433b65639366871cf05a10dfd598a0651a39e18e5ada578f76fda26478316ac93115b1538bbad11044b83a59259efa8c2f9feaba1675b',
                 size: DEFAULT_ACCOUNT_SIZE_QUOTA,
                 challenge: 'aa55',
@@ -141,7 +144,7 @@ describe(createAllocateOwnerQuota.name, () => {
                 Promise.resolve(ok({ publicKeyUnspentSpace: 0, ownerTotalSpace: 0 })),
         });
 
-        await createAllocateOwnerQuota(deps)({
+        const result = await createAllocateOwnerQuota(deps)({
             ownerId,
             delegatedKey: DELEGATED_IDENTITY_KEY,
             deviceId,
@@ -149,6 +152,7 @@ describe(createAllocateOwnerQuota.name, () => {
             isWriteMode: true,
         });
 
+        expect(result).toEqual(ok({ status: 'Allocated', allocatedBytes: remainingQuota }));
         expect(deps.transferStorageFetch).toHaveBeenCalledWith(
             expect.objectContaining({
                 params: expect.objectContaining({
