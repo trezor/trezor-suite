@@ -91,18 +91,18 @@ export const isTransportCompatible = (
     transportCondition: Transport,
     transports: TransportInfo[],
 ): boolean =>
-    transports
-        .flatMap(t => {
-            if (!t.type || !t.version) return [];
-            // transport names were changed in https://github.com/trezor/trezor-suite/pull/7411
-            // to avoid breaking changes with v1 messaging system schema, we introduce this translation
-            if (t.type === 'BridgeTransport') return [{ type: 'bridge', version: t.version }, t];
-            if (t.type === 'WebUsbTransport')
-                return [{ type: 'webusbplugin', version: t.version }, t];
+    transports.some(({ type, version }) => {
+        if (!type || !version) return false;
 
-            return [t];
-        })
-        .some(({ type, version }) => isVersionCompatible(transportCondition, type, version));
+        // The v1 schema still uses the original transport names.
+        return (
+            (type === 'BridgeTransport' &&
+                isVersionCompatible(transportCondition, 'bridge', version)) ||
+            (type === 'WebUsbTransport' &&
+                isVersionCompatible(transportCondition, 'webusbplugin', version)) ||
+            isVersionCompatible(transportCondition, type, version)
+        );
+    });
 
 const isThpPropertiesCompatible = (
     condition?: TrezorHostProtocolTHPProperties,
