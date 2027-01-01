@@ -196,7 +196,8 @@ jobs:
         working-directory: ./suite-native-app/app
         env:
           PUBLISH_RESULTS_TO_GITHUB: ${{ inputs.publish_results_to_github == true }}
-          GITHUB_TOKEN: ${{ steps.trezor-bot-token.outputs.token }}
+          # Only the GitHub reporter needs this token, keep it out of the test process otherwise.
+          GITHUB_TOKEN: ${{ inputs.publish_results_to_github && steps.trezor-bot-token.outputs.token || '' }}
           GITHUB_REPORTER_VERBOSE: false
           RELEASE_BUILD: ${{ env.release_build }}
           GITHUB_ACTION: true
