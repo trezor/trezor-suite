@@ -2,11 +2,9 @@ import { useSelector } from 'react-redux';
 
 import { selectLanguage } from '@suite/settings';
 import {
-    type BuyFormSelectorState,
     selectBuyFormAmountError,
-    selectBuyFormBaseCurrencyAmount,
     selectBuyFormBaseCurrencyRateTicker,
-    selectBuyFormIsAmountLoading,
+    useBuyFormBaseCurrencyAmount,
 } from '@suite-common/trading';
 import { selectBaseCurrency, selectIsBaseCurrencyInSats } from '@suite-common/wallet-core';
 
@@ -18,13 +16,10 @@ export const BuyBaseCurrencyAmountField = () => {
     const locale = useSelector(selectLanguage);
     const baseCurrency = useSelector(selectBaseCurrency);
     const isBaseCurrencyInSats = useSelector(selectIsBaseCurrencyInSats);
-    const value = useSelector(selectBuyFormBaseCurrencyAmount);
     const rateTicker = useSelector(selectBuyFormBaseCurrencyRateTicker);
     const rate = useBaseCurrencyRate(rateTicker);
     const amountError = useSelector(selectBuyFormAmountError);
-    const isLoading = useSelector((state: BuyFormSelectorState) =>
-        selectBuyFormIsAmountLoading(state, 'crypto'),
-    );
+    const { value, isLoading } = useBuyFormBaseCurrencyAmount();
     const { changeBaseCurrencyAmount } = useBuyFormActions();
 
     return (

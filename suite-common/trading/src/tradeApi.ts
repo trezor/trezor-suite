@@ -276,6 +276,30 @@ class TradeApi {
         }
     };
 
+    fetchBuyQuotes = async (
+        params: BuyTradeQuoteRequest,
+        signal?: SignalType,
+    ): Promise<BuyTradeQuoteResponse> => {
+        const response: BuyTradeQuoteResponse | Record<string, unknown> = await this.request(
+            this.BUY_QUOTES,
+            params,
+            'POST',
+            undefined,
+            signal,
+        );
+
+        if (Array.isArray(response)) {
+            return response;
+        }
+
+        // The Buy endpoint can also return an empty object when there are no offers.
+        if (response && typeof response === 'object' && Object.keys(response).length === 0) {
+            return [];
+        }
+
+        throw new Error('Invalid buy quotes response');
+    };
+
     doBuyTrade = async (tradeRequest: BuyTradeRequest): Promise<BuyTradeResponse> => {
         try {
             const response: BuyTradeResponse = await this.request(

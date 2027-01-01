@@ -1,4 +1,4 @@
-import { type BuyTrade, type BuyTradeQuoteRequest, type CryptoId } from 'invity-api';
+import { type BuyTradeQuoteRequest, type CryptoId } from 'invity-api';
 
 import { type DeviceRootState } from '@suite-common/device';
 import { truncateCryptoAmount } from '@suite-common/formatters';
@@ -26,13 +26,11 @@ import { BigNumber } from '@trezor/utils';
 import { type BuyFormValidationContext, buyFormSchema } from './buyFormSchema';
 import { type BuyFormRootState } from './buyFormSlice';
 import { TRADING_DEFAULT_CRYPTO_CURRENCY } from '../../constants';
+import { type BuyQuote } from '../../queries/buy/buyQuote';
 import { type BuyCatalog } from '../../queries/catalogs/useBuyCatalogQuery';
 import { type TradingRootState } from '../../reducers/tradingCommonReducer';
 import {
     type TradingFormAccountRootState,
-    selectTradingBuyAmountLimits,
-    selectTradingBuyOfferQuotes,
-    selectTradingBuyPaymentMethods,
     selectTradingFormCryptoId,
 } from '../../selectors/tradingSelectors';
 import {
@@ -54,12 +52,14 @@ import {
     getSupportedFiatCurrencyWithFallback,
     mapFiatCurrencyCodeToBaseCurrencyCode,
 } from '../../utils/currencyUtils';
-import { getPreferredBuyQuote } from '../../utils/offerProviderUtils';
 import {
     getReceiveExtraField,
     getSelectedReceiveAccountKey,
 } from '../../utils/receiveSelectionUtils';
-import { type TradingAmountError } from '../../validation/tradingAmountValidation';
+import {
+    type TradingAmountError,
+    isTradingAmountErrorBlockingQuotes,
+} from '../../validation/tradingAmountValidation';
 import { validateFormSchema } from '../../validation/validateFormSchema';
 
 export type BuyFormAssetSelectorState = BuyFormRootState & TradingFormAccountRootState;
@@ -78,12 +78,23 @@ const createMemoizedSelector = createWeakMapSelector.withTypes<BuyFormSelectorSt
 
 const selectBuyForm = (state: BuyFormRootState) => state.tradingForms.buy;
 
+const selectBuyFormAmountLimits = (state: BuyFormRootState) => selectBuyForm(state).amountLimits;
+
 export const selectBuyFormIsOpen = (state: BuyFormRootState) => selectBuyForm(state).isOpen;
 
 export const selectBuyFormInstanceId = (state: BuyFormRootState) => selectBuyForm(state).instanceId;
 
-export const selectBuyFormIsFetchingQuotes = (state: BuyFormRootState) =>
-    selectBuyForm(state).isFetchingQuotes;
+export const selectBuyFormDebouncedQuotesRequest = (state: BuyFormRootState) =>
+    selectBuyForm(state).debouncedQuotesRequest;
+
+export const selectBuyFormIsDebouncingQuotes = (state: BuyFormRootState) =>
+    selectBuyForm(state).isDebouncingQuotes;
+
+export const selectBuyFormChosenPaymentMethod = (state: BuyFormRootState) =>
+    selectBuyForm(state).paymentMethod;
+
+export const selectBuyFormChosenProvider = (state: BuyFormRootState) =>
+    selectBuyForm(state).provider;
 
 const selectBuyFormTypedAmount = (state: BuyFormRootState) => selectBuyForm(state).amount;
 
@@ -105,6 +116,9 @@ export const selectBuyFormReceiveExtraField = (state: BuyFormRootState) =>
 
 export const selectSubmittedBuySelection = (state: BuyFormRootState) =>
     selectBuyForm(state).selection;
+
+export const selectSubmittedBuyQuote = (state: BuyFormRootState) =>
+    selectSubmittedBuySelection(state)?.quote;
 
 export const selectSubmittedBuyReceiveExtraField = (state: BuyFormRootState) =>
     getReceiveExtraField(selectSubmittedBuySelection(state)?.receive);
@@ -157,16 +171,6 @@ export const selectBuyFormCountrySubdivision = (
         selectBuyFormCountry(state, buyInfo),
     )?.value;
 };
-
-export const selectBuyFormPaymentMethod = (state: BuyFormSelectorState) => {
-    const methods = selectTradingBuyPaymentMethods(state);
-    const { paymentMethod } = selectBuyForm(state);
-
-    return (methods.find(method => method.value === paymentMethod) ?? methods[0])?.value;
-};
-
-export const selectBuyFormOfferQuotes = (state: BuyFormSelectorState) =>
-    selectTradingBuyOfferQuotes(state, selectBuyFormPaymentMethod(state));
 
 const selectBuyFormNetworkSymbolAndContractAddress = createMemoizedSelector(
     [selectBuyFormCryptoId],
@@ -225,26 +229,6 @@ export const selectBuyFormAmount = createMemoizedSelector(
     },
 );
 
-export const selectSelectedBuyQuote = (state: BuyFormSelectorState): BuyTrade | undefined => {
-    const { isOpen, selection, provider } = selectBuyForm(state);
-
-    if (!isOpen) {
-        return selection?.quote;
-    }
-
-    if (selectBuyFormAmount(state) === '') {
-        return undefined;
-    }
-
-    return getPreferredBuyQuote(selectBuyFormOfferQuotes(state), provider);
-};
-
-export const selectSelectedBuyProviderId = (state: BuyFormSelectorState) =>
-    selectSelectedBuyQuote(state)?.exchange;
-
-export const selectBuyFormCanUseExternalAddress = (state: BuyFormSelectorState) =>
-    !selectSelectedBuyQuote(state)?.tags?.includes('noExternalAddress');
-
 const selectBuyFormFiatDecimals = (state: BuyFormSelectorState) =>
     getDecimalsForBaseCurrency({
         code: mapFiatCurrencyCodeToBaseCurrencyCode(selectBuyFormFiatCurrency(state)) ?? '',
@@ -254,24 +238,36 @@ const selectBuyFormFiatDecimals = (state: BuyFormSelectorState) =>
 const selectBuyFormCryptoDecimals = (state: BuyFormSelectorState) =>
     getNetworkDecimalsWithFallback(selectBuyFormNetworkSymbol(state));
 
-export const selectBuyFormFiatAmount = (state: BuyFormSelectorState) => {
+/**
+ * The fiat amount: the typed one, otherwise the one of the quote.
+ */
+export const selectBuyFormFiatAmount = (
+    state: BuyFormSelectorState,
+    quote: BuyQuote | undefined,
+) => {
     if (!selectBuyFormAmountInCrypto(state)) {
         return selectBuyFormAmount(state);
     }
 
-    const quoteFiatAmount = selectSelectedBuyQuote(state)?.fiatStringAmount;
+    const quoteFiatAmount = quote?.fiatAmount;
 
     return quoteFiatAmount
         ? new BigNumber(quoteFiatAmount).toFixed(selectBuyFormFiatDecimals(state))
         : '';
 };
 
-export const selectBuyFormCryptoAmount = (state: BuyFormSelectorState) => {
+/**
+ * The crypto amount: the typed one, otherwise the one of the quote.
+ */
+export const selectBuyFormCryptoAmount = (
+    state: BuyFormSelectorState,
+    quote: BuyQuote | undefined,
+) => {
     if (selectBuyFormAmountInCrypto(state)) {
         return selectBuyFormAmount(state);
     }
 
-    const quoteCryptoAmount = selectSelectedBuyQuote(state)?.receiveStringAmount;
+    const quoteCryptoAmount = quote?.cryptoAmount;
 
     if (!quoteCryptoAmount) {
         return '';
@@ -286,19 +282,22 @@ export const selectBuyFormCryptoAmount = (state: BuyFormSelectorState) => {
     });
 };
 
-export const selectBuyFormIsAmountLoading = (
+/**
+ * Whether the amount of the side comes from the quote, so it loads with the quotes. With no amount
+ * entered there is nothing to quote, so neither side does.
+ */
+export const selectBuyFormIsAmountFromQuote = (
     state: BuyFormSelectorState,
     side: 'fiat' | 'crypto',
 ) =>
-    selectBuyFormIsFetchingQuotes(state) &&
-    selectBuyFormAmountInCrypto(state) !== (side === 'crypto') &&
-    selectBuyFormAmount(state) !== '';
+    selectBuyFormAmountInCrypto(state) !== (side === 'crypto') && selectBuyFormAmount(state) !== '';
 
 export const selectBuyFormBaseCurrencyAmount = createMemoizedSelector(
     [
         selectBuyFormTypedAmount,
         selectBuyFormAmountInput,
-        selectBuyFormCryptoAmount,
+        (state: BuyFormSelectorState, quote: BuyQuote | undefined) =>
+            selectBuyFormCryptoAmount(state, quote),
         selectBuyFormBaseCurrencyConversion,
     ],
     (amount, amountInput, cryptoAmount, conversion) => {
@@ -315,7 +314,7 @@ export const selectBuyFormBaseCurrencyAmount = createMemoizedSelector(
 export const selectBuyFormValidationContext = createMemoizedSelector(
     [
         selectBuyFormAmountInCrypto,
-        selectTradingBuyAmountLimits,
+        selectBuyFormAmountLimits,
         selectBuyFormFiatDecimals,
         selectBuyFormCryptoDecimals,
         selectBuyFormIsAmountInSats,
@@ -359,7 +358,7 @@ const selectBuyFormIsQuotesRequestAllowed = (
 ) =>
     selectBuyFormIsOpen(state) &&
     parseFloat(selectBuyFormAmount(state)) > 0 &&
-    !selectBuyFormAmountError(state) &&
+    !isTradingAmountErrorBlockingQuotes(selectBuyFormAmountError(state)) &&
     !selectBuyFormIsSubdivisionMissing(state, buyInfo);
 
 export const selectBuyFormQuotesRequestKey = (
@@ -419,22 +418,3 @@ export const selectBuyFormQuotesRequest = (
         receiveAddress,
     };
 };
-
-export const selectBuyFormHasQuote = (state: BuyFormSelectorState) =>
-    !!selectSelectedBuyQuote(state);
-
-export const selectBuyFormIsQuoteReady = (
-    state: BuyFormSelectorState,
-    buyInfo: BuyFormBuyInfo | undefined,
-) =>
-    selectBuyFormIsQuotesRequestAllowed(state, buyInfo) &&
-    !selectBuyFormIsFetchingQuotes(state) &&
-    selectBuyFormHasQuote(state);
-
-export const selectBuyFormHasNoOffer = (
-    state: BuyFormSelectorState,
-    buyInfo: BuyFormBuyInfo | undefined,
-) =>
-    selectBuyFormIsQuotesRequestAllowed(state, buyInfo) &&
-    !selectBuyFormIsFetchingQuotes(state) &&
-    !selectBuyFormHasQuote(state);

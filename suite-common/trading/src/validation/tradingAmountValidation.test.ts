@@ -3,6 +3,7 @@ import {
     type TradingAmountError,
     getTradingAmountErrorLimit,
     isTradingAmountError,
+    isTradingAmountErrorBlockingQuotes,
     validateTradingAmountDecimals,
     validateTradingAmountIsInteger,
     validateTradingAmountIsPositive,
@@ -141,6 +142,17 @@ describe('getTradingAmountErrorLimit', () => {
 
     it('returns no limit for an error that is not a limit', () => {
         expect(getTradingAmountErrorLimit({ type: 'decimals', decimals: 2 })).toBeUndefined();
+    });
+});
+
+describe('isTradingAmountErrorBlockingQuotes', () => {
+    it.each<{ reason: string; error: TradingAmountError | undefined; isBlocking: boolean }>([
+        { reason: 'no error', error: undefined, isBlocking: false },
+        { reason: 'a limit error', error: { type: 'minFiat', amount: '20' }, isBlocking: false },
+        { reason: 'a decimals error', error: { type: 'decimals', decimals: 2 }, isBlocking: true },
+        { reason: 'an integer error', error: { type: 'integer' }, isBlocking: true },
+    ])('is $isBlocking for $reason', ({ error, isBlocking }) => {
+        expect(isTradingAmountErrorBlockingQuotes(error)).toBe(isBlocking);
     });
 });
 

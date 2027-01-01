@@ -1,11 +1,11 @@
 import { useSelector } from 'react-redux';
 
-import { selectSelectedBuyQuote } from '@suite-common/trading';
+import { selectSubmittedBuyQuote } from '@suite-common/trading';
 
 import { FiatAmountInfoItem } from '../../../components/FiatAmountInfoItem/FiatAmountInfoItem';
 
 export const BuyConfirmFiatAmount = () => {
-    const quote = useSelector(selectSelectedBuyQuote);
+    const quote = useSelector(selectSubmittedBuyQuote);
 
     if (!quote) {
         return null;
@@ -14,7 +14,7 @@ export const BuyConfirmFiatAmount = () => {
     return (
         <FiatAmountInfoItem
             label="TR_TRADING_YOU_PAY"
-            amount={quote.fiatStringAmount}
+            amount={quote.fiatAmount}
             fiatCurrency={quote.fiatCurrency}
         />
     );

@@ -2,9 +2,9 @@ import { useSelector } from 'react-redux';
 
 import {
     type BuyFormSelectorState,
-    selectBuyFormHasNoOffer,
     selectBuyFormIsSubdivisionMissing,
     useBuyCatalogQuery,
+    useBuyFormQuote,
 } from '@suite-common/trading';
 
 import { OfferMessageCard } from '../../../components/OfferMessageCard/OfferMessageCard';
@@ -14,9 +14,7 @@ export const BuyOfferMessage = () => {
     const isSubdivisionMissing = useSelector((state: BuyFormSelectorState) =>
         selectBuyFormIsSubdivisionMissing(state, buyCatalog?.buyInfo),
     );
-    const hasNoOffer = useSelector((state: BuyFormSelectorState) =>
-        selectBuyFormHasNoOffer(state, buyCatalog?.buyInfo),
-    );
+    const { hasNoOffer } = useBuyFormQuote();
 
     if (isSubdivisionMissing) {
         return (

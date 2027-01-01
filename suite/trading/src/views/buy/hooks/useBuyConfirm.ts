@@ -8,6 +8,7 @@ import { injectDesktopApi } from '@suite/desktop-app-api';
 import { gotoThunk } from '@suite/router';
 import {
     buyThunks,
+    getBuyTradeFromQuote,
     selectSelectedBuyReceiveAccount,
     selectSubmittedBuySelection,
     selectTradingBuyAccountKey,
@@ -95,7 +96,7 @@ export const useBuyConfirm = () => {
 
         return dispatch(
             buyThunks.confirmTradeThunk({
-                selection,
+                selection: { ...selection, quote: getBuyTradeFromQuote(selection.quote) },
                 returnUrl,
                 account: tradeAccount,
                 processResponseData,
