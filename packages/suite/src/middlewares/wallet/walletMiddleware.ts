@@ -9,7 +9,11 @@ import {
     selectRouter,
     selectRouterHash,
 } from '@suite/router';
-import { deviceActions, selectSelectedDevice } from '@suite-common/device';
+import {
+    PORTFOLIO_TRACKER_DEVICE_STATE,
+    deviceActions,
+    selectSelectedDevice,
+} from '@suite-common/device';
 import { getTxsPerPage, isSelectedInstance } from '@suite-common/suite-utils';
 import { tradingActions } from '@suite-common/trading';
 import {
@@ -22,6 +26,7 @@ import {
     selectAccounts,
     selectAllNetworkSymbolsOfVisibleAccounts,
     selectNetworksWithPendingTxs,
+    selectWatchOnlyWallet,
     sendFormActions,
     setCustomBackendThunk,
     syncAccountsWithBlockchainThunk,
@@ -60,6 +65,21 @@ const walletMiddleware =
 
         // propagate action to reducers, this needs to happen before addTransaction is dispatched because it needs to have account in redux already
         next(action);
+
+        if (
+            accountsActions.removeAccount.match(action) &&
+            action.payload.some(a => a.deviceState === PORTFOLIO_TRACKER_DEVICE_STATE)
+        ) {
+            // The watch-only wallet exists only to hold its accounts, so it goes with the last of them.
+            const watchOnlyWallet = selectWatchOnlyWallet(api.getState());
+            const hasWatchOnlyWalletAccounts = selectAccounts(api.getState()).some(
+                a => a.deviceState === PORTFOLIO_TRACKER_DEVICE_STATE,
+            );
+
+            if (watchOnlyWallet && !hasWatchOnlyWalletAccounts) {
+                api.dispatch(deviceActions.forgetDevice({ device: watchOnlyWallet }));
+            }
+        }
 
         if (accountsActions.createAccount.match(action)) {
             // gather transactions from account.create action
