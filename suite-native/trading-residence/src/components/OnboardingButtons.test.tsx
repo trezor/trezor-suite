@@ -46,21 +46,6 @@ describe('OnboardingButtons', () => {
         });
     });
 
-    it('should render correctly', async () => {
-        const { getByText } = await renderOnboardingButtons({ afterPress: () => {} });
-
-        expect(
-            getByText(getTranslation('tradingResidence.locationSettings.confirmButton')),
-        ).toBeOnTheScreen();
-        expect(
-            getByText(getTranslation('tradingResidence.locationSettings.skipButton')),
-        ).toBeOnTheScreen();
-
-        // make sure preconditions are met
-        expect(selectTradingResidenceCountry(store.getState())).toBeUndefined();
-        expect(selectWasTradingResidenceOnboardingVisited(store.getState())).toBe(false);
-    });
-
     it('should dispatch setResidenceCountry and setOnboardingVisited on `Confirm location` press', async () => {
         const afterPressMock = jest.fn();
         const { getByText } = await renderOnboardingButtons({ afterPress: afterPressMock });

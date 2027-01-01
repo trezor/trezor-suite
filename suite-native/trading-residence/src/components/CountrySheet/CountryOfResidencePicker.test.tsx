@@ -100,6 +100,7 @@ describe('CountryOfResidencePicker', () => {
         await userEvent.press(
             getByText(getTranslation('tradingResidence.locationSettings.countryOfResidence')),
         );
+        expect(getByLabelText('flag-DZ')).toBeOnTheScreen();
         await userEvent.press(getByText(/Algeria/));
 
         expect(
