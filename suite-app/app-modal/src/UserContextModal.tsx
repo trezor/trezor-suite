@@ -9,6 +9,7 @@ import {
     ActivateAssetsModal,
     AddAccountModal,
     AddTokenModal,
+    AddWatchOnlyAccountModal,
     AdvancedCoinSettingsModal,
     ApplicationLogModal,
     AutoStartBeforeQuitModal,
@@ -79,6 +80,8 @@ export const UserContextModal = ({ payload }: ReduxModalProps<typeof MODAL_CONTE
                     onConfirm={payload.onConfirm}
                 />
             );
+        case 'add-watch-only-account':
+            return <AddWatchOnlyAccountModal onCancel={onCancel} />;
         case 'unverified-xpub':
             return <ConfirmUnverifiedXpubModal />;
         case 'unverified-address-proceed':

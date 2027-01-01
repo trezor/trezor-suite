@@ -16,6 +16,7 @@ import {
     changeCoinVisibilityThunk,
     reportWalletBalanceThunk,
     selectAccounts,
+    selectAreWatchOnlyAccountsEnabled,
     selectEnabledNetworks,
 } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
@@ -37,6 +38,7 @@ import { useNetworkSettingsSearch } from '#src/views/settings/SettingsCoins/useN
 
 import { AccountTypeSelect } from './AccountTypeSelect/AccountTypeSelect';
 import { AddAccountButton } from './AddAccountButton/AddAccountButton';
+import { AddWatchOnlyAccountModal } from './AddWatchOnlyAccountModal';
 import { SelectNetwork } from './SelectNetwork';
 import { getSortedNetworks, getVisibleAccountCounts } from './addAccountModalUtils';
 import { useNetworkActivationQueue } from './useNetworkActivationQueue';
@@ -73,6 +75,7 @@ export const AddAccountModal = ({
     const enabledNetworkSymbols = useSelector(selectEnabledNetworks);
     const useTestnetNetworks = useSelector(selectIsTestnetNetworksEnabled);
     const allNetworkSymbols = useSelector(selectSupportedNetworkSymbols);
+    const areWatchOnlyAccountsEnabled = useSelector(selectAreWatchOnlyAccountsEnabled);
     const { activateNetwork, activatingNetworkSymbols, activationErrors } =
         useNetworkActivationQueue(device);
 
@@ -117,6 +120,7 @@ export const AddAccountModal = ({
     // Applied when changing account in trading exchange receive options context.
     const networkPinned = !!symbol;
     const shouldKeepModalOpen = !networkPinned && !onAddAccount;
+    const isWatchOnlyAccountOffered = areWatchOnlyAccountsEnabled && shouldKeepModalOpen;
     const preselectedNetwork = symbol && supportedNetworks.find(n => n.symbol === symbol);
     // Applied when only BTC is enabled on bitcoin-only firmware.
     const bitcoinOnlyDefaultNetworkSelection =
@@ -157,6 +161,7 @@ export const AddAccountModal = ({
     >();
     // TODO after this refactoring, no need to track it here, it will be a selector https://github.com/trezor/trezor-suite/issues/31779
     const [addingAccountNetworkSymbol, setAddingAccountNetworkSymbol] = useState<NetworkSymbol>();
+    const [isWatchOnlyAccountStep, setIsWatchOnlyAccountStep] = useState(false);
     const addingAccountNetworkSymbolRef = useRef<NetworkSymbol | undefined>(undefined);
 
     const closeAdvancedSettings = () => setAdvancedSettingsSymbol(undefined);
@@ -564,6 +569,16 @@ export const AddAccountModal = ({
             : {
                   heading: <Translation id="TR_ADD_ACCOUNT" />,
                   onBackClick: isBackClickDisabled ? undefined : onBack,
+                  bottomContent: isWatchOnlyAccountOffered ? (
+                      <Modal.Button
+                          intent="neutral"
+                          priority="secondary"
+                          onClick={() => setIsWatchOnlyAccountStep(true)}
+                          data-testid="@modal/account/add-watch-only-account-button"
+                      >
+                          <Translation id="TR_ADD_WATCH_ONLY_ACCOUNT" />
+                      </Modal.Button>
+                  ) : undefined,
                   children: networkPinned ? (
                       <Column gap={24}>
                           <SelectNetwork
@@ -630,6 +645,15 @@ export const AddAccountModal = ({
                 symbol={advancedSettingsSymbol}
                 onCancel={closeAdvancedSettings}
                 onBackClick={closeAdvancedSettings}
+            />
+        );
+    }
+
+    if (isWatchOnlyAccountStep) {
+        return (
+            <AddWatchOnlyAccountModal
+                onCancel={onCancel}
+                onBackClick={() => setIsWatchOnlyAccountStep(false)}
             />
         );
     }

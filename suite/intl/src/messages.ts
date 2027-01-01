@@ -224,6 +224,24 @@ export const messages = defineMessages({
         defaultMessage: 'Add account',
         id: 'TR_ADD_ACCOUNT',
     },
+    TR_ADD_WATCH_ONLY_ACCOUNT: {
+        defaultMessage: 'Add watch-only account',
+        id: 'TR_ADD_WATCH_ONLY_ACCOUNT',
+    },
+    TR_WATCH_ONLY_ACCOUNT_NOT_FOUND: {
+        defaultMessage:
+            "We couldn't load this account. Check the address or public key and the network.",
+        id: 'TR_WATCH_ONLY_ACCOUNT_NOT_FOUND',
+    },
+    TR_WATCH_ONLY_ACCOUNT_PRIVATE_KEY: {
+        defaultMessage:
+            'This looks like a private key. Never enter a private key or your wallet backup here, only an address or a public key.',
+        id: 'TR_WATCH_ONLY_ACCOUNT_PRIVATE_KEY',
+    },
+    TR_WATCH_ONLY_ACCOUNT_ALREADY_IN_WALLET: {
+        defaultMessage: 'This account is already in your watch-only wallet.',
+        id: 'TR_WATCH_ONLY_ACCOUNT_ALREADY_IN_WALLET',
+    },
     TR_ACCOUNT_TYPE_WATCH_ONLY: {
         defaultMessage: 'Watch-only',
         id: 'TR_ACCOUNT_TYPE_WATCH_ONLY',
