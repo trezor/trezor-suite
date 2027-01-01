@@ -287,6 +287,7 @@ export const initBackground = ({
         logger.info(SERVICE_NAME, 'Starting, enabled by the message system');
         startWatching();
         await startBridge();
+        await handleBridgeStatus({ mainThreadEmitter, mainWindowProxy, logger });
     };
 
     const onLoad = () => {
