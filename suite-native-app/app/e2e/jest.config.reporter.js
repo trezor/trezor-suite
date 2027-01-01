@@ -5,6 +5,9 @@ const nativeJestConfig = require('../../../jest.config.native');
 
 dotenv.config({ path: path.resolve(__dirname, '.env') });
 
+// Enable metadata file writing in worker processes because this config always runs GitHubReporter.
+process.env.PUBLISH_RESULTS_TO_GITHUB = 'true';
+
 module.exports = {
     rootDir: '..',
     preset: 'jest-expo',
