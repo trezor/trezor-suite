@@ -1,13 +1,9 @@
 import { useSelector } from 'react-redux';
 
-import {
-    type NetworksRootState,
-    selectIsNativeTokenNetworkNameRedundant,
-} from '@suite-common/networks';
-import { cryptoIdToNetworkSymbolAndContractAddress, useTradingAssets } from '@suite-common/trading';
 import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
 
 import { DetailAssetRow } from '../../../components/Detail/DetailAssetRow';
+import { useDetailAsset } from '../../../hooks/useDetailAsset';
 import { useBuyDetailTrade } from '../hooks/useBuyDetailTrade';
 
 export const BuyDetailCryptoAmount = () => {
@@ -16,13 +12,9 @@ export const BuyDetailCryptoAmount = () => {
         (state: AccountsRootState) =>
             selectAccountByKey(state, trade?.receiveAccountKey) ?? undefined,
     );
-    const { createAssetOptionFromCryptoId } = useTradingAssets();
     const cryptoId = trade?.data.receiveCurrency;
     const amount = trade?.data.receiveStringAmount;
-    const asset = createAssetOptionFromCryptoId(cryptoId);
-    const isNetworkNameRedundant = useSelector((state: NetworksRootState) =>
-        selectIsNativeTokenNetworkNameRedundant(state, asset.networkSymbol),
-    );
+    const { isLoading, asset, currencyInfo } = useDetailAsset(cryptoId);
 
     if (!cryptoId || !amount) {
         return null;
@@ -34,13 +26,9 @@ export const BuyDetailCryptoAmount = () => {
             direction="receive"
             account={receiveAccount}
             amount={amount}
-            isLoading={asset.id !== cryptoId}
-            asset={{
-                networkSymbol: asset.networkSymbol,
-                contractAddress: asset.isNativeToken ? undefined : asset.contractAddress,
-                showNetworkIcon: !asset.isNativeToken || !isNetworkNameRedundant,
-            }}
-            currencyInfo={cryptoIdToNetworkSymbolAndContractAddress(cryptoId)}
+            isLoading={isLoading}
+            asset={asset}
+            currencyInfo={currencyInfo}
         />
     );
 };

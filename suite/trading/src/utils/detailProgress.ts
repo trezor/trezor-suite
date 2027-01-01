@@ -1,7 +1,6 @@
 import { type TranslationKey } from '@suite/intl';
 import { type StepListItemState } from '@trezor/components';
 
-// TEMPORARY(copy): packages/suite/src/views/wallet/trading/common/TradingDetail/utils.ts → @suite/trading
 export type DetailHeaderMessages = { title: TranslationKey; description: TranslationKey };
 
 export type DetailProgressPhase = 'customerAction' | 'providerProcessing' | 'completed';
@@ -26,4 +25,16 @@ export const getDetailStepState = (
     }
 
     return progress === 'providerProcessing' ? 'active' : 'pending';
+};
+
+export const getProcessingStepTitleId = (state: StepListItemState): TranslationKey => {
+    switch (state) {
+        case 'active':
+            return 'TR_TRADING_DETAIL_PROCESSING';
+        case 'done':
+            return 'TR_TRADING_DETAIL_PROCESSED';
+        case 'default':
+        case 'pending':
+            return 'TR_TRADING_DETAIL_WILL_PROCESS';
+    }
 };
