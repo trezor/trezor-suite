@@ -1,12 +1,7 @@
 import { createAction } from '@reduxjs/toolkit';
 
-import { type ValidMessages } from '@suite-common/message-system-core';
-import {
-    type Action,
-    type Category,
-    type Experiments,
-    type MessageSystem,
-} from '@suite-common/suite-types';
+import { type ValidMessages, type VerifiedConfig } from '@suite-common/message-system-core';
+import { type Action, type Category, type Experiments } from '@suite-common/suite-types';
 
 import { type MessageSystemConfigSource } from './messageSystemTypes';
 
@@ -28,7 +23,7 @@ const fetchSuccess = createAction(
 
 const fetchSuccessUpdate = createAction(
     `${ACTION_PREFIX}/fetchConfigSuccessUpdate`,
-    (payload: { config: MessageSystem; signedConfig: string; timestamp: number }) => ({
+    (payload: VerifiedConfig) => ({
         payload,
     }),
 );

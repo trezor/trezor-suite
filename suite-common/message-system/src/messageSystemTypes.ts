@@ -1,7 +1,6 @@
+import type { MessageSystemState } from '@suite-common/message-system-core';
 import type {
-    Category,
     ExperimentsItem,
-    MessageSystem,
     TradingType,
     WrappedNativeFlowType,
     YieldFlowType,
@@ -11,25 +10,11 @@ import type { NetworkSymbol } from '@trezor/network-module-types';
 
 export type EarnDashboardType = 'staking' | 'yield';
 
-export type MessageState = { [key in Category]: boolean };
-
-export type MessageSystemConfigSource = 'remote' | 'local';
-
-export type MessageSystemState = {
-    config: MessageSystem | null;
-    signedConfig?: string;
-    currentSequence: number;
-    timestamp: number;
-    validMessages: { [key in Category]: string[] };
-    dismissedMessages: {
-        [key: string]: MessageState;
-    };
-    validExperiments: string[];
-    configSource: MessageSystemConfigSource;
-    manuallyAddedMessageIds: Record<string, true>;
-    manuallyAddedExperimentIds: Record<string, true>;
-    experimentInclusionOverrides?: Record<string, number>;
-};
+export type {
+    MessageState,
+    MessageSystemConfigSource,
+    MessageSystemState,
+} from '@suite-common/message-system-core';
 
 export type MessageSystemRootState = {
     messageSystem: MessageSystemState;
