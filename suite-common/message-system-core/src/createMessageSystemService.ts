@@ -90,7 +90,7 @@ export const createMessageSystemService = (
         }
 
         const comparison = compareConfigSequence(state.currentSequence, config.sequence);
-        if (local || comparison === 'newer') {
+        if (local || comparison === 'newer' || (comparison === 'same' && !state.config)) {
             state = applyVerifiedConfig(state, { config, signedConfig, timestamp });
             evaluate();
 

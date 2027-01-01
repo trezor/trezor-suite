@@ -177,3 +177,29 @@ export const applyMessageIntent = (
         }
     }
 };
+
+export type MessageCache = Pick<MessageSystemState, 'currentSequence' | 'signedConfig'>;
+
+// A sequence survives even when the envelope is missing, obsolete or signed with another key.
+export const restoreVerifiedProfile = (
+    caches: MessageCache[],
+    verify: (jws: string) => MessageSystem,
+): MessageSystemState => {
+    let state = {
+        ...messageSystemInitialState,
+        currentSequence: Math.max(0, ...caches.map(cache => cache.currentSequence)),
+    };
+    for (const { signedConfig } of caches) {
+        if (!signedConfig) continue;
+        try {
+            const config = verify(signedConfig);
+            if (config.sequence >= state.currentSequence) {
+                state = applyVerifiedConfig(state, { config, signedConfig, timestamp: 0 });
+            }
+        } catch {
+            // Another cache may still satisfy the floor.
+        }
+    }
+
+    return state;
+};

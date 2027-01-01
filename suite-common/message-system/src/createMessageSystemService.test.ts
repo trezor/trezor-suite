@@ -3,6 +3,7 @@ import {
     type MessageSystemState,
     createMessageSystemService,
     messageSystemInitialState,
+    restoreVerifiedProfile,
 } from '@suite-common/message-system-core';
 import { testMocks } from '@suite-common/test-utils';
 
@@ -124,4 +125,32 @@ describe('local message service', () => {
         });
         expect(read().dismissedMessages[first.message.id]?.banner).toBe(true);
     });
+});
+
+it('fills an empty verified cache at the exact legacy floor after reconnect', async () => {
+    const { service, fetchRemote, publish, read } = setup();
+    fetchRemote.mockResolvedValueOnce(validJws).mockResolvedValueOnce(validJwsWithSequence10);
+    await service.start({ ...messageSystemInitialState, currentSequence: 10 }, publish);
+    expect(read().config).toBeNull();
+    await service.check();
+    expect(read().config?.sequence).toBe(10);
+});
+
+it('restores only signed content at or above the highest known sequence', () => {
+    const legacy = {
+        ...messageSystemInitialState,
+        currentSequence: 10,
+        config: testMocks.getMessageSystemConfig({ sequence: 10 }),
+    };
+    for (const signedConfig of [undefined, 'broken', validJws]) {
+        const restored = restoreVerifiedProfile([{ ...legacy, signedConfig }], verifyConfigJws);
+        expect(restored.currentSequence).toBe(10);
+        expect(restored.config).toBeNull();
+    }
+    const restored = restoreVerifiedProfile(
+        [legacy, { currentSequence: 1, signedConfig: validJwsWithSequence10 }],
+        verifyConfigJws,
+    );
+    expect(restored.config).toMatchObject(verifyConfigJws(validJwsWithSequence10));
+    expect(restored.timestamp).toBe(0);
 });
