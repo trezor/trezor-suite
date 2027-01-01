@@ -62,8 +62,7 @@ export const DeviceAnimation = forwardRef<HTMLVideoElement, DeviceAnimationProps
 
         const withThemeVariant = (base: string) => `${base}_${variant}.webm`;
         const basePath = `videos/device/${modelDir}`;
-        const rerenderKey = `${modelDir}_${type.toLowerCase()}_${variant}`;
-        const commonVideoProps = { loop, videoRef, onMouseOver, rerenderKey, onEnded, autoPlay };
+        const commonVideoProps = { loop, videoRef, onMouseOver, onEnded, autoPlay };
 
         const content = (() => {
             switch (type) {
