@@ -44,6 +44,7 @@ const initialState: WalletSettingsState = {
     areHomeAssetSmallBalancesShown: true,
     isHomeAssetTableNewBannerClosed: false,
     isHomeAssetTableFeedbackClosed: false,
+    areWatchOnlyAccountsEnabled: false,
 };
 export const initialWalletSettingsState: WalletSettingsState = initialState;
 
@@ -60,6 +61,7 @@ export const walletSettingsPersistedWhitelist: Array<keyof WalletSettingsState> 
     'areHomeAssetSmallBalancesShown',
     'isHomeAssetTableNewBannerClosed',
     'isHomeAssetTableFeedbackClosed',
+    'areWatchOnlyAccountsEnabled',
 ];
 
 export type WalletSettingsReducerDeps = ActionTypesDep<'storageLoad'> &
@@ -151,6 +153,15 @@ export const prepareWalletSettingsReducer = createReducerWithExtraDeps(
         builder.addCase(walletSettingsActions.closeHomeAssetTableFeedback.type, state => {
             state.isHomeAssetTableFeedbackClosed = true;
         });
+        builder.addCase(
+            walletSettingsActions.setAreWatchOnlyAccountsEnabled.type,
+            (
+                state,
+                action: ReturnType<typeof walletSettingsActions.setAreWatchOnlyAccountsEnabled>,
+            ) => {
+                state.areWatchOnlyAccountsEnabled = action.payload;
+            },
+        );
     },
 );
 
@@ -184,6 +195,8 @@ export const selectIsHomeAssetTableNewBannerClosed = (state: WalletSettingsRootS
     state.wallet.settings.isHomeAssetTableNewBannerClosed;
 export const selectIsHomeAssetTableFeedbackClosed = (state: WalletSettingsRootState) =>
     state.wallet.settings.isHomeAssetTableFeedbackClosed;
+export const selectAreWatchOnlyAccountsEnabled = (state: WalletSettingsRootState) =>
+    state.wallet.settings.areWatchOnlyAccountsEnabled;
 export const selectIsDeviceAutoEjectEnabled = (state: WalletSettingsRootState) =>
     state.wallet.settings.isAutoEjectEnabled;
 

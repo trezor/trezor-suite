@@ -12,6 +12,7 @@ const SET_ARE_HOME_ASSET_SMALL_BALANCES_SHOWN =
     '@wallet-settings/set-are-home-asset-small-balances-shown';
 const CLOSE_HOME_ASSET_TABLE_NEW_BANNER = '@wallet-settings/close-home-asset-table-new-banner';
 const CLOSE_HOME_ASSET_TABLE_FEEDBACK = '@wallet-settings/close-home-asset-table-feedback';
+const SET_ARE_WATCH_ONLY_ACCOUNTS_ENABLED = '@wallet-settings/set-are-watch-only-accounts-enabled';
 
 export const WALLET_SETTINGS = {
     SET_BASE_CURRENCY,
@@ -27,4 +28,5 @@ export const WALLET_SETTINGS = {
     SET_ARE_HOME_ASSET_SMALL_BALANCES_SHOWN,
     CLOSE_HOME_ASSET_TABLE_NEW_BANNER,
     CLOSE_HOME_ASSET_TABLE_FEEDBACK,
+    SET_ARE_WATCH_ONLY_ACCOUNTS_ENABLED,
 } as const;

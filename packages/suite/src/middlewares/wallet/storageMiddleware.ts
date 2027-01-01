@@ -65,6 +65,7 @@ import {
     selectIsDeviceAutoEjectEnabled,
     setAddressDisplayType,
     setAreHomeAssetSmallBalancesShown,
+    setAreWatchOnlyAccountsEnabled,
     setAutoEjectEnabled,
     setBaseCurrency,
     setBitcoinAmountUnits,
@@ -578,6 +579,7 @@ export const prepareStorageMiddleware = createMiddlewareWithExtraDeps<
             setAreHomeAssetSmallBalancesShown,
             closeHomeAssetTableNewBanner,
             closeHomeAssetTableFeedback,
+            setAreWatchOnlyAccountsEnabled,
             setSuspiciousTransactionsFilter,
         )(action)
     ) {

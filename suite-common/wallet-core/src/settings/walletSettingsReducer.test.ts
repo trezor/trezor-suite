@@ -10,6 +10,7 @@ import {
     type WalletSettingsReducerDeps,
     initialWalletSettingsState,
     prepareWalletSettingsReducer,
+    selectAreWatchOnlyAccountsEnabled,
     selectIsHideSuspiciousTransactions,
     selectIsHomeAssetTableFeedbackClosed,
     selectIsHomeAssetTableNewBannerClosed,
@@ -200,6 +201,28 @@ describe('home asset table dismissals', () => {
 
         expect(selectIsHomeAssetTableFeedbackClosed(state)).toBe(true);
         expect(selectIsHomeAssetTableNewBannerClosed(state)).toBe(false);
+    });
+});
+
+describe('watch-only accounts setting', () => {
+    const getRootState = (settings: typeof initialState) => ({ wallet: { settings } });
+
+    it('is off until the user turns it on', () => {
+        expect(selectAreWatchOnlyAccountsEnabled(getRootState(initialState))).toBe(false);
+    });
+
+    it('follows the last value set', () => {
+        const enabled = reducer(
+            initialState,
+            walletSettingsActions.setAreWatchOnlyAccountsEnabled(true),
+        );
+        const disabled = reducer(
+            enabled,
+            walletSettingsActions.setAreWatchOnlyAccountsEnabled(false),
+        );
+
+        expect(selectAreWatchOnlyAccountsEnabled(getRootState(enabled))).toBe(true);
+        expect(selectAreWatchOnlyAccountsEnabled(getRootState(disabled))).toBe(false);
     });
 });
 
