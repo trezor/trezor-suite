@@ -9,14 +9,13 @@ import {
     geolocationReducer,
 } from '@suite-common/geolocation';
 import {
+    type InitMessageSystemThunkDeps,
     type MessageSystemState,
+    createLocalMessageSystemService,
+    initMessageSystemThunk,
     messageSystemActions,
     prepareMessageSystemReducer,
 } from '@suite-common/message-system';
-import {
-    getValidExperimentIds,
-    getValidMessages,
-} from '@suite-common/message-system/src/messageSystemUtils';
 import { type Action } from '@suite-common/suite-types';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import {
@@ -34,11 +33,6 @@ const walletReducers = combineReducers({
     settings: prepareWalletSettingsReducer(mockExtraDependenciesForReducers),
 });
 
-jest.mock('@suite-common/message-system/src/messageSystemUtils', () => ({
-    ...jest.requireActual('@suite-common/message-system/src/messageSystemUtils'),
-    getValidMessages: jest.fn(),
-    getValidExperimentIds: jest.fn(),
-}));
 const messageSystemReducer: Reducer<MessageSystemState, UnknownAction> =
     prepareMessageSystemReducer({
         actionTypes: { storageLoad: mockActionType('storageLoad') },
@@ -110,196 +104,77 @@ type StoreState = {
 const initStore = (
     preloadedState: Pick<StoreState, 'wallet' | 'messageSystem' | 'suite' | 'geolocation'>,
 ) => {
-    const { store } = createTestCompositionRoot<void, StoreState>({
+    const messageSystemService = createLocalMessageSystemService({ isMobile: false });
+    const { store } = createTestCompositionRoot<InitMessageSystemThunkDeps, StoreState>({
+        services: () => ({ messageSystemService }),
         reducer,
         preloadedState,
         middleware: [messageSystemMiddleware],
     }).services;
-    store.subscribe(() => {
-        const action = store.getActions().pop();
-        if (action) {
-            const { suite, messageSystem, wallet } = store.getState();
 
-            store.getState().suite = suiteReducer(suite, action);
-            store.getState().messageSystem = messageSystemReducer(messageSystem, action);
-            if (wallet) store.getState().wallet = walletReducers(wallet, action);
-
-            store.getActions().push(action);
-        }
-    });
-
-    return store;
+    return { store, messageSystemService };
 };
 
 describe('Message system middleware', () => {
-    it('prepares valid messages for being displayed', () => {
-        const message1 = {
-            id: '22e6444d-a586-4593-bc8d-5d013f193eba',
-            category: 'banner',
-        };
-        const message2 = {
-            id: '469c65a8-8632-11eb-8dcd-0242ac130003',
-            category: ['banner', 'context', 'modal'],
-        };
-        const message3 = {
-            id: '506b1322-8632-11eb-8dcd-0242ac130003',
-            category: ['modal'],
-        };
-        const message4 = {
-            id: '506b1322-8632-11eb-8dcd-0242ac130004',
-            category: 'feature',
-        };
-
-        (getValidMessages as jest.Mock).mockImplementation(() => [
-            message1,
-            message2,
-            message3,
-            message4,
-        ]);
-        (getValidExperimentIds as jest.Mock).mockImplementation(() => []);
-
-        const store = initStore(getInitialState(undefined, undefined));
-        store.dispatch({
-            type: messageSystemActions.fetchSuccessUpdate.type,
-            payload: { config: { sequence: 1 }, timestamp: 0 },
-        });
-
-        const result = store.getActions();
-        expect(result).toEqual([
-            {
-                type: messageSystemActions.fetchSuccessUpdate.type,
-                payload: { config: { sequence: 1 }, timestamp: 0 },
-            },
-            {
-                type: messageSystemActions.updateValidMessages.type,
-                payload: {
-                    banner: [message1.id, message2.id],
-                    modal: [message2.id, message3.id],
-                    context: [message2.id],
-                    feature: [message4.id],
+    it('projects persisted messages and experiments with the current context', async () => {
+        const first = makeTestAction('first');
+        const second = makeTestAction('second');
+        second.message.category = ['modal', 'context', 'banner'];
+        second.conditions = [{ devices: [] }];
+        const { store, messageSystemService } = initStore(
+            getInitialState({
+                timestamp: Date.now(),
+                config: {
+                    version: 1,
+                    sequence: 1,
+                    timestamp: '',
+                    actions: [first, second],
+                    experiments: [{ conditions: [], experiment: { id: 'experiment', groups: [] } }],
                 },
-            },
-            {
-                type: messageSystemActions.updateValidExperiments.type,
-                payload: [],
-            },
-        ]);
-    });
-
-    it('saves messages even if there are no valid messages', () => {
-        (getValidMessages as jest.Mock).mockImplementation(() => []);
-        (getValidExperimentIds as jest.Mock).mockImplementation(() => []);
-
-        const store = initStore(getInitialState(undefined, undefined));
-        store.dispatch({
-            type: messageSystemActions.fetchSuccessUpdate.type,
-            payload: { config: { sequence: 1 }, timestamp: 0 },
-        });
-
-        const result = store.getActions();
-        expect(result).toEqual([
-            {
-                type: messageSystemActions.fetchSuccessUpdate.type,
-                payload: { config: { sequence: 1 }, timestamp: 0 },
-            },
-            {
-                type: messageSystemActions.updateValidMessages.type,
-                payload: { banner: [], context: [], modal: [], feature: [] },
-            },
-            {
-                type: messageSystemActions.updateValidExperiments.type,
-                payload: [],
-            },
-        ]);
-    });
-
-    it('keeps in-app messages when new file config arrives', () => {
-        (getValidMessages as jest.Mock).mockImplementation(() => []);
-        (getValidExperimentIds as jest.Mock).mockImplementation(() => []);
-
-        const manuallyAddedMessageId = 'inapp-1';
-        const fileOldId = 'file-1';
-        const fileNewId = 'file-2';
-
-        const inAppAction = makeTestAction(manuallyAddedMessageId);
-        const fileOldAction = makeTestAction(fileOldId);
-        const fileNewAction = makeTestAction(fileNewId);
-
-        const store = initStore(
-            getInitialState(
-                {
-                    config: {
-                        sequence: 1,
-                        version: 1,
-                        timestamp: '123',
-                        actions: [inAppAction, fileOldAction],
-                    },
-                    manuallyAddedMessageIds: {
-                        [manuallyAddedMessageId]: true,
-                    },
-                    manuallyAddedExperimentIds: {},
-                },
-                undefined,
-                undefined,
-            ),
+            }),
         );
 
-        store.dispatch({
-            type: messageSystemActions.fetchSuccessUpdate.type,
-            payload: {
-                config: {
-                    sequence: 2,
-                    actions: [fileNewAction],
-                },
-                timestamp: 123,
-            },
+        await store.dispatch(initMessageSystemThunk());
+        expect(store.getState().messageSystem.validMessages).toEqual({
+            banner: ['first', 'second'],
+            context: ['second'],
+            modal: ['second'],
+            feature: [],
         });
-
-        const { messageSystem } = store.getState();
-        const ids = (messageSystem.config?.actions ?? []).map((a: any) => a.message.id);
-
-        expect(ids).toEqual([manuallyAddedMessageId, fileNewId]);
-
-        expect(messageSystem.manuallyAddedMessageIds[manuallyAddedMessageId]).toBe(true);
+        expect(store.getState().messageSystem.validExperiments).toEqual(['experiment']);
+        store.dispatch(messageSystemActions.removeMessage('second'));
+        store.dispatch(messageSystemActions.removeMessage('first'));
+        expect(store.getState().messageSystem.validMessages).toEqual({
+            banner: [],
+            context: [],
+            modal: [],
+            feature: [],
+        });
+        messageSystemService.reset();
     });
 
-    it('test of experiment action', () => {
-        const experiment1 = {
-            id: '3bed56a4-ecd8-4e0f-9e5f-014b484c2afa',
-            groups: [
-                {
-                    variant: 'A',
-                    percentage: 25,
+    it('keeps in-app messages when a verified config arrives', async () => {
+        const manual = makeTestAction('manual');
+        const { store, messageSystemService } = initStore(
+            getInitialState({
+                configSource: 'local',
+                config: {
+                    version: 1,
+                    sequence: 1,
+                    timestamp: '',
+                    actions: [manual, makeTestAction('old')],
                 },
-                {
-                    variant: 'B',
-                    percentage: 75,
-                },
-            ],
-        };
+                manuallyAddedMessageIds: { manual: true },
+            }),
+        );
 
-        (getValidExperimentIds as jest.Mock).mockImplementation(() => [experiment1.id]);
+        await store.dispatch(initMessageSystemThunk());
 
-        const store = initStore(getInitialState(undefined, undefined));
-        store.dispatch({
-            type: messageSystemActions.fetchSuccessUpdate.type,
-            payload: { config: { sequence: 1 }, timestamp: 0 },
-        });
-
-        const result = store.getActions();
-        expect(result).toEqual([
-            {
-                type: messageSystemActions.fetchSuccessUpdate.type,
-                payload: { config: { sequence: 1 }, timestamp: 0 },
-            },
-            {
-                type: messageSystemActions.updateValidMessages.type,
-                payload: { banner: [], context: [], modal: [], feature: [] },
-            },
-            {
-                type: messageSystemActions.updateValidExperiments.type,
-                payload: [experiment1.id],
-            },
-        ]);
+        const { messageSystem } = store.getState();
+        expect(messageSystem.signedConfig).toBeDefined();
+        expect(messageSystem.config?.actions[0]).toEqual(manual);
+        expect(messageSystem.config?.actions.map(action => action.message.id)).not.toContain('old');
+        expect(messageSystem.manuallyAddedMessageIds.manual).toBe(true);
+        messageSystemService.reset();
     });
 });

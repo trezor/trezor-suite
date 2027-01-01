@@ -1,6 +1,6 @@
 import { createAction } from '@reduxjs/toolkit';
 
-import { type ValidMessages, type VerifiedConfig } from '@suite-common/message-system-core';
+import { type MessageSystemState, type ValidMessages } from '@suite-common/message-system-core';
 import { type Action, type Category, type Experiments } from '@suite-common/suite-types';
 
 import { type MessageSystemConfigSource } from './messageSystemTypes';
@@ -14,21 +14,19 @@ export type InclusionOverridePayload = {
 
 export const ACTION_PREFIX = '@message-system';
 
-const fetchSuccess = createAction(
-    `${ACTION_PREFIX}/fetchConfigSuccess`,
-    (payload: { timestamp: number; signedConfig?: string }) => ({
+const snapshot = createAction(
+    `${ACTION_PREFIX}/snapshot`,
+    (payload: MessageSystemState, previous: MessageSystemState) => ({
         payload,
+        meta: {
+            persist:
+                payload.config !== previous.config ||
+                payload.signedConfig !== previous.signedConfig ||
+                payload.configSource !== previous.configSource ||
+                payload.dismissedMessages !== previous.dismissedMessages,
+        },
     }),
 );
-
-const fetchSuccessUpdate = createAction(
-    `${ACTION_PREFIX}/fetchConfigSuccessUpdate`,
-    (payload: VerifiedConfig) => ({
-        payload,
-    }),
-);
-
-const fetchError = createAction(`${ACTION_PREFIX}/fetchConfigError`);
 
 const updateValidMessages = createAction(
     `${ACTION_PREFIX}/updateValidMessages`,
@@ -40,13 +38,6 @@ const updateValidMessages = createAction(
 const dismissMessage = createAction(
     `${ACTION_PREFIX}/dismissMessage`,
     (payload: { id: string; category: Category }) => ({
-        payload,
-    }),
-);
-
-const updateValidExperiments = createAction(
-    `${ACTION_PREFIX}/updateValidExperiments`,
-    (payload: string[]) => ({
         payload,
     }),
 );
@@ -84,11 +75,8 @@ export const clearExperimentInclusionOverride = createAction(
 
 export const messageSystemActions = {
     updateValidMessages,
-    updateValidExperiments,
+    snapshot,
     dismissMessage,
-    fetchSuccess,
-    fetchSuccessUpdate,
-    fetchError,
     setConfigSource,
     addMessage,
     removeMessage,

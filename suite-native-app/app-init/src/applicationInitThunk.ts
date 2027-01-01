@@ -7,6 +7,7 @@ import {
     earnStakingWorkerBaseUrl,
 } from '@suite-common/earn-staking-api';
 import {
+    type InitMessageSystemThunkDeps,
     type MessageSystemRootState,
     initMessageSystemThunk,
     prepareCachedEnvData,
@@ -53,7 +54,8 @@ export type ApplicationInitThunkState = SettingsSliceRootState &
     InitPresenceDetectionThunkState &
     PostOnboardingInitThunkState;
 
-export type ApplicationInitThunkDeps = InitAnalyticsThunkDeps &
+export type ApplicationInitThunkDeps = InitMessageSystemThunkDeps &
+    InitAnalyticsThunkDeps &
     ConfigureBlockchainThunkDeps &
     InitPresenceDetectionThunkDeps &
     PostOnboardingInitThunkDeps;

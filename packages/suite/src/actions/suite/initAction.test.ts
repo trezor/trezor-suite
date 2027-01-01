@@ -44,7 +44,8 @@ import { prepareDeviceReducer } from '@suite-common/device';
 import { firmwareInitialState } from '@suite-common/firmware';
 import { geolocationInitialState } from '@suite-common/geolocation';
 import {
-    fetchConfigThunk,
+    type InitMessageSystemThunkDeps,
+    createLocalMessageSystemService,
     initMessageSystemThunk,
     messageSystemActions,
     prepareMessageSystemReducer,
@@ -188,9 +189,8 @@ const fixtures: Fixture[] = [
             initDevicesThunk.fulfilled.type,
             suiteSettingsActions.setLanguage.type,
             initMessageSystemThunk.pending.type,
-            fetchConfigThunk.pending.type,
-            messageSystemActions.fetchSuccessUpdate.type,
-            fetchConfigThunk.fulfilled.type,
+            messageSystemActions.snapshot.type,
+            messageSystemActions.updateValidMessages.type,
             initMessageSystemThunk.fulfilled.type,
             initialRedirectionThunk.pending.type,
             connectInitThunk.pending.type,
@@ -238,9 +238,8 @@ const fixtures: Fixture[] = [
             initDevicesThunk.fulfilled.type,
             suiteSettingsActions.setLanguage.type,
             initMessageSystemThunk.pending.type,
-            fetchConfigThunk.pending.type,
-            messageSystemActions.fetchSuccessUpdate.type,
-            fetchConfigThunk.fulfilled.type,
+            messageSystemActions.snapshot.type,
+            messageSystemActions.updateValidMessages.type,
             initMessageSystemThunk.fulfilled.type,
             initialRedirectionThunk.pending.type,
             connectInitThunk.pending.type,
@@ -288,9 +287,8 @@ const fixtures: Fixture[] = [
             initDevicesThunk.fulfilled.type,
             suiteSettingsActions.setLanguage.type,
             initMessageSystemThunk.pending.type,
-            fetchConfigThunk.pending.type,
-            messageSystemActions.fetchSuccessUpdate.type,
-            fetchConfigThunk.fulfilled.type,
+            messageSystemActions.snapshot.type,
+            messageSystemActions.updateValidMessages.type,
             initMessageSystemThunk.fulfilled.type,
             initialRedirectionThunk.pending.type,
             gotoThunk.pending.type,
@@ -318,7 +316,8 @@ const createDesktopApiDep = (): InitThunkDesktopApiDep => ({
     },
 });
 
-type InitActionTestDeps = ConfigureBlockchainThunkDeps &
+type InitActionTestDeps = InitMessageSystemThunkDeps &
+    ConfigureBlockchainThunkDeps &
     ConnectInitThunkDeps &
     GotoThunkDeps &
     ConnectAccountBackendsThunkDeps &
@@ -334,6 +333,7 @@ const initStore = (state: InitThunkState) => {
     const { services } = createTestCompositionRoot<InitActionTestDeps, InitThunkState>({
         services: () => ({
             ...createDesktopApiDep(),
+            messageSystemService: createLocalMessageSystemService({ isMobile: false }),
             analytics: mockDesktopAnalytics(),
             getTradedAccountKeys: asGetter(() => []),
             connectInitDeviceEventHooks: mockConnectInitDeviceEventHooks(),

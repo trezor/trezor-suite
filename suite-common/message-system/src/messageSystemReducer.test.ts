@@ -1,31 +1,30 @@
-import { type UnknownAction, combineReducers } from '@reduxjs/toolkit';
-
-import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { mockActionType } from '@trezor/redux-utils/mocks';
 
-import { fixtures, timestamp } from './__fixtures__/messageSystemReducer';
-import { prepareMessageSystemReducer } from './messageSystemReducer';
-import { type MessageSystemRootState } from './messageSystemTypes';
+import { messageSystemActions } from './messageSystemActions';
+import { messageSystemInitialState, prepareMessageSystemReducer } from './messageSystemReducer';
 
-const messageSystemReducer = prepareMessageSystemReducer({
-    actionTypes: { storageLoad: mockActionType('storageLoad') },
-});
+const storageLoad = mockActionType('storageLoad');
+const reducer = prepareMessageSystemReducer({ actionTypes: { storageLoad } });
 
-describe('Message system reducer', () => {
-    fixtures.forEach(f => {
-        beforeAll(() => {
-            jest.spyOn(Date, 'now').mockImplementation(() => timestamp);
+describe('message system reducer', () => {
+    it('loads legacy profiles without a signed envelope or a fresh timestamp', () => {
+        const config = { sequence: 10, actions: [] };
+        const loaded = reducer(undefined, {
+            type: storageLoad,
+            payload: { messageSystem: { config, currentSequence: 10 } },
         });
 
-        it(f.description, () => {
-            const { store } = createTestCompositionRoot<void, MessageSystemRootState>({
-                reducer: combineReducers({ messageSystem: messageSystemReducer }),
-                preloadedState: { messageSystem: f.initialState },
-            }).services;
-            f.actions.forEach(a => {
-                store.dispatch(a as UnknownAction);
-            });
-            expect(store.getState().messageSystem).toEqual(f.result);
-        });
+        expect(loaded).toEqual({ ...messageSystemInitialState, config, currentSequence: 10 });
+    });
+
+    it('only replaces the projection when a snapshot arrives', () => {
+        const snapshot = { ...messageSystemInitialState, validExperiments: ['one'] };
+        const state = reducer(
+            undefined,
+            messageSystemActions.snapshot(snapshot, messageSystemInitialState),
+        );
+
+        expect(state).toEqual(snapshot);
+        expect(reducer(state, messageSystemActions.setConfigSource('local'))).toBe(state);
     });
 });

@@ -293,14 +293,16 @@ describe('Storage actions', () => {
     it('persists a same-sequence JWS without the fetch timestamp and clears it on a source switch', async () => {
         const store = mockStore(db, getInitialState());
 
-        store.dispatch(
-            messageSystemActions.fetchSuccess({ timestamp: 123, signedConfig: 'signed' }),
-        );
+        const initial = store.getState().messageSystem;
+        const updated = { ...initial, timestamp: 123, signedConfig: 'signed' };
+        store.dispatch(messageSystemActions.snapshot(updated, initial));
         const saved = await db.getItemByPK('messageSystem', 'suite');
         expect(saved?.signedConfig).toBe('signed');
         expect(saved).not.toHaveProperty('timestamp');
 
-        store.dispatch(messageSystemActions.setConfigSource('local'));
+        store.dispatch(
+            messageSystemActions.snapshot({ ...initial, configSource: 'local' }, updated),
+        );
         expect((await db.getItemByPK('messageSystem', 'suite'))?.signedConfig).toBeUndefined();
     });
 
