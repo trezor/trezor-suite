@@ -53,6 +53,7 @@ export type GridProps = AllowedFrameProps & {
     columns: number | string;
     children: React.ReactNode;
     forceEqualColumns?: boolean;
+    'data-testid'?: string;
 };
 
 export const Grid = ({
@@ -64,12 +65,14 @@ export const Grid = ({
     justifyContent = 'normal',
     children,
     forceEqualColumns = false,
+    'data-testid': dataTestId,
     ...rest
 }: GridProps) => {
     const frameProps = pickAndPrepareFrameProps(rest, allowedGridFrameProps);
 
     return (
         <Container
+            data-testid={dataTestId}
             data-component="Grid"
             $columns={columns}
             $rowGap={rowGap}
