@@ -33,10 +33,23 @@ export const prepareMessageSystemReducer = createReducerWithExtraDeps(
             .addMatcher(
                 (action: UnknownAction): action is StorageLoadMessageSystemAction =>
                     action.type === extra.actionTypes.storageLoad,
-                (state, action) => ({
-                    ...state,
-                    ...action.payload.messageSystem,
-                }),
+                (state, action) => {
+                    const profile = action.payload.messageSystem;
+                    if (!profile) return state;
+
+                    const { config } = profile;
+                    // Selectors run during hydration, before the service can verify the envelope.
+                    if (
+                        config &&
+                        (!Array.isArray(config.actions) ||
+                            (config.experiments !== undefined &&
+                                !Array.isArray(config.experiments)))
+                    ) {
+                        return { ...state, ...profile, config: null, timestamp: 0 };
+                    }
+
+                    return { ...state, ...profile };
+                },
             );
     },
 );
