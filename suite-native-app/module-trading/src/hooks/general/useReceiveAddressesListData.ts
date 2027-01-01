@@ -68,8 +68,10 @@ export const useReceiveAddressesListData = ({
             .slice(0, 1)
             .filter(matchesSearchQuery)
             .map(mapAddressToReceiveAccount);
+        // Used addresses come oldest first; list the newest first, like the receive history.
         const usedAddresses = account.addresses.used
             .filter(matchesSearchQuery)
+            .toReversed()
             .map(mapAddressToReceiveAccount);
 
         return [

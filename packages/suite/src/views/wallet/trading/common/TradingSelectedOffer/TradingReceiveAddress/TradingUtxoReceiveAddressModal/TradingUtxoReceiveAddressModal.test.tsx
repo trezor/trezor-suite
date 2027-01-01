@@ -192,6 +192,15 @@ describe('TradingUtxoReceiveAddressModal', () => {
         expect(optionOf(container, LABELED_UNUSED)).not.toBeInTheDocument();
     });
 
+    it('lists used addresses from the newest to the oldest', () => {
+        const { container } = renderModal();
+
+        const [, newestUsedOption, oldestUsedOption] = screen.getAllByTestId(OPTION);
+
+        expect(newestUsedOption).toBe(optionOf(container, UNLABELED_USED));
+        expect(oldestUsedOption).toBe(optionWithLabel(USED_LABEL));
+    });
+
     it('renders an unlabeled address without any label', () => {
         const { container } = renderModal();
 

@@ -29,7 +29,7 @@ export const ReceiveUtxoAddressOption = ({
 }: ReceiveUtxoAddressOptionProps) => {
     const network = getNetwork(account.symbol);
     const balanceInUnits = subunitsToUnits({
-        value: asAmountSubunit(new BigNumber(address.received ?? '0')),
+        value: asAmountSubunit(new BigNumber(address.balance)),
         symbol: account.symbol,
         decimals: network.decimals,
     });
@@ -61,7 +61,7 @@ export const ReceiveUtxoAddressOption = ({
                     )}
                 </Column>
 
-                {!!address.received && address.received !== '0' && (
+                {address.balance !== '0' && (
                     <AssetItemBalance
                         networkSymbol={account.symbol}
                         balance={{
