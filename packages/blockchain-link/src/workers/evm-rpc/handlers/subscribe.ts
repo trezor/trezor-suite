@@ -43,17 +43,14 @@ const startPolling = async (request: Request<MessageTypes.Subscribe>) => {
             }
 
             if (state.getSubscription('blockNotifications')) {
-                const block = await client.getBlock({ blockNumber: BigInt(currentBlock) });
-                if (block) {
-                    request.post({
-                        id: -1,
-                        type: RESPONSES.NOTIFICATION,
-                        payload: {
-                            type: 'block',
-                            payload: { blockHeight: currentBlock, blockHash: block.hash },
-                        },
-                    });
-                }
+                request.post({
+                    id: -1,
+                    type: RESPONSES.NOTIFICATION,
+                    payload: {
+                        type: 'block',
+                        payload: { blockHeight: currentBlock, blockHash: '' },
+                    },
+                });
             }
             lastBlockHeight = currentBlock;
 

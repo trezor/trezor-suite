@@ -70,6 +70,7 @@ const createWorker = ({
         state,
         post,
         getBlockNumber,
+        getBlock,
         rpcRequest: request,
         mineBlock: (count = 1) => {
             currentBlock += BigInt(count);
@@ -86,7 +87,7 @@ const blockNotification = (blockHeight: number) => ({
     type: RESPONSES.NOTIFICATION,
     payload: {
         type: 'block',
-        payload: { blockHeight, blockHash: `0x${blockHeight}` },
+        payload: { blockHeight, blockHash: '' },
     },
 });
 
@@ -116,6 +117,17 @@ describe('subscribe', () => {
 
         expect(first.post).toHaveBeenCalledWith(blockNotification(2));
         expect(second.post).toHaveBeenCalledWith(blockNotification(2));
+    });
+
+    it('reports a new block without fetching it', async () => {
+        const worker = createWorker();
+
+        await worker.subscribe({ type: 'block' });
+        worker.mineBlock();
+        await jest.advanceTimersByTimeAsync(POLL_INTERVAL_MS);
+
+        expect(worker.post).toHaveBeenCalledWith(blockNotification(2));
+        expect(worker.getBlock).not.toHaveBeenCalled();
     });
 
     it('keeps polling other instances when one is cleaned up', async () => {
