@@ -5,6 +5,7 @@ import { baseConfig } from './playwright-base.config';
 import { PlaywrightProjectBuilder } from './playwright-project-builder';
 import type { PlaywrightProjectDefinition } from './playwright-project-builder';
 import { tagsNightly } from './projectTags';
+import { isLighthouseEnabled } from '../performance/lighthouseConfig';
 import { PlaywrightTarget, SuiteTestOptions } from '../support/testExtends/suiteTestOptions';
 
 /*
@@ -13,8 +14,14 @@ import { PlaywrightTarget, SuiteTestOptions } from '../support/testExtends/suite
  * There are projects for all supported device models with the latest firmware version.
  */
 const target = PlaywrightTarget.Desktop;
+// Untraced, the @perf tests would only repeat the perf config's run with a single sample.
+const skipUntracedPerf = isLighthouseEnabled() ? {} : { additionalGrepInvert: /@perf/ };
 const definition: PlaywrightProjectDefinition[] = [
-    ...nightlyDesktopModels.map(model => ({ model, currentsTags: tagsNightly })),
+    ...nightlyDesktopModels.map(model => ({
+        model,
+        currentsTags: tagsNightly,
+        ...skipUntracedPerf,
+    })),
     { name: 'no_device', currentsTags: tagsNightly, grep: /^(?=.*@noDevice)/ },
 ];
 

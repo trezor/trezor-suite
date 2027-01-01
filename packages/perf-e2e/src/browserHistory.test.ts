@@ -1,14 +1,26 @@
+import { groupSamples } from './aggregate';
 import {
     BROWSER_METRIC_PREFIX,
     buildHistoryFile,
     historyToPerfRun,
     mergeHistories,
     resolvePlatform,
+    toHistoryMeasurement,
 } from './browserHistory';
 import type { PerfHistoryFile } from './browserHistory';
 import { buildFlowDocument, flowArtifactName } from './lighthouseFlow';
 import type { FlowDocument } from './lighthouseFlow';
 import type { PerfRunIdentity } from './publishRuns';
+import type { PerfMetrics } from './types';
+
+const sample = (overrides: Partial<PerfMetrics> = {}): PerfMetrics => ({
+    totalBlockingTimeMs: 0,
+    longTaskCount: 0,
+    longestTaskMs: 0,
+    reactCommitCount: 0,
+    interactionDurationMs: null,
+    ...overrides,
+});
 
 const identity: PerfRunIdentity = {
     branch: 'feat/thing',
@@ -26,6 +38,11 @@ const history: PerfHistoryFile = {
             variant: 'T3W1',
             runs: 3,
             metrics: { totalBlockingTimeMs: 611, longTaskCount: 22, interactionDurationMs: null },
+            runSamples: [
+                sample({ totalBlockingTimeMs: 611, longTaskCount: 22 }),
+                sample({ totalBlockingTimeMs: 540, longTaskCount: 20 }),
+                sample({ totalBlockingTimeMs: 700, longTaskCount: 25 }),
+            ],
         },
     ],
 };
@@ -58,6 +75,30 @@ describe('buildHistoryFile', () => {
         measurements.pop();
 
         expect(file.measurements).toHaveLength(1);
+    });
+});
+
+describe('a repeated test, from its samples to the index row', () => {
+    it('counts every repeat once, across the batches it ran in', () => {
+        const repeat = (totalBlockingTimeMs: number) => ({
+            project: 'T3W1',
+            scenario: 'wallet-discovery',
+            metrics: sample({ totalBlockingTimeMs }),
+            profiled: false,
+        });
+        // An orchestrated run reports each batch from its own process.
+        const batch = (...samples: ReturnType<typeof repeat>[]) =>
+            buildHistoryFile('desktop', groupSamples(samples).map(toHistoryMeasurement));
+
+        const merged = mergeHistories([batch(repeat(900), repeat(100)), batch(repeat(300))]);
+        const run = merged && historyToPerfRun('desktop-perf', merged, identity);
+
+        expect(run?.measurements).toHaveLength(1);
+        expect(run?.measurements[0]).toMatchObject({ samples: 3 });
+        expect(run?.measurements[0]?.metrics).toMatchObject({
+            [`${BROWSER_METRIC_PREFIX}:totalBlockingTimeMs`]: 300,
+        });
+        expect(run?.measurements[0]).not.toHaveProperty('profiled');
     });
 });
 
@@ -119,6 +160,10 @@ describe('mergeHistories', () => {
                 variant: 'T3W1',
                 runs: 2,
                 metrics: { totalBlockingTimeMs: 242 },
+                runSamples: [
+                    sample({ totalBlockingTimeMs: 242 }),
+                    sample({ totalBlockingTimeMs: 242 }),
+                ],
             },
         ],
     };
@@ -132,27 +177,65 @@ describe('mergeHistories', () => {
         ]);
     });
 
-    it('stamps the merged document with the last batch to finish', () => {
-        expect(mergeHistories([history, second])?.generatedAt).toBe('2026-09-19T09:00:00.000Z');
-        expect(mergeHistories([second, history])?.generatedAt).toBe('2026-09-19T09:00:00.000Z');
-    });
-
-    it('lets a re-measured scenario keep the numbers that ran last', () => {
-        const remeasured: PerfHistoryFile = {
+    it('pools a measurement whose samples landed in two batches', () => {
+        const later: PerfHistoryFile = {
             ...second,
             measurements: [
                 {
                     scenario: 'wallet-discovery',
                     variant: 'T3W1',
-                    runs: 1,
-                    metrics: { totalBlockingTimeMs: 999 },
+                    runs: 2,
+                    metrics: { totalBlockingTimeMs: 100 },
+                    runSamples: [
+                        sample({ totalBlockingTimeMs: 100 }),
+                        sample({ totalBlockingTimeMs: 90 }),
+                    ],
+                    profiled: true,
                 },
             ],
         };
 
-        expect(mergeHistories([history, remeasured])?.measurements).toEqual(
-            remeasured.measurements,
-        );
+        const [merged] = mergeHistories([history, later])?.measurements ?? [];
+
+        expect(merged).toMatchObject({ runs: 5, profiled: true });
+        expect(merged?.runSamples).toHaveLength(5);
+        // 90, 100, 540, 611, 700
+        expect(merged?.metrics.totalBlockingTimeMs).toBe(540);
+    });
+
+    describe('a document written without samples', () => {
+        const withoutSamples = (
+            file: PerfHistoryFile,
+            metrics: PerfHistoryFile['measurements'][number]['metrics'],
+        ): PerfHistoryFile => ({
+            ...file,
+            measurements: file.measurements.map(measurement => ({
+                ...measurement,
+                metrics,
+                runSamples: undefined,
+            })),
+        });
+        const older = withoutSamples(history, { totalBlockingTimeMs: 1 });
+
+        it('yields to the sampled measurement whichever batch came first', () => {
+            expect(mergeHistories([older, history])?.measurements).toEqual(history.measurements);
+            expect(mergeHistories([history, older])?.measurements).toEqual(history.measurements);
+        });
+
+        it('lets the later one win when neither has samples', () => {
+            const later = withoutSamples(history, { totalBlockingTimeMs: 2 });
+
+            expect(mergeHistories([older, later])?.measurements).toEqual(later.measurements);
+        });
+    });
+
+    it('keeps a measurement found once as it is', () => {
+        expect(mergeHistories([history])?.measurements).toEqual(history.measurements);
+    });
+
+    it('stamps the merged document with the last batch to finish', () => {
+        expect(mergeHistories([history, second])?.generatedAt).toBe('2026-09-19T09:00:00.000Z');
+        expect(mergeHistories([second, history])?.generatedAt).toBe('2026-09-19T09:00:00.000Z');
     });
 
     it('keeps two device models of one scenario apart', () => {

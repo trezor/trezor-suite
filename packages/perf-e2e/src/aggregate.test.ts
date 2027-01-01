@@ -1,4 +1,5 @@
-import { aggregateSamples, median } from './aggregate';
+import { aggregateSamples, groupSamples, median } from './aggregate';
+import type { MeasuredSample } from './aggregate';
 import { type PerfMetrics } from './types';
 
 const sample = (overrides: Partial<PerfMetrics> = {}): PerfMetrics => ({
@@ -58,5 +59,43 @@ describe('aggregateSamples', () => {
             sample({ longestTaskMs: 200 }),
         ];
         expect(aggregateSamples(samples).longestTaskMs).toBe(150);
+    });
+});
+
+describe('groupSamples', () => {
+    const measured = (overrides: Partial<MeasuredSample> = {}): MeasuredSample => ({
+        project: 'T3W1',
+        scenario: 'wallet-discovery',
+        metrics: sample(),
+        profiled: false,
+        ...overrides,
+    });
+
+    it('takes one median over the repeats and retries of a test', () => {
+        const grouped = groupSamples([
+            measured({ metrics: sample({ totalBlockingTimeMs: 900 }) }),
+            measured({ metrics: sample({ totalBlockingTimeMs: 100 }) }),
+            measured({ metrics: sample({ totalBlockingTimeMs: 300 }) }),
+        ]);
+
+        expect(grouped).toHaveLength(1);
+        expect(grouped[0]?.samples).toHaveLength(3);
+        expect(grouped[0]?.median.totalBlockingTimeMs).toBe(300);
+    });
+
+    it('keeps device models and scenarios apart', () => {
+        const grouped = groupSamples([
+            measured(),
+            measured({ project: 'T3T1' }),
+            measured({ scenario: 'account-switch' }),
+        ]);
+
+        expect(grouped).toHaveLength(3);
+    });
+
+    it('marks the measurement profiled when any of its samples was traced', () => {
+        const [group] = groupSamples([measured(), measured({ profiled: true }), measured()]);
+
+        expect(group?.profiled).toBe(true);
     });
 });
