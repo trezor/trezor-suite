@@ -1,3 +1,6 @@
+export type { MessageSystemServiceDep } from '@suite-common/message-system-core';
+
+export * from './createLocalMessageSystemService';
 export * from './messageSystemActions';
 export * from './messageSystemConstants';
 export * from './messageSystemReducer';

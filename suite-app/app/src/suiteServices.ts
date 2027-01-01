@@ -7,12 +7,14 @@ import { type ReduxLoggerControlDep } from '@suite/settings';
 import { type TransportsDep } from '@suite-common/connect-init';
 import { type RequestPopupCallDep } from '@suite-common/connect-popup';
 import { type CommonServices } from '@suite-common/extra-dependencies';
+import { type MessageSystemServiceDep } from '@suite-common/message-system';
 import { type ReferAFriendDep } from '@suite-common/refer-a-friend';
 import { type TransactionRetrieverDep } from '@suite-common/wallet-core';
 import { type GetSignVerifyDep } from '@trezor/network-module-suite-types';
 import { type DbDep } from '@trezor/suite';
 
 export type SuiteServices = CommonServices &
+    MessageSystemServiceDep &
     DbDep &
     DesktopApiDep &
     DesktopAnalyticsDep &
