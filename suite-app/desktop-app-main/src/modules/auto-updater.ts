@@ -117,7 +117,7 @@ export const init: ModuleInit = ({ mainWindowProxy, store, logger }) => {
     let updateVersion: string | undefined;
     // A download in progress keeps its version, even if a newer `update-available` arrives meanwhile.
     let downloadVersion: string | undefined;
-    let isDownloading = false;
+    let pendingDownload: Promise<unknown> | undefined;
     let downloadedFileName: string | undefined;
 
     let { autoInstallEvent } = autoUpdater;
@@ -175,21 +175,44 @@ export const init: ModuleInit = ({ mainWindowProxy, store, logger }) => {
             transferred: 0,
         });
 
-        if (!isDownloading) {
+        if (!pendingDownload) {
             updateCancellationToken = new CancellationToken();
             downloadVersion = updateVersion;
         }
-        isDownloading = true;
         shouldPrepareInstallOnQuit = false;
 
         try {
-            await autoUpdater.downloadUpdate(updateCancellationToken);
+            pendingDownload = autoUpdater.downloadUpdate(updateCancellationToken);
+            await pendingDownload;
             logger.info(SERVICE_NAME, 'Update downloaded');
         } catch {
             logger.info(SERVICE_NAME, 'Update cancelled');
         } finally {
-            isDownloading = false;
+            pendingDownload = undefined;
         }
+    };
+
+    const prepareInstallOnQuit = async () => {
+        // Until the promise settles, electron-updater returns the same download without preparing the install.
+        if (pendingDownload) {
+            try {
+                await pendingDownload;
+            } catch {
+                return;
+            }
+        }
+
+        if (!shouldPrepareInstallOnQuit || autoUpdater.autoInstallEvent !== 'onQuit') return;
+
+        // A check during the download may have replaced the offer. Ask again instead of downloading a different version.
+        if (downloadVersion !== updateVersion) {
+            setAutoInstall({ event: 'manual' });
+            autoUpdater.checkForUpdates();
+
+            return;
+        }
+
+        startDownload();
     };
 
     const blockDownloadedPrerelease = async () => {
@@ -335,8 +358,7 @@ export const init: ModuleInit = ({ mainWindowProxy, store, logger }) => {
         // because it may have been disabled by the user switch the automatic update off. But because the user deliberately
         // clicked the "Update on quit" button, we want to install it.
         setAutoInstall({ event: 'onQuit' });
-        // The file is already there, so it is only verified again.
-        if (shouldPrepareInstallOnQuit && !isInstallBlocked) startDownload();
+        if (shouldPrepareInstallOnQuit && !isInstallBlocked) prepareInstallOnQuit();
     });
 
     ipcMain.on('update/install', () => {
