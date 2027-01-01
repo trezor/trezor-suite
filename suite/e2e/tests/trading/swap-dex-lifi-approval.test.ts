@@ -75,33 +75,27 @@ test.describe('Trading - DEX swap approval (LI.FI)', { tag: ['@T3T1', '@T3W1'] }
 
             await test.step('Continue to the approval steps with approve first and swap locked', async () => {
                 await tradingPage.swapBestOfferButton.click();
-                await expect(tradingPage.approvalSteps.continueButton).toHaveTranslation(
+                await expect(tradingPage.approvalSteps.continueButton('approve')).toHaveTranslation(
                     'TR_CONTINUE',
                 );
                 await expect(tradingPage.approvalSteps.approvalRequiredBadge).toHaveTranslation(
                     'TR_APPROVAL_REQUIRED',
                 );
-                await expect(
-                    tradingPage.approvalSteps.approvalStepLabel('approve'),
-                ).toHaveTranslation('TR_STEP_OF_TOTAL', { values: { index: 1, total: 2 } });
-                await expect(tradingPage.approvalSteps.approvalStepLabel('swap')).toHaveTranslation(
-                    'TR_STEP_OF_TOTAL',
-                    { values: { index: 2, total: 2 } },
-                );
+                await tradingPage.approvalSteps.expectStepOrder('approve', 'swap');
                 await expect(tradingPage.approvalSteps.approvalStep('revoke')).toHaveCount(0);
                 await expect(tradingPage.approvalSteps.approvalStep('increase')).toHaveCount(0);
-                await expect(tradingPage.approvalSteps.limitButton).toHaveText(
+                await expect(tradingPage.approvalSteps.limitButton('approve')).toHaveText(
                     `${approvalAmount} USDC`,
                 );
             });
 
             await test.step('Switch the approval limit to unlimited and back to the swap amount', async () => {
-                await tradingPage.approvalSteps.selectLimit('unlimited');
-                await expect(tradingPage.approvalSteps.limitButton).toHaveTranslation(
+                await tradingPage.approvalSteps.selectLimit('approve', 'unlimited');
+                await expect(tradingPage.approvalSteps.limitButton('approve')).toHaveTranslation(
                     'TR_APPROVAL_VALUE_INFINITE',
                 );
-                await tradingPage.approvalSteps.selectLimit('minimal');
-                await expect(tradingPage.approvalSteps.limitButton).toHaveText(
+                await tradingPage.approvalSteps.selectLimit('approve', 'minimal');
+                await expect(tradingPage.approvalSteps.limitButton('approve')).toHaveText(
                     `${approvalAmount} USDC`,
                 );
             });
@@ -109,9 +103,9 @@ test.describe('Trading - DEX swap approval (LI.FI)', { tag: ['@T3T1', '@T3W1'] }
             await test.step('Set custom approval fees in the network fee modal', async () => {
                 await tradingPage.fees.setEthereumCustomFeesInNetworkFeeModal(
                     approvalFees,
-                    tradingPage.approvalSteps.feeButton,
+                    tradingPage.approvalSteps.feeButton('approve'),
                 );
-                await tradingPage.approvalSteps.continueButton.click();
+                await tradingPage.approvalSteps.continueButton('approve').click();
             });
 
             await test.step('Review the token approval details on device', async () => {
@@ -200,23 +194,23 @@ test.describe('Trading - DEX swap approval (LI.FI)', { tag: ['@T3T1', '@T3W1'] }
 
             await test.step('Submit the USDC approval with broadcast blocked by mock', async () => {
                 await devicePrompt.sendButton.click();
-                await expect(tradingPage.approvalSteps.continueButton).toHaveTranslation(
+                await expect(tradingPage.approvalSteps.continueButton('approve')).toHaveTranslation(
                     'TR_EXCHANGE_APPROVAL_FORM_CONFIRMING_APPROVAL',
                 );
-                await expect(tradingPage.approvalSteps.continueButton).toBeDisabled();
+                await expect(tradingPage.approvalSteps.continueButton('approve')).toBeDisabled();
 
                 // Pending TXID keeps the full value in its id attribute (text is truncated).
-                await expect(tradingPage.approvalSteps.transactionId).toHaveAttribute(
+                await expect(tradingPage.approvalSteps.transactionId('approve')).toHaveAttribute(
                     'id',
                     tradingMock.lastBroadcastTxid,
                 );
-                await expect(tradingPage.approvalSteps.transactionId).toHaveText(
+                await expect(tradingPage.approvalSteps.transactionId('approve')).toHaveText(
                     AddressFormatter.format(tradingMock.lastBroadcastTxid, {
                         format: 'long',
                         isChunked: false,
                     }),
                 );
-                await tradingPage.approvalSteps.transactionId.click();
+                await tradingPage.approvalSteps.transactionId('approve').click();
                 await expect(tradingPage.transactionDetailModalTxid).toHaveText(
                     tradingMock.lastBroadcastTxid,
                 );
@@ -228,11 +222,11 @@ test.describe('Trading - DEX swap approval (LI.FI)', { tag: ['@T3T1', '@T3W1'] }
                 await tradingPage.quotes.chooseDifferentOfferIfAvailable(dexProvider);
                 await tradingPage.swapBestOfferButton.click();
 
-                await expect(tradingPage.approvalSteps.continueButton).toHaveTranslation(
+                await expect(tradingPage.approvalSteps.continueButton('approve')).toHaveTranslation(
                     'TR_EXCHANGE_APPROVAL_FORM_CONFIRMING_APPROVAL',
                 );
-                await expect(tradingPage.approvalSteps.continueButton).toBeDisabled();
-                await expect(tradingPage.approvalSteps.transactionId).toHaveAttribute(
+                await expect(tradingPage.approvalSteps.continueButton('approve')).toBeDisabled();
+                await expect(tradingPage.approvalSteps.transactionId('approve')).toHaveAttribute(
                     'id',
                     tradingMock.lastBroadcastTxid,
                 );
