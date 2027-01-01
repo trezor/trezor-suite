@@ -9,13 +9,6 @@ export const getSelectedAccount = (
 ) => {
     if (!deviceState || !routerParams) return null;
 
-    // TODO: imported accounts
-    // imported account index has 'i' prefix
-    // const isImported = /^i\d+$/i.test(routerParams.accountIndex);
-    // const index: number = isImported
-    //     ? parseInt(routerParams.accountIndex.substring(1), 10)
-    //     : parseInt(routerParams.accountIndex, 10);
-
     return (
         accounts.find(
             a =>
