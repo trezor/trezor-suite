@@ -96,7 +96,8 @@ export const AccountBackendDisconnected = ({ account }: AccountBackendDisconnect
     const chain =
         (identity && networkBlockchain?.identityConnections?.[identity]) ?? networkBlockchain;
 
-    if (!chain || chain.connected) return null;
+    // Without an error, the first connection is still being made.
+    if (!chain || chain.connected || chain.error === undefined) return null;
 
     return (
         <DisconnectedNotification

@@ -57,6 +57,7 @@ import { mockGetAllowPrerelease, mockGetBinFilesBaseUrl } from '@suite-common/su
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import {
     type InitTokenDefinitionsThunkDeps,
+    getTokenDefinitionThunk,
     initTokenDefinitionsThunk,
     periodicCheckTokenDefinitionsThunk,
     tokenDefinitionsInitialState,
@@ -73,6 +74,7 @@ import {
     initDevicesThunk,
     periodicFetchFiatRatesThunk,
     preloadFeeInfoThunk,
+    setBaseCurrency,
     updateMissingTxFiatRatesThunk,
 } from '@suite-common/wallet-core';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
@@ -81,20 +83,21 @@ import {
     walletConnectInitThunk,
     walletConnectInitialState,
 } from '@suite-common/walletconnect';
-import { TrezorBlockchain } from '@trezor/blockchain-core';
+import { BLOCKCHAIN, BLOCKCHAIN_EVENT, TrezorBlockchain } from '@trezor/blockchain-core';
 import TrezorConnect from '@trezor/connect';
 import { asGetter, mock, mockNotExpected } from '@trezor/dependency-injection';
 import { noopCreateLogger } from '@trezor/logger';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { type WithServices } from '@trezor/redux-utils';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
+import { TypedEmitter, createDeferred } from '@trezor/utils';
 
 import {
     type InitThunkDesktopApiDep,
     type InitThunkState,
     initThunk,
 } from '#src/actions/suite/initAction';
-import { BACKENDS_INIT_TIMEOUT_MS, BACKENDS_POLL_INTERVAL_MS } from '#src/constants/suite/backends';
+import { BACKENDS_INIT_TIMEOUT_MS } from '#src/constants/suite/backends';
 import { prepareSuiteMiddleware } from '#src/middlewares/suite/suiteMiddleware';
 import { createWalletReducer } from '#src/reducers/wallet/walletReducer';
 
@@ -174,6 +177,16 @@ type Fixture = {
     };
 };
 
+// Init does not wait for these, so their place among its own actions is not fixed.
+const backgroundActions: string[] = [
+    periodicCheckTokenDefinitionsThunk,
+    initTokenDefinitionsThunk,
+    getTokenDefinitionThunk,
+    periodicFetchFiatRatesThunk,
+    fetchFiatRatesThunk,
+    updateMissingTxFiatRatesThunk,
+].flatMap(({ pending, fulfilled, rejected }) => [pending.type, fulfilled.type, rejected.type]);
+
 const fixtures: Fixture[] = [
     {
         description: 'Successful normal run',
@@ -203,20 +216,6 @@ const fixtures: Fixture[] = [
             feesActions.updateMultipleFees.type,
             preloadFeeInfoThunk.fulfilled.type,
             connectAccountBackendsThunk.fulfilled.type,
-            periodicCheckTokenDefinitionsThunk.pending.type,
-            initTokenDefinitionsThunk.pending.type,
-            initTokenDefinitionsThunk.fulfilled.type,
-            periodicCheckTokenDefinitionsThunk.fulfilled.type,
-            periodicFetchFiatRatesThunk.pending.type,
-            fetchFiatRatesThunk.pending.type,
-            fetchFiatRatesThunk.fulfilled.type,
-            periodicFetchFiatRatesThunk.fulfilled.type,
-            periodicFetchFiatRatesThunk.pending.type,
-            fetchFiatRatesThunk.pending.type,
-            fetchFiatRatesThunk.fulfilled.type,
-            periodicFetchFiatRatesThunk.fulfilled.type,
-            updateMissingTxFiatRatesThunk.pending.type,
-            updateMissingTxFiatRatesThunk.fulfilled.type,
             routerInitThunk.pending.type,
             onLocationChangeThunk.pending.type,
             routerLocationChange.type,
@@ -253,20 +252,6 @@ const fixtures: Fixture[] = [
             feesActions.updateMultipleFees.type,
             preloadFeeInfoThunk.fulfilled.type,
             connectAccountBackendsThunk.fulfilled.type,
-            periodicCheckTokenDefinitionsThunk.pending.type,
-            initTokenDefinitionsThunk.pending.type,
-            initTokenDefinitionsThunk.fulfilled.type,
-            periodicCheckTokenDefinitionsThunk.fulfilled.type,
-            periodicFetchFiatRatesThunk.pending.type,
-            fetchFiatRatesThunk.pending.type,
-            fetchFiatRatesThunk.fulfilled.type,
-            periodicFetchFiatRatesThunk.fulfilled.type,
-            periodicFetchFiatRatesThunk.pending.type,
-            fetchFiatRatesThunk.pending.type,
-            fetchFiatRatesThunk.fulfilled.type,
-            periodicFetchFiatRatesThunk.fulfilled.type,
-            updateMissingTxFiatRatesThunk.pending.type,
-            updateMissingTxFiatRatesThunk.fulfilled.type,
             routerInitThunk.pending.type,
             onLocationChangeThunk.pending.type,
             routerLocationChange.type,
@@ -362,6 +347,7 @@ const initStore = (state: InitThunkState) => {
             suiteLifecycle: suiteLifecycleReducer(currentState.suiteLifecycle, action),
             suiteSettings: suiteSettingsReducer(currentState.suiteSettings, action),
             router: routerReducer(currentState.router, action),
+            wallet: walletReducers(currentState.wallet, action),
         }),
         preloadedState: state,
     });
@@ -407,7 +393,11 @@ describe('Suite init thunk', () => {
                 await expect(store.dispatch(initThunk())).resolves.not.toThrow();
             }
 
-            expect(store.getActions().map(({ type }) => type)).toEqual(actions);
+            const initActions = store
+                .getActions()
+                .map(({ type }) => type)
+                .filter(type => !backgroundActions.includes(type));
+            expect(initActions).toEqual(actions);
             expect(performanceMark.mock.calls.map(([name]) => name)).toEqual(marks);
 
             if (options?.expectedApp) {
@@ -547,7 +537,7 @@ describe('Suite init thunk with a custom backend', () => {
 
         const actionTypes = store.getActions().map(({ type }) => type);
         expect(actionTypes).toContain(onSuiteReady.type);
-        expect(actionTypes).not.toContain(periodicCheckTokenDefinitionsThunk.pending.type);
+        expect(actionTypes).not.toContain(periodicFetchFiatRatesThunk.pending.type);
     });
 
     it('opens the settings of a custom backend that failed to connect', async () => {
@@ -613,7 +603,7 @@ describe('Suite init thunk with a custom backend', () => {
         const store = await dispatchInit(
             withConnectedLtcAccount(getStateWithBtcAccount({ backends: customBackend })),
             hangingReconnect(),
-            BACKENDS_POLL_INTERVAL_MS,
+            0,
         );
 
         expect(store.getActions().map(({ type }) => type)).toContain(onSuiteReady.type);
@@ -630,5 +620,146 @@ describe('Suite init thunk with a custom backend', () => {
         expect(store.getActions().map(({ type }) => type)).toContain(onSuiteReady.type);
         expect(selectRouteName(store.getState())).toBe('wallet-index');
         expect(getOpenedModalPayloads(store)).toEqual([]);
+    });
+});
+
+describe('Suite init thunk with token definitions still loading', () => {
+    const eth = asNetworkSymbol('eth');
+    const btc = asNetworkSymbol('btc');
+
+    const getStateWithEthAccount = (): InitThunkState => {
+        const state = getInitialState();
+
+        return {
+            ...state,
+            wallet: {
+                ...state.wallet,
+                accounts: [mockWalletAccount({ symbol: eth }), mockWalletAccount({ symbol: btc })],
+                settings: { ...state.wallet.settings, enabledNetworks: [eth, btc] },
+            },
+        };
+    };
+
+    const setup = () => {
+        const definitions = createDeferred<string[]>();
+        jest.spyOn(global, 'fetch').mockImplementation(url =>
+            Promise.resolve({
+                ok: true,
+                text: () => Promise.resolve(validJws),
+                json: () =>
+                    String(url).includes('definitions') ? definitions.promise : Promise.resolve({}),
+            } as Response),
+        );
+
+        const emitter = new TypedEmitter<any>();
+        jest.spyOn(TrezorBlockchain, 'on').mockImplementation((event, listener) =>
+            emitter.on(event, listener),
+        );
+        jest.spyOn(TrezorBlockchain, 'off').mockImplementation((event, listener) =>
+            emitter.off(event, listener),
+        );
+        // the same order of events as in TrezorBlockchain
+        const connectNetwork = (shortcut: string, identity?: string) => {
+            const payload = { coin: { shortcut }, identity, url: 'wss://backend.example' };
+            emitter.emit(BLOCKCHAIN_EVENT, {
+                event: BLOCKCHAIN_EVENT,
+                type: BLOCKCHAIN.CONNECT,
+                payload,
+            });
+            emitter.emit(BLOCKCHAIN.CONNECT, payload);
+        };
+
+        jest.spyOn(TrezorBlockchain, 'unsubscribeFiatRates').mockReturnValue(new Promise(() => {}));
+
+        const { store, suiteRouterHistory } = initStore(getStateWithEthAccount());
+        suiteRouterHistory.navigate({ pathname: '/accounts' });
+        const init = store.dispatch(initThunk());
+
+        return {
+            store,
+            init,
+            connectNetwork,
+            getListenerCount: () => emitter.listenerCount(BLOCKCHAIN.CONNECT),
+            loadDefinitions: () => definitions.resolve([]),
+            getActionTypes: () => store.getActions().map(({ type }) => type),
+        };
+    };
+
+    const flush = () => jest.advanceTimersByTimeAsync(0);
+
+    beforeEach(() => {
+        jest.restoreAllMocks();
+        jest.useFakeTimers({ legacyFakeTimers: false });
+    });
+
+    afterEach(() => {
+        jest.useRealTimers();
+    });
+
+    it('is ready right after the first network connects, without waiting for them', async () => {
+        const { init, connectNetwork, getActionTypes, getListenerCount } = setup();
+
+        await flush();
+        expect(getActionTypes()).not.toContain(onSuiteReady.type);
+
+        // no timer runs from here on, so a poll would not notice the connection
+        connectNetwork('btc');
+        await init;
+
+        const actionTypes = getActionTypes();
+        expect(actionTypes).toContain(onSuiteReady.type);
+        expect(actionTypes).not.toContain(getTokenDefinitionThunk.fulfilled.type);
+        expect(actionTypes).not.toContain(periodicFetchFiatRatesThunk.pending.type);
+        expect(getListenerCount()).toBe(0);
+    });
+
+    it('starts loading them before it is ready', async () => {
+        const { init, connectNetwork, getActionTypes } = setup();
+
+        await flush();
+        connectNetwork('btc');
+        await init;
+
+        const actionTypes = getActionTypes();
+        const definitionsStarted = actionTypes.indexOf(getTokenDefinitionThunk.pending.type);
+        expect(definitionsStarted).toBeGreaterThan(-1);
+        expect(definitionsStarted).toBeLessThan(actionTypes.indexOf(onSuiteReady.type));
+    });
+
+    it('keeps loading when only the connection of an account identity is up', async () => {
+        const { connectNetwork, getActionTypes } = setup();
+
+        await flush();
+        connectNetwork('eth', 'identity');
+        await flush();
+
+        expect(getActionTypes()).not.toContain(onSuiteReady.type);
+    });
+
+    it('fetches rates once they are loaded, in the currency selected by then', async () => {
+        const { store, init, connectNetwork, loadDefinitions, getActionTypes } = setup();
+
+        await flush();
+        connectNetwork('btc');
+        await init;
+        store.dispatch(setBaseCurrency('eur'));
+
+        loadDefinitions();
+        await flush();
+
+        const actionTypes = getActionTypes();
+        expect(actionTypes.lastIndexOf(getTokenDefinitionThunk.fulfilled.type)).toBeLessThan(
+            actionTypes.indexOf(periodicFetchFiatRatesThunk.pending.type),
+        );
+        expect(actionTypes).toContain(updateMissingTxFiatRatesThunk.pending.type);
+        expect(
+            store
+                .getActions()
+                .filter(periodicFetchFiatRatesThunk.pending.match)
+                .map(({ meta }) => meta.arg),
+        ).toEqual([
+            { rateType: 'current', localCurrency: 'eur' },
+            { rateType: 'lastWeek', localCurrency: 'eur' },
+        ]);
     });
 });
