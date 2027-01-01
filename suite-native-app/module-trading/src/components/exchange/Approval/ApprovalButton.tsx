@@ -37,7 +37,7 @@ const getApprovalButtonTestID = (flowType: ApprovalButtonProps['flowType']) => {
 
 export const ApprovalButton = ({ isReady, isDisabled, flowType }: ApprovalButtonProps) => {
     const navigation =
-        useNavigation<TradingStackNavigationProp<TradingStackRoutes.TradingExchangeApproval>>();
+        useNavigation<TradingStackNavigationProp<TradingStackRoutes.TradingExchangeFlow>>();
 
     const quote = useSelector(selectTradingExchangeSelectedQuote);
     const fromAccount = useSelector(selectExchangeSelectedSendAccount);

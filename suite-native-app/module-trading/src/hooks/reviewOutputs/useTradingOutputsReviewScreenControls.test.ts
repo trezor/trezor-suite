@@ -1,3 +1,4 @@
+import { StackActions } from '@react-navigation/native';
 import { type Store, combineReducers } from '@reduxjs/toolkit';
 
 import {
@@ -9,7 +10,7 @@ import {
 } from '@suite-common/wallet-core';
 import { type Account, type AccountKey } from '@suite-common/wallet-types';
 import { getTranslation, localeReducer } from '@suite-native/intl';
-import { type ExchangeFlowType, TradingStackRoutes } from '@suite-native/navigation';
+import { TradingStackRoutes } from '@suite-native/navigation';
 import {
     act,
     createLightStore,
@@ -36,7 +37,6 @@ type State = TradingRootState & AccountsRootState & SendRootState & NativeSendRo
 type RenderUseTradingOutputsReviewScreenControlsParams = {
     accountKey?: AccountKey;
     tradingType?: 'sell' | 'exchange';
-    exchangeFlowType?: ExchangeFlowType;
     isDexExchange?: boolean;
 };
 
@@ -60,6 +60,12 @@ jest.mock('../general/useCloseTradingFlow', () => ({
 }));
 const mockPop = jest.fn();
 const mockPopTo = jest.fn();
+const mockDispatch = jest.fn();
+const returnToExchangeFlowAction = StackActions.popTo(
+    TradingStackRoutes.TradingExchangeFlow,
+    undefined,
+    { merge: true },
+);
 const mockUseOutputsReviewBackInterceptor = jest.fn();
 const mockShowAlert = jest.fn();
 type MockTxValidityTimerResult = {
@@ -101,6 +107,7 @@ jest.mock('@react-navigation/native', () => ({
     useNavigation: () => ({
         pop: mockPop,
         popTo: mockPopTo,
+        dispatch: mockDispatch,
     }),
 }));
 
@@ -153,7 +160,6 @@ describe('useTradingOutputsReviewScreenControls', () => {
     const renderUseTradingOutputsReviewScreenControls = ({
         accountKey,
         tradingType = 'exchange',
-        exchangeFlowType,
         isDexExchange,
     }: RenderUseTradingOutputsReviewScreenControlsParams = {}) =>
         renderHookWithStoreProvider(
@@ -171,7 +177,6 @@ describe('useTradingOutputsReviewScreenControls', () => {
                     resolveTransactionSendConsent: mockResolveTransactionSendConsent,
                     reportToAnalytics: mockReportToAnalytics,
                     isDexExchange,
-                    exchangeFlowType,
                 }),
             { services: { store } },
         );
@@ -301,37 +306,26 @@ describe('useTradingOutputsReviewScreenControls', () => {
 
         it.each([
             {
-                flow: 'sell',
                 tradingType: 'sell',
-                exchangeFlowType: undefined,
-                popToArgs: [TradingStackRoutes.TradingSellCompletion],
+                expectNavigation: () => {
+                    expect(mockPopTo).toHaveBeenCalledWith(
+                        TradingStackRoutes.TradingSellCompletion,
+                    );
+                    expect(mockDispatch).not.toHaveBeenCalled();
+                },
             },
-            ...(['swap', 'sign-data'] as const).map(exchangeFlowType => ({
-                flow: exchangeFlowType,
-                tradingType: 'exchange' as const,
-                exchangeFlowType,
-                popToArgs: [TradingStackRoutes.TradingExchangePreview, {}, { merge: true }],
-            })),
             {
-                flow: 'approve',
                 tradingType: 'exchange',
-                exchangeFlowType: 'approve',
-                popToArgs: [TradingStackRoutes.TradingExchangeApproval, {}, { merge: true }],
+                expectNavigation: () => {
+                    expect(mockDispatch).toHaveBeenCalledWith(returnToExchangeFlowAction);
+                    expect(mockPopTo).not.toHaveBeenCalled();
+                },
             },
-            ...(['revoke', 'revoke-and-approve'] as const).map(exchangeFlowType => ({
-                flow: exchangeFlowType,
-                tradingType: 'exchange' as const,
-                exchangeFlowType,
-                popToArgs: [TradingStackRoutes.TradingExchangeRevoke, {}, { merge: true }],
-            })),
         ] as const)(
-            'should return to the screen that opened the $flow review without an alert when signing is cancelled',
-            async ({ tradingType, exchangeFlowType, popToArgs }) => {
+            'should return to the $tradingType flow without an alert when signing is cancelled',
+            async ({ tradingType, expectNavigation }) => {
                 store = createTestStore(tradingType);
-                await renderUseTradingOutputsReviewScreenControls({
-                    tradingType,
-                    exchangeFlowType,
-                });
+                await renderUseTradingOutputsReviewScreenControls({ tradingType });
                 const { onError } = mockSignAndSendTransaction.mock.calls[0]![0];
 
                 await act(() => {
@@ -342,8 +336,7 @@ describe('useTradingOutputsReviewScreenControls', () => {
                 });
 
                 expect(mockShowAlert).not.toHaveBeenCalled();
-                expect(mockPopTo).toHaveBeenCalledTimes(1);
-                expect(mockPopTo).toHaveBeenCalledWith(...popToArgs);
+                expectNavigation();
                 expect(mockReportToAnalytics).toHaveBeenCalledWith('sign-and-send', 'cancel');
                 expect(mockCloseTradingFlow).not.toHaveBeenCalled();
                 expect(store.getState().wallet.trading.formResetRequestedFor).toBeUndefined();
@@ -377,7 +370,7 @@ describe('useTradingOutputsReviewScreenControls', () => {
 
             expect(store.getState().wallet.send.serializedTx).toBeUndefined();
             expect(store.getState().wallet.send.signedTx).toBeUndefined();
-            expect(mockPopTo).toHaveBeenCalledTimes(1);
+            expect(mockDispatch).toHaveBeenCalledWith(returnToExchangeFlowAction);
         });
 
         it('should ignore a cancel of a signing attempt the user already left', async () => {
@@ -395,7 +388,7 @@ describe('useTradingOutputsReviewScreenControls', () => {
             });
 
             expect(mockCloseTradingFlow).toHaveBeenCalledTimes(1);
-            expect(mockPopTo).not.toHaveBeenCalled();
+            expect(mockDispatch).not.toHaveBeenCalled();
             expect(mockReportToAnalytics).toHaveBeenCalledTimes(2);
         });
 
@@ -592,13 +585,7 @@ describe('useTradingOutputsReviewScreenControls', () => {
             expect(mockTrezorConnectCancel).toHaveBeenCalledWith('tx-timeout');
             expect(store.getState().wallet.send.serializedTx).toBeUndefined();
             expect(mockPop).not.toHaveBeenCalled();
-            expect(mockPopTo).toHaveBeenCalledWith(
-                TradingStackRoutes.TradingExchangePreview,
-                {},
-                {
-                    merge: true,
-                },
-            );
+            expect(mockDispatch).toHaveBeenCalledWith(returnToExchangeFlowAction);
             expect(
                 mockUseConfirmOnTrezorController.revealConfirmOnTrezorSheet,
             ).not.toHaveBeenCalled();
@@ -610,7 +597,6 @@ describe('useTradingOutputsReviewScreenControls', () => {
             const accountKey = createSolanaReviewStore();
             const { result } = await renderUseTradingOutputsReviewScreenControls({
                 accountKey,
-                exchangeFlowType: 'swap',
                 isDexExchange: false,
             });
 
@@ -622,7 +608,7 @@ describe('useTradingOutputsReviewScreenControls', () => {
             expect(mockTrezorConnectCancel).toHaveBeenCalledWith('tx-timeout');
             expect(store.getState().wallet.send.serializedTx).toBeUndefined();
             expect(mockPop).not.toHaveBeenCalled();
-            expect(mockPopTo).not.toHaveBeenCalled();
+            expect(mockDispatch).not.toHaveBeenCalled();
             expect(
                 mockUseConfirmOnTrezorController.revealConfirmOnTrezorSheet,
             ).toHaveBeenCalledTimes(1);

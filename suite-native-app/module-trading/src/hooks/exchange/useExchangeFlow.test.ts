@@ -20,13 +20,13 @@ import { createTradingTestStore } from '../../test-utils/tradingTestUtils';
 
 type State = TradingRootState & AccountsRootState & DeviceRootState;
 
-const mockNavigate = jest.fn();
+const mockPopTo = jest.fn();
 let mockConfirmTradeThunk: jest.Mock;
 let mockSignDataAndConfirmThunk: jest.Mock;
 
 jest.mock('@react-navigation/native', () => ({
     ...jest.requireActual('@react-navigation/native'),
-    useNavigation: () => ({ navigate: mockNavigate }),
+    useNavigation: () => ({ popTo: mockPopTo }),
     useFocusEffect: (callback: () => void) => {
         require('react').useEffect(callback, []);
     },
@@ -401,7 +401,7 @@ describe('useExchangeFlow', () => {
     });
 
     describe('navigation', () => {
-        it('should navigate to TradingConfirming with flowType approve when quoteStatus is APPROVAL_PENDING', async () => {
+        it('should go to the confirming step with flowType approve when quoteStatus is APPROVAL_PENDING', async () => {
             const tradingState = getInitializedTradingStateWithQuotes();
             tradingState.exchange.tradingAccountKey = btc1Account.key;
             tradingState.exchange.receiveAccountKey = btc2Account.key;
@@ -422,12 +422,12 @@ describe('useExchangeFlow', () => {
 
             await renderUseExchangeFlow({ store });
 
-            expect(mockNavigate).toHaveBeenCalledWith(TradingStackRoutes.TradingConfirming, {
-                flowType: 'approve',
+            expect(mockPopTo).toHaveBeenCalledWith(TradingStackRoutes.TradingExchangeFlow, {
+                step: { type: 'confirming', flowType: 'approve' },
             });
         });
 
-        it('should navigate with flowType revoke when quoteStatus is APPROVAL_PENDING and flowType is revoke', async () => {
+        it('should go to the confirming step with flowType revoke when quoteStatus is APPROVAL_PENDING and flowType is revoke', async () => {
             const tradingState = getInitializedTradingStateWithQuotes();
             tradingState.exchange.tradingAccountKey = btc1Account.key;
             tradingState.exchange.receiveAccountKey = btc2Account.key;
@@ -448,12 +448,12 @@ describe('useExchangeFlow', () => {
 
             await renderUseExchangeFlow({ store, flowType: 'revoke' });
 
-            expect(mockNavigate).toHaveBeenCalledWith(TradingStackRoutes.TradingConfirming, {
-                flowType: 'revoke',
+            expect(mockPopTo).toHaveBeenCalledWith(TradingStackRoutes.TradingExchangeFlow, {
+                step: { type: 'confirming', flowType: 'revoke' },
             });
         });
 
-        it('should navigate with flowType revoke-and-approve when quoteStatus is APPROVAL_PENDING and flowType is revoke-and-approve', async () => {
+        it('should go to the confirming step with flowType revoke-and-approve when quoteStatus is APPROVAL_PENDING and flowType is revoke-and-approve', async () => {
             const tradingState = getInitializedTradingStateWithQuotes();
             tradingState.exchange.tradingAccountKey = btc1Account.key;
             tradingState.exchange.receiveAccountKey = btc2Account.key;
@@ -474,20 +474,17 @@ describe('useExchangeFlow', () => {
 
             await renderUseExchangeFlow({ store, flowType: 'revoke-and-approve' });
 
-            expect(mockNavigate).toHaveBeenCalledWith(TradingStackRoutes.TradingConfirming, {
-                flowType: 'revoke-and-approve',
+            expect(mockPopTo).toHaveBeenCalledWith(TradingStackRoutes.TradingExchangeFlow, {
+                step: { type: 'confirming', flowType: 'revoke-and-approve' },
             });
         });
 
-        it('should not navigate to TradingConfirming when quoteStatus is not APPROVAL_PENDING', async () => {
+        it('should not go to the confirming step when quoteStatus is not APPROVAL_PENDING', async () => {
             const store = getInitializedStore();
 
             await renderUseExchangeFlow({ store });
 
-            expect(mockNavigate).not.toHaveBeenCalledWith(
-                TradingStackRoutes.TradingConfirming,
-                expect.anything(),
-            );
+            expect(mockPopTo).not.toHaveBeenCalled();
         });
     });
 });

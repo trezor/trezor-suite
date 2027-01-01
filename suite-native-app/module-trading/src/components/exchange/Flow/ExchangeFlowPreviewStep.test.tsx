@@ -12,7 +12,7 @@ import { type AccountsRootState } from '@suite-common/wallet-core';
 import { type NativeAnalyticsDep, events } from '@suite-native/analytics';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
 import { getTranslation } from '@suite-native/intl';
-import { type TradingStackParamList, TradingStackRoutes } from '@suite-native/navigation';
+import { type TradingStackParamList, type TradingStackRoutes } from '@suite-native/navigation';
 import {
     act,
     renderWithStoreProvider,
@@ -29,23 +29,21 @@ import {
     mercuryoFixedWorstQuote,
     oneInchFusionPlusWithEip712SignDataQuote,
 } from '@suite-native/trading-fixtures';
-import { type TradingRootState, tradingActions } from '@suite-native/trading-state';
+import { type TradingRootState } from '@suite-native/trading-state';
 import { FEE_SELECTOR_ROW_TEST_ID } from '@suite-native/transaction-management';
 import {
     type GeneralPrecomposedLevels,
     asAccountDescriptor,
 } from '@trezor/network-module-suite-common-types';
 
+import { ExchangeFlowPreviewStep } from './ExchangeFlowPreviewStep';
+import { useDexExchangeTxSimulation } from '../../../hooks/exchange/useDexExchangeTxSimulation';
+import { useExchangeIssue } from '../../../hooks/exchange/useExchangeIssue';
 import {
-    TradingExchangePreviewScreen,
-    type TradingExchangePreviewScreenProps,
-} from './TradingExchangePreviewScreen';
-import { useDexExchangeTxSimulation } from '../hooks/exchange/useDexExchangeTxSimulation';
-import { useExchangeIssue } from '../hooks/exchange/useExchangeIssue';
-import {
+    ExchangeFlowFooterTestWrapper,
     createTradingTestQueryClient,
     createTradingTestStore,
-} from '../test-utils/tradingTestUtils';
+} from '../../../test-utils/tradingTestUtils';
 
 type State = TradingRootState & AccountsRootState;
 
@@ -77,8 +75,8 @@ jest.mock('@react-navigation/native', () => ({
     }),
     useRoute: () =>
         ({
-            params: {},
-        }) as RouteProp<TradingStackParamList, TradingStackRoutes.TradingExchangePreview>,
+            params: { step: { type: 'preview' } },
+        }) as RouteProp<TradingStackParamList, TradingStackRoutes.TradingExchangeFlow>,
 }));
 
 const mockConfirmTrade = jest.fn().mockResolvedValue(Promise.resolve());
@@ -88,7 +86,7 @@ const mockResolveConsent = jest.fn();
 const mockAbortConfirmTrade = jest.fn();
 let mockTxnErrorString: string | null = null;
 
-jest.mock('../hooks/exchange/useExchangeFlow', () => ({
+jest.mock('../../../hooks/exchange/useExchangeFlow', () => ({
     useExchangeFlow: () => ({
         abortConfirmTrade: mockAbortConfirmTrade,
         confirmTrade: mockConfirmTrade,
@@ -103,10 +101,10 @@ jest.mock('../hooks/exchange/useExchangeFlow', () => ({
     }),
 }));
 
-jest.mock('../hooks/exchange/useExchangeIssue', () => ({
+jest.mock('../../../hooks/exchange/useExchangeIssue', () => ({
     useExchangeIssue: jest.fn(),
 }));
-jest.mock('../hooks/exchange/useDexExchangeTxSimulation', () => ({
+jest.mock('../../../hooks/exchange/useDexExchangeTxSimulation', () => ({
     useDexExchangeTxSimulation: jest.fn(),
 }));
 
@@ -134,10 +132,10 @@ jest.mock('@suite-native/alerts', () => ({
 
 const mockCloseTradingFlow = jest.fn();
 
-jest.mock('../hooks/general/useCloseTradingFlow', () => ({
+jest.mock('../../../hooks/general/useCloseTradingFlow', () => ({
     useCloseTradingFlow: () => mockCloseTradingFlow,
 }));
-const mockNavigate = jest.fn();
+const mockGoToStep = jest.fn();
 
 const createStore = (
     quote?: ExchangeTrade,
@@ -171,23 +169,12 @@ const createStore = (
         },
     });
 
-const createNavigationProps = () =>
-    ({
-        navigate: mockNavigate,
-    }) as unknown as TradingExchangePreviewScreenProps['navigation'];
-
-const createRouteProps = (isApproved: boolean = false) =>
-    ({ params: { isApproved } }) as TradingExchangePreviewScreenProps['route'];
-
-describe('TradingExchangePreviewScreen', () => {
+describe('ExchangeFlowPreviewStep', () => {
     let store: Store<State>;
     let consoleErrorSpy: jest.SpyInstance;
     let unmount: (() => void) | undefined;
 
-    const renderTradingExchangePreviewScreen = async (
-        isApproved: boolean = false,
-        customStore?: Store<State>,
-    ) => {
+    const renderStep = async (customStore?: Store<State>) => {
         const testStore = customStore ?? store;
         const reportMock = jest.fn();
         const services: NativeAnalyticsDep = {
@@ -196,11 +183,9 @@ describe('TradingExchangePreviewScreen', () => {
         jest.clearAllMocks();
 
         const result = await renderWithStoreProvider(
-            <TradingExchangePreviewScreen
-                navigation={createNavigationProps()}
-                route={createRouteProps(isApproved)}
-            />,
+            <ExchangeFlowPreviewStep goToStep={mockGoToStep} />,
             {
+                wrapper: ExchangeFlowFooterTestWrapper,
                 services: {
                     ...services,
                     store: testStore,
@@ -246,110 +231,28 @@ describe('TradingExchangePreviewScreen', () => {
     });
 
     it('should render continue button', async () => {
-        const { result } = await renderTradingExchangePreviewScreen();
+        const { result } = await renderStep();
 
         expect(result.getByText(getTranslation('generic.buttons.continue'))).toBeOnTheScreen();
     });
 
-    it('should render screen title correctly', async () => {
-        const { result } = await renderTradingExchangePreviewScreen();
+    it('should render the you pay and you get rows', async () => {
+        const { result } = await renderStep();
 
-        expect(
-            result.getByText(getTranslation('moduleTrading.tradingExchangeFlowScreen.screenTitle')),
-        ).toBeOnTheScreen();
+        expect(result.getByTestId('@trading/history/detail/info/pay')).toBeOnTheScreen();
+        expect(result.getByTestId('@trading/history/detail/info/get')).toBeOnTheScreen();
     });
 
-    it('should render the swap review as the only step when not approved', async () => {
-        const { result } = await renderTradingExchangePreviewScreen();
+    it('should render the provider footer', async () => {
+        const { result } = await renderStep();
 
-        expect(result.getByTestId('@step-cards/current')).toHaveTextContent(
-            getTranslation('moduleTrading.tradingExchangeFlowScreen.swapStep.title'),
-            { exact: false },
-        );
-        expect(result.queryByTestId('@step-cards/finished')).toBeNull();
-        expect(result.queryByTestId('@step-cards/next')).toBeNull();
+        expect(result.getByText(HOW_TRADING_WORKS)).toBeOnTheScreen();
     });
-
-    it('should render the swap as the last step with the approval as the finished step when approved', async () => {
-        const { result } = await renderTradingExchangePreviewScreen(true);
-
-        expect(
-            result.getByText(
-                getTranslation('moduleTrading.tradingExchangeFlowScreen.swapStep.title'),
-            ),
-        ).toBeOnTheScreen();
-        expect(
-            within(result.getByTestId('@step-cards/finished')).getByText(
-                getTranslation('moduleTrading.tradingExchangeFlowScreen.approveStep.nextStepTitle'),
-            ),
-        ).toBeOnTheScreen();
-        expect(result.getByTestId('@step-cards/current')).toHaveTextContent(
-            getTranslation('stepCards.stepper', { stepNumber: 2, stepCount: 2 }),
-            { exact: false },
-        );
-        expect(result.queryByTestId('@step-cards/next')).toBeNull();
-        expect(result.getByText(getTranslation('generic.buttons.continue'))).toBeOnTheScreen();
-    });
-
-    it.each([
-        ['needs_approval', 2],
-        ['needs_increase', 2],
-        ['needs_revoke', 3],
-    ] as const)(
-        'should render the swap as the last step for the stored %s flow',
-        async (flowApprovalStatus, stepCount) => {
-            store.dispatch(tradingActions.setExchangeFlowApprovalStatus(flowApprovalStatus));
-
-            const { result } = await renderTradingExchangePreviewScreen(true);
-
-            expect(result.getByTestId('@step-cards/current')).toHaveTextContent(
-                getTranslation('stepCards.stepper', { stepNumber: stepCount, stepCount }),
-                { exact: false },
-            );
-            expect(
-                within(result.getByTestId('@step-cards/finished')).getByText(
-                    getTranslation(
-                        'moduleTrading.tradingExchangeFlowScreen.approveStep.nextStepTitle',
-                    ),
-                ),
-            ).toBeOnTheScreen();
-        },
-    );
-
-    it('should render the step cards for a stored flow status even without isApproved', async () => {
-        store.dispatch(tradingActions.setExchangeFlowApprovalStatus('needs_approval'));
-
-        const { result } = await renderTradingExchangePreviewScreen(false);
-
-        expect(result.getByTestId('@step-cards/current')).toBeOnTheScreen();
-    });
-
-    it.each([false, true])(
-        'should render the you pay and you get rows when isApproved is %s',
-        async isApproved => {
-            const { result } = await renderTradingExchangePreviewScreen(isApproved);
-
-            expect(result.getByTestId('@trading/history/detail/info/pay')).toBeOnTheScreen();
-            expect(result.getByTestId('@trading/history/detail/info/get')).toBeOnTheScreen();
-        },
-    );
-
-    it.each([false, true])(
-        'should render the provider footer outside of the step card when approved is %s',
-        async isApproved => {
-            const { result } = await renderTradingExchangePreviewScreen(isApproved);
-
-            expect(result.getByText(HOW_TRADING_WORKS)).toBeOnTheScreen();
-            expect(
-                within(result.getByTestId('@step-cards/current')).queryByText(HOW_TRADING_WORKS),
-            ).toBeNull();
-        },
-    );
 
     it('should render transaction details section', async () => {
         const {
             result: { getByText },
-        } = await renderTradingExchangePreviewScreen();
+        } = await renderStep();
 
         // 1st line of trade info is provider
         expect(getByText(getTranslation('moduleTrading.tradingScreen.provider'))).toBeOnTheScreen();
@@ -359,7 +262,7 @@ describe('TradingExchangePreviewScreen', () => {
         it('should show error alert when trade confirmation errors', async () => {
             mockConfirmTrade.mockRejectedValueOnce(new Error('Trade confirmation failed'));
 
-            await renderTradingExchangePreviewScreen();
+            await renderStep();
 
             await waitFor(
                 () => {
@@ -378,7 +281,7 @@ describe('TradingExchangePreviewScreen', () => {
                 .mockRejectedValueOnce(new Error('Trade confirmation failed'))
                 .mockResolvedValueOnce(true);
 
-            const { reportMock } = await renderTradingExchangePreviewScreen();
+            const { reportMock } = await renderStep();
 
             await waitFor(() => {
                 expect(mockShowAlert).toHaveBeenCalled();
@@ -402,7 +305,7 @@ describe('TradingExchangePreviewScreen', () => {
         it('should navigate to top when cancel button is pressed', async () => {
             mockConfirmTrade.mockRejectedValueOnce(new Error('Trade confirmation failed'));
 
-            const { reportMock } = await renderTradingExchangePreviewScreen();
+            const { reportMock } = await renderStep();
 
             await waitFor(() => {
                 expect(mockShowAlert).toHaveBeenCalled();
@@ -426,7 +329,7 @@ describe('TradingExchangePreviewScreen', () => {
         it('should not show error alert when trade confirmation succeeds', async () => {
             mockConfirmTrade.mockResolvedValue(true);
 
-            await renderTradingExchangePreviewScreen();
+            await renderStep();
 
             await new Promise(resolve => setTimeout(resolve, 100));
 
@@ -435,7 +338,7 @@ describe('TradingExchangePreviewScreen', () => {
     });
 
     it('should report to analytics on mount', async () => {
-        const { reportMock } = await renderTradingExchangePreviewScreen();
+        const { reportMock } = await renderStep();
 
         expect(reportMock).toHaveBeenCalledTimes(1);
         expect(reportMock).toHaveBeenCalledWith({
@@ -463,7 +366,7 @@ describe('TradingExchangePreviewScreen', () => {
             },
         });
 
-        const { reportMock } = await renderTradingExchangePreviewScreen();
+        const { reportMock } = await renderStep();
 
         expect(reportMock).toHaveBeenCalledWith({
             type: events.tradingExchangeIssueEvent.name,
@@ -485,7 +388,7 @@ describe('TradingExchangePreviewScreen', () => {
             },
         });
 
-        const { reportMock } = await renderTradingExchangePreviewScreen();
+        const { reportMock } = await renderStep();
 
         expect(reportMock).toHaveBeenCalledWith({
             type: events.tradingExchangeIssueEvent.name,
@@ -519,7 +422,7 @@ describe('TradingExchangePreviewScreen', () => {
                 data: isSimulation ? createSimulationResult() : undefined,
             });
 
-            const { reportMock } = await renderTradingExchangePreviewScreen();
+            const { reportMock } = await renderStep();
 
             expect(reportMock).toHaveBeenCalledWith(
                 expect.objectContaining({
@@ -542,7 +445,7 @@ describe('TradingExchangePreviewScreen', () => {
             issue: firstIssue,
         });
 
-        const { result, reportMock } = await renderTradingExchangePreviewScreen();
+        const { result, reportMock } = await renderStep();
         const countIssueEvents = () =>
             reportMock.mock.calls.filter(
                 ([event]) => event.type === events.tradingExchangeIssueEvent.name,
@@ -550,12 +453,7 @@ describe('TradingExchangePreviewScreen', () => {
 
         expect(countIssueEvents()).toBe(1);
 
-        await result.rerender(
-            <TradingExchangePreviewScreen
-                navigation={createNavigationProps()}
-                route={createRouteProps()}
-            />,
-        );
+        await result.rerender(<ExchangeFlowPreviewStep goToStep={mockGoToStep} />);
         expect(countIssueEvents()).toBe(1);
 
         mockUseExchangeIssue.mockReturnValue({
@@ -564,18 +462,13 @@ describe('TradingExchangePreviewScreen', () => {
             isSimulation: true,
             issue: { ...firstIssue },
         });
-        await result.rerender(
-            <TradingExchangePreviewScreen
-                navigation={createNavigationProps()}
-                route={createRouteProps()}
-            />,
-        );
+        await result.rerender(<ExchangeFlowPreviewStep goToStep={mockGoToStep} />);
 
         expect(countIssueEvents()).toBe(1);
     });
 
     it('should abort confirm trade on unmount', async () => {
-        const { result } = await renderTradingExchangePreviewScreen();
+        const { result } = await renderStep();
 
         expect(mockAbortConfirmTrade).not.toHaveBeenCalled();
 
@@ -585,20 +478,8 @@ describe('TradingExchangePreviewScreen', () => {
         expect(mockAbortConfirmTrade).toHaveBeenCalledTimes(1);
     });
 
-    it('should clear trading state on unmount', async () => {
-        const { result } = await renderTradingExchangePreviewScreen();
-
-        expect(store.getState().wallet.trading.exchange.selectedQuote).toBeDefined();
-
-        await result.unmount();
-        unmount = undefined;
-
-        expect(store.getState().wallet.trading.exchange.selectedQuote).toBeUndefined();
-        expect(store.getState().wallet.trading.sell.selectedQuote).toBeUndefined();
-    });
-
     it('should report to analytics on Continue press', async () => {
-        const { result, reportMock } = await renderTradingExchangePreviewScreen();
+        const { result, reportMock } = await renderStep();
         reportMock.mockClear();
 
         await userEvent.press(
@@ -617,7 +498,7 @@ describe('TradingExchangePreviewScreen', () => {
 
     it('should request and compose fresh trade data when returning from outputs review', async () => {
         mockConfirmTrade.mockResolvedValue(true);
-        const { result } = await renderTradingExchangePreviewScreen();
+        const { result } = await renderStep();
 
         await waitFor(() => {
             expect(mockConfirmTrade).toHaveBeenCalledTimes(1);
@@ -640,22 +521,19 @@ describe('TradingExchangePreviewScreen', () => {
     });
 
     describe('Approval Required Redirect', () => {
-        it('redirects to TradingExchangeApproval when selectedQuote.status is APPROVAL_REQ', async () => {
+        it('goes to the approval step when selectedQuote.status is APPROVAL_REQ', async () => {
             const approvalReqQuote: ExchangeTrade = {
                 ...mercuryoFixedWorstQuote,
                 status: 'APPROVAL_REQ',
             };
             const testStore = createStore(approvalReqQuote);
 
-            await renderTradingExchangePreviewScreen(false, testStore);
+            await renderStep(testStore);
 
             await waitFor(() => {
-                expect(mockNavigate).toHaveBeenCalledTimes(1);
+                expect(mockGoToStep).toHaveBeenCalledTimes(1);
             });
-            expect(mockNavigate).toHaveBeenCalledWith(
-                TradingStackRoutes.TradingExchangeApproval,
-                {},
-            );
+            expect(mockGoToStep).toHaveBeenCalledWith({ type: 'approval' });
         });
     });
 
@@ -666,7 +544,7 @@ describe('TradingExchangePreviewScreen', () => {
             const testStore = createStore(mercuryoFixedWorstQuote, {
                 normal: { type: 'error', error: 'AMOUNT_NOT_ENOUGH_CURRENCY_FEE' },
             });
-            const { result } = await renderTradingExchangePreviewScreen(false, testStore);
+            const { result } = await renderStep(testStore);
 
             expect(result.queryByText('Transaction error occurred')).toBeNull();
             expect(result.getByTestId(FEE_SELECTOR_ROW_TEST_ID)).toBeOnTheScreen();
@@ -691,7 +569,7 @@ describe('TradingExchangePreviewScreen', () => {
             };
 
             const testStore = createStore(quoteWithError);
-            const { result } = await renderTradingExchangePreviewScreen(false, testStore);
+            const { result } = await renderStep(testStore);
 
             expect(result.getByText('Quote error message')).toBeOnTheScreen();
         });
@@ -705,7 +583,7 @@ describe('TradingExchangePreviewScreen', () => {
             };
 
             const testStore = createStore(quoteWithoutError);
-            const { result } = await renderTradingExchangePreviewScreen(false, testStore);
+            const { result } = await renderStep(testStore);
 
             expect(result.queryByText('Transaction error occurred')).toBeNull();
             expect(result.queryByText('Quote error message')).toBeNull();
@@ -720,7 +598,7 @@ describe('TradingExchangePreviewScreen', () => {
             };
 
             const testStore = createStore(quoteWithError);
-            const { result } = await renderTradingExchangePreviewScreen(false, testStore);
+            const { result } = await renderStep(testStore);
 
             expect(result.getByText('Transaction error takes priority')).toBeOnTheScreen();
             expect(result.queryByText('Quote error message')).toBeNull();
@@ -735,7 +613,7 @@ describe('TradingExchangePreviewScreen', () => {
             };
 
             const testStore = createStore(quoteWithEip712SignData);
-            const { result } = await renderTradingExchangePreviewScreen(false, testStore);
+            const { result } = await renderStep(testStore);
 
             expect(result.queryByText('Transaction error occurred')).toBeNull();
             expect(result.queryByText('Quote error message')).toBeNull();
@@ -755,7 +633,7 @@ describe('TradingExchangePreviewScreen', () => {
             };
 
             const testStore = createStore(quoteWithNonEip712SignData);
-            const { result } = await renderTradingExchangePreviewScreen(false, testStore);
+            const { result } = await renderStep(testStore);
 
             expect(result.getByText('Transaction error occurred')).toBeOnTheScreen();
             expect(result.queryByText('Quote error message')).toBeNull();
@@ -765,7 +643,7 @@ describe('TradingExchangePreviewScreen', () => {
     it('should preserve quote slippage when confirming a DEX quote', async () => {
         const testStore = createStore({ ...mercuryoDexQuote, swapSlippage: '0.5' });
 
-        await renderTradingExchangePreviewScreen(false, testStore);
+        await renderStep(testStore);
 
         await waitFor(() => {
             expect(mockConfirmTrade).toHaveBeenCalledTimes(1);
@@ -782,7 +660,7 @@ describe('TradingExchangePreviewScreen', () => {
 
     it('should confirm the trade again with user-confirmed slippage', async () => {
         const testStore = createStore(mercuryoDexQuote);
-        const { result } = await renderTradingExchangePreviewScreen(false, testStore);
+        const { result } = await renderStep(testStore);
 
         await waitFor(() => {
             expect(mockConfirmTrade).toHaveBeenCalledTimes(1);
@@ -811,7 +689,7 @@ describe('TradingExchangePreviewScreen', () => {
             }),
         );
         const testStore = createStore({ ...mercuryoDexQuote, swapSlippage: '0.5' });
-        const { result } = await renderTradingExchangePreviewScreen(false, testStore);
+        const { result } = await renderStep(testStore);
         const slippagePicker = () =>
             within(result.getByTestId('@trading/exchange/slippage-picker'));
         const loadingLabel = getTranslation('tradingAtoms.quotesLoadingLabel');
@@ -829,7 +707,7 @@ describe('TradingExchangePreviewScreen', () => {
     it('should hide the slippage picker skeleton when the trade confirmation fails', async () => {
         mockConfirmTrade.mockRejectedValueOnce(new Error('Confirmation failed'));
         const testStore = createStore({ ...mercuryoDexQuote, swapSlippage: '0.5' });
-        const { result } = await renderTradingExchangePreviewScreen(false, testStore);
+        const { result } = await renderStep(testStore);
 
         await waitFor(() => {
             expect(mockShowAlert).toHaveBeenCalled();
@@ -861,10 +739,7 @@ describe('TradingExchangePreviewScreen', () => {
 
         const renderAndSwitchToFast = async (quotesResult: Promise<ExchangeTrade[]>) => {
             jest.spyOn(tradeApi, 'getExchangeQuotes').mockReturnValue(quotesResult);
-            const { result } = await renderTradingExchangePreviewScreen(
-                false,
-                createStore(standardQuote, {}, quotesRequest),
-            );
+            const { result } = await renderStep(createStore(standardQuote, {}, quotesRequest));
 
             await waitFor(() => {
                 expect(mockConfirmTrade).toHaveBeenCalledTimes(1);

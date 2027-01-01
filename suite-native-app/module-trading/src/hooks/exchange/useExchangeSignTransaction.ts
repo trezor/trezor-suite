@@ -18,7 +18,7 @@ import { type TradingStackNavigationProp } from '@suite-native/trading-types';
 
 import { useDexExchangeTxSimulation } from './useDexExchangeTxSimulation';
 
-type NavigationProp = TradingStackNavigationProp<TradingStackRoutes.TradingExchangePreview>;
+type NavigationProp = TradingStackNavigationProp<TradingStackRoutes.TradingExchangeFlow>;
 
 type UseExchangeSignTransactionParams = {
     onSignTransactionNavigation: () => void;

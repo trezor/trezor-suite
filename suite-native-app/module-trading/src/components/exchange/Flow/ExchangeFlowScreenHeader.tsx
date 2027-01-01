@@ -1,15 +1,9 @@
 import { Translation } from '@suite-native/intl';
-import { type CloseActionType, ScreenHeader } from '@suite-native/navigation';
+import { ScreenHeader } from '@suite-native/navigation';
 
-export type ExchangeFlowScreenHeaderProps = {
-    closeActionType?: CloseActionType;
-};
-
-export const ExchangeFlowScreenHeader = ({
-    closeActionType = 'back',
-}: ExchangeFlowScreenHeaderProps) => (
+export const ExchangeFlowScreenHeader = () => (
     <ScreenHeader
-        closeActionType={closeActionType}
+        closeActionType="back"
         title={<Translation id="moduleTrading.tradingExchangeFlowScreen.screenTitle" />}
     />
 );
