@@ -4,7 +4,6 @@ import {
     getConfigCheckInterval,
     getRemoteConfigUrl,
     isConfigFetchDue,
-    verifyConfigJws,
 } from '@suite-common/message-system-core';
 import { PollingController } from '@suite-common/suite-utils';
 import { isCodesignBuild, isNative } from '@trezor/env-utils';
@@ -17,6 +16,7 @@ import {
     selectMessageSystemTimestamp,
 } from './messageSystemSelectors';
 import { type MessageSystemRootState } from './messageSystemTypes';
+import { verifyConfigJws } from './verifyConfigJws';
 import { jws as configJwsLocal } from '../files/config.v1';
 
 const messageSystemPolling = new PollingController();
