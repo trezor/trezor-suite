@@ -9,9 +9,11 @@ import { registerRootComponent } from 'expo';
 
 import { markStartupJsBundleEvaluated } from '@suite-native/sentry';
 
+import { logBootProvenance } from './src/bootProvenance';
 import { createSuiteNativeCompositionRoot } from './src/createSuiteNativeCompositionRoot';
 
 markStartupJsBundleEvaluated();
+logBootProvenance();
 
 const { app } = createSuiteNativeCompositionRoot();
 const App = app();
