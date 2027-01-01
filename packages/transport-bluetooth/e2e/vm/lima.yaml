@@ -1,0 +1,50 @@
+# Throwaway Linux VM for the transport-bluetooth e2e suite.
+#
+#   limactl start --name=bt-e2e packages/transport-bluetooth/e2e/vm/lima.yaml
+#   limactl shell bt-e2e
+#
+# The VM has its own kernel, so hci_vhci, BlueZ and Docker never touch the
+# host — on macOS in particular, the host Bluetooth stack is not involved at
+# all. See README.md next to this file for the in-VM commands.
+#
+# Defaults to QEMU. On macOS 13+ pass `--vm-type=vz` (Virtualization.framework)
+# to `limactl start`; it is considerably faster. It mounts host shares over
+# virtiofs rather than 9p, and this config shares nothing with the host anyway.
+
+cpus: 4
+memory: 8GiB
+disk: 40GiB
+
+images:
+    - location: 'https://cloud-images.ubuntu.com/releases/24.04/release/ubuntu-24.04-server-cloudimg-amd64.img'
+      arch: x86_64
+    - location: 'https://cloud-images.ubuntu.com/releases/24.04/release/ubuntu-24.04-server-cloudimg-arm64.img'
+      arch: aarch64
+
+# No host mounts: the VM clones its own copy of the repo, so a run cannot
+# touch the working tree, node_modules or the Docker context on the host.
+mounts: []
+
+provision:
+    - mode: system
+      script: |
+          #!/usr/bin/env bash
+          set -euxo pipefail
+          apt-get update
+          apt-get install -y docker.io docker-compose-v2 build-essential curl git
+          # hci_vhci is packaged separately from the cloud image's kernel
+          apt-get install -y "linux-modules-extra-$(uname -r)"
+          echo hci_vhci > /etc/modules-load.d/hci_vhci.conf
+          modprobe hci_vhci
+          systemctl enable --now docker
+    - mode: user
+      script: |
+          #!/usr/bin/env bash
+          set -euxo pipefail
+          sudo usermod -aG docker "$USER"
+          # node 24 + yarn 4, matching .nvmrc / package.json engines
+          curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash -
+          sudo apt-get install -y nodejs
+          sudo corepack enable
+          # the toolchain the CI job pins
+          curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain 1.88.0

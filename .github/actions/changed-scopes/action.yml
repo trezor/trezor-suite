@@ -7,6 +7,9 @@ outputs:
   rust:
     description: "Requires Rust checks"
     value: ${{ steps.changes.outputs.rust }}
+  bluetooth:
+    description: "Requires the transport-bluetooth e2e suite"
+    value: ${{ steps.changes.outputs.bluetooth }}
   docs:
     description: "Requires Docs checks"
     value: ${{ steps.changes.outputs.docs }}
@@ -31,6 +34,8 @@ runs:
           rust:
             - '**/{*.rs,Cargo.toml,Cargo.lock}'
             - 'packages/transport-bluetooth/scripts/{Dockerfile,build.sh}'
+          bluetooth:
+            - 'packages/transport-bluetooth/**'
           default:
             - '**'
             # docs excludes
