@@ -29,9 +29,11 @@ const getDesktopOs = () => {
 
 type MessageDependencies = {
     mainWindowProxy: Dependencies['mainWindowProxy'];
-    store: Pick<Dependencies['store'], 'getTorSettings'>;
+    store: Pick<
+        Dependencies['store'],
+        'getTorSettings' | 'getMessageSystem' | 'saveMessageSystem' | 'resetMessageSystem'
+    >;
     session: Pick<Session, 'fetch' | 'resolveProxy' | 'getUserAgent'>;
-
     onCheckError: () => void;
 };
 
@@ -39,7 +41,6 @@ export const initMessageSystem = ({
     store,
     mainWindowProxy,
     session,
-
     onCheckError,
 }: MessageDependencies) => {
     let attached = false;
@@ -47,8 +48,35 @@ export const initMessageSystem = ({
     let revision = 0;
     let started: Promise<void> | undefined;
     let state = messageSystemInitialState;
+    let decision = store.getMessageSystem()?.analyticsDecision;
+    const save = ({
+        signedConfig,
+        currentSequence,
+        configSource,
+        dismissedMessages,
+    }: MessageSystemState) => {
+        if (decision === undefined) return;
+        store.saveMessageSystem(decision, {
+            signedConfig,
+            currentSequence,
+            configSource,
+            dismissedMessages,
+        });
+    };
+    const confirm = (enabled: boolean) => {
+        if (typeof enabled !== 'boolean') return;
+        decision = enabled;
+        if (started) save(state);
+    };
     const verify = (value: string) => verifyConfigJws(value, verifyMessageSystemJws);
     const publish = (next: MessageSystemState) => {
+        if (
+            state.currentSequence !== next.currentSequence ||
+            state.signedConfig !== next.signedConfig ||
+            state.configSource !== next.configSource ||
+            state.dismissedMessages !== next.dismissedMessages
+        )
+            save(next);
         state = next;
         revision++;
         if (attached)
@@ -108,23 +136,34 @@ export const initMessageSystem = ({
         owner.reset();
     };
     const connect = async (seed: MessageSeed) => {
+        if (decision === undefined) throw new Error('Pending analytics decision');
         const preferences = readPreferences(seed);
         attached = true;
         if (!started) {
+            const saved = store.getMessageSystem()?.seed;
             state = {
-                ...restoreVerifiedProfile([preferences], verify),
+                ...restoreVerifiedProfile(saved ? [preferences, saved] : [preferences], verify),
                 configSource: preferences.configSource,
                 dismissedMessages: preferences.dismissedMessages,
             };
+            save(state);
             started = owner.start(state, publish);
         }
         await started;
 
         return { revision, state };
     };
-    ipcMain.on('store/clear', stop);
+    const reset = () => {
+        decision = undefined;
+        stop();
+        store.resetMessageSystem();
+    };
+    ipcMain.on('store/clear', reset);
+    ipcMain.on('message-system/decision', ({ sender }, enabled) => {
+        if (sender === mainWindowProxy.getInstance()?.webContents) confirm(enabled);
+    });
     ipcMain.on('message-system/reset', ({ sender }) => {
-        if (sender === mainWindowProxy.getInstance()?.webContents) stop();
+        if (sender === mainWindowProxy.getInstance()?.webContents) reset();
     });
     ipcMain.on('message-system/context', ({ sender }, value) => {
         if (sender === mainWindowProxy.getInstance()?.webContents && isValidContext(value))
@@ -157,5 +196,5 @@ export const initMessageSystem = ({
         });
     });
 
-    return { connect, stop, detach };
+    return { connect, stop, detach, confirm, reset };
 };

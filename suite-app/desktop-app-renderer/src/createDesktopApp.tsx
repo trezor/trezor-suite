@@ -43,6 +43,9 @@ export const createDesktopApp =
 
         const preloadAction = await deps.services.hydrateReduxStore();
 
+        if (!deps.services.store.getState().analytics.confirmed)
+            deps.desktopApi.resetMessageSystem();
+
         deps.services.networks.loadNetworkModules();
         deps.services.staking.loadStakingProducts();
 
