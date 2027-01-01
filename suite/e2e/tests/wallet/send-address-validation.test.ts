@@ -44,13 +44,13 @@ test.describe('Recipient address validation', { tag: ['@noDevice', '@optional'] 
 
             // Format check and wrong network share RECIPIENT_IS_NOT_VALID. There is no separate message.
             await tradingPage.sendAddressInput.fill('not-an-address');
-            await expect(tradingPage.sendAddressHint).toHaveTranslation('RECIPIENT_IS_NOT_VALID');
+            await expect(tradingPage.sendAddressError).toHaveTranslation('RECIPIENT_IS_NOT_VALID');
 
             await tradingPage.sendAddressInput.fill(unusedAddress);
-            await expect(tradingPage.sendAddressHint).toHaveTranslation('RECIPIENT_IS_NOT_VALID');
+            await expect(tradingPage.sendAddressError).toHaveTranslation('RECIPIENT_IS_NOT_VALID');
 
             await tradingPage.sendAddressInput.fill(uppercaseBech32);
-            await expect(tradingPage.sendAddressHint).toHaveTranslation(
+            await expect(tradingPage.sendAddressCorrection).toHaveTranslation(
                 'TR_CONVERTED_TO_LOWERCASE',
             );
             await expect(tradingPage.sendAddressInput).toHaveValue(uppercaseBech32.toLowerCase());
@@ -66,14 +66,14 @@ test.describe('Recipient address validation', { tag: ['@noDevice', '@optional'] 
 
             await test.step('Convert an unused lowercase address', async () => {
                 await tradingPage.sendAddressInput.fill(unusedAddress);
-                await expect(tradingPage.sendAddressHint).toContainTranslation(
+                await expect(tradingPage.sendAddressError).toContainTranslation(
                     'TR_ETH_ADDRESS_NOT_USED_NOT_CHECKSUMMED',
                 );
-                await expect(tradingPage.sendAddressHint.getByRole('button')).toHaveTranslation(
+                await expect(tradingPage.sendAddressError.getByRole('button')).toHaveTranslation(
                     'TR_CONVERT_TO_CHECKSUM_ADDRESS',
                 );
 
-                await tradingPage.sendAddressHint.getByRole('button').click();
+                await tradingPage.sendAddressError.getByRole('button').click();
                 await expect(tradingPage.sendAddressInput).toHaveValue(
                     toChecksumAddress(unusedAddress),
                 );
@@ -84,20 +84,20 @@ test.describe('Recipient address validation', { tag: ['@noDevice', '@optional'] 
                 await expect(tradingPage.sendAddressInput).toHaveValue(
                     toChecksumAddress(usedAddress),
                 );
-                await expect(tradingPage.sendAddressHint.getByRole('button')).toBeHidden();
+                await expect(tradingPage.sendAddressError.getByRole('button')).toBeHidden();
             });
 
             await test.step('Warn when sending to a contract, then dismiss it', async () => {
                 await tradingPage.sendAddressInput.fill(usdtContract);
-                await expect(tradingPage.sendAddressHint).toContainTranslation(
+                await expect(tradingPage.sendAddressError).toContainTranslation(
                     'TR_EVM_ADDRESS_IS_CONTRACT',
                 );
-                await expect(tradingPage.sendAddressHint.getByRole('button')).toHaveTranslation(
+                await expect(tradingPage.sendAddressError.getByRole('button')).toHaveTranslation(
                     'TR_I_UNDERSTAND_THE_RISK',
                 );
 
-                await tradingPage.sendAddressHint.getByRole('button').click();
-                await expect(tradingPage.sendAddressHint.getByRole('button')).toBeHidden();
+                await tradingPage.sendAddressError.getByRole('button').click();
+                await expect(tradingPage.sendAddressError.getByRole('button')).toBeHidden();
             });
         },
     );
@@ -143,15 +143,15 @@ test.describe('Recipient address validation', { tag: ['@noDevice', '@optional'] 
                     });
                 });
                 await tradingPage.sendAddressInput.fill(solanaUsdtAccount);
-                await expect(tradingPage.sendAddressHint).toContainTranslation(
+                await expect(tradingPage.sendAddressError).toContainTranslation(
                     'TR_SOL_ADDRESS_IS_ASSOCIATED_ACCOUNT',
                 );
-                await expect(tradingPage.sendAddressHint.getByRole('button')).toHaveTranslation(
+                await expect(tradingPage.sendAddressError.getByRole('button')).toHaveTranslation(
                     'TR_I_UNDERSTAND_THE_RISK',
                 );
 
-                await tradingPage.sendAddressHint.getByRole('button').click();
-                await expect(tradingPage.sendAddressHint.getByRole('button')).toBeHidden();
+                await tradingPage.sendAddressError.getByRole('button').click();
+                await expect(tradingPage.sendAddressError.getByRole('button')).toBeHidden();
             });
 
             await test.step('Accept another Solana wallet from the same device', async () => {
@@ -163,7 +163,7 @@ test.describe('Recipient address validation', { tag: ['@noDevice', '@optional'] 
                 });
                 await tradingPage.sendAddressInput.fill(solanaWalletAddress);
                 await accountChecked;
-                await expect(tradingPage.sendAddressHint.getByRole('button')).toBeHidden();
+                await expect(tradingPage.sendAddressError.getByRole('button')).toBeHidden();
             });
         },
     );
