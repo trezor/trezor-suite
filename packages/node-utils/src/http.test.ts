@@ -481,10 +481,10 @@ describe('HttpServer', () => {
             port: freePort1,
         });
 
-        const server2 = new HttpServer<Events>({
-            logger: muteLogger,
-            ports: [freePort1, freePort2],
-        });
+        const ports = [freePort1, freePort2];
+        const server2 = new HttpServer<Events>({ logger: muteLogger, ports });
+        const onListening = jest.fn();
+        server2.on('server/listening', onListening);
 
         await server2.start();
         expect(server2.getServerAddress()).toMatchObject({
@@ -492,6 +492,23 @@ describe('HttpServer', () => {
         });
 
         await Promise.all([server.stop(), server2.stop()]);
+        expect(onListening).toHaveBeenCalledTimes(1);
+        expect(onListening).toHaveBeenCalledWith(expect.objectContaining({ port: freePort2 }));
+        expect(ports).toEqual([freePort1, freePort2]);
+    });
+
+    test('port negotiation reports failure when no port can be bound', async () => {
+        server = new HttpServer<Events>({ logger: muteLogger, ports: [21335, 21336] });
+        const listen = jest.spyOn(server.server, 'listen').mockImplementation(() => {
+            queueMicrotask(() => {
+                server.server.emit('error', Object.assign(new Error(), { code: 'EADDRNOTAVAIL' }));
+            });
+
+            return server.server;
+        });
+
+        await expect(server.start()).resolves.toMatchObject({ success: false });
+        expect(listen).toHaveBeenCalledTimes(2);
     });
 
     test('port negotiation - it is possible to start and stop server multiple times', async () => {

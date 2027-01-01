@@ -115,7 +115,7 @@ export class HttpServer<T extends EventMap> extends TypedEmitter<T & BaseEvents>
         super();
 
         if (ports && ports.length > 0) {
-            this.ports = ports;
+            this.ports = [...ports];
         } else if (port) {
             this.ports = [port];
         } else {
@@ -163,8 +163,8 @@ export class HttpServer<T extends EventMap> extends TypedEmitter<T & BaseEvents>
     }
 
     public start() {
-        const port = this.port || this.ports.shift();
-        if (typeof port !== 'number') {
+        const firstPort = this.port || this.ports.shift();
+        if (typeof firstPort !== 'number') {
             // this should not happen
             throw new Error('There is no port available in ports array');
         }
@@ -182,6 +182,7 @@ export class HttpServer<T extends EventMap> extends TypedEmitter<T & BaseEvents>
                   message: string;
               }
         >(resolve => {
+            let port = firstPort;
             let nextSocketId = 0;
             this.onConnection = socket => {
                 // Add a newly connected socket
@@ -194,15 +195,34 @@ export class HttpServer<T extends EventMap> extends TypedEmitter<T & BaseEvents>
             };
             this.server.on('connection', this.onConnection);
 
+            const onListening = () => {
+                this.logger.info('Server started, listening on port: ', port);
+                const address = this.getServerAddress();
+                if (address) {
+                    this.emitter.emit('server/listening', address);
+                }
+                // even if server was instructed to start on a random port, take the real port and save it for future use (toggling server on and off)
+                this.port = address.port;
+
+                return resolve({ success: true, payload: address });
+            };
+
             this.onError = async e => {
+                // Keep the receiver's redirect listeners and settle the original start promise
+                // even if every port is taken. Only the listen attempt needs to be retried.
+                const nextPort = this.server.listening ? undefined : this.ports.shift();
+                if (nextPort !== undefined) {
+                    port = nextPort;
+                    this.server.listen(port, this.address);
+
+                    return;
+                }
+
+                this.server.off('listening', onListening);
                 this.server.close();
                 // @ts-expect-error - type is missing
                 const errorCode: string = e.code;
                 const portOccupied = errorCode === 'EADDRINUSE' || errorCode === 'EACCES';
-
-                if (this.ports.length) {
-                    return this.stop().then(() => this.start());
-                }
 
                 if (portOccupied) {
                     const processInfo = await findProcessFromIncomingPort(port).catch(() => {});
@@ -221,25 +241,12 @@ export class HttpServer<T extends EventMap> extends TypedEmitter<T & BaseEvents>
 
                 this.logger.error(errorMessage);
 
-                return {
-                    success: false,
-                    error: 'other error',
-                    message: `Start error code: ${errorCode}`,
-                };
+                return resolve({ success: false, error: 'other error', message: errorMessage });
             };
             this.server.on('error', this.onError);
 
-            this.server.listen(port, this.address, undefined, () => {
-                this.logger.info('Server started, listening on port: ', port);
-                const address = this.getServerAddress();
-                if (address) {
-                    this.emitter.emit('server/listening', address);
-                }
-                // even if server was instructed to start on a random port, take the real port and save it for future use (toggling server on and off)
-                this.port = address.port;
-
-                return resolve({ success: true, payload: address });
-            });
+            this.server.once('listening', onListening);
+            this.server.listen(port, this.address);
         });
     }
 
