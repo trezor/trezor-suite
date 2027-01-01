@@ -38,6 +38,7 @@ export const YieldVaultDetailBalanceCard = () => {
             icon={icon}
             actions={actions}
             bottomContent={bottomContent}
+            data-testid="@earn/yield-vault/balance"
         />
     );
 };

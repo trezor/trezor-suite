@@ -153,7 +153,6 @@ describe('EarnScreenHeader', () => {
                 hasStakingPosition: false,
                 availableVaultCount: 0,
                 availableStakingCount: 2,
-                hasShowMore: false,
             },
         });
     });
@@ -174,7 +173,6 @@ describe('EarnScreenHeader', () => {
                 hasStakingPosition: true,
                 availableVaultCount: 0,
                 availableStakingCount: 2,
-                hasShowMore: false,
             },
         });
     });
@@ -203,7 +201,6 @@ describe('EarnScreenHeader', () => {
                 hasStakingPosition: false,
                 availableVaultCount: 0,
                 availableStakingCount: 2,
-                hasShowMore: false,
             },
         });
     });

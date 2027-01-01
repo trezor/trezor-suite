@@ -38,15 +38,20 @@ const DASHBOARD_CONTEXT = {
     hasClaimBanner: 'false',
     availableVaultCount: String(Object.keys(YIELD_VAULTS).length),
     availableStakingCount: String(AVAILABLE_STAKING_NETWORKS.length),
-    hasShowMore: 'false',
 };
 
 const EARN_ENTRY_FROM_SETTINGS_EVENT = { from: 'settings-coins' };
 const EARN_ENTRY_FROM_WITHDRAW_EVENT = { from: 'earn-yield-withdraw' };
-const NAVIGATE_TO_WITHDRAW_FORM_EVENT = {
+const NAVIGATE_TO_VAULT_EVENT = {
     ...VAULT_CONTEXT,
     action: 'continue',
     from: 'earn-dashboard',
+    to: 'vault-detail',
+};
+const NAVIGATE_TO_WITHDRAW_FORM_EVENT = {
+    ...VAULT_CONTEXT,
+    action: 'continue',
+    from: 'vault-detail',
     to: 'withdraw-form',
 };
 const NAVIGATE_TO_DASHBOARD_EVENT = {
@@ -168,25 +173,20 @@ test.describe('eth yield withdrawal with unwrap', { tag: ['@webOnly', '@T3W1', '
             const interactionEvents = analytics.trackEvents(events.yieldInteractionEvent.name);
             const withdrawEvents = analytics.trackEvents(events.yieldWithdrawEvent.name);
 
-            await test.step('Deposited position is shown on the dashboard', async () => {
+            await test.step('The vault shows the deposited position', async () => {
                 await yieldSection.earnMenuButton.click();
                 await earnEntryEvents.expectNext(EARN_ENTRY_FROM_SETTINGS_EVENT);
                 await dashboardReadyEvents.expectNext(DASHBOARD_CONTEXT);
 
-                await expect(yieldSection.depositedAmount(wethPrime.id)).toHaveTranslation(
-                    'TR_EARN_YIELD_DASHBOARD_DEPOSITED',
-                    {
-                        values: {
-                            amount: YIELD_WETH_DEPOSITED_AMOUNT_COMPACT,
-                            displaySymbol: 'ETH',
-                        },
-                    },
+                await yieldSection.openVault(wethPrime.id);
+                await navigateEvents.expectNext(NAVIGATE_TO_VAULT_EVENT);
+                await expect(yieldSection.vaultPositionAmount).toContainText(
+                    YIELD_WETH_DEPOSITED_AMOUNT_COMPACT,
                 );
-                await expect(yieldSection.yearlyRewardAmount(wethPrime.id)).toHaveText('0.31 ETH');
-                await expect(yieldSection.depositMoreButton(wethPrime.id)).toBeEnabled();
-                await expect(yieldSection.depositNowButton(wethPrime.id)).toBeHidden();
+                await expect(yieldSection.vaultDepositMoreButton).toBeEnabled();
+                await expect(yieldSection.vaultDepositNowButton).toBeHidden();
 
-                await yieldSection.withdrawButton(wethPrime.id).click();
+                await yieldSection.vaultWithdrawButton.click();
                 await navigateEvents.expectNext(NAVIGATE_TO_WITHDRAW_FORM_EVENT);
             });
 
@@ -409,26 +409,20 @@ test.describe('eth yield withdrawal with unwrap', { tag: ['@webOnly', '@T3W1', '
                 await blockbookMock.sendNewBlockNotification(YIELD_NEW_BLOCK);
             });
 
-            await test.step('Dashboard shows the reduced position', async () => {
+            await test.step('The vault shows the reduced position', async () => {
                 await yieldFlowSection.backToOverviewButton.click();
                 await navigateEvents.expectNext(NAVIGATE_TO_DASHBOARD_EVENT);
                 await earnEntryEvents.expectNext(EARN_ENTRY_FROM_WITHDRAW_EVENT);
                 await dashboardReadyEvents.expectNext(DASHBOARD_CONTEXT);
 
-                // 4 shares at pricePerShare 1.25 = 5, yearly reward = 5 × 3.1% APY.
-                await expect(yieldSection.depositedAmount(wethPrime.id)).toHaveTranslation(
-                    'TR_EARN_YIELD_DASHBOARD_DEPOSITED',
-                    {
-                        values: {
-                            amount: YIELD_WETH_REMAINING_AMOUNT_COMPACT,
-                            displaySymbol: 'ETH',
-                        },
-                    },
+                // 4 shares at pricePerShare 1.25 = 5.
+                await yieldSection.openVault(wethPrime.id);
+                await expect(yieldSection.vaultPositionAmount).toContainText(
+                    YIELD_WETH_REMAINING_AMOUNT_COMPACT,
                 );
-                await expect(yieldSection.yearlyRewardAmount(wethPrime.id)).toHaveText('0.155 ETH');
-                await expect(yieldSection.withdrawButton(wethPrime.id)).toBeEnabled();
-                await expect(yieldSection.depositMoreButton(wethPrime.id)).toBeEnabled();
-                await expect(yieldSection.depositNowButton(wethPrime.id)).toBeHidden();
+                await expect(yieldSection.vaultWithdrawButton).toBeEnabled();
+                await expect(yieldSection.vaultDepositMoreButton).toBeEnabled();
+                await expect(yieldSection.vaultDepositNowButton).toBeHidden();
             });
         },
     );
@@ -454,7 +448,9 @@ test.describe('eth yield withdrawal with unwrap', { tag: ['@webOnly', '@T3W1', '
             await test.step('Withdraw WETH from the vault', async () => {
                 await yieldSection.earnMenuButton.click();
                 await earnEntryEvents.expectNext(EARN_ENTRY_FROM_SETTINGS_EVENT);
-                await yieldSection.withdrawButton(wethPrime.id).click();
+                await yieldSection.openVault(wethPrime.id);
+                await navigateEvents.expectNext(NAVIGATE_TO_VAULT_EVENT);
+                await yieldSection.vaultWithdrawButton.click();
                 await navigateEvents.expectNext(NAVIGATE_TO_WITHDRAW_FORM_EVENT);
 
                 await page.clock.install();
@@ -511,7 +507,8 @@ test.describe('eth yield withdrawal with unwrap', { tag: ['@webOnly', '@T3W1', '
                 await yieldFlowSection.backToOverviewButton.click();
                 await navigateEvents.expectNext(NAVIGATE_TO_DASHBOARD_EVENT);
                 await earnEntryEvents.expectNext(EARN_ENTRY_FROM_WITHDRAW_EVENT);
-                await expect(yieldSection.withdrawButton(wethPrime.id)).toBeEnabled();
+                await yieldSection.openVault(wethPrime.id);
+                await expect(yieldSection.vaultWithdrawButton).toBeEnabled();
             });
         },
     );

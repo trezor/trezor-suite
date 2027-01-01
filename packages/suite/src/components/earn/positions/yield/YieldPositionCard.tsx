@@ -38,9 +38,7 @@ export const YieldPositionCard = ({ position }: YieldPositionCardProps) => {
         selectYieldListItemFiatAmount(state, position),
     );
 
-    const onPositionCardClick = useOpenYieldVault({
-        from: 'earn-positions',
-        account,
+    const openYieldVault = useOpenYieldVault({
         vaultId: position.yieldId,
         vaultAddress: receiptTokenContract,
     });
@@ -61,7 +59,7 @@ export const YieldPositionCard = ({ position }: YieldPositionCardProps) => {
                 account={account}
                 balance={{ cryptoAmount: tokenBalance, fiatAmount }}
                 badges={<EarnRateBadge rateKind="apy" rate={apy} />}
-                onClick={onPositionCardClick}
+                onClick={() => openYieldVault(account, 'earn-positions')}
             />
         </TokenMetadataProvider>
     );

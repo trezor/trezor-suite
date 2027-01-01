@@ -11637,18 +11637,6 @@ export const messages = defineMessages({
         id: 'TR_EARN_DEFI_YIELD_DASHBOARD_TEXT',
         defaultMessage: 'Put your assets to work and earn yield.',
     },
-    TR_EARN_YIELD_DASHBOARD_DEPOSIT_MORE: {
-        id: 'TR_EARN_YIELD_DASHBOARD_DEPOSIT_MORE',
-        defaultMessage: 'Deposit more',
-    },
-    TR_EARN_YIELD_MAXIMUM_DEPOSITED: {
-        id: 'TR_EARN_YIELD_MAXIMUM_DEPOSITED',
-        defaultMessage: 'Maximum deposited',
-    },
-    TR_EARN_YIELD_DASHBOARD_WITHDRAW: {
-        id: 'TR_EARN_YIELD_DASHBOARD_WITHDRAW',
-        defaultMessage: 'Withdraw',
-    },
     TR_EARN_YIELD_WITHDRAW: {
         id: 'TR_EARN_YIELD_WITHDRAW',
         defaultMessage: 'Withdraw',
@@ -11660,10 +11648,6 @@ export const messages = defineMessages({
     TR_EARN_YIELD_REDEEM: {
         id: 'TR_EARN_YIELD_REDEEM',
         defaultMessage: 'Redeem',
-    },
-    TR_EARN_YIELD_DASHBOARD_DEPOSIT_NOW: {
-        id: 'TR_EARN_YIELD_DASHBOARD_DEPOSIT_NOW',
-        defaultMessage: 'Deposit now',
     },
     TR_EARN_YIELD_WRAP_TITLE: {
         id: 'TR_EARN_YIELD_WRAP_TITLE',
@@ -11941,10 +11925,6 @@ export const messages = defineMessages({
         id: 'TR_EARN_YIELD_REVOKE_APPROVAL',
         defaultMessage: 'Revoke approval',
     },
-    TR_EARN_YIELD_DASHBOARD_DEPOSITED: {
-        id: 'TR_EARN_YIELD_DASHBOARD_DEPOSITED',
-        defaultMessage: '{amount} {displaySymbol} deposited',
-    },
     TR_EARN_YIELD_ERROR_FEE_ESTIMATION: {
         id: 'TR_EARN_YIELD_ERROR_FEE_ESTIMATION',
         defaultMessage:
@@ -12050,29 +12030,9 @@ export const messages = defineMessages({
         id: 'TR_STAKING_MODAL_OUTDATED_BUTTON',
         defaultMessage: 'Update provider',
     },
-    TR_EARN_DASHBOARD_TABLE_ACCOUNT_BALANCE: {
-        id: 'TR_EARN_DASHBOARD_TABLE_ACCOUNT_BALANCE',
-        defaultMessage: 'Account & balance',
-    },
-    TR_EARN_DASHBOARD_TABLE_ACCOUNT_VAULT: {
-        id: 'TR_EARN_DASHBOARD_TABLE_ACCOUNT_VAULT',
-        defaultMessage: 'Account & vault',
-    },
     TR_EARN_DASHBOARD_TABLE_APY: {
         id: 'TR_EARN_DASHBOARD_TABLE_APY',
         defaultMessage: 'APY',
-    },
-    TR_EARN_DASHBOARD_TABLE_RATE: {
-        id: 'TR_EARN_DASHBOARD_TABLE_RATE',
-        defaultMessage: 'Rate',
-    },
-    TR_EARN_DASHBOARD_TABLE_YEARLY_REWARDS: {
-        id: 'TR_EARN_DASHBOARD_TABLE_YEARLY_REWARDS',
-        defaultMessage: 'Your yearly rewards',
-    },
-    TR_EARN_DASHBOARD_TABLE_YEARLY_YIELD: {
-        id: 'TR_EARN_DASHBOARD_TABLE_YEARLY_YIELD',
-        defaultMessage: 'Your yearly yield',
     },
     TR_EARN_DASHBOARD_TABLE_POTENTIAL_REWARDS: {
         id: 'TR_EARN_DASHBOARD_TABLE_POTENTIAL_REWARDS',
@@ -12082,17 +12042,9 @@ export const messages = defineMessages({
         id: 'TR_EARN_DASHBOARD_TABLE_POTENTIAL_YIELD',
         defaultMessage: 'Potential yearly yield',
     },
-    TR_EARN_STAKING_DASHBOARD_STAKE_NOW: {
-        id: 'TR_EARN_STAKING_DASHBOARD_STAKE_NOW',
-        defaultMessage: 'Stake now',
-    },
-    TR_EARN_STAKING_DASHBOARD_STAKE_MORE: {
-        id: 'TR_EARN_STAKING_DASHBOARD_STAKE_MORE',
-        defaultMessage: 'Stake more',
-    },
-    TR_EARN_STAKING_DASHBOARD_CLAIM_FUNDS: {
-        id: 'TR_EARN_STAKING_DASHBOARD_CLAIM_FUNDS',
-        defaultMessage: 'Claim funds',
+    TR_EARN_CHOOSE_ACCOUNT: {
+        id: 'TR_EARN_CHOOSE_ACCOUNT',
+        defaultMessage: 'Choose account',
     },
     TR_EARN_STAKING_DASHBOARD_ACTIVATE: {
         id: 'TR_EARN_STAKING_DASHBOARD_ACTIVATE',
@@ -12101,31 +12053,6 @@ export const messages = defineMessages({
     TR_EARN_STAKING_DASHBOARD_MINIMUM_STAKE: {
         id: 'TR_EARN_STAKING_DASHBOARD_MINIMUM_STAKE',
         defaultMessage: 'Minimum {amount} {displaySymbol} required to stake',
-    },
-    TR_EARN_STAKING_DASHBOARD_MAXIMUM_STAKE: {
-        id: 'TR_EARN_STAKING_DASHBOARD_MAXIMUM_STAKE',
-        defaultMessage: 'Maximum staked',
-    },
-    TR_EARN_STAKING_DASHBOARD_IF_YOU_ADD: {
-        id: 'TR_EARN_STAKING_DASHBOARD_IF_YOU_ADD',
-        defaultMessage: 'if you add {amount} {displaySymbol}',
-    },
-    TR_EARN_STAKING_DASHBOARD_STAKED: {
-        id: 'TR_EARN_STAKING_DASHBOARD_STAKED',
-        defaultMessage: '{amount} {displaySymbol} staked',
-    },
-    TR_EARN_STAKING_DASHBOARD_OUTDATED_PROVIDER: {
-        id: 'TR_EARN_STAKING_DASHBOARD_OUTDATED_PROVIDER',
-        defaultMessage: 'Switch to Everstake and earn ~{apy}% APY',
-    },
-    TR_EARN_STAKING_DASHBOARD_OUTDATED_PROVIDER_NO_APY: {
-        id: 'TR_EARN_STAKING_DASHBOARD_OUTDATED_PROVIDER_NO_APY',
-        defaultMessage: 'Switch to Everstake to start earning again',
-    },
-    TR_EARN_TRON_VOTES_LEFT_NOTICE: {
-        id: 'TR_EARN_TRON_VOTES_LEFT_NOTICE',
-        defaultMessage:
-            '{count, plural, one {# unassigned vote} other {# unassigned votes}}. Vote to earn rewards.',
     },
     TR_STAKING_BANNER_DETAIL_TITLE: {
         id: 'TR_STAKING_BANNER_DETAIL_TITLE',
@@ -12186,10 +12113,6 @@ export const messages = defineMessages({
     TR_STAKING_CARD_TITLE_TRON: {
         id: 'TR_STAKING_CARD_TITLE_TRON',
         defaultMessage: 'Earn ~{apr}% APR by staking your {displaySymbol}',
-    },
-    TR_STAKING_NO_POOL_TITLE: {
-        id: 'TR_STAKING_NO_POOL_TITLE',
-        defaultMessage: 'Your {displaySymbol} is not earning rewards',
     },
     TR_EARN_UPDATE_PROVIDER: {
         id: 'TR_EARN_UPDATE_PROVIDER',
@@ -12474,10 +12397,6 @@ export const messages = defineMessages({
     TR_EARN_APR_NOT_AVAILABLE: {
         id: 'TR_EARN_APR_NOT_AVAILABLE',
         defaultMessage: 'N/A APR',
-    },
-    TR_EARN_APY_REQUIRED: {
-        id: 'TR_EARN_APY_REQUIRED',
-        defaultMessage: 'A rate is needed for an estimate',
     },
     TR_STAKE_APY_DESC: {
         id: 'TR_STAKE_APY_DESC',
@@ -13382,10 +13301,6 @@ export const messages = defineMessages({
     TR_STAKE_NO_REWARDS: {
         id: 'TR_STAKE_NO_REWARDS',
         defaultMessage: 'No rewards available',
-    },
-    TR_STAKE_CLAIM_PENDING: {
-        id: 'TR_STAKE_CLAIM_PENDING',
-        defaultMessage: 'Claim pending',
     },
     TR_STAKE_CLAIM_TRANSACTION_PENDING: {
         id: 'TR_STAKE_CLAIM_TRANSACTION_PENDING',

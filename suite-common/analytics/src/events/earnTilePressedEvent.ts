@@ -15,6 +15,10 @@ export const earnTilePressedEvent: EventDef<Attributes, EventType.EarnTilePresse
             version: '26.11.0',
             notes: 'Replaces earn/stake-tile-pressed and earn/stablecoin-yield-tile-pressed.',
         },
+        {
+            version: '27.1.0',
+            notes: 'Reported from desktop as well, for the opportunity rows of the Earn dashboard.',
+        },
     ],
     attributes: {
         id: {

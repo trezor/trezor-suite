@@ -32,7 +32,6 @@ const DASHBOARD_CONTEXT = {
     hasClaimBanner: 'false',
     availableVaultCount: String(Object.keys(YIELD_VAULTS).length),
     availableStakingCount: String(AVAILABLE_STAKING_NETWORKS.length),
-    hasShowMore: 'false',
 };
 
 const WRAP_TXID = '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
@@ -93,13 +92,22 @@ test.describe('eth yield deposit with wrap', { tag: ['@webOnly', '@T3W1', '@T3T1
                     ...DASHBOARD_CONTEXT,
                     hasYieldPosition: 'false',
                 });
-                await expect(yieldSection.vaultSubtitle(wethPrime.id)).toHaveText(wethPrime.name);
-                await expect(yieldSection.apyPercentage(wethPrime.id)).toHaveText(wethPrime.apy);
-                await yieldSection.clickDepositNow(wethPrime.id);
+                await expect(yieldSection.opportunityRow(wethPrime.id)).toContainText(
+                    wethPrime.name,
+                );
+                await expect(yieldSection.apyPercentage(wethPrime.id)).toContainText(wethPrime.apy);
+                await yieldSection.openVault(wethPrime.id);
                 await navigateEvents.expectNext({
                     ...VAULT_CONTEXT,
                     action: 'continue',
                     from: 'earn-dashboard',
+                    to: 'vault-detail',
+                });
+                await yieldSection.vaultDepositNowButton.click();
+                await navigateEvents.expectNext({
+                    ...VAULT_CONTEXT,
+                    action: 'continue',
+                    from: 'vault-detail',
                     to: 'deposit-in-a-nutshell-modal',
                 });
 
@@ -498,7 +506,7 @@ test.describe('eth yield deposit with wrap', { tag: ['@webOnly', '@T3W1', '@T3T1
                 });
             });
 
-            await test.step('Returning to the dashboard shows the deposited position', async () => {
+            await test.step('The vault shows the deposited position', async () => {
                 await yieldFlowSection.backToOverviewButton.click();
                 await navigateEvents.expectNext({
                     ...VAULT_CONTEXT,
@@ -512,15 +520,14 @@ test.describe('eth yield deposit with wrap', { tag: ['@webOnly', '@T3W1', '@T3T1
                     hasYieldPosition: 'true',
                 });
 
-                // 8 shares at pricePerShare 1.25 = 10, yearly reward = 10 × 3.1% APY.
-                await expect(yieldSection.depositedAmount(wethPrime.id)).toHaveTranslation(
-                    'TR_EARN_YIELD_DASHBOARD_DEPOSITED',
-                    { values: { amount: DEPOSIT_AMOUNT_FORMATTED, displaySymbol: 'ETH' } },
+                // 8 shares at pricePerShare 1.25 = 10.
+                await yieldSection.openVault(wethPrime.id);
+                await expect(yieldSection.vaultPositionAmount).toContainText(
+                    DEPOSIT_AMOUNT_FORMATTED,
                 );
-                await expect(yieldSection.yearlyRewardAmount(wethPrime.id)).toHaveText('0.31 ETH');
-                await expect(yieldSection.withdrawButton(wethPrime.id)).toBeVisible();
-                await expect(yieldSection.depositMoreButton(wethPrime.id)).toBeVisible();
-                await expect(yieldSection.depositNowButton(wethPrime.id)).toBeHidden();
+                await expect(yieldSection.vaultWithdrawButton).toBeEnabled();
+                await expect(yieldSection.vaultDepositMoreButton).toBeVisible();
+                await expect(yieldSection.vaultDepositNowButton).toBeHidden();
             });
         },
     );

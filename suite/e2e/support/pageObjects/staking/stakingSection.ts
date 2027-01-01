@@ -12,7 +12,6 @@ type VerifyStakingToastParams = {
 
 type OpenStakingPositionParams = {
     symbol: NetworkSymbol;
-    index?: number;
 };
 
 type ExpectStakingAmountsParams = {
@@ -45,8 +44,8 @@ export class StakingSection {
     readonly solanaEpochCachePeriod = '01:00:00';
     // Navigation
     readonly earnMenuButton: Locator;
-    readonly earnAccountRow = (symbol: NetworkSymbol, index = 0) =>
-        this.page.getByTestId(`@earn/dashboard/staking-account/${symbol}-${index}`);
+    readonly earnOpportunityRow = (symbol: NetworkSymbol) =>
+        this.page.getByTestId(`@earn/dashboard/staking-opportunity/${symbol}`);
     // Position page
     readonly stakingPositionContent: Locator;
     readonly stakingEmptyCard: Locator;
@@ -87,8 +86,6 @@ export class StakingSection {
     readonly instantBannerHeader: Locator;
     readonly instantBannerParagraph: Locator;
     readonly instantBannerGotItButton: Locator;
-    // Earn dashboard
-    readonly earnDashboardUpdateProviderButton: Locator;
     // Global Cardano banner
     readonly cardanoOutdatedBannerParagraph: Locator;
     readonly cardanoOutdatedBannerUpdateProviderButton: Locator;
@@ -186,9 +183,6 @@ export class StakingSection {
             '@staking/instant-stake-banner/got-it-button',
         );
 
-        this.earnDashboardUpdateProviderButton = this.page.getByTestId(
-            '@earn/dashboard/update-provider-button',
-        );
         this.cardanoOutdatedBannerParagraph = this.page.getByTestId(
             '@staking/cardano-outdated-banner/paragraph',
         );
@@ -253,12 +247,12 @@ export class StakingSection {
         this.claimWarningBanner = this.page.getByTestId('@modal/claim/fee-warning-banner');
     }
 
-    // Opens the staking position from the account's row on the Earn dashboard. The click lands on
-    // the row's account label, clear of its buttons.
+    // Opens the staking position from the network's row on the Earn dashboard, which leads straight
+    // to the only account of the network.
     @step()
-    async openStakingPosition({ symbol, index = 0 }: OpenStakingPositionParams) {
+    async openStakingPosition({ symbol }: OpenStakingPositionParams) {
         await this.earnMenuButton.click();
-        await this.earnAccountRow(symbol, index).click({ position: { x: 24, y: 24 } });
+        await this.earnOpportunityRow(symbol).click();
         await expect(this.stakingPositionContent).toBeVisible();
     }
 

@@ -68,72 +68,60 @@ test.describe('Staking - Earn dashboard', { tag: ['@T3W1', '@T3T1', '@webOnly'] 
     });
 
     test(
-        'User sees every staking account and opportunity on the Earn dashboard',
+        'User sees every staking opportunity on the Earn dashboard',
         {
             annotation: createTestAnnotation({
                 testCase:
-                    'Verifies that the Earn dashboard lists each staking account with its status and controls, offers the supported networks without an account, and totals the stakes.',
+                    'Verifies that the Earn dashboard lists one row per staking network with its rate, offers to enable the supported networks without an account, opens the staking of an account from its row, and totals the stakes.',
                 category: TestCategory.Staking,
                 priority: TestPriority.High,
                 stream: TestStream.Earn,
             }),
         },
-        async ({ yieldSection, earnStakingDashboardSection, dashboardPage, walletPage }) => {
+        async ({ yieldSection, earnStakingDashboardSection, stakingSection }) => {
             await test.step('Open the Earn dashboard', async () => {
                 await yieldSection.earnMenuButton.click();
             });
 
-            await test.step('The Ethereum account shows its stake and can stake more', async () => {
-                const row = earnStakingDashboardSection.accountRow(ethSymbol);
+            await test.step('The networks with an account show their rate', async () => {
+                for (const symbol of [ethSymbol, trxSymbol]) {
+                    const row = earnStakingDashboardSection.opportunityRow(symbol);
 
-                await expect(earnStakingDashboardSection.rateOf(row)).toBeVisible();
-                await expect(earnStakingDashboardSection.stakedAmountOf(row)).toBeVisible();
-                await expect(earnStakingDashboardSection.stakeMoreButtonOf(row)).toHaveTranslation(
-                    'TR_EARN_STAKING_DASHBOARD_STAKE_MORE',
-                );
+                    await expect(earnStakingDashboardSection.rateOf(row)).toBeVisible();
+                    await expect(earnStakingDashboardSection.activateButtonOf(row)).toBeHidden();
+                }
             });
 
-            await test.step('The frozen Tron account has votes left to assign', async () => {
-                const row = earnStakingDashboardSection.accountRow(trxSymbol);
-
-                await expect(earnStakingDashboardSection.voteButtonOf(row)).toHaveTranslation(
-                    'TR_EARN_TRON_VOTE',
-                );
-            });
-
-            await test.step('Discreet mode masks Tron votes while keeping the Vote action', async () => {
-                const row = earnStakingDashboardSection.accountRow(trxSymbol);
-                const notice = row.getByTestId('@earn/dashboard/staking/votes-left-notice');
-                const badge = walletPage
-                    .accountButton({ symbol: trxSymbol })
-                    .getByTestId('@account-menu/staking/badge');
-
-                await expect(notice).toHaveTranslation('TR_EARN_TRON_VOTES_LEFT_NOTICE', {
-                    values: { count: Number(TRX_STAKE_AMOUNT) },
-                });
-
-                await dashboardPage.hideBalanceButton.click();
-                await expect(notice).toContainText('###');
-                await expect(badge).toHaveAccessibleName(/###/);
-                await expect(earnStakingDashboardSection.voteButtonOf(row)).toHaveTranslation(
-                    'TR_EARN_TRON_VOTE',
-                );
-                await dashboardPage.hideBalanceButton.click();
-            });
-
-            await test.step('The networks without an account can be activated', async () => {
-                const solana = earnStakingDashboardSection.activateRow(solSymbol);
+            await test.step('The networks without an account can be enabled', async () => {
+                const solana = earnStakingDashboardSection.opportunityRow(solSymbol);
                 await earnStakingDashboardSection.rateOf(solana).hover();
                 await expect(
                     earnStakingDashboardSection.rateBreakdownDescription,
                 ).toHaveTranslation('TR_EARN_STAKING_APY_DESCRIPTION');
-                await expect(earnStakingDashboardSection.activateRow(adaSymbol)).toBeVisible();
+
+                for (const [symbol, networkName] of [
+                    [solSymbol, 'Solana'],
+                    [adaSymbol, 'Cardano'],
+                ] as const) {
+                    const row = earnStakingDashboardSection.opportunityRow(symbol);
+
+                    await expect(
+                        earnStakingDashboardSection.activateButtonOf(row),
+                    ).toHaveTranslation('TR_EARN_STAKING_DASHBOARD_ACTIVATE', {
+                        values: { networkName },
+                    });
+                }
             });
 
             await test.step('The header totals the stakes', async () => {
                 await expect(earnStakingDashboardSection.totalBalance).toHaveText(
                     EXPECTED_TOTAL_BALANCE,
                 );
+            });
+
+            await test.step('A row opens the staking of the only account of its network', async () => {
+                await earnStakingDashboardSection.opportunityRow(ethSymbol).click();
+                await expect(stakingSection.stakingPositionContent).toBeVisible();
             });
         },
     );

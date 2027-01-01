@@ -123,7 +123,6 @@ describe('useReportEarnDashboardReadyEvent', () => {
                 hasStakingPosition: true,
                 availableVaultCount: 0,
                 availableStakingCount: 2,
-                hasShowMore: false,
             },
         });
     });
@@ -163,7 +162,6 @@ describe('useReportEarnDashboardReadyEvent', () => {
                 hasStakingPosition: false,
                 availableVaultCount: 0,
                 availableStakingCount: 0,
-                hasShowMore: false,
             },
         });
     });

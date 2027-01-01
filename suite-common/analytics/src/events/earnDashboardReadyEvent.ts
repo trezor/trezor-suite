@@ -7,7 +7,6 @@ type Attributes = {
     hasStakingPosition: AttributeDef<boolean>;
     availableVaultCount: AttributeDef<number>;
     availableStakingCount: AttributeDef<number>;
-    hasShowMore: AttributeDef<boolean>;
 };
 
 export const earnDashboardReadyEvent: EventDef<Attributes, EventType.EarnDashboardReady> = {
@@ -20,6 +19,10 @@ export const earnDashboardReadyEvent: EventDef<Attributes, EventType.EarnDashboa
         {
             version: '26.11.0',
             notes: 'Renamed from yield/earn-dashboard-ready to cover staking and yield together. hasActivePosition is now hasYieldPosition; added hasStakingPosition and availableStakingCount. Enabled yield waits for successful opportunities and rewards requests; empty dashboards also report.',
+        },
+        {
+            version: '27.1.0',
+            notes: 'Removed hasShowMore: the desktop dashboard lists one row per opportunity, as mobile does, so neither platform renders a "Show more" button.',
         },
     ],
 
@@ -44,18 +47,12 @@ export const earnDashboardReadyEvent: EventDef<Attributes, EventType.EarnDashboa
         },
         availableStakingCount: {
             description:
-                'Number of distinct staking networks offered on the current dashboard, including networks without an existing account. This reflects platform UI: mobile includes testnet tiles when enabled; desktop includes existing or device-activatable networks.',
-            changelog: [{ version: '26.11.0', notes: 'added' }],
-        },
-        hasShowMore: {
-            description:
-                'Whether either staking or yield renders a "Show more" button; mobile reports false because it renders all opportunities',
+                'Number of staking opportunities listed on the current dashboard, including networks without an existing account. This reflects platform UI: mobile includes testnet tiles when enabled; desktop lists mainnet networks that have an account or that the device can activate.',
             changelog: [
-                { version: '26.5.2', notes: 'added' },
-                { version: '26.7.1', notes: 'made optional — not reported from mobile' },
+                { version: '26.11.0', notes: 'added' },
                 {
-                    version: '26.11.0',
-                    notes: 'Required on both platforms; mobile reports false.',
+                    version: '27.1.0',
+                    notes: 'Desktop counts the opportunity rows it lists; a network without an account whose stake is switched off is no longer counted.',
                 },
             ],
         },

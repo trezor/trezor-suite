@@ -1,6 +1,7 @@
 import { type Locator, type Page } from '@playwright/test';
 
 import { step } from '../../common';
+import { expect } from '../../testExtends/customMatchers';
 
 type ClaimAccountParams = {
     symbol: string;
@@ -21,6 +22,12 @@ export class YieldSection {
     readonly claimSelectAccountModal: Locator;
     readonly claimSelectAccountHeading: Locator;
     readonly claimSelectAccountCloseButton: Locator;
+    // Vault detail
+    readonly vaultBalance: Locator;
+    readonly vaultPositionAmount: Locator;
+    readonly vaultDepositNowButton: Locator;
+    readonly vaultDepositMoreButton: Locator;
+    readonly vaultWithdrawButton: Locator;
 
     constructor(private readonly page: Page) {
         this.earnMenuButton = this.page.getByTestId('@suite/menu/suite-earn');
@@ -38,6 +45,15 @@ export class YieldSection {
         this.claimSelectAccountHeading = this.claimSelectAccountModal.getByTestId('@modal/header');
         this.claimSelectAccountCloseButton =
             this.claimSelectAccountModal.getByTestId('@modal/close-button');
+        this.vaultBalance = this.page.getByTestId('@earn/yield-vault/balance');
+        this.vaultPositionAmount = this.page.getByTestId(
+            '@earn/position/info-row/represents/value',
+        );
+        this.vaultDepositNowButton = this.page.getByTestId('@earn/yield-vault/deposit-now-button');
+        this.vaultDepositMoreButton = this.page.getByTestId(
+            '@earn/yield-vault/deposit-more-button',
+        );
+        this.vaultWithdrawButton = this.page.getByTestId('@earn/yield-vault/withdraw-button');
     }
 
     claimAccountButton({ symbol, accountType, index }: ClaimAccountParams): Locator {
@@ -58,44 +74,16 @@ export class YieldSection {
         );
     }
 
-    row(vaultId: string): Locator {
-        return this.dashboardContainer.getByTestId(`@earn/dashboard/row/${vaultId}`);
-    }
-
-    accountLabel(vaultId: string): Locator {
-        return this.row(vaultId).getByTestId('@earn/dashboard/account-label');
-    }
-
-    vaultSubtitle(vaultId: string): Locator {
-        return this.row(vaultId).getByTestId('@earn/dashboard/subtitle');
+    opportunityRow(vaultId: string): Locator {
+        return this.dashboardContainer.getByTestId(`@earn/dashboard/yield-opportunity/${vaultId}`);
     }
 
     apyPercentage(vaultId: string): Locator {
-        return this.row(vaultId).getByTestId('@earn/dashboard/apy-percentage');
+        return this.opportunityRow(vaultId).getByTestId('@earn/dashboard/apy-percentage');
     }
 
-    yearlyRewardAmount(vaultId: string): Locator {
-        return this.row(vaultId).getByTestId('@earn/dashboard/yearly-rewards/amount');
-    }
-
-    depositedAmount(vaultId: string): Locator {
-        return this.row(vaultId).getByTestId('@earn/dashboard/deposited-amount');
-    }
-
-    potentialRewardAmount(vaultId: string): Locator {
-        return this.row(vaultId).getByTestId('@earn/dashboard/potential-rewards/amount');
-    }
-
-    withdrawButton(vaultId: string): Locator {
-        return this.row(vaultId).getByTestId('@earn/dashboard/withdraw-button');
-    }
-
-    depositMoreButton(vaultId: string): Locator {
-        return this.row(vaultId).getByTestId('@earn/dashboard/deposit-more-button');
-    }
-
-    depositNowButton(vaultId: string): Locator {
-        return this.row(vaultId).getByTestId('@earn/dashboard/deposit-now-button');
+    potentialRewards(vaultId: string): Locator {
+        return this.opportunityRow(vaultId).getByTestId('@earn/dashboard/potential-rewards');
     }
 
     @step()
@@ -103,8 +91,11 @@ export class YieldSection {
         await this.apyPercentage(vaultId).hover();
     }
 
+    // Opens the vault from its row on the Earn dashboard, which leads straight to the only account
+    // of the network. The click lands on the vault's icon, clear of an open rate tooltip.
     @step()
-    async clickDepositNow(vaultId: string) {
-        await this.row(vaultId).getByTestId('@earn/dashboard/deposit-now-button').click();
+    async openVault(vaultId: string) {
+        await this.opportunityRow(vaultId).click({ position: { x: 24, y: 24 } });
+        await expect(this.vaultBalance).toBeVisible();
     }
 }

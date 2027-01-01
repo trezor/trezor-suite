@@ -28,7 +28,6 @@ const DASHBOARD_CONTEXT = {
     hasClaimBanner: 'false',
     availableVaultCount: String(Object.keys(YIELD_VAULTS).length),
     availableStakingCount: String(AVAILABLE_STAKING_NETWORKS.length),
-    hasShowMore: 'false',
 };
 
 const REDEEM_TXID = '0x4444444444444444444444444444444444444444444444444444444444444444';
@@ -82,11 +81,18 @@ test.describe('stablecoin yield redeem', { tag: ['@webOnly', '@T3W1', '@T3T1'] }
                 await yieldSection.earnMenuButton.click();
                 await earnEntryEvents.expectNext({ from: 'settings-coins' });
                 await dashboardReadyEvents.expectNext(DASHBOARD_CONTEXT);
-                await yieldSection.withdrawButton(usdcPrime.id).click();
+                await yieldSection.openVault(usdcPrime.id);
                 await navigateEvents.expectNext({
                     ...VAULT_CONTEXT,
                     action: 'continue',
                     from: 'earn-dashboard',
+                    to: 'vault-detail',
+                });
+                await yieldSection.vaultWithdrawButton.click();
+                await navigateEvents.expectNext({
+                    ...VAULT_CONTEXT,
+                    action: 'continue',
+                    from: 'vault-detail',
                     to: 'withdraw-form',
                 });
             });
@@ -177,7 +183,7 @@ test.describe('stablecoin yield redeem', { tag: ['@webOnly', '@T3W1', '@T3T1'] }
                 });
             });
 
-            await test.step('Dashboard shows the reduced position', async () => {
+            await test.step('The vault shows the reduced position', async () => {
                 await yieldFlowSection.backToOverviewButton.click();
                 // Redeem runs inside the withdraw flow, so it exits as the withdraw form.
                 await navigateEvents.expectNext({
@@ -189,16 +195,11 @@ test.describe('stablecoin yield redeem', { tag: ['@webOnly', '@T3W1', '@T3T1'] }
                 await earnEntryEvents.expectNext({ from: 'earn-yield-withdraw' });
                 await dashboardReadyEvents.expectNext(DASHBOARD_CONTEXT);
 
-                await expect(yieldSection.depositedAmount(usdcPrime.id)).toHaveTranslation(
-                    'TR_EARN_YIELD_DASHBOARD_DEPOSITED',
-                    {
-                        values: {
-                            amount: toCompactAmount('6.983177', { tokenDecimals: USDC_DECIMALS }),
-                            displaySymbol: 'USDC',
-                        },
-                    },
+                await yieldSection.openVault(usdcPrime.id);
+                await expect(yieldSection.vaultPositionAmount).toHaveText(
+                    `${toCompactAmount('6.983177', { tokenDecimals: USDC_DECIMALS })} USDC`,
                 );
-                await expect(yieldSection.withdrawButton(usdcPrime.id)).toBeVisible();
+                await expect(yieldSection.vaultWithdrawButton).toBeEnabled();
             });
         },
     );

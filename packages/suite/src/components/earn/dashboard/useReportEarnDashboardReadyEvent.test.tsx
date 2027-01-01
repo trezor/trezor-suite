@@ -15,13 +15,11 @@ import {
 const staking: StakingDashboardReadyPayload = {
     hasStakingPosition: true,
     availableStakingCount: 4,
-    hasShowMore: true,
 };
 const yieldState: YieldDashboardReadyPayload = {
     hasYieldPosition: true,
     hasClaimBanner: true,
     availableVaultCount: 3,
-    hasShowMore: false,
 };
 
 type Props = Parameters<typeof useReportEarnDashboardReadyEvent>[0];
@@ -72,13 +70,12 @@ describe('Earn dashboard ready analytics', () => {
                     hasClaimBanner: true,
                     availableVaultCount: 3,
                     availableStakingCount: 4,
-                    hasShowMore: true,
                 },
             });
 
             act(() => {
                 result.current.onStakingReady({ ...staking, hasStakingPosition: false });
-                result.current.onYieldReady({ ...yieldState, hasShowMore: true });
+                result.current.onYieldReady({ ...yieldState, hasClaimBanner: false });
             });
             expect(analytics.report).toHaveBeenCalledTimes(1);
         },
@@ -90,13 +87,12 @@ describe('Earn dashboard ready analytics', () => {
             isStakingDisabled: true,
         });
 
-        act(() => result.current.onYieldReady({ ...yieldState, hasShowMore: true }));
+        act(() => result.current.onYieldReady(yieldState));
 
         expect(analytics.report).toHaveBeenCalledWith({
             type: 'earn/dashboard-ready',
             payload: {
                 ...yieldState,
-                hasShowMore: true,
                 hasStakingPosition: false,
                 availableStakingCount: 0,
             },
@@ -136,7 +132,6 @@ describe('Earn dashboard ready analytics', () => {
                 hasClaimBanner: false,
                 availableVaultCount: 0,
                 availableStakingCount: 0,
-                hasShowMore: false,
             },
         });
     });

@@ -7,11 +7,11 @@ import { useServices } from '@trezor/dependency-injection';
 type DashboardReadyPayload = EventInstance<typeof events.earnDashboardReadyEvent>['payload'];
 export type StakingDashboardReadyPayload = Pick<
     DashboardReadyPayload,
-    'hasStakingPosition' | 'availableStakingCount' | 'hasShowMore'
+    'hasStakingPosition' | 'availableStakingCount'
 >;
 export type YieldDashboardReadyPayload = Omit<
     DashboardReadyPayload,
-    'hasStakingPosition' | 'availableStakingCount'
+    keyof StakingDashboardReadyPayload
 >;
 
 type UseReportEarnDashboardReadyEventParams = {
@@ -22,13 +22,11 @@ type UseReportEarnDashboardReadyEventParams = {
 const EMPTY_STAKING: StakingDashboardReadyPayload = {
     hasStakingPosition: false,
     availableStakingCount: 0,
-    hasShowMore: false,
 };
 const EMPTY_YIELD: YieldDashboardReadyPayload = {
     hasYieldPosition: false,
     hasClaimBanner: false,
     availableVaultCount: 0,
-    hasShowMore: false,
 };
 
 export const useReportEarnDashboardReadyEvent = ({
@@ -50,14 +48,7 @@ export const useReportEarnDashboardReadyEvent = ({
         hasReportedRef.current = true;
         analytics.report({
             type: events.earnDashboardReadyEvent.name,
-            payload: {
-                hasYieldPosition: yieldState.hasYieldPosition,
-                hasStakingPosition: staking.hasStakingPosition,
-                hasClaimBanner: yieldState.hasClaimBanner,
-                availableVaultCount: yieldState.availableVaultCount,
-                availableStakingCount: staking.availableStakingCount,
-                hasShowMore: staking.hasShowMore || yieldState.hasShowMore,
-            },
+            payload: { ...staking, ...yieldState },
         });
     }, [analytics, isStakingDisabled, isYieldDisabled]);
 
