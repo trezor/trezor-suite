@@ -473,6 +473,25 @@ describe('tradingMiddleware', () => {
         },
     );
 
+    it('should keep the sell account key when the sell form is entered back from the sell confirm route', () => {
+        const buyAccountKey = mockAccountKey({ descriptor: 'buyaccountkey' });
+        const sellAccountKey = mockAccountKey({ descriptor: 'sellaccountkey' });
+        const store = initStore(
+            getInitialState({
+                trading: {
+                    ...initialState,
+                    buy: { ...initialState.buy, tradingAccountKey: buyAccountKey },
+                    sell: { ...initialState.sell, tradingAccountKey: sellAccountKey },
+                },
+                router: tradingMiddlewareFixtures.TRADING_SELL_CONFIRM_ROUTE,
+            }),
+        );
+
+        store.dispatch(routerLocationChange({ ...tradingMiddlewareFixtures.TRADING_SELL_ROUTE }));
+
+        expect(store.getState().wallet.trading.sell.tradingAccountKey).toBe(sellAccountKey);
+    });
+
     it.each([
         ['buy' as const, tradingMiddlewareFixtures.TRADING_BUY_ROUTE],
         ['sell' as const, tradingMiddlewareFixtures.TRADING_SELL_ROUTE],
