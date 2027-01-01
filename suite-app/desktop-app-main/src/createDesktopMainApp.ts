@@ -350,6 +350,11 @@ export const createDesktopMainApp =
         });
 
         deps.mainWindowProxy.on('init', async mainWindow => {
+            mainWindow.webContents.once('destroyed', messages.detach);
+            mainWindow.webContents.on('did-start-navigation', event => {
+                if (event.isMainFrame && !event.isSameDocument) messages.detach();
+            });
+
             deps.logger.info('main', 'Main window initialized - calling handshake');
             const statePatch = processStatePatch();
             // load and wait for handshake message from renderer

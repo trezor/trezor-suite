@@ -213,12 +213,6 @@ export const initMessageSystem = ({
         attached = false;
         owner.setContext(undefined);
     };
-    mainWindowProxy.on('destroy', detach);
-    mainWindowProxy.on('init', window => {
-        window.webContents.on('did-start-navigation', event => {
-            if (event.isMainFrame && !event.isSameDocument) detach();
-        });
-    });
 
     return { connect, stop, detach, confirm, reset, startBackground, check };
 };
