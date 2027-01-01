@@ -7,7 +7,14 @@ import {
     selectSelectedAccountKey,
 } from '@suite/account';
 import { type DesktopAnalyticsDep, events } from '@suite/analytics';
-import { processLegacyMetadataIntoSuiteSyncThunk } from '@suite/labeling';
+import {
+    type MoveLabelsForRbfThunkDeps,
+    type MoveLabelsForRbfThunkState,
+    type StateBeforePush,
+    asStateBeforePush,
+    moveLabelsForRbfThunk,
+    processLegacyMetadataIntoSuiteSyncThunk,
+} from '@suite/labeling';
 import {
     type MetadataRootState,
     metadataLabelingActions,
@@ -64,13 +71,6 @@ import { getSynchronize } from '@trezor/utils';
 
 import { RBF_ERROR_ALREADY_MINED } from './replaceByFeeErrorThunk';
 import { MODULE_PREFIX } from './sendThunksConsts';
-import {
-    type MoveLabelsForRbfThunkDeps,
-    type MoveLabelsForRbfThunkState,
-    type StateBeforePush,
-    asStateBeforePush,
-    moveLabelsForRbfThunk,
-} from '../../labels/moveLabelsForRbfThunk';
 
 type SaveSendFormDraftThunkParams = { formState: FormState };
 

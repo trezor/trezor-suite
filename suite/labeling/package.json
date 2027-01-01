@@ -17,6 +17,8 @@
         "@suite-common/device": "workspace:*",
         "@suite-common/message-system": "workspace:*",
         "@suite-common/metadata-types": "workspace:*",
+        "@suite-common/suite-rbf-labels-migrations": "workspace:*",
+        "@suite-common/suite-rbf-labels-migrations-types": "workspace:*",
         "@suite-common/suite-sync": "workspace:*",
         "@suite-common/suite-sync-storage": "workspace:*",
         "@suite-common/suite-sync-types": "workspace:*",
@@ -47,5 +49,9 @@
         "react-redux": "9.3.1",
         "react-select": "^5.10.2",
         "redux": "^5.0.1"
+    },
+    "devDependencies": {
+        "@suite-common/test-utils": "workspace:*",
+        "@suite/suite-lifecycle": "workspace:*"
     }
 }
