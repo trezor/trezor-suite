@@ -1,5 +1,5 @@
 import type { MessageSystem } from '@suite-common/suite-types';
-import { decodeJws, verifyJws } from '@suite-common/suite-utils';
+import { decodeJws, type verifyJws } from '@suite-common/suite-utils';
 import { scheduleAction } from '@trezor/utils';
 
 import { CONFIG_URL_REMOTE, FETCH_TIMEOUT_IN_MS, JWS_SIGN_ALGORITHM, VERSION } from './constants';
@@ -10,7 +10,7 @@ export const getRemoteConfigUrl = (isCodesignBuild: boolean) =>
 type ConfigFetch = (url: string, init: { signal?: AbortSignal }) => Promise<Response>;
 
 /** Desktop uses the same Chromium session as the renderer for Tor and request filtering. */
-export const fetchRemoteConfigJws = (url: string, request: ConfigFetch = fetch) =>
+export const fetchRemoteConfigJws = (url: string, request: ConfigFetch) =>
     scheduleAction(
         async signal => {
             const response = await request(url, { signal });
@@ -29,7 +29,7 @@ export const fetchRemoteConfigJws = (url: string, request: ConfigFetch = fetch) 
  * bundled public key and returns the payload. Throws on any failure, so an unverified config can
  * never reach condition evaluation.
  */
-export const verifyConfigJws = (configJws: string): MessageSystem => {
+export const verifyConfigJws = (configJws: string, verify: typeof verifyJws): MessageSystem => {
     const decodedJws = decodeJws(configJws);
 
     if (!decodedJws) {
@@ -41,7 +41,7 @@ export const verifyConfigJws = (configJws: string): MessageSystem => {
         throw Error(`Wrong algorithm in JWS config header: ${algorithmInHeader}`);
     }
 
-    const isAuthenticityValid = verifyJws(configJws, JWS_SIGN_ALGORITHM);
+    const isAuthenticityValid = verify(configJws, JWS_SIGN_ALGORITHM);
 
     if (!isAuthenticityValid) {
         throw Error('Config authenticity is invalid');
@@ -49,7 +49,11 @@ export const verifyConfigJws = (configJws: string): MessageSystem => {
 
     const config: MessageSystem = JSON.parse(decodedJws.payload);
 
-    if (VERSION !== config.version) {
+    if (
+        VERSION !== config.version ||
+        !Number.isSafeInteger(config.sequence) ||
+        !Array.isArray(config.actions)
+    ) {
         throw Error('Config version is not supported');
     }
 

@@ -1,16 +1,22 @@
 import {
     type ConditionEvaluationParams,
+    getDeviceFacts,
     getValidExperimentIds as getValidExperimentIdsForPlatform,
     getValidMessages as getValidMessagesForPlatform,
+    isDeviceCompatible as matchesDevice,
+    isDurationCompatible as matchesDuration,
     validateConditions as validateConditionsForPlatform,
 } from '@suite-common/message-system-core';
 import type {
     Action,
     Category,
     Condition,
+    Device,
+    Duration,
     Experiments,
     Localization,
     MessageSystem,
+    TrezorDevice,
 } from '@suite-common/suite-types';
 import { exhaustive } from '@trezor/type-utils';
 
@@ -21,19 +27,25 @@ export {
     categorizeMessages,
     createVersionRange,
     isCountryCodeCompatible,
-    isDeviceCompatible,
-    isDurationCompatible,
     isEnvironmentCompatible,
     isTransportCompatible,
     isVersionCompatible,
 } from '@suite-common/message-system-core';
 
-export type Options = Omit<ConditionEvaluationParams, 'getPlatform'>;
+export type Options = Omit<
+    ConditionEvaluationParams,
+    'getPlatform' | 'now' | 'device' | 'hasContext'
+> & {
+    device?: TrezorDevice;
+};
 
 // In the renderer the platform facts are read from the ambient environment on every evaluation.
 // The Electron main process has no `window`, so it passes them to the core explicitly instead.
 const toEvaluationParams = (options: Options): ConditionEvaluationParams => ({
     ...options,
+    device: getDeviceFacts(options.device),
+    now: Date.now(),
+    hasContext: true,
     getPlatform: getMessageSystemPlatform,
 });
 
@@ -220,3 +232,7 @@ export const getDefaultConditionValue = (key: keyof Condition): Condition[keyof 
             return exhaustive(key);
     }
 };
+
+export const isDeviceCompatible = (conditions: Device[], device?: TrezorDevice) =>
+    matchesDevice(conditions, getDeviceFacts(device));
+export const isDurationCompatible = (duration: Duration) => matchesDuration(duration, Date.now());

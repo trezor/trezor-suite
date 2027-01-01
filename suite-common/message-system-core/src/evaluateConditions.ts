@@ -46,9 +46,7 @@ export const createVersionRange = (versions: Version | undefined): string | null
 const transformVersionToSemverFormat = (version: string | undefined): string =>
     semver.valid(semver.coerce(version)) || '';
 
-export const isDurationCompatible = (durationCondition: Duration): boolean => {
-    const currentDate = Date.now();
-
+export const isDurationCompatible = (durationCondition: Duration, currentDate: number): boolean => {
     const from = Date.parse(durationCondition.from);
     const to = Date.parse(durationCondition.to);
 
@@ -89,7 +87,7 @@ export const areSettingsCompatible = (
 
 export const isTransportCompatible = (
     transportCondition: Transport,
-    transports: TransportInfo[],
+    transports: Pick<TransportInfo, 'type' | 'version'>[],
 ): boolean =>
     transports
         .flatMap(t => {
@@ -106,7 +104,7 @@ export const isTransportCompatible = (
 
 const isThpPropertiesCompatible = (
     condition?: TrezorHostProtocolTHPProperties,
-    device?: NonNullable<TrezorDevice['thp']>['properties'],
+    device?: DeviceFacts['properties'],
 ) => {
     if (!condition) return true;
 
@@ -148,21 +146,39 @@ const isThpPropertiesCompatible = (
     return true;
 };
 
-export const isDeviceCompatible = (deviceConditions: Device[], device?: TrezorDevice): boolean => {
-    // if device conditions are empty, then device should be empty
-    if (!deviceConditions.length) {
-        return !device;
-    }
-    if (!device?.features) {
-        return false;
-    }
+export const getDeviceFacts = (device?: TrezorDevice) => {
+    if (!device) return undefined;
+    const properties = device.thp?.properties;
 
-    const deviceFwVersion = getFirmwareVersion(device);
-    const deviceBootloaderVersion = getBootloaderVersion(device);
-    const deviceFwRevision = getFirmwareRevision(device);
-    const deviceFwType = device.firmwareType;
-    const deviceInternalModel = device.features.internal_model.toLowerCase();
-    const deviceVendor = device.features.vendor?.toLowerCase();
+    return {
+        firmware: getFirmwareVersion(device),
+        bootloader: getBootloaderVersion(device),
+        revision: getFirmwareRevision(device),
+        variant: device.firmwareType,
+        model: device.features?.internal_model,
+        vendor: device.features?.vendor,
+        properties: properties && {
+            internal_model: properties.internal_model,
+            model_variant: properties.model_variant,
+            protocol_version_major: properties.protocol_version_major,
+            protocol_version_minor: properties.protocol_version_minor,
+            pairing_methods: properties.pairing_methods,
+        },
+    };
+};
+export type DeviceFacts = NonNullable<ReturnType<typeof getDeviceFacts>>;
+
+export const isDeviceCompatible = (deviceConditions: Device[], device?: DeviceFacts): boolean => {
+    if (!deviceConditions.length) return !device;
+    if (!device?.model) return false;
+    const {
+        firmware: deviceFwVersion,
+        bootloader: deviceBootloaderVersion,
+        revision: deviceFwRevision,
+        variant: deviceFwType,
+    } = device;
+    const deviceInternalModel = device.model.toLowerCase();
+    const deviceVendor = device.vendor?.toLowerCase();
 
     return deviceConditions.some(deviceCondition => {
         const {
@@ -191,7 +207,7 @@ export const isDeviceCompatible = (deviceConditions: Device[], device?: TrezorDe
             ((bootloaderRange !== null &&
                 semver.satisfies(deviceBootloaderVersion, bootloaderRange)) ||
                 bootloaderCondition === '*') &&
-            isThpPropertiesCompatible(thpPropertiesCondition, device.thp?.properties)
+            isThpPropertiesCompatible(thpPropertiesCondition, device.properties)
         );
     });
 };
@@ -242,7 +258,15 @@ export const validateConditions = (condition: Condition, params: ConditionEvalua
         countryCodes: countryCodeCondition,
     } = condition;
 
-    if (durationCondition && !isDurationCompatible(durationCondition)) {
+    // No renderer means the device and preferences are unknown. In particular, devices: []
+    // requires an observed absence of a device.
+    if (
+        !params.hasContext &&
+        (deviceCondition || settingsCondition || transportCondition || countryCodeCondition)
+    )
+        return false;
+
+    if (durationCondition && !isDurationCompatible(durationCondition, params.now)) {
         return false;
     }
 

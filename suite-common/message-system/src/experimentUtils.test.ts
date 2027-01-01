@@ -1,9 +1,9 @@
+import { assignExperiments, getExperimentInclusions } from '@suite-common/message-system-core';
 import { getWeakRandomId } from '@trezor/utils';
 
 import { experimentTest, getArrayOfInstanceIds } from './__fixtures__/experimentUtils';
 import {
     buildExperimentGroupRanges,
-    getActiveExperimentGroup,
     getExperimentGroupByInclusion,
     getInclusionFromInstanceId,
 } from './experimentUtils';
@@ -92,14 +92,14 @@ describe('testing experiment utils', () => {
         });
     });
 
-    describe('getActiveExperimentGroup', () => {
+    describe('assignExperiments', () => {
         const mockRandomInt = (isAGroup: boolean) => {
             (getWeakRandomId as jest.Mock).mockImplementation(() =>
                 isAGroup ? '1XxK0mwana' : 'AyRQxROQKW',
             );
         };
 
-        it('test getActiveExperimentGroup share of variant inclusion', () => {
+        it('test assignExperiments share of variant inclusion', () => {
             const sampleSize = 1000;
             let groupACount = 0;
             let groupBCount = 0;
@@ -116,10 +116,11 @@ describe('testing experiment utils', () => {
             const arrayOfIds = [...arrayOfIdsAGroup, ...arrayOfIdsBGroup];
 
             arrayOfIds.forEach(id => {
-                const selectedGroup = getActiveExperimentGroup({
-                    experiment: experimentTest,
-                    instanceId: id,
-                });
+                const selectedGroup = assignExperiments({
+                    experiments: [{ conditions: [], experiment: experimentTest }],
+                    validExperiments: [experimentTest.id],
+                    inclusions: getExperimentInclusions(id, [experimentTest.id]),
+                }).assignments[experimentTest.id];
 
                 if (selectedGroup?.variant === 'A') {
                     groupACount += 1;
