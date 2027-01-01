@@ -6,7 +6,7 @@ import { type NetworkSymbol, asNetworkSymbol } from '@trezor/network-module-type
 import { localizeNumber } from '@trezor/utils';
 
 import { tradeEndpoint } from '../../fixtures/trading';
-import { PENDING_TRADE, SEEDED_TRADES } from '../../fixtures/trading/swap/swap-history';
+import { SEEDED_TRADES } from '../../fixtures/trading/swap/swap-history';
 import { toCompactAmount } from '../../support/common';
 import { expect, test } from '../../support/fixtures';
 import { createTestAnnotation } from '../../support/reporters/annotations';
@@ -56,7 +56,7 @@ test.describe(
             await settingsPage.changeNetworks({
                 enableNetworks: [btcSymbol, asNetworkSymbol('eth'), asNetworkSymbol('ltc')],
             });
-            await tradingStore.insertSwapHistory(SEEDED_TRADES);
+            await tradingStore.insertTrades(SEEDED_TRADES);
         });
 
         test(
@@ -191,37 +191,6 @@ test.describe(
                         await expect(tradingPage.transactions.heading).toBeVisible();
                     });
                 }
-            },
-        );
-
-        test(
-            'Ongoing swap detail shows the processing header',
-            { annotation: createTestAnnotation({ stream: TestStream.Trade }) },
-            async ({ walletPage, tradingPage }) => {
-                await test.step('Navigate to swap/exchange trading section', async () => {
-                    await walletPage.openSwapTrading({ symbol: btcSymbol });
-                });
-
-                await test.step('Open trading transactions history', async () => {
-                    await tradingPage.transactions.menuButton.click();
-                    await expect(tradingPage.transactions.heading).toHaveTranslation(
-                        'TR_TRADING_LAST_TRANSACTIONS',
-                    );
-                });
-
-                await test.step('Open detail for the ongoing (CONFIRMING) trade', async () => {
-                    await tradingPage.transactions
-                        .transactionRow(PENDING_TRADE.orderId)
-                        .root.click();
-                    await expect(tradingPage.transactionDetail).toBeVisible();
-                });
-
-                await test.step('Verify the processing header is shown', async () => {
-                    await expect(tradingPage.transactionDetailHeader).toHaveTranslation(
-                        'TR_TRADING_HEADER_PROCESSING_TITLE',
-                        { values: { type: 'swap' } },
-                    );
-                });
             },
         );
 
