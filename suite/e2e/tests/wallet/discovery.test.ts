@@ -22,6 +22,10 @@ const coinsToActivate: NetworkSymbol[] = [
 ];
 
 test.describe('Discovery', { tag: ['@T3W1', '@T3T1'] }, () => {
+    // The deliberate mid-discovery reload below tears down the Connect core while a UI response
+    // is still in flight, which throws this benign error from the unloading document.
+    test.use({ ignoreJSExceptions: ['postMessage: _core not found'] });
+
     test.beforeEach(async ({ onboardingPage }) => {
         await onboardingPage.completeOnboarding();
     });
