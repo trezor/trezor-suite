@@ -176,6 +176,8 @@ type getAccountTypeNameProps = {
 export const getAccountTypeName = ({ path, accountType, networkType }: getAccountTypeNameProps) => {
     if (!networkType) return null;
 
+    if (accountType === 'imported') return 'TR_ACCOUNT_TYPE_WATCH_ONLY';
+
     if (networkType !== 'bitcoin') {
         switch (accountType) {
             case 'ledger':

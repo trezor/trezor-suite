@@ -224,6 +224,11 @@ export const messages = defineMessages({
         defaultMessage: 'Add account',
         id: 'TR_ADD_ACCOUNT',
     },
+    TR_ACCOUNT_TYPE_WATCH_ONLY: {
+        defaultMessage: 'Watch-only',
+        id: 'TR_ACCOUNT_TYPE_WATCH_ONLY',
+        dynamic: true,
+    },
     TR_ACCOUNT_COUNT: {
         defaultMessage: '{count, plural, one {# account} other {# accounts}}',
         id: 'TR_ACCOUNT_COUNT',

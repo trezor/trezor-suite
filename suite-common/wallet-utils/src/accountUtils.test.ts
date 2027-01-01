@@ -50,6 +50,7 @@ import {
     isAccountOutdated,
     isDirectRpcHistoryUnscanned,
     isTestnet,
+    isWatchOnlyAccount,
     sortByBIP44AddressIndex,
     sortByCoin,
     substituteBip43Path,
@@ -102,6 +103,23 @@ describe('account utils', () => {
             it(f.description, () => {
                 expect(substituteBip43Path(f.pathTemplate, f.index)).toBe(f.result);
             });
+        });
+    });
+
+    describe('watch-only account', () => {
+        it.each(['bitcoin', 'ethereum'] as const)(
+            'is named Watch-only on a %s network',
+            networkType => {
+                expect(getAccountTypeName({ accountType: 'imported', networkType })).toBe(
+                    'TR_ACCOUNT_TYPE_WATCH_ONLY',
+                );
+            },
+        );
+
+        it('is recognised by its type or by the imported flag', () => {
+            expect(isWatchOnlyAccount({ accountType: 'imported' })).toBe(true);
+            expect(isWatchOnlyAccount({ accountType: 'segwit', imported: true })).toBe(true);
+            expect(isWatchOnlyAccount({ accountType: 'normal' })).toBe(false);
         });
     });
 
