@@ -1066,6 +1066,7 @@ const readDeclaredClientName = (params?: Record<string, unknown>) => {
 };
 
 export const init: ModuleInit = ({ mainWindowProxy, store, logger }) => {
+    let isQuitting = false;
     let httpServer: HttpServer<Record<never, never>> | null = null;
     let sessionId: string | null = null;
     let sessionProcessInfo: ConnectProcessInfo | undefined;
@@ -1085,6 +1086,8 @@ export const init: ModuleInit = ({ mainWindowProxy, store, logger }) => {
         httpServer?.server.listening ? httpServer.getServerAddress().port : null;
 
     const startServer = async (port: number) => {
+        if (isQuitting) return;
+
         if (getListeningPort() !== null) {
             logger.info(LOG_PREFIX, 'MCP server is already running');
 
@@ -1342,6 +1345,13 @@ export const init: ModuleInit = ({ mainWindowProxy, store, logger }) => {
             return;
         }
 
+        // A start already in progress is invisible to stopServer until it succeeds.
+        if (isQuitting) {
+            await newHttpServer.stop();
+
+            return;
+        }
+
         httpServer = newHttpServer;
         logger.info(
             LOG_PREFIX,
@@ -1412,7 +1422,11 @@ export const init: ModuleInit = ({ mainWindowProxy, store, logger }) => {
     };
 
     // Not queued, so that quitting does not wait for a start in progress.
-    const onQuit = () => stopServer();
+    const onQuit = () => {
+        isQuitting = true;
+
+        return stopServer();
+    };
 
     return { onLoad, onQuit };
 };

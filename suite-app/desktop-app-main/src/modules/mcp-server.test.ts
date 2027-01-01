@@ -227,6 +227,17 @@ describe('MCP server', () => {
         cleanup = undefined;
     });
 
+    it('does not start a queued server after quitting', async () => {
+        const server = await startMcpServer({ storeOverrides: { enabled: false } });
+        cleanup = server.cleanup;
+
+        const enabling = ipcHandlers['mcp/set-enabled']?.({}, true);
+        await server.cleanup();
+        await enabling;
+
+        expect(await ipcHandlers['mcp/get-settings']?.({})).toMatchObject({ running: false });
+    });
+
     describe('authentication', () => {
         it('rejects requests without Authorization header with 401', async () => {
             const server = await startMcpServer();
