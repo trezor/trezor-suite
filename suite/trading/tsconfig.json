@@ -57,6 +57,7 @@
         { "path": "../device" },
         { "path": "../discovery" },
         { "path": "../discreet-mode" },
+        { "path": "../external-links" },
         { "path": "../feature-feedback" },
         { "path": "../form" },
         { "path": "../forms" },

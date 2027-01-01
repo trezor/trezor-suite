@@ -4,9 +4,9 @@ import { isFinalStatus } from '@suite-common/trading';
 
 import {
     type DetailHeaderMessages,
-    type TradingDetailProgress,
+    type DetailProgressPhase,
     processingHeaderMessages,
-} from '#src/views/wallet/trading/common/TradingDetail/utils';
+} from '../../../utils/detailProgress';
 
 const sellPreSendStatuses: SellTradeStatus[] = [
     'REQUESTING',
@@ -33,7 +33,7 @@ export const getSellDetailStatusStep = (tradeStatus: SellTradeStatus): SellDetai
     }
 };
 
-export const getSellDetailProgress = (tradeStatus: SellTradeStatus): TradingDetailProgress => {
+export const getSellDetailProgress = (tradeStatus: SellTradeStatus): DetailProgressPhase => {
     if (sellPreSendStatuses.includes(tradeStatus)) {
         return 'customerAction';
     }

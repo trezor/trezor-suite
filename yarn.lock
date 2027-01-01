@@ -18960,6 +18960,7 @@ __metadata:
     "@suite/device": "workspace:*"
     "@suite/discovery": "workspace:*"
     "@suite/discreet-mode": "workspace:*"
+    "@suite/external-links": "workspace:*"
     "@suite/feature-feedback": "workspace:*"
     "@suite/form": "workspace:*"
     "@suite/forms": "workspace:*"

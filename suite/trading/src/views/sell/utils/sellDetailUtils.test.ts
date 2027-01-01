@@ -1,13 +1,12 @@
 import { type SellTradeStatus } from 'invity-api';
 
-import { type TradingDetailProgress } from '#src/views/wallet/trading/common/TradingDetail/utils';
-
 import {
     type SellDetailStatusStep,
     getSellDetailHeaderMessages,
     getSellDetailProgress,
     getSellDetailStatusStep,
-} from './utils';
+} from './sellDetailUtils';
+import { type DetailProgressPhase } from '../../../utils/detailProgress';
 
 describe('getSellDetailHeaderMessages', () => {
     it.each<SellTradeStatus>([
@@ -53,7 +52,7 @@ describe('getSellDetailStatusStep', () => {
 });
 
 describe('getSellDetailProgress', () => {
-    it.each<[SellTradeStatus, TradingDetailProgress]>([
+    it.each<[SellTradeStatus, DetailProgressPhase]>([
         ['REQUESTING', 'customerAction'],
         ['LOGIN_REQUEST', 'customerAction'],
         ['SITE_ACTION_REQUEST', 'customerAction'],

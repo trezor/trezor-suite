@@ -6,7 +6,7 @@ import { Column, Paragraph, type StepListItemState } from '@trezor/components';
 import { DetailProgress } from '../../../components/Detail/DetailProgress';
 import { DetailStatusLink } from '../../../components/Detail/DetailStatusLink';
 import { DetailStep } from '../../../components/Detail/DetailStep';
-import { getDetailStepState } from '../../../utils/detailProgress';
+import { getDetailStepState, getProcessingStepTitleId } from '../../../utils/detailProgress';
 import { useBuyDetailTrade } from '../hooks/useBuyDetailTrade';
 import { getBuyDetailHeaderMessages, getBuyDetailProgress } from '../utils/buyDetailUtils';
 
@@ -19,18 +19,6 @@ const getPaymentStepDescriptionId = (tradeStatus: BuyTradeStatus | undefined): T
     tradeStatus === 'SUBMITTED'
         ? 'TR_BUY_DETAIL_SUBMITTED_TEXT'
         : 'TR_BUY_DETAIL_WAITING_FOR_USER_TEXT';
-
-const getProcessingStepTitleId = (state: StepListItemState): TranslationKey => {
-    switch (state) {
-        case 'active':
-            return 'TR_TRADING_DETAIL_PROCESSING';
-        case 'done':
-            return 'TR_TRADING_DETAIL_PROCESSED';
-        case 'default':
-        case 'pending':
-            return 'TR_TRADING_DETAIL_WILL_PROCESS';
-    }
-};
 
 export const BuyDetailProgress = () => {
     const { trade, providerName, providerLogoUrl, statusUrl } = useBuyDetailTrade();

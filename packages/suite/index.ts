@@ -277,7 +277,6 @@ export { TradingExchangeFormWrapper } from './src/views/wallet/trading/exchange/
 export { useTradingRedirect } from './src/hooks/wallet/useTradingRedirect';
 export { useTradingSellConfirm } from './src/hooks/wallet/trading/useTradingSellConfirm';
 export { TradingOfferSell } from './src/views/wallet/trading/common/TradingSelectedOffer/TradingOfferSell/TradingOfferSell';
-export { TradingSellDetailContent } from './src/views/wallet/trading/sell/TradingSellDetail/TradingSellDetailContent';
 export { TradingSellFormWrapper } from './src/views/wallet/trading/sell/TradingSellFormWrapper';
 export { TradingTransactionsEmptyState } from './src/views/wallet/trading/common/TradingTransactions/TradingTransactionsEmptyState';
 export { TradingTransactionsList } from './src/views/wallet/trading/common/TradingTransactions/TradingTransactionsList';
