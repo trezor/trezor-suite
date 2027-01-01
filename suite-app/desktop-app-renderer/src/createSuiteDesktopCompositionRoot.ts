@@ -46,6 +46,7 @@ export const createSuiteDesktopCompositionRoot = (): SuiteDesktopCompositionRoot
     const suiteServices = createSuiteServicesCompositionRoot({
         db,
         desktopApi,
+        messageSystemConfig: desktopApi.messageSystemConfig,
         dispatch: store.dispatch,
         getState: store.getState,
         history,

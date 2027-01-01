@@ -11,8 +11,12 @@ const unavailableAsync =
     (...args: unknown[]): Promise<never> =>
         Promise.reject(new Error(`desktopApi not available: ${[method, ...args].join(',')}`));
 
-export const createWebDesktopApi = (): DesktopApi => ({
+export const createWebDesktopApi = (
+    messageSystemConfig: DesktopApi['messageSystemConfig'],
+): DesktopApi => ({
     available: false,
+    resetMessageSystem: unavailable('resetMessageSystem'),
+    messageSystemConfig,
     on: unavailable('on'),
     once: unavailable('once'),
     removeAllListeners: unavailable('removeAllListeners'),

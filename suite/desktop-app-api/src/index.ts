@@ -25,3 +25,4 @@ export type {
 export { inAppBrowserBounds, inAppBrowserOpenPayload } from './messages';
 
 export { type DesktopApiDep, injectDesktopApi } from './desktopApiDependency';
+export { messageContextSchema, messagePreferencesSchema } from './messageSystem';

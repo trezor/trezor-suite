@@ -23,7 +23,6 @@ import * as httpReceiverModule from './http-receiver';
 import * as appsEmbedding from './in-app-browser';
 import * as mcpServer from './mcp-server';
 import * as menu from './menu';
-import * as messageSystem from './message-system';
 import * as metadata from './metadata';
 import type {
     Dependencies,
@@ -33,7 +32,6 @@ import type {
     ModuleQuit,
 } from './module';
 import * as powerMonitor from './power-monitor';
-import * as requestFilter from './request-filter';
 import * as requestInterceptor from './request-interceptor';
 import * as responseHeaders from './response-headers';
 import * as safeStorage from './safeStorage';
@@ -62,8 +60,7 @@ const MODULES: Module[] = [
     debug,
     menu,
     shortcuts,
-    requestFilter,
-    messageSystem,
+
     externalLinks,
     windowControls,
     theme,

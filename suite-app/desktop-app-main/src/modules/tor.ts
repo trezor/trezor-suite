@@ -175,7 +175,9 @@ const load = async ({ mainWindowProxy, store, mainThreadEmitter, logger }: Depen
         }, interval);
     };
 
-    const setupTor = async (shouldEnableTor: boolean) => {
+    let stopping = false;
+    const setupTor = async (shouldEnableTor: boolean, background = false): Promise<void> => {
+        if (stopping) return;
         const target = getTarget();
         const { useExternalTor, externalPort, host } = store.getTorSettings();
 
@@ -205,7 +207,7 @@ const load = async ({ mainWindowProxy, store, mainThreadEmitter, logger }: Depen
             try {
                 if (useExternalTor) {
                     await target.start();
-                    createFakeBootstrapProcess();
+                    if (!background) createFakeBootstrapProcess();
                 } else {
                     await target.start();
                 }
@@ -218,10 +220,10 @@ const load = async ({ mainWindowProxy, store, mainThreadEmitter, logger }: Depen
                 // so we make sure to stop it so we are able to restart it.
                 await target.stop();
 
-                // Curently we are retrying for ever in all the cases,
-                // but we could make it condiditional by throwing an error
-                // here in some cases.
-                setupTor(shouldEnableTor);
+                if (background || stopping) throw error;
+
+                // Keep the existing UI retry loop. Background retries are driven by the next check.
+                return setupTor(shouldEnableTor);
             } finally {
                 target.torController.removeAllListeners();
             }
@@ -271,13 +273,26 @@ const load = async ({ mainWindowProxy, store, mainThreadEmitter, logger }: Depen
         }
     });
 
+    let backgroundSetup: Promise<void> | undefined;
+    const startBackground = () => {
+        backgroundSetup ??= setupTor(true, true).catch(error => {
+            backgroundSetup = undefined;
+            throw error;
+        });
+
+        return backgroundSetup;
+    };
+
     ipcMain.handle('tor/toggle', async (_, shouldEnableTor: boolean) => {
         logger.info('tor', `Toggling ${shouldEnableTor ? 'ON' : 'OFF'}`);
 
         try {
             store.setTorSettings({ ...store.getTorSettings(), running: shouldEnableTor });
 
-            await setupTor(shouldEnableTor);
+            const startedAtLogin = backgroundSetup;
+            backgroundSetup = undefined;
+            if (startedAtLogin) await startedAtLogin;
+            if (!startedAtLogin || !shouldEnableTor) await setupTor(shouldEnableTor);
 
             // After setupTor we can assume TOR is available so we set the proxy of the backends.
             const proxySettings = getProxySettings(shouldEnableTor);
@@ -342,34 +357,38 @@ const load = async ({ mainWindowProxy, store, mainThreadEmitter, logger }: Depen
         store.setTorSettings({ ...store.getTorSettings(), running: true });
     }
 
-    return getTarget;
+    return {
+        startBackground,
+        stop: () => {
+            stopping = true;
+
+            return getTarget().stop();
+        },
+    };
 };
 
-type TorModule = (dependencies: Dependencies) => {
-    onLoad: () => Promise<HandshakeTorModule>;
-    onQuit: () => Promise<void>;
-};
-
-export const init: TorModule = dependencies => {
+export const init = (dependencies: Dependencies) => {
+    let loading: ReturnType<typeof load> | undefined;
+    const ensureLoaded = () =>
+        (loading ??= load(dependencies).catch(error => {
+            loading = undefined;
+            throw error;
+        }));
     let loaded = false;
-    let getTarget: any;
-
-    const onLoad = async () => {
+    const startBackground = async () => {
+        const module = await ensureLoaded();
+        if (!loaded) await module.startBackground();
+    };
+    const onLoad = async (): Promise<HandshakeTorModule> => {
         if (loaded) return { shouldRunTor: false };
-
+        await ensureLoaded();
         loaded = true;
-        getTarget = await load(dependencies);
-        const { running } = dependencies.store.getTorSettings();
 
-        return {
-            shouldRunTor: running,
-        };
+        return { shouldRunTor: dependencies.store.getTorSettings().running };
     };
-
     const onQuit = async () => {
-        dependencies.logger.info('tor', 'Stopping (app quit)');
-        await getTarget()?.stop();
+        if (loading) await (await loading).stop();
     };
 
-    return { onLoad, onQuit };
+    return { onLoad, onQuit, startBackground };
 };

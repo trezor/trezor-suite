@@ -1,6 +1,7 @@
 import ElectronStore from 'electron-store';
 
 import { type SuiteThemeVariant } from '@suite/desktop-app-api';
+import type { MessageSeed } from '@suite-common/message-system-core';
 
 import { getInitialWindowSize } from './screen';
 
@@ -15,6 +16,7 @@ export type WinBoundsCoords = WinBounds & {
 export class Store {
     private static instance: Store;
     private readonly store: ElectronStore<{
+        messageSystem: { confirmed: true; seed: MessageSeed };
         winBounds: WinBoundsCoords;
         updateSettings: UpdateSettings;
         themeSettings: SuiteThemeVariant;
@@ -37,6 +39,22 @@ export class Store {
         }
 
         return Store.instance;
+    }
+
+    public getMessageSystem(): MessageSeed | undefined {
+        const saved = this.store.get('messageSystem');
+
+        if (saved?.confirmed !== true || !saved.seed) return;
+        const { configSource, currentSequence, signedConfig } = saved.seed;
+        if (configSource !== 'local' && configSource !== 'remote') return;
+
+        return { configSource, currentSequence, signedConfig };
+    }
+    public saveMessageSystem(seed: MessageSeed) {
+        this.store.set('messageSystem', { confirmed: true, seed });
+    }
+    public resetMessageSystem() {
+        this.store.delete('messageSystem');
     }
 
     public getWinBounds() {

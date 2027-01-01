@@ -10,6 +10,7 @@ import {
     extraDependencies,
     rootReducer,
 } from '@suite-app/app';
+import { createMessageSystemConfig } from '@suite-common/message-system';
 import TrezorConnect from '@trezor/connect';
 import { asGetter } from '@trezor/dependency-injection';
 import type { CreateLogger } from '@trezor/logger';
@@ -58,9 +59,11 @@ export const createSuiteWebCompositionRoot = (): SuiteWebCompositionRoot => {
         window.reduxLogger = reduxLoggerControl;
     }
     const db = createDb({ dispatch: store.dispatch, reloadApp });
+    const messageSystemConfig = createMessageSystemConfig(false);
     const suiteServices = createSuiteServicesCompositionRoot({
         db,
-        desktopApi: createWebDesktopApi(),
+        desktopApi: createWebDesktopApi(messageSystemConfig),
+        messageSystemConfig,
         dispatch: store.dispatch,
         getState: store.getState,
         history,

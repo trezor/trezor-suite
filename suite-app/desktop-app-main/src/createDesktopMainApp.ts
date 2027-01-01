@@ -29,7 +29,9 @@ import { initBackgroundModules, initModules } from './modules';
 // todo: why is this separated here? shoudlnt it be part of modules?
 import { initBioAuthModule } from './modules/bioAuthModule';
 import { isWebContentsOfInAppBrowser } from './modules/in-app-browser';
+import { initMessageSystem } from './modules/message-system';
 import { mainThreadEmitter } from './modules/module';
+import { init as initRequestFilter } from './modules/request-filter';
 import { init as initTorModule } from './modules/tor';
 
 type DesktopMainAppDeps = {
@@ -105,27 +107,44 @@ export const createDesktopMainApp =
 
         // Load bridge module first, it is required in both UI and daemon mode
         const interceptor = createElectronSessionInterceptor();
+        const dependencies = {
+            mainWindowProxy: deps.mainWindowProxy,
+            store,
+            interceptor,
+            mainThreadEmitter,
+            cspNonce,
+            powerSaveBlocker: deps.powerSaveBlocker,
+            logger: deps.logger,
+        };
         const { loadModules: loadBackgroundModules, quitModules: quitBackgroundModules } =
-            initBackgroundModules({
-                mainWindowProxy: deps.mainWindowProxy,
-                store,
-                interceptor,
-                mainThreadEmitter,
-                cspNonce,
-                powerSaveBlocker: deps.powerSaveBlocker,
-                logger: deps.logger,
-            });
+            initBackgroundModules(dependencies);
 
         // todo:
         // @ts-expect-error ClientHanshake is no longer any. But I can't make loadmodules inner the same type since it called sooner
         const backgroundModulesResponse = await loadBackgroundModules(undefined);
+
+        initRequestFilter(dependencies);
+        const {
+            onLoad: loadTorModule,
+            onQuit: quitTorModule,
+            startBackground,
+        } = initTorModule(dependencies);
+        const messages = initMessageSystem({
+            store,
+            mainWindowProxy: deps.mainWindowProxy,
+            session: session.defaultSession,
+            startTor: startBackground,
+            onCheckError: () => deps.logger.warn('message-system', 'Configuration check failed'),
+        });
+        app.once('will-quit', messages.stop);
 
         // Daemon mode with no UI
         const { wasOpenedAtLogin } = app.getLoginItemSettings();
         const daemon = hasSwitch('bridge-daemon') || wasOpenedAtLogin;
         const daemonShowUI = hasSwitch('bridge-daemon-show-ui'); // show UI immediately even in daemon mode
         if (daemon && !daemonShowUI) {
-            deps.logger.info('main', 'App is hidden, starting bridge only');
+            deps.logger.info('main', 'Starting background services');
+            messages.startBackground();
             app.dock?.hide(); // hide dock icon on macOS
             const waitForFullStart = createDeferred<void>();
             const handleFullStart = () => {
@@ -153,7 +172,17 @@ export const createDesktopMainApp =
             app.on('activate', handleFullStart);
             app.on('open-url', openURL);
             mainThreadEmitter.on('app/show', handleFullStart);
+            const quitHidden = (event: Electron.Event) => {
+                event.preventDefault();
+                messages.stop();
+                void Promise.race([
+                    Promise.allSettled([quitTorModule(), quitBackgroundModules()]),
+                    resolveAfter(5000),
+                ]).then(() => app.quit());
+            };
+            app.once('before-quit', quitHidden);
             await waitForFullStart.promise;
+            app.off('before-quit', quitHidden);
             app.off('second-instance', handleSecondInstance);
             app.off('activate', handleFullStart);
             app.off('open-url', openURL);
@@ -179,15 +208,7 @@ export const createDesktopMainApp =
         deps.logger.debug('init', `Create Browser Window (${winBounds.width}x${winBounds.height})`);
 
         // init modules
-        const { loadModules, quitModules } = initModules({
-            mainWindowProxy: deps.mainWindowProxy,
-            store,
-            interceptor,
-            mainThreadEmitter,
-            cspNonce,
-            powerSaveBlocker: deps.powerSaveBlocker,
-            logger: deps.logger,
-        });
+        const { loadModules, quitModules } = initModules(dependencies);
 
         const reactivateWindow = () => {
             // Someone tried to run a second instance, we should focus our window.
@@ -240,18 +261,6 @@ export const createDesktopMainApp =
             }
 
             return loadModulesResponse(payload);
-        });
-
-        // Tor module initializes separated from general `initModules` because Tor is different
-        // since it is allowed to fail and then the user decides whether to `try again` or `disable`.
-        const { onLoad: loadTorModule, onQuit: quitTorModule } = initTorModule({
-            mainWindowProxy: deps.mainWindowProxy,
-            store,
-            interceptor,
-            mainThreadEmitter,
-            cspNonce,
-            powerSaveBlocker: deps.powerSaveBlocker,
-            logger: deps.logger,
         });
 
         const { onLoad: loadBioAuthModule, onQuit: quitBioAuthModule } = initBioAuthModule({
@@ -319,6 +328,7 @@ export const createDesktopMainApp =
             }
 
             deps.logger.info('modules', 'Quitting all modules');
+            messages.stop();
             await quitAllModules();
 
             // global cleanup
@@ -369,6 +379,7 @@ export const createDesktopMainApp =
                 deps.logger.info('hang-detect', 'Quitting app');
                 // This quit skips the `before-quit` teardown, while the bridge and tor modules may
                 // already have started their processes.
+                messages.stop();
                 await quitAllModules();
                 readyToQuit = true;
                 app.quit();

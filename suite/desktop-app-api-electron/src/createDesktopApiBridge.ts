@@ -24,44 +24,35 @@ const omitElectronEvent = <
     if (validation.isValidChannel(channel)) on(channel, (_, ...args) => listener(...args)); // call listener without event
 };
 
-const createMessageSystemConfigBridge = (
-    ipcRenderer: StrictIpcRenderer<unknown, IpcRendererEvent>,
-) => {
-    let generation = 0;
-
-    return {
-        fetchRemoteJws: () => ipcRenderer.invoke('message-system/fetch'),
-        restartPolling: async (check: () => Promise<void>) => {
-            const current = ++generation;
-            ipcRenderer.removeAllListeners('message-system/check');
-            const run = async () => {
-                try {
-                    await check();
-                } catch {
-                    // A failed check must not stop subsequent polls.
-                    console.error('Message system check failed');
-                }
-            };
-            await run();
-            if (current !== generation) return;
-
-            let running = false;
-            ipcRenderer.on('message-system/check', async () => {
-                if (running) return;
-                running = true;
-                await run();
-                running = false;
-            });
-            ipcRenderer.send('message-system/start-polling');
-        },
-    };
-};
-
 export const createDesktopApiBridge = <R extends StrictIpcRenderer<any, IpcRendererEvent>>(
     ipcRenderer: R,
 ): DesktopApi => ({
     available: true,
-    messageSystemConfig: createMessageSystemConfigBridge(ipcRenderer),
+    resetMessageSystem: () => ipcRenderer.send('message-system/reset'),
+    messageSystemConfig: {
+        context: value => ipcRenderer.send('message-system/context', value),
+        intent: value => ipcRenderer.send('message-system/intent', value),
+        connect: async (seed, receive) => {
+            ipcRenderer.removeAllListeners('message-system/snapshot');
+            ipcRenderer.on('message-system/snapshot', (_, snapshot) => receive(snapshot));
+            const {
+                currentSequence,
+                configSource,
+                dismissedMessages,
+                manualMessages,
+                manualExperiments,
+            } = seed;
+            receive(
+                await ipcRenderer.invoke('message-system/connect', {
+                    currentSequence,
+                    configSource,
+                    dismissedMessages,
+                    manualMessages,
+                    manualExperiments,
+                }),
+            );
+        },
+    },
     on: (channel, listener) =>
         omitElectronEvent(ipcRenderer.on.bind(ipcRenderer), channel, listener),
     once: (channel, listener) =>

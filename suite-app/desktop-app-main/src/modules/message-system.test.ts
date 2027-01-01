@@ -1,86 +1,86 @@
-import { CONFIG_URL_REMOTE, FETCH_CHECK_INTERVAL_IN_MS } from '@suite-common/message-system-core';
+import { validJws, validJwsWithSequence10 } from '@suite-common/message-system/mocks';
+import {
+    FETCH_CHECK_INTERVAL_IN_MS,
+    FETCH_INTERVAL_IN_MS,
+    type MessageSeed,
+} from '@suite-common/message-system-core';
 
 import { mockTorSettings } from './in-app-browser/mocks/mockTorSettings';
-import { init } from './message-system';
+import { initMessageSystem } from './message-system';
 import { MainWindowProxy } from '../libs/main-window-proxy';
-import type { StrictBrowserWindow } from '../typed-electron';
 
-const session = {
-    resolveProxy: jest.fn<Promise<string>, [string]>(),
-    fetch: jest.fn(() =>
-        Promise.resolve({ ok: true, text: () => Promise.resolve('signed config') }),
-    ),
+jest.mock('../ipcMain', () => ({ ipcMain: { handle: jest.fn(), on: jest.fn() } }));
+
+const setup = (
+    seed?: MessageSeed,
+    running = false,
+    startTor = jest.fn(() => Promise.resolve()),
+) => {
+    const mainWindowProxy = new MainWindowProxy();
+    const fetch = jest.fn(() => Promise.resolve(new Response(validJws)));
+    const resolveProxy = jest.fn(() => Promise.resolve('DIRECT'));
+    const saveMessageSystem = jest.fn();
+
+    const messages = initMessageSystem({
+        mainWindowProxy,
+        startTor,
+        onCheckError: jest.fn(),
+        session: { fetch, resolveProxy, getUserAgent: () => 'Suite' },
+        store: {
+            getTorSettings: () => mockTorSettings({ running }),
+            getMessageSystem: () => seed,
+            saveMessageSystem,
+            resetMessageSystem: jest.fn(),
+        },
+    });
+    messages.startBackground();
+
+    return { messages, fetch, resolveProxy, saveMessageSystem, startTor };
 };
-const event = { sender: { session, getUserAgent: () => 'Suite' } };
-let fetchConfig: (ipcEvent: typeof event) => Promise<string>;
-let startPolling: () => void;
 
-jest.mock('../ipcMain', () => ({
-    ipcMain: {
-        handle: (_channel: string, handler: typeof fetchConfig) => {
-            fetchConfig = handler;
-        },
-        on: (_channel: string, handler: typeof startPolling) => {
-            startPolling = handler;
-        },
-    },
-}));
-
-describe('desktop message system', () => {
-    const setup = (running = false) => {
-        const mainWindowProxy = new MainWindowProxy();
-        const send = jest.fn();
-        mainWindowProxy.setInstance({
-            isDestroyed: () => false,
-            webContents: { isDestroyed: () => false, send },
-        } as unknown as StrictBrowserWindow);
-        init({ mainWindowProxy, store: { getTorSettings: () => mockTorSettings({ running }) } });
-
-        return { mainWindowProxy, send };
-    };
-
+describe('background message system', () => {
+    beforeEach(() => {
+        jest.useFakeTimers();
+    });
     afterEach(() => {
         jest.useRealTimers();
-        jest.clearAllMocks();
     });
-
-    it('does nothing until requested and runs a single check interval for the current window', () => {
-        jest.useFakeTimers();
-        const { send, mainWindowProxy } = setup();
-        jest.advanceTimersByTime(FETCH_CHECK_INTERVAL_IN_MS);
-        expect(send).not.toHaveBeenCalled();
-        startPolling();
-        startPolling();
-        jest.advanceTimersByTime(FETCH_CHECK_INTERVAL_IN_MS);
-        expect(send).toHaveBeenCalledTimes(1);
-        expect(send).toHaveBeenCalledWith('message-system/check');
-        expect(session.fetch).not.toHaveBeenCalled();
-        mainWindowProxy.destroyInstance();
-        expect(jest.getTimerCount()).toBe(0);
+    it('requires an earlier consent decision before starting Tor or downloading', async () => {
+        const { fetch, startTor } = setup(undefined, true);
+        await jest.advanceTimersByTimeAsync(FETCH_INTERVAL_IN_MS);
+        expect(fetch).not.toHaveBeenCalled();
+        expect(startTor).not.toHaveBeenCalled();
     });
-
-    it('shares an in-flight download across reloads and releases it after completion', async () => {
-        setup();
-        await expect(Promise.all([fetchConfig(event), fetchConfig(event)])).resolves.toEqual([
-            'signed config',
-            'signed config',
-        ]);
-        expect(session.fetch).toHaveBeenCalledTimes(1);
-        expect(session.fetch).toHaveBeenCalledWith(
-            CONFIG_URL_REMOTE.develop,
-            expect.objectContaining({ credentials: 'omit', headers: { 'User-Agent': 'Suite' } }),
+    it('accepts a subsequent signed download with no renderer or IPC', async () => {
+        const { messages, fetch, saveMessageSystem } = setup({ configSource: 'remote' });
+        await jest.advanceTimersByTimeAsync(0);
+        expect(saveMessageSystem).toHaveBeenLastCalledWith(
+            expect.objectContaining({ currentSequence: 1 }),
         );
-        await fetchConfig(event);
-        expect(session.fetch).toHaveBeenCalledTimes(2);
+        fetch.mockResolvedValueOnce(new Response(validJwsWithSequence10));
+        messages.startBackground();
+        await jest.advanceTimersByTimeAsync(FETCH_INTERVAL_IN_MS);
+        expect(fetch).toHaveBeenCalledTimes(2);
+        expect(saveMessageSystem).toHaveBeenLastCalledWith(
+            expect.objectContaining({ currentSequence: 10 }),
+        );
     });
-
-    it('does not send a direct request while the Tor session is starting', async () => {
-        setup(true);
-        session.resolveProxy
-            .mockResolvedValueOnce('DIRECT')
-            .mockResolvedValueOnce('SOCKS5 127.0.0.1:9050');
-        await expect(fetchConfig(event)).rejects.toThrow('Tor proxy is not ready');
-        expect(session.fetch).not.toHaveBeenCalled();
-        await expect(fetchConfig(event)).resolves.toBe('signed config');
+    it('remains closed after Tor startup rejects and cancels retries on shutdown', async () => {
+        const startTor = jest.fn(() => Promise.reject(new Error('unavailable')));
+        const { messages, fetch } = setup({}, true, startTor);
+        await jest.advanceTimersByTimeAsync(FETCH_CHECK_INTERVAL_IN_MS);
+        expect(fetch).not.toHaveBeenCalled();
+        messages.stop();
+        await jest.advanceTimersByTimeAsync(FETCH_INTERVAL_IN_MS);
+        expect(startTor).toHaveBeenCalledTimes(2);
+    });
+    it('never sends directly when Tor is enabled and retries via SOCKS', async () => {
+        const { fetch, startTor, resolveProxy } = setup({}, true);
+        await jest.advanceTimersByTimeAsync(0);
+        expect(startTor).toHaveBeenCalledTimes(1);
+        expect(fetch).not.toHaveBeenCalled();
+        resolveProxy.mockResolvedValue('SOCKS5 127.0.0.1:9050');
+        await jest.advanceTimersByTimeAsync(FETCH_CHECK_INTERVAL_IN_MS);
+        expect(fetch).toHaveBeenCalledTimes(1);
     });
 });

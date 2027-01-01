@@ -18,6 +18,9 @@
             "path": "../../suite-common/delegated-identity-key"
         },
         {
+            "path": "../../suite-common/message-system"
+        },
+        {
             "path": "../../suite-common/message-system-core"
         },
         {
