@@ -70,7 +70,7 @@ export const createBitcoinSignTransaction =
             precomposedTransaction.rbfType === 'bump-fee' &&
             precomposedTransaction.useNativeRbf
         ) {
-            const { txid, utxo, outputs } = formState.rbfParams;
+            const { txid, utxo, outputs, changeAddress } = formState.rbfParams;
 
             refTxids.push(txid);
 
@@ -95,6 +95,7 @@ export const createBitcoinSignTransaction =
                 precomposedTransaction.outputs,
                 outputs,
                 txid,
+                changeAddress,
             );
         }
 

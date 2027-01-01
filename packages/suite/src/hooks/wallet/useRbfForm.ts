@@ -198,18 +198,27 @@ const useRbfState = ({ account, rbfParams, chainedTxs }: UseRbfProps): RbfState 
                   )
                 : otherUtxo;
 
+        // A cancel transaction sends everything back to a change address. Keeping that output
+        // is the only way to bump it, otherwise nothing is left to compose.
+        const isCancelTransaction =
+            rbfParams.type === 'bitcoin' && rbfParams.outputs.every(o => o.type === 'change');
+
         // override Account data
         const rbfAccount = {
             ...account,
             // on EVM, when send tx is pending, balance has not been changed yet
             availableBalance:
                 account.networkType === 'ethereum' ? account.balance : account.availableBalance,
-            utxo: rbfParams.type === 'bitcoin' ? rbfParams.utxo.concat(availableUtxo) : undefined,
+            // the send-max output of a cancel transaction would otherwise sweep in every other utxo
+            utxo:
+                rbfParams.type === 'bitcoin'
+                    ? rbfParams.utxo.concat(isCancelTransaction ? [] : availableUtxo)
+                    : undefined,
         };
 
         // transform original outputs
         const outputs = rbfParams.outputs.flatMap(o => {
-            if (o.type === 'change') return [];
+            if (o.type === 'change' && !isCancelTransaction) return [];
             if (o.type === 'opreturn') {
                 return {
                     ...DEFAULT_OPRETURN,
@@ -230,8 +239,8 @@ const useRbfState = ({ account, rbfParams, chainedTxs }: UseRbfProps): RbfState 
         // otherwise use decrease amount only as a fallback (see useEffect below)
         const setMaxOutputId =
             account.networkType === 'bitcoin' &&
-            !rbfParams.outputs.some(o => o.type === 'change') &&
-            availableUtxo.length < 1
+            (isCancelTransaction ||
+                (!rbfParams.outputs.some(o => o.type === 'change') && availableUtxo.length < 1))
                 ? outputs.findIndex(o => o.type === 'payment')
                 : undefined;
 

@@ -14,6 +14,7 @@
         {
             "path": "../../../packages/connect-common"
         },
+        { "path": "../network-bitcoin" },
         { "path": "../network-bitcoin-assets" },
         { "path": "../network-bitcoin-types" },
         {
