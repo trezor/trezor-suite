@@ -1,0 +1,33 @@
+import { bytesToHex, hexToBytes } from '@noble/hashes/utils.js';
+
+export { concatBytes } from '@noble/hashes/utils.js';
+
+/** Bytes as the wire JSON carries them (hex), or already decoded. */
+export type BytesLike = Uint8Array | string;
+
+export const toBytes = (value: BytesLike | null | undefined): Uint8Array => {
+    if (value == null) return new Uint8Array(0);
+
+    return typeof value === 'string' ? hexToBytes(value) : value;
+};
+
+export const toHex = (value: Uint8Array): string => bytesToHex(value);
+
+export const equalBytes = (a: Uint8Array | null, b: Uint8Array | null): boolean => {
+    if (a === null || b === null) return a === b;
+    if (a.length !== b.length) return false;
+
+    return a.every((byte, i) => byte === b[i]);
+};
+
+/**
+ * `n` as 4 big-endian bytes. Throws outside 0..0xffffffff, as it goes into signed messages and must
+ * never silently sign another number.
+ */
+export const u32 = (n: number): Uint8Array => {
+    if (!Number.isInteger(n) || n < 0 || n > 0xffffffff) {
+        throw new RangeError(`not a 32-bit unsigned integer: ${String(n)}`);
+    }
+
+    return Uint8Array.of((n >>> 24) & 0xff, (n >>> 16) & 0xff, (n >>> 8) & 0xff, n & 0xff);
+};

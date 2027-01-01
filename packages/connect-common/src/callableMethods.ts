@@ -25,6 +25,11 @@ export const connectPrivilegedMethods = [
     'evoluGetNode',
     'evoluSignRegistrationRequest',
     'evoluGetDelegatedIdentityKey',
+    // WARD's relay hands wardd a secret derived from the wallet's Evolu node.
+    'wardRelaySync',
+    'wardRelayFlush',
+    'wardRelayCatchUp',
+    'wardRelayStatus',
     // Suite's own firmware update, discovery and coinjoin authorization.
     'firmwareUpdate',
     'discoverAccounts',
