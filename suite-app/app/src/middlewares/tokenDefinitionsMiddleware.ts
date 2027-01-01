@@ -1,12 +1,13 @@
 import { type PayloadActionCreator, type UnknownAction } from '@reduxjs/toolkit';
 
+import {
+    type TokenDefinitionsRootState,
+    getSupportedDefinitionTypes,
+    getTokenDefinitionThunk,
+    selectNetworkTokenDefinitions,
+} from '@suite-common/token-definitions';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { createMiddlewareWithExtraDeps } from '@trezor/redux-utils';
-
-import { selectNetworkTokenDefinitions } from './tokenDefinitionsSelectors';
-import { getTokenDefinitionThunk } from './tokenDefinitionsThunks';
-import { type TokenDefinitionsRootState } from './tokenDefinitionsTypes';
-import { getSupportedDefinitionTypes } from './tokenDefinitionsUtils';
 
 type TokenDefinitionsMiddlewareState = TokenDefinitionsRootState;
 
