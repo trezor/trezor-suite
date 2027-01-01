@@ -79,6 +79,7 @@ export class TradingMock {
     private status?: string;
     private watchFields: Record<string, string> = {};
     private allowance?: AllowanceMock;
+    private signedOrder?: ExchangeTrade;
 
     constructor(private page: Page) {
         assertPassphraseEnv();
@@ -108,6 +109,18 @@ export class TradingMock {
         }
 
         return txid;
+    }
+
+    get hasSignedOrder(): boolean {
+        return !!this.signedOrder;
+    }
+
+    get lastSignedOrder(): ExchangeTrade {
+        if (!this.signedOrder) {
+            throw new Error('No signed order was intercepted (is interceptSignedOrder set up?)');
+        }
+
+        return this.signedOrder;
     }
 
     // Sell + swap only; call before discovery.
@@ -149,6 +162,26 @@ export class TradingMock {
         this.backend.setAllowance(allowance.chain === 'error' ? 'error' : allowance.amount);
         this.allowance = allowance;
         await this.routeTrade();
+    }
+
+    @step()
+    async interceptSignedOrder() {
+        if (this.tradeFlow !== 'swap') {
+            throw new Error('interceptSignedOrder is swap only');
+        }
+
+        await this.page.route(this.endpoints.trade, async route => {
+            const { trade } = route.request().postDataJSON();
+
+            if (!trade?.signature) {
+                await route.fallback();
+
+                return;
+            }
+
+            this.signedOrder = trade;
+            await route.fulfill({ json: { ...trade, status: this.status ?? 'CONFIRMING' } });
+        });
     }
 
     @step()

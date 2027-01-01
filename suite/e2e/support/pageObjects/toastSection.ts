@@ -4,6 +4,10 @@ import { type ActivityPreset, type ToastActivityPreset } from './activityPage';
 import { step, toCompactAmountWithSymbol } from '../common';
 import { expect } from '../testExtends/customMatchers';
 
+const ERROR_TOAST_PRESETS = ['error', 'sign-message-error', 'sign-tx-error'] as const;
+
+type ErrorToastPreset = (typeof ERROR_TOAST_PRESETS)[number];
+
 type VerifyTxSentToastParams = {
     account: string;
     amount: string;
@@ -25,7 +29,8 @@ export class ToastSection {
     readonly wrappedReceiveAmount: Locator;
     readonly txSentViewDetailsButton: Locator;
     readonly txDetailsConfirmed: Locator;
-    readonly toast = (preset: ActivityPreset): Locator => this.page.getByTestId(`@toast/${preset}`);
+    readonly toast = (preset: ActivityPreset | ErrorToastPreset): Locator =>
+        this.page.getByTestId(`@toast/${preset}`);
     readonly toastCloseButton = (preset: ToastActivityPreset): Locator =>
         this.page.getByTestId(`@toast/${preset}/close`);
 
@@ -44,6 +49,13 @@ export class ToastSection {
         this.wrappedReceiveAmount = this.page.getByTestId('@toast/tx-wrap/receive-amount');
         this.txSentViewDetailsButton = this.page.getByTestId('@toast/tx-sent/view-details');
         this.txDetailsConfirmed = this.page.getByTestId('@modal/tx-details/confirmed');
+    }
+
+    @step()
+    async expectNoErrorToast() {
+        for (const preset of ERROR_TOAST_PRESETS) {
+            await expect(this.toast(preset)).toBeHidden();
+        }
     }
 
     @step()
