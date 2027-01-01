@@ -48,7 +48,12 @@ export const EarnPositionInfoCard = ({ rows }: EarnPositionInfoCardProps) => {
             {visibleRows.map((row, index) => (
                 <Fragment key={row.key}>
                     {row.onClick ? (
-                        <GhostContainer onClick={row.onClick} width="100%" borderRadius={0}>
+                        <GhostContainer
+                            onClick={row.onClick}
+                            width="100%"
+                            borderRadius={0}
+                            data-testid={`@earn/position/info-row/${row.key}/button`}
+                        >
                             <EarnPositionInfoCardRowContent row={row} />
                         </GhostContainer>
                     ) : (

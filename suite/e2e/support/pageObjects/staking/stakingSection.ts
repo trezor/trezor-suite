@@ -76,6 +76,8 @@ export class StakingSection {
     readonly infoRow = (key: string) => this.page.getByTestId(`@earn/position/info-row/${key}`);
     readonly infoRowValue = (key: string) =>
         this.page.getByTestId(`@earn/position/info-row/${key}/value`);
+    readonly infoRowButton = (key: string) =>
+        this.page.getByTestId(`@earn/position/info-row/${key}/button`);
     readonly rewardsAmount: Locator;
     readonly votingDelegationRow: Locator;
     readonly providerNotice: Locator;
