@@ -264,6 +264,15 @@ export const messages = defineMessages({
         id: 'TR_ACCOUNT_TYPE_WATCH_ONLY',
         dynamic: true,
     },
+    TR_REMOVE_WATCH_ONLY_ACCOUNT: {
+        defaultMessage: 'Remove account',
+        id: 'TR_REMOVE_WATCH_ONLY_ACCOUNT',
+    },
+    TR_REMOVE_WATCH_ONLY_ACCOUNT_DESCRIPTION: {
+        defaultMessage:
+            'Trezor Suite stops tracking this account. Its funds stay where they are and you can add it again.',
+        id: 'TR_REMOVE_WATCH_ONLY_ACCOUNT_DESCRIPTION',
+    },
     TR_ACCOUNT_COUNT: {
         defaultMessage: '{count, plural, one {# account} other {# accounts}}',
         id: 'TR_ACCOUNT_COUNT',
