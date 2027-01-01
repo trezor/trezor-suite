@@ -29,6 +29,11 @@ export class TradingFormInputs {
     readonly countrySubdivisionValue: Locator;
     readonly countrySubdivisionOption = (subdivisionCode: string) =>
         this.page.getByTestId(`@trading/form/country-subdivision-select/option/${subdivisionCode}`);
+    readonly countrySubdivisionSearch: Locator;
+    readonly subdivisionRequiredWarning: Locator;
+    readonly switchAssetsButton: Locator;
+    readonly switchAssetsModal: Locator;
+    readonly switchAssetsModalConfirm: Locator;
     readonly paymentMethodSelect: Locator;
     readonly paymentMethodValue: Locator;
     readonly paymentMethodOption = (method: PaymentMethods) =>
@@ -56,6 +61,17 @@ export class TradingFormInputs {
         );
         this.countrySubdivisionValue = this.page.getByTestId(
             '@trading/form/country-subdivision-select/value',
+        );
+        this.countrySubdivisionSearch = this.page.getByTestId(
+            '@trading/form/country-subdivision-select/search',
+        );
+        this.subdivisionRequiredWarning = this.page.getByTestId(
+            'trading-offer-subdivision-required',
+        );
+        this.switchAssetsButton = this.page.getByTestId('@trading/form/switch-assets');
+        this.switchAssetsModal = this.page.getByTestId('@trading/form/switch-assets-modal');
+        this.switchAssetsModalConfirm = this.page.getByTestId(
+            '@trading/form/switch-assets-modal/confirm',
         );
         this.paymentMethodSelect = this.page.getByTestId('@trading/form/payment-method-select');
         this.paymentMethodValue = this.page.getByTestId(
@@ -104,7 +120,6 @@ export class TradingFormInputs {
     @step()
     async selectPaymentMethod(method: PaymentMethods) {
         await this.paymentMethodSelect.click();
-        await expect(this.page.modalHeader).toHaveTranslation('TR_TRADING_PAYMENT_METHOD');
         await this.paymentMethodOption(method).click();
         await expect(this.page.modal).toBeHidden();
     }

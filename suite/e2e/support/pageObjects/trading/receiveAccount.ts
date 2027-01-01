@@ -3,6 +3,7 @@ import { Locator, Page, expect } from '@playwright/test';
 import type { NetworkSymbol } from '@trezor/network-module-types';
 
 import { step } from '../../common';
+import { DevicePrompt } from '../devicePrompt';
 
 type ReceiveAccountParams = {
     symbol: NetworkSymbol;
@@ -28,18 +29,23 @@ export class TradingReceiveAccount {
     readonly receiveAccountModalAddAccountButton: Locator;
     readonly receiveAccountModalActivateNetworkButton: Locator;
     readonly receiveAccountModalUseExternalAccountButton: Locator;
+    readonly receiveAccountModalCloseButton: Locator;
 
     readonly receiveAddressModal: Locator;
     readonly receiveAddressModalConfirmButton: Locator;
     readonly receiveAddressInput: Locator;
 
     readonly extraFieldSwitch: Locator;
+    readonly extraFieldSwitchInput: Locator;
     readonly extraFieldInput: Locator;
 
     readonly bitcoinReceiveAddressModal: Locator;
     readonly bitcoinReceiveAddressModalOption: Locator;
 
-    constructor(private readonly page: Page) {
+    constructor(
+        private readonly page: Page,
+        private readonly devicePrompt: DevicePrompt,
+    ) {
         // receive account & receive address
         this.receiveAddressPicker = this.page.getByTestId('@trading/receive-address-picker');
         this.selectedReceiveAccount = this.page.getByTestId('@trading/selected-receive-account');
@@ -55,6 +61,9 @@ export class TradingReceiveAccount {
             '@trading/receive-account-modal/use-external-account',
         );
 
+        this.receiveAccountModalCloseButton =
+            this.receiveAccountModal.getByTestId('@modal/close-button');
+
         this.receiveAddressModal = this.page.getByTestId('@trading/receive-address-modal');
         this.receiveAddressModalConfirmButton = this.page.getByTestId(
             '@trading/receive-address-modal/confirm-button',
@@ -62,6 +71,7 @@ export class TradingReceiveAccount {
         this.receiveAddressInput = this.page.getByTestId('@trading/receive-address-input');
 
         this.extraFieldSwitch = this.page.getByTestId('@trading/extra-field-switch');
+        this.extraFieldSwitchInput = this.extraFieldSwitch.getByRole('switch');
         this.extraFieldInput = this.page.getByTestId('@trading/extra-field-input');
 
         this.bitcoinReceiveAddressModal = this.page.getByTestId(
@@ -108,12 +118,25 @@ export class TradingReceiveAccount {
         await this.receiveAddressInput.fill(receiveAddress);
 
         if (extraField) {
-            await expect(this.extraFieldSwitch).not.toBeChecked();
-            await this.extraFieldSwitch.check();
+            await expect(this.extraFieldSwitchInput).not.toBeChecked();
+            await this.extraFieldSwitch.click();
+            await expect(this.extraFieldSwitchInput).toBeChecked();
             await this.extraFieldInput.fill(extraField);
         }
 
         await this.receiveAddressModalConfirmButton.click();
+    }
+
+    @step()
+    async verifyAddAccountAsksToConnectDevice() {
+        await this.receiveAddressPicker.click();
+        await this.receiveAccountModalAddAccountButton.click();
+        await expect(this.devicePrompt.connectDeviceModal).toBeVisible();
+
+        await this.devicePrompt.connectDeviceModalCloseButton.click();
+        await expect(this.devicePrompt.connectDeviceModal).toBeHidden();
+        await this.receiveAccountModalCloseButton.click();
+        await expect(this.receiveAccountModal).toBeHidden();
     }
 
     @step()

@@ -48,6 +48,7 @@ export const CountrySubdivisionSelectModal = ({
                     value={filterValue}
                     onChange={event => setFilterValue(event.target.value)}
                     placeholder={translationString('TR_SEARCH_COUNTRY_SUBDIVISION_PLACEHOLDER')}
+                    data-testid="@trading/form/country-subdivision-select/search"
                     leftContent={
                         <Icon
                             as={MagnifyingGlassIcon}
