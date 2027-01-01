@@ -28,6 +28,7 @@ jobs:
     needs: [prepare_android_test_app]
     with:
       runner_config: e2e/trezorDetoxRunner/config/runner-android-release-nightly.config.js
+      currents_tags: nightly
     secrets:
       TREZOR_BOT_APP_ID: ${{ secrets.TREZOR_BOT_APP_ID }}
       TREZOR_BOT_PRIVATE_KEY: ${{ secrets.TREZOR_BOT_PRIVATE_KEY }}

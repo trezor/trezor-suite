@@ -6,7 +6,7 @@ import { Model } from '@trezor/trezor-user-env-link';
 import { baseConfig } from './playwright-base.config';
 import { PlaywrightProjectBuilder } from './playwright-project-builder';
 import type { PlaywrightProjectDefinition } from './playwright-project-builder';
-import { tagsWindows } from './projectTags';
+import { tagsNightly, tagsWindows } from './projectTags';
 import { PlaywrightTarget } from '../support/testExtends/suiteTestOptions';
 
 /*
@@ -16,20 +16,21 @@ import { PlaywrightTarget } from '../support/testExtends/suiteTestOptions';
  */
 const target = PlaywrightTarget.Desktop;
 const windowsOnly = '(?=.*@windows)';
+const currentsTags = [...tagsNightly, ...tagsWindows];
 const definition: PlaywrightProjectDefinition[] = [
     {
         model: Model.T3W1,
-        currentsTags: tagsWindows,
+        currentsTags,
         grep: new RegExp(`^(?=.*@T3W1)${windowsOnly}`),
     },
     {
         model: Model.T3T1,
-        currentsTags: tagsWindows,
+        currentsTags,
         grep: new RegExp(`^(?=.*@T3T1)${windowsOnly}${noOtherDevice()}`),
     },
     {
         name: 'no_device',
-        currentsTags: tagsWindows,
+        currentsTags,
         grep: new RegExp(`^(?=.*@noDevice)${windowsOnly}`),
     },
 ];
