@@ -41,9 +41,15 @@ export const initBioAuthThunk = createThunk<void, void, { extra: InitBioAuthThun
         const onBioAuthAvailable = (available: boolean) => {
             dispatch(bioAuthActions.setIsBioAuthAvailable(available));
             // ensure this api is called regardlesss if the bio auth is available or not
-            extra.services.desktopApi.getBioAuthStatus().then(validated => {
-                dispatch(bioAuthActions.setIsBioAuthValidationRequired(!validated));
-            });
+            extra.services.desktopApi
+                .getBioAuthStatus()
+                .then(validated => {
+                    dispatch(bioAuthActions.setIsBioAuthValidationRequired(!validated));
+                })
+                .catch(() => {
+                    // Unknown validation status must not unlock the app.
+                    dispatch(bioAuthActions.setIsBioAuthValidationRequired(true));
+                });
         };
 
         // We don't know what will be faster, BioAuthModule may initialize before or after this thunk.
