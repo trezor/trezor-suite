@@ -10,6 +10,7 @@ import { type SelectIsLabelActionEnabledState, selectIsLabelActionEnabled } from
 import { type ReceiveRootState, selectCurrentFreshAddress } from '@suite-common/receive';
 import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
+import { isWatchOnlyAccount } from '@suite-common/wallet-utils';
 import { IconButton, Row, Text, Tooltip } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { CopyIcon, ShareNetworkIcon, ShieldCheckIcon } from '@trezor/icons';
@@ -189,27 +190,29 @@ export const AddressHistoryRow = ({
                                         />
                                     </Tooltip>
                                 )}
-                                <Tooltip
-                                    content={receiveDisabledReason}
-                                    isActive={isReceiveDisabled}
-                                >
-                                    <IconButton
-                                        size="small"
-                                        intent="neutral"
-                                        priority="secondary"
-                                        icon={ShieldCheckIcon}
-                                        isDisabled={
-                                            disabled || isReceiveDisabled || isVerifyDisabled
-                                        }
-                                        isLoading={isVerifyLoading}
-                                        tooltip={{
-                                            content: <Translation id="TR_VERIFY" />,
-                                            isActive: !isReceiveDisabled,
-                                        }}
-                                        data-testid={`@wallet/receive/used-address/${item.pathIndex}/verify-button`}
-                                        onClick={() => onVerify(item.path)}
-                                    />
-                                </Tooltip>
+                                {!isWatchOnlyAccount(account) && (
+                                    <Tooltip
+                                        content={receiveDisabledReason}
+                                        isActive={isReceiveDisabled}
+                                    >
+                                        <IconButton
+                                            size="small"
+                                            intent="neutral"
+                                            priority="secondary"
+                                            icon={ShieldCheckIcon}
+                                            isDisabled={
+                                                disabled || isReceiveDisabled || isVerifyDisabled
+                                            }
+                                            isLoading={isVerifyLoading}
+                                            tooltip={{
+                                                content: <Translation id="TR_VERIFY" />,
+                                                isActive: !isReceiveDisabled,
+                                            }}
+                                            data-testid={`@wallet/receive/used-address/${item.pathIndex}/verify-button`}
+                                            onClick={() => onVerify(item.path)}
+                                        />
+                                    </Tooltip>
+                                )}
                             </Row>
                         </Actions>
                     </Row>

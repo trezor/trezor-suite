@@ -17,6 +17,7 @@ import {
 import {
     enhanceTokensWithRates,
     filterAccountsByNetworkSymbol,
+    isWatchOnlyAccount,
     sortTokensWithRates,
 } from '@suite-common/wallet-utils';
 import { type StaticSessionId } from '@trezor/connect';
@@ -59,7 +60,7 @@ export function useAccountWithTokensOptions({
         const networkAccounts = filterAccountsByNetworkSymbol(
             throttledAccounts,
             networkSymbolFilter,
-        );
+        ).filter(account => !isWatchOnlyAccount(account));
 
         return networkAccounts
             .map(account => {
