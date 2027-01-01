@@ -2,19 +2,60 @@
     "extends": "../../tsconfig.base.json",
     "compilerOptions": { "outDir": "libDev" },
     "references": [
+        { "path": "../../suite-common/device" },
+        {
+            "path": "../../suite-common/message-system"
+        },
+        {
+            "path": "../../suite-common/metadata-types"
+        },
+        { "path": "../../suite-common/mev" },
+        {
+            "path": "../../suite-common/suite-sync"
+        },
+        {
+            "path": "../../suite-common/suite-sync-types"
+        },
         { "path": "../../suite-common/tokens" },
+        {
+            "path": "../../suite-common/wallet-constants"
+        },
         {
             "path": "../../suite-common/wallet-core"
         },
         {
+            "path": "../../suite-common/wallet-types"
+        },
+        {
             "path": "../../suite-common/wallet-utils"
         },
+        { "path": "../account" },
         { "path": "../amount" },
+        { "path": "../analytics" },
         { "path": "../intl" },
+        { "path": "../labeling" },
+        { "path": "../metadata" },
+        { "path": "../modal" },
         { "path": "../../packages/components" },
         { "path": "../../packages/connect" },
         {
+            "path": "../../packages/dependency-injection"
+        },
+        {
+            "path": "../../networks/network-module/suite-common/suite-common-types"
+        },
+        {
             "path": "../../networks/network-module/network-module-types"
+        },
+        { "path": "../../packages/react-utils" },
+        { "path": "../../packages/redux-utils" },
+        { "path": "../../packages/utils" },
+        { "path": "../../suite-common/networks" },
+        {
+            "path": "../../suite-common/suite-rbf-labels-migrations-types"
+        },
+        {
+            "path": "../../suite-common/suite-types"
         }
     ]
 }

@@ -2,6 +2,7 @@ import { useRef } from 'react';
 
 import { selectFullSelectedAccount } from '@suite/account';
 import { gotoThunk } from '@suite/router';
+import { removeSendFormDraftThunk, signAndPushSendFormTransactionThunk } from '@suite/send';
 import { cancelStakingStepThunk } from '@suite-common/earn-staking';
 import {
     cancelSignSendFormTransactionThunk,
@@ -15,10 +16,6 @@ import {
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
-import {
-    removeSendFormDraftThunk,
-    signAndPushSendFormTransactionThunk,
-} from '#src/actions/wallet/send/sendFormThunks';
 import { cancelSignYieldTxThunk } from '#src/actions/wallet/stablecoin-yield/cancelSignYieldTx';
 import { retryStakingSigningThunk } from '#src/actions/wallet/staking/submitStakingStepThunk';
 import { cancelSignTronFreezeTxThunk } from '#src/actions/wallet/tron-stake/cancelSignTronFreezeTx';

@@ -4,6 +4,7 @@ import { type UseFormReturn, useForm } from 'react-hook-form';
 import { useBitcoinAmountUnit } from '@suite/amount';
 import { selectEffectiveTargetAnonymityByAccountKey } from '@suite/coinjoin';
 import { useFees } from '@suite/fees';
+import { useCompose } from '@suite/send';
 import { type Network, getNetwork } from '@suite-common/wallet-config';
 import {
     DEFAULT_OPRETURN,
@@ -37,8 +38,6 @@ import { BigNumber, throwError } from '@trezor/utils';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { useCoinjoinRegisteredUtxos } from '#src/hooks/wallet/form/useCoinjoinRegisteredUtxos';
-
-import { useCompose } from './form/useCompose';
 
 // Conservative minimum fee rate floor in sat/vB. Bitcoin Core has officially lowered both the min relay tx fee and the incremental relay fee, but actual minimums depend on individual node configurations.
 const MIN_FEE_RATE_PER_VB = 0.2;

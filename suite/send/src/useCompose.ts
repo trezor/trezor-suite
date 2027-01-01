@@ -19,8 +19,7 @@ import {
 import { useDebounce } from '@trezor/react-utils';
 import { injectDispatch } from '@trezor/redux-utils';
 
-import { signAndPushSendFormTransactionThunk } from '#src/actions/wallet/send/sendFormThunks';
-import { type SendContextValues } from '#src/types/wallet/sendForm';
+import { signAndPushSendFormTransactionThunk } from './sendFormThunks';
 
 const DEFAULT_FIELD = 'outputs.0.amount';
 const COMPOSE_FAILED = 'compose-failed';
@@ -45,8 +44,9 @@ export const useCompose = <TFieldValues extends FormState>({
     const composeRequestIDRef = useRef(0);
     const prevFeeInfoRef = useRef(state?.feeInfo);
     const defaultFieldRef = useRef(defaultField || DEFAULT_FIELD);
-    const [composedLevels, setComposedLevels] =
-        useState<SendContextValues['composedLevels']>(undefined);
+    const [composedLevels, setComposedLevels] = useState<
+        PrecomposedLevels | PrecomposedLevelsCardano | undefined
+    >(undefined);
     const [composeField, setComposeField] = useState<string | undefined>(undefined);
     const { translationString } = useTranslation();
 
@@ -192,9 +192,9 @@ export const useCompose = <TFieldValues extends FormState>({
     );
 
     const switchToNearestFee = useCallback(
-        (composedLevels: PrecomposedLevels | PrecomposedLevelsCardano) => {
+        (levels: PrecomposedLevels | PrecomposedLevelsCardano) => {
             const { selectedFee, setMaxOutputId } = getValues();
-            let composed = composedLevels[selectedFee || 'normal'];
+            let composed = levels[selectedFee || 'normal'];
 
             // composed transaction does not exists (should never happen)
             if (!composed) return;
@@ -206,11 +206,11 @@ export const useCompose = <TFieldValues extends FormState>({
                 !selectedFee || (typeof setMaxOutputId === 'number' && selectedFee !== 'custom');
             if (shouldSwitch && composed.type === 'error') {
                 // find nearest possible tx
-                const nearest = Object.keys(composedLevels)
+                const nearest = Object.keys(levels)
                     .reverse()
-                    .find((key): key is FeeLevel['label'] => composedLevels[key]?.type !== 'error');
+                    .find((key): key is FeeLevel['label'] => levels[key]?.type !== 'error');
                 // switch to it
-                const nearestComposed = nearest ? composedLevels[nearest] : undefined;
+                const nearestComposed = nearest ? levels[nearest] : undefined;
                 if (nearest && nearestComposed) {
                     composed = nearestComposed;
                     setValue('selectedFee', nearest);

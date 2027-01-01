@@ -4,6 +4,7 @@ import type { ExchangeBridgeSpeed, ExchangeTrade } from 'invity-api';
 
 import { useBitcoinAmountUnit } from '@suite/amount';
 import { WALLET_MISMATCH_ERROR_CODE } from '@suite/device';
+import { signAndPushSendFormTransactionThunk } from '@suite/send';
 import { selectHasExperimentalFeature } from '@suite/settings';
 import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
 import {
@@ -27,7 +28,6 @@ import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch, injectGetState } from '@trezor/redux-utils';
 
-import { signAndPushSendFormTransactionThunk } from '#src/actions/wallet/send/sendFormThunks';
 import { useTradingAssetDecimals } from '#src/hooks/wallet/trading/form/common/useTradingAssetDecimals';
 import { useTradingExchangeTradeRequest } from '#src/hooks/wallet/trading/form/common/useTradingExchangeTradeRequest';
 import { useTradingFormAccount } from '#src/hooks/wallet/trading/form/useTradingFormAccount';

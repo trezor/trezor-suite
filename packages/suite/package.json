@@ -38,7 +38,6 @@
     "dependencies": {
         "@floating-ui/react": "^0.27.20",
         "@hookform/resolvers": "^5.9.2",
-        "@mobily/ts-belt": "^3.13.1",
         "@reduxjs/toolkit": "2.13.0",
         "@sentry/core": "10.75.2",
         "@suite-common/address": "workspace:*",
