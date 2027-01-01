@@ -1,21 +1,16 @@
-import { type ReactNode } from 'react';
+import { type ReactNode, useContext } from 'react';
 import { ScrollView } from 'react-native-gesture-handler';
-import { type SharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated';
+import { useAnimatedStyle, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AnimatedBox, IconButton, VStack } from '@suite-native/atoms';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
-import { SwipeableWalkthroughStepHeader } from './SwipeableWalkthroughStepHeader';
+import { SwipeableWalkthroughContext } from './SwipeableWalkthrough';
 import { useSwipeableWalkthroughStepHeight } from '../hooks/useSwipeableWalkthroughStepHeight';
 
 export type SwipeableWalkthroughStepProps = {
     children: ReactNode;
-    currentStepIndex: SharedValue<number>;
-    totalSteps: number;
-    title?: ReactNode;
-    callout?: ReactNode;
-    description?: ReactNode;
     continueButton?: ReactNode;
     stepId?: string;
 };
@@ -44,15 +39,16 @@ const scrollViewContentStyle = prepareNativeStyle<{
 }));
 
 export const SwipeableWalkthroughStep = ({
-    totalSteps,
-    callout,
-    title,
-    description,
     children,
-    currentStepIndex,
     continueButton,
     stepId,
 }: SwipeableWalkthroughStepProps) => {
+    const swipeableWalkthroughContext = useContext(SwipeableWalkthroughContext);
+    if (!swipeableWalkthroughContext) {
+        throw new Error('SwipeableWalkthroughStep must be used within SwipeableWalkthrough');
+    }
+
+    const { totalSteps, currentStepIndex } = swipeableWalkthroughContext;
     const { bottom: bottomSafeAreaInset } = useSafeAreaInsets();
     const { swipeableWalkthroughStepHeight } = useSwipeableWalkthroughStepHeight();
 
@@ -94,11 +90,6 @@ export const SwipeableWalkthroughStep = ({
                 })}
                 testID="@swipeableWalkthroughStep/scrollView"
             >
-                <SwipeableWalkthroughStepHeader
-                    callout={callout}
-                    title={title}
-                    description={description}
-                />
                 <VStack
                     marginBottom="sp16"
                     spacing="sp24"

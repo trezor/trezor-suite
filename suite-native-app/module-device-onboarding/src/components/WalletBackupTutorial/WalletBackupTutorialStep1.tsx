@@ -1,18 +1,10 @@
-import { type SharedValue } from 'react-native-reanimated';
-
 import { Box } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 
 import { WalletBackupTutorialStep } from './WalletBackupTutorialStep';
 import { RecoveryCardSvg } from '../../assets/RecoveryCardSvg';
 
-export type WalletBackupTutorialNumberedStepProps = {
-    currentStepIndex: SharedValue<number>;
-};
-
-export const WalletBackupTutorialStep1 = ({
-    currentStepIndex,
-}: WalletBackupTutorialNumberedStepProps) => (
+export const WalletBackupTutorialStep1 = () => (
     <WalletBackupTutorialStep
         stepId="walletBackupTutorialStep1"
         callout={
@@ -22,7 +14,6 @@ export const WalletBackupTutorialStep1 = ({
         description={
             <Translation id="moduleDeviceOnboarding.walletBackupTutorialScreen.step1.description" />
         }
-        currentStepIndex={currentStepIndex}
     >
         <Box flex={1} justifyContent="center" alignItems="center">
             <RecoveryCardSvg />

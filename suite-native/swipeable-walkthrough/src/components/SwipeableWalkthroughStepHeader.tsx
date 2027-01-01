@@ -3,7 +3,7 @@ import { type ReactNode } from 'react';
 import { Text, VStack } from '@suite-native/atoms';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
-type SwipeableWalkthroughStepHeaderProps = {
+export type SwipeableWalkthroughStepHeaderProps = {
     callout: ReactNode;
     title: ReactNode;
     description?: ReactNode;
@@ -19,8 +19,6 @@ export const SwipeableWalkthroughStepHeader = ({
     description,
 }: SwipeableWalkthroughStepHeaderProps) => {
     const { applyStyle } = useNativeStyles();
-
-    if (!title || !callout) return;
 
     return (
         <VStack spacing="sp8">

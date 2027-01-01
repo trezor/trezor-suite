@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useSharedValue } from 'react-native-reanimated';
+import { useDerivedValue, useSharedValue } from 'react-native-reanimated';
 import { useSelector } from 'react-redux';
 
 import { useNavigation } from '@react-navigation/native';
@@ -50,6 +50,7 @@ export const WalletBackupTutorialScreen = () => {
         () => WALLET_BACKUP_TUTORIAL_STEPS_COUNT - (isDeviceInitialized ? 1 : 0),
         [isDeviceInitialized],
     );
+    const isLastStepFocused = useDerivedValue(() => currentStepIndex.value === totalSteps - 1);
 
     return (
         <Screen
@@ -62,22 +63,20 @@ export const WalletBackupTutorialScreen = () => {
             isScrollable={false}
             noHorizontalPadding
         >
-            <SwipeableWalkthrough currentStepIndex={currentStepIndex} totalSteps={totalSteps}>
-                <WalletBackupTutorialStep1 currentStepIndex={currentStepIndex} />
-                <WalletBackupTutorialStep2 currentStepIndex={currentStepIndex} />
-                <WalletBackupTutorialStep3 currentStepIndex={currentStepIndex} />
-                <WalletBackupTutorialStep4 currentStepIndex={currentStepIndex} />
+            <SwipeableWalkthrough currentStepIndex={currentStepIndex}>
+                <WalletBackupTutorialStep1 />
+                <WalletBackupTutorialStep2 />
+                <WalletBackupTutorialStep3 />
+                <WalletBackupTutorialStep4 />
                 {!isDeviceInitialized && (
                     <WalletBackupTutorialStep5
-                        currentStepIndex={currentStepIndex}
                         selectedType={selectedBackupType}
                         onSelectType={setSelectedBackupType}
                     />
                 )}
                 <WalletBackupTutorialStep6
-                    currentStepIndex={currentStepIndex}
+                    isFocused={isLastStepFocused}
                     selectedType={selectedBackupType}
-                    stepIndex={totalSteps - 1}
                 />
             </SwipeableWalkthrough>
         </Screen>

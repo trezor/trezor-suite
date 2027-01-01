@@ -1,4 +1,4 @@
-import { useDerivedValue } from 'react-native-reanimated';
+import { type SharedValue } from 'react-native-reanimated';
 import { useSelector } from 'react-redux';
 
 import { Box, Text, VStack } from '@suite-native/atoms';
@@ -7,17 +7,14 @@ import { Translation, selectLocale } from '@suite-native/intl';
 import { SwipeableWalkthroughStep } from '@suite-native/swipeable-walkthrough';
 
 import { Underline } from './Underline';
-import { type WalletBackupTutorialNumberedStepProps } from './WalletBackupRecapStep1';
 import { WalletRecapStepContent } from '../WalletRecapStepContent';
-import { WALLET_BACKUP_RECAP_STEPS } from './presets';
 
-const CURRENT_STEP_INDEX = 1;
+type WalletBackupRecapStep2Props = {
+    isFocused: SharedValue<boolean>;
+};
 
-export const WalletBackupRecapStep2 = ({
-    currentStepIndex,
-}: WalletBackupTutorialNumberedStepProps) => {
+export const WalletBackupRecapStep2 = ({ isFocused }: WalletBackupRecapStep2Props) => {
     const locale = useSelector(selectLocale);
-    const isFocused = useDerivedValue(() => currentStepIndex.value === CURRENT_STEP_INDEX);
 
     const { onTextLayout, numberOfLines } = useIsMultiline('headline-md');
 
@@ -25,11 +22,7 @@ export const WalletBackupRecapStep2 = ({
     const isUnderlineVisible = numberOfLines === 2 && locale === 'en-US';
 
     return (
-        <SwipeableWalkthroughStep
-            stepId="walletBackupRecapStep2"
-            totalSteps={WALLET_BACKUP_RECAP_STEPS}
-            currentStepIndex={currentStepIndex}
-        >
+        <SwipeableWalkthroughStep stepId="walletBackupRecapStep2">
             <WalletRecapStepContent>
                 <VStack spacing="sp12" alignItems="center">
                     <Text variant="body-md-strong" color="contentBrand" textAlign="center">

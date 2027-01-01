@@ -2,23 +2,19 @@ import { Box } from '@suite-native/atoms';
 import {
     SwipeableWalkthroughStep,
     SwipeableWalkthroughStepHeader,
+    type SwipeableWalkthroughStepHeaderProps,
     type SwipeableWalkthroughStepProps,
 } from '@suite-native/swipeable-walkthrough';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
-export type WalletBackupTutorialStepProps = Omit<
-    SwipeableWalkthroughStepProps,
-    'totalSteps' | 'children'
->;
-
-const CHECK_BACKUP_TUTORIAL_STEPS_COUNT = 2;
+export type WalletBackupTutorialStepProps = SwipeableWalkthroughStepHeaderProps &
+    Omit<SwipeableWalkthroughStepProps, 'children'>;
 
 const innerContainerStyle = prepareNativeStyle(utils => ({
     bottom: utils.spacings.sp16,
 }));
 
 export const CheckBackupTutorialStep = ({
-    currentStepIndex,
     callout,
     title,
     description,
@@ -27,11 +23,7 @@ export const CheckBackupTutorialStep = ({
     const { applyStyle } = useNativeStyles();
 
     return (
-        <SwipeableWalkthroughStep
-            {...swipeableWalkthroughStepProps}
-            currentStepIndex={currentStepIndex}
-            totalSteps={CHECK_BACKUP_TUTORIAL_STEPS_COUNT}
-        >
+        <SwipeableWalkthroughStep {...swipeableWalkthroughStepProps}>
             <Box
                 flex={1}
                 justifyContent="center"

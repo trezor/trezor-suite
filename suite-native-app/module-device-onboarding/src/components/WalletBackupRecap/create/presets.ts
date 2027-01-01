@@ -2,8 +2,6 @@ import { type IconName } from '@suite-native/icons';
 import { type TxKeyPath } from '@suite-native/intl';
 import { type Color } from '@trezor/theme';
 
-export const WALLET_BACKUP_RECAP_STEPS = 4;
-
 export type ItemIntent = 'neutral' | 'warning' | 'brand';
 
 export const walletBackupSecuritySteps = [
