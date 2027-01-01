@@ -9,6 +9,7 @@ import {
     applyMessageIntent,
     applyVerifiedConfig,
     messageSystemInitialState,
+    restoreVerifiedProfile,
 } from './messageState';
 import { getConfigCheckInterval, isConfigFetchDue } from './pollConfig';
 import type { MessageContext, MessageSystemPlatform } from './types';
@@ -136,6 +137,18 @@ export const createMessageSystemService = (
         start: (initial, listener) => {
             stopPolling();
             state = initial;
+            if (
+                (initial.config && !Array.isArray(initial.config.actions)) ||
+                (!initial.config && (initial.currentSequence > 0 || initial.signedConfig))
+            ) {
+                const restored = restoreVerifiedProfile([initial], deps.verify);
+                state = {
+                    ...restored,
+                    configSource: initial.configSource,
+                    dismissedMessages: initial.dismissedMessages,
+                    experimentInclusionOverrides: initial.experimentInclusionOverrides,
+                };
+            }
             publish = listener;
             stop = deps.schedule(check, getConfigCheckInterval(deps.isMobile));
             if (state.config) evaluate();

@@ -154,3 +154,26 @@ it('restores only signed content at or above the highest known sequence', () => 
     expect(restored.config).toMatchObject(verifyConfigJws(validJwsWithSequence10));
     expect(restored.timestamp).toBe(0);
 });
+
+it.each([undefined, 'broken', validJwsWithSequence10])(
+    'recovers malformed editable data independently of the envelope %#',
+    async signedConfig => {
+        const { service, fetchRemote, publish, read } = setup();
+        const config = testMocks.getMessageSystemConfig({ sequence: 10 });
+        Reflect.deleteProperty(config, 'actions');
+        fetchRemote.mockResolvedValue(validJwsWithSequence10);
+        await service.start(
+            {
+                ...messageSystemInitialState,
+                config,
+                currentSequence: 10,
+                signedConfig,
+                timestamp: 1_000_000,
+            },
+            publish,
+        );
+        expect(fetchRemote).toHaveBeenCalledTimes(1);
+        expect(read().config?.actions).toEqual([]);
+        expect(read().currentSequence).toBe(10);
+    },
+);
