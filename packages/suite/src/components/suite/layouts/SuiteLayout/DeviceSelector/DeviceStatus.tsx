@@ -1,8 +1,12 @@
+import { Translation, useTranslation } from '@suite/intl';
+import { PORTFOLIO_TRACKER_DEVICE_ID } from '@suite-common/device';
 import { type TrezorDevice } from '@suite-common/suite-types';
-import { Row, ShortcutBadge, TOOLTIP_DELAY_LONG, Tooltip } from '@trezor/components';
+import { Icon, Row, ShortcutBadge, TOOLTIP_DELAY_LONG, Tooltip } from '@trezor/components';
 import { type DeviceModelInternal, getDeviceColorVariant } from '@trezor/device-utils';
+import { EyeIcon } from '@trezor/icons';
 import { RotateDeviceImage } from '@trezor/product-components';
 
+import { DeviceConnectionText } from '#src/views/suite/SwitchDevice/DeviceItem/DeviceConnectionText';
 import { DeviceDetail } from '#src/views/suite/SwitchDevice/DeviceItem/DeviceDetail';
 import { DeviceStatusText } from '#src/views/suite/SwitchDevice/DeviceItem/DeviceStatusText';
 
@@ -23,28 +27,42 @@ export const DeviceStatus = ({
     isDeviceDetailVisible = true,
     isSwitchShortcutVisible = true,
 }: DeviceStatusProps) => {
+    const { translationString } = useTranslation();
+    const isWatchOnlyWallet = device?.id === PORTFOLIO_TRACKER_DEVICE_ID;
+
     // Not looked up by id: unacquired and bootloader devices don't have one.
-    const deviceLabel = device?.features?.label || device?.name || '';
+    const deviceLabel = isWatchOnlyWallet
+        ? translationString('TR_WATCH_ONLY_WALLET')
+        : device?.features?.label || device?.name || '';
 
     const image = (
         <Row justifyContent="center" width={24} opacity={deviceNeedsRefresh ? 0.4 : 1}>
-            {device && (
+            {device && !isWatchOnlyWallet && (
                 <RotateDeviceImage
                     deviceModel={deviceModel}
                     deviceColor={getDeviceColorVariant(device)}
                     height={34}
                 />
             )}
+            {isWatchOnlyWallet && (
+                <Icon as={EyeIcon} size={24} intent="neutral" priority="secondary" />
+            )}
         </Row>
     );
 
     const content = device && (
         <DeviceDetail label={deviceLabel}>
-            <DeviceStatusText
-                device={device}
-                forceConnectionInfo={forceConnectionInfo}
-                deviceNeedsRefresh={deviceNeedsRefresh}
-            />
+            {isWatchOnlyWallet ? (
+                <DeviceConnectionText icon={EyeIcon} priority="secondary">
+                    <Translation id="TR_WATCH_ONLY_WALLET_STATUS" />
+                </DeviceConnectionText>
+            ) : (
+                <DeviceStatusText
+                    device={device}
+                    forceConnectionInfo={forceConnectionInfo}
+                    deviceNeedsRefresh={deviceNeedsRefresh}
+                />
+            )}
         </DeviceDetail>
     );
 

@@ -2,7 +2,7 @@ import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { toggleConnectionModal } from '@suite/device';
 import { Translation } from '@suite/intl';
 import { bluetoothActions, selectAdapterStatus } from '@suite-common/bluetooth';
-import { selectDevices } from '@suite-common/device';
+import { PORTFOLIO_TRACKER_DEVICE_ID, selectDevices } from '@suite-common/device';
 import * as deviceUtils from '@suite-common/suite-utils';
 import { Button, Column } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
@@ -14,13 +14,15 @@ import { type ForegroundAppProps } from '#src/types/suite';
 
 import { DeviceItem } from './DeviceItem/DeviceItem';
 import { SwitchDeviceModal } from './SwitchDeviceModal';
+import { WatchOnlyWalletItem } from './WatchOnlyWalletItem';
 
 export const SwitchDeviceContent = ({ cancelable, onCancel }: ForegroundAppProps) => {
     const { analytics, dispatch } = useServices(injectDesktopAnalytics, injectDispatch);
     const bluetoothAdapterStatus = useSelector(selectAdapterStatus);
     const devices = useSelector(selectDevices);
 
-    const sortedDevices = deviceUtils.getFirstDeviceInstance(devices, {
+    const trezorDevices = devices.filter(({ id }) => id !== PORTFOLIO_TRACKER_DEVICE_ID);
+    const sortedDevices = deviceUtils.getFirstDeviceInstance(trezorDevices, {
         sortingFn: deviceUtils.sortDevicesForDeviceList,
     });
 
@@ -51,6 +53,7 @@ export const SwitchDeviceContent = ({ cancelable, onCancel }: ForegroundAppProps
                     onCancel={cancelable ? onCancel : undefined}
                 />
             ))}
+            <WatchOnlyWalletItem onCancel={cancelable ? onCancel : undefined} />
             <Button
                 intent="neutral"
                 priority="secondary"

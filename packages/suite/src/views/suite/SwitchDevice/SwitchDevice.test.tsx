@@ -24,6 +24,7 @@ jest.mock('@trezor/components', () => ({
 }));
 jest.mock('./DeviceItem/DeviceItem', () => ({ DeviceItem: () => null }));
 jest.mock('./SwitchDeviceModal', () => ({ SwitchDeviceModal: () => null }));
+jest.mock('./WatchOnlyWalletItem', () => ({ WatchOnlyWalletItem: () => null }));
 jest.mock('@suite-common/bluetooth', () => ({
     ...jest.requireActual('@suite-common/bluetooth'),
     selectAdapterStatus: () => mockAdapterStatus,

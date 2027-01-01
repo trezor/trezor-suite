@@ -251,6 +251,14 @@ export const messages = defineMessages({
             "Track any address or public key in a watch-only wallet, even without a Trezor. You can't send from a watch-only account.",
         id: 'TR_WATCH_ONLY_ACCOUNTS_DESCRIPTION',
     },
+    TR_WATCH_ONLY_WALLET: {
+        defaultMessage: 'Watch-only wallet',
+        id: 'TR_WATCH_ONLY_WALLET',
+    },
+    TR_WATCH_ONLY_WALLET_STATUS: {
+        defaultMessage: 'Tracks balances only',
+        id: 'TR_WATCH_ONLY_WALLET_STATUS',
+    },
     TR_ACCOUNT_TYPE_WATCH_ONLY: {
         defaultMessage: 'Watch-only',
         id: 'TR_ACCOUNT_TYPE_WATCH_ONLY',
