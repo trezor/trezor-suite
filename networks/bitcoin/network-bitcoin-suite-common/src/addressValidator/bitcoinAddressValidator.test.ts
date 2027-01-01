@@ -252,6 +252,72 @@ const bitcoinIsAddressValidCases: BitcoinIsAddressValidCase[] = [
         expected: true,
     },
     {
+        // P2SH32
+        address: 'bitcoincash:p0df6q3q2jvd4ye97fz234enm3004zrjvldvjffdjjtwgk37pmusufhw4dt5l',
+        symbol: 'bch',
+        expected: true,
+    },
+    {
+        // P2SH32 without prefix
+        address: 'p0df6q3q2jvd4ye97fz234enm3004zrjvldvjffdjjtwgk37pmusufhw4dt5l',
+        symbol: 'bch',
+        expected: true,
+    },
+    {
+        // token-aware P2SH32
+        address: 'bitcoincash:r0df6q3q2jvd4ye97fz234enm3004zrjvldvjffdjjtwgk37pmusumyj552d5',
+        symbol: 'bch',
+        expected: true,
+    },
+    {
+        // token-aware P2PKH
+        address: 'bitcoincash:zq6wnnkrz7ykaqvxrx4hmjvayvzjzml54urudyn9ex',
+        symbol: 'bch',
+        expected: true,
+    },
+    {
+        // token-aware P2SH
+        address: 'bitcoincash:rq6wnnkrz7ykaqvxrx4hmjvayvzjzml54u5est5xzm',
+        symbol: 'bch',
+        expected: true,
+    },
+    {
+        // 32-byte P2PKH hash
+        address: 'bitcoincash:q0df6q3q2jvd4ye97fz234enm3004zrjvldvjffdjjtwgk37pmusuq2qp4lvw',
+        symbol: 'bch',
+        expected: false,
+    },
+    {
+        // unknown address type
+        address: 'bitcoincash:yq6wnnkrz7ykaqvxrx4hmjvayvzjzml54u2z30p036',
+        symbol: 'bch',
+        expected: false,
+    },
+    {
+        // 31-byte P2SH32 hash
+        address: 'bitcoincash:p0df6q3q2jvd4ye97fz234enm3004zrjvldvjffdjjtwgk37pmuszwu6ceqj',
+        symbol: 'bch',
+        expected: false,
+    },
+    {
+        // 33-byte P2SH32 hash
+        address: 'bitcoincash:p0df6q3q2jvd4ye97fz234enm3004zrjvldvjffdjjtwgk37pmusuqq9pj63zes',
+        symbol: 'bch',
+        expected: false,
+    },
+    {
+        // P2SH32 with a wrong checksum
+        address: 'bitcoincash:p0df6q3q2jvd4ye97fz234enm3004zrjvldvjffdjjtwgk37pmusufhw4dt5m',
+        symbol: 'bch',
+        expected: false,
+    },
+    {
+        // eCash P2SH32
+        address: 'ecash:p0df6q3q2jvd4ye97fz234enm3004zrjvldvjffdjjtwgk37pmusun2f79vv4',
+        symbol: 'bch',
+        expected: false,
+    },
+    {
         address: 'LVg2kJoFNg45Nbpy53h7Fe1wKyeXVRhMH9',
         symbol: 'ltc',
         expected: true,
