@@ -1,0 +1,66 @@
+import {
+    type MessageSystemState,
+    messageSystemInitialState,
+    restoreVerifiedProfile,
+} from '@suite-common/message-system-core';
+import { testMocks } from '@suite-common/test-utils';
+
+import { validJws, validJwsWithSequence10 } from './__fixtures__/messageSystemActions';
+import {
+    type RendererMessageSystemServiceDeps,
+    createRendererMessageSystemService,
+} from './createRendererMessageSystemService';
+import { verifyConfigJws } from './verifyConfigJws';
+
+it('keeps an offline legacy restriction across restart until signed recovery or reset', async () => {
+    const config = testMocks.getMessageSystemConfig({ sequence: 10 }, { conditions: [{}] });
+    const first = config.actions[0];
+    if (!first) throw Error('Missing fixture');
+    first.message.category = 'feature';
+    first.message.feature = [{ domain: 'blocked', flag: false }];
+    let saved: MessageSystemState = { ...messageSystemInitialState, currentSequence: 10, config };
+    let receive = (_state: MessageSystemState) => {};
+    const deps: RendererMessageSystemServiceDeps = {
+        client: {
+            context: jest.fn(),
+            intent: jest.fn(),
+            connect: (seed, publish) => {
+                expect(seed).not.toHaveProperty('config');
+                receive = publish;
+                publish(
+                    restoreVerifiedProfile(
+                        [seed, { currentSequence: 1, signedConfig: validJws }],
+                        verifyConfigJws,
+                    ),
+                );
+
+                return Promise.resolve();
+            },
+        },
+        reset: jest.fn(),
+    };
+    for (const signedConfig of [undefined, 'broken']) {
+        const renderer = createRendererMessageSystemService(deps);
+        await renderer.start({ ...saved, signedConfig }, state => {
+            saved = state;
+        });
+        expect(saved.validMessages.feature).toContain(first.message.id);
+        expect(saved.config?.sequence).toBe(10);
+    }
+    receive(
+        restoreVerifiedProfile(
+            [{ currentSequence: 10, signedConfig: validJwsWithSequence10 }],
+            verifyConfigJws,
+        ),
+    );
+    expect(saved.validMessages.feature).toEqual([]);
+    expect(saved.signedConfig).toBe(validJwsWithSequence10);
+    const renderer = createRendererMessageSystemService(deps);
+    await renderer.start({ ...messageSystemInitialState, config, currentSequence: 10 }, state => {
+        saved = state;
+    });
+    renderer.reset();
+    expect(saved.config).toBeNull();
+    receive({ ...messageSystemInitialState, config });
+    expect(saved.config).toBeNull();
+});

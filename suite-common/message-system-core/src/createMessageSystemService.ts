@@ -26,6 +26,7 @@ export type MessageSystemServiceDeps = {
 
 type Publish = (snapshot: MessageSystemState) => void;
 
+/** @serviceContract */
 export type MessageSystemService = {
     start: (initial: MessageSystemState, publish: Publish) => Promise<void>;
     check: () => Promise<void>;

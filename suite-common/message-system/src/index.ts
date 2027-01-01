@@ -22,3 +22,4 @@ export * from './useMessageSystemMessageForm';
 export * from './useMessageSystemStaking';
 export * from './useMessageSystemWrappedNative';
 export * from './useMessageSystemYield';
+export * from './createRendererMessageSystemService';
