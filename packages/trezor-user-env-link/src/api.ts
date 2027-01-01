@@ -156,6 +156,15 @@ export class TrezorUserEnvLinkClass extends TypedEmitter<WebsocketClientEvents> 
         // todo: legacy api, should be removed
         this.send = this.client.send.bind(this.client);
     }
+    public getLatestReleaseVersion(model: Model) {
+        // trezor-user-env lists `<major>-main` first, then the releases from the newest.
+        const version = this.firmwares?.[model]?.[1];
+        if (!version) {
+            throw new Error(`trezor-user-env lists no firmware release for ${model}`);
+        }
+
+        return version;
+    }
     public async setupEmu(options?: SetupEmu) {
         const defaults = {
             pin: '',

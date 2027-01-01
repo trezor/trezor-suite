@@ -6,10 +6,7 @@ import { type ConditionalRelease, type FirmwareRelease, FirmwareType } from '@tr
 import { type Model } from '@trezor/trezor-user-env-link';
 import { versionUtils } from '@trezor/utils';
 
-import { BRIDGE_VERSION } from '../bridge';
 import { step } from '../common';
-import { type DeviceFixture } from '../device';
-import { type TrezorUserEnv } from '../types';
 
 export const MOCKED_FIRMWARE_CHANGELOG = 'Firmware release mocked by the e2e test suite.';
 const RELEASE_CHANGELOG = `* ${MOCKED_FIRMWARE_CHANGELOG}`;
@@ -78,27 +75,22 @@ const release = (version: string) =>
 export class FirmwareReleaseConfigMock {
     private server: Server | undefined;
     private readonly servedPaths: string[] = [];
+    private readonly routes: Record<string, unknown> = {};
 
-    constructor(
-        private readonly page: Page,
-        private readonly device: DeviceFixture,
-        private readonly trezorUserEnv: TrezorUserEnv,
-    ) {}
+    constructor(private readonly page: Page) {}
 
     // Call before the analytics consent: that is when Connect initializes and reads the channel.
     @step()
-    async start(releaseVersion: string) {
-        const routes: Record<string, unknown> = {
-            [CONFIG_PATH]: releaseConfig(this.device.model),
-            [RELEASE_PATH]: release(releaseVersion),
-        };
+    async start(model: Model, releaseVersion: string) {
+        this.routes[CONFIG_PATH] = releaseConfig(model);
+        this.setLatestFirmwareVersion(releaseVersion);
 
         this.server = createServer((request, response) => {
             const path = (request.url ?? '').slice(1);
             this.servedPaths.push(path);
             response.setHeader('access-control-allow-origin', '*');
 
-            const route = routes[path];
+            const route = this.routes[path];
             if (route) {
                 response.writeHead(200, { 'content-type': 'application/json' });
                 response.end(JSON.stringify(route));
@@ -142,12 +134,10 @@ export class FirmwareReleaseConfigMock {
         );
     }
 
+    // Call before the analytics consent: Connect reads the release once, when it initializes.
     @step()
-    async startWithInstalledFirmware() {
-        await this.trezorUserEnv.stopBridge();
-        const installedVersion = await this.device.getFirmwareVersion();
-        await this.trezorUserEnv.startBridge(BRIDGE_VERSION);
-        await this.start(installedVersion);
+    setLatestFirmwareVersion(releaseVersion: string) {
+        this.routes[RELEASE_PATH] = release(releaseVersion);
     }
 
     // Connect falls back to the bundled config silently, and it only initializes after the

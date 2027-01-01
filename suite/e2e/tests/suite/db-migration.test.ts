@@ -19,6 +19,8 @@ test.describe(
         test.use({
             deviceSetup: { passphrase_protection: true, mnemonic: 'mnemonic_all' },
             bypassCSP: true,
+            // In CI the old version opens this origin's IndexedDB, which must not hold the localhost firmware channel.
+            mockFirmwareRelease: false,
         });
 
         test(
