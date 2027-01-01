@@ -1,0 +1,127 @@
+import {
+    type MessageSystemServiceDeps,
+    type MessageSystemState,
+    createMessageSystemService,
+    messageSystemInitialState,
+} from '@suite-common/message-system-core';
+import { testMocks } from '@suite-common/test-utils';
+
+import { validJws, validJwsWithSequence10 } from './__fixtures__/messageSystemActions';
+import { verifyConfigJws } from './verifyConfigJws';
+
+const setup = () => {
+    const fetchRemote = jest.fn(() => Promise.resolve(validJws));
+    const stop = jest.fn();
+    const deps: MessageSystemServiceDeps = {
+        now: () => 1_000_000,
+        isMobile: false,
+        getPlatform: () => ({
+            suiteEnvironment: 'desktop',
+            suiteVersion: '25.1.0',
+            commitHash: undefined,
+            browserName: '',
+            browserVersion: '',
+            osName: 'linux',
+            osVersion: undefined,
+        }),
+        schedule: () => stop,
+        fetchRemote,
+        bundled: validJwsWithSequence10,
+        verify: verifyConfigJws,
+    };
+    const service = createMessageSystemService(deps);
+    let snapshot = messageSystemInitialState;
+    const publish = (next: MessageSystemState) => {
+        snapshot = next;
+    };
+
+    return { service, fetchRemote, stop, publish, read: () => snapshot };
+};
+
+describe('local message service', () => {
+    it('coalesces overlapping checks and ignores a response after reset', async () => {
+        const { service, fetchRemote, publish, read, stop } = setup();
+        const started = service.start(messageSystemInitialState, publish);
+        const pending = service.check();
+        service.reset();
+        await Promise.all([started, pending]);
+
+        expect(fetchRemote).toHaveBeenCalledTimes(1);
+        expect(stop).toHaveBeenCalledTimes(1);
+        expect(read().config).toBeNull();
+    });
+
+    it('serializes a restart behind an obsolete request without applying its result', async () => {
+        const { service, fetchRemote, publish, read } = setup();
+        fetchRemote.mockResolvedValueOnce(validJwsWithSequence10);
+        const first = service.start(messageSystemInitialState, publish);
+        service.reset();
+        const second = service.start(messageSystemInitialState, publish);
+        expect(fetchRemote).toHaveBeenCalledTimes(1);
+
+        await Promise.all([first, second]);
+        expect(fetchRemote).toHaveBeenCalledTimes(2);
+        expect(read().currentSequence).toBe(1);
+    });
+
+    it('retains edited data and backfills the signed envelope at the same sequence', async () => {
+        const { service, publish, read } = setup();
+        const config = testMocks.getMessageSystemConfig();
+        await service.start({ ...messageSystemInitialState, currentSequence: 1, config }, publish);
+
+        expect(read().config).toBe(config);
+        expect(read().signedConfig).toBe(validJws);
+        expect(read().timestamp).toBe(1_000_000);
+    });
+
+    it('does not use the bundle after signature failure', async () => {
+        const { service, fetchRemote, publish, read } = setup();
+        fetchRemote.mockResolvedValue('invalid');
+        await service.start(messageSystemInitialState, publish);
+
+        expect(read().config).toBeNull();
+        expect(read().timestamp).toBe(0);
+    });
+
+    it('keeps the existing profile when an offline bundle is too old', async () => {
+        const { service, fetchRemote, publish, read } = setup();
+        const config = testMocks.getMessageSystemConfig({ sequence: 11 });
+        fetchRemote.mockRejectedValue(new Error('offline'));
+        await service.start({ ...messageSystemInitialState, currentSequence: 11, config }, publish);
+
+        expect(read().config).toBe(config);
+        expect(read().timestamp).toBe(0);
+        expect(read().signedConfig).toBeUndefined();
+    });
+
+    it('applies local mode immediately and never treats bundled data as fresh', async () => {
+        const { service, fetchRemote, publish, read } = setup();
+        await service.start({ ...messageSystemInitialState, configSource: 'local' }, publish);
+
+        expect(fetchRemote).not.toHaveBeenCalled();
+        expect(read().signedConfig).toBe(validJwsWithSequence10);
+        expect(read().timestamp).toBe(0);
+        service.send({ kind: 'setConfigSource', payload: 'remote' });
+        expect(read().signedConfig).toBeUndefined();
+        expect(read().config).toBeNull();
+    });
+
+    it('waits for confirmed absence and applies dismissals to the latest snapshot', async () => {
+        const { service, publish, read } = setup();
+        const config = testMocks.getMessageSystemConfig(undefined, {
+            conditions: [{ devices: [] }],
+        });
+        const first = config.actions[0];
+        if (!first) throw Error('Missing fixture action');
+        await service.start({ ...messageSystemInitialState, config, currentSequence: 1 }, publish);
+        expect(read().validMessages.banner).not.toContain(first.message.id);
+
+        service.setContext({ settings: { enabledNetworks: [], tor: false }, countryCode: null });
+        expect(read().validMessages.banner).toContain(first.message.id);
+        service.send({
+            kind: 'dismissMessage',
+            payload: { category: 'banner', id: first.message.id },
+        });
+        expect(read().dismissedMessages[first.message.id]?.banner).toBe(true);
+    });
+});

@@ -61,6 +61,7 @@ export const fetchConfigThunk = createThunk<void, void, { state: FetchConfigThun
 
         if (
             isConfigFetchDue({
+                now: Date.now(),
                 isLocalConfig: useLocalConfig,
                 lastFetchTimestamp: timestamp,
                 isMobile: isNative(),
