@@ -242,6 +242,15 @@ export const messages = defineMessages({
         defaultMessage: 'This account is already in your watch-only wallet.',
         id: 'TR_WATCH_ONLY_ACCOUNT_ALREADY_IN_WALLET',
     },
+    TR_WATCH_ONLY_ACCOUNTS: {
+        defaultMessage: 'Watch-only accounts',
+        id: 'TR_WATCH_ONLY_ACCOUNTS',
+    },
+    TR_WATCH_ONLY_ACCOUNTS_DESCRIPTION: {
+        defaultMessage:
+            "Track any address or public key in a watch-only wallet, even without a Trezor. You can't send from a watch-only account.",
+        id: 'TR_WATCH_ONLY_ACCOUNTS_DESCRIPTION',
+    },
     TR_ACCOUNT_TYPE_WATCH_ONLY: {
         defaultMessage: 'Watch-only',
         id: 'TR_ACCOUNT_TYPE_WATCH_ONLY',

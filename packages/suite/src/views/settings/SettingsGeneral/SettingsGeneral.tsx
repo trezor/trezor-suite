@@ -64,6 +64,7 @@ import { Theme } from './Theme';
 import { TorOnionLinks } from './TorOnionLinks';
 import { TradeHistory } from './TradeHistory';
 import { VersionWithUpdate } from './VersionWithUpdate';
+import { WatchOnlyAccounts } from './WatchOnlyAccounts';
 
 type SettingsGeneralProps = {
     torSettings?: ReactNode;
@@ -185,6 +186,7 @@ export const SettingsGeneral = ({ torSettings }: SettingsGeneralProps) => {
                 <AddressDisplay />
                 {isNetworkReserveSettingsVisible && <NetworkReserve />}
                 <TestnetNetworks />
+                <WatchOnlyAccounts />
                 <NftSection />
             </SettingsSection>
 
