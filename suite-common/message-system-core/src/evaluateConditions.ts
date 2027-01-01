@@ -10,18 +10,13 @@ import type {
     MessageSystem,
     Settings,
     Transport,
-    TrezorDevice,
     TrezorHostProtocolTHPProperties,
     Version,
 } from '@suite-common/suite-types';
 import type { TransportInfo } from '@trezor/connect';
-import {
-    getBootloaderVersion,
-    getFirmwareRevision,
-    getFirmwareVersion,
-} from '@trezor/device-utils';
 import type { Environment as EnvironmentType } from '@trezor/env-utils';
 
+import type { DeviceFacts } from './getDeviceFacts';
 import type { ConditionEvaluationParams, MessageSystemSettings } from './types';
 
 /**
@@ -145,28 +140,6 @@ const isThpPropertiesCompatible = (
 
     return true;
 };
-
-export const getDeviceFacts = (device?: TrezorDevice) => {
-    if (!device) return undefined;
-    const properties = device.thp?.properties;
-
-    return {
-        firmware: getFirmwareVersion(device),
-        bootloader: getBootloaderVersion(device),
-        revision: getFirmwareRevision(device),
-        variant: device.firmwareType,
-        model: device.features?.internal_model,
-        vendor: device.features?.vendor,
-        properties: properties && {
-            internal_model: properties.internal_model,
-            model_variant: properties.model_variant,
-            protocol_version_major: properties.protocol_version_major,
-            protocol_version_minor: properties.protocol_version_minor,
-            pairing_methods: properties.pairing_methods,
-        },
-    };
-};
-export type DeviceFacts = NonNullable<ReturnType<typeof getDeviceFacts>>;
 
 export const isDeviceCompatible = (deviceConditions: Device[], device?: DeviceFacts): boolean => {
     if (!deviceConditions.length) return !device;

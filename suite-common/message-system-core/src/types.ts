@@ -10,7 +10,7 @@ import type { TransportInfo } from '@trezor/connect';
 import type { Environment } from '@trezor/env-utils';
 import type { NetworkSymbol } from '@trezor/network-module-types';
 
-import type { DeviceFacts } from './evaluateConditions';
+import type { DeviceFacts } from './getDeviceFacts';
 
 export type MessageSystemSettings = {
     tor: boolean;

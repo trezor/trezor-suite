@@ -7,3 +7,4 @@ export * from './pollConfig';
 export type * from './types';
 export * from './messageSystemService';
 export * from './experiments';
+export * from './getDeviceFacts';

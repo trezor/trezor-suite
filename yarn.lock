@@ -18357,7 +18357,6 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@suite/message-system@workspace:suite/message-system"
   dependencies:
-    "@suite-common/analytics-redux": "workspace:*"
     "@suite-common/message-system": "workspace:*"
     "@suite-common/suite-types": "workspace:*"
     "@suite/external-links": "workspace:*"
