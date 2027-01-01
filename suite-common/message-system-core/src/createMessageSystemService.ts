@@ -43,6 +43,7 @@ export const createMessageSystemService = (
     let context: MessageContext | undefined;
     let publish: Publish | undefined;
     let stop: (() => void) | undefined;
+    let active = false;
     let generation = 0;
     let pending: Promise<void> | undefined;
     let inFlight: Promise<string> | undefined;
@@ -106,7 +107,7 @@ export const createMessageSystemService = (
     };
 
     const check = () => {
-        if (!stop) return Promise.resolve();
+        if (!active) return Promise.resolve();
         if (pending) return pending;
         if (
             !isConfigFetchDue({
@@ -127,6 +128,7 @@ export const createMessageSystemService = (
     };
 
     const stopPolling = () => {
+        active = false;
         generation++;
         stop?.();
         stop = undefined;
@@ -134,7 +136,7 @@ export const createMessageSystemService = (
     };
 
     return {
-        start: (initial, listener) => {
+        start: async (initial, listener) => {
             stopPolling();
             state = initial;
             if (
@@ -150,10 +152,14 @@ export const createMessageSystemService = (
                 };
             }
             publish = listener;
-            stop = deps.schedule(check, getConfigCheckInterval(deps.isMobile));
+            const epoch = generation;
+            active = true;
             if (state.config) evaluate();
 
-            return check();
+            await check();
+            if (epoch === generation) {
+                stop = deps.schedule(check, getConfigCheckInterval(deps.isMobile));
+            }
         },
         check,
         setContext: next => {

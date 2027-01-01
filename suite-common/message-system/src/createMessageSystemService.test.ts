@@ -36,7 +36,7 @@ const setup = () => {
         snapshot = next;
     };
 
-    return { service, fetchRemote, stop, publish, read: () => snapshot };
+    return { service, deps, fetchRemote, stop, publish, read: () => snapshot };
 };
 
 describe('local message service', () => {
@@ -48,7 +48,7 @@ describe('local message service', () => {
         await Promise.all([started, pending]);
 
         expect(fetchRemote).toHaveBeenCalledTimes(1);
-        expect(stop).toHaveBeenCalledTimes(1);
+        expect(stop).not.toHaveBeenCalled();
         expect(read().config).toBeNull();
     });
 
@@ -177,3 +177,28 @@ it.each([undefined, 'broken', validJwsWithSequence10])(
         expect(read().currentSequence).toBe(10);
     },
 );
+
+it('polls sixty seconds after a one-second initial request', async () => {
+    jest.useFakeTimers();
+    const { service, deps, fetchRemote, publish } = setup();
+    deps.now = Date.now;
+    deps.schedule = (check, interval) => {
+        const timer = setInterval(check, interval);
+
+        return () => clearInterval(timer);
+    };
+    fetchRemote.mockImplementationOnce(
+        () => new Promise(resolve => setTimeout(() => resolve(validJws), 1000)),
+    );
+    try {
+        const started = service.start(messageSystemInitialState, publish);
+        await jest.advanceTimersByTimeAsync(60999);
+        await started;
+        expect(fetchRemote).toHaveBeenCalledTimes(1);
+        await jest.advanceTimersByTimeAsync(1);
+        expect(fetchRemote).toHaveBeenCalledTimes(2);
+    } finally {
+        service.reset();
+        jest.useRealTimers();
+    }
+});
