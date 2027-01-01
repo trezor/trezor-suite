@@ -22,7 +22,7 @@ const NoAccountDescription = ({
 }) => {
     if (isPortfolioTrackerDevice) {
         return (
-            <Translation id="moduleTrading.accountScreen.accountEmpty.portfolioTracker.description" />
+            <Translation id="moduleTrading.accountScreen.accountEmpty.portfolioTracker.watchOnlyWalletDescription" />
         );
     }
 

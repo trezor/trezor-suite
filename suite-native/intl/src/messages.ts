@@ -2352,7 +2352,7 @@ export const messages = {
             bootloader: 'Bootloader mode',
         },
         defaultHeader: 'Hi there!',
-        portfolioTrackerHeader: 'Portfolio Tracker',
+        watchOnlyWalletHeader: 'Watch-only wallet',
         wallet: {
             standard: 'Standard wallet',
             defaultPassphrase: 'Passphrase wallet #{index}',
@@ -2686,7 +2686,7 @@ export const messages = {
         stakingOperatedByProviders: 'Staking is operated by independent providers',
         portfolioTracker: {
             alert: {
-                title: 'Earn is disabled in the portfolio tracker',
+                watchOnlyWalletTitle: 'Earn is disabled in the watch-only wallet',
                 description: 'Connect your device for full functionality or use our desktop app.',
                 copyLabel: 'Tap to copy',
             },
@@ -3648,7 +3648,8 @@ export const messages = {
                     noAccountDescription: 'No accounts match your selected asset.',
                 },
                 portfolioTracker: {
-                    description: 'No account for this asset in Portfolio Tracker.',
+                    watchOnlyWalletDescription:
+                        'No account for this asset in the watch-only wallet.',
                 },
             },
             addressEmpty: {
@@ -4507,7 +4508,7 @@ export const messages = {
             serverOfflineDescription: 'Something went wrong. Try again in a moment.',
             serverOfflineRetry: 'Try again',
             tradingTypeDisabledTitle: '{tradingType} disabled',
-            portfolioTrackerTitle: 'Portfolio Tracker',
+            watchOnlyWalletTitle: 'Watch-only wallet',
             portfolioTrackerDescription:
                 'Sell & Swap are disabled. Connect your device to enable all features.',
             btcOnlyFirmwareTitle: 'Bitcoin-only firmware',

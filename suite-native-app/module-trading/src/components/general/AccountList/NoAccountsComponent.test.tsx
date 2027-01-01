@@ -87,7 +87,7 @@ describe('NoAccountsComponent', () => {
         expect(
             getByText(
                 getTranslation(
-                    'moduleTrading.accountScreen.accountEmpty.portfolioTracker.description',
+                    'moduleTrading.accountScreen.accountEmpty.portfolioTracker.watchOnlyWalletDescription',
                 ),
             ),
         ).toBeTruthy();
