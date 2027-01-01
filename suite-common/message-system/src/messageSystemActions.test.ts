@@ -30,7 +30,6 @@ const initStore = (initial: Partial<MessageSystemState> = {}) =>
         preloadedState: { messageSystem: { ...messageSystemInitialState, ...initial } },
         middleware: [
             createMessageSystemMiddleware({
-                affectsContext: () => false,
                 selectOptions: () => ({
                     settings: { tor: false, enabledNetworks: [] },
                     countryCode: null,

@@ -1,7 +1,12 @@
-import type { UnknownAction } from '@reduxjs/toolkit';
+import type { Middleware, UnknownAction } from '@reduxjs/toolkit';
 
-import type { MessageIntent, MessageSystemServiceDep } from '@suite-common/message-system-core';
+import type {
+    MessageContext,
+    MessageIntent,
+    MessageSystemServiceDep,
+} from '@suite-common/message-system-core';
 import { type WithServices, createMiddleware } from '@trezor/redux-utils';
+import { deepEqual } from '@trezor/utils';
 
 import { ACTION_PREFIX, messageSystemActions } from './messageSystemActions';
 import { initMessageSystemThunk } from './messageSystemThunks';
@@ -29,7 +34,6 @@ const getMessageIntent = (action: UnknownAction): MessageIntent | undefined => {
 };
 
 type CreateMessageSystemMiddlewareParams<State> = {
-    affectsContext: (action: UnknownAction) => boolean;
     selectOptions: (state: State) => Options;
 };
 
@@ -43,22 +47,41 @@ const sendIntentThunk =
 type ProvideContextThunkDeps = WithServices<MessageSystemServiceDep>;
 
 const provideContextThunk =
-    (options: Options) =>
+    (context: MessageContext) =>
     (_dispatch: unknown, _getState: unknown, extra: ProvideContextThunkDeps) =>
-        extra.services.messageSystemService.setContext(getMessageContext(options));
+        extra.services.messageSystemService.setContext(context);
 
-export const createMessageSystemMiddleware = <State>({
-    affectsContext,
-    selectOptions,
-}: CreateMessageSystemMiddlewareParams<State>) =>
-    createMiddleware((action, { next, dispatch, getState }) => {
-        next(action);
+export const createMessageSystemMiddleware =
+    <State>({ selectOptions }: CreateMessageSystemMiddlewareParams<State>): Middleware =>
+    api => {
+        let previous: Options | undefined;
+        let context: MessageContext | undefined;
 
-        const intent = getMessageIntent(action);
-        if (intent) dispatch(sendIntentThunk(intent));
-        if (initMessageSystemThunk.pending.match(action) || affectsContext(action)) {
-            dispatch(provideContextThunk(selectOptions(getState())));
-        }
+        return createMiddleware((action, { next, dispatch, getState }) => {
+            next(action);
 
-        return action;
-    });
+            const intent = getMessageIntent(action);
+            if (intent) dispatch(sendIntentThunk(intent));
+            const initializing = initMessageSystemThunk.pending.match(action);
+            if (!initializing && !previous) return action;
+
+            const options = selectOptions(getState());
+            if (
+                !initializing &&
+                previous?.device === options.device &&
+                previous?.transports === options.transports &&
+                previous?.settings.enabledNetworks === options.settings.enabledNetworks &&
+                previous.settings.tor === options.settings.tor &&
+                previous.countryCode === options.countryCode
+            )
+                return action;
+            previous = options;
+            const updated = getMessageContext(options);
+            if (initializing || !deepEqual(context, updated)) {
+                context = updated;
+                dispatch(provideContextThunk(updated));
+            }
+
+            return action;
+        })(api);
+    };

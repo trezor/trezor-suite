@@ -12,8 +12,10 @@ import { createMockDispatch } from '@trezor/redux-utils/mocks';
 
 import { messageSystemMiddleware } from './messageSystemMiddleware';
 
+let mockNetworks: string[] = [];
+
 jest.mock('@suite-native/discovery', () => ({
-    selectDeviceEnabledDiscoveryNetworkSymbols: () => [],
+    selectDeviceEnabledDiscoveryNetworkSymbols: () => mockNetworks,
 }));
 
 describe('messageSystemMiddleware', () => {
@@ -51,4 +53,32 @@ describe('messageSystemMiddleware', () => {
             ),
         );
     });
+});
+
+it('updates network and device facts once per effective change', () => {
+    const messageSystemService = createLocalMessageSystemService({ isMobile: true });
+    const context = jest.spyOn(messageSystemService, 'setContext');
+    let selectedDevice: object | undefined;
+    const getState = () => ({
+        messageSystem: messageSystemInitialState,
+        device: { selectedDevice },
+        geolocation: { countryCode: null },
+    });
+    const extra: InitMessageSystemThunkDeps = { services: { messageSystemService } };
+    const { dispatch } = createMockDispatch<MessageSystemRootState, InitMessageSystemThunkDeps>({
+        getState,
+        extra,
+    });
+    const run = messageSystemMiddleware({ dispatch, getState })(jest.fn());
+    run(initMessageSystemThunk.pending('requestId'));
+    mockNetworks = ['test'];
+    run({ type: 'toggleTestnets' });
+    expect(context).toHaveBeenLastCalledWith(
+        expect.objectContaining({ settings: { tor: false, enabledNetworks: ['test'] } }),
+    );
+    selectedDevice = {};
+    run({ type: 'updateSelectedDevice' });
+    selectedDevice = { label: 'test' };
+    run({ type: 'updateSelectedDevice' });
+    expect(context).toHaveBeenCalledTimes(3);
 });

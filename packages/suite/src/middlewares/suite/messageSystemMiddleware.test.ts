@@ -22,6 +22,7 @@ import {
     type WalletSettingsRootState,
     prepareWalletSettingsReducer,
 } from '@suite-common/wallet-core';
+import { TRANSPORT } from '@trezor/connect';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 
 import suiteReducer, { type SuiteState } from '#src/reducers/suite/suiteReducer';
@@ -177,4 +178,36 @@ describe('Message system middleware', () => {
         expect(messageSystem.manuallyAddedMessageIds.manual).toBe(true);
         messageSystemService.reset();
     });
+});
+it('drops Bridge messages and experiments when a transport disappears', async () => {
+    const conditions = [{ transport: { bridge: '*', webusbplugin: '!' } }];
+    const { store, messageSystemService } = initStore(
+        getInitialState(
+            {
+                timestamp: Date.now(),
+                config: {
+                    version: 1,
+                    sequence: 1,
+                    timestamp: '',
+                    actions: [{ ...makeTestAction('bridge'), conditions }],
+                    experiments: [{ conditions, experiment: { id: 'bridge', groups: [] } }],
+                },
+            },
+            undefined,
+            {
+                transport: {
+                    transports: [{ apiType: 'usb', type: 'BridgeTransport', version: '2.0.1' }],
+                },
+            },
+        ),
+    );
+    const context = jest.spyOn(messageSystemService, 'setContext');
+    await store.dispatch(initMessageSystemThunk());
+    expect(store.getState().messageSystem.validExperiments).toEqual(['bridge']);
+    store.dispatch({ type: TRANSPORT.ERROR, payload: { apiType: 'usb', error: 'offline' } });
+    store.dispatch({ type: 'irrelevant' });
+    expect(store.getState().messageSystem.validMessages.banner).toEqual([]);
+    expect(store.getState().messageSystem.validExperiments).toEqual([]);
+    expect(context).toHaveBeenCalledTimes(2);
+    messageSystemService.reset();
 });
