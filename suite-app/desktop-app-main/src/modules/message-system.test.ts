@@ -7,13 +7,14 @@ import {
 import { mockTorSettings } from './in-app-browser/mocks/mockTorSettings';
 import { initMessageSystem } from './message-system';
 import { MainWindowProxy } from '../libs/main-window-proxy';
+import type { Store } from '../libs/store';
 
 jest.mock('../ipcMain', () => ({ ipcMain: { handle: jest.fn(), on: jest.fn() } }));
 jest.mock('@suite-common/message-system/files/config.v1', () => ({
     jws: jest.requireActual('@suite-common/message-system/mocks').validJws,
 }));
 
-const setup = (running = false) => {
+const setup = (running = false, saved?: ReturnType<Store['getMessageSystem']>) => {
     const fetch = jest.fn(() => Promise.resolve(new Response(validJws)));
     const resolveProxy = jest.fn(() => Promise.resolve('DIRECT'));
     const saveMessageSystem = jest.fn();
@@ -27,7 +28,7 @@ const setup = (running = false) => {
         store: {
             saveMessageSystem,
             resetMessageSystem,
-            getMessageSystem: () => undefined,
+            getMessageSystem: () => saved,
             getTorSettings: () => mockTorSettings({ running }),
         },
     });
@@ -41,6 +42,41 @@ describe('desktop message owner', () => {
     });
     afterEach(() => {
         jest.useRealTimers();
+    });
+    it('does not bootstrap Tor or download in a legacy headless profile', async () => {
+        const { messages, fetch, ensureTorReady } = setup(true);
+        messages.startBackground();
+        messages.check();
+        await jest.advanceTimersByTimeAsync(FETCH_INTERVAL_IN_MS);
+        expect(ensureTorReady).not.toHaveBeenCalled();
+        expect(fetch).not.toHaveBeenCalled();
+    });
+    it('starts without a window, coalesces wake and reconnect and observes freshness', async () => {
+        const { messages, fetch, saveMessageSystem } = setup(false, {
+            analyticsDecision: false,
+            seed: { ...seed, currentSequence: 1, signedConfig: validJws },
+        });
+        fetch.mockRejectedValueOnce(new Error('offline'));
+        messages.startBackground();
+        messages.startBackground();
+        await jest.advanceTimersByTimeAsync(0);
+        expect(fetch).toHaveBeenCalledTimes(1);
+        fetch.mockResolvedValueOnce(new Response(validJwsWithSequence10));
+        messages.check();
+        messages.check();
+        await jest.advanceTimersByTimeAsync(0);
+        expect(saveMessageSystem).toHaveBeenLastCalledWith(
+            false,
+            expect.objectContaining({ currentSequence: 10 }),
+        );
+        messages.check();
+        expect((await messages.connect(seed)).state.currentSequence).toBe(10);
+        expect(fetch).toHaveBeenCalledTimes(2);
+        jest.setSystemTime(Date.now() + FETCH_INTERVAL_IN_MS);
+        messages.check();
+        await jest.advanceTimersByTimeAsync(0);
+        expect(fetch).toHaveBeenCalledTimes(3);
+        messages.stop();
     });
     it('keeps one schedule and one request across reconnects and continues without the window', async () => {
         const { messages, fetch } = setup();

@@ -43,6 +43,7 @@ type MessageSnapshot = { revision: number; state: MessageSystemState };
 // Sent by DesktopApi.[method] via ipcRenderer.send (see ./main)
 // Handled by ipcMain.on (see suite-app/desktop-app-main/src/modules/*)
 export interface MainChannels {
+    'message-system/check': void;
     'message-system/decision': boolean;
     'message-system/reset': void;
     'message-system/context': MessageContext;
@@ -226,6 +227,7 @@ export type DesktopApi = {
         context: DesktopApiSend<'message-system/context'>;
         intent: DesktopApiSend<'message-system/intent'>;
     };
+    checkMessageSystem: DesktopApiSend<'message-system/check'>;
     confirmAnalyticsDecision: DesktopApiSend<'message-system/decision'>;
     resetMessageSystem: DesktopApiSend<'message-system/reset'>;
     on: DesktopApiListener;

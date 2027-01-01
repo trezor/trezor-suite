@@ -36,6 +36,7 @@ export const createDesktopApp =
     (deps: DesktopAppDeps): DesktopApp =>
     async container => {
         initSentry();
+        window.addEventListener('online', () => deps.desktopApi.checkMessageSystem());
 
         // render simple loader with theme provider without redux, wait for indexedDB
         const root = createRoot(container);

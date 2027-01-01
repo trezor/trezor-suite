@@ -28,6 +28,7 @@ export const createDesktopApiBridge = <R extends StrictIpcRenderer<any, IpcRende
     ipcRenderer: R,
 ): DesktopApi => ({
     available: true,
+    checkMessageSystem: () => ipcRenderer.send('message-system/check'),
     confirmAnalyticsDecision: enabled => ipcRenderer.send('message-system/decision', enabled),
     resetMessageSystem: () => ipcRenderer.send('message-system/reset'),
     messageSystemConfig: {

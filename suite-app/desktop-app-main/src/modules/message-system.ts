@@ -142,21 +142,35 @@ export const initMessageSystem = ({
         revision++;
         owner.reset();
     };
+    const start = (preferences: MessageSeed) => {
+        const saved = store.getMessageSystem()?.seed;
+        state = {
+            ...restoreVerifiedProfile(saved ? [preferences, saved] : [preferences], verify),
+            configSource: preferences.configSource,
+            dismissedMessages: preferences.dismissedMessages,
+        };
+        save(state);
+        started = owner.start(state, publish);
+
+        return started;
+    };
+    const startBackground = () => {
+        const saved = store.getMessageSystem();
+        if (!saved || decision === undefined || started) return;
+        void start(saved.seed).catch(onCheckError);
+    };
+    const check = () => {
+        void owner.check().catch(onCheckError);
+    };
     const connect = async (seed: MessageSeed) => {
         if (decision === undefined) throw new Error('Pending analytics decision');
         const preferences = readPreferences(seed);
         attached = true;
-        if (!started) {
-            const saved = store.getMessageSystem()?.seed;
-            state = {
-                ...restoreVerifiedProfile(saved ? [preferences, saved] : [preferences], verify),
-                configSource: preferences.configSource,
-                dismissedMessages: preferences.dismissedMessages,
-            };
-            save(state);
-            started = owner.start(state, publish);
+        if (!started || preferences.currentSequence > state.currentSequence) {
+            await start(preferences);
+        } else {
+            await started;
         }
-        await started;
 
         return { revision, state };
     };
@@ -171,6 +185,9 @@ export const initMessageSystem = ({
     });
     ipcMain.on('message-system/reset', ({ sender }) => {
         if (sender === mainWindowProxy.getInstance()?.webContents) reset();
+    });
+    ipcMain.on('message-system/check', ({ sender }) => {
+        if (attached && sender === mainWindowProxy.getInstance()?.webContents) check();
     });
     ipcMain.on('message-system/context', ({ sender }, value) => {
         if (sender === mainWindowProxy.getInstance()?.webContents && isValidContext(value))
@@ -203,5 +220,5 @@ export const initMessageSystem = ({
         });
     });
 
-    return { connect, stop, detach, confirm, reset };
+    return { connect, stop, detach, confirm, reset, startBackground, check };
 };

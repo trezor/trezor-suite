@@ -13,6 +13,7 @@ const unavailableAsync =
 
 export const createWebDesktopApi = (): DesktopApi => ({
     available: false,
+    checkMessageSystem: unavailable('checkMessageSystem'),
     confirmAnalyticsDecision: unavailable('confirmAnalyticsDecision'),
     resetMessageSystem: unavailable('resetMessageSystem'),
     messageSystemConfig: {
