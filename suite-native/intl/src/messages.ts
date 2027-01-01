@@ -1539,6 +1539,11 @@ export const messages = {
                 description:
                     'Send and receive transactions on testnet networks. These assets are for testing only and have no value.',
             },
+            watchOnlyAccounts: {
+                title: 'Watch-only accounts',
+                description:
+                    'Track any address or public key in a watch-only wallet, next to your Trezor wallets. You can’t send from a watch-only account.',
+            },
             featureFeedback: {
                 title: 'Rate your {featureName} experience',
                 description:
@@ -2046,6 +2051,13 @@ export const messages = {
         viewOnlyAddAccountAlert: {
             title: 'Connect & unlock your Trezor to add new assets',
             description: 'You can’t add new assets while your Trezor is disconnected.',
+        },
+        addAccountKindAlert: {
+            title: 'What do you want to add?',
+            description:
+                'A watch-only account tracks an address or public key that your Trezor doesn’t hold. You’ll find it in the watch-only wallet.',
+            trezorAccount: 'Trezor account',
+            watchOnlyAccount: 'Watch-only account',
         },
         tronResources: {
             bandwidth: {

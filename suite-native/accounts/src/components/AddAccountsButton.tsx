@@ -3,7 +3,11 @@ import { useSelector } from 'react-redux';
 import { useNavigation } from '@react-navigation/native';
 
 import { selectIsDeviceInViewOnlyMode, selectIsPortfolioTrackerDevice } from '@suite-common/device';
-import { selectHasRunningDiscovery } from '@suite-common/wallet-core';
+import {
+    selectAreWatchOnlyAccountsEnabled,
+    selectHasRunningDiscovery,
+    selectIsWatchOnlyAccountTheOnlyOneToAdd,
+} from '@suite-common/wallet-core';
 import { ToolbarIconButton } from '@suite-native/atoms';
 import { useTranslate } from '@suite-native/intl';
 import {
@@ -30,7 +34,9 @@ export const AddAccountButton = ({ flowType, onPress, testID }: AddAccountButton
 
     const hasDeviceDiscovery = useSelector(selectHasRunningDiscovery);
     const isSelectedDevicePortfolioTracker = useSelector(selectIsPortfolioTrackerDevice);
-    const { showViewOnlyAddAccountAlert } = useAccountAlerts();
+    const areWatchOnlyAccountsEnabled = useSelector(selectAreWatchOnlyAccountsEnabled);
+    const isWatchOnlyAccountTheOnlyOneToAdd = useSelector(selectIsWatchOnlyAccountTheOnlyOneToAdd);
+    const { showViewOnlyAddAccountAlert, showAddAccountKindAlert } = useAccountAlerts();
     const isDeviceInViewOnlyMode = useSelector(selectIsDeviceInViewOnlyMode);
 
     const navigateToImportScreen = () => {
@@ -56,8 +62,13 @@ export const AddAccountButton = ({ flowType, onPress, testID }: AddAccountButton
     const handlePress = () => {
         onPress?.();
 
-        if (isSelectedDevicePortfolioTracker) {
+        if (isWatchOnlyAccountTheOnlyOneToAdd) {
             navigateToImportScreen();
+        } else if (areWatchOnlyAccountsEnabled) {
+            showAddAccountKindAlert({
+                onAddTrezorAccount: navigateToAddCoinAccount,
+                onAddWatchOnlyAccount: navigateToImportScreen,
+            });
         } else {
             navigateToAddCoinAccount();
         }

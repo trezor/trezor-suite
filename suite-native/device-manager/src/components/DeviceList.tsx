@@ -1,10 +1,10 @@
 import { useSelector } from 'react-redux';
 
-import { selectInstacelessUnselectedDevices } from '@suite-common/device';
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { Box } from '@suite-native/atoms';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
+import { selectSwitchableDevices } from '../selectors';
 import { DeviceItem } from './DeviceItem/DeviceItem';
 
 type DeviceListProps = {
@@ -30,14 +30,14 @@ const listStaticStyle = prepareNativeStyle<{ hasBottomBorder: boolean }>(
 
 export const DeviceList = ({ onSelectDevice, hasBottomBorder }: DeviceListProps) => {
     const { applyStyle } = useNativeStyles();
-    const notSelectedInstancelessDevices = useSelector(selectInstacelessUnselectedDevices);
+    const switchableDevices = useSelector(selectSwitchableDevices);
 
-    if (notSelectedInstancelessDevices.length < 1) return;
+    if (switchableDevices.length < 1) return;
 
     return (
         <Box style={applyStyle(listStaticStyle, { hasBottomBorder })}>
             <Box>
-                {notSelectedInstancelessDevices.map(d => (
+                {switchableDevices.map(d => (
                     <DeviceItem key={d.id ?? d.path} device={d} onPress={() => onSelectDevice(d)} />
                 ))}
             </Box>

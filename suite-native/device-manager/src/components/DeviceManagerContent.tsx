@@ -8,7 +8,6 @@ import {
     PORTFOLIO_TRACKER_DEVICE_ID,
     selectDeviceStaticSessionId,
     selectDeviceThunk,
-    selectInstacelessUnselectedDevices,
     selectIsDeviceConnected,
     selectIsDeviceInitialized,
     selectIsDeviceProtectedByPassphrase,
@@ -40,6 +39,7 @@ import { DeviceSettingsButton } from './DeviceSettingsButton';
 import { DevicesToggleButton } from './DevicesToggleButton';
 import { WalletList } from './WalletList';
 import { useDeviceManager } from '../hooks/useDeviceManager';
+import { selectSwitchableDevices } from '../selectors';
 
 const scrollViewStyle = prepareNativeStyle(() => ({
     flexGrow: 0,
@@ -62,7 +62,7 @@ export const DeviceManagerContent = () => {
     const [isChangeDeviceRequested, setIsChangeDeviceRequested] = useState(false);
     const { analytics, dispatch } = useServices(injectNativeAnalytics, injectDispatch);
     const isPortfolioTrackerDevice = useSelector(selectIsPortfolioTrackerDevice);
-    const unselectedDevices = useSelector(selectInstacelessUnselectedDevices);
+    const switchableDevices = useSelector(selectSwitchableDevices);
     const isPassphraseEnabledOnDevice = useSelector(selectIsDeviceProtectedByPassphrase);
     const shouldFactoryResetBeVisible = useSelector(selectShouldFactoryResetBeVisible);
 
@@ -112,7 +112,7 @@ export const DeviceManagerContent = () => {
         isPassphraseEnabledOnDevice;
 
     const isDeviceListVisible =
-        (isChangeDeviceRequested || isPortfolioTrackerDevice) && unselectedDevices.length > 0;
+        (isChangeDeviceRequested || isPortfolioTrackerDevice) && switchableDevices.length > 0;
     const isWalletListVisible = !isPortfolioTrackerDevice && !shouldFactoryResetBeVisible;
     const deviceListHeight = useSharedValue(0);
     const deviceListAnimatedStyle = useAnimatedStyle(() => ({
