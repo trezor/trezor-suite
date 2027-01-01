@@ -33,11 +33,12 @@ Both agents run through `runAgent()` in `common.ts`, which drives the `@anthropi
     ```json
     {
         "taskId": "fix-001",
-        "result": "pass | partial | fail | not_duplicated",
+        "result": "pass | partial | fail | not_duplicated | covered_by_open_pr",
         "passed": ["web/T3W1/suite/e2e/tests/wallet/send.ts"],
         "failed": [],
         "iterations": 2,
-        "prTitle": "Nightly fix 26-05-19 - send-button locator"
+        "prTitle": "Nightly fix 26-05-19 - send-button locator",
+        "coveringPrUrl": null
     }
     ```
 - **`pr-description.md`** — written by the agent, passed to `gh pr create --body-file`
@@ -124,6 +125,7 @@ One `runAgent()` call per fix task. Receives a single fix task entry from `repor
 
 ```
 Setup environment (web preview server (pre-built static) / build electron app / emulator)
+Open PR check: gh pr list/diff (read-only token) → an open PR already fixes it → covered_by_open_pr
 Pre-flight run: playwright test <spec> for each validation
   → confirms failure is real
   → produces fresh local trace + screenshots
@@ -159,6 +161,7 @@ Every iteration commits locally. First iteration is a regular commit, subsequent
 | Some pass      | Push branch, create PR ⚠️                   |
 | Zero pass      | Summary artifact only — no branch pushed ❌ |
 | Not duplicated | Summary artifact only — no branch pushed 🔵 |
+| Covered by PR  | Summary artifact only — no branch pushed 🔁 |
 
 ### Git strategy
 
@@ -202,9 +205,11 @@ never read.
 | `FIX_FAILED`     | Agent tried and couldn't fix it — don't re-attempt  |
 | `FIX_DELIVERED`  | PR pushed, now in devs' hands — no further tracking |
 
-A ledger match is never re-attempted. A `not_duplicated` result records nothing (failure not
-reproduced — flaky or resolved). `buildLedger()` is pure and deterministic; matching is the agent's
-judgment at Step 7, not a computed key (the same spec can fail for different reasons across runs).
+A ledger match is never re-attempted. Both `not_duplicated` (failure not reproduced — flaky or
+resolved) and `covered_by_open_pr` (open PR already fixes it, so the next night re-checks if that
+PR is closed without merging) record nothing. `buildLedger()` is pure and deterministic; matching
+is the agent's judgment at Step 7, not a computed key (the same spec can fail for different reasons
+across runs).
 
 ---
 

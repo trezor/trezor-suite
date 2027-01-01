@@ -9,10 +9,20 @@ import { readSummaries } from './common';
 import {
     type AnalysisReport,
     AnalysisReportSchema,
+    type FixResult,
     type Ledger,
     type LedgerEntry,
+    type SkipReason,
     type SlackFixSummary,
 } from './schemas';
+
+const LEDGER_REASON: Record<FixResult['result'], SkipReason | null> = {
+    pass: 'FIX_DELIVERED',
+    partial: 'FIX_DELIVERED',
+    fail: 'FIX_FAILED',
+    not_duplicated: null,
+    covered_by_open_pr: null,
+};
 
 function buildLedger(report: AnalysisReport, summaries: SlackFixSummary[], today: string): Ledger {
     const summaryByTaskId = new Map(summaries.map(s => [s.taskId, s]));
@@ -22,13 +32,18 @@ function buildLedger(report: AnalysisReport, summaries: SlackFixSummary[], today
 
     for (const fixTask of report.fixTasks) {
         const result = summaryByTaskId.get(fixTask.id)?.result;
-        if (!result || result === 'not_duplicated') {
+        if (!result) {
             warn(`[ledger] no summary result for task ${fixTask.id} — skipping ledger entry.`);
             continue;
         }
 
+        const reason = LEDGER_REASON[result];
+        if (!reason) {
+            continue;
+        }
+
         entries.push({
-            reason: result === 'fail' ? 'FIX_FAILED' : 'FIX_DELIVERED',
+            reason,
             rootCause: fixTask.rootCause,
             validations: fixTask.validations,
         });
