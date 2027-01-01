@@ -2,6 +2,10 @@ export { useEarnMissingRateTickersQuery } from './hooks/useEarnMissingRateTicker
 export { useStakingActivationDays } from './hooks/useStakingActivationDays';
 export { estimateEarnRewards, type EstimateEarnRewardsParams } from './utils/earnRewardsUtils';
 export {
+    selectStakingPotentialRewards,
+    selectYieldPotentialRewards,
+} from './state/earnPotentialRewardsSelectors';
+export {
     selectEarnFiatValuations,
     selectEarnMissingTickerIds,
     selectEarnPositionsCount,

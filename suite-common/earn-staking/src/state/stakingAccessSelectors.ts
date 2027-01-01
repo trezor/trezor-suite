@@ -1,3 +1,4 @@
+import { type StakingNavigateFrom } from '@suite-common/analytics';
 import { type DeviceRootState, selectDeviceFirmwareVersionArray } from '@suite-common/device';
 import type {
     FirmwareVersion,
@@ -17,7 +18,7 @@ import {
 } from '@suite-common/message-system';
 import { type NetworksRootState, selectSupportedNetworkSymbols } from '@suite-common/networks';
 import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
-import type { AccountKey } from '@suite-common/wallet-types';
+import type { Account, AccountKey } from '@suite-common/wallet-types';
 import { isTestnet } from '@suite-common/wallet-utils';
 import type { NetworkSymbol } from '@trezor/network-module-types';
 import {
@@ -29,6 +30,7 @@ import { type VersionArray, versionUtils } from '@trezor/utils';
 
 import {
     selectCountedStakingPositionEntriesByAccount,
+    selectIsStakingAccountActive,
     selectStakingAccountPositionEntry,
     selectStakingPositionEntriesByAccount,
 } from './stakingAccountSelectors';
@@ -40,6 +42,7 @@ import {
     selectStakingProductDescriptors,
     selectStakingProductDescriptorsBySymbol,
 } from './stakingSelectors';
+import { getStakingAnalyticsNavigateFrom } from '../utils/getStakingAnalyticsNavigateFrom';
 import { isStakingPositionDelegatedOutside } from '../utils/isStakingPositionDelegatedOutside';
 
 export type StakingDisabledOperationReason =
@@ -234,6 +237,20 @@ export const selectIsStakingManageableSymbol = (
         descriptor !== null && selectStakingProductAccess(state, descriptor.id).access === 'manage'
     );
 };
+
+// The staking state of the account that an entry into its staking is attributed to. The bucket
+// compares with the minimum of the product the network stakes on, as the legacy limits table did.
+export const selectStakingAnalyticsNavigateFrom = (
+    state: StakingRootState,
+    { key, symbol, availableBalance }: Pick<Account, 'key' | 'symbol' | 'availableBalance'>,
+): StakingNavigateFrom =>
+    getStakingAnalyticsNavigateFrom({
+        isStakingActive: selectIsStakingAccountActive(state, key),
+        availableBalance,
+        minStakeAmount:
+            selectStakeableStakingProductDescriptorBySymbol(state, symbol)?.limits.minStakeAmount ??
+            null,
+    });
 
 // The product an account is quoted a rate or a period on: the position's own while it is delegated
 // somewhere, else the one the network stakes on, which legacy promoted to a stake key without a pool.
