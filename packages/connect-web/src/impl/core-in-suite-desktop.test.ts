@@ -46,6 +46,11 @@ jest.mock('@trezor/websocket-client', () => {
 const portOf = (url: string) => Number(new URL(url).port);
 
 describe('CoreInSuiteDesktop connect-ws port fallback', () => {
+    const settings = {
+        manifest: { appName: 'Test', appUrl: 'https://example.test', email: 'test@example.test' },
+        version: '1.0.0',
+    };
+
     beforeEach(() => {
         mockBlockedPorts.clear();
         mockInstances.length = 0;
@@ -71,6 +76,25 @@ describe('CoreInSuiteDesktop connect-ws port fallback', () => {
         // Probed 21335, 21336, 21337 in order; the occupied fallback client was disposed.
         expect(mockInstances.map(i => portOf(i.url))).toEqual([21335, 21336, 21337]);
         expect(mockInstances.find(i => portOf(i.url) === 21336)?.disposed).toBe(true);
+    });
+
+    it('shares one fallback client between concurrent connections', async () => {
+        mockBlockedPorts.add(21335);
+        const core = new CoreInSuiteDesktop();
+        await Promise.all([core.init(settings), core.init(settings)]);
+
+        expect(mockInstances.map(client => portOf(client.url))).toEqual([21335, 21336]);
+    });
+
+    it('does not install a fallback connection after disposal', async () => {
+        mockBlockedPorts.add(21335);
+        const core = new CoreInSuiteDesktop();
+        const connecting = core.init(settings);
+        await Promise.resolve();
+        await core.dispose();
+
+        await expect(connecting).rejects.toThrow();
+        expect(mockInstances.every(client => client.disposed)).toBe(true);
     });
 
     it('rejects when every fallback port is occupied', async () => {

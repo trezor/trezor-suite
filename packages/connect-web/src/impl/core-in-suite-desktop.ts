@@ -31,6 +31,8 @@ export class CoreInSuiteDesktop implements ConnectImpl {
     private version?: string;
     private requestedPermissions?: PermissionRequest[];
     private ws: WebsocketClient<Record<never, never>>;
+    private connecting?: Promise<void>;
+    private generation = 0;
     private localNetworkPermissionState: PermissionState | 'unknown' = 'unknown';
 
     public constructor() {
@@ -41,6 +43,8 @@ export class CoreInSuiteDesktop implements ConnectImpl {
         this.manifest = undefined;
         this.version = undefined;
         this.requestedPermissions = undefined;
+        this.generation++;
+        this.connecting = undefined;
         this.ws.dispose();
 
         return Promise.resolve(undefined);
@@ -131,11 +135,23 @@ export class CoreInSuiteDesktop implements ConnectImpl {
         return err;
     }
 
-    private async connect(): Promise<void> {
+    private connect(): Promise<void> {
         if (this.ws.isConnected()) {
-            return;
+            return Promise.resolve();
         }
 
+        // Concurrent calls must share the entire search, not just the first socket.
+        const { generation } = this;
+        this.connecting ??= this.probePorts(generation).finally(() => {
+            if (generation === this.generation) {
+                this.connecting = undefined;
+            }
+        });
+
+        return this.connecting;
+    }
+
+    private async probePorts(generation: number): Promise<void> {
         let lastError: Error | undefined;
         for (const port of CONNECT_WS_PORTS) {
             // Reuse the client the constructor built for the default port; probe the
@@ -147,18 +163,27 @@ export class CoreInSuiteDesktop implements ConnectImpl {
                     : new WebsocketClient<Record<never, never>>({ url: connectWsUrl(port) });
             try {
                 await candidate.connect();
-                if (candidate !== this.ws) {
-                    this.ws.dispose();
-                    this.ws = candidate;
-                }
-
-                return;
             } catch (err) {
                 if (candidate !== this.ws) {
                     candidate.dispose();
                 }
+                if (generation !== this.generation) throw err;
+
                 lastError = err instanceof Error ? err : new WebsocketError(String(err));
+                continue;
             }
+
+            if (generation !== this.generation) {
+                if (candidate !== this.ws) candidate.dispose();
+                throw new WebsocketError('websocket_disposed');
+            }
+
+            if (candidate !== this.ws) {
+                this.ws.dispose();
+                this.ws = candidate;
+            }
+
+            return;
         }
 
         throw this.error(lastError ?? new WebsocketError('websocket_not_initialized'));
