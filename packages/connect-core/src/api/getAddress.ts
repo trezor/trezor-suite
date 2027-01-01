@@ -64,7 +64,8 @@ export default class GetAddress extends AbstractMethod<'getAddress', Params[]> {
                 multisig: batch.multisig,
                 script_type: batch.scriptType,
                 chunkify: typeof batch.chunkify === 'boolean' ? batch.chunkify : false,
-                contact_attestation: batch.contactAttestation,
+                // Firmware with experimental features off rejects even an explicit false.
+                contact_attestation: batch.contactAttestation || undefined,
             };
 
             return {

@@ -44,6 +44,17 @@ describe('GetAddress with a contact attestation', () => {
         expect(createMethod({ bundle }).method.checkFirmwareRange()).toBe(UI_EVENTS.FIRMWARE_OLD);
     });
 
+    it('omits the experimental field when attestation is explicitly disabled', async () => {
+        const { getAddress, method } = createMethod({ contactAttestation: false });
+
+        await method.run(context);
+
+        expect(getAddress.mock.calls.map(([proto]) => proto.contact_attestation)).toEqual([
+            undefined,
+            undefined,
+        ]);
+    });
+
     it('returns the attestation and asks for it once', async () => {
         const { getAddress, method } = createMethod(
             { contactAttestation: true },
