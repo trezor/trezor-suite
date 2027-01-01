@@ -66,7 +66,6 @@ const createConfig = (activeVariant: string): MessageSystemConfig => ({
 const renderAfterTradeExperiment = (activeVariant?: string) =>
     renderWithTradingHistoryProvider(<TradingHistoryDetailAfterTradeExperiment type="exchange" />, {
         overrides: {
-            analytics: { instanceId: 'test-instance' },
             ...(activeVariant
                 ? {
                       messageSystem: {
@@ -78,6 +77,12 @@ const renderAfterTradeExperiment = (activeVariant?: string) =>
                               feature: [SURVEY_MESSAGE_ID],
                           },
                           validExperiments: [ExperimentId.tradingFeedbackForm],
+                          assignments: {
+                              [ExperimentId.tradingFeedbackForm]: {
+                                  variant: activeVariant,
+                                  percentage: 100,
+                              },
+                          },
                       },
                   }
                 : {}),

@@ -77,6 +77,7 @@ const ASSET_FIRST_HOME = {
         ],
     },
     validExperiments: [ExperimentId.assetFirstHomeTable],
+    assignments: { [ExperimentId.assetFirstHomeTable]: { variant: 'B', percentage: 100 } },
 } as MockSuiteState['messageSystem'];
 
 type RenderPageNameParams = {
@@ -96,7 +97,6 @@ const renderPageName = ({
     >({
         preloadedState: {
             ...mockInitialAppState,
-            analytics: { ...mockInitialAppState.analytics, instanceId: 'test-instance-id' },
             messageSystem: isAssetFirstHome ? ASSET_FIRST_HOME : messageSystemInitialState,
             networks: mockNetworksState([account.symbol]),
             metadata: {

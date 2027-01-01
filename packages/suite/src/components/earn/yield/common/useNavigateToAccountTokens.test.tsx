@@ -34,12 +34,12 @@ const ASSET_FIRST_HOME = {
         ],
     },
     validExperiments: [ExperimentId.assetFirstHomeTable],
+    assignments: { [ExperimentId.assetFirstHomeTable]: { variant: 'B', percentage: 100 } },
 } as MockSuiteState['messageSystem'];
 
 const leaveUnwrapForm = (isAssetFirstHome: boolean) => {
     const initialState: MockSuiteState = {
         ...mockInitialAppState,
-        analytics: { ...mockInitialAppState.analytics, instanceId: 'test-instance-id' },
         messageSystem: isAssetFirstHome ? ASSET_FIRST_HOME : messageSystemInitialState,
         router: createRouterStateMockForRoute('earn-yield-unwrap'),
         wallet: { ...mockInitialAppState.wallet, accounts: [ethAccount] },
