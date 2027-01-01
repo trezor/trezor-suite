@@ -137,6 +137,7 @@ export { AssetDetailTransactions } from './src/views/home/AssetDetail/AssetDetai
 export { AssetDetailYieldBanner } from './src/views/home/AssetDetail/AssetDetailYieldBanner';
 export { AssetNotExists } from './src/views/home/AssetDetail/AssetNotExists';
 export { selectRoutedAssetKey } from './src/views/home/AssetDetail/selectRoutedAssetKey';
+export { EarnAssetOpportunities } from './src/components/earn/dashboard/assets/EarnAssetOpportunities';
 export { EarnDashboard } from './src/components/earn/dashboard/EarnDashboard';
 export { StakingPositionDetail } from './src/components/earn/staking/position/StakingPositionDetail';
 export { StakingPositionDetailPageHeader } from './src/components/earn/staking/position/StakingPositionDetailPageHeader';

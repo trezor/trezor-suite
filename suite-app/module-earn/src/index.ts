@@ -1,3 +1,4 @@
+export { EarnAssetPage } from './pages/EarnAssetPage';
 export { EarnClaimPage } from './pages/EarnClaimPage';
 export { EarnDepositPage } from './pages/EarnDepositPage';
 export { EarnPage } from './pages/EarnPage';

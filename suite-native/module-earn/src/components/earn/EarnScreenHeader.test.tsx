@@ -51,8 +51,8 @@ jest.mock('../../earnScreenSelectors', () => ({
     selectStakingPromoListDescriptors: jest.fn(),
 }));
 jest.mock('./EarnBalanceCard', () => ({ EarnBalanceCard: () => null }));
-jest.mock('../staking/StakingPositionsCard', () => ({ StakingPositionsCard: () => null }));
-jest.mock('../yield/YieldPositionsCard', () => ({ YieldPositionsCard: () => null }));
+jest.mock('./EarnBonusRewardsCard', () => ({ EarnBonusRewardsCard: () => null }));
+jest.mock('./EarnPositionsCard', () => ({ EarnPositionsCard: () => null }));
 
 const deviceState: StaticSessionId = 'selectedWallet@deviceId:0';
 const selectedDevice = mockSuiteDevice({ state: { staticSessionId: deviceState } });

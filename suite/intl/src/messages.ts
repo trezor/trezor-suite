@@ -11625,6 +11625,114 @@ export const messages = defineMessages({
         id: 'TR_EARN_YIELD_VAULT_DETAIL_EARN_CRYPTO',
         defaultMessage: '{amount}',
     },
+    TR_EARN_OPPORTUNITIES: {
+        id: 'TR_EARN_OPPORTUNITIES',
+        defaultMessage: 'Earn opportunities',
+    },
+    TR_EARN_BALANCE_BY_ASSET: {
+        id: 'TR_EARN_BALANCE_BY_ASSET',
+        defaultMessage: 'Earning balance by asset',
+    },
+    TR_EARN_ACTIVE_POSITIONS_LABEL: {
+        id: 'TR_EARN_ACTIVE_POSITIONS_LABEL',
+        defaultMessage: 'Active positions',
+    },
+    TR_EARN_ASSET_RATE_UP_TO: {
+        id: 'TR_EARN_ASSET_RATE_UP_TO',
+        defaultMessage: 'Up to',
+    },
+    TR_EARN_ASSET_WAYS_TO_EARN: {
+        id: 'TR_EARN_ASSET_WAYS_TO_EARN',
+        defaultMessage: '{count, plural, one {# way to earn} other {# ways to earn}}',
+    },
+    TR_EARN_ASSET_EXPLORE_OPTIONS: {
+        id: 'TR_EARN_ASSET_EXPLORE_OPTIONS',
+        defaultMessage: 'Explore options',
+    },
+    TR_EARN_ASSET_START_EARNING: {
+        id: 'TR_EARN_ASSET_START_EARNING',
+        defaultMessage: 'Start earning',
+    },
+    TR_EARN_ASSET_VIEW_POSITION: {
+        id: 'TR_EARN_ASSET_VIEW_POSITION',
+        defaultMessage: 'View position',
+    },
+    TR_EARN_ASSET_YEARLY_ESTIMATE: {
+        id: 'TR_EARN_ASSET_YEARLY_ESTIMATE',
+        defaultMessage: '≈ {amount} / year',
+    },
+    TR_EARN_ASSET_ESTIMATE_BALANCE: {
+        id: 'TR_EARN_ASSET_ESTIMATE_BALANCE',
+        defaultMessage: 'With {amount} available',
+    },
+    TR_EARN_OPERATED_BY_PROVIDERS: {
+        id: 'TR_EARN_OPERATED_BY_PROVIDERS',
+        defaultMessage: 'Earn opportunities are operated by independent providers.',
+    },
+    TR_EARN_ASSET_CHOOSE_HOW: {
+        id: 'TR_EARN_ASSET_CHOOSE_HOW',
+        defaultMessage: 'Choose how to earn with {symbol}',
+    },
+    TR_EARN_ASSET_RATES_VARIABLE: {
+        id: 'TR_EARN_ASSET_RATES_VARIABLE',
+        defaultMessage: 'APYs are variable. Each option has different risks.',
+    },
+    TR_EARN_ASSET_NO_OPPORTUNITY: {
+        id: 'TR_EARN_ASSET_NO_OPPORTUNITY',
+        defaultMessage: 'There is no way to earn with this asset right now.',
+    },
+    TR_EARN_ASSET_SELECT_ACCOUNT_DESCRIPTION: {
+        id: 'TR_EARN_ASSET_SELECT_ACCOUNT_DESCRIPTION',
+        defaultMessage: 'Choose the account you want to earn with.',
+    },
+    TR_EARN_OPPORTUNITY_STAKING_POOLED: {
+        id: 'TR_EARN_OPPORTUNITY_STAKING_POOLED',
+        defaultMessage: '{name} pooled staking',
+    },
+    TR_EARN_OPPORTUNITY_STAKING_NATIVE: {
+        id: 'TR_EARN_OPPORTUNITY_STAKING_NATIVE',
+        defaultMessage: '{name} staking',
+    },
+    TR_EARN_OPPORTUNITY_STAKING_LIQUID: {
+        id: 'TR_EARN_OPPORTUNITY_STAKING_LIQUID',
+        defaultMessage: '{name} liquid staking',
+    },
+    TR_EARN_OPPORTUNITY_BY_PROVIDER: {
+        id: 'TR_EARN_OPPORTUNITY_BY_PROVIDER',
+        defaultMessage: 'by {provider}',
+    },
+    TR_EARN_OPPORTUNITY_POWERED_BY_PROVIDER: {
+        id: 'TR_EARN_OPPORTUNITY_POWERED_BY_PROVIDER',
+        defaultMessage: 'Powered by {provider}',
+    },
+    TR_EARN_OPPORTUNITY_STAKING_POOLED_DESCRIPTION: {
+        id: 'TR_EARN_OPPORTUNITY_STAKING_POOLED_DESCRIPTION',
+        defaultMessage: 'Pool your {symbol} with other stakers.',
+    },
+    TR_EARN_OPPORTUNITY_STAKING_NATIVE_DESCRIPTION: {
+        id: 'TR_EARN_OPPORTUNITY_STAKING_NATIVE_DESCRIPTION',
+        defaultMessage: 'Help secure the network and earn rewards.',
+    },
+    TR_EARN_OPPORTUNITY_STAKING_LIQUID_DESCRIPTION: {
+        id: 'TR_EARN_OPPORTUNITY_STAKING_LIQUID_DESCRIPTION',
+        defaultMessage: 'Stake {symbol} and receive a token you can use elsewhere.',
+    },
+    TR_EARN_OPPORTUNITY_YIELD_DESCRIPTION: {
+        id: 'TR_EARN_OPPORTUNITY_YIELD_DESCRIPTION',
+        defaultMessage: 'Lend {symbol}. Withdraw when liquidity is available.',
+    },
+    TR_EARN_OPPORTUNITY_TAG_EASY_START: {
+        id: 'TR_EARN_OPPORTUNITY_TAG_EASY_START',
+        defaultMessage: 'Easy start',
+    },
+    TR_EARN_OPPORTUNITY_TAG_FLEXIBLE: {
+        id: 'TR_EARN_OPPORTUNITY_TAG_FLEXIBLE',
+        defaultMessage: 'Flexible',
+    },
+    TR_EARN_OPPORTUNITY_TAG_LIQUID: {
+        id: 'TR_EARN_OPPORTUNITY_TAG_LIQUID',
+        defaultMessage: 'Liquid',
+    },
     TR_EARN_STAKING: {
         id: 'TR_EARN_STAKING',
         defaultMessage: 'Staking',

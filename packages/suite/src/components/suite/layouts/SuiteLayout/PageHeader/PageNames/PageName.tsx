@@ -16,6 +16,7 @@ import { AccountSubpageName } from './AccountName/AccountSubpageName';
 import { isAccountAddressInHeader } from './AccountName/isAccountAddressInHeader';
 import { AssetDetailName } from './AssetDetailName';
 import { BasicName } from './BasicName';
+import { EarnAssetName } from './EarnAssetName';
 import { EarnPositionsName } from './EarnPositionsName';
 import { HiddenTokensName } from './HiddenTokensName';
 import { InactiveTokensName } from './InactiveTokensName';
@@ -57,6 +58,10 @@ export const PageName = () => {
 
     if (currentRoute === 'earn-positions') {
         return <EarnPositionsName />;
+    }
+
+    if (currentRoute === 'earn-asset') {
+        return <EarnAssetName />;
     }
 
     if (currentRoute?.includes('earn')) {

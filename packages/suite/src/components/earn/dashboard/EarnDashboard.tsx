@@ -1,40 +1,21 @@
-import { useRefreshStakingProductInfo } from '@suite-common/earn-staking';
 import { Column } from '@trezor/components';
 
 import { useMessageSystemEarnDashboard } from '#src/hooks/suite/useMessageSystemEarnDashboard';
 
+import { EarnAssetsSection } from './assets/EarnAssetsSection';
+import { EarnOverview } from './assets/EarnOverview';
 import { EarnDashboardDisabledSection } from './common/EarnDashboardDisabledSection';
-import { EarnDashboardHeader } from './common/EarnDashboardHeader/EarnDashboardHeader';
-import { EarnStakingTable } from './staking/EarnStakingTable';
-import { useReportEarnDashboardReadyEvent } from './useReportEarnDashboardReadyEvent';
-import { EarnYieldTable } from './yield/EarnYieldTable';
 
 export const EarnDashboard = () => {
-    useRefreshStakingProductInfo();
-
     const stakingDashboard = useMessageSystemEarnDashboard('staking');
     const yieldDashboard = useMessageSystemEarnDashboard('yield');
 
-    const { onStakingReady, onYieldReady } = useReportEarnDashboardReadyEvent({
-        isStakingDisabled: stakingDashboard.isDisabled,
-        isYieldDisabled: yieldDashboard.isDisabled,
-    });
-
     return (
         <Column gap={48}>
-            <EarnDashboardHeader />
-
-            {stakingDashboard.isDisabled ? (
-                <EarnDashboardDisabledSection type="staking" />
-            ) : (
-                <EarnStakingTable onReady={onStakingReady} />
-            )}
-
-            {yieldDashboard.isDisabled ? (
-                <EarnDashboardDisabledSection type="yield" />
-            ) : (
-                <EarnYieldTable onReady={onYieldReady} />
-            )}
+            <EarnOverview />
+            <EarnAssetsSection />
+            {stakingDashboard.isDisabled && <EarnDashboardDisabledSection type="staking" />}
+            {yieldDashboard.isDisabled && <EarnDashboardDisabledSection type="yield" />}
         </Column>
     );
 };

@@ -57,6 +57,10 @@ export const webPages: Record<PageName, WebPage> = {
             import(/* webpackChunkName: "earn" */ '@suite-app/module-earn/pages/EarnPositionsPage'),
         'EarnPositionsPage',
     ),
+    'earn-asset': lazyComponentByName(
+        () => import(/* webpackChunkName: "earn" */ '@suite-app/module-earn/pages/EarnAssetPage'),
+        'EarnAssetPage',
+    ),
     'earn-yield-deposit': lazyComponentByName(
         () => import(/* webpackChunkName: "earn" */ '@suite-app/module-earn/pages/EarnDepositPage'),
         'EarnDepositPage',

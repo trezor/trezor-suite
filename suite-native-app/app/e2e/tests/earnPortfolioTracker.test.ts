@@ -18,7 +18,7 @@ describe('Earn with an imported account [@noDevice @androidOnly]', () => {
         await openApp({ args: { preloadedState } });
         await onTabBar.navigateToEarn();
 
-        const solana = element(by.label('SOL').withAncestor(by.id('@screen/Earn')));
+        const solana = element(by.id('@earn/asset/sol'));
         await scrollUntilVisible(solana);
         await solana.tap();
 

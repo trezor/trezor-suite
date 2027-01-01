@@ -116,6 +116,7 @@ export type AssetsStackParamList = {
 
 export type EarnStackParamList = {
     [EarnStackRoutes.Earn]: undefined;
+    [EarnStackRoutes.EarnAsset]: { assetKey: string };
 };
 
 export type YieldFlowParams = {

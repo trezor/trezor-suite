@@ -2667,11 +2667,9 @@ export const messages = {
     earn: {
         staking: 'Staking',
         yield: 'DeFi Yield',
-        poweredBy: 'Powered by',
         max: 'Max',
         feeEstimationFailed:
             "The network fee couldn't be estimated, so the transaction can't be prepared. Try again later.",
-        stakingOperatedByProviders: 'Staking is operated by independent providers',
         portfolioTracker: {
             alert: {
                 title: 'Earn is disabled in the portfolio tracker',
@@ -2964,10 +2962,37 @@ export const messages = {
         },
         earnScreen: {
             otherOpportunities: 'Explore earn opportunities',
+            assets: {
+                subtitle: 'Choose an asset to explore ways to earn.',
+                rateUpTo: 'Up to',
+                waysToEarn: '{count, plural, one {# way to earn} other {# ways to earn}}',
+                exploreOptions: 'Explore options',
+                startEarning: 'Start earning',
+                operatedByProviders: 'Earn opportunities are operated by independent providers.',
+            },
+            assetScreen: {
+                title: 'Choose how to earn with {symbol}',
+                ratesVariable: 'APYs are variable. Each option has different risks.',
+                noOpportunity: 'There is no way to earn with this asset right now.',
+            },
+            opportunity: {
+                stakingPooled: '{name} pooled staking',
+                stakingNative: '{name} staking',
+                stakingLiquid: '{name} liquid staking',
+                byProvider: 'by {provider}',
+                poweredByProvider: 'Powered by {provider}',
+                stakingPooledDescription: 'Pool your {symbol} with other stakers.',
+                stakingNativeDescription: 'Help secure the network and earn rewards.',
+                stakingLiquidDescription:
+                    'Stake {symbol} and receive a token you can use elsewhere.',
+                yieldDescription: 'Lend {symbol}. Withdraw when liquidity is available.',
+                tagEasyStart: 'Easy start',
+                tagFlexible: 'Flexible',
+                tagLiquid: 'Liquid',
+            },
             depositsCard: {
                 title: 'Earning balance',
-                stakingPositions: 'Staking positions',
-                yieldPositions: 'DeFi Yield positions',
+                positions: 'My positions',
                 availableRewards: 'Bonus rewards',
                 claimRewardsButton: 'Claim rewards',
                 rewardsSummary:
@@ -2975,8 +3000,7 @@ export const messages = {
                 incompleteFiatTotal: 'Some fiat rates couldn’t load. Total may be incomplete.',
             },
             activeSheet: {
-                stakingPositionsTitle: 'Staking positions',
-                yieldPositionsTitle: 'Yield positions',
+                positionsTitle: 'My positions',
             },
             yieldLoadError: {
                 title: 'Unable to load yield opportunities',

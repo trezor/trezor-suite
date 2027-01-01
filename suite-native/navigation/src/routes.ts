@@ -254,6 +254,7 @@ export enum SignVerifyStackRoutes {
 
 export enum EarnStackRoutes {
     Earn = 'Earn',
+    EarnAsset = 'EarnAsset',
 }
 
 export enum YieldStackRoutes {
