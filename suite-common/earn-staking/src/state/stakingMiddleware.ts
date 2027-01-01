@@ -12,20 +12,22 @@ import { type WithServices, createMiddlewareWithExtraDeps } from '@trezor/redux-
 
 import { getStakingStepSettlementAction, settleStakingSteps } from '../engine/stakingConfirmation';
 import type { StakingDep } from '../stakingServices';
-import { type StakingRootState, stakingActions } from './stakingReducer';
+import { stakingActions } from './stakingReducer';
 import {
     selectAwaitingStakingStepsByTxid,
     selectStakingSessionsByAccount,
 } from './stakingSessionSelectors';
 import {
+    type SyncStakingPositionsThunkState,
     refreshStakingProductInfoThunk,
+    syncAccountStakingPositions,
     syncAllStakingPositionsThunk,
     syncStakingPositionsThunk,
 } from './stakingThunks';
 
 export type StakingMiddlewareDeps = WithServices<StakingDep & QueryClientDep>;
 
-type StakingMiddlewareState = StakingRootState;
+type StakingMiddlewareState = SyncStakingPositionsThunkState;
 
 export const prepareStakingMiddleware = createMiddlewareWithExtraDeps<
     StakingMiddlewareDeps,
@@ -39,7 +41,16 @@ export const prepareStakingMiddleware = createMiddlewareWithExtraDeps<
             return;
         }
 
-        dispatch(syncStakingPositionsThunk({ accountKey: key }));
+        syncAccountStakingPositions({
+            accountKey: key,
+            state: getState(),
+            extra,
+            dispatch,
+            onRevalidate: () => {
+                dispatch(syncStakingPositionsThunk({ accountKey: key }));
+            },
+            skipEmpty: true,
+        });
     };
 
     if (

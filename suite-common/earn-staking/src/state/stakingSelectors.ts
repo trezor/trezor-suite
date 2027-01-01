@@ -58,6 +58,18 @@ export const selectIsStakingSupportedSymbol = (
 
 const selectStakingPositions = (state: StakingRootState) => selectStakingState(state).positions;
 
+export const selectHasAccountStakingData = (
+    state: StakingRootState,
+    accountKey: AccountKey,
+): boolean => {
+    const staking = selectStakingState(state);
+
+    return (
+        staking.positions[accountKey] !== undefined ||
+        staking.transactions[accountKey] !== undefined
+    );
+};
+
 const selectAccountPositions = (state: StakingRootState, accountKey: AccountKey) =>
     selectStakingPositions(state)[accountKey];
 
