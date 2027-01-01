@@ -58,6 +58,7 @@ export const SettingsAnchor = {
     DisplayRotation: '@device-settings/display-rotation',
     HapticFeedback: '@device-settings/haptic-feedback',
     Autolock: '@device-settings/autolock',
+    AutolockBattery: '@device-settings/autolock-battery',
     WipeDevice: '@device-settings/wipe-device',
     CustomFirmware: '@device-settings/custom-firmware',
     DeviceTutorial: '@device-settings/device-tutorial',
