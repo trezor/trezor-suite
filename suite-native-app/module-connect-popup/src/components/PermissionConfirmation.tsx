@@ -94,7 +94,10 @@ export const PermissionConfirmation = () => {
                     <>
                         <TextDivider title="moduleConnectPopup.optional" />
 
-                        <PressableOpacity onPress={() => setIsRemembered(!isRemembered)}>
+                        <PressableOpacity
+                            testID="@popup/remember"
+                            onPress={() => setIsRemembered(!isRemembered)}
+                        >
                             <HStack spacing="sp16" padding="sp8" alignItems="center">
                                 <CheckBox
                                     isChecked={isRemembered}
@@ -113,7 +116,12 @@ export const PermissionConfirmation = () => {
                 <Button testID="@popup/call-device" onPress={onConfirm}>
                     <Translation id="moduleConnectPopup.confirm" />
                 </Button>
-                <Button intent="neutral" priority="secondary" onPress={onClose}>
+                <Button
+                    intent="neutral"
+                    priority="secondary"
+                    testID="@popup/close"
+                    onPress={onClose}
+                >
                     <Translation id="generic.buttons.close" />
                 </Button>
             </VStack>
