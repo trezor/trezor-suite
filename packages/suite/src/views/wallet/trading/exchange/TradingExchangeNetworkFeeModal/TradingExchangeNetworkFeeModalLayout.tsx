@@ -2,13 +2,17 @@ import { type ReactNode } from 'react';
 import { useFormContext } from 'react-hook-form';
 
 import { AssetSymbol } from '@suite/assets';
-import { FeeLevels, FeesContext, type FeesContextType, useFeeLevels } from '@suite/fees';
+import {
+    FeeLevels,
+    FeesContext,
+    type FeesContextType,
+    useCustomFeeValidation,
+    useFeeLevels,
+} from '@suite/fees';
 import { Translation } from '@suite/intl';
 import { type Account, type FormState } from '@suite-common/wallet-types';
 import { Banner, Column, Modal } from '@trezor/components';
 import { WarningCircleIcon } from '@trezor/icons';
-
-import { useCustomFeeValidation } from '#src/hooks/wallet/form/useCustomFeeValidation';
 
 import { TradingExchangeNetworkFeeModalTotal } from './TradingExchangeNetworkFeeModalTotal';
 

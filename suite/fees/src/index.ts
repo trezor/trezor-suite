@@ -1,10 +1,6 @@
 export { CollapsibleFeesHeader } from './CollapsibleFees/CollapsibleFeesHeader';
 export { FEE_LIMIT } from './CollapsibleFees/CustomFee/constants';
-export {
-    type CustomFeeRules,
-    getCustomFeeEthereumRules,
-    getCustomFeeRuleError,
-} from './CollapsibleFees/CustomFee/getCustomFeeEthereumRules';
+export { getCustomFeeEthereumRules } from './CollapsibleFees/CustomFee/getCustomFeeEthereumRules';
 export { getTronFeeLimitRules } from './CollapsibleFees/CustomFee/getTronFeeLimitRules';
 export { FeeLevels } from './CollapsibleFees/FeeLevels/FeeLevels';
 export { useFeeLevels } from './CollapsibleFees/FeeLevels/useFeeLevels';
@@ -19,4 +15,5 @@ export { Fees, type FeesProps } from './Fees';
 export { selectIsFeeRefetchBlockedByModal } from './feeSelectors';
 export { getFeeTooltipTextId, getSupportsAdjustableFees, getTronFeeLimitSun } from './feeUtils';
 export { useComposedLevelsPlaceholder } from './useComposedLevelsPlaceholder';
+export { useCustomFeeValidation } from './useCustomFeeValidation';
 export { type FeesFormValues, useFees } from './useFees';
