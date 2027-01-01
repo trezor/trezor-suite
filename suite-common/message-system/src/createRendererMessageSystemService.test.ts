@@ -64,3 +64,29 @@ it('keeps an offline legacy restriction across restart until signed recovery or 
     receive({ ...messageSystemInitialState, config });
     expect(saved.config).toBeNull();
 });
+
+it('does not reconnect with the previous source before the IPC intent is reflected in Redux', async () => {
+    const connect = jest.fn(() => Promise.resolve());
+    const deps: RendererMessageSystemServiceDeps = {
+        client: { context: jest.fn(), intent: jest.fn(), connect },
+        reset: jest.fn(),
+    };
+    const renderer = createRendererMessageSystemService(deps);
+    const previous = {
+        ...messageSystemInitialState,
+        currentSequence: 10,
+        signedConfig: validJwsWithSequence10,
+    };
+    await renderer.start(previous, jest.fn());
+    renderer.send({ kind: 'setConfigSource', payload: 'local' });
+    await renderer.start(previous, jest.fn());
+    expect(connect).toHaveBeenLastCalledWith(
+        {
+            configSource: 'local',
+            currentSequence: 0,
+            signedConfig: undefined,
+            dismissedMessages: {},
+        },
+        expect.any(Function),
+    );
+});

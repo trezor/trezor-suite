@@ -31,6 +31,7 @@ export const createRendererMessageSystemService = (
     let context: MessageContext | undefined;
     let legacy: MessageSystemState | undefined;
     let publish: Publish | undefined;
+    let pendingSource: MessageSystemState['configSource'] | undefined;
 
     const projectLegacy = () => {
         if (!legacy) return;
@@ -43,7 +44,12 @@ export const createRendererMessageSystemService = (
     };
 
     return {
-        start: (initial, listener) => {
+        start: (persisted, listener) => {
+            // The debug control reinitializes synchronously, before the intent can round-trip.
+            const initial = pendingSource
+                ? { ...messageSystemInitialState, configSource: pendingSource }
+                : persisted;
+            pendingSource = undefined;
             const epoch = ++generation;
             publish = listener;
             const { signedConfig, configSource, dismissedMessages, config } = initial;
@@ -80,12 +86,16 @@ export const createRendererMessageSystemService = (
             projectLegacy();
         },
         send: intent => {
-            if (intent.kind === 'setConfigSource') legacy = undefined;
+            if (intent.kind === 'setConfigSource') {
+                pendingSource = intent.payload;
+                legacy = undefined;
+            }
             deps.client.intent(intent);
         },
         reset: () => {
             generation++;
             legacy = undefined;
+            pendingSource = undefined;
             context = undefined;
             publish?.(messageSystemInitialState);
             publish = undefined;
