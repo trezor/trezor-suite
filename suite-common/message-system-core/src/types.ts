@@ -38,9 +38,14 @@ export type DeviceFacts =
       };
 
 export type ConditionEvaluationParams = {
-    getPlatform: () => MessageSystemPlatform;
+    now: number;
+    platform: MessageSystemPlatform;
+    context: MessageContext | undefined;
+};
+
+export type MessageContext = {
     settings: MessageSystemSettings;
-    transports?: TransportInfo[];
+    transports?: Pick<TransportInfo, 'type' | 'version'>[];
     device?: DeviceFacts;
     countryCode: CountryCode | null;
 };

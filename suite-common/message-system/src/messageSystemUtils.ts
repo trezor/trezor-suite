@@ -1,9 +1,11 @@
 import {
     type ConditionEvaluationParams,
     type DeviceFacts,
+    type MessageContext,
     getValidExperimentIds as getValidExperimentIdsForPlatform,
     getValidMessages as getValidMessagesForPlatform,
     isDeviceCompatible as isDeviceCompatibleWithFacts,
+    isDurationCompatible as isDurationCompatibleAt,
     validateConditions as validateConditionsForPlatform,
 } from '@suite-common/message-system-core';
 import type {
@@ -11,11 +13,13 @@ import type {
     Category,
     Condition,
     Device,
+    Duration,
     Experiments,
     Localization,
     MessageSystem,
     TrezorDevice,
 } from '@suite-common/suite-types';
+import type { TransportInfo } from '@trezor/connect';
 import {
     getBootloaderVersion,
     getFirmwareRevision,
@@ -30,13 +34,13 @@ export {
     categorizeMessages,
     createVersionRange,
     isCountryCodeCompatible,
-    isDurationCompatible,
     isEnvironmentCompatible,
     isTransportCompatible,
     isVersionCompatible,
 } from '@suite-common/message-system-core';
 
-export type Options = Omit<ConditionEvaluationParams, 'getPlatform' | 'device'> & {
+export type Options = Omit<MessageContext, 'transports' | 'device'> & {
+    transports?: TransportInfo[];
     device?: TrezorDevice;
 };
 
@@ -59,22 +63,32 @@ const getDeviceFacts = (device?: TrezorDevice): DeviceFacts | undefined => {
 export const isDeviceCompatible = (conditions: Device[], device?: TrezorDevice): boolean =>
     isDeviceCompatibleWithFacts(conditions, getDeviceFacts(device));
 
-// In the renderer the platform facts are read from the ambient environment on every evaluation.
-// The Electron main process has no `window`, so it passes them to the core explicitly instead.
-const toEvaluationParams = (options: Options): ConditionEvaluationParams => ({
-    ...options,
+export const isDurationCompatible = (duration: Duration) =>
+    isDurationCompatibleAt(duration, Date.now());
+
+export const getMessageContext = (options: Options): MessageContext => ({
     device: getDeviceFacts(options.device),
-    getPlatform: getMessageSystemPlatform,
+    transports: options.transports?.map(({ type, version }) => ({ type, version })),
+    settings: options.settings,
+    countryCode: options.countryCode,
+});
+
+const toEvaluationParams = (options: Options): ConditionEvaluationParams => ({
+    context: getMessageContext(options),
+    platform: getMessageSystemPlatform(),
+    now: Date.now(),
 });
 
 export const validateConditions = (condition: Condition, options: Options) =>
     validateConditionsForPlatform(condition, toEvaluationParams(options));
 
 export const getValidMessages = (config: MessageSystem | null, options: Options) =>
-    getValidMessagesForPlatform(config, toEvaluationParams(options));
+    config ? getValidMessagesForPlatform(config, toEvaluationParams(options)) : [];
 
 export const getValidExperimentIds = (config: MessageSystem | null, options: Options) =>
-    getValidExperimentIdsForPlatform(config, toEvaluationParams(options));
+    config?.experiments
+        ? getValidExperimentIdsForPlatform(config, toEvaluationParams(options))
+        : [];
 
 /**
  * Attempts to return the message content for the exact language code. If not found,

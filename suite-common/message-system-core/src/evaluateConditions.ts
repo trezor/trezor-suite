@@ -40,9 +40,7 @@ export const createVersionRange = (versions: Version | undefined): string | null
 const transformVersionToSemverFormat = (version: string | undefined): string =>
     semver.valid(semver.coerce(version)) || '';
 
-export const isDurationCompatible = (durationCondition: Duration): boolean => {
-    const currentDate = Date.now();
-
+export const isDurationCompatible = (durationCondition: Duration, currentDate: number): boolean => {
     const from = Date.parse(durationCondition.from);
     const to = Date.parse(durationCondition.to);
 
@@ -83,7 +81,7 @@ export const areSettingsCompatible = (
 
 export const isTransportCompatible = (
     transportCondition: Transport,
-    transports: TransportInfo[],
+    transports: Pick<TransportInfo, 'type' | 'version'>[],
 ): boolean =>
     transports.some(({ type, version }) => {
         if (!type || !version) return false;
@@ -214,8 +212,7 @@ export const isCountryCodeCompatible = (
 };
 
 export const validateConditions = (condition: Condition, params: ConditionEvaluationParams) => {
-    const { device, transports = [], settings, countryCode, getPlatform } = params;
-    const platform = getPlatform();
+    const { context, platform, now } = params;
 
     const currentOsVersion = transformVersionToSemverFormat(platform.osVersion);
     const currentBrowserVersion = transformVersionToSemverFormat(platform.browserVersion);
@@ -232,7 +229,7 @@ export const validateConditions = (condition: Condition, params: ConditionEvalua
         countryCodes: countryCodeCondition,
     } = condition;
 
-    if (durationCondition && !isDurationCompatible(durationCondition)) {
+    if (durationCondition && !isDurationCompatible(durationCondition, now)) {
         return false;
     }
 
@@ -260,21 +257,28 @@ export const validateConditions = (condition: Condition, params: ConditionEvalua
         return false;
     }
 
-    if (settingsCondition && !areSettingsCompatible(settingsCondition, settings)) {
+    if (
+        settingsCondition &&
+        (!context || !areSettingsCompatible(settingsCondition, context.settings))
+    ) {
         return false;
     }
 
-    if (transportCondition && !isTransportCompatible(transportCondition, transports)) {
+    if (
+        transportCondition &&
+        !isTransportCompatible(transportCondition, context?.transports ?? [])
+    ) {
         return false;
     }
 
-    if (deviceCondition && !isDeviceCompatible(deviceCondition, device)) {
+    if (deviceCondition && (!context || !isDeviceCompatible(deviceCondition, context.device))) {
         return false;
     }
 
     if (
         countryCodeCondition &&
-        (!countryCode || !isCountryCodeCompatible(countryCodeCondition, countryCode))
+        (!context?.countryCode ||
+            !isCountryCodeCompatible(countryCodeCondition, context.countryCode))
     ) {
         return false;
     }
