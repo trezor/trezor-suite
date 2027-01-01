@@ -161,26 +161,9 @@ export const createDesktopMainApp =
         initRequestInterceptor(moduleDependencies);
 
         messageSystem.loadPersistedConfig();
-        // `startPolling` acquires the config once before it starts the interval. Only a headless
-        // boot waits for that first attempt, because no window is waiting for the boot there. The
-        // wait is short: until the boot continues, nothing listens for the user opening the app,
-        // and a config that arrives later still closes the gate.
-        const firstAcquisition = messageSystem.startPolling();
-        if (isHeadlessBoot) {
-            await Promise.race([
-                firstAcquisition,
-                resolveAfter(HEADLESS_FIRST_ACQUISITION_TIMEOUT_MS),
-            ]);
-        }
-
-        // Load bridge module first, it is required in both UI and daemon mode
-        const { loadModules: loadBackgroundModules, quitModules: quitBackgroundModules } =
-            initBackgroundModules(moduleDependencies);
-
-        // todo:
-        // @ts-expect-error ClientHanshake is no longer any. But I can't make loadmodules inner the same type since it called sooner
-        const backgroundModulesResponse = await loadBackgroundModules(undefined);
-
+        // A second instance exits after notifying this process. Listen before waiting for
+        // the first config so a launch or deeplink during that wait still opens the window.
+        let waitForActivation: (() => Promise<void>) | undefined;
         if (isHeadlessBoot) {
             deps.logger.info('main', 'App is hidden, starting bridge only');
             app.dock?.hide(); // hide dock icon on macOS
@@ -188,7 +171,6 @@ export const createDesktopMainApp =
             const handleFullStart = () => {
                 // Initialize the UI when the second instance is opened
                 deps.logger.warn('main', 'Second instance detected, initializing UI');
-                app.dock?.show();
                 waitForFullStart.resolve();
             };
             const openURL = (event: Electron.Event, url: string) => {
@@ -210,11 +192,35 @@ export const createDesktopMainApp =
             app.on('activate', handleFullStart);
             app.on('open-url', openURL);
             mainThreadEmitter.on('app/show', handleFullStart);
-            await waitForFullStart.promise;
-            app.off('second-instance', handleSecondInstance);
-            app.off('activate', handleFullStart);
-            app.off('open-url', openURL);
-            mainThreadEmitter.off('app/show', handleFullStart);
+            waitForActivation = async () => {
+                await waitForFullStart.promise;
+                app.off('second-instance', handleSecondInstance);
+                app.off('activate', handleFullStart);
+                app.off('open-url', openURL);
+                mainThreadEmitter.off('app/show', handleFullStart);
+                app.dock?.show();
+            };
+        }
+
+        // Only a headless boot waits for the first config. A later result still updates the gate.
+        const firstAcquisition = messageSystem.startPolling();
+        if (isHeadlessBoot) {
+            await Promise.race([
+                firstAcquisition,
+                resolveAfter(HEADLESS_FIRST_ACQUISITION_TIMEOUT_MS),
+            ]);
+        }
+
+        // Load bridge module first, it is required in both UI and daemon mode
+        const { loadModules: loadBackgroundModules, quitModules: quitBackgroundModules } =
+            initBackgroundModules(moduleDependencies);
+
+        // todo:
+        // @ts-expect-error ClientHanshake is no longer any. But I can't make loadmodules inner the same type since it called sooner
+        const backgroundModulesResponse = await loadBackgroundModules(undefined);
+
+        if (waitForActivation) {
+            await waitForActivation();
         }
 
         // UI is opening
