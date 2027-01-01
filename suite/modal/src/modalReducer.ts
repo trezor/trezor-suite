@@ -52,6 +52,8 @@ export type ModalState =
           data?: UiRequestButtonData;
           name?: DeviceButtonRequestPayload['name'];
           requestId?: string;
+          // The Connect call the prompt belongs to, when the call has an id.
+          callId?: string;
       }
     | {
           context: typeof MODAL_CONTEXT_DEVICE_CONFIRMATION;
@@ -85,6 +87,7 @@ const isAutoStartBeforeQuitModal = (state: State): boolean =>
 
 export const modalReducer = (state: State = initialState, action: UnknownAction): State => {
     const requestId = typeof action.requestId === 'string' ? action.requestId : undefined;
+    const callId = typeof action.callId === 'string' ? action.callId : undefined;
 
     // device with context assigned to modal was disconnected
     if (deviceActions.deviceDisconnect.match(action)) {
@@ -111,6 +114,7 @@ export const modalReducer = (state: State = initialState, action: UnknownAction)
             windowType: action.type,
             preserve: state.preserve,
             requestId,
+            callId,
         };
     }
 
@@ -130,7 +134,14 @@ export const modalReducer = (state: State = initialState, action: UnknownAction)
             data: action.payload.data,
             name: action.payload.name,
             preserve: state.preserve,
+            callId,
         };
+    }
+
+    if (deviceActions.devicePromptAnswered.match(action)) {
+        return state.context === MODAL_CONTEXT_DEVICE && state.callId === action.payload.callId
+            ? initialState
+            : state;
     }
 
     if (isUiEventOfType(action, UI_EVENTS.FIRMWARE_PROGRESS)) {
@@ -154,6 +165,7 @@ export const modalReducer = (state: State = initialState, action: UnknownAction)
             windowType: action.payload.type,
             preserve: state.preserve,
             requestId,
+            callId,
         };
     }
 
