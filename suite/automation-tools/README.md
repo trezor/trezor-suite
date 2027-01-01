@@ -15,6 +15,9 @@ One app-side contract for every consumer; no UI, no React.
   Both composition roots call `loadSuiteAutomationTools`,
   which `import()`s that module behind `isAutomationToolsEnabled()`.
   So a real user's boot bundle carries only the gate, and a codesigned build never loads the tools.
+- `createActionLog` is the ring of action types and times that `suite.actions` reads.
+  `registerSuiteAutomationTools` adds its middleware to the store's automation slot,
+  which only non-codesigned stores have, so recording starts when the tools load.
 - `earlyPerfHook.ts` is the first item of both webpack `main` entries.
   It installs a minimal React DevTools hook before react-dom evaluates,
   or wraps the one already there, so `suite.perf` can count commits on desktop too.

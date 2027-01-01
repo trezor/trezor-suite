@@ -1,4 +1,10 @@
-import { createAutomationTools, registerToolDiscovery } from '@suite/automation-tools';
+import {
+    ACTION_LOG_CAPACITY,
+    createActionLog,
+    createAutomationTools,
+    isAutomationToolsEnabled,
+    registerToolDiscovery,
+} from '@suite/automation-tools';
 import { selectDeviceThunk } from '@suite-common/device';
 
 import { createEmptyStoragePayload } from '#src/storage/createEmptyStoragePayload';
@@ -9,27 +15,34 @@ import { type SuiteAutomationToolsDeps } from './registerSuiteAutomationToolsTyp
 /**
  * Registers the `suite` tool group; returns the function that removes the listener.
  */
-export const registerSuiteAutomationTools = ({
-    store,
-    connect,
-    desktopApi,
-    history,
-}: SuiteAutomationToolsDeps) =>
-    registerToolDiscovery(
+export const registerSuiteAutomationTools = (deps: SuiteAutomationToolsDeps) => {
+    if (!isAutomationToolsEnabled()) {
+        return () => {};
+    }
+
+    const actionLog = createActionLog({
+        now: () => performance.now(),
+        capacity: ACTION_LOG_CAPACITY,
+    });
+    deps.addAutomationMiddleware?.(actionLog.middleware);
+
+    return registerToolDiscovery(
         createAutomationTools({
-            store,
+            store: deps.store,
             services: {
-                store,
-                connect,
-                desktopApi,
-                history,
+                store: deps.store,
+                connect: deps.connect,
+                desktopApi: deps.desktopApi,
+                history: deps.history,
             },
             getStorageDefaults: createEmptyStoragePayload,
             seedStorage: createSeedStorage({
-                dispatch: store.dispatch,
-                getState: store.getState,
-                selectDevice: device => store.dispatch(selectDeviceThunk({ device })),
+                dispatch: deps.store.dispatch,
+                getState: deps.store.getState,
+                selectDevice: device => deps.store.dispatch(selectDeviceThunk({ device })),
             }),
+            actionLog,
             document,
         }),
     );
+};
