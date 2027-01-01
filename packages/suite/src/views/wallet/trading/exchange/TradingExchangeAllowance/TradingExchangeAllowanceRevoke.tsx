@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import { Address } from '@suite/address';
 import { BaseCurrencyValue } from '@suite/amount';
+import { useDeviceReadyGuardWithToast } from '@suite/device';
 import { Form } from '@suite/form';
 import { Translation } from '@suite/intl';
 import { openModal } from '@suite/modal';
@@ -17,7 +18,6 @@ import { BigNumber } from '@trezor/utils';
 
 import { type AllowanceStepToken } from '#src/components/wallet/Allowance/AllowanceStepToken';
 import { useAllowanceTransaction } from '#src/components/wallet/Allowance/hooks/useAllowanceTransaction';
-import { useDeviceReadyGuardWithToast } from '#src/hooks/wallet/useDeviceReadyGuardWithToast';
 import { TradingExchangeApprovalFeeModal } from '#src/views/wallet/trading/exchange/TradingExchangeApproval/TradingExchangeApprovalFeeModal';
 import {
     type AllowanceFeeValues,

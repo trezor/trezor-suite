@@ -2,6 +2,7 @@ import { type ReactNode } from 'react';
 import { useSelector } from 'react-redux';
 
 import { type TradeExchangeAction, events, injectDesktopAnalytics } from '@suite/analytics';
+import { useDeviceReadyGuardWithToast } from '@suite/device';
 import { Translation } from '@suite/intl';
 import { leaveTradingFlowThunk } from '@suite/trading';
 import {
@@ -36,7 +37,6 @@ import { TxValidityCountdownBadge } from '#src/components/suite/TxValidityCountd
 import { TRADING_DEX_SOURCE_ORIGIN } from '#src/constants/wallet/trading/txSimulation';
 import { useTradingExchangeConfirmFees } from '#src/hooks/wallet/trading/useTradingExchangeConfirmFees';
 import { useTradingExchangeTradeActions } from '#src/hooks/wallet/trading/useTradingExchangeTradeActions';
-import { useDeviceReadyGuardWithToast } from '#src/hooks/wallet/useDeviceReadyGuardWithToast';
 import { type TradingExchangeProvidersInfoProps } from '#src/types/trading/trading';
 import { tradingGetAmountLabels } from '#src/utils/wallet/trading/tradingUtils';
 import { TradingFormOfferFeeEstimateError } from '#src/views/wallet/trading/common/TradingForm/TradingFormOffer/components/TradingFormOfferFeeEstimateError';

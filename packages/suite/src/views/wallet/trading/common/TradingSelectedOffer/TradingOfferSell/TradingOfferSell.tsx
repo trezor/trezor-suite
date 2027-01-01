@@ -2,6 +2,7 @@ import { useSelector } from 'react-redux';
 
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { AssetSymbol } from '@suite/assets';
+import { useDeviceReadyGuardWithToast } from '@suite/device';
 import { Translation } from '@suite/intl';
 import { useTradingWatchTrade } from '@suite/trading';
 import { selectShouldAnimateLoadingSkeleton } from '@suite/ui-animations';
@@ -28,7 +29,6 @@ import { useAsyncClickHandler } from '@trezor/react-utils';
 
 import { useTradingSellConfirmFees } from '#src/hooks/wallet/trading/useTradingSellConfirmFees';
 import { useTradingSellTradeActions } from '#src/hooks/wallet/trading/useTradingSellTradeActions';
-import { useDeviceReadyGuardWithToast } from '#src/hooks/wallet/useDeviceReadyGuardWithToast';
 import { type TradingGetCryptoQuoteAmountProps } from '#src/types/trading/trading';
 import { type TradingOfferSellProps } from '#src/types/trading/tradingForm';
 import { TradingFormOfferConfirmButton } from '#src/views/wallet/trading/common/TradingForm/TradingFormOffer/components/TradingFormOfferConfirmButton';

@@ -1,9 +1,8 @@
 import { type Dispatch } from '@reduxjs/toolkit';
 
+import { getDeviceErrorMessage } from '@suite/device';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import { type YieldFlowType, yieldActions } from '@suite-common/wallet-core';
-
-import { getDeviceErrorMessage } from '#src/utils/wallet/getDeviceErrorMessage';
 
 import { isEarnBroadcastError } from '../earnTransaction';
 

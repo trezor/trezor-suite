@@ -4,6 +4,7 @@ import { type ExchangeTrade } from 'invity-api';
 
 import { BaseCurrencyValue } from '@suite/amount';
 import { events, injectDesktopAnalytics } from '@suite/analytics';
+import { useDeviceReadyGuardWithToast } from '@suite/device';
 import { Form } from '@suite/form';
 import { openModal } from '@suite/modal';
 import { toTokenAddress } from '@suite-common/tokens';
@@ -27,7 +28,6 @@ import { type AllowanceStepToken } from '#src/components/wallet/Allowance/Allowa
 import { useAllowanceTransaction } from '#src/components/wallet/Allowance/hooks/useAllowanceTransaction';
 import { useExchangeApproval } from '#src/hooks/wallet/trading/form/exchange/useExchangeApproval';
 import { type GetTradingExchangeCryptoInfo } from '#src/hooks/wallet/trading/form/useTradingExchangeCryptoAndProviderInfo';
-import { useDeviceReadyGuardWithToast } from '#src/hooks/wallet/useDeviceReadyGuardWithToast';
 
 import { TradingExchangeApprovalFeeModal } from './TradingExchangeApprovalFeeModal';
 import {

@@ -1,5 +1,6 @@
-import { WALLET_MISMATCH_ERROR_CODE } from '@suite/device';
 import { ERRORS } from '@trezor/connect-common';
+
+import { WALLET_MISMATCH_ERROR_CODE } from './verifyDeviceReady';
 
 const DEVICE_DISCONNECTED_DURING_ACTION = 'device disconnected during action';
 
