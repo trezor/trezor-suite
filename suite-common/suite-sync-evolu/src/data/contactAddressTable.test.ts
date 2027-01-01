@@ -33,6 +33,19 @@ const hasSignature =
         row?.signature === signature;
 
 describe(ContactAddressEvoluTable.name, () => {
+    it('does not deliver the initial rows after unsubscribe', async () => {
+        await using suite = await testCreateStorage();
+        const { contactAddresses } = suite.storage.data;
+        contactAddresses.update(contactAddress);
+        const onChange = jest.fn();
+
+        const unsubscribe = contactAddresses.subscribe({ onChange });
+        unsubscribe();
+        await testWaitForRows(contactAddresses, hasCount(1));
+
+        expect(onChange).not.toHaveBeenCalled();
+    });
+
     it('stores an address with its network', async () => {
         await using suite = await testCreateStorage();
         const { contactAddresses } = suite.storage.data;

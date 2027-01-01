@@ -25,6 +25,19 @@ const hasName =
         contact?.name === name;
 
 describe(ContactEvoluTable.name, () => {
+    it('does not deliver the initial rows after unsubscribe', async () => {
+        await using suite = await testCreateStorage();
+        const { contacts } = suite.storage.data;
+        contacts.update({ contactId: CONTACT_ID, name: 'Bob', mac: MAC });
+        const onChange = jest.fn();
+
+        const unsubscribe = contacts.subscribe({ onChange });
+        unsubscribe();
+        await testWaitForRows(contacts, hasName('Bob'));
+
+        expect(onChange).not.toHaveBeenCalled();
+    });
+
     it('stores a contact with the kind of its authorization', async () => {
         await using suite = await testCreateStorage();
         const { contacts } = suite.storage.data;

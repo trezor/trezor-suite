@@ -89,8 +89,13 @@ export class ContactEvoluTable implements ContactTable {
 
     subscribe = ({ onChange }: EntityListener<SuiteSyncContact>) => {
         const query = this.getQuery();
+        let isSubscribed = true;
 
         const process = (rows: QueryRows<InferRow<typeof query>>) => {
+            if (!isSubscribed) {
+                return;
+            }
+
             const contacts: SuiteSyncContact[] = [];
 
             for (const row of rows) {
@@ -117,6 +122,9 @@ export class ContactEvoluTable implements ContactTable {
         });
         this.evolu.loadQuery(query).then(process);
 
-        return unsubscribe;
+        return () => {
+            isSubscribed = false;
+            unsubscribe();
+        };
     };
 }
