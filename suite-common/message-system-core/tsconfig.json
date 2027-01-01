@@ -4,6 +4,7 @@
     "references": [
         { "path": "../geolocation" },
         { "path": "../suite-types" },
+        { "path": "../suite-utils" },
         { "path": "../../packages/connect" },
         { "path": "../../packages/env-utils" },
         {

@@ -14,10 +14,13 @@
         "lint:js": "yarn g:eslint '**/*.{ts,tsx,js}'"
     },
     "dependencies": {
+        "@noble/curves": "^2.0.1",
         "@sentry/electron": "^7.20.1",
         "@suite-common/apps-embedding": "workspace:*",
         "@suite-common/connect-popup": "workspace:*",
         "@suite-common/delegated-identity-key": "workspace:*",
+        "@suite-common/message-system": "workspace:*",
+        "@suite-common/message-system-core": "workspace:*",
         "@suite-common/platform-encryption": "workspace:*",
         "@suite-common/refer-a-friend": "workspace:*",
         "@suite-common/sentry": "workspace:*",

@@ -1,18 +1,19 @@
+import type { MessageSystem } from '@suite-common/suite-types';
+import { decodeJws, type verifyJws } from '@suite-common/suite-utils';
 import { scheduleAction } from '@trezor/utils';
 
-import { CONFIG_URL_REMOTE, FETCH_TIMEOUT_IN_MS } from './constants';
+import { CONFIG_URL_REMOTE, FETCH_TIMEOUT_IN_MS, JWS_SIGN_ALGORITHM, VERSION } from './constants';
 
 export const getRemoteConfigUrl = (isCodesignBuild: boolean) =>
     isCodesignBuild ? CONFIG_URL_REMOTE.stable : CONFIG_URL_REMOTE.develop;
 
-/**
- * Downloads a JWS config. The caller is responsible for making the request go through the Tor
- * proxy where that applies, because this is a plain `fetch` call.
- */
-export const fetchRemoteConfigJws = (url: string) =>
+type ConfigFetch = (url: string, init: { signal?: AbortSignal }) => Promise<Response>;
+
+/** Desktop uses the same Chromium session as the renderer for Tor and request filtering. */
+export const fetchRemoteConfigJws = (url: string, request: ConfigFetch = fetch) =>
     scheduleAction(
         async signal => {
-            const response = await fetch(url, { signal });
+            const response = await request(url, { signal });
 
             if (!response.ok) {
                 throw Error(response.statusText);
@@ -22,6 +23,42 @@ export const fetchRemoteConfigJws = (url: string) =>
         },
         { timeout: FETCH_TIMEOUT_IN_MS },
     );
+
+/**
+ * Decodes a JWS config, checks its signing algorithm, verifies its authenticity against the
+ * bundled public key and returns the payload. Throws on any failure, so an unverified config can
+ * never reach condition evaluation.
+ */
+export const verifyConfigJws = (configJws: string, verify: typeof verifyJws): MessageSystem => {
+    const decodedJws = decodeJws(configJws);
+
+    if (!decodedJws) {
+        throw Error('Decoding of config failed');
+    }
+
+    const algorithmInHeader = decodedJws?.header.alg;
+    if (algorithmInHeader !== JWS_SIGN_ALGORITHM) {
+        throw Error('Wrong algorithm in JWS config header');
+    }
+
+    const isAuthenticityValid = verify(configJws, JWS_SIGN_ALGORITHM);
+
+    if (!isAuthenticityValid) {
+        throw Error('Config authenticity is invalid');
+    }
+
+    const config: MessageSystem = JSON.parse(decodedJws.payload);
+
+    if (
+        VERSION !== config.version ||
+        !Number.isSafeInteger(config.sequence) ||
+        !Array.isArray(config.actions)
+    ) {
+        throw Error('Config version is not supported');
+    }
+
+    return config;
+};
 
 export type ConfigSequenceComparison = 'newer' | 'same' | 'older';
 

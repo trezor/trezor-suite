@@ -29,6 +29,7 @@ import { initBackgroundModules, initModules } from './modules';
 // todo: why is this separated here? shoudlnt it be part of modules?
 import { initBioAuthModule } from './modules/bioAuthModule';
 import { isWebContentsOfInAppBrowser } from './modules/in-app-browser';
+import { initMessageSystem } from './modules/message-system';
 import { mainThreadEmitter } from './modules/module';
 import { init as initTorModule } from './modules/tor';
 
@@ -260,6 +261,13 @@ export const createDesktopMainApp =
             logger: deps.logger,
         });
 
+        const messages = initMessageSystem({
+            store,
+            mainWindowProxy: deps.mainWindowProxy,
+            session: session.defaultSession,
+            onCheckError: () => deps.logger.warn('message-system', 'Configuration check failed'),
+        });
+        app.once('will-quit', messages.stop);
         loadBioAuthModule();
 
         ipcMain.handle('handshake/load-tor-module', () => loadTorModule());

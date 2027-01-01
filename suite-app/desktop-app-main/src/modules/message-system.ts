@@ -1,0 +1,161 @@
+import type { Session } from 'electron';
+
+import type { MessageSeed } from '@suite/desktop-app-api';
+// eslint-disable-next-line local-rules/no-package-deep-imports -- Only the generated data belongs in main. The public entry point loads React and Redux.
+import { jws } from '@suite-common/message-system/files/config.v1';
+import {
+    type MessageSystemState,
+    createMessageSystemService,
+    fetchRemoteConfigJws,
+    getRemoteConfigUrl,
+    messageSystemInitialState,
+    restoreVerifiedProfile,
+    verifyConfigJws,
+} from '@suite-common/message-system-core';
+import { getCommitHash, getSuiteVersion, isCodesignBuild } from '@trezor/env-utils';
+
+import type { Dependencies } from './module';
+import { ipcMain } from '../ipcMain';
+import { isValidContext, isValidIntent, readPreferences } from '../libs/messageSystemInput';
+import { hasSwitch } from '../libs/process-switches';
+import { verifyMessageSystemJws } from '../libs/verifyMessageSystemJws';
+
+const getDesktopOs = () => {
+    if (process.platform === 'darwin') return 'macos';
+    if (process.platform === 'win32') return 'windows';
+
+    return 'linux';
+};
+
+type MessageDependencies = {
+    mainWindowProxy: Dependencies['mainWindowProxy'];
+    store: Pick<Dependencies['store'], 'getTorSettings'>;
+    session: Pick<Session, 'fetch' | 'resolveProxy' | 'getUserAgent'>;
+
+    onCheckError: () => void;
+};
+
+export const initMessageSystem = ({
+    store,
+    mainWindowProxy,
+    session,
+
+    onCheckError,
+}: MessageDependencies) => {
+    let attached = false;
+    let generation = 0;
+    let revision = 0;
+    let started: Promise<void> | undefined;
+    let state = messageSystemInitialState;
+    const verify = (value: string) => verifyConfigJws(value, verifyMessageSystemJws);
+    const publish = (next: MessageSystemState) => {
+        state = next;
+        revision++;
+        if (attached)
+            mainWindowProxy
+                .getInstance()
+                ?.webContents.send('message-system/snapshot', { revision, state });
+    };
+    const owner = createMessageSystemService({
+        isMobile: false,
+        now: Date.now,
+        getPlatform: () => ({
+            suiteEnvironment: 'desktop',
+            suiteVersion: getSuiteVersion(),
+            commitHash: getCommitHash(),
+            osName: getDesktopOs(),
+            osVersion: process.getSystemVersion?.(),
+            browserName: '',
+            browserVersion: '',
+        }),
+        bundled: jws,
+        verify,
+        schedule: (check, interval) => {
+            const timer = setInterval(() => {
+                void check().catch(onCheckError);
+            }, interval);
+
+            return () => clearInterval(timer);
+        },
+        fetchRemote: () =>
+            fetchRemoteConfigJws(getRemoteConfigUrl(isCodesignBuild()), async (url, { signal }) => {
+                const epoch = generation;
+                if (hasSwitch('offline-mode')) throw new Error('Offline');
+                const { running, host, port } = store.getTorSettings();
+                if (hasSwitch('tor') && !running) throw new Error('Tor has not started');
+                if (running && (await session.resolveProxy(url)) !== `SOCKS5 ${host}:${port}`) {
+                    throw new Error('Tor proxy is not ready');
+                }
+
+                if (epoch !== generation || signal?.aborted) throw new Error('Stopped');
+
+                return session.fetch(url, {
+                    signal,
+                    credentials: 'omit',
+                    redirect: 'error',
+                    cache: 'no-store',
+                    headers: { 'User-Agent': session.getUserAgent() },
+                });
+            }),
+    });
+
+    const stop = () => {
+        generation++;
+        attached = false;
+        started = undefined;
+        state = messageSystemInitialState;
+        revision++;
+        owner.reset();
+    };
+    const connect = async (seed: MessageSeed) => {
+        const preferences = readPreferences(seed);
+        attached = true;
+        if (!started) {
+            state = {
+                ...restoreVerifiedProfile([preferences], verify),
+                configSource: preferences.configSource,
+                dismissedMessages: preferences.dismissedMessages,
+            };
+            started = owner.start(state, publish);
+        }
+        await started;
+
+        return { revision, state };
+    };
+    ipcMain.on('store/clear', stop);
+    ipcMain.on('message-system/reset', ({ sender }) => {
+        if (sender === mainWindowProxy.getInstance()?.webContents) stop();
+    });
+    ipcMain.on('message-system/context', ({ sender }, value) => {
+        if (sender === mainWindowProxy.getInstance()?.webContents && isValidContext(value))
+            owner.setContext(value);
+    });
+    ipcMain.on('message-system/intent', ({ sender }, value) => {
+        if (
+            sender === mainWindowProxy.getInstance()?.webContents &&
+            attached &&
+            isValidIntent(value)
+        ) {
+            owner.send(value);
+            if (value.kind === 'setConfigSource') started = undefined;
+        }
+    });
+    ipcMain.handle('message-system/connect', ({ sender }, seed) => {
+        if (sender !== mainWindowProxy.getInstance()?.webContents)
+            throw new Error('Unexpected message client');
+
+        return connect(seed);
+    });
+    const detach = () => {
+        attached = false;
+        owner.setContext(undefined);
+    };
+    mainWindowProxy.on('destroy', detach);
+    mainWindowProxy.on('init', window => {
+        window.webContents.on('did-start-navigation', event => {
+            if (event.isMainFrame && !event.isSameDocument) detach();
+        });
+    });
+
+    return { connect, stop, detach };
+};

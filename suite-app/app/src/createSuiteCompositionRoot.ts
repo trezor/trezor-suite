@@ -32,7 +32,7 @@ import {
 } from '@suite-common/earn-staking-products';
 import { FW_HASH_CHECK_DEFAULT_TIMEOUTS } from '@suite-common/firmware-authenticity';
 import { type ReadDevicePresenceSignalsDep } from '@suite-common/geolocation';
-import { createLocalMessageSystemService } from '@suite-common/message-system';
+import { type MessageSystemServiceDep } from '@suite-common/message-system';
 import { type PlatformEncryptionDep } from '@suite-common/platform-encryption';
 import { createQueryClient } from '@suite-common/react-query';
 import { createReferAFriendCompositionRoot } from '@suite-common/refer-a-friend';
@@ -84,7 +84,8 @@ const connectInitSettings: ConnectInitSettings = {
 
 export type StoreAPIDep = Pick<SuiteReduxStore, 'getState' | 'dispatch'>;
 
-export type SuiteAppDeps = StoreAPIDep &
+export type SuiteAppDeps = MessageSystemServiceDep &
+    StoreAPIDep &
     DbDep &
     DesktopApiDep &
     HistoryDep &
@@ -212,7 +213,7 @@ export const createSuiteServicesCompositionRoot = (deps: SuiteAppDeps): SuiteSer
         bip329,
         migrateLegacyLabelsToSuiteSync,
         ensureDelegatedIdentityKey,
-        messageSystemService: createLocalMessageSystemService({ isMobile: false }),
+        messageSystemService: deps.messageSystemService,
         platformEncryption: deps.platformEncryption,
         readDevicePresenceSignals: deps.readDevicePresenceSignals,
         referAFriend,

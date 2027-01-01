@@ -194,6 +194,12 @@ const config: webpack.Configuration = {
         mainFields: ['module', 'main'],
         extensions: ['.ts', '.js'],
         alias: {
+            ...(process.env.TEST_BUILD === 'true'
+                ? {
+                      '@suite-common/message-system/files/config.v1':
+                          '@suite-common/message-system/build-mock/config.v1',
+                  }
+                : {}),
             '@emurgo/cardano-serialization-lib-nodejs': '@emurgo/cardano-serialization-lib-browser',
             '@trezor/connect$': '@trezor/connect/src/index', // alternative for "module": "src/index" in connect's package.json
         },
