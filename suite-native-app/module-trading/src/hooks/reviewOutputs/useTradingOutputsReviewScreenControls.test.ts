@@ -58,6 +58,13 @@ const mockCloseTradingFlow = jest.fn();
 jest.mock('../general/useCloseTradingFlow', () => ({
     useCloseTradingFlow: () => mockCloseTradingFlow,
 }));
+
+const mockOpenTradeDetail = jest.fn();
+
+jest.mock('../general/useOpenTradeDetail', () => ({
+    useOpenTradeDetail: () => mockOpenTradeDetail,
+}));
+
 const mockPop = jest.fn();
 const mockPopTo = jest.fn();
 const mockUseOutputsReviewBackInterceptor = jest.fn();
@@ -237,14 +244,17 @@ describe('useTradingOutputsReviewScreenControls', () => {
                 )[0];
                 nextStep();
             });
-            expect(mockCloseTradingFlow).toHaveBeenCalledTimes(1);
-            expect(store.getState().wallet.trading.tradeOrderIdToBeOpened).toBe('orderId');
+            expect(mockOpenTradeDetail).toHaveBeenCalledTimes(1);
+            expect(mockOpenTradeDetail).toHaveBeenCalledWith({
+                orderId: 'orderId',
+                tradingType: 'exchange',
+            });
             expect(mockReportToAnalytics).toHaveBeenCalledWith('sign-and-send', 'continue');
         });
 
-        it('should request exchange form reset before navigating back to the trading screen', async () => {
+        it('should request exchange form reset before opening the trade detail', async () => {
             await renderUseTradingOutputsReviewScreenControls();
-            mockCloseTradingFlow.mockImplementationOnce(() => {
+            mockOpenTradeDetail.mockImplementationOnce(() => {
                 expect(store.getState().wallet.trading.formResetRequestedFor).toBe('exchange');
             });
 
@@ -257,7 +267,7 @@ describe('useTradingOutputsReviewScreenControls', () => {
                 nextStep();
             });
 
-            expect(mockCloseTradingFlow).toHaveBeenCalledTimes(1);
+            expect(mockOpenTradeDetail).toHaveBeenCalledTimes(1);
         });
 
         it('should navigate to trade detail and report sell analytics', async () => {
@@ -279,8 +289,11 @@ describe('useTradingOutputsReviewScreenControls', () => {
                 )[0];
                 nextStep();
             });
-            expect(mockCloseTradingFlow).toHaveBeenCalledTimes(1);
-            expect(store.getState().wallet.trading.tradeOrderIdToBeOpened).toBe('orderId');
+            expect(mockOpenTradeDetail).toHaveBeenCalledTimes(1);
+            expect(mockOpenTradeDetail).toHaveBeenCalledWith({
+                orderId: 'orderId',
+                tradingType: 'sell',
+            });
             expect(store.getState().wallet.trading.formResetRequestedFor).toBe('sell');
             expect(mockReportToAnalytics).toHaveBeenLastCalledWith('sign-and-send', 'continue');
         });

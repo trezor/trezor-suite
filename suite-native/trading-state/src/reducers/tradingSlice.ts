@@ -1,4 +1,4 @@
-import { type PayloadAction, isAnyOf } from '@reduxjs/toolkit';
+import { type PayloadAction } from '@reduxjs/toolkit';
 
 import {
     type TradeServerEnvironment,
@@ -64,18 +64,11 @@ export const tradingSlice = createSliceWithExtraDeps({
             { payload }: PayloadAction<TradeServerEnvironment>,
         ) => {
             state.tradingEnvironment = payload;
-            state.tradeOrderIdToBeOpened = undefined;
             state.formResetRequestedFor = undefined;
             buyReducer(state.buy, buyActions.clearState());
             exchangeReducer(state.exchange, exchangeActions.clearState());
             state.exchangeFlowApprovalStatus = undefined;
             sellReducer(state.sell, sellActions.clearState());
-        },
-        setTradeOrderIdToBeOpened: (state: TradingState, { payload }: PayloadAction<string>) => {
-            state.tradeOrderIdToBeOpened = payload;
-        },
-        clearTradeOrderIdToBeOpened: (state: TradingState) => {
-            state.tradeOrderIdToBeOpened = undefined;
         },
         requestTradingFormReset: (state: TradingState, { payload }: PayloadAction<TradingType>) => {
             state.formResetRequestedFor = payload;
@@ -146,12 +139,6 @@ export const tradingSlice = createSliceWithExtraDeps({
     extraReducers: (builder, extra: TradingReducerDeps) => {
         const commonTradingFormReducer = prepareTradingReducer(extra);
         builder
-            .addMatcher(
-                isAnyOf(buyActions.clearState, exchangeActions.clearState, sellActions.clearState),
-                state => {
-                    state.tradeOrderIdToBeOpened = undefined;
-                },
-            )
             .addMatcher(exchangeActions.clearState.match, state => {
                 state.exchangeFlowApprovalStatus = undefined;
             })

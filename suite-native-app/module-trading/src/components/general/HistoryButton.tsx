@@ -21,7 +21,7 @@ import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 import { useMountedRecentlyFlag } from '../../hooks/general/useMountedRecentlyFlag';
 import { useWatchAllTrades } from '../../hooks/general/useWatchAllTrades';
 
-export type NavigationProps = TabToStackCompositeNavigationProp<
+type NavigationProps = TabToStackCompositeNavigationProp<
     AppTabsParamList,
     AppTabsRoutes.Trading,
     RootStackParamList

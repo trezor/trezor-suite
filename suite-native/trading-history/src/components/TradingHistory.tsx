@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSelector } from 'react-redux';
 
@@ -12,9 +12,6 @@ import {
 } from '@suite-common/trading';
 import { Box, EdgeFades } from '@suite-native/atoms';
 import { Footer } from '@suite-native/trading-provider-utils';
-import { selectTradeToBeOpened, tradingActions } from '@suite-native/trading-state';
-import { useServices } from '@trezor/dependency-injection';
-import { injectDispatch } from '@trezor/redux-utils';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
 import { TradeHistoryListItem } from './TradeHistoryListItem/TradeHistoryListItem';
@@ -48,9 +45,7 @@ export type TradingHistoryProps = {
 export const TradingHistory = ({ onOpenTradeDetail }: TradingHistoryProps) => {
     const navigation = useNavigation();
     const { applyStyle, utils } = useNativeStyles();
-    const { dispatch } = useServices(injectDispatch);
     const { bottom: insetBottom } = useSafeAreaInsets();
-    const tradeToBeOpened = useSelector(selectTradeToBeOpened);
     const flashListRef = useRef<FlashListRef<TradingTransaction>>(null);
     const [activeFilter, setActiveFilter] = useState<TradingHistoryFilter>('all');
     const trades = useSelector((state: TradingRootStateWithDeviceAndAccounts) =>
@@ -60,30 +55,19 @@ export const TradingHistory = ({ onOpenTradeDetail }: TradingHistoryProps) => {
     const filteredTrades =
         activeFilter === 'all' ? trades : trades.filter(trade => trade.tradeType === activeFilter);
 
-    const handleSelectedTrade = useCallback(
-        (trade: TradingTransaction) => {
-            const { orderId } = trade.data;
+    const handleSelectedTrade = (trade: TradingTransaction) => {
+        const { orderId } = trade.data;
 
-            if (!orderId) {
-                return;
-            }
+        if (!orderId) {
+            return;
+        }
 
-            onOpenTradeDetail(orderId);
-        },
-        [onOpenTradeDetail],
-    );
+        onOpenTradeDetail(orderId);
+    };
 
     useEffect(() => {
         flashListRef.current?.scrollToTop({ animated: false });
     }, [activeFilter]);
-
-    useEffect(() => {
-        // if there was trade to be opened, open it right away and clear the tradeOrderIdToBeOpened
-        if (tradeToBeOpened) {
-            handleSelectedTrade(tradeToBeOpened);
-            dispatch(tradingActions.clearTradeOrderIdToBeOpened());
-        }
-    }, [tradeToBeOpened, handleSelectedTrade, dispatch]);
 
     const renderItem = ({ item }: { item: TradingTransaction }) => (
         <TradeHistoryListItem transaction={item} onPress={() => handleSelectedTrade(item)} />

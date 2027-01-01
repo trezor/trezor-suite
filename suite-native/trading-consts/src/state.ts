@@ -11,7 +11,6 @@ export const tradingInitialState: TradingState = {
     ...commonInitialState,
     residence: residenceInitialState,
     tradingEnvironment: 'production',
-    tradeOrderIdToBeOpened: undefined,
     formResetRequestedFor: undefined,
     isAmountInputActive: false,
     activeTradingType: undefined,

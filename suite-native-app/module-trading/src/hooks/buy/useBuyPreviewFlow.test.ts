@@ -25,6 +25,12 @@ jest.mock('../general/useCloseTradingFlow', () => ({
     useCloseTradingFlow: () => mockCloseTradingFlow,
 }));
 
+const mockOpenTradeDetail = jest.fn();
+
+jest.mock('../general/useOpenTradeDetail', () => ({
+    useOpenTradeDetail: () => mockOpenTradeDetail,
+}));
+
 const mockOpenBrowserForFormData = jest.fn();
 
 jest.mock('@suite-native/trading-browser-auth', () => ({
@@ -165,30 +171,40 @@ describe('useBuyPreviewFlow', () => {
     });
 
     describe('handleTradeResponse', () => {
-        it('opens browser, closes the trading flow, clears Redux state, and opens trade detail when tradeForm is present', async () => {
+        const tradeForm = {
+            form: { action: 'https://example.com', body: {}, method: 'POST' },
+        };
+
+        it('opens browser before the trade detail when tradeForm is present', async () => {
             const store = getInitializedStore({ withFullState: true });
             const { result } = await renderHook(store);
 
             await act(() => {
                 result.current.confirmTrade();
+            });
+
+            mockOpenBrowserForFormData.mockImplementationOnce(() => {
+                expect(mockOpenTradeDetail).not.toHaveBeenCalled();
+
+                return Promise.resolve();
             });
 
             await act(async () => {
                 await getProcessResponseData()({
                     trade: { paymentId: 'pay-123', orderId: 'order-123' },
-                    tradeForm: {
-                        form: { action: 'https://example.com', body: {}, method: 'POST' },
-                    },
+                    tradeForm,
                 });
             });
 
             expect(mockOpenBrowserForFormData).toHaveBeenCalledTimes(1);
-            expect(mockCloseTradingFlow).toHaveBeenCalledTimes(1);
-            expect(store.getState().wallet.trading.buy.selectedQuote).toBeUndefined();
-            expect(store.getState().wallet.trading.tradeOrderIdToBeOpened).toBe('order-123');
+            expect(mockOpenTradeDetail).toHaveBeenCalledTimes(1);
+            expect(mockOpenTradeDetail).toHaveBeenCalledWith({
+                orderId: 'order-123',
+                tradingType: 'buy',
+            });
         });
 
-        it('requests buy form reset before navigating back to the trading screen', async () => {
+        it('requests buy form reset before opening the trade detail', async () => {
             const store = getInitializedStore({ withFullState: true });
             const { result } = await renderHook(store);
 
@@ -196,7 +212,7 @@ describe('useBuyPreviewFlow', () => {
                 result.current.confirmTrade();
             });
 
-            mockCloseTradingFlow.mockImplementationOnce(() => {
+            mockOpenTradeDetail.mockImplementationOnce(() => {
                 expect(store.getState().wallet.trading.formResetRequestedFor).toBe('buy');
             });
 
@@ -206,11 +222,11 @@ describe('useBuyPreviewFlow', () => {
                 });
             });
 
-            expect(mockCloseTradingFlow).toHaveBeenCalledTimes(1);
+            expect(mockOpenTradeDetail).toHaveBeenCalledTimes(1);
             expect(store.getState().wallet.trading.formResetRequestedFor).toBe('buy');
         });
 
-        it('navigates to trading screen before clearing Redux state and opening trade detail', async () => {
+        it('opens the trade detail before clearing Redux state', async () => {
             const store = getInitializedStore({ withFullState: true });
             const { result } = await renderHook(store);
 
@@ -218,22 +234,19 @@ describe('useBuyPreviewFlow', () => {
                 result.current.confirmTrade();
             });
 
-            mockCloseTradingFlow.mockImplementationOnce(() => {
+            mockOpenTradeDetail.mockImplementationOnce(() => {
                 expect(store.getState().wallet.trading.buy.selectedQuote).toBeDefined();
-                expect(store.getState().wallet.trading.tradeOrderIdToBeOpened).toBeUndefined();
             });
 
             await act(async () => {
                 await getProcessResponseData()({
                     trade: { orderId: 'order-123' },
-                    tradeForm: {
-                        form: { action: 'https://example.com', body: {}, method: 'POST' },
-                    },
+                    tradeForm,
                 });
             });
 
+            expect(mockOpenTradeDetail).toHaveBeenCalledTimes(1);
             expect(store.getState().wallet.trading.buy.selectedQuote).toBeUndefined();
-            expect(store.getState().wallet.trading.tradeOrderIdToBeOpened).toBe('order-123');
         });
 
         it('opens trade detail without opening browser when tradeForm is absent', async () => {
@@ -251,9 +264,24 @@ describe('useBuyPreviewFlow', () => {
             });
 
             expect(mockOpenBrowserForFormData).not.toHaveBeenCalled();
+            expect(mockOpenTradeDetail).toHaveBeenCalledTimes(1);
+        });
+
+        it('only closes the trading flow when the trade has no order id', async () => {
+            const store = getInitializedStore({ withFullState: true });
+            const { result } = await renderHook(store);
+
+            await act(() => {
+                result.current.confirmTrade();
+            });
+
+            await act(async () => {
+                await getProcessResponseData()({ trade: { paymentId: 'pay-123' } });
+            });
+
+            expect(mockOpenTradeDetail).not.toHaveBeenCalled();
             expect(mockCloseTradingFlow).toHaveBeenCalledTimes(1);
             expect(store.getState().wallet.trading.buy.selectedQuote).toBeUndefined();
-            expect(store.getState().wallet.trading.tradeOrderIdToBeOpened).toBe('order-123');
         });
     });
 

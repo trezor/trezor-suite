@@ -151,17 +151,6 @@ describe('tradingSlice', () => {
             });
         });
 
-        it('should clear tradeOrderIdToBeOpened', () => {
-            const prevState: TradingState = {
-                ...tradingInitialState,
-                tradeOrderIdToBeOpened: 'orderId',
-            };
-
-            const state = tradingReducer(prevState, tradingActions.setTradingEnvironment('dev'));
-
-            expect(state.tradeOrderIdToBeOpened).toBeUndefined();
-        });
-
         it('should clear exchangeFlowApprovalStatus', () => {
             const prevState: TradingState = {
                 ...tradingInitialState,
@@ -188,17 +177,6 @@ describe('tradingSlice', () => {
 
             expect(state.buy.quotes).toEqual([]);
         });
-
-        it('should clear tradeOrderIdToBeOpened', () => {
-            const initialState = {
-                ...tradingInitialState,
-                tradeOrderIdToBeOpened: 'orderId',
-            } as TradingState;
-
-            const state = tradingReducer(initialState, buyActions.clearState());
-
-            expect(state.tradeOrderIdToBeOpened).toBeUndefined();
-        });
     });
 
     describe('tradingExchange/clearState', () => {
@@ -214,17 +192,6 @@ describe('tradingSlice', () => {
             const state = tradingReducer(initialState, exchangeActions.clearState());
 
             expect(state.exchange.quotes).toEqual([]);
-        });
-
-        it('should clear tradeOrderIdToBeOpened', () => {
-            const initialState = {
-                ...tradingInitialState,
-                tradeOrderIdToBeOpened: 'orderId',
-            } as TradingState;
-
-            const state = tradingReducer(initialState, exchangeActions.clearState());
-
-            expect(state.tradeOrderIdToBeOpened).toBeUndefined();
         });
 
         it('should clear exchangeFlowApprovalStatus', () => {
@@ -252,47 +219,6 @@ describe('tradingSlice', () => {
             const state = tradingReducer(initialState, sellActions.clearState());
 
             expect(state.sell.quotes).toEqual([]);
-        });
-
-        it('should clear tradeOrderIdToBeOpened', () => {
-            const initialState = {
-                ...tradingInitialState,
-                tradeOrderIdToBeOpened: 'orderId',
-            } as TradingState;
-
-            const state = tradingReducer(initialState, sellActions.clearState());
-
-            expect(state.tradeOrderIdToBeOpened).toBeUndefined();
-        });
-    });
-
-    describe('tradeOrderIdToBeOpened', () => {
-        it('should have undefined as initial tradeOrderIdToBeOpened', () => {
-            const state = tradingReducer(undefined, { type: 'undefined_action' });
-
-            expect(state.tradeOrderIdToBeOpened).toBeUndefined();
-        });
-
-        it('setTradeOrderIdToBeOpened should set tradeOrderIdToBeOpened', () => {
-            const state = tradingReducer(
-                undefined,
-                tradingActions.setTradeOrderIdToBeOpened('orderId'),
-            );
-
-            expect(state.tradeOrderIdToBeOpened).toBe('orderId');
-        });
-    });
-
-    describe('clearTradeOrderIdToBeOpened', () => {
-        it('should clear tradeOrderIdToBeOpened', () => {
-            const actions = [
-                tradingActions.setTradeOrderIdToBeOpened('orderId'),
-                tradingActions.clearTradeOrderIdToBeOpened(),
-            ];
-
-            const state = actions.reduce(tradingReducer, undefined) as TradingState;
-
-            expect(state.tradeOrderIdToBeOpened).toBeUndefined();
         });
     });
 

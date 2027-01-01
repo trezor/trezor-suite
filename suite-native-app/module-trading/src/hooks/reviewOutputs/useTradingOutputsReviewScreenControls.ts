@@ -26,6 +26,7 @@ import { exhaustive } from '@trezor/type-utils';
 import { useTradingOutputsReviewErrorAlert } from './useTradingOutputsReviewErrorAlert';
 import { useTradingTxValidityTimer } from './useTradingTxValidityTimer';
 import { useCloseTradingFlow } from '../general/useCloseTradingFlow';
+import { useOpenTradeDetail } from '../general/useOpenTradeDetail';
 import type {
     TradingTransactionSignAndSendProps,
     UseTradingTransactionReturnProps,
@@ -60,6 +61,7 @@ export const useTradingOutputsReviewScreenControls = ({
 
     const navigation = useNavigation<TradingOutputsReviewScreenNavigationProp>();
     const closeTradingFlow = useCloseTradingFlow();
+    const openTradeDetail = useOpenTradeDetail();
     const { dispatch } = useServices(injectDispatch);
 
     const { confirmOnTrezorRef, closeSheet, revealConfirmOnTrezorSheet } =
@@ -130,10 +132,9 @@ export const useTradingOutputsReviewScreenControls = ({
 
     const nextStep: TradingTransactionSignAndSendProps['nextStep'] = useCallback(() => {
         dispatch(tradingActions.requestTradingFormReset(tradingType));
-        closeTradingFlow();
         reportToAnalytics('sign-and-send', 'continue');
-        dispatch(tradingActions.setTradeOrderIdToBeOpened(orderId));
-    }, [closeTradingFlow, dispatch, orderId, reportToAnalytics, tradingType]);
+        openTradeDetail({ orderId, tradingType });
+    }, [dispatch, openTradeDetail, orderId, reportToAnalytics, tradingType]);
 
     const startSigning = useCallback(() => {
         signingExecutedRef.current = true;
