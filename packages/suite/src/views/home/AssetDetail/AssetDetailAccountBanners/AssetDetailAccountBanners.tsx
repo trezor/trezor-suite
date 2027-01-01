@@ -16,6 +16,8 @@ import { SolanaLimitedHistoryBanner } from '#src/components/wallet/WalletLayout/
 import { StellarLimitedHistoryBanner } from '#src/components/wallet/WalletLayout/AccountBanners/StellarLimitedHistoryBanner';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
+import { AssetDetailFailedAccountsBanner } from './AssetDetailFailedAccountsBanner';
+
 type AssetDetailAccountBannersProps = {
     assetKey: WalletAssetKey;
 };
@@ -45,6 +47,7 @@ export const AssetDetailAccountBanners = ({ assetKey }: AssetDetailAccountBanner
 
     return (
         <>
+            <AssetDetailFailedAccountsBanner networkSymbol={networkSymbol} />
             <DeviceUnavailable />
             <AccountImported
                 isImported={hasImportedBalance}

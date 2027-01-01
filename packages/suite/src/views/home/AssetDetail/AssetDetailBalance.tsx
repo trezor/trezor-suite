@@ -12,9 +12,12 @@ import {
     selectWalletAccountsCountByAssetKey,
 } from '@suite-common/assets';
 import { useFormatters } from '@suite-common/formatters';
-import { type WalletAssetKey } from '@suite-common/wallet-core';
-import { Card, Column, Row, Skeleton, Text, TextButton } from '@trezor/components';
-import { ArrowRightIcon } from '@trezor/icons';
+import {
+    type WalletAssetKey,
+    selectDeviceAccountsLoadFailureByNetworkSymbol,
+} from '@suite-common/wallet-core';
+import { Card, Column, Icon, Row, Skeleton, Text, TextButton, Tooltip } from '@trezor/components';
+import { ArrowRightIcon, WarningIcon } from '@trezor/icons';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
 
@@ -64,6 +67,11 @@ export const AssetDetailBalance = ({ assetKey }: AssetDetailBalanceProps) => {
     const amount = useSelector(state => selectListedWalletAssetAmount(state, assetKey));
     const fiatValue = useSelector(state => selectListedWalletAssetFiatValue(state, assetKey));
     const accountCount = useSelector(state => selectWalletAccountsCountByAssetKey(state, assetKey));
+    const loadFailure = useSelector(state =>
+        networkSymbol === undefined
+            ? undefined
+            : selectDeviceAccountsLoadFailureByNetworkSymbol(state, networkSymbol),
+    );
     const [isAccountsModalOpen, setIsAccountsModalOpen] = useState(false);
 
     if (networkSymbol === undefined || amount === undefined) {
@@ -94,25 +102,57 @@ export const AssetDetailBalance = ({ assetKey }: AssetDetailBalanceProps) => {
                     )}
                 </Row>
                 <Column gap={AMOUNT_GAP} alignItems="flex-start">
-                    {fiatValue !== undefined && (
-                        <HiddenPlaceholder>
+                    <Row gap={8} alignItems="center">
+                        {loadFailure === 'all' && (
                             <Text
                                 typographyStyle="headline-md"
-                                data-testid="@asset-detail/balance/fiat-amount"
+                                data-testid="@asset-detail/balance/failed-to-load"
                             >
-                                <BaseCurrencyAmountFormatter value={fiatValue} />
+                                <Translation id="TR_ASSET_DETAIL_BALANCE_FAILED_TO_LOAD" />
                             </Text>
-                        </HiddenPlaceholder>
+                        )}
+                        {loadFailure !== 'all' && fiatValue !== undefined && (
+                            <HiddenPlaceholder>
+                                <Text
+                                    typographyStyle="headline-md"
+                                    data-testid="@asset-detail/balance/fiat-amount"
+                                >
+                                    <BaseCurrencyAmountFormatter value={fiatValue} />
+                                </Text>
+                            </HiddenPlaceholder>
+                        )}
+                        {loadFailure !== undefined && (
+                            <Tooltip
+                                content={
+                                    <Translation
+                                        id={
+                                            loadFailure === 'some'
+                                                ? 'TR_ASSET_DETAIL_BALANCE_PARTIALLY_FAILED_TOOLTIP'
+                                                : 'TR_ASSET_DETAIL_BALANCE_FAILED_TOOLTIP'
+                                        }
+                                    />
+                                }
+                            >
+                                <Icon
+                                    size={20}
+                                    as={WarningIcon}
+                                    color="contentTertiary"
+                                    data-testid="@asset-detail/balance/failed-account-warning"
+                                />
+                            </Tooltip>
+                        )}
+                    </Row>
+                    {loadFailure !== 'all' && (
+                        <Text typographyStyle="body-md">
+                            <FormattedCryptoAmount
+                                data-testid="@asset-detail/balance/crypto-amount"
+                                value={amount}
+                                networkSymbol={networkSymbol}
+                                contractAddress={contractAddress}
+                                isSymbolSecondary
+                            />
+                        </Text>
                     )}
-                    <Text typographyStyle="body-md">
-                        <FormattedCryptoAmount
-                            data-testid="@asset-detail/balance/crypto-amount"
-                            value={amount}
-                            networkSymbol={networkSymbol}
-                            contractAddress={contractAddress}
-                            isSymbolSecondary
-                        />
-                    </Text>
                 </Column>
             </Column>
             {isAccountsModalOpen && (

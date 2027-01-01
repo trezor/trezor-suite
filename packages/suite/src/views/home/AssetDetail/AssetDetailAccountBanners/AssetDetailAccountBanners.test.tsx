@@ -36,6 +36,24 @@ const intl = createIntl({ locale: 'en' });
 const stellarHistoryMessage: MessageDescriptor = messages.TR_STELLAR_LIMIT_HISTORY_TITLE;
 const solanaHistoryMessage: MessageDescriptor = messages.TR_SOLANA_LIMIT_HISTORY_TITLE;
 const evmTitleMessage: MessageDescriptor = messages.TR_EVM_EXPLANATION_TITLE;
+const someFailedMessage: MessageDescriptor =
+    messages.TR_ASSET_DETAIL_ACCOUNTS_LOAD_FAILED_PARTIAL_TITLE;
+const allFailedMessage: MessageDescriptor = messages.TR_ASSET_DETAIL_ACCOUNTS_LOAD_FAILED_TITLE;
+
+const mockFailedAccount = (symbol: NetworkSymbol, index: number) =>
+    mockWalletAccount(
+        {
+            symbol,
+            descriptor: asAccountDescriptor(`failed:${index}:${symbol}:normal`),
+            deviceState: DEVICE_STATE,
+            index,
+            balance: '0',
+            formattedBalance: '0',
+            visible: true,
+        },
+        undefined,
+        { failed: true, error: 'Backend unreachable' },
+    );
 
 type MockAssetAccountParams = Pick<Account, 'symbol'> & Partial<Account>;
 
@@ -171,5 +189,36 @@ describe('AssetDetailAccountBanners', () => {
                 intl.formatMessage(evmTitleMessage, { network: getNetwork(symbol).name }),
             ),
         ).toHaveLength(isShown ? 1 : 0);
+    });
+
+    it('tells that some account data did not load when another account of the asset loaded', () => {
+        renderBanners({
+            symbol: XLM,
+            accounts: [
+                mockAssetAccount({ symbol: XLM, index: 0, balance: '500' }),
+                mockFailedAccount(XLM, 1),
+            ],
+        });
+
+        expect(screen.getByText(intl.formatMessage(someFailedMessage))).toBeInTheDocument();
+        expect(screen.queryByText(intl.formatMessage(allFailedMessage))).not.toBeInTheDocument();
+    });
+
+    it('tells that the account data did not load when no account of the asset loaded', () => {
+        renderBanners({
+            symbol: XLM,
+            accounts: [mockFailedAccount(XLM, 0), mockFailedAccount(XLM, 1)],
+        });
+
+        expect(screen.getByText(intl.formatMessage(allFailedMessage))).toBeInTheDocument();
+    });
+
+    it('says nothing about loading when every account of the asset loaded', () => {
+        renderBanners({
+            symbol: XLM,
+            accounts: [mockAssetAccount({ symbol: XLM, index: 0, balance: '500' })],
+        });
+
+        expect(screen.queryByTestId('@asset-detail/failed-accounts')).not.toBeInTheDocument();
     });
 });

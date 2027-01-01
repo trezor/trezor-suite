@@ -1,5 +1,5 @@
 import { AccountLabel } from '@suite/account';
-import { useTranslation } from '@suite/intl';
+import { Translation, useTranslation } from '@suite/intl';
 import { selectIsSuiteOnline } from '@suite/suite-lifecycle';
 import { selectIsDiscreteModeActive } from '@suite-common/discreet-mode';
 import { type Account, type BaseCurrencyAmount } from '@suite-common/wallet-types';
@@ -76,12 +76,17 @@ export const AccountItemContent = ({
             </Column>
             <Column gap={2} alignItems="flex-end" justifyContent="center" flex="none">
                 {isFailed && (
-                    <Icon
-                        as={WarningIcon}
-                        size={16}
-                        intent="warning"
-                        data-testid="@account-menu/account/error"
-                    />
+                    <Row gap={4} alignItems="center">
+                        <Text typographyStyle="body-xs" color="contentTertiary" textWrap="nowrap">
+                            <Translation id="TR_ACCOUNT_MENU_ACCOUNT_FAILED_TO_LOAD" />
+                        </Text>
+                        <Icon
+                            as={WarningIcon}
+                            size={16}
+                            color="contentTertiary"
+                            data-testid="@account-menu/account/error"
+                        />
+                    </Row>
                 )}
                 {!isFailed && isCustomBackendUnreachable && (
                     <Tooltip

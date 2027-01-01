@@ -9,6 +9,7 @@ import { RepeatIcon, WarningIcon } from '@trezor/icons';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { AccountExceptionLayout } from '#src/components/wallet/AccountExceptionLayout';
+import { useAccountsLoadRetry } from '#src/components/wallet/AccountsLoadFailedBanner/useAccountsLoadRetry';
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { selectIsAccountCustomBackendUnreachable } from '#src/selectors/suite/backendSelectors';
 
@@ -26,6 +27,7 @@ type AccountNotLoadedProps = {
 export const AccountNotLoaded = ({ account: routeAccount }: AccountNotLoadedProps) => {
     const { dispatch } = useServices(injectDispatch);
     const { isLocked } = useDevice();
+    const { isDeviceDisconnected, isRetryLoading, retry } = useAccountsLoadRetry();
     const selectedAccount = useSelector(selectSelectedAccount);
     const account = routeAccount ?? selectedAccount;
 
@@ -36,8 +38,6 @@ export const AccountNotLoaded = ({ account: routeAccount }: AccountNotLoadedProp
             selectIsSuiteOnline(state) &&
             selectIsAccountCustomBackendUnreachable(state, account),
     );
-
-    const handleRetryClick = () => dispatch(startOrRestartDiscoveryThunk({ trigger: 'retry' }));
 
     const handleUseDefaultBackendsClick = () => {
         if (!account) return;
@@ -51,8 +51,9 @@ export const AccountNotLoaded = ({ account: routeAccount }: AccountNotLoadedProp
         key: 'retry',
         'data-testid': '@accounts/account-not-loaded/retry-button',
         iconLeft: RepeatIcon,
-        isLoading: isLocked(),
-        onClick: handleRetryClick,
+        isDisabled: isDeviceDisconnected,
+        isLoading: isRetryLoading,
+        onClick: retry,
         children: <Translation id="TR_RETRY" />,
     };
 

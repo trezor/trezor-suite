@@ -15,7 +15,12 @@ export type AssetItemBalanceValue = {
 
 export type AssetItemBalanceProps = Pick<
     AssetItemBalanceLayoutProps,
-    'width' | 'maxWidth' | 'isDisabled' | 'fiatAmountTestId' | 'cryptoAmountTestId'
+    | 'width'
+    | 'maxWidth'
+    | 'isDisabled'
+    | 'fiatAdornment'
+    | 'fiatAmountTestId'
+    | 'cryptoAmountTestId'
 > & {
     networkSymbol: NetworkSymbol;
     contractAddress?: TokenAddress;

@@ -646,6 +646,23 @@ export const messages = defineMessages({
         defaultMessage: 'All networks',
         id: 'TR_ALL_NETWORKS',
     },
+    TR_ASSET_FAILED_TO_LOAD: {
+        defaultMessage: 'Failed to load',
+        description:
+            'Home asset row, in place of the balance, when an account of the network failed to load and none holds a balance',
+        id: 'TR_ASSET_FAILED_TO_LOAD',
+    },
+    TR_ASSET_FAILED_TO_LOAD_TOOLTIP: {
+        defaultMessage: "Account data didn't load properly.",
+        description: 'Home asset row, tooltip of "Failed to load" in place of the balance',
+        id: 'TR_ASSET_FAILED_TO_LOAD_TOOLTIP',
+    },
+    TR_ASSET_PARTIALLY_FAILED_TO_LOAD_TOOLTIP: {
+        defaultMessage: "Some account data didn't load properly.",
+        description:
+            'Home asset row, tooltip of the warning icon next to a balance missing an account that failed to load',
+        id: 'TR_ASSET_PARTIALLY_FAILED_TO_LOAD_TOOLTIP',
+    },
     TR_SELECT_TOKEN: {
         defaultMessage: 'Select asset',
         id: 'TR_SELECT_TOKEN',
@@ -4649,6 +4666,67 @@ export const messages = defineMessages({
         id: 'TR_ACCOUNT_TYPE_BIP84_DESC',
         defaultMessage:
             'SegWit is the default address type in Trezor Suite. It reduces transaction size, boosts capacity, and enhances scalability while enabling smaller transaction fees, but may not work with some older services.',
+    },
+    TR_ACCOUNTS_LOAD_FAILED_CONNECT_DEVICE: {
+        defaultMessage: 'Connect your Trezor to try again.',
+        description:
+            'Replaces the description of the account data load failure banners when the device is disconnected, as retrying needs the device',
+        id: 'TR_ACCOUNTS_LOAD_FAILED_CONNECT_DEVICE',
+    },
+    TR_ACCOUNT_MENU_ACCOUNT_FAILED_TO_LOAD: {
+        defaultMessage: 'Failed to load',
+        description:
+            'Sidebar accounts list, in place of the balance of an account that failed to load',
+        id: 'TR_ACCOUNT_MENU_ACCOUNT_FAILED_TO_LOAD',
+    },
+    TR_ASSET_DETAIL_ACCOUNT_FAILED_TO_LOAD: {
+        defaultMessage: 'Failed to load',
+        description:
+            'Asset detail accounts list, in place of the balance of an account that failed to load',
+        id: 'TR_ASSET_DETAIL_ACCOUNT_FAILED_TO_LOAD',
+    },
+    TR_ASSET_DETAIL_BALANCE_FAILED_TO_LOAD: {
+        defaultMessage: 'Failed to load',
+        description:
+            'Asset detail balance, in place of the amounts when every account of the asset failed to load',
+        id: 'TR_ASSET_DETAIL_BALANCE_FAILED_TO_LOAD',
+    },
+    TR_ASSET_DETAIL_BALANCE_FAILED_TOOLTIP: {
+        defaultMessage: "Account data didn't load properly.",
+        description:
+            'Asset detail balance, tooltip of the warning icon when every account of the asset failed to load',
+        id: 'TR_ASSET_DETAIL_BALANCE_FAILED_TOOLTIP',
+    },
+    TR_ASSET_DETAIL_BALANCE_PARTIALLY_FAILED_TOOLTIP: {
+        defaultMessage: "Some account data didn't load properly.",
+        description:
+            'Asset detail balance, tooltip of the warning icon when some accounts of the asset failed to load',
+        id: 'TR_ASSET_DETAIL_BALANCE_PARTIALLY_FAILED_TOOLTIP',
+    },
+    TR_ASSET_DETAIL_ACCOUNTS_LOAD_FAILED_TITLE: {
+        defaultMessage: "Account data didn't load properly",
+        description: 'Asset detail banner when every account of the asset failed to load',
+        id: 'TR_ASSET_DETAIL_ACCOUNTS_LOAD_FAILED_TITLE',
+    },
+    TR_ASSET_DETAIL_ACCOUNTS_LOAD_FAILED_PARTIAL_TITLE: {
+        defaultMessage: "Some account data didn't load properly",
+        description: 'Asset detail banner when some accounts of the asset failed to load',
+        id: 'TR_ASSET_DETAIL_ACCOUNTS_LOAD_FAILED_PARTIAL_TITLE',
+    },
+    TR_ASSET_DETAIL_ACCOUNTS_LOAD_FAILED_DESCRIPTION: {
+        defaultMessage: 'Check your connection and try again.',
+        description: 'Asset detail banner when accounts of the asset failed to load',
+        id: 'TR_ASSET_DETAIL_ACCOUNTS_LOAD_FAILED_DESCRIPTION',
+    },
+    TR_HOME_ASSET_ACCOUNTS_LOAD_FAILED_TITLE: {
+        defaultMessage: "Some account data didn't load properly",
+        description: 'Home banner when some accounts failed to load',
+        id: 'TR_HOME_ASSET_ACCOUNTS_LOAD_FAILED_TITLE',
+    },
+    TR_HOME_ASSET_ACCOUNTS_LOAD_FAILED_DESCRIPTION: {
+        defaultMessage: 'Check your connection and try again.',
+        description: 'Home banner when some accounts failed to load',
+        id: 'TR_HOME_ASSET_ACCOUNTS_LOAD_FAILED_DESCRIPTION',
     },
     TR_ACCOUNT_TYPE_BIP86_DESC: {
         id: 'TR_ACCOUNT_TYPE_BIP86_DESC',
