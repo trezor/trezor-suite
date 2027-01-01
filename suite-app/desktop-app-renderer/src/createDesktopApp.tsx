@@ -1,3 +1,4 @@
+import { type ReactNode } from 'react';
 import { Provider as ReduxProvider } from 'react-redux';
 
 import { createRoot } from 'react-dom/client';
@@ -37,9 +38,20 @@ export const createDesktopApp =
     async container => {
         initSentry();
 
-        // render simple loader with theme provider without redux, wait for indexedDB
         const root = createRoot(container);
-        root.render(<LoadingScreen />);
+        /**
+         * react-redux's Provider keeps the state it mounts with for the whole session, so it
+         * mounts before the stored state loads. Later renders only swap its children.
+         */
+        const render = (children: ReactNode) =>
+            root.render(
+                <ServicesProvider services={deps.services}>
+                    <ReduxProvider store={deps.services.store}>{children}</ReduxProvider>
+                </ServicesProvider>,
+            );
+
+        // render simple loader with theme provider, wait for indexedDB
+        render(<LoadingScreen />);
 
         const preloadAction = await deps.services.hydrateReduxStore();
 
@@ -67,16 +79,12 @@ export const createDesktopApp =
         // when it runs because of renderer (e.g. Ctrl+R) it will always be false.
         if (shouldRunTor) {
             await new Promise(resolve => {
-                root.render(
-                    <ServicesProvider services={deps.services}>
-                        <ReduxProvider store={deps.services.store}>
-                            <ReactQueryProvider client={deps.services.queryClient}>
-                                <ConnectedIntlProvider>
-                                    <TorLoadingScreen callback={resolve} />
-                                </ConnectedIntlProvider>
-                            </ReactQueryProvider>
-                        </ReduxProvider>
-                    </ServicesProvider>,
+                render(
+                    <ReactQueryProvider client={deps.services.queryClient}>
+                        <ConnectedIntlProvider>
+                            <TorLoadingScreen callback={resolve} />
+                        </ConnectedIntlProvider>
+                    </ReactQueryProvider>,
                 );
                 deps.desktopApi.toggleTor(true);
             });
@@ -102,11 +110,5 @@ export const createDesktopApp =
         await TrezorConnect.initIpcProxy();
 
         // finally render whole app
-        root.render(
-            <ServicesProvider services={deps.services}>
-                <ReduxProvider store={deps.services.store}>
-                    <MainDesktop />
-                </ReduxProvider>
-            </ServicesProvider>,
-        );
+        render(<MainDesktop />);
     };

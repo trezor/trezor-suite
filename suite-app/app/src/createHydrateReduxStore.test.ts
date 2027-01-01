@@ -4,6 +4,7 @@ import { type PreloadStoreAction } from '@trezor/suite';
 import { createDeferred } from '@trezor/utils';
 
 import { type HydrateReduxStoreDeps, createHydrateReduxStore } from './createHydrateReduxStore';
+import { type AppState } from './store';
 
 describe(createHydrateReduxStore.name, () => {
     it('waits for preloading and the state patch before replacing the reducer', async () => {
@@ -35,6 +36,23 @@ describe(createHydrateReduxStore.name, () => {
         expect(deps.reducer).toHaveBeenCalledWith(undefined, preloadAction);
         expect(deps.store.replaceReducer).toHaveBeenCalledTimes(1);
         expect(deps.store.replaceReducer).toHaveBeenCalledWith(expect.any(Function));
+    });
+
+    it('starts from the hydrated state once, then from the current one', async () => {
+        const hydratedState = { hydrated: true } as unknown as AppState;
+        const currentState = { hydrated: false } as unknown as AppState;
+        const deps = createMockDeps<HydrateReduxStoreDeps>({
+            preloadStore: () => Promise.resolve(setStorageError('blocked')),
+            getStatePatch: () => Promise.resolve(undefined),
+            reducer: state => (state as AppState | undefined) ?? hydratedState,
+            store: { replaceReducer: () => undefined },
+        });
+        await createHydrateReduxStore(deps)();
+        const reducer = deps.store.replaceReducer.mock.calls[0]?.[0];
+        const action = { type: 'any' };
+
+        expect(reducer?.(currentState, action)).toBe(hydratedState);
+        expect(reducer?.(currentState, action)).toBe(currentState);
     });
 
     it('still obtains the state patch when IndexedDB is unsupported, without replacing the reducer', async () => {

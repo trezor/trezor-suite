@@ -47,21 +47,19 @@ export const createHydrateReduxStore =
                   )
                 : preloadedState;
 
-        let isHydrating = true;
+        let hydratedState: Partial<AppState> | undefined = patchedState;
 
         // Redux's replaceReducer initializes through its internal dispatch, bypassing middleware.
         // Previously preloading happened before store creation, so it must not trigger application
         // effects now either. Only the replacement's first reduction installs the hydrated state.
         deps.store.replaceReducer((state, action) => {
-            if (isHydrating) {
-                isHydrating = false;
+            // Preserve normal initialization, including filling missing slices and
+            // discarding unknown state-patch keys.
+            const baseState = hydratedState ?? state;
+            // This reducer lives as long as the app and would keep the startup state in memory.
+            hydratedState = undefined;
 
-                // Preserve normal initialization, including filling missing slices and
-                // discarding unknown state-patch keys.
-                return deps.reducer(patchedState, action);
-            }
-
-            return deps.reducer(state, action);
+            return deps.reducer(baseState, action);
         });
 
         return preloadStoreAction;
