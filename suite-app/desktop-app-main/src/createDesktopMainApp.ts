@@ -245,7 +245,11 @@ export const createDesktopMainApp =
 
         // Tor module initializes separated from general `initModules` because Tor is different
         // since it is allowed to fail and then the user decides whether to `try again` or `disable`.
-        const { onLoad: loadTorModule, onQuit: quitTorModule } = initTorModule({
+        const {
+            onLoad: loadTorModule,
+            onQuit: quitTorModule,
+            ensureReady: ensureTorReady,
+        } = initTorModule({
             mainWindowProxy: deps.mainWindowProxy,
             store,
             interceptor,
@@ -262,6 +266,7 @@ export const createDesktopMainApp =
         });
 
         const messages = initMessageSystem({
+            ensureTorReady,
             store,
             mainWindowProxy: deps.mainWindowProxy,
             session: session.defaultSession,

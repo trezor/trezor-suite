@@ -34,6 +34,7 @@ type MessageDependencies = {
         'getTorSettings' | 'getMessageSystem' | 'saveMessageSystem' | 'resetMessageSystem'
     >;
     session: Pick<Session, 'fetch' | 'resolveProxy' | 'getUserAgent'>;
+    ensureTorReady: () => Promise<void>;
     onCheckError: () => void;
 };
 
@@ -41,6 +42,7 @@ export const initMessageSystem = ({
     store,
     mainWindowProxy,
     session,
+    ensureTorReady,
     onCheckError,
 }: MessageDependencies) => {
     let attached = false;
@@ -109,10 +111,15 @@ export const initMessageSystem = ({
             fetchRemoteConfigJws(getRemoteConfigUrl(isCodesignBuild()), async (url, { signal }) => {
                 const epoch = generation;
                 if (hasSwitch('offline-mode')) throw new Error('Offline');
-                const { running, host, port } = store.getTorSettings();
-                if (hasSwitch('tor') && !running) throw new Error('Tor has not started');
-                if (running && (await session.resolveProxy(url)) !== `SOCKS5 ${host}:${port}`) {
-                    throw new Error('Tor proxy is not ready');
+                if (store.getTorSettings().running || hasSwitch('tor')) {
+                    await ensureTorReady();
+                    const { running, host, port } = store.getTorSettings();
+                    if (
+                        !running ||
+                        (await session.resolveProxy(url)) !== `SOCKS5 ${host}:${port}` ||
+                        !store.getTorSettings().running
+                    )
+                        throw new Error('Tor proxy is not ready');
                 }
 
                 if (epoch !== generation || signal?.aborted) throw new Error('Stopped');

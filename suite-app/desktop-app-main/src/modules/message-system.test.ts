@@ -18,7 +18,9 @@ const setup = (running = false) => {
     const resolveProxy = jest.fn(() => Promise.resolve('DIRECT'));
     const saveMessageSystem = jest.fn();
     const resetMessageSystem = jest.fn();
+    const ensureTorReady = jest.fn(() => Promise.resolve());
     const messages = initMessageSystem({
+        ensureTorReady,
         mainWindowProxy: new MainWindowProxy(),
         onCheckError: jest.fn(),
         session: { fetch, resolveProxy, getUserAgent: () => 'Suite' },
@@ -30,7 +32,7 @@ const setup = (running = false) => {
         },
     });
 
-    return { messages, fetch, resolveProxy, saveMessageSystem, resetMessageSystem };
+    return { messages, fetch, ensureTorReady, resolveProxy, saveMessageSystem, resetMessageSystem };
 };
 const seed = { configSource: 'remote', currentSequence: 0, dismissedMessages: {} } as const;
 describe('desktop message owner', () => {
@@ -64,6 +66,21 @@ describe('desktop message owner', () => {
         fetch.mockResolvedValueOnce(new Response(validJwsWithSequence10));
         await jest.advanceTimersByTimeAsync(FETCH_CHECK_INTERVAL_IN_MS);
         expect((await messages.connect(legacy)).state.config?.sequence).toBe(10);
+        messages.stop();
+    });
+    it('rechecks the daemon after a successful download and rejects a proxy with DIRECT fallback', async () => {
+        const { messages, fetch, resolveProxy, ensureTorReady } = setup(true);
+        messages.confirm(false);
+        resolveProxy.mockResolvedValue('SOCKS5 127.0.0.1:9050');
+        await messages.connect(seed);
+        ensureTorReady.mockRejectedValueOnce(new Error('Daemon exited'));
+        await jest.advanceTimersByTimeAsync(FETCH_INTERVAL_IN_MS);
+        expect(fetch).toHaveBeenCalledTimes(1);
+        resolveProxy.mockResolvedValueOnce('SOCKS5 127.0.0.1:9050; DIRECT');
+        await jest.advanceTimersByTimeAsync(FETCH_CHECK_INTERVAL_IN_MS);
+        expect(fetch).toHaveBeenCalledTimes(1);
+        await jest.advanceTimersByTimeAsync(FETCH_CHECK_INTERVAL_IN_MS);
+        expect(fetch).toHaveBeenCalledTimes(2);
         messages.stop();
     });
     it('never sends directly when Tor is enabled', async () => {
