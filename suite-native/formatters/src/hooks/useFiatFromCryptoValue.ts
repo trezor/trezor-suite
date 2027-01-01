@@ -35,10 +35,9 @@ export const useFiatFromCryptoValue = ({
     // A number stays equal across fetches with the same price, unlike the rate entry, whose
     // loading state and timestamps change on every fetch.
     const rate = useSelector((state: FiatRatesRootState & WalletSettingsRootState) => {
-        const currentRate = selectFiatRateByAsset(state, symbol, tokenAddress);
-        if (currentRate?.error) return undefined;
+        if (useHistoricRate) return historicRate;
 
-        return useHistoricRate ? historicRate : currentRate?.rate;
+        return selectFiatRateByAsset(state, symbol, tokenAddress)?.rate;
     });
 
     const isTestnetCoin = isTestnet(symbol);

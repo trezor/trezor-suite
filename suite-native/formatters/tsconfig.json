@@ -26,6 +26,7 @@
             "path": "../../suite-common/wallet-utils"
         },
         { "path": "../atoms" },
+        { "path": "../icons" },
         { "path": "../intl" },
         { "path": "../tokens" },
         {

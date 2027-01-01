@@ -12,7 +12,7 @@ import { type NetworkSymbol } from '@trezor/network-module-types';
 import { useFiatFromCryptoValue } from '../hooks/useFiatFromCryptoValue';
 import { type DiscreetMode, type FormatterProps } from '../types';
 import { DiscreetAmountText } from './DiscreetAmountText';
-import { EmptyAmountSkeleton } from './EmptyAmountSkeleton';
+import { MissingFiatAmount } from './MissingFiatAmount';
 import { SignValueFormatter } from './SignValueFormatter';
 
 type TokenToFiatAmountFormatterProps = {
@@ -62,7 +62,16 @@ export const TokenToFiatAmountFormatter = ({
     );
 
     if (fiatValue === null) {
-        return isFiatRateDisallowed ? null : <EmptyAmountSkeleton />;
+        if (isFiatRateDisallowed) return null;
+
+        return (
+            <MissingFiatAmount
+                symbol={symbol}
+                tokenAddress={contract}
+                variant={rest.variant}
+                testID={rest.testID}
+            />
+        );
     }
 
     const formattedFiatValue = (

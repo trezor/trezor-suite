@@ -51,7 +51,7 @@ export const useCryptoFiatConverters = ({
     const rate = useHistoricRate ? historicRate : currentRate?.rate;
     const isTestnetCoin = isTestnet(symbolHelper);
 
-    if (!rate || currentRate?.error || isTestnetCoin || !symbol) return null;
+    if (!rate || isTestnetCoin || !symbol) return null;
 
     // Todo: this logic is duplicated in `parseBaseCurrencyToFormattedCrypto`/`parseCryptoToFormattedBaseCurrency` shall be deduped
 
