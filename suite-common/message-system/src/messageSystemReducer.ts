@@ -35,6 +35,7 @@ type StorageLoadMessageSystemAction = PayloadAction<{
 
 export const messageSystemPersistedWhitelist: Array<keyof MessageSystemState> = [
     'config',
+    'signedConfig',
     'currentSequence',
     'dismissedMessages',
     'configSource',
@@ -63,12 +64,14 @@ export const prepareMessageSystemReducer = createReducerWithExtraDeps(
             .addCase(messageSystemActions.fetchSuccess, (state, { payload }) => {
                 const { timestamp } = payload;
                 state.timestamp = timestamp;
+                if (payload.signedConfig !== undefined) state.signedConfig = payload.signedConfig;
             })
             .addCase(messageSystemActions.fetchSuccessUpdate, (state, { payload }) => {
                 const { timestamp, config } = payload;
 
                 state.timestamp = timestamp;
                 state.currentSequence = config.sequence;
+                state.signedConfig = payload.signedConfig;
 
                 const validMessageIds = new Set(
                     state.config?.actions?.map(action => action.message.id) ?? [],

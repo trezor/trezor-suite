@@ -21,14 +21,14 @@ export const ACTION_PREFIX = '@message-system';
 
 const fetchSuccess = createAction(
     `${ACTION_PREFIX}/fetchConfigSuccess`,
-    (payload: { timestamp: number }) => ({
+    (payload: { timestamp: number; signedConfig?: string }) => ({
         payload,
     }),
 );
 
 const fetchSuccessUpdate = createAction(
     `${ACTION_PREFIX}/fetchConfigSuccessUpdate`,
-    (payload: { config: MessageSystem; timestamp: number }) => ({
+    (payload: { config: MessageSystem; signedConfig: string; timestamp: number }) => ({
         payload,
     }),
 );

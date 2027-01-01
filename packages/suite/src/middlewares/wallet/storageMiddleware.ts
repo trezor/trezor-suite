@@ -411,6 +411,8 @@ export const prepareStorageMiddleware = createMiddlewareWithExtraDeps<
     }
 
     if (
+        (messageSystemActions.fetchSuccess.match(action) &&
+            action.payload.signedConfig !== undefined) ||
         isAnyOf(
             messageSystemActions.fetchSuccessUpdate,
             messageSystemActions.dismissMessage,

@@ -13,6 +13,7 @@ import { ACTION_PREFIX, messageSystemActions } from './messageSystemActions';
 import {
     selectMessageSystemConfigSource,
     selectMessageSystemCurrentSequence,
+    selectMessageSystemSignedConfig,
     selectMessageSystemTimestamp,
 } from './messageSystemSelectors';
 import { type MessageSystemRootState } from './messageSystemTypes';
@@ -68,6 +69,12 @@ export const fetchConfigThunk = createThunk<void, void, { state: FetchConfigThun
             try {
                 const { configJws, isRemote } = await getConfigJws(useLocalConfig);
 
+                if (
+                    configSource !== selectMessageSystemConfigSource(getState()) ||
+                    currentSequence !== selectMessageSystemCurrentSequence(getState())
+                )
+                    return;
+
                 const config = verifyConfigJws(configJws);
 
                 const timestampNew = isRemote ? Date.now() : 0;
@@ -77,11 +84,21 @@ export const fetchConfigThunk = createThunk<void, void, { state: FetchConfigThun
                     dispatch(
                         messageSystemActions.fetchSuccessUpdate({
                             config,
+                            signedConfig: configJws,
                             timestamp: timestampNew,
                         }),
                     );
                 } else if (sequenceComparison === 'same') {
-                    dispatch(messageSystemActions.fetchSuccess({ timestamp: timestampNew }));
+                    const signedConfig =
+                        selectMessageSystemSignedConfig(getState()) === configJws
+                            ? undefined
+                            : configJws;
+                    dispatch(
+                        messageSystemActions.fetchSuccess({
+                            timestamp: timestampNew,
+                            signedConfig,
+                        }),
+                    );
                 } else {
                     throw Error(
                         `Sequence of config (${config.sequence}) is older than the current one (${currentSequence}).`,

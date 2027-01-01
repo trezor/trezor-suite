@@ -12,6 +12,11 @@ import { initialMetadataState, metadataReducer } from '@suite/metadata';
 import { suiteSettingsInitialState } from '@suite/settings';
 import { type DesktopSuiteSyncRootState, prepareSuiteSyncReducer } from '@suite/suite-sync';
 import { deviceActions, selectDevices, selectDevicesCount } from '@suite-common/device';
+import {
+    type MessageSystemRootState,
+    messageSystemActions,
+    prepareMessageSystemReducer,
+} from '@suite-common/message-system';
 import { mockNetworksState } from '@suite-common/networks/mocks';
 import { persistentDeviceDataInitialState } from '@suite-common/persistent-device-data';
 import { asEncryptedHex } from '@suite-common/platform-encryption';
@@ -160,6 +165,7 @@ const tx2 = getWalletTransaction({
 // The tested thunks and the storage middleware declare the persisted slices; the sync slices are
 // kept so that their reducers can apply the loaded storage.
 type State = ChangeCoinVisibilityThunkState &
+    MessageSystemRootState &
     DesktopDeviceRootState &
     DesktopSuiteSyncRootState &
     ForgetDeviceThunkState &
@@ -173,7 +179,12 @@ type State = ChangeCoinVisibilityThunkState &
 
 type PartialState = Omit<State, 'wallet'> & { wallet: Partial<State['wallet']> };
 
+const messageSystemReducer = prepareMessageSystemReducer({
+    actionTypes: { storageLoad: storageLoad.type },
+});
+
 const getInitialState = (prevState?: Partial<PartialState>, action?: any): State => ({
+    messageSystem: messageSystemReducer(prevState?.messageSystem, action ?? { type: 'init' }),
     networks:
         prevState?.networks ?? mockNetworksState([asNetworkSymbol('btc'), asNetworkSymbol('ltc')]),
     persistentDeviceData: prevState?.persistentDeviceData ?? persistentDeviceDataInitialState,
@@ -240,6 +251,7 @@ const mockStore = (db: Db, preloadedState: State) =>
             return {
                 ...state,
                 suite: nextState.suite,
+                messageSystem: nextState.messageSystem,
                 suiteSettings: nextState.suiteSettings,
                 flags: nextState.flags,
                 metadata: nextState.metadata,
@@ -276,6 +288,20 @@ describe('Storage actions', () => {
 
     afterEach(async () => {
         await db.removeDatabase();
+    });
+
+    it('persists a same-sequence JWS without the fetch timestamp and clears it on a source switch', async () => {
+        const store = mockStore(db, getInitialState());
+
+        store.dispatch(
+            messageSystemActions.fetchSuccess({ timestamp: 123, signedConfig: 'signed' }),
+        );
+        const saved = await db.getItemByPK('messageSystem', 'suite');
+        expect(saved?.signedConfig).toBe('signed');
+        expect(saved).not.toHaveProperty('timestamp');
+
+        store.dispatch(messageSystemActions.setConfigSource('local'));
+        expect((await db.getItemByPK('messageSystem', 'suite'))?.signedConfig).toBeUndefined();
     });
 
     it('should store wallet settings in the db and update them automatically', async () => {

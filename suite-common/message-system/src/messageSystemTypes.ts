@@ -17,6 +17,7 @@ export type MessageSystemConfigSource = 'remote' | 'local';
 
 export type MessageSystemState = {
     config: MessageSystem | null;
+    signedConfig?: string;
     currentSequence: number;
     timestamp: number;
     validMessages: { [key in Category]: string[] };

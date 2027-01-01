@@ -10,6 +10,7 @@ import {
     type MessageSystemState,
     initMessageSystemThunk,
     messageSystemActions,
+    messageSystemPersistedWhitelist,
     prepareMessageSystemReducer,
 } from './index';
 
@@ -68,6 +69,7 @@ describe('Message system actions', () => {
             if (messageSystemActions.fetchSuccessUpdate.match(action)) {
                 expect(action.payload.config).not.toBe(undefined);
                 expect(action.payload.timestamp).toBe(timestamp);
+                expect(store.getState().messageSystem.signedConfig).toBe(fixtures.validJws);
             }
         });
 
@@ -81,6 +83,34 @@ describe('Message system actions', () => {
             const actions = store.getActions();
             expect(actions.length).toBe(5);
             expect(actions[2]?.type).toBe(messageSystemActions.fetchSuccess.type);
+        });
+
+        it('backfills the original signature at the same sequence without replacing edits', async () => {
+            const config = { version: 1, sequence: 1, timestamp: '', actions: [] };
+            const store = initStore({
+                messageSystem: { ...getInitialState().messageSystem, currentSequence: 1, config },
+            });
+
+            await store.dispatch(initMessageSystemThunk());
+
+            expect(store.getState().messageSystem.signedConfig).toBe(fixtures.validJws);
+            expect(store.getState().messageSystem.config).toBe(config);
+            expect(messageSystemPersistedWhitelist).toContain('signedConfig');
+            expect(messageSystemPersistedWhitelist).not.toContain('timestamp');
+
+            store.dispatch(messageSystemActions.setConfigSource('local'));
+            expect(store.getState().messageSystem.signedConfig).toBeUndefined();
+            expect(store.getState().messageSystem.timestamp).toBe(0);
+        });
+
+        it('discards a pending response after changing the source', async () => {
+            const store = initStore(getInitialState());
+            const request = store.dispatch(initMessageSystemThunk());
+            store.dispatch(messageSystemActions.setConfigSource('local'));
+            await request;
+
+            expect(store.getState().messageSystem.config).toBeNull();
+            expect(store.getState().messageSystem.signedConfig).toBeUndefined();
         });
 
         it('raises an error if sequence number of fetched config is lower than the current one', async () => {
@@ -129,6 +159,9 @@ describe('Message system actions', () => {
             if (messageSystemActions.fetchSuccessUpdate.match(action)) {
                 expect(action.payload.config).not.toBe(undefined);
                 expect(action.payload.config.sequence).toBe(10);
+                expect(store.getState().messageSystem.signedConfig).toBe(
+                    fixtures.validJwsWithSequence10,
+                );
                 expect(action.payload.timestamp).toBe(0);
             }
 
