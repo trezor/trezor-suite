@@ -5,7 +5,7 @@ import { installPerfInstrumentation } from '@trezor/perf-e2e';
 import { TrezorUserEnvLink } from '@trezor/trezor-user-env-link';
 
 import { BRIDGE_VERSION } from './bridge';
-import { getVideoPath, mockRemoteMessageSystem } from './common';
+import { getVideoPath, mockDesktopMessageSystem, mockRemoteMessageSystem } from './common';
 import { Suite, launchSuite } from './electron';
 import { ElectronConf } from './types';
 
@@ -57,7 +57,7 @@ export const electronSetup = async (
     // this setting only takes effect for the renderer process. To emulate offline mode also in the main process, a custom runtime flag is used.
     await suite.electronApp.context().setOffline(electronConf.offlineMode ?? false);
 
-    await mockRemoteMessageSystem(suite.window);
+    await mockDesktopMessageSystem(suite.electronApp);
 
     return suite;
 };

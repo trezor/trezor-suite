@@ -6,8 +6,10 @@ import { mockActionType } from '@trezor/redux-utils/mocks';
 import * as fixtures from './__fixtures__/messageSystemActions';
 
 import {
+    type InitMessageSystemThunkDeps,
     type MessageSystemRootState,
     type MessageSystemState,
+    createMessageSystemConfig,
     initMessageSystemThunk,
     messageSystemActions,
     prepareMessageSystemReducer,
@@ -24,8 +26,12 @@ const getInitialState = (state?: MessageSystemState): MessageSystemRootState => 
     },
 });
 
-const initStore = (preloadedState: MessageSystemRootState) =>
-    createTestCompositionRoot<void, MessageSystemRootState>({
+const initStore = (
+    preloadedState: MessageSystemRootState,
+    messageSystemConfig = createMessageSystemConfig(),
+) =>
+    createTestCompositionRoot<InitMessageSystemThunkDeps, MessageSystemRootState>({
+        services: () => ({ messageSystemConfig }),
         preloadedState,
         reducer: combineReducers({ messageSystem: messageSystemReducer }),
     }).services.store;
@@ -40,6 +46,30 @@ jest.mock('../files/config.v1.ts', () => {
 });
 
 describe('Message system actions', () => {
+    it('uses the injected poller and verifies its download before replacing cached messages', async () => {
+        const fetchRemoteJws = jest
+            .fn()
+            .mockResolvedValueOnce(fixtures.validJws)
+            .mockResolvedValueOnce(fixtures.unauthenticJws);
+        const restartPolling = jest.fn((check: () => Promise<void>) => check());
+        const store = initStore(getInitialState(), { fetchRemoteJws, restartPolling });
+        jest.spyOn(console, 'error').mockImplementation(() => {});
+
+        await store.dispatch(initMessageSystemThunk());
+        expect(store.getState().messageSystem.currentSequence).toBe(1);
+        expect(restartPolling).toHaveBeenCalledTimes(1);
+
+        const check = restartPolling.mock.calls[0]![0];
+        await check();
+        expect(fetchRemoteJws).toHaveBeenCalledTimes(1);
+
+        store.dispatch(messageSystemActions.fetchSuccess({ timestamp: 0 }));
+        await check();
+        expect(fetchRemoteJws).toHaveBeenCalledTimes(2);
+        expect(store.getState().messageSystem.currentSequence).toBe(1);
+        expect(store.getActions()).toContainEqual(messageSystemActions.fetchError());
+    });
+
     describe('init - with valid JWS', () => {
         beforeEach(() => {
             const mockFetchPromise = Promise.resolve({

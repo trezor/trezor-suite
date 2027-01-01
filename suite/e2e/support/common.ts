@@ -1,4 +1,4 @@
-import test, { Locator, Page, TestInfo, expect } from '@playwright/test';
+import test, { ElectronApplication, Locator, Page, TestInfo, expect } from '@playwright/test';
 import { IntlMessageFormat } from 'intl-messageformat';
 import { readdirSync } from 'node:fs';
 import path from 'node:path';
@@ -208,6 +208,18 @@ export const mockRemoteMessageSystem = async (page: Page): Promise<void> => {
     await page.route('**/config.v1.jws', async route => {
         await route.fulfill({ status: 200, body: validJws });
     });
+};
+
+export const mockDesktopMessageSystem = async (electronApp: ElectronApplication) => {
+    // Page routes only intercept renderer requests. Desktop downloads the JWS in main.
+    await electronApp.evaluate(({ session }, jws) => {
+        const { defaultSession } = session;
+        const fetch = defaultSession.fetch.bind(defaultSession);
+        defaultSession.fetch = (input, init) =>
+            typeof input === 'string' && input.endsWith('/config.v1.jws')
+                ? Promise.resolve(new Response(jws))
+                : fetch(input, init);
+    }, validJws);
 };
 
 export const normalizeWhitespace = (obj: any): any => {

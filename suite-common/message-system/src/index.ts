@@ -1,3 +1,4 @@
+export * from './createMessageSystemConfig';
 export * from './messageSystemActions';
 export * from './messageSystemConstants';
 export * from './messageSystemReducer';

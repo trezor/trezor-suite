@@ -23,6 +23,7 @@ import * as httpReceiverModule from './http-receiver';
 import * as appsEmbedding from './in-app-browser';
 import * as mcpServer from './mcp-server';
 import * as menu from './menu';
+import * as messageSystem from './message-system';
 import * as metadata from './metadata';
 import type {
     Dependencies,
@@ -62,6 +63,7 @@ const MODULES: Module[] = [
     menu,
     shortcuts,
     requestFilter,
+    messageSystem,
     externalLinks,
     windowControls,
     theme,

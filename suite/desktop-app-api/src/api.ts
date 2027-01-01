@@ -33,6 +33,7 @@ import { type InvokeMethod, type ListenerMethod, type SendMethod } from './metho
 // Sent by DesktopApi.[method] via ipcRenderer.send (see ./main)
 // Handled by ipcMain.on (see suite-app/desktop-app-main/src/modules/*)
 export interface MainChannels {
+    'message-system/start-polling': void;
     'app/restart': void;
     'app/focus': void;
     'app/hide': void;
@@ -55,6 +56,7 @@ export interface MainChannels {
 // Sent by mainWindow.webContents.send (see suite-app/desktop-app-main/src/modules/*)
 // Handled by DesktopApi.on/once (see ./main)
 export interface RendererChannels {
+    'message-system/check': void;
     // oauth
     'oauth/response':
         | {
@@ -125,6 +127,7 @@ export interface RendererChannels {
 // Sent by DesktopApi.[method] via ipcRenderer.invoke (./main)
 // Handled by ipcMain.handle (see suite-app/desktop-app-main/src/modules/*)
 export interface InvokeChannels {
+    'message-system/fetch': () => string;
     'handshake/client': () => HandshakeInit;
     'handshake/load-modules': (payload: HandshakeClient) => InvokeResult<HandshakeElectron>;
     'handshake/load-tor-module': () => HandshakeTorModule;
@@ -205,6 +208,10 @@ type DesktopApiInvoke<K extends keyof InvokeChannels> = InvokeMethod<{ 0: Invoke
 /** @serviceContract */
 export type DesktopApi = {
     available: boolean;
+    messageSystemConfig?: {
+        fetchRemoteJws: DesktopApiInvoke<'message-system/fetch'>;
+        restartPolling: (check: () => Promise<void>) => Promise<void>;
+    };
     on: DesktopApiListener;
     once: DesktopApiListener;
     removeAllListeners: (channel: keyof RendererChannels) => void;

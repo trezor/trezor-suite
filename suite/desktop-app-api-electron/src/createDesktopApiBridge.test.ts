@@ -9,6 +9,42 @@ describe(createDesktopApiBridge.name, () => {
         ipcRenderer.removeAllListeners();
     });
 
+    it('arms one desktop timer only after the initial check and replaces the previous listener', async () => {
+        const send = jest.spyOn(ipcRenderer, 'send');
+        const check = jest.fn(async () => {});
+        const nextCheck = jest.fn(async () => {});
+        const polling = api.messageSystemConfig!.restartPolling(check);
+        expect(check).toHaveBeenCalledTimes(1);
+        expect(send).not.toHaveBeenCalled();
+        await polling;
+        expect(send).toHaveBeenCalledWith('message-system/start-polling');
+
+        await api.messageSystemConfig!.restartPolling(nextCheck);
+        ipcRenderer.emit('message-system/check', new Event('ipc'));
+        expect(check).toHaveBeenCalledTimes(1);
+        expect(nextCheck).toHaveBeenCalledTimes(2);
+    });
+
+    it('ignores a late restart and skips ticks while the current check is running', async () => {
+        let finish!: () => void;
+        const pending = new Promise<void>(resolve => {
+            finish = resolve;
+        });
+        const previous = jest.fn(() => pending);
+        const current = jest.fn(() => pending).mockResolvedValueOnce(undefined);
+        const config = api.messageSystemConfig!;
+        const starting = config.restartPolling(previous);
+        await config.restartPolling(current);
+        ipcRenderer.emit('message-system/check');
+        ipcRenderer.emit('message-system/check');
+        expect(current).toHaveBeenCalledTimes(2);
+        finish();
+        await starting;
+        ipcRenderer.emit('message-system/check');
+        expect(previous).toHaveBeenCalledTimes(1);
+        expect(current).toHaveBeenCalledTimes(3);
+    });
+
     describe('Events', () => {
         it('DesktopApi.on omits event param', () =>
             new Promise<void>(done => {

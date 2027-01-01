@@ -7,14 +7,13 @@ import { CONFIG_URL_REMOTE, FETCH_TIMEOUT_IN_MS, JWS_SIGN_ALGORITHM, VERSION } f
 export const getRemoteConfigUrl = (isCodesignBuild: boolean) =>
     isCodesignBuild ? CONFIG_URL_REMOTE.stable : CONFIG_URL_REMOTE.develop;
 
-/**
- * Downloads a JWS config. The caller is responsible for making the request go through the Tor
- * proxy where that applies, because this is a plain `fetch` call.
- */
-export const fetchRemoteConfigJws = (url: string) =>
+type ConfigFetch = (url: string, init: { signal?: AbortSignal }) => Promise<Response>;
+
+/** Desktop uses the same Chromium session as the renderer for Tor and request filtering. */
+export const fetchRemoteConfigJws = (url: string, request: ConfigFetch = fetch) =>
     scheduleAction(
         async signal => {
-            const response = await fetch(url, { signal });
+            const response = await request(url, { signal });
 
             if (!response.ok) {
                 throw Error(response.statusText);

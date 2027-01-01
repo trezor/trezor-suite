@@ -12,6 +12,7 @@ import {
     stakingProviders,
 } from '@suite-common/earn-staking-products';
 import { notImplementedGetter } from '@suite-common/extra-dependencies';
+import { createMessageSystemConfig } from '@suite-common/message-system';
 import { createNativePlatformEncryption } from '@suite-common/platform-encryption-native';
 import { createQueryClient } from '@suite-common/react-query';
 import { createReferAFriendCompositionRoot } from '@suite-common/refer-a-friend';
@@ -147,6 +148,7 @@ export const createNativeServicesCompositionRoot = (deps: NativeAppDeps): Native
         bip329,
         ensureDelegatedIdentityKey,
         platformEncryption,
+        messageSystemConfig: createMessageSystemConfig(),
         readDevicePresenceSignals: createNativeReadDevicePresenceSignals(),
         referAFriend,
         analytics,

@@ -32,6 +32,7 @@ import {
 } from '@suite-common/earn-staking-products';
 import { FW_HASH_CHECK_DEFAULT_TIMEOUTS } from '@suite-common/firmware-authenticity';
 import { type ReadDevicePresenceSignalsDep } from '@suite-common/geolocation';
+import { createMessageSystemConfig } from '@suite-common/message-system';
 import { type PlatformEncryptionDep } from '@suite-common/platform-encryption';
 import { createQueryClient } from '@suite-common/react-query';
 import { createReferAFriendCompositionRoot } from '@suite-common/refer-a-friend';
@@ -212,6 +213,7 @@ export const createSuiteServicesCompositionRoot = (deps: SuiteAppDeps): SuiteSer
         migrateLegacyLabelsToSuiteSync,
         ensureDelegatedIdentityKey,
         platformEncryption: deps.platformEncryption,
+        messageSystemConfig: deps.desktopApi.messageSystemConfig ?? createMessageSystemConfig(),
         readDevicePresenceSignals: deps.readDevicePresenceSignals,
         referAFriend,
         analytics,

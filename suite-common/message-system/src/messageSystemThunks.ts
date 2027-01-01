@@ -1,15 +1,12 @@
 import {
     compareConfigSequence,
-    fetchRemoteConfigJws,
-    getConfigCheckInterval,
-    getRemoteConfigUrl,
     isConfigFetchDue,
     verifyConfigJws,
 } from '@suite-common/message-system-core';
-import { PollingController } from '@suite-common/suite-utils';
-import { isCodesignBuild, isNative } from '@trezor/env-utils';
-import { createThunk } from '@trezor/redux-utils';
+import { isNative } from '@trezor/env-utils';
+import { type WithServices, createThunk } from '@trezor/redux-utils';
 
+import { type MessageSystemConfig, type MessageSystemConfigDep } from './createMessageSystemConfig';
 import { ACTION_PREFIX, messageSystemActions } from './messageSystemActions';
 import {
     selectMessageSystemConfigSource,
@@ -19,9 +16,7 @@ import {
 import { type MessageSystemRootState } from './messageSystemTypes';
 import { jws as configJwsLocal } from '../files/config.v1';
 
-const messageSystemPolling = new PollingController();
-
-const getConfigJws = async (forceLocalJws: boolean) => {
+const getConfigJws = async (forceLocalJws: boolean, source: MessageSystemConfig) => {
     if (forceLocalJws) {
         return {
             configJws: configJwsLocal,
@@ -29,10 +24,8 @@ const getConfigJws = async (forceLocalJws: boolean) => {
         };
     }
 
-    const remoteConfigUrl = getRemoteConfigUrl(isCodesignBuild());
-
     try {
-        const configJws = await fetchRemoteConfigJws(remoteConfigUrl);
+        const configJws = await source.fetchRemoteJws();
 
         return {
             configJws,
@@ -50,61 +43,69 @@ const getConfigJws = async (forceLocalJws: boolean) => {
 
 type FetchConfigThunkState = MessageSystemRootState;
 
-export const fetchConfigThunk = createThunk<void, void, { state: FetchConfigThunkState }>(
-    `${ACTION_PREFIX}/fetchConfig`,
-    async (_, { dispatch, getState }) => {
-        const timestamp = selectMessageSystemTimestamp(getState());
-        const currentSequence = selectMessageSystemCurrentSequence(getState());
-        const configSource = selectMessageSystemConfigSource(getState());
-        const useLocalConfig = configSource === 'local';
+type FetchConfigThunkDeps = WithServices<MessageSystemConfigDep>;
 
-        if (
-            isConfigFetchDue({
-                isLocalConfig: useLocalConfig,
-                lastFetchTimestamp: timestamp,
-                isMobile: isNative(),
-            })
-        ) {
-            try {
-                const { configJws, isRemote } = await getConfigJws(useLocalConfig);
+export const fetchConfigThunk = createThunk<
+    void,
+    void,
+    { state: FetchConfigThunkState; extra: FetchConfigThunkDeps }
+>(`${ACTION_PREFIX}/fetchConfig`, async (_, { dispatch, getState, extra }) => {
+    const timestamp = selectMessageSystemTimestamp(getState());
+    const currentSequence = selectMessageSystemCurrentSequence(getState());
+    const configSource = selectMessageSystemConfigSource(getState());
+    const useLocalConfig = configSource === 'local';
 
-                const config = verifyConfigJws(configJws);
+    if (
+        isConfigFetchDue({
+            isLocalConfig: useLocalConfig,
+            lastFetchTimestamp: timestamp,
+            isMobile: isNative(),
+        })
+    ) {
+        try {
+            const { configJws, isRemote } = await getConfigJws(
+                useLocalConfig,
+                extra.services.messageSystemConfig,
+            );
 
-                const timestampNew = isRemote ? Date.now() : 0;
-                const sequenceComparison = compareConfigSequence(currentSequence, config.sequence);
+            const config = verifyConfigJws(configJws);
 
-                if (sequenceComparison === 'newer' || useLocalConfig) {
-                    dispatch(
-                        messageSystemActions.fetchSuccessUpdate({
-                            config,
-                            timestamp: timestampNew,
-                        }),
-                    );
-                } else if (sequenceComparison === 'same') {
-                    dispatch(messageSystemActions.fetchSuccess({ timestamp: timestampNew }));
-                } else {
-                    throw Error(
-                        `Sequence of config (${config.sequence}) is older than the current one (${currentSequence}).`,
-                    );
-                }
-            } catch (error) {
-                console.error(error);
-                await dispatch(messageSystemActions.fetchError());
+            const timestampNew = isRemote ? Date.now() : 0;
+            const sequenceComparison = compareConfigSequence(currentSequence, config.sequence);
+
+            if (sequenceComparison === 'newer' || useLocalConfig) {
+                dispatch(
+                    messageSystemActions.fetchSuccessUpdate({
+                        config,
+                        timestamp: timestampNew,
+                    }),
+                );
+            } else if (sequenceComparison === 'same') {
+                dispatch(messageSystemActions.fetchSuccess({ timestamp: timestampNew }));
+            } else {
+                throw Error(
+                    `Sequence of config (${config.sequence}) is older than the current one (${currentSequence}).`,
+                );
             }
+        } catch (error) {
+            console.error(error);
+            await dispatch(messageSystemActions.fetchError());
         }
-    },
-);
+    }
+});
 
 type InitMessageSystemThunkState = FetchConfigThunkState;
+
+export type InitMessageSystemThunkDeps = FetchConfigThunkDeps;
 
 export const initMessageSystemThunk = createThunk<
     void,
     void,
-    { state: InitMessageSystemThunkState }
->(`${ACTION_PREFIX}/init`, async (_, { dispatch }) => {
+    { state: InitMessageSystemThunkState; extra: InitMessageSystemThunkDeps }
+>(`${ACTION_PREFIX}/init`, async (_, { dispatch, extra }) => {
     const run = async () => {
         await dispatch(fetchConfigThunk()).unwrap();
     };
 
-    await messageSystemPolling.restart(run, getConfigCheckInterval(isNative()));
+    await extra.services.messageSystemConfig.restartPolling(run);
 });

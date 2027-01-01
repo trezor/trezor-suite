@@ -44,6 +44,8 @@ import { prepareDeviceReducer } from '@suite-common/device';
 import { firmwareInitialState } from '@suite-common/firmware';
 import { geolocationInitialState } from '@suite-common/geolocation';
 import {
+    type InitMessageSystemThunkDeps,
+    createMessageSystemConfig,
     fetchConfigThunk,
     initMessageSystemThunk,
     messageSystemActions,
@@ -325,6 +327,7 @@ type InitActionTestDeps = ConfigureBlockchainThunkDeps &
     InitTokenDefinitionsThunkDeps &
     PeriodicFetchFiatRatesThunkDeps &
     WalletConnectInitThunkDeps &
+    InitMessageSystemThunkDeps &
     InitPresenceDetectionThunkDeps &
     WithServices<InitThunkDesktopApiDep>;
 
@@ -334,6 +337,7 @@ const initStore = (state: InitThunkState) => {
     const { services } = createTestCompositionRoot<InitActionTestDeps, InitThunkState>({
         services: () => ({
             ...createDesktopApiDep(),
+            messageSystemConfig: createMessageSystemConfig(),
             analytics: mockDesktopAnalytics(),
             getTradedAccountKeys: asGetter(() => []),
             connectInitDeviceEventHooks: mockConnectInitDeviceEventHooks(),
