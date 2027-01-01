@@ -148,7 +148,7 @@ export const createNativeServicesCompositionRoot = (deps: NativeAppDeps): Native
         bip329,
         ensureDelegatedIdentityKey,
         platformEncryption,
-        messageSystemConfig: createMessageSystemConfig(),
+        messageSystemConfig: createMessageSystemConfig(true),
         readDevicePresenceSignals: createNativeReadDevicePresenceSignals(),
         referAFriend,
         analytics,

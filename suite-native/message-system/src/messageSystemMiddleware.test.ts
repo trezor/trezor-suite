@@ -1,7 +1,6 @@
 import {
     Feature,
     initMessageSystemThunk,
-    messageSystemActions,
     messageSystemInitialState,
 } from '@suite-common/message-system';
 import { mockMessageSystemStateWithFeatureFlags } from '@suite-common/message-system/mocks';
@@ -13,7 +12,7 @@ jest.mock('@suite-native/discovery', () => ({
 }));
 
 describe('messageSystemMiddleware', () => {
-    it('should compute valid messages from the persisted config on message system init', () => {
+    it('sends context instead of evaluating an unsigned cache on init', () => {
         const { config } = mockMessageSystemStateWithFeatureFlags({
             [Feature.trading.restrictions.residenceWhitelistRequired]: true,
         });
@@ -22,18 +21,22 @@ describe('messageSystemMiddleware', () => {
             messageSystem: { ...messageSystemInitialState, config },
             device: { selectedDevice: undefined },
             geolocation: { countryCode: null },
+            analytics: {},
         });
 
         messageSystemMiddleware({ dispatch, getState })(jest.fn())(
             initMessageSystemThunk.pending('requestId'),
         );
 
-        expect(dispatch).toHaveBeenCalledWith(
-            messageSystemActions.updateValidMessages(
-                expect.objectContaining({
-                    feature: config?.actions.map(action => action.message.id),
-                }),
-            ),
+        const context = jest.fn();
+        dispatch.mock.calls[0]![0](dispatch, getState, {
+            services: { messageSystemConfig: { context } },
+        });
+        expect(context).toHaveBeenCalledWith(
+            expect.objectContaining({
+                device: undefined,
+                settings: { tor: false, enabledNetworks: [] },
+            }),
         );
     });
 });

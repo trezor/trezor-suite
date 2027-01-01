@@ -6,7 +6,10 @@ import { createTestCompositionRoot, render, screen } from '@suite-common/test-ut
 import { mockActionType } from '@trezor/redux-utils/mocks';
 
 import { ExperimentWrapper } from './ExperimentWrapper';
-import { createMessageSystemState } from './__fixtures__/createMessageSystemState';
+import {
+    createMessageSystemState,
+    projectExperimentState,
+} from './__fixtures__/createMessageSystemState';
 import { messageSystemInitialState, prepareMessageSystemReducer } from './messageSystemReducer';
 import { ExperimentId, type MessageSystemState } from './messageSystemTypes';
 
@@ -25,7 +28,9 @@ const createStore = (messageSystem: MessageSystemState) =>
             messageSystem: messageSystemReducer,
             analytics: (state = { instanceId: 'test-instance-id' }) => state,
         }),
-        preloadedState: { messageSystem } as { messageSystem: MessageSystemState },
+        preloadedState: {
+            messageSystem: projectExperimentState(messageSystem, 'test-instance-id'),
+        } as { messageSystem: MessageSystemState },
     }).services.store;
 
 const defaultComponents = [

@@ -42,6 +42,7 @@ import {
     selectAllManuallyAddedExperimentIds,
     selectAllManuallyAddedMessageIds,
     selectDismissedMessages,
+    selectMessageSystem,
     selectMessageSystemConfig,
     selectMessageSystemConfigSource,
     selectMessageSystemCurrentSequence,
@@ -1016,6 +1017,8 @@ export const saveMessageSystemThunk =
             'messageSystem',
             {
                 config: selectMessageSystemConfig(getState()),
+                signedConfig: selectMessageSystem(getState()).signedConfig,
+                pendingAdditions: selectMessageSystem(getState()).pendingAdditions,
                 currentSequence: selectMessageSystemCurrentSequence(getState()),
                 dismissedMessages: selectDismissedMessages(getState()),
                 configSource: selectMessageSystemConfigSource(getState()),

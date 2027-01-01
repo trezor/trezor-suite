@@ -410,17 +410,7 @@ export const prepareStorageMiddleware = createMiddlewareWithExtraDeps<
         storageActions.saveExplorer(api.extra.services, action.payload);
     }
 
-    if (
-        isAnyOf(
-            messageSystemActions.fetchSuccessUpdate,
-            messageSystemActions.dismissMessage,
-            messageSystemActions.setConfigSource,
-            messageSystemActions.addMessage,
-            messageSystemActions.removeMessage,
-            messageSystemActions.addExperiment,
-            messageSystemActions.removeExperiment,
-        )(action)
-    ) {
+    if (messageSystemActions.snapshot.match(action)) {
         api.dispatch(storageActions.saveMessageSystemThunk());
     }
 

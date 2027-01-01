@@ -1,31 +1,21 @@
-import { type UnknownAction, combineReducers } from '@reduxjs/toolkit';
-
-import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { mockActionType } from '@trezor/redux-utils/mocks';
 
-import { fixtures, timestamp } from './__fixtures__/messageSystemReducer';
-import { prepareMessageSystemReducer } from './messageSystemReducer';
-import { type MessageSystemRootState } from './messageSystemTypes';
+import { messageSystemActions } from './messageSystemActions';
+import { messageSystemInitialState, prepareMessageSystemReducer } from './messageSystemReducer';
 
-const messageSystemReducer = prepareMessageSystemReducer({
-    actionTypes: { storageLoad: mockActionType('storageLoad') },
-});
+const storageLoad = mockActionType('storageLoad');
+const reducer = prepareMessageSystemReducer({ actionTypes: { storageLoad } });
 
-describe('Message system reducer', () => {
-    fixtures.forEach(f => {
-        beforeAll(() => {
-            jest.spyOn(Date, 'now').mockImplementation(() => timestamp);
+describe('message snapshot projection', () => {
+    it('hydrates preferences and leaves user commands to the owner', () => {
+        const state = reducer(undefined, {
+            type: storageLoad,
+            payload: { messageSystem: { configSource: 'local' } },
         });
-
-        it(f.description, () => {
-            const { store } = createTestCompositionRoot<void, MessageSystemRootState>({
-                reducer: combineReducers({ messageSystem: messageSystemReducer }),
-                preloadedState: { messageSystem: f.initialState },
-            }).services;
-            f.actions.forEach(a => {
-                store.dispatch(a as UnknownAction);
-            });
-            expect(store.getState().messageSystem).toEqual(f.result);
-        });
+        expect(state.configSource).toBe('local');
+        expect(reducer(state, messageSystemActions.setConfigSource('remote'))).toBe(state);
+        expect(reducer(state, messageSystemActions.snapshot(messageSystemInitialState))).toEqual(
+            messageSystemInitialState,
+        );
     });
 });

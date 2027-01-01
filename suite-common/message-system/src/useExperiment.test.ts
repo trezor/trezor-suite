@@ -11,7 +11,10 @@ jest.mock('@trezor/utils', () => ({
     ),
 }));
 
-import { createMessageSystemState } from './__fixtures__/createMessageSystemState';
+import {
+    createMessageSystemState,
+    projectExperimentState,
+} from './__fixtures__/createMessageSystemState';
 import { messageSystemInitialState, prepareMessageSystemReducer } from './messageSystemReducer';
 import { ExperimentId, type MessageSystemState } from './messageSystemTypes';
 import { useExperiment, useIsExperimentVariantActive } from './useExperiment';
@@ -35,12 +38,14 @@ const createTestServices = (
     // distinguish an explicit `instanceId: undefined` from an absent key
     const instanceId = 'instanceId' in overrides ? overrides.instanceId : 'test-instance-id';
 
+    const projected = projectExperimentState(messageSystem, instanceId);
+
     return createTestCompositionRoot<void, State>({
         reducer: combineReducers({
             messageSystem: messageSystemReducer,
             analytics: (state = { instanceId }) => state,
         }),
-        preloadedState: { messageSystem } as { messageSystem: MessageSystemState },
+        preloadedState: { messageSystem: projected } as { messageSystem: MessageSystemState },
     }).services;
 };
 

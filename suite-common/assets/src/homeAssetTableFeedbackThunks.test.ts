@@ -22,7 +22,6 @@ jest.mock('@suite-common/message-system', () => ({
 }));
 
 const state: SendHomeAssetTableFeedbackThunkState = {
-    analytics: {},
     device: deviceInitialState,
     messageSystem: messageSystemInitialState,
 };

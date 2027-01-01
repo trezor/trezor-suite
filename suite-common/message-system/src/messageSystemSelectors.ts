@@ -1,9 +1,7 @@
-import { type AnalyticsRootState, selectAnalyticsInstanceId } from '@suite-common/analytics-redux';
 import { getKillswitchMessage } from '@suite-common/message-system-core';
-import { type Category, type Message, type TradingType } from '@suite-common/suite-types';
+import { type Category, type TradingType } from '@suite-common/suite-types';
 import { createWeakMapSelector, returnStableArrayIfEmpty } from '@trezor/redux-utils';
 
-import { getActiveExperimentGroup } from './experimentUtils';
 import { isYieldFeatureApplicableForVault } from './featureFlagUtils';
 import { EXPERIMENT_MAP } from './messageSystemConstants';
 import {
@@ -18,10 +16,6 @@ import { resolveMessageContent } from './messageSystemUtils';
 
 // Create app-specific selectors with correct types
 const createMemoizedSelector = createWeakMapSelector.withTypes<MessageSystemRootState>();
-const createAnalyticsMemoizedSelector = createWeakMapSelector.withTypes<
-    MessageSystemRootState & AnalyticsRootState
->();
-
 // Basic selectors don't need memoization
 export const selectMessageSystem = (state: MessageSystemRootState) => state.messageSystem;
 
@@ -40,25 +34,19 @@ export const selectMessageSystemConfigSource = (state: MessageSystemRootState) =
 export const selectDismissedMessages = (state: MessageSystemRootState) =>
     selectMessageSystem(state).dismissedMessages;
 
-const comparePriority = (a: Message, b: Message) => b.priority - a.priority;
-
 const makeSelectActiveMessagesByCategory = (category: Category) =>
     createMemoizedSelector(
         [
-            state => state.messageSystem.config,
-            state => state.messageSystem.validMessages[category],
-            state => state.messageSystem.dismissedMessages,
+            selectMessageSystemConfig,
+            state =>
+                (state.messageSystem.activeMessageIds ?? state.messageSystem.validMessages)[
+                    category
+                ],
         ],
-        (config, validMessages, dismissedMessages) => {
-            const nonDismissedValidMessages = validMessages.filter(
-                id => !dismissedMessages[id]?.[category],
-            );
+        (config, ids) => {
+            const byId = new Map(config?.actions.map(({ message }) => [message.id, message]));
 
-            const messages = config?.actions
-                .filter(({ message }) => nonDismissedValidMessages.includes(message.id))
-                .map(action => action.message);
-
-            return returnStableArrayIfEmpty(messages?.sort(comparePriority));
+            return returnStableArrayIfEmpty(ids.flatMap(id => byId.get(id) ?? []));
         },
     );
 
@@ -316,23 +304,19 @@ export const selectExperimentById = (id: ExperimentId) =>
         ),
     );
 
-export const selectActiveExperimentsWithVariants = createAnalyticsMemoizedSelector(
-    [selectAnalyticsInstanceId, selectAllValidExperiments],
-    (instanceId, experiments) =>
-        returnStableArrayIfEmpty(
-            experiments.flatMap(experiment => {
-                const id = experiment.id as ExperimentId;
-                const name = EXPERIMENT_MAP[id];
-                const activeGroup = getActiveExperimentGroup({
-                    instanceId,
-                    experiment: {
-                        ...experiment,
-                        id,
-                    },
-                });
+export const selectExperimentInclusions = (state: MessageSystemRootState) =>
+    state.messageSystem.inclusions;
+export const selectExperimentAssignments = (state: MessageSystemRootState) =>
+    state.messageSystem.assignments;
 
-                return activeGroup ? [{ name, variant: activeGroup.variant }] : [];
-            }),
+export const selectActiveExperimentsWithVariants = createMemoizedSelector(
+    [state => state.messageSystem.telemetryVariants],
+    variants =>
+        returnStableArrayIfEmpty(
+            variants?.map(({ id, variant }) => ({
+                name: EXPERIMENT_MAP[id as ExperimentId],
+                variant,
+            })),
         ),
 );
 

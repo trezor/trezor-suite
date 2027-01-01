@@ -3,15 +3,14 @@ import { useSelector } from 'react-redux';
 
 import styled from 'styled-components';
 
-import { selectAnalyticsInstanceId } from '@suite-common/analytics-redux';
 import {
     type ExperimentsItemType,
-    getActiveExperimentGroup,
-    getExperimentGroupByInclusion,
     messageSystemActions,
     selectAllExperimentInclusionOverrides,
     selectAllManuallyAddedExperimentIds,
     selectAllValidExperiments,
+    selectExperimentAssignments,
+    selectExperimentInclusions,
 } from '@suite-common/message-system';
 import { type Experiments } from '@suite-common/suite-types';
 import { Banner, Button, Column, Divider, Modal } from '@trezor/components';
@@ -47,7 +46,8 @@ export const MessageSystemExperiments = ({
     const allValidExperiments = useSelector(selectAllValidExperiments);
     const allManuallyAddedExperimentIds = useSelector(selectAllManuallyAddedExperimentIds);
     const allExperimentInclusionOverrides = useSelector(selectAllExperimentInclusionOverrides);
-    const instanceId = useSelector(selectAnalyticsInstanceId);
+    const assignments = useSelector(selectExperimentAssignments);
+    const inclusions = useSelector(selectExperimentInclusions);
     const { dispatch } = useServices(injectDispatch);
 
     const [showActive, setShowActive] = useState<boolean>(true);
@@ -89,13 +89,7 @@ export const MessageSystemExperiments = ({
 
                     const inclusionOverride = allExperimentInclusionOverrides?.[experiment.id];
 
-                    const assignedGroup =
-                        inclusionOverride != undefined
-                            ? getExperimentGroupByInclusion({
-                                  groups: experiment.groups,
-                                  inclusion: inclusionOverride,
-                              })
-                            : getActiveExperimentGroup({ experiment, instanceId });
+                    const assignedGroup = assignments?.[experiment.id];
 
                     return (
                         <MessageContainer key={`${experiment.id}-${index}`} $active={isActive}>
@@ -112,7 +106,7 @@ export const MessageSystemExperiments = ({
                                 <MessageSystemExperimentInfo
                                     assignedGroup={assignedGroup}
                                     isActive={isActive}
-                                    instanceId={instanceId}
+                                    inclusion={inclusions?.[experiment.id] ?? 0}
                                     experiment={experiment}
                                     inclusionOverride={inclusionOverride}
                                 />

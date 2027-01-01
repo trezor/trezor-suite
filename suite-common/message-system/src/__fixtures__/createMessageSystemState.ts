@@ -1,3 +1,5 @@
+import { assignExperiments, getExperimentInclusions } from '@suite-common/message-system-core';
+
 import { messageSystemInitialState } from '../messageSystemReducer';
 import { ExperimentId, type MessageSystemState } from '../messageSystemTypes';
 
@@ -38,3 +40,15 @@ export const createMessageSystemState = ({
                 ? { [ExperimentId.tradingFeedbackForm]: inclusionOverride }
                 : undefined,
     }) as unknown as MessageSystemState;
+export const projectExperimentState = (
+    messageSystem: MessageSystemState,
+    instanceId: string | undefined,
+) => ({
+    ...messageSystem,
+    ...assignExperiments({
+        experiments: messageSystem.config?.experiments,
+        validExperiments: messageSystem.validExperiments,
+        inclusions: getExperimentInclusions(instanceId, [ExperimentId.tradingFeedbackForm]),
+        overrides: messageSystem.experimentInclusionOverrides,
+    }),
+});

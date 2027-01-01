@@ -1,15 +1,14 @@
 import { useSelector } from 'react-redux';
 
-import { selectAnalyticsInstanceId } from '@suite-common/analytics-redux';
 import {
     EXPERIMENT_MAP,
     type ExperimentId,
     type MessageSystemRootState,
     buildExperimentGroupRanges,
-    getExperimentGroupByInclusion,
-    getInclusionFromInstanceId,
     messageSystemActions,
     selectAllExperimentInclusionOverrides,
+    selectExperimentAssignments,
+    selectExperimentInclusions,
     selectIsExperimentValid,
 } from '@suite-common/message-system';
 import { type Experiments, type ExperimentsItem } from '@suite-common/suite-types';
@@ -53,20 +52,13 @@ export const MessageSystemExperimentItem = ({
         selectIsExperimentValid(state, experimentId),
     );
     const inclusionOverride = useSelector(selectAllExperimentInclusionOverrides)?.[experimentId];
-    const instanceId = useSelector(selectAnalyticsInstanceId);
+    const inclusion = useSelector(selectExperimentInclusions)?.[experimentId];
     const { dispatch } = useServices(injectDispatch);
     const copyToClipboard = useCopyToClipboard();
 
     const experimentName = EXPERIMENT_MAP[experimentId] as string | undefined;
-    const inclusion = instanceId ? getInclusionFromInstanceId(instanceId, experimentId) : undefined;
     const effectiveInclusion = inclusionOverride ?? inclusion;
-    const assignedGroup =
-        effectiveInclusion !== undefined
-            ? getExperimentGroupByInclusion({
-                  groups: experiment.groups,
-                  inclusion: effectiveInclusion,
-              })
-            : undefined;
+    const assignedGroup = useSelector(selectExperimentAssignments)?.[experimentId];
 
     return (
         <Card>

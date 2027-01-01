@@ -1,14 +1,9 @@
 import { createAction } from '@reduxjs/toolkit';
 
 import { type ValidMessages } from '@suite-common/message-system-core';
-import {
-    type Action,
-    type Category,
-    type Experiments,
-    type MessageSystem,
-} from '@suite-common/suite-types';
+import { type Action, type Category, type Experiments } from '@suite-common/suite-types';
 
-import { type MessageSystemConfigSource } from './messageSystemTypes';
+import { type MessageSystemConfigSource, type MessageSystemState } from './messageSystemTypes';
 
 export type ValidMessagesPayload = ValidMessages;
 
@@ -18,22 +13,6 @@ export type InclusionOverridePayload = {
 };
 
 export const ACTION_PREFIX = '@message-system';
-
-const fetchSuccess = createAction(
-    `${ACTION_PREFIX}/fetchConfigSuccess`,
-    (payload: { timestamp: number }) => ({
-        payload,
-    }),
-);
-
-const fetchSuccessUpdate = createAction(
-    `${ACTION_PREFIX}/fetchConfigSuccessUpdate`,
-    (payload: { config: MessageSystem; timestamp: number }) => ({
-        payload,
-    }),
-);
-
-const fetchError = createAction(`${ACTION_PREFIX}/fetchConfigError`);
 
 const updateValidMessages = createAction(
     `${ACTION_PREFIX}/updateValidMessages`,
@@ -45,13 +24,6 @@ const updateValidMessages = createAction(
 const dismissMessage = createAction(
     `${ACTION_PREFIX}/dismissMessage`,
     (payload: { id: string; category: Category }) => ({
-        payload,
-    }),
-);
-
-const updateValidExperiments = createAction(
-    `${ACTION_PREFIX}/updateValidExperiments`,
-    (payload: string[]) => ({
         payload,
     }),
 );
@@ -88,12 +60,9 @@ export const clearExperimentInclusionOverride = createAction(
 );
 
 export const messageSystemActions = {
+    snapshot: createAction<MessageSystemState>(ACTION_PREFIX + '/snapshot'),
     updateValidMessages,
-    updateValidExperiments,
     dismissMessage,
-    fetchSuccess,
-    fetchSuccessUpdate,
-    fetchError,
     setConfigSource,
     addMessage,
     removeMessage,
@@ -101,4 +70,4 @@ export const messageSystemActions = {
     removeExperiment,
     setExperimentInclusionOverride,
     clearExperimentInclusionOverride,
-} as const;
+};

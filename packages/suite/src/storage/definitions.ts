@@ -12,7 +12,7 @@ import { type AnalyticsState } from '@suite-common/analytics-redux';
 import { type AppRememberedPermission } from '@suite-common/connect-popup/src/connectPopupTypes';
 import type { DiscreetModeState } from '@suite-common/discreet-mode';
 import { type FeatureFeedbackState } from '@suite-common/feedback';
-import type { MessageState } from '@suite-common/message-system';
+import type { MessageState, MessageSystemState } from '@suite-common/message-system';
 import type { MetadataState } from '@suite-common/metadata-types';
 import { type EncryptedHex } from '@suite-common/platform-encryption';
 import type { ReceiveAccountState } from '@suite-common/receive';
@@ -208,6 +208,8 @@ export interface SuiteDBSchema extends DBSchema {
         value: {
             currentSequence: number;
             config: MessageSystem | null;
+            signedConfig?: string;
+            pendingAdditions?: MessageSystemState['pendingAdditions'];
             dismissedMessages: {
                 [key: string]: MessageState;
             };

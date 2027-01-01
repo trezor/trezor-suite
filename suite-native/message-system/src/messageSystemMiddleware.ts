@@ -7,12 +7,10 @@ import {
 } from '@suite-common/device';
 import { geolocationActions, selectCountryCode } from '@suite-common/geolocation';
 import {
-    categorizeMessages,
-    getValidExperimentIds,
-    getValidMessages,
+    forwardMessageIntent,
+    getMessageIntent,
     initMessageSystemThunk,
-    messageSystemActions,
-    selectMessageSystemConfig,
+    provideMessageContext,
 } from '@suite-common/message-system';
 import { changeNetworks } from '@suite-common/wallet-core';
 import { selectDeviceEnabledDiscoveryNetworkSymbols } from '@suite-native/discovery';
@@ -20,11 +18,6 @@ import { createMiddleware } from '@trezor/redux-utils';
 
 const isAnyOfMessageSystemAffectingActions = isAnyOf(
     initMessageSystemThunk.pending,
-    messageSystemActions.fetchSuccessUpdate,
-    messageSystemActions.addMessage,
-    messageSystemActions.removeMessage,
-    messageSystemActions.addExperiment,
-    messageSystemActions.removeExperiment,
     deviceActions.selectDevice,
     deviceActions.connectDevice,
     changeNetworks,
@@ -35,9 +28,12 @@ export const messageSystemMiddleware = createMiddleware((action, { next, dispatc
     // The action has to be handled by the reducer first to apply its
     // changes first, because this middleware expects already updated state.
     next(action);
+    const intent = getMessageIntent(action);
+    if (intent) dispatch(forwardMessageIntent(intent));
 
-    if (isAnyOfMessageSystemAffectingActions(action)) {
-        const config = selectMessageSystemConfig(getState());
+    const addedExperiment =
+        intent?.kind === 'addExperiment' ? intent.payload.experiment.id : undefined;
+    if (addedExperiment || isAnyOfMessageSystemAffectingActions(action)) {
         const device = selectIsPortfolioTrackerDevice(getState())
             ? undefined
             : selectSelectedDevice(getState());
@@ -52,13 +48,7 @@ export const messageSystemMiddleware = createMiddleware((action, { next, dispatc
             },
             countryCode,
         };
-        const validMessages = getValidMessages(config, validationParams);
-        const validExperimentIds = getValidExperimentIds(config, validationParams);
-
-        const categorizedValidMessages = categorizeMessages(validMessages);
-
-        dispatch(messageSystemActions.updateValidMessages(categorizedValidMessages));
-        dispatch(messageSystemActions.updateValidExperiments(validExperimentIds));
+        dispatch(provideMessageContext(validationParams, addedExperiment));
     }
 
     return action;

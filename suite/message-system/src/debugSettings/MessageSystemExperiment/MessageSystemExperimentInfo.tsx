@@ -3,7 +3,6 @@ import { useEffect, useState } from 'react';
 import {
     type ExperimentsItemType,
     buildExperimentGroupRanges,
-    getInclusionFromInstanceId,
     messageSystemActions,
 } from '@suite-common/message-system';
 import { Button, Column, Icon, InfoItem, Range } from '@trezor/components';
@@ -21,7 +20,7 @@ import { injectDispatch } from '@trezor/redux-utils';
 type MessageSystemExperimentInfoProps = {
     experiment: ExperimentsItemType;
     assignedGroup?: ExperimentsItemType['groups'][number];
-    instanceId?: string;
+    inclusion: number;
     isActive: boolean;
     inclusionOverride?: number;
 };
@@ -30,14 +29,12 @@ export const MessageSystemExperimentInfo = ({
     experiment,
     assignedGroup,
     isActive,
-    instanceId,
+    inclusion,
     inclusionOverride,
 }: MessageSystemExperimentInfoProps) => {
     const { dispatch } = useServices(injectDispatch);
     const debounce = useDebounce();
     const [localInclusion, setLocalInclusion] = useState<number | null>(null);
-
-    const inclusion = instanceId ? getInclusionFromInstanceId(instanceId, experiment.id) : 0;
 
     const ranges = buildExperimentGroupRanges(experiment.groups);
 
