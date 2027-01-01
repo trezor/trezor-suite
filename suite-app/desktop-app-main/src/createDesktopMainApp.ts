@@ -280,7 +280,6 @@ export const createDesktopMainApp =
         app.on('before-quit', async event => {
             if (readyToQuit) return;
             event.preventDefault();
-            quitBioAuthModule();
 
             const mainWindow = deps.mainWindowProxy.getInstance();
             const windowExists =
@@ -320,6 +319,8 @@ export const createDesktopMainApp =
 
             deps.logger.info('modules', 'Quitting all modules');
             await quitAllModules();
+            // Disposed only once the app really quits, otherwise the lock stops working.
+            quitBioAuthModule();
 
             // global cleanup
             deps.logger.info('modules', 'All modules quit, exiting');
