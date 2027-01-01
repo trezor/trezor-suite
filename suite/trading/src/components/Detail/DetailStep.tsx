@@ -6,9 +6,10 @@ type DetailStepProps = {
     state: StepListItemState;
     title: ReactNode;
     children?: ReactNode;
+    doneContent?: ReactNode;
 };
 
-export const DetailStep = ({ state, title, children }: DetailStepProps) => {
+export const DetailStep = ({ state, title, children, doneContent }: DetailStepProps) => {
     const isActive = state === 'active';
 
     return (
@@ -20,6 +21,7 @@ export const DetailStep = ({ state, title, children }: DetailStepProps) => {
                     <Text data-testid={isActive ? '@trading/transaction/detail/status' : undefined}>
                         {title}
                     </Text>
+                    {state === 'done' && doneContent}
                 </Row>
             }
         >

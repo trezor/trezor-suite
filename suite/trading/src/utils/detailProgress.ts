@@ -1,4 +1,7 @@
 import { type TranslationKey } from '@suite/intl';
+import { type TradingComposedTransactionInfo } from '@suite-common/trading';
+import { type NetworkType } from '@suite-common/wallet-config';
+import { type FeeInfo } from '@suite-common/wallet-types';
 import { type StepListItemState } from '@trezor/components';
 
 export type DetailHeaderMessages = { title: TranslationKey; description: TranslationKey };
@@ -37,4 +40,32 @@ export const getProcessingStepTitleId = (state: StepListItemState): TranslationK
         case 'pending':
             return 'TR_TRADING_DETAIL_WILL_PROCESS';
     }
+};
+
+export const getTxEstimatedTimeSeconds = (
+    networkType: NetworkType | undefined,
+    feeInfo: FeeInfo | undefined,
+    composedTransaction: TradingComposedTransactionInfo | undefined,
+): number | undefined => {
+    if (!networkType) {
+        return undefined;
+    }
+
+    if (networkType !== 'bitcoin') {
+        return 60;
+    }
+
+    const feePerByte = composedTransaction?.composed?.feePerByte;
+
+    if (!feeInfo || !feePerByte) {
+        return undefined;
+    }
+
+    const matchedFeeLevel = feeInfo.levels.find(level => level.feePerUnit === feePerByte);
+
+    if (!matchedFeeLevel?.blocks) {
+        return undefined;
+    }
+
+    return matchedFeeLevel.blocks * feeInfo.blockTime * 60;
 };
