@@ -3,29 +3,30 @@ import { useSelector } from 'react-redux';
 import { useTranslation } from '@suite/intl';
 import { selectDeviceId } from '@suite-common/device';
 import {
-    deriveReferralKeyThunk,
-    joinReferralProgramThunk,
-    leaveReferralProgramThunk,
+    type ReferralAction,
+    injectDeriveReferralKey,
+    injectJoinReferralProgram,
+    injectLeaveReferralProgram,
 } from '@suite-common/refer-a-friend';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
-type ReferralActionThunk =
-    | typeof joinReferralProgramThunk
-    | typeof deriveReferralKeyThunk
-    | typeof leaveReferralProgramThunk;
-
 export const useReferralActions = () => {
     const deviceId = useSelector(selectDeviceId);
 
-    const { dispatch } = useServices(injectDispatch);
+    const { dispatch, joinReferralProgram, deriveReferralKey, leaveReferralProgram } = useServices(
+        injectDispatch,
+        injectJoinReferralProgram,
+        injectDeriveReferralKey,
+        injectLeaveReferralProgram,
+    );
     const { translationString } = useTranslation();
 
-    const runReferralAction = async (thunk: ReferralActionThunk) => {
+    const runReferralAction = async (action: ReferralAction) => {
         if (typeof deviceId !== 'string') return;
 
-        const result = await dispatch(thunk({ deviceId })).unwrap();
+        const result = await action({ deviceId });
 
         if (!result.success) {
             dispatch(
@@ -41,8 +42,8 @@ export const useReferralActions = () => {
     };
 
     return {
-        join: () => runReferralAction(joinReferralProgramThunk),
-        deriveKey: () => runReferralAction(deriveReferralKeyThunk),
-        leave: () => runReferralAction(leaveReferralProgramThunk),
+        join: () => runReferralAction(joinReferralProgram),
+        deriveKey: () => runReferralAction(deriveReferralKey),
+        leave: () => runReferralAction(leaveReferralProgram),
     };
 };

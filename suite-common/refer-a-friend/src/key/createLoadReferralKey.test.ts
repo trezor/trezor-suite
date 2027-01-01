@@ -58,6 +58,8 @@ const createDeps = ({ storedKey, decryptResult }: CreateDepsParams) => {
 };
 
 describe(createLoadReferralKey.name, () => {
+    afterEach(() => jest.restoreAllMocks());
+
     it('returns the key from the session cache without decrypting', async () => {
         const { deps, decryptedValues } = createDeps({ storedKey: encryptedReferralKey });
         deps.referralKeySessionCache.set(WALLET_DESCRIPTOR, referralKey);
@@ -89,6 +91,8 @@ describe(createLoadReferralKey.name, () => {
     });
 
     it('purges an undecryptable key', async () => {
+        jest.spyOn(console, 'error').mockImplementation(() => {});
+
         const { deps, actions } = createDeps({
             storedKey: encryptedReferralKey,
             decryptResult: err(DecryptionFailed()),

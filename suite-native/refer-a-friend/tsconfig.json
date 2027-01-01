@@ -31,7 +31,6 @@
         {
             "path": "../../packages/dependency-injection"
         },
-        { "path": "../../packages/redux-utils" },
         {
             "path": "../../packages/styles-native"
         },
