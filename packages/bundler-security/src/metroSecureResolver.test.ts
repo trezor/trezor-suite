@@ -51,6 +51,7 @@ describe('checkSecurityViolation', () => {
         '@suite-native/atoms',
         '@suite-native-app/app',
         '@suite/intl',
+        '@suite\\intl',
         '@suite-app/app',
         '@suite-cli/app',
         '../../../suite-common/wallet-core/src/index',
@@ -61,6 +62,7 @@ describe('checkSecurityViolation', () => {
         '../../../suite-cli/app/src/index',
         '../../../networks/cardano/network-cardano/src/index',
         '../../../scripts/ci/index',
+        '..\\..\\..\\scripts\\ci\\index',
     ])('should block %s for a third-party package and allow it for our own', moduleName => {
         const fromThirdParty = checkSecurityViolation({
             moduleName,
