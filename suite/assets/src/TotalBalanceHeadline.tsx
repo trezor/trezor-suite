@@ -30,14 +30,14 @@ export const TotalBalanceHeadline = ({
     // Nothing held can be priced; a total of zero would say there is nothing held.
     if (fiatValue === undefined) {
         return fallback === null ? null : (
-            <HiddenPlaceholder enforceIntensity={10}>
+            <HiddenPlaceholder>
                 <Text typographyStyle={typographyStyle}>{fallback}</Text>
             </HiddenPlaceholder>
         );
     }
 
     return (
-        <HiddenPlaceholder enforceIntensity={10}>
+        <HiddenPlaceholder>
             <Row alignItems="baseline" data-testid={dataTestId}>
                 {isApproximate && (
                     <Text

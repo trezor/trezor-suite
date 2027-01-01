@@ -2,6 +2,7 @@ import '@suite-common/test-utils/globalOverrides';
 
 import { screen } from '@testing-library/react';
 
+import { maskedAmount } from '@suite-common/formatters/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 
@@ -40,9 +41,10 @@ describe('the total balance on Home', () => {
         const total = screen.getByTestId('@dashboard/home-asset/fiat-amount');
         const weekChange = screen.getByTestId('@dashboard/home-asset/week-change');
 
-        expect(total).toHaveTextContent('$###');
+        const maskedBalance = new RegExp(`[$]${maskedAmount.source}`, 'u');
+        expect(total).toHaveTextContent(maskedBalance);
         expect(total).not.toHaveTextContent('6,000');
-        expect(weekChange).toHaveTextContent('$###');
+        expect(weekChange).toHaveTextContent(maskedBalance);
         expect(weekChange).not.toHaveTextContent('1,000');
     });
 });

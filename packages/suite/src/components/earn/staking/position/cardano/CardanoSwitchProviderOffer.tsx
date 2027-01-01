@@ -4,11 +4,11 @@ import { type StakingProductDescriptor } from '@suite-common/earn-staking-common
 import { useFormatters } from '@suite-common/formatters';
 import { selectFiatFromCryptoValue } from '@suite-common/wallet-core';
 
+import { CompactCryptoAmount } from '#src/components/earn/common/CompactCryptoAmount';
 import { EarnRateLabel } from '#src/components/earn/common/EarnRateLabel';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { StakingPositionDetailOfferRow } from '../StakingPositionDetailOfferRow';
-import { useFormatCompactAmount } from '../useFormatCompactAmount';
 import { useStakingPositionDetail } from '../useStakingPositionDetail';
 import { type CardanoSwitchProviderOffer as CardanoSwitchProviderOfferState } from './useCardanoSwitchProviderOffer';
 
@@ -27,7 +27,6 @@ export const CardanoSwitchProviderOffer = ({
     const { BaseCurrencyAmountFormatter } = useFormatters();
 
     const { account } = useStakingPositionDetail();
-    const formatAmount = useFormatCompactAmount(account.symbol);
 
     const providerName = useSelector(state =>
         offeredDescriptor === null
@@ -40,7 +39,7 @@ export const CardanoSwitchProviderOffer = ({
 
     const isEarningNothing = kind === 'outdated-provider' || kind === 'no-stake-pool';
 
-    const formattedRewards = formatAmount(yearlyRewards);
+    const formattedRewards = <CompactCryptoAmount value={yearlyRewards} symbol={account.symbol} />;
 
     const formattedRate = <EarnRateLabel rate={rate} rateKind={rateKind ?? undefined} />;
 
@@ -72,7 +71,7 @@ export const CardanoSwitchProviderOffer = ({
                                 ? 'TR_EARN_STAKING_DETAIL_EARN_MORE_A_YEAR'
                                 : 'TR_EARN_STAKING_DETAIL_EARN_A_YEAR'
                         }
-                        values={{ amount: BaseCurrencyAmountFormatter.format(fiatAmount) }}
+                        values={{ amount: <BaseCurrencyAmountFormatter value={fiatAmount} /> }}
                     />
                 )
             }

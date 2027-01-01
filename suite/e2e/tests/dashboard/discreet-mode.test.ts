@@ -1,6 +1,7 @@
 import { Locator } from '@playwright/test';
 
 import { events } from '@suite/analytics';
+import { maskedDollars, maskedNumber } from '@suite-common/formatters/mocks';
 import { TestCategory, TestPriority, TestStream } from '@trezor/e2e-utils';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
@@ -12,13 +13,13 @@ const btcSymbol = asNetworkSymbol('btc');
 
 type VerifyHiddenAndRevealedValueParams = {
     locator: Locator;
-    hiddenValue?: string;
+    hiddenValue?: RegExp;
     revealedValue?: string;
 };
 
 const verifyHiddenAndRevealedValue = async ({
     locator,
-    hiddenValue = '$###',
+    hiddenValue = maskedDollars,
     revealedValue = '$0.00',
 }: VerifyHiddenAndRevealedValueParams) => {
     await expect.soft(locator).toHaveText(hiddenValue);
@@ -53,7 +54,7 @@ test.describe('Discreet Mode', { tag: ['@T3W1', '@T3T1'] }, () => {
             await test.step('Verify account value is hidden', async () => {
                 await verifyHiddenAndRevealedValue({
                     locator: walletPage.balanceOfAccount({ symbol: btcSymbol }),
-                    hiddenValue: '###',
+                    hiddenValue: maskedNumber,
                     revealedValue: '0',
                 });
             });

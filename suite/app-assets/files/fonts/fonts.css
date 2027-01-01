@@ -25,3 +25,17 @@
     font-weight: 500;
     font-style: normal;
 }
+
+/* The mask subset uses TT Satoshi's tabular advance (570 units at 500, 580 at 600). */
+@font-face {
+    font-family: 'Suite Mask';
+    src: url('./SuiteMask.woff2') format('woff2');
+    font-weight: 500;
+}
+
+@font-face {
+    font-family: 'Suite Mask';
+    src: url('./SuiteMask.woff2') format('woff2');
+    font-weight: 600;
+    size-adjust: 101.754386%;
+}

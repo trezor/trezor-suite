@@ -3,6 +3,7 @@ import '@suite-common/test-utils/globalOverrides';
 import { screen } from '@testing-library/react';
 import { type CryptoId } from 'invity-api';
 
+import { maskedAmount } from '@suite-common/formatters/mocks';
 import { mockNetworksState } from '@suite-common/networks/mocks';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { asNetworkSymbol } from '@trezor/network-module-types';
@@ -52,7 +53,7 @@ describe('TradingCryptoAmount', () => {
 
         const cryptoAmount = screen.getByTestId('@trading/form/info/crypto-amount');
 
-        expect(cryptoAmount).toHaveTextContent('### SOL');
+        expect(cryptoAmount).toHaveTextContent(new RegExp(`${maskedAmount.source} SOL`, 'u'));
         expect(cryptoAmount).not.toHaveTextContent('0.05');
     });
 });

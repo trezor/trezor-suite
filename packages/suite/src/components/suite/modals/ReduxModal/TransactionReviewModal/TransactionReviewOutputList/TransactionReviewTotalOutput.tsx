@@ -265,6 +265,7 @@ export const TransactionReviewTotalOutput = ({
         <TransactionReviewOutputElement
             title={<Translation id={titleId} />}
             account={account}
+            isSwap={precomposedForm.trading?.activeSection === 'exchange'}
             lines={lines}
             state={state}
             fiatVisible={isFiatVisible}

@@ -105,7 +105,7 @@ export const TransactionReviewOutputList = ({
         lastButtonRequestCode,
     });
 
-    const { trading: isTrading } = precomposedForm;
+    const { trading } = precomposedForm;
 
     const isFirstStep = buttonRequestsCount <= 1;
 
@@ -158,7 +158,7 @@ export const TransactionReviewOutputList = ({
         isFirstStep &&
         !isStaking &&
         !isApprovalTx &&
-        !isTrading &&
+        !trading &&
         !isInternalTransfer &&
         !isYieldOperation &&
         !signedTx
@@ -220,7 +220,7 @@ export const TransactionReviewOutputList = ({
                                 })}
                                 account={account}
                                 isRbf={isRbfAction}
-                                isTrading={!!isTrading}
+                                tradingSection={trading?.activeSection}
                                 stakeType={stakeType}
                                 evmTxType={evmTxType}
                                 nativeToken={nativeToken}

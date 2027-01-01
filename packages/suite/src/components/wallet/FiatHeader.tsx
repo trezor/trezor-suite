@@ -53,7 +53,7 @@ const FiatHeaderContent = ({
 };
 
 export const FiatHeader = (props: FiatHeaderProps) => (
-    <HiddenPlaceholder enforceIntensity={10}>
+    <HiddenPlaceholder>
         <FiatHeaderContent {...props} />
     </HiddenPlaceholder>
 );

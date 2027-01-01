@@ -1,4 +1,4 @@
-import { HiddenPlaceholder } from '@suite/discreet-mode';
+import { HiddenPlaceholder, RedactNumericalValue } from '@suite/discreet-mode';
 import { Row, Text } from '@trezor/components';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { TokenIcon } from '@trezor/product-components';
@@ -37,7 +37,7 @@ export const YieldRewardItem = ({
                     typographyStyle="body-md-strong"
                     data-testid="@yield/rewards/reward-amount-with-symbol"
                 >
-                    {formattedAmount} {tokenSymbol}
+                    <RedactNumericalValue wholeValue value={formattedAmount} /> {tokenSymbol}
                 </Text>
             </HiddenPlaceholder>
         </Row>
@@ -49,7 +49,13 @@ export const YieldRewardItem = ({
                 priority="secondary"
                 data-testid="@yield/rewards/reward-fiat-amount"
             >
-                {formattedFiatAmount ? `≈ ${formattedFiatAmount}` : '—'}
+                {formattedFiatAmount ? (
+                    <>
+                        ≈ <RedactNumericalValue value={formattedFiatAmount} />
+                    </>
+                ) : (
+                    '—'
+                )}
             </Text>
         </HiddenPlaceholder>
     </Row>

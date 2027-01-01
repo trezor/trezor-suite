@@ -6,9 +6,9 @@ import { selectFiatFromCryptoValue } from '@suite-common/wallet-core';
 import { Banner } from '@trezor/components';
 import { PuzzlePieceIcon } from '@trezor/icons';
 
+import { CompactCryptoAmount } from '#src/components/earn/common/CompactCryptoAmount';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
-import { useFormatCompactAmount } from './useFormatCompactAmount';
 import { useStakedElsewhere } from './useStakedElsewhere';
 import { useStakingPositionDetail } from './useStakingPositionDetail';
 
@@ -26,7 +26,6 @@ export const StakingPositionDetailStakedElsewhereBanner = ({
     const { BaseCurrencyAmountFormatter } = useFormatters();
 
     const { account } = useStakingPositionDetail();
-    const formatAmount = useFormatCompactAmount(account.symbol);
     const { amount, hasStakeElsewhere, isOnlyStakedElsewhere } = useStakedElsewhere();
 
     const stakedElsewhere = formatStakingAmount({ amount, networkSymbol: account.symbol });
@@ -41,7 +40,7 @@ export const StakingPositionDetailStakedElsewhereBanner = ({
         return null;
     }
 
-    const formattedAmount = formatAmount(stakedElsewhere);
+    const formattedAmount = <CompactCryptoAmount value={stakedElsewhere} symbol={account.symbol} />;
 
     return (
         <Banner
@@ -61,7 +60,7 @@ export const StakingPositionDetailStakedElsewhereBanner = ({
                             id="TR_EARN_STAKING_DETAIL_STAKED_ELSEWHERE_TEXT"
                             values={{
                                 amount: formattedAmount,
-                                fiatAmount: BaseCurrencyAmountFormatter.format(fiatAmount),
+                                fiatAmount: <BaseCurrencyAmountFormatter value={fiatAmount} />,
                             }}
                         />
                     )}

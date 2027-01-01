@@ -1,8 +1,6 @@
 import styled from 'styled-components';
 
-import { HiddenPlaceholder } from '@suite/discreet-mode';
 import { Translation } from '@suite/intl';
-import { DISCREET_PLACEHOLDER, useShouldRedactNumbers } from '@suite-common/discreet-mode';
 import { useFormatters } from '@suite-common/formatters';
 import { useDisplayBaseCurrency } from '@suite-common/wallet-core';
 import { asBaseCurrencyAmount } from '@suite-common/wallet-types';
@@ -12,6 +10,7 @@ import { Grid } from '@trezor/components';
 import { exhaustive } from '@trezor/type-utils';
 import { BigNumber } from '@trezor/utils';
 
+import { DiscreetTranslation } from '#src/components/suite/DiscreetTranslation';
 import { FormattedDate } from '#src/components/suite/FormattedDate';
 import { useLayoutSize } from '#src/hooks/suite/useLayoutSize';
 import { type AggregatedAccountHistory, type GraphRange } from '#src/types/wallet/graph';
@@ -52,15 +51,6 @@ type SummaryCardProps = {
 const DateWrapper = styled.span`
     white-space: nowrap;
 `;
-
-type NumberOfTransactionsProps = { value: number };
-
-const NumberOfTransactions = ({ value }: NumberOfTransactionsProps) => (
-    <Translation
-        id="TR_N_TRANSACTIONS"
-        values={{ value: useShouldRedactNumbers() ? DISCREET_PLACEHOLDER : value }}
-    />
-);
 
 export const SummaryCards = ({
     selectedRange,
@@ -110,9 +100,14 @@ export const SummaryCards = ({
                 title={getFormattedLabelLong(selectedRange.label)}
                 isLoading={isLoading}
                 value={
-                    <HiddenPlaceholder>
-                        <NumberOfTransactions value={numOfTransactions} />
-                    </HiddenPlaceholder>
+                    // The card lays the value out in a flex row, where loose pieces of text would
+                    // lose the spaces between them.
+                    <span>
+                        <DiscreetTranslation
+                            id="TR_N_TRANSACTIONS"
+                            values={{ value: numOfTransactions }}
+                        />
+                    </span>
                 }
                 secondaryValue={
                     fromTimestamp && toTimestamp ? (

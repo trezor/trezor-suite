@@ -124,7 +124,7 @@ export const FormattedCryptoAmount = ({
 
     const shouldMaskAmount = !disableHiddenPlaceholder || shouldRedactNumbers;
     const renderedValue = shouldMaskAmount ? (
-        <RedactNumericalValue value={formattedValue} />
+        <RedactNumericalValue wholeValue value={formattedValue} />
     ) : (
         formattedValue
     );

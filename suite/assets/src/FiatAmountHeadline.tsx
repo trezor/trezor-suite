@@ -1,7 +1,9 @@
 import { useSelector } from 'react-redux';
 
+import { RedactNumericalValue } from '@suite/discreet-mode';
 import { selectLanguage } from '@suite/settings';
-import { useCurrencyAmountParts } from '@suite-common/formatters';
+import { useShouldRedactNumbers } from '@suite-common/discreet-mode';
+import { useUnredactedCurrencyAmountParts } from '@suite-common/formatters';
 import { Row, Text } from '@trezor/components';
 import { type TypographyStyle } from '@trezor/theme';
 import { type BigNumber } from '@trezor/utils';
@@ -21,14 +23,14 @@ export const FiatAmountHeadline = ({
 }: FiatAmountHeadlineProps) => {
     const locale = useSelector(selectLanguage);
 
-    // Redacts the numbers itself in discreet mode.
+    const hidden = useShouldRedactNumbers({ strict: false });
     const {
         currencySymbol,
         currencySymbolSeparator,
         wholeNumber,
         decimalNumber,
         isCurrencySymbolFirst,
-    } = useCurrencyAmountParts({ value: fiatValue.toFixed(), locale, isExact });
+    } = useUnredactedCurrencyAmountParts({ value: fiatValue.toFixed(), locale, isExact });
 
     // The space goes inside the symbol's text: on its own between the row's items it would collapse.
     const symbol = (
@@ -44,9 +46,13 @@ export const FiatAmountHeadline = ({
         <Row alignItems="baseline" data-testid={dataTestId}>
             {isCurrencySymbolFirst && symbol}
             <Text typographyStyle={typographyStyle} isTabular>
-                {wholeNumber}
+                {hidden ? (
+                    <RedactNumericalValue wholeValue value={wholeNumber + decimalNumber} />
+                ) : (
+                    wholeNumber
+                )}
             </Text>
-            {decimalNumber !== '' && (
+            {!hidden && decimalNumber !== '' && (
                 <Text typographyStyle={typographyStyle} color="contentTertiary" isTabular>
                     {decimalNumber}
                 </Text>

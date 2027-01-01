@@ -1,3 +1,5 @@
+import { messages } from '@suite/intl';
+import { maskedAmount } from '@suite-common/formatters/mocks';
 import { TestCategory, TestPriority, TestStream, createTestAnnotation } from '@trezor/e2e-utils';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 
@@ -113,8 +115,10 @@ test.describe('Staking - Earn dashboard', { tag: ['@T3W1', '@T3T1', '@webOnly'] 
                 });
 
                 await dashboardPage.hideBalanceButton.click();
-                await expect(notice).toContainText('###');
-                await expect(badge).toHaveAccessibleName(/###/);
+                await expect(notice).toContainText(maskedAmount);
+                await expect(badge).toHaveAccessibleName(
+                    new RegExp(messages.TR_HIDDEN.defaultMessage),
+                );
                 await expect(earnStakingDashboardSection.voteButtonOf(row)).toHaveTranslation(
                     'TR_EARN_TRON_VOTE',
                 );

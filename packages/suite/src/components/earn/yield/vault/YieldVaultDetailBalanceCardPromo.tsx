@@ -1,15 +1,16 @@
-import { HiddenPlaceholder } from '@suite/discreet-mode';
-import { Translation, useTranslation } from '@suite/intl';
+import { HiddenPlaceholder, RedactNumericalValue } from '@suite/discreet-mode';
+import { Translation } from '@suite/intl';
 import { useFormatters } from '@suite-common/formatters';
 import { toTokenSymbol } from '@suite-common/tokens';
 import { Column, IconCircle, Row, Text } from '@trezor/components';
 import { TrendUpIcon } from '@trezor/icons';
 
+import { YieldVaultRewardsAmount } from './YieldVaultRewardsAmount';
 import { useYieldVaultDetail } from './useYieldVaultDetail';
+import { CompactCryptoAmount } from '../../common/CompactCryptoAmount';
 
 export const YieldVaultDetailBalanceCardPromo = () => {
-    const { BaseCurrencyAmountFormatter, CryptoAmountFormatter } = useFormatters();
-    const { translationString } = useTranslation();
+    const { BaseCurrencyAmountFormatter } = useFormatters();
 
     const { underlyingToken, hasPositionInUnderlying, depositableBalance, potentialRewards } =
         useYieldVaultDetail();
@@ -17,40 +18,6 @@ export const YieldVaultDetailBalanceCardPromo = () => {
     const rewardsCryptoTranslationId = hasPositionInUnderlying
         ? 'TR_EARN_YIELD_VAULT_DETAIL_EARN_MORE_CRYPTO'
         : 'TR_EARN_YIELD_VAULT_DETAIL_EARN_CRYPTO';
-
-    const formattedDepositableBalance = CryptoAmountFormatter.format(depositableBalance, {
-        symbol: toTokenSymbol(underlyingToken.symbol),
-        isBalance: true,
-        tokenDecimals: underlyingToken.decimals,
-        formatStyle: 'compact-balance',
-    });
-
-    const formattedPotentialRewards = CryptoAmountFormatter.format(potentialRewards.crypto, {
-        symbol: toTokenSymbol(underlyingToken.symbol),
-        isBalance: true,
-        withSymbol: true,
-        formatStyle: 'compact-balance',
-        tokenDecimals: underlyingToken.decimals,
-    });
-
-    const formattedPotentialRewardsWithBonus = potentialRewards.bonus.reduce(
-        (rewards, { token: bonusToken, crypto }) =>
-            crypto === null
-                ? rewards
-                : translationString('TR_EARN_YIELD_VAULT_DETAIL_REWARDS_WITH_BONUS', {
-                      rewards,
-                      bonusRewards: translationString(rewardsCryptoTranslationId, {
-                          amount: CryptoAmountFormatter.format(crypto, {
-                              symbol: bonusToken.symbol,
-                              isBalance: true,
-                              withSymbol: true,
-                              formatStyle: 'compact-balance',
-                              tokenDecimals: bonusToken.decimals,
-                          }),
-                      }),
-                  }),
-        formattedPotentialRewards,
-    );
 
     const formattedPotientialRewardsInFiat = potentialRewards.fiat
         ? BaseCurrencyAmountFormatter.format(potentialRewards.fiat)
@@ -76,7 +43,15 @@ export const YieldVaultDetailBalanceCardPromo = () => {
                         <HiddenPlaceholder>
                             <Translation
                                 id="TR_EARN_YIELD_VAULT_DETAIL_EARN_MORE_AVAILABLE"
-                                values={{ amount: formattedDepositableBalance }}
+                                values={{
+                                    amount: (
+                                        <CompactCryptoAmount
+                                            value={depositableBalance}
+                                            symbol={toTokenSymbol(underlyingToken.symbol)}
+                                            tokenDecimals={underlyingToken.decimals}
+                                        />
+                                    ),
+                                }}
                             />
                         </HiddenPlaceholder>
                     </Text>
@@ -92,7 +67,13 @@ export const YieldVaultDetailBalanceCardPromo = () => {
                                             ? 'TR_EARN_YIELD_VAULT_DETAIL_EARN_MORE_A_YEAR'
                                             : 'TR_EARN_YIELD_VAULT_DETAIL_EARN_A_YEAR'
                                     }
-                                    values={{ amount: formattedPotientialRewardsInFiat }}
+                                    values={{
+                                        amount: (
+                                            <RedactNumericalValue
+                                                value={formattedPotientialRewardsInFiat}
+                                            />
+                                        ),
+                                    }}
                                 />
                             </HiddenPlaceholder>
                         </Text>
@@ -102,7 +83,14 @@ export const YieldVaultDetailBalanceCardPromo = () => {
                         <HiddenPlaceholder>
                             <Translation
                                 id={rewardsCryptoTranslationId}
-                                values={{ amount: formattedPotentialRewardsWithBonus }}
+                                values={{
+                                    amount: (
+                                        <YieldVaultRewardsAmount
+                                            rewards={potentialRewards}
+                                            bonusTranslationId={rewardsCryptoTranslationId}
+                                        />
+                                    ),
+                                }}
                             />
                         </HiddenPlaceholder>
                     </Text>

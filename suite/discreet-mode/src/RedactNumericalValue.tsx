@@ -1,15 +1,22 @@
-import { redactNumericalSubstring, useShouldRedactNumbers } from '@suite-common/discreet-mode';
+import { splitNumericalSubstrings, useShouldRedactNumbers } from '@suite-common/discreet-mode';
+
+import { ScrambledValue } from './ScrambledValue';
 
 type RedactNumbersProps = {
     value: string | number;
+    /** Include compact suffixes, inequality signs and ellipses in a single mask. */
+    wholeValue?: boolean;
 };
 
-/**
- * Helper that redacts sensitive content, if it should be hidden in discreet mode.
- * It is effective only when wrapped by HiddenPlaceholder upstream.
- */
-export const RedactNumericalValue = ({ value }: RedactNumbersProps) => {
+export const RedactNumericalValue = ({ value, wholeValue }: RedactNumbersProps) => {
     const shouldRedactNumbers = useShouldRedactNumbers();
 
-    return shouldRedactNumbers ? redactNumericalSubstring(value) : value;
+    if (!shouldRedactNumbers) return value;
+    if (wholeValue) return <ScrambledValue value={String(value)} />;
+
+    const parts = splitNumericalSubstrings(String(value));
+
+    return parts.map(({ text, isNumerical }, index) =>
+        isNumerical ? <ScrambledValue key={index} value={text} /> : text,
+    );
 };

@@ -1,7 +1,6 @@
 import { getUnixTime } from 'date-fns';
 import styled from 'styled-components';
 
-import { HiddenPlaceholder } from '@suite/discreet-mode';
 import { Translation } from '@suite/intl';
 import { calcTicks, calcTicksFromData } from '@suite-common/suite-utils';
 import { selectBaseCurrency } from '@suite-common/wallet-core';
@@ -14,6 +13,7 @@ import { typography } from '@trezor/theme';
 import { BigNumber } from '@trezor/utils';
 
 import { updateGraphDataThunk } from '#src/actions/wallet/graphActions';
+import { GraphPlaceholder } from '#src/components/suite/graph/GraphPlaceholder';
 import { GraphRangeSelector } from '#src/components/suite/graph/GraphRangeSelector';
 import { TransactionsGraphLoader } from '#src/components/suite/graph/TransactionsGraph/TransactionsGraphLoader';
 import { useSelector } from '#src/hooks/suite/useSelector';
@@ -120,35 +120,33 @@ export const TransactionSummary = ({ account }: TransactionSummaryProps) => {
                     </Column>
                 </Card>
             ) : (
-                <HiddenPlaceholder enforceIntensity={8}>
-                    <Card overflow="visible" paddingType="none">
-                        <Column alignItems="stretch" padding={24} gap={16}>
-                            <Row height={320} overflow="visible" alignItems="stretch">
-                                <TransactionsGraphLoader
-                                    variant="one-asset"
-                                    xTicks={xTicks}
-                                    account={account}
-                                    isLoading={isLoading}
-                                    data={data}
-                                    minMaxValues={[
-                                        minMaxValues[0].toNumber(),
-                                        minMaxValues[1].toNumber(),
-                                    ]}
-                                    localCurrency={baseCurrencyCode}
-                                    onRefresh={onRefresh}
-                                    selectedRange={selectedRange}
-                                    receivedValueFn={entry => entry.received}
-                                    sentValueFn={entry => entry.sent}
-                                    balanceValueFn={entry => entry.balance}
-                                />
-                            </Row>
-                            <GraphRangeSelector
-                                onSelectedRange={onSelectedRange}
+                <Card overflow="visible" paddingType="none">
+                    <Column alignItems="stretch" padding={24} gap={16}>
+                        <GraphPlaceholder>
+                            <TransactionsGraphLoader
+                                variant="one-asset"
+                                xTicks={xTicks}
+                                account={account}
                                 isLoading={isLoading}
+                                data={data}
+                                minMaxValues={[
+                                    minMaxValues[0].toNumber(),
+                                    minMaxValues[1].toNumber(),
+                                ]}
+                                localCurrency={baseCurrencyCode}
+                                onRefresh={onRefresh}
+                                selectedRange={selectedRange}
+                                receivedValueFn={entry => entry.received}
+                                sentValueFn={entry => entry.sent}
+                                balanceValueFn={entry => entry.balance}
                             />
-                        </Column>
-                    </Card>
-                </HiddenPlaceholder>
+                        </GraphPlaceholder>
+                        <GraphRangeSelector
+                            onSelectedRange={onSelectedRange}
+                            isLoading={isLoading}
+                        />
+                    </Column>
+                </Card>
             )}
             <SummaryCards
                 selectedRange={selectedRange}

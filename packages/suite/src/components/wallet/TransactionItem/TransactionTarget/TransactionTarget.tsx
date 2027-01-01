@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 
 import { BaseCurrencyValue, FormattedCryptoAmount, Sign } from '@suite/amount';
 import { useTranslation } from '@suite/intl';
@@ -55,6 +55,7 @@ export const TransactionTarget = ({
     ...baseLayoutProps
 }: TransactionTargetProps) => {
     const { translationString } = useTranslation();
+    const [isEditingLabel, setIsEditingLabel] = useState(false);
 
     const accountMetadata = useSelector(state => selectLabelingDataForAccount(state, accountKey));
     const isSuiteSyncEnabled = useSelector(selectIsSuiteSyncEnabled);
@@ -195,11 +196,13 @@ export const TransactionTarget = ({
     return (
         <TransactionTargetLayout
             {...baseLayoutProps}
+            labelMode={isEditingLabel ? 'editing' : 'editable'}
             isBlurred={(isPhishingTransaction ?? false) && isBlurringEnabled}
             addressLabel={
                 <Labeling
                     deviceStaticSessionId={transaction.deviceState}
                     isDisabled={isActionDisabled || isPhishingTransaction}
+                    onEditingChange={setIsEditingLabel}
                     displayValue={label}
                     placeholder={translationString('TR_LABELING_OUTPUT_LABEL')}
                     payload={{

@@ -1,6 +1,5 @@
 import { AssetSymbol } from '@suite/assets';
 import { Translation, type TranslationKey, useTranslation } from '@suite/intl';
-import { redactNumericalSubstring, useDiscreetMode } from '@suite-common/discreet-mode';
 import { isNetworkSymbol } from '@suite-common/wallet-config';
 import { type TronTxContractType } from '@suite-common/wallet-constants';
 import { isCardanoStakingTx, isSupportedSolStakingNetworkSymbol } from '@suite-common/wallet-core';
@@ -19,6 +18,7 @@ import {
 } from '@trezor/network-stellar/constants';
 import { BigNumber } from '@trezor/utils';
 
+import { DiscreetTranslation } from '#src/components/suite/DiscreetTranslation';
 import { UnstakingTxAmount } from '#src/components/suite/UnstakingTxAmount';
 import { WrapTxAmount } from '#src/components/suite/WrapTxAmount';
 
@@ -144,7 +144,6 @@ const getTronTransactionMessageId = (transaction: WalletAccountTransaction) => {
 
 export const TransactionHeader = ({ transaction, isPending }: TransactionHeaderProps) => {
     const { translationString } = useTranslation();
-    const { isDiscreetMode } = useDiscreetMode();
 
     if (isPending && (transaction.ethereumSpecific || transaction.cardanoSpecific)) {
         return (
@@ -205,15 +204,9 @@ export const TransactionHeader = ({ transaction, isPending }: TransactionHeaderP
             const totalVotes = votes
                 .reduce((sum, vote) => sum.plus(vote.count ?? '0'), new BigNumber(0))
                 .toString();
-            const displayedVotes = isDiscreetMode
-                ? redactNumericalSubstring(totalVotes)
-                : totalVotes;
 
             return (
-                <BlurUrls
-                    tooltipContent={<Translation id="TR_URL_IN_TOKEN" />}
-                    text={translationString('TR_TRON_TX_VOTED_VOTES', { votes: displayedVotes })}
-                />
+                <DiscreetTranslation id="TR_TRON_TX_VOTED_VOTES" values={{ votes: totalVotes }} />
             );
         }
 

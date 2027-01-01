@@ -15,6 +15,7 @@ import { BTC_LOCKTIME_VALUE } from '@suite-common/wallet-constants';
 import { selectAccounts } from '@suite-common/wallet-core';
 import {
     type Account,
+    type FormStateTrading,
     type StakeType,
     type TransactionReviewOutput as TransactionReviewOutputType,
     type YieldClaimReward,
@@ -664,7 +665,7 @@ export type TransactionReviewOutputProps = {
     account: Account;
     isRbf: boolean;
     stakeType?: StakeType;
-    isTrading?: boolean;
+    tradingSection?: FormStateTrading['activeSection'];
     evmTxType?: EvmTransactionPurpose;
     nativeToken?: TokenInfo;
     isTronStakeFreeze?: boolean;
@@ -683,7 +684,7 @@ export const TransactionReviewOutput = (props: TransactionReviewOutputProps) => 
         account,
         stakeType,
         isRbf,
-        isTrading,
+        tradingSection,
         evmTxType,
         nativeToken,
         isTronStakeFreeze,
@@ -732,7 +733,9 @@ export const TransactionReviewOutput = (props: TransactionReviewOutputProps) => 
             const relevantAccounts = findAccountsByAddress(symbol, line.value, accounts);
 
             const type: OutputElementLine['type'] =
-                isTrading || stakeType || relevantAccounts.length > 0 ? 'safe-address' : line.type;
+                tradingSection || stakeType || relevantAccounts.length > 0
+                    ? 'safe-address'
+                    : line.type;
 
             return {
                 ...line,
@@ -786,6 +789,7 @@ export const TransactionReviewOutput = (props: TransactionReviewOutputProps) => 
         <TransactionReviewOutputElement
             title={outputTitle}
             account={account}
+            isSwap={tradingSection === 'exchange'}
             lines={outputLines}
             state={state}
             fiatVisible={isFiatVisible}
