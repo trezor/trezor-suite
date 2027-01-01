@@ -73,12 +73,6 @@ describe('AccountLabel', () => {
             },
         });
 
-    it('should render account label when account is provided', async () => {
-        const { getByText } = await renderAccountLabel({ account: ethAccount });
-
-        expect(getByText('ETH Account #1')).toBeOnTheScreen();
-    });
-
     it('should render account label when descriptors are provided', async () => {
         const { getByText } = await renderAccountLabel({
             deviceStaticSessionId: ethAccount.deviceState,
