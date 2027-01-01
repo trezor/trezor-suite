@@ -3,12 +3,14 @@ import { useState } from 'react';
 import { Translation } from '@suite/intl';
 import { openModal } from '@suite/modal';
 import { type TrezorDevice } from '@suite-common/suite-types';
+import { selectIsWatchOnlyAccountTheOnlyOneToAdd } from '@suite-common/wallet-core';
 import { Box, Icon, Row, ShortcutBadge, TOOLTIP_DELAY_NORMAL, Tooltip } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { PlusIcon } from '@trezor/icons';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { useDiscovery } from '#src/hooks/suite/useDiscovery';
+import { useSelector } from '#src/hooks/suite/useSelector';
 
 const getExplanationMessage = (device: TrezorDevice | undefined, discoveryIsRunning: boolean) => {
     if (device && !device.connected) {
@@ -24,17 +26,27 @@ type AddAccountButtonProps = {
 
 export const AddAccountButton = ({ device }: AddAccountButtonProps) => {
     const { isDiscoveryRunning } = useDiscovery();
+    const isWatchOnlyAccountTheOnlyOneToAdd = useSelector(selectIsWatchOnlyAccountTheOnlyOneToAdd);
     const [isHovered, setIsHovered] = useState(false);
 
     const { dispatch } = useServices(injectDispatch);
 
     // TODO: add more cases when adding account is not possible
-    const addAccountDisabled = isDiscoveryRunning || !device?.connected;
-    const tooltipMessage = getExplanationMessage(device, isDiscoveryRunning);
+    const addAccountDisabled =
+        !isWatchOnlyAccountTheOnlyOneToAdd && (isDiscoveryRunning || !device?.connected);
+    const tooltipMessage = isWatchOnlyAccountTheOnlyOneToAdd
+        ? undefined
+        : getExplanationMessage(device, isDiscoveryRunning);
     const dataTestId = '@account-menu/add-account';
 
     const handleOnClick = () => {
         if (!device) {
+            return;
+        }
+
+        if (isWatchOnlyAccountTheOnlyOneToAdd) {
+            dispatch(openModal({ type: 'add-watch-only-account' }));
+
             return;
         }
 
