@@ -32,6 +32,7 @@ import { BigNumber } from '@trezor/utils';
 
 import { goToStakingPositionThunk } from '#src/actions/wallet/stake/goToStakingPositionThunk';
 import { openStakingFlowThunk } from '#src/actions/wallet/stake/openStakingFlowThunk';
+import { openTronStakeFlowThunk } from '#src/actions/wallet/stake/openTronStakeFlowThunk';
 import { useStakingOperationSwitch } from '#src/hooks/earn/useStakingOperationSwitch';
 import { useTronFirmwareUpgradeModal } from '#src/hooks/earn/useTronFirmwareUpgradeModal';
 import { useLayoutSize } from '#src/hooks/suite/useLayoutSize';
@@ -51,7 +52,6 @@ import { useReportStakingNavigation } from '../../staking/useReportStakingNaviga
 type TronEarnFlow = 'stake' | 'vote' | 'withdraw';
 
 type TronEarnFlowConfig = {
-    routeName: 'earn-tron-stake' | 'earn-tron-vote' | 'earn-tron-withdraw';
     eventType:
         | typeof events.stakingStakeEvent.name
         | typeof events.stakingUnstakeEvent.name
@@ -62,21 +62,23 @@ type TronEarnFlowConfig = {
 
 const TRON_EARN_FLOWS: Record<TronEarnFlow, TronEarnFlowConfig> = {
     stake: {
-        routeName: 'earn-tron-stake',
         eventType: events.stakingStakeEvent.name,
         featureName: 'TR_EARN_TRON_STAKE_TITLE',
     },
     vote: {
-        routeName: 'earn-tron-vote',
         eventType: events.stakingUpdateProviderEvent.name,
         featureName: 'TR_EARN_TRON_VOTE',
     },
     withdraw: {
-        routeName: 'earn-tron-withdraw',
         eventType: events.stakingUnstakeEvent.name,
         featureName: 'TR_EARN_TRON_WITHDRAW_TITLE',
     },
 };
+
+const TRON_EARN_ROUTES = {
+    vote: 'earn-tron-vote',
+    withdraw: 'earn-tron-withdraw',
+} as const;
 
 interface EarnStakingAccountRowProps {
     account: Account;
@@ -330,7 +332,7 @@ export const EarnStakingAccountRow = ({ account, isCardLayout }: EarnStakingAcco
     const openTronFlow = (event: React.MouseEvent<HTMLButtonElement>, flow: TronEarnFlow) => {
         event.stopPropagation();
 
-        const { routeName, eventType, featureName } = TRON_EARN_FLOWS[flow];
+        const { eventType, featureName } = TRON_EARN_FLOWS[flow];
 
         if (tronFlowAccess[flow].disabled[flow]?.kind === 'firmware') {
             openFirmwareModal(featureName);
@@ -338,16 +340,20 @@ export const EarnStakingAccountRow = ({ account, isCardLayout }: EarnStakingAcco
             return;
         }
 
-        dispatch(
-            gotoThunk({
-                routeName,
-                params: {
-                    symbol: account.symbol,
-                    accountIndex: account.index,
-                    accountType: account.accountType,
-                },
-            }),
-        );
+        if (flow === 'stake') {
+            dispatch(openTronStakeFlowThunk({ account }));
+        } else {
+            dispatch(
+                gotoThunk({
+                    routeName: TRON_EARN_ROUTES[flow],
+                    params: {
+                        symbol: account.symbol,
+                        accountIndex: account.index,
+                        accountType: account.accountType,
+                    },
+                }),
+            );
+        }
 
         analytics.report({
             type: eventType,
