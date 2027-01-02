@@ -184,4 +184,19 @@ describe(readContractAssets.name, () => {
         });
         expect(assets.get(contracts.at(-1)!)).toEqual({ status: 'contractToken' });
     });
+
+    // The Stellar SDK throws the node's JSON-RPC error as it came, not as an `Error`.
+    it('reports the message of a JSON-RPC error the node answers with', async () => {
+        getLedgerEntries.mockRejectedValue({
+            code: -32001,
+            message: 'request exceeded processing limit threshold',
+        });
+
+        const assets = await readContractAssets(server, [CONTRACT_TOKEN]);
+
+        expect(assets.get(CONTRACT_TOKEN)).toEqual({
+            status: 'requestFailed',
+            reason: 'request exceeded processing limit threshold',
+        });
+    });
 });

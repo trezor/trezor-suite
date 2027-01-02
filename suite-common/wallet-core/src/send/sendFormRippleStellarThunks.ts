@@ -20,7 +20,7 @@ import {
 } from '@trezor/network-module-suite-common-types';
 import stellar from '@trezor/network-stellar/runtime';
 import { createThunk } from '@trezor/redux-utils';
-import { BigNumber } from '@trezor/utils';
+import { BigNumber, getErrorMessage } from '@trezor/utils';
 
 import { SEND_MODULE_PREFIX } from './sendFormConstants';
 import { type ComposeFeeLevelsError, type ComposeTransactionThunkArguments } from './sendFormTypes';
@@ -238,9 +238,7 @@ export const composeRippleStellarTransactionFeeLevelsThunk = createThunk<
                             isTestnet: isTestnet(account.symbol),
                         }));
                 } catch (error) {
-                    const [reason = 'Simulation failed.'] = (
-                        error instanceof Error ? error.message : String(error)
-                    ).split('\n');
+                    const [reason = 'Simulation failed.'] = getErrorMessage(error).split('\n');
 
                     return stellarErrorLevels(predefinedLevels, 'TR_STELLAR_SIMULATION_FAILED', {
                         reason: reason.slice(0, 200),

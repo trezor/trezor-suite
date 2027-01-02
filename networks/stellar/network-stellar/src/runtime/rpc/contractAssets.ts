@@ -1,6 +1,6 @@
 import { Contract, type rpc, type xdr } from '@stellar/stellar-sdk';
 
-import { arrayChunk } from '@trezor/utils';
+import { arrayChunk, getErrorMessage } from '@trezor/utils';
 
 import { groupContractDataByContract } from './decode';
 import { STELLAR_RPC_MAX_LEDGER_KEYS, toClassicAssetContract } from '../../constants';
@@ -83,7 +83,7 @@ export const readContractAssets = async (
                 ...chunk.map(contractId => new Contract(contractId).getFootprint()),
             ));
         } catch (error) {
-            const reason = error instanceof Error ? error.message : String(error);
+            const reason = getErrorMessage(error);
             chunk.forEach(contractId =>
                 assets.set(contractId, { status: 'requestFailed', reason }),
             );
