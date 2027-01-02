@@ -13,12 +13,14 @@ import {
 export type UseNetworkStakingRateParams = {
     networkSymbol: NetworkSymbol | null;
     accountKey?: AccountKey;
+    isStakedBalance?: boolean;
 };
 
 // An account is rated on the product of its own position, a network on the product it stakes on.
 export const useNetworkStakingRate = ({
     networkSymbol,
     accountKey,
+    isStakedBalance,
 }: UseNetworkStakingRateParams): StakingRateResult => {
     const productId = useSelector((state: StakingAccountProductRootState) => {
         const accountProductId =
@@ -33,5 +35,10 @@ export const useNetworkStakingRate = ({
         return selectStakeableStakingProductDescriptorBySymbol(state, networkSymbol)?.id ?? null;
     });
 
-    return useStakingRate({ productId, accountKey });
+    // The staked TRX balance spans all visible accounts. Offers still quote the best available APR.
+    return useStakingRate({
+        productId,
+        accountKey,
+        isStakedBalance: isStakedBalance && networkSymbol === 'trx' && accountKey === undefined,
+    });
 };

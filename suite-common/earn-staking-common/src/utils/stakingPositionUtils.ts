@@ -76,7 +76,7 @@ export const hasStakingPositionWarning = (
 ): boolean => warnings.some(warning => warning.code === code);
 
 export type GetStakingPositionRateParams = {
-    position: StakingPosition | null;
+    position: Pick<StakingPosition, 'targets'> | null;
     productInfo: StakingProductInfo | null;
 };
 
@@ -88,14 +88,18 @@ export const getStakingPositionRate = ({
         return null;
     }
 
-    const ratedTargets = (position?.targets ?? []).flatMap(({ address, amount }) => {
+    if (position === null || position.targets.length === 0 || productInfo.targets.length === 0) {
+        return productInfo.rate;
+    }
+
+    const ratedTargets = position.targets.flatMap(({ address, amount }) => {
         const rate = productInfo.targets.find(target => target.address === address)?.rate;
 
         return rate === undefined || rate === null ? [] : [{ rate, amount: new BigNumber(amount) }];
     });
 
     if (ratedTargets.length === 0) {
-        return productInfo.rate;
+        return null;
     }
 
     const ratedAmount = BigNumber.sum(0, ...ratedTargets.map(({ amount }) => amount));

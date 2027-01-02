@@ -130,6 +130,19 @@ describe('getStakingPositionYearlyRewards', () => {
         });
     });
 
+    it('cannot estimate rewards when all votes are outside the rated representatives', () => {
+        const position = mockStakingPosition({
+            balances: { ...ZERO_BALANCES, staked: amount('3000000') },
+            targets: [target('3000000', 'sr-outside')],
+        });
+        const productInfo = mockStakingProductInfo({
+            rate: 4,
+            targets: [ratedTarget('sr1', 4)],
+        });
+
+        expect(getStakingPositionYearlyRewards({ position, productInfo })).toBeNull();
+    });
+
     it('leaves nothing out where the product rates no target and its rate covers the stake', () => {
         const position = mockStakingPosition({
             balances: { ...ZERO_BALANCES, staked: amount('100000000') },

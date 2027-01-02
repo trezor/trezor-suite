@@ -7,18 +7,20 @@ import { useFormatters } from '@suite-common/formatters';
 import { isApyAvailable } from '@suite-common/wallet-utils';
 import { Text } from '@suite-native/atoms';
 import { selectHasOutdatedStakingProvider } from '@suite-native/earn';
-import { Translation, useTranslate } from '@suite-native/intl';
+import { Translation } from '@suite-native/intl';
 import type { AssetsStackParamList, AssetsStackRoutes } from '@suite-native/navigation';
 
 export const AssetDetailEarnStakingRate = () => {
     const { networkSymbol } =
         useRoute<RouteProp<AssetsStackParamList, AssetsStackRoutes.AssetDetail>>().params;
-    const { rate, rateKind, isPending } = useNetworkStakingRate({ networkSymbol });
+    const { rate, rateKind, isPending } = useNetworkStakingRate({
+        networkSymbol,
+        isStakedBalance: true,
+    });
     const hasOutdatedStakingProvider = useSelector((state: StakingDeviceRootState) =>
         selectHasOutdatedStakingProvider(state, networkSymbol),
     );
     const { PercentageFormatter } = useFormatters();
-    const { translate } = useTranslate();
 
     // A product without a rate, a testnet, says so once its info is cached.
     if (isPending || rateKind === null) {
@@ -38,10 +40,7 @@ export const AssetDetailEarnStakingRate = () => {
                     values={{ apy: PercentageFormatter.format(rate) }}
                 />
             ) : (
-                <Translation
-                    id={isApr ? 'earn.yieldRateBadge.apr' : 'earn.yieldRateBadge.apy'}
-                    values={{ value: translate('earn.notAvailableShort') }}
-                />
+                <Translation id="earn.notAvailableShort" />
             )}
         </Text>
     );

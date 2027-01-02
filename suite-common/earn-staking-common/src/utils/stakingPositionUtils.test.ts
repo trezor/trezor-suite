@@ -246,13 +246,16 @@ describe('getStakingPositionRate', () => {
         expect(getStakingPositionRate({ position, productInfo })).toBe(3.2);
     });
 
-    it.each([
-        { name: 'has no targets', targets: [] },
-        { name: 'has no rated target', targets: [outside] },
-    ])('is the product rate when the position $name', ({ targets }) => {
-        const position = mockStakingPosition({ targets });
+    it('uses the product rate before any votes are assigned', () => {
+        const position = mockStakingPosition({ targets: [] });
 
         expect(getStakingPositionRate({ position, productInfo })).toBe(3.3);
+    });
+
+    it('has no rate when all votes are for an unlisted representative', () => {
+        const position = mockStakingPosition({ targets: [outside] });
+
+        expect(getStakingPositionRate({ position, productInfo })).toBeNull();
     });
 
     it.each([
