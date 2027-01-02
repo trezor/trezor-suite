@@ -6,6 +6,7 @@ import {
 import { createBluetoothDeviceCommon } from '@suite-common/bluetooth/mocks';
 import { type DeviceReducerState, deviceInitialState } from '@suite-common/device';
 import { type PersistentDeviceDataRootState } from '@suite-common/persistent-device-data';
+import { asDeviceKey } from '@suite-common/suite-types';
 import { defaultDevicePersistentData, mockSuiteDevice } from '@suite-common/suite-types/mocks';
 import { type ThpState, initialThpState } from '@suite-common/thp';
 import { createCredential, createDeviceThp } from '@suite-common/thp/mocks';
@@ -25,6 +26,7 @@ const orphanedCredential = createCredential({ credential: '4' });
 
 const DEV1 = mockSuiteDevice({
     id: 'device-id-1',
+    key: asDeviceKey('device-key-1'),
     descriptor: { apiType: 'bluetooth', id: 'bt-id-1' },
     thp: createDeviceThp({
         credentials: [credential1A, credential1B, credential1C],
@@ -33,11 +35,13 @@ const DEV1 = mockSuiteDevice({
 
 const DEV2 = mockSuiteDevice({
     id: 'device-id-2',
+    key: asDeviceKey('device-key-2'),
     thp: createDeviceThp({ credentials: [credential2] }),
 });
 
 const DEV3 = mockSuiteDevice({
     id: 'device-id-3',
+    key: asDeviceKey('device-key-3'),
     descriptor: { apiType: 'bluetooth', id: 'bt-id-3' },
     thp: createDeviceThp({ credentials: [] }),
 });
