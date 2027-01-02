@@ -3,7 +3,6 @@ import { useSelector } from 'react-redux';
 import { useNavigation } from '@react-navigation/native';
 
 import { connectPopupCallInnerThunk, selectConnectPopupCall } from '@suite-common/connect-popup';
-import { selectSelectedDevice } from '@suite-common/device';
 import { Box, Button, Card, PictogramTitleHeader, VStack } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 import { useServices } from '@trezor/dependency-injection';
@@ -13,7 +12,6 @@ export const ConnectErrorMessage = () => {
     const { dispatch } = useServices(injectDispatch);
     const navigation = useNavigation();
     const popupCall = useSelector(selectConnectPopupCall);
-    const selectedDevice = useSelector(selectSelectedDevice);
 
     if (popupCall?.state !== 'call-error' && popupCall?.state !== 'error') return null;
 
@@ -46,17 +44,8 @@ export const ConnectErrorMessage = () => {
         ['Device_Disconnected', 'Device_NotFound'].includes(popupCall.error.code);
 
     const onResume = () => {
-        if (popupCall?.state === 'call-error')
-            dispatch(
-                connectPopupCallInnerThunk({
-                    ...popupCall,
-                    payload: {
-                        ...popupCall.payload,
-                        // override previously selected device
-                        device: selectedDevice,
-                    },
-                }),
-            );
+        // Runs on the wallet the header shows, unless the caller has named one.
+        if (popupCall?.state === 'call-error') dispatch(connectPopupCallInnerThunk(popupCall));
     };
     const onClose = () => {
         if (navigation.canGoBack()) {
