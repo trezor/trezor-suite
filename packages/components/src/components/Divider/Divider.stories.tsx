@@ -31,9 +31,7 @@ export const Divider: StoryObj<typeof DividerComponent> = {
     ),
     args: {
         orientation: 'horizontal',
-        contentPosition: 'center',
         color: undefined,
-        children: undefined,
         ...getFramePropsStory(allowedDividerFrameProps).args,
     },
     argTypes: {
@@ -43,12 +41,6 @@ export const Divider: StoryObj<typeof DividerComponent> = {
             },
             options: ['horizontal', 'vertical'],
         },
-        contentPosition: {
-            control: {
-                type: 'select',
-            },
-            options: ['start', 'center', 'end'],
-        },
         strokeWidth: {
             type: 'number',
         },
@@ -57,11 +49,6 @@ export const Divider: StoryObj<typeof DividerComponent> = {
                 type: 'select',
             },
             options: Object.keys(colorVariants.standard),
-        },
-        children: {
-            control: {
-                type: 'text',
-            },
         },
         ...getFramePropsStory(allowedDividerFrameProps).argTypes,
     },
