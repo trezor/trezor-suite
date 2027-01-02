@@ -156,7 +156,11 @@ type SendFormNavigationProp = StackToStackCompositeNavigationProps<
     RootStackParamList
 >;
 
-export const useSendForm = (accountKey: AccountKey, tokenContract?: TokenAddress) => {
+export const useSendForm = (
+    accountKey: AccountKey,
+    tokenContract?: TokenAddress,
+    isNewPayment = false,
+) => {
     const debounce = useDebounce();
     const navigation = useNavigation<SendFormNavigationProp>();
     const { translate } = useTranslate();
@@ -193,6 +197,10 @@ export const useSendForm = (accountKey: AccountKey, tokenContract?: TokenAddress
     const sendFormDraft = useSelector((state: SendRootState) =>
         selectSendFormDraftByKey(state, accountKey, tokenContract),
     );
+
+    // A scanned payment starts without the values of a saved draft, such as a memo. The draft is
+    // kept until the payment is valid and replaces it.
+    const isDraftOfEarlierPaymentRef = useRef(isNewPayment && !!sendFormDraft);
 
     const networkFeeLevels = networkFeeInfo?.levels;
 
@@ -318,26 +326,30 @@ export const useSendForm = (accountKey: AccountKey, tokenContract?: TokenAddress
                     });
 
                 // Validating before storing keeps the fee section from mounting with error levels.
-                await trigger();
+                const isFormValid = await trigger();
 
                 if (composeId !== latestComposeIdRef.current) return;
+
+                if (isFormValid) isDraftOfEarlierPaymentRef.current = false;
 
                 const normalFeeLevel = networkFeeInfo?.levels.find(
                     level => level.label === 'normal',
                 );
 
-                dispatch(
-                    sendFormActions.storeDraft({
-                        accountKey,
-                        tokenContract,
-                        formState: constructFormDraft({
-                            formValues: getValues(),
+                if (!isDraftOfEarlierPaymentRef.current) {
+                    dispatch(
+                        sendFormActions.storeDraft({
+                            accountKey,
                             tokenContract,
-                            feeLevel: normalFeeLevel,
-                            selectedUtxos,
+                            formState: constructFormDraft({
+                                formValues: getValues(),
+                                tokenContract,
+                                feeLevel: normalFeeLevel,
+                                selectedUtxos,
+                            }),
                         }),
-                    }),
-                );
+                    );
+                }
 
                 dispatch(
                     transactionManagementActions.storeFeeLevels({
@@ -366,7 +378,7 @@ export const useSendForm = (accountKey: AccountKey, tokenContract?: TokenAddress
     }, [accountKey, dispatch, tokenContract]);
 
     const prefillValuesFromStoredDraft = useEffectEvent(() => {
-        if (sendFormDraft?.outputs) {
+        if (sendFormDraft?.outputs && !isNewPayment) {
             form.reset({
                 ...getDefaultValues({
                     tokenContract,
@@ -626,7 +638,7 @@ export const useSendForm = (accountKey: AccountKey, tokenContract?: TokenAddress
     const handleSubmitSendForm = handleSubmit(async formValues => {
         Keyboard.dismiss();
 
-        if (!network) return;
+        if (!network || isDraftOfEarlierPaymentRef.current) return;
 
         const selectedFee: FeeLevelLabel = sendFormDraft?.selectedFee ?? 'normal';
         const selectedFeeLevelTransaction = feeLevels[selectedFee];

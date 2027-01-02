@@ -4,7 +4,7 @@ import { getNetwork, networksCollection } from '@suite-common/wallet-config';
 import { ETH_CONTRACT_CALL_BACKUP_GAS_LIMIT } from '@suite-common/wallet-constants';
 import { type FormState } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
-import { type FeeLevel } from '@trezor/connect';
+import { type FeeLevel, type TokenInfo } from '@trezor/connect';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
@@ -13,6 +13,7 @@ import {
     calculateTotal,
     calculateTotalGasCost,
     findComposeErrors,
+    findScannedToken,
     getAmountValidationResult,
     getBaseFeePerGasFromLevels,
     getBitcoinComposeOutputs,
@@ -219,6 +220,22 @@ describe('sendForm utils', () => {
         expect(getBitcoinComposeOutputs({ outputs }, btcSymbol)).toEqual([
             { type: 'payment-noaddress', amount: '100000000' },
         ]);
+    });
+
+    it.each([
+        ['eth', '0xdAC17F958D2ee523a2206206994597C13D831ec7', true],
+        ['sol', 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v', false],
+        ['trx', 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t', false],
+        ['xlm', 'USDC-GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN', false],
+    ])('findScannedToken on %s', (symbol, contract, isCaseIgnored) => {
+        const token = { contract } as TokenInfo;
+        const account = mockWalletAccount({ symbol: asNetworkSymbol(symbol), tokens: [token] });
+
+        expect(findScannedToken(account, contract)).toBe(token);
+        expect(findScannedToken(account, contract.toLowerCase())).toBe(
+            isCaseIgnored ? token : undefined,
+        );
+        expect(findScannedToken(account, undefined)).toBeUndefined();
     });
 
     it('getExternalComposeOutput', () => {

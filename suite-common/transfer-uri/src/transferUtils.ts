@@ -5,6 +5,7 @@ import { type Result } from '@trezor/type-utils';
 type BaseTransferUriInfo = {
     scheme: Protocol;
     address: string;
+    token?: string; // contract of the token to pay; without it the amount is in the network's coin
 };
 
 export type BipTransferUriInfo = BaseTransferUriInfo & {
@@ -17,7 +18,6 @@ export type BipTransferUriInfo = BaseTransferUriInfo & {
 export type ErcTransferUriInfo = BaseTransferUriInfo & {
     format: 'erc681';
     networkSymbol?: NetworkSymbol; // network resolved from the @chainId; undefined when not specified
-    token?: string;
     tokenAmount?: string;
 };
 

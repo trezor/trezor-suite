@@ -2387,6 +2387,7 @@ type ScannedAmountParams = {
     amount: string;
     fiat: string;
     token?: string;
+    heldToken?: string;
     resolvedAddress?: string;
     outputCount?: number;
 };
@@ -2395,6 +2396,7 @@ const getScannedAmount = ({
     symbol: rawSymbol,
     scheme,
     token,
+    heldToken = token,
     resolvedAddress,
     outputCount = 1,
     ...expected
@@ -2409,8 +2411,16 @@ const getScannedAmount = ({
         availableBalance,
         addresses,
         utxo,
-        tokens: token
-            ? [{ standard: 'ERC20', contract: token, symbol: 'usdt', decimals: 6, balance: '100' }]
+        tokens: heldToken
+            ? [
+                  {
+                      standard: 'ERC20',
+                      contract: heldToken,
+                      symbol: 'usdt',
+                      decimals: 6,
+                      balance: '100',
+                  },
+              ]
             : [],
     });
     const output = {
@@ -2452,6 +2462,14 @@ const scannedBitcoinAmount = {
     fiat: '0.50',
 };
 
+const scannedCardanoAmount = {
+    symbol: 'ada',
+    scheme: 'cardano',
+    address: 'A',
+    amount: '500000',
+    fiat: '',
+};
+
 const scannedEthereumAmount = {
     symbol: 'eth',
     scheme: 'ethereum',
@@ -2463,7 +2481,7 @@ const scannedEthereumAmount = {
 export const scannedAmount = [
     scannedBitcoinAmount,
     { symbol: 'ltc', scheme: 'litecoin', address: 'A', amount: '50000000', fiat: '' },
-    { symbol: 'ada', scheme: 'cardano', address: 'A', amount: '500000', fiat: '' },
+    scannedCardanoAmount,
     scannedEthereumAmount,
     {
         symbol: 'eth',
@@ -2484,3 +2502,17 @@ export const scannedAfterResolvedName = getScannedAmount({
     ...scannedEthereumAmount,
     resolvedAddress: ETH_TOKEN,
 });
+
+export const missingToken = [
+    {
+        description: 'another token',
+        scanned: scannedEthereumAmount,
+        code: `ethereum:${ETH_TOKEN}@1/transfer?address=0x73d0385F4d8E00C5e6504C6030F47BF6212736A8&uint256=1`,
+    },
+    {
+        // Every network but Ethereum reads `spl-token`, and Cardano needs no further set-up here.
+        description: 'a token that differs in the letter case',
+        scanned: { ...scannedCardanoAmount, heldToken: 'aB' },
+        code: 'cardano:B?amount=1&spl-token=Ab',
+    },
+].map(({ scanned, ...rest }) => ({ ...rest, ...getScannedAmount(scanned) }));
