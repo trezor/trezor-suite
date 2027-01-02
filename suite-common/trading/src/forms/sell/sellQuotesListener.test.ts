@@ -1,4 +1,10 @@
-import { type Middleware, type UnknownAction, configureStore } from '@reduxjs/toolkit';
+import {
+    type Dispatch,
+    type Middleware,
+    type UnknownAction,
+    configureStore,
+    createListenerMiddleware,
+} from '@reduxjs/toolkit';
 import { type CryptoId } from 'invity-api';
 
 import {
@@ -16,7 +22,7 @@ import { asNetworkSymbol } from '@trezor/network-module-types';
 
 import { type SellFormSelectorState } from './sellFormSelectors';
 import { sellFormActions } from './sellFormSlice';
-import { prepareSellQuotesListenerMiddleware } from './sellQuotesListener';
+import { startSellQuotesListening } from './sellQuotesListener';
 import { mockSellCatalog } from '../../../mocks';
 import { mockTradingQueryClient } from '../../../mocks/mockTradingQueryClient';
 import { tradingSellActions, tradingSellReducer } from '../../reducers/sellReducer';
@@ -84,10 +90,10 @@ const walletReducer = (state: WalletState = walletState, action: UnknownAction):
 
 const createStore = () => {
     const queryClient = mockTradingQueryClient({ sellCatalog: mockSellCatalog() });
-    const quotesListenerMiddleware: Middleware =
-        prepareSellQuotesListenerMiddleware<SellFormSelectorState>(() => ({
-            services: { queryClient },
-        }));
+    const quotesListener = createListenerMiddleware<SellFormSelectorState, Dispatch>();
+    const quotesListenerMiddleware: Middleware = quotesListener.middleware;
+
+    startSellQuotesListening(quotesListener, () => ({ services: { queryClient } }));
 
     return configureStore({
         reducer: {

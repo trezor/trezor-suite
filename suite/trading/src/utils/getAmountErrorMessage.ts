@@ -1,6 +1,7 @@
-import { type TranslationFunction } from '@suite/intl';
+import { type TranslationFunction, isTranslationKey } from '@suite/intl';
 import { type TradingAmountError } from '@suite-common/trading';
 import { getDisplaySymbol } from '@suite-common/wallet-config';
+import { exhaustive } from '@trezor/type-utils';
 
 export type AmountErrorMessageDeps = {
     translationString: TranslationFunction;
@@ -8,10 +9,15 @@ export type AmountErrorMessageDeps = {
     formatCryptoAmount: (amount: string) => string;
 };
 
+const getComposeErrorKey = (key: string) =>
+    key === 'AMOUNT_NOT_ENOUGH_CURRENCY_FEE_WITH_ETH_AMOUNT'
+        ? 'AMOUNT_NOT_ENOUGH_CURRENCY_FEE'
+        : key;
+
 export const getAmountErrorMessage = (
     error: TradingAmountError,
     { translationString, formatFiatAmount, formatCryptoAmount }: AmountErrorMessageDeps,
-): string => {
+): string | undefined => {
     switch (error.type) {
         case 'notPositive':
             return translationString('AMOUNT_IS_TOO_LOW');
@@ -44,5 +50,14 @@ export const getAmountErrorMessage = (
                 reserve: error.reserve,
                 displaySymbol: getDisplaySymbol(error.networkSymbol),
             });
+        case 'networkReserve':
+            return translationString('AMOUNT_EXCEEDS_NETWORK_RESERVE');
+        case 'compose': {
+            const key = getComposeErrorKey(error.key);
+
+            return isTranslationKey(key) ? translationString(key, error.values) : undefined;
+        }
+        default:
+            return exhaustive(error);
     }
 };

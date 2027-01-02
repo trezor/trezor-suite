@@ -40,6 +40,7 @@ jest.mock('../../selectors/tradingSelectors', () => ({
 
 const bitcoin = 'bitcoin' as CryptoId;
 const tether = 'ethereum--0xdac17f958d2ee523a2206206994597c13d831ec7' as CryptoId;
+const solana = 'solana' as CryptoId;
 const bitcoinRate = 100_000;
 
 const bitcoinAccount = mockWalletAccount({
@@ -59,6 +60,13 @@ const tetherAccount = mockWalletAccount({
             balance: '50',
         },
     ],
+});
+
+const solanaAccount = mockWalletAccount({
+    symbol: asNetworkSymbol('sol'),
+    balance: '1000000000',
+    availableBalance: '1000000000',
+    formattedBalance: '1',
 });
 
 const sellCatalog = mockSellCatalog();
@@ -216,6 +224,17 @@ describe('selectSellFormAmountError', () => {
         });
 
         expect(selectSellFormAmountError(state)).toMatchObject({ type: 'minFiat' });
+    });
+
+    it('reports the network reserve of a crypto amount before the limits', () => {
+        const amountLimits: TradingAmountLimitProps = { currency: 'sol', maxCrypto: '0.5' };
+
+        mockFormAsset(solanaAccount, solana);
+
+        expect(selectSellFormAmountError(createState({ amount: '0.997' }))).toBeUndefined();
+        expect(selectSellFormAmountError(createState({ amount: '0.998', amountLimits }))).toEqual({
+            type: 'networkReserve',
+        });
     });
 });
 

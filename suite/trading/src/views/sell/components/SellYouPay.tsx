@@ -10,6 +10,7 @@ import { Row } from '@trezor/components';
 import { SellAmountField } from './SellAmountField';
 import { SellBaseCurrencyAmountField } from './SellBaseCurrencyAmountField';
 import { SellFieldError } from './SellFieldError';
+import { SellNetworkReserveBanner } from './SellNetworkReserveBanner';
 import { AssetLabel } from '../../../components/AssetSelect/AssetLabel';
 import { FormSection } from '../../../components/FormSection/FormSection';
 
@@ -34,6 +35,7 @@ export const SellYouPay = () => {
             <Row minHeight={20}>
                 <SellBaseCurrencyAmountField />
             </Row>
+            <SellNetworkReserveBanner />
         </FormSection>
     );
 };

@@ -20,12 +20,18 @@ export const useBuyFormQuote = () => {
     const isDebouncing = useSelector(selectBuyFormIsDebouncingQuotes);
     const hasRequest = !!useSelector(selectBuyFormDebouncedQuotesRequest);
     const hasAmountError = !!useSelector(selectBuyFormAmountError);
-    const { data: quote, isFetching } = useBuyQuotesQuery({
+    const {
+        data: quote,
+        isFetching,
+        isPending,
+        isPlaceholderData,
+    } = useBuyQuotesQuery({
         select: quotes => getBuyFormQuote(quotes, { paymentMethod, provider }),
     });
 
     const isLoading = isDebouncing || isFetching;
-    const hasNoOffer = hasRequest && !isLoading && !quote && !hasAmountError;
+    const isQuotePending = isDebouncing || (isFetching && (isPending || isPlaceholderData));
+    const hasNoOffer = hasRequest && !isQuotePending && !quote && !hasAmountError;
 
-    return { quote, isLoading, hasNoOffer };
+    return { quote, isLoading, isQuotePending, hasNoOffer };
 };

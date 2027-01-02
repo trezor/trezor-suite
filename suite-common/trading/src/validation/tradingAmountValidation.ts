@@ -1,5 +1,11 @@
 import { type Account } from '@suite-common/wallet-types';
-import { getAmountValidationResult, isDecimalsValid, isInteger } from '@suite-common/wallet-utils';
+import {
+    getAmountValidationResult,
+    getNetworkReserve,
+    isAmountWithinNetworkReserve,
+    isDecimalsValid,
+    isInteger,
+} from '@suite-common/wallet-utils';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { exhaustive } from '@trezor/type-utils';
 import { BigNumber, hasProp } from '@trezor/utils';
@@ -19,7 +25,9 @@ export type TradingAmountError =
     | { type: 'decimals'; decimals: number }
     | { type: TradingAmountLimitErrorType; amount: string }
     | { type: 'notEnoughBalance' }
-    | { type: 'accountReserve'; reserve: string; networkSymbol: NetworkSymbol };
+    | { type: 'accountReserve'; reserve: string; networkSymbol: NetworkSymbol }
+    | { type: 'networkReserve' }
+    | { type: 'compose'; key: string; values?: Record<string, string> };
 
 export type TradingAmountErrorLimit = {
     limit: TradingAmountLimitType;
@@ -161,5 +169,44 @@ export const validateTradingAmountBalance = (
             };
         default:
             return exhaustive(result);
+    }
+};
+
+type ValidateTradingAmountNetworkReserveParams = {
+    account: Account | undefined;
+    contractAddress: string | undefined;
+    isNetworkReserveEnabled: boolean;
+    fee?: string;
+};
+
+// TODO(native-sync): replace the network-reserve test in suite-native-app/module-trading/src/utils/general/validationSchemes.ts
+export const validateTradingAmountNetworkReserve = (
+    amountInUnits: string,
+    {
+        account,
+        contractAddress,
+        isNetworkReserveEnabled,
+        fee,
+    }: ValidateTradingAmountNetworkReserveParams,
+): TradingAmountError | undefined => {
+    if (!account) {
+        return undefined;
+    }
+
+    const reserve = getNetworkReserve({
+        symbol: account.symbol,
+        contractAddress,
+        isEnabled: isNetworkReserveEnabled,
+    });
+
+    if (
+        !isAmountWithinNetworkReserve({
+            reserve,
+            balance: account.formattedBalance,
+            fee,
+            amount: amountInUnits,
+        })
+    ) {
+        return { type: 'networkReserve' };
     }
 };

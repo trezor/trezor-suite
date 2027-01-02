@@ -10,6 +10,7 @@ import {
     selectCurrentFiatRates,
     selectIsAmountInSats,
     selectIsBaseCurrencyInSats,
+    selectIsNetworkReserveEnabled,
 } from '@suite-common/wallet-core';
 import { findToken, getDecimalsForBaseCurrency } from '@suite-common/wallet-utils';
 import { createWeakMapSelector } from '@trezor/redux-utils';
@@ -257,6 +258,7 @@ export const selectSellFormValidationContext = createMemoizedSelector(
         selectSellFormIsAmountInSats,
         selectSellFormAccount,
         selectSellFormContractAddress,
+        selectIsNetworkReserveEnabled,
     ],
     (
         amountInCrypto,
@@ -266,6 +268,7 @@ export const selectSellFormValidationContext = createMemoizedSelector(
         isAmountInSats,
         account,
         contractAddress,
+        isNetworkReserveEnabled,
     ): SellFormValidationContext => ({
         amountInCrypto,
         amountLimits,
@@ -274,6 +277,7 @@ export const selectSellFormValidationContext = createMemoizedSelector(
         isAmountInSats,
         account,
         contractAddress,
+        isNetworkReserveEnabled,
     }),
 );
 
@@ -439,6 +443,7 @@ export const selectSellFormComposeInputs = (
         return undefined;
     }
 
+    const isNetworkReserveEnabled = selectIsNetworkReserveEnabled(state);
     const key = [
         amount,
         account.key,
@@ -450,6 +455,7 @@ export const selectSellFormComposeInputs = (
         feeEstimate.address,
         feeEstimate.recipient,
         selectSellFormIsAmountInSats(state),
+        isNetworkReserveEnabled,
         selectSellFormAmountInCrypto(state) ? quotesUpdatedAt : undefined,
     ].join('|');
 
@@ -460,5 +466,6 @@ export const selectSellFormComposeInputs = (
         feeEstimate,
         amount,
         contractAddress: selectSellFormContractAddress(state),
+        isNetworkReserveEnabled,
     };
 };

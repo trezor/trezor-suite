@@ -35,6 +35,7 @@
         { "path": "../assets" },
         { "path": "../discreet-mode" },
         { "path": "../intl" },
+        { "path": "../router" },
         { "path": "../ui-animations" },
         {
             "path": "../../packages/blockchain-link-types"

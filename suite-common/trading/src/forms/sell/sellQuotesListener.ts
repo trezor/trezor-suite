@@ -1,8 +1,7 @@
-import { type Dispatch, createListenerMiddleware, isAnyOf } from '@reduxjs/toolkit';
+import { type Dispatch, type ListenerMiddlewareInstance, isAnyOf } from '@reduxjs/toolkit';
 
-import { type QueryClient, type QueryClientDep } from '@suite-common/react-query';
+import { type QueryClient } from '@suite-common/react-query';
 import { updateFiatRatesThunk } from '@suite-common/wallet-core';
-import { type WithServices } from '@trezor/redux-utils';
 
 import {
     type SellFormSelectorState,
@@ -14,17 +13,18 @@ import {
 } from './sellFormSelectors';
 import { type SellFormDebouncedQuotesRequest, sellFormActions } from './sellFormSlice';
 import { getCachedTradingSellCatalog } from '../../queries/catalogs/useTradingSellCatalogQuery';
-import { startQuotesRequestListening } from '../quotesRequestListener';
-
-export type SellQuotesListenerDeps = WithServices<QueryClientDep>;
+import {
+    type TradingFormsListenerDeps,
+    startQuotesRequestListening,
+} from '../quotesRequestListener';
 
 const getCachedSellCatalog = (queryClient: QueryClient | undefined) =>
     queryClient ? getCachedTradingSellCatalog(queryClient) : undefined;
 
-export const prepareSellQuotesListenerMiddleware = <TState extends SellFormSelectorState>(
-    getExtra: () => SellQuotesListenerDeps | null,
+export const startSellQuotesListening = <TState extends SellFormSelectorState>(
+    middleware: ListenerMiddlewareInstance<TState, Dispatch>,
+    getExtra: () => TradingFormsListenerDeps | null,
 ) => {
-    const sellQuotesListenerMiddleware = createListenerMiddleware<TState, Dispatch>();
     const getSellCatalog = () => getCachedSellCatalog(getExtra()?.services.queryClient);
 
     const getRequest = (state: TState): SellFormDebouncedQuotesRequest | undefined => {
@@ -34,7 +34,7 @@ export const prepareSellQuotesListenerMiddleware = <TState extends SellFormSelec
         return request && account ? { request, accountKey: account.key } : undefined;
     };
 
-    startQuotesRequestListening(sellQuotesListenerMiddleware, {
+    startQuotesRequestListening(middleware, {
         selectRequestKey: state => selectSellFormQuotesRequestKey(state, getSellCatalog()),
         getRequest,
         selectIsAmountInSats: selectSellFormIsAmountInSats,
@@ -42,6 +42,4 @@ export const prepareSellQuotesListenerMiddleware = <TState extends SellFormSelec
         isDebouncedChange: isAnyOf(sellFormActions.amountChanged, updateFiatRatesThunk.fulfilled),
         actions: sellFormActions,
     });
-
-    return sellQuotesListenerMiddleware.middleware;
 };

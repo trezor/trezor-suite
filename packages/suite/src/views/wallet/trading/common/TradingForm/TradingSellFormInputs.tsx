@@ -2,6 +2,7 @@ import { useCallback, useMemo } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { useSelector } from 'react-redux';
 
+import { NetworkReserveBanner } from '@suite/amount';
 import { useIsFeeRefetchDisabled } from '@suite/fees';
 import { Translation } from '@suite/intl';
 import { type TokenAddress } from '@suite-common/tokens';
@@ -41,7 +42,6 @@ import {
     type TradingFormInputSellAssetProps,
 } from './TradingFormInput/TradingFormInputSellAsset/TradingFormInputSellAsset';
 import { TradingFormSection } from './TradingFormSection';
-import { TradingNetworkReserveBanner } from './TradingNetworkReserveBanner';
 import { useTradingAmountLimitFill } from './useTradingAmountLimitFill';
 
 export const TradingSellFormInputs = () => {
@@ -153,7 +153,7 @@ export const TradingSellFormInputs = () => {
                         </Row>
                     </Row>
                     {showReserveBanner && asset && (
-                        <TradingNetworkReserveBanner
+                        <NetworkReserveBanner
                             symbol={asset.symbol}
                             contractAddress={tokenAddress}
                         />

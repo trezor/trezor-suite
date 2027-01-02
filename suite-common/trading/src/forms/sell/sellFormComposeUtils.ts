@@ -8,9 +8,15 @@ import {
     type FeeLevelLabel,
     type FormState,
 } from '@suite-common/wallet-types';
+import { asAmountSubunit, subunitsToUnits } from '@suite-common/wallet-utils';
 import { type GeneralPrecomposedLevels } from '@trezor/network-module-suite-common-types';
+import { BigNumber } from '@trezor/utils';
 
 import { type TradingComposedTransactionInfo } from '../../reducers/tradingCommonReducer';
+import {
+    type TradingAmountError,
+    validateTradingAmountNetworkReserve,
+} from '../../validation/tradingAmountValidation';
 
 // TODO: share with the exchange form when it is rebuilt on a slice.
 type SellFormComposed = {
@@ -18,13 +24,10 @@ type SellFormComposed = {
     transaction: NonNullable<TradingComposedTransactionInfo['composed']>;
 };
 
-// TODO: share with the exchange form when it is rebuilt on a slice.
-type SellFormComposeError =
-    { type: 'compose-failed' } | { type: 'compose'; key: string; values?: Record<string, string> };
-
 type SellFormComposeResult = {
     composed: SellFormComposed | undefined;
-    error: SellFormComposeError | undefined;
+    error: TradingAmountError | undefined;
+    hasFailed: boolean;
 };
 
 // TODO: share with the exchange form when it is rebuilt on a slice.
@@ -98,30 +101,44 @@ const getSellFormFeeLevel = (levels: GeneralPrecomposedLevels): FeeLevelLabel =>
     return cheapestPassingLevel ?? DEFAULT_FEE_LEVEL;
 };
 
+type SellFormComposeResultInputs = {
+    account: Account;
+    amount: string;
+    contractAddress: string | undefined;
+    isNetworkReserveEnabled: boolean;
+};
+
 // TODO: share with the exchange form when it is rebuilt on a slice.
 export const getSellFormComposeResult = (
     levels: GeneralPrecomposedLevels | undefined,
+    { account, amount, contractAddress, isNetworkReserveEnabled }: SellFormComposeResultInputs,
 ): SellFormComposeResult => {
-    if (!levels) {
-        return { composed: undefined, error: { type: 'compose-failed' } };
-    }
-
-    const selectedFee = getSellFormFeeLevel(levels);
-    const composed = levels[selectedFee];
-
-    if (!composed || composed.type === 'error') {
-        const errorMessage = composed?.errorMessage;
-
-        return {
-            composed: undefined,
-            error: errorMessage
-                ? { type: 'compose', key: errorMessage.id, values: errorMessage.values }
-                : undefined,
-        };
-    }
+    const selectedFee = levels ? getSellFormFeeLevel(levels) : DEFAULT_FEE_LEVEL;
+    const level = levels?.[selectedFee];
+    const composed: SellFormComposed | undefined =
+        level && level.type !== 'error' ? { selectedFee, transaction: level } : undefined;
+    const errorMessage = level?.type === 'error' ? level.errorMessage : undefined;
+    const reserveError = validateTradingAmountNetworkReserve(amount, {
+        account,
+        contractAddress,
+        isNetworkReserveEnabled,
+        fee:
+            composed &&
+            subunitsToUnits({
+                value: asAmountSubunit(new BigNumber(composed.transaction.fee)),
+                symbol: account.symbol,
+            }).toString(),
+    });
 
     return {
-        composed: { selectedFee, transaction: composed },
-        error: undefined,
+        composed,
+        error:
+            reserveError ??
+            (errorMessage && {
+                type: 'compose',
+                key: errorMessage.id,
+                values: errorMessage.values,
+            }),
+        hasFailed: !levels,
     };
 };

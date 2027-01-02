@@ -7,9 +7,9 @@ import { TorWarningBanner } from '../../../components/TorWarningBanner/TorWarnin
 
 export const BuyTorWarning = () => {
     const isTorEnabled = useSelector(selectIsTorEnabled);
-    const { quote, isLoading } = useBuyFormQuote();
+    const { quote, isQuotePending } = useBuyFormQuote();
 
-    if (!isTorEnabled || quote || isLoading) {
+    if (!isTorEnabled || quote || isQuotePending) {
         return null;
     }
 

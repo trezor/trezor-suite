@@ -17,11 +17,11 @@ export const useBuyQuotesQuery = <TData = BuyQuote[]>(params?: UseBuyQuotesQuery
     const store = useStore<BuyFormSelectorState>();
     const debouncedQuotesRequest = useSelector(selectBuyFormDebouncedQuotesRequest);
 
-    const { data, isError, isFetching } = useQuery({
+    const { data, isError, isFetching, isPending, isPlaceholderData } = useQuery({
         ...getBuyQuotesQueryOptions({ debouncedQuotesRequest, store }),
         placeholderData: debouncedQuotesRequest ? keepPreviousData : undefined,
         select: params?.select,
     });
 
-    return { data: isError ? undefined : data, isError, isFetching };
+    return { data: isError ? undefined : data, isError, isFetching, isPending, isPlaceholderData };
 };

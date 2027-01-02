@@ -1,9 +1,7 @@
-import { type Dispatch, createListenerMiddleware, isAnyOf } from '@reduxjs/toolkit';
+import { type Dispatch, type ListenerMiddlewareInstance, isAnyOf } from '@reduxjs/toolkit';
 import { type BuyTradeQuoteRequest } from 'invity-api';
 
-import { type QueryClientDep } from '@suite-common/react-query';
 import { updateFiatRatesThunk } from '@suite-common/wallet-core';
-import { type WithServices } from '@trezor/redux-utils';
 
 import { getCachedBuyFormAsset, getCachedBuyFormBuyInfo } from './buyFormCatalogs';
 import {
@@ -15,20 +13,21 @@ import {
 } from './buyFormSelectors';
 import { buyFormActions } from './buyFormSlice';
 import { type BuyFormReceiveSelectors } from './createBuyFormReceiveSelectors';
-import { startQuotesRequestListening } from '../quotesRequestListener';
-
-export type BuyQuotesListenerDeps = WithServices<QueryClientDep>;
+import {
+    type TradingFormsListenerDeps,
+    startQuotesRequestListening,
+} from '../quotesRequestListener';
 
 export type BuyQuotesListenerReceiveSelectors<TState extends BuyFormSelectorState> = Pick<
     BuyFormReceiveSelectors<TState>,
     'selectBuyFormReceiveAccount' | 'selectBuyFormRequestReceiveAddress'
 >;
 
-export const prepareBuyQuotesListenerMiddleware = <TState extends BuyFormSelectorState>(
-    getExtra: () => BuyQuotesListenerDeps | null,
+export const startBuyQuotesListening = <TState extends BuyFormSelectorState>(
+    middleware: ListenerMiddlewareInstance<TState, Dispatch>,
+    getExtra: () => TradingFormsListenerDeps | null,
     receiveSelectors: BuyQuotesListenerReceiveSelectors<TState>,
 ) => {
-    const buyQuotesListenerMiddleware = createListenerMiddleware<TState, Dispatch>();
     const getQueryClient = () => getExtra()?.services.queryClient;
 
     const selectQuotesRequestKey = (state: TState) =>
@@ -53,7 +52,7 @@ export const prepareBuyQuotesListenerMiddleware = <TState extends BuyFormSelecto
         });
     };
 
-    startQuotesRequestListening(buyQuotesListenerMiddleware, {
+    startQuotesRequestListening(middleware, {
         selectRequestKey: selectQuotesRequestKey,
         getRequest: state => {
             const request = getQuotesRequest(state);
@@ -70,6 +69,4 @@ export const prepareBuyQuotesListenerMiddleware = <TState extends BuyFormSelecto
         isDebouncedChange: isAnyOf(buyFormActions.amountChanged, updateFiatRatesThunk.fulfilled),
         actions: buyFormActions,
     });
-
-    return buyQuotesListenerMiddleware.middleware;
 };

@@ -20,6 +20,7 @@ export const useSellFormQuote = () => {
         data: quote,
         dataUpdatedAt: quotesUpdatedAt,
         isFetching,
+        isPending,
         isPlaceholderData,
         isSuccess,
     } = useSellQuotesQuery({
@@ -27,12 +28,14 @@ export const useSellFormQuote = () => {
     });
 
     const isLoading = isDebouncing || isFetching;
-    const hasNoOffer = hasRequest && !isLoading && !quote && !hasAmountError;
+    const isQuotePending = isDebouncing || (isFetching && (isPending || isPlaceholderData));
+    const hasNoOffer = hasRequest && !isQuotePending && !quote && !hasAmountError;
 
     return {
         quote,
         quotesUpdatedAt,
         isLoading,
+        isQuotePending,
         hasNoOffer,
         areQuotesLoaded: isSuccess && !isPlaceholderData,
     };

@@ -48,6 +48,16 @@ const MESSAGE_CASES: MessageCase[] = [
         id: 'AMOUNT_IS_MORE_THAN_RESERVE',
         values: { reserve: '10', displaySymbol: 'XRP' },
     },
+    { error: { type: 'networkReserve' }, id: 'AMOUNT_EXCEEDS_NETWORK_RESERVE' },
+    {
+        error: {
+            type: 'compose',
+            key: 'AMOUNT_NOT_ENOUGH_CURRENCY_FEE_WITH_ETH_AMOUNT',
+            values: { networkDisplaySymbol: 'ETH', feeAmount: '0.001' },
+        },
+        id: 'AMOUNT_NOT_ENOUGH_CURRENCY_FEE',
+        values: { networkDisplaySymbol: 'ETH' },
+    },
 ];
 
 const UNFILLED_PLACEHOLDER = /[{}]/;
