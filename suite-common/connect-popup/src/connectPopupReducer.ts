@@ -1,5 +1,6 @@
 import { type PayloadAction } from '@reduxjs/toolkit';
 
+import { type DeviceRootState, selectDevices } from '@suite-common/device';
 import { type ActionTypesDep, createReducerWithExtraDeps } from '@trezor/redux-utils';
 import { hasProp } from '@trezor/utils';
 
@@ -17,6 +18,7 @@ import {
     isEstablishedOrigin,
     isSameConnectApp,
 } from './permissions';
+import { isRequestedWalletOrUnknown, parseRequestedDevice } from './requestedDevice';
 
 export type ConnectPopupState = {
     activeCall?: ConnectPopupCall;
@@ -286,12 +288,37 @@ export const prepareConnectPopupReducer = createReducerWithExtraDeps(
                 if (state.activeCall) {
                     state.activeCall.devicePath = payload;
                 }
+            })
+            .addCase(connectPopupActions.setCallDeviceKey, (state, { payload }) => {
+                if (state.activeCall) {
+                    state.activeCall.deviceKey = payload;
+                }
             });
     },
 );
 
 export const selectConnectPopupCall = (state: ConnectPopupStateRootState) =>
     state.connectPopup.activeCall;
+
+type ConnectPopupDeviceRootState = ConnectPopupStateRootState & DeviceRootState;
+
+/**
+ * The wallet the call is bound to. Undefined before it is bound, and when the wallet is gone,
+ * including when Suite has meanwhile found another device or wallet there than the caller named.
+ */
+export const selectConnectPopupCallDevice = (state: ConnectPopupDeviceRootState) => {
+    const activeCall = selectConnectPopupCall(state);
+    const deviceKey = activeCall?.deviceKey;
+    const device = deviceKey
+        ? selectDevices(state).find(({ key }) => key === deviceKey)
+        : undefined;
+    const requestedDevice =
+        activeCall && 'payload' in activeCall
+            ? parseRequestedDevice(activeCall.payload)
+            : undefined;
+
+    return device && isRequestedWalletOrUnknown(device, requestedDevice) ? device : undefined;
+};
 
 export const selectConnectPopupCallWithState = <CallState extends ConnectPopupCall['state']>(
     state: ConnectPopupStateRootState,
