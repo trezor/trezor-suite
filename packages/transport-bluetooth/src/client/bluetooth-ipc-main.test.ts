@@ -379,6 +379,189 @@ describe('BluetoothIpc connection', () => {
         });
     });
 
+    describe('stale manufacturer data', () => {
+        const NOW = 1_000_000;
+        // flags (pairing mode), device color, device model
+        const PAIRING_DATA = [1, 2, 6];
+        const STALE_DATA = [0, 2, 6];
+
+        const createDevice = (device: Partial<BluetoothDevice> = {}): BluetoothDevice => ({
+            id: 'device-id',
+            name: 'Trezor',
+            macAddress: 'cc:dd',
+            data: PAIRING_DATA,
+            dataTimestamp: NOW,
+            advertisingSinceTimestamp: NOW - 60_000,
+            connected: false,
+            connectionStatus: { type: 'disconnected' },
+            lastUpdatedTimestamp: NOW,
+            paired: true,
+            ...device,
+        });
+
+        let dateNowMock: jest.SpyInstance;
+
+        beforeEach(() => {
+            dateNowMock = jest.spyOn(Date, 'now').mockReturnValue(NOW);
+        });
+
+        afterEach(() => {
+            dateNowMock.mockRestore();
+        });
+
+        const getListedDevices = async (device: BluetoothDevice) => {
+            const onListUpdate = jest.fn();
+            ipc.on('device-list-update', onListUpdate);
+            await ipc.getInfo();
+            ipc['api']?.emit('device_discovered', { id: device.id, devices: [device] });
+
+            return onListUpdate.mock.calls[0][0] as BluetoothDevice[];
+        };
+
+        test.each([
+            ['keeps the flags of data advertised just now', NOW, PAIRING_DATA],
+            ['keeps the flags of data advertised 3 seconds ago', NOW - 3000, PAIRING_DATA],
+            ['clears the flags of data advertised more than 3 seconds ago', NOW - 3001, STALE_DATA],
+            ['clears the flags of data that was never advertised', 0, STALE_DATA],
+        ])('%s', async (_, dataTimestamp, expectedData) => {
+            const devices = await getListedDevices(createDevice({ dataTimestamp }));
+
+            expect(devices.map(d => d.data)).toEqual([expectedData]);
+        });
+
+        // the system reports the cached data as soon as the device is heard, the advertisement arrives later
+        test.each([
+            [
+                'keeps the flags of data not advertised yet when the device just started to advertise',
+                NOW,
+                PAIRING_DATA,
+            ],
+            [
+                'keeps the flags of data not advertised yet 1 second after the device started to advertise',
+                NOW - 1000,
+                PAIRING_DATA,
+            ],
+            [
+                'clears the flags of data not advertised yet more than 1 second after the device started to advertise',
+                NOW - 1001,
+                STALE_DATA,
+            ],
+        ])('%s', async (_, advertisingSinceTimestamp, expectedData) => {
+            const devices = await getListedDevices(
+                createDevice({ dataTimestamp: 0, advertisingSinceTimestamp }),
+            );
+
+            expect(devices.map(d => d.data)).toEqual([expectedData]);
+        });
+
+        // device cached by the system (linux) is powered on later, its old advertisement says nothing
+        test.each([
+            [
+                'keeps the flags of old data when the device started to advertise again',
+                NOW - 500,
+                PAIRING_DATA,
+            ],
+            [
+                'clears the flags of old data when the device was visible for more than 1 second',
+                NOW - 1001,
+                STALE_DATA,
+            ],
+        ])('%s', async (_, advertisingSinceTimestamp, expectedData) => {
+            const devices = await getListedDevices(
+                createDevice({ dataTimestamp: NOW - 60_000, advertisingSinceTimestamp }),
+            );
+
+            expect(devices.map(d => d.data)).toEqual([expectedData]);
+        });
+
+        it('keeps the other properties of the device with stale data', async () => {
+            const device = createDevice({ dataTimestamp: 0 });
+
+            const devices = await getListedDevices(device);
+
+            expect(devices).toEqual([{ ...device, data: STALE_DATA }]);
+        });
+
+        it('clears every flag of stale data, not only the pairing bit', async () => {
+            // 0x04 (ADV_FLAG_DEV_CONNECTED) describes the state at the last advertisement as well
+            const devices = await getListedDevices(
+                createDevice({ dataTimestamp: 0, data: [4, 2, 6] }),
+            );
+
+            expect(devices.map(d => d.data)).toEqual([[0, 2, 6]]);
+        });
+
+        it('does not add flags to a device that never had data', async () => {
+            const devices = await getListedDevices(createDevice({ dataTimestamp: 0, data: [] }));
+
+            expect(devices.map(d => d.data)).toEqual([[]]);
+        });
+
+        it('lists an unknown device only while it advertises the pairing mode', async () => {
+            const unknownDevice = { paired: false, macAddress: 'unknown' };
+
+            const freshDevices = await getListedDevices(createDevice({ ...unknownDevice }));
+            const staleDevices = await getListedDevices(
+                createDevice({ ...unknownDevice, dataTimestamp: NOW - 3001 }),
+            );
+
+            expect(freshDevices).toHaveLength(1);
+            expect(staleDevices).toEqual([]);
+        });
+
+        it('lists an unknown device that started to advertise a moment ago with cached pairing mode', async () => {
+            const devices = await getListedDevices(
+                createDevice({
+                    paired: false,
+                    macAddress: 'unknown',
+                    dataTimestamp: 0,
+                    advertisingSinceTimestamp: NOW - 500,
+                }),
+            );
+
+            expect(devices.map(d => d.data)).toEqual([PAIRING_DATA]);
+        });
+
+        it('clears the flags of the updated device', async () => {
+            const onDeviceUpdate = jest.fn();
+            ipc.on('device-update', onDeviceUpdate);
+            await ipc.getInfo();
+            const device = createDevice({ dataTimestamp: 0 });
+
+            ipc['api']?.emit('device_updated', { id: device.id, devices: [device] });
+
+            expect(onDeviceUpdate).toHaveBeenCalledWith({ ...device, data: STALE_DATA });
+        });
+
+        it('clears the flags of the device updated by a connection', async () => {
+            const onDeviceUpdate = jest.fn();
+            ipc.on('device-update', onDeviceUpdate);
+            await ipc.getInfo();
+            const device = createDevice({
+                dataTimestamp: 0,
+                connectionStatus: { type: 'connecting' },
+            });
+            sendMock.mockImplementationOnce(() => {
+                ipc['api']?.emit('device_connection_status', { device });
+
+                return Promise.resolve({ success: true });
+            });
+
+            await ipc.connectDevice(device.id);
+
+            expect(onDeviceUpdate).toHaveBeenCalledWith({ ...device, data: STALE_DATA });
+        });
+
+        it('clears the flags of enumerated devices', async () => {
+            const device = createDevice({ dataTimestamp: 0 });
+            sendMock.mockResolvedValue({ devices: [device], success: true });
+
+            const devices = await ipc.enumerateDevices();
+
+            expect(devices).toEqual([{ ...device, data: STALE_DATA }]);
+        });
+    });
+
     describe('failed initialization', () => {
         it('does not keep a connection whose set_state failed', async () => {
             sendMock.mockRejectedValueOnce(new Error('set_state failed'));

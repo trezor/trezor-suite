@@ -1,5 +1,10 @@
 # Changelog
 
+### 0.5.3
+
+- feat: `dataTimestamp` (the last advertisement that carried the manufacturer data, 0 until the first one) and `advertisingSinceTimestamp` (the discovery, or the first advertisement after 3 s of silence) in the device payload, so a client can tell how fresh the manufacturer data is.
+- fix: a manufacturer data advertisement of a discovered device updates `data` and `lastUpdatedTimestamp` and emits `device_updated` (at most every 500 ms unless the data changed).
+
 ### 0.5.2
 
 - fix: linux, discovery no longer overlaps with connect_device. A connection starts the scan when none runs and the scan stops after the last connection ends, a stop_scan during a connection answers right away. Connections to the same device run one at a time, to different devices in parallel.

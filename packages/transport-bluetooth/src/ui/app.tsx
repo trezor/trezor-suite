@@ -9,21 +9,49 @@ import {
 } from '../client/types';
 
 // Inline CSS (simplified, readable)
+// Colors follow the system theme (prefers-color-scheme). Do not set colors in inline styles,
+// they cannot be overridden by the media query.
+// The palette is copied from @trezor/theme (standard and dark variants), which is not imported here
+// to keep this package free of the dependency. The token names are noted next to each value.
 const INLINE_CSS = `
+:root {
+  color-scheme: light dark;
+  --background: #F4F5F7; /* surfaceFillPage */
+  --surface: #FFFFFF; /* surfaceFillRaised */
+  --button-background: #FFFFFF; /* surfaceFillAction */
+  --field-background: #203A600D; /* elementFillField */
+  --text: #0E1115F0; /* contentPrimary */
+  --border: #23304345; /* elementBorderField */
+  --border-subtle: #2E395212; /* elementBorderNeutralSofter */
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #151719;
+    --surface: #1C1E20;
+    --button-background: #1C1E20;
+    --field-background: #FFFFFF08;
+    --text: #FFFFFF;
+    --border: #FFFFFF26;
+    --border-subtle: #FFFFFF1F;
+  }
+}
+
 body {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   margin: 0;
   padding: 12px;
-  background: #ffffff;
-  color: #111111;
+  background: var(--background);
+  color: var(--text);
   font-size: 14px;
 }
 
 button {
   padding: 6px 8px;
   border-radius: 4px;
-  border: 1px solid #cccccc;
-  background: #f2f2f2;
+  border: 1px solid var(--border);
+  background: var(--button-background);
+  color: var(--text);
   cursor: pointer;
 }
 
@@ -32,12 +60,23 @@ button:disabled {
   cursor: not-allowed;
 }
 
+input, textarea, select {
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--field-background);
+  color: var(--text);
+}
+
 #device-list { padding: 8px; }
-.device-list-item { border: 1px solid #ddd; padding: 8px; margin-bottom: 6px; }
-#output { max-height: 60vh; overflow: auto; background: #fafafa; padding: 8px; color: #111; }
+.device-list-item { border: 1px solid var(--border-subtle); padding: 8px; margin-bottom: 6px; }
+#output { max-height: 60vh; overflow: auto; background: var(--surface); padding: 8px; color: var(--text); }
 
 #send_message_input { width: 100%; height: 80px; }
 `;
+
+// 0 means "unknown" for all advertisement timestamps
+const formatTimestamp = (timestamp: number) =>
+    timestamp ? new Date(timestamp).toLocaleTimeString('en-US', { hour12: false }) : 'Unknown';
 
 const getPort = () => {
     // UI served from the server
@@ -351,16 +390,7 @@ export const App = () => {
 
                     <div id="device-list">
                         {devices.map(d => (
-                            <div
-                                key={d.id}
-                                id={d.id}
-                                className="device-list-item"
-                                style={{
-                                    border: '1px solid #ddd',
-                                    padding: 8,
-                                    marginBottom: 6,
-                                }}
-                            >
+                            <div key={d.id} id={d.id} className="device-list-item">
                                 <div className="device-list-item-details">
                                     <div>name: {d.name}</div>
                                     <div>id: {d.id}</div>
@@ -371,15 +401,12 @@ export const App = () => {
                                     <div>
                                         Data ({d.data.length}): {d.data.join(',')}
                                     </div>
+                                    <div>Data Timestamp: {formatTimestamp(d.dataTimestamp)}</div>
                                     <div>
-                                        Last seen:{' '}
-                                        {d.lastUpdatedTimestamp
-                                            ? new Date(d.lastUpdatedTimestamp).toLocaleTimeString(
-                                                  'en-US',
-                                                  { hour12: false },
-                                              )
-                                            : 'Unknown'}
+                                        Advertising Since:{' '}
+                                        {formatTimestamp(d.advertisingSinceTimestamp)}
                                     </div>
+                                    <div>Last seen: {formatTimestamp(d.lastUpdatedTimestamp)}</div>
                                     <div>
                                         Paired: {String(d.paired)}, Pairable: {d.data[0]}, RSSI:{' '}
                                         {d.rssi}
@@ -457,15 +484,7 @@ export const App = () => {
 
                 <div style={{ width: 360, flex: 1 }}>
                     <h3>Output</h3>
-                    <div
-                        id="output"
-                        style={{
-                            maxHeight: '60vh',
-                            overflow: 'auto',
-                            background: '#fafafa',
-                            padding: 8,
-                        }}
-                    >
+                    <div id="output">
                         {output.map((o, i) => (
                             <p key={i} style={{ margin: 0 }}>
                                 {o}
