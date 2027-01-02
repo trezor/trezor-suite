@@ -43,9 +43,6 @@ const createReward = ({ token, claimable, fiatClaimable }: CreateRewardProps): R
     token,
     claimable: asBaseCurrencyAmount(new BigNumber(claimable)),
     fiat: {
-        amount: null,
-        claimed: null,
-        pending: null,
         claimable:
             fiatClaimable === null ? null : asBaseCurrencyAmount(new BigNumber(fiatClaimable)),
     },

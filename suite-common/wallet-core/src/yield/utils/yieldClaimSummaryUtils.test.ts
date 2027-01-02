@@ -47,9 +47,6 @@ const createReward = ({
     proofs: [],
     claimable: asBaseCurrencyAmount(new BigNumber(claimable)),
     fiat: {
-        amount: null,
-        claimed: null,
-        pending: null,
         claimable:
             fiatClaimable === null ? null : asBaseCurrencyAmount(new BigNumber(fiatClaimable)),
     },

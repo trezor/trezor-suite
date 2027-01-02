@@ -16,27 +16,23 @@ import { BigNumber } from '@trezor/utils';
 
 import { type MerklChainsRewards } from './useGetMerklRewards';
 
-function extendMerklRewardsWithFiat(
+export function extendMerklRewardsWithFiat(
     chainsRewards: MerklChainsRewards = [],
     baseCurrency: BaseCurrencyCode,
     currentFiatRates: RatesByKey | undefined,
 ) {
     const toFiatFromSubunits = (
-        valueInSubunits: BigNumber | string | null,
+        valueInSubunits: BigNumber,
         decimals: number,
         rate: number | undefined,
     ) => {
-        if (valueInSubunits === null || rate === undefined) {
+        if (rate === undefined) {
             return null;
         }
 
         return toFiatCurrency({
             amount: subunitsToUnits({
-                value: asAmountSubunit(
-                    typeof valueInSubunits === 'string'
-                        ? new BigNumber(valueInSubunits)
-                        : valueInSubunits,
-                ),
+                value: asAmountSubunit(valueInSubunits),
                 decimals,
             }),
             rate,
@@ -49,18 +45,17 @@ function extendMerklRewardsWithFiat(
             const network = getNetworkByEvmChainId(chainId);
 
             const rewardsWithFiat = rewards.map(reward => {
-                const claimable = asBaseCurrencyAmount(new BigNumber(reward.claimable));
+                // The claim pays `amount - claimed`. The `claimable` from the API is also reduced by
+                // `pending`, which is not part of `amount`.
+                const claimable = asBaseCurrencyAmount(
+                    new BigNumber(reward.amount).minus(reward.claimed),
+                );
 
                 if (!network) {
                     return {
                         ...reward,
                         claimable,
-                        fiat: {
-                            amount: null,
-                            claimed: null,
-                            pending: null,
-                            claimable: null,
-                        },
+                        fiat: { claimable: null },
                     };
                 }
 
@@ -84,9 +79,6 @@ function extendMerklRewardsWithFiat(
                     ...reward,
                     claimable,
                     fiat: {
-                        amount: toFiatFromSubunits(reward.amount, reward.token.decimals, rate),
-                        claimed: toFiatFromSubunits(reward.claimed, reward.token.decimals, rate),
-                        pending: toFiatFromSubunits(reward.pending, reward.token.decimals, rate),
                         claimable: toFiatFromSubunits(claimable, reward.token.decimals, rate),
                     },
                 };
