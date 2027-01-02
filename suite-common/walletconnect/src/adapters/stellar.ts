@@ -4,7 +4,11 @@ import type { ProposalTypes } from '@walletconnect/types';
 import { type RequestPopupCallDep } from '@suite-common/connect-popup';
 import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
 import { type Network, getNetwork, networksCollection } from '@suite-common/wallet-config';
-import { type AccountsRootState, selectAccounts } from '@suite-common/wallet-core';
+import {
+    type AccountsRootState,
+    getReportableErrorCode,
+    selectAccounts,
+} from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
 import { asCoinSymbol } from '@trezor/connect-common';
@@ -87,7 +91,7 @@ const stellarSignXDRThunk = createThunk<
             },
         });
         if (!response.success) {
-            console.error('stellar_signXDR error', response);
+            console.error(`stellar_signXDR error: ${getReportableErrorCode(response.error.code)}`);
             throw new Error('Stellar signing error');
         }
 

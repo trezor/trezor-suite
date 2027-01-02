@@ -5,7 +5,11 @@ import type { ProposalTypes } from '@walletconnect/types';
 import { type RequestPopupCallDep } from '@suite-common/connect-popup';
 import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
 import { type Network, getNetwork, networksCollection } from '@suite-common/wallet-config';
-import { type AccountsRootState, selectAccounts } from '@suite-common/wallet-core';
+import {
+    type AccountsRootState,
+    getReportableErrorCode,
+    selectAccounts,
+} from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
@@ -94,7 +98,10 @@ const solanaSignTransactionThunk = createThunk<
             },
         });
         if (!response.success || !response.payload.serializedTx) {
-            console.error('solana_signTransaction error', response);
+            const reason = response.success
+                ? 'missing serializedTx'
+                : getReportableErrorCode(response.error.code);
+            console.error(`solana_signTransaction error: ${reason}`);
             throw new Error('Solana signing error');
         }
 
@@ -156,7 +163,9 @@ const solanaRequestThunk = createThunk<
                 tx: signResponse.transaction,
             });
             if (!pushResponse.success) {
-                console.error('eth_sendTransaction push error', pushResponse);
+                console.error(
+                    `solana_signAndSendTransaction push error: ${getReportableErrorCode(pushResponse.error.code)}`,
+                );
                 throw new Error('Solana transaction push error');
             }
 

@@ -4,7 +4,11 @@ import type { ProposalTypes } from '@walletconnect/types';
 import { type RequestPopupCallDep } from '@suite-common/connect-popup';
 import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
 import { getNetwork, networksCollection } from '@suite-common/wallet-config';
-import { type AccountsRootState, selectAccounts } from '@suite-common/wallet-core';
+import {
+    type AccountsRootState,
+    getReportableErrorCode,
+    selectAccounts,
+} from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { getAccountIdentity, getUnusedChangeAddress } from '@suite-common/wallet-utils';
 import { TrezorBlockchain } from '@trezor/blockchain-core';
@@ -110,7 +114,7 @@ const bitcoinRequestThunk = createThunk<
                 ...popupCallCommonParams,
             });
             if (!response.success) {
-                console.error('signMessage error', response);
+                console.error(`signMessage error: ${getReportableErrorCode(response.error.code)}`);
                 throw new Error('signMessage error');
             }
 
@@ -151,7 +155,9 @@ const bitcoinRequestThunk = createThunk<
                 },
             });
             if (!feeLevels.success) {
-                console.error('TrezorBlockchain.estimateFee error', feeLevels);
+                console.error(
+                    `TrezorBlockchain.estimateFee error: ${getReportableErrorCode(feeLevels.error.code)}`,
+                );
                 throw new Error('TrezorBlockchain.estimateFee error');
             }
 
@@ -166,14 +172,17 @@ const bitcoinRequestThunk = createThunk<
                 feeLevels: feeLevels.payload.levels,
             });
             if (!precomposedTransaction.success) {
-                console.error('composeTransaction error', precomposedTransaction);
+                console.error(
+                    `composeTransaction error: ${getReportableErrorCode(precomposedTransaction.error.code)}`,
+                );
                 throw new Error('composeTransaction error');
             }
             const { payload: precomposedPayload } = precomposedTransaction;
             // @ts-expect-error: indexing with noUncheckedIndexedAccess
             const firstResult: (typeof precomposedPayload)[number] = precomposedPayload[0];
             if (firstResult.type !== 'final') {
-                console.error('composeTransaction error', precomposedTransaction);
+                const reason = firstResult.type === 'error' ? firstResult.error : firstResult.type;
+                console.error(`composeTransaction error: ${reason}`);
                 throw new Error('composeTransaction error');
             }
             const signResponse = await extra.services.requestPopupCall({
@@ -192,7 +201,9 @@ const bitcoinRequestThunk = createThunk<
                 ...popupCallCommonParams,
             });
             if (!signResponse.success) {
-                console.error('signTransaction error', signResponse);
+                console.error(
+                    `signTransaction error: ${getReportableErrorCode(signResponse.error.code)}`,
+                );
                 throw new Error('signTransaction error');
             }
 
@@ -202,7 +213,9 @@ const bitcoinRequestThunk = createThunk<
                 tx: signResponse.payload.serializedTx,
             });
             if (!pushResponse.success) {
-                console.error('eth_sendTransaction push error', pushResponse);
+                console.error(
+                    `sendTransfer push error: ${getReportableErrorCode(pushResponse.error.code)}`,
+                );
                 throw new Error('eth_sendTransaction push error');
             }
 

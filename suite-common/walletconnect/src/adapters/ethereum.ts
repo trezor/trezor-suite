@@ -12,6 +12,7 @@ import {
     type TransactionsRootState,
     type WalletSettingsRootState,
     ethereumGetCurrentNonceThunk,
+    getReportableErrorCode,
     selectAccounts,
     selectIsMevProtectionEnabled,
 } from '@suite-common/wallet-core';
@@ -112,7 +113,9 @@ const ethereumRequestThunk = createThunk<
                 },
             });
             if (!response.success) {
-                console.error('personal_sign error', response);
+                console.error(
+                    `personal_sign error: ${getReportableErrorCode(response.error.code)}`,
+                );
                 throw new Error('personal_sign error');
             }
 
@@ -137,7 +140,9 @@ const ethereumRequestThunk = createThunk<
                 payload,
             });
             if (!response.success) {
-                console.error('eth_signTypedData_v4 error', response);
+                console.error(
+                    `eth_signTypedData_v4 error: ${getReportableErrorCode(response.error.code)}`,
+                );
                 throw new Error('eth_signTypedData_v4 error');
             }
 
@@ -232,7 +237,9 @@ const ethereumRequestThunk = createThunk<
                 payload,
             });
             if (!signResponse.success) {
-                console.error('eth_sendTransaction error', signResponse);
+                console.error(
+                    `eth_sendTransaction error: ${getReportableErrorCode(signResponse.error.code)}`,
+                );
                 throw new Error('eth_sendTransaction error');
             }
 
@@ -243,7 +250,9 @@ const ethereumRequestThunk = createThunk<
                 disableAlternativeRPC: !isMevProtectionEnabled || !isMevProtectionFeatureEnabled,
             });
             if (!pushResponse.success) {
-                console.error('eth_sendTransaction push error', pushResponse);
+                console.error(
+                    `eth_sendTransaction push error: ${getReportableErrorCode(pushResponse.error.code)}`,
+                );
                 throw new Error('eth_sendTransaction push error');
             }
 

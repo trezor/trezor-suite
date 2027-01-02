@@ -4,7 +4,11 @@ import type { ProposalTypes } from '@walletconnect/types';
 import { type RequestPopupCallDep } from '@suite-common/connect-popup';
 import { type DeviceRootState, selectSelectedDevice } from '@suite-common/device';
 import { type Network, getNetwork, networksCollection } from '@suite-common/wallet-config';
-import { type AccountsRootState, selectAccounts } from '@suite-common/wallet-core';
+import {
+    type AccountsRootState,
+    getReportableErrorCode,
+    selectAccounts,
+} from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import type { TronContractInput } from '@trezor/connect-common';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
@@ -170,7 +174,10 @@ const tronRequestThunk = createThunk<
             });
 
             if (!response.success || !response.payload.signature) {
-                console.error('tron_signTransaction error', response);
+                const reason = response.success
+                    ? 'missing signature'
+                    : getReportableErrorCode(response.error.code);
+                console.error(`tron_signTransaction error: ${reason}`);
                 throw new Error('Tron signing error');
             }
 
