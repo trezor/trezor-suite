@@ -2,14 +2,15 @@ import type { BitcoinNetworkInfo, PROTO } from '@trezor/connect-common';
 import { getOutputScriptType, getScriptType } from '@trezor/network-bitcoin/constants';
 import { TxWeightCalculator, address as baddress } from '@trezor/utxo-lib';
 
-export function mapOutputScriptToKey(script_type: string) {
+export function mapOutputScriptToKey(script_type: string, isMultisig: boolean) {
     switch (script_type) {
         case 'PAYTOADDRESS':
             return 'p2pkh';
         case 'PAYTOSCRIPTHASH':
+        case 'PAYTOMULTISIG':
             return 'p2sh';
         case 'PAYTOWITNESS':
-            return 'p2wpkh';
+            return isMultisig ? 'p2wsh' : 'p2wpkh';
         case 'PAYTOP2SHWITNESS':
             return 'p2sh';
         case 'PAYTOTAPROOT':
@@ -58,7 +59,7 @@ export const getTransactionVbytes = (
         } else if (out.address_n || out.script_type) {
             const script_type = out.script_type ?? getOutputScriptType(out.address_n);
             if (script_type) {
-                const script_key = mapOutputScriptToKey(script_type);
+                const script_key = mapOutputScriptToKey(script_type, !!out.multisig);
                 if (script_key) {
                     calc.addOutputByKey(script_key);
 
