@@ -10,7 +10,7 @@ import type {
 import { ERRORS } from '@trezor/connect-common/src/constants';
 import { getOutputScriptType } from '@trezor/network-bitcoin/constants';
 import type { ComposeOutput as ComposeOutputBase, Network } from '@trezor/utxo-lib';
-import { address as BitcoinJsAddress, payments as BitcoinJsPayments } from '@trezor/utxo-lib';
+import { address as BitcoinJsAddress, script as BitcoinJsScript } from '@trezor/utxo-lib';
 
 import { isValidAddress } from '../../utils/addressUtils';
 import { convertMultisigPubKey } from '../../utils/hdnodeUtils';
@@ -173,19 +173,14 @@ export const parseOutputScript = (output: Buffer, network?: Network) => {
 
         return { type: 'address', address } as const;
     } catch {
-        try {
-            const { data: embedScript } = BitcoinJsPayments.embed({ output }, { validate: true });
-            // `embed.data` already excludes the OP_RETURN opcode. Trezor's PAYTOOPRETURN carries a
-            // single data blob, so anything other than exactly one push cannot be represented
-            // faithfully — treat it as unknown rather than silently dropping the extra pushes.
-            const [chunk, ...rest] = embedScript ?? [];
-            if (!chunk || rest.length > 0) {
-                return { type: 'unknown' } as const;
-            }
-
-            return { type: 'data', data: chunk.toString('hex') } as const;
-        } catch {
+        // Trezor's PAYTOOPRETURN carries a single canonical length-prefixed data blob (no
+        // multi-push, no OP_1..OP_16/OP_1NEGATE opcodes). decodeOpReturn preserves one-byte
+        // payloads like 01-10 and 81 that script.decompile / payments.embed would reject.
+        const data = BitcoinJsScript.decodeOpReturn(output);
+        if (!data || data.length === 0) {
             return { type: 'unknown' } as const;
         }
+
+        return { type: 'data', data: data.toString('hex') } as const;
     }
 };

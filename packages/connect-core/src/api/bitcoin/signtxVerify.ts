@@ -5,6 +5,7 @@ import { ERRORS } from '@trezor/connect-common/src/constants';
 import {
     address as BitcoinJsAddress,
     payments as BitcoinJsPayments,
+    script as BitcoinJsScript,
     Transaction as BitcoinJsTransaction,
     bip32,
 } from '@trezor/utxo-lib';
@@ -41,8 +42,7 @@ export const deriveOutputScript = async (
     if ('multisig' in output) return;
 
     if ('op_return_data' in output) {
-        return BitcoinJsPayments.embed({ data: [Buffer.from(output.op_return_data, 'hex')] })
-            .output;
+        return BitcoinJsScript.encodeOpReturn(Buffer.from(output.op_return_data, 'hex'));
     }
 
     if (output.address) {

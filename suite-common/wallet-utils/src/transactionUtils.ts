@@ -44,6 +44,7 @@ import {
 } from '@trezor/network-solana/constants';
 import { type Branded } from '@trezor/type-utils';
 import { BigNumber, arrayPartition, isNotNullOrUndefined, typedObjectKeys } from '@trezor/utils';
+import { script } from '@trezor/utxo-lib';
 
 import { convertAmountSubunitsToUnits, formatNetworkAmount } from './amountUtils';
 import { toFiatCurrency } from './fiatConverterUtils';
@@ -1004,6 +1005,16 @@ const getEthereumRbfParams = (
     };
 };
 
+const getOpReturnDataHex = (scriptHex: string) => {
+    if (scriptHex.length % 2 !== 0 || !/^[0-9a-f]+$/i.test(scriptHex)) {
+        return undefined;
+    }
+
+    // Trezor's PAYTOOPRETURN carries a single canonical length-prefixed data blob (no multi-push,
+    // no OP_1..OP_16/OP_1NEGATE opcode pushes, no non-minimal OP_PUSHDATA1).
+    return script.decodeOpReturn(Buffer.from(scriptHex, 'hex'))?.toString('hex');
+};
+
 const getBitcoinRbfParams = (
     tx: AccountTransaction,
     account: Account,
@@ -1020,22 +1031,20 @@ const getBitcoinRbfParams = (
     let changeAddress: AccountAddress | undefined;
     const outputs: RbfTransactionParamsBitcoin['outputs'] = [];
     vout.forEach(output => {
-        const outputAddresses = output.addresses!;
-        // @ts-expect-error: indexing with noUncheckedIndexedAccess
-        const firstAddress: string = outputAddresses[0];
         if (!output.isAddress) {
-            // TODO: this should be done in @trezor/connect, blockchain-link or even blockbook
-            // blockbook sends output.hex as scriptPubKey with additional prefix where: 6a - OP_RETURN and XX - data len. this field should be parsed by @trezor/utxo-lib
-            // blockbook sends ascii data in output.address[0] field in format: "OP_RETURN (ASCII-VALUE)". as a workaround we are extracting ascii data from here
-            const dataAscii = firstAddress.match(/^OP_RETURN \((.*)\)/)?.pop(); // strip ASCII data from brackets
-            if (dataAscii) {
+            // the "OP_RETURN (<ascii>)" address label is lossy for non-ASCII data, only the script is exact
+            const dataHex = output.hex ? getOpReturnDataHex(output.hex) : undefined;
+            if (dataHex) {
                 outputs.push({
                     type: 'opreturn',
-                    dataHex: Buffer.from(dataAscii, 'ascii').toString('hex'),
-                    dataAscii,
+                    dataHex,
+                    dataAscii: Buffer.from(dataHex, 'hex').toString('utf-8'),
                 });
             }
         } else {
+            const outputAddresses = output.addresses!;
+            // @ts-expect-error: indexing with noUncheckedIndexedAccess
+            const firstAddress: string = outputAddresses[0];
             const changeOutput = changeAddresses.find(a => output.addresses?.includes(a.address));
             outputs.push({
                 type: changeOutput ? 'change' : 'payment',

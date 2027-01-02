@@ -1,4 +1,4 @@
-import { Transaction, networks } from '@trezor/utxo-lib';
+import { Transaction, address as baddress, networks, script } from '@trezor/utxo-lib';
 
 import { createPendingTransaction } from './createPendingTx';
 
@@ -20,5 +20,81 @@ describe('helpers/createPendingTransaction', () => {
         expect(pending.vsize).toBe(tx.virtualSize());
         // Guards the regression: weight() is 4x the byte size for a legacy tx.
         expect(pending.size).not.toBe(tx.weight());
+    });
+
+    it('propagates signed output scripts for payment, binary OP_RETURN, and OP_PUSHDATA1 outputs', () => {
+        const recipient = '1MJ2tj2ThBE62zXbBYA5ZaN3fdve5CPAz1';
+        const paymentScript = baddress.toOutputScript(recipient, networks.bitcoin);
+        const binaryData = '000102ff8089abcd';
+        const binaryOpReturnScript = script.encodeOpReturn(Buffer.from(binaryData, 'hex'));
+        const longData = '61'.repeat(80);
+        const longOpReturnScript = script.encodeOpReturn(Buffer.from(longData, 'hex'));
+
+        const tx = new Transaction({ network: networks.bitcoin });
+        tx.ins.push({
+            hash: Buffer.alloc(32, 1),
+            index: 0,
+            script: Buffer.alloc(0),
+            sequence: 0xfffffffd,
+            witness: [],
+        });
+        tx.outs.push(
+            { script: paymentScript, value: '10000' },
+            { script: binaryOpReturnScript, value: '0' },
+            { script: longOpReturnScript, value: '0' },
+        );
+
+        const pending = createPendingTransaction(tx, {
+            addresses: { used: [], unused: [], change: [] },
+            inputs: [
+                {
+                    prev_hash: '01'.repeat(32),
+                    prev_index: 0,
+                    amount: '10500',
+                    address_n: [2147483732, 2147483648, 2147483648, 0, 0],
+                },
+            ],
+            outputs: [
+                {
+                    script_type: 'PAYTOADDRESS',
+                    address: recipient,
+                    amount: '10000',
+                },
+                {
+                    script_type: 'PAYTOOPRETURN',
+                    op_return_data: binaryData,
+                    amount: '0',
+                },
+                {
+                    script_type: 'PAYTOOPRETURN',
+                    op_return_data: longData,
+                    amount: '0',
+                },
+            ],
+        });
+
+        expect(pending.vout).toEqual([
+            {
+                n: 0,
+                isAddress: true,
+                addresses: [recipient],
+                value: '10000',
+                hex: paymentScript.toString('hex'),
+            },
+            {
+                n: 1,
+                isAddress: false,
+                addresses: [`OP_RETURN (${Buffer.from(binaryData, 'hex').toString('ascii')})`],
+                value: '0',
+                hex: '6a08000102ff8089abcd',
+            },
+            {
+                n: 2,
+                isAddress: false,
+                addresses: [`OP_RETURN (${'a'.repeat(80)})`],
+                value: '0',
+                hex: `6a4c50${longData}`,
+            },
+        ]);
     });
 });
