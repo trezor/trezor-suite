@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useWatch } from 'react-hook-form';
 
-import { Translation, useTranslation } from '@suite/intl';
+import { Translation } from '@suite/intl';
 import {
     TRADING_FORM_COUNTRY_SUBDIVISION_SELECT,
     type TradingCountryOption,
@@ -9,22 +9,15 @@ import {
 import { GhostContainer, Icon, Row, Text } from '@trezor/components';
 import { CaretRightIcon } from '@trezor/icons';
 
-import { FakeSelect } from '#src/components/suite/FakeSelect';
-import { type TradingFormInputDefaultProps } from '#src/types/trading/tradingForm';
-
 import { CountrySubdivisionSelectModal } from './CountrySubdivisionSelectModal';
 
-interface TradingFormInputCountrySubdivisionProps extends TradingFormInputDefaultProps {
-    renderInput?: boolean;
+interface TradingFormInputCountrySubdivisionProps {
     country: TradingCountryOption;
 }
 
 export const TradingFormInputCountrySubdivision = ({
-    label,
-    renderInput = false,
     country,
 }: TradingFormInputCountrySubdivisionProps) => {
-    const { translationString } = useTranslation();
     const [isModalOpen, setIsModalOpen] = useState(false);
 
     const subdivisionValue = useWatch({ name: TRADING_FORM_COUNTRY_SUBDIVISION_SELECT });
@@ -39,48 +32,33 @@ export const TradingFormInputCountrySubdivision = ({
 
     return (
         <>
-            {renderInput && (
-                <FakeSelect
-                    value={subdivisionValue?.label ?? ''}
-                    placeholder={label ? translationString(label) : undefined}
-                    onClick={() => setIsModalOpen(true)}
-                    data-testid="@trading/form/country-subdivision-select"
-                />
-            )}
-            {!renderInput && (
-                <GhostContainer
-                    onClick={() => setIsModalOpen(true)}
-                    borderRadius={0}
-                    data-testid="@trading/form/country-subdivision-select"
-                >
-                    <Row justifyContent="space-between" padding={{ vertical: 20, horizontal: 16 }}>
+            <GhostContainer
+                onClick={() => setIsModalOpen(true)}
+                borderRadius={0}
+                data-testid="@trading/form/country-subdivision-select"
+            >
+                <Row justifyContent="space-between" padding={{ vertical: 20, horizontal: 16 }}>
+                    <Text
+                        typographyStyle="body-sm"
+                        align="start"
+                        intent="neutral"
+                        priority="secondary"
+                    >
+                        <Translation id="TR_TRADING_COUNTRY_SUBDIVISION" />
+                    </Text>
+                    <Row gap={16}>
                         <Text
                             typographyStyle="body-sm"
-                            align="start"
+                            data-testid="@trading/form/country-subdivision-select/value"
                             intent="neutral"
                             priority="secondary"
                         >
-                            <Translation id="TR_TRADING_COUNTRY_SUBDIVISION" />
+                            {subdivisionLabel}
                         </Text>
-                        <Row gap={16}>
-                            <Text
-                                typographyStyle="body-sm"
-                                data-testid="@trading/form/country-subdivision-select/value"
-                                intent="neutral"
-                                priority="secondary"
-                            >
-                                {subdivisionLabel}
-                            </Text>
-                            <Icon
-                                as={CaretRightIcon}
-                                size={16}
-                                intent="neutral"
-                                priority="secondary"
-                            />
-                        </Row>
+                        <Icon as={CaretRightIcon} size={16} intent="neutral" priority="secondary" />
                     </Row>
-                </GhostContainer>
-            )}
+                </Row>
+            </GhostContainer>
             {isModalOpen && (
                 <CountrySubdivisionSelectModal
                     onClose={() => setIsModalOpen(false)}

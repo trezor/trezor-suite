@@ -14,7 +14,6 @@ import {
 import { GhostContainer, Icon, Row, Skeleton, Text } from '@trezor/components';
 import { CaretRightIcon } from '@trezor/icons';
 
-import { FakeSelect } from '#src/components/suite/FakeSelect';
 import { useSelector } from '#src/hooks/suite/useSelector';
 import { useTradingFormContext } from '#src/hooks/wallet/trading/form/useTradingCommonForm';
 import { type TradingTradeBuySellType } from '#src/types/trading/trading';
@@ -52,14 +51,7 @@ const TradingFormInputPaymentMethodValueContent = ({
     );
 };
 
-interface TradingFormInputPaymentMethodProps extends TradingFormInputDefaultProps {
-    renderInput?: boolean;
-}
-
-export const TradingFormInputPaymentMethod = ({
-    label,
-    renderInput = false,
-}: TradingFormInputPaymentMethodProps) => {
+export const TradingFormInputPaymentMethod = ({ label }: TradingFormInputDefaultProps) => {
     const { translationString } = useTranslation();
     const [isModalOpen, setIsModalOpen] = useState(false);
     const {
@@ -85,42 +77,30 @@ export const TradingFormInputPaymentMethod = ({
 
     return (
         <>
-            {renderInput && (
-                <FakeSelect
-                    value={displayLabel}
-                    placeholder={label ? translationString(label) : undefined}
-                    onClick={() => setIsModalOpen(true)}
-                    isLoading={isFormLoading}
-                    isDisabled={isFormLoading || !hasPaymentMethods}
-                    data-testid="@trading/form/payment-method-select"
-                />
-            )}
-            {!renderInput && (
-                <GhostContainer
-                    onClick={() => setIsModalOpen(true)}
-                    isDisabled={!hasPaymentMethods || isFormLoading}
-                    borderRadius={0}
-                    data-testid="@trading/form/payment-method-select"
-                >
-                    <Row justifyContent="space-between" padding={{ vertical: 20, horizontal: 16 }}>
-                        <Text
-                            typographyStyle="body-sm"
-                            align="start"
-                            data-testid="@trading/form/payment-method-select/value"
-                            intent="neutral"
-                            priority="secondary"
-                        >
-                            {label && <Translation id={label} />}
-                        </Text>
-                        <TradingFormInputPaymentMethodValueContent
-                            isFormLoading={isFormLoading}
-                            hasPaymentMethods={hasPaymentMethods}
-                            displayLabel={displayLabel}
-                            paymentMethod={selectedOption?.value ?? ''}
-                        />
-                    </Row>
-                </GhostContainer>
-            )}
+            <GhostContainer
+                onClick={() => setIsModalOpen(true)}
+                isDisabled={!hasPaymentMethods || isFormLoading}
+                borderRadius={0}
+                data-testid="@trading/form/payment-method-select"
+            >
+                <Row justifyContent="space-between" padding={{ vertical: 20, horizontal: 16 }}>
+                    <Text
+                        typographyStyle="body-sm"
+                        align="start"
+                        data-testid="@trading/form/payment-method-select/value"
+                        intent="neutral"
+                        priority="secondary"
+                    >
+                        {label && <Translation id={label} />}
+                    </Text>
+                    <TradingFormInputPaymentMethodValueContent
+                        isFormLoading={isFormLoading}
+                        hasPaymentMethods={hasPaymentMethods}
+                        displayLabel={displayLabel}
+                        paymentMethod={selectedOption?.value ?? ''}
+                    />
+                </Row>
+            </GhostContainer>
             {isModalOpen && hasPaymentMethods && (
                 <PaymentMethodModal onClose={() => setIsModalOpen(false)} heading={label} />
             )}
