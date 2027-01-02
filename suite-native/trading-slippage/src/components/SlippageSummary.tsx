@@ -17,7 +17,8 @@ type SlippageSummaryProps = {
 export const SlippageSummary = ({ receiveAmount }: SlippageSummaryProps) => {
     const { control, formState } = useFormContext<SlippageFormValues>();
     const formatCryptoValue = useFormatCryptoValue();
-    const { receive, swapSlippage } = useSelector(selectTradingExchangeSelectedQuote) ?? {};
+    const { receive, receiveStringAmount, swapSlippage } =
+        useSelector(selectTradingExchangeSelectedQuote) ?? {};
 
     const slippageValue = useWatch({ control, name: 'slippage' });
 
@@ -30,12 +31,12 @@ export const SlippageSummary = ({ receiveAmount }: SlippageSummaryProps) => {
             ? BigNumber(slippageValue)
             : BigNumber(swapSlippage);
 
-    const receiveAmountBigNumber = BigNumber(receiveAmount);
-    const slippageDeduction = previewSlippage
-        .dividedBy(100)
-        .multipliedBy(receiveAmountBigNumber)
-        .negated();
-    const minimumReceive = receiveAmountBigNumber.plus(slippageDeduction);
+    // The provider guarantees the minimum from its quote, not from the simulated amount.
+    const quoteReceiveAmount = BigNumber(receiveStringAmount || receiveAmount);
+    const minimumReceive = quoteReceiveAmount.minus(
+        quoteReceiveAmount.multipliedBy(previewSlippage).dividedBy(100),
+    );
+    const slippageDeduction = minimumReceive.minus(receiveAmount);
 
     return (
         <VStack spacing="sp12">
