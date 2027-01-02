@@ -1,22 +1,19 @@
 import { useEffect, useRef } from 'react';
 
-import { events } from '@suite-common/analytics';
 import { type YieldDtoV2 } from '@suite-common/earn-stablecoin-api';
 import {
+    type ReportYieldTransactionResolutionParams,
     type YieldFlowType,
     type YieldPendingTransactionState,
     type YieldWithdrawOperation,
+    reportYieldTransactionResolution,
     useYieldPendingTxStatus,
     yieldActions,
 } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
-import { getApyBreakdown } from '@suite-common/wallet-utils';
-import { type NativeAnalyticsDep, injectNativeAnalytics } from '@suite-native/analytics';
+import { injectNativeAnalytics } from '@suite-native/analytics';
 import { useServices } from '@trezor/dependency-injection';
-import { isWrappedNativeToken } from '@trezor/network-ethereum-suite-common';
-import { type NetworkSymbol } from '@trezor/network-module-types';
 import { injectDispatch } from '@trezor/redux-utils';
-import { exhaustive } from '@trezor/type-utils';
 
 type UseYieldPendingTransactionTrackingParams = {
     account: Account | null;
@@ -29,121 +26,6 @@ type UseYieldPendingTransactionTrackingParams = {
     vault?: YieldDtoV2 | null;
     waitForMerklToResolveClaim?: () => Promise<unknown>;
     withdrawOperation?: YieldWithdrawOperation;
-};
-
-type YieldResolutionOutcome = 'success' | 'error' | 'leftPending';
-
-type ReportYieldTransactionResolutionParams = {
-    analytics: NativeAnalyticsDep['analytics'];
-    networkSymbol: NetworkSymbol;
-    outcome: YieldResolutionOutcome;
-    pendingTransactionType: YieldPendingTransactionState['type'];
-    submittedAt: number | undefined;
-    vault: YieldDtoV2 | null | undefined;
-    withdrawOperation?: YieldWithdrawOperation;
-};
-
-const reportYieldTransactionResolution = ({
-    analytics,
-    networkSymbol,
-    outcome,
-    pendingTransactionType,
-    submittedAt,
-    vault,
-    withdrawOperation,
-}: ReportYieldTransactionResolutionParams) => {
-    const durationMs = submittedAt ? Date.now() - submittedAt : undefined;
-    const errorMessage = outcome === 'error' ? { errorMessage: 'on-chain-failure' } : {};
-    const wrappedNative = isWrappedNativeToken(networkSymbol, vault?.token.address);
-
-    switch (pendingTransactionType) {
-        case 'approve':
-        case 'revoke':
-        case 'deposit':
-        case 'wrap': {
-            const successType = {
-                approve: 'approve-success',
-                revoke: 'revoke-success',
-                deposit: 'success',
-                wrap: 'wrap-success',
-            } as const;
-
-            const isDepositSuccess = pendingTransactionType === 'deposit' && outcome === 'success';
-            const apyBreakdown = isDepositSuccess
-                ? getApyBreakdown(vault?.rewardRate?.components)
-                : '';
-
-            analytics.report({
-                type: events.yieldDepositEvent.name,
-                payload: {
-                    action: 'continue',
-                    type: outcome === 'success' ? successType[pendingTransactionType] : outcome,
-                    networkSymbol,
-                    vaultId: vault?.id,
-                    durationMs,
-                    ...(apyBreakdown && { apyBreakdown }),
-                    ...(isDepositSuccess && { wrappedNative }),
-                    ...errorMessage,
-                },
-            });
-
-            return;
-        }
-        case 'withdraw':
-        case 'redeem': {
-            const apyBreakdown =
-                outcome === 'success' ? getApyBreakdown(vault?.rewardRate?.components) : '';
-
-            analytics.report({
-                type: events.yieldWithdrawEvent.name,
-                payload: {
-                    action: 'continue',
-                    type: outcome,
-                    operation: pendingTransactionType,
-                    networkSymbol,
-                    vaultId: vault?.id,
-                    durationMs,
-                    ...(apyBreakdown && { apyBreakdown }),
-                    ...(outcome === 'success' && { wrappedNative }),
-                    ...errorMessage,
-                },
-            });
-
-            return;
-        }
-        case 'claim': {
-            analytics.report({
-                type: events.yieldClaimEvent.name,
-                payload: {
-                    action: 'continue',
-                    type: outcome,
-                    networkSymbol,
-                    durationMs,
-                    ...errorMessage,
-                },
-            });
-
-            return;
-        }
-        case 'unwrap': {
-            analytics.report({
-                type: events.yieldWithdrawEvent.name,
-                payload: {
-                    action: 'continue',
-                    type: outcome === 'success' ? 'unwrap-success' : outcome,
-                    operation: withdrawOperation,
-                    networkSymbol,
-                    vaultId: vault?.id,
-                    durationMs,
-                    ...errorMessage,
-                },
-            });
-
-            return;
-        }
-        default:
-            exhaustive(pendingTransactionType);
-    }
 };
 
 export const useYieldPendingTransactionTracking = ({
@@ -183,8 +65,7 @@ export const useYieldPendingTransactionTracking = ({
         pendingTransaction && accountSymbol && isPendingTransactionUnresolved
             ? {
                   networkSymbol: accountSymbol,
-                  pendingTransactionType: pendingTransaction.type,
-                  submittedAt: pendingTransaction.submittedAt,
+                  pendingTransaction,
                   vault,
                   withdrawOperation,
               }
@@ -219,7 +100,7 @@ export const useYieldPendingTransactionTracking = ({
         }
 
         const sessionParams = { flowType, flowKey };
-        const reportResolution = (outcome: Exclude<YieldResolutionOutcome, 'leftPending'>) => {
+        const reportResolution = (outcome: 'success' | 'error') => {
             if (!accountSymbol) {
                 return;
             }
@@ -228,8 +109,7 @@ export const useYieldPendingTransactionTracking = ({
                 analytics,
                 networkSymbol: accountSymbol,
                 outcome,
-                pendingTransactionType: pendingTransaction.type,
-                submittedAt: pendingTransaction.submittedAt,
+                pendingTransaction,
                 vault,
                 withdrawOperation,
             });

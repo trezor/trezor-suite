@@ -1,169 +1,25 @@
 import { useEffect } from 'react';
 
-import { injectDesktopAnalytics } from '@suite/analytics';
-import { type EventInstance, events } from '@suite-common/analytics';
+import { type DesktopAnalytics, injectDesktopAnalytics } from '@suite/analytics';
 import { type YieldDtoV2 } from '@suite-common/earn-stablecoin-api';
 import {
     type YieldFlowType,
-    type YieldPendingTransactionState,
-    type YieldWithdrawOperation,
     isYieldActionForFlow,
+    reportYieldTransactionResolution,
     selectYieldSession,
     useYieldPendingTxStatus,
     yieldActions,
 } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
-import { getApyBreakdown } from '@suite-common/wallet-utils';
-import { type Analytics } from '@trezor/analytics-uploader';
 import { useServices } from '@trezor/dependency-injection';
-import { isWrappedNativeToken } from '@trezor/network-ethereum-suite-common';
 import { useCurrentRef } from '@trezor/react-utils';
 import { injectDispatch, injectGetState } from '@trezor/redux-utils';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
 
-type ResolutionEventType =
-    | {
-          type: 'deposit';
-          successType: 'approve-success' | 'revoke-success' | 'wrap-success' | 'success';
-      }
-    | {
-          type: 'withdraw';
-          operation: YieldWithdrawOperation;
-          successType: 'unwrap-success' | 'success';
-      }
-    | { type: 'claim'; successType: 'success' };
-
-const getResolutionEventType = (
-    pendingTxType: YieldPendingTransactionState['type'],
-    flowType: YieldFlowType,
-    withdrawOperation: YieldWithdrawOperation,
-): ResolutionEventType | null => {
-    switch (pendingTxType) {
-        case 'approve':
-            return { type: 'deposit', successType: 'approve-success' };
-        case 'revoke':
-            return { type: 'deposit', successType: 'revoke-success' };
-        case 'deposit':
-            return { type: 'deposit', successType: 'success' };
-        case 'withdraw':
-        case 'redeem':
-            return { type: 'withdraw', operation: pendingTxType, successType: 'success' };
-        case 'claim':
-            return flowType === 'claim' ? { type: 'claim', successType: 'success' } : null;
-        case 'wrap':
-            return flowType === 'deposit' ? { type: 'deposit', successType: 'wrap-success' } : null;
-        case 'unwrap':
-            return flowType === 'withdraw'
-                ? {
-                      type: 'withdraw',
-                      operation: withdrawOperation,
-                      successType: 'unwrap-success',
-                  }
-                : null;
-        default:
-            return null;
-    }
-};
-
-type ReportContext = {
-    networkSymbol: string;
-    vault?: YieldDtoV2 | null;
-    durationMs?: number;
-    wrappedNative?: boolean;
-};
-
-const getPendingDurationMs = ({ submittedAt }: YieldPendingTransactionState) =>
-    submittedAt ? Date.now() - submittedAt : undefined;
-
-type YieldResolutionAnalyticsEvent =
-    | EventInstance<typeof events.yieldDepositEvent>
-    | EventInstance<typeof events.yieldWithdrawEvent>
-    | EventInstance<typeof events.yieldClaimEvent>;
-
-type YieldResolutionAnalytics = Pick<Analytics<YieldResolutionAnalyticsEvent>, 'report'>;
-
 // Keep claim deduplication across page remounts while Merkl catches up, scoped to this app's
 // analytics instance. Transaction identifiers stay local and are never part of event payloads.
-const reportedClaimTransactions = new WeakMap<YieldResolutionAnalytics, Set<string>>();
-
-const resolveReportedType = <T extends string>(
-    outcome: 'success' | 'error' | 'leftPending',
-    successType: T,
-): T | 'error' | 'leftPending' => {
-    if (outcome === 'error') return 'error';
-    if (outcome === 'leftPending') return 'leftPending';
-
-    return successType;
-};
-
-const reportResolution = (
-    analytics: YieldResolutionAnalytics,
-    resolution: ResolutionEventType,
-    outcome: 'success' | 'error' | 'leftPending',
-    context: ReportContext,
-) => {
-    const errorMessage = outcome === 'error' ? { errorMessage: 'on-chain-failure' } : {};
-
-    if (resolution.type === 'deposit') {
-        // Only the deposit-success path (not approve-success / revoke-success / error / leftPending) carries APY context.
-        const isDepositSuccess = outcome === 'success' && resolution.successType === 'success';
-        const apyBreakdown = isDepositSuccess
-            ? getApyBreakdown(context.vault?.rewardRate?.components)
-            : '';
-
-        analytics.report({
-            type: events.yieldDepositEvent.name,
-            payload: {
-                action: 'continue',
-                type: resolveReportedType(outcome, resolution.successType),
-                networkSymbol: context.networkSymbol,
-                vaultId: context.vault?.id,
-                durationMs: context.durationMs,
-                ...(isDepositSuccess ? { wrappedNative: context.wrappedNative } : {}),
-                ...(apyBreakdown && { apyBreakdown }),
-                ...errorMessage,
-            },
-        });
-
-        return;
-    }
-
-    if (resolution.type === 'withdraw') {
-        const isWithdrawSuccess = outcome === 'success' && resolution.successType === 'success';
-        const apyBreakdown = isWithdrawSuccess
-            ? getApyBreakdown(context.vault?.rewardRate?.components)
-            : '';
-
-        analytics.report({
-            type: events.yieldWithdrawEvent.name,
-            payload: {
-                action: 'continue',
-                type: resolveReportedType(outcome, resolution.successType),
-                operation: resolution.operation,
-                networkSymbol: context.networkSymbol,
-                vaultId: context.vault?.id,
-                durationMs: context.durationMs,
-                ...(outcome === 'success' ? { wrappedNative: context.wrappedNative } : {}),
-                ...(apyBreakdown && { apyBreakdown }),
-                ...errorMessage,
-            },
-        });
-
-        return;
-    }
-
-    analytics.report({
-        type: events.yieldClaimEvent.name,
-        payload: {
-            action: 'continue',
-            type: resolveReportedType(outcome, resolution.successType),
-            networkSymbol: context.networkSymbol,
-            durationMs: context.durationMs,
-            ...errorMessage,
-        },
-    });
-};
+const reportedClaimTransactions = new WeakMap<DesktopAnalytics, Set<string>>();
 
 type UseYieldPendingTransactionTrackingProps = {
     account: Account;
@@ -206,7 +62,6 @@ export const useYieldPendingTransactionTracking = ({
     const latestRef = useCurrentRef({
         isCurrentlyPending,
         pendingTransaction,
-        flowType,
         withdrawOperation,
         vault,
         networkSymbol: account.symbol,
@@ -232,30 +87,23 @@ export const useYieldPendingTransactionTracking = ({
             reportedClaimTransactions.set(analytics, reported);
         }
 
-        const resolution = getResolutionEventType(
-            pendingTransaction.type,
-            flowType,
-            withdrawOperation,
-        );
-        const context: ReportContext = {
-            networkSymbol: account.symbol,
-            vault,
-            durationMs: getPendingDurationMs(pendingTransaction),
-            wrappedNative: isWrappedNativeToken(account.symbol, vault?.token.address),
-        };
+        const isFailed = pendingTxStatus === 'failed';
 
-        if (pendingTxStatus === 'failed') {
-            if (resolution) {
-                reportResolution(analytics, resolution, 'error', context);
-            }
+        if (shouldReportResolution) {
+            reportYieldTransactionResolution({
+                analytics,
+                networkSymbol: account.symbol,
+                outcome: isFailed ? 'error' : 'success',
+                pendingTransaction,
+                vault,
+                withdrawOperation,
+            });
+        }
 
+        if (isFailed) {
             dispatch(yieldActions.transactionFailed({ flowType, flowKey }));
 
             return;
-        }
-
-        if (resolution && shouldReportResolution) {
-            reportResolution(analytics, resolution, 'success', context);
         }
 
         if (pendingTransaction.type === 'revoke') {
@@ -352,17 +200,13 @@ export const useYieldPendingTransactionTracking = ({
             const snapshot = latestRef.current;
             if (!snapshot.isCurrentlyPending || !snapshot.pendingTransaction) return;
 
-            const resolution = getResolutionEventType(
-                snapshot.pendingTransaction.type,
-                snapshot.flowType,
-                snapshot.withdrawOperation,
-            );
-            if (!resolution) return;
-
-            reportResolution(analytics, resolution, 'leftPending', {
+            reportYieldTransactionResolution({
+                analytics,
                 networkSymbol: snapshot.networkSymbol,
+                outcome: 'leftPending',
+                pendingTransaction: snapshot.pendingTransaction,
                 vault: snapshot.vault,
-                durationMs: getPendingDurationMs(snapshot.pendingTransaction),
+                withdrawOperation: snapshot.withdrawOperation,
             });
         },
         [analytics, latestRef],

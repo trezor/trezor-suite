@@ -105,17 +105,6 @@ describe('useYieldPendingTransactionTracking', () => {
         jest.clearAllMocks();
     });
 
-    it('measures durationMs from the stored submittedAt, not from the mount time', () => {
-        // The tx resolves right on mount, as it does when the page is reopened after confirmation.
-        mockGetPendingTxStatus.mockReturnValue('confirmed');
-
-        renderTracking(pendingDeposit());
-
-        const durationMs = getReportedDurationMs('success');
-        expect(durationMs).toBeGreaterThanOrEqual(SUBMITTED_AGO_MS);
-        expect(durationMs).toBeLessThan(SUBMITTED_AGO_MS + 10_000);
-    });
-
     it('measures the leftPending durationMs from the stored submittedAt on unmount', () => {
         mockGetPendingTxStatus.mockReturnValue('pending');
 

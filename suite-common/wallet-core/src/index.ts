@@ -149,6 +149,7 @@ export * from './yield/thunks/yieldWithdrawThunks';
 export * from './yield/thunks/yieldWrapThunks';
 export * from './yield/utils/fetchWrappedNativeTokenInfo';
 export * from './yield/utils/getResolvedYieldFlowData';
+export * from './yield/utils/reportYieldTransactionResolution';
 export * from './yield/utils/yieldClaimRewards';
 export * from './yield/utils/yieldDeviceUtils';
 export { getWrappedNativeTokenEntries } from './yield/utils/wrappedNativeTokenEntries';

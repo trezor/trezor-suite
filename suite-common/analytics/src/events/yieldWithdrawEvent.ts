@@ -109,6 +109,10 @@ export const yieldWithdrawEvent: EventDef<Attributes, EventType.YieldWithdraw> =
             changelog: [
                 { version: '26.8.0', notes: 'added' },
                 { version: '26.8.1', notes: 'reported from mobile as well' },
+                {
+                    version: '27.1.0',
+                    notes: 'Desktop no longer sends it with `unwrap-success`, which mobile never did.',
+                },
             ],
         },
     },
