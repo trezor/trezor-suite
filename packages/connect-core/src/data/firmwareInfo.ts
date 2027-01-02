@@ -329,6 +329,12 @@ export type SelectedFirmwareRelease = {
     isNewer: boolean;
 };
 
+type SelectReleaseParams = {
+    isRequired: boolean;
+    isSupported: (release: FirmwareRelease | IntermediaryReleaseConfig) => boolean;
+    isLatestNewer: () => boolean;
+};
+
 export const selectFirmwareRelease = (
     features: Features,
     latest: FirmwareRelease,
@@ -339,25 +345,19 @@ export const selectFirmwareRelease = (
     const bootloaderVersion = getBootloaderVersionArray({ features });
     const sorted = releases.sort((a, b) => (versionUtils.isNewer(b.version, a.version) ? 1 : -1));
 
-    // firmware mode or bootloader mode with known firmware version
-    if (versionUtils.isVersionArray(firmwareVersion)) {
-        const isRequired = sorted.some(
-            r => versionUtils.isNewer(r.version, firmwareVersion) && r.required,
-        );
-
-        const supportsMinFw = (
-            current: VersionArray,
-            { min_firmware_version }: FirmwareRelease | IntermediaryReleaseConfig,
-        ) => versionUtils.isNewerOrEqual(current, min_firmware_version);
-
-        if (supportsMinFw(firmwareVersion, latest)) {
-            const isNewer = versionUtils.isNewer(latest.version, firmwareVersion);
+    const selectRelease = ({
+        isRequired,
+        isSupported,
+        isLatestNewer,
+    }: SelectReleaseParams): SelectedFirmwareRelease => {
+        if (isSupported(latest)) {
+            const isNewer = isLatestNewer();
 
             return { release: latest, intermediary: undefined, isNewer, isRequired };
         }
 
         // Find the first intermediary release that requires a newer version than the current one.
-        const intermediary = intermediaries.find(r => !supportsMinFw(firmwareVersion, r));
+        const intermediary = intermediaries.find(r => !isSupported(r));
 
         if (intermediary) {
             return { release: latest, intermediary, isNewer: true, isRequired };
@@ -365,42 +365,32 @@ export const selectFirmwareRelease = (
 
         // If the target isn't compatible, search for the best alternative.
         // If an alternative is found, use it. Otherwise, we proceed with the original.
-        const compatible = sorted.find(r => supportsMinFw(firmwareVersion, r));
-        const release = compatible ?? latest;
+        const release = sorted.find(isSupported) ?? latest;
 
         return { release, intermediary: undefined, isNewer: true, isRequired };
+    };
+
+    // firmware mode or bootloader mode with known firmware version
+    if (versionUtils.isVersionArray(firmwareVersion)) {
+        return selectRelease({
+            isRequired: sorted.some(
+                r => versionUtils.isNewer(r.version, firmwareVersion) && r.required,
+            ),
+            isSupported: r => versionUtils.isNewerOrEqual(firmwareVersion, r.min_firmware_version),
+            isLatestNewer: () => versionUtils.isNewer(latest.version, firmwareVersion),
+        });
     }
 
     // bootloader mode on older T1B1 devices which don't report firmware versions
     if (features.bootloader_mode && versionUtils.isVersionArray(bootloaderVersion)) {
-        const isRequired = !features.firmware_present && sorted.some(item => item.required);
-
-        const supportsMinBl = (
-            current: VersionArray,
-            { min_bootloader_version }: FirmwareRelease | IntermediaryReleaseConfig,
-        ) => versionUtils.isNewerOrEqual(current, min_bootloader_version);
-
-        if (supportsMinBl(bootloaderVersion, latest)) {
-            const isNewer =
+        return selectRelease({
+            isRequired: !features.firmware_present && sorted.some(item => item.required),
+            isSupported: r =>
+                versionUtils.isNewerOrEqual(bootloaderVersion, r.min_bootloader_version),
+            isLatestNewer: () =>
                 !!latest.bootloader_version &&
-                versionUtils.isNewer(latest.bootloader_version, bootloaderVersion);
-
-            return { release: latest, intermediary: undefined, isNewer, isRequired };
-        }
-
-        // Find the first intermediary release that requires a newer version than the current one.
-        const intermediary = intermediaries.find(r => !supportsMinBl(bootloaderVersion, r));
-
-        if (intermediary) {
-            return { release: latest, intermediary, isNewer: true, isRequired };
-        }
-
-        // If the target isn't compatible, search for the best alternative.
-        // If an alternative is found, use it. Otherwise, we proceed with the original.
-        const compatible = sorted.find(r => supportsMinBl(bootloaderVersion, r));
-        const release = compatible ?? latest;
-
-        return { release, intermediary: undefined, isNewer: true, isRequired };
+                versionUtils.isNewer(latest.bootloader_version, bootloaderVersion),
+        });
     }
 
     throw new Error('Firmware version is not version array.');
