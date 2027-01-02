@@ -1,9 +1,10 @@
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 
-import { accounts, transactions } from './__fixtures__/transactionConstants';
+import { transactions } from './__fixtures__/transactionConstants';
 import { transactionsActions } from './transactionsActions';
 import { prepareTransactionsReducer, transactionsInitialState } from './transactionsReducer';
 import { fetchTransactionsPageThunk } from './transactionsThunks';
+import { mockAccounts } from '../../mocks';
 
 const reducer = prepareTransactionsReducer({
     actionTypes: { storageLoad: mockActionType('storageLoad') },
@@ -11,11 +12,11 @@ const reducer = prepareTransactionsReducer({
 });
 
 describe('transaction reducer', () => {
-    let testAccounts = [...accounts];
+    let testAccounts = [...mockAccounts];
     let testTransactions = { ...transactions };
 
     beforeEach(() => {
-        testAccounts = [...accounts];
+        testAccounts = [...mockAccounts];
         testTransactions = { ...transactions };
     });
 

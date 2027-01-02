@@ -8,13 +8,13 @@ import {
     confirmAddressOnDeviceThunk,
     prepareWalletSettingsReducer,
 } from '@suite-common/wallet-core';
+import { mockAccounts } from '@suite-common/wallet-core/mocks';
 import { type Account } from '@suite-common/wallet-types';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 
 import type { LogErrorThunkProps } from './logErrorThunk';
 import { type VerifyAddressThunkState } from './verifyAddressThunk';
-import { accounts } from '../../reducers/__fixtures__/account';
 import { initialState } from '../../reducers/tradingCommonReducer';
 import { prepareTradingReducer } from '../../reducers/tradingReducer';
 
@@ -41,7 +41,7 @@ const createMockStore = () =>
         reducer: combineReducers({
             device: () => deviceInitialState,
             wallet: combineReducers({
-                accounts: () => accounts,
+                accounts: () => mockAccounts,
                 settings: walletSettingsReducer,
                 trading: tradingReducer,
             }),
@@ -78,7 +78,7 @@ describe('verifyAddressThunk', () => {
     it('should save verified address', async () => {
         const store = createMockStore();
 
-        const account = accounts[0];
+        const account = mockAccounts[0];
         if (!account) throw new Error('Missing test fixture');
         const addressData = account.addresses?.unused[0];
         const verifiedAddress = {
@@ -115,7 +115,7 @@ describe('verifyAddressThunk', () => {
     it('should not update verified address device not found', async () => {
         const store = createMockStore();
 
-        const account = accounts[0];
+        const account = mockAccounts[0];
         if (!account) throw new Error('Missing test fixture');
         const addressData = account.addresses?.unused[0];
 
@@ -137,7 +137,7 @@ describe('verifyAddressThunk', () => {
         const store = createMockStore();
 
         const account = {
-            ...accounts[0],
+            ...mockAccounts[0],
             addresses: {
                 unused: [],
             },
@@ -165,7 +165,7 @@ describe('verifyAddressThunk', () => {
     it('should not update verified address, but trigger toast when device is not available', async () => {
         const store = createMockStore();
 
-        const account = accounts[0];
+        const account = mockAccounts[0];
         if (!account) throw new Error('Missing test fixture');
         const addressData = account.addresses?.unused[0];
 
@@ -198,7 +198,7 @@ describe('verifyAddressThunk', () => {
     it('should not update verified address, but trigger toast when device is not connected', async () => {
         const store = createMockStore();
 
-        const account = accounts[0];
+        const account = mockAccounts[0];
         if (!account) throw new Error('Missing test fixture');
         const addressData = account.addresses?.unused[0];
 
@@ -231,7 +231,7 @@ describe('verifyAddressThunk', () => {
     it('should not update verified address when a confirmation of address on device is not successful (no permission)', async () => {
         const store = createMockStore();
 
-        const account = accounts[0];
+        const account = mockAccounts[0];
         if (!account) throw new Error('Missing test fixture');
         const addressData = account.addresses?.unused[0];
 
@@ -264,7 +264,7 @@ describe('verifyAddressThunk', () => {
     it('should not update verified address when a confirmation of address on device is not successful', async () => {
         const store = createMockStore();
 
-        const account = accounts[0];
+        const account = mockAccounts[0];
         if (!account) throw new Error('Missing test fixture');
         const addressData = account.addresses?.unused[0];
 

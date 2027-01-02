@@ -4,6 +4,7 @@ import { type DeviceReducerState, deviceInitialState } from '@suite-common/devic
 import { type TrezorDevice } from '@suite-common/suite-types';
 import { createTestCompositionRoot } from '@suite-common/test-utils';
 import { getNetwork } from '@suite-common/wallet-config';
+import { mockAccounts } from '@suite-common/wallet-core/mocks';
 import TrezorConnect from '@trezor/connect';
 import { validatePath } from '@trezor/connect-common';
 import { type GeneralPrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
@@ -12,7 +13,6 @@ import {
     type GetPaymentRequestOutputsThunkState,
     getPaymentRequestOutputsThunk,
 } from './getPaymentRequestOutputs';
-import { accounts } from '../../reducers/__fixtures__/account';
 import { formatSlip24SendAmountByNetwork } from '../../utils/signature/signatureUtils';
 
 jest.mock('@trezor/connect', () => ({
@@ -28,7 +28,7 @@ jest.mock('@trezor/network-solana/runtime', () => ({
         Promise.resolve({ getAssociatedTokenAccountAddress: getAssociatedTokenAccountAddressMock }),
 }));
 
-const [account] = accounts;
+const [account] = mockAccounts;
 if (!account) {
     throw new Error('Missing test fixture');
 }
