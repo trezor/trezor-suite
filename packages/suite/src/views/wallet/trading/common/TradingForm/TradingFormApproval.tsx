@@ -90,11 +90,11 @@ export const TradingFormApproval = ({
             receiveAddress: selectedQuote.receiveAddress,
         });
 
-        if (!newTrade || newTrade.status === 'ERROR') {
+        if (newTrade?.status !== 'CONFIRM' && newTrade?.status !== 'SIGN_DATA') {
             return;
         }
 
-        onSwap(selectedQuote);
+        onSwap(newTrade);
     };
 
     const onManageApprovalClick = () => {
