@@ -812,7 +812,6 @@
   "TR_EARN_INSTANTLY_STAKED": "Вы мгновенно поставили {amount} {symbol} на стейкинг. {days, plural, =0 {} one {Остаток {symbol} будет поставлен на стейкинг в течение # дня.} other {Остаток {symbol} будет поставлен на стейкинг в течение # дней.}}",
   "TR_EARN_INSTANTLY_UNSTAKED_WITH_DAYS": "Вы мгновенно получили {amount} {symbol}. {days, plural, =0 {} one {Остаток будет выплачен в течение # дня.} other {Остаток будет выплачен в течение # дней.}}",
   "TR_EARN_RECEIVE_DEPOSIT_IN_ACCOUNT": "Получить депозит на аккаунт",
-  "TR_EARN_SIGN_WITHDRAWAL_TRANSACTION": "Подпишите транзакцию вывода",
   "TR_EARN_YIELD_CLAIM_COMPLETE_DESCRIPTION": "Награды добавлены на ваш баланс.",
   "TR_EAST": "Восток",
   "TR_EMPTY_ACCOUNT_TITLE": "Нет средств",
