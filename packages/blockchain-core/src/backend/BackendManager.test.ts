@@ -81,6 +81,21 @@ describe('backend/BackendManager', () => {
         expectNoMessage();
     });
 
+    it('connects to any default url again after the proxy changes', async () => {
+        const getUrls = () => manager.get('BTC')?.coinInfo.blockchainLink?.url;
+
+        const backend = await manager.getOrConnect({ coinInfo, postMessage });
+        await backend.subscribeBlocks();
+        backend.link.emit('disconnected');
+        await delay(1000);
+        // an automatic reconnect sticks to the url that worked before
+        expect(getUrls()).toHaveLength(1);
+
+        await manager.updateProxy({ uri: 'socks://127.0.0.1:9050' });
+
+        expect(getUrls()).toEqual(coinInfo.blockchainLink?.url);
+    });
+
     it('reconnect backend infinitely when cannot reconnect', async () => {
         const backend = await manager.getOrConnect({ coinInfo, postMessage });
         expectExactMessages('blockchain-connect');
