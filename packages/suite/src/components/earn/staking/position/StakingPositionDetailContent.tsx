@@ -36,6 +36,8 @@ const StakingPositionDetailOverview = () => {
             <Column gap={16} alignItems="stretch">
                 <EarnPositionAccountBanners account={account} />
                 <StakingPositionDetailContextMessage />
+                {/* An instant payout can end the whole staking; the shared key keeps its message. */}
+                <EthereumInstantStakeBanner key="instant-stake-banner" />
 
                 <EmptyStakingCard />
             </Column>
@@ -46,7 +48,7 @@ const StakingPositionDetailOverview = () => {
         <Column width="100%" maxWidth={480} gap={16} margin={{ horizontal: 'auto' }}>
             <EarnPositionAccountBanners account={account} />
             <StakingPositionDetailContextMessage />
-            <EthereumInstantStakeBanner />
+            <EthereumInstantStakeBanner key="instant-stake-banner" />
 
             <StakingPositionDetailStakedElsewhereBanner showFor="only-staked-elsewhere" />
             <StakingPositionDetailBalanceCard />
