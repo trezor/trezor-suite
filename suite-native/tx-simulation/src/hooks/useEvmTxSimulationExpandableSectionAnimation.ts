@@ -17,20 +17,10 @@ export const useEvmTxSimulationExpandableSectionAnimation = ({
     const measuredHeight = useSharedValue(0);
     const animatedHeight = useSharedValue(0);
     const animatedOpacity = useSharedValue(isExpanded ? 1 : 0);
-    const isCaretExpanded = useSharedValue(isExpanded);
     const animatedContentStyle = useAnimatedStyle(() => ({
         height: animatedHeight.value,
         opacity: animatedOpacity.value,
         overflow: 'hidden',
-    }));
-    const animatedCaretStyle = useAnimatedStyle(() => ({
-        transform: [
-            {
-                rotate: withTiming(`${isCaretExpanded.value ? -180 : 0}deg`, {
-                    duration: EXPAND_ANIMATION_DURATION,
-                }),
-            },
-        ],
     }));
 
     useEffect(() => {
@@ -38,8 +28,7 @@ export const useEvmTxSimulationExpandableSectionAnimation = ({
             withTiming(isExpanded ? measuredHeight.get() : 0, expandAnimationConfig),
         );
         animatedOpacity.set(withTiming(isExpanded ? 1 : 0, expandAnimationConfig));
-        isCaretExpanded.set(isExpanded);
-    }, [animatedHeight, animatedOpacity, isCaretExpanded, isExpanded, measuredHeight]);
+    }, [animatedHeight, animatedOpacity, isExpanded, measuredHeight]);
 
     const handleContentLayout = (event: LayoutChangeEvent) => {
         const nextHeight = event.nativeEvent.layout.height;
@@ -56,7 +45,6 @@ export const useEvmTxSimulationExpandableSectionAnimation = ({
     };
 
     return {
-        animatedCaretStyle,
         animatedContentStyle,
         handleContentLayout,
     };

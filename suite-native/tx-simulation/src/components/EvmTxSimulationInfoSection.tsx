@@ -1,7 +1,14 @@
 import { type ReactNode } from 'react';
 
-import { AnimatedBox, Box, Divider, HStack, PressableOpacity, Text } from '@suite-native/atoms';
-import { Icon } from '@suite-native/icons';
+import {
+    AnimatedBox,
+    AnimatedChevron,
+    Box,
+    Divider,
+    HStack,
+    PressableOpacity,
+    Text,
+} from '@suite-native/atoms';
 
 import { useEvmTxSimulationExpandableSectionAnimation } from '../hooks/useEvmTxSimulationExpandableSectionAnimation';
 
@@ -25,7 +32,7 @@ export const EvmTxSimulationInfoSection = ({
     onPress,
     title,
 }: EvmTxSimulationInfoSectionProps) => {
-    const { animatedCaretStyle, animatedContentStyle, handleContentLayout } =
+    const { animatedContentStyle, handleContentLayout } =
         useEvmTxSimulationExpandableSectionAnimation({ isExpanded });
 
     return (
@@ -34,9 +41,11 @@ export const EvmTxSimulationInfoSection = ({
             <PressableOpacity onPress={onPress}>
                 <HStack padding="sp16" justifyContent="space-between" alignItems="center">
                     <Text>{title}</Text>
-                    <AnimatedBox style={animatedCaretStyle}>
-                        <Icon name="caretDown" size="small" color="contentSecondary" />
-                    </AnimatedBox>
+                    <AnimatedChevron
+                        isExpanded={isExpanded}
+                        size="small"
+                        color="contentSecondary"
+                    />
                 </HStack>
             </PressableOpacity>
             <AnimatedBox pointerEvents={isExpanded ? 'auto' : 'none'} style={animatedContentStyle}>
