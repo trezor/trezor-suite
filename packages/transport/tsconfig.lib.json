@@ -8,7 +8,6 @@
     },
     "references": [
         { "path": "../transport-common" },
-        { "path": "../type-utils" },
         { "path": "../utils" },
         { "path": "../eslint" }
     ]
