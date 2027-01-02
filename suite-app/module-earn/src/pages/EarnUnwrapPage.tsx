@@ -14,7 +14,7 @@ import {
 
 export const EarnUnwrapPage = () => {
     const { dispatch } = useServices(injectDispatch);
-    const { account, routeParams } = useEarnRouteAccount();
+    const { account, routeParams, fallback } = useEarnRouteAccount();
     const wrappedNative = account ? getWrappedNativeToken(account.symbol) : undefined;
     // Held here rather than in UnwrapNativeToken because useLayout renders the header outside it.
     const [isFlowComplete, setIsFlowComplete] = useState(false);
@@ -37,9 +37,7 @@ export const EarnUnwrapPage = () => {
     );
 
     if (!account) {
-        return (
-            <EarnLayoutFallback layoutState={{ status: 'invalid', reason: 'missing-account' }} />
-        );
+        return <EarnLayoutFallback layoutState={fallback} />;
     }
 
     if (!wrappedNative) {

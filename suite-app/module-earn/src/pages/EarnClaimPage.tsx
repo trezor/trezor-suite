@@ -1,5 +1,6 @@
 import {
     AccountNotExists,
+    EarnLayoutFallback,
     YieldClaim,
     YieldClaimPageHeader,
     useEarnRouteAccount,
@@ -7,12 +8,16 @@ import {
 } from '@trezor/suite';
 
 export const EarnClaimPage = () => {
-    const { account } = useEarnRouteAccount();
+    const { account, routeParams, fallback } = useEarnRouteAccount();
 
     useLayout('Earn', <YieldClaimPageHeader account={account} />);
 
-    if (!account) {
+    if (!routeParams) {
         return <AccountNotExists />;
+    }
+
+    if (!account) {
+        return <EarnLayoutFallback layoutState={fallback} />;
     }
 
     return <YieldClaim account={account} />;
