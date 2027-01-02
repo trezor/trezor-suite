@@ -37,15 +37,13 @@ export const suiteForgetDeviceThunk = createThunk<
     ) => {
         const devices = selectDevices(getState());
 
-        const explicitDevice = deviceId
+        const device = deviceId
             ? devices.find(candidateDevice => candidateDevice.id === deviceId)
-            : undefined;
-        const device = explicitDevice ?? selectSelectedDevice(getState());
-        if (!device) return;
+            : selectSelectedDevice(getState());
 
         await dispatch(
             forgetDeviceThunk({
-                deviceId: device.id,
+                deviceId: deviceId ?? device?.id,
                 skipToggleModalConnection,
                 isOsUnpairingFinished,
                 skipDisconnect,

@@ -492,17 +492,16 @@ export const forgetDeviceThunk = createThunk<
     ) => {
         const devices = selectDevices(getState());
 
-        const explicitDevice = deviceId
+        // The given device may already be gone from `devices`, e.g. after it disconnected. Its
+        // persistent data is still forgotten, but never the selected device in its place.
+        const device = deviceId
             ? devices.find(candidateDevice => candidateDevice.id === deviceId)
-            : undefined;
-        const device = explicitDevice ?? selectSelectedDevice(getState());
-        if (!device) return;
-
-        const deviceInstances = getDeviceInstances(device, devices);
+            : selectSelectedDevice(getState());
+        const deviceInstances = device ? getDeviceInstances(device, devices) : [];
 
         await dispatch(
             forgetDevicePersistentDataThunk({
-                deviceId: device.id,
+                deviceId: deviceId ?? device?.id,
                 skipToggleModalConnection,
                 isOsUnpairingFinished,
                 skipDisconnect,

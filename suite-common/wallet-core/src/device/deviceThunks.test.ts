@@ -6,9 +6,10 @@ import {
 } from '@suite-common/bluetooth';
 import { type DeviceReducerState, deviceActions, prepareDeviceReducer } from '@suite-common/device';
 import { preparePersistentDeviceDataReducer } from '@suite-common/persistent-device-data';
+import { mockConnectDevice } from '@suite-common/suite-types/mocks';
 import { createTestCompositionRoot, filterThunkActionTypes } from '@suite-common/test-utils';
 import { type ThpRootState, prepareThpReducer } from '@suite-common/thp';
-import { DEVICE } from '@trezor/connect';
+import { DEVICE, TrezorPushNotificationMode, TrezorPushNotificationType } from '@trezor/connect';
 import { mockActionType, mockReducer } from '@trezor/redux-utils/mocks';
 
 import { forgetPersistentDataPreloadedStateFixture } from './__fixtures__/forgetPersistentDataPreloadedState';
@@ -20,6 +21,7 @@ import {
     forgetDevicePersistentDataThunk,
     handleDeviceDisconnectThunk,
 } from './deviceThunks';
+import { preparePushNotificationMiddleware } from './preparePushNotificationMiddleware';
 
 const deviceReducer = prepareDeviceReducer({
     actionTypes: {
@@ -55,6 +57,7 @@ type State = ForgetDevicePersistentDataThunkState & ThpRootState;
 const initStore = () =>
     createTestCompositionRoot<ForgetDevicePersistentDataThunkDeps, State>({
         extra,
+        middleware: [preparePushNotificationMiddleware(() => ({}))],
         reducer: combineReducers({
             bluetooth: bluetoothReducer,
             device: deviceReducer,
@@ -112,6 +115,35 @@ describe(forgetDevicePersistentDataThunk.name, () => {
         await store.dispatch(forgetDevicePersistentDataThunk({ deviceId: 'device-id-4' }));
         const state = store.getState();
         expect(state).toEqual(forgetPersistentDataPreloadedStateFixture);
+    });
+});
+
+describe('preparePushNotificationMiddleware', () => {
+    it.each([
+        {
+            description: 'forgets the unpaired device, not the selected one',
+            device: mockConnectDevice({ id: 'device-id-1' }),
+            remainingDevices: ['device-id-2', 'device-id-3'],
+        },
+        {
+            description: 'forgets nothing when it is not known which device was unpaired',
+            device: mockConnectDevice({ type: 'unacquired' }),
+            remainingDevices: ['device-id-1', 'device-id-2', 'device-id-3'],
+        },
+    ])('$description', async ({ device, remainingDevices }) => {
+        const store = initStore();
+        store.dispatch(deviceActions.selectDevice(store.getState().device.devices[1]));
+        store.dispatch(
+            deviceActions.devicePushNotification({
+                device,
+                mode: TrezorPushNotificationMode.NormalMode,
+                type: TrezorPushNotificationType.UNPAIR,
+            }),
+        );
+        // The middleware does not wait for the thunk.
+        await new Promise(resolve => setTimeout(resolve));
+
+        expect(store.getState().device.devices.map(d => d.id)).toEqual(remainingDevices);
     });
 });
 
