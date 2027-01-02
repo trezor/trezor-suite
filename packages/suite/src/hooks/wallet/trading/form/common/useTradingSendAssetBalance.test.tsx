@@ -20,8 +20,9 @@ jest.mock('#src/hooks/wallet/trading/form/common/useTradingAssetDecimals', () =>
     useTradingAssetDecimals: () => ({ getAssetDecimals: () => 8 }),
 }));
 
-jest.mock('#src/hooks/wallet/trading/form/common/useTradingFiatValues', () => ({
-    useTradingFiatValues: () => ({ fiatRate: { rate: 50000 }, fiatRatesUpdater: jest.fn() }),
+jest.mock('@suite-common/trading', () => ({
+    ...jest.requireActual('@suite-common/trading'),
+    useTradingFiatValues: () => ({ fiatRatesUpdater: jest.fn() }),
 }));
 
 const ACCOUNT = mockWalletAccount({ symbol: btcSymbol, formattedBalance: '2' });

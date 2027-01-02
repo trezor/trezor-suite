@@ -10,12 +10,12 @@ import {
     selectFiatRatesByFiatRateKey,
     updateFiatRatesThunk,
 } from '@suite-common/wallet-core';
-import { type FiatRatesResult, type Rate, type Timestamp } from '@suite-common/wallet-types';
 import {
-    convertAmountUnitsToSubunits,
-    getFiatRateKey,
-    toFiatCurrency,
-} from '@suite-common/wallet-utils';
+    type BaseCurrencyAmount,
+    type FiatRatesResult,
+    type Timestamp,
+} from '@suite-common/wallet-types';
+import { getFiatRateKey, toFiatCurrency } from '@suite-common/wallet-utils';
 import type { BaseCurrencyCode } from '@trezor/blockchain-link-types';
 import { useServices } from '@trezor/dependency-injection';
 import { type NetworkSymbol } from '@trezor/network-module-types';
@@ -33,17 +33,13 @@ export interface TradingFiatRatesProps {
     fiatCurrency?: BaseCurrencyCode;
     cryptoId?: CryptoId;
     amount?: string;
-    shouldSendInSats?: boolean;
     isErc4626?: boolean;
 }
 
 export interface TradingFiatRatesReturn {
-    fiatValue: string | null;
-    fiatRate: Rate | undefined;
+    fiatValue: BaseCurrencyAmount | null;
     accountBalance: string;
-    formattedBalance: string;
     symbol: NetworkSymbol;
-    networkDecimals: number;
     tokenAddress: TokenAddress | undefined;
     fiatRatesUpdater: (
         value: BaseCurrencyCode | undefined,
@@ -55,7 +51,6 @@ export const useTradingFiatValues = ({
     cryptoId,
     fiatCurrency,
     amount,
-    shouldSendInSats,
     isErc4626,
 }: TradingFiatRatesProps): TradingFiatRatesReturn | null => {
     const { dispatch } = useServices(injectDispatch);
@@ -134,18 +129,10 @@ export const useTradingFiatValues = ({
 
     if (!amount || !fiatCurrency || !network) return null;
 
-    const formattedBalance = shouldSendInSats
-        ? convertAmountUnitsToSubunits(amount, network.decimals)
-        : amount;
-    const fiatValue = toFiatCurrency({ amount, rate: fiatRate?.rate })?.toFixed(2) ?? null;
-
     return {
-        fiatValue,
-        fiatRate,
+        fiatValue: toFiatCurrency({ amount, rate: fiatRate?.rate }),
         accountBalance: amount,
-        formattedBalance,
         symbol,
-        networkDecimals: network.decimals,
         tokenAddress: contractAddress,
         fiatRatesUpdater,
     };

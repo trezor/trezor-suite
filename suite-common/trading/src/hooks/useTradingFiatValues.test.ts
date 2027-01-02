@@ -108,7 +108,7 @@ describe('useTradingFiatValues', () => {
             );
 
             expect(result.current).not.toBeNull();
-            expect(result.current?.fiatValue).toBe('50000.00');
+            expect(result.current?.fiatValue?.toString()).toBe('50000');
             expect(result.current?.symbol).toBe('btc');
             expect(result.current?.accountBalance).toBe('1');
             expect(result.current?.tokenAddress).toBeUndefined();
@@ -142,24 +142,9 @@ describe('useTradingFiatValues', () => {
             );
 
             expect(result.current).not.toBeNull();
-            expect(result.current?.fiatValue).toBe('7500.00');
+            expect(result.current?.fiatValue?.toString()).toBe('7500');
             expect(result.current?.symbol).toBe('eth');
             expect(result.current?.tokenAddress).toBeUndefined();
-        });
-
-        it('should return correct network decimals for Bitcoin', () => {
-            const preloadedState = getPreloadedState();
-
-            const { result } = renderUseTradingFiatValues(
-                {
-                    cryptoId: BITCOIN_CRYPTO_ID,
-                    fiatCurrency: 'usd',
-                    amount: '1',
-                },
-                preloadedState,
-            );
-
-            expect(result.current?.networkDecimals).toBe(8);
         });
     });
 
@@ -184,46 +169,6 @@ describe('useTradingFiatValues', () => {
 
             expect(result.current).not.toBeNull();
             expect(result.current?.fiatValue).toBeNull();
-            expect(result.current?.fiatRate).toBeUndefined();
-        });
-    });
-
-    describe('handles shouldSendInSats option', () => {
-        it('should convert amount to satoshis when shouldSendInSats is true', () => {
-            const preloadedState = getPreloadedState();
-
-            const { result } = renderUseTradingFiatValues(
-                {
-                    cryptoId: BITCOIN_CRYPTO_ID,
-                    fiatCurrency: 'usd',
-                    amount: '1',
-                    shouldSendInSats: true,
-                },
-                preloadedState,
-            );
-
-            expect(result.current).not.toBeNull();
-            // 1 BTC = 100,000,000 satoshis
-            expect(result.current?.formattedBalance).toBe('100000000');
-            expect(result.current?.accountBalance).toBe('1');
-        });
-
-        it('should not convert amount when shouldSendInSats is false', () => {
-            const preloadedState = getPreloadedState();
-
-            const { result } = renderUseTradingFiatValues(
-                {
-                    cryptoId: BITCOIN_CRYPTO_ID,
-                    fiatCurrency: 'usd',
-                    amount: '1',
-                    shouldSendInSats: false,
-                },
-                preloadedState,
-            );
-
-            expect(result.current).not.toBeNull();
-            expect(result.current?.formattedBalance).toBe('1');
-            expect(result.current?.accountBalance).toBe('1');
         });
     });
 
@@ -276,11 +221,8 @@ describe('useTradingFiatValues', () => {
 
             const returnValue = result.current as TradingFiatRatesReturn;
             expect(returnValue).toHaveProperty('fiatValue');
-            expect(returnValue).toHaveProperty('fiatRate');
             expect(returnValue).toHaveProperty('accountBalance');
-            expect(returnValue).toHaveProperty('formattedBalance');
             expect(returnValue).toHaveProperty('symbol');
-            expect(returnValue).toHaveProperty('networkDecimals');
             expect(returnValue).toHaveProperty('tokenAddress');
             expect(returnValue).toHaveProperty('fiatRatesUpdater');
         });

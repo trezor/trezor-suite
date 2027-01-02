@@ -1,6 +1,5 @@
 import type { CryptoId } from 'invity-api';
 
-import type { WalletSettings } from '@suite-common/wallet-types';
 import { getFiatRateKey } from '@suite-common/wallet-utils';
 import { act } from '@suite-native/test-utils-store';
 import {
@@ -10,7 +9,6 @@ import {
     usdcAsset,
 } from '@suite-native/trading-fixtures';
 import { useTradingFiatValues } from '@suite-native/trading-quote-utils';
-import { PROTO } from '@trezor/connect';
 import { asNetworkSymbol } from '@trezor/network-module-types';
 import { BigNumber } from '@trezor/utils';
 
@@ -25,22 +23,18 @@ jest.mock('@suite-common/fiat-services', () => ({
     fetchCurrentFiatRates: () => Promise.resolve(null),
 }));
 
-const getOverrides = (
-    walletOverrides: Record<string, unknown> = {},
-): PreloadedStatePartial<TradingTestPreloadedState> => ({
+const overrides: PreloadedStatePartial<TradingTestPreloadedState> = {
     wallet: {
         ...mockWalletFiatRatesAndSettings({
             [getFiatRateKey(asNetworkSymbol('eth'), 'usd', usdcAsset.contractAddress!)]:
                 createMockRate(1, asNetworkSymbol('eth')),
         }),
-        ...walletOverrides,
     },
-});
+};
 
 const renderUseTradingFiatValues = async (
     amount: string | undefined,
     cryptoId: CryptoId | undefined,
-    overrides: PreloadedStatePartial<TradingTestPreloadedState> = getOverrides(),
 ) => {
     const res = await renderHookWithTradingProvider(() => useTradingFiatValues(amount, cryptoId), {
         overrides,
@@ -77,7 +71,7 @@ describe('useTradingFiatValues', () => {
         it('should calculate fiat value for Bitcoin', async () => {
             const { result } = await renderUseTradingFiatValues('1', btcAsset.cryptoId);
 
-            expect(result.current?.fiatValue).toBe('50000.00');
+            expect(result.current?.fiatValue?.toString()).toBe('50000');
             expect(result.current?.symbol).toBe('btc');
             expect(result.current?.baseCurrencyAmount).toBeInstanceOf(BigNumber);
             expect(result.current?.baseCurrencyAmount?.toString()).toBe('50000');
@@ -89,27 +83,11 @@ describe('useTradingFiatValues', () => {
             const { result } = await renderUseTradingFiatValues('100', usdcAsset.cryptoId);
 
             expect(result.current).not.toBeNull();
-            expect(result.current?.fiatValue).toBe('100.00');
+            expect(result.current?.fiatValue?.toString()).toBe('100');
             expect(result.current?.symbol).toBe('eth');
             expect(result.current?.tokenAddress).toBe(usdcAsset.contractAddress!);
             expect(result.current?.baseCurrencyAmount).toBeInstanceOf(BigNumber);
             expect(result.current?.baseCurrencyAmount?.toString()).toBe('100');
-        });
-    });
-
-    describe('handles shouldSendInSats option', () => {
-        it('should convert amount to satoshis when bitcoinAmountUnit is SATOSHI', async () => {
-            const overrides = getOverrides({
-                settings: {
-                    localCurrency: 'usd',
-                    bitcoinAmountUnit: PROTO.AmountUnit.SATOSHI,
-                } as WalletSettings,
-            });
-
-            const { result } = await renderUseTradingFiatValues('1', btcAsset.cryptoId, overrides);
-
-            expect(result.current?.formattedBalance).toBe('100000000');
-            expect(result.current?.accountBalance).toBe('1');
         });
     });
 

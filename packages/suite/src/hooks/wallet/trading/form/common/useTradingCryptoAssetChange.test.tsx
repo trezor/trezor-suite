@@ -76,11 +76,8 @@ const buildDefaults = (sendCryptoSelect: TradingAssetSellOption): TradingSellFor
 
 const TRADING_FIAT_VALUES: TradingFiatRatesReturn = {
     fiatValue: null,
-    fiatRate: undefined,
     accountBalance: '2',
-    formattedBalance: '2',
     symbol: btcSymbol,
-    networkDecimals: 8,
     tokenAddress: undefined,
     fiatRatesUpdater: jest.fn(() => Promise.resolve(null)),
 };

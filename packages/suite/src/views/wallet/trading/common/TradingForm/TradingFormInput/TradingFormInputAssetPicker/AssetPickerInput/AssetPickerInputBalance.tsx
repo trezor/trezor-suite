@@ -5,12 +5,12 @@ import {
     type TRADING_FORM_SEND_CRYPTO_CURRENCY_SELECT,
     type TradingExchangeFormProps,
     type TradingSellFormProps,
+    useTradingFiatValues,
 } from '@suite-common/trading';
 import { isErc4626 } from '@suite-common/wallet-utils';
 import { Row } from '@trezor/components';
 
 import { useTradingAssetDecimals } from '#src/hooks/wallet/trading/form/common/useTradingAssetDecimals';
-import { useTradingFiatValues } from '#src/hooks/wallet/trading/form/common/useTradingFiatValues';
 import { useTradingFindAccountOrToken } from '#src/hooks/wallet/trading/form/common/useTradingFindAccountOrToken';
 import { TradingBalance } from '#src/views/wallet/trading/common/TradingBalance';
 
