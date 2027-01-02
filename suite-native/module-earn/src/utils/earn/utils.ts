@@ -40,6 +40,7 @@ export type EarnReviewErrorReaction =
     | 'pendingConflict'
     | 'pushFailed'
     | 'signFailed'
+    | 'deviceMismatch'
     | 'preparationFailed'
     | 'deviceDisconnected';
 
@@ -52,6 +53,10 @@ export const getEarnReviewErrorReaction = (
 
     if (payload?.message === 'tx-cancelled') {
         return 'none';
+    }
+
+    if (payload?.error === 'device-mismatch') {
+        return 'deviceMismatch';
     }
 
     if (payload?.error === 'push-transaction-pending-conflict') {

@@ -15,7 +15,6 @@ import {
     selectIsMevProtectionEnabled,
     selectYieldSession,
     sendFormActions,
-    signTransactionThunk,
     transactionsActions,
 } from '@suite-common/wallet-core';
 import { type AllowanceLimitType, type AllowanceTransactionType } from '@suite-common/wallet-types';
@@ -33,7 +32,10 @@ import { injectDispatch } from '@trezor/redux-utils';
 
 import { useYieldApprovalReviewNavigation } from './useYieldApprovalReviewNavigation';
 import { useYieldApprovalReviewTransaction } from './useYieldApprovalReviewTransaction';
-import { getYieldAllowanceFormDraftKey } from '../../thunks/yield/yieldApprovalThunks';
+import {
+    getYieldAllowanceFormDraftKey,
+    signYieldApprovalThunk,
+} from '../../thunks/yield/yieldApprovalThunks';
 import { type YieldReviewSigningResult } from '../../types';
 import { reportTransactionCreated } from '../../utils/earn/earnAnalyticsUtils';
 import { isUserCancelledSignError } from '../../utils/earn/utils';
@@ -159,7 +161,7 @@ export const useYieldApprovalReview = ({
 
         const deviceAccessResponse = await requestPrioritizedDeviceAccess(() =>
             dispatch(
-                signTransactionThunk({
+                signYieldApprovalThunk({
                     formState,
                     precomposedTransaction,
                     selectedAccount: flowData.account,

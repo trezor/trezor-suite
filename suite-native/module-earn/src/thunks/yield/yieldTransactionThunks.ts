@@ -15,7 +15,6 @@ import {
     type YieldPositionAction,
     type YieldRootState,
     getPushTransactionError,
-    isSigningCancelled,
     isYieldSupported,
     isYieldTxReviewForFlow,
     selectAddressDisplayType,
@@ -27,15 +26,16 @@ import {
     yieldActions,
 } from '@suite-common/wallet-core';
 import { type NativeAnalyticsDep } from '@suite-native/analytics';
-import { type SignTransactionError } from '@trezor/network-module-suite-common-types';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
 
 import { EARN_MODULE_PREFIX } from '../../constants';
 import {
+    type SignYieldTransactionError,
     pushYieldTransaction,
     signYieldTransactionOnDevice,
 } from '../../utils/earn/deviceTransactionUtils';
 import { reportTransactionCreated } from '../../utils/earn/earnAnalyticsUtils';
+import { isUserCancelledSignError } from '../../utils/earn/utils';
 
 const YIELD_TRANSACTION_THUNK_PREFIX = `${EARN_MODULE_PREFIX}/yield-transaction`;
 
@@ -55,7 +55,7 @@ export const signYieldActionReviewThunk = createThunk<
     { serializedTx: string },
     YieldActionReviewThunkPayload,
     {
-        rejectValue: SignTransactionError;
+        rejectValue: SignYieldTransactionError;
         state: SignYieldActionReviewThunkState;
         extra: SignYieldActionReviewThunkDeps;
     }
@@ -125,13 +125,13 @@ export const signYieldActionReviewThunk = createThunk<
 
         const signingResponse = await signYieldTransactionOnDevice({
             device,
-            path: flowData.account.path,
+            account: flowData.account,
             transaction: transactionForSigning,
             addressDisplayType,
         });
 
         if (!signingResponse.success) {
-            if (isSigningCancelled(signingResponse.error)) {
+            if (isUserCancelledSignError(signingResponse.error)) {
                 extra.services.analytics.report({
                     type: events.transactionCancelEvent.name,
                     payload: {
@@ -142,11 +142,7 @@ export const signYieldActionReviewThunk = createThunk<
                 });
             }
 
-            return rejectWithValue({
-                error: 'sign-transaction-failed',
-                errorCode: signingResponse.error.code,
-                message: signingResponse.error.message,
-            });
+            return rejectWithValue(signingResponse.error);
         }
 
         const currentTxReview = selectYieldTxReview(getState());

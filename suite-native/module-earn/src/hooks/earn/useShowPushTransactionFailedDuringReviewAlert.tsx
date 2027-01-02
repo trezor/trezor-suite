@@ -5,7 +5,8 @@ import { StackActions, useNavigation } from '@react-navigation/native';
 import { useAlert } from '@suite-native/alerts';
 import { Translation, type TxKeyPath } from '@suite-native/intl';
 
-export type ReviewAlertKind = 'pushFailed' | 'pendingConflict' | 'signFailed' | 'preparationFailed';
+export type ReviewAlertKind =
+    'pushFailed' | 'pendingConflict' | 'signFailed' | 'deviceMismatch' | 'preparationFailed';
 
 type AlertKeys = {
     title: TxKeyPath;
@@ -16,6 +17,10 @@ const translationKeys = {
     signFailed: {
         title: 'earn.earnReviewAlerts.notSigned.title',
         description: 'earn.earnReviewAlerts.notSigned.description',
+    },
+    deviceMismatch: {
+        title: 'earn.earnReviewAlerts.notSigned.title',
+        description: 'earn.earnReviewAlerts.notSigned.differentWalletDescription',
     },
     pushFailed: {
         title: 'earn.earnReviewAlerts.notSubmitted.title',

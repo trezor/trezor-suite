@@ -2874,6 +2874,8 @@ export const messages = {
                 title: 'Transaction was not signed',
                 description:
                     'Your account balance may have changed. Review the transaction and try again.',
+                differentWalletDescription:
+                    'This account belongs to a different wallet. Select the correct one to continue.',
             },
             notSubmitted: {
                 title: 'Transaction was not submitted',

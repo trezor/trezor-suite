@@ -13,7 +13,6 @@ import {
     type WrappedNativeFlowType,
     type YieldFlowDisplayToken,
     getPushTransactionError,
-    isSigningCancelled,
     isWrappedNativeFlowSupported,
     selectAddressDisplayType,
     selectIsMevProtectionEnabled,
@@ -23,18 +22,17 @@ import {
 } from '@suite-common/wallet-core';
 import { type Account, type FormState } from '@suite-common/wallet-types';
 import { type NativeAnalyticsDep } from '@suite-native/analytics';
-import {
-    type PrecomposedTransactionFinal,
-    type SignTransactionError,
-} from '@trezor/network-module-suite-common-types';
+import { type PrecomposedTransactionFinal } from '@trezor/network-module-suite-common-types';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
 
 import { EARN_MODULE_PREFIX } from '../../constants';
 import {
+    type SignYieldTransactionError,
     pushYieldTransaction,
     signYieldTransactionOnDevice,
 } from '../../utils/earn/deviceTransactionUtils';
 import { reportTransactionCreated } from '../../utils/earn/earnAnalyticsUtils';
+import { isUserCancelledSignError } from '../../utils/earn/utils';
 
 const WRAPPED_NATIVE_TOKEN_THUNK_PREFIX = `${EARN_MODULE_PREFIX}/wrapped-native-token`;
 
@@ -74,7 +72,7 @@ export const signWrappedNativeTokenThunk = createThunk<
     SignedWrappedNativeTokenTransaction,
     SignWrappedNativeTokenPayload,
     {
-        rejectValue: SignTransactionError;
+        rejectValue: SignYieldTransactionError;
         state: SignWrappedNativeTokenThunkState;
         extra: SignWrappedNativeTokenThunkDeps;
     }
@@ -125,24 +123,20 @@ export const signWrappedNativeTokenThunk = createThunk<
 
         const signingResponse = await signYieldTransactionOnDevice({
             device,
-            path: account.path,
+            account,
             transaction: transactionForSigning,
             addressDisplayType,
         });
 
         if (!signingResponse.success) {
-            if (isSigningCancelled(signingResponse.error)) {
+            if (isUserCancelledSignError(signingResponse.error)) {
                 extra.services.analytics.report({
                     type: events.transactionCancelEvent.name,
                     payload: { txType: 'yield', networkSymbol: account.symbol, stage: 'signing' },
                 });
             }
 
-            return rejectWithValue({
-                error: 'sign-transaction-failed',
-                errorCode: signingResponse.error.code,
-                message: signingResponse.error.message,
-            });
+            return rejectWithValue(signingResponse.error);
         }
 
         return {

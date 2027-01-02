@@ -12,7 +12,6 @@ import {
     type WalletSettingsRootState,
     type YieldRootState,
     getPushTransactionError,
-    isSigningCancelled,
     isYieldTxReviewForFlow,
     selectAddressDisplayType,
     selectIsMevProtectionEnabled,
@@ -24,15 +23,16 @@ import {
 } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { type NativeAnalyticsDep } from '@suite-native/analytics';
-import { type SignTransactionError } from '@trezor/network-module-suite-common-types';
 import { type WithServices, createThunk } from '@trezor/redux-utils';
 
 import { EARN_MODULE_PREFIX } from '../../constants';
 import {
+    type SignYieldTransactionError,
     pushYieldTransaction,
     signYieldTransactionOnDevice,
 } from '../../utils/earn/deviceTransactionUtils';
 import { reportTransactionCreated } from '../../utils/earn/earnAnalyticsUtils';
+import { isUserCancelledSignError } from '../../utils/earn/utils';
 import { buildYieldClaimRewards } from '../../utils/yield/yieldClaimReviewUtils';
 
 export const getYieldClaimFormDraftKey = (flowKey: string) => `yield-claim/${flowKey}`;
@@ -52,7 +52,7 @@ export const signYieldClaimReviewThunk = createThunk<
     { serializedTx: string },
     SignYieldClaimReviewThunkPayload,
     {
-        rejectValue: SignTransactionError;
+        rejectValue: SignYieldTransactionError;
         state: SignYieldClaimReviewThunkState;
         extra: SignYieldClaimReviewThunkDeps;
     }
@@ -106,24 +106,20 @@ export const signYieldClaimReviewThunk = createThunk<
 
         const signingResponse = await signYieldTransactionOnDevice({
             device,
-            path: account.path,
+            account,
             transaction: transactionForSigning,
             addressDisplayType,
         });
 
         if (!signingResponse.success) {
-            if (isSigningCancelled(signingResponse.error)) {
+            if (isUserCancelledSignError(signingResponse.error)) {
                 extra.services.analytics.report({
                     type: events.transactionCancelEvent.name,
                     payload: { txType: 'yield', networkSymbol: account.symbol, stage: 'signing' },
                 });
             }
 
-            return rejectWithValue({
-                error: 'sign-transaction-failed',
-                errorCode: signingResponse.error.code,
-                message: signingResponse.error.message,
-            });
+            return rejectWithValue(signingResponse.error);
         }
 
         const currentTxReview = selectYieldTxReview(getState());

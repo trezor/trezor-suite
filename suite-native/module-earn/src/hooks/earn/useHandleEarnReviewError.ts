@@ -24,6 +24,7 @@ export const useHandleEarnReviewError = (navigation: { pop: () => void }) => {
                 case 'pendingConflict':
                 case 'pushFailed':
                 case 'signFailed':
+                case 'deviceMismatch':
                 case 'preparationFailed':
                     showReviewAlert(reaction);
 
