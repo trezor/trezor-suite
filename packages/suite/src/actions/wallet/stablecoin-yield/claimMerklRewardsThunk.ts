@@ -30,7 +30,11 @@ import {
     openEarnTransactionSimulationThunk,
     sendEarnTransaction,
 } from '../earnTransaction';
-import { getYieldSubmitErrorAnalyticsMessage, showYieldSubmitErrorThunk } from './signingHelpers';
+import {
+    getYieldSubmitErrorAnalyticsMessage,
+    logYieldSubmitError,
+    showYieldSubmitErrorThunk,
+} from './signingHelpers';
 
 type ClaimMerklReward = YieldAccountsRewards[number]['rewards'][number];
 
@@ -271,7 +275,7 @@ export const claimMerklRewardsThunk = createThunk<
                 );
             }
 
-            console.error(error);
+            logYieldSubmitError('Yield reward claim failed', error);
             reportSubmitError(getYieldSubmitErrorAnalyticsMessage(error));
             dispatch(showYieldSubmitErrorThunk({ flowType: 'claim', flowKey, error }));
         } finally {

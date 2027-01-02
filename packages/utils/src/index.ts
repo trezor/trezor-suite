@@ -29,6 +29,7 @@ export * from './formatBigUintToLE';
 export * from './getErrorMessage';
 export * from './getIndexOrThrow';
 export * from './getLocaleSeparators';
+export * from './getLoggableError';
 export * from './getRandomInt';
 export * from './getRandomString';
 export * from './getSynchronize';

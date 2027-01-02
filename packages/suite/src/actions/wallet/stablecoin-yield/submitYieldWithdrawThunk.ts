@@ -21,7 +21,11 @@ import {
     openEarnTransactionSimulationThunk,
     sendEarnTransaction,
 } from '../earnTransaction';
-import { getYieldSubmitErrorAnalyticsMessage, showYieldSubmitErrorThunk } from './signingHelpers';
+import {
+    getYieldSubmitErrorAnalyticsMessage,
+    logYieldSubmitError,
+    showYieldSubmitErrorThunk,
+} from './signingHelpers';
 
 type SubmitYieldWithdrawPayload = {
     flowKey: string;
@@ -178,7 +182,7 @@ export const submitYieldWithdrawThunk = createThunk<
                     }),
                 );
             }
-            console.error(error);
+            logYieldSubmitError('Yield withdrawal failed', error);
             reportSubmitError(getYieldSubmitErrorAnalyticsMessage(error));
             dispatch(showYieldSubmitErrorThunk({ ...sessionParams, error }));
         } finally {

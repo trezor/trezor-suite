@@ -1,11 +1,17 @@
 import { type Dispatch } from '@reduxjs/toolkit';
 
+import { WALLET_MISMATCH_ERROR_CODE } from '@suite/device';
 import { notificationsActions } from '@suite-common/toast-notifications';
-import { type YieldFlowType, yieldActions } from '@suite-common/wallet-core';
+import {
+    type YieldFlowType,
+    getReportableErrorCode,
+    yieldActions,
+} from '@suite-common/wallet-core';
+import { getLoggableError } from '@trezor/utils';
 
 import { getDeviceErrorMessage } from '#src/utils/wallet/getDeviceErrorMessage';
 
-import { isEarnBroadcastError } from '../earnTransaction';
+import { PUSH_TRANSACTION_FAILED_CAUSE, isEarnBroadcastError } from '../earnTransaction';
 
 export const getYieldErrorTranslationKey = (error: unknown) => {
     if (!(error instanceof Error)) {
@@ -55,3 +61,17 @@ export const showYieldSubmitErrorThunk =
 
 export const getYieldSubmitErrorAnalyticsMessage = (error: unknown) =>
     isEarnBroadcastError(error) ? 'push-failed' : 'submit-failed';
+
+const OWN_ERROR_CODES: string[] = [PUSH_TRANSACTION_FAILED_CAUSE, WALLET_MISMATCH_ERROR_CODE];
+
+const getYieldSubmitErrorCode = (error: unknown) => {
+    const cause = error instanceof Error ? error.cause : undefined;
+
+    if (typeof cause !== 'string') return undefined;
+
+    return OWN_ERROR_CODES.includes(cause) ? cause : getReportableErrorCode(cause);
+};
+
+export const logYieldSubmitError = (text: string, error: unknown) => {
+    console.error(getLoggableError(text, error, getYieldSubmitErrorCode(error)));
+};

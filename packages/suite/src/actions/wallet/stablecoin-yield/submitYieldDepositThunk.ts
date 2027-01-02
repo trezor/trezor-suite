@@ -22,7 +22,11 @@ import {
     openEarnTransactionSimulationThunk,
     sendEarnTransaction,
 } from '../earnTransaction';
-import { getYieldSubmitErrorAnalyticsMessage, showYieldSubmitErrorThunk } from './signingHelpers';
+import {
+    getYieldSubmitErrorAnalyticsMessage,
+    logYieldSubmitError,
+    showYieldSubmitErrorThunk,
+} from './signingHelpers';
 
 type SubmitYieldDepositPayload = {
     flowKey: string;
@@ -185,7 +189,7 @@ export const submitYieldDepositThunk = createThunk<
                     }),
                 );
             }
-            console.error(error);
+            logYieldSubmitError('Yield deposit failed', error);
             extra.services.analytics.report({
                 type: events.yieldDepositEvent.name,
                 payload: {

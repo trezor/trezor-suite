@@ -24,6 +24,7 @@ import {
     getYieldDeviceErrorMessage,
     getYieldErrorTranslationKey,
     getYieldSubmitErrorAnalyticsMessage,
+    logYieldSubmitError,
 } from './stablecoin-yield/signingHelpers';
 import { addToken } from './tokenActions';
 
@@ -249,7 +250,7 @@ export const submitWrapNativeTokenThunk = createThunk<
                     }),
                 );
             }
-            console.error(error);
+            logYieldSubmitError('Native token wrap failed', error);
             reportError(getYieldSubmitErrorAnalyticsMessage(error));
             const deviceError = getYieldDeviceErrorMessage(error);
             dispatch(
