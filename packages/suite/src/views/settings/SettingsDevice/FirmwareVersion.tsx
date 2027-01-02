@@ -1,6 +1,6 @@
 import { useDevice } from '@suite/device';
 import { Translation, useTranslation } from '@suite/intl';
-import { Anchor, SettingsAnchor, gotoThunk } from '@suite/router';
+import { SettingsAnchor, gotoThunk } from '@suite/router';
 import { type AcquiredDevice } from '@suite-common/suite-types';
 import { getChangelogUrl } from '@suite-common/suite-utils';
 import { Button, Tooltip } from '@trezor/components';
@@ -9,6 +9,7 @@ import { getFirmwareVersion } from '@trezor/device-utils';
 import { SectionItem } from '@trezor/product-components';
 import { injectDispatch } from '@trezor/redux-utils';
 
+import { AnchoredSectionItem } from '#src/components/settings/AnchoredSectionItem';
 import { preloadForegroundApp } from '#src/components/suite/modals/ModalSwitcher/lazyForegroundApps';
 
 type GetButtonLabelIdParams = { device: AcquiredDevice };
@@ -52,60 +53,52 @@ export const FirmwareVersion = ({ isDeviceLocked }: FirmwareVersionProps) => {
     const handlePreload = () => preloadForegroundApp('firmware');
 
     return (
-        <Anchor anchorId={SettingsAnchor.FirmwareVersion}>
-            {({ anchorId, anchorRef, shouldHighlight }) => (
-                <SectionItem
-                    data-testid={anchorId}
-                    ref={anchorRef}
-                    shouldHighlight={shouldHighlight}
-                    title={<Translation id="TR_FIRMWARE_VERSION" />}
-                    description={
-                        currentFwVersion ? (
-                            <Translation
-                                id="TR_YOUR_FIRMWARE_VERSION"
-                                values={{
-                                    version: (
-                                        <Tooltip content={revision} display="inline-flex">
-                                            <Button
-                                                intent="neutral"
-                                                priority="secondary"
-                                                size="small"
-                                                isDisabled={!revision}
-                                                href={revision ? changelogUrl : undefined}
-                                                margin={{ left: 4 }}
-                                            >
-                                                {device.firmware === 'valid'
-                                                    ? `${currentFwVersion} (${translationString('TR_UP_TO_DATE').toLowerCase()})`
-                                                    : currentFwVersion}
-                                            </Button>
-                                        </Tooltip>
-                                    ),
-                                }}
-                            />
-                        ) : (
-                            <Translation id="TR_YOUR_CURRENT_FIRMWARE_UNKNOWN" />
-                        )
-                    }
-                    actions={
-                        <SectionItem.Button
-                            intent="brand"
-                            onClick={handleUpdate}
-                            onMouseEnter={handlePreload}
-                            onFocus={handlePreload}
-                            data-testid="@settings/device/update-button"
-                            isDisabled={isDeviceLocked}
-                            tooltip={{
-                                isActive: isDeviceLocked,
-                                content: (
-                                    <Translation id="TR_SETTINGS_DEVICE_BANNER_TITLE_REMEMBERED" />
-                                ),
-                            }}
-                        >
-                            <Translation id={getButtonLabelId({ device })} />
-                        </SectionItem.Button>
-                    }
-                />
-            )}
-        </Anchor>
+        <AnchoredSectionItem
+            anchorId={SettingsAnchor.FirmwareVersion}
+            title={<Translation id="TR_FIRMWARE_VERSION" />}
+            description={
+                currentFwVersion ? (
+                    <Translation
+                        id="TR_YOUR_FIRMWARE_VERSION"
+                        values={{
+                            version: (
+                                <Tooltip content={revision} display="inline-flex">
+                                    <Button
+                                        intent="neutral"
+                                        priority="secondary"
+                                        size="small"
+                                        isDisabled={!revision}
+                                        href={revision ? changelogUrl : undefined}
+                                        margin={{ left: 4 }}
+                                    >
+                                        {device.firmware === 'valid'
+                                            ? `${currentFwVersion} (${translationString('TR_UP_TO_DATE').toLowerCase()})`
+                                            : currentFwVersion}
+                                    </Button>
+                                </Tooltip>
+                            ),
+                        }}
+                    />
+                ) : (
+                    <Translation id="TR_YOUR_CURRENT_FIRMWARE_UNKNOWN" />
+                )
+            }
+            actions={
+                <SectionItem.Button
+                    intent="brand"
+                    onClick={handleUpdate}
+                    onMouseEnter={handlePreload}
+                    onFocus={handlePreload}
+                    data-testid="@settings/device/update-button"
+                    isDisabled={isDeviceLocked}
+                    tooltip={{
+                        isActive: isDeviceLocked,
+                        content: <Translation id="TR_SETTINGS_DEVICE_BANNER_TITLE_REMEMBERED" />,
+                    }}
+                >
+                    <Translation id={getButtonLabelId({ device })} />
+                </SectionItem.Button>
+            }
+        />
     );
 };

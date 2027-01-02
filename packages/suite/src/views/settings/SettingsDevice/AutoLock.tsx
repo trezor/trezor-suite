@@ -3,13 +3,14 @@ import type { Locale } from 'date-fns';
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { useDevice } from '@suite/device';
 import { Translation } from '@suite/intl';
-import { Anchor, SettingsAnchor } from '@suite/router';
+import { SettingsAnchor } from '@suite/router';
 import { formatDurationStrict } from '@suite-common/suite-utils';
 import { useServices } from '@trezor/dependency-injection';
 import { SectionItem } from '@trezor/product-components';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { applySettingsThunk } from '#src/actions/settings/deviceSettingsActions';
+import { AnchoredSectionItem } from '#src/components/settings/AnchoredSectionItem';
 import { useConnectedDateFnsLocale } from '#src/hooks/suite/useConnectedDateFnsLocale';
 
 // auto lock times in seconds; allowed lock times by device: <1 minute, 6 days>
@@ -58,34 +59,26 @@ export const AutoLock = ({ isDeviceLocked }: AutoLockProps) => {
     };
 
     return (
-        <Anchor anchorId={SettingsAnchor.Autolock}>
-            {({ anchorId, anchorRef, shouldHighlight }) => (
-                <SectionItem
-                    data-testid={anchorId}
-                    ref={anchorRef}
-                    shouldHighlight={shouldHighlight}
-                    title={<Translation id="TR_DEVICE_SETTINGS_AUTO_LOCK" />}
-                    description={<Translation id="TR_DEVICE_SETTINGS_AUTO_LOCK_SUBHEADING" />}
-                    actions={
-                        <SectionItem.Select
-                            placeholder=""
-                            onChange={handleChange}
-                            options={[AUTO_LOCK_OPTIONS]}
-                            value={AUTO_LOCK_OPTIONS.options.find(
-                                option => autoLockDelay && autoLockDelay / 1000 === option.value,
-                            )}
-                            isDisabled={isDeviceLocked}
-                            tooltip={{
-                                isActive: isDeviceLocked,
-                                content: (
-                                    <Translation id="TR_SETTINGS_DEVICE_BANNER_TITLE_REMEMBERED" />
-                                ),
-                            }}
-                            data-testid="@settings/auto-lock-select"
-                        />
-                    }
+        <AnchoredSectionItem
+            anchorId={SettingsAnchor.Autolock}
+            title={<Translation id="TR_DEVICE_SETTINGS_AUTO_LOCK" />}
+            description={<Translation id="TR_DEVICE_SETTINGS_AUTO_LOCK_SUBHEADING" />}
+            actions={
+                <SectionItem.Select
+                    placeholder=""
+                    onChange={handleChange}
+                    options={[AUTO_LOCK_OPTIONS]}
+                    value={AUTO_LOCK_OPTIONS.options.find(
+                        option => autoLockDelay && autoLockDelay / 1000 === option.value,
+                    )}
+                    isDisabled={isDeviceLocked}
+                    tooltip={{
+                        isActive: isDeviceLocked,
+                        content: <Translation id="TR_SETTINGS_DEVICE_BANNER_TITLE_REMEMBERED" />,
+                    }}
+                    data-testid="@settings/auto-lock-select"
                 />
-            )}
-        </Anchor>
+            }
+        />
     );
 };

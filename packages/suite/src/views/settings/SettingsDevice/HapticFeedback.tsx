@@ -1,13 +1,13 @@
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { useDevice } from '@suite/device';
 import { Translation } from '@suite/intl';
-import { Anchor, SettingsAnchor } from '@suite/router';
+import { SettingsAnchor } from '@suite/router';
 import { Switch, Tooltip } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
-import { SectionItem } from '@trezor/product-components';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { applySettingsThunk } from '#src/actions/settings/deviceSettingsActions';
+import { AnchoredSectionItem } from '#src/components/settings/AnchoredSectionItem';
 
 interface DeviceLabelProps {
     isDeviceLocked: boolean;
@@ -36,31 +36,23 @@ export const HapticFeedback = ({ isDeviceLocked }: DeviceLabelProps) => {
     };
 
     return (
-        <Anchor anchorId={SettingsAnchor.HapticFeedback}>
-            {({ anchorId, anchorRef, shouldHighlight }) => (
-                <SectionItem
-                    data-testid={anchorId}
-                    ref={anchorRef}
-                    shouldHighlight={shouldHighlight}
-                    title={<Translation id="TR_DEVICE_SETTINGS_HAPTIC_FEEDBACK_TITLE" />}
-                    description={<Translation id="TR_DEVICE_SETTINGS_HAPTIC_FEEDBACK_DESC" />}
-                    actions={
-                        <Tooltip
-                            isActive={isDeviceLocked}
-                            content={
-                                <Translation id="TR_SETTINGS_DEVICE_BANNER_TITLE_REMEMBERED" />
-                            }
-                        >
-                            <Switch
-                                isChecked={hapticEnabled}
-                                onChange={handleChange}
-                                isDisabled={isDeviceLocked}
-                                data-testid="@settings/device/haptic-switch"
-                            />
-                        </Tooltip>
-                    }
-                />
-            )}
-        </Anchor>
+        <AnchoredSectionItem
+            anchorId={SettingsAnchor.HapticFeedback}
+            title={<Translation id="TR_DEVICE_SETTINGS_HAPTIC_FEEDBACK_TITLE" />}
+            description={<Translation id="TR_DEVICE_SETTINGS_HAPTIC_FEEDBACK_DESC" />}
+            actions={
+                <Tooltip
+                    isActive={isDeviceLocked}
+                    content={<Translation id="TR_SETTINGS_DEVICE_BANNER_TITLE_REMEMBERED" />}
+                >
+                    <Switch
+                        isChecked={hapticEnabled}
+                        onChange={handleChange}
+                        isDisabled={isDeviceLocked}
+                        data-testid="@settings/device/haptic-switch"
+                    />
+                </Tooltip>
+            }
+        />
     );
 };

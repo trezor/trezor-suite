@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 
 import { useDevice } from '@suite/device';
 import { Translation } from '@suite/intl';
-import { Anchor, SettingsAnchor } from '@suite/router';
+import { SettingsAnchor } from '@suite/router';
 import { selectSupportedDeviceLanguages } from '@suite-common/device';
 import { type Locale } from '@suite-common/locale';
 import { useServices } from '@trezor/dependency-injection';
@@ -10,6 +10,7 @@ import { SectionItem } from '@trezor/product-components';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { changeLanguageThunk } from '#src/actions/settings/deviceSettingsActions';
+import { AnchoredSectionItem } from '#src/components/settings/AnchoredSectionItem';
 import { useSelector } from '#src/hooks/suite/useSelector';
 
 interface ChangeLanguageProps {
@@ -46,30 +47,22 @@ export const ChangeLanguage = ({ isDeviceLocked }: ChangeLanguageProps) => {
     );
 
     return (
-        <Anchor anchorId={SettingsAnchor.FirmwareLanguage}>
-            {({ anchorId, anchorRef, shouldHighlight }) => (
-                <SectionItem
-                    data-testid={anchorId}
-                    ref={anchorRef}
-                    shouldHighlight={shouldHighlight}
-                    title={<Translation id="TR_LANGUAGE" />}
-                    actions={
-                        <SectionItem.Select
-                            value={selectedValue}
-                            options={languageOptions}
-                            onChange={onChange}
-                            isDisabled={isDeviceLocked}
-                            tooltip={{
-                                isActive: isDeviceLocked,
-                                content: (
-                                    <Translation id="TR_SETTINGS_DEVICE_BANNER_TITLE_REMEMBERED" />
-                                ),
-                            }}
-                            data-testid="@settings/device/firmware-language-select"
-                        />
-                    }
+        <AnchoredSectionItem
+            anchorId={SettingsAnchor.FirmwareLanguage}
+            title={<Translation id="TR_LANGUAGE" />}
+            actions={
+                <SectionItem.Select
+                    value={selectedValue}
+                    options={languageOptions}
+                    onChange={onChange}
+                    isDisabled={isDeviceLocked}
+                    tooltip={{
+                        isActive: isDeviceLocked,
+                        content: <Translation id="TR_SETTINGS_DEVICE_BANNER_TITLE_REMEMBERED" />,
+                    }}
+                    data-testid="@settings/device/firmware-language-select"
                 />
-            )}
-        </Anchor>
+            }
+        />
     );
 };

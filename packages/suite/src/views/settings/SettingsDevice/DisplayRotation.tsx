@@ -3,16 +3,16 @@ import { type JSX } from 'react';
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { useDevice } from '@suite/device';
 import { Translation } from '@suite/intl';
-import { Anchor, SettingsAnchor } from '@suite/router';
+import { SettingsAnchor } from '@suite/router';
 import { Icon, SelectBar, Tooltip } from '@trezor/components';
 import { type DisplayRotation as DisplayRotationType, PROTO } from '@trezor/connect';
 import { useServices } from '@trezor/dependency-injection';
 import { DeviceModelInternal } from '@trezor/device-utils';
 import { ArrowDownIcon, ArrowLeftIcon, ArrowRightIcon, ArrowUpIcon } from '@trezor/icons';
-import { SectionItem } from '@trezor/product-components';
 import { injectDispatch } from '@trezor/redux-utils';
 
 import { applySettingsThunk } from '#src/actions/settings/deviceSettingsActions';
+import { AnchoredSectionItem } from '#src/components/settings/AnchoredSectionItem';
 
 type Rotation = { label: JSX.Element; value: DisplayRotationType };
 
@@ -76,40 +76,32 @@ export const DisplayRotation = ({ isDeviceLocked }: DisplayRotationProps) => {
     const currentRotation = device?.features?.display_rotation;
 
     return (
-        <Anchor anchorId={SettingsAnchor.DisplayRotation}>
-            {({ anchorId, anchorRef, shouldHighlight }) => (
-                <SectionItem
-                    data-testid={anchorId}
-                    ref={anchorRef}
-                    shouldHighlight={shouldHighlight}
-                    title={<Translation id="TR_DEVICE_SETTINGS_DISPLAY_ROTATION" />}
-                    actions={
-                        <Tooltip
-                            isActive={isDeviceLocked}
-                            content={
-                                <Translation id="TR_SETTINGS_DEVICE_BANNER_TITLE_REMEMBERED" />
-                            }
-                        >
-                            <SelectBar
-                                isDisabled={isDeviceLocked}
-                                data-testid="@settings/device/rotation-button"
-                                selectedOption={currentRotation ?? undefined}
-                                options={DISPLAY_ROTATIONS}
-                                size="small"
-                                onChange={(value: DisplayRotationType) => {
-                                    dispatch(applySettingsThunk({ display_rotation: value }));
-                                    analytics.report({
-                                        type: events.settingsDeviceChangeOrientationEvent.name,
-                                        payload: {
-                                            value: PROTO.Enum_DisplayRotation[value],
-                                        },
-                                    });
-                                }}
-                            />
-                        </Tooltip>
-                    }
-                />
-            )}
-        </Anchor>
+        <AnchoredSectionItem
+            anchorId={SettingsAnchor.DisplayRotation}
+            title={<Translation id="TR_DEVICE_SETTINGS_DISPLAY_ROTATION" />}
+            actions={
+                <Tooltip
+                    isActive={isDeviceLocked}
+                    content={<Translation id="TR_SETTINGS_DEVICE_BANNER_TITLE_REMEMBERED" />}
+                >
+                    <SelectBar
+                        isDisabled={isDeviceLocked}
+                        data-testid="@settings/device/rotation-button"
+                        selectedOption={currentRotation ?? undefined}
+                        options={DISPLAY_ROTATIONS}
+                        size="small"
+                        onChange={(value: DisplayRotationType) => {
+                            dispatch(applySettingsThunk({ display_rotation: value }));
+                            analytics.report({
+                                type: events.settingsDeviceChangeOrientationEvent.name,
+                                payload: {
+                                    value: PROTO.Enum_DisplayRotation[value],
+                                },
+                            });
+                        }}
+                    />
+                </Tooltip>
+            }
+        />
     );
 };
