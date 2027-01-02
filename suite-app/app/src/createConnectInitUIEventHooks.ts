@@ -12,8 +12,8 @@ type ConnectInitUIEventHooksDeps = {
 export const createConnectInitUIEventHooks = (
     deps: ConnectInitUIEventHooksDeps,
 ): ConnectInitUIEventHooks => ({
-    [UI_EVENTS.PIN_INVALID_ATTEMPTS_DEPLETED]: () => {
-        deps.dispatch(openModal({ type: UI_EVENTS.PIN_INVALID_ATTEMPTS_DEPLETED }));
+    [UI_EVENTS.PIN_INVALID_ATTEMPTS_DEPLETED]: device => {
+        deps.dispatch(openModal({ type: UI_EVENTS.PIN_INVALID_ATTEMPTS_DEPLETED, device }));
         deps.dispatch(preserveModal());
     },
     [UI_REQUESTS.REQUEST_WORD]: () => {

@@ -8,7 +8,7 @@ import {
     type EvmSelectedFee,
     type FeeLevelLabel,
 } from '@suite-common/wallet-types';
-import { type UI_EVENTS } from '@trezor/connect';
+import { type Device, type UI_EVENTS } from '@trezor/connect';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { type Deferred } from '@trezor/utils';
 
@@ -82,6 +82,7 @@ export type UserContextPayload =
       }
     | {
           type: typeof UI_EVENTS.PIN_INVALID_ATTEMPTS_DEPLETED;
+          device: Device;
       }
     | {
           type: 'device-authenticity-check-opt-out';

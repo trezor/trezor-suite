@@ -55,5 +55,9 @@ export const defaultTrezorUIEventHandlerThunk = createThunk<
         }
     }
 
-    connectInitUIEventHooks[action.type]?.();
+    if (action.type === UI_EVENTS.PIN_INVALID_ATTEMPTS_DEPLETED) {
+        connectInitUIEventHooks[action.type]?.(action.payload.device);
+    } else {
+        connectInitUIEventHooks[action.type]?.();
+    }
 });
