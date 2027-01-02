@@ -246,6 +246,10 @@ export type ToastPayload<TranslationKey extends UnknownTranslationKey = UnknownT
           type: 'suite-sync-keys-error';
       }
     | {
+          type: 'staking-sign-error' | 'staking-broadcast-error';
+          code: string;
+      }
+    | {
           type: 'tor-toggle-error';
           error: TranslationKey;
       }

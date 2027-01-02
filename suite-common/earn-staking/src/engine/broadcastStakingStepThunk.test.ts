@@ -292,7 +292,7 @@ describe('broadcastStakingStepThunk', () => {
         expect(actions.filter(transactionsActions.addTransaction.match)).toEqual([]);
         expect(actions.filter(notificationsActions.addToast.match)).not.toContainEqual(
             expect.objectContaining({
-                payload: expect.objectContaining({ type: 'broadcast-tx-error' }),
+                payload: expect.objectContaining({ type: 'staking-broadcast-error' }),
             }),
         );
         expect(trackStakingStepConfirmationThunk).toHaveBeenCalledWith({
@@ -655,8 +655,8 @@ describe('broadcastStakingStepThunk', () => {
         expect(actions.filter(notificationsActions.addToast.match)).toEqual([
             expect.objectContaining({
                 payload: expect.objectContaining({
-                    type: 'broadcast-tx-error',
-                    error: 'report-failed',
+                    type: 'staking-broadcast-error',
+                    code: 'report-failed',
                 }),
             }),
         ]);

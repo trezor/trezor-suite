@@ -234,8 +234,8 @@ export const broadcastStakingStepThunk = createThunk<
 
             dispatch(
                 notificationsActions.addToast({
-                    type: 'broadcast-tx-error',
-                    error: broadcast.code ?? 'unknown',
+                    type: 'staking-broadcast-error',
+                    code: broadcast.code ?? 'unknown',
                 }),
             );
 
