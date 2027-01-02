@@ -4,6 +4,7 @@ import {
     type BuyFormAmountChange,
     type BuyFormCountrySubdivisionChange,
     type BuyFormReceiveAccountAddressChange,
+    type BuyQuote,
     type ExternalReceiveChange,
     type TradingCountryCode,
     type TradingPaymentMethodProps,
@@ -43,6 +44,6 @@ export const useBuyFormActions = () => {
         changeProvider: (provider: string) =>
             dispatch(buyFormActions.providerChanged({ provider })),
         fillAmountLimit: () => dispatch(fillBuyFormAmountLimitThunk()),
-        submit: () => dispatch(continueBuyFormThunk()),
+        submit: (quote: BuyQuote) => dispatch(continueBuyFormThunk({ quote })),
     };
 };

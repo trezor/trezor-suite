@@ -1,16 +1,15 @@
 import { useSelector } from 'react-redux';
 
 import { selectIsTorEnabled } from '@suite/tor';
-import { selectBuyFormHasQuote, selectBuyFormIsFetchingQuotes } from '@suite-common/trading';
+import { useBuyFormQuote } from '@suite-common/trading';
 
 import { TorWarningBanner } from '../../../components/TorWarningBanner/TorWarningBanner';
 
 export const BuyTorWarning = () => {
     const isTorEnabled = useSelector(selectIsTorEnabled);
-    const hasQuote = useSelector(selectBuyFormHasQuote);
-    const isFetchingQuotes = useSelector(selectBuyFormIsFetchingQuotes);
+    const { quote, isLoading } = useBuyFormQuote();
 
-    if (!isTorEnabled || hasQuote || isFetchingQuotes) {
+    if (!isTorEnabled || quote || isLoading) {
         return null;
     }
 

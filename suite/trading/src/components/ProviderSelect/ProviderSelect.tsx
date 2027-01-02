@@ -5,8 +5,7 @@ import { Box, CardList, Column, Grid, Modal, Skeleton } from '@trezor/components
 
 import { FormSelectRow } from '../FormSelectRow/FormSelectRow';
 import { KYCRequiredLabel } from '../KYCRequiredLabel/KYCRequiredLabel';
-import { ProviderLabel } from '../ProviderLabel/ProviderLabel';
-import { type ProviderLabelValues } from '../ProviderLabel/providerLabelMapper';
+import { ProviderLabel, type ProviderLabelValues } from '../ProviderLabel/ProviderLabel';
 
 type ProviderSelectOption = ProviderLabelValues & {
     value: string;

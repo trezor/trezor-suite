@@ -39,6 +39,12 @@ export const createCatalogQuery = <TCatalog>(
     const getCachedCatalog = (queryClient: QueryClient) =>
         queryClient.getQueryData<TCatalog>(queryKey);
 
+    const ensureCatalog = (queryClient: QueryClient) =>
+        queryClient.query({
+            ...getQueryOptions(),
+            staleTime: 'static',
+        });
+
     const useCatalogQuery = <TData = TCatalog>(
         options?: Omit<
             UseQueryOptions<TCatalog, Error, TData, TradingCatalogQueryKey>,
@@ -52,5 +58,5 @@ export const createCatalogQuery = <TCatalog>(
             select: options?.select,
         });
 
-    return { getQueryOptions, getCachedCatalog, useCatalogQuery };
+    return { getQueryOptions, getCachedCatalog, ensureCatalog, useCatalogQuery };
 };

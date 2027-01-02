@@ -1,22 +1,17 @@
 import { useSelector } from 'react-redux';
 
-import { selectSelectedBuyProviderId, useBuyCatalogQuery } from '@suite-common/trading';
+import { selectSubmittedBuyQuote } from '@suite-common/trading';
 
-import { mapProviderToProviderLabel } from '../../../components/ProviderLabel/providerLabelMapper';
-
+/**
+ * The provider of the buy quote saved for the confirm step.
+ */
 export const useSelectedBuyProvider = () => {
-    const providerId = useSelector(selectSelectedBuyProviderId);
-    const { data: provider } = useBuyCatalogQuery({
-        enabled: !!providerId,
-        select: ({ providerInfos }) => (providerId ? providerInfos[providerId] : undefined),
-    });
-    const { logoUrl } = mapProviderToProviderLabel(provider, providerId);
+    const provider = useSelector(selectSubmittedBuyQuote)?.provider;
 
     return {
-        name: provider?.companyName ?? providerId ?? '',
+        name: provider?.companyName ?? '',
         companyName: provider?.companyName,
-        logoUrl,
+        logoUrl: provider?.logoUrl,
         termsUrl: provider?.termsUrl,
-        isLoading: !!providerId && !provider,
     };
 };

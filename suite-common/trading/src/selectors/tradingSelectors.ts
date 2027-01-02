@@ -86,7 +86,6 @@ import {
     hasEip712SignDataType,
     requiresErc20Approval,
 } from '../utils/exchange/exchangeUtils';
-import { getBuyOffersByProvider } from '../utils/offerProviderUtils';
 import { isAccountEligibleForTrade } from '../utils/tradingAccountUtils';
 
 export { EMPTY_GROUPED_EXCHANGE_QUOTES_BY_RATE_TYPE, type GroupedExchangeQuotesByRateType };
@@ -326,11 +325,6 @@ export const selectTradingBuyQuotesByPaymentMethod = createMemoizedSelector(
         returnStableArrayIfEmpty(
             paymentMethod ? getTradingQuotesByPaymentMethod<'buy'>(quotes, paymentMethod) : [],
         ),
-);
-
-export const selectTradingBuyOfferQuotes = createMemoizedSelector(
-    [selectTradingBuyQuotesByPaymentMethod],
-    quotes => returnStableArrayIfEmpty(getBuyOffersByProvider(quotes)),
 );
 
 export const selectTradingExchangeIsLoading = (state: TradingRootState) =>

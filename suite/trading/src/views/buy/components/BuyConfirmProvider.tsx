@@ -2,7 +2,7 @@ import { ProviderInfoItem } from '../../../components/ProviderInfoItem/ProviderI
 import { useSelectedBuyProvider } from '../hooks/useSelectedBuyProvider';
 
 export const BuyConfirmProvider = () => {
-    const { name, logoUrl, isLoading } = useSelectedBuyProvider();
+    const { name, logoUrl } = useSelectedBuyProvider();
 
-    return <ProviderInfoItem isLoading={isLoading} name={name} logoUrl={logoUrl} />;
+    return <ProviderInfoItem name={name} logoUrl={logoUrl} />;
 };

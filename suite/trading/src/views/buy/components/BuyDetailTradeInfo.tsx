@@ -30,11 +30,7 @@ export const BuyDetailTradeInfo = () => {
                     />
                 </PaymentMethodInfoItem>
             )}
-            <ProviderInfoItem
-                isLoading={false}
-                name={provider?.companyName ?? ''}
-                logoUrl={providerLogoUrl}
-            />
+            <ProviderInfoItem name={provider?.companyName ?? ''} logoUrl={providerLogoUrl} />
         </DetailTradeInfo>
     );
 };

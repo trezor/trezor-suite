@@ -1,14 +1,12 @@
 export { getOtcProvidersByCountry, useFetchOtc } from './useFetchOtc';
 export {
     type BuyCatalog,
-    getCachedBuyProvider,
     getBuyCatalogQueryOptions,
     hasBuyProviders,
     useHasBuyProviders,
     useIsBuyAvailableForNetworkSymbol,
     useBuyCatalogCryptoIds,
     useBuyCatalogQuery,
-    useBuyProviders,
     useBuySupportedFiatCurrencies,
 } from './catalogs/useBuyCatalogQuery';
 export {
@@ -49,3 +47,8 @@ export {
     useTradingCoinSymbol,
     useTradingInfoCatalogQuery,
 } from './catalogs/useTradingInfoCatalogQuery';
+export { type BuyQuote, getBuyTradeFromQuote } from './buy/buyQuote';
+export { useBuyFormAmount, useBuyFormBaseCurrencyAmount } from './buy/useBuyFormAmount';
+export { useBuyFormQuote } from './buy/useBuyFormQuote';
+export { useBuyPaymentMethodQuotes } from './buy/useBuyPaymentMethodQuotes';
+export { useBuyProviderQuotes } from './buy/useBuyProviderQuotes';
