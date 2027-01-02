@@ -84,7 +84,7 @@ export class GetAccountInfo extends CommonPopupFlow<'getAccountInfo'> {
     }
 
     protected async callMethod(payload: PopupFlowPayload<'getAccountInfo'>) {
-        const device = this.getSelectedDevice();
+        const device = this.getCallDevice();
         this.dispatch(connectPopupActions.setCallDevicePath(device.path));
 
         const { bundle, ...common } = payload;

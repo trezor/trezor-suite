@@ -25,6 +25,7 @@ import {
     connectPopupCallInnerThunk,
     connectPopupLoadSelectAccountPageThunk,
     connectPopupSelectManualAccountThunk,
+    connectPopupVerifySelectAccountThunk,
 } from './connectPopupThunks';
 import { CALL_SOURCE_DESKTOP_WS } from './connectPopupTypes';
 import { type RequestPopupCallDeps, createRequestPopupCall } from './createRequestPopupCall';
@@ -41,6 +42,7 @@ import { SendTransaction } from './popupFlows/sendTransaction';
 jest.mock('@suite-common/wallet-utils', () => ({
     ...jest.requireActual('@suite-common/wallet-utils'),
     prepareNewAccountPayload: jest.fn(),
+    getAddressForNetworkType: jest.fn().mockResolvedValue({ success: true, payload: {} }),
 }));
 
 const mockedPrepare = walletUtils.prepareNewAccountPayload as jest.Mock;
@@ -61,7 +63,11 @@ const fakeDevice = mockSuiteDevice({
     state: undefined,
     useEmptyPassphrase: true,
 });
-const fakeDeviceState: DeviceReducerState = { ...deviceInitialState, selectedDevice: fakeDevice };
+const fakeDeviceState: DeviceReducerState = {
+    ...deviceInitialState,
+    devices: [fakeDevice],
+    selectedDevice: fakeDevice,
+};
 
 // A UTXO `addressSelection: 'manual'` picker sitting in the address phase, with an empty candidate
 // list (the cold-cache drill-in). A *custom* account-type tab (no `accountType`) keeps the thunk on
@@ -82,6 +88,7 @@ const selectAccountState = {
     manualPhase: 'address',
     manualAccountIndex: 0,
     exported: false,
+    deviceKey: fakeDevice.key,
 };
 
 const usedAddress = (address: string) => ({
@@ -109,6 +116,21 @@ const initStore = (activeCall: object = selectAccountState) =>
 describe('connectPopupLoadSelectAccountPageThunk — concurrent loads', () => {
     beforeEach(() => {
         mockedPrepare.mockReset();
+    });
+
+    it('derives and verifies with the requested wallet before Suite has authorized it', async () => {
+        const state = { staticSessionId: 'wallet@device-id:0' };
+        const store = initStore({ ...selectAccountState, payload: { device: { state } } });
+        mockedPrepare.mockResolvedValueOnce(usedAddress('address'));
+
+        await store.dispatch(connectPopupLoadSelectAccountPageThunk({ page: 0 }));
+        await store.dispatch(
+            connectPopupVerifySelectAccountThunk({ accountIndex: 0, accountTypeKey: 'custom' }),
+        );
+
+        const params = expect.objectContaining({ device: expect.objectContaining({ state }) });
+        expect(mockedPrepare).toHaveBeenCalledWith(params);
+        expect(walletUtils.getAddressForNetworkType).toHaveBeenCalledWith(params);
     });
 
     it('dedups a concurrent load of the same view, so the device round-trip runs only once', async () => {
