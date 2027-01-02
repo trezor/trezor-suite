@@ -14,11 +14,7 @@ export type ThpRootState = {
     thp: ThpState;
 };
 
-export const selectThp = (state: ThpRootState) => state.thp;
-
 export const selectThpStep = (state: ThpRootState) => state.thp.step;
-
-export const selectIsThpInProgress = (state: ThpRootState) => selectThpStep(state) !== null;
 
 export const selectThpAutoconnectStep = (state: ThpRootState) => state.thp.autoconnectStep;
 
