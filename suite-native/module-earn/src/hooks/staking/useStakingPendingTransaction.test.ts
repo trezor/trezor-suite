@@ -25,7 +25,17 @@ import { type EarnFormDraftPrefix } from '../../types';
 
 type MockTransaction = Pick<WalletAccountTransaction, 'txid' | 'blockHeight' | 'type'>;
 
-const mockNavigation = { dispatch: jest.fn() };
+const STAKING_MANAGEMENT_KEY = 'StakingManagement-open';
+const mockNavigation = {
+    dispatch: jest.fn(),
+    getState: () => ({
+        routes: [
+            { key: 'AppTabs-open', name: 'AppTabs' },
+            { key: 'StakingManagement-open', name: 'StakingManagement' },
+            { key: 'UnstakeFlow-open', name: 'UnstakeFlow' },
+        ],
+    }),
+};
 const mockOpenInBlockchain = jest.fn();
 const mockBottomSheetRef = { current: null };
 jest.mock('@react-navigation/native', () => ({
@@ -127,7 +137,11 @@ const renderPendingTransaction = async ({
 
 const homeRoutes = [
     { name: RootStackRoutes.AppTabs, params: { screen: AppTabsRoutes.EarnStack } },
-    { name: RootStackRoutes.StakingManagement, params: { accountKey } },
+    {
+        key: STAKING_MANAGEMENT_KEY,
+        name: RootStackRoutes.StakingManagement,
+        params: { accountKey },
+    },
 ];
 
 describe('useStakingPendingTransaction', () => {
