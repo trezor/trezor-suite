@@ -7,6 +7,7 @@ const mockIpcListeners: Record<string, (...args: any[]) => void> = {};
 jest.mock('electron-updater', () => ({
     autoUpdater: Object.assign(new (jest.requireActual('events').EventEmitter)(), {
         autoInstallEvent: 'onQuit',
+        checkForUpdates: jest.fn(),
         downloadUpdate: jest.fn(() => new Promise(() => {})),
         setFeedURL: jest.fn(),
     }),
@@ -62,6 +63,17 @@ describe('auto-updater', () => {
         // electron-updater listens only to the token that started the running download.
         const runningDownloadToken = jest.mocked(autoUpdater.downloadUpdate).mock.calls[0]?.[0];
         expect(runningDownloadToken?.cancel).toHaveBeenCalledTimes(1);
+    });
+
+    const turnAutomaticUpdatesOffAndOn = () => {
+        mockIpcListeners['update/set-automatic-update-enabled']?.({}, false);
+        mockIpcListeners['update/set-automatic-update-enabled']?.({}, true);
+    };
+
+    it('installs on quit again after automatic updates are turned off and on', () => {
+        turnAutomaticUpdatesOffAndOn();
+
+        expect(autoUpdater.autoInstallEvent).toBe('onQuit');
     });
 
     describe('leaving early access with a downloaded update', () => {
@@ -122,6 +134,13 @@ describe('auto-updater', () => {
 
         it('does not install a pre-release on quit', async () => {
             await leaveEarlyAccess(false);
+
+            expect(autoUpdater.autoInstallEvent).toBe('manual');
+        });
+
+        it('does not install a pre-release after automatic updates are turned off and on', async () => {
+            await leaveEarlyAccess(false);
+            turnAutomaticUpdatesOffAndOn();
 
             expect(autoUpdater.autoInstallEvent).toBe('manual');
         });
