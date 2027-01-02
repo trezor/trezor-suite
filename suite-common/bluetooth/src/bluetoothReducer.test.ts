@@ -176,4 +176,33 @@ describe('bluetoothReducer', () => {
         store.dispatch(bluetoothActions.nearbyDevicesUpdateAction({ nearbyDevices }));
         expect(store.getState().bluetooth.nearbyDevices).toEqual([pairingDeviceA]);
     });
+
+    it('skips the connection modal only when no pending OS unpairing needs it', () => {
+        const { store } = createTestCompositionRoot<
+            void,
+            WithBluetoothState<BluetoothDeviceCommon>
+        >({
+            reducer,
+            preloadedState: { bluetooth: initialState },
+        }).services;
+
+        const requireOsUnpairing = (skipToggleModalConnection: boolean) => {
+            store.dispatch(
+                bluetoothActions.setIsDeviceOsUnpairingRequired(true, {
+                    skipToggleModalConnection,
+                }),
+            );
+
+            return store.getState().bluetooth.isDeviceOsUnpairingRequired
+                ?.skipToggleModalConnection;
+        };
+
+        expect(requireOsUnpairing(true)).toBe(true);
+        expect(requireOsUnpairing(false)).toBe(false);
+        expect(requireOsUnpairing(true)).toBe(false);
+
+        store.dispatch(bluetoothActions.setIsDeviceOsUnpairingRequired(false));
+        expect(store.getState().bluetooth.isDeviceOsUnpairingRequired).toBeNull();
+        expect(requireOsUnpairing(true)).toBe(true);
+    });
 });
