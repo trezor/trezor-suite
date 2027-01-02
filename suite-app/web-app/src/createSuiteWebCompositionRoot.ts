@@ -10,6 +10,7 @@ import {
     extraDependencies,
     rootReducer,
 } from '@suite-app/app';
+import { createLocalMessageSystemService } from '@suite-common/message-system';
 import TrezorConnect from '@trezor/connect';
 import { asGetter } from '@trezor/dependency-injection';
 import type { CreateLogger } from '@trezor/logger';
@@ -61,6 +62,7 @@ export const createSuiteWebCompositionRoot = (): SuiteWebCompositionRoot => {
     const suiteServices = createSuiteServicesCompositionRoot({
         db,
         desktopApi: createWebDesktopApi(),
+        messageSystemService: createLocalMessageSystemService({ isMobile: false }),
         dispatch: store.dispatch,
         getState: store.getState,
         history,

@@ -45,6 +45,7 @@ import {
     selectMessageSystemConfig,
     selectMessageSystemConfigSource,
     selectMessageSystemCurrentSequence,
+    selectMessageSystemSignedConfig,
 } from '@suite-common/message-system';
 import { type MetadataState } from '@suite-common/metadata-types';
 import {
@@ -1016,6 +1017,7 @@ export const saveMessageSystemThunk =
             'messageSystem',
             {
                 config: selectMessageSystemConfig(getState()),
+                signedConfig: selectMessageSystemSignedConfig(getState()),
                 currentSequence: selectMessageSystemCurrentSequence(getState()),
                 dismissedMessages: selectDismissedMessages(getState()),
                 configSource: selectMessageSystemConfigSource(getState()),

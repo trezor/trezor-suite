@@ -28,6 +28,9 @@ export const selectMessageSystem = (state: MessageSystemRootState) => state.mess
 export const selectMessageSystemConfig = (state: MessageSystemRootState) =>
     state.messageSystem.config;
 
+export const selectMessageSystemSignedConfig = (state: MessageSystemRootState) =>
+    state.messageSystem.signedConfig;
+
 export const selectMessageSystemTimestamp = (state: MessageSystemRootState) =>
     state.messageSystem.timestamp;
 

@@ -16,6 +16,7 @@ const exposeStoreArgument = '--expose-store';
 
 export type LaunchSuiteParams = {
     keepUserData?: boolean;
+    userDataDir?: string;
     remoteDebuggingPort?: number;
     skipVideoRecording?: boolean;
     bridgeDaemon?: 'with-ui' | 'without-ui';
@@ -71,6 +72,7 @@ const buildArgs = (params: LaunchSuiteParams) => {
         showConnectLogsArgument,
     ];
 
+    if (params.userDataDir) args.push(`--user-data-dir=${params.userDataDir}`);
     if (params.remoteDebuggingPort) {
         args.push(`--remote-debugging-port=${params.remoteDebuggingPort}`);
     }

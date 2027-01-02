@@ -10,6 +10,7 @@ import {
     extraDependencies,
     rootReducer,
 } from '@suite-app/app';
+import { createRendererMessageSystemService } from '@suite-common/message-system';
 import TrezorConnect from '@trezor/connect-electron';
 import { toGetter } from '@trezor/dependency-injection';
 import { createDb, createPreloadStore, loadSuiteAutomationTools } from '@trezor/suite';
@@ -44,6 +45,10 @@ export const createSuiteDesktopCompositionRoot = (): SuiteDesktopCompositionRoot
     }
     const db = createDb({ dispatch: store.dispatch, reloadApp });
     const suiteServices = createSuiteServicesCompositionRoot({
+        messageSystemService: createRendererMessageSystemService({
+            client: desktopApi.messageSystemConfig,
+            reset: desktopApi.resetMessageSystem,
+        }),
         db,
         desktopApi,
         dispatch: store.dispatch,

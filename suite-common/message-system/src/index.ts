@@ -1,3 +1,7 @@
+export type { MessageSystemServiceDep } from '@suite-common/message-system-core';
+
+export * from './createLocalMessageSystemService';
+export * from './createMessageSystemMiddleware';
 export * from './messageSystemActions';
 export * from './messageSystemConstants';
 export * from './messageSystemReducer';
@@ -18,3 +22,4 @@ export * from './useMessageSystemMessageForm';
 export * from './useMessageSystemStaking';
 export * from './useMessageSystemWrappedNative';
 export * from './useMessageSystemYield';
+export * from './createRendererMessageSystemService';

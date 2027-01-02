@@ -10,19 +10,13 @@ import type {
     MessageSystem,
     Settings,
     Transport,
-    TrezorDevice,
     TrezorHostProtocolTHPProperties,
     Version,
 } from '@suite-common/suite-types';
-import type { TransportInfo } from '@trezor/connect';
-import {
-    getBootloaderVersion,
-    getFirmwareRevision,
-    getFirmwareVersion,
-} from '@trezor/device-utils';
+import type { DeviceThpState, TransportInfo } from '@trezor/connect';
 import type { Environment as EnvironmentType } from '@trezor/env-utils';
 
-import type { ConditionEvaluationParams, MessageSystemSettings } from './types';
+import type { ConditionEvaluationParams, DeviceFacts, MessageSystemSettings } from './types';
 
 /**
  * Creates a version range by chaining single versions using '||' delimiter.
@@ -46,9 +40,7 @@ export const createVersionRange = (versions: Version | undefined): string | null
 const transformVersionToSemverFormat = (version: string | undefined): string =>
     semver.valid(semver.coerce(version)) || '';
 
-export const isDurationCompatible = (durationCondition: Duration): boolean => {
-    const currentDate = Date.now();
-
+export const isDurationCompatible = (durationCondition: Duration, currentDate: number): boolean => {
     const from = Date.parse(durationCondition.from);
     const to = Date.parse(durationCondition.to);
 
@@ -89,24 +81,24 @@ export const areSettingsCompatible = (
 
 export const isTransportCompatible = (
     transportCondition: Transport,
-    transports: TransportInfo[],
+    transports: Pick<TransportInfo, 'type' | 'version'>[],
 ): boolean =>
-    transports
-        .flatMap(t => {
-            if (!t.type || !t.version) return [];
-            // transport names were changed in https://github.com/trezor/trezor-suite/pull/7411
-            // to avoid breaking changes with v1 messaging system schema, we introduce this translation
-            if (t.type === 'BridgeTransport') return [{ type: 'bridge', version: t.version }, t];
-            if (t.type === 'WebUsbTransport')
-                return [{ type: 'webusbplugin', version: t.version }, t];
+    transports.some(({ type, version }) => {
+        if (!type || !version) return false;
 
-            return [t];
-        })
-        .some(({ type, version }) => isVersionCompatible(transportCondition, type, version));
+        // The v1 schema still uses the original transport names.
+        return (
+            (type === 'BridgeTransport' &&
+                isVersionCompatible(transportCondition, 'bridge', version)) ||
+            (type === 'WebUsbTransport' &&
+                isVersionCompatible(transportCondition, 'webusbplugin', version)) ||
+            isVersionCompatible(transportCondition, type, version)
+        );
+    });
 
 const isThpPropertiesCompatible = (
     condition?: TrezorHostProtocolTHPProperties,
-    device?: NonNullable<TrezorDevice['thp']>['properties'],
+    device?: DeviceThpState['properties'],
 ) => {
     if (!condition) return true;
 
@@ -148,21 +140,18 @@ const isThpPropertiesCompatible = (
     return true;
 };
 
-export const isDeviceCompatible = (deviceConditions: Device[], device?: TrezorDevice): boolean => {
+export const isDeviceCompatible = (deviceConditions: Device[], device?: DeviceFacts): boolean => {
     // if device conditions are empty, then device should be empty
     if (!deviceConditions.length) {
         return !device;
     }
-    if (!device?.features) {
+    if (!device?.hasFeatures) {
         return false;
     }
 
-    const deviceFwVersion = getFirmwareVersion(device);
-    const deviceBootloaderVersion = getBootloaderVersion(device);
-    const deviceFwRevision = getFirmwareRevision(device);
-    const deviceFwType = device.firmwareType;
-    const deviceInternalModel = device.features.internal_model.toLowerCase();
-    const deviceVendor = device.features.vendor?.toLowerCase();
+    const deviceInternalModel = device.model.toLowerCase();
+    const deviceVendor = device.vendor?.toLowerCase();
+    const deviceFwRevision = device.revision.toLowerCase();
 
     return deviceConditions.some(deviceCondition => {
         const {
@@ -183,15 +172,14 @@ export const isDeviceCompatible = (deviceConditions: Device[], device?: TrezorDe
         return (
             modelCondition.toLowerCase() === deviceInternalModel &&
             (vendorCondition.toLowerCase() === deviceVendor || vendorCondition === '*') &&
-            (variantCondition.toLowerCase() === deviceFwType || variantCondition === '*') &&
-            (firmwareRevisionCondition.toLowerCase() === deviceFwRevision.toLowerCase() ||
+            (variantCondition.toLowerCase() === device.variant || variantCondition === '*') &&
+            (firmwareRevisionCondition.toLowerCase() === deviceFwRevision ||
                 firmwareRevisionCondition === '*') &&
-            ((firmwareRange !== null && semver.satisfies(deviceFwVersion, firmwareRange)) ||
+            ((firmwareRange !== null && semver.satisfies(device.firmware, firmwareRange)) ||
                 firmwareCondition === '*') &&
-            ((bootloaderRange !== null &&
-                semver.satisfies(deviceBootloaderVersion, bootloaderRange)) ||
+            ((bootloaderRange !== null && semver.satisfies(device.bootloader, bootloaderRange)) ||
                 bootloaderCondition === '*') &&
-            isThpPropertiesCompatible(thpPropertiesCondition, device.thp?.properties)
+            isThpPropertiesCompatible(thpPropertiesCondition, device.thpProperties)
         );
     });
 };
@@ -224,8 +212,7 @@ export const isCountryCodeCompatible = (
 };
 
 export const validateConditions = (condition: Condition, params: ConditionEvaluationParams) => {
-    const { device, transports = [], settings, countryCode, getPlatform } = params;
-    const platform = getPlatform();
+    const { context, platform, now } = params;
 
     const currentOsVersion = transformVersionToSemverFormat(platform.osVersion);
     const currentBrowserVersion = transformVersionToSemverFormat(platform.browserVersion);
@@ -242,7 +229,7 @@ export const validateConditions = (condition: Condition, params: ConditionEvalua
         countryCodes: countryCodeCondition,
     } = condition;
 
-    if (durationCondition && !isDurationCompatible(durationCondition)) {
+    if (durationCondition && !isDurationCompatible(durationCondition, now)) {
         return false;
     }
 
@@ -270,21 +257,28 @@ export const validateConditions = (condition: Condition, params: ConditionEvalua
         return false;
     }
 
-    if (settingsCondition && !areSettingsCompatible(settingsCondition, settings)) {
+    if (
+        settingsCondition &&
+        (!context || !areSettingsCompatible(settingsCondition, context.settings))
+    ) {
         return false;
     }
 
-    if (transportCondition && !isTransportCompatible(transportCondition, transports)) {
+    if (
+        transportCondition &&
+        !isTransportCompatible(transportCondition, context?.transports ?? [])
+    ) {
         return false;
     }
 
-    if (deviceCondition && !isDeviceCompatible(deviceCondition, device)) {
+    if (deviceCondition && (!context || !isDeviceCompatible(deviceCondition, context.device))) {
         return false;
     }
 
     if (
         countryCodeCondition &&
-        (!countryCode || !isCountryCodeCompatible(countryCodeCondition, countryCode))
+        (!context?.countryCode ||
+            !isCountryCodeCompatible(countryCodeCondition, context.countryCode))
     ) {
         return false;
     }

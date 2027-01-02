@@ -51,12 +51,22 @@ export class TorProcess extends BaseProcess {
         const torControllerStatus = await this.torController.getStatus();
 
         return {
-            service: torControllerStatus === TOR_CONTROLLER_STATUS.CircuitEstablished,
+            service:
+                Boolean(this.process) &&
+                torControllerStatus === TOR_CONTROLLER_STATUS.CircuitEstablished,
             process: Boolean(this.process),
         };
     }
 
-    public async start(): Promise<void> {
+    private starting?: Promise<void>;
+    public start(): Promise<void> {
+        return (this.starting ??= this.startProcess().finally(() => {
+            this.starting = undefined;
+        }));
+    }
+
+    private async startProcess(): Promise<void> {
+        if ((await this.status()).service) return;
         const electronProcessId = process.pid;
         const torConfiguration = this.torController.getTorConfiguration(electronProcessId);
 

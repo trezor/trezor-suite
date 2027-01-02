@@ -208,6 +208,7 @@ export interface SuiteDBSchema extends DBSchema {
         value: {
             currentSequence: number;
             config: MessageSystem | null;
+            signedConfig?: string;
             dismissedMessages: {
                 [key: string]: MessageState;
             };

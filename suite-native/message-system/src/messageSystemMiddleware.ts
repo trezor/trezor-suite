@@ -1,65 +1,18 @@
-import { isAnyOf } from '@reduxjs/toolkit';
-
+import { selectIsPortfolioTrackerDevice, selectSelectedDevice } from '@suite-common/device';
+import { type GeolocationRootState, selectCountryCode } from '@suite-common/geolocation';
+import { createMessageSystemMiddleware } from '@suite-common/message-system';
 import {
-    deviceActions,
-    selectIsPortfolioTrackerDevice,
-    selectSelectedDevice,
-} from '@suite-common/device';
-import { geolocationActions, selectCountryCode } from '@suite-common/geolocation';
-import {
-    categorizeMessages,
-    getValidExperimentIds,
-    getValidMessages,
-    initMessageSystemThunk,
-    messageSystemActions,
-    selectMessageSystemConfig,
-} from '@suite-common/message-system';
-import { changeNetworks } from '@suite-common/wallet-core';
-import { selectDeviceEnabledDiscoveryNetworkSymbols } from '@suite-native/discovery';
-import { createMiddleware } from '@trezor/redux-utils';
+    type DiscoveryRootState,
+    selectDeviceEnabledDiscoveryNetworkSymbols,
+} from '@suite-native/discovery';
 
-const isAnyOfMessageSystemAffectingActions = isAnyOf(
-    initMessageSystemThunk.pending,
-    messageSystemActions.fetchSuccessUpdate,
-    messageSystemActions.addMessage,
-    messageSystemActions.removeMessage,
-    messageSystemActions.addExperiment,
-    messageSystemActions.removeExperiment,
-    deviceActions.selectDevice,
-    deviceActions.connectDevice,
-    changeNetworks,
-    geolocationActions.setCountryCode,
-);
-
-export const messageSystemMiddleware = createMiddleware((action, { next, dispatch, getState }) => {
-    // The action has to be handled by the reducer first to apply its
-    // changes first, because this middleware expects already updated state.
-    next(action);
-
-    if (isAnyOfMessageSystemAffectingActions(action)) {
-        const config = selectMessageSystemConfig(getState());
-        const device = selectIsPortfolioTrackerDevice(getState())
-            ? undefined
-            : selectSelectedDevice(getState());
-        const enabledNetworks = selectDeviceEnabledDiscoveryNetworkSymbols(getState());
-        const countryCode = selectCountryCode(getState());
-
-        const validationParams = {
-            device,
-            settings: {
-                tor: false, // not supported in suite-native
-                enabledNetworks,
-            },
-            countryCode,
-        };
-        const validMessages = getValidMessages(config, validationParams);
-        const validExperimentIds = getValidExperimentIds(config, validationParams);
-
-        const categorizedValidMessages = categorizeMessages(validMessages);
-
-        dispatch(messageSystemActions.updateValidMessages(categorizedValidMessages));
-        dispatch(messageSystemActions.updateValidExperiments(validExperimentIds));
-    }
-
-    return action;
+export const messageSystemMiddleware = createMessageSystemMiddleware({
+    selectOptions: (state: DiscoveryRootState & GeolocationRootState) => ({
+        device: selectIsPortfolioTrackerDevice(state) ? undefined : selectSelectedDevice(state),
+        settings: {
+            tor: false,
+            enabledNetworks: selectDeviceEnabledDiscoveryNetworkSymbols(state),
+        },
+        countryCode: selectCountryCode(state),
+    }),
 });

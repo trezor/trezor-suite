@@ -299,3 +299,25 @@ describe(createDesktopApiBridge.name, () => {
         });
     });
 });
+
+it('ignores a stale connect reply overtaken by a snapshot and sends no decoded config', async () => {
+    const invoke = jest
+        .spyOn(ipcRenderer, 'invoke')
+        .mockResolvedValueOnce({ revision: 1, state: {} });
+    const receive = jest.fn();
+    const seed = {
+        currentSequence: 10,
+        configSource: 'remote',
+        dismissedMessages: {},
+        config: { actions: [] },
+    } as const;
+    const connecting = api.messageSystemConfig.connect(seed, receive);
+    ipcRenderer.emit('message-system/snapshot', new Event('ipc'), {
+        revision: 2,
+        state: { currentSequence: 11 },
+    });
+    await connecting;
+    expect(receive).toHaveBeenCalledTimes(1);
+    expect(receive).toHaveBeenCalledWith({ currentSequence: 11 });
+    expect(invoke.mock.calls.at(-1)?.[1]).not.toHaveProperty('config');
+});

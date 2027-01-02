@@ -2,6 +2,7 @@ import { type PropsWithChildren, memo, useEffect } from 'react';
 import { useSelector } from 'react-redux';
 
 import { selectShouldDisplayDeviceCompromisedOnRoute } from '@suite/authenticity-checks';
+import { injectDesktopApi } from '@suite/desktop-app-api';
 import { useDevice } from '@suite/device';
 import { KillswitchMessageScreen } from '@suite/message-system';
 import {
@@ -17,7 +18,7 @@ import {
     selectSuiteLifecycle,
 } from '@suite/suite-lifecycle';
 import { Onboarding } from '@suite-app/module-onboarding';
-import { selectIsAnalyticsConfirmed } from '@suite-common/analytics-redux';
+import { selectHasUserAllowedTracking } from '@suite-common/analytics-redux';
 import {
     useReportDeviceCompromised,
     useRetryFwAuthenticityChecks,
@@ -75,7 +76,8 @@ export const Preloader = memo(({ children }: PropsWithChildren) => {
     );
     const killswitch = useSelector(selectActiveKillswitchMessage);
 
-    const isAnalyticsConsentConfirmed = useSelector(selectIsAnalyticsConfirmed);
+    const analyticsDecision = useSelector(selectHasUserAllowedTracking);
+    const isAnalyticsConsentConfirmed = analyticsDecision !== undefined;
 
     const waitForTransport = useWaitForTransport();
     // Connect has not emitted "TRANSPORT" or the initial devices yet, which can take a while.
@@ -85,7 +87,7 @@ export const Preloader = memo(({ children }: PropsWithChildren) => {
     useReportDeviceCompromised({ device });
     useDeviceCompromisedNotification();
 
-    const { dispatch } = useServices(injectDispatch);
+    const { dispatch, desktopApi } = useServices(injectDispatch, injectDesktopApi);
     useRetryFwAuthenticityChecks();
 
     useEffect(() => {
@@ -96,10 +98,11 @@ export const Preloader = memo(({ children }: PropsWithChildren) => {
     }, [dispatch]);
 
     useEffect(() => {
-        if (isAnalyticsConsentConfirmed) {
+        if (analyticsDecision !== undefined) {
+            if (desktopApi.available) desktopApi.confirmAnalyticsDecision(analyticsDecision);
             dispatch(initThunk());
         }
-    }, [dispatch, isAnalyticsConsentConfirmed]);
+    }, [dispatch, desktopApi, analyticsDecision]);
 
     useEffect(() => {
         // The loading screen is gone: mark it for readers without store access.

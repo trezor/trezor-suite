@@ -1,4 +1,4 @@
-import { app, session } from 'electron';
+import { app, powerMonitor, session } from 'electron';
 
 import type { HandshakeClient } from '@suite/desktop-app-api';
 import { isMacOs } from '@trezor/env-utils';
@@ -29,6 +29,7 @@ import { initBackgroundModules, initModules } from './modules';
 // todo: why is this separated here? shoudlnt it be part of modules?
 import { initBioAuthModule } from './modules/bioAuthModule';
 import { isWebContentsOfInAppBrowser } from './modules/in-app-browser';
+import { initMessageSystem } from './modules/message-system';
 import { mainThreadEmitter } from './modules/module';
 import { init as initRequestFilter } from './modules/request-filter';
 import { init as initTorModule } from './modules/tor';
@@ -127,12 +128,32 @@ export const createDesktopMainApp =
         // @ts-expect-error ClientHanshake is no longer any. But I can't make loadmodules inner the same type since it called sooner
         const backgroundModulesResponse = await loadBackgroundModules(undefined);
 
+        const {
+            onLoad: loadTorModule,
+            onQuit: quitTorModule,
+            ensureReady: ensureTorReady,
+        } = initTorModule(dependencies);
+        const messages = initMessageSystem({
+            store,
+            mainWindowProxy: deps.mainWindowProxy,
+            session: session.defaultSession,
+            ensureTorReady,
+            onCheckError: () => deps.logger.warn('message-system', 'Configuration check failed'),
+        });
+        messages.startBackground();
+        powerMonitor.on('resume', messages.check);
+        app.once('will-quit', () => {
+            powerMonitor.off('resume', messages.check);
+            messages.stop();
+        });
+
         // Daemon mode with no UI
         const { wasOpenedAtLogin } = app.getLoginItemSettings();
         const daemon = hasSwitch('bridge-daemon') || wasOpenedAtLogin;
         const daemonShowUI = hasSwitch('bridge-daemon-show-ui'); // show UI immediately even in daemon mode
         if (daemon && !daemonShowUI) {
-            deps.logger.info('main', 'App is hidden, starting bridge only');
+            deps.logger.info('main', 'Starting background services');
+
             app.dock?.hide(); // hide dock icon on macOS
             const waitForFullStart = createDeferred<void>();
             const handleFullStart = () => {
@@ -160,7 +181,17 @@ export const createDesktopMainApp =
             app.on('activate', handleFullStart);
             app.on('open-url', openURL);
             mainThreadEmitter.on('app/show', handleFullStart);
+            const quitHidden = (event: Electron.Event) => {
+                event.preventDefault();
+                messages.stop();
+                void Promise.race([
+                    Promise.allSettled([quitTorModule(), quitBackgroundModules()]),
+                    resolveAfter(5000),
+                ]).then(() => app.quit());
+            };
+            app.once('before-quit', quitHidden);
             await waitForFullStart.promise;
+            app.off('before-quit', quitHidden);
             app.off('second-instance', handleSecondInstance);
             app.off('activate', handleFullStart);
             app.off('open-url', openURL);
@@ -241,18 +272,6 @@ export const createDesktopMainApp =
             return loadModulesResponse(payload);
         });
 
-        // Tor module initializes separated from general `initModules` because Tor is different
-        // since it is allowed to fail and then the user decides whether to `try again` or `disable`.
-        const { onLoad: loadTorModule, onQuit: quitTorModule } = initTorModule({
-            mainWindowProxy: deps.mainWindowProxy,
-            store,
-            interceptor,
-            mainThreadEmitter,
-            cspNonce,
-            powerSaveBlocker: deps.powerSaveBlocker,
-            logger: deps.logger,
-        });
-
         const { onLoad: loadBioAuthModule, onQuit: quitBioAuthModule } = initBioAuthModule({
             mainWindowProxy: deps.mainWindowProxy,
             store,
@@ -318,6 +337,7 @@ export const createDesktopMainApp =
             }
 
             deps.logger.info('modules', 'Quitting all modules');
+            messages.stop();
             await quitAllModules();
 
             // global cleanup
@@ -334,6 +354,11 @@ export const createDesktopMainApp =
         });
 
         deps.mainWindowProxy.on('init', async mainWindow => {
+            mainWindow.webContents.once('destroyed', messages.detach);
+            mainWindow.webContents.on('did-start-navigation', event => {
+                if (event.isMainFrame && !event.isSameDocument) messages.detach();
+            });
+
             deps.logger.info('main', 'Main window initialized - calling handshake');
             const statePatch = processStatePatch();
             // load and wait for handshake message from renderer
@@ -368,6 +393,7 @@ export const createDesktopMainApp =
                 deps.logger.info('hang-detect', 'Quitting app');
                 // This quit skips the `before-quit` teardown, while the bridge and tor modules may
                 // already have started their processes.
+                messages.stop();
                 await quitAllModules();
                 readyToQuit = true;
                 app.quit();

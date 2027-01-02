@@ -21,6 +21,9 @@
         { "path": "../module-trading" },
         { "path": "../module-transactions" },
         {
+            "path": "../../suite-common/message-system"
+        },
+        {
             "path": "../../suite-common/suite-utils"
         },
         { "path": "../../suite/debug" },

@@ -1,17 +1,30 @@
 import {
     type ConditionEvaluationParams,
+    type DeviceFacts,
+    type MessageContext,
     getValidExperimentIds as getValidExperimentIdsForPlatform,
     getValidMessages as getValidMessagesForPlatform,
+    isDeviceCompatible as isDeviceCompatibleWithFacts,
+    isDurationCompatible as isDurationCompatibleAt,
     validateConditions as validateConditionsForPlatform,
 } from '@suite-common/message-system-core';
 import type {
     Action,
     Category,
     Condition,
+    Device,
+    Duration,
     Experiments,
     Localization,
     MessageSystem,
+    TrezorDevice,
 } from '@suite-common/suite-types';
+import type { TransportInfo } from '@trezor/connect';
+import {
+    getBootloaderVersion,
+    getFirmwareRevision,
+    getFirmwareVersion,
+} from '@trezor/device-utils';
 import { exhaustive } from '@trezor/type-utils';
 
 import { getMessageSystemPlatform } from './getMessageSystemPlatform';
@@ -21,30 +34,61 @@ export {
     categorizeMessages,
     createVersionRange,
     isCountryCodeCompatible,
-    isDeviceCompatible,
-    isDurationCompatible,
     isEnvironmentCompatible,
     isTransportCompatible,
     isVersionCompatible,
 } from '@suite-common/message-system-core';
 
-export type Options = Omit<ConditionEvaluationParams, 'getPlatform'>;
+export type Options = Omit<MessageContext, 'transports' | 'device'> & {
+    transports?: TransportInfo[];
+    device?: TrezorDevice;
+};
 
-// In the renderer the platform facts are read from the ambient environment on every evaluation.
-// The Electron main process has no `window`, so it passes them to the core explicitly instead.
+const getDeviceFacts = (device?: TrezorDevice): DeviceFacts | undefined => {
+    if (!device) return undefined;
+    if (!device.features) return { hasFeatures: false };
+
+    return {
+        hasFeatures: true,
+        model: device.features.internal_model,
+        vendor: device.features.vendor,
+        firmware: getFirmwareVersion(device),
+        bootloader: getBootloaderVersion(device),
+        revision: getFirmwareRevision(device),
+        variant: device.firmwareType,
+        thpProperties: device.thp?.properties,
+    };
+};
+
+export const isDeviceCompatible = (conditions: Device[], device?: TrezorDevice): boolean =>
+    isDeviceCompatibleWithFacts(conditions, getDeviceFacts(device));
+
+export const isDurationCompatible = (duration: Duration) =>
+    isDurationCompatibleAt(duration, Date.now());
+
+export const getMessageContext = (options: Options): MessageContext => ({
+    device: getDeviceFacts(options.device),
+    transports: options.transports?.map(({ type, version }) => ({ type, version })),
+    settings: options.settings,
+    countryCode: options.countryCode,
+});
+
 const toEvaluationParams = (options: Options): ConditionEvaluationParams => ({
-    ...options,
-    getPlatform: getMessageSystemPlatform,
+    context: getMessageContext(options),
+    platform: getMessageSystemPlatform(),
+    now: Date.now(),
 });
 
 export const validateConditions = (condition: Condition, options: Options) =>
     validateConditionsForPlatform(condition, toEvaluationParams(options));
 
 export const getValidMessages = (config: MessageSystem | null, options: Options) =>
-    getValidMessagesForPlatform(config, toEvaluationParams(options));
+    config ? getValidMessagesForPlatform(config, toEvaluationParams(options)) : [];
 
 export const getValidExperimentIds = (config: MessageSystem | null, options: Options) =>
-    getValidExperimentIdsForPlatform(config, toEvaluationParams(options));
+    config?.experiments
+        ? getValidExperimentIdsForPlatform(config, toEvaluationParams(options))
+        : [];
 
 /**
  * Attempts to return the message content for the exact language code. If not found,

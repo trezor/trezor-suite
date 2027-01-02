@@ -13,7 +13,6 @@ import { type BootstrapEvent } from '@trezor/request-manager';
 
 import { ipcMain } from '../ipcMain';
 import type { Dependencies } from './module';
-import { isMainWindowUsable } from '../libs/isMainWindowUsable';
 import { hasSwitch } from '../libs/process-switches';
 import { TorExternalProcess } from '../libs/processes/TorExternalProcess';
 import { TorProcess, type TorProcessStatus } from '../libs/processes/TorProcess';
@@ -124,116 +123,74 @@ const load = async ({ mainWindowProxy, store, mainThreadEmitter, logger }: Depen
         });
     };
 
-    const handleBootstrapEvent = (bootstrapEvent: BootstrapEvent) => {
-        const mainWindow = mainWindowProxy.getInstance();
-
-        // Main Suite window was closed, no point in responding with IPC event.
-        if (!isMainWindowUsable(mainWindow)) return;
-
-        if (bootstrapEvent.type === 'slow') {
-            mainWindow.webContents.send('tor/bootstrap', {
-                type: 'slow',
-            });
-        }
-        if (bootstrapEvent.type === 'progress') {
-            logger.info(
-                'tor',
-                `Bootstrap - ${bootstrapEvent.progress || ''}% - ${bootstrapEvent.summary || ''}`,
-            );
-
-            const event: BootstrapTorEvent = {
-                type: 'progress',
-                summary: bootstrapEvent.summary || '',
-                progress: {
-                    current: Number(bootstrapEvent.progress),
-                    total: 100,
-                },
-            };
-
-            mainWindow.webContents.send('tor/bootstrap', event);
-        }
+    let lastBootstrap: BootstrapTorEvent | undefined;
+    let starting: Promise<void> | undefined;
+    let stopping = false;
+    const sendBootstrap = (event: BootstrapTorEvent) => {
+        lastBootstrap = event;
+        mainWindowProxy.getInstance()?.webContents.send('tor/bootstrap', event);
     };
-
-    const createFakeBootstrapProcess = () => {
-        let progress = 0;
-        const duration = 3_000;
-        // update progress every 300ms.
-        const interval = 300;
-
-        const increment = (100 / duration) * interval;
-        const intervalId = setInterval(() => {
-            progress += increment;
-            if (progress >= 100) {
-                progress = 100;
-                clearInterval(intervalId);
-            }
-            handleBootstrapEvent({
+    const handleBootstrapEvent = (event: BootstrapEvent) => {
+        if (!store.getTorSettings().running || stopping) return;
+        if (event.type === 'slow') sendBootstrap({ type: 'slow' });
+        if (event.type === 'progress' && Number(event.progress) < 100)
+            sendBootstrap({
                 type: 'progress',
-                progress: `${progress}`,
-                summary: 'Using External Tor fake progress',
+                summary: event.summary ?? '',
+                progress: { current: Number(event.progress), total: 100 },
             });
-        }, interval);
     };
-
-    const setupTor = async (shouldEnableTor: boolean) => {
+    const start = async () => {
         const target = getTarget();
-        const { useExternalTor, externalPort, host } = store.getTorSettings();
-
-        let isTorRunning = false;
-        try {
-            const status = await target.status();
-            isTorRunning = status.process;
-            logger.info('tor', `Current Tor status: ${isTorRunning ? 'Running' : 'Stopped'}`);
-        } catch (statusError) {
-            logger.error('Failed to get Tor status:', statusError);
-        }
-
-        if (shouldEnableTor === isTorRunning && !useExternalTor) {
+        const { host, externalPort, useExternalTor } = store.getTorSettings();
+        if (useExternalTor) target.updatePort(externalPort);
+        const port = target.getPort();
+        const status = await target.status();
+        if (!store.getTorSettings().running || stopping) throw new Error('Tor disabled');
+        if (
+            lastBootstrap?.type === 'progress' &&
+            lastBootstrap.progress.current === 100 &&
+            status.service &&
+            status.process &&
+            store.getTorSettings().port === port
+        )
             return;
-        }
-
-        if (shouldEnableTor) {
-            if (useExternalTor) {
-                target.updatePort(externalPort);
-            }
-            const port = target.getPort();
-            updateTorPort(port);
-            const proxyRules = `socks5://${host}:${port}`;
-            await setProxy({ proxyRules });
-            target.torController.on('bootstrap/event', handleBootstrapEvent);
-
-            try {
-                if (useExternalTor) {
-                    await target.start();
-                    createFakeBootstrapProcess();
-                } else {
-                    await target.start();
-                }
-            } catch (error) {
-                mainWindowProxy.getInstance()?.webContents.send('tor/bootstrap', {
-                    type: 'error',
-                    message: error.message,
-                });
-                // When there is error does not mean that the process is stop,
-                // so we make sure to stop it so we are able to restart it.
-                await target.stop();
-
-                // Curently we are retrying for ever in all the cases,
-                // but we could make it condiditional by throwing an error
-                // here in some cases.
-                setupTor(shouldEnableTor);
-            } finally {
-                target.torController.removeAllListeners();
-            }
-        } else {
-            mainWindowProxy.getInstance()?.webContents.send('tor/status', {
-                type: TorStatus.Disabling,
+        lastBootstrap = undefined;
+        updateTorPort(port);
+        await setProxy({ proxyRules: `socks5://${host}:${port}` });
+        if (!store.getTorSettings().running || stopping) throw new Error('Tor disabled');
+        target.torController.on('bootstrap/event', handleBootstrapEvent);
+        try {
+            await target.start();
+            const ready = await target.status();
+            if (!ready.process || !ready.service || stopping || !store.getTorSettings().running)
+                throw new Error('Tor unavailable');
+            sendBootstrap({
+                type: 'progress',
+                summary: '',
+                progress: { current: 100, total: 100 },
             });
-            // Without Tor, restore the system proxy, which is Electron's default.
-            await setProxy({ mode: 'system' });
+        } catch (error) {
+            lastBootstrap = undefined;
             target.torController.stop();
             await target.stop();
+
+            throw error;
+        } finally {
+            target.torController.off('bootstrap/event', handleBootstrapEvent);
         }
+    };
+    const ensureReady = () =>
+        (starting ??= start().finally(() => {
+            starting = undefined;
+        }));
+    const disable = async () => {
+        lastBootstrap = undefined;
+        const target = getTarget();
+        target.torController.stop();
+        await starting?.catch(() => undefined);
+        await target.stop();
+        await setProxy({ mode: 'system' });
     };
 
     type ChangeTorSettingsParams = { useExternalTor: boolean; externalPort: number };
@@ -277,9 +234,21 @@ const load = async ({ mainWindowProxy, store, mainThreadEmitter, logger }: Depen
         try {
             store.setTorSettings({ ...store.getTorSettings(), running: shouldEnableTor });
 
-            await setupTor(shouldEnableTor);
+            if (shouldEnableTor) {
+                if (starting && lastBootstrap)
+                    mainWindowProxy.getInstance()?.webContents.send('tor/bootstrap', lastBootstrap);
+                const previous = lastBootstrap;
+                await ensureReady();
+                if (previous === lastBootstrap && lastBootstrap)
+                    mainWindowProxy.getInstance()?.webContents.send('tor/bootstrap', lastBootstrap);
+            } else {
+                mainWindowProxy
+                    .getInstance()
+                    ?.webContents.send('tor/status', { type: TorStatus.Disabling });
+                await disable();
+            }
 
-            // After setupTor we can assume TOR is available so we set the proxy of the backends.
+            // After setup we can assume TOR is available so we set the proxy of the backends.
             const proxySettings = getProxySettings(shouldEnableTor);
             await TrezorBlockchain.updateSettings({ proxy: proxySettings });
 
@@ -288,7 +257,10 @@ const load = async ({ mainWindowProxy, store, mainThreadEmitter, logger }: Depen
                 `${shouldEnableTor ? 'Enabled' : 'Disabled'} proxy ${proxySettings.uri}`,
             );
         } catch (error) {
-            // When `setupTor` fails to initialize we do not want to dissable it
+            if (shouldEnableTor)
+                mainWindowProxy
+                    .getInstance()
+                    ?.webContents.send('tor/status', { type: TorStatus.Error });
             const loggerMessage = shouldEnableTor
                 ? `Failed to start: ${error.message}`
                 : `Failed to stop: ${error.message}`;
@@ -330,11 +302,21 @@ const load = async ({ mainWindowProxy, store, mainThreadEmitter, logger }: Depen
         }
     });
 
+    let replayRequested = true;
     ipcMain.on('tor/get-status', async () => {
         const { running } = store.getTorSettings();
         logger.debug('tor', `Getting status (${running ? 'ON' : 'OFF'})`);
         const status = await getTarget().status();
         handleTorProcessStatus(status, running);
+        if (
+            replayRequested &&
+            running &&
+            lastBootstrap &&
+            (starting || (status.process && status.service))
+        ) {
+            replayRequested = false;
+            mainWindowProxy.getInstance()?.webContents.send('tor/bootstrap', lastBootstrap);
+        }
     });
 
     if (hasSwitch('tor')) {
@@ -342,34 +324,36 @@ const load = async ({ mainWindowProxy, store, mainThreadEmitter, logger }: Depen
         store.setTorSettings({ ...store.getTorSettings(), running: true });
     }
 
-    return getTarget;
-};
-
-type TorModule = (dependencies: Dependencies) => {
-    onLoad: () => Promise<HandshakeTorModule>;
-    onQuit: () => Promise<void>;
-};
-
-export const init: TorModule = dependencies => {
-    let loaded = false;
-    let getTarget: any;
-
-    const onLoad = async () => {
-        if (loaded) return { shouldRunTor: false };
-
-        loaded = true;
-        getTarget = await load(dependencies);
-        const { running } = dependencies.store.getTorSettings();
-
-        return {
-            shouldRunTor: running,
-        };
+    return {
+        ensureReady,
+        requestReplay: () => {
+            replayRequested = true;
+        },
+        stop: async () => {
+            stopping = true;
+            const target = getTarget();
+            target.torController.stop();
+            await target.stop();
+        },
     };
+};
 
+export const init = (dependencies: Dependencies) => {
+    let loading: ReturnType<typeof load> | undefined;
+    const ensureLoaded = () =>
+        (loading ??= load(dependencies).catch(error => {
+            loading = undefined;
+            throw error;
+        }));
+    const onLoad = async (): Promise<HandshakeTorModule> => {
+        (await ensureLoaded()).requestReplay();
+
+        return { shouldRunTor: dependencies.store.getTorSettings().running };
+    };
+    const ensureReady = async () => (await ensureLoaded()).ensureReady();
     const onQuit = async () => {
-        dependencies.logger.info('tor', 'Stopping (app quit)');
-        await getTarget()?.stop();
+        if (loading) await (await loading).stop();
     };
 
-    return { onLoad, onQuit };
+    return { onLoad, onQuit, ensureReady };
 };

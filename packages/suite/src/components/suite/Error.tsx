@@ -1,5 +1,6 @@
 import { type ReactNode } from 'react';
 
+import { injectDesktopApi } from '@suite/desktop-app-api';
 import { injectReloadApp } from '@suite-common/suite-types';
 import { Button, Column, Divider, H2, Paragraph, Row } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
@@ -13,7 +14,7 @@ type ErrorProps = {
 };
 
 export const Error = ({ error, actions }: ErrorProps) => {
-    const { reloadApp, db } = useServices(injectReloadApp, injectDb);
+    const { reloadApp, db, desktopApi } = useServices(injectReloadApp, injectDb, injectDesktopApi);
 
     return (
         <Column
@@ -51,6 +52,7 @@ export const Error = ({ error, actions }: ErrorProps) => {
                     intent="neutral"
                     priority="secondary"
                     onClick={() => {
+                        if (desktopApi.available) desktopApi.resetMessageSystem();
                         db.removeDatabase();
                         reloadApp();
                     }}

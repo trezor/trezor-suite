@@ -1,6 +1,6 @@
 import type { CountryCode } from '@suite-common/geolocation';
-import type { Category, TrezorDevice } from '@suite-common/suite-types';
-import type { TransportInfo } from '@trezor/connect';
+import type { Category } from '@suite-common/suite-types';
+import type { DeviceThpState, TransportInfo } from '@trezor/connect';
 import type { Environment } from '@trezor/env-utils';
 import type { NetworkSymbol } from '@trezor/network-module-types';
 
@@ -24,11 +24,29 @@ export type MessageSystemPlatform = {
     browserVersion: string;
 };
 
+export type DeviceFacts =
+    | { hasFeatures: false }
+    | {
+          hasFeatures: true;
+          model: string;
+          vendor: string | undefined;
+          firmware: string;
+          bootloader: string;
+          revision: string;
+          variant: string | undefined;
+          thpProperties: DeviceThpState['properties'];
+      };
+
 export type ConditionEvaluationParams = {
-    getPlatform: () => MessageSystemPlatform;
+    now: number;
+    platform: MessageSystemPlatform;
+    context: MessageContext | undefined;
+};
+
+export type MessageContext = {
     settings: MessageSystemSettings;
-    transports?: TransportInfo[];
-    device?: TrezorDevice;
+    transports?: Pick<TransportInfo, 'type' | 'version'>[];
+    device?: DeviceFacts;
     countryCode: CountryCode | null;
 };
 
