@@ -19,6 +19,7 @@ type CalcRatioAmountParams = {
     fee: string | undefined;
 };
 
+// TODO(native-sync): replace suite-native-app/module-trading/src/utils/general/getTradingToolbarAmount.ts
 export const calcRatioAmount = ({
     divisor,
     balance,

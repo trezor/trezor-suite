@@ -39,7 +39,11 @@ export const startSellQuotesListening = <TState extends SellFormSelectorState>(
         getRequest,
         selectIsAmountInSats: selectSellFormIsAmountInSats,
         selectNetworkSymbol: selectSellFormNetworkSymbol,
-        isDebouncedChange: isAnyOf(sellFormActions.amountChanged, updateFiatRatesThunk.fulfilled),
+        isDebouncedChange: isAnyOf(
+            sellFormActions.amountChanged,
+            sellFormActions.fractionApplied,
+            updateFiatRatesThunk.fulfilled,
+        ),
         actions: sellFormActions,
     });
 };

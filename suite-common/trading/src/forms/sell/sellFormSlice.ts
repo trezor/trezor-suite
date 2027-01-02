@@ -6,8 +6,8 @@ import { type AccountKey } from '@suite-common/wallet-types';
 import { TRADING_DEFAULT_PAYMENT_METHOD } from '../../constants';
 import { tradingSellActions } from '../../reducers/sellReducer';
 import {
+    type TradingAmountInputSource,
     type TradingAmountLimitProps,
-    type TradingAmountType,
     type TradingCountryCode,
     type TradingPaymentMethodProps,
 } from '../../types';
@@ -19,7 +19,7 @@ import {
 
 const sliceName = 'tradingForms/sell';
 
-export type SellFormAmountInput = TradingAmountType | 'base-currency';
+export type SellFormAmountInput = TradingAmountInputSource;
 
 export type SellFormDebouncedQuotesRequest = {
     request: SellFiatTradeQuoteRequest;
@@ -34,6 +34,7 @@ export type SellFormAsset = {
 export type SellFormState = {
     amount: string;
     amountInput: SellFormAmountInput;
+    isMax: boolean;
     asset: SellFormAsset | undefined;
     fiatCurrency: FiatCurrencyCode | undefined;
     country: TradingCountryCode | undefined;
@@ -52,6 +53,8 @@ export type SellFormRootState = {
 };
 
 export type SellFormAmountChange = Pick<SellFormState, 'amount' | 'amountInput'>;
+
+export type SellFormFractionChange = Pick<SellFormState, 'amount' | 'isMax'>;
 
 export type SellFormAssetChange = SellFormAsset & {
     cryptoDecimals: number;
@@ -82,6 +85,7 @@ export type SellFormProviderChange = {
 const sellFormInitialState: SellFormState = {
     amount: '',
     amountInput: 'crypto',
+    isMax: false,
     asset: undefined,
     fiatCurrency: undefined,
     country: undefined,
@@ -103,6 +107,9 @@ const resetForm = (state: SellFormState): SellFormState => ({
     isDebouncingQuotes: state.isDebouncingQuotes,
 });
 
+const isCryptoAmountInput = (amountInput: SellFormAmountInput) =>
+    amountInput === 'crypto' || amountInput === 'fraction';
+
 const sellFormSlice = createSlice({
     name: sliceName,
     initialState: sellFormInitialState,
@@ -117,17 +124,30 @@ const sellFormSlice = createSlice({
         amountChanged(state: SellFormState, { payload }: PayloadAction<SellFormAmountChange>) {
             state.amount = payload.amount;
             state.amountInput = payload.amountInput;
+            state.isMax = false;
+        },
+        fractionApplied(state: SellFormState, { payload }: PayloadAction<SellFormFractionChange>) {
+            state.amount = payload.amount;
+            state.amountInput = 'fraction';
+            state.isMax = payload.isMax;
+        },
+        maxAmountComposed(
+            state: SellFormState,
+            { payload }: PayloadAction<Pick<SellFormState, 'amount'>>,
+        ) {
+            state.amount = payload.amount;
         },
         assetChanged(state: SellFormState, { payload }: PayloadAction<SellFormAssetChange>) {
             state.asset = { accountKey: payload.accountKey, cryptoId: payload.cryptoId };
             state.amountLimits = undefined;
+            state.isMax = false;
 
-            if (state.amountInput === 'crypto') {
+            if (isCryptoAmountInput(state.amountInput)) {
                 state.amount = convertCryptoInputForAsset(state.amount, payload);
             }
         },
         cryptoAmountUnitChanged(state: SellFormState, { payload }: PayloadAction<CryptoInputUnit>) {
-            if (state.amountInput === 'crypto') {
+            if (isCryptoAmountInput(state.amountInput)) {
                 state.amount = convertCryptoInputUnit(state.amount, payload);
             }
         },
@@ -137,6 +157,7 @@ const sellFormSlice = createSlice({
         ) {
             state.fiatCurrency = payload.fiatCurrency;
             state.amountLimits = undefined;
+            state.isMax = false;
         },
         countryChanged(state: SellFormState, { payload }: PayloadAction<SellFormCountryChange>) {
             state.country = payload.country;

@@ -9,6 +9,7 @@ import { SellAssetField } from './SellAssetField';
 import { SellBalance } from './SellBalance';
 import { SellBaseCurrencyAmountField } from './SellBaseCurrencyAmountField';
 import { SellFieldError } from './SellFieldError';
+import { SellFractionButtons } from './SellFractionButtons';
 import { SellNetworkReserveBanner } from './SellNetworkReserveBanner';
 import { FormSection } from '../../../components/FormSection/FormSection';
 
@@ -27,7 +28,10 @@ export const SellYouPay = () => {
             </Row>
             <Row gap={8} justifyContent="space-between" alignItems="center" minHeight={20}>
                 <SellBaseCurrencyAmountField />
-                <SellBalance />
+                <Row gap={12} alignItems="center">
+                    {!!cryptoId && <SellFractionButtons />}
+                    <SellBalance />
+                </Row>
             </Row>
             <SellNetworkReserveBanner />
         </FormSection>

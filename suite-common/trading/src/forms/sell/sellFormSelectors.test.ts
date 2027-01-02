@@ -19,6 +19,7 @@ import {
     selectSellFormCryptoAmount,
     selectSellFormCryptoId,
     selectSellFormFiatAmount,
+    selectSellFormFractionAmount,
     selectSellFormIsSubdivisionMissing,
     selectSellFormQuoteBalanceError,
     selectSellFormQuotesRequest,
@@ -257,6 +258,23 @@ describe('selectSellFormAmountError', () => {
         expect(selectSellFormAmountError(createState({ amount: '0.998', amountLimits }))).toEqual({
             type: 'networkReserve',
         });
+    });
+});
+
+describe('selectSellFormFractionAmount', () => {
+    it('lowers a fraction by the network reserve and the fee', () => {
+        const account = mockWalletAccount({
+            symbol: asNetworkSymbol('sol'),
+            balance: '4000000',
+            availableBalance: '4000000',
+            formattedBalance: '0.004',
+        });
+
+        mockFormAsset(account, solana);
+
+        expect(
+            selectSellFormFractionAmount(createState(), { divisor: 4, feeInSubunits: '5000' }),
+        ).toBe('0.000995');
     });
 });
 

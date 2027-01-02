@@ -12,7 +12,13 @@ import {
     selectIsBaseCurrencyInSats,
     selectIsNetworkReserveEnabled,
 } from '@suite-common/wallet-core';
-import { findToken, getDecimalsForBaseCurrency } from '@suite-common/wallet-utils';
+import {
+    asAmountSubunit,
+    findToken,
+    getDecimalsForBaseCurrency,
+    isZero,
+    subunitsToUnits,
+} from '@suite-common/wallet-utils';
 import { createWeakMapSelector } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
 
@@ -48,6 +54,7 @@ import {
     getSupportedFiatCurrencyWithFallback,
     mapFiatCurrencyCodeToBaseCurrencyCode,
 } from '../../utils/currencyUtils';
+import { calcMaxTokenAmount, calcRatioAmount } from '../../utils/sellExchangeAmountUtils';
 import {
     type TradingAmountError,
     isTradingAmountErrorBlockingQuotes,
@@ -95,6 +102,8 @@ export const selectSellFormAmountInput = (state: SellFormRootState) =>
 export const selectSellFormAmountInCrypto = (state: SellFormRootState) =>
     selectSellFormAmountInput(state) !== 'fiat';
 
+export const selectSellFormIsMax = (state: SellFormRootState) => selectSellForm(state).isMax;
+
 export const selectSellFormAccount = (state: SellFormSelectorState) =>
     selectTradingFormAccount(state, 'sell');
 
@@ -132,6 +141,9 @@ export const selectSellFormBalance = (state: SellFormSelectorState) =>
     selectSellFormContractAddress(state)
         ? selectSellFormToken(state)?.balance
         : selectSellFormAccount(state)?.formattedBalance;
+
+export const selectSellFormIsBalanceZero = (state: SellFormSelectorState) =>
+    isZero(selectSellFormBalance(state) ?? '0');
 
 export const selectSellFormFiatCurrency = (state: SellFormSelectorState) =>
     selectSellForm(state).fiatCurrency ??
@@ -266,6 +278,53 @@ export const selectSellFormBaseCurrencyAmount = createMemoizedSelector(
     (amount, amountInput, cryptoAmount, conversion) =>
         getTradingFormBaseCurrencyAmount({ amount, amountInput, cryptoAmount, conversion }),
 );
+
+type SellFormFractionParams = {
+    divisor: number;
+    feeInSubunits: string | undefined;
+};
+
+export const selectSellFormFractionAmount = (
+    state: SellFormSelectorState,
+    { divisor, feeInSubunits }: SellFormFractionParams,
+) => {
+    const account = selectSellFormAccount(state);
+
+    if (!account) {
+        return undefined;
+    }
+
+    return calcRatioAmount({
+        divisor,
+        balance: selectSellFormBalance(state) ?? '0',
+        decimals: selectSellFormCryptoDecimals(state),
+        networkDecimals: getNetworkDecimalsWithFallback(selectSellFormNetworkSymbol(state)),
+        shouldSendInSats: selectSellFormIsAmountInSats(state),
+        isNetworkReserveEnabled: selectIsNetworkReserveEnabled(state),
+        symbol: account.symbol,
+        contractAddress: selectSellFormContractAddress(state),
+        formattedBalance: account.formattedBalance,
+        fee: feeInSubunits
+            ? subunitsToUnits({
+                  value: asAmountSubunit(new BigNumber(feeInSubunits)),
+                  symbol: account.symbol,
+              }).toString()
+            : '0',
+    }).cryptoAmountWithReserve;
+};
+
+export const selectSellFormTokenMaxAmount = (state: SellFormSelectorState) => {
+    const token = selectSellFormToken(state);
+
+    return token
+        ? calcMaxTokenAmount({
+              balance: token.balance ?? '0',
+              decimals: token.decimals,
+              networkDecimals: getNetworkDecimalsWithFallback(selectSellFormNetworkSymbol(state)),
+              shouldSendInSats: selectSellFormIsAmountInSats(state),
+          })
+        : undefined;
+};
 
 export const selectSellFormValidationContext = createMemoizedSelector(
     [
@@ -431,36 +490,19 @@ const selectSellFormFeeLevelsKey = createMemoizedComposeSelector(
     feeInfo => (feeInfo ? JSON.stringify(feeInfo.levels) : undefined),
 );
 
-export const selectSellFormComposeInputs = (
+const selectSellFormComposeContext = (
     state: SellFormComposeSelectorState,
-    quote: SellQuote | undefined,
     feeEstimate: SellFormFeeEstimate,
-    quotesUpdatedAt: number,
 ) => {
-    if (
-        selectSellFormIsDebouncingQuotes(state) ||
-        !selectSellFormIsDebouncedQuotesRequestCurrent(state)
-    ) {
-        return undefined;
-    }
-
     const account = selectSellFormAccount(state);
     const feeInfo = selectSellFormFeeInfo(state);
-    const amount = selectSellFormComposeAmount(state, quote);
 
-    if (
-        !account ||
-        !amount ||
-        !feeInfo ||
-        feeEstimate.accountKey !== account.key ||
-        selectSellFormComposeAmountError(state, quote)
-    ) {
+    if (!account || !feeInfo || feeEstimate.accountKey !== account.key) {
         return undefined;
     }
 
     const isNetworkReserveEnabled = selectIsNetworkReserveEnabled(state);
     const key = [
-        amount,
         account.key,
         selectSellFormCryptoId(state),
         account.availableBalance,
@@ -471,7 +513,6 @@ export const selectSellFormComposeInputs = (
         feeEstimate.recipient,
         selectSellFormIsAmountInSats(state),
         isNetworkReserveEnabled,
-        selectSellFormAmountInCrypto(state) ? quotesUpdatedAt : undefined,
     ].join('|');
 
     return {
@@ -479,8 +520,63 @@ export const selectSellFormComposeInputs = (
         account,
         feeInfo,
         feeEstimate,
-        amount,
         contractAddress: selectSellFormContractAddress(state),
         isNetworkReserveEnabled,
+    };
+};
+
+export const selectSellFormMaxComposeInputs = (
+    state: SellFormComposeSelectorState,
+    feeEstimate: SellFormFeeEstimate,
+) => {
+    if (!selectSellFormIsMax(state) || !selectSellFormIsOpen(state)) {
+        return undefined;
+    }
+
+    const context = selectSellFormComposeContext(state, feeEstimate);
+
+    return (
+        context && {
+            ...context,
+            key: `max|${context.key}`,
+            amount: selectSellFormTokenMaxAmount(state) ?? '',
+            isMax: true,
+        }
+    );
+};
+
+export const selectSellFormComposeInputs = (
+    state: SellFormComposeSelectorState,
+    quote: SellQuote | undefined,
+    feeEstimate: SellFormFeeEstimate,
+    quotesUpdatedAt: number,
+) => {
+    if (selectSellFormIsMax(state)) {
+        return selectSellFormMaxComposeInputs(state, feeEstimate);
+    }
+
+    if (
+        selectSellFormIsDebouncingQuotes(state) ||
+        !selectSellFormIsDebouncedQuotesRequestCurrent(state)
+    ) {
+        return undefined;
+    }
+
+    const context = selectSellFormComposeContext(state, feeEstimate);
+    const amount = selectSellFormComposeAmount(state, quote);
+
+    if (!context || !amount || selectSellFormComposeAmountError(state, quote)) {
+        return undefined;
+    }
+
+    return {
+        ...context,
+        key: [
+            amount,
+            context.key,
+            selectSellFormAmountInCrypto(state) ? quotesUpdatedAt : undefined,
+        ].join('|'),
+        amount,
+        isMax: false,
     };
 };

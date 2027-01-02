@@ -10,6 +10,8 @@ import {
     TRADING_FORM_OUTPUT_MAX,
     TRADING_FORM_SEND_CRYPTO_CURRENCY_SELECT,
     type TradingSellFormProps,
+    calcMaxTokenAmount,
+    calcRatioAmount,
 } from '@suite-common/trading';
 import {
     selectIsNetworkReserveEnabled,
@@ -24,10 +26,6 @@ import {
     type TradingUseFormActionsProps,
     type TradingUseFormActionsReturnProps,
 } from '#src/types/trading/tradingForm';
-import {
-    calcMaxTokenAmount,
-    calcRatioAmount,
-} from '#src/utils/wallet/trading/sellExchangeAmountUtils';
 
 type UseSellFormInputsProps = TradingUseFormActionsProps<TradingSellFormProps>;
 

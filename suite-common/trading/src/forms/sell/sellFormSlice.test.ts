@@ -69,6 +69,12 @@ it.each([
         expected: '1.123456',
     },
     {
+        name: 'cuts an amount from a fraction button to the decimals of the new asset',
+        amount: '1.123456789',
+        amountInput: 'fraction' as const,
+        expected: '1.123456',
+    },
+    {
         name: 'keeps an amount typed in the base currency when the asset changes',
         amount: '5.123456789',
         amountInput: 'base-currency' as const,
@@ -81,6 +87,37 @@ it.each([
     ].reduce(reduce, reduce(undefined, actions.opened()));
 
     expect(state).toMatchObject({ amount: expected, asset: { accountKey, cryptoId: tether } });
+});
+
+it.each([
+    {
+        name: 'a typed amount ends Max',
+        action: actions.amountChanged({ amount: '1', amountInput: 'crypto' }),
+        expected: { amountInput: 'crypto', isMax: false },
+    },
+    {
+        name: 'an asset change ends Max',
+        action: actions.assetChanged({ accountKey, cryptoId: tether, cryptoDecimals: 6 }),
+        expected: { amountInput: 'fraction', isMax: false },
+    },
+    {
+        name: 'a fiat currency change ends Max',
+        action: actions.fiatCurrencyChanged({ fiatCurrency: 'usd' }),
+        expected: { amountInput: 'fraction', isMax: false },
+    },
+    {
+        name: 'an amount unit change keeps Max',
+        action: actions.cryptoAmountUnitChanged({ isAmountInSats: false, decimals: 8 }),
+        expected: { amountInput: 'fraction', isMax: true },
+    },
+])('$name', ({ action, expected }) => {
+    const composedMax = [
+        actions.fractionApplied({ amount: '', isMax: true }),
+        actions.maxAmountComposed({ amount: '0.9' }),
+    ].reduce(reduce, reduce(undefined, actions.opened()));
+
+    expect(composedMax).toMatchObject({ amount: '0.9', amountInput: 'fraction', isMax: true });
+    expect(reduce(composedMax, action)).toMatchObject(expected);
 });
 
 it('drops the limits when the fiat currency changes', () => {

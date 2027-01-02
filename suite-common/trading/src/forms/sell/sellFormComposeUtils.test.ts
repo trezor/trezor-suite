@@ -30,6 +30,7 @@ const BTC_INPUTS = {
     amount: '0.1',
     contractAddress: undefined,
     isNetworkReserveEnabled: true,
+    isMax: false,
 };
 
 const BASE_INPUTS = {
@@ -48,6 +49,7 @@ describe('getSellFormComposeResult', () => {
 
         expect(getSellFormComposeResult(levels, BTC_INPUTS)).toEqual({
             composed: { selectedFee: 'normal', transaction: normal },
+            maxAmount: undefined,
             error: undefined,
             hasFailed: false,
         });
@@ -91,6 +93,7 @@ describe('getSellFormComposeResult', () => {
             getSellFormComposeResult({ normal: ERROR_LEVEL, low: ERROR_LEVEL }, BTC_INPUTS),
         ).toEqual({
             composed: undefined,
+            maxAmount: undefined,
             error: { type: 'compose', key: 'AMOUNT_IS_NOT_ENOUGH', values: { symbol: 'BTC' } },
             hasFailed: false,
         });
@@ -99,6 +102,7 @@ describe('getSellFormComposeResult', () => {
     it('reports a failed compose without an error', () => {
         expect(getSellFormComposeResult(undefined, BTC_INPUTS)).toEqual({
             composed: undefined,
+            maxAmount: undefined,
             error: undefined,
             hasFailed: true,
         });
@@ -110,6 +114,7 @@ describe('getSellFormComposeResult', () => {
 
         expect(getSellFormComposeResult({ normal }, inputs)).toEqual({
             composed: { selectedFee: 'normal', transaction: normal },
+            maxAmount: undefined,
             error: { type: 'networkReserve' },
             hasFailed: false,
         });
@@ -128,5 +133,21 @@ describe('getSellFormComposeResult', () => {
             error: { type: 'networkReserve' },
             hasFailed: true,
         });
+    });
+
+    it('carries the composed max only in Max', () => {
+        const levels: PrecomposedLevels = { normal: getFinalLevel('2000') };
+
+        expect(getSellFormComposeResult(levels, { ...BTC_INPUTS, isMax: true }).maxAmount).toBe(
+            '0.5',
+        );
+        expect(getSellFormComposeResult(levels, BTC_INPUTS).maxAmount).toBeUndefined();
+    });
+
+    it('checks the network reserve on the composed max in Max, not on the amount of the form', () => {
+        const levels: PrecomposedLevels = { normal: getFinalLevel('2000') };
+        const inputs = { ...BASE_INPUTS, amount: '0.9999', isMax: true };
+
+        expect(getSellFormComposeResult(levels, inputs).error).toBeUndefined();
     });
 });
