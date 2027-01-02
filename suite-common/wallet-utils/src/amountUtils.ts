@@ -117,3 +117,13 @@ export const formatNetworkAmount = (amount: string, symbol: NetworkSymbol, withS
 
     return formattedAmount;
 };
+
+type GetAmountAfterSlippageParams = {
+    amount: BigNumberValue;
+    /** Percentage, e.g. `0.5` for 0.5 %. */
+    slippage: BigNumberValue;
+};
+
+/** The least the user receives when the price moves by the whole allowed slippage. */
+export const getAmountAfterSlippage = ({ amount, slippage }: GetAmountAfterSlippageParams) =>
+    new BigNumber(amount).multipliedBy(new BigNumber(100).minus(slippage)).dividedBy(100);

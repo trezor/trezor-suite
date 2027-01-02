@@ -14,9 +14,9 @@ import {
     useTradingProviderByNameAndTradeType,
 } from '@suite-common/trading';
 import { type AccountsRootState, selectIsMevProtectionEnabled } from '@suite-common/wallet-core';
+import { getAmountAfterSlippage } from '@suite-common/wallet-utils';
 import { type CombinedLabelingState } from '@suite-native/labeling';
 import { selectAccountLabelWithNetworkFallback } from '@suite-native/trading-state';
-import { BigNumber } from '@trezor/utils';
 
 import {
     type TradingHistoryDetailCryptoAsset,
@@ -138,10 +138,10 @@ export const useTradingHistoryDetailInfo = (orderId: string) => {
     const swapSlippage = isDex && trade.data.swapSlippage ? trade.data.swapSlippage : undefined;
     const minimumReceived =
         swapSlippage !== undefined && operation.toValue !== undefined && operation.isToCrypto
-            ? new BigNumber(operation.toValue)
-                  .multipliedBy(new BigNumber(100).minus(swapSlippage))
-                  .dividedBy(100)
-                  .toString()
+            ? getAmountAfterSlippage({
+                  amount: operation.toValue,
+                  slippage: swapSlippage,
+              }).toString()
             : undefined;
     const formattedMinimumReceived =
         operation.isToCrypto && minimumReceived

@@ -5,10 +5,10 @@ import {
     selectTradingExchangeSelectedQuote,
     useFormatCryptoValue,
 } from '@suite-common/trading';
+import { getAmountAfterSlippage } from '@suite-common/wallet-utils';
 import { Divider, HStack, Text, VStack } from '@suite-native/atoms';
 import { useFormContext, useWatch } from '@suite-native/forms';
 import { Translation } from '@suite-native/intl';
-import { BigNumber } from '@trezor/utils';
 
 type SlippageSummaryProps = {
     receiveAmount: string;
@@ -27,15 +27,13 @@ export const SlippageSummary = ({ receiveAmount }: SlippageSummaryProps) => {
     }
 
     const previewSlippage =
-        !formState.errors.slippage && slippageValue !== ''
-            ? BigNumber(slippageValue)
-            : BigNumber(swapSlippage);
+        !formState.errors.slippage && slippageValue !== '' ? slippageValue : swapSlippage;
 
     // The provider guarantees the minimum from its quote, not from the simulated amount.
-    const quoteReceiveAmount = BigNumber(receiveStringAmount || receiveAmount);
-    const minimumReceive = quoteReceiveAmount.minus(
-        quoteReceiveAmount.multipliedBy(previewSlippage).dividedBy(100),
-    );
+    const minimumReceive = getAmountAfterSlippage({
+        amount: receiveStringAmount || receiveAmount,
+        slippage: previewSlippage,
+    });
     const slippageDeduction = minimumReceive.minus(receiveAmount);
 
     return (

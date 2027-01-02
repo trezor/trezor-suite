@@ -10,6 +10,7 @@ import {
     cryptoIdToNetworkSymbolAndContractAddress,
     selectTradingExchangeReceiveAccountKey,
 } from '@suite-common/trading';
+import { getAmountAfterSlippage } from '@suite-common/wallet-utils';
 import { Column, Divider, Row, Text, TextButton } from '@trezor/components';
 import { ArrowLineUpRightIcon } from '@trezor/icons';
 import { TREZOR_TRADING_DEX_SLIPPAGE_URL } from '@trezor/urls';
@@ -50,10 +51,10 @@ export const TradingOfferExchangeSlippageSummary = ({
             : selectedQuote.swapSlippage;
 
     const receiveAmountBigNumber = new BigNumber(receiveAmount ?? '');
-    const quoteReceiveAmount = new BigNumber(selectedQuote.receiveStringAmount ?? '');
-    const minimumReceiveAmount = quoteReceiveAmount.minus(
-        quoteReceiveAmount.multipliedBy(previewSlippage ?? '').dividedBy(100),
-    );
+    const minimumReceiveAmount = getAmountAfterSlippage({
+        amount: selectedQuote.receiveStringAmount ?? '',
+        slippage: previewSlippage ?? '',
+    });
     const slippageDeduction = minimumReceiveAmount.minus(receiveAmountBigNumber);
 
     const rows: {

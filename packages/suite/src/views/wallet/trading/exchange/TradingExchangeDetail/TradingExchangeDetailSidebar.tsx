@@ -5,6 +5,7 @@ import { cryptoIdToNetwork } from '@suite-common/trading';
 import { networksCollection } from '@suite-common/wallet-config';
 import { selectIsMevProtectionEnabled } from '@suite-common/wallet-core';
 import type { Account } from '@suite-common/wallet-types';
+import { getAmountAfterSlippage } from '@suite-common/wallet-utils';
 import { Card, Column, Divider } from '@trezor/components';
 
 import { useSelector } from '#src/hooks/suite/useSelector';
@@ -52,7 +53,7 @@ export const TradingExchangeDetailSidebar = ({
     const minimumYouGetAmount =
         swapSlippage !== undefined && receiveStringAmount !== undefined
             ? formatCryptoAmountAsAmount(
-                  ((100 - Number(swapSlippage)) / 100) * Number(receiveStringAmount),
+                  getAmountAfterSlippage({ amount: receiveStringAmount, slippage: swapSlippage }),
                   Number(receiveStringAmount),
                   decimals,
               )
