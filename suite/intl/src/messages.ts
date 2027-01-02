@@ -5662,15 +5662,6 @@ export const messages = defineMessages({
         id: 'RECEIVE_ASSETS_TOOLTIP',
         defaultMessage: 'Receive {networkDisplaySymbol} and any {network} token on this address.',
     },
-    RECEIVE_DESC_BITCOIN: {
-        id: 'RECEIVE_DESC_BITCOIN',
-        defaultMessage:
-            "To receive any funds you need to get a fresh receive address. It's advised to always use a fresh address, as this prevents anyone else from tracking your transactions. You can reuse an address, but we recommend not doing so unless absolutely necessary.",
-    },
-    RECEIVE_DESC_ETHEREUM: {
-        id: 'RECEIVE_DESC_ETHEREUM',
-        defaultMessage: 'Use this address to receive tokens as well.',
-    },
     RECEIVE_ADDRESS: {
         id: 'RECEIVE_ADDRESS',
         defaultMessage: 'Address',
