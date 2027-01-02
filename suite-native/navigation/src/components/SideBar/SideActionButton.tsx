@@ -1,4 +1,10 @@
-import { Loader, PressableOpacity, type ToolbarIconButtonProps } from '@suite-native/atoms';
+import {
+    GlassBackground,
+    Loader,
+    PressableOpacity,
+    type ToolbarIconButtonProps,
+    isLiquidGlassAvailable,
+} from '@suite-native/atoms';
 import { Icon } from '@suite-native/icons';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
@@ -10,8 +16,13 @@ const actionButtonStyle = prepareNativeStyle(utils => ({
     borderRadius: utils.borders.radii.round,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: utils.colors.elementFillElevated,
-    ...utils.boxShadows.medium,
+    extend: {
+        condition: !isLiquidGlassAvailable,
+        style: {
+            backgroundColor: utils.colors.elementFillElevated,
+            ...utils.boxShadows.medium,
+        },
+    },
 }));
 
 export const SideActionButton = ({
@@ -37,6 +48,7 @@ export const SideActionButton = ({
             style={applyStyle(actionButtonStyle)}
             testID={testID}
         >
+            <GlassBackground isTinted />
             {isLoading ? (
                 <Loader color="contentSecondary" />
             ) : (

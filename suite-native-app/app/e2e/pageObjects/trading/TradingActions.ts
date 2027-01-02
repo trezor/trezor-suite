@@ -1,9 +1,11 @@
-import { scrollUntilVisible, wait, waitForVisible } from '../../support/utils';
+import { isElementVisible, scrollUntilVisible, wait, waitForVisible } from '../../support/utils';
 
 export class TradingActions {
     readonly DOUBLE_LONG_TIMEOUT = 60_000;
     readonly SHORT_TIMEOUT = 5_000;
     readonly BOTTOM_SHEET_ANIMATION_DURATION = 1_000;
+    // Enough to lift the last link of the Trade screen above the floating tab bar.
+    readonly FLOATING_TAB_BAR_SCROLL_OFFSET = 300;
 
     readonly testIdPrefix: string;
 
@@ -57,8 +59,24 @@ export class TradingActions {
         // `scrollScreenToBottom` is not used because it accidentally clicks on links at the bottom on iOS.
         const howTradingWorksButton = element(by.text('How trading works'));
         await scrollUntilVisible(howTradingWorksButton, { scrollVisibilityThreshold: 100 });
+        // Detox can report the last link as visible while it is under the floating tab bar.
+        if (device.getPlatform() === 'ios' && (await isElementVisible(by.id('@tabBar/floating')))) {
+            await this.scrollAboveFloatingTabBar();
+        }
         await howTradingWorksButton.tap();
         await this.closeBottomSheet();
+    }
+
+    private async scrollAboveFloatingTabBar() {
+        try {
+            await element(by.id('@screen/mainScrollView')).scroll(
+                this.FLOATING_TAB_BAR_SCROLL_OFFSET,
+                'down',
+            );
+        } catch (error) {
+            // Detox refuses to scroll a list that is already at its end.
+            if (!String(error).includes('Unable to scroll')) throw error;
+        }
     }
 
     async expectBrowserAuthTriggered() {

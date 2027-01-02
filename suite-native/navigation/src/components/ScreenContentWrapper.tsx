@@ -8,29 +8,50 @@ import {
     KeyboardAwareScrollView,
     type KeyboardAwareScrollViewRef,
 } from 'react-native-keyboard-controller';
+import { type WithTimingConfig, useAnimatedStyle, withTiming } from 'react-native-reanimated';
 
-import { useBannerAwareSafeAreaInsets, useScrollDivider } from '@suite-native/atoms';
+import { AnimatedView, useBannerAwareSafeAreaInsets, useScrollDivider } from '@suite-native/atoms';
 import { ScrollViewContext } from '@suite-native/scrollview';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
 import { useDynamicHeader } from './DynamicHeader/DynamicScreenHeaderContext';
 
+export type ScreenContentTransition = Required<Pick<WithTimingConfig, 'duration' | 'easing'>>;
+
 type ScreenContentProps = {
     children: ReactNode;
     isScrollable: boolean;
     hasHeader: boolean;
+    // Space covered by a floating header, which the content and the scroll indicator keep free.
+    topInset: number;
+    topInsetTransition?: ScreenContentTransition;
     scrollIndicatorBottomInset: number;
     focusedInputBottomOffset?: number;
     isDynamicHeader?: boolean;
     refreshControl?: ScrollViewProps['refreshControl'];
 };
 
-const screenContentWrapperStyle = prepareNativeStyle(() => ({ flexGrow: 1 }));
+const screenContentWrapperStyle = prepareNativeStyle<{ paddingTop: number }>(
+    (_, { paddingTop }) => ({ flexGrow: 1, paddingTop }),
+);
+
+type AnimatedTopInsetProps = {
+    height: number;
+    transition: ScreenContentTransition;
+};
+
+const AnimatedTopInset = ({ height, transition }: AnimatedTopInsetProps) => {
+    const animatedStyle = useAnimatedStyle(() => ({ height: withTiming(height, transition) }));
+
+    return <AnimatedView style={animatedStyle} />;
+};
 
 export const ScreenContentWrapper = ({
     children,
     isScrollable,
     hasHeader,
+    topInset,
+    topInsetTransition,
     scrollIndicatorBottomInset,
     focusedInputBottomOffset,
     refreshControl,
@@ -67,12 +88,22 @@ export const ScreenContentWrapper = ({
                 keyboardShouldPersistTaps="handled"
                 contentInsetAdjustmentBehavior="never"
                 automaticallyAdjustsScrollIndicatorInsets={false}
-                scrollIndicatorInsets={{ left, right, bottom: scrollIndicatorBottomInset }}
-                contentContainerStyle={applyStyle(screenContentWrapperStyle)}
+                scrollIndicatorInsets={{
+                    left,
+                    right,
+                    top: topInset,
+                    bottom: scrollIndicatorBottomInset,
+                }}
+                contentContainerStyle={applyStyle(screenContentWrapperStyle, {
+                    paddingTop: topInsetTransition ? 0 : topInset,
+                })}
                 onScroll={scrollHandler}
                 testID="@screen/mainScrollView"
             >
                 <ScrollViewContext.Provider value={scrollViewRef}>
+                    {topInsetTransition && (
+                        <AnimatedTopInset height={topInset} transition={topInsetTransition} />
+                    )}
                     {children}
                 </ScrollViewContext.Provider>
             </KeyboardAwareScrollView>

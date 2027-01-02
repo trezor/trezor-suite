@@ -6,6 +6,7 @@ import { FlashList } from '@shopify/flash-list';
 import { TokenMetadataProvider } from '@suite-common/token';
 import { type TokenAddress } from '@suite-common/tokens';
 import { Box, useScrollDivider } from '@suite-native/atoms';
+import { useScreenFloatingInsets } from '@suite-native/navigation';
 import {
     OlderHistoryStatus,
     TokenTransferListItem,
@@ -21,9 +22,12 @@ import { AssetTransactionSubtitle } from './AssetTransactionSubtitle';
 import { useAssetTransactions } from '../hooks/useAssetTransactions';
 import { type AssetTransactionListItem } from '../utils/assetTransactionsUtils';
 
-const listContainerStyle = prepareNativeStyle(utils => ({
-    paddingTop: utils.spacings.sp8,
-}));
+const listContainerStyle = prepareNativeStyle<{ bottomInset: number }>(
+    (utils, { bottomInset }) => ({
+        paddingTop: utils.spacings.sp8,
+        paddingBottom: bottomInset,
+    }),
+);
 
 const listFooterStyle = prepareNativeStyle(utils => ({
     paddingBottom: utils.spacings.sp32,
@@ -77,6 +81,7 @@ export const AssetTransactionList = ({
     tokenContract,
     listHeaderComponent,
 }: AssetTransactionListProps) => {
+    const { bottom: bottomInset } = useScreenFloatingInsets();
     const {
         applyStyle,
         utils: { colors },
@@ -106,7 +111,9 @@ export const AssetTransactionList = ({
                     data={items}
                     renderItem={renderItem}
                     getItemType={getItemType}
-                    contentContainerStyle={applyStyle(listContainerStyle)}
+                    contentContainerStyle={applyStyle(listContainerStyle, { bottomInset })}
+                    automaticallyAdjustsScrollIndicatorInsets={!bottomInset}
+                    scrollIndicatorInsets={{ bottom: bottomInset }}
                     ListEmptyComponent={
                         <TransactionListEmptyState
                             isLoading={isInitialLoading}

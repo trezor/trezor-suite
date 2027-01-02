@@ -3,8 +3,14 @@ import { KeyboardEvents } from 'react-native-keyboard-controller';
 
 import { BottomTabBarHeightContext } from '@react-navigation/bottom-tabs';
 
-export const useIsBottomInsetApplicable = () => {
+import { hasFloatingLayout, useBannerAwareSafeAreaInsets } from '@suite-native/atoms';
+
+import { getBottomInsets } from '../utils/bottomInsets';
+
+export const useBottomInsets = () => {
     const [isKeyboardShown, setIsKeyboardShown] = useState(false);
+    const { bottom: safeAreaBottom } = useBannerAwareSafeAreaInsets();
+    const tabBarHeight = useContext(BottomTabBarHeightContext) ?? 0;
 
     useEffect(() => {
         const subscriptions = [
@@ -21,5 +27,7 @@ export const useIsBottomInsetApplicable = () => {
         };
     }, []);
 
-    return !useContext(BottomTabBarHeightContext) && !isKeyboardShown;
+    return getBottomInsets({ hasFloatingLayout, tabBarHeight, isKeyboardShown, safeAreaBottom });
 };
+
+export const useIsBottomInsetApplicable = () => useBottomInsets().isBottomInsetApplicable;

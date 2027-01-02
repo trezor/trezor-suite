@@ -51,6 +51,7 @@ export const ConnectButton = ({ onSelectDevice }: ConnectButtonProps) => {
                 iconLeft="trezorDevices"
                 intent="neutral"
                 priority="secondary"
+                hasGlassStyle
                 isFloating
                 isDisabled={hasDiscovery}
                 onPress={handleConnectDevice}

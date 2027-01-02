@@ -23,6 +23,7 @@ export const AssetDetailScreen = () => {
                 isScrollable={false}
                 noHorizontalPadding
                 footer={<AssetDetailActions />}
+                isFooterFloating
             >
                 <AssetTransactionList
                     networkSymbol={networkSymbol}

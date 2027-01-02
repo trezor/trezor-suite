@@ -1,13 +1,12 @@
 import { type ReactElement, useCallback } from 'react';
-import type { EdgeInsets } from 'react-native-safe-area-context';
 import { useSelector } from 'react-redux';
 
 import { FlashList, type ListRenderItemInfo } from '@shopify/flash-list';
 
 import { type NetworksRootState } from '@suite-common/networks';
 import { type TokenAddress } from '@suite-common/tokens';
-import { Box, useBannerAwareSafeAreaInsets, useScrollDivider } from '@suite-native/atoms';
-import { useIsBottomInsetApplicable } from '@suite-native/navigation';
+import { Box, useScrollDivider } from '@suite-native/atoms';
+import { useBottomInsets } from '@suite-native/navigation';
 import { type NetworkSymbol } from '@trezor/network-module-types';
 import { prepareNativeStyle, useNativeStyles } from '@trezor/styles-native';
 
@@ -24,6 +23,7 @@ const DEFAULT_NETWORK_FILTER: NetworkSymbol[] = [];
 type AccountsListProps = {
     onSelectAccount: OnSelectAccount;
     searchValue?: string;
+    topInset?: number;
     isSendFlow?: boolean;
     tokenContract?: TokenAddress;
     networkFilter?: NetworkSymbol[];
@@ -32,21 +32,20 @@ type AccountsListProps = {
     ListFooterComponent?: ReactElement;
 };
 
-const contentStyle = prepareNativeStyle(({ spacings }) => ({
+const contentStyle = prepareNativeStyle<{ topInset: number }>(({ spacings }, { topInset }) => ({
+    paddingTop: topInset,
     flexGrow: 1,
     marginHorizontal: spacings.sp16,
 }));
 
-const footerStyle = prepareNativeStyle<{
-    insets: EdgeInsets;
-    isBottomInsetApplicable: boolean;
-}>((_, { insets, isBottomInsetApplicable }) => ({
-    paddingBottom: isBottomInsetApplicable ? insets.bottom : 0,
+const footerStyle = prepareNativeStyle<{ bottomInset: number }>((_, { bottomInset }) => ({
+    paddingBottom: bottomInset,
 }));
 
 export const AccountsList = ({
     onSelectAccount,
     searchValue = '',
+    topInset = 0,
     isSendFlow = false,
     tokenContract,
     networkFilter = DEFAULT_NETWORK_FILTER,
@@ -56,8 +55,9 @@ export const AccountsList = ({
 }: AccountsListProps) => {
     const { scrollDivider, handleScroll } = useScrollDivider();
 
-    const insets = useBannerAwareSafeAreaInsets();
-    const isBottomInsetApplicable = useIsBottomInsetApplicable();
+    const { bottomInset, hasFloatingTabBar } = useBottomInsets();
+    // A floating header fades the list out instead.
+    const hasScrollDivider = !topInset;
     const { applyStyle } = useNativeStyles();
 
     const accountListRows = useSelector((state: NativeAccountsRootState & NetworksRootState) =>
@@ -84,23 +84,28 @@ export const AccountsList = ({
 
     return (
         <>
-            {scrollDivider}
+            {hasScrollDivider && scrollDivider}
             <FlashList
                 testID="@accountList"
-                contentContainerStyle={applyStyle(contentStyle)}
+                // The list reaches the bottom of the screen under the floating tab bar, where
+                // the keyboard would cover its last rows.
+                automaticallyAdjustKeyboardInsets={hasFloatingTabBar}
+                automaticallyAdjustsScrollIndicatorInsets={false}
+                scrollIndicatorInsets={{ top: topInset, bottom: bottomInset }}
+                contentContainerStyle={applyStyle(contentStyle, { topInset })}
                 data={accountListRows}
                 keyExtractor={item => item.accountKey}
                 renderItem={renderItem}
                 ListHeaderComponent={ListHeaderComponent}
                 ListEmptyComponent={ListEmptyComponent}
                 ListFooterComponent={
-                    <Box style={applyStyle(footerStyle, { insets, isBottomInsetApplicable })}>
+                    <Box style={applyStyle(footerStyle, { bottomInset })}>
                         {ListFooterComponent}
                     </Box>
                 }
                 keyboardShouldPersistTaps="handled"
                 maintainVisibleContentPosition={{ disabled: true }}
-                onScroll={handleScroll}
+                onScroll={hasScrollDivider ? handleScroll : undefined}
             />
         </>
     );
