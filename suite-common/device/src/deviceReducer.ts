@@ -310,14 +310,14 @@ const changeDevice = (
             ) {
                 return d;
             }
-            if (d.state && isDeviceUnlocked) {
+            if (d.state?.staticSessionId && isDeviceUnlocked) {
                 // if device is unlocked and authorized (with state) check availability.
                 const available = getIsWalletAvailable(d.useEmptyPassphrase, device.features);
 
                 return merge(d, { ...device, ...extended, available });
             }
             if (
-                !d.state &&
+                !d.state?.staticSessionId &&
                 !device.features.passphrase_protection &&
                 !isUnlocked(d.features) &&
                 isDeviceUnlocked

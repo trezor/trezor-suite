@@ -643,6 +643,22 @@ const changed: Fixture<ReturnType<typeof deviceActions.deviceChanged>>[] = [
         result: [],
     },
     {
+        description: `Change device with a state but no opened wallet (stays available)`,
+        initialState: {
+            ...deviceReducerInitialState,
+            devices: [
+                mockSuiteDevice({
+                    connected: true,
+                    available: true,
+                    state: { deriveCardano: false },
+                    useEmptyPassphrase: undefined,
+                }),
+            ],
+        },
+        actions: [{ type: DEVICE.CHANGED, payload: CONNECT_DEVICE }],
+        result: [{ available: true }],
+    },
+    {
         description: `features are not overridden when device is locked`,
         initialState: {
             ...deviceReducerInitialState,
