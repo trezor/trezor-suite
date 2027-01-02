@@ -1,6 +1,6 @@
 // note: at the moment, there is something in the root of @trezor/connect-common that pulls entire PROTO runtime, thus
 // these targeted imports
-import { CORE_CALL_CANCEL, POPUP } from '@trezor/connect-common/src/events';
+import { CORE_CALL_CANCEL, POPUP, createErrorMessage } from '@trezor/connect-common/src/events';
 import { factoryPublic } from '@trezor/connect-common/src/factory';
 import { TrezorConnectDynamic } from '@trezor/connect-common/src/impl/dynamic';
 // Import as src not lib due to webpack issues with inlining content script later
@@ -90,14 +90,7 @@ const initProxyChannel = () => {
                 }),
             )
             .catch((error: any) => {
-                channel.postMessage(
-                    {
-                        success: false,
-                        payload: { error: error?.message ?? String(error) },
-                        id,
-                    },
-                    { usePromise: false },
-                );
+                channel.postMessage({ ...createErrorMessage(error), id }, { usePromise: false });
             });
     });
 };
