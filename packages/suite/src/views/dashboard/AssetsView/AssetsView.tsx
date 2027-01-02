@@ -151,7 +151,7 @@ export const AssetsView = () => {
                 ? assetNativeCryptoBalance
                 : AMOUNT_UNIT_ZERO,
             assetTokens: assetTokens?.length ? assetTokens : [],
-            accounts,
+            accounts: assets[symbol] ?? [],
         };
     });
 
