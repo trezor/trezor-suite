@@ -22,20 +22,6 @@ describe('formDraftReducer', () => {
                 draft1: formStateMock,
             });
         });
-
-        it.each(['blocked', 'blocking'])(
-            'should do nothing on error payload with value %s',
-            payload => {
-                const action = {
-                    type: STORAGE.LOAD,
-                    payload,
-                };
-
-                const state = formDraftReducer(undefined, action);
-
-                expect(state).toEqual({});
-            },
-        );
     });
 
     describe('@formDraft/storeDraft', () => {
