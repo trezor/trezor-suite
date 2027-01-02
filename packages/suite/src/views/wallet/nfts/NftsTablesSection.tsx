@@ -47,20 +47,24 @@ export const NftsTablesSection = ({
                 verified={true}
                 nfts={nfts}
             />
-            <H3>
-                <Translation id="TR_COLLECTIONS_UNRECOGNIZED_BY_TREZOR" />
-            </H3>
-            <Banner
-                intent="warning"
-                icon
-                description={<Translation id="TR_NFT_UNRECOGNIZED_BY_TREZOR_TOOLTIP" />}
-            />
-            <NftsTable
-                selectedAccount={selectedAccount}
-                isShown={false}
-                verified={false}
-                nfts={nfts}
-            />
+            {!areNoUnverifiedNfts && (
+                <>
+                    <H3>
+                        <Translation id="TR_COLLECTIONS_UNRECOGNIZED_BY_TREZOR" />
+                    </H3>
+                    <Banner
+                        intent="warning"
+                        icon
+                        description={<Translation id="TR_NFT_UNRECOGNIZED_BY_TREZOR_TOOLTIP" />}
+                    />
+                    <NftsTable
+                        selectedAccount={selectedAccount}
+                        isShown={false}
+                        verified={false}
+                        nfts={nfts}
+                    />
+                </>
+            )}
         </Column>
     );
 
