@@ -38,7 +38,7 @@ export const TronClaimSubmitButton = () => {
                 ?.rewardClaimAvailableAt ?? null,
     );
 
-    const { isClaimOnCooldown, claimCooldownEndsAt } =
+    const { isClaimOnCooldown, claimCooldownEndsAt, minClaimMinutes } =
         useTronRewardsClaimCoolDown(rewardClaimAvailableAt);
 
     const hasReward = isPositiveBalance(totals.rewards);
@@ -62,6 +62,7 @@ export const TronClaimSubmitButton = () => {
                 deadline={claimCooldownEndsAt}
                 message="TR_EARN_TRON_CLAIM_COOLDOWN"
                 minUnit="minute"
+                minUnitValue={minClaimMinutes}
                 unitDisplay="narrow"
             />
         ) : undefined);
